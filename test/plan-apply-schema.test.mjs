@@ -32,6 +32,7 @@ import { MAX_PATCHES } from "../server/src/note-patch.js";
 import { MAX_OPERATIONS } from "../server/src/note-structure.js";
 import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/plan-envelope.js";
 import { PHRASE_EDIT_REQUEST_LIMITS } from "../server/src/phrase-edit.js";
+import { PITCH_CORRECTION_REQUEST_POLICY } from "../server/src/pitch-correction-plan.js";
 import { PitchGesturePlanService } from "../server/src/pitch-gesture-plan.js";
 import {
   HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS,
@@ -728,6 +729,58 @@ test("vocal-context budget policy owns defaults, bounds, and served schema", asy
     /for \(const \[key, policy\] of Object\.entries\(VOCAL_CONTEXT_BUDGET_POLICY\)\)/
   );
   assert.doesNotMatch(serviceSource, /\b(?:DEFAULT_BUDGETS|BUDGET_LIMITS)\b/);
+});
+
+test("pitch-correction request policy owns runtime validation and served schema", async () => {
+  const expectedPolicy = {
+    evidence: {
+      minimumCoverage: { minimum: 0, maximum: 1, default: 0.8 },
+      minimumRunFrames: { minimum: 1, maximum: 1000, default: 3 },
+    },
+    regularization: {
+      smoothnessLambda: { minimum: 0, maximum: 100, default: 0.4 },
+      magnitudeMu: { minimum: 0.000001, maximum: 100, default: 0.01 },
+      maxAbsCorrectionCent: { minimum: 0.000001, maximum: 1200, default: 50 },
+    },
+  };
+  assert.deepEqual(PITCH_CORRECTION_REQUEST_POLICY, expectedPolicy);
+
+  const schemas = await fetchServedSchemas(["sv_plan_pitch_correction"]);
+  const properties = schemas.sv_plan_pitch_correction.properties;
+  for (const [name, policy] of Object.entries(expectedPolicy.evidence)) {
+    assert.deepEqual(properties.evidence.properties[name], {
+      type: name === "minimumRunFrames" ? "integer" : "number",
+      ...policy,
+    });
+  }
+  for (const [name, policy] of Object.entries(expectedPolicy.regularization)) {
+    assert.deepEqual(properties.regularization.properties[name], {
+      type: "number",
+      ...policy,
+    });
+  }
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  const serviceSource = readFileSync(
+    path.resolve(testDir, "..", "server", "src", "pitch-correction-plan.js"),
+    "utf8"
+  );
+  assert.equal(
+    indexSource.match(/\.\.\.PITCH_CORRECTION_REQUEST_POLICY\.(?:evidence|regularization)\./g)?.length,
+    5
+  );
+  assert.match(
+    serviceSource,
+    /PITCH_CORRECTION_REQUEST_POLICY\.evidence\.minimumCoverage\.minimum/
+  );
+  assert.match(
+    serviceSource,
+    /PITCH_CORRECTION_REQUEST_POLICY\.regularization\.maxAbsCorrectionCent\.maximum/
+  );
+  assert.match(
+    serviceSource,
+    /maximum: PITCH_DELTA_LIMIT_CENT/
+  );
 });
 
 test("both anchored-note mutation tools publish one expectedNotes contract", async () => {

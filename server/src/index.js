@@ -72,7 +72,10 @@ import {
 import { PITCH_CONTROL_LIMITS } from "./pitch-control.js";
 import { PitchControlPatchService } from "./pitch-control-patch.js";
 import { EXPECTED_NOTES_SCHEMA } from "./expected-note-fingerprint.js";
-import { PitchCorrectionPlanService } from "./pitch-correction-plan.js";
+import {
+  PITCH_CORRECTION_REQUEST_POLICY,
+  PitchCorrectionPlanService,
+} from "./pitch-correction-plan.js";
 import { PitchGesturePlanService } from "./pitch-gesture-plan.js";
 import { FIT_WORKER_NODE_ENGINE } from "./pitch-techniques/fit-worker.js";
 import {
@@ -2145,8 +2148,14 @@ export const TOOLS = [
           additionalProperties: false,
           default: {},
           properties: {
-            minimumCoverage: { type: "number", minimum: 0, maximum: 1, default: 0.8 },
-            minimumRunFrames: { type: "integer", minimum: 1, maximum: 1000, default: 3 },
+            minimumCoverage: {
+              type: "number",
+              ...PITCH_CORRECTION_REQUEST_POLICY.evidence.minimumCoverage,
+            },
+            minimumRunFrames: {
+              type: "integer",
+              ...PITCH_CORRECTION_REQUEST_POLICY.evidence.minimumRunFrames,
+            },
           },
         },
         regularization: {
@@ -2154,9 +2163,18 @@ export const TOOLS = [
           additionalProperties: false,
           default: {},
           properties: {
-            smoothnessLambda: { type: "number", minimum: 0, maximum: 100, default: 0.4 },
-            magnitudeMu: { type: "number", minimum: 0.000001, maximum: 100, default: 0.01 },
-            maxAbsCorrectionCent: { type: "number", minimum: 0.000001, maximum: 1200, default: 50 },
+            smoothnessLambda: {
+              type: "number",
+              ...PITCH_CORRECTION_REQUEST_POLICY.regularization.smoothnessLambda,
+            },
+            magnitudeMu: {
+              type: "number",
+              ...PITCH_CORRECTION_REQUEST_POLICY.regularization.magnitudeMu,
+            },
+            maxAbsCorrectionCent: {
+              type: "number",
+              ...PITCH_CORRECTION_REQUEST_POLICY.regularization.maxAbsCorrectionCent,
+            },
           },
         },
       },

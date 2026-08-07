@@ -26,15 +26,32 @@ import { buildUniformSecondsGrid, splitFiniteRuns } from "./pitch-techniques/tim
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
 
-export const PITCH_CORRECTION_DEFAULTS = Object.freeze({
+export const PITCH_CORRECTION_REQUEST_POLICY = Object.freeze({
   evidence: Object.freeze({
-    minimumCoverage: 0.8,
-    minimumRunFrames: 3,
+    minimumCoverage: Object.freeze({ minimum: 0, maximum: 1, default: 0.8 }),
+    minimumRunFrames: Object.freeze({ minimum: 1, maximum: 1000, default: 3 }),
   }),
   regularization: Object.freeze({
-    smoothnessLambda: 0.4,
-    magnitudeMu: 0.01,
-    maxAbsCorrectionCent: 50,
+    smoothnessLambda: Object.freeze({ minimum: 0, maximum: 100, default: 0.4 }),
+    magnitudeMu: Object.freeze({ minimum: 0.000001, maximum: 100, default: 0.01 }),
+    maxAbsCorrectionCent: Object.freeze({
+      minimum: 0.000001,
+      maximum: PITCH_DELTA_LIMIT_CENT,
+      default: 50,
+    }),
+  }),
+});
+
+export const PITCH_CORRECTION_DEFAULTS = Object.freeze({
+  evidence: Object.freeze({
+    minimumCoverage: PITCH_CORRECTION_REQUEST_POLICY.evidence.minimumCoverage.default,
+    minimumRunFrames: PITCH_CORRECTION_REQUEST_POLICY.evidence.minimumRunFrames.default,
+  }),
+  regularization: Object.freeze({
+    smoothnessLambda: PITCH_CORRECTION_REQUEST_POLICY.regularization.smoothnessLambda.default,
+    magnitudeMu: PITCH_CORRECTION_REQUEST_POLICY.regularization.magnitudeMu.default,
+    maxAbsCorrectionCent:
+      PITCH_CORRECTION_REQUEST_POLICY.regularization.maxAbsCorrectionCent.default,
   }),
 });
 
@@ -287,15 +304,15 @@ function normalizeEvidence(value) {
   return {
     minimumCoverage: checkedNumber(
       value.minimumCoverage,
-      0,
-      1,
+      PITCH_CORRECTION_REQUEST_POLICY.evidence.minimumCoverage.minimum,
+      PITCH_CORRECTION_REQUEST_POLICY.evidence.minimumCoverage.maximum,
       PITCH_CORRECTION_DEFAULTS.evidence.minimumCoverage,
       "evidence.minimumCoverage",
     ),
     minimumRunFrames: checkedInteger(
       value.minimumRunFrames,
-      1,
-      1000,
+      PITCH_CORRECTION_REQUEST_POLICY.evidence.minimumRunFrames.minimum,
+      PITCH_CORRECTION_REQUEST_POLICY.evidence.minimumRunFrames.maximum,
       PITCH_CORRECTION_DEFAULTS.evidence.minimumRunFrames,
       "evidence.minimumRunFrames",
     ),
@@ -309,22 +326,22 @@ function normalizeRegularization(value) {
   return {
     smoothnessLambda: checkedNumber(
       value.smoothnessLambda,
-      0,
-      100,
+      PITCH_CORRECTION_REQUEST_POLICY.regularization.smoothnessLambda.minimum,
+      PITCH_CORRECTION_REQUEST_POLICY.regularization.smoothnessLambda.maximum,
       PITCH_CORRECTION_DEFAULTS.regularization.smoothnessLambda,
       "regularization.smoothnessLambda",
     ),
     magnitudeMu: checkedNumber(
       value.magnitudeMu,
-      0.000001,
-      100,
+      PITCH_CORRECTION_REQUEST_POLICY.regularization.magnitudeMu.minimum,
+      PITCH_CORRECTION_REQUEST_POLICY.regularization.magnitudeMu.maximum,
       PITCH_CORRECTION_DEFAULTS.regularization.magnitudeMu,
       "regularization.magnitudeMu",
     ),
     maxAbsCorrectionCent: checkedNumber(
       value.maxAbsCorrectionCent,
-      0.000001,
-      1200,
+      PITCH_CORRECTION_REQUEST_POLICY.regularization.maxAbsCorrectionCent.minimum,
+      PITCH_CORRECTION_REQUEST_POLICY.regularization.maxAbsCorrectionCent.maximum,
       PITCH_CORRECTION_DEFAULTS.regularization.maxAbsCorrectionCent,
       "regularization.maxAbsCorrectionCent",
     ),
