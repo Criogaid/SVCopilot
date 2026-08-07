@@ -167,7 +167,12 @@ import {
 import { PipeRelay, resolvePipePaths } from "./transport-pipe.js";
 import { MAX_PIPE_FRAME_BYTES } from "./pipe-frame.js";
 import { VoiceProfileService } from "./voice-profile.js";
-import { MAX_WORKFLOW_STEPS, WorkflowExecutor } from "./workflow.js";
+import {
+  MAX_WORKFLOW_STEPS,
+  WorkflowExecutor,
+  WORKFLOW_MODES,
+  WORKFLOW_UNDO_BOUNDARIES,
+} from "./workflow.js";
 import { encodeToolError, encodeToolResult } from "./mcp-result-encoder.js";
 import {
   ArtifactStore,
@@ -938,12 +943,12 @@ export const TOOLS = [
       type: "object",
       additionalProperties: false,
       properties: {
-        mode: { enum: ["read", "write"] },
+        mode: { enum: WORKFLOW_MODES },
         inputs: {
           type: "object",
           description: "Caller values addressable as #/inputs/<name>.",
         },
-        undoBoundary: { enum: ["none", "before", "before-and-after"] },
+        undoBoundary: { enum: WORKFLOW_UNDO_BOUNDARIES },
         timeoutMs: { type: "integer", minimum: 100, maximum: 60000 },
         steps: {
           type: "array",

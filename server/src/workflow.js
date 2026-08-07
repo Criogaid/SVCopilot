@@ -9,6 +9,12 @@ import { isRecord } from "./value-shape.js";
 
 const STEP_ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 export const MAX_WORKFLOW_STEPS = 128;
+export const WORKFLOW_MODES = Object.freeze(["read", "write"]);
+export const WORKFLOW_UNDO_BOUNDARIES = Object.freeze([
+  "none",
+  "before",
+  "before-and-after",
+]);
 const ROOT_NAMES = new Set([
   "sv",
   "project",
@@ -272,7 +278,7 @@ export class WorkflowExecutor {
 export function validatePlan(request) {
   if (!isRecord(request)) return invalidPlan("workflow request must be an object");
   const mode = request.mode;
-  if (mode !== "read" && mode !== "write") return invalidPlan("mode must be read or write");
+  if (!WORKFLOW_MODES.includes(mode)) return invalidPlan("mode must be read or write");
   if (
     !Array.isArray(request.steps)
     || request.steps.length < 1
@@ -348,7 +354,7 @@ export function validatePlan(request) {
     : 30_000;
   const undoBoundary =
     mode === "write"
-      ? ["none", "before", "before-and-after"].includes(request.undoBoundary)
+      ? WORKFLOW_UNDO_BOUNDARIES.includes(request.undoBoundary)
         ? request.undoBoundary
         : "before-and-after"
       : "none";

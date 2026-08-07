@@ -89,7 +89,11 @@ import { SNAPSHOT_PAGE_SIZE_POLICY } from "../server/src/snapshot.js";
 import { SnapshotStore } from "../server/src/snapshot.js";
 import { MAX_STYLE_PROFILE_TARGETS } from "../server/src/style-profile.js";
 import { VOCAL_CONTEXT_BUDGET_POLICY } from "../server/src/vocal-context.js";
-import { MAX_WORKFLOW_STEPS } from "../server/src/workflow.js";
+import {
+  MAX_WORKFLOW_STEPS,
+  WORKFLOW_MODES,
+  WORKFLOW_UNDO_BOUNDARIES,
+} from "../server/src/workflow.js";
 
 // 跨层契约回归：规划器产出的 planRef 请求和 Artifact 内封存的 mutationRequest
 // 都必须能通过真实 MCP 服务器对下游工具公布的 inputSchema——
@@ -2340,6 +2344,31 @@ test("harmonic window sizes have one runtime and schema owner", async () => {
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(indexSource.match(/enum: HARMONIC_WINDOW_SIZES/g)?.length, 1);
   assert.doesNotMatch(indexSource, /\["bar", "half_bar"\]/);
+});
+
+test("workflow modes and Undo boundaries have one runtime and schema owner", async () => {
+  assert.deepEqual(WORKFLOW_MODES, ["read", "write"]);
+  assert.deepEqual(WORKFLOW_UNDO_BOUNDARIES, ["none", "before", "before-and-after"]);
+
+  const schemas = await fetchServedSchemas(["sv_run"]);
+  assert.deepEqual(schemas.sv_run.properties.mode.enum, WORKFLOW_MODES);
+  assert.deepEqual(
+    schemas.sv_run.properties.undoBoundary.enum,
+    WORKFLOW_UNDO_BOUNDARIES
+  );
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const serviceSource = readFileSync(path.join(sourceDir, "workflow.js"), "utf8");
+  assert.match(serviceSource, /WORKFLOW_MODES\.includes\(mode\)/);
+  assert.match(serviceSource, /WORKFLOW_UNDO_BOUNDARIES\.includes\(request\.undoBoundary\)/);
+  assert.equal(serviceSource.match(/\["read", "write"\]/g)?.length, 1);
+  assert.equal(serviceSource.match(/"none",\s*"before",\s*"before-and-after"/g)?.length, 1);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/enum: WORKFLOW_MODES/g)?.length, 1);
+  assert.equal(indexSource.match(/enum: WORKFLOW_UNDO_BOUNDARIES/g)?.length, 1);
+  assert.doesNotMatch(indexSource, /\["read", "write"\]/);
+  assert.doesNotMatch(indexSource, /\["none", "before", "before-and-after"\]/);
 });
 
 test("parameter-curve vocabularies have one runtime and schema owner", async () => {
