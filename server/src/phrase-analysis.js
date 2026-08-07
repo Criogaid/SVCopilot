@@ -8,6 +8,7 @@ import {
   analyzeTensionResolution,
 } from "./harmonic-context.js";
 import { HARMONY_SCALE_TYPES, SHARP_PITCH_CLASS_NAMES } from "./harmony-scale.js";
+import { REPRESENTATIVE_LIST_MAX_ITEMS } from "./response-budget.js";
 import { ServiceTiming } from "./service-timing.js";
 import {
   analyzeVocalEventSequence,
@@ -51,10 +52,6 @@ const KK_MINOR = Object.freeze([
 const MAJOR_SCALE = HARMONY_SCALE_TYPES.ionian;
 const NATURAL_MINOR_SCALE = HARMONY_SCALE_TYPES.aeolian;
 const TOP_CANDIDATES = 5;
-// 逐音符/逐乐句列表在长片段（数百音符）上会主导响应体积。standard 截断到此上限并给出警告，
-// verbose 完整返回，compact 只给汇总不逐项展开。
-const MAX_LIST_ITEMS = 100;
-
 const PROVENANCE = Object.freeze({
   keyMethod: "krumhansl_schmuckler_duration_weighted_pearson",
   keyProfiles: "krumhansl_kessler_1982",
@@ -216,7 +213,7 @@ function resolveAnalysisSource(store, input) {
 // 但它不是可唱音高，绝不进入调性/音级/统计。三档响应与其他逐项列表共享同一预算。
 function buildBreathEvents(loaded, warnings) {
   const count = loaded.breathNotes.length;
-  const cap = MAX_LIST_ITEMS;
+  const cap = REPRESENTATIVE_LIST_MAX_ITEMS;
   if (count > cap) {
     warnings.push({
       code: "BREATH_EVENTS_TRUNCATED",
@@ -239,7 +236,7 @@ function buildBreathEvents(loaded, warnings) {
 
 function buildExcludedEvents(loaded, warnings) {
   const { count, byRole, items } = loaded.excludedEvents;
-  const cap = MAX_LIST_ITEMS;
+  const cap = REPRESENTATIVE_LIST_MAX_ITEMS;
   if (count > cap) {
     warnings.push({
       code: "EXCLUDED_EVENTS_TRUNCATED",
@@ -450,7 +447,7 @@ function scaleDegreesFor(notes, key, warnings) {
       degreeHistogram,
     },
   };
-  const cap = MAX_LIST_ITEMS;
+  const cap = REPRESENTATIVE_LIST_MAX_ITEMS;
   if (items.length > cap) {
     warnings.push({
       code: "SCALE_DEGREES_TRUNCATED",
@@ -498,7 +495,7 @@ function analyzePhrases(loaded, phraseGapQuarter, warnings) {
     noteCount: { min: Math.min(...noteCounts), max: Math.max(...noteCounts) },
     durationQuarter: { min: Math.min(...durations), max: Math.max(...durations) },
   };
-  const cap = MAX_LIST_ITEMS;
+  const cap = REPRESENTATIVE_LIST_MAX_ITEMS;
   if (items.length > cap) {
     warnings.push({
       code: "PHRASES_TRUNCATED",

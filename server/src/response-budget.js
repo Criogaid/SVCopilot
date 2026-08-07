@@ -19,3 +19,6 @@ export const ERROR_MAX_BYTES = 8 * 1024;
 
 /** 请求预算：facade 信封 + 业务 arguments。grouped planner 请求是最大的一类。 */
 export const REQUEST_MAX_BYTES = 16 * 1024;
+
+/** 规范响应内保留的代表性逐项明细上限；完整列表由 Artifact 或无状态重跑承接。 */
+export const REPRESENTATIVE_LIST_MAX_ITEMS = 100;

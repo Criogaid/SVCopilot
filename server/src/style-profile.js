@@ -1,5 +1,6 @@
 import { segmentPhrases } from "./expression-plan.js";
 import { analyzeStatistics } from "./phrase-analysis.js";
+import { REPRESENTATIVE_LIST_MAX_ITEMS } from "./response-budget.js";
 import { ServiceTiming } from "./service-timing.js";
 import { isBreathEventLyrics } from "./vocal-event-semantics.js";
 import { getVocalModeNames } from "./voice-parameters.js";
@@ -33,8 +34,6 @@ export const STYLE_PROFILE_INCLUDES = Object.freeze([
 ]);
 
 const MAX_TARGETS = 8;
-// 逐项列表（乐句分段参数统计等）在长片段上会主导响应体积，与 phrase-analysis 同一预算。
-const MAX_LIST_ITEMS = 100;
 
 const PROVENANCE = Object.freeze({
   basis: "derived_not_host_fact",
@@ -305,7 +304,7 @@ function buildParameterSection(loaded, input, warnings, targetLabel, profile) {
       : null;
     const perPhrase =
       phraseSpans.length > 0
-        ? phraseSpans.slice(0, MAX_LIST_ITEMS).map((span) => {
+        ? phraseSpans.slice(0, REPRESENTATIVE_LIST_MAX_ITEMS).map((span) => {
             const inSpan = curve.points
               .filter(
                 (point) => point.absoluteBlick >= span.startBlick && point.absoluteBlick <= span.endBlick

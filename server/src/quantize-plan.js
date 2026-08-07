@@ -4,6 +4,7 @@ import { buildPlanArtifact } from "./plan-reference.js";
 
 import { MAX_PATCHES } from "./note-patch.js";
 import { buildApplyEnvelope, planSealError, sealApplyEnvelope } from "./plan-envelope.js";
+import { REPRESENTATIVE_LIST_MAX_ITEMS } from "./response-budget.js";
 import { selectOccurrenceByOrdinal } from "./scope-source.js";
 import { ServiceTiming } from "./service-timing.js";
 import { unknownContextError } from "./snapshot.js";
@@ -36,7 +37,6 @@ const DIVISION_STEPS_PER_QUARTER = Object.freeze({
   "1/16T": 6,
 });
 const TRIPLET_DIVISIONS = new Set(["1/8T", "1/16T"]);
-const MAX_LIST_ITEMS = 100;
 
 const PROVENANCE = Object.freeze({
   planner: "deterministic_grid_quantizer",
@@ -404,7 +404,7 @@ function buildQuantizeResponse(loaded, input, planned, warnings, timings, artifa
   // 共享 target 的写入会同时改变所有 occurrence；规划阶段就如实声明。
   const requiresSharedTargetConfirmation =
     (loaded.occurrence.sharedTargetOccurrences ?? []).length > 1;
-  const cap = MAX_LIST_ITEMS;
+  const cap = REPRESENTATIVE_LIST_MAX_ITEMS;
   if (planned.length > cap) {
     warnings.push({
       code: "PER_NOTE_TRUNCATED",

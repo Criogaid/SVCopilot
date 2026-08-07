@@ -5,6 +5,7 @@ import {
   MANDARIN_READING_DATA,
 } from "./mandarin-reading-data.js";
 import { blickToMusical } from "./musical-time.js";
+import { REPRESENTATIVE_LIST_MAX_ITEMS } from "./response-budget.js";
 import { ServiceTiming } from "./service-timing.js";
 import {
   analyzeVocalEventSequence,
@@ -38,7 +39,6 @@ export const PROSODY_CHECKS = Object.freeze([
   "phonemeCoverage",
 ]);
 
-const MAX_ISSUE_ITEMS = 100;
 // 小假名（不能独立起头）：与 lyric-align 的 SMALL_KANA 语义一致。
 const SMALL_KANA = new Set([..."ぁぃぅぇぉゃゅょゎァィゥェォャュョヮ"]);
 const LONG_BREATH_QUARTERS = 2;
@@ -556,7 +556,7 @@ function buildValidateResponse(loaded, input, issues, coverage, warnings, timing
     counts[issue.severity] += 1;
     byKind[issue.kind] = (byKind[issue.kind] ?? 0) + 1;
   }
-  const cap = MAX_ISSUE_ITEMS;
+  const cap = REPRESENTATIVE_LIST_MAX_ITEMS;
   if (issues.length > cap) {
     warnings.push({
       code: "ISSUES_TRUNCATED",

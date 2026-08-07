@@ -10,6 +10,7 @@ import {
 import { MAX_OPERATIONS } from "./note-structure.js";
 import { analyzeKey } from "./phrase-analysis.js";
 import { buildApplyEnvelope, planSealError, sealApplyEnvelope } from "./plan-envelope.js";
+import { REPRESENTATIVE_LIST_MAX_ITEMS } from "./response-budget.js";
 import { selectOccurrenceByOrdinal } from "./scope-source.js";
 import { ServiceTiming } from "./service-timing.js";
 import { isBreathEventLyrics } from "./vocal-event-semantics.js";
@@ -54,7 +55,6 @@ const MAJOR_SCALE = HARMONY_SCALE_TYPES.ionian;
 const NATURAL_MINOR_SCALE = HARMONY_SCALE_TYPES.aeolian;
 // K-S margin 低于此值时调性歧义警告（工程默认，未经真机校准）。
 const KEY_AMBIGUITY_MARGIN = 0.05;
-const MAX_LIST_ITEMS = 100;
 
 const PROVENANCE = Object.freeze({
   planner: "diatonic_interval_mapper",
@@ -614,7 +614,7 @@ function buildHarmonyResponse(
     outOfScale: planned.items.filter((item) => item.outOfScale).length,
     octaveShifted: planned.items.filter((item) => item.octaveShifted).length,
   };
-  const cap = MAX_LIST_ITEMS;
+  const cap = REPRESENTATIVE_LIST_MAX_ITEMS;
   if (planned.items.length > cap) {
     warnings.push({
       code: "PER_NOTE_TRUNCATED",

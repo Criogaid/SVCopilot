@@ -14,9 +14,7 @@
 import { segmentPhrases } from "./expression-plan.js";
 import { HARMONY_SCALE_TYPES, SHARP_PITCH_CLASS_NAMES } from "./harmony-scale.js";
 import { blickToMusical } from "./musical-time.js";
-
-// 逐项列表统一预算（§4.4 规则 10）：超出的明细进 Artifact，不由调用方选择响应形状。
-const MAX_LIST_ITEMS = 100;
+import { REPRESENTATIVE_LIST_MAX_ITEMS } from "./response-budget.js";
 
 export const HARMONIC_INCLUDES = Object.freeze([
   "metricalRoles",
@@ -102,7 +100,7 @@ export function analyzeMetricalRoles(loaded, warnings) {
     offbeatCount: counts.offbeat ?? 0,
     ...(anacrusis ? { anacrusis } : {}),
   };
-  const cap = MAX_LIST_ITEMS;
+  const cap = REPRESENTATIVE_LIST_MAX_ITEMS;
   if (items.length > cap) {
     warnings.push({
       code: "METRICAL_ROLES_TRUNCATED",
@@ -164,7 +162,7 @@ export function analyzeChordCandidates(loaded, options, warnings) {
       message: `${ambiguousCount} of ${items.length} harmonic window(s) have a thin gap between the top two candidates; a single melody line cannot decide between them. Report the alternatives instead of the top score alone.`,
     });
   }
-  const cap = MAX_LIST_ITEMS;
+  const cap = REPRESENTATIVE_LIST_MAX_ITEMS;
   if (items.length > cap) {
     warnings.push({
       code: "CHORD_CANDIDATES_TRUNCATED",
@@ -510,7 +508,7 @@ export function analyzeTensionResolution(loaded, keyResult, options, warnings) {
       evidenceScope: "melody_only",
     };
   }
-  const cap = MAX_LIST_ITEMS;
+  const cap = REPRESENTATIVE_LIST_MAX_ITEMS;
   if (items.length > cap) {
     warnings.push({
       code: "TENSION_RESOLUTION_TRUNCATED",
