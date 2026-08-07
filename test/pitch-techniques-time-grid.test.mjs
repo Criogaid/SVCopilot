@@ -139,3 +139,27 @@ test("finite-run splitting preserves null gaps and reports only runs that meet t
   ]);
   assert.throws(() => splitFiniteRuns([1]), (error) => error.code === "INVALID_TIME_GRID_INPUT");
 });
+
+test("unknown input fields are rejected with the shared coded-error shape", () => {
+  // time-grid 曾自建 gridError（用 `if (details)` 判定 details）。改用 codedError 后
+  // code / message / details 必须逐字不变，因此这里把三者一起锁死。
+  // details 形状尤其重要：codedError 只接受 plain record，`{ unknown: [...] }` 必须存活。
+  assert.throws(
+    () =>
+      buildUniformSecondsGrid({
+        startBlick: 0,
+        intervalBlick: 1,
+        values: [1],
+        tempoMarks: [],
+        quarterBlick: Q,
+        bogus: 1,
+        alsoBad: 2,
+      }),
+    (error) => {
+      assert.equal(error.code, "INVALID_TIME_GRID_INPUT");
+      assert.equal(error.message, "input has unknown fields");
+      assert.deepEqual(error.details, { unknown: ["bogus", "alsoBad"] });
+      return true;
+    }
+  );
+});

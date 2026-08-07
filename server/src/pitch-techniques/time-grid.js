@@ -1,3 +1,4 @@
+import { codedError } from "../coded-error.js";
 import { blickAtSeconds, secondsAtBlick } from "../musical-time.js";
 import { isRecord } from "../value-shape.js";
 
@@ -114,10 +115,10 @@ export function compareUniformSecondsGridAxes(left, right) {
 
 export function splitFiniteRuns(mask, minimumRunFrames = 1) {
   if (!Array.isArray(mask) || mask.some((value) => typeof value !== "boolean")) {
-    throw gridError("INVALID_TIME_GRID_INPUT", "finite-run mask must be a boolean array");
+    throw codedError("INVALID_TIME_GRID_INPUT", "finite-run mask must be a boolean array");
   }
   if (!Number.isSafeInteger(minimumRunFrames) || minimumRunFrames < 1) {
-    throw gridError("INVALID_TIME_GRID_INPUT", "minimumRunFrames must be a positive safe integer");
+    throw codedError("INVALID_TIME_GRID_INPUT", "minimumRunFrames must be a positive safe integer");
   }
   const runs = [];
   let start = null;
@@ -135,7 +136,7 @@ export function splitFiniteRuns(mask, minimumRunFrames = 1) {
 }
 
 function normalizeSource(input) {
-  if (!isRecord(input)) throw gridError("INVALID_TIME_GRID_INPUT", "input must be an object");
+  if (!isRecord(input)) throw codedError("INVALID_TIME_GRID_INPUT", "input must be an object");
   assertKnownKeys(
     input,
     [
@@ -150,23 +151,23 @@ function normalizeSource(input) {
     "input"
   );
   if (!Number.isSafeInteger(input.startBlick) || input.startBlick < 0) {
-    throw gridError("INVALID_TIME_GRID_INPUT", "startBlick must be a non-negative safe integer");
+    throw codedError("INVALID_TIME_GRID_INPUT", "startBlick must be a non-negative safe integer");
   }
   if (!Number.isSafeInteger(input.intervalBlick) || input.intervalBlick < 1) {
-    throw gridError("INVALID_TIME_GRID_INPUT", "intervalBlick must be a positive safe integer");
+    throw codedError("INVALID_TIME_GRID_INPUT", "intervalBlick must be a positive safe integer");
   }
   if (!Array.isArray(input.values)) {
-    throw gridError("INVALID_TIME_GRID_INPUT", "values must be an array");
+    throw codedError("INVALID_TIME_GRID_INPUT", "values must be an array");
   }
   if (!Array.isArray(input.tempoMarks)) {
-    throw gridError("INVALID_TIME_GRID_INPUT", "tempoMarks must be an array");
+    throw codedError("INVALID_TIME_GRID_INPUT", "tempoMarks must be an array");
   }
   if (!Number.isFinite(input.quarterBlick) || input.quarterBlick <= 0) {
-    throw gridError("INVALID_TIME_GRID_INPUT", "quarterBlick must be positive");
+    throw codedError("INVALID_TIME_GRID_INPUT", "quarterBlick must be positive");
   }
   for (const field of ["sampleIntervalSeconds", "maxGapSeconds"]) {
     if (input[field] !== undefined && (!Number.isFinite(input[field]) || input[field] <= 0)) {
-      throw gridError("INVALID_TIME_GRID_INPUT", `${field} must be a positive finite number`);
+      throw codedError("INVALID_TIME_GRID_INPUT", `${field} must be a positive finite number`);
     }
   }
   return {
@@ -314,13 +315,6 @@ function sameSeconds(left, right) {
 function assertKnownKeys(value, allowed, label) {
   const unknown = Object.keys(value).filter((key) => !allowed.includes(key));
   if (unknown.length > 0) {
-    throw gridError("INVALID_TIME_GRID_INPUT", `${label} has unknown fields`, { unknown });
+    throw codedError("INVALID_TIME_GRID_INPUT", `${label} has unknown fields`, { unknown });
   }
-}
-
-function gridError(code, message, details) {
-  const error = new Error(message);
-  error.code = code;
-  if (details) error.details = details;
-  return error;
 }
