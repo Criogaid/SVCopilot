@@ -1,7 +1,10 @@
 import { codedError } from "../coded-error.js";
 import { blickAtSeconds, secondsAtBlick } from "../musical-time.js";
 import { isRecord } from "../value-shape.js";
-import { TECHNIQUE_SECOND_QUANTUM } from "./numeric-policy.js";
+import {
+  sameTechniqueSeconds as sameSeconds,
+  TECHNIQUE_SECOND_QUANTUM,
+} from "./numeric-policy.js";
 
 const MAX_UNIFORM_SECONDS_FRAMES = 20_000;
 
@@ -313,10 +316,6 @@ function freezeGrid(grid) {
     source: Object.freeze(grid.source),
     resampling: Object.freeze(grid.resampling),
   });
-}
-
-function sameSeconds(left, right) {
-  return Math.abs(left - right) <= TECHNIQUE_SECOND_QUANTUM;
 }
 
 function assertKnownKeys(value, allowed, label) {

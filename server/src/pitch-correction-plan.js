@@ -17,6 +17,7 @@ import {
 } from "./pitch-techniques/automation-baseline.js";
 import { buildHostInterpolationPostcondition } from "./pitch-techniques/host-interpolation.js";
 import {
+  sameTechniqueSeconds as sameSeconds,
   TECHNIQUE_CENT_QUANTUM,
   TECHNIQUE_SECOND_QUANTUM,
 } from "./pitch-techniques/numeric-policy.js";
@@ -1243,10 +1244,6 @@ function quantize(value) {
     Math.round(value / TECHNIQUE_CENT_QUANTUM) * TECHNIQUE_CENT_QUANTUM
   ).toFixed(6));
   return Object.is(result, -0) ? 0 : result;
-}
-
-function sameSeconds(left, right) {
-  return Math.abs(left - right) <= TECHNIQUE_SECOND_QUANTUM;
 }
 
 function sameIntegerArray(left, right) {

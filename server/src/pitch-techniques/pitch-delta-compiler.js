@@ -9,6 +9,7 @@ import {
 } from "./model.js";
 import { assertNormalizedTechniqueIr } from "./ir.js";
 import {
+  sameTechniqueSeconds as sameSeconds,
   TECHNIQUE_CENT_QUANTUM,
   TECHNIQUE_SECOND_QUANTUM,
 } from "./numeric-policy.js";
@@ -815,10 +816,6 @@ function normalizeMaxPoints(value) {
 function quantizeCents(value) {
   const quantized = Math.round(value / TECHNIQUE_CENT_QUANTUM) * TECHNIQUE_CENT_QUANTUM;
   return Object.is(quantized, -0) ? 0 : quantized;
-}
-
-function sameSeconds(left, right) {
-  return Math.abs(left - right) <= TECHNIQUE_SECOND_QUANTUM;
 }
 
 function sameCents(left, right) {

@@ -7,6 +7,7 @@ import { canonicalize, contentHash } from "../server/src/canonical-json.js";
 import { encodeToolError } from "../server/src/mcp-result-encoder.js";
 import { AUTOMATION_INTERPOLATION_METHODS } from "../server/src/pitch-techniques/automation-interpolation.js";
 import {
+  sameTechniqueSeconds,
   TECHNIQUE_CENT_QUANTUM,
   TECHNIQUE_SECOND_QUANTUM,
 } from "../server/src/pitch-techniques/numeric-policy.js";
@@ -197,6 +198,11 @@ test("pitch-technique second and cent fields retain their numeric precision", ()
   );
   assert.equal(TECHNIQUE_SECOND_QUANTUM, 1e-9);
   assert.equal(TECHNIQUE_CENT_QUANTUM, 1e-6);
+  assert.equal(sameTechniqueSeconds(0, TECHNIQUE_SECOND_QUANTUM), true);
+  assert.equal(
+    sameTechniqueSeconds(0, TECHNIQUE_SECOND_QUANTUM + Number.EPSILON),
+    false,
+  );
 });
 
 test("pitch-technique numeric policy has no local shadow constants", () => {
@@ -223,6 +229,29 @@ test("pitch-technique numeric policy has no local shadow constants", () => {
 
   assert.deepEqual(offenders, [], `local numeric-policy copies: ${offenders.join(", ")}`);
   assert.deepEqual(missingImports, [], `missing numeric-policy imports: ${missingImports.join(", ")}`);
+});
+
+test("pitch-technique second equality has one numeric-policy owner", () => {
+  const files = [
+    "pitch-correction-plan.js",
+    "pitch-techniques/pitch-delta-compiler.js",
+    "pitch-techniques/time-grid.js",
+  ];
+  const localDefinitions = [];
+  const missingImports = [];
+  for (const file of files) {
+    const source = readFileSync(
+      fileURLToPath(new URL(`../server/src/${file}`, import.meta.url)),
+      "utf8",
+    );
+    if (/(?:function\s+sameSeconds\s*\(|const\s+sameSeconds\s*=)/.test(source)) {
+      localDefinitions.push(file);
+    }
+    if (!source.includes("sameTechniqueSeconds")) missingImports.push(file);
+  }
+
+  assert.deepEqual(localDefinitions, []);
+  assert.deepEqual(missingImports, []);
 });
 
 test("TechniqueIR materializes canonical values and returns a deeply frozen sealed IR", () => {

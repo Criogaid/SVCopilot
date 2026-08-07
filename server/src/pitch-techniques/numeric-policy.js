@@ -1,2 +1,6 @@
 export const TECHNIQUE_SECOND_QUANTUM = 1e-9;
 export const TECHNIQUE_CENT_QUANTUM = 1e-6;
+
+export function sameTechniqueSeconds(left, right) {
+  return Math.abs(left - right) <= TECHNIQUE_SECOND_QUANTUM;
+}
