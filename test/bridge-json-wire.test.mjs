@@ -2,7 +2,7 @@ import "./helpers/pipe-namespace.mjs";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -32,6 +32,8 @@ const luaBin =
   path.join(productDir, "scripts", "SynthVCopilotResearch", "unsafe-experiment", "lua.exe");
 const bridgeScript = path.join(testDir, "..", "staging", "StartSynthVCopilotPipe.lua");
 const harnessScript = path.join(testDir, "json_wire_harness.lua");
+const dispatcherTest = path.join(testDir, "dispatcher_test.lua");
+const repoRoot = path.resolve(testDir, "..");
 
 async function withBridge(t, run) {
   const relay = new PipeRelay({ timeoutMs: 5000 });
@@ -265,5 +267,41 @@ test(
         `handshake must advertise negotiated opcodes, got ${JSON.stringify(status.hostOps)}`
       );
     });
+  }
+);
+
+// ------------------------------------------------- dispatcher regression
+
+test(
+  "the Lua dispatcher regression suite passes against the shipped bridge",
+  { timeout: 60000 },
+  (t) => {
+    if (!existsSync(luaBin)) {
+      t.skip(`Lua interpreter not found: ${luaBin}`);
+      return;
+    }
+
+    // test/dispatcher_test.lua 拥有这 42 项检查的全部逻辑，Node 只负责启动与汇报。
+    // 它此前只能手工运行，因此这批针对真实桥的回归从未进入 npm test。
+    const result = spawnSync(luaBin, [dispatcherTest, bridgeScript], {
+      encoding: "utf8",
+      cwd: repoRoot,
+      windowsHide: true,
+    });
+
+    const stdout = result.stdout ?? "";
+    const stderr = result.stderr ?? "";
+    // 成功时不回显 42 行 PASS；失败时才把两个流附上。
+    const detail = () =>
+      `exit=${result.status}\n--- stdout ---\n${stdout}\n--- stderr ---\n${stderr}`;
+
+    assert.equal(result.status, 0, `dispatcher_test.lua failed: ${detail()}`);
+    // 只看退出码不够：脚本若在建立检查之前就提前 os.exit(0)，退出码仍是 0。
+    // 汇总行把"真的跑完了 42 项"变成断言的一部分。
+    assert.match(
+      stdout,
+      /\b42 passed, 0 failed\b/,
+      `dispatcher_test.lua did not report a full clean run: ${detail()}`
+    );
   }
 );
