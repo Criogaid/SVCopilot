@@ -36,11 +36,11 @@ import {
 } from "./pitch-techniques/numeric-policy.js";
 import { buildUniformSecondsGrid } from "./pitch-techniques/time-grid.js";
 import {
-  captureRemediation,
   createCapturedAutomationBaseline,
   evaluateAutomationPoints,
   evaluateCapturedAutomation,
   PITCH_TECHNIQUE_CAPTURE_INCLUDE,
+  pitchTechniqueCaptureEvidenceRequired,
   replaceAutomationPoints,
   requiredPitchTechniqueAutomationParameters,
 } from "./pitch-techniques/automation-baseline.js";
@@ -520,13 +520,13 @@ function resolveAndSelectGestures(gestures, loaded, warnings) {
 function loadCapturedBaselines(loaded, requiresVibratoEnvelope) {
   const parameters = requiredPitchTechniqueAutomationParameters(requiresVibratoEnvelope);
   if (loaded.stored.context.automationCaptured !== true) {
-    throw captureEvidenceRequired(parameters, ["automation"]);
+    throw pitchTechniqueCaptureEvidenceRequired(parameters, ["automation"]);
   }
   const captured = loaded.stored.context.automationByOccurrence?.[loaded.scope.occurrenceOrdinal] ?? [];
   const baselines = new Map();
   for (const parameter of parameters) {
     const curve = captured.find((item) => item?.resolvedParameter === parameter);
-    if (!curve) throw captureEvidenceRequired(parameters, [parameter]);
+    if (!curve) throw pitchTechniqueCaptureEvidenceRequired(parameters, [parameter]);
     baselines.set(
       parameter,
       createCapturedAutomationBaseline({
@@ -1706,15 +1706,6 @@ function requireLoadedNote(loaded, index) {
   const note = loaded.noteByIndex.get(index);
   if (!note) throw codedError("INTERNAL_ERROR", "TechniqueIR anchor is absent from loaded notes", { index });
   return note;
-}
-
-function captureEvidenceRequired(parameters, missing) {
-  const remediation = captureRemediation(parameters);
-  return codedError(
-    "CAPTURE_EVIDENCE_REQUIRED",
-    `Capture a range snapshot with sv_snapshot_range arguments ${JSON.stringify(remediation)}.`,
-    { remediation, missing },
-  );
 }
 
 function profileHash(profile) {

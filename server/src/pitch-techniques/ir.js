@@ -8,6 +8,7 @@ import { AUTOMATION_INTERPOLATION_METHODS } from "./automation-interpolation.js"
 import {
   captureRemediation,
   PITCH_TECHNIQUE_CAPTURE_INCLUDE,
+  pitchTechniqueCaptureEvidenceRequired,
   requiredPitchTechniqueAutomationParameters,
 } from "./automation-baseline.js";
 import { assertKnownKeys } from "./known-keys.js";
@@ -265,7 +266,9 @@ function normalizeTarget(target, scope, techniques) {
   if (typeof target.hostProfileHash !== "string" || target.hostProfileHash.length === 0) {
     missing.push("hostProfileHash");
   }
-  if (missing.length > 0) throw captureEvidenceRequired(remediation, missing);
+  if (missing.length > 0) {
+    throw pitchTechniqueCaptureEvidenceRequired(automationParameters, missing);
+  }
 
   assertKnownKeys(target.requiredInclude, ["include", "automationParameters"], "$/target/requiredInclude");
   assertKnownKeys(
@@ -329,7 +332,9 @@ function normalizeTarget(target, scope, techniques) {
       };
     }
   }
-  if (missing.length > 0) throw captureEvidenceRequired(remediation, missing);
+  if (missing.length > 0) {
+    throw pitchTechniqueCaptureEvidenceRequired(automationParameters, missing);
+  }
 
   return {
     surface: PITCH_DELTA_TARGET.surface,
@@ -377,14 +382,6 @@ function canonicalRangeError(field, value, minimum, maximum) {
     minimum,
     maximum,
   });
-}
-
-function captureEvidenceRequired(remediation, missing) {
-  return codedError(
-    "CAPTURE_EVIDENCE_REQUIRED",
-    `Capture a range snapshot with sv_snapshot_range arguments ${JSON.stringify(remediation)}.`,
-    { remediation, missing: [...new Set(missing)] },
-  );
 }
 
 function assertExactString(value, expected, path, code = "INVALID_ARGUMENTS") {

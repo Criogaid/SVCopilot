@@ -127,6 +127,15 @@ export function captureRemediation(automationParameters) {
   };
 }
 
+export function pitchTechniqueCaptureEvidenceRequired(automationParameters, missing) {
+  const remediation = captureRemediation(automationParameters);
+  return codedError(
+    "CAPTURE_EVIDENCE_REQUIRED",
+    `Capture a range snapshot with sv_snapshot_range arguments ${JSON.stringify(remediation)}.`,
+    { remediation, missing: [...new Set(missing)] },
+  );
+}
+
 export function normalizeInterpolationMethod(value) {
   const method = typeof value === "string" ? value.toLowerCase() : null;
   if (!INTERPOLATION_METHODS.has(method)) {

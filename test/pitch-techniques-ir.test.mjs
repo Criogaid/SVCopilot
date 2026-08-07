@@ -10,6 +10,7 @@ import {
   captureRemediation,
   PITCH_TECHNIQUE_AUTOMATION_PARAMETERS,
   PITCH_TECHNIQUE_CAPTURE_INCLUDE,
+  pitchTechniqueCaptureEvidenceRequired,
   requiredPitchTechniqueAutomationParameters,
 } from "../server/src/pitch-techniques/automation-baseline.js";
 import {
@@ -483,6 +484,22 @@ test("pitch-technique capture requirements have one owner", () => {
     include: ["notes", "automation"],
     automationParameters: ["pitchDelta"],
   });
+  const captureError = pitchTechniqueCaptureEvidenceRequired(
+    pitchOnly,
+    ["automation", "pitchDelta", "automation"]
+  );
+  assert.equal(captureError.code, "CAPTURE_EVIDENCE_REQUIRED");
+  assert.equal(
+    captureError.message,
+    'Capture a range snapshot with sv_snapshot_range arguments {"include":["notes","automation"],"automationParameters":["pitchDelta"]}.'
+  );
+  assert.deepEqual(captureError.details, {
+    remediation: {
+      include: ["notes", "automation"],
+      automationParameters: ["pitchDelta"],
+    },
+    missing: ["automation", "pitchDelta"],
+  });
 
   const sourceFiles = [
     "pitch-gesture-plan.js",
@@ -513,6 +530,13 @@ test("pitch-technique capture requirements have one owner", () => {
   );
   assert.match(irSource, /requiredPitchTechniqueAutomationParameters\(/);
   assert.match(irSource, /captureRemediation\(automationParameters\)/);
+  assert.doesNotMatch(irSource, /function captureEvidenceRequired\(/);
+
+  const plannerSource = readFileSync(
+    fileURLToPath(new URL("../server/src/pitch-gesture-plan.js", import.meta.url)),
+    "utf8"
+  );
+  assert.doesNotMatch(plannerSource, /function captureEvidenceRequired\(/);
 
   const hostSource = readFileSync(
     fileURLToPath(
