@@ -16,6 +16,10 @@ import {
   evaluateCapturedAutomation,
 } from "./pitch-techniques/automation-baseline.js";
 import { buildHostInterpolationPostcondition } from "./pitch-techniques/host-interpolation.js";
+import {
+  TECHNIQUE_CENT_QUANTUM,
+  TECHNIQUE_SECOND_QUANTUM,
+} from "./pitch-techniques/numeric-policy.js";
 import { buildUniformSecondsGrid, splitFiniteRuns } from "./pitch-techniques/time-grid.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
@@ -44,8 +48,6 @@ export const PITCH_CORRECTION_POLICY = Object.freeze({
 const CORRECTION_TARGET_SCHEMA_VERSION = 2;
 const CORRECTION_DENSE_SCHEMA_VERSION = "1";
 const MAX_CURVES_PER_PLAN = MAX_CURVE_OPERATIONS_PER_TRANSACTION;
-const TIME_EPSILON_SECONDS = 1e-9;
-const CENT_QUANTUM = 1e-6;
 
 const CORRECTION_CURVE_PROFILE = Object.freeze({
   schemaVersion: CORRECTION_DENSE_SCHEMA_VERSION,
@@ -58,8 +60,8 @@ const CORRECTION_CURVE_PROFILE = Object.freeze({
       unit: "cent",
       type: "number",
       encoding: "qint",
-      scale: CENT_QUANTUM,
-      maxError: CENT_QUANTUM / 2,
+      scale: TECHNIQUE_CENT_QUANTUM,
+      maxError: TECHNIQUE_CENT_QUANTUM / 2,
     }),
   ]),
 });
@@ -120,7 +122,7 @@ export class PitchCorrectionPlanService {
     });
     const correction = correctionSummary(solved.correctionCent);
     if (
-      objective.predictedRmseCent >= objective.beforeRmseCent - CENT_QUANTUM
+      objective.predictedRmseCent >= objective.beforeRmseCent - TECHNIQUE_CENT_QUANTUM
       || correction.maxAbsCent < PITCH_CORRECTION_POLICY.minimumWriteAbsCent
     ) {
       return noChangeResponse({
@@ -604,7 +606,10 @@ function resampleObservedGrid(grid, targetTimes) {
   const end = grid.timeSeconds.at(-1);
   const targetStart = targetTimes[0];
   const targetEnd = targetTimes.at(-1);
-  if (targetEnd < start - TIME_EPSILON_SECONDS || targetStart > end + TIME_EPSILON_SECONDS) {
+  if (
+    targetEnd < start - TECHNIQUE_SECOND_QUANTUM
+    || targetStart > end + TECHNIQUE_SECOND_QUANTUM
+  ) {
     throw codedError(
       "SAMPLING_GRID_MISALIGNED",
       "source and observed uniform-seconds grids have no overlapping time coverage",
@@ -622,12 +627,15 @@ function resampleObservedGrid(grid, targetTimes) {
     let sourceIndex = run.start;
     for (let targetIndex = 0; targetIndex < targetTimes.length; targetIndex += 1) {
       const seconds = targetTimes[targetIndex];
-      if (seconds < runStart - TIME_EPSILON_SECONDS || seconds > runEnd + TIME_EPSILON_SECONDS) {
+      if (
+        seconds < runStart - TECHNIQUE_SECOND_QUANTUM
+        || seconds > runEnd + TECHNIQUE_SECOND_QUANTUM
+      ) {
         continue;
       }
       while (
         sourceIndex + 1 < run.endExclusive
-        && grid.timeSeconds[sourceIndex + 1] < seconds - TIME_EPSILON_SECONDS
+        && grid.timeSeconds[sourceIndex + 1] < seconds - TECHNIQUE_SECOND_QUANTUM
       ) {
         sourceIndex += 1;
       }
@@ -867,7 +875,10 @@ function assertCorrectionSlope(correctionCent, timeSeconds) {
       maximumObserved = Math.max(maximumObserved, slope);
     }
   }
-  if (maximumObserved > PITCH_CORRECTION_POLICY.maxSlopeCentPerSecond + CENT_QUANTUM) {
+  if (
+    maximumObserved
+    > PITCH_CORRECTION_POLICY.maxSlopeCentPerSecond + TECHNIQUE_CENT_QUANTUM
+  ) {
     throw codedError(
       "CORRECTION_SLOPE_LIMIT",
       "projected correction exceeds the server slope policy",
@@ -1128,8 +1139,10 @@ function encodeFrameSeries(values, kind, unit) {
         unit,
         type: "number",
         encoding: "qint",
-        scale: unit === "second" ? 1e-9 : CENT_QUANTUM,
-        maxError: unit === "second" ? 5e-10 : CENT_QUANTUM / 2,
+        scale: unit === "second" ? TECHNIQUE_SECOND_QUANTUM : TECHNIQUE_CENT_QUANTUM,
+        maxError: unit === "second"
+          ? TECHNIQUE_SECOND_QUANTUM / 2
+          : TECHNIQUE_CENT_QUANTUM / 2,
       },
     ],
   };
@@ -1226,12 +1239,14 @@ function rmse(values) {
 }
 
 function quantize(value) {
-  const result = Number((Math.round(value / CENT_QUANTUM) * CENT_QUANTUM).toFixed(6));
+  const result = Number((
+    Math.round(value / TECHNIQUE_CENT_QUANTUM) * TECHNIQUE_CENT_QUANTUM
+  ).toFixed(6));
   return Object.is(result, -0) ? 0 : result;
 }
 
 function sameSeconds(left, right) {
-  return Math.abs(left - right) <= TIME_EPSILON_SECONDS;
+  return Math.abs(left - right) <= TECHNIQUE_SECOND_QUANTUM;
 }
 
 function sameIntegerArray(left, right) {

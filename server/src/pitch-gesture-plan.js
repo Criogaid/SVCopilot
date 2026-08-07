@@ -18,6 +18,10 @@ import { normalizeTechniqueIr } from "./pitch-techniques/ir.js";
 import { composeTechniqueContributions } from "./pitch-techniques/compose.js";
 import { compilePitchDeltaMutationPlan } from "./pitch-techniques/pitch-delta-compiler.js";
 import { buildHostInterpolationPostcondition } from "./pitch-techniques/host-interpolation.js";
+import {
+  TECHNIQUE_CENT_QUANTUM,
+  TECHNIQUE_SECOND_QUANTUM,
+} from "./pitch-techniques/numeric-policy.js";
 import { buildUniformSecondsGrid } from "./pitch-techniques/time-grid.js";
 import {
   captureRemediation,
@@ -43,8 +47,6 @@ const MAX_GESTURES = 32;
 const MAX_VERIFICATION_MANDATORY_SAMPLES = 256;
 const MAX_VERIFICATION_ADAPTIVE_SAMPLES = 128;
 const BASE_SAMPLE_INTERVAL_SECONDS = 0.004;
-const CENT_QUANTUM = 1e-6;
-const SECOND_QUANTUM = 1e-9;
 const PHASE_LIMIT_RAD = 6.283185307179;
 
 const DENSE_POINT_PROFILE = Object.freeze({
@@ -58,8 +60,8 @@ const DENSE_POINT_PROFILE = Object.freeze({
       unit: "parameter_value",
       type: "number",
       encoding: "qint",
-      scale: CENT_QUANTUM,
-      maxError: CENT_QUANTUM / 2,
+      scale: TECHNIQUE_CENT_QUANTUM,
+      maxError: TECHNIQUE_CENT_QUANTUM / 2,
     }),
   ]),
 });
@@ -75,8 +77,8 @@ const CORRECTION_TARGET_PROFILE = Object.freeze({
       unit: "cent",
       type: "number",
       encoding: "qint",
-      scale: CENT_QUANTUM,
-      maxError: CENT_QUANTUM / 2,
+      scale: TECHNIQUE_CENT_QUANTUM,
+      maxError: TECHNIQUE_CENT_QUANTUM / 2,
     }),
   ]),
 });
@@ -959,8 +961,8 @@ function buildPitchDescriptors(ir, loaded, input) {
 
 function evaluateTransitionContribution({ technique, compiled, seconds, side }) {
   if (
-    seconds < technique.span.fromSeconds - SECOND_QUANTUM
-    || seconds > technique.span.toSeconds + SECOND_QUANTUM
+    seconds < technique.span.fromSeconds - TECHNIQUE_SECOND_QUANTUM
+    || seconds > technique.span.toSeconds + TECHNIQUE_SECOND_QUANTUM
   ) {
     return 0;
   }
@@ -1671,7 +1673,7 @@ function mergeSpans(spans) {
   const merged = [];
   for (const span of sorted) {
     const previous = merged.at(-1);
-    if (!previous || span.fromSeconds > previous.toSeconds + SECOND_QUANTUM) {
+    if (!previous || span.fromSeconds > previous.toSeconds + TECHNIQUE_SECOND_QUANTUM) {
       merged.push({ ...span });
       continue;
     }
@@ -1785,17 +1787,17 @@ function assertStrictOrder(left, right, leftName, rightName, path) {
 }
 
 function quantize(value) {
-  const output = Math.round(value / CENT_QUANTUM) * CENT_QUANTUM;
+  const output = Math.round(value / TECHNIQUE_CENT_QUANTUM) * TECHNIQUE_CENT_QUANTUM;
   return Object.is(output, -0) ? 0 : output;
 }
 
 function quantizeSeconds(value) {
-  const output = Math.round(value / SECOND_QUANTUM) * SECOND_QUANTUM;
+  const output = Math.round(value / TECHNIQUE_SECOND_QUANTUM) * TECHNIQUE_SECOND_QUANTUM;
   return Object.is(output, -0) ? 0 : output;
 }
 
 function sameValue(left, right) {
-  return Math.abs(left - right) <= CENT_QUANTUM;
+  return Math.abs(left - right) <= TECHNIQUE_CENT_QUANTUM;
 }
 
 function deepFreeze(value) {

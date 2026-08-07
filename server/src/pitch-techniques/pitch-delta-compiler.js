@@ -7,15 +7,15 @@ import {
   projectTransitionMandatoryBlickAnchors,
 } from "./model.js";
 import { assertNormalizedTechniqueIr } from "./ir.js";
+import {
+  TECHNIQUE_CENT_QUANTUM,
+  TECHNIQUE_SECOND_QUANTUM,
+} from "./numeric-policy.js";
 import { codedError } from "../coded-error.js";
 import { isRecord } from "../value-shape.js";
 
 export const PITCH_DELTA_MAX_COMPILED_POINTS = 4_000;
 export const PITCH_DELTA_MAX_POINTS_PER_CURVE = 2_000;
-
-const TIME_TOLERANCE_SECONDS = 1e-9;
-const CENT_QUANTUM = 1e-6;
-const CENT_TOLERANCE = CENT_QUANTUM;
 
 const PITCH_DELTA_POINT_DENSE_PROFILE = Object.freeze({
   schemaVersion: "1",
@@ -28,8 +28,8 @@ const PITCH_DELTA_POINT_DENSE_PROFILE = Object.freeze({
       unit: "cent",
       type: "number",
       encoding: "qint",
-      scale: CENT_QUANTUM,
-      maxError: CENT_QUANTUM / 2,
+      scale: TECHNIQUE_CENT_QUANTUM,
+      maxError: TECHNIQUE_CENT_QUANTUM / 2,
     }),
   ]),
 });
@@ -539,7 +539,10 @@ function assertTransitionAnchors(transitions, anchors) {
     }
     const beforeAbsolutePitch = transition.fromNote.pitchSemitone + before.contributionCents / 100;
     const atAbsolutePitch = transition.toNote.pitchSemitone + at.contributionCents / 100;
-    if (Math.abs(beforeAbsolutePitch - atAbsolutePitch) > CENT_TOLERANCE / 100) {
+    if (
+      Math.abs(beforeAbsolutePitch - atAbsolutePitch)
+      > TECHNIQUE_CENT_QUANTUM / 100
+    ) {
       throw codedError("TRANSITION_SCORE_STEP_NOT_CANCELLED", "score-step absolute pitch is discontinuous", {
         canonicalKey,
         beforeAbsolutePitch,
@@ -646,8 +649,8 @@ function insertDensePoint(run, point) {
 function attachMandatoryAnchors({ runs, anchors, evidence, transitions }) {
   for (const anchor of anchors) {
     const run = runs.find((candidate) => (
-      anchor.timeSeconds >= candidate.startSeconds - TIME_TOLERANCE_SECONDS
-      && anchor.timeSeconds <= candidate.endSeconds + TIME_TOLERANCE_SECONDS
+      anchor.timeSeconds >= candidate.startSeconds - TECHNIQUE_SECOND_QUANTUM
+      && anchor.timeSeconds <= candidate.endSeconds + TECHNIQUE_SECOND_QUANTUM
     ));
     if (!run) {
       throw codedError("MANDATORY_ANCHOR_OUTSIDE_FINITE_RUN", "mandatory anchors cannot cross a composition gap", {
@@ -809,16 +812,16 @@ function normalizeMaxPoints(value) {
 }
 
 function quantizeCents(value) {
-  const quantized = Math.round(value / CENT_QUANTUM) * CENT_QUANTUM;
+  const quantized = Math.round(value / TECHNIQUE_CENT_QUANTUM) * TECHNIQUE_CENT_QUANTUM;
   return Object.is(quantized, -0) ? 0 : quantized;
 }
 
 function sameSeconds(left, right) {
-  return Math.abs(left - right) <= TIME_TOLERANCE_SECONDS;
+  return Math.abs(left - right) <= TECHNIQUE_SECOND_QUANTUM;
 }
 
 function sameCents(left, right) {
-  return Math.abs(left - right) <= CENT_TOLERANCE;
+  return Math.abs(left - right) <= TECHNIQUE_CENT_QUANTUM;
 }
 
 function techniqueReference(technique) {

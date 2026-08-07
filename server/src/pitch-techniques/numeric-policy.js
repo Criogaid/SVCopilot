@@ -1,0 +1,2 @@
+export const TECHNIQUE_SECOND_QUANTUM = 1e-9;
+export const TECHNIQUE_CENT_QUANTUM = 1e-6;

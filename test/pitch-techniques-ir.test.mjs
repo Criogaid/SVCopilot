@@ -7,6 +7,10 @@ import { canonicalize, contentHash } from "../server/src/canonical-json.js";
 import { encodeToolError } from "../server/src/mcp-result-encoder.js";
 import { AUTOMATION_INTERPOLATION_METHODS } from "../server/src/pitch-techniques/automation-interpolation.js";
 import {
+  TECHNIQUE_CENT_QUANTUM,
+  TECHNIQUE_SECOND_QUANTUM,
+} from "../server/src/pitch-techniques/numeric-policy.js";
+import {
   canonicalizeTechniques as referenceCanonicalizeTechniques,
   SEMANTIC_NUMERIC_QUANTA as referenceSemanticNumericQuanta,
   TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA as referenceTechniqueIrNumericFieldSchema,
@@ -191,6 +195,34 @@ test("pitch-technique second and cent fields retain their numeric precision", ()
     centFields.map((field) => TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA[field].quantum),
     [1e-6, 1e-6, 1e-6],
   );
+  assert.equal(TECHNIQUE_SECOND_QUANTUM, 1e-9);
+  assert.equal(TECHNIQUE_CENT_QUANTUM, 1e-6);
+});
+
+test("pitch-technique numeric policy has no local shadow constants", () => {
+  const files = [
+    "pitch-correction-plan.js",
+    "pitch-gesture-plan.js",
+    "pitch-technique-analysis.js",
+    "pitch-techniques/model.js",
+    "pitch-techniques/pitch-delta-compiler.js",
+    "pitch-techniques/time-grid.js",
+  ];
+  const shadowDeclaration = /const\s+(?:CENT_QUANTUM|SECOND_QUANTUM|TIME_(?:EPSILON|TOLERANCE)_SECONDS)\s*=/;
+  const offenders = [];
+  const missingImports = [];
+
+  for (const file of files) {
+    const source = readFileSync(
+      fileURLToPath(new URL(`../server/src/${file}`, import.meta.url)),
+      "utf8",
+    );
+    if (shadowDeclaration.test(source)) offenders.push(file);
+    if (!source.includes("numeric-policy.js")) missingImports.push(file);
+  }
+
+  assert.deepEqual(offenders, [], `local numeric-policy copies: ${offenders.join(", ")}`);
+  assert.deepEqual(missingImports, [], `missing numeric-policy imports: ${missingImports.join(", ")}`);
 });
 
 test("TechniqueIR materializes canonical values and returns a deeply frozen sealed IR", () => {

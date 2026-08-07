@@ -1,9 +1,9 @@
 import { codedError } from "../coded-error.js";
 import { blickAtSeconds, secondsAtBlick } from "../musical-time.js";
 import { isRecord } from "../value-shape.js";
+import { TECHNIQUE_SECOND_QUANTUM } from "./numeric-policy.js";
 
 const MAX_UNIFORM_SECONDS_FRAMES = 20_000;
-const TIME_EPSILON_SECONDS = 1e-9;
 
 export function buildUniformSecondsGrid(input) {
   const source = normalizeSource(input);
@@ -37,7 +37,7 @@ export function buildUniformSecondsGrid(input) {
   const startSeconds = sourceSeconds[0];
   const endSeconds = sourceSeconds[sourceSeconds.length - 1];
   const frames = Math.floor(
-    (endSeconds - startSeconds) / sampleIntervalSeconds + TIME_EPSILON_SECONDS
+    (endSeconds - startSeconds) / sampleIntervalSeconds + TECHNIQUE_SECOND_QUANTUM
   ) + 1;
   if (!Number.isSafeInteger(frames) || frames < 1 || frames > MAX_UNIFORM_SECONDS_FRAMES) {
     return unavailableGrid(source, "uniform_grid_limit_exceeded", {
@@ -202,7 +202,8 @@ function resampleFiniteRuns({
     while (
       runEnd + 1 < sourceValues.length &&
       Number.isFinite(sourceValues[runEnd + 1]) &&
-      sourceSeconds[runEnd + 1] - sourceSeconds[runEnd] <= maxGapSeconds + TIME_EPSILON_SECONDS
+      sourceSeconds[runEnd + 1] - sourceSeconds[runEnd]
+      <= maxGapSeconds + TECHNIQUE_SECOND_QUANTUM
     ) {
       runEnd += 1;
     }
@@ -232,18 +233,24 @@ function fillFiniteRun({
 }) {
   const firstGridIndex = Math.max(
     0,
-    Math.ceil((sourceSeconds[runStart] - startSeconds) / sampleIntervalSeconds - TIME_EPSILON_SECONDS)
+    Math.ceil(
+      (sourceSeconds[runStart] - startSeconds) / sampleIntervalSeconds
+      - TECHNIQUE_SECOND_QUANTUM,
+    )
   );
   const lastGridIndex = Math.min(
     values.length - 1,
-    Math.floor((sourceSeconds[runEnd] - startSeconds) / sampleIntervalSeconds + TIME_EPSILON_SECONDS)
+    Math.floor(
+      (sourceSeconds[runEnd] - startSeconds) / sampleIntervalSeconds
+      + TECHNIQUE_SECOND_QUANTUM,
+    )
   );
   let sourceIndex = runStart;
   for (let gridIndex = firstGridIndex; gridIndex <= lastGridIndex; gridIndex += 1) {
     const seconds = startSeconds + gridIndex * sampleIntervalSeconds;
     while (
       sourceIndex < runEnd &&
-      sourceSeconds[sourceIndex + 1] < seconds - TIME_EPSILON_SECONDS
+      sourceSeconds[sourceIndex + 1] < seconds - TECHNIQUE_SECOND_QUANTUM
     ) {
       sourceIndex += 1;
     }
@@ -256,8 +263,8 @@ function fillFiniteRun({
       const rightSeconds = sourceSeconds[sourceIndex + 1];
       if (
         rightSeconds === undefined ||
-        seconds < leftSeconds - TIME_EPSILON_SECONDS ||
-        seconds > rightSeconds + TIME_EPSILON_SECONDS
+        seconds < leftSeconds - TECHNIQUE_SECOND_QUANTUM ||
+        seconds > rightSeconds + TECHNIQUE_SECOND_QUANTUM
       ) continue;
       const ratio = Math.min(
         1,
@@ -309,7 +316,7 @@ function freezeGrid(grid) {
 }
 
 function sameSeconds(left, right) {
-  return Math.abs(left - right) <= TIME_EPSILON_SECONDS;
+  return Math.abs(left - right) <= TECHNIQUE_SECOND_QUANTUM;
 }
 
 function assertKnownKeys(value, allowed, label) {

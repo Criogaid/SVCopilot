@@ -13,6 +13,7 @@ import {
   revalidateFitWorkerResult,
 } from "./pitch-techniques/fit-worker.js";
 import { richardsTransition } from "./pitch-techniques/richards.js";
+import { TECHNIQUE_SECOND_QUANTUM } from "./pitch-techniques/numeric-policy.js";
 import { buildUniformSecondsGrid } from "./pitch-techniques/time-grid.js";
 import { ServiceTiming } from "./service-timing.js";
 import { selectOccurrenceByOrdinal } from "./scope-source.js";
@@ -75,7 +76,6 @@ const CANDIDATE_KIND_ORDER = new Map([
   ["transient", 1],
   ["vibrato", 2],
 ]);
-const TIME_EPSILON_SECONDS = 1e-9;
 
 /**
  * 从已捕获的 computed pitch 中分解可解释的音高技法。
@@ -590,15 +590,15 @@ function buildScoreBaseline(grid, notes) {
     const seconds = grid.timeSeconds[index];
     while (
       cursor < notes.length &&
-      seconds >= notes[cursor].endSeconds - TIME_EPSILON_SECONDS
+      seconds >= notes[cursor].endSeconds - TECHNIQUE_SECOND_QUANTUM
     ) {
       cursor += 1;
     }
     const note = notes[cursor];
     if (
       !note ||
-      seconds < note.onsetSeconds - TIME_EPSILON_SECONDS ||
-      seconds >= note.endSeconds - TIME_EPSILON_SECONDS
+      seconds < note.onsetSeconds - TECHNIQUE_SECOND_QUANTUM ||
+      seconds >= note.endSeconds - TECHNIQUE_SECOND_QUANTUM
     ) {
       continue;
     }
@@ -1286,13 +1286,13 @@ function endpointEvidence(samples, fromSeconds, toSeconds) {
   const head = samples
     .filter((sample) => (
       Number.isFinite(sample.cents) &&
-      sample.timeSeconds <= fromSeconds + edgeSeconds + TIME_EPSILON_SECONDS
+      sample.timeSeconds <= fromSeconds + edgeSeconds + TECHNIQUE_SECOND_QUANTUM
     ))
     .map((sample) => sample.cents);
   const tail = samples
     .filter((sample) => (
       Number.isFinite(sample.cents) &&
-      sample.timeSeconds >= toSeconds - edgeSeconds - TIME_EPSILON_SECONDS
+      sample.timeSeconds >= toSeconds - edgeSeconds - TECHNIQUE_SECOND_QUANTUM
     ))
     .map((sample) => sample.cents);
   if (head.length === 0 || tail.length === 0) return null;
@@ -1556,8 +1556,8 @@ function frameIndexesInSpan(grid, fromSeconds, toSeconds) {
   const indexes = [];
   for (let index = 0; index < grid.frames; index += 1) {
     const seconds = grid.timeSeconds[index];
-    if (seconds < fromSeconds - TIME_EPSILON_SECONDS) continue;
-    if (seconds > toSeconds + TIME_EPSILON_SECONDS) break;
+    if (seconds < fromSeconds - TECHNIQUE_SECOND_QUANTUM) continue;
+    if (seconds > toSeconds + TECHNIQUE_SECOND_QUANTUM) break;
     indexes.push(index);
   }
   return indexes;
@@ -1587,8 +1587,8 @@ function longestFiniteFrameRun(indexes, observedCents, scoreCents) {
 
 function spansOverlap(left, right) {
   return (
-    left.fromSeconds < right.toSeconds - TIME_EPSILON_SECONDS &&
-    right.fromSeconds < left.toSeconds - TIME_EPSILON_SECONDS
+    left.fromSeconds < right.toSeconds - TECHNIQUE_SECOND_QUANTUM &&
+    right.fromSeconds < left.toSeconds - TECHNIQUE_SECOND_QUANTUM
   );
 }
 

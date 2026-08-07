@@ -2,6 +2,10 @@
 // 的唯一定义处。它是运行时代码，被 planner、compiler 与分析器直接引用；
 // docs/pitch-techniques/reference/model.mjs 只是再导出本文件，不持有第二份实现。
 import { contentHash } from "../canonical-json.js";
+import {
+  TECHNIQUE_CENT_QUANTUM,
+  TECHNIQUE_SECOND_QUANTUM,
+} from "./numeric-policy.js";
 
 export const TRANSIENT_TAPER_RATIO = 0.25;
 export const PITCH_DELTA_LIMIT_CENT = 1200;
@@ -62,7 +66,7 @@ const NUMERIC_FIELD_GROUPS = Object.freeze([
       "toSeconds",
     ],
     unit: "second",
-    quantum: 1e-9,
+    quantum: TECHNIQUE_SECOND_QUANTUM,
     domain: "finite",
     owners: ["paper_model", "pitch_gesture", "sampling"],
   },
@@ -78,7 +82,7 @@ const NUMERIC_FIELD_GROUPS = Object.freeze([
       "depthCents", "maxAbsCents", "maxAbsCorrectionCent", "maxFitErrorCent", "pitchDelta",
     ],
     unit: "cent",
-    quantum: 1e-6,
+    quantum: TECHNIQUE_CENT_QUANTUM,
     domain: "finite",
     owners: ["pitch_gesture", "correction", "expression_gesture"],
   },
