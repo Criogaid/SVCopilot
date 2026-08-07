@@ -11,6 +11,10 @@ import AjvModule from "../server/node_modules/ajv/dist/ajv.js";
 
 import { ArtifactStore } from "../server/src/artifact-store.js";
 import {
+  AUDITION_COMPARE_REQUEST_POLICY,
+  AUDITION_COMPARE_VARIANT_LABELS,
+} from "../server/src/audition-compare.js";
+import {
   BAKE_COMPUTED_PITCH_REQUEST_POLICY,
   BAKE_PITCH_DELTA_HANDLINGS,
   BAKE_STRATEGIES,
@@ -550,6 +554,92 @@ test("pitch-technique candidate limits have one runtime and schema owner", async
       new RegExp(`PITCH_TECHNIQUE_ANALYSIS_DEFAULTS\\.${property}`)
     );
   }
+});
+
+test("audition-compare request policy owns runtime bounds and served schema", async () => {
+  const expectedPolicy = {
+    variantCount: 2,
+    maxVariantTracks: 32,
+    order: { minimumItems: 2, maximumItems: 8 },
+    repeats: { minimum: 1, maximum: 4, default: 1 },
+    gapMs: { minimum: 0, maximum: 5000, default: 400 },
+    estimatedDurationMs: { minimum: 100, maximum: 600000, default: 8000 },
+    autoRestore: { const: true, default: true },
+    stopToleranceMs: { minimum: 0, maximum: 2000, default: 100 },
+  };
+  assert.deepEqual(AUDITION_COMPARE_REQUEST_POLICY, expectedPolicy);
+  assert.deepEqual(AUDITION_COMPARE_VARIANT_LABELS, ["a", "b"]);
+
+  const schemas = await fetchServedSchemas(["sv_audition_compare"]);
+  const properties = schemas.sv_audition_compare.properties;
+  assert.equal(properties.variants.minItems, expectedPolicy.variantCount);
+  assert.equal(properties.variants.maxItems, expectedPolicy.variantCount);
+  assert.deepEqual(properties.variants.items.properties.label.enum, ["a", "b"]);
+  assert.equal(
+    properties.variants.items.properties.soloTrackIndices.maxItems,
+    expectedPolicy.maxVariantTracks
+  );
+  assert.equal(properties.order.minItems, expectedPolicy.order.minimumItems);
+  assert.equal(properties.order.maxItems, expectedPolicy.order.maximumItems);
+  assert.deepEqual(properties.order.items.enum, ["a", "b"]);
+  for (const [name, policy] of Object.entries({
+    repeats: expectedPolicy.repeats,
+    gapMs: expectedPolicy.gapMs,
+    estimatedDurationMs: expectedPolicy.estimatedDurationMs,
+    stopToleranceMs: expectedPolicy.stopToleranceMs,
+  })) {
+    assert.deepEqual(properties[name], {
+      type: "integer",
+      ...policy,
+      description: properties[name].description,
+    });
+  }
+  assert.deepEqual(
+    { const: properties.autoRestore.const, default: properties.autoRestore.default },
+    expectedPolicy.autoRestore
+  );
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  const serviceSource = readFileSync(
+    path.resolve(testDir, "..", "server", "src", "audition-compare.js"),
+    "utf8"
+  );
+  const toolSource = indexSource.slice(
+    indexSource.indexOf('name: "sv_audition_compare"'),
+    indexSource.indexOf('name: "sv_get_audition_compare"')
+  );
+  for (const property of ["repeats", "gapMs", "estimatedDurationMs", "autoRestore", "stopToleranceMs"]) {
+    assert.match(
+      toolSource,
+      new RegExp(`\\.\\.\\.AUDITION_COMPARE_REQUEST_POLICY\\.${property}`)
+    );
+  }
+  assert.match(toolSource, /enum: AUDITION_COMPARE_VARIANT_LABELS/);
+
+  const normalizerSource = serviceSource.slice(
+    serviceSource.indexOf("function normalizeCompareRequest"),
+    serviceSource.indexOf("function failureResult")
+  );
+  for (const property of [
+    "variantCount",
+    "order",
+    "repeats",
+    "gapMs",
+    "estimatedDurationMs",
+    "autoRestore",
+    "stopToleranceMs",
+  ]) {
+    assert.match(
+      normalizerSource,
+      new RegExp(`AUDITION_COMPARE_REQUEST_POLICY\\.${property}`)
+    );
+  }
+  assert.equal(
+    normalizerSource.match(/AUDITION_COMPARE_REQUEST_POLICY\.maxVariantTracks/g)?.length,
+    2
+  );
+  assert.match(normalizerSource, /AUDITION_COMPARE_VARIANT_LABELS\.includes/);
+  assert.doesNotMatch(serviceSource, /\b(?:MAX_VARIANT_TRACKS|DEFAULT_GAP_MS)\b/);
 });
 
 test("served optional context IDs distinguish processing targets from legacy lyric fallback", async () => {

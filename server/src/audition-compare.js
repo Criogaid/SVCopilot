@@ -19,8 +19,17 @@ import { isRecord } from "./value-shape.js";
 //   的两个版本（不同 track solo 配置），因此不产生任何工程内容 Undo。
 // - MCP 听不到声音：perception 恒为 human_only，只报告播放顺序与恢复证据。
 
-const MAX_VARIANT_TRACKS = 32;
-const DEFAULT_GAP_MS = 400;
+export const AUDITION_COMPARE_VARIANT_LABELS = Object.freeze(["a", "b"]);
+export const AUDITION_COMPARE_REQUEST_POLICY = Object.freeze({
+  variantCount: 2,
+  maxVariantTracks: 32,
+  order: Object.freeze({ minimumItems: 2, maximumItems: 8 }),
+  repeats: Object.freeze({ minimum: 1, maximum: 4, default: 1 }),
+  gapMs: Object.freeze({ minimum: 0, maximum: 5_000, default: 400 }),
+  estimatedDurationMs: Object.freeze({ minimum: 100, maximum: 600_000, default: 8_000 }),
+  autoRestore: Object.freeze({ const: true, default: true }),
+  stopToleranceMs: Object.freeze({ minimum: 0, maximum: 2_000, default: 100 }),
+});
 
 const PROVENANCE = Object.freeze({
   perception: "human_only",
@@ -426,7 +435,10 @@ function normalizeCompareRequest(request) {
   if (!Number.isSafeInteger(toBlick) || toBlick <= fromBlick) {
     throw codedError("INVALID_ARGUMENTS", "toBlick must be an integer greater than fromBlick");
   }
-  if (!Array.isArray(request.variants) || request.variants.length !== 2) {
+  if (
+    !Array.isArray(request.variants) ||
+    request.variants.length !== AUDITION_COMPARE_REQUEST_POLICY.variantCount
+  ) {
     throw codedError("INVALID_ARGUMENTS", "variants must contain exactly two entries (A and B)");
   }
   const variants = request.variants.map((variant, index) => {
@@ -434,17 +446,17 @@ function normalizeCompareRequest(request) {
       throw codedError("INVALID_ARGUMENTS", `variants[${index}] must be an object`);
     }
     assertKnownKeys(variant, ["label", "soloTrackIndices"], `variants[${index}]`);
-    if (variant.label !== "a" && variant.label !== "b") {
+    if (!AUDITION_COMPARE_VARIANT_LABELS.includes(variant.label)) {
       throw codedError("INVALID_ARGUMENTS", `variants[${index}].label must be "a" or "b"`);
     }
     if (
       !Array.isArray(variant.soloTrackIndices) ||
       variant.soloTrackIndices.length === 0 ||
-      variant.soloTrackIndices.length > MAX_VARIANT_TRACKS
+      variant.soloTrackIndices.length > AUDITION_COMPARE_REQUEST_POLICY.maxVariantTracks
     ) {
       throw codedError(
         "INVALID_ARGUMENTS",
-        `variants[${index}].soloTrackIndices must list 1-${MAX_VARIANT_TRACKS} track indices`
+        `variants[${index}].soloTrackIndices must list 1-${AUDITION_COMPARE_REQUEST_POLICY.maxVariantTracks} track indices`
       );
     }
     for (const trackIndex of variant.soloTrackIndices) {
@@ -470,24 +482,36 @@ function normalizeCompareRequest(request) {
       "both variants solo the same tracks; there is nothing to compare"
     );
   }
-  const repeats = request.repeats ?? 1;
-  if (!Number.isSafeInteger(repeats) || repeats < 1 || repeats > 4) {
+  const repeatsPolicy = AUDITION_COMPARE_REQUEST_POLICY.repeats;
+  const repeats = request.repeats ?? repeatsPolicy.default;
+  if (
+    !Number.isSafeInteger(repeats) ||
+    repeats < repeatsPolicy.minimum ||
+    repeats > repeatsPolicy.maximum
+  ) {
     throw codedError("INVALID_ARGUMENTS", "repeats must be an integer between 1 and 4");
   }
   let order;
   if (request.order === undefined) {
     order = [];
-    for (let round = 0; round < repeats; round += 1) order.push("a", "b");
+    for (let round = 0; round < repeats; round += 1) {
+      order.push(...AUDITION_COMPARE_VARIANT_LABELS);
+    }
   } else {
-    if (!Array.isArray(request.order) || request.order.length < 2 || request.order.length > 8) {
+    const orderPolicy = AUDITION_COMPARE_REQUEST_POLICY.order;
+    if (
+      !Array.isArray(request.order) ||
+      request.order.length < orderPolicy.minimumItems ||
+      request.order.length > orderPolicy.maximumItems
+    ) {
       throw codedError("INVALID_ARGUMENTS", "order must list 2-8 variant labels");
     }
     for (const label of request.order) {
-      if (label !== "a" && label !== "b") {
+      if (!AUDITION_COMPARE_VARIANT_LABELS.includes(label)) {
         throw codedError("INVALID_ARGUMENTS", 'order entries must be "a" or "b"');
       }
     }
-    if (!request.order.includes("a") || !request.order.includes("b")) {
+    if (!AUDITION_COMPARE_VARIANT_LABELS.every((label) => request.order.includes(label))) {
       throw codedError("INVALID_ARGUMENTS", "order must play both variants at least once");
     }
     if (request.repeats !== undefined) {
@@ -495,28 +519,36 @@ function normalizeCompareRequest(request) {
     }
     order = [...request.order];
   }
-  const gapMs = request.gapMs ?? DEFAULT_GAP_MS;
-  if (!Number.isSafeInteger(gapMs) || gapMs < 0 || gapMs > 5000) {
+  const gapPolicy = AUDITION_COMPARE_REQUEST_POLICY.gapMs;
+  const gapMs = request.gapMs ?? gapPolicy.default;
+  if (!Number.isSafeInteger(gapMs) || gapMs < gapPolicy.minimum || gapMs > gapPolicy.maximum) {
     throw codedError("INVALID_ARGUMENTS", "gapMs must be an integer between 0 and 5000");
   }
-  const autoRestore = request.autoRestore ?? true;
-  if (autoRestore !== true) {
+  const autoRestorePolicy = AUDITION_COMPARE_REQUEST_POLICY.autoRestore;
+  const autoRestore = request.autoRestore ?? autoRestorePolicy.default;
+  if (autoRestore !== autoRestorePolicy.const) {
     throw codedError(
       "INVALID_ARGUMENTS",
       "autoRestore must be true because every variant must restore the shared A/B baseline"
     );
   }
-  const stopToleranceMs = request.stopToleranceMs ?? 100;
-  if (!Number.isSafeInteger(stopToleranceMs) || stopToleranceMs < 0 || stopToleranceMs > 2000) {
+  const stopTolerancePolicy = AUDITION_COMPARE_REQUEST_POLICY.stopToleranceMs;
+  const stopToleranceMs = request.stopToleranceMs ?? stopTolerancePolicy.default;
+  if (
+    !Number.isSafeInteger(stopToleranceMs) ||
+    stopToleranceMs < stopTolerancePolicy.minimum ||
+    stopToleranceMs > stopTolerancePolicy.maximum
+  ) {
     throw codedError("INVALID_ARGUMENTS", "stopToleranceMs must be an integer between 0 and 2000");
   }
   // 段长换算需要 TimeAxis，而调度必须在协调器之外进行；调用方可用 range 的秒数覆盖，
   // 否则用一个保守默认值，真正的停止时刻仍由底层 audition 的 auto-stop 决定。
-  const estimatedDurationMs = request.estimatedDurationMs ?? 8000;
+  const durationPolicy = AUDITION_COMPARE_REQUEST_POLICY.estimatedDurationMs;
+  const estimatedDurationMs = request.estimatedDurationMs ?? durationPolicy.default;
   if (
     !Number.isSafeInteger(estimatedDurationMs) ||
-    estimatedDurationMs < 100 ||
-    estimatedDurationMs > 600000
+    estimatedDurationMs < durationPolicy.minimum ||
+    estimatedDurationMs > durationPolicy.maximum
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",

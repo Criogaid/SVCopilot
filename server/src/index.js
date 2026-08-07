@@ -24,7 +24,11 @@ import {
   searchApi,
 } from "./api-catalog.js";
 import { HostSession } from "./host-session.js";
-import { AuditionCompareService } from "./audition-compare.js";
+import {
+  AUDITION_COMPARE_REQUEST_POLICY,
+  AUDITION_COMPARE_VARIANT_LABELS,
+  AuditionCompareService,
+} from "./audition-compare.js";
 import { AuditionService } from "./audition.js";
 import {
   BAKE_COMPUTED_PITCH_REQUEST_POLICY,
@@ -2856,18 +2860,18 @@ export const TOOLS = [
         toBlick: { type: "integer", minimum: 1 },
         variants: {
           type: "array",
-          minItems: 2,
-          maxItems: 2,
+          minItems: AUDITION_COMPARE_REQUEST_POLICY.variantCount,
+          maxItems: AUDITION_COMPARE_REQUEST_POLICY.variantCount,
           description: 'Exactly two variants labelled "a" and "b" with different solo configurations.',
           items: {
             type: "object",
             additionalProperties: false,
             properties: {
-              label: { enum: ["a", "b"] },
+              label: { enum: AUDITION_COMPARE_VARIANT_LABELS },
               soloTrackIndices: {
                 type: "array",
                 minItems: 1,
-                maxItems: 32,
+                maxItems: AUDITION_COMPARE_REQUEST_POLICY.maxVariantTracks,
                 items: { type: "integer", minimum: 0 },
                 description: "0-based tracks soloed while this variant plays.",
               },
@@ -2877,45 +2881,36 @@ export const TOOLS = [
         },
         order: {
           type: "array",
-          minItems: 2,
-          maxItems: 8,
-          items: { enum: ["a", "b"] },
+          minItems: AUDITION_COMPARE_REQUEST_POLICY.order.minimumItems,
+          maxItems: AUDITION_COMPARE_REQUEST_POLICY.order.maximumItems,
+          items: { enum: AUDITION_COMPARE_VARIANT_LABELS },
           description:
             'Explicit playback order, e.g. ["a","b","a","b"]. Mutually exclusive with repeats; must include both labels.',
         },
         repeats: {
           type: "integer",
-          minimum: 1,
-          maximum: 4,
-          default: 1,
+          ...AUDITION_COMPARE_REQUEST_POLICY.repeats,
           description: 'Number of a-then-b rounds when order is omitted. Mutually exclusive with order.',
         },
         gapMs: {
           type: "integer",
-          minimum: 0,
-          maximum: 5000,
-          default: 400,
+          ...AUDITION_COMPARE_REQUEST_POLICY.gapMs,
           description: "Silence between variants so the listener can reset.",
         },
         estimatedDurationMs: {
           type: "integer",
-          minimum: 100,
-          maximum: 600000,
-          default: 8000,
+          ...AUDITION_COMPARE_REQUEST_POLICY.estimatedDurationMs,
           description:
             "How long the range takes to play, used only to schedule the switch between variants. The authoritative stop is still the underlying audition's own auto-stop. Compute it from the range's seconds when you know the tempo.",
         },
         autoRestore: {
-          const: true,
-          default: true,
+          ...AUDITION_COMPARE_REQUEST_POLICY.autoRestore,
           description:
             "Must remain true: restoring each variant is the safety invariant that gives A and B one baseline.",
         },
         stopToleranceMs: {
           type: "integer",
-          minimum: 0,
-          maximum: 2000,
-          default: 100,
+          ...AUDITION_COMPARE_REQUEST_POLICY.stopToleranceMs,
           description: "Passed through to each variant's audition for overrun reporting.",
         },
       },
