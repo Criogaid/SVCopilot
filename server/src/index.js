@@ -34,6 +34,7 @@ import {
 import { PitchTechniqueAnalysisService } from "./pitch-technique-analysis.js";
 import {
   ExpressionPlanService,
+  EXPRESSION_PLAN_REQUEST_POLICY,
   INTENT_EMOTIONS,
   INTENT_GENRES,
   INTENT_PRESETS,
@@ -1438,7 +1439,7 @@ export const TOOLS = [
         },
         gestures: {
           type: "array",
-          maxItems: 32,
+          maxItems: EXPRESSION_PLAN_REQUEST_POLICY.gestures.maxItems,
           description:
             "Explicit non-pitch gestures; deterministic assembly, user values win over intent. Notes are referenced by 0-based index within the NoteGroup. One hairpin can cover several dynamics and color parameters over one span.",
           items: {
@@ -1490,17 +1491,32 @@ export const TOOLS = [
           type: "object",
           additionalProperties: false,
           properties: {
-            maxAbsLoudnessDeltaDb: { type: "number", minimum: 0.5, maximum: 24, default: 6 },
-            maxAbsTensionDelta: { type: "number", minimum: 0.05, maximum: 1, default: 0.5 },
-            maxAbsBreathinessDelta: { type: "number", minimum: 0.05, maximum: 1, default: 0.5 },
-            maxTotalPoints: { type: "integer", minimum: 16, maximum: 2000, default: 400 },
+            maxAbsLoudnessDeltaDb: {
+              type: "number",
+              ...EXPRESSION_PLAN_REQUEST_POLICY.constraints.maxAbsLoudnessDeltaDb,
+            },
+            maxAbsTensionDelta: {
+              type: "number",
+              ...EXPRESSION_PLAN_REQUEST_POLICY.constraints.maxAbsTensionDelta,
+            },
+            maxAbsBreathinessDelta: {
+              type: "number",
+              ...EXPRESSION_PLAN_REQUEST_POLICY.constraints.maxAbsBreathinessDelta,
+            },
+            maxTotalPoints: {
+              type: "integer",
+              ...EXPRESSION_PLAN_REQUEST_POLICY.constraints.maxTotalPoints,
+            },
           },
         },
         sampling: {
           type: "object",
           additionalProperties: false,
           properties: {
-            pointsPerQuarter: { type: "integer", minimum: 2, maximum: 32, default: 8 },
+            pointsPerQuarter: {
+              type: "integer",
+              ...EXPRESSION_PLAN_REQUEST_POLICY.sampling.pointsPerQuarter,
+            },
           },
         },
       },

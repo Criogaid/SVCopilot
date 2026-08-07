@@ -35,15 +35,32 @@ import { isRecord } from "./value-shape.js";
 // - 诚实边界：规划基于快照指纹，宿主并发漂移由 apply 阶段的 UUID/live 校验兜底；
 //   replace 模式会覆盖表现手法作用区间内的既有控制点，规划器不读宿主、无法核对，review
 //   中显式声明 existingPointsChecked:false；能否"更好听"永远是 human_only。
-export const EXPRESSION_PLAN_DEFAULTS = Object.freeze({
+// 请求校验与公开 schema 共用此策略；不同含义的上限即使数值相同也保留独立字段。
+export const EXPRESSION_PLAN_REQUEST_POLICY = Object.freeze({
+  gestures: Object.freeze({ maxItems: 32 }),
   constraints: Object.freeze({
-    maxAbsLoudnessDeltaDb: 6,
-    maxAbsTensionDelta: 0.5,
-    maxAbsBreathinessDelta: 0.5,
-    maxTotalPoints: 400,
+    maxAbsLoudnessDeltaDb: Object.freeze({ minimum: 0.5, maximum: 24, default: 6 }),
+    maxAbsTensionDelta: Object.freeze({ minimum: 0.05, maximum: 1, default: 0.5 }),
+    maxAbsBreathinessDelta: Object.freeze({ minimum: 0.05, maximum: 1, default: 0.5 }),
+    maxTotalPoints: Object.freeze({ minimum: 16, maximum: 2000, default: 400 }),
   }),
   sampling: Object.freeze({
-    pointsPerQuarter: 8,
+    pointsPerQuarter: Object.freeze({ minimum: 2, maximum: 32, default: 8 }),
+  }),
+  maxPointsPerCurve: 2000,
+});
+
+export const EXPRESSION_PLAN_DEFAULTS = Object.freeze({
+  constraints: Object.freeze({
+    maxAbsLoudnessDeltaDb:
+      EXPRESSION_PLAN_REQUEST_POLICY.constraints.maxAbsLoudnessDeltaDb.default,
+    maxAbsTensionDelta: EXPRESSION_PLAN_REQUEST_POLICY.constraints.maxAbsTensionDelta.default,
+    maxAbsBreathinessDelta:
+      EXPRESSION_PLAN_REQUEST_POLICY.constraints.maxAbsBreathinessDelta.default,
+    maxTotalPoints: EXPRESSION_PLAN_REQUEST_POLICY.constraints.maxTotalPoints.default,
+  }),
+  sampling: Object.freeze({
+    pointsPerQuarter: EXPRESSION_PLAN_REQUEST_POLICY.sampling.pointsPerQuarter.default,
   }),
   intent: Object.freeze({
     phraseGapQuarter: 1,
@@ -93,8 +110,6 @@ export const INTENT_PRESETS = Object.freeze({
       "does not modify pitch or host vibrato; use plan_pitch_gesture for any transition, transient, or vibrato decision",
   }),
 });
-const MAX_GESTURES = 32;
-const MAX_POINTS_PER_CURVE = 2000;
 const INLINE_PLAN_DETAIL_MAX_BYTES = 8 * 1024;
 
 const PROVENANCE = Object.freeze({
@@ -684,7 +699,7 @@ function compileOperations(gestures, loaded, input, warnings) {
   if (totalPoints > input.constraints.maxTotalPoints) {
     const error = codedError(
       "PLAN_TOO_DENSE",
-      `the plan needs ${totalPoints} control points but constraints.maxTotalPoints is ${input.constraints.maxTotalPoints}; reduce gestures/sampling density or raise the budget (hard cap ${MAX_POINTS_PER_CURVE} per curve)`
+      `the plan needs ${totalPoints} control points but constraints.maxTotalPoints is ${input.constraints.maxTotalPoints}; reduce gestures/sampling density or raise the budget (hard cap ${EXPRESSION_PLAN_REQUEST_POLICY.maxPointsPerCurve} per curve)`
     );
     error.details = { totalPoints, maxTotalPoints: input.constraints.maxTotalPoints };
     throw error;
@@ -774,10 +789,10 @@ function compileCluster(cluster, parameter, info, loaded, input, guardBlick, war
       message: `some planned ${parameter} values were clamped to the configured constraint/host range.`,
     });
   }
-  if (points.length > MAX_POINTS_PER_CURVE) {
+  if (points.length > EXPRESSION_PLAN_REQUEST_POLICY.maxPointsPerCurve) {
     throw codedError(
       "PLAN_TOO_DENSE",
-      `${parameter}: one operation needs ${points.length} points, above the ${MAX_POINTS_PER_CURVE}-point per-curve cap`
+      `${parameter}: one operation needs ${points.length} points, above the ${EXPRESSION_PLAN_REQUEST_POLICY.maxPointsPerCurve}-point per-curve cap`
     );
   }
   const values = points.map((point) => point.value);
@@ -1120,8 +1135,14 @@ function normalizePlanRequest(request) {
   // grouped gesture 的形状校验与展开由 expression-gestures 负责（§3.5）；这里只做
   // 数量上限，因为它是请求预算而不是身份语义。展开发生在 scope 解析之后。
   const gestures = request.gestures ?? [];
-  if (!Array.isArray(gestures) || gestures.length > MAX_GESTURES) {
-    throw codedError("INVALID_ARGUMENTS", `gestures must be an array of at most ${MAX_GESTURES} items`);
+  if (
+    !Array.isArray(gestures)
+    || gestures.length > EXPRESSION_PLAN_REQUEST_POLICY.gestures.maxItems
+  ) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `gestures must be an array of at most ${EXPRESSION_PLAN_REQUEST_POLICY.gestures.maxItems} items`
+    );
   }
   // 形状先于 store 查询：形状错误与 contextId 是否存在无关。若等到展开阶段
   // （scope 解析之后）才校验，一个拼错字段的请求会先收到 UNKNOWN_CONTEXT，
@@ -1243,29 +1264,29 @@ function normalizeConstraints(value, presetDefaults = null) {
   return {
     maxAbsLoudnessDeltaDb: checkedNumber(
       value.maxAbsLoudnessDeltaDb,
-      0.5,
-      24,
+      EXPRESSION_PLAN_REQUEST_POLICY.constraints.maxAbsLoudnessDeltaDb.minimum,
+      EXPRESSION_PLAN_REQUEST_POLICY.constraints.maxAbsLoudnessDeltaDb.maximum,
       defaults.maxAbsLoudnessDeltaDb,
       "constraints.maxAbsLoudnessDeltaDb"
     ),
     maxAbsTensionDelta: checkedNumber(
       value.maxAbsTensionDelta,
-      0.05,
-      1,
+      EXPRESSION_PLAN_REQUEST_POLICY.constraints.maxAbsTensionDelta.minimum,
+      EXPRESSION_PLAN_REQUEST_POLICY.constraints.maxAbsTensionDelta.maximum,
       defaults.maxAbsTensionDelta,
       "constraints.maxAbsTensionDelta"
     ),
     maxAbsBreathinessDelta: checkedNumber(
       value.maxAbsBreathinessDelta,
-      0.05,
-      1,
+      EXPRESSION_PLAN_REQUEST_POLICY.constraints.maxAbsBreathinessDelta.minimum,
+      EXPRESSION_PLAN_REQUEST_POLICY.constraints.maxAbsBreathinessDelta.maximum,
       defaults.maxAbsBreathinessDelta,
       "constraints.maxAbsBreathinessDelta"
     ),
     maxTotalPoints: checkedInteger(
       value.maxTotalPoints,
-      16,
-      MAX_POINTS_PER_CURVE,
+      EXPRESSION_PLAN_REQUEST_POLICY.constraints.maxTotalPoints.minimum,
+      EXPRESSION_PLAN_REQUEST_POLICY.constraints.maxTotalPoints.maximum,
       defaults.maxTotalPoints,
       "constraints.maxTotalPoints"
     ),
@@ -1280,8 +1301,8 @@ function normalizeSampling(value) {
   return {
     pointsPerQuarter: checkedInteger(
       value.pointsPerQuarter,
-      2,
-      32,
+      EXPRESSION_PLAN_REQUEST_POLICY.sampling.pointsPerQuarter.minimum,
+      EXPRESSION_PLAN_REQUEST_POLICY.sampling.pointsPerQuarter.maximum,
       defaults.pointsPerQuarter,
       "sampling.pointsPerQuarter"
     ),

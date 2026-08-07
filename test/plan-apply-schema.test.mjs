@@ -16,7 +16,10 @@ import {
 } from "../server/src/compact-facade.js";
 import { operationNameForTool } from "../server/src/operation-catalog.js";
 import { encodeDense } from "../server/src/dense-codec.js";
-import { ExpressionPlanService } from "../server/src/expression-plan.js";
+import {
+  EXPRESSION_PLAN_REQUEST_POLICY,
+  ExpressionPlanService,
+} from "../server/src/expression-plan.js";
 import {
   MAX_EXPECTED_NOTES_PER_TRANSACTION,
   normalizeExpectedNotes,
@@ -631,6 +634,64 @@ test("phrase-edit request cardinalities have one transaction owner", async () =>
   );
   assert.match(serviceSource, /value\.length > PHRASE_EDIT_REQUEST_LIMITS\.curves/);
   assert.doesNotMatch(serviceSource, /const MAX_(?:CURVES|NOTE_PATCHES|STRUCTURE_OPERATIONS)/);
+});
+
+test("expression request policy owns runtime validation and served schema", async () => {
+  const expectedPolicy = {
+    gestures: { maxItems: 32 },
+    constraints: {
+      maxAbsLoudnessDeltaDb: { minimum: 0.5, maximum: 24, default: 6 },
+      maxAbsTensionDelta: { minimum: 0.05, maximum: 1, default: 0.5 },
+      maxAbsBreathinessDelta: { minimum: 0.05, maximum: 1, default: 0.5 },
+      maxTotalPoints: { minimum: 16, maximum: 2000, default: 400 },
+    },
+    sampling: {
+      pointsPerQuarter: { minimum: 2, maximum: 32, default: 8 },
+    },
+    maxPointsPerCurve: 2000,
+  };
+  assert.deepEqual(EXPRESSION_PLAN_REQUEST_POLICY, expectedPolicy);
+
+  const schemas = await fetchServedSchemas(["sv_plan_expression"]);
+  const properties = schemas.sv_plan_expression.properties;
+  assert.equal(properties.gestures.maxItems, expectedPolicy.gestures.maxItems);
+  for (const [name, policy] of Object.entries(expectedPolicy.constraints)) {
+    assert.deepEqual(properties.constraints.properties[name], {
+      type: name === "maxTotalPoints" ? "integer" : "number",
+      ...policy,
+    });
+  }
+  assert.deepEqual(properties.sampling.properties.pointsPerQuarter, {
+    type: "integer",
+    ...expectedPolicy.sampling.pointsPerQuarter,
+  });
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  const serviceSource = readFileSync(
+    path.resolve(testDir, "..", "server", "src", "expression-plan.js"),
+    "utf8"
+  );
+  assert.match(
+    indexSource,
+    /maxItems: EXPRESSION_PLAN_REQUEST_POLICY\.gestures\.maxItems/
+  );
+  assert.equal(
+    indexSource.match(/\.\.\.EXPRESSION_PLAN_REQUEST_POLICY\.(?:constraints|sampling)\./g)?.length,
+    5
+  );
+  assert.match(
+    serviceSource,
+    /gestures\.length > EXPRESSION_PLAN_REQUEST_POLICY\.gestures\.maxItems/
+  );
+  assert.match(
+    serviceSource,
+    /points\.length > EXPRESSION_PLAN_REQUEST_POLICY\.maxPointsPerCurve/
+  );
+  assert.match(
+    serviceSource,
+    /EXPRESSION_PLAN_REQUEST_POLICY\.constraints\.maxTotalPoints\.maximum/
+  );
+  assert.doesNotMatch(serviceSource, /const MAX_(?:GESTURES|POINTS_PER_CURVE)/);
 });
 
 test("both anchored-note mutation tools publish one expectedNotes contract", async () => {
