@@ -1,5 +1,4 @@
-import { createHash } from "node:crypto";
-
+import { sha256ColonFromText, stableStringify } from "./stable-json.mjs";
 import { blickAtSeconds, secondsAtBlick } from "../../server/src/musical-time.js";
 
 export const TIME_AXIS_EVIDENCE_KIND = "svcopilot-time-axis-evidence";
@@ -255,7 +254,7 @@ export function summarizeTimeAxisEvidence(reports) {
     metrics,
     t03Disposition,
     rampSupported: byScenario.has("ramp"),
-    artifactSha256: normalizedReports.map((report) => sha256(stableStringify(report))).sort(),
+    artifactSha256: normalizedReports.map((report) => sha256ColonFromText(stableStringify(report))).sort(),
   };
   return validateTimeAxisEvidenceSummary(summary);
 }
@@ -539,21 +538,6 @@ function validateMetrics(value, label) {
 function scenarioOrder(left, right) {
   const order = [...REQUIRED_TIME_AXIS_SCENARIOS, "ramp"];
   return order.indexOf(left) - order.indexOf(right);
-}
-
-function sha256(value) {
-  return `sha256:${createHash("sha256").update(value).digest("hex")}`;
-}
-
-function stableStringify(value) {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
-  if (value && typeof value === "object") {
-    return `{${Object.keys(value)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`)
-      .join(",")}}`;
-  }
-  return JSON.stringify(value);
 }
 
 function assertKnownKeys(value, allowed, label) {

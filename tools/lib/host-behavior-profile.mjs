@@ -1,5 +1,4 @@
-import { createHash } from "node:crypto";
-
+import { sha256ColonFromText, stableStringify } from "./stable-json.mjs";
 import {
   summarizeTimeAxisEvidence,
   validateTimeAxisEvidenceSummary,
@@ -209,7 +208,7 @@ export function compileHostBehaviorProfile({
       readOnly: true,
     },
     capturedAt,
-    evidenceSha256: sha256(stableStringify(sanitizedEvidence)),
+    evidenceSha256: sha256ColonFromText(stableStringify(sanitizedEvidence)),
     constants: {
       quarterBlick: sanitizedEvidence.quarterBlick,
     },
@@ -338,7 +337,7 @@ export function diffHostBehaviorProfiles(baselineValue, candidateValue) {
 export function hostBehaviorProfileEvidenceSha256(value) {
   const profile = requireRecord(value, "profile");
   const constants = requireRecord(profile.constants, "profile.constants");
-  return sha256(
+  return sha256ColonFromText(
     stableStringify({
       hostSelector: profile.hostSelector,
       quarterBlick: constants.quarterBlick,
@@ -798,21 +797,6 @@ function normalizePlatform(osType) {
   if (source.includes("mac")) return "darwin";
   if (source.includes("linux")) return "linux";
   return "unknown";
-}
-
-function sha256(value) {
-  return `sha256:${createHash("sha256").update(value).digest("hex")}`;
-}
-
-function stableStringify(value) {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
-  if (value && typeof value === "object") {
-    return `{${Object.keys(value)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`)
-      .join(",")}}`;
-  }
-  return JSON.stringify(value);
 }
 
 function assertKnownKeys(value, allowed, label) {
