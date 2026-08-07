@@ -415,13 +415,21 @@ export function classifyCharacter(character) {
 export function splitKanaMorae(text) {
   const morae = [];
   for (const character of [...text]) {
-    if (SMALL_KANA.has(character) && morae.length > 0 && !STANDALONE_KANA.has(morae[morae.length - 1])) {
+    if (
+      isJapaneseSmallKana(character)
+      && morae.length > 0
+      && !STANDALONE_KANA.has(morae[morae.length - 1])
+    ) {
       morae[morae.length - 1] += character;
     } else {
       morae.push(character);
     }
   }
   return morae;
+}
+
+export function isJapaneseSmallKana(character) {
+  return SMALL_KANA.has(character);
 }
 
 // 英语音节计数（元音簇启发式，文献准确率 ~85-90%；只影响 "+" 续拍数量）。

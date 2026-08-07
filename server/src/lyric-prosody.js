@@ -1,4 +1,9 @@
-import { classifyCharacter, countEnglishSyllables, splitKanaMorae } from "./lyric-align.js";
+import {
+  classifyCharacter,
+  countEnglishSyllables,
+  isJapaneseSmallKana,
+  splitKanaMorae,
+} from "./lyric-align.js";
 import {
   isMandarinReadingCandidate,
   lookupMandarinReading,
@@ -39,8 +44,6 @@ export const PROSODY_CHECKS = Object.freeze([
   "phonemeCoverage",
 ]);
 
-// 小假名（不能独立起头）：与 lyric-align 的 SMALL_KANA 语义一致。
-const SMALL_KANA = new Set([..."ぁぃぅぇぉゃゅょゎァィゥェォャュョヮ"]);
 const LONG_BREATH_QUARTERS = 2;
 
 const PROVENANCE = Object.freeze({
@@ -262,7 +265,7 @@ function checkJapaneseMora(loaded, issues) {
     }
     const characters = [...lyrics];
     if (!characters.every((character) => classifyCharacter(character) === "kana")) continue;
-    if (SMALL_KANA.has(characters[0])) {
+    if (isJapaneseSmallKana(characters[0])) {
       pushIssue(issues, note, {
         kind: "isolated_small_kana",
         severity: "error",
