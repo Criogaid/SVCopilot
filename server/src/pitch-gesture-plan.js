@@ -22,6 +22,7 @@ import { composeTechniqueContributions } from "./pitch-techniques/compose.js";
 import { compilePitchDeltaMutationPlan } from "./pitch-techniques/pitch-delta-compiler.js";
 import { buildHostInterpolationPostcondition } from "./pitch-techniques/host-interpolation.js";
 import {
+  sameTechniqueCents as sameValue,
   TECHNIQUE_CENT_QUANTUM,
   TECHNIQUE_SECOND_QUANTUM,
 } from "./pitch-techniques/numeric-policy.js";
@@ -1763,8 +1764,4 @@ function quantize(value) {
 function quantizeSeconds(value) {
   const output = Math.round(value / TECHNIQUE_SECOND_QUANTUM) * TECHNIQUE_SECOND_QUANTUM;
   return Object.is(output, -0) ? 0 : output;
-}
-
-function sameValue(left, right) {
-  return Math.abs(left - right) <= TECHNIQUE_CENT_QUANTUM;
 }

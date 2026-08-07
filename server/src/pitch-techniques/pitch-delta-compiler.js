@@ -9,6 +9,7 @@ import {
 } from "./model.js";
 import { assertNormalizedTechniqueIr } from "./ir.js";
 import {
+  sameTechniqueCents as sameCents,
   sameTechniqueSeconds as sameSeconds,
   TECHNIQUE_CENT_QUANTUM,
   TECHNIQUE_SECOND_QUANTUM,
@@ -816,10 +817,6 @@ function normalizeMaxPoints(value) {
 function quantizeCents(value) {
   const quantized = Math.round(value / TECHNIQUE_CENT_QUANTUM) * TECHNIQUE_CENT_QUANTUM;
   return Object.is(quantized, -0) ? 0 : quantized;
-}
-
-function sameCents(left, right) {
-  return Math.abs(left - right) <= TECHNIQUE_CENT_QUANTUM;
 }
 
 function techniqueReference(technique) {

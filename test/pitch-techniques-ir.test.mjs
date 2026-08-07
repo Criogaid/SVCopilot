@@ -7,6 +7,7 @@ import { canonicalize, contentHash } from "../server/src/canonical-json.js";
 import { encodeToolError } from "../server/src/mcp-result-encoder.js";
 import { AUTOMATION_INTERPOLATION_METHODS } from "../server/src/pitch-techniques/automation-interpolation.js";
 import {
+  sameTechniqueCents,
   sameTechniqueSeconds,
   TECHNIQUE_CENT_QUANTUM,
   TECHNIQUE_SECOND_QUANTUM,
@@ -198,6 +199,8 @@ test("pitch-technique second and cent fields retain their numeric precision", ()
   );
   assert.equal(TECHNIQUE_SECOND_QUANTUM, 1e-9);
   assert.equal(TECHNIQUE_CENT_QUANTUM, 1e-6);
+  assert.equal(sameTechniqueCents(0, TECHNIQUE_CENT_QUANTUM), true);
+  assert.equal(sameTechniqueCents(0, TECHNIQUE_CENT_QUANTUM + Number.EPSILON), false);
   assert.equal(sameTechniqueSeconds(0, TECHNIQUE_SECOND_QUANTUM), true);
   assert.equal(
     sameTechniqueSeconds(0, TECHNIQUE_SECOND_QUANTUM + Number.EPSILON),
@@ -248,6 +251,26 @@ test("pitch-technique second equality has one numeric-policy owner", () => {
       localDefinitions.push(file);
     }
     if (!source.includes("sameTechniqueSeconds")) missingImports.push(file);
+  }
+
+  assert.deepEqual(localDefinitions, []);
+  assert.deepEqual(missingImports, []);
+});
+
+test("pitch-technique cent equality has one numeric-policy owner", () => {
+  const files = [
+    ["pitch-gesture-plan.js", "sameValue"],
+    ["pitch-techniques/pitch-delta-compiler.js", "sameCents"],
+  ];
+  const localDefinitions = [];
+  const missingImports = [];
+  for (const [file, localName] of files) {
+    const source = readFileSync(
+      fileURLToPath(new URL(`../server/src/${file}`, import.meta.url)),
+      "utf8",
+    );
+    if (new RegExp(`function\\s+${localName}\\s*\\(`).test(source)) localDefinitions.push(file);
+    if (!source.includes("sameTechniqueCents")) missingImports.push(file);
   }
 
   assert.deepEqual(localDefinitions, []);
