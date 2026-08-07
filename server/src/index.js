@@ -66,7 +66,11 @@ import {
   HARMONY_SCALE_NAMES,
   SHARP_PITCH_CLASS_NAMES,
 } from "./harmony-scale.js";
-import { ALIGN_LANGUAGES, LyricAlignService } from "./lyric-align.js";
+import {
+  ALIGN_LANGUAGES,
+  MAX_LYRIC_TEXT_LENGTH,
+  LyricAlignService,
+} from "./lyric-align.js";
 import { LyricProsodyService, PROSODY_CHECKS } from "./lyric-prosody.js";
 import { LyricsService } from "./lyrics.js";
 import {
@@ -1596,7 +1600,7 @@ export const TOOLS = [
         lyrics: {
           type: "string",
           minLength: 1,
-          maxLength: 2000,
+          maxLength: MAX_LYRIC_TEXT_LENGTH,
           description: "Free lyric text; kana/CJK/latin segments are classified automatically.",
         },
         language: {

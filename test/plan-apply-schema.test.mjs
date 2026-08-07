@@ -38,7 +38,10 @@ import {
   normalizeExpectedNotes,
 } from "../server/src/expected-note-fingerprint.js";
 import { HarmonyPlanService } from "../server/src/harmony-plan.js";
-import { LyricAlignService } from "../server/src/lyric-align.js";
+import {
+  MAX_LYRIC_TEXT_LENGTH,
+  LyricAlignService,
+} from "../server/src/lyric-align.js";
 import { NOTE_INDEX_SCHEMA } from "../server/src/note-index.js";
 import { NOTE_FINGERPRINT_FIELDS } from "../server/src/note-fingerprint-reader.js";
 import { MAX_PATCHES } from "../server/src/note-patch.js";
@@ -640,6 +643,24 @@ test("audition-compare request policy owns runtime bounds and served schema", as
   );
   assert.match(normalizerSource, /AUDITION_COMPARE_VARIANT_LABELS\.includes/);
   assert.doesNotMatch(serviceSource, /\b(?:MAX_VARIANT_TRACKS|DEFAULT_GAP_MS)\b/);
+});
+
+test("lyric alignment text length has one runtime and schema owner", async () => {
+  assert.equal(MAX_LYRIC_TEXT_LENGTH, 2000);
+  const schemas = await fetchServedSchemas(["sv_align_lyrics"]);
+  assert.equal(schemas.sv_align_lyrics.properties.lyrics.maxLength, 2000);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  const serviceSource = readFileSync(
+    path.resolve(testDir, "..", "server", "src", "lyric-align.js"),
+    "utf8"
+  );
+  const toolSource = indexSource.slice(
+    indexSource.indexOf('name: "sv_align_lyrics"'),
+    indexSource.indexOf('name: "sv_analyze_phrase"')
+  );
+  assert.match(toolSource, /maxLength: MAX_LYRIC_TEXT_LENGTH/);
+  assert.match(serviceSource, /request\.lyrics\.length > MAX_LYRIC_TEXT_LENGTH/);
 });
 
 test("served optional context IDs distinguish processing targets from legacy lyric fallback", async () => {

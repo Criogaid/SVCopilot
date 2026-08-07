@@ -35,6 +35,7 @@ export const ALIGN_LANGUAGES = Object.freeze([
   "mandarin",
   "cantonese",
 ]);
+export const MAX_LYRIC_TEXT_LENGTH = 2_000;
 
 const PROVENANCE = Object.freeze({
   planner: "deterministic_lyric_tokenizer",
@@ -804,7 +805,7 @@ function normalizeAlignRequest(request) {
   if (typeof request.lyrics !== "string" || request.lyrics.trim().length === 0) {
     throw codedError("INVALID_ARGUMENTS", "lyrics must be a non-empty string");
   }
-  if (request.lyrics.length > 2000) {
+  if (request.lyrics.length > MAX_LYRIC_TEXT_LENGTH) {
     throw codedError("INVALID_ARGUMENTS", "lyrics must be at most 2000 characters");
   }
   const language = request.language ?? "auto";
