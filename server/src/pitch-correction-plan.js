@@ -24,6 +24,7 @@ import {
 } from "./pitch-techniques/numeric-policy.js";
 import { buildUniformSecondsGrid, splitFiniteRuns } from "./pitch-techniques/time-grid.js";
 import { codedError } from "./coded-error.js";
+import { checkedInteger, checkedNumber } from "./request-number.js";
 import { isRecord } from "./value-shape.js";
 
 export const PITCH_CORRECTION_REQUEST_POLICY = Object.freeze({
@@ -1193,22 +1194,6 @@ function noChangeResponse({ solved, objective, correction, totalFrames }) {
     },
     apply: null,
   };
-}
-
-function checkedNumber(value, minimum, maximum, fallback, label) {
-  if (value === undefined) return fallback;
-  if (!Number.isFinite(value) || value < minimum || value > maximum) {
-    throw codedError("INVALID_ARGUMENTS", `${label} must be a number between ${minimum} and ${maximum}`);
-  }
-  return value;
-}
-
-function checkedInteger(value, minimum, maximum, fallback, label) {
-  if (value === undefined) return fallback;
-  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
-    throw codedError("INVALID_ARGUMENTS", `${label} must be an integer between ${minimum} and ${maximum}`);
-  }
-  return value;
 }
 
 function requireFinite(label, value) {

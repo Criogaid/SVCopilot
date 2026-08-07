@@ -13,6 +13,7 @@ import {
 import { unknownContextError } from "./snapshot.js";
 import { codedError } from "./coded-error.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
+import { checkedInteger, checkedNumber } from "./request-number.js";
 import { isRecord } from "./value-shape.js";
 
 // sv_compare_computed_pitch：客观演唱分析（音准 / 颤音 / 转换 / 异常区段）。
@@ -1488,28 +1489,6 @@ function requireOptionalOrdinal(value, label) {
       `${label} must be a non-negative occurrence ordinal when provided`
     );
   }
-}
-
-function checkedInteger(value, minimum, maximum, fallback, label) {
-  if (value === undefined) return fallback;
-  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
-    throw codedError(
-      "INVALID_ARGUMENTS",
-      `${label} must be an integer between ${minimum} and ${maximum}`
-    );
-  }
-  return value;
-}
-
-function checkedNumber(value, minimum, maximum, fallback, label) {
-  if (value === undefined) return fallback;
-  if (!Number.isFinite(value) || value < minimum || value > maximum) {
-    throw codedError(
-      "INVALID_ARGUMENTS",
-      `${label} must be a number between ${minimum} and ${maximum}`
-    );
-  }
-  return value;
 }
 
 function pickGrid(series) {

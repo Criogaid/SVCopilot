@@ -20,6 +20,7 @@ import {
 } from "./expression-gestures.js";
 import { codedError } from "./coded-error.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
+import { checkedInteger, checkedNumber } from "./request-number.js";
 import { isRecord } from "./value-shape.js";
 
 // sv_plan_expression：dry-run 演唱表现规划器（M-03 / §6.1 演唱表现手法生成器）。
@@ -1357,23 +1358,4 @@ function checkEnum(value, allowed, label) {
   if (!allowed.includes(value)) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be one of ${allowed.join(", ")}`);
   }
-}
-
-function checkedNumber(value, minimum, maximum, fallback, label) {
-  if (value === undefined) return fallback;
-  if (!Number.isFinite(value) || value < minimum || value > maximum) {
-    throw codedError("INVALID_ARGUMENTS", `${label} must be a number between ${minimum} and ${maximum}`);
-  }
-  return value;
-}
-
-function checkedInteger(value, minimum, maximum, fallback, label) {
-  if (value === undefined) return fallback;
-  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
-    throw codedError(
-      "INVALID_ARGUMENTS",
-      `${label} must be an integer between ${minimum} and ${maximum}`
-    );
-  }
-  return value;
 }

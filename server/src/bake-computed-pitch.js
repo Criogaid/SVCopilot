@@ -4,6 +4,7 @@ import { assertKnownKeys } from "./assert-known-keys.js";
 import { ServiceTiming } from "./service-timing.js";
 import { resolveMutationScope } from "./scope-source.js";
 import { dryRunFromAction } from "./mutation-action.js";
+import { checkedInteger, checkedNumber } from "./request-number.js";
 
 // sv_bake_computed_pitch —— 把宿主 computed pitch 显式固化为一条 SVCopilot 自有的
 // PitchControlCurve（主计划 P1-C Phase 4）。
@@ -546,20 +547,4 @@ function normalizeBakeRequest(request) {
     allowSharedTargetMutation: request.allowSharedTargetMutation === true,
     dryRun: dryRunFromAction(request.action),
   };
-}
-
-function checkedNumber(value, minimum, maximum, fallback, label) {
-  if (value === undefined) return fallback;
-  if (!Number.isFinite(value) || value < minimum || value > maximum) {
-    throw codedError("INVALID_ARGUMENTS", `${label} must be a number between ${minimum} and ${maximum}`);
-  }
-  return value;
-}
-
-function checkedInteger(value, minimum, maximum, fallback, label) {
-  if (value === undefined) return fallback;
-  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
-    throw codedError("INVALID_ARGUMENTS", `${label} must be an integer between ${minimum} and ${maximum}`);
-  }
-  return value;
 }

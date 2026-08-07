@@ -24,6 +24,7 @@ import {
 } from "./vocal-event-semantics.js";
 import { unknownContextError } from "./snapshot.js";
 import { codedError } from "./coded-error.js";
+import { checkedInteger } from "./request-number.js";
 import { isRecord } from "./value-shape.js";
 
 export const PITCH_TECHNIQUE_ANALYSIS_VERSION = 1;
@@ -1645,15 +1646,4 @@ function assertKnownKeys(value, allowed, label) {
   if (unknown.length > 0) {
     throw codedError("INVALID_ARGUMENTS", label + " contains unknown fields", { unknown });
   }
-}
-
-function checkedInteger(value, minimum, maximum, fallback, label) {
-  if (value === undefined) return fallback;
-  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
-    throw codedError(
-      "INVALID_ARGUMENTS",
-      label + " must be an integer between " + minimum + " and " + maximum
-    );
-  }
-  return value;
 }
