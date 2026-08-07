@@ -15,6 +15,7 @@ import { codedError } from "./coded-error.js";
 import { ContinuationIdentityStore } from "./continuation-identity-store.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
 import { isRecord } from "./value-shape.js";
+import { appendWarningOnce } from "./warning-list.js";
 
 // sv_align_lyrics：无副作用咬字/铺词规划器（HANDOFF §7 P2 定位）。
 //
@@ -318,7 +319,7 @@ function tokenizeLyrics(text, language, warnings) {
             confidence: "needs_review",
             needsReview: true,
           });
-          appendOnce(warnings, {
+          appendWarningOnce(warnings, {
             code: "KANJI_MORA_UNKNOWN",
             message:
               "kanji readings are not available (no G2P); each kanji is planned as one note and flagged needs_review — split it into kana first for exact mora alignment.",
@@ -331,7 +332,7 @@ function tokenizeLyrics(text, language, warnings) {
             confidence: "needs_review",
             needsReview: true,
           });
-          appendOnce(warnings, {
+          appendWarningOnce(warnings, {
             code: "LANGUAGE_AMBIGUOUS",
             message:
               'CJK ideographs without surrounding kana are ambiguous between Japanese and Chinese; pass language:"japanese"/"mandarin"/"cantonese" explicitly.',
@@ -343,7 +344,7 @@ function tokenizeLyrics(text, language, warnings) {
     }
   }
   if (skippedCharacters > 0) {
-    appendOnce(warnings, {
+    appendWarningOnce(warnings, {
       code: "UNSUPPORTED_CHARACTERS_SKIPPED",
       message: `${skippedCharacters} character(s) outside kana/CJK/latin were skipped during tokenization.`,
     });
@@ -354,7 +355,7 @@ function tokenizeLyrics(text, language, warnings) {
   return tokens.map((token, index) => {
     const semantics = classifyVocalEvent({ lyrics: token.text });
     for (const warning of semantics.warnings) {
-      appendOnce(warnings, { ...warning, tokenIndex: index, lyrics: token.text });
+      appendWarningOnce(warnings, { ...warning, tokenIndex: index, lyrics: token.text });
     }
     const needsReview = token.needsReview || semantics.role === "unknown_special";
     return {
@@ -374,7 +375,7 @@ function tokenizeLyrics(text, language, warnings) {
 
 function appendKanaTokens(tokens, text, language, warnings, firstMoraPrefix = "") {
   if (language !== "auto" && language !== "japanese") {
-    appendOnce(warnings, {
+    appendWarningOnce(warnings, {
       code: "KANA_FORCED_JAPANESE",
       message: "kana characters are always tokenized as Japanese morae regardless of the requested language.",
     });
@@ -533,7 +534,7 @@ function mapUnitsToNotes(tokens, loaded, input, warnings) {
     item.unit.continuationValid = event.continuationValid;
     if (reviewNoteIndexes.has(item.indexInGroup)) item.needsReview = true;
   }
-  for (const issue of sequence.issues) appendOnce(warnings, issue);
+  for (const issue of sequence.issues) appendWarningOnce(warnings, issue);
   const unassignedUnits = units.slice(assignedCount).map((unit) => ({
     tokenIndex: unit.token.index,
     text: unit.text,
@@ -872,10 +873,4 @@ function formatAlignment(mapped, detailRef) {
 
 function hasAlignmentOverflow(mapped, limit) {
   return mapped.unassignedUnits.length > limit || mapped.unfilledNotes.length > limit;
-}
-
-// ---------- 小工具 ----------
-
-function appendOnce(warnings, warning) {
-  if (!warnings.some((item) => item.code === warning.code)) warnings.push(warning);
 }

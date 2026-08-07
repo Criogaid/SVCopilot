@@ -19,6 +19,7 @@ import { codedError } from "./coded-error.js";
 import { ContinuationIdentityStore } from "./continuation-identity-store.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
 import { isRecord } from "./value-shape.js";
+import { appendWarningOnce } from "./warning-list.js";
 
 // sv_generate_harmony：调内和声规划器（HANDOFF §8.16 "仍未实现"清单最后一个规划项）。
 //
@@ -418,7 +419,7 @@ function mapHarmony(loaded, input, warnings) {
       harmonyPitch = note.pitch + (mappedNearest - nearestPitch);
       item.needsReview = true;
       item.outOfScale = true;
-      appendOnce(warnings, {
+      appendWarningOnce(warnings, {
         code: "NON_DIATONIC_SOURCE_APPROXIMATED",
         message: `one or more source notes are outside ${key.tonic} ${key.scale}; their harmony pitches use the nearest scale tone's semitone offset and are flagged needsReview.`,
       });
@@ -435,7 +436,7 @@ function mapHarmony(loaded, input, warnings) {
       if (harmonyPitch < input.register.minPitch || harmonyPitch > input.register.maxPitch) {
         item.status = "skipped";
         item.skipReason = "register_unreachable";
-        appendOnce(warnings, {
+        appendWarningOnce(warnings, {
           code: "REGISTER_UNREACHABLE",
           message:
             "one or more harmony pitches remain outside the requested register even after an octave shift; those notes were skipped.",
@@ -456,7 +457,7 @@ function mapHarmony(loaded, input, warnings) {
     ) {
       item.status = "skipped";
       item.skipReason = "voice_crossing";
-      appendOnce(warnings, {
+      appendWarningOnce(warnings, {
         code: "VOICE_CROSSING_AVOIDED",
         message: `the ${input.harmony.interval} harmony would cross the source voice on one or more notes (usually after a register octave shift); those notes were skipped.`,
       });
@@ -484,7 +485,7 @@ function mapHarmony(loaded, input, warnings) {
     if (localOnset < 0) {
       item.status = "skipped";
       item.skipReason = "before_target_offset";
-      appendOnce(warnings, {
+      appendWarningOnce(warnings, {
         code: "BEFORE_TARGET_OFFSET",
         message:
           "one or more harmony notes start before the target occurrence's time offset and cannot be inserted; move the target reference earlier or narrow the source selection.",
@@ -908,10 +909,4 @@ function normalizeInterval(interval) {
 function intervalSteps(spec, scaleLength) {
   const signed = (spec.degree - 1) * (spec.direction === "below" ? -1 : 1);
   return signed + spec.octaveOffset * scaleLength;
-}
-
-// ---------- 小工具 ----------
-
-function appendOnce(warnings, warning) {
-  if (!warnings.some((item) => item.code === warning.code)) warnings.push(warning);
 }

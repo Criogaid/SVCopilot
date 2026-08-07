@@ -12,6 +12,7 @@ import { codedError } from "./coded-error.js";
 import { ContinuationIdentityStore } from "./continuation-identity-store.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
 import { isRecord } from "./value-shape.js";
+import { appendWarningOnce } from "./warning-list.js";
 
 // sv_quantize_notes：无副作用量化规划器（HANDOFF §8.16 "仍未实现"清单项）。
 //
@@ -248,7 +249,7 @@ function quantizeNotes(loaded, input, warnings) {
         item.plannedAbsOnsetBlick = item.note.absOnsetBlick;
         item.onsetReverted = true;
         item.revertReason = "collision";
-        appendOnce(warnings, {
+        appendWarningOnce(warnings, {
           code: "QUANTIZE_COLLISION",
           message:
             "two or more notes quantize onto the same grid position; later notes keep their original onset instead of being nudged (deterministic, no half-step guessing).",
@@ -300,7 +301,7 @@ function quantizeNotes(loaded, input, warnings) {
         current.revertReason = "overlap";
         overlapAdjusted = true;
       }
-      appendOnce(warnings, {
+      appendWarningOnce(warnings, {
         code: "OVERLAP_AFTER_QUANTIZE",
         message:
           "quantizing would overlap adjacent notes; every onset change contributing to the overlap was reverted (set quantizeDurations:true to trim durations instead).",
@@ -586,10 +587,4 @@ function normalizeQuantizeRequest(request) {
     swing,
     quantizeDurations: request.quantizeDurations ?? false,
   };
-}
-
-// ---------- 小工具 ----------
-
-function appendOnce(warnings, warning) {
-  if (!warnings.some((item) => item.code === warning.code)) warnings.push(warning);
 }

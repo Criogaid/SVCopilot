@@ -22,6 +22,7 @@ import { codedError } from "./coded-error.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
 import { checkedInteger, checkedNumber } from "./request-number.js";
 import { isRecord } from "./value-shape.js";
+import { appendWarningOnce } from "./warning-list.js";
 
 // sv_plan_expression：dry-run 演唱表现规划器（M-03 / §6.1 演唱表现手法生成器）。
 //
@@ -245,7 +246,7 @@ function buildGestures(loaded, input, warnings) {
     })
   );
   if ((input.presetExpansion?.overriddenFields?.length ?? 0) > 0) {
-    appendOnce(warnings, {
+    appendWarningOnce(warnings, {
       code: "PRESET_FIELD_OVERRIDDEN",
       message: `explicit intent field(s) ${input.presetExpansion.overriddenFields
         .map((item) => item.field)
@@ -367,7 +368,7 @@ function deriveIntentGestures(loaded, input, explicitGestures, warnings) {
   };
 
   if (intent.genre === "jpop") {
-    appendOnce(warnings, {
+    appendWarningOnce(warnings, {
       code: "PITCH_TECHNIQUE_DELEGATED",
       message:
         "jpop onset ornaments are pitch techniques; plan them separately with sv_plan_pitch_gesture.",
@@ -376,7 +377,7 @@ function deriveIntentGestures(loaded, input, explicitGestures, warnings) {
   }
   for (const technique of intent.technique ?? []) {
     if (technique === "controlled_belt") {
-      appendOnce(warnings, {
+      appendWarningOnce(warnings, {
         code: "PITCH_TECHNIQUE_DELEGATED",
         message:
           "controlled_belt vibrato is a pitch technique; plan it separately with sv_plan_pitch_gesture.",
@@ -440,7 +441,7 @@ function deriveIntentGestures(loaded, input, explicitGestures, warnings) {
         );
       }
     } else if (technique === "light_rasp") {
-      appendOnce(warnings, {
+      appendWarningOnce(warnings, {
         code: "LOW_CONFIDENCE_INTENT",
         message:
           "light_rasp: rasp texture is not an observable or directly controllable host parameter; approximated with a small tension arc at low confidence.",
@@ -465,7 +466,7 @@ function deriveIntentGestures(loaded, input, explicitGestures, warnings) {
 
   applyIntentModifiers(candidates, intent);
   if (intent.pitchTechniqueGuidance) {
-    appendOnce(warnings, {
+    appendWarningOnce(warnings, {
       code: "PITCH_TECHNIQUE_DELEGATED",
       message:
         "spoken_rap_transition does not write pitch curves; plan any pitch or vibrato change with sv_plan_pitch_gesture.",
@@ -490,7 +491,7 @@ function deriveIntentGestures(loaded, input, explicitGestures, warnings) {
         bounds.from <= gesture.spanToBlick
     );
     if (superseded) {
-      appendOnce(warnings, {
+      appendWarningOnce(warnings, {
         code: "INTENT_GESTURE_SUPERSEDED",
         message: "one or more intent-derived gestures were dropped in favor of overlapping explicit gestures.",
       });
@@ -521,7 +522,7 @@ function deriveIntentGestures(loaded, input, explicitGestures, warnings) {
     }
   }
   if (derived.length === 0 && !warnings.some((warning) => warning.code === "PITCH_TECHNIQUE_DELEGATED")) {
-    appendOnce(warnings, {
+    appendWarningOnce(warnings, {
       code: "INTENT_NO_CANDIDATES",
       message:
         "the intent produced no applicable gesture candidates for this phrase structure (no qualifying phrases/sustains, or candidates could not fit the notes).",
@@ -678,7 +679,7 @@ function compileOperations(gestures, loaded, input, warnings) {
     const list = byParameter.get(gesture.parameter) ?? [];
     list.push(gesture);
     byParameter.set(gesture.parameter, list);
-    if (gesture.surfaceWarning) appendOnce(warnings, gesture.surfaceWarning);
+    if (gesture.surfaceWarning) appendWarningOnce(warnings, gesture.surfaceWarning);
   }
   const operations = [];
   const guardBlick = Math.max(1, Math.floor(loaded.quarterBlick / 32));
@@ -785,7 +786,7 @@ function compileCluster(cluster, parameter, info, loaded, input, guardBlick, war
     points.push({ blick: last.blick + guardBlick, value: info.baseline });
   }
   if (clampedCount > 0) {
-    appendOnce(warnings, {
+    appendWarningOnce(warnings, {
       code: "CONSTRAINT_CLAMPED",
       message: `some planned ${parameter} values were clamped to the configured constraint/host range.`,
     });
@@ -1340,10 +1341,6 @@ function smoothstep(u) {
 
 function clamp01(value) {
   return Math.min(1, Math.max(0, value));
-}
-
-function appendOnce(warnings, warning) {
-  if (!warnings.some((item) => item.code === warning.code)) warnings.push(warning);
 }
 
 function checkNumber(value, minimum, maximum, label) {

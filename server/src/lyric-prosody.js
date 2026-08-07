@@ -21,6 +21,7 @@ import { selectOccurrenceByOrdinal } from "./scope-source.js";
 import { codedError } from "./coded-error.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
 import { isRecord } from "./value-shape.js";
+import { appendWarningOnce } from "./warning-list.js";
 
 // sv_validate_lyrics_prosody：咬字/韵律校验器（黑盒审计 M-02 / 研究提示 Layer C）。
 //
@@ -417,7 +418,7 @@ function checkMandarinReading(loaded, issues, warnings) {
 
   const processing = loaded.occurrence.processing;
   if (!isRecord(processing)) {
-    pushWarningOnce(warnings, {
+    appendWarningOnce(warnings, {
       code: "PROCESSING_NOT_CAPTURED",
       message:
         'the range context was captured without include ["processing"]; mandarinReading was skipped — re-snapshot with processing included.',
@@ -425,7 +426,7 @@ function checkMandarinReading(loaded, issues, warnings) {
     return { status: "not_captured", ...baseCoverage, hitRate: null };
   }
   if (!Array.isArray(processing.phonemes)) {
-    pushWarningOnce(warnings, {
+    appendWarningOnce(warnings, {
       code: "PHONEME_STRINGS_NOT_CAPTURED",
       message:
         "the range context has a processing summary without host phoneme strings; re-run sv_snapshot_range before checking mandarinReading.",
@@ -433,7 +434,7 @@ function checkMandarinReading(loaded, issues, warnings) {
     return { status: "not_captured", ...baseCoverage, hitRate: null };
   }
   if (processing.state === "pending") {
-    pushWarningOnce(warnings, {
+    appendWarningOnce(warnings, {
       code: "MANDARIN_READING_PENDING",
       message:
         "host phoneme processing was pending at snapshot time; wait for processing and capture a fresh range context before checking mandarinReading.",
@@ -512,7 +513,7 @@ function checkMandarinReading(loaded, issues, warnings) {
 function checkPhonemeCoverage(loaded, issues, warnings) {
   const processing = loaded.occurrence.processing;
   if (!isRecord(processing) || !isRecord(processing.phonemeCoverage)) {
-    pushWarningOnce(warnings, {
+    appendWarningOnce(warnings, {
       code: "PROCESSING_NOT_CAPTURED",
       message:
         'the range context was captured without include ["processing"]; phonemeCoverage was skipped — re-snapshot with processing included.',
@@ -544,10 +545,6 @@ function checkPhonemeCoverage(loaded, issues, warnings) {
     flaggedNotes: flagged.length,
     legitimatelyEmpty: (processing.phonemeCoverage.emptyNoteIndices ?? []).length - flagged.length,
   };
-}
-
-function pushWarningOnce(warnings, warning) {
-  if (!warnings.some((item) => item.code === warning.code)) warnings.push(warning);
 }
 
 // ---------- 响应组装 ----------
