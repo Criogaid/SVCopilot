@@ -25,6 +25,8 @@ import { HarmonyPlanService } from "../server/src/harmony-plan.js";
 import { LyricAlignService } from "../server/src/lyric-align.js";
 import { NOTE_INDEX_SCHEMA } from "../server/src/note-index.js";
 import { NOTE_FINGERPRINT_FIELDS } from "../server/src/note-fingerprint-reader.js";
+import { MAX_PATCHES } from "../server/src/note-patch.js";
+import { MAX_OPERATIONS } from "../server/src/note-structure.js";
 import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/plan-envelope.js";
 import { PitchGesturePlanService } from "../server/src/pitch-gesture-plan.js";
 import {
@@ -36,7 +38,10 @@ import { CANONICAL_PHASE_LIMIT_RAD } from "../server/src/pitch-techniques/model.
 import { MAX_CURVE_OPERATIONS_PER_TRANSACTION } from "../server/src/parameter-curve.js";
 import { PITCH_CONTROL_LIMITS } from "../server/src/pitch-control.js";
 import { QuantizePlanService } from "../server/src/quantize-plan.js";
+import { MAX_SELECTION_NOTE_IDS } from "../server/src/selection.js";
 import { SnapshotStore } from "../server/src/snapshot.js";
+import { MAX_STYLE_PROFILE_TARGETS } from "../server/src/style-profile.js";
+import { MAX_WORKFLOW_STEPS } from "../server/src/workflow.js";
 
 // 跨层契约回归：规划器产出的 planRef 请求和 Artifact 内封存的 mutationRequest
 // 都必须能通过真实 MCP 服务器对下游工具公布的 inputSchema——
@@ -546,6 +551,55 @@ test("pitch-gesture planner and schema use the canonical technique limits", asyn
   assert.match(plannerSource, /-CANONICAL_PHASE_LIMIT_RAD/);
   assert.doesNotMatch(plannerSource, /const MAX_(?:GESTURES|VERIFICATION_)/);
   assert.doesNotMatch(plannerSource, /const PHASE_LIMIT_RAD/);
+});
+
+test("served request cardinalities use their service runtime owners", async () => {
+  const schemas = await fetchServedSchemas([
+    "sv_run",
+    "sv_patch_notes",
+    "sv_restructure_notes",
+    "sv_style_profile",
+    "sv_set_selection",
+  ]);
+
+  assert.equal(MAX_WORKFLOW_STEPS, 128);
+  assert.equal(MAX_PATCHES, 200);
+  assert.equal(MAX_OPERATIONS, 64);
+  assert.equal(MAX_STYLE_PROFILE_TARGETS, 8);
+  assert.equal(MAX_SELECTION_NOTE_IDS, 200);
+  assert.equal(schemas.sv_run.properties.steps.maxItems, 128);
+  assert.equal(schemas.sv_patch_notes.properties.patches.maxItems, 200);
+  assert.equal(schemas.sv_restructure_notes.properties.operations.maxItems, 64);
+  assert.equal(schemas.sv_style_profile.properties.targets.maxItems, 8);
+  assert.equal(schemas.sv_set_selection.properties.notes.maxItems, 200);
+  assert.equal(schemas.sv_set_selection.properties.indexInGroup.maxItems, 200);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  for (const pattern of [
+    /steps:\s*\{\s*type: "array",\s*minItems: 1,\s*maxItems: MAX_WORKFLOW_STEPS/,
+    /patches:\s*\{\s*type: "array",\s*minItems: 1,\s*maxItems: MAX_PATCHES/,
+    /targets:\s*\{\s*type: "array",\s*minItems: 1,\s*maxItems: MAX_STYLE_PROFILE_TARGETS/,
+    /operations:\s*\{\s*type: "array",\s*minItems: 1,\s*maxItems: MAX_OPERATIONS/,
+    /notes:\s*\{\s*type: "array",\s*minItems: 1,\s*maxItems: MAX_SELECTION_NOTE_IDS/,
+    /indexInGroup:\s*\{\s*type: "array",\s*minItems: 1,\s*maxItems: MAX_SELECTION_NOTE_IDS/,
+  ]) {
+    assert.match(indexSource, pattern);
+  }
+
+  const runtimeOwners = [
+    ["workflow.js", /request\.steps\.length > MAX_WORKFLOW_STEPS/],
+    ["note-patch.js", /request\.patches\.length > MAX_PATCHES/],
+    ["note-structure.js", /request\.operations\.length > MAX_OPERATIONS/],
+    ["style-profile.js", /request\.targets\.length > MAX_STYLE_PROFILE_TARGETS/],
+    ["selection.js", /value\.length > MAX_SELECTION_NOTE_IDS/],
+  ];
+  for (const [file, pattern] of runtimeOwners) {
+    const source = readFileSync(
+      path.resolve(testDir, "..", "server", "src", file),
+      "utf8"
+    );
+    assert.match(source, pattern, file);
+  }
 });
 
 test("both anchored-note mutation tools publish one expectedNotes contract", async () => {

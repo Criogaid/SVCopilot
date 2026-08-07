@@ -33,7 +33,7 @@ export const STYLE_PROFILE_INCLUDES = Object.freeze([
   "breaths",
 ]);
 
-const MAX_TARGETS = 8;
+export const MAX_STYLE_PROFILE_TARGETS = 8;
 
 const PROVENANCE = Object.freeze({
   basis: "derived_not_host_fact",
@@ -562,8 +562,15 @@ function median(sortedAscending) {
 function normalizeProfileRequest(request) {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(request, ["targets", "include", "phraseGapQuarter"], "request");
-  if (!Array.isArray(request.targets) || request.targets.length < 1 || request.targets.length > MAX_TARGETS) {
-    throw codedError("INVALID_ARGUMENTS", `targets must be an array of 1-${MAX_TARGETS} items`);
+  if (
+    !Array.isArray(request.targets)
+    || request.targets.length < 1
+    || request.targets.length > MAX_STYLE_PROFILE_TARGETS
+  ) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `targets must be an array of 1-${MAX_STYLE_PROFILE_TARGETS} items`
+    );
   }
   const targets = request.targets.map((target, index) => {
     const label = `targets[${index}]`;

@@ -8,7 +8,7 @@ import { undoEvidence } from "./transaction-evidence.js";
 import { isRecord } from "./value-shape.js";
 
 const STEP_ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
-const MAX_STEPS = 128;
+export const MAX_WORKFLOW_STEPS = 128;
 const ROOT_NAMES = new Set([
   "sv",
   "project",
@@ -273,8 +273,12 @@ export function validatePlan(request) {
   if (!isRecord(request)) return invalidPlan("workflow request must be an object");
   const mode = request.mode;
   if (mode !== "read" && mode !== "write") return invalidPlan("mode must be read or write");
-  if (!Array.isArray(request.steps) || request.steps.length < 1 || request.steps.length > MAX_STEPS) {
-    return invalidPlan(`steps must contain 1-${MAX_STEPS} entries`);
+  if (
+    !Array.isArray(request.steps)
+    || request.steps.length < 1
+    || request.steps.length > MAX_WORKFLOW_STEPS
+  ) {
+    return invalidPlan(`steps must contain 1-${MAX_WORKFLOW_STEPS} entries`);
   }
 
   const inputs = isRecord(request.inputs) ? request.inputs : {};

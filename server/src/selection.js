@@ -17,7 +17,7 @@ import { isRecord } from "./value-shape.js";
 // 而不是悄悄选中另一个音符。
 
 export const SELECTION_OPERATIONS = Object.freeze(["clear", "select", "add", "remove"]);
-const MAX_NOTE_IDS = 200;
+export const MAX_SELECTION_NOTE_IDS = 200;
 
 const PROVENANCE = Object.freeze({
   changedBasis: "read_back_before_after_comparison_not_host_boolean",
@@ -326,11 +326,11 @@ function normalizeRequest(request) {
   if (
     !Array.isArray(request.indexInGroup) ||
     request.indexInGroup.length === 0 ||
-    request.indexInGroup.length > MAX_NOTE_IDS
+    request.indexInGroup.length > MAX_SELECTION_NOTE_IDS
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",
-      `indexInGroup must be an array of 1-${MAX_NOTE_IDS} integers`
+      `indexInGroup must be an array of 1-${MAX_SELECTION_NOTE_IDS} integers`
     );
   }
   for (const value of request.indexInGroup) {
@@ -342,10 +342,10 @@ function normalizeRequest(request) {
 }
 
 function assertIndexArray(value, label) {
-  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_NOTE_IDS) {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_SELECTION_NOTE_IDS) {
     throw codedError(
       "INVALID_ARGUMENTS",
-      `${label} must be an array of 1-${MAX_NOTE_IDS} note indexes`
+      `${label} must be an array of 1-${MAX_SELECTION_NOTE_IDS} note indexes`
     );
   }
   for (const entry of value) {

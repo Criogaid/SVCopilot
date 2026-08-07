@@ -60,8 +60,8 @@ import {
   RANGE_REQUEST_LIMITS,
   RangeSnapshotService,
 } from "./musical-range.js";
-import { NotePatchService } from "./note-patch.js";
-import { NoteStructureService } from "./note-structure.js";
+import { MAX_PATCHES, NotePatchService } from "./note-patch.js";
+import { MAX_OPERATIONS, NoteStructureService } from "./note-structure.js";
 import { NOTE_INDEX_SCHEMA } from "./note-index.js";
 import {
   BUILTIN_AUTOMATION_PARAMETERS,
@@ -102,17 +102,25 @@ import { PhraseEditService } from "./phrase-edit.js";
 import { PhraseAnalysisService, PHRASE_ANALYSIS_INCLUDES } from "./phrase-analysis.js";
 import { QuantizePlanService, QUANTIZE_DIVISIONS } from "./quantize-plan.js";
 import { MUTATION_ACTIONS } from "./mutation-action.js";
-import { SELECTION_OPERATIONS, SelectionService } from "./selection.js";
+import {
+  MAX_SELECTION_NOTE_IDS,
+  SELECTION_OPERATIONS,
+  SelectionService,
+} from "./selection.js";
 import {
   VOCAL_CONTEXT_SECTIONS,
   VocalContextAnalysisService,
 } from "./vocal-context.js";
 import { MAX_PROJECT_PAGE_ITEMS, SnapshotService } from "./snapshot.js";
-import { STYLE_PROFILE_INCLUDES, StyleProfileService } from "./style-profile.js";
+import {
+  MAX_STYLE_PROFILE_TARGETS,
+  STYLE_PROFILE_INCLUDES,
+  StyleProfileService,
+} from "./style-profile.js";
 import { PipeRelay, resolvePipePaths } from "./transport-pipe.js";
 import { MAX_PIPE_FRAME_BYTES } from "./pipe-frame.js";
 import { VoiceProfileService } from "./voice-profile.js";
-import { WorkflowExecutor } from "./workflow.js";
+import { MAX_WORKFLOW_STEPS, WorkflowExecutor } from "./workflow.js";
 import { encodeToolError, encodeToolResult } from "./mcp-result-encoder.js";
 import {
   ArtifactStore,
@@ -893,7 +901,7 @@ export const TOOLS = [
         steps: {
           type: "array",
           minItems: 1,
-          maxItems: 128,
+          maxItems: MAX_WORKFLOW_STEPS,
           items: {
             type: "object",
             additionalProperties: false,
@@ -1079,7 +1087,7 @@ export const TOOLS = [
         patches: {
           type: "array",
           minItems: 1,
-          maxItems: 200,
+          maxItems: MAX_PATCHES,
           items: {
             type: "object",
             additionalProperties: false,
@@ -1633,7 +1641,7 @@ export const TOOLS = [
         targets: {
           type: "array",
           minItems: 1,
-          maxItems: 8,
+          maxItems: MAX_STYLE_PROFILE_TARGETS,
           items: {
             type: "object",
             additionalProperties: false,
@@ -2545,7 +2553,7 @@ export const TOOLS = [
         operations: {
           type: "array",
           minItems: 1,
-          maxItems: 64,
+          maxItems: MAX_OPERATIONS,
           items: {
             type: "object",
             additionalProperties: false,
@@ -2728,14 +2736,14 @@ export const TOOLS = [
         notes: {
           type: "array",
           minItems: 1,
-          maxItems: 200,
+          maxItems: MAX_SELECTION_NOTE_IDS,
           items: NOTE_INDEX_SCHEMA,
           description: "Note ids from the supplied contextId. Mutually exclusive with indexInGroup.",
         },
         indexInGroup: {
           type: "array",
           minItems: 1,
-          maxItems: 200,
+          maxItems: MAX_SELECTION_NOTE_IDS,
           items: NOTE_INDEX_SCHEMA,
           description:
             "0-based note indices in the host's CURRENT editor group, for when no snapshot context is held. Mutually exclusive with notes/contextId.",
