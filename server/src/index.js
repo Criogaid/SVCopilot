@@ -44,6 +44,7 @@ import {
 import {
   ANOMALY_SORT_MODES,
   COMPARE_ANALYSIS_DEFAULTS,
+  COMPUTED_PITCH_COMPARE_MODES,
   COMPUTED_PITCH_COMPARE_REQUEST_POLICY,
   ComputedPitchCompareService,
 } from "./computed-pitch-compare.js";
@@ -1327,7 +1328,7 @@ export const TOOLS = [
       type: "object",
       additionalProperties: false,
       properties: {
-        mode: { enum: ["compare_to_target", "compare_contexts"] },
+        mode: { enum: COMPUTED_PITCH_COMPARE_MODES },
         contextId: {
           type: "string",
           minLength: 1,

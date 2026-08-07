@@ -32,6 +32,7 @@ import {
 } from "../server/src/dense-codec.js";
 import {
   COMPARE_ANALYSIS_DEFAULTS,
+  COMPUTED_PITCH_COMPARE_MODES,
   COMPUTED_PITCH_COMPARE_REQUEST_POLICY,
 } from "../server/src/computed-pitch-compare.js";
 import {
@@ -330,6 +331,7 @@ test("served processing schema exposes opt-in computed-pitch values", async () =
 });
 
 test("computed-pitch compare request policy owns runtime bounds and served schema", async () => {
+  assert.deepEqual(COMPUTED_PITCH_COMPARE_MODES, ["compare_to_target", "compare_contexts"]);
   const expectedPolicy = {
     metrics: {
       maxTransitions: { minimum: 1, maximum: 2000, default: 20 },
@@ -357,6 +359,7 @@ test("computed-pitch compare request policy owns runtime bounds and served schem
 
   const schemas = await fetchServedSchemas(["sv_compare_computed_pitch"]);
   const properties = schemas.sv_compare_computed_pitch.properties;
+  assert.deepEqual(properties.mode.enum, COMPUTED_PITCH_COMPARE_MODES);
   assert.deepEqual(properties.metrics.properties.maxTransitions, {
     type: "integer",
     ...expectedPolicy.metrics.maxTransitions,
@@ -402,6 +405,7 @@ test("computed-pitch compare request policy owns runtime bounds and served schem
     toolSource,
     /\.\.\.COMPUTED_PITCH_COMPARE_REQUEST_POLICY\.metrics\.maxTransitions/
   );
+  assert.match(toolSource, /mode: \{ enum: COMPUTED_PITCH_COMPARE_MODES \}/);
   assert.match(
     toolSource,
     /\.\.\.COMPUTED_PITCH_COMPARE_REQUEST_POLICY\.analysis\.transition\.windowMs/
@@ -426,6 +430,7 @@ test("computed-pitch compare request policy owns runtime bounds and served schem
     analysisNormalizerSource,
     /const policy = COMPUTED_PITCH_COMPARE_REQUEST_POLICY\.analysis/
   );
+  assert.match(serviceSource, /COMPUTED_PITCH_COMPARE_MODES\.includes\(mode\)/);
   for (const pathSuffix of [
     "minValidFramesPerNote",
     "edgeExclusionRatio",

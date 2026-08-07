@@ -50,6 +50,10 @@ export const COMPARE_ANALYSIS_DEFAULTS = Object.freeze({
   }),
   anomalyThresholdCent: 50,
 });
+export const COMPUTED_PITCH_COMPARE_MODES = Object.freeze([
+  "compare_to_target",
+  "compare_contexts",
+]);
 export const COMPUTED_PITCH_COMPARE_REQUEST_POLICY = Object.freeze({
   metrics: Object.freeze({
     maxTransitions: Object.freeze({ minimum: 1, maximum: 2_000, default: 20 }),
@@ -1240,7 +1244,7 @@ function normalizeCompareRequest(request) {
     "request"
   );
   const mode = request.mode;
-  if (!["compare_to_target", "compare_contexts"].includes(mode)) {
+  if (!COMPUTED_PITCH_COMPARE_MODES.includes(mode)) {
     throw codedError(
       "INVALID_ARGUMENTS",
       'mode must be "compare_to_target" or "compare_contexts"'
