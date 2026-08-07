@@ -442,7 +442,8 @@ test("source and observed guards reject missing retention, non-additive plans, i
   badEvidence.stored.context.computedPitchByOccurrence[0].evidence.observedFrames = 0;
   await assert.rejects(
     badEvidence.service.plan({ sourcePlanRef: badEvidence.source.id, observedContextId: badEvidence.stored.contextId }),
-    (error) => error.code === "COMPUTED_PITCH_NOT_CAPTURED",
+    (error) => error.code === "COMPUTED_PITCH_NOT_CAPTURED"
+      && error.message === "observed computed-pitch sampling provenance disagrees",
   );
 });
 

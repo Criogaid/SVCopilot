@@ -828,7 +828,11 @@ test("range snapshot stores computed pitch for sv_compare_computed_pitch", async
   assert.ok(Array.isArray(stored.context.tempoMarks) && stored.context.tempoMarks.length > 0);
   const series = getStoredComputedPitch(stored, occurrence.occurrence);
   assert.equal(series.values.length, 40);
-  assert.equal(series.evidence.observedFrames, 40);
+  assert.deepEqual(series.evidence, {
+    requestedFrames: 40,
+    observedFrames: 40,
+    nullFrameIndices: [],
+  });
   assert.equal(getStoredComputedPitch(stored, 9), null);
 
   // 端到端：真实 snapshot 存储 → compare 纯内存分析，全程零额外宿主访问。

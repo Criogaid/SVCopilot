@@ -240,6 +240,19 @@ test("T17 rejects capture, provenance, coverage, and sampling evidence with acti
         && error.details.reason === "sampling_provenance_incomplete";
     }
   );
+  const incompleteSeries = incompleteFixture.stored.context.computedPitchByOccurrence[0];
+  assert.equal(
+    caught.message,
+    "captured computed pitch does not meet the evidence threshold for technique decomposition"
+  );
+  assert.deepEqual(caught.details.expected, {
+    requestedFrames: incompleteSeries.frames,
+    observedFrames: incompleteSeries.values.filter(Number.isFinite).length,
+    nullFrameIndices: incompleteSeries.values.flatMap((value, index) => (
+      Number.isFinite(value) ? [] : [index]
+    )),
+  });
+  assert.strictEqual(caught.details.observed, incompleteSeries.evidence);
   const encoded = encodeToolError(caught.code, caught.message, caught.details);
   assert.equal(encoded.structuredContent.error.code, "INSUFFICIENT_COMPUTED_PITCH");
   assert.equal(encoded.structuredContent.error.reason, "sampling_provenance_incomplete");

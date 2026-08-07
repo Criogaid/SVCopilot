@@ -480,3 +480,28 @@ test("retainCorrectionTarget rejects a grid beyond the correction plan hard fram
       && error.details.maximumFrames === 4000,
   );
 });
+
+test("retainCorrectionTarget preserves its computed-pitch provenance failure contract", async () => {
+  const fixture = createFixture({ computedPitchValues: [60, null, 60] });
+  fixture.stored.context.computedPitchByOccurrence[0].evidence.nullFrameIndices = [];
+
+  await assert.rejects(
+    fixture.planner.plan({
+      contextId: fixture.stored.contextId,
+      occurrence: 0,
+      gestures: [transition()],
+      retainCorrectionTarget: true,
+    }),
+    (error) => {
+      assert.equal(error.code, "CORRECTION_TARGET_UNAVAILABLE");
+      assert.equal(error.message, "captured computedPitch provenance disagrees");
+      assert.deepEqual(error.details, {
+        remediation: {
+          include: ["notes", "automation", "computedPitch"],
+          automationParameters: ["pitchDelta"],
+        },
+      });
+      return true;
+    }
+  );
+});
