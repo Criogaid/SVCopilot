@@ -9,7 +9,8 @@ import { isRecord } from "./value-shape.js";
 // MCP 无法听到声音：audition 只驱动宿主播放，感知判断永远属于人。
 // Node 崩溃可能遗留 solo/mute，因此 start 返回可跨重启使用的 recovery payload。
 const PLAYHEAD_EPSILON_SECONDS = 1e-6;
-const PLAYBACK_STATUSES = new Set(["stopped", "playing", "looping"]);
+export const AUDITION_PLAYBACK_STATUSES = Object.freeze(["stopped", "playing", "looping"]);
+const PLAYBACK_STATUS_SET = new Set(AUDITION_PLAYBACK_STATUSES);
 
 export class AuditionService {
   constructor(
@@ -825,7 +826,7 @@ function normalizeRecoveryPayload(recovery) {
     Array.isArray(recovery.mixerChanges) &&
     Number.isFinite(recovery.savedPlayheadSeconds) &&
     recovery.savedPlayheadSeconds >= 0 &&
-    PLAYBACK_STATUSES.has(recovery.savedStatus) &&
+    PLAYBACK_STATUS_SET.has(recovery.savedStatus) &&
     recovery.mixerChanges.every(
       (change) =>
         isRecord(change) &&

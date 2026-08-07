@@ -34,7 +34,7 @@ import {
   AUDITION_COMPARE_VARIANT_LABELS,
   AuditionCompareService,
 } from "./audition-compare.js";
-import { AuditionService } from "./audition.js";
+import { AUDITION_PLAYBACK_STATUSES, AuditionService } from "./audition.js";
 import {
   BAKE_COMPUTED_PITCH_REQUEST_POLICY,
   BAKE_PITCH_DELTA_HANDLINGS,
@@ -2801,7 +2801,7 @@ export const TOOLS = [
           properties: {
             version: { const: 1 },
             savedPlayheadSeconds: { type: "number", minimum: 0 },
-            savedStatus: { enum: ["stopped", "playing", "looping"] },
+            savedStatus: { enum: AUDITION_PLAYBACK_STATUSES },
             mixerChanges: {
               type: "array",
               items: {

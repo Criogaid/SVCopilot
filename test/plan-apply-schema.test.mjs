@@ -10,6 +10,7 @@ import { StdioClientTransport } from "../server/node_modules/@modelcontextprotoc
 import AjvModule from "../server/node_modules/ajv/dist/ajv.js";
 
 import { ArtifactStore } from "../server/src/artifact-store.js";
+import { AUDITION_PLAYBACK_STATUSES } from "../server/src/audition.js";
 import {
   AUDITION_COMPARE_REQUEST_POLICY,
   AUDITION_COMPARE_VARIANT_LABELS,
@@ -2294,4 +2295,23 @@ test("parameter-curve modes and offset units have one runtime and schema owner",
   assert.equal(indexSource.match(/enum: CURVE_OFFSET_UNITS/g)?.length, 2);
   assert.doesNotMatch(indexSource, /\["replace", "add", "scale"\]/);
   assert.doesNotMatch(indexSource, /\["blick", "quarter", "beat"\]/);
+});
+
+test("audition playback statuses have one runtime and schema owner", async () => {
+  assert.deepEqual(AUDITION_PLAYBACK_STATUSES, ["stopped", "playing", "looping"]);
+
+  const schemas = await fetchServedSchemas(["sv_restore_audition"]);
+  assert.deepEqual(
+    schemas.sv_restore_audition.properties.recovery.properties.savedStatus.enum,
+    AUDITION_PLAYBACK_STATUSES
+  );
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const serviceSource = readFileSync(path.join(sourceDir, "audition.js"), "utf8");
+  assert.match(serviceSource, /new Set\(AUDITION_PLAYBACK_STATUSES\)/);
+  assert.match(serviceSource, /PLAYBACK_STATUS_SET\.has\(recovery\.savedStatus\)/);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/enum: AUDITION_PLAYBACK_STATUSES/g)?.length, 1);
+  assert.doesNotMatch(indexSource, /\["stopped", "playing", "looping"\]/);
 });
