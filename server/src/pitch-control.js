@@ -335,7 +335,7 @@ export function pitchEquals(a, b, { abs = PITCH_ABS_EPSILON, rel = PITCH_REL_EPS
 }
 
 // scriptDataKeys 必须是非 $sv 的字符串数组；typed-v2 解码后的内部信封键不得泄漏为业务数据。
-function normalizeScriptDataKeys(raw) {
+export function normalizeScriptDataKeys(raw) {
   if (!Array.isArray(raw)) return [];
   return raw.filter((key) => typeof key === "string" && !key.startsWith("$sv"));
 }

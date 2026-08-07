@@ -9,6 +9,7 @@ import {
   extractOwnedValues,
   isRecord,
   normalizeCurvePoints,
+  normalizeScriptDataKeys,
   parseContextControlId,
   pitchEquals,
   readPitchControlShape,
@@ -431,7 +432,7 @@ async function readLivePitchControl(scope, handle, groupUuid, indexInGroup) {
   const positionBlick = await scope.call(handle, "getPosition");
   const pitchSemitone = await scope.call(handle, "getPitch");
   const { kind, points } = await readPitchControlShape(scope, handle);
-  const scriptDataKeys = normalizeKeyList(
+  const scriptDataKeys = normalizeScriptDataKeys(
     await scope.call(handle, "getScriptDataKeys", [], {
       resultFormat: "typed-v2",
       resultShape: "array",
@@ -459,11 +460,6 @@ async function readLivePitchControl(scope, handle, groupUuid, indexInGroup) {
     ownedControlId: ownedValues?.controlId ?? null,
     fingerprint,
   };
-}
-
-function normalizeKeyList(raw) {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter((key) => typeof key === "string" && !key.startsWith("$sv"));
 }
 
 // 与 parameter-curve 的 verifyAnchoredNote 同语义：按 indexInGroup 取活音符，逐字段严格比对

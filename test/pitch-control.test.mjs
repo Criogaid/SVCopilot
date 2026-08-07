@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { RangeSnapshotService } from "../server/src/musical-range.js";
 import {
@@ -7,12 +10,14 @@ import {
   computeControlFingerprint,
   makeContextControlId,
   normalizeCurvePoints,
+  normalizeScriptDataKeys,
   pitchEquals,
 } from "../server/src/pitch-control.js";
 import { createPitchHostModel } from "./helpers/pitch-host.mjs";
 
 const Q = 705600000;
 const BAR = 4 * Q;
+const testDir = path.dirname(fileURLToPath(import.meta.url));
 
 function createService(model, options = {}) {
   return new RangeSnapshotService(
@@ -22,6 +27,21 @@ function createService(model, options = {}) {
 }
 
 const RANGE = { scope: { kind: "range", from: { bar: 1 }, to: { bar: 20 } } };
+
+test("scriptData key normalization has one PitchControl owner", () => {
+  assert.deepEqual(normalizeScriptDataKeys(["owned", "$sv", 3, "$sv.value", "external"]), [
+    "owned",
+    "external",
+  ]);
+  assert.deepEqual(normalizeScriptDataKeys(null), []);
+
+  const patchSource = readFileSync(
+    path.resolve(testDir, "..", "server", "src", "pitch-control-patch.js"),
+    "utf8"
+  );
+  assert.match(patchSource, /normalizeScriptDataKeys/);
+  assert.doesNotMatch(patchSource, /function\s+normalizeKeyList\s*\(/);
+});
 
 test("range snapshot reads Point and Curve with discriminator, units, and dual coordinates", async () => {
   const model = createPitchHostModel({
