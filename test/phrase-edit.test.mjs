@@ -632,7 +632,7 @@ test("sv_edit_phrase validates merge adjacency after earlier structure operation
   assert.equal(model.undoCount, 0);
 });
 
-test("historical contract: sv_edit_phrase coerces an unknown lyricsJoin to first", async () => {
+test("sv_edit_phrase rejects an unknown lyricsJoin before touching the host", async () => {
   const { model, service, contextId } = createPhraseModel();
   const result = await service.edit({
     action: "dry_run",
@@ -640,11 +640,15 @@ test("historical contract: sv_edit_phrase coerces an unknown lyricsJoin to first
     structureOperations: [{ op: "merge", notes: [0, 1], lyricsJoin: "typo" }],
   });
 
-  assert.equal(result.ok, true, JSON.stringify(result));
-  assert.equal(result.status, "dry_run");
-  assert.deepEqual(result.changes.structure.operations, [
-    { op: "merge", notes: [0, 1], lyricsJoin: "first" },
-  ]);
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "failed");
+  assert.equal(result.effects, "none");
+  assert.equal(result.error.code, "INVALID_ARGUMENTS");
+  assert.equal(
+    result.error.message,
+    'structureOperations[0].lyricsJoin must be "first" or "concat"'
+  );
+  assert.equal(model.cloneCount, 0);
   assert.equal(model.undoCount, 0);
 });
 

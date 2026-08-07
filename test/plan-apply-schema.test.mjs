@@ -2464,10 +2464,13 @@ test("note structure operation vocabularies have one executor and schema owner",
   const sourceDir = path.resolve(testDir, "..", "server", "src");
   const executorSource = readFileSync(path.join(sourceDir, "note-structure.js"), "utf8");
   assert.match(executorSource, /NOTE_STRUCTURE_OPERATION_TYPES\.includes\(op\.op\)/);
-  assert.match(executorSource, /NOTE_LYRICS_JOIN_POLICIES\.includes\(op\.lyricsJoin\)/);
+  assert.match(executorSource, /export function normalizeNoteLyricsJoin/);
+  assert.match(executorSource, /normalizeNoteLyricsJoin\(op\.lyricsJoin/);
   assert.equal(executorSource.match(/\["first", "concat"\]/g)?.length, 1);
   const phraseSource = readFileSync(path.join(sourceDir, "phrase-edit.js"), "utf8");
   assert.match(phraseSource, /NOTE_STRUCTURE_OPERATION_TYPES\.includes\(operation\.op\)/);
+  assert.match(phraseSource, /normalizeNoteLyricsJoin\(/);
+  assert.doesNotMatch(phraseSource, /lyricsJoin:\s*operation\.lyricsJoin ===/);
   assert.doesNotMatch(phraseSource, /\["insert", "delete", "split", "merge"\]/);
 
   const indexSource = readFileSync(serverScript, "utf8");

@@ -22,7 +22,10 @@ import { createHostScope } from "./snapshot.js";
 import { resolveMutationScope } from "./scope-source.js";
 import { normalizeVoiceParameters } from "./voice-parameters.js";
 import { dryRunFromAction } from "./mutation-action.js";
-import { NOTE_STRUCTURE_OPERATION_TYPES } from "./note-structure.js";
+import {
+  NOTE_STRUCTURE_OPERATION_TYPES,
+  normalizeNoteLyricsJoin,
+} from "./note-structure.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
 
@@ -1749,7 +1752,10 @@ function normalizeStructureOperations(value) {
       return {
         op: "merge",
         notes: operation.notes,
-        lyricsJoin: operation.lyricsJoin === "concat" ? "concat" : "first",
+        lyricsJoin: normalizeNoteLyricsJoin(
+          operation.lyricsJoin,
+          `structureOperations[${index}].lyricsJoin`
+        ),
       };
     }
     if (!Number.isSafeInteger(operation.noteIndex) || operation.noteIndex < 0) {

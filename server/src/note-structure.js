@@ -27,6 +27,13 @@ export const NOTE_STRUCTURE_OPERATION_TYPES = Object.freeze([
 ]);
 export const NOTE_LYRICS_JOIN_POLICIES = Object.freeze(["first", "concat"]);
 
+export function normalizeNoteLyricsJoin(value, label) {
+  if (value !== undefined && !NOTE_LYRICS_JOIN_POLICIES.includes(value)) {
+    throw codedError("INVALID_ARGUMENTS", `${label} must be "first" or "concat"`);
+  }
+  return value ?? "first";
+}
+
 export class NoteStructureService {
   constructor(
     session,
@@ -781,10 +788,11 @@ function normalizeOperation(op, index) {
         `${label}.notes must be an array of at least two non-negative note indexes`
       );
     }
-    if (op.lyricsJoin !== undefined && !NOTE_LYRICS_JOIN_POLICIES.includes(op.lyricsJoin)) {
-      throw codedError("INVALID_ARGUMENTS", `${label}.lyricsJoin must be "first" or "concat"`);
-    }
-    return { op: "merge", notes: op.notes, lyricsJoin: op.lyricsJoin ?? "first" };
+    return {
+      op: "merge",
+      notes: op.notes,
+      lyricsJoin: normalizeNoteLyricsJoin(op.lyricsJoin, `${label}.lyricsJoin`),
+    };
   }
   throw codedError("INTERNAL_ERROR", `${label}.op passed validation but has no handler`);
 }
