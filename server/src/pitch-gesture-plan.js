@@ -54,6 +54,8 @@ export const PITCH_GESTURE_DEFAULTS = Object.freeze({
   }),
 });
 export const PITCH_GESTURE_TYPES = Object.freeze(["transition", "transient", "vibrato"]);
+export const TRANSIENT_INTENTS = Object.freeze(["overshoot", "preparation"]);
+export const TRANSIENT_TAIL_POLICIES = Object.freeze(["reject", "continuous_taper"]);
 
 const BASE_SAMPLE_INTERVAL_SECONDS = 0.004;
 
@@ -284,7 +286,7 @@ function normalizeTransient(value, path) {
     path,
   );
   requireNoteIndex(value.note, `${path}.note`);
-  if (!["overshoot", "preparation"].includes(value.intent)) {
+  if (!TRANSIENT_INTENTS.includes(value.intent)) {
     throw codedError("INVALID_ARGUMENTS", `${path}.intent must be overshoot or preparation`);
   }
   requireNumber(value.peakSemitone, -1.5, 1.5, `${path}.peakSemitone`);
@@ -298,7 +300,7 @@ function normalizeTransient(value, path) {
     `${path}.dampingRatio`,
   );
   const tailPolicy = value.tailPolicy ?? "reject";
-  if (!["reject", "continuous_taper"].includes(tailPolicy)) {
+  if (!TRANSIENT_TAIL_POLICIES.includes(tailPolicy)) {
     throw codedError("INVALID_ARGUMENTS", `${path}.tailPolicy must be reject or continuous_taper`);
   }
   if (dampingRatio === 0 && tailPolicy !== "continuous_taper") {

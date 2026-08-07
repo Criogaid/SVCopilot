@@ -110,7 +110,11 @@ import {
   PITCH_CORRECTION_REQUEST_POLICY,
   PitchCorrectionPlanService,
 } from "./pitch-correction-plan.js";
-import { PitchGesturePlanService } from "./pitch-gesture-plan.js";
+import {
+  PitchGesturePlanService,
+  TRANSIENT_INTENTS,
+  TRANSIENT_TAIL_POLICIES,
+} from "./pitch-gesture-plan.js";
 import { FIT_WORKER_NODE_ENGINE } from "./pitch-techniques/fit-worker.js";
 import {
   HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS,
@@ -2378,14 +2382,14 @@ export const TOOLS = [
           properties: {
             type: { const: "transient" },
             note: { $ref: "#/$defs/noteIndex" },
-            intent: { enum: ["overshoot", "preparation"] },
+            intent: { enum: TRANSIENT_INTENTS },
             priority: { $ref: "#/$defs/priority" },
             peakSemitone: { type: "number", minimum: -1.5, maximum: 1.5 },
             peakTimeSeconds: { type: "number", minimum: 0.005, maximum: 0.5 },
             dampingRatio: { type: "number", minimum: 0, maximum: 1 },
             onsetSeconds: { type: "number", minimum: -0.5, maximum: 0.5, default: 0 },
             spanSeconds: { type: "number", minimum: 0.000000001, maximum: 2 },
-            tailPolicy: { enum: ["reject", "continuous_taper"], default: "reject" },
+            tailPolicy: { enum: TRANSIENT_TAIL_POLICIES, default: "reject" },
           },
         },
         explicitVibrato: {

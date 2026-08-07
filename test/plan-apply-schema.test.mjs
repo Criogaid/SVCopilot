@@ -62,7 +62,11 @@ import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/plan-envelo
 import { PHRASE_EDIT_REQUEST_LIMITS } from "../server/src/phrase-edit.js";
 import { HARMONIC_WINDOW_SIZES } from "../server/src/phrase-analysis.js";
 import { PITCH_CORRECTION_REQUEST_POLICY } from "../server/src/pitch-correction-plan.js";
-import { PitchGesturePlanService } from "../server/src/pitch-gesture-plan.js";
+import {
+  PitchGesturePlanService,
+  TRANSIENT_INTENTS,
+  TRANSIENT_TAIL_POLICIES,
+} from "../server/src/pitch-gesture-plan.js";
 import { PITCH_TECHNIQUE_ANALYSIS_DEFAULTS } from "../server/src/pitch-technique-analysis.js";
 import {
   HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS,
@@ -2384,6 +2388,36 @@ test("workflow modes and Undo boundaries have one runtime and schema owner", asy
   assert.equal(indexSource.match(/enum: WORKFLOW_UNDO_BOUNDARIES/g)?.length, 1);
   assert.doesNotMatch(indexSource, /\["read", "write"\]/);
   assert.doesNotMatch(indexSource, /\["none", "before", "before-and-after"\]/);
+});
+
+test("transient intent and tail policy vocabularies have one runtime and schema owner", async () => {
+  assert.deepEqual(TRANSIENT_INTENTS, ["overshoot", "preparation"]);
+  assert.deepEqual(TRANSIENT_TAIL_POLICIES, ["reject", "continuous_taper"]);
+
+  const schemas = await fetchServedSchemas(["sv_plan_pitch_gesture"]);
+  const transient = schemaAt(schemas.sv_plan_pitch_gesture, [
+    "properties",
+    "gestures",
+    "items",
+    "oneOf",
+    1,
+  ]);
+  assert.equal(transient.properties.type.const, "transient");
+  assert.deepEqual(transient.properties.intent.enum, TRANSIENT_INTENTS);
+  assert.deepEqual(transient.properties.tailPolicy.enum, TRANSIENT_TAIL_POLICIES);
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const serviceSource = readFileSync(path.join(sourceDir, "pitch-gesture-plan.js"), "utf8");
+  assert.match(serviceSource, /TRANSIENT_INTENTS\.includes\(value\.intent\)/);
+  assert.match(serviceSource, /TRANSIENT_TAIL_POLICIES\.includes\(tailPolicy\)/);
+  assert.equal(serviceSource.match(/\["overshoot", "preparation"\]/g)?.length, 1);
+  assert.equal(serviceSource.match(/\["reject", "continuous_taper"\]/g)?.length, 1);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/enum: TRANSIENT_INTENTS/g)?.length, 1);
+  assert.equal(indexSource.match(/enum: TRANSIENT_TAIL_POLICIES/g)?.length, 1);
+  assert.doesNotMatch(indexSource, /\["overshoot", "preparation"\]/);
+  assert.doesNotMatch(indexSource, /\["reject", "continuous_taper"\]/);
 });
 
 test("parameter-curve vocabularies have one runtime and schema owner", async () => {
