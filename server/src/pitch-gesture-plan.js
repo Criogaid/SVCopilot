@@ -1,4 +1,5 @@
 import { canonicalHashHex, contentHash } from "./canonical-json.js";
+import { inspectComputedPitchSeries } from "./computed-pitch-provenance.js";
 import { deepFreezeJsonValue as deepFreeze } from "./deep-freeze.js";
 import { encodeDense, decodeDense } from "./dense-codec.js";
 import { planReference } from "./artifact-store.js";
@@ -1392,21 +1393,10 @@ function sealPlanResponse({ input, loaded, ir, compiled, warnings, artifactStore
 
 function buildCorrectionTarget(detail, loaded) {
   const captured = loaded.stored.context.computedPitchByOccurrence?.[loaded.scope.occurrenceOrdinal];
-  if (
-    !captured
-    || !Array.isArray(captured.values)
-    || !Number.isSafeInteger(captured.startBlick)
-    || captured.startBlick < 0
-    || !Number.isSafeInteger(captured.intervalBlick)
-    || captured.intervalBlick < 1
-    || !Number.isSafeInteger(captured.frames)
-    || captured.frames < 1
-    || captured.frames !== captured.values.length
-    || !isPlainRecord(captured.evidence)
-    || !Number.isSafeInteger(captured.evidence.requestedFrames)
-    || !Number.isSafeInteger(captured.evidence.observedFrames)
-    || !Array.isArray(captured.evidence.nullFrameIndices)
-  ) {
+  const inspection = isPlainRecord(captured?.evidence)
+    ? inspectComputedPitchSeries(captured)
+    : { status: "incomplete" };
+  if (inspection.status === "incomplete") {
     throw codedError("CORRECTION_TARGET_UNAVAILABLE", "retainCorrectionTarget needs captured computedPitch sampling", {
       remediation: {
         include: ["notes", "automation", "computedPitch"],
@@ -1414,15 +1404,7 @@ function buildCorrectionTarget(detail, loaded) {
       },
     });
   }
-  const finiteFrames = captured.values.filter(Number.isFinite).length;
-  const nullFrameIndices = captured.values.flatMap((value, index) => (
-    Number.isFinite(value) ? [] : [index]
-  ));
-  if (
-    captured.evidence.requestedFrames !== captured.frames
-    || captured.evidence.observedFrames !== finiteFrames
-    || !sameIntegerArray(captured.evidence.nullFrameIndices, nullFrameIndices)
-  ) {
+  if (inspection.status === "mismatch") {
     throw codedError("CORRECTION_TARGET_UNAVAILABLE", "captured computedPitch provenance disagrees", {
       remediation: {
         include: ["notes", "automation", "computedPitch"],
@@ -1496,12 +1478,6 @@ function interpolateComposition(composition, seconds) {
   const ratio = (seconds - leftSeconds) / (rightSeconds - leftSeconds);
   return (1 - ratio) * composition.contributionCents[index - 1]
     + ratio * composition.contributionCents[index];
-}
-
-function sameIntegerArray(left, right) {
-  return left.length === right.length && left.every((value, index) => (
-    Number.isSafeInteger(value) && value === right[index]
-  ));
 }
 
 function noChangeResponse(input, warnings, { techniques = 0 } = {}) {

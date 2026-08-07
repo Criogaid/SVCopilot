@@ -3,6 +3,10 @@ import test from "node:test";
 
 import { ArtifactStore } from "../server/src/artifact-store.js";
 import { ComputedPitchCompareService } from "../server/src/computed-pitch-compare.js";
+import {
+  createComputedPitchProvenanceEvidence,
+  inspectComputedPitchSeries,
+} from "../server/src/computed-pitch-provenance.js";
 import { decodeDense } from "../server/src/dense-codec.js";
 import {
   RANGE_PAGE_LIMITS,
@@ -852,6 +856,40 @@ test("range snapshot stores computed pitch for sv_compare_computed_pitch", async
   assert.ok(Number.isFinite(result.summary.maeCent));
   assert.equal(result.provenance.pitchSource, "computedPitch");
   assert.equal(model.hostCalls.length, hostCallsBeforeCompare);
+});
+
+test("computed-pitch provenance owner distinguishes valid, incomplete, and mismatched series", () => {
+  const values = [60, null, 61];
+  const evidence = createComputedPitchProvenanceEvidence(values, 3);
+  assert.deepEqual(evidence, {
+    requestedFrames: 3,
+    observedFrames: 2,
+    nullFrameIndices: [1],
+  });
+
+  const series = {
+    startBlick: 0,
+    intervalBlick: 1,
+    frames: 3,
+    values,
+    evidence,
+  };
+  assert.deepEqual(inspectComputedPitchSeries(series), {
+    status: "valid",
+    expected: evidence,
+    observed: evidence,
+  });
+  assert.deepEqual(
+    inspectComputedPitchSeries({ ...series, frames: 0 }),
+    { status: "incomplete" },
+  );
+
+  const observed = { ...evidence, observedFrames: 1 };
+  assert.deepEqual(inspectComputedPitchSeries({ ...series, evidence: observed }), {
+    status: "mismatch",
+    expected: evidence,
+    observed,
+  });
 });
 
 test("range snapshot stores automation/voice/processing profiles for sv_style_profile", async () => {

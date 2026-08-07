@@ -1,4 +1,5 @@
 import { canonicalHashHex } from "./canonical-json.js";
+import { inspectComputedPitchSeries } from "./computed-pitch-provenance.js";
 import { decodeDense, encodeDense } from "./dense-codec.js";
 import { planReference } from "./artifact-store.js";
 import { buildPlanArtifact } from "./plan-reference.js";
@@ -546,33 +547,11 @@ function assertExpectedNotesPresent(expectedNotes, scope) {
 }
 
 function assertComputedPitchSeries(series) {
-  const evidence = series?.evidence;
-  const values = series?.values;
-  if (
-    !Number.isSafeInteger(series?.startBlick)
-    || series.startBlick < 0
-    || !Number.isSafeInteger(series?.intervalBlick)
-    || series.intervalBlick < 1
-    || !Number.isSafeInteger(series?.frames)
-    || series.frames < 1
-    || !Array.isArray(values)
-    || values.length !== series.frames
-    || !isRecord(evidence)
-    || !Number.isSafeInteger(evidence.requestedFrames)
-    || !Number.isSafeInteger(evidence.observedFrames)
-    || !Array.isArray(evidence.nullFrameIndices)
-  ) {
+  const inspection = inspectComputedPitchSeries(series);
+  if (inspection.status === "incomplete") {
     throw codedError("COMPUTED_PITCH_NOT_CAPTURED", "observed computed-pitch sampling provenance is incomplete");
   }
-  const finiteFrames = values.filter(Number.isFinite).length;
-  const nullFrameIndices = values.flatMap((value, index) => (
-    Number.isFinite(value) ? [] : [index]
-  ));
-  if (
-    evidence.requestedFrames !== series.frames
-    || evidence.observedFrames !== finiteFrames
-    || !sameIntegerArray(evidence.nullFrameIndices, nullFrameIndices)
-  ) {
+  if (inspection.status === "mismatch") {
     throw codedError("COMPUTED_PITCH_NOT_CAPTURED", "observed computed-pitch sampling provenance disagrees");
   }
 }
@@ -1244,12 +1223,6 @@ function quantize(value) {
     Math.round(value / TECHNIQUE_CENT_QUANTUM) * TECHNIQUE_CENT_QUANTUM
   ).toFixed(6));
   return Object.is(result, -0) ? 0 : result;
-}
-
-function sameIntegerArray(left, right) {
-  return left.length === right.length && left.every((value, index) => (
-    Number.isSafeInteger(value) && value === right[index]
-  ));
 }
 
 function clamp(value, minimum, maximum) {

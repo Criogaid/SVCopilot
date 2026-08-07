@@ -254,6 +254,35 @@ test("pitch-technique second equality has one numeric-policy owner", () => {
   assert.deepEqual(missingImports, []);
 });
 
+test("computed-pitch provenance has one derivation and validation owner", () => {
+  const consumers = [
+    "pitch-correction-plan.js",
+    "pitch-gesture-plan.js",
+    "pitch-technique-analysis.js",
+  ];
+  const localDefinitions = [];
+  const missingImports = [];
+  for (const file of consumers) {
+    const source = readFileSync(
+      fileURLToPath(new URL(`../server/src/${file}`, import.meta.url)),
+      "utf8",
+    );
+    if (/(?:function\s+sameIntegerArray\s*\(|const\s+sameIntegerArray\s*=)/.test(source)) {
+      localDefinitions.push(file);
+    }
+    if (!source.includes("computed-pitch-provenance.js")) missingImports.push(file);
+  }
+
+  const producer = readFileSync(
+    fileURLToPath(new URL("../server/src/musical-range.js", import.meta.url)),
+    "utf8",
+  );
+  assert.deepEqual(localDefinitions, []);
+  assert.deepEqual(missingImports, []);
+  assert.match(producer, /createComputedPitchProvenanceEvidence/);
+  assert.match(producer, /from "\.\/computed-pitch-provenance\.js"/);
+});
+
 test("TechniqueIR materializes canonical values and returns a deeply frozen sealed IR", () => {
   const input = techniqueIr();
   const normalized = normalizeTechniqueIr(input);

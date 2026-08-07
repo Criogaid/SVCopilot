@@ -1,4 +1,5 @@
 import { canonicalHashHex } from "./canonical-json.js";
+import { createComputedPitchProvenanceEvidence } from "./computed-pitch-provenance.js";
 
 import {
   blickToMusical,
@@ -433,18 +434,11 @@ async function captureRange(capture, host, input, warnings, captureLimits) {
           );
           const values = normalizeComputedPitch(raw, sampling.frames);
           capturedComputedPitchFrames += values.length;
-          const numericValues = values.filter(Number.isFinite);
           computedPitch.push({
             occurrenceKey,
             ...sampling,
             values,
-            evidence: {
-              requestedFrames: sampling.frames,
-              observedFrames: numericValues.length,
-              nullFrameIndices: values.flatMap((value, index) =>
-                Number.isFinite(value) ? [] : [index]
-              ),
-            },
+            evidence: createComputedPitchProvenanceEvidence(values, sampling.frames),
           });
         }
       }

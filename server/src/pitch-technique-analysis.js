@@ -1,5 +1,6 @@
 import { artifactReference } from "./artifact-store.js";
 import { contentHash } from "./canonical-json.js";
+import { inspectComputedPitchSeries } from "./computed-pitch-provenance.js";
 import {
   COMPARE_ANALYSIS_DEFAULTS,
   detectVibrato,
@@ -277,42 +278,16 @@ function resolveAnalysisSource(store, input) {
 }
 
 function assertComputedPitchProvenance(series) {
-  const evidence = series?.evidence;
-  const values = series?.values;
-  if (
-    !Number.isSafeInteger(series?.startBlick) ||
-    series.startBlick < 0 ||
-    !Number.isSafeInteger(series?.intervalBlick) ||
-    series.intervalBlick < 1 ||
-    !Number.isSafeInteger(series?.frames) ||
-    series.frames < 1 ||
-    !Array.isArray(values) ||
-    values.length !== series.frames ||
-    !isRecord(evidence) ||
-    !Number.isSafeInteger(evidence.requestedFrames) ||
-    !Number.isSafeInteger(evidence.observedFrames) ||
-    !Array.isArray(evidence.nullFrameIndices)
-  ) {
+  const inspection = inspectComputedPitchSeries(series);
+  if (inspection.status === "incomplete") {
     throw insufficientEvidenceError("sampling_provenance_incomplete", {
       required: ["startBlick", "intervalBlick", "frames", "values", "evidence"],
     });
   }
-  const finiteFrames = values.filter(Number.isFinite).length;
-  const nullFrameIndices = values.flatMap((value, index) => (
-    Number.isFinite(value) ? [] : [index]
-  ));
-  if (
-    evidence.requestedFrames !== series.frames ||
-    evidence.observedFrames !== finiteFrames ||
-    !sameIntegerArray(evidence.nullFrameIndices, nullFrameIndices)
-  ) {
+  if (inspection.status === "mismatch") {
     throw insufficientEvidenceError("sampling_provenance_incomplete", {
-      expected: {
-        requestedFrames: series.frames,
-        observedFrames: finiteFrames,
-        nullFrameIndices,
-      },
-      observed: evidence,
+      expected: inspection.expected,
+      observed: inspection.observed,
     });
   }
 }
@@ -1619,13 +1594,6 @@ function median(values) {
 
 function clamp01(value) {
   return Math.min(1, Math.max(0, value));
-}
-
-function sameIntegerArray(left, right) {
-  return (
-    left.length === right.length &&
-    left.every((value, index) => Number.isSafeInteger(value) && value === right[index])
-  );
 }
 
 function waitForProcessingRemedy(loaded) {
