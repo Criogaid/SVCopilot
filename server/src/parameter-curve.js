@@ -10,6 +10,7 @@ import {
 } from "./musical-time.js";
 import { runChunkedMutation } from "./chunked-mutation.js";
 import { isUnknownHostOutcomeError } from "./host-outcome.js";
+import { toExternalHostIndex } from "./host-index.js";
 import { decodeDense } from "./dense-codec.js";
 import { elapsed } from "./service-timing.js";
 import {
@@ -1000,7 +1001,10 @@ async function verifyAnchoredNote(capture, target, expected) {
       throw codedError("STALE_CONTEXT", `anchored note ${expected.indexInGroup} no longer exists`);
     }
     observed = {
-      indexInGroup: (await capture.call(note, "getIndexInParent")) - 1,
+      indexInGroup: toExternalHostIndex(
+        await capture.call(note, "getIndexInParent"),
+        "Note.getIndexInParent"
+      ),
       onsetBlick: await capture.call(note, "getOnset"),
       durationBlick: await capture.call(note, "getDuration"),
       pitch: await capture.call(note, "getPitch"),

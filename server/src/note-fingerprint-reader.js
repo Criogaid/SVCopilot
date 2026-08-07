@@ -1,4 +1,9 @@
 import { codedError } from "./coded-error.js";
+import {
+  requireExternalHostIndex,
+  toExternalHostIndex,
+} from "./host-index.js";
+
 /**
  * 音符指纹读取适配器。
  *
@@ -170,7 +175,10 @@ async function readViaGetters(scope, notes, fields) {
     const fingerprint = {};
     for (const field of fields) {
       const raw = await scope.call(note, FIELD_GETTERS[field]);
-      fingerprint[field] = field === "indexInGroup" ? toExternalIndex(raw) : raw;
+      fingerprint[field] =
+        field === "indexInGroup"
+          ? toExternalHostIndex(raw, "Note.getIndexInParent")
+          : raw;
     }
     output.push(fingerprint);
   }
@@ -190,7 +198,10 @@ function normalizeFingerprint(fingerprint, fields) {
     } else if (isSpecialNumber(value)) {
       output[field] = null;
     } else {
-      output[field] = value;
+      output[field] =
+        field === "indexInGroup"
+          ? requireExternalHostIndex(value, "read_note_fingerprints_v1 indexInGroup")
+          : value;
     }
   }
   return output;
@@ -202,8 +213,4 @@ function isSpecialNumber(value) {
 
 function isBulkCapabilityFailure(error) {
   return ["UNSUPPORTED_HOST_CAPABILITY", "FRAME_TOO_LARGE", "UNKNOWN_METHOD"].includes(error?.code);
-}
-
-function toExternalIndex(luaIndex) {
-  return Number.isSafeInteger(luaIndex) ? luaIndex - 1 : null;
 }

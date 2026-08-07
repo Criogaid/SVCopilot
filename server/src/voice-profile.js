@@ -1,5 +1,6 @@
 import { createHostScope } from "./snapshot.js";
 import { getVocalModeNames, normalizeVoiceParameters } from "./voice-parameters.js";
+import { toExternalHostIndex } from "./host-index.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
 import { isUnknownHostOutcomeError } from "./host-outcome.js";
@@ -84,7 +85,7 @@ export class VoiceProfileService {
       const capture = createHostScope(host);
       let boundaryCalls = 0;
       let writeAttempted = false;
-      let addedHostIndex = null;
+      let addedExternalIndex = null;
       const warnings = [];
       const startedAt = this.now();
       let rootsRef = null;
@@ -99,7 +100,7 @@ export class VoiceProfileService {
         writeAttempted = true;
         const clone = await capture.call(template.handle, "clone", [], { inferredType: "Track" });
         const hostIndex = await capture.call(roots.project, "addTrack", [clone]);
-        addedHostIndex = hostIndex;
+        addedExternalIndex = toExternalHostIndex(hostIndex, "Project.addTrack");
         if (input.name !== undefined) {
           await capture.call(clone, "setName", [input.name]);
         }
@@ -130,7 +131,7 @@ export class VoiceProfileService {
         let isIsolatedEditableTarget = null;
         if (verified) {
           try {
-            const cloneTrackIndex = hostIndex - 1;
+            const cloneTrackIndex = addedExternalIndex;
             const occurrencesByUuid = new Map();
             for (let trackIndex = 0; trackIndex < trackCountAfter; trackIndex += 1) {
               const scanTrack = await capture.call(roots.project, "getTrack", [trackIndex + 1], {
@@ -203,7 +204,7 @@ export class VoiceProfileService {
               }),
           data: {
             templateTrackIndex: input.templateTrackIndex,
-            newTrackIndex: hostIndex - 1,
+            newTrackIndex: addedExternalIndex,
             trackCountBefore,
             trackCountAfter,
             name: observedName,
@@ -252,8 +253,8 @@ export class VoiceProfileService {
           },
           data: {
             templateTrackIndex: input.templateTrackIndex,
-            // addTrack 已执行时提供索引，调用方可手动移除或继续配置该轨。
-            newTrackIndex: addedHostIndex === null ? null : addedHostIndex - 1,
+            // 仅发布宿主已确认合法的索引；非法返回值不能伪造成可定位的新轨。
+            newTrackIndex: addedExternalIndex,
           },
           undo: {
             boundaryCallsCompleted: boundaryCalls,

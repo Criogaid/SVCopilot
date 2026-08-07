@@ -6,6 +6,7 @@ import { collectHandleRefs } from "./wire-codec.js";
 import { normalizeVoiceParameters } from "./voice-parameters.js";
 import { ServiceTiming } from "./service-timing.js";
 import { projectNoteFingerprint } from "./note-fingerprint-reader.js";
+import { toExternalHostIndex } from "./host-index.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
 
@@ -465,8 +466,14 @@ async function captureSelection(capture, roots, include) {
     inferredType: "Note",
   });
 
-  const trackIndex = toExternalIndex(await capture.call(currentTrack, "getIndexInParent"));
-  const groupIndex = toExternalIndex(await capture.call(currentGroup, "getIndexInParent"));
+  const trackIndex = toExternalHostIndex(
+    await capture.call(currentTrack, "getIndexInParent"),
+    "Track.getIndexInParent"
+  );
+  const groupIndex = toExternalHostIndex(
+    await capture.call(currentGroup, "getIndexInParent"),
+    "NoteGroupReference.getIndexInParent"
+  );
   const track = await readTrackSummary(capture, currentTrack, trackIndex);
   const group = await readGroupSummary(capture, currentGroup, groupIndex, include);
   const notes = [];
@@ -807,7 +814,10 @@ async function readProcessingSummary(capture, roots, groupReference, group) {
 }
 
 async function readNote(capture, note) {
-  const indexInGroup = toExternalIndex(await capture.call(note, "getIndexInParent"));
+  const indexInGroup = toExternalHostIndex(
+    await capture.call(note, "getIndexInParent"),
+    "Note.getIndexInParent"
+  );
   const onsetBlick = await capture.call(note, "getOnset");
   const durationBlick = await capture.call(note, "getDuration");
   return {
@@ -910,8 +920,4 @@ function normalizePageSize(value) {
     );
   }
   return value;
-}
-
-function toExternalIndex(luaIndex) {
-  return Number.isSafeInteger(luaIndex) ? luaIndex - 1 : null;
 }

@@ -1,6 +1,7 @@
 import { assertKnownKeys } from "./assert-known-keys.js";
 import { createHostScope, unknownContextError } from "./snapshot.js";
 import { selectOccurrenceByOrdinal } from "./scope-source.js";
+import { toExternalHostIndex } from "./host-index.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
 
@@ -109,7 +110,7 @@ async function readSelectedIndices(scope, selection) {
   for (const note of Array.isArray(notes) ? notes : []) {
     if (!note) continue;
     const native = await scope.call(note, "getIndexInParent");
-    if (Number.isSafeInteger(native)) indices.push(native - 1);
+    indices.push(toExternalHostIndex(native, "Note.getIndexInParent"));
   }
   return indices.sort((left, right) => left - right);
 }

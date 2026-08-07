@@ -17,6 +17,7 @@ import {
 import { ServiceTiming } from "./service-timing.js";
 import { runChunkedMutation } from "./chunked-mutation.js";
 import { isUnknownHostOutcomeError } from "./host-outcome.js";
+import { toExternalHostIndex } from "./host-index.js";
 import { projectNoteFingerprint, readNoteFingerprints } from "./note-fingerprint-reader.js";
 import { createHostScope } from "./snapshot.js";
 import { resolveMutationScope } from "./scope-source.js";
@@ -1114,7 +1115,10 @@ async function applyStructureOperations(
         await writeNoteField(capture, note, field, value);
       }
       const hostIndex = await capture.call(clone, "addNote", [note]);
-      results.push({ op: "insert", indexInGroup: hostIndex - 1 });
+      results.push({
+        op: "insert",
+        indexInGroup: toExternalHostIndex(hostIndex, "NoteGroup.addNote"),
+      });
       continue;
     }
     if (operation.op === "delete") {
@@ -1136,7 +1140,10 @@ async function applyStructureOperations(
       await capture.call(second, "setTimeRange", [operation.atBlick, end - operation.atBlick]);
       await capture.call(second, "setLyrics", [operation.secondLyrics]);
       await capture.call(note, "setDuration", [operation.atBlick - onset]);
-      await capture.call(clone, "addNote", [second]);
+      toExternalHostIndex(
+        await capture.call(clone, "addNote", [second]),
+        "NoteGroup.addNote"
+      );
       results.push({ op: "split", noteIndex: operation.noteIndex, atBlick: operation.atBlick });
       continue;
     }
@@ -1381,7 +1388,10 @@ async function readGroupNoteStates(capture, group) {
 
 async function readNoteFingerprint(capture, note) {
   return {
-    indexInGroup: (await capture.call(note, "getIndexInParent")) - 1,
+    indexInGroup: toExternalHostIndex(
+      await capture.call(note, "getIndexInParent"),
+      "Note.getIndexInParent"
+    ),
     onsetBlick: await capture.call(note, "getOnset"),
     durationBlick: await capture.call(note, "getDuration"),
     pitch: await capture.call(note, "getPitch"),

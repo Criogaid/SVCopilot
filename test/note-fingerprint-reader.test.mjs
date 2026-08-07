@@ -191,12 +191,38 @@ test("bulk and legacy fingerprint reads produce deep-equal normalized models", a
   assert.deepEqual(Object.keys(bulk.fingerprints[0]), [...NOTE_FINGERPRINT_FIELDS]);
 });
 
-test("historical contract: a zero native note index becomes a negative public index", async () => {
+test("a zero native note index fails instead of becoming a negative public index", async () => {
   const notes = createNotes(1);
   notes[0].index = -1;
-  const legacy = await readWith(createLegacyHost(notes), [0]);
+  await assert.rejects(readWith(createLegacyHost(notes), [0]), {
+    code: "HOST_CALL_FAILED",
+    message: "Note.getIndexInParent returned an invalid native 1-based index: 0",
+  });
+});
 
-  assert.equal(legacy.fingerprints[0].indexInGroup, -1);
+test("bulk fingerprints reject a negative bridge-projected index", async () => {
+  const notes = createNotes(1);
+  const bundle = createBulkHost(notes, {
+    onBulk: (command) => ({
+      groupUuid: "group-1",
+      noteCount: 1,
+      items: command.noteIndicesInGroup.map((index) => ({
+        noteIndexInGroup: index,
+        fingerprint: Object.fromEntries(
+          command.fields.map((field) => [
+            field,
+            field === "indexInGroup" ? -1 : notes[index][field],
+          ])
+        ),
+      })),
+    }),
+  });
+
+  await assert.rejects(readWith(bundle, [0]), {
+    code: "HOST_CALL_FAILED",
+    message:
+      "read_note_fingerprints_v1 indexInGroup returned an invalid external 0-based index: -1",
+  });
 });
 
 test("both paths agree on unset overrides and host special numbers", async () => {

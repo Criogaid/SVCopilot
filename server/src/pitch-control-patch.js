@@ -22,6 +22,7 @@ import {
 import { resolvePlanReference, settlePlanLedger } from "./plan-reference.js";
 import { resolveMutationScope } from "./scope-source.js";
 import { isUnknownHostOutcomeError } from "./host-outcome.js";
+import { toExternalHostIndex } from "./host-index.js";
 import { elapsed, ServiceTiming } from "./service-timing.js";
 import { createHostScope } from "./snapshot.js";
 import { dryRunFromAction } from "./mutation-action.js";
@@ -473,7 +474,10 @@ async function verifyAnchoredNote(scope, group, expected) {
     throw codedError("STALE_CONTEXT", `anchored note ${expected.indexInGroup} no longer exists`);
   }
   const observed = {
-    indexInGroup: (await scope.call(note, "getIndexInParent")) - 1,
+    indexInGroup: toExternalHostIndex(
+      await scope.call(note, "getIndexInParent"),
+      "Note.getIndexInParent"
+    ),
     onsetBlick: await scope.call(note, "getOnset"),
     durationBlick: await scope.call(note, "getDuration"),
     pitch: await scope.call(note, "getPitch"),

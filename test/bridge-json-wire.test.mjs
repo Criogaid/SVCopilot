@@ -297,10 +297,10 @@ test(
 
     assert.equal(result.status, 0, `dispatcher_test.lua failed: ${detail()}`);
     // 只看退出码不够：脚本若在建立检查之前就提前 os.exit(0)，退出码仍是 0。
-    // 汇总行把"真的跑完了 42 项"变成断言的一部分。
+    // 汇总行把"真的跑完了 43 项"变成断言的一部分。
     assert.match(
       stdout,
-      /\b42 passed, 0 failed\b/,
+      /\b43 passed, 0 failed\b/,
       `dispatcher_test.lua did not report a full clean run: ${detail()}`
     );
   }

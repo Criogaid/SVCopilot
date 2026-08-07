@@ -213,7 +213,7 @@ test("sv_restructure_notes inserts a note at the sorted position", async () => {
   assert.equal(model.undoCount, 2);
 });
 
-test("historical contract: a zero addNote index is reported as negative after insertion", async () => {
+test("an invalid addNote index triggers verified compensation after insertion", async () => {
   const { model, service, snapshot } = await createFixture();
   model.addNoteHostIndexOverride = 0;
   const result = await service.restructureNotes({
@@ -225,10 +225,19 @@ test("historical contract: a zero addNote index is reported as negative after in
     ],
   });
 
-  assert.equal(result.ok, true);
-  assert.equal(result.effects, "verified");
-  assert.equal(result.data.appliedOperations[0].indexInGroup, -1);
-  assert.equal(model.groupNotes.length, 4);
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "rolled_back");
+  assert.equal(result.effects, "reverted");
+  assert.equal(result.error.code, "HOST_CALL_FAILED");
+  assert.equal(
+    result.error.message,
+    "NoteGroup.addNote returned an invalid native 1-based index: 0"
+  );
+  assert.deepEqual(result.data.appliedOperations, []);
+  assert.equal(result.rollback.attempted, true);
+  assert.equal(result.rollback.verified, true);
+  assert.equal(model.groupNotes.length, 3);
+  assert.equal(model.undoCount, 2);
 });
 
 test("sv_restructure_notes delete honors expected preconditions", async () => {

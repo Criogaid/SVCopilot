@@ -14,6 +14,7 @@ import { dryRunFromAction } from "./mutation-action.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
 import { isUnknownHostOutcomeError } from "./host-outcome.js";
+import { toExternalHostIndex } from "./host-index.js";
 import { rollbackError, undoEvidence } from "./transaction-evidence.js";
 
 // 结构操作按调用方顺序逐个执行；每步都在执行时读取活动 index，避免删除导致的漂移。
@@ -475,7 +476,11 @@ async function applyOperation(scope, resolved, operation, inverses, checks) {
         expected: operation.note.languageOverride,
       });
     }
-    return { op: "insert", hostIndex, indexInGroup: hostIndex - 1 };
+    return {
+      op: "insert",
+      hostIndex,
+      indexInGroup: toExternalHostIndex(hostIndex, "NoteGroup.addNote"),
+    };
   }
   if (operation.op === "delete") {
     // 删除前保存深拷贝作为补偿；removeNote 用执行时的活动 index。
@@ -503,7 +508,11 @@ async function applyOperation(scope, resolved, operation, inverses, checks) {
       { op: "split", note: second, getter: "getLyrics", expected: operation.secondLyrics },
       { op: "split", note: second, getter: "getPitch", expected: operation.fingerprint.pitch }
     );
-    return { op: "split", note: operation.noteIndex, secondHostIndex: hostIndex };
+    return {
+      op: "split",
+      note: operation.noteIndex,
+      secondHostIndex: toExternalHostIndex(hostIndex, "NoteGroup.addNote") + 1,
+    };
   }
   // merge
   const first = operation.ordered[0];

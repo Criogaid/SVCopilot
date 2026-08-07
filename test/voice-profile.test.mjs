@@ -8,7 +8,13 @@ function createVoiceModel() {
   let nextHandle = 700;
   const handle = (type) => ({ __handle__: nextHandle++, __type__: type, __epoch__: 1 });
   const h = { project: handle("Project"), sv: handle("SV") };
-  const model = { handles: h, undoCount: 0, tracks: [], failOnAddTrack: false };
+  const model = {
+    handles: h,
+    undoCount: 0,
+    tracks: [],
+    failOnAddTrack: false,
+    addTrackHostIndexOverride: null,
+  };
   const makeTrack = (name, groups) => {
     const trackHandle = handle("Track");
     const track = { handle: trackHandle, name, groups };
@@ -54,7 +60,7 @@ function createVoiceModel() {
           }
           const clone = model.pendingClones.get(args[0].__handle__);
           model.tracks.push(clone);
-          return model.tracks.length;
+          return model.addTrackHostIndexOverride ?? model.tracks.length;
         }
       }
       const track = model.tracks.find((item) => item.handle.__handle__ === id)
@@ -191,4 +197,23 @@ test("sv_clone_track_from_template reports partial on addTrack failure", async (
   assert.equal(result.effects, "may_remain");
   assert.equal(result.error.code, "ARGUMENT_MISMATCH");
   assert.equal(model.tracks.length, 1);
+});
+
+test("sv_clone_track_from_template rejects an invalid addTrack index after the write", async () => {
+  const model = createVoiceModel();
+  model.addTrackHostIndexOverride = 0;
+  const service = createService(model);
+  const result = await service.cloneTrackFromTemplate({ templateTrackIndex: 0 });
+
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "partial");
+  assert.equal(result.effects, "may_remain");
+  assert.equal(result.error.code, "HOST_CALL_FAILED");
+  assert.equal(
+    result.error.message,
+    "Project.addTrack returned an invalid native 1-based index: 0"
+  );
+  assert.equal(result.data.newTrackIndex, null);
+  assert.equal(model.tracks.length, 2);
+  assert.equal(model.undoCount, 2);
 });

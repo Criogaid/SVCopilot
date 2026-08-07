@@ -46,7 +46,7 @@ end
 -- 批量读取夹具：200 个音符 + 一个 vocal reference 和一个 instrumental reference。
 -- getIndexInParent 返回宿主的 native 1-based 索引，桥必须自己减 1。
 local bulkNotes = {}
-local bulkFail = { lyricsAtIndex = nil }
+local bulkFail = { lyricsAtIndex = nil, indexAt = nil }
 for i = 1, 200 do
   local state = {
     onset = (i - 1) * 705600000,
@@ -55,7 +55,7 @@ for i = 1, 200 do
     lyrics = "a" .. i,
   }
   bulkNotes[i] = makeObj({
-    getIndexInParent    = function() return i end,
+    getIndexInParent    = function() return bulkFail.indexAt == i and 0 or i end,
     getOnset            = function() return state.onset end,
     getDuration         = function() return state.duration end,
     getPitch            = function() return state.pitch end,
@@ -231,6 +231,14 @@ check("bulk converts native index to 0-based and keeps requested order",
   r:find('"indexInGroup":0', 1, true) and r:find('"indexInGroup":62', 1, true)
     and r:find('"indexInGroup":124', 1, true)
     and r:find('"noteIndexInGroup":0', 1, true) < r:find('"noteIndexInGroup":124', 1, true), r)
+
+bulkFail.indexAt = 1
+r = step(bulkCmd(41, '"trackIndex":0,"groupReferenceIndex":0,"noteIndicesInGroup":[0],'
+  .. '"fields":["indexInGroup"]'))
+check("bulk rejects an invalid native note index before projection",
+  r:find('"ok":false', 1, true)
+    and r:find("invalid native 1%-based index: 0", 1, false), r)
+bulkFail.indexAt = nil
 
 check("bulk never returns a handle", r:find('"__handle__"', 1, true) == nil, r)
 

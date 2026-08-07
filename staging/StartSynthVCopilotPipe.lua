@@ -339,8 +339,16 @@ BULK_RESULT_BUDGET = 60 * 1024
 -- 单字段值的保守上限（含 key、引号、逗号与多字节歌词）。仅用于读取前估算。
 BULK_FIELD_ESTIMATE = 48
 
+local function externalNoteIndex(note)
+  local nativeIndex = note:getIndexInParent()
+  if type(nativeIndex) ~= 'number' or nativeIndex % 1 ~= 0 or nativeIndex < 1 then
+    error('Note.getIndexInParent returned an invalid native 1-based index: ' .. tostring(nativeIndex))
+  end
+  return nativeIndex - 1
+end
+
 local NOTE_FIELD_READERS = {
-  indexInGroup        = function(note) return note:getIndexInParent() - 1 end,
+  indexInGroup        = externalNoteIndex,
   onsetBlick          = function(note) return note:getOnset() end,
   durationBlick       = function(note) return note:getDuration() end,
   pitch               = function(note) return note:getPitch() end,
