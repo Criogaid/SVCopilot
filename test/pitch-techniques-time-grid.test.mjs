@@ -113,6 +113,37 @@ test("grid compatibility requires an identical equal-seconds axis", () => {
   });
 });
 
+test("grid compatibility keeps the inclusive one-nanosecond equality boundary", () => {
+  const base = { status: "ready", frames: 1, sampleIntervalSeconds: 0, timeSeconds: [0] };
+  assert.deepEqual(
+    compareUniformSecondsGridAxes(base, {
+      frames: 1,
+      status: "ready",
+      sampleIntervalSeconds: 1e-9,
+      timeSeconds: [1e-9],
+    }),
+    { compatible: true }
+  );
+  assert.deepEqual(
+    compareUniformSecondsGridAxes(base, {
+      frames: 1,
+      status: "ready",
+      sampleIntervalSeconds: 1e-9 + Number.EPSILON,
+      timeSeconds: [0],
+    }),
+    { compatible: false, reason: "sample_interval_differs" }
+  );
+  assert.deepEqual(
+    compareUniformSecondsGridAxes(base, {
+      frames: 1,
+      status: "ready",
+      sampleIntervalSeconds: 0,
+      timeSeconds: [1e-9 + Number.EPSILON],
+    }),
+    { compatible: false, reason: "time_axis_differs", frameIndex: 0 }
+  );
+});
+
 test("unavailable tempo mapping is explicit instead of producing a pseudo-seconds grid", () => {
   const grid = buildUniformSecondsGrid({
     startBlick: 0,
