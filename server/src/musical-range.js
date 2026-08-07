@@ -47,6 +47,19 @@ export const RANGE_REQUEST_LIMITS = Object.freeze({
   automationParameters: 16,
   computedPitchFramesPerGroup: 2_000,
 });
+export const RANGE_INCLUDE_KINDS = Object.freeze([
+  "notes",
+  "tempoMap",
+  "meterMap",
+  "mixer",
+  "voiceParameters",
+  "automation",
+  "computedPitch",
+  "pitchControls",
+  "attributes",
+  "processing",
+  "retakes",
+]);
 export const RANGE_PAGE_LIMITS = Object.freeze({
   defaults: Object.freeze({
     notes: 200,
@@ -73,20 +86,11 @@ const DEFAULT_AUTOMATION_PARAMETERS = ["pitchDelta", "tension", "loudness", "bre
 const DEFAULT_BUDGETS = RANGE_PAGE_LIMITS.defaults;
 const RESPONSE_ENVELOPE_RESERVE_BYTES = 4 * 1024;
 const PITCH_CONTROL_POINTS_PER_FRAGMENT = 200;
-const SUPPORTED_INCLUDES = new Set([
-  "notes",
-  "tempoMap",
-  "meterMap",
-  "mixer",
-  "voiceParameters",
-  "automation",
-  "computedPitch",
-  "pitchControls",
-  "attributes",
-  "processing",
-]);
 // 官方 API 尚无法可靠支持的 include；显式报告而不是静默忽略。
 const KNOWN_UNSUPPORTED_INCLUDES = new Set(["retakes"]);
+const SUPPORTED_INCLUDES = new Set(
+  RANGE_INCLUDE_KINDS.filter((item) => !KNOWN_UNSUPPORTED_INCLUDES.has(item))
+);
 
 export class RangeSnapshotService {
   constructor(

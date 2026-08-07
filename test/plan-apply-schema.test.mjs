@@ -48,6 +48,7 @@ import { HARMONY_KEY_MODES, HarmonyPlanService } from "../server/src/harmony-pla
 import {
   COMPUTED_PITCH_SAMPLING_FIELDS,
   COMPUTED_PITCH_SAMPLING_POLICY,
+  RANGE_INCLUDE_KINDS,
 } from "../server/src/musical-range.js";
 import {
   MAX_LYRIC_TEXT_LENGTH,
@@ -84,6 +85,8 @@ import {
   CURVE_OFFSET_UNITS,
   CURVE_RANGE_BOUNDARIES,
   MAX_CURVE_OPERATIONS_PER_TRANSACTION,
+  NOTE_ANCHOR_POSITIONS,
+  NOTE_GAP_POSITIONS,
 } from "../server/src/parameter-curve.js";
 import { PITCH_CONTROL_LIMITS } from "../server/src/pitch-control.js";
 import { PITCH_CONTROL_WAIT_KINDS } from "../server/src/pitch-control-patch.js";
@@ -2517,6 +2520,8 @@ test("parameter-curve vocabularies have one runtime and schema owner", async () 
   assert.deepEqual(CURVE_EDIT_MODES, ["replace", "add", "scale"]);
   assert.deepEqual(CURVE_OFFSET_UNITS, ["blick", "quarter", "beat"]);
   assert.deepEqual(CURVE_RANGE_BOUNDARIES, ["start", "end"]);
+  assert.deepEqual(NOTE_ANCHOR_POSITIONS, ["onset", "center", "end", "ratio"]);
+  assert.deepEqual(NOTE_GAP_POSITIONS, ["start", "center", "end", "ratio"]);
 
   const schemas = await fetchServedSchemas([
     "sv_patch_parameter_curves",
@@ -2527,6 +2532,44 @@ test("parameter-curve vocabularies have one runtime and schema owner", async () 
     const curve = schemaAt(schema, ["properties", "curves", "items"]);
     assert.deepEqual(curve.properties.range.properties.coordinate.enum, CURVE_COORDINATES, name);
     assert.deepEqual(curve.properties.mode.enum, CURVE_EDIT_MODES, `${name}.mode`);
+    assert.deepEqual(
+      schemaAt(schema, [
+        "properties",
+        "curves",
+        "items",
+        "properties",
+        "points",
+        "anyOf",
+        0,
+        "items",
+        "properties",
+        "anchor",
+        "properties",
+        "position",
+        "enum",
+      ]),
+      NOTE_ANCHOR_POSITIONS,
+      `${name}.anchor.position`
+    );
+    assert.deepEqual(
+      schemaAt(schema, [
+        "properties",
+        "curves",
+        "items",
+        "properties",
+        "points",
+        "anyOf",
+        0,
+        "items",
+        "properties",
+        "gap",
+        "properties",
+        "position",
+        "enum",
+      ]),
+      NOTE_GAP_POSITIONS,
+      `${name}.gap.position`
+    );
     assert.deepEqual(
       schemaAt(schema, [
         "properties",
@@ -2594,16 +2637,51 @@ test("parameter-curve vocabularies have one runtime and schema owner", async () 
   assert.match(serviceSource, /CURVE_EDIT_MODES\.includes\(request\.mode\)/);
   assert.match(serviceSource, /CURVE_OFFSET_UNITS\.includes\(offset\.unit\)/);
   assert.match(serviceSource, /CURVE_RANGE_BOUNDARIES\.includes\(point\.rangeBoundary\)/);
+  assert.match(serviceSource, /NOTE_ANCHOR_FIXED_POSITIONS/);
+  assert.match(serviceSource, /NOTE_GAP_FIXED_POSITIONS/);
 
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(indexSource.match(/enum: CURVE_COORDINATES/g)?.length, 1);
   assert.equal(indexSource.match(/enum: CURVE_EDIT_MODES/g)?.length, 2);
   assert.equal(indexSource.match(/enum: CURVE_OFFSET_UNITS/g)?.length, 2);
   assert.equal(indexSource.match(/enum: CURVE_RANGE_BOUNDARIES/g)?.length, 1);
+  assert.equal(indexSource.match(/enum: NOTE_ANCHOR_POSITIONS/g)?.length, 1);
+  assert.equal(indexSource.match(/enum: NOTE_GAP_POSITIONS/g)?.length, 1);
   assert.doesNotMatch(indexSource, /\["local", "absolute"\]/);
   assert.doesNotMatch(indexSource, /\["replace", "add", "scale"\]/);
   assert.doesNotMatch(indexSource, /\["blick", "quarter", "beat"\]/);
   assert.doesNotMatch(indexSource, /\["start", "end"\]/);
+  assert.doesNotMatch(indexSource, /\["onset", "center", "end", "ratio"\]/);
+  assert.doesNotMatch(indexSource, /\["start", "center", "end", "ratio"\]/);
+});
+
+test("range snapshot include kinds have one runtime and schema owner", async () => {
+  assert.deepEqual(RANGE_INCLUDE_KINDS, [
+    "notes",
+    "tempoMap",
+    "meterMap",
+    "mixer",
+    "voiceParameters",
+    "automation",
+    "computedPitch",
+    "pitchControls",
+    "attributes",
+    "processing",
+    "retakes",
+  ]);
+
+  const schemas = await fetchServedSchemas(["sv_snapshot_range"]);
+  assert.deepEqual(
+    schemas.sv_snapshot_range.properties.include.items.enum,
+    RANGE_INCLUDE_KINDS
+  );
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const serviceSource = readFileSync(path.join(sourceDir, "musical-range.js"), "utf8");
+  assert.match(serviceSource, /RANGE_INCLUDE_KINDS\.filter\(/);
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/enum: RANGE_INCLUDE_KINDS/g)?.length, 1);
+  assert.doesNotMatch(indexSource, /"retakes",\s*\]/);
 });
 
 test("audition playback statuses have one runtime and schema owner", async () => {

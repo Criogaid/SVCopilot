@@ -41,6 +41,10 @@ export const CURVE_COORDINATES = Object.freeze(["local", "absolute"]);
 export const CURVE_EDIT_MODES = Object.freeze(["replace", "add", "scale"]);
 export const CURVE_OFFSET_UNITS = Object.freeze(["blick", "quarter", "beat"]);
 export const CURVE_RANGE_BOUNDARIES = Object.freeze(["start", "end"]);
+export const NOTE_ANCHOR_POSITIONS = Object.freeze(["onset", "center", "end", "ratio"]);
+export const NOTE_GAP_POSITIONS = Object.freeze(["start", "center", "end", "ratio"]);
+const NOTE_ANCHOR_FIXED_POSITIONS = NOTE_ANCHOR_POSITIONS.filter((value) => value !== "ratio");
+const NOTE_GAP_FIXED_POSITIONS = NOTE_GAP_POSITIONS.filter((value) => value !== "ratio");
 export const BUILTIN_AUTOMATION_PARAMETERS = Object.freeze([
   "pitchDelta",
   "vibratoEnv",
@@ -2329,7 +2333,7 @@ function normalizeNoteAnchor(anchor, index) {
   const position = normalizeRelativePosition(
     anchor.position === "ratio" ? { ratio: anchor.ratio } : anchor.position,
     label,
-    ["onset", "center", "end"]
+    NOTE_ANCHOR_FIXED_POSITIONS
   );
   const offset = normalizeAnchorOffset(anchor.offset, label);
   return { note: anchor.note, position, offset };
@@ -2353,7 +2357,7 @@ function normalizeNoteGap(gap, index) {
     position: normalizeRelativePosition(
       gap.position === "ratio" ? { ratio: gap.ratio } : gap.position,
       label,
-      ["start", "center", "end"]
+      NOTE_GAP_FIXED_POSITIONS
     ),
     offset: normalizeAnchorOffset(gap.offset, label),
   };

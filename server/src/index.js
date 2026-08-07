@@ -84,6 +84,7 @@ import {
   COMPUTED_PITCH_SAMPLING_FIELDS,
   COMPUTED_PITCH_SAMPLING_POLICY,
   RANGE_CAPTURE_LIMITS,
+  RANGE_INCLUDE_KINDS,
   RANGE_PAGE_LIMITS,
   RANGE_REQUEST_LIMITS,
   RangeSnapshotService,
@@ -103,6 +104,8 @@ import {
   CURVE_OFFSET_UNITS,
   CURVE_RANGE_BOUNDARIES,
   MAX_CURVE_OPERATIONS_PER_TRANSACTION,
+  NOTE_ANCHOR_POSITIONS,
+  NOTE_GAP_POSITIONS,
   ParameterCurveService,
 } from "./parameter-curve.js";
 import { PITCH_CONTROL_LIMITS } from "./pitch-control.js";
@@ -493,7 +496,7 @@ const NOTE_ANCHOR_SCHEMA = {
       description: "0-based note index within the NoteGroup (from the snapshot).",
     },
     position: {
-      enum: ["onset", "center", "end", "ratio"],
+      enum: NOTE_ANCHOR_POSITIONS,
       description: 'Use "ratio" together with the sibling ratio field.',
     },
     ratio: { type: "number", minimum: 0, maximum: 1 },
@@ -516,7 +519,7 @@ const NOTE_GAP_SCHEMA = {
     afterNote: NOTE_INDEX_SCHEMA,
     beforeNote: NOTE_INDEX_SCHEMA,
     position: {
-      enum: ["start", "center", "end", "ratio"],
+      enum: NOTE_GAP_POSITIONS,
       description: 'Use "ratio" together with the sibling ratio field.',
     },
     ratio: { type: "number", minimum: 0, maximum: 1 },
@@ -1270,19 +1273,7 @@ export const TOOLS = [
           type: "array",
           uniqueItems: true,
           items: {
-            enum: [
-              "notes",
-              "tempoMap",
-              "meterMap",
-              "mixer",
-              "voiceParameters",
-              "automation",
-              "computedPitch",
-              "pitchControls",
-              "attributes",
-              "processing",
-              "retakes",
-            ],
+            enum: RANGE_INCLUDE_KINDS,
           },
           description:
             "Defaults to notes, tempoMap, meterMap. pitchControls reads Point/Curve with dual coordinates, ownership, and fingerprints (SynthV 2.1+). retakes is capability-blocked and produces an UNSUPPORTED_INCLUDE warning.",
