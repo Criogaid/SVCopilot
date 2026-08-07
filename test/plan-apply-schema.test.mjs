@@ -27,6 +27,7 @@ import { NOTE_INDEX_SCHEMA } from "../server/src/note-index.js";
 import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/plan-envelope.js";
 import { PitchGesturePlanService } from "../server/src/pitch-gesture-plan.js";
 import { MAX_CURVE_OPERATIONS_PER_TRANSACTION } from "../server/src/parameter-curve.js";
+import { PITCH_CONTROL_LIMITS } from "../server/src/pitch-control.js";
 import { QuantizePlanService } from "../server/src/quantize-plan.js";
 import { SnapshotStore } from "../server/src/snapshot.js";
 
@@ -477,6 +478,26 @@ test("served curve schema exposes the single-transaction operation budget", asyn
     curves.items.properties.hostInterpolation.properties.interpolationEvidence.properties.method.enum,
     ["linear", "cosine", "cubic"]
   );
+});
+
+test("served pitch-control schemas use the runtime operation and point budgets", async () => {
+  const schemas = await fetchServedSchemas(["sv_patch_pitch_controls"]);
+  const schema = schemas.sv_patch_pitch_controls;
+  const addCurve = schema.properties.operations.items.oneOf[0]
+    .properties.control.oneOf[1].properties.points;
+  const updatePoints = schema.properties.operations.items.oneOf[1]
+    .properties.set.properties.points;
+
+  assert.equal(schema.properties.operations.maxItems, PITCH_CONTROL_LIMITS.operationsPerRequest);
+  assert.equal(addCurve.maxItems, PITCH_CONTROL_LIMITS.curvePointsPerControl);
+  assert.equal(updatePoints.maxItems, PITCH_CONTROL_LIMITS.curvePointsPerControl);
+  assert.equal(PITCH_CONTROL_LIMITS.operationsPerRequest, 32);
+  assert.equal(PITCH_CONTROL_LIMITS.curvePointsPerControl, 2000);
+});
+
+test("pitch-control public budgets have one source owner", () => {
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/\bPITCH_CONTROL_LIMITS\b/g)?.length, 5);
 });
 
 test("both anchored-note mutation tools publish one expectedNotes contract", async () => {

@@ -365,7 +365,7 @@ const PITCH_CONTROL_CURVE_SPEC_SCHEMA = {
     points: {
       type: "array",
       minItems: 1,
-      maxItems: 2000,
+      maxItems: PITCH_CONTROL_LIMITS.curvePointsPerControl,
       items: PITCH_CONTROL_CURVE_POINT_SCHEMA,
       description: "Ordered points relative to the anchor; times must be strictly increasing.",
     },
@@ -391,7 +391,7 @@ const PITCH_CONTROL_SET_SCHEMA = {
     points: {
       type: "array",
       minItems: 1,
-      maxItems: 2000,
+      maxItems: PITCH_CONTROL_LIMITS.curvePointsPerControl,
       items: PITCH_CONTROL_CURVE_POINT_SCHEMA,
     },
   },
@@ -2047,7 +2047,7 @@ export const TOOLS = [
         operations: {
           type: "array",
           minItems: 1,
-          maxItems: 32,
+          maxItems: PITCH_CONTROL_LIMITS.operationsPerRequest,
           items: {
             discriminator: { propertyName: "op" },
             oneOf: [
