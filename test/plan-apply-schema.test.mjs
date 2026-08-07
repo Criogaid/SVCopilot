@@ -965,3 +965,38 @@ test("generalized harmony input validates against the served sv_generate_harmony
     harmony: { interval: "third_below", key: { tonic: "C", mode: "major" } },
   }, "legacy string interval");
 });
+
+test("served harmony schema preserves every ordered music-theory catalog", async () => {
+  const schemas = await fetchServedSchemas(["sv_generate_harmony"]);
+  const harmony = schemas.sv_generate_harmony.properties.harmony.properties;
+  const interval = harmony.interval.anyOf;
+  const key = harmony.key.properties;
+
+  assert.deepEqual(interval[0].enum, [
+    "third_below",
+    "third_above",
+    "sixth_below",
+    "sixth_above",
+  ]);
+  assert.deepEqual(interval[1].properties.degree.enum, [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(interval[1].properties.direction.enum, ["above", "below"]);
+  assert.deepEqual(key.tonic.enum, [
+    "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
+  ]);
+  assert.deepEqual(key.scale.enum, [
+    "ionian",
+    "dorian",
+    "phrygian",
+    "lydian",
+    "mixolydian",
+    "aeolian",
+    "locrian",
+    "harmonic_minor",
+    "melodic_minor",
+    "major_pentatonic",
+    "minor_pentatonic",
+    "blues",
+    "whole_tone",
+    "chromatic",
+  ]);
+});
