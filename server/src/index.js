@@ -26,7 +26,12 @@ import {
 import { HostSession } from "./host-session.js";
 import { AuditionCompareService } from "./audition-compare.js";
 import { AuditionService } from "./audition.js";
-import { BAKE_STRATEGIES, BakeComputedPitchService } from "./bake-computed-pitch.js";
+import {
+  BAKE_COMPUTED_PITCH_REQUEST_POLICY,
+  BAKE_PITCH_DELTA_HANDLINGS,
+  BAKE_STRATEGIES,
+  BakeComputedPitchService,
+} from "./bake-computed-pitch.js";
 import {
   ANOMALY_SORT_MODES,
   COMPARE_ANALYSIS_DEFAULTS,
@@ -2405,7 +2410,7 @@ export const TOOLS = [
         },
         strategy: {
           enum: BAKE_STRATEGIES,
-          default: "preserve_existing",
+          default: BAKE_COMPUTED_PITCH_REQUEST_POLICY.strategyDefault,
         },
         explicitTargets: {
           type: "array",
@@ -2421,12 +2426,22 @@ export const TOOLS = [
             required: ["controlId", "expectedFingerprint"],
           },
         },
-        coverageThreshold: { type: "number", minimum: 0.01, maximum: 1, default: 0.8 },
-        toleranceSemitone: { type: "number", minimum: 0.001, maximum: 2, default: 0.05 },
-        maxPoints: { type: "integer", minimum: 8, maximum: 400 },
+        coverageThreshold: {
+          type: "number",
+          ...BAKE_COMPUTED_PITCH_REQUEST_POLICY.coverageThreshold,
+        },
+        toleranceSemitone: {
+          type: "number",
+          ...BAKE_COMPUTED_PITCH_REQUEST_POLICY.toleranceSemitone,
+        },
+        maxPoints: {
+          type: "integer",
+          minimum: BAKE_COMPUTED_PITCH_REQUEST_POLICY.maxPoints.minimum,
+          maximum: BAKE_COMPUTED_PITCH_REQUEST_POLICY.maxPoints.maximum,
+        },
         pitchDeltaHandling: {
-          enum: ["preserve"],
-          default: "preserve",
+          enum: BAKE_PITCH_DELTA_HANDLINGS,
+          default: BAKE_COMPUTED_PITCH_REQUEST_POLICY.pitchDeltaHandlingDefault,
           description: "Only preserve is supported; clearing pitchDelta requires a cross-type transaction this version does not implement.",
         },
         allowSharedTargetMutation: { type: "boolean", default: false },

@@ -11,6 +11,11 @@ import AjvModule from "../server/node_modules/ajv/dist/ajv.js";
 
 import { ArtifactStore } from "../server/src/artifact-store.js";
 import {
+  BAKE_COMPUTED_PITCH_REQUEST_POLICY,
+  BAKE_PITCH_DELTA_HANDLINGS,
+  BAKE_STRATEGIES,
+} from "../server/src/bake-computed-pitch.js";
+import {
   DESCRIBE_OPERATION_TOOL,
   MAX_DESCRIBE_OPERATIONS,
 } from "../server/src/compact-facade.js";
@@ -431,6 +436,80 @@ test("computed-pitch compare request policy owns runtime bounds and served schem
     );
   }
   assert.doesNotMatch(serviceSource, /\b(?:DEFAULT_TRANSITION_ITEMS|MAX_TRANSITION_ITEMS)\b/);
+});
+
+test("bake-computed-pitch request policy owns runtime bounds and served schema", async () => {
+  const expectedPolicy = {
+    strategyDefault: "preserve_existing",
+    coverageThreshold: { minimum: 0.01, maximum: 1, default: 0.8 },
+    toleranceSemitone: { minimum: 0.001, maximum: 2, default: 0.05 },
+    maxPoints: { minimum: 8, maximum: 400, default: 400 },
+    pitchDeltaHandlingDefault: "preserve",
+  };
+  assert.deepEqual(BAKE_COMPUTED_PITCH_REQUEST_POLICY, expectedPolicy);
+  assert.deepEqual(BAKE_STRATEGIES, ["preserve_existing", "replace_owned", "replace_explicit"]);
+  assert.deepEqual(BAKE_PITCH_DELTA_HANDLINGS, ["preserve"]);
+
+  const schemas = await fetchServedSchemas(["sv_bake_computed_pitch"]);
+  const properties = schemas.sv_bake_computed_pitch.properties;
+  assert.deepEqual(properties.strategy, {
+    enum: BAKE_STRATEGIES,
+    default: expectedPolicy.strategyDefault,
+  });
+  assert.deepEqual(properties.coverageThreshold, {
+    type: "number",
+    ...expectedPolicy.coverageThreshold,
+  });
+  assert.deepEqual(properties.toleranceSemitone, {
+    type: "number",
+    ...expectedPolicy.toleranceSemitone,
+  });
+  assert.deepEqual(properties.maxPoints, {
+    type: "integer",
+    minimum: expectedPolicy.maxPoints.minimum,
+    maximum: expectedPolicy.maxPoints.maximum,
+  });
+  assert.equal(Object.hasOwn(properties.maxPoints, "default"), false);
+  assert.deepEqual(properties.pitchDeltaHandling.enum, BAKE_PITCH_DELTA_HANDLINGS);
+  assert.equal(
+    properties.pitchDeltaHandling.default,
+    expectedPolicy.pitchDeltaHandlingDefault
+  );
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  const serviceSource = readFileSync(
+    path.resolve(testDir, "..", "server", "src", "bake-computed-pitch.js"),
+    "utf8"
+  );
+  const toolSource = indexSource.slice(
+    indexSource.indexOf('name: "sv_bake_computed_pitch"'),
+    indexSource.indexOf('name: "sv_start_audition"')
+  );
+  for (const property of ["coverageThreshold", "toleranceSemitone"]) {
+    assert.match(
+      toolSource,
+      new RegExp(`\\.\\.\\.BAKE_COMPUTED_PITCH_REQUEST_POLICY\\.${property}`)
+    );
+  }
+  assert.match(toolSource, /enum: BAKE_PITCH_DELTA_HANDLINGS/);
+
+  const normalizerSource = serviceSource.slice(
+    serviceSource.indexOf("function normalizeBakeRequest"),
+    serviceSource.indexOf("function checkedNumber")
+  );
+  for (const property of ["coverageThreshold", "toleranceSemitone", "maxPoints"]) {
+    for (const policyField of ["minimum", "maximum", "default"]) {
+      assert.match(
+        normalizerSource,
+        new RegExp(`BAKE_COMPUTED_PITCH_REQUEST_POLICY\\.${property}\\.${policyField}`)
+      );
+    }
+  }
+  assert.match(normalizerSource, /BAKE_PITCH_DELTA_HANDLINGS\.includes\(pitchDeltaHandling\)/);
+  assert.doesNotMatch(
+    serviceSource,
+    /\b(?:DEFAULT_COVERAGE_THRESHOLD|DEFAULT_TOLERANCE_SEMITONE|MAX_BAKE_POINTS)\b/
+  );
 });
 
 test("served optional context IDs distinguish processing targets from legacy lyric fallback", async () => {

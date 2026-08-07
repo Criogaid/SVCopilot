@@ -22,9 +22,14 @@ import { dryRunFromAction } from "./mutation-action.js";
 //   journal/Undo/rollback，本版显式拒绝（PITCH_DELTA_CLEAR_UNSUPPORTED）而不是静默忽略。
 
 export const BAKE_STRATEGIES = Object.freeze(["preserve_existing", "replace_owned", "replace_explicit"]);
-const DEFAULT_COVERAGE_THRESHOLD = 0.8;
-const DEFAULT_TOLERANCE_SEMITONE = 0.05; // 5 cents
-const MAX_BAKE_POINTS = 400;
+export const BAKE_PITCH_DELTA_HANDLINGS = Object.freeze(["preserve"]);
+export const BAKE_COMPUTED_PITCH_REQUEST_POLICY = Object.freeze({
+  strategyDefault: BAKE_STRATEGIES[0],
+  coverageThreshold: Object.freeze({ minimum: 0.01, maximum: 1, default: 0.8 }),
+  toleranceSemitone: Object.freeze({ minimum: 0.001, maximum: 2, default: 0.05 }),
+  maxPoints: Object.freeze({ minimum: 8, maximum: 400, default: 400 }),
+  pitchDeltaHandlingDefault: BAKE_PITCH_DELTA_HANDLINGS[0],
+});
 
 const PROVENANCE = Object.freeze({
   baker: "deterministic_computed_pitch_bake",
@@ -462,7 +467,7 @@ function normalizeBakeRequest(request) {
       "occurrence must be a non-negative occurrence ordinal when provided"
     );
   }
-  const strategy = request.strategy ?? "preserve_existing";
+  const strategy = request.strategy ?? BAKE_COMPUTED_PITCH_REQUEST_POLICY.strategyDefault;
   if (!BAKE_STRATEGIES.includes(strategy)) {
     throw codedError("INVALID_ARGUMENTS", `strategy must be one of ${BAKE_STRATEGIES.join(", ")}`);
   }
@@ -485,14 +490,15 @@ function normalizeBakeRequest(request) {
       return { controlId: target.controlId, expectedFingerprint: target.expectedFingerprint };
     });
   }
-  const pitchDeltaHandling = request.pitchDeltaHandling ?? "preserve";
+  const pitchDeltaHandling =
+    request.pitchDeltaHandling ?? BAKE_COMPUTED_PITCH_REQUEST_POLICY.pitchDeltaHandlingDefault;
   if (pitchDeltaHandling === "clear") {
     throw codedError(
       "PITCH_DELTA_CLEAR_UNSUPPORTED",
       "clearing pitchDelta requires a cross-type (PitchControl + Automation) journal/Undo/rollback, which this version does not implement; use pitchDeltaHandling:\"preserve\" (the default)"
     );
   }
-  if (pitchDeltaHandling !== "preserve") {
+  if (!BAKE_PITCH_DELTA_HANDLINGS.includes(pitchDeltaHandling)) {
     throw codedError("INVALID_ARGUMENTS", "pitchDeltaHandling must be preserve");
   }
   let sampling = null;
@@ -515,9 +521,27 @@ function normalizeBakeRequest(request) {
     sampling,
     strategy,
     explicitTargets,
-    coverageThreshold: checkedNumber(request.coverageThreshold, 0.01, 1, DEFAULT_COVERAGE_THRESHOLD, "coverageThreshold"),
-    toleranceSemitone: checkedNumber(request.toleranceSemitone, 0.001, 2, DEFAULT_TOLERANCE_SEMITONE, "toleranceSemitone"),
-    maxPoints: checkedInteger(request.maxPoints, 8, MAX_BAKE_POINTS, MAX_BAKE_POINTS, "maxPoints"),
+    coverageThreshold: checkedNumber(
+      request.coverageThreshold,
+      BAKE_COMPUTED_PITCH_REQUEST_POLICY.coverageThreshold.minimum,
+      BAKE_COMPUTED_PITCH_REQUEST_POLICY.coverageThreshold.maximum,
+      BAKE_COMPUTED_PITCH_REQUEST_POLICY.coverageThreshold.default,
+      "coverageThreshold"
+    ),
+    toleranceSemitone: checkedNumber(
+      request.toleranceSemitone,
+      BAKE_COMPUTED_PITCH_REQUEST_POLICY.toleranceSemitone.minimum,
+      BAKE_COMPUTED_PITCH_REQUEST_POLICY.toleranceSemitone.maximum,
+      BAKE_COMPUTED_PITCH_REQUEST_POLICY.toleranceSemitone.default,
+      "toleranceSemitone"
+    ),
+    maxPoints: checkedInteger(
+      request.maxPoints,
+      BAKE_COMPUTED_PITCH_REQUEST_POLICY.maxPoints.minimum,
+      BAKE_COMPUTED_PITCH_REQUEST_POLICY.maxPoints.maximum,
+      BAKE_COMPUTED_PITCH_REQUEST_POLICY.maxPoints.default,
+      "maxPoints"
+    ),
     pitchDeltaHandling,
     allowSharedTargetMutation: request.allowSharedTargetMutation === true,
     dryRun: dryRunFromAction(request.action),
