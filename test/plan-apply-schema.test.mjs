@@ -267,9 +267,14 @@ test("served processing schema exposes opt-in computed-pitch values", async () =
 
 test("served curve schema exposes the single-transaction operation budget", async () => {
   const schemas = await fetchServedSchemas(["sv_patch_parameter_curves"]);
+  const curves = schemas.sv_patch_parameter_curves.properties.curves;
   assert.equal(
-    schemas.sv_patch_parameter_curves.properties.curves.maxItems,
+    curves.maxItems,
     MAX_CURVE_OPERATIONS_PER_TRANSACTION
+  );
+  assert.deepEqual(
+    curves.items.properties.hostInterpolation.properties.interpolationEvidence.properties.method.enum,
+    ["linear", "cosine", "cubic"]
   );
 });
 
