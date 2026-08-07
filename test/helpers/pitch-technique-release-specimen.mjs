@@ -1,4 +1,5 @@
 import { contentHash } from "../../server/src/canonical-json.js";
+import { deepFreezeJsonValue as deepFreeze } from "../../server/src/deep-freeze.js";
 import { composeTechniqueContributions } from "../../server/src/pitch-techniques/compose.js";
 import {
   compilePitchDeltaMutationPlan,
@@ -165,10 +166,4 @@ function releaseCompilerFixture() {
     ],
   });
   return { ir, composition, evidence };
-}
-
-function deepFreeze(value) {
-  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const child of Object.values(value)) deepFreeze(child);
-  return Object.freeze(value);
 }

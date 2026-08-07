@@ -96,4 +96,24 @@ test("deep JSON freezing has one owner and one intentional host-profile variant"
     if (/^function\s+deepFreeze\s*\(/m.test(source)) toolOffenders.push(`${file}:local-copy`);
   }
   assert.deepEqual(toolOffenders, []);
+
+  const testConsumers = [
+    "helpers/pitch-technique-corpus.mjs",
+    "helpers/pitch-technique-release-specimen.mjs",
+    "pitch-techniques-pitch-delta-compiler.test.mjs",
+  ];
+  const testOffenders = [];
+  for (const file of testConsumers) {
+    const source = readFileSync(
+      fileURLToPath(new URL(`../test/${file}`, import.meta.url)),
+      "utf8",
+    );
+    if (!source.includes("server/src/deep-freeze.js")) {
+      testOffenders.push(`${file}:missing-import`);
+    }
+    if (/^function\s+deepFreeze\s*\(/m.test(source)) {
+      testOffenders.push(`${file}:local-copy`);
+    }
+  }
+  assert.deepEqual(testOffenders, []);
 });

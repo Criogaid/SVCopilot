@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { contentHash } from "../../server/src/canonical-json.js";
+import { deepFreezeJsonValue as deepFreeze } from "../../server/src/deep-freeze.js";
 
 export const PITCH_TECHNIQUE_CORPUS_DIRECTORY = fileURLToPath(
   new URL("../fixtures/pitch-techniques", import.meta.url),
@@ -176,10 +177,4 @@ function corpusError(code, message, details) {
   error.code = code;
   if (details) error.details = details;
   return error;
-}
-
-function deepFreeze(value) {
-  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const child of Object.values(value)) deepFreeze(child);
-  return Object.freeze(value);
 }

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { deepFreezeJsonValue as deepFreeze } from "../server/src/deep-freeze.js";
 import { decodeDense } from "../server/src/dense-codec.js";
 import { normalizeCurveInput } from "../server/src/parameter-curve.js";
 import {
@@ -15,12 +16,6 @@ import { normalizeTechniqueIr } from "../server/src/pitch-techniques/ir.js";
 
 const DEFAULT_QUARTER_BLICK = 1_000;
 const DEFAULT_OFFSET_BLICK = 2_000;
-
-function deepFreeze(value) {
-  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const child of Object.values(value)) deepFreeze(child);
-  return Object.freeze(value);
-}
 
 function target() {
   return {
