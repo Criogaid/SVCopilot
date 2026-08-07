@@ -66,6 +66,7 @@ import {
   HARMONY_INTERVAL_DEGREES,
   HARMONY_INTERVAL_DIRECTIONS,
   HARMONY_INTERVALS,
+  HARMONY_KEY_MODES,
   HARMONY_LYRICS_MODES,
 } from "./harmony-plan.js";
 import {
@@ -1917,7 +1918,7 @@ export const TOOLS = [
                 tonic: {
                   enum: SHARP_PITCH_CLASS_NAMES,
                 },
-                mode: { enum: ["major", "minor"] },
+                mode: { enum: HARMONY_KEY_MODES },
                 scale: {
                   enum: HARMONY_SCALE_NAMES,
                   description:

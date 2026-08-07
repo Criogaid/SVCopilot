@@ -44,7 +44,7 @@ import {
   MAX_EXPECTED_NOTES_PER_TRANSACTION,
   normalizeExpectedNotes,
 } from "../server/src/expected-note-fingerprint.js";
-import { HarmonyPlanService } from "../server/src/harmony-plan.js";
+import { HARMONY_KEY_MODES, HarmonyPlanService } from "../server/src/harmony-plan.js";
 import {
   MAX_LYRIC_TEXT_LENGTH,
   LyricAlignService,
@@ -2314,4 +2314,23 @@ test("audition playback statuses have one runtime and schema owner", async () =>
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(indexSource.match(/enum: AUDITION_PLAYBACK_STATUSES/g)?.length, 1);
   assert.doesNotMatch(indexSource, /\["stopped", "playing", "looping"\]/);
+});
+
+test("harmony key modes derive from the mode-to-scale runtime owner", async () => {
+  assert.deepEqual(HARMONY_KEY_MODES, ["major", "minor"]);
+
+  const schemas = await fetchServedSchemas(["sv_generate_harmony"]);
+  assert.deepEqual(
+    schemas.sv_generate_harmony.properties.harmony.properties.key.properties.mode.enum,
+    HARMONY_KEY_MODES
+  );
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const serviceSource = readFileSync(path.join(sourceDir, "harmony-plan.js"), "utf8");
+  assert.match(serviceSource, /HARMONY_KEY_MODES = Object\.freeze\(Object\.keys\(MODE_TO_SCALE\)\)/);
+  assert.match(serviceSource, /HARMONY_KEY_MODES\.includes\(request\.harmony\.key\.mode\)/);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/enum: HARMONY_KEY_MODES/g)?.length, 1);
+  assert.doesNotMatch(indexSource, /\["major", "minor"\]/);
 });

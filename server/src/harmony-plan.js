@@ -52,6 +52,7 @@ const LEGACY_INTERVAL_STEPS = Object.freeze({
   sixth_above: { degree: 6, direction: "above" },
 });
 const MODE_TO_SCALE = Object.freeze({ major: "ionian", minor: "aeolian" });
+export const HARMONY_KEY_MODES = Object.freeze(Object.keys(MODE_TO_SCALE));
 const MAJOR_SCALE = HARMONY_SCALE_TYPES.ionian;
 const NATURAL_MINOR_SCALE = HARMONY_SCALE_TYPES.aeolian;
 // K-S margin 低于此值时调性歧义警告（工程默认，未经真机校准）。
@@ -796,7 +797,7 @@ function normalizeHarmonyRequest(request) {
         `harmony.key.tonic must be one of ${SHARP_PITCH_CLASS_NAMES.join(", ")} (sharps-only spelling)`
       );
     }
-    if (!["major", "minor"].includes(request.harmony.key.mode)) {
+    if (!HARMONY_KEY_MODES.includes(request.harmony.key.mode)) {
       throw codedError("INVALID_ARGUMENTS", "harmony.key.mode must be major or minor");
     }
     if (
