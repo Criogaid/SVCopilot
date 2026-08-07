@@ -982,7 +982,7 @@ export const TOOLS = [
       type: "object",
       additionalProperties: false,
       properties: {
-        contextId: { type: "string" },
+        contextId: { type: "string", minLength: 1 },
         occurrence: {
           ...OCCURRENCE_ORDINAL_SCHEMA,
           description:

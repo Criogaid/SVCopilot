@@ -266,16 +266,25 @@ test("served processing schema exposes opt-in computed-pitch values", async () =
   );
 });
 
-test("served optional context IDs retain the legacy empty-string policy", async () => {
+test("served optional context IDs distinguish processing targets from legacy lyric fallback", async () => {
   const schemas = await fetchServedSchemas([
     "sv_wait_for_processing",
     "sv_set_lyrics",
   ]);
-  assert.deepEqual(schemas.sv_wait_for_processing.properties.contextId, { type: "string" });
+  assert.deepEqual(schemas.sv_wait_for_processing.properties.contextId, {
+    type: "string",
+    minLength: 1,
+  });
   assert.deepEqual(schemas.sv_set_lyrics.properties.contextId, { type: "string" });
 
   const validateWait = compile(schemas.sv_wait_for_processing);
-  assert.equal(validateWait({ contextId: "" }), true, JSON.stringify(validateWait.errors));
+  assert.equal(validateWait({ contextId: "" }), false);
+  assert.equal(validateWait({ contextId: "ctx_test" }), true, JSON.stringify(validateWait.errors));
+  assert.equal(
+    validateWait({ group: { __handle__: 1, __type__: "NoteGroupReference" } }),
+    true,
+    JSON.stringify(validateWait.errors)
+  );
   const validateLyrics = compile(schemas.sv_set_lyrics);
   assert.equal(
     validateLyrics({ contextId: "", lyrics: ["la"] }),

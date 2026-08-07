@@ -317,7 +317,13 @@ function normalizeRequest(request) {
   if (!['phonemes', 'computedAttributes', 'computedPitch'].includes(kind)) {
     throw codedError("INVALID_ARGUMENTS", "kind must be phonemes, computedAttributes, or computedPitch");
   }
-  if (typeof request.contextId !== "string" && !isHandle(request.group)) {
+  if (
+    request.contextId !== undefined
+    && (typeof request.contextId !== "string" || request.contextId.length === 0)
+  ) {
+    throw codedError("INVALID_ARGUMENTS", "contextId must be a non-empty string when provided");
+  }
+  if (request.contextId === undefined && !isHandle(request.group)) {
     throw codedError("INVALID_TARGET", "contextId or group handle is required");
   }
   if (
@@ -326,7 +332,7 @@ function normalizeRequest(request) {
   ) {
     throw codedError("INVALID_ARGUMENTS", "occurrence must be a non-negative occurrence ordinal");
   }
-  if (request.occurrence !== undefined && typeof request.contextId !== "string") {
+  if (request.occurrence !== undefined && request.contextId === undefined) {
     throw codedError("INVALID_ARGUMENTS", "occurrence requires contextId");
   }
   if (kind === "computedPitch") {

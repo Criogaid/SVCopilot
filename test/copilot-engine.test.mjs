@@ -760,6 +760,50 @@ test("ProcessingService derives expected notes from a group snapshot context", a
   assert.equal(result.data.evidence.computedItems, 2);
 });
 
+test("ProcessingService rejects malformed context IDs before entering the host queue", async () => {
+  let coordinatorEntries = 0;
+  const processing = new ProcessingService(
+    {
+      withExclusive: async (task) => {
+        coordinatorEntries += 1;
+        return task(null);
+      },
+    },
+    null
+  );
+
+  await assert.rejects(
+    processing.wait({ contextId: "" }),
+    {
+      code: "INVALID_ARGUMENTS",
+      message: "contextId must be a non-empty string when provided",
+    }
+  );
+  await assert.rejects(
+    processing.wait({ contextId: 1, group: handle(41, "NoteGroupReference") }),
+    { code: "INVALID_ARGUMENTS" }
+  );
+  assert.equal(coordinatorEntries, 0);
+});
+
+test("ProcessingService still accepts a direct group handle without a context ID", async () => {
+  const model = createSynthModel();
+  const processing = new ProcessingService(
+    { withExclusive: (task) => task(model.host) },
+    null,
+    { sleepFn: async () => {}, now: () => 1000 }
+  );
+  const result = await processing.wait({
+    group: model.handles.groupReference,
+    kind: "phonemes",
+    expectedNotes: 2,
+    timeoutMs: 0,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.data.evidence.expectedNotes, 2);
+});
+
 test("ProcessingService resolves single and explicit range occurrences", async () => {
   const model = createSynthModel();
   const callHost = model.host.call;
