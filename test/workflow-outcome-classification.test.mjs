@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { WorkflowExecutor } from "../server/src/workflow.js";
+import { WorkflowExecutor, validatePlan } from "../server/src/workflow.js";
 import { codedError } from "../server/src/coded-error.js";
 
 // WorkflowExecutor 的 outcome 分类集成测试（只读锁定当前行为）。
@@ -32,8 +32,8 @@ function createHost(onCall) {
     note,
     epoch: () => 1,
     roots: async () => ({ project }),
-    call: async ({ method }) => {
-      const result = await onCall({ method, callIndex });
+    call: async (command) => {
+      const result = await onCall({ ...command, callIndex });
       callIndex += 1;
       return result;
     },
@@ -242,4 +242,54 @@ test("a definite failure stays definite and retryable-as-failed", async () => {
   assert.equal(result.status, "partial");
   assert.equal(result.error.outcome, "partial");
   assert.equal(result.effects, "may_remain");
+});
+
+test("historical contract: workflow validation coerces or forwards invalid wire shapes", () => {
+  const validation = validatePlan({
+    mode: "read",
+    steps: [
+      {
+        id: "read",
+        op: "call",
+        method: "getFileName",
+        resultFormat: "typo",
+        resultShape: "object",
+      },
+    ],
+  });
+
+  assert.equal(validation.ok, true);
+  assert.equal(validation.plan.steps[0].resultFormat, "legacy");
+  assert.equal(validation.plan.steps[0].resultShape, "object");
+});
+
+test("historical contract: an invalid expectation operator fails after its write", async () => {
+  const methods = [];
+  const host = createHost(({ method }) => {
+    methods.push(method);
+    return null;
+  });
+  const executor = new WorkflowExecutor({ withExclusive: (task) => task(host) });
+  const result = await executor.run({
+    mode: "write",
+    undoBoundary: "none",
+    inputs: { note: host.note },
+    steps: [
+      {
+        id: "set",
+        op: "call",
+        target: { $ref: "#/inputs/note" },
+        method: "setLyrics",
+        args: ["written"],
+        expect: { operator: "typo" },
+      },
+    ],
+  });
+
+  assert.deepEqual(methods, ["setLyrics"]);
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "partial");
+  assert.equal(result.effects, "may_remain");
+  assert.equal(result.error.code, "INVALID_EXPECTATION");
+  assert.equal(result.error.outcome, "partial");
 });

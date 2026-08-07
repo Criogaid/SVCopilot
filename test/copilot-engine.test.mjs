@@ -708,6 +708,19 @@ test("group snapshot reports complete phonemes with legal empty values as ready"
   assert.deepEqual(snapshot.data.processing.phonemeCoverage.emptyNoteIndices, [1]);
 });
 
+test("historical contract: snapshot runtime ignores an unknown include item", async () => {
+  const model = createSynthModel();
+  const snapshots = new SnapshotService({ withExclusive: (task) => task(model.host) });
+  const snapshot = await snapshots.snapshot({
+    scope: { kind: "selection" },
+    include: ["typo"],
+  });
+
+  assert.equal(snapshot.ok, true);
+  assert.equal(snapshot.data.processing, undefined);
+  assert.equal(snapshot.data.group.voice, undefined);
+});
+
 test("selection snapshot and sv_set_lyrics form a verified high-level workflow", async () => {
   const model = createSynthModel();
   const session = { withExclusive: (task) => task(model.host) };
