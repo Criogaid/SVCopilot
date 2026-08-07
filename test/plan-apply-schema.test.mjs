@@ -278,6 +278,34 @@ test("served curve schema exposes the single-transaction operation budget", asyn
   );
 });
 
+test("served processing wait timings retain one public range", async () => {
+  const schemas = await fetchServedSchemas([
+    "sv_wait_for_processing",
+    "sv_set_lyrics",
+    "sv_patch_notes",
+    "sv_patch_pitch_controls",
+    "sv_edit_phrase",
+    "sv_restructure_notes",
+  ]);
+  const timingProperties = [
+    ...Object.values(schemas).map((schema) => schema.properties),
+    schemas.sv_patch_notes.properties.executionOptions.properties,
+  ];
+
+  for (const properties of timingProperties) {
+    assert.deepEqual(properties.timeoutMs, {
+      type: "integer",
+      minimum: 0,
+      maximum: 30_000,
+    });
+    assert.deepEqual(properties.pollIntervalMs, {
+      type: "integer",
+      minimum: 20,
+      maximum: 2_000,
+    });
+  }
+});
+
 test("served audition descriptions expose the terminal polling contract", async () => {
   const served = await fetchServedOperations([
     "sv_start_audition",

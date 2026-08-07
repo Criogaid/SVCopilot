@@ -33,6 +33,31 @@ test("ExecutionCoordinator keeps every workflow contiguous", async () => {
   assert.deepEqual(order, ["A1", "A2", "B"]);
 });
 
+test("processing wait defaults retain the 10-second timeout and 100ms poll interval", async () => {
+  let clock = 0;
+  let calls = 0;
+  const sleeps = [];
+  const result = await waitForProcessing(
+    { call: async () => { calls += 1; return []; } },
+    {
+      roots: { sv: handle(40, "SV") },
+      group: handle(41, "NoteGroupReference"),
+      kind: "computedAttributes",
+      expectedNotes: 1,
+      sleepFn: async (milliseconds) => {
+        sleeps.push(milliseconds);
+        clock = 10_000;
+      },
+      now: () => clock,
+    },
+  );
+
+  assert.equal(result.status, "processing_pending");
+  assert.equal(result.data.elapsedMs, 10_000);
+  assert.equal(calls, 2);
+  assert.deepEqual(sleeps, [100]);
+});
+
 test("typed wire values preserve empty and sparse arrays, maps, nil, and handle epochs", () => {
   assert.deepEqual(
     decodeWireValue({ $sv: "array", length: 0, entries: {} }),
