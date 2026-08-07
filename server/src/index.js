@@ -52,6 +52,7 @@ import {
 } from "./musical-range.js";
 import { NotePatchService } from "./note-patch.js";
 import { NoteStructureService } from "./note-structure.js";
+import { NOTE_INDEX_SCHEMA } from "./note-index.js";
 import {
   BUILTIN_AUTOMATION_PARAMETERS,
   MAX_CURVE_OPERATIONS_PER_TRANSACTION,
@@ -400,8 +401,7 @@ const NOTE_ANCHOR_SCHEMA = {
   additionalProperties: false,
   properties: {
     note: {
-      type: "integer",
-      minimum: 0,
+      ...NOTE_INDEX_SCHEMA,
       description: "0-based note index within the NoteGroup (from the snapshot).",
     },
     position: {
@@ -425,8 +425,8 @@ const NOTE_GAP_SCHEMA = {
   type: "object",
   additionalProperties: false,
   properties: {
-    afterNote: { type: "integer", minimum: 0 },
-    beforeNote: { type: "integer", minimum: 0 },
+    afterNote: NOTE_INDEX_SCHEMA,
+    beforeNote: NOTE_INDEX_SCHEMA,
     position: {
       enum: ["start", "center", "end", "ratio"],
       description: 'Use "ratio" together with the sibling ratio field.',
@@ -1070,8 +1070,7 @@ export const TOOLS = [
             additionalProperties: false,
             properties: {
               note: {
-                type: "integer",
-                minimum: 0,
+                ...NOTE_INDEX_SCHEMA,
                 description:
                   "0-based note index within the resolved target NoteGroup, from the snapshot. Provide occurrence when the range context has multiple vocal occurrences.",
               },
@@ -1424,8 +1423,8 @@ export const TOOLS = [
             additionalProperties: false,
             properties: {
               type: { const: "hairpin" },
-              from: { type: "integer", minimum: 0 },
-              to: { type: "integer", minimum: 0 },
+              from: NOTE_INDEX_SCHEMA,
+              to: NOTE_INDEX_SCHEMA,
               amounts: {
                 type: "object",
                 additionalProperties: false,
@@ -1523,8 +1522,7 @@ export const TOOLS = [
             "auto classifies per segment; CJK ideographs without surrounding kana then need an explicit language.",
         },
         startNote: {
-          type: "integer",
-          minimum: 0,
+          ...NOTE_INDEX_SCHEMA,
           description:
             "First note to fill, as a 0-based index within the NoteGroup; defaults to the occurrence's first captured note.",
         },
@@ -1756,7 +1754,7 @@ export const TOOLS = [
           minItems: 1,
           maxItems: 200,
           uniqueItems: true,
-          items: { type: "integer", minimum: 0 },
+          items: NOTE_INDEX_SCHEMA,
           description:
             "Optional subset, as 0-based note indexes within the resolved NoteGroup.",
         },
@@ -1872,7 +1870,7 @@ export const TOOLS = [
           minItems: 1,
           maxItems: 2000,
           uniqueItems: true,
-          items: { type: "integer", minimum: 0 },
+          items: NOTE_INDEX_SCHEMA,
           description:
             "Optional source-note subset, as 0-based indexes within the source NoteGroup.",
         },
@@ -2194,7 +2192,7 @@ export const TOOLS = [
         },
       },
       $defs: {
-        noteIndex: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+        noteIndex: NOTE_INDEX_SCHEMA,
         priority: { type: "integer", minimum: -100, maximum: 100, default: 0 },
         width: {
           type: "object",
@@ -2400,7 +2398,7 @@ export const TOOLS = [
             type: "object",
             additionalProperties: false,
             properties: {
-              note: { type: "integer", minimum: 0 },
+              note: NOTE_INDEX_SCHEMA,
               expected: { type: "object" },
               set: {
                 type: "object",
@@ -2455,7 +2453,7 @@ export const TOOLS = [
                 additionalProperties: false,
                 properties: {
                   op: { const: "delete" },
-                  noteIndex: { type: "integer", minimum: 0 },
+                  noteIndex: NOTE_INDEX_SCHEMA,
                 },
                 required: ["op", "noteIndex"],
               },
@@ -2464,7 +2462,7 @@ export const TOOLS = [
                 additionalProperties: false,
                 properties: {
                   op: { const: "split" },
-                  noteIndex: { type: "integer", minimum: 0 },
+                  noteIndex: NOTE_INDEX_SCHEMA,
                   atBlick: { type: "integer" },
                   secondLyrics: { type: "string" },
                 },
@@ -2475,7 +2473,7 @@ export const TOOLS = [
                 additionalProperties: false,
                 properties: {
                   op: { const: "merge" },
-                  notes: { type: "array", minItems: 2, items: { type: "integer", minimum: 0 } },
+                  notes: { type: "array", minItems: 2, items: NOTE_INDEX_SCHEMA },
                   lyricsJoin: { enum: ["first", "concat"], default: "first" },
                 },
                 required: ["op", "notes"],
@@ -2581,8 +2579,7 @@ export const TOOLS = [
                 description: "insert only. onsetBlick is group-local.",
               },
               noteIndex: {
-                type: "integer",
-                minimum: 0,
+                ...NOTE_INDEX_SCHEMA,
                 description: "delete/split: 0-based note index within the NoteGroup.",
               },
               expected: {
@@ -2598,7 +2595,7 @@ export const TOOLS = [
               notes: {
                 type: "array",
                 minItems: 2,
-                items: { type: "integer", minimum: 0 },
+                items: NOTE_INDEX_SCHEMA,
                 description: "merge only: consecutive note indexes in group order.",
               },
               lyricsJoin: { enum: ["first", "concat"], description: "merge only; default first." },
@@ -2745,14 +2742,14 @@ export const TOOLS = [
           type: "array",
           minItems: 1,
           maxItems: 200,
-          items: { type: "integer", minimum: 0 },
+          items: NOTE_INDEX_SCHEMA,
           description: "Note ids from the supplied contextId. Mutually exclusive with indexInGroup.",
         },
         indexInGroup: {
           type: "array",
           minItems: 1,
           maxItems: 200,
-          items: { type: "integer", minimum: 0 },
+          items: NOTE_INDEX_SCHEMA,
           description:
             "0-based note indices in the host's CURRENT editor group, for when no snapshot context is held. Mutually exclusive with notes/contextId.",
         },

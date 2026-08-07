@@ -23,6 +23,7 @@ import {
 } from "../server/src/expected-note-fingerprint.js";
 import { HarmonyPlanService } from "../server/src/harmony-plan.js";
 import { LyricAlignService } from "../server/src/lyric-align.js";
+import { NOTE_INDEX_SCHEMA } from "../server/src/note-index.js";
 import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/plan-envelope.js";
 import { PitchGesturePlanService } from "../server/src/pitch-gesture-plan.js";
 import { MAX_CURVE_OPERATIONS_PER_TRANSACTION } from "../server/src/parameter-curve.js";
@@ -200,6 +201,22 @@ function compile(schema) {
   return ajv.compile(schema);
 }
 
+function resolveLocalSchemaRef(root, value) {
+  if (typeof value?.$ref !== "string" || !value.$ref.startsWith("#/")) return value;
+  return value.$ref
+    .slice(2)
+    .split("/")
+    .reduce((current, key) => current?.[key.replaceAll("~1", "/").replaceAll("~0", "~")], root);
+}
+
+function schemaAt(root, pathParts) {
+  let current = root;
+  for (const key of pathParts) {
+    current = resolveLocalSchemaRef(root, current)?.[key];
+  }
+  return resolveLocalSchemaRef(root, current);
+}
+
 function assertValid(validate, payload, label) {
   const valid = validate(payload);
   assert.ok(
@@ -320,18 +337,11 @@ test("served occurrence ordinals enforce non-negative safe-integer bounds", asyn
     "sv_set_selection",
   ]);
   const occurrenceSchemas = [];
-  const resolveLocalRef = (root, value) => {
-    if (typeof value?.$ref !== "string" || !value.$ref.startsWith("#/")) return value;
-    return value.$ref
-      .slice(2)
-      .split("/")
-      .reduce((current, key) => current?.[key.replaceAll("~1", "/").replaceAll("~0", "~")], root);
-  };
   const visit = (value, pathParts, root) => {
     if (!value || typeof value !== "object") return;
     for (const [key, child] of Object.entries(value)) {
       const childPath = [...pathParts, key];
-      const resolved = resolveLocalRef(root, child);
+      const resolved = resolveLocalSchemaRef(root, child);
       if (key === "occurrence" && resolved?.type === "integer") {
         occurrenceSchemas.push({ path: childPath.join("."), schema: resolved });
       }
@@ -353,6 +363,98 @@ test("served occurrence ordinals enforce non-negative safe-integer bounds", asyn
     occurrenceSchemas.filter(({ schema }) => schema.maximum === Number.MAX_SAFE_INTEGER).length,
     21
   );
+});
+
+test("served note indexes enforce non-negative safe-integer bounds", async () => {
+  const schemas = await fetchServedSchemas([
+    "sv_patch_parameter_curves",
+    "sv_patch_pitch_controls",
+    "sv_patch_notes",
+    "sv_align_lyrics",
+    "sv_plan_expression",
+    "sv_quantize_notes",
+    "sv_generate_harmony",
+    "sv_plan_pitch_gesture",
+    "sv_edit_phrase",
+    "sv_restructure_notes",
+    "sv_set_selection",
+  ]);
+  const paths = [
+    [
+      "sv_patch_parameter_curves",
+      "properties.curves.items.properties.range.properties.from.properties.anchor.properties.note",
+    ],
+    [
+      "sv_patch_parameter_curves",
+      "properties.curves.items.properties.range.properties.from.properties.gap.properties.afterNote",
+    ],
+    [
+      "sv_patch_parameter_curves",
+      "properties.curves.items.properties.range.properties.from.properties.gap.properties.beforeNote",
+    ],
+    [
+      "sv_patch_parameter_curves",
+      "properties.target.properties.expectedNotes.items.properties.indexInGroup",
+    ],
+    [
+      "sv_patch_pitch_controls",
+      "properties.target.properties.expectedNotes.items.properties.indexInGroup",
+    ],
+    ["sv_patch_notes", "properties.patches.items.properties.note"],
+    ["sv_align_lyrics", "properties.startNote"],
+    ["sv_plan_expression", "properties.gestures.items.properties.from"],
+    ["sv_plan_expression", "properties.gestures.items.properties.to"],
+    ["sv_quantize_notes", "properties.notes.items"],
+    ["sv_generate_harmony", "properties.notes.items"],
+    ["sv_plan_pitch_gesture", "$defs.noteIndex"],
+    ["sv_edit_phrase", "properties.notePatches.items.properties.note"],
+    [
+      "sv_edit_phrase",
+      "properties.structureOperations.items.oneOf.1.properties.noteIndex",
+    ],
+    [
+      "sv_edit_phrase",
+      "properties.structureOperations.items.oneOf.2.properties.noteIndex",
+    ],
+    [
+      "sv_edit_phrase",
+      "properties.structureOperations.items.oneOf.3.properties.notes.items",
+    ],
+    ["sv_restructure_notes", "properties.operations.items.properties.noteIndex"],
+    ["sv_restructure_notes", "properties.operations.items.properties.notes.items"],
+    ["sv_set_selection", "properties.notes.items"],
+    ["sv_set_selection", "properties.indexInGroup.items"],
+  ];
+  const noteIndexSchemas = paths.map(([tool, schemaPath]) =>
+    schemaAt(schemas[tool], schemaPath.split("."))
+  );
+
+  assert.equal(noteIndexSchemas.length, 20);
+  for (const schema of noteIndexSchemas) {
+    assert.equal(schema.type, "integer");
+    assert.equal(schema.minimum, 0);
+    assert.equal(schema.maximum, Number.MAX_SAFE_INTEGER);
+    const validate = compile(schema);
+    assert.equal(validate(Number.MAX_SAFE_INTEGER), true);
+    assert.equal(validate(Number.MAX_SAFE_INTEGER + 1), false);
+  }
+  assert.deepEqual(NOTE_INDEX_SCHEMA, {
+    type: "integer",
+    minimum: 0,
+    maximum: Number.MAX_SAFE_INTEGER,
+  });
+});
+
+test("public note-index schemas have one source owner", () => {
+  const indexSource = readFileSync(serverScript, "utf8");
+  const fingerprintSource = readFileSync(
+    path.resolve(testDir, "..", "server", "src", "expected-note-fingerprint.js"),
+    "utf8"
+  );
+
+  assert.equal(indexSource.match(/\bNOTE_INDEX_SCHEMA\b/g)?.length, 19);
+  assert.equal(fingerprintSource.match(/\bNOTE_INDEX_SCHEMA\b/g)?.length, 2);
+  assert.doesNotMatch(indexSource, /maximum:\s*9007199254740991/);
 });
 
 test("occurrence ordinal schemas have one source owner", () => {

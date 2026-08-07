@@ -1,5 +1,6 @@
 import { codedError } from "./coded-error.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
+import { NOTE_INDEX_SCHEMA } from "./note-index.js";
 import { isRecord } from "./value-shape.js";
 
 export const MAX_EXPECTED_NOTES_PER_TRANSACTION = 256;
@@ -24,7 +25,7 @@ export const EXPECTED_NOTES_SCHEMA = Object.freeze({
     type: "object",
     additionalProperties: false,
     properties: {
-      indexInGroup: { type: "integer", minimum: 0 },
+      indexInGroup: NOTE_INDEX_SCHEMA,
       onsetBlick: { type: "integer", minimum: 0 },
       durationBlick: { type: "integer", minimum: 0 },
       pitch: { type: "integer" },
