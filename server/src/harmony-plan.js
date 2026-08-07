@@ -10,6 +10,7 @@ import { ServiceTiming } from "./service-timing.js";
 import { isBreathEventLyrics } from "./vocal-event-semantics.js";
 import { unknownContextError } from "./snapshot.js";
 import { codedError } from "./coded-error.js";
+import { ContinuationIdentityStore } from "./continuation-identity-store.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
 import { isRecord } from "./value-shape.js";
 
@@ -72,7 +73,6 @@ const NATURAL_MINOR_SCALE = HARMONY_SCALE_TYPES.aeolian;
 // K-S margin 低于此值时调性歧义警告（工程默认，未经真机校准）。
 const KEY_AMBIGUITY_MARGIN = 0.05;
 const MAX_LIST_ITEMS = 100;
-const MAX_CONTINUATION_IDENTITIES = 256;
 
 const PROVENANCE = Object.freeze({
   planner: "diatonic_interval_mapper",
@@ -94,7 +94,7 @@ export class HarmonyPlanService {
     this.now = now;
     this.artifactStore = artifactStore;
     this.sessionId = sessionId;
-    this.continuationIdentities = new Map();
+    this.continuationIdentities = new ContinuationIdentityStore({ now });
   }
 
   async plan(request = {}) {
@@ -103,7 +103,7 @@ export class HarmonyPlanService {
     // 纯内存服务：不进入协调器；coordinatorQueueMs/operationMs 恒 0，如实报告。
     timer.requestCoordinator();
     const warnings = [];
-    pruneContinuationIdentities(this.continuationIdentities, this.now());
+    this.continuationIdentities.prune();
     const loaded = await timer.measure("loadMs", async () =>
       resolveHarmonySource(this.store, input, warnings, this.continuationIdentities)
     );
@@ -328,26 +328,25 @@ function continuationIdentityKey(label, occurrence) {
   return `${label}:t:${occurrence.trackIndex}:r:${occurrence.groupIndex}`;
 }
 
-function pruneContinuationIdentities(identities, now) {
-  for (const [key, identity] of identities) {
-    if (identity.expiresAt <= now) identities.delete(key);
-  }
-}
-
-function rememberContinuationIdentities(identities, loaded, _input, now) {
-  const expiresAt = loaded.stored.expiresAt;
-  if (!Number.isFinite(expiresAt) || expiresAt <= now) return;
+// 和声一轮要记两项：source 与 target 各自的续跑身份（两个 occurrence 可能分属不同
+// 轨道/引用，任一漂移都必须拦住续跑）。这条"一次记两项"的领域逻辑留在本模块；
+// 过期清理、写入顺序刷新与容量淘汰由 ContinuationIdentityStore 负责。
+//
+// 收敛前是两次插入后统一淘汰一次，现在是每次插入各自淘汰。两者等价：淘汰只从
+// 最早写入端删除，而这两次插入都把自己放到末尾，因此无论何时收口，被删的都是
+// 同一批最早项（含 maxEntries 极小与两项同 key 的情形）。
+function rememberContinuationIdentities(identities, loaded, _input, _now) {
   const entries = [
     [continuationIdentityKey("targetOccurrence", loaded.target), loaded.target.targetGroupUuid],
     [continuationIdentityKey("sourceOccurrence", loaded.source), loaded.source.targetGroupUuid],
   ];
   for (const [key, uuid] of entries) {
-    if (typeof key !== "string" || typeof uuid !== "string") continue;
-    identities.delete(key);
-    identities.set(key, { contextId: loaded.stored.contextId, targetGroupUuid: uuid, expiresAt });
-  }
-  while (identities.size > MAX_CONTINUATION_IDENTITIES) {
-    identities.delete(identities.keys().next().value);
+    if (typeof uuid !== "string") continue;
+    identities.remember(
+      key,
+      { contextId: loaded.stored.contextId, targetGroupUuid: uuid },
+      loaded.stored.expiresAt
+    );
   }
 }
 

@@ -12,6 +12,7 @@ import {
 import { selectOccurrenceByOrdinal } from "./scope-source.js";
 import { unknownContextError } from "./snapshot.js";
 import { codedError } from "./coded-error.js";
+import { ContinuationIdentityStore } from "./continuation-identity-store.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
 import { isRecord } from "./value-shape.js";
 
@@ -51,7 +52,6 @@ const PROVENANCE = Object.freeze({
 const SMALL_KANA = new Set([..."ぁぃぅぇぉゃゅょゎァィゥェォャュョヮ"]);
 // 独立成拍的特殊拍：促音、拨音、长音（唱歌中各占一个音符/拍）。
 const STANDALONE_KANA = new Set([..."っンんッー"]);
-const MAX_CONTINUATION_IDENTITIES = 256;
 const STANDARD_ALIGNMENT_ITEMS = 50;
 
 export class LyricAlignService {
@@ -61,7 +61,7 @@ export class LyricAlignService {
     this.now = now;
     this.artifactStore = artifactStore;
     this.sessionId = sessionId;
-    this.continuationIdentities = new Map();
+    this.continuationIdentities = new ContinuationIdentityStore({ now });
   }
 
   async align(request = {}) {
@@ -73,7 +73,7 @@ export class LyricAlignService {
     // 纯内存服务：不进入协调器；coordinatorQueueMs/operationMs 恒 0，如实报告。
     timer.requestCoordinator();
     const warnings = [];
-    pruneContinuationIdentities(this.continuationIdentities, this.now());
+    this.continuationIdentities.prune();
     const loaded = await timer.measure("loadMs", async () =>
       resolveAlignSource(this.store, input, warnings, this.continuationIdentities)
     );
@@ -215,32 +215,26 @@ function continuationIdentityKey(occurrence, startNote) {
   ]);
 }
 
-function pruneContinuationIdentities(identities, now) {
-  for (const [key, identity] of identities) {
-    if (identity.expiresAt <= now) identities.delete(key);
-  }
-}
-
-function rememberContinuationIdentity(identities, loaded, input, now) {
+// payload 的构造留在本模块：铺词的续跑身份除了 group UUID，还要记住起始音符位置与
+// 其后的 note-structure 摘要，才能在新 context 上判断位置重锚是否安全。
+// 过期清理、写入顺序刷新与容量淘汰由 ContinuationIdentityStore 负责。
+function rememberContinuationIdentity(identities, loaded, input, _now) {
   if (typeof loaded.occurrence.targetGroupUuid !== "string") return;
   const startNote = loaded.notes[loaded.startIndex];
-  const expiresAt = loaded.stored.expiresAt;
-  if (!startNote || !Number.isFinite(expiresAt) || expiresAt <= now) return;
-  const key = continuationIdentityKey(loaded.occurrence, input.startNote);
-  identities.delete(key);
-  identities.set(key, {
-    targetGroupUuid: loaded.occurrence.targetGroupUuid,
-    startNoteIndexInGroup: startNote.indexInGroup,
-    noteStructureDigest: noteStructureDigest(
-      loaded.occurrence.noteFingerprints,
-      startNote.indexInGroup
-    ),
-    contextId: loaded.stored.contextId,
-    expiresAt,
-  });
-  while (identities.size > MAX_CONTINUATION_IDENTITIES) {
-    identities.delete(identities.keys().next().value);
-  }
+  if (!startNote) return;
+  identities.remember(
+    continuationIdentityKey(loaded.occurrence, input.startNote),
+    {
+      targetGroupUuid: loaded.occurrence.targetGroupUuid,
+      startNoteIndexInGroup: startNote.indexInGroup,
+      noteStructureDigest: noteStructureDigest(
+        loaded.occurrence.noteFingerprints,
+        startNote.indexInGroup
+      ),
+      contextId: loaded.stored.contextId,
+    },
+    loaded.stored.expiresAt
+  );
 }
 
 function noteStructureDigest(noteFingerprints, startNoteIndexInGroup) {

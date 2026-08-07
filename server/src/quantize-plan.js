@@ -8,6 +8,7 @@ import { selectOccurrenceByOrdinal } from "./scope-source.js";
 import { ServiceTiming } from "./service-timing.js";
 import { unknownContextError } from "./snapshot.js";
 import { codedError } from "./coded-error.js";
+import { ContinuationIdentityStore } from "./continuation-identity-store.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
 import { isRecord } from "./value-shape.js";
 
@@ -36,7 +37,6 @@ const DIVISION_STEPS_PER_QUARTER = Object.freeze({
 });
 const TRIPLET_DIVISIONS = new Set(["1/8T", "1/16T"]);
 const MAX_LIST_ITEMS = 100;
-const MAX_CONTINUATION_IDENTITIES = 256;
 
 const PROVENANCE = Object.freeze({
   planner: "deterministic_grid_quantizer",
@@ -54,7 +54,7 @@ export class QuantizePlanService {
     this.now = now;
     this.artifactStore = artifactStore;
     this.sessionId = sessionId;
-    this.continuationIdentities = new Map();
+    this.continuationIdentities = new ContinuationIdentityStore({ now });
   }
 
   async plan(request = {}) {
@@ -63,7 +63,7 @@ export class QuantizePlanService {
     // 纯内存服务：不进入协调器；coordinatorQueueMs/operationMs 恒 0，如实报告。
     timer.requestCoordinator();
     const warnings = [];
-    pruneContinuationIdentities(this.continuationIdentities, this.now());
+    this.continuationIdentities.prune();
     const loaded = await timer.measure("loadMs", async () =>
       resolveQuantizeSource(this.store, input, warnings, this.continuationIdentities)
     );
@@ -195,26 +195,18 @@ function continuationIdentityKey(occurrence) {
   return JSON.stringify([occurrence?.trackIndex ?? null, occurrence?.groupIndex ?? null]);
 }
 
-function pruneContinuationIdentities(identities, now) {
-  for (const [key, identity] of identities) {
-    if (identity.expiresAt <= now) identities.delete(key);
-  }
-}
-
-function rememberContinuationIdentity(identities, loaded, input, now) {
+// payload 的构造留在本模块：quantize 的续跑身份只需要目标 group UUID。
+// 过期清理、写入顺序刷新与容量淘汰由 ContinuationIdentityStore 负责。
+function rememberContinuationIdentity(identities, loaded, _input, _now) {
   if (typeof loaded.occurrence.targetGroupUuid !== "string") return;
-  const expiresAt = loaded.stored.expiresAt;
-  if (!Number.isFinite(expiresAt) || expiresAt <= now) return;
-  const key = continuationIdentityKey(loaded.occurrence);
-  identities.delete(key);
-  identities.set(key, {
-    targetGroupUuid: loaded.occurrence.targetGroupUuid,
-    contextId: loaded.stored.contextId,
-    expiresAt,
-  });
-  while (identities.size > MAX_CONTINUATION_IDENTITIES) {
-    identities.delete(identities.keys().next().value);
-  }
+  identities.remember(
+    continuationIdentityKey(loaded.occurrence),
+    {
+      targetGroupUuid: loaded.occurrence.targetGroupUuid,
+      contextId: loaded.stored.contextId,
+    },
+    loaded.stored.expiresAt
+  );
 }
 
 // ---------- 量化 ----------
