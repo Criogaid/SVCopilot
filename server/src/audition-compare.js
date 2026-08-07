@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { assertKnownKeys } from "./assert-known-keys.js";
 import { ServiceTiming } from "./service-timing.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
@@ -533,14 +534,6 @@ function normalizeCompareRequest(request) {
     stopToleranceMs,
     estimatedDurationMs,
   };
-}
-
-function assertKnownKeys(value, allowed, label) {
-  for (const key of Object.keys(value)) {
-    if (!allowed.includes(key)) {
-      throw codedError("INVALID_ARGUMENTS", `${label} has an unknown field: ${key}`);
-    }
-  }
 }
 
 function failureResult(error, fallbackCode) {

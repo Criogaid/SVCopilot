@@ -3,10 +3,10 @@ import test from "node:test";
 
 import { assertKnownKeys } from "../server/src/assert-known-keys.js";
 
-// 共享的未知字段拒绝实现（11 份逐字节相同的收敛结果）。
+// 共享的未知字段拒绝实现（11 份逐字节相同实现加 3 个已统一契约的调用方）。
 //
-// 这里锁定的是**可见错误契约**：code、消息文本、未知字段顺序。收敛时这三者一字未改，
-// 因此这些断言同时也是"收敛没有改变行为"的证明。
+// 这里锁定的是可见错误契约：code、消息文本、未知字段顺序。最初 11 个调用方迁移时
+// 三者未变；后续 3 个调用方明确采用这里的一次性全量报告契约。
 
 test("accepts an object whose keys are all allowed", () => {
   assert.doesNotThrow(() => assertKnownKeys({ a: 1, b: 2 }, ["a", "b", "c"], "target"));
@@ -104,10 +104,9 @@ test("no local copy of this helper is reintroduced", async () => {
   };
   await walk(srcDir);
 
-  // 12 份行为不同的变体刻意留在原处（details.path、自定义 code、非 codedError 构造器
-  // 等），它们需要单独的错误契约评审。这份名单是白名单：新增文件不得再手写一份。
+  // 9 份行为不同的变体刻意留在原处（details.path、自定义 code、不同消息结构等）。
+  // 这份名单是白名单：新增文件不得再手写一份。
   assert.deepEqual(offenders.sort(), [
-    "audition-compare.js",
     "dense-codec.js",
     "expression-gestures.js",
     "pitch-correction-plan.js",
@@ -117,7 +116,5 @@ test("no local copy of this helper is reintroduced", async () => {
     "pitch-techniques/ir.js",
     "pitch-techniques/pitch-delta-compiler.js",
     "pitch-techniques/time-grid.js",
-    "selection.js",
-    "vocal-context.js",
   ]);
 });

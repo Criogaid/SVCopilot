@@ -357,6 +357,21 @@ test("an expired context is rejected rather than silently ignored", async () => 
   );
 });
 
+test("unknown request fields are reported together before touching the host", async () => {
+  const model = createModel({ selected: [] });
+  const { service } = createService(model);
+
+  await assert.rejects(
+    () => service.setSelection({ operation: "clear", zeta: true, alpha: true }),
+    (error) => {
+      assert.equal(error.code, "INVALID_ARGUMENTS");
+      assert.equal(error.message, "request contains unknown field: zeta, alpha");
+      return true;
+    }
+  );
+  assert.equal(model.calls.length, 0, "validation must happen before any host call");
+});
+
 test("malformed requests are rejected before touching the host", async () => {
   const model = createModel({ selected: [] });
   const { service } = createService(model);

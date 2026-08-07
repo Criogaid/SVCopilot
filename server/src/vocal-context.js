@@ -19,6 +19,7 @@
 
 import { ComputedPitchCompareService } from "./computed-pitch-compare.js";
 import { artifactReference } from "./artifact-store.js";
+import { assertKnownKeys } from "./assert-known-keys.js";
 import { LyricProsodyService } from "./lyric-prosody.js";
 import { PhraseAnalysisService } from "./phrase-analysis.js";
 import { project, registerProjection } from "./response-projection.js";
@@ -735,12 +736,4 @@ function normalizeRequest(request) {
     phraseGapQuarter,
     budgets,
   };
-}
-
-function assertKnownKeys(value, allowed, label) {
-  for (const key of Object.keys(value)) {
-    if (!allowed.includes(key)) {
-      throw codedError("INVALID_ARGUMENTS", `${label} has an unknown field: ${key}`);
-    }
-  }
 }

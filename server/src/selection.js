@@ -1,3 +1,4 @@
+import { assertKnownKeys } from "./assert-known-keys.js";
 import { createHostScope, unknownContextError } from "./snapshot.js";
 import { selectOccurrenceByOrdinal } from "./scope-source.js";
 import { codedError } from "./coded-error.js";
@@ -356,12 +357,4 @@ function assertIndexArray(value, label) {
 
 function sameIndices(left, right) {
   return left.length === right.length && left.every((value, index) => value === right[index]);
-}
-
-function assertKnownKeys(value, allowed, label) {
-  for (const key of Object.keys(value)) {
-    if (!allowed.includes(key)) {
-      throw codedError("INVALID_ARGUMENTS", `${label} has an unknown field: ${key}`);
-    }
-  }
 }
