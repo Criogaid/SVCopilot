@@ -5,7 +5,12 @@ import test from "node:test";
 import { ExecutionCoordinator } from "../server/src/execution-coordinator.js";
 import { HostSession } from "../server/src/host-session.js";
 import { LyricsService } from "../server/src/lyrics.js";
-import { ProcessingService, waitForProcessing } from "../server/src/processing.js";
+import {
+  normalizeProcessingWaitTiming,
+  PROCESSING_WAIT_TIMING_POLICY,
+  ProcessingService,
+  waitForProcessing,
+} from "../server/src/processing.js";
 import { SnapshotService, SnapshotStore, createHostScope } from "../server/src/snapshot.js";
 import { decodeWireValue, getWireArrayMetadata } from "../server/src/wire-codec.js";
 import { WorkflowExecutor, validatePlan } from "../server/src/workflow.js";
@@ -34,6 +39,23 @@ test("ExecutionCoordinator keeps every workflow contiguous", async () => {
 });
 
 test("processing wait defaults retain the 10-second timeout and 100ms poll interval", async () => {
+  assert.deepEqual(PROCESSING_WAIT_TIMING_POLICY, {
+    timeoutMs: { minimum: 0, maximum: 30_000, defaultValue: 10_000 },
+    pollIntervalMs: { minimum: 20, maximum: 2_000, defaultValue: 100 },
+  });
+  assert.deepEqual(normalizeProcessingWaitTiming({}), {
+    timeoutMs: 10_000,
+    pollIntervalMs: 100,
+  });
+  assert.throws(
+    () => normalizeProcessingWaitTiming({ timeoutMs: 30_001 }),
+    { code: "INVALID_ARGUMENTS", message: "integer must be between 0 and 30000" },
+  );
+  assert.throws(
+    () => normalizeProcessingWaitTiming({ pollIntervalMs: 19 }),
+    { code: "INVALID_ARGUMENTS", message: "integer must be between 20 and 2000" },
+  );
+
   let clock = 0;
   let calls = 0;
   const sleeps = [];

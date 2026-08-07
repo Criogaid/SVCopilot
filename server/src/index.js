@@ -74,7 +74,11 @@ import {
   TECHNIQUE_IR_SCHEMA_VERSION,
   TECHNIQUE_IR_TIME_DOMAIN,
 } from "./pitch-techniques/ir.js";
-import { MAX_PROCESSING_EXPECTED_NOTES, ProcessingService } from "./processing.js";
+import {
+  MAX_PROCESSING_EXPECTED_NOTES,
+  PROCESSING_WAIT_TIMING_POLICY,
+  ProcessingService,
+} from "./processing.js";
 import {
   musicWorkflowGuideIndex,
   musicWorkflowGuideRecipe,
@@ -673,6 +677,18 @@ const ACTION_SCHEMA = {
   description:
     "Required. dry_run validates and reports the planned diff without any host write; commit writes and keeps every live preflight check. There is no default — a write must be asked for explicitly.",
 };
+const PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES = {
+  timeoutMs: {
+    type: "integer",
+    minimum: PROCESSING_WAIT_TIMING_POLICY.timeoutMs.minimum,
+    maximum: PROCESSING_WAIT_TIMING_POLICY.timeoutMs.maximum,
+  },
+  pollIntervalMs: {
+    type: "integer",
+    minimum: PROCESSING_WAIT_TIMING_POLICY.pollIntervalMs.minimum,
+    maximum: PROCESSING_WAIT_TIMING_POLICY.pollIntervalMs.maximum,
+  },
+};
 const PLAN_EXECUTION_PROPERTIES = {
   planRef: PLAN_REF_SCHEMA,
   action: ACTION_SCHEMA,
@@ -690,8 +706,7 @@ const PLAN_EXECUTION_PROPERTIES = {
       atomic: { type: "boolean" },
       undoLabel: { type: "string", maxLength: 200 },
       waitFor: { enum: ["none", "phonemes", "computedAttributes", "computedPitch"] },
-      timeoutMs: { type: "integer", minimum: 0, maximum: 30000 },
-      pollIntervalMs: { type: "integer", minimum: 20, maximum: 2000 },
+      ...PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES,
     },
     description:
       "Optional execution-only overrides. Unsupported options are rejected for the referenced target tool.",
@@ -1021,8 +1036,7 @@ export const TOOLS = [
           minimum: 1,
           maximum: RANGE_REQUEST_LIMITS.computedPitchFramesPerGroup,
         },
-        timeoutMs: { type: "integer", minimum: 0, maximum: 30000 },
-        pollIntervalMs: { type: "integer", minimum: 20, maximum: 2000 },
+        ...PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES,
         stablePolls: { type: "integer", minimum: 1, maximum: 10 },
       },
     },
@@ -1047,8 +1061,7 @@ export const TOOLS = [
             "Optional post-write phoneme coverage condition, default false. Legal empty phonemes never make processing pending.",
         },
         waitFor: { enum: ["none", "phonemes", "computedAttributes"] },
-        timeoutMs: { type: "integer", minimum: 0, maximum: 30000 },
-        pollIntervalMs: { type: "integer", minimum: 20, maximum: 2000 },
+        ...PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES,
       },
       required: ["lyrics"],
     },
@@ -1143,8 +1156,7 @@ export const TOOLS = [
             "Add phase timings and aggregate host method counts. Does not log arguments or musical values and does not change write/Undo behavior.",
         },
         waitFor: { enum: ["none", "phonemes", "computedAttributes"] },
-        timeoutMs: { type: "integer", minimum: 0, maximum: 30000 },
-        pollIntervalMs: { type: "integer", minimum: 20, maximum: 2000 },
+        ...PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES,
       },
       oneOf: [
         { required: ["contextId", "patches", "action"] },
@@ -2159,8 +2171,7 @@ export const TOOLS = [
           default: "none",
           description: "Post-commit observation only; a failure here never reclassifies a verified write.",
         },
-        timeoutMs: { type: "integer", minimum: 0, maximum: 30000 },
-        pollIntervalMs: { type: "integer", minimum: 20, maximum: 2000 },
+        ...PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES,
       },
       oneOf: [
         { required: ["contextId", "occurrence", "operations", "action"] },
@@ -2592,8 +2603,7 @@ export const TOOLS = [
         action: ACTION_SCHEMA,
         atomic: { type: "boolean", default: true },
         waitFor: { enum: ["none", "phonemes", "computedAttributes"], default: "none" },
-        timeoutMs: { type: "integer", minimum: 0, maximum: 30000 },
-        pollIntervalMs: { type: "integer", minimum: 20, maximum: 2000 },
+        ...PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES,
       },
       required: ["target", "action"],
     },
@@ -2673,8 +2683,7 @@ export const TOOLS = [
         action: ACTION_SCHEMA,
         atomic: { type: "boolean", default: true },
         waitFor: { enum: ["none", "phonemes", "computedAttributes"] },
-        timeoutMs: { type: "integer", minimum: 0, maximum: 30000 },
-        pollIntervalMs: { type: "integer", minimum: 20, maximum: 2000 },
+        ...PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES,
       },
       oneOf: [
         { required: ["contextId", "operations", "action"] },

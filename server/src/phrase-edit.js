@@ -8,7 +8,11 @@ import {
   scanTargetOccurrences,
   verifyCurve,
 } from "./parameter-curve.js";
-import { nestedProcessingStatus, waitForProcessing } from "./processing.js";
+import {
+  nestedProcessingStatus,
+  normalizeProcessingWaitTiming,
+  waitForProcessing,
+} from "./processing.js";
 import { ServiceTiming } from "./service-timing.js";
 import { runChunkedMutation } from "./chunked-mutation.js";
 import { isUnknownHostOutcomeError } from "./host-outcome.js";
@@ -1659,8 +1663,7 @@ function normalizeRequest(request) {
     dryRun: dryRunFromAction(request.action),
     atomic: request.atomic !== false,
     waitFor,
-    timeoutMs: clampInteger(request.timeoutMs, 0, 30_000, 10_000),
-    pollIntervalMs: clampInteger(request.pollIntervalMs, 20, 2_000, 100),
+    ...normalizeProcessingWaitTiming(request),
   };
 }
 
@@ -1878,12 +1881,4 @@ function voiceValueEqual(observed, expected) {
     );
   }
   return observed === expected;
-}
-
-function clampInteger(value, minimum, maximum, fallback) {
-  if (value === undefined) return fallback;
-  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
-    throw codedError("INVALID_ARGUMENTS", `integer must be between ${minimum} and ${maximum}`);
-  }
-  return value;
 }

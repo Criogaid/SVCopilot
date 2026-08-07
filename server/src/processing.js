@@ -8,6 +8,27 @@ import { codedError } from "./coded-error.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const MAX_PROCESSING_EXPECTED_NOTES = 100_000;
+export const PROCESSING_WAIT_TIMING_POLICY = Object.freeze({
+  timeoutMs: Object.freeze({ minimum: 0, maximum: 30_000, defaultValue: 10_000 }),
+  pollIntervalMs: Object.freeze({ minimum: 20, maximum: 2_000, defaultValue: 100 }),
+});
+
+export function normalizeProcessingWaitTiming(request) {
+  return {
+    timeoutMs: clampInteger(
+      request.timeoutMs,
+      PROCESSING_WAIT_TIMING_POLICY.timeoutMs.minimum,
+      PROCESSING_WAIT_TIMING_POLICY.timeoutMs.maximum,
+      PROCESSING_WAIT_TIMING_POLICY.timeoutMs.defaultValue,
+    ),
+    pollIntervalMs: clampInteger(
+      request.pollIntervalMs,
+      PROCESSING_WAIT_TIMING_POLICY.pollIntervalMs.minimum,
+      PROCESSING_WAIT_TIMING_POLICY.pollIntervalMs.maximum,
+      PROCESSING_WAIT_TIMING_POLICY.pollIntervalMs.defaultValue,
+    ),
+  };
+}
 
 export class ProcessingService {
   constructor(session, snapshotService, { sleepFn = sleep, now = () => Date.now() } = {}) {
@@ -132,8 +153,8 @@ export async function waitForProcessing(
     frames,
     minimumObservedFrames = 1,
     includeValues,
-    timeoutMs = 10_000,
-    pollIntervalMs = 100,
+    timeoutMs = PROCESSING_WAIT_TIMING_POLICY.timeoutMs.defaultValue,
+    pollIntervalMs = PROCESSING_WAIT_TIMING_POLICY.pollIntervalMs.defaultValue,
     stablePolls = 1,
     sleepFn = sleep,
     now = () => Date.now(),
@@ -357,8 +378,7 @@ function normalizeRequest(request) {
     intervalBlick: request.intervalBlick,
     frames: request.frames,
     minimumObservedFrames,
-    timeoutMs: clampInteger(request.timeoutMs, 0, 30_000, 10_000),
-    pollIntervalMs: clampInteger(request.pollIntervalMs, 20, 2_000, 100),
+    ...normalizeProcessingWaitTiming(request),
     stablePolls: clampInteger(request.stablePolls, 1, 10, 1),
   };
 }

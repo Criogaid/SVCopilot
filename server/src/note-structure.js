@@ -3,7 +3,11 @@ import {
   ensureSharedTargetConfirmed,
   resolveContextTarget,
 } from "./context-target.js";
-import { nestedProcessingStatus, waitForProcessing } from "./processing.js";
+import {
+  nestedProcessingStatus,
+  normalizeProcessingWaitTiming,
+  waitForProcessing,
+} from "./processing.js";
 import { resolvePlanReference, settlePlanLedger } from "./plan-reference.js";
 import { dryRunFromAction } from "./mutation-action.js";
 import { codedError } from "./coded-error.js";
@@ -698,8 +702,7 @@ function normalizeRequest(request) {
     dryRun: dryRunFromAction(request.action),
     atomic: request.atomic !== false,
     waitFor,
-    timeoutMs: clampInteger(request.timeoutMs, 0, 30_000, 10_000),
-    pollIntervalMs: clampInteger(request.pollIntervalMs, 20, 2_000, 100),
+    ...normalizeProcessingWaitTiming(request),
   };
 }
 
@@ -814,12 +817,4 @@ function undoEvidence(boundaryCallsCompleted) {
     expectedUserUndoSteps: boundaryCallsCompleted === 2 ? 1 : null,
     automaticRollback: false,
   };
-}
-
-function clampInteger(value, minimum, maximum, fallback) {
-  if (value === undefined) return fallback;
-  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
-    throw codedError("INVALID_ARGUMENTS", `integer must be between ${minimum} and ${maximum}`);
-  }
-  return value;
 }

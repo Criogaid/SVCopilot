@@ -1,5 +1,6 @@
 import "./helpers/pipe-namespace.mjs";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -304,6 +305,30 @@ test("served processing wait timings retain one public range", async () => {
       maximum: 2_000,
     });
   }
+});
+
+test("processing wait timing has one runtime and schema owner", () => {
+  const consumerFiles = [
+    "lyrics.js",
+    "note-patch.js",
+    "note-structure.js",
+    "phrase-edit.js",
+    "pitch-control-patch.js",
+  ];
+  const offenders = [];
+  for (const file of consumerFiles) {
+    const source = readFileSync(path.resolve(testDir, "..", "server", "src", file), "utf8");
+    if (!source.includes("normalizeProcessingWaitTiming")) offenders.push(`${file}:missing-import`);
+    if (/function\s+clampInteger\s*\(/.test(source)) offenders.push(`${file}:local-clamp`);
+  }
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  const timeoutLiteral = /timeoutMs:\s*\{\s*type:\s*"integer",\s*minimum:\s*0,\s*maximum:\s*30000\s*\}/;
+  const pollLiteral = /pollIntervalMs:\s*\{\s*type:\s*"integer",\s*minimum:\s*20,\s*maximum:\s*2000\s*\}/;
+  assert.deepEqual(offenders, []);
+  assert.doesNotMatch(indexSource, timeoutLiteral);
+  assert.doesNotMatch(indexSource, pollLiteral);
+  assert.equal(indexSource.match(/\.\.\.PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES/g)?.length, 7);
 });
 
 test("served audition descriptions expose the terminal polling contract", async () => {

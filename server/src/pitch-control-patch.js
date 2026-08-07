@@ -13,7 +13,11 @@ import {
   pitchEquals,
   readPitchControlShape,
 } from "./pitch-control.js";
-import { nestedProcessingStatus, waitForProcessing } from "./processing.js";
+import {
+  nestedProcessingStatus,
+  normalizeProcessingWaitTiming,
+  waitForProcessing,
+} from "./processing.js";
 import { resolvePlanReference, settlePlanLedger } from "./plan-reference.js";
 import { resolveMutationScope } from "./scope-source.js";
 import { isUnknownHostOutcomeError } from "./host-outcome.js";
@@ -1171,8 +1175,7 @@ function normalizeRequest(request) {
     atomic: true,
     dryRun: dryRunFromAction(request.action),
     waitFor,
-    timeoutMs: clampInteger(request.timeoutMs, 0, 30_000, 10_000),
-    pollIntervalMs: clampInteger(request.pollIntervalMs, 20, 2_000, 100),
+    ...normalizeProcessingWaitTiming(request),
   };
 }
 
@@ -1385,14 +1388,6 @@ function requireSafeInteger(value, label) {
 function requireFinite(value, label) {
   if (!Number.isFinite(value)) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be a finite semitone (group-relative)`);
-  }
-  return value;
-}
-
-function clampInteger(value, minimum, maximum, fallback) {
-  if (value === undefined) return fallback;
-  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
-    throw codedError("INVALID_ARGUMENTS", `integer must be between ${minimum} and ${maximum}`);
   }
   return value;
 }
