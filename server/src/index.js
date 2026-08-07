@@ -25,6 +25,11 @@ import {
 } from "./api-catalog.js";
 import { HostSession } from "./host-session.js";
 import {
+  DENSE_CODEC_LIMITS,
+  DENSE_COLUMN_TYPES,
+  DENSE_ENCODINGS,
+} from "./dense-codec.js";
+import {
   AUDITION_COMPARE_REQUEST_POLICY,
   AUDITION_COMPARE_VARIANT_LABELS,
   AuditionCompareService,
@@ -548,15 +553,15 @@ const DENSE_TABLE_SCHEMA = {
     columns: {
       type: "array",
       minItems: 1,
-      maxItems: 64,
+      maxItems: DENSE_CODEC_LIMITS.columns,
       items: {
         type: "object",
         additionalProperties: false,
         properties: {
           name: { type: "string", minLength: 1 },
           unit: { type: "string" },
-          type: { enum: ["integer", "number", "string", "boolean"] },
-          encoding: { enum: ["delta", "qint", "identity", "dictionary"] },
+          type: { enum: DENSE_COLUMN_TYPES },
+          encoding: { enum: DENSE_ENCODINGS },
           scale: { type: "number", exclusiveMinimum: 0 },
           maxError: { type: "number", minimum: 0 },
           default: {},

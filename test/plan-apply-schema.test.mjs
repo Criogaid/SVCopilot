@@ -24,7 +24,12 @@ import {
   MAX_DESCRIBE_OPERATIONS,
 } from "../server/src/compact-facade.js";
 import { operationNameForTool } from "../server/src/operation-catalog.js";
-import { encodeDense } from "../server/src/dense-codec.js";
+import {
+  DENSE_CODEC_LIMITS,
+  DENSE_COLUMN_TYPES,
+  DENSE_ENCODINGS,
+  encodeDense,
+} from "../server/src/dense-codec.js";
 import {
   COMPARE_ANALYSIS_DEFAULTS,
   COMPUTED_PITCH_COMPARE_REQUEST_POLICY,
@@ -699,6 +704,45 @@ test("snapshot page-size policy owns runtime bounds and served schema", async ()
     assert.match(normalizerSource, new RegExp(`SNAPSHOT_PAGE_SIZE_POLICY\\.${property}`));
   }
   assert.doesNotMatch(serviceSource, /\b(?:DEFAULT_PAGE_SIZE|MAX_PAGE_SIZE)\b/);
+});
+
+test("dense codec vocabularies and limits own runtime validation and served schema", async () => {
+  assert.deepEqual(DENSE_COLUMN_TYPES, ["integer", "number", "string", "boolean"]);
+  assert.deepEqual(DENSE_ENCODINGS, ["delta", "qint", "identity", "dictionary"]);
+  assert.deepEqual(DENSE_CODEC_LIMITS, { columns: 64, rows: 100000, cells: 2000000 });
+
+  const schemas = await fetchServedSchemas(["sv_patch_parameter_curves"]);
+  const dense = schemaAt(schemas.sv_patch_parameter_curves, [
+    "properties",
+    "curves",
+    "items",
+    "properties",
+    "points",
+    "anyOf",
+    1,
+  ]);
+  assert.equal(dense.properties.columns.maxItems, 64);
+  assert.deepEqual(dense.properties.columns.items.properties.type.enum, DENSE_COLUMN_TYPES);
+  assert.deepEqual(dense.properties.columns.items.properties.encoding.enum, DENSE_ENCODINGS);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  const serviceSource = readFileSync(
+    path.resolve(testDir, "..", "server", "src", "dense-codec.js"),
+    "utf8"
+  );
+  const schemaSource = indexSource.slice(
+    indexSource.indexOf("const DENSE_TABLE_SCHEMA"),
+    indexSource.indexOf("const CURVE_POINTS_INPUT_SCHEMA")
+  );
+  assert.match(schemaSource, /maxItems: DENSE_CODEC_LIMITS\.columns/);
+  assert.match(schemaSource, /type: \{ enum: DENSE_COLUMN_TYPES \}/);
+  assert.match(schemaSource, /encoding: \{ enum: DENSE_ENCODINGS \}/);
+  assert.match(serviceSource, /const ALLOWED_TYPES = new Set\(DENSE_COLUMN_TYPES\)/);
+  assert.match(serviceSource, /const ALLOWED_ENCODINGS = new Set\(DENSE_ENCODINGS\)/);
+  for (const property of ["columns", "rows", "cells"]) {
+    assert.match(serviceSource, new RegExp(`DENSE_CODEC_LIMITS\\.${property}`));
+  }
+  assert.doesNotMatch(serviceSource, /\b(?:MAX_COLUMNS|MAX_ROWS|MAX_CELLS)\b/);
 });
 
 test("served optional context IDs distinguish processing targets from legacy lyric fallback", async () => {

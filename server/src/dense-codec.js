@@ -1,8 +1,15 @@
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
 // Schema-described Dense Codec：只做有界结构转换，不解释音乐语义。
-const ALLOWED_TYPES = new Set(["integer", "number", "string", "boolean"]);
-const ALLOWED_ENCODINGS = new Set(["delta", "qint", "identity", "dictionary"]);
+export const DENSE_COLUMN_TYPES = Object.freeze(["integer", "number", "string", "boolean"]);
+export const DENSE_ENCODINGS = Object.freeze(["delta", "qint", "identity", "dictionary"]);
+export const DENSE_CODEC_LIMITS = Object.freeze({
+  columns: 64,
+  rows: 100_000,
+  cells: 2_000_000,
+});
+const ALLOWED_TYPES = new Set(DENSE_COLUMN_TYPES);
+const ALLOWED_ENCODINGS = new Set(DENSE_ENCODINGS);
 const PROFILE_KEYS = new Set(["schemaVersion", "kind", "columns", "maxRows"]);
 const COLUMN_KEYS = new Set([
   "name",
@@ -16,9 +23,6 @@ const COLUMN_KEYS = new Set([
   "nullable",
 ]);
 const ENVELOPE_KEYS = new Set(["encoding", "schemaVersion", "kind", "columns", "points"]);
-const MAX_COLUMNS = 64;
-const MAX_ROWS = 100_000;
-const MAX_CELLS = 2_000_000;
 
 export const AUTOMATION_POINT_DENSE_PROFILE = Object.freeze({
   schemaVersion: "1",
@@ -145,11 +149,11 @@ function validateProfile(profile) {
   if (
     !Array.isArray(profile.columns) ||
     profile.columns.length === 0 ||
-    profile.columns.length > MAX_COLUMNS
+    profile.columns.length > DENSE_CODEC_LIMITS.columns
   ) {
     throw codedError(
       "INVALID_DENSE_PROFILE",
-      `profile.columns must contain 1-${MAX_COLUMNS} columns`
+      `profile.columns must contain 1-${DENSE_CODEC_LIMITS.columns} columns`
     );
   }
   const names = new Set();
@@ -179,9 +183,9 @@ function validateProfile(profile) {
     if (column.default !== undefined) validateScalar(column.default, column, "default");
     return { ...column, encoding };
   });
-  const maxRows = profile.maxRows ?? MAX_ROWS;
-  if (!Number.isSafeInteger(maxRows) || maxRows < 1 || maxRows > MAX_ROWS) {
-    throw codedError("INVALID_DENSE_PROFILE", `profile.maxRows must be 1-${MAX_ROWS}`);
+  const maxRows = profile.maxRows ?? DENSE_CODEC_LIMITS.rows;
+  if (!Number.isSafeInteger(maxRows) || maxRows < 1 || maxRows > DENSE_CODEC_LIMITS.rows) {
+    throw codedError("INVALID_DENSE_PROFILE", `profile.maxRows must be 1-${DENSE_CODEC_LIMITS.rows}`);
   }
   return {
     schemaVersion: profile.schemaVersion,
@@ -329,7 +333,11 @@ function validateScalar(value, column, label) {
 }
 
 function assertAllocation(rows, columns, maxRows) {
-  if (rows > maxRows || rows > MAX_ROWS || rows * columns > MAX_CELLS) {
+  if (
+    rows > maxRows ||
+    rows > DENSE_CODEC_LIMITS.rows ||
+    rows * columns > DENSE_CODEC_LIMITS.cells
+  ) {
     throw codedError(
       "DENSE_ALLOCATION_LIMIT",
       `dense table ${rows}x${columns} exceeds configured allocation limits`
