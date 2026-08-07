@@ -29,6 +29,8 @@ import { AuditionService } from "./audition.js";
 import { BAKE_STRATEGIES, BakeComputedPitchService } from "./bake-computed-pitch.js";
 import {
   ANOMALY_SORT_MODES,
+  COMPARE_ANALYSIS_DEFAULTS,
+  COMPUTED_PITCH_COMPARE_REQUEST_POLICY,
   ComputedPitchCompareService,
 } from "./computed-pitch-compare.js";
 import { PitchTechniqueAnalysisService } from "./pitch-technique-analysis.js";
@@ -1326,9 +1328,7 @@ export const TOOLS = [
             },
             maxTransitions: {
               type: "integer",
-              minimum: 1,
-              maximum: 2000,
-              default: 20,
+              ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.metrics.maxTransitions,
               description:
                 "Maximum transition detail items returned by compare_to_target; count always reports the full population.",
             },
@@ -1341,14 +1341,22 @@ export const TOOLS = [
           description:
             "Threshold overrides; defaults are engineering heuristics that require host calibration.",
           properties: {
-            minValidFramesPerNote: { type: "integer", minimum: 1, maximum: 2000 },
-            edgeExclusionRatio: { type: "number", minimum: 0, maximum: 0.4 },
-            centerMinFrames: { type: "integer", minimum: 1, maximum: 2000 },
+            minValidFramesPerNote: {
+              type: "integer",
+              ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis.minValidFramesPerNote,
+            },
+            edgeExclusionRatio: {
+              type: "number",
+              ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis.edgeExclusionRatio,
+            },
+            centerMinFrames: {
+              type: "integer",
+              ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis.centerMinFrames,
+            },
             lowCoverageWarnRatio: {
               type: "number",
-              minimum: 0,
-              maximum: 1,
-              default: 0.5,
+              ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis.lowCoverageWarnRatio,
+              default: COMPARE_ANALYSIS_DEFAULTS.lowCoverageWarnRatio,
               description:
                 "Coverage below this ratio raises LOW_COMPUTED_PITCH_COVERAGE; 0 disables the warning.",
             },
@@ -1356,28 +1364,55 @@ export const TOOLS = [
               type: "object",
               additionalProperties: false,
               properties: {
-                minWindowFrames: { type: "integer", minimum: 4, maximum: 2000 },
+                minWindowFrames: {
+                  type: "integer",
+                  ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis.vibrato.minWindowFrames,
+                },
                 hzRange: {
                   type: "array",
-                  minItems: 2,
-                  maxItems: 2,
-                  items: { type: "number", minimum: 0.5, maximum: 20 },
+                  minItems: COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis.vibrato.hzRange.length,
+                  maxItems: COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis.vibrato.hzRange.length,
+                  items: {
+                    type: "number",
+                    minimum:
+                      COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis.vibrato.hzRange.minimum,
+                    maximum:
+                      COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis.vibrato.hzRange.maximum,
+                  },
                   description: "Ascending [min, max] Hz search band for autocorrelation lags.",
                 },
-                minPeakCorrelation: { type: "number", minimum: 0, maximum: 1 },
+                minPeakCorrelation: {
+                  type: "number",
+                  ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis.vibrato.minPeakCorrelation,
+                },
               },
             },
             transition: {
               type: "object",
               additionalProperties: false,
               properties: {
-                arrivalBandCent: { type: "number", minimum: 1, maximum: 1200 },
-                settleBandCent: { type: "number", minimum: 1, maximum: 1200 },
-                holdFrames: { type: "integer", minimum: 1, maximum: 50 },
-                windowMs: { type: "number", minimum: 20, maximum: 5000 },
+                arrivalBandCent: {
+                  type: "number",
+                  ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis.transition.arrivalBandCent,
+                },
+                settleBandCent: {
+                  type: "number",
+                  ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis.transition.settleBandCent,
+                },
+                holdFrames: {
+                  type: "integer",
+                  ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis.transition.holdFrames,
+                },
+                windowMs: {
+                  type: "number",
+                  ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis.transition.windowMs,
+                },
               },
             },
-            anomalyThresholdCent: { type: "number", minimum: 1, maximum: 1200 },
+            anomalyThresholdCent: {
+              type: "number",
+              ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis.anomalyThresholdCent,
+            },
           },
         },
         anomalySortBy: {

@@ -50,10 +50,31 @@ export const COMPARE_ANALYSIS_DEFAULTS = Object.freeze({
   }),
   anomalyThresholdCent: 50,
 });
+export const COMPUTED_PITCH_COMPARE_REQUEST_POLICY = Object.freeze({
+  metrics: Object.freeze({
+    maxTransitions: Object.freeze({ minimum: 1, maximum: 2_000, default: 20 }),
+  }),
+  analysis: Object.freeze({
+    minValidFramesPerNote: Object.freeze({ minimum: 1, maximum: 2_000 }),
+    edgeExclusionRatio: Object.freeze({ minimum: 0, maximum: 0.4 }),
+    centerMinFrames: Object.freeze({ minimum: 1, maximum: 2_000 }),
+    lowCoverageWarnRatio: Object.freeze({ minimum: 0, maximum: 1 }),
+    anomalyThresholdCent: Object.freeze({ minimum: 1, maximum: 1_200 }),
+    vibrato: Object.freeze({
+      minWindowFrames: Object.freeze({ minimum: 4, maximum: 2_000 }),
+      hzRange: Object.freeze({ length: 2, minimum: 0.5, maximum: 20 }),
+      minPeakCorrelation: Object.freeze({ minimum: 0, maximum: 1 }),
+    }),
+    transition: Object.freeze({
+      arrivalBandCent: Object.freeze({ minimum: 1, maximum: 1_200 }),
+      settleBandCent: Object.freeze({ minimum: 1, maximum: 1_200 }),
+      holdFrames: Object.freeze({ minimum: 1, maximum: 50 }),
+      windowMs: Object.freeze({ minimum: 20, maximum: 5_000 }),
+    }),
+  }),
+});
 const MAX_ANOMALY_SEGMENTS = 10;
 const MAX_PER_NOTE_ITEMS = 200;
-const DEFAULT_TRANSITION_ITEMS = 20;
-const MAX_TRANSITION_ITEMS = 2_000;
 const SEMITONE_DELTA_THRESHOLDS = Object.freeze(["0.01", "0.05", "0.10"]);
 export const ANOMALY_SORT_MODES = Object.freeze(["startBlick", "severity"]);
 const TIME_GRID_BOUNDARY_EPSILON_SECONDS = 1e-9;
@@ -1269,11 +1290,12 @@ function normalizeSide(value, label) {
 }
 
 function normalizeMetrics(value) {
+  const maxTransitionsPolicy = COMPUTED_PITCH_COMPARE_REQUEST_POLICY.metrics.maxTransitions;
   const defaults = {
     perNote: true,
     vibrato: true,
     transitions: true,
-    maxTransitions: DEFAULT_TRANSITION_ITEMS,
+    maxTransitions: maxTransitionsPolicy.default,
     anomalySegments: true,
   };
   if (value === undefined) return defaults;
@@ -1289,9 +1311,9 @@ function normalizeMetrics(value) {
   }
   metrics.maxTransitions = checkedInteger(
     value.maxTransitions,
-    1,
-    MAX_TRANSITION_ITEMS,
-    DEFAULT_TRANSITION_ITEMS,
+    maxTransitionsPolicy.minimum,
+    maxTransitionsPolicy.maximum,
+    maxTransitionsPolicy.default,
     "metrics.maxTransitions"
   );
   return metrics;
@@ -1299,6 +1321,7 @@ function normalizeMetrics(value) {
 
 function normalizeAnalysisParams(value) {
   const defaults = COMPARE_ANALYSIS_DEFAULTS;
+  const policy = COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis;
   if (value === undefined) return cloneAnalysisDefaults();
   if (!isRecord(value)) throw codedError("INVALID_ARGUMENTS", "analysis must be an object");
   assertKnownKeys(
@@ -1317,36 +1340,36 @@ function normalizeAnalysisParams(value) {
   const merged = cloneAnalysisDefaults();
   merged.minValidFramesPerNote = checkedInteger(
     value.minValidFramesPerNote,
-    1,
-    2000,
+    policy.minValidFramesPerNote.minimum,
+    policy.minValidFramesPerNote.maximum,
     defaults.minValidFramesPerNote,
     "analysis.minValidFramesPerNote"
   );
   merged.edgeExclusionRatio = checkedNumber(
     value.edgeExclusionRatio,
-    0,
-    0.4,
+    policy.edgeExclusionRatio.minimum,
+    policy.edgeExclusionRatio.maximum,
     defaults.edgeExclusionRatio,
     "analysis.edgeExclusionRatio"
   );
   merged.centerMinFrames = checkedInteger(
     value.centerMinFrames,
-    1,
-    2000,
+    policy.centerMinFrames.minimum,
+    policy.centerMinFrames.maximum,
     defaults.centerMinFrames,
     "analysis.centerMinFrames"
   );
   merged.lowCoverageWarnRatio = checkedNumber(
     value.lowCoverageWarnRatio,
-    0,
-    1,
+    policy.lowCoverageWarnRatio.minimum,
+    policy.lowCoverageWarnRatio.maximum,
     defaults.lowCoverageWarnRatio,
     "analysis.lowCoverageWarnRatio"
   );
   merged.anomalyThresholdCent = checkedNumber(
     value.anomalyThresholdCent,
-    1,
-    1200,
+    policy.anomalyThresholdCent.minimum,
+    policy.anomalyThresholdCent.maximum,
     defaults.anomalyThresholdCent,
     "analysis.anomalyThresholdCent"
   );
@@ -1361,15 +1384,15 @@ function normalizeAnalysisParams(value) {
     );
     merged.vibrato.minWindowFrames = checkedInteger(
       value.vibrato.minWindowFrames,
-      4,
-      2000,
+      policy.vibrato.minWindowFrames.minimum,
+      policy.vibrato.minWindowFrames.maximum,
       defaults.vibrato.minWindowFrames,
       "analysis.vibrato.minWindowFrames"
     );
     merged.vibrato.minPeakCorrelation = checkedNumber(
       value.vibrato.minPeakCorrelation,
-      0,
-      1,
+      policy.vibrato.minPeakCorrelation.minimum,
+      policy.vibrato.minPeakCorrelation.maximum,
       defaults.vibrato.minPeakCorrelation,
       "analysis.vibrato.minPeakCorrelation"
     );
@@ -1377,8 +1400,13 @@ function normalizeAnalysisParams(value) {
       const hzRange = value.vibrato.hzRange;
       if (
         !Array.isArray(hzRange) ||
-        hzRange.length !== 2 ||
-        !hzRange.every((item) => Number.isFinite(item) && item >= 0.5 && item <= 20) ||
+        hzRange.length !== policy.vibrato.hzRange.length ||
+        !hzRange.every(
+          (item) =>
+            Number.isFinite(item) &&
+            item >= policy.vibrato.hzRange.minimum &&
+            item <= policy.vibrato.hzRange.maximum
+        ) ||
         !(hzRange[0] < hzRange[1])
       ) {
         throw codedError(
@@ -1400,29 +1428,29 @@ function normalizeAnalysisParams(value) {
     );
     merged.transition.arrivalBandCent = checkedNumber(
       value.transition.arrivalBandCent,
-      1,
-      1200,
+      policy.transition.arrivalBandCent.minimum,
+      policy.transition.arrivalBandCent.maximum,
       defaults.transition.arrivalBandCent,
       "analysis.transition.arrivalBandCent"
     );
     merged.transition.settleBandCent = checkedNumber(
       value.transition.settleBandCent,
-      1,
-      1200,
+      policy.transition.settleBandCent.minimum,
+      policy.transition.settleBandCent.maximum,
       defaults.transition.settleBandCent,
       "analysis.transition.settleBandCent"
     );
     merged.transition.holdFrames = checkedInteger(
       value.transition.holdFrames,
-      1,
-      50,
+      policy.transition.holdFrames.minimum,
+      policy.transition.holdFrames.maximum,
       defaults.transition.holdFrames,
       "analysis.transition.holdFrames"
     );
     merged.transition.windowMs = checkedNumber(
       value.transition.windowMs,
-      20,
-      5000,
+      policy.transition.windowMs.minimum,
+      policy.transition.windowMs.maximum,
       defaults.transition.windowMs,
       "analysis.transition.windowMs"
     );

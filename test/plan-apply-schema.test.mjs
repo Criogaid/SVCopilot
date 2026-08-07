@@ -17,6 +17,10 @@ import {
 import { operationNameForTool } from "../server/src/operation-catalog.js";
 import { encodeDense } from "../server/src/dense-codec.js";
 import {
+  COMPARE_ANALYSIS_DEFAULTS,
+  COMPUTED_PITCH_COMPARE_REQUEST_POLICY,
+} from "../server/src/computed-pitch-compare.js";
+import {
   EXPRESSION_PLAN_REQUEST_POLICY,
   ExpressionPlanService,
 } from "../server/src/expression-plan.js";
@@ -304,6 +308,129 @@ test("served processing schema exposes opt-in computed-pitch values", async () =
     schemas.sv_wait_for_processing.properties.includeValues.description,
     /computed pitch/i
   );
+});
+
+test("computed-pitch compare request policy owns runtime bounds and served schema", async () => {
+  const expectedPolicy = {
+    metrics: {
+      maxTransitions: { minimum: 1, maximum: 2000, default: 20 },
+    },
+    analysis: {
+      minValidFramesPerNote: { minimum: 1, maximum: 2000 },
+      edgeExclusionRatio: { minimum: 0, maximum: 0.4 },
+      centerMinFrames: { minimum: 1, maximum: 2000 },
+      lowCoverageWarnRatio: { minimum: 0, maximum: 1 },
+      anomalyThresholdCent: { minimum: 1, maximum: 1200 },
+      vibrato: {
+        minWindowFrames: { minimum: 4, maximum: 2000 },
+        hzRange: { length: 2, minimum: 0.5, maximum: 20 },
+        minPeakCorrelation: { minimum: 0, maximum: 1 },
+      },
+      transition: {
+        arrivalBandCent: { minimum: 1, maximum: 1200 },
+        settleBandCent: { minimum: 1, maximum: 1200 },
+        holdFrames: { minimum: 1, maximum: 50 },
+        windowMs: { minimum: 20, maximum: 5000 },
+      },
+    },
+  };
+  assert.deepEqual(COMPUTED_PITCH_COMPARE_REQUEST_POLICY, expectedPolicy);
+
+  const schemas = await fetchServedSchemas(["sv_compare_computed_pitch"]);
+  const properties = schemas.sv_compare_computed_pitch.properties;
+  assert.deepEqual(properties.metrics.properties.maxTransitions, {
+    type: "integer",
+    ...expectedPolicy.metrics.maxTransitions,
+    description:
+      "Maximum transition detail items returned by compare_to_target; count always reports the full population.",
+  });
+
+  const analysis = properties.analysis.properties;
+  for (const [name, type] of [
+    ["minValidFramesPerNote", "integer"],
+    ["edgeExclusionRatio", "number"],
+    ["centerMinFrames", "integer"],
+    ["anomalyThresholdCent", "number"],
+  ]) {
+    assert.deepEqual(analysis[name], { type, ...expectedPolicy.analysis[name] });
+    assert.equal(Object.hasOwn(analysis[name], "default"), false);
+  }
+  assert.equal(analysis.lowCoverageWarnRatio.default, COMPARE_ANALYSIS_DEFAULTS.lowCoverageWarnRatio);
+  assert.equal(Object.hasOwn(analysis.vibrato.properties.minWindowFrames, "default"), false);
+  assert.equal(Object.hasOwn(analysis.transition.properties.windowMs, "default"), false);
+  assert.deepEqual(analysis.vibrato.properties.hzRange, {
+    type: "array",
+    minItems: expectedPolicy.analysis.vibrato.hzRange.length,
+    maxItems: expectedPolicy.analysis.vibrato.hzRange.length,
+    items: {
+      type: "number",
+      minimum: expectedPolicy.analysis.vibrato.hzRange.minimum,
+      maximum: expectedPolicy.analysis.vibrato.hzRange.maximum,
+    },
+    description: "Ascending [min, max] Hz search band for autocorrelation lags.",
+  });
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  const serviceSource = readFileSync(
+    path.resolve(testDir, "..", "server", "src", "computed-pitch-compare.js"),
+    "utf8"
+  );
+  const toolSource = indexSource.slice(
+    indexSource.indexOf('name: "sv_compare_computed_pitch"'),
+    indexSource.indexOf('name: "sv_analyze_pitch_techniques"')
+  );
+  assert.match(
+    toolSource,
+    /\.\.\.COMPUTED_PITCH_COMPARE_REQUEST_POLICY\.metrics\.maxTransitions/
+  );
+  assert.match(
+    toolSource,
+    /\.\.\.COMPUTED_PITCH_COMPARE_REQUEST_POLICY\.analysis\.transition\.windowMs/
+  );
+  const metricsNormalizerSource = serviceSource.slice(
+    serviceSource.indexOf("function normalizeMetrics"),
+    serviceSource.indexOf("function normalizeAnalysisParams")
+  );
+  assert.match(
+    metricsNormalizerSource,
+    /const maxTransitionsPolicy = COMPUTED_PITCH_COMPARE_REQUEST_POLICY\.metrics\.maxTransitions/
+  );
+  for (const property of ["minimum", "maximum", "default"]) {
+    assert.match(metricsNormalizerSource, new RegExp(`maxTransitionsPolicy\\.${property}`));
+  }
+
+  const analysisNormalizerSource = serviceSource.slice(
+    serviceSource.indexOf("function normalizeAnalysisParams"),
+    serviceSource.indexOf("function cloneAnalysisDefaults")
+  );
+  assert.match(
+    analysisNormalizerSource,
+    /const policy = COMPUTED_PITCH_COMPARE_REQUEST_POLICY\.analysis/
+  );
+  for (const pathSuffix of [
+    "minValidFramesPerNote",
+    "edgeExclusionRatio",
+    "centerMinFrames",
+    "lowCoverageWarnRatio",
+    "anomalyThresholdCent",
+    "vibrato.minWindowFrames",
+    "vibrato.minPeakCorrelation",
+    "transition.arrivalBandCent",
+    "transition.settleBandCent",
+    "transition.holdFrames",
+    "transition.windowMs",
+  ]) {
+    const escapedPath = pathSuffix.replaceAll(".", "\\.");
+    assert.match(analysisNormalizerSource, new RegExp(`policy\\.${escapedPath}\\.minimum`));
+    assert.match(analysisNormalizerSource, new RegExp(`policy\\.${escapedPath}\\.maximum`));
+  }
+  for (const property of ["length", "minimum", "maximum"]) {
+    assert.match(
+      analysisNormalizerSource,
+      new RegExp(`policy\\.vibrato\\.hzRange\\.${property}`)
+    );
+  }
+  assert.doesNotMatch(serviceSource, /\b(?:DEFAULT_TRANSITION_ITEMS|MAX_TRANSITION_ITEMS)\b/);
 });
 
 test("served optional context IDs distinguish processing targets from legacy lyric fallback", async () => {
