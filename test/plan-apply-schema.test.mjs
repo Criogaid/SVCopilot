@@ -266,7 +266,7 @@ test("served processing schema exposes opt-in computed-pitch values", async () =
   );
 });
 
-test("served occurrence ordinals retain the current public bounds", async () => {
+test("served occurrence ordinals enforce non-negative safe-integer bounds", async () => {
   const schemas = await fetchServedSchemas([
     "sv_wait_for_processing",
     "sv_patch_notes",
@@ -313,12 +313,14 @@ test("served occurrence ordinals retain the current public bounds", async () => 
   for (const { schema } of occurrenceSchemas) {
     assert.equal(schema.type, "integer");
     assert.equal(schema.minimum, 0);
+    assert.equal(schema.maximum, Number.MAX_SAFE_INTEGER);
+    const validate = compile(schema);
+    assert.equal(validate(Number.MAX_SAFE_INTEGER), true);
+    assert.equal(validate(Number.MAX_SAFE_INTEGER + 1), false);
   }
-  assert.deepEqual(
-    occurrenceSchemas
-      .filter(({ schema }) => Object.hasOwn(schema, "maximum"))
-      .map(({ path, schema }) => ({ path, maximum: schema.maximum })),
-    [{ path: "sv_plan_pitch_gesture.properties.occurrence", maximum: Number.MAX_SAFE_INTEGER }]
+  assert.equal(
+    occurrenceSchemas.filter(({ schema }) => schema.maximum === Number.MAX_SAFE_INTEGER).length,
+    21
   );
 });
 

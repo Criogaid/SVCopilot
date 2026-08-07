@@ -274,6 +274,7 @@ const MUSICAL_BEAT_SCHEMA = {
 const OCCURRENCE_ORDINAL_SCHEMA = Object.freeze({
   type: "integer",
   minimum: 0,
+  maximum: Number.MAX_SAFE_INTEGER,
 });
 const COMPARE_SIDE_SCHEMA = {
   type: "object",
@@ -2226,7 +2227,6 @@ export const TOOLS = [
         contextId: { type: "string", minLength: 1 },
         occurrence: {
           ...OCCURRENCE_ORDINAL_SCHEMA,
-          maximum: 9007199254740991,
           description: "0-based occurrence ordinal within the captured range context.",
         },
         gestures: {
