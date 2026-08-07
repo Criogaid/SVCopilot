@@ -7,7 +7,7 @@ import {
   projectNoteFingerprint,
   readNoteFingerprints,
 } from "./note-fingerprint-reader.js";
-import { createHostScope } from "./snapshot.js";
+import { createHostScope, isEditableGroupSnapshotContext } from "./snapshot.js";
 import { resolveMutationScope, resolveNoteIndex } from "./scope-source.js";
 import { codedError } from "./coded-error.js";
 
@@ -47,7 +47,7 @@ export async function resolveContextTarget(
       'source.kind must be "snapshot" or "plan_capsule"'
     );
   }
-  if (!stored?.context || !["selection", "group"].includes(stored.context.kind)) {
+  if (!isEditableGroupSnapshotContext(stored?.context)) {
     throw codedError("INVALID_CONTEXT", "context does not identify an editable note group");
   }
   if (occurrence !== undefined) {

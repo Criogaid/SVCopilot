@@ -169,6 +169,7 @@ import {
 import {
   MAX_PROJECT_PAGE_ITEMS,
   SNAPSHOT_PAGE_SIZE_POLICY,
+  SNAPSHOT_SCOPE_KINDS,
   SnapshotService,
 } from "./snapshot.js";
 import {
@@ -919,7 +920,7 @@ export const TOOLS = [
         scope: {
           type: "object",
           properties: {
-            kind: { enum: ["selection", "project", "group"] },
+            kind: { enum: SNAPSHOT_SCOPE_KINDS },
             trackIndex: { type: "integer", minimum: 0 },
             groupIndex: { type: "integer", minimum: 0 },
           },

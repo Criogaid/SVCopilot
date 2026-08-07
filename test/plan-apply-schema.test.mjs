@@ -94,7 +94,12 @@ import {
 } from "../server/src/processing.js";
 import { QuantizePlanService } from "../server/src/quantize-plan.js";
 import { MAX_SELECTION_NOTE_IDS } from "../server/src/selection.js";
-import { SNAPSHOT_PAGE_SIZE_POLICY } from "../server/src/snapshot.js";
+import {
+  EDITABLE_GROUP_CONTEXT_KINDS,
+  isEditableGroupSnapshotContext,
+  SNAPSHOT_PAGE_SIZE_POLICY,
+  SNAPSHOT_SCOPE_KINDS,
+} from "../server/src/snapshot.js";
 import { SnapshotStore } from "../server/src/snapshot.js";
 import { MAX_STYLE_PROFILE_TARGETS } from "../server/src/style-profile.js";
 import { VOCAL_CONTEXT_BUDGET_POLICY } from "../server/src/vocal-context.js";
@@ -2466,6 +2471,38 @@ test("note structure operation vocabularies have one executor and schema owner",
   assert.equal(indexSource.match(/enum: NOTE_LYRICS_JOIN_POLICIES/g)?.length, 2);
   assert.doesNotMatch(indexSource, /\["insert", "delete", "split", "merge"\]/);
   assert.doesNotMatch(indexSource, /\["first", "concat"\]/);
+});
+
+test("snapshot scope kinds and editable-group compatibility have one owner", async () => {
+  assert.deepEqual(SNAPSHOT_SCOPE_KINDS, ["selection", "project", "group"]);
+  assert.deepEqual(EDITABLE_GROUP_CONTEXT_KINDS, ["selection", "group"]);
+  assert.equal(isEditableGroupSnapshotContext({ kind: "selection" }), true);
+  assert.equal(isEditableGroupSnapshotContext({ kind: "group" }), true);
+  assert.equal(isEditableGroupSnapshotContext({ kind: "project" }), false);
+  assert.equal(isEditableGroupSnapshotContext({ kind: "range" }), false);
+  assert.equal(isEditableGroupSnapshotContext(null), false);
+
+  const schemas = await fetchServedSchemas(["sv_snapshot"]);
+  assert.deepEqual(schemas.sv_snapshot.properties.scope.properties.kind.enum, SNAPSHOT_SCOPE_KINDS);
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const snapshotSource = readFileSync(path.join(sourceDir, "snapshot.js"), "utf8");
+  assert.match(snapshotSource, /SNAPSHOT_SCOPE_KINDS\.includes\(scope\.kind\)/);
+  assert.match(
+    snapshotSource,
+    /EDITABLE_GROUP_CONTEXT_KINDS\.includes\(context\?\.kind\)/
+  );
+  assert.equal(snapshotSource.match(/\["selection", "project", "group"\]/g)?.length, 1);
+
+  for (const file of ["context-target.js", "processing.js"]) {
+    const source = readFileSync(path.join(sourceDir, file), "utf8");
+    assert.match(source, /isEditableGroupSnapshotContext\(stored\?\.context\)/, file);
+    assert.doesNotMatch(source, /\["selection", "group"\]/, file);
+  }
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/enum: SNAPSHOT_SCOPE_KINDS/g)?.length, 1);
+  assert.doesNotMatch(indexSource, /\["selection", "project", "group"\]/);
 });
 
 test("parameter-curve vocabularies have one runtime and schema owner", async () => {

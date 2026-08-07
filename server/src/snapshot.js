@@ -14,8 +14,16 @@ export const SNAPSHOT_PAGE_SIZE_POLICY = Object.freeze({
   maximum: 200,
   default: 100,
 });
+export const SNAPSHOT_SCOPE_KINDS = Object.freeze(["selection", "project", "group"]);
+export const EDITABLE_GROUP_CONTEXT_KINDS = Object.freeze(
+  SNAPSHOT_SCOPE_KINDS.filter((kind) => kind !== "project")
+);
 const MAX_SNAPSHOT_NOTES = 2_000;
 export const MAX_PROJECT_PAGE_ITEMS = 16;
+
+export function isEditableGroupSnapshotContext(context) {
+  return EDITABLE_GROUP_CONTEXT_KINDS.includes(context?.kind);
+}
 
 // TTL 从 5 分钟提高到 30 分钟，消除「读大 Artifact -> 分析 -> 生成大请求 ->
 // UNKNOWN_CONTEXT」整轮重做。但延长租期必须与字节配额同时落地：否则 64 个
@@ -875,7 +883,7 @@ function formatSnapshotPage(stored, offset, pageSize, store) {
 
 function normalizeScope(scope) {
   if (scope === undefined) return { kind: "selection" };
-  if (!isRecord(scope) || !["selection", "project", "group"].includes(scope.kind)) {
+  if (!isRecord(scope) || !SNAPSHOT_SCOPE_KINDS.includes(scope.kind)) {
     throw codedError("INVALID_SCOPE", "scope.kind must be selection, project, or group");
   }
   if (scope.kind === "group") {

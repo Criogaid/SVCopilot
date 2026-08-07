@@ -6,7 +6,7 @@ import {
   RANGE_REQUEST_LIMITS,
 } from "./musical-range.js";
 import { selectOccurrenceByOrdinal } from "./scope-source.js";
-import { createHostScope } from "./snapshot.js";
+import { createHostScope, isEditableGroupSnapshotContext } from "./snapshot.js";
 import { ServiceTiming } from "./service-timing.js";
 import { contentHash } from "./canonical-json.js";
 import { codedError } from "./coded-error.js";
@@ -518,7 +518,7 @@ function selectContextOccurrence(stored, contextId, requestedOrdinal) {
       "occurrence is only valid with a range snapshot context"
     );
   }
-  if (!stored?.context || !["selection", "group"].includes(stored.context.kind)) {
+  if (!isEditableGroupSnapshotContext(stored?.context)) {
     throw codedError("INVALID_CONTEXT", "context does not identify an editable note group");
   }
   return {
