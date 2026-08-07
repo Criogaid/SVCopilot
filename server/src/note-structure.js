@@ -8,6 +8,7 @@ import { resolvePlanReference, settlePlanLedger } from "./plan-reference.js";
 import { dryRunFromAction } from "./mutation-action.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
+import { isUnknownHostOutcomeError } from "./host-outcome.js";
 
 // 结构操作按调用方顺序逐个执行；每步都在执行时读取活动 index，避免删除导致的漂移。
 // MAX_OPERATIONS 导出供 harmony 规划器对齐单次可提交批量上限。
@@ -147,7 +148,7 @@ export class NoteStructureService {
                 code: "POSTCONDITION_FAILED",
                 message: "The group did not match the planned structure after write-back verification.",
               };
-          if (causeError && isUnknownOutcomeError(causeError)) {
+          if (causeError && isUnknownHostOutcomeError(causeError)) {
             await this._closeBoundary(scope, resolved, warnings, () => (boundaryCalls += 1));
             return {
               ...failedResult(failure.code, failure.message, "unknown"),
@@ -266,7 +267,7 @@ export class NoteStructureService {
           timing: { elapsedMs: this.now() - startedAt },
         };
       } catch (error) {
-        const unknown = isUnknownOutcomeError(error);
+        const unknown = isUnknownHostOutcomeError(error);
         const effects = writeAttempted ? (unknown ? "unknown" : "may_remain") : "none";
         // 已开启但未关闭的 Undo 边界尽力关闭，失败只记警告。
         if (boundaryCalls === 1 && !unknown && resolved) {
@@ -577,7 +578,7 @@ async function rollbackStructure(scope, resolved, inverses, initialNoteCount) {
         await scope.call(inverse.note, "setLyrics", [inverse.value]);
       }
     } catch (error) {
-      if (isUnknownOutcomeError(error)) {
+      if (isUnknownHostOutcomeError(error)) {
         return { verified: false, outcomeUnknown: true, error: rollbackError(error) };
       }
       errors.push({ op: inverse.op, ...rollbackError(error) });
@@ -607,7 +608,7 @@ async function rollbackStructure(scope, resolved, inverses, initialNoteCount) {
   } catch (error) {
     return {
       verified: false,
-      outcomeUnknown: isUnknownOutcomeError(error),
+      outcomeUnknown: isUnknownHostOutcomeError(error),
       error: rollbackError(error),
       ...(errors.length > 0 ? { errors } : {}),
     };
@@ -813,13 +814,6 @@ function undoEvidence(boundaryCallsCompleted) {
     expectedUserUndoSteps: boundaryCallsCompleted === 2 ? 1 : null,
     automaticRollback: false,
   };
-}
-
-function isUnknownOutcomeError(error) {
-  if (error?.code === "HOST_TIMEOUT" || error?.code === "HOST_DETACHED") return true;
-  return /Timeout waiting|detached|disconnected|EOF/i.test(
-    error instanceof Error ? error.message : String(error)
-  );
 }
 
 function clampInteger(value, minimum, maximum, fallback) {

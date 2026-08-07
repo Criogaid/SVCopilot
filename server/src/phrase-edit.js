@@ -11,6 +11,7 @@ import {
 import { nestedProcessingStatus, waitForProcessing } from "./processing.js";
 import { ServiceTiming } from "./service-timing.js";
 import { runChunkedMutation } from "./chunked-mutation.js";
+import { isUnknownHostOutcomeError } from "./host-outcome.js";
 import { readNoteFingerprints } from "./note-fingerprint-reader.js";
 import { createHostScope } from "./snapshot.js";
 import { resolveMutationScope } from "./scope-source.js";
@@ -204,7 +205,7 @@ export class PhraseEditService {
               }
               return { ok: true };
             } catch (error) {
-              if (isUnknownOutcomeError(error)) throw error;
+              if (isUnknownHostOutcomeError(error)) throw error;
               return { ok: false, error };
             }
           },
@@ -285,9 +286,9 @@ export class PhraseEditService {
               evidence: { steps: rollbackSteps },
             };
           },
-          shouldRollback: (error) => input.atomic && !isUnknownOutcomeError(error),
+          shouldRollback: (error) => input.atomic && !isUnknownHostOutcomeError(error),
           classifyUnknownOutcome: (error) =>
-            isUnknownOutcomeError(error) ? "outcome_unknown" : "partial",
+            isUnknownHostOutcomeError(error) ? "outcome_unknown" : "partial",
         });
 
         if (!chunkResult.ok) {
@@ -372,7 +373,7 @@ export class PhraseEditService {
           timings: timer.finish(),
         });
       } catch (error) {
-        const unknown = isUnknownOutcomeError(error);
+        const unknown = isUnknownHostOutcomeError(error);
         const mutationAttempted =
           mutationState.touchedCurves.length > 0 ||
           mutationState.notesTouched ||
@@ -1282,7 +1283,7 @@ async function rollbackPhrase(capture, resolved, prepared, state) {
       const evidence = await action();
       steps.push({ kind, verified: evidence?.verified !== false, ...evidence });
     } catch (error) {
-      const unknown = isUnknownOutcomeError(error);
+      const unknown = isUnknownHostOutcomeError(error);
       outcomeUnknown ||= unknown;
       steps.push({ kind, verified: false, error: failureEvidence(error) });
     }
@@ -1811,20 +1812,10 @@ function failureEvidence(error) {
   return {
     code: typeof error?.code === "string" ? error.code : "HOST_CALL_FAILED",
     message: error instanceof Error ? error.message : String(error),
-    outcome: isUnknownOutcomeError(error) ? "unknown" : "unchanged",
-    retryable: isUnknownOutcomeError(error),
+    outcome: isUnknownHostOutcomeError(error) ? "unknown" : "unchanged",
+    retryable: isUnknownHostOutcomeError(error),
     ...(error?.verification ? { verification: error.verification } : {}),
   };
-}
-
-function isUnknownOutcomeError(error) {
-  return (
-    error?.code === "HOST_TIMEOUT" ||
-    error?.code === "HOST_DETACHED" ||
-    /Timeout waiting for (?:SynthV|host)|SynthV bridge detached|host (?:is )?detached|disconnected|\bEOF\b/i.test(
-      error instanceof Error ? error.message : String(error)
-    )
-  );
 }
 
 function jsonEqual(left, right) {

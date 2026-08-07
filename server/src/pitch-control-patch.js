@@ -16,6 +16,7 @@ import {
 import { nestedProcessingStatus, waitForProcessing } from "./processing.js";
 import { resolvePlanReference, settlePlanLedger } from "./plan-reference.js";
 import { resolveMutationScope } from "./scope-source.js";
+import { isUnknownHostOutcomeError } from "./host-outcome.js";
 import { elapsed, ServiceTiming } from "./service-timing.js";
 import { createHostScope } from "./snapshot.js";
 import { dryRunFromAction } from "./mutation-action.js";
@@ -245,7 +246,7 @@ export class PitchControlPatchService {
         return finish(tx, timer, input);
       }
 
-      const unknown = isUnknownOutcomeError(error);
+      const unknown = isUnknownHostOutcomeError(error);
       if (unknown || !input.atomic) {
         await closeBoundary(scope, tx.target, tx, timer);
         tx.status = unknown ? "outcome_unknown" : "partial";
@@ -817,7 +818,7 @@ async function rollbackTransaction(scope, target, inverses, journal) {
         operations.push({ op: inverse.op, ok: true });
       }
     } catch (error) {
-      if (isUnknownOutcomeError(error)) {
+      if (isUnknownHostOutcomeError(error)) {
         operations.push({ op: inverse.op, ok: false, error: rollbackError(error) });
         return { verified: false, outcomeUnknown: true, operations, error: rollbackError(error) };
       }
@@ -842,7 +843,7 @@ async function rollbackTransaction(scope, target, inverses, journal) {
   } catch (error) {
     return {
       verified: false,
-      outcomeUnknown: isUnknownOutcomeError(error),
+      outcomeUnknown: isUnknownHostOutcomeError(error),
       operations,
       error: rollbackError(error),
       ...(errors.length > 0 ? { errors } : {}),
@@ -1119,8 +1120,8 @@ function failureEvidence(error, fallbackPhase, fallbackOpIndex) {
     opIndex: Number.isSafeInteger(error?.opIndex) ? error.opIndex : fallbackOpIndex,
     ...(typeof error?.controlId === "string" ? { controlId: error.controlId } : {}),
     ...(error?.details && typeof error.details === "object" ? { details: error.details } : {}),
-    outcome: isUnknownOutcomeError(error) ? "unknown" : "unchanged",
-    retryable: isUnknownOutcomeError(error),
+    outcome: isUnknownHostOutcomeError(error) ? "unknown" : "unchanged",
+    retryable: isUnknownHostOutcomeError(error),
   };
 }
 
@@ -1396,9 +1397,3 @@ function clampInteger(value, minimum, maximum, fallback) {
   return value;
 }
 
-function isUnknownOutcomeError(error) {
-  if (error?.code === "HOST_TIMEOUT" || error?.code === "HOST_DETACHED") return true;
-  return /Timeout waiting|detached|disconnected|EOF/i.test(
-    error instanceof Error ? error.message : String(error)
-  );
-}

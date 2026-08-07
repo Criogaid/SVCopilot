@@ -8,6 +8,7 @@ import { createOperationDiagnostics } from "./operation-diagnostics.js";
 import { nestedProcessingStatus, waitForProcessing } from "./processing.js";
 import { dryRunFromAction } from "./mutation-action.js";
 import { codedError } from "./coded-error.js";
+import { isUnknownHostOutcomeError } from "./host-outcome.js";
 import { isRecord } from "./value-shape.js";
 
 // 字段表同时决定确定性写入顺序：先时间/音高结构，再文本，再表达属性。
@@ -276,7 +277,7 @@ export class NotePatchService {
                 code: "POSTCONDITION_FAILED",
                 message: "One or more values did not match after write-back verification.",
               };
-          if (causeError && isUnknownOutcomeError(causeError)) {
+          if (causeError && isUnknownHostOutcomeError(causeError)) {
             // 宿主超时/断开后连已写入多少都不可知；此时补偿写入只会更不可信。
             await this._closeUndoBoundary(host, resolved, warnings, () => (boundaryCalls += 1));
             return {
@@ -428,7 +429,7 @@ export class NotePatchService {
           timing: { elapsedMs: this.now() - startedAt },
         };
       } catch (error) {
-        const unknown = isUnknownOutcomeError(error);
+        const unknown = isUnknownHostOutcomeError(error);
         const effects = writeAttempted ? (unknown ? "unknown" : "may_remain") : "none";
         const attemptedChangedNotes = new Set(appliedDiff.map((entry) => entry.indexInGroup)).size;
         const remainingChangedNotes = writeAttempted
@@ -497,7 +498,7 @@ export class NotePatchService {
           args: [entry.rollbackValue],
         });
       } catch (error) {
-        if (isUnknownOutcomeError(error)) {
+        if (isUnknownHostOutcomeError(error)) {
           return {
             verified: false,
             evidence,
@@ -967,13 +968,6 @@ function undoEvidence(boundaryCallsCompleted) {
     expectedUserUndoSteps: boundaryCallsCompleted === 2 ? 1 : null,
     automaticRollback: false,
   };
-}
-
-function isUnknownOutcomeError(error) {
-  if (error?.code === "HOST_TIMEOUT" || error?.code === "HOST_DETACHED") return true;
-  return /Timeout waiting|detached|disconnected|EOF/i.test(
-    error instanceof Error ? error.message : String(error)
-  );
 }
 
 function clampInteger(value, minimum, maximum, fallback) {

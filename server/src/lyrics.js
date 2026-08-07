@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { contextGroupNoteCount, resolveContextTarget } from "./context-target.js";
 import { nestedProcessingStatus, waitForProcessing } from "./processing.js";
 import { codedError } from "./coded-error.js";
+import { isUnknownHostOutcomeError } from "./host-outcome.js";
 
 export class LyricsService {
   constructor(session, snapshotService, { sleepFn, now = () => Date.now() } = {}) {
@@ -304,7 +305,7 @@ export class LyricsService {
         };
       } catch (error) {
         const outcome = writeAttempted
-          ? isUnknownOutcomeError(error)
+          ? isUnknownHostOutcomeError(error)
             ? "unknown"
             : "partial"
           : "none";
@@ -397,13 +398,6 @@ function undoEvidence(boundaryCallsCompleted) {
     expectedUserUndoSteps: boundaryCallsCompleted === 2 ? 1 : null,
     automaticRollback: false,
   };
-}
-
-function isUnknownOutcomeError(error) {
-  if (error?.code === "HOST_TIMEOUT" || error?.code === "HOST_DETACHED") return true;
-  return /Timeout waiting|detached|disconnected|EOF/i.test(
-    error instanceof Error ? error.message : String(error)
-  );
 }
 
 function clampInteger(value, minimum, maximum, fallback) {

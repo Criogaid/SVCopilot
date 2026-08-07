@@ -88,10 +88,10 @@ test("setter disconnect is outcome_unknown", async () => {
   assert.equal(result.effects, "unknown");
 });
 
-test("a host timeout whose message lacks regex keywords is misclassified today", async () => {
-  // 已知缺陷：workflow 没有 HOST_TIMEOUT 的 code 分支，消息又不含 "Timeout waiting"，
-  // 于是一次真正不确定的写入被报成 partial 且 effects=may_remain。
-  // 收敛后此处应变为 outcome_unknown / unknown / unknown。
+test("a structured host timeout is unknown regardless of message wording", async () => {
+  // 回归防线：workflow 曾缺少 HOST_TIMEOUT 的 code 分支，只靠消息正则兜底，于是
+  // 消息不含 "Timeout waiting" 的真正不确定写入被报成 partial / may_remain。
+  // 现在 code 优先，措辞不再影响判定。
   const host = createHost(({ method }) => {
     if (method === "setLyrics") throw codedError("HOST_TIMEOUT", "host did not answer in time");
     return null;
@@ -100,16 +100,14 @@ test("a host timeout whose message lacks regex keywords is misclassified today",
 
   const result = await executor.run(twoWritePlan(host.note));
 
-  assert.equal(result.status, "partial", "defect: structured HOST_TIMEOUT is ignored");
-  assert.equal(result.error.outcome, "partial");
-  assert.equal(result.effects, "may_remain");
+  assert.equal(result.status, "outcome_unknown");
+  assert.equal(result.error.outcome, "unknown");
+  assert.equal(result.effects, "unknown");
+  assert.equal(result.error.retryable, false);
 });
 
-test("local timeout before the first host call is reported as an unknown outcome today", async () => {
-  // 时钟在第一次 callHost 的 deadline 检查时已越界，宿主一次调用都没收到。
-  // 已知缺陷：RUN_TIMEOUT 被 isUnknownOutcomeError 认作宿主结果不确定。
-  // 注意 writeAttempted 此时为 false（还没走到写步骤），所以 outcome 落在 unchanged
-  // 分支——RUN_TIMEOUT 的缺陷在这一格尚未显形。
+test("local timeout before even roots is a clean failure", async () => {
+  // 时钟在第一次 callHost 的 deadline 检查时已越界，连 roots 都没发出去。
   let hostCalled = false;
   const host = createHost(() => {
     hostCalled = true;
@@ -131,11 +129,9 @@ test("local timeout before the first host call is reported as an unknown outcome
   assert.equal(result.error.retryable, true, "nothing was written, so retry is safe");
 });
 
-test("local timeout after a completed write reports unknown, though the host state is known", async () => {
-  // 第一个 setter 已成功返回，第二步在 deadline 检查处本地超时。宿主状态是确定的
-  // （恰好一次写入已落盘），正确答案是 partial。
-  // 已知缺陷：RUN_TIMEOUT 命中 isUnknownOutcomeError，于是报成 outcome_unknown，
-  // 并把 effects 从 may_remain 抹成 unknown——丢失了"第一次写入确实存在"这一事实。
+test("local timeout after a completed write is partial, because the host state is known", async () => {
+  // 第一个 setter 已成功返回，第二步在 deadline 检查处本地超时。宿主状态确定
+  // （恰好一次写入已落盘），因此是 partial —— RUN_TIMEOUT 不再被当作宿主结果不确定。
   const observedCalls = [];
   const host = createHost(({ method }) => {
     observedCalls.push(method);
@@ -153,19 +149,22 @@ test("local timeout after a completed write reports unknown, though the host sta
   const result = await executor.run(twoWritePlan(host.note));
 
   assert.deepEqual(observedCalls, ["setLyrics"], "exactly one write must have reached the host");
-  assert.equal(result.status, "outcome_unknown", "defect: a locally-known state is reported unknown");
-  assert.equal(result.error.outcome, "unknown");
-  assert.equal(result.effects, "unknown", "defect: the completed first write is erased from effects");
+  assert.equal(result.status, "partial");
+  assert.equal(result.error.outcome, "partial");
+  assert.equal(result.effects, "may_remain", "the completed first write must stay visible");
+  assert.deepEqual(
+    result.completedSteps,
+    ["first"],
+    "completedSteps carries which writes landed; effects only carries certainty"
+  );
 });
 
-test("a first-step local timeout is reported unknown despite zero host calls", async () => {
-  // 两个缺陷在此叠加，后果最严重：
-  //   1. workflow.js:75 在 callHost 之前置位 writeAttempted，而 deadline 检查在
-  //      callHost 内部（workflow.js:54）——于是"尝试过写入"被记为 true。
-  //   2. RUN_TIMEOUT 命中 isUnknownOutcomeError——于是 outcome 落进 unknown。
-  // 结果是：宿主一次调用都没收到、工程绝无改动，却对外报 outcome_unknown +
-  // effects=unknown + retryable=false。调用方被告知"可能写了什么，且不许重试"，
-  // 而正确答案是 failed / none / retryable。
+test("a first-step local timeout is a clean failure, because zero host calls were issued", async () => {
+  // 这是两个缺陷曾叠加之处，后果最严重：writeAttempted 在 deadline 检查之前置位，
+  // 且 RUN_TIMEOUT 被当作宿主结果不确定——于是宿主一次调用都没收到、工程绝无改动，
+  // 却对外报 outcome_unknown + effects=unknown + retryable=false，等于告诉调用方
+  // "可能写了什么，且不许重试"。
+  // 现在 writeAttempted 只在 deadline 通过后由 callHost 置位，此处保持 false。
   const observedCalls = [];
   const host = createHost(({ method }) => {
     observedCalls.push(method);
@@ -183,14 +182,52 @@ test("a first-step local timeout is reported unknown despite zero host calls", a
   const result = await executor.run(twoWritePlan(host.note));
 
   assert.deepEqual(observedCalls, [], "no setter may reach the host");
-  assert.equal(result.status, "outcome_unknown", "defect: nothing was written, yet the outcome is unknown");
-  assert.equal(result.error.outcome, "unknown");
-  assert.equal(result.effects, "unknown", "defect: effects must be none when no call was issued");
-  assert.equal(
-    result.error.retryable,
-    false,
-    "defect: a plan that never reached the host is marked non-retryable"
-  );
+  assert.equal(result.status, "failed");
+  assert.equal(result.error.outcome, "unchanged");
+  assert.equal(result.effects, "none", "nothing was sent, so nothing may remain");
+  assert.equal(result.error.retryable, true, "a plan that never reached the host is safe to retry");
+});
+
+test("the undo boundary is not a business write", async () => {
+  // newUndoRecord 由执行器自己发出，不是调用方的写入意图。它失败时不能把计划记为
+  // "可能改了工程"——所以 callHost 的 write 标记不覆盖 Undo 边界。
+  const host = createHost(({ method }) => {
+    if (method === "newUndoRecord") throw codedError("HOST_CALL_FAILED", "boundary refused");
+    return null;
+  });
+  const executor = new WorkflowExecutor({ withExclusive: (task) => task(host) });
+
+  const result = await executor.run({
+    mode: "write",
+    undoBoundary: "single",
+    inputs: { note: host.note },
+    timeoutMs: 1000,
+    steps: [
+      { id: "only", op: "call", target: { $ref: "#/inputs/note" }, method: "setLyrics", args: ["a"] },
+    ],
+  });
+
+  assert.equal(result.error.outcome, "unchanged", "a failed undo boundary wrote nothing");
+  assert.equal(result.effects, "none");
+});
+
+test("a read-only step failure never counts as a write", async () => {
+  const host = createHost(({ method }) => {
+    if (method === "getFileName") throw codedError("HOST_CALL_FAILED", "refused");
+    return null;
+  });
+  const executor = new WorkflowExecutor({ withExclusive: (task) => task(host) });
+
+  const result = await executor.run({
+    mode: "read",
+    timeoutMs: 1000,
+    steps: [
+      { id: "name", op: "call", target: { $ref: "#/roots/project" }, method: "getFileName" },
+    ],
+  });
+
+  assert.equal(result.error.outcome, "unchanged");
+  assert.equal(result.effects, "none");
 });
 
 test("a definite failure stays definite and retryable-as-failed", async () => {

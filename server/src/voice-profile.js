@@ -2,6 +2,7 @@ import { createHostScope } from "./snapshot.js";
 import { getVocalModeNames, normalizeVoiceParameters } from "./voice-parameters.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
+import { isUnknownHostOutcomeError } from "./host-outcome.js";
 
 // 官方 API 无 singer 枚举/身份/分配接口；这里只暴露可观测的 voice 参数，
 // singer 身份一律报告 unobservable / host_opaque，不伪造。
@@ -226,7 +227,7 @@ export class VoiceProfileService {
           timing: { elapsedMs: this.now() - startedAt },
         };
       } catch (error) {
-        const unknown = isUnknownOutcomeError(error);
+        const unknown = isUnknownHostOutcomeError(error);
         // 已开启但未关闭的 Undo 边界尽力关闭；addTrack 已生效时返回新轨索引供恢复。
         if (boundaryCalls === 1 && !unknown && rootsRef) {
           try {
@@ -315,9 +316,3 @@ function normalizeCloneRequest(request) {
   return { templateTrackIndex: request.templateTrackIndex, name: request.name };
 }
 
-function isUnknownOutcomeError(error) {
-  if (error?.code === "HOST_TIMEOUT" || error?.code === "HOST_DETACHED") return true;
-  return /Timeout waiting|detached|disconnected|EOF/i.test(
-    error instanceof Error ? error.message : String(error)
-  );
-}

@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { isReadOnlyMethod } from "./host-session.js";
 import { collectHandleRefs } from "./wire-codec.js";
 import { codedError } from "./coded-error.js";
+import { isUnknownHostOutcomeError } from "./host-outcome.js";
 import { isRecord } from "./value-shape.js";
 
 const STEP_ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
@@ -50,8 +51,14 @@ export class WorkflowExecutor {
     let writeAttempted = false;
     let failed = null;
 
-    const callHost = async (operation) => {
+    // writeAttempted 只在这里置位，且必须在 deadline 检查**之后**：本地超时时宿主
+    // 一次调用都没收到，工程绝无改动，那样的失败是 unchanged 而不是 partial。
+    // 由 callHost 统一负责，调用方不再自己赋值——否则赋值顺序很容易再写错一次。
+    // write:true 只标业务写入；Undo 边界与读回验证不算（前者不是调用方的意图，
+    // 后者是只读的）。
+    const callHost = async (operation, { write = false } = {}) => {
       if (this.now() > deadline) throw codedError("RUN_TIMEOUT", "workflow timeout elapsed");
+      if (write) writeAttempted = true;
       hostCalls += 1;
       return operation();
     };
@@ -72,16 +79,17 @@ export class WorkflowExecutor {
         try {
           if (step.op === "call") {
             const resolvedArgs = resolveReferences(step.args, context);
-            if (!isReadOnlyMethod(step.method)) writeAttempted = true;
-            result = await callHost(() =>
-              host.call({
-                handle: resolvedTarget,
-                method: step.method,
-                args: resolvedArgs,
-                resultFormat: step.resultFormat,
-                resultShape: step.resultShape,
-                resultLength: step.resultLength,
-              })
+            result = await callHost(
+              () =>
+                host.call({
+                  handle: resolvedTarget,
+                  method: step.method,
+                  args: resolvedArgs,
+                  resultFormat: step.resultFormat,
+                  resultShape: step.resultShape,
+                  resultLength: step.resultLength,
+                }),
+              { write: !isReadOnlyMethod(step.method) }
             );
             if (!isReadOnlyMethod(step.method)) {
               pendingWriteVerifications.set(step.id, step.method);
@@ -210,8 +218,13 @@ export class WorkflowExecutor {
     const elapsedMs = this.now() - startedAt;
     if (failed) {
       const error = serializeError(failed.error);
+      // RUN_TIMEOUT 刻意不进 isUnknownHostOutcomeError：它是本地 deadline，在宿主
+      // 调用发出之前抛出，宿主状态因此完全确定。三种情形各自落位：
+      //   首次写入前本地超时      -> writeAttempted 仍为 false -> unchanged
+      //   已发出至少一次写入后超时 -> writeAttempted 为 true    -> partial
+      //   写入调用中通信中断      -> 宿主是否落盘不可知        -> unknown
       const outcome = writeAttempted
-        ? isUnknownOutcomeError(failed.error)
+        ? isUnknownHostOutcomeError(failed.error)
           ? "unknown"
           : "partial"
         : "unchanged";
@@ -509,13 +522,6 @@ function undoEvidence(boundaryCallsCompleted) {
     expectedUserUndoSteps: boundaryCallsCompleted === 2 ? 1 : null,
     automaticRollback: false,
   };
-}
-
-function isUnknownOutcomeError(error) {
-  return (
-    error?.code === "RUN_TIMEOUT" ||
-    /Timeout waiting|detached|disconnected|EOF/i.test(error instanceof Error ? error.message : String(error))
-  );
 }
 
 function failureReport(error, { outcome, inputHandleCount = 0 }) {

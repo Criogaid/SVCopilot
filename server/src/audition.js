@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createHostScope } from "./snapshot.js";
 import { ServiceTiming } from "./service-timing.js";
 import { codedError } from "./coded-error.js";
+import { isUnknownHostOutcomeError } from "./host-outcome.js";
 import { isRecord } from "./value-shape.js";
 
 // MCP 无法听到声音：audition 只驱动宿主播放，感知判断永远属于人。
@@ -242,7 +243,7 @@ export class AuditionService {
     savedStatus,
     cause
   ) {
-    const unknown = isUnknownOutcomeError(cause);
+    const unknown = isUnknownHostOutcomeError(cause);
     const restoration = [];
     let compensationVerified = !unknown;
     if (!unknown) {
@@ -1037,11 +1038,4 @@ function requireAuditionId(request) {
     throw codedError("INVALID_ARGUMENTS", "auditionId is required");
   }
   return request.auditionId;
-}
-
-function isUnknownOutcomeError(error) {
-  if (error?.code === "HOST_TIMEOUT" || error?.code === "HOST_DETACHED") return true;
-  return /Timeout waiting|detached|disconnected|EOF/i.test(
-    error instanceof Error ? error.message : String(error)
-  );
 }

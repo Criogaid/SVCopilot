@@ -9,6 +9,7 @@ import {
   numberToFraction,
 } from "./musical-time.js";
 import { runChunkedMutation } from "./chunked-mutation.js";
+import { isUnknownHostOutcomeError } from "./host-outcome.js";
 import { decodeDense } from "./dense-codec.js";
 import { elapsed } from "./service-timing.js";
 import {
@@ -459,7 +460,7 @@ async function executeCurveTransaction(capture, input, clock) {
         } catch (error) {
           plan.timings.hostWriteMs = elapsed(curveStartedAt, clock.now());
           const failure = withCurveFailure(error, plan.index, plan.typeName, "execute");
-          if (isUnknownOutcomeError(error)) throw failure;
+          if (isUnknownHostOutcomeError(error)) throw failure;
           return { ok: false, error: failure };
         }
       },
@@ -497,7 +498,7 @@ async function executeCurveTransaction(capture, input, clock) {
           } catch (error) {
             plan.timings.verificationMs = elapsed(curveStartedAt, clock.now());
             const failure = withCurveFailure(error, plan.index, plan.typeName, "verify");
-            if (isUnknownOutcomeError(error)) throw failure;
+            if (isUnknownHostOutcomeError(error)) throw failure;
             return { ok: false, error: failure };
           }
         }
@@ -533,9 +534,9 @@ async function executeCurveTransaction(capture, input, clock) {
           transaction.rollback.curves.every((curve) => curve.verified),
         evidence: { curves: transaction.rollback.curves },
       }),
-      shouldRollback: (error) => input.atomic && !isUnknownOutcomeError(error),
+      shouldRollback: (error) => input.atomic && !isUnknownHostOutcomeError(error),
       classifyUnknownOutcome: (error) =>
-        isUnknownOutcomeError(error) ? "outcome_unknown" : "partial",
+        isUnknownHostOutcomeError(error) ? "outcome_unknown" : "partial",
     });
 
     if (!chunkResult.ok) {
@@ -610,7 +611,7 @@ async function executeCurveTransaction(capture, input, clock) {
       else if (plan.status === "written") plan.status = "applied_unverified";
     }
 
-    const unknown = isUnknownOutcomeError(error);
+    const unknown = isUnknownHostOutcomeError(error);
     if (unknown || !input.atomic) {
       await timed(timings, "hostWriteMs", clock.now, () =>
         closeBoundary(
@@ -1654,7 +1655,7 @@ export async function rollbackCurve(capture, automation, range, journal, definit
     const removalRange = automationRemovalRange(range);
     await capture.call(automation, "remove", [removalRange.fromLocal, removalRange.toExclusive]);
   } catch (error) {
-    if (isUnknownOutcomeError(error)) {
+    if (isUnknownHostOutcomeError(error)) {
       return { verified: false, outcomeUnknown: true, error: rollbackError(error) };
     }
     errors.push(rollbackError(error));
@@ -1664,7 +1665,7 @@ export async function rollbackCurve(capture, automation, range, journal, definit
     try {
       await capture.call(automation, "add", [point.blick, point.value]);
     } catch (error) {
-      if (isUnknownOutcomeError(error)) {
+      if (isUnknownHostOutcomeError(error)) {
         return { verified: false, outcomeUnknown: true, error: rollbackError(error) };
       }
       errors.push(rollbackError(error));
@@ -1693,7 +1694,7 @@ export async function rollbackCurve(capture, automation, range, journal, definit
   } catch (error) {
     return {
       verified: false,
-      outcomeUnknown: isUnknownOutcomeError(error),
+      outcomeUnknown: isUnknownHostOutcomeError(error),
       error: rollbackError(error),
       ...(errors.length > 0 ? { errors } : {}),
     };
@@ -2111,8 +2112,8 @@ function failureEvidence(error, fallbackPhase, fallbackCurveIndex) {
       ? { resolvedParameter: error.resolvedParameter }
       : {}),
     ...(isRecord(error?.details) ? { details: error.details } : {}),
-    outcome: isUnknownOutcomeError(error) ? "unknown" : "unchanged",
-    retryable: isUnknownOutcomeError(error),
+    outcome: isUnknownHostOutcomeError(error) ? "unknown" : "unchanged",
+    retryable: isUnknownHostOutcomeError(error),
   };
 }
 
@@ -2600,20 +2601,12 @@ function stripSyntheticValue(point) {
   return position;
 }
 
-
 function undoEvidence(boundaryCallsCompleted, { automaticRollback = false } = {}) {
   return {
     boundaryCallsCompleted,
     expectedUserUndoSteps: boundaryCallsCompleted === 2 ? 1 : null,
     automaticRollback,
   };
-}
-
-function isUnknownOutcomeError(error) {
-  if (error?.code === "HOST_TIMEOUT" || error?.code === "HOST_DETACHED") return true;
-  return /Timeout waiting|detached|disconnected|EOF/i.test(
-    error instanceof Error ? error.message : String(error)
-  );
 }
 
 function clampInteger(value, minimum, maximum, fallback) {
