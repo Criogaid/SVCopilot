@@ -6,11 +6,18 @@ import { operationNameForTool } from "./operation-catalog.js";
 import { assertSealedCapsuleSatisfies } from "./scope-source.js";
 import { codedError } from "./coded-error.js";
 
+const TIMED_TRANSACTION_EXECUTION_OPTIONS = Object.freeze([
+  "atomic",
+  "waitFor",
+  "timeoutMs",
+  "pollIntervalMs",
+]);
+
 const EXECUTION_OPTIONS_BY_TOOL = Object.freeze({
-  sv_patch_notes: new Set(["atomic", "waitFor", "timeoutMs", "pollIntervalMs"]),
+  sv_patch_notes: new Set(TIMED_TRANSACTION_EXECUTION_OPTIONS),
   sv_patch_parameter_curves: new Set(["atomic", "undoLabel"]),
-  sv_patch_pitch_controls: new Set(["atomic", "waitFor", "timeoutMs", "pollIntervalMs"]),
-  sv_restructure_notes: new Set(["atomic", "waitFor", "timeoutMs", "pollIntervalMs"]),
+  sv_patch_pitch_controls: new Set(TIMED_TRANSACTION_EXECUTION_OPTIONS),
+  sv_restructure_notes: new Set(TIMED_TRANSACTION_EXECUTION_OPTIONS),
 });
 
 /**

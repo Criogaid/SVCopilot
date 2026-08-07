@@ -1,4 +1,6 @@
 import assert from "node:assert";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { ArtifactStore } from "../server/src/artifact-store.js";
 import {
   buildPlanArtifact as buildPlanArtifactRaw,
@@ -112,6 +114,51 @@ function buildPlanArtifact(options) {
     waitFor: "none",
     action: "commit",
   });
+}
+
+// 带处理等待的三个事务执行器必须共享同一组选项；每个映射仍持有独立 Set。
+{
+  const timedTools = ["sv_patch_notes", "sv_patch_pitch_controls", "sv_restructure_notes"];
+  const executionOptions = {
+    atomic: false,
+    waitFor: "none",
+    timeoutMs: 1234,
+    pollIntervalMs: 56,
+  };
+  for (const targetTool of timedTools) {
+    const store = new ArtifactStore();
+    const artifact = store.seal({
+      kind: "plan",
+      schemaVersion: "1",
+      sessionId,
+      payload: buildPlanArtifact({ targetTool, mutationRequest: {} }).payload,
+    });
+    const resolved = resolvePlanReference({
+      planRef: artifact.id,
+      action: "dry_run",
+      executionOptions,
+      expectedTargetTool: targetTool,
+      sessionId,
+      artifactStore: store,
+    });
+    assert.deepStrictEqual(resolved.mutationRequest, {
+      action: "dry_run",
+      ...executionOptions,
+    });
+  }
+
+  const source = readFileSync(
+    fileURLToPath(new URL("../server/src/plan-reference.js", import.meta.url)),
+    "utf8"
+  );
+  assert.strictEqual(
+    source.match(/"atomic",\s*"waitFor",\s*"timeoutMs",\s*"pollIntervalMs"/g)?.length,
+    1
+  );
+  assert.strictEqual(
+    source.match(/new Set\(TIMED_TRANSACTION_EXECUTION_OPTIONS\)/g)?.length,
+    timedTools.length
+  );
 }
 
 // plan artifact 的租期长于可编辑 context；执行时应恢复被 TTL 淘汰的单 occurrence 上下文。
