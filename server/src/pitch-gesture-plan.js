@@ -11,16 +11,24 @@ import { unknownContextError } from "./snapshot.js";
 import { projectNoteFingerprint } from "./note-fingerprint-reader.js";
 import { resolveMutationScope, resolveNoteIndex } from "./scope-source.js";
 import {
+  CANONICAL_PHASE_LIMIT_RAD,
   PITCH_DELTA_LIMIT_CENT,
   TRANSIENT_TAPER_RATIO,
   compileFirstPeakTransient,
   compilePitchDeltaTransition,
   timeVaryingVibrato,
 } from "./pitch-techniques/model.js";
-import { normalizeTechniqueIr } from "./pitch-techniques/ir.js";
+import {
+  normalizeTechniqueIr,
+  TECHNIQUE_IR_MAX_TECHNIQUES,
+} from "./pitch-techniques/ir.js";
 import { composeTechniqueContributions } from "./pitch-techniques/compose.js";
 import { compilePitchDeltaMutationPlan } from "./pitch-techniques/pitch-delta-compiler.js";
-import { buildHostInterpolationPostcondition } from "./pitch-techniques/host-interpolation.js";
+import {
+  buildHostInterpolationPostcondition,
+  HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS,
+  HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES,
+} from "./pitch-techniques/host-interpolation.js";
 import {
   sameTechniqueCents as sameValue,
   TECHNIQUE_CENT_QUANTUM,
@@ -47,11 +55,7 @@ export const PITCH_GESTURE_DEFAULTS = Object.freeze({
 });
 export const PITCH_GESTURE_TYPES = Object.freeze(["transition", "transient", "vibrato"]);
 
-const MAX_GESTURES = 32;
-const MAX_VERIFICATION_MANDATORY_SAMPLES = 256;
-const MAX_VERIFICATION_ADAPTIVE_SAMPLES = 128;
 const BASE_SAMPLE_INTERVAL_SECONDS = 0.004;
-const PHASE_LIMIT_RAD = 6.283185307179;
 
 const DENSE_POINT_PROFILE = Object.freeze({
   schemaVersion: "1",
@@ -180,8 +184,15 @@ function normalizePlanRequest(request) {
   if (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0) {
     throw codedError("INVALID_ARGUMENTS", "occurrence must be a non-negative safe integer");
   }
-  if (!Array.isArray(request.gestures) || request.gestures.length === 0 || request.gestures.length > MAX_GESTURES) {
-    throw codedError("INVALID_ARGUMENTS", `gestures must contain 1-${MAX_GESTURES} items`);
+  if (
+    !Array.isArray(request.gestures)
+    || request.gestures.length === 0
+    || request.gestures.length > TECHNIQUE_IR_MAX_TECHNIQUES
+  ) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `gestures must contain 1-${TECHNIQUE_IR_MAX_TECHNIQUES} items`
+    );
   }
   if (
     request.retainCorrectionTarget !== undefined
@@ -360,7 +371,13 @@ function normalizeVibrato(value, path) {
         `${path}.endDepthSemitone`,
       ),
       centerDriftSemitone: optionalNumber(value.centerDriftSemitone, -1, 1, 0, `${path}.centerDriftSemitone`),
-      phaseRad: optionalNumber(value.phaseRad, -PHASE_LIMIT_RAD, PHASE_LIMIT_RAD, 0, `${path}.phaseRad`),
+      phaseRad: optionalNumber(
+        value.phaseRad,
+        -CANONICAL_PHASE_LIMIT_RAD,
+        CANONICAL_PHASE_LIMIT_RAD,
+        0,
+        `${path}.phaseRad`
+      ),
       fadeInSeconds: optionalNumber(value.fadeInSeconds, 1e-9, 1, 0.3, `${path}.fadeInSeconds`),
       fadeOutSeconds: optionalNumber(value.fadeOutSeconds, 1e-9, 1, 0.2, `${path}.fadeOutSeconds`),
     };
@@ -1187,7 +1204,7 @@ function attachOneHostInterpolation({ curve, baseline, mandatoryPoints, maxFitEr
     ...baseline.points
       .filter((point) => point.blick >= range.fromBlick && point.blick <= range.toBlick)
       .map((point) => point.blick),
-  ]).slice(0, MAX_VERIFICATION_MANDATORY_SAMPLES);
+  ]).slice(0, HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES);
   const baselineSamples = baselineBlicks.map((blick) => ({
     blick,
     value: evaluateCapturedAutomation(baseline, blick),
@@ -1231,7 +1248,7 @@ function buildAdaptiveMidpoints({ points, finalSupport, method, defaultValue, ex
     || left.blick - right.blick
   ));
   return candidates
-    .slice(0, MAX_VERIFICATION_ADAPTIVE_SAMPLES)
+    .slice(0, HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS)
     .sort((left, right) => left.blick - right.blick);
 }
 
@@ -1666,9 +1683,9 @@ function dedupePointSamples(points, label) {
   const output = [...byBlick.entries()]
     .map(([blick, value]) => ({ blick, value }))
     .sort((left, right) => left.blick - right.blick);
-  if (output.length > MAX_VERIFICATION_MANDATORY_SAMPLES) {
+  if (output.length > HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES) {
     throw codedError("PLAN_VERIFICATION_SAMPLE_BUDGET_EXCEEDED", "mandatory interpolation samples exceed the verifier budget", {
-      maximum: MAX_VERIFICATION_MANDATORY_SAMPLES,
+      maximum: HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES,
       actual: output.length,
     });
   }

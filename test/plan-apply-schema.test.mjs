@@ -27,6 +27,12 @@ import { NOTE_INDEX_SCHEMA } from "../server/src/note-index.js";
 import { NOTE_FINGERPRINT_FIELDS } from "../server/src/note-fingerprint-reader.js";
 import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/plan-envelope.js";
 import { PitchGesturePlanService } from "../server/src/pitch-gesture-plan.js";
+import {
+  HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS,
+  HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES,
+} from "../server/src/pitch-techniques/host-interpolation.js";
+import { TECHNIQUE_IR_MAX_TECHNIQUES } from "../server/src/pitch-techniques/ir.js";
+import { CANONICAL_PHASE_LIMIT_RAD } from "../server/src/pitch-techniques/model.js";
 import { MAX_CURVE_OPERATIONS_PER_TRANSACTION } from "../server/src/parameter-curve.js";
 import { PITCH_CONTROL_LIMITS } from "../server/src/pitch-control.js";
 import { QuantizePlanService } from "../server/src/quantize-plan.js";
@@ -499,6 +505,47 @@ test("served pitch-control schemas use the runtime operation and point budgets",
 test("pitch-control public budgets have one source owner", () => {
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(indexSource.match(/\bPITCH_CONTROL_LIMITS\b/g)?.length, 5);
+});
+
+test("pitch-gesture planner and schema use the canonical technique limits", async () => {
+  const schemas = await fetchServedSchemas(["sv_plan_pitch_gesture"]);
+  const schema = schemas.sv_plan_pitch_gesture;
+  const vibrato = schema.$defs.explicitVibrato.properties;
+
+  assert.equal(TECHNIQUE_IR_MAX_TECHNIQUES, 32);
+  assert.equal(HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES, 256);
+  assert.equal(HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS, 128);
+  assert.equal(CANONICAL_PHASE_LIMIT_RAD, 6.283185307179);
+  assert.equal(schema.properties.gestures.maxItems, 32);
+  assert.equal(vibrato.phaseRad.minimum, -6.283185307179);
+  assert.equal(vibrato.phaseRad.maximum, 6.283185307179);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  const plannerSource = readFileSync(
+    path.resolve(testDir, "..", "server", "src", "pitch-gesture-plan.js"),
+    "utf8"
+  );
+  assert.match(
+    indexSource,
+    /name: "sv_plan_pitch_gesture"[\s\S]*?gestures:\s*\{[\s\S]*?maxItems: TECHNIQUE_IR_MAX_TECHNIQUES/
+  );
+  assert.match(indexSource, /minimum: -CANONICAL_PHASE_LIMIT_RAD/);
+  assert.match(indexSource, /maximum: CANONICAL_PHASE_LIMIT_RAD/);
+  assert.match(
+    plannerSource,
+    /request\.gestures\.length > TECHNIQUE_IR_MAX_TECHNIQUES/
+  );
+  assert.match(
+    plannerSource,
+    /\.slice\(0, HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES\)/
+  );
+  assert.match(
+    plannerSource,
+    /\.slice\(0, HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS\)/
+  );
+  assert.match(plannerSource, /-CANONICAL_PHASE_LIMIT_RAD/);
+  assert.doesNotMatch(plannerSource, /const MAX_(?:GESTURES|VERIFICATION_)/);
+  assert.doesNotMatch(plannerSource, /const PHASE_LIMIT_RAD/);
 });
 
 test("both anchored-note mutation tools publish one expectedNotes contract", async () => {

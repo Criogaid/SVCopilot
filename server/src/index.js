@@ -81,7 +81,9 @@ import {
   HOST_INTERPOLATION_POSTCONDITION_VERSION,
 } from "./pitch-techniques/host-interpolation.js";
 import { AUTOMATION_INTERPOLATION_METHODS } from "./pitch-techniques/automation-interpolation.js";
+import { CANONICAL_PHASE_LIMIT_RAD } from "./pitch-techniques/model.js";
 import {
+  TECHNIQUE_IR_MAX_TECHNIQUES,
   TECHNIQUE_IR_MODEL_VERSION,
   TECHNIQUE_IR_SCHEMA_VERSION,
   TECHNIQUE_IR_TIME_DOMAIN,
@@ -2150,7 +2152,7 @@ export const TOOLS = [
         gestures: {
           type: "array",
           minItems: 1,
-          maxItems: 32,
+          maxItems: TECHNIQUE_IR_MAX_TECHNIQUES,
           items: {
             oneOf: [
               { $ref: "#/$defs/transition" },
@@ -2267,7 +2269,12 @@ export const TOOLS = [
             depthSemitone: { type: "number", minimum: 0.01, maximum: 2, default: 0.3 },
             endDepthSemitone: { type: "number", minimum: 0.01, maximum: 2 },
             centerDriftSemitone: { type: "number", minimum: -1, maximum: 1, default: 0 },
-            phaseRad: { type: "number", minimum: -6.283185307179, maximum: 6.283185307179, default: 0 },
+            phaseRad: {
+              type: "number",
+              minimum: -CANONICAL_PHASE_LIMIT_RAD,
+              maximum: CANONICAL_PHASE_LIMIT_RAD,
+              default: 0,
+            },
             fadeInSeconds: { type: "number", minimum: 0.000000001, maximum: 1, default: 0.3 },
             fadeOutSeconds: { type: "number", minimum: 0.000000001, maximum: 1, default: 0.2 },
           },
