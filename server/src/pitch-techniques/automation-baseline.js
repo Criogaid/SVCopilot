@@ -1,5 +1,6 @@
 import { contentHash } from "../canonical-json.js";
 import { codedError } from "../coded-error.js";
+import { deepFreezeJsonValue as deepFreeze } from "../deep-freeze.js";
 import { isPlainRecord } from "../value-shape.js";
 import { AUTOMATION_INTERPOLATION_METHODS } from "./automation-interpolation.js";
 
@@ -185,10 +186,4 @@ function cubicCatmullRom(points, rightIndex, ratio) {
 
 function lerp(left, right, ratio) {
   return (1 - ratio) * left + ratio * right;
-}
-
-function deepFreeze(value) {
-  if (value === null || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const child of Object.values(value)) deepFreeze(child);
-  return Object.freeze(value);
 }

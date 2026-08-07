@@ -1,4 +1,5 @@
 import { contentHash } from "../canonical-json.js";
+import { deepFreezeJsonValue as deepFreeze } from "../deep-freeze.js";
 import { richardsTransition } from "./richards.js";
 import { codedError } from "../coded-error.js";
 import { isRecord } from "../value-shape.js";
@@ -811,10 +812,4 @@ function assertExactKeys(value, keys, path, code) {
   const unknown = actual.filter((key) => !keys.includes(key));
   if (missing.length === 0 && unknown.length === 0) return;
   throw codedError(code, "object fields do not match the protocol", { path, missing, unknown });
-}
-
-function deepFreeze(value) {
-  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const child of Object.values(value)) deepFreeze(child);
-  return Object.freeze(value);
 }

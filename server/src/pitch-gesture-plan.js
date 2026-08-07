@@ -1,4 +1,5 @@
 import { canonicalHashHex, contentHash } from "./canonical-json.js";
+import { deepFreezeJsonValue as deepFreeze } from "./deep-freeze.js";
 import { encodeDense, decodeDense } from "./dense-codec.js";
 import { planReference } from "./artifact-store.js";
 import { buildPlanArtifact } from "./plan-reference.js";
@@ -1798,10 +1799,4 @@ function quantizeSeconds(value) {
 
 function sameValue(left, right) {
   return Math.abs(left - right) <= TECHNIQUE_CENT_QUANTUM;
-}
-
-function deepFreeze(value) {
-  if (value === null || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const child of Object.values(value)) deepFreeze(child);
-  return Object.freeze(value);
 }

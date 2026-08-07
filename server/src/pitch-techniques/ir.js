@@ -7,6 +7,7 @@ import {
 import { AUTOMATION_INTERPOLATION_METHODS } from "./automation-interpolation.js";
 import { assertKnownKeys } from "./known-keys.js";
 import { codedError } from "../coded-error.js";
+import { deepFreezeJsonValue as deepFreeze } from "../deep-freeze.js";
 import { isPlainRecord } from "../value-shape.js";
 
 export const TECHNIQUE_IR_SCHEMA_VERSION = 1;
@@ -404,10 +405,4 @@ function hasExactStringArray(value, expected) {
   return Array.isArray(value)
     && value.length === expected.length
     && value.every((entry, index) => entry === expected[index]);
-}
-
-function deepFreeze(value) {
-  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const child of Object.values(value)) deepFreeze(child);
-  return Object.freeze(value);
 }

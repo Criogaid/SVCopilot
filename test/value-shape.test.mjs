@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { deepFreezeJsonValue } from "../server/src/deep-freeze.js";
 import { isPlainRecord, isRecord } from "../server/src/value-shape.js";
@@ -45,4 +47,36 @@ test("deep JSON freezing retains the established recursive contract", () => {
   const trustedRoot = Object.freeze({ trustedChild });
   assert.strictEqual(deepFreezeJsonValue(trustedRoot), trustedRoot);
   assert.equal(Object.isFrozen(trustedChild), false);
+});
+
+test("deep JSON freezing has one owner and one intentional host-profile variant", () => {
+  const consumers = [
+    "artifact-store.js",
+    "pitch-gesture-plan.js",
+    "terminology.js",
+    "pitch-techniques/automation-baseline.js",
+    "pitch-techniques/compose.js",
+    "pitch-techniques/fit-worker.js",
+    "pitch-techniques/host-interpolation.js",
+    "pitch-techniques/ir.js",
+    "pitch-techniques/pitch-delta-compiler.js",
+  ];
+  const offenders = [];
+  for (const file of consumers) {
+    const source = readFileSync(
+      fileURLToPath(new URL(`../server/src/${file}`, import.meta.url)),
+      "utf8",
+    );
+    if (!source.includes("deep-freeze.js")) offenders.push(`${file}:missing-import`);
+    if (/^function\s+deepFreeze\s*\(/m.test(source)) offenders.push(`${file}:local-copy`);
+  }
+
+  const hostProfileSource = readFileSync(
+    fileURLToPath(new URL("../server/src/runtime-host-profile.js", import.meta.url)),
+    "utf8",
+  );
+  assert.deepEqual(offenders, []);
+  assert.match(hostProfileSource, /^function\s+deepFreeze\s*\(/m);
+  assert.doesNotMatch(hostProfileSource, /deep-freeze\.js/);
+  assert.ok(hostProfileSource.indexOf("Object.freeze(value)") < hostProfileSource.indexOf("Object.values(value)"));
 });

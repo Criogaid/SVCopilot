@@ -1,4 +1,5 @@
 import { contentHash } from "../canonical-json.js";
+import { deepFreezeJsonValue as deepFreeze } from "../deep-freeze.js";
 import { PITCH_DELTA_LIMIT_CENT } from "./model.js";
 import { assertNormalizedTechniqueIr } from "./ir.js";
 import { assertKnownKeys } from "./known-keys.js";
@@ -324,10 +325,4 @@ function clampContribution(value, maximum) {
 function assertRecord(value, path) {
   if (isRecord(value)) return;
   throw codedError("INVALID_ARGUMENTS", "value must be an object", { path });
-}
-
-function deepFreeze(value) {
-  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const child of Object.values(value)) deepFreeze(child);
-  return Object.freeze(value);
 }

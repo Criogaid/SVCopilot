@@ -1,5 +1,6 @@
 import { contentHash } from "../canonical-json.js";
 import { codedError } from "../coded-error.js";
+import { deepFreezeJsonValue as deepFreeze } from "../deep-freeze.js";
 import { assertKnownKeys } from "../assert-known-keys.js";
 import { isRecord } from "../value-shape.js";
 import { AUTOMATION_INTERPOLATION_METHODS } from "./automation-interpolation.js";
@@ -459,10 +460,4 @@ function assertRecord(value, label) {
   if (!isRecord(value)) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be an object`);
   }
-}
-
-function deepFreeze(value) {
-  if (value === null || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const child of Object.values(value)) deepFreeze(child);
-  return Object.freeze(value);
 }

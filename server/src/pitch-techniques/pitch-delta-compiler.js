@@ -1,4 +1,5 @@
 import { contentHash } from "../canonical-json.js";
+import { deepFreezeJsonValue as deepFreeze } from "../deep-freeze.js";
 import { encodeDense } from "../dense-codec.js";
 import { blickAtSeconds, secondsAtBlick } from "../musical-time.js";
 import {
@@ -868,10 +869,4 @@ function assertKnownKeys(value, allowed, path) {
 function assertRecord(value, path) {
   if (isRecord(value)) return;
   throw codedError("INVALID_ARGUMENTS", "value must be an object", { path });
-}
-
-function deepFreeze(value) {
-  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const child of Object.values(value)) deepFreeze(child);
-  return Object.freeze(value);
 }

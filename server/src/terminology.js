@@ -1,3 +1,5 @@
+import { deepFreezeJsonValue as deepFreeze } from "./deep-freeze.js";
+
 export const TERMINOLOGY_SCHEMA_VERSION = "1.0.0";
 
 export const HOST_SEMANTIC_STATUSES = Object.freeze([
@@ -74,10 +76,4 @@ export function terminologyCatalog() {
     schemaVersion: TERMINOLOGY_SCHEMA_VERSION,
     terms: terminologyDictionary(),
   };
-}
-
-function deepFreeze(value) {
-  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const child of Object.values(value)) deepFreeze(child);
-  return Object.freeze(value);
 }

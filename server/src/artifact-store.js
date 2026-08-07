@@ -2,6 +2,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { canonicalClone, contentHash } from "./canonical-json.js";
 import { codedError } from "./coded-error.js";
+import { deepFreezeJsonValue as deepFreeze } from "./deep-freeze.js";
 
 export const DEFAULT_ARTIFACT_PAGE_BYTES = 8 * 1024;
 export const MIN_ARTIFACT_PAGE_BYTES = 8 * 1024;
@@ -450,12 +451,6 @@ function validateQuotas(quotas) {
   if (quotas.defaultLeaseMs > quotas.maxLeaseMs) {
     throw new TypeError("artifact defaultLeaseMs cannot exceed maxLeaseMs");
   }
-}
-
-function deepFreeze(value) {
-  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const child of Object.values(value)) deepFreeze(child);
-  return Object.freeze(value);
 }
 
 function isUtf8ContinuationByte(value) {
