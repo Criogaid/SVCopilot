@@ -17,6 +17,10 @@ import {
 import { operationNameForTool } from "../server/src/operation-catalog.js";
 import { encodeDense } from "../server/src/dense-codec.js";
 import { ExpressionPlanService } from "../server/src/expression-plan.js";
+import {
+  MAX_EXPECTED_NOTES_PER_TRANSACTION,
+  normalizeExpectedNotes,
+} from "../server/src/expected-note-fingerprint.js";
 import { HarmonyPlanService } from "../server/src/harmony-plan.js";
 import { LyricAlignService } from "../server/src/lyric-align.js";
 import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/plan-envelope.js";
@@ -371,6 +375,62 @@ test("served curve schema exposes the single-transaction operation budget", asyn
     curves.items.properties.hostInterpolation.properties.interpolationEvidence.properties.method.enum,
     ["linear", "cosine", "cubic"]
   );
+});
+
+test("both anchored-note mutation tools publish one expectedNotes contract", async () => {
+  const schemas = await fetchServedSchemas([
+    "sv_patch_parameter_curves",
+    "sv_patch_pitch_controls",
+  ]);
+  const curveExpectedNotes = schemas.sv_patch_parameter_curves.properties.target.properties.expectedNotes;
+  const pitchExpectedNotes = schemas.sv_patch_pitch_controls.properties.target.properties.expectedNotes;
+
+  assert.deepEqual(pitchExpectedNotes, curveExpectedNotes);
+  assert.equal(curveExpectedNotes.maxItems, 256);
+  assert.equal(curveExpectedNotes.items.properties.note, undefined);
+  assert.equal(curveExpectedNotes.items.additionalProperties, false);
+  assert.equal(curveExpectedNotes.items.required.length, 8);
+});
+
+test("expectedNotes normalization rejects incomplete, duplicate, and oversized guards", () => {
+  const fingerprint = (indexInGroup = 0) => ({
+    indexInGroup,
+    onsetBlick: indexInGroup * 100,
+    durationBlick: 100,
+    pitch: 60,
+    lyrics: "la",
+    phonemesOverride: "",
+    languageOverride: "",
+    detuneCents: 0,
+  });
+
+  assert.deepEqual(normalizeExpectedNotes([fingerprint()]), [fingerprint()]);
+  assert.throws(
+    () => normalizeExpectedNotes([{ ...fingerprint(), note: 0 }]),
+    (error) => error.code === "INVALID_ARGUMENTS" && /contains unknown field: note/.test(error.message)
+  );
+  assert.throws(
+    () => normalizeExpectedNotes([{ indexInGroup: 0, onsetBlick: 0 }]),
+    (error) => error.code === "INVALID_ARGUMENTS" && /full snapshot fingerprint/.test(error.message)
+  );
+  assert.throws(
+    () => normalizeExpectedNotes([fingerprint(), fingerprint()]),
+    (error) => error.code === "INVALID_ARGUMENTS" && /duplicate.*indexInGroup/i.test(error.message)
+  );
+  assert.throws(
+    () => normalizeExpectedNotes(
+      Array.from({ length: MAX_EXPECTED_NOTES_PER_TRANSACTION + 1 }, (_, index) => fingerprint(index))
+    ),
+    (error) => error.code === "INVALID_ARGUMENTS" && /at most 256 items/.test(error.message)
+  );
+});
+
+test("expectedNotes fingerprint semantics have one runtime owner", () => {
+  for (const file of ["parameter-curve.js", "pitch-control-patch.js"]) {
+    const source = readFileSync(path.resolve(testDir, "..", "server", "src", file), "utf8");
+    assert.match(source, /import \{ normalizeExpectedNotes \} from "\.\/expected-note-fingerprint\.js";/);
+    assert.doesNotMatch(source, /function\s+normalizeExpectedNotes\s*\(/);
+  }
 });
 
 test("served processing wait timings retain one public range", async () => {

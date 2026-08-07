@@ -34,6 +34,20 @@ async function snapshotWithControls(service) {
 
 const byKind = (snapshot, kind) => snapshot.data.pitchControls.find((c) => c.kind === kind);
 
+function expectedNoteFromModel(model, indexInGroup = 0) {
+  const state = model.notes[indexInGroup].state;
+  return {
+    indexInGroup,
+    onsetBlick: state.onset,
+    durationBlick: state.duration,
+    pitch: state.pitch,
+    lyrics: state.lyrics,
+    phonemesOverride: state.phonemes,
+    languageOverride: state.language,
+    detuneCents: state.detune,
+  };
+}
+
 test("dry-run plans add/update/delete with zero host writes and zero Undo", async () => {
   const { model, snapshots, service } = createFixture({
     controls: [
@@ -487,17 +501,7 @@ test("a moved anchored note fails STALE_CONTEXT via expectedNotes before any wri
   });
   const snapshot = await snapshotWithControls(snapshots);
   const point = byKind(snapshot, "point");
-  const anchor = model.notes[0].state;
-  const expectedNote = {
-    indexInGroup: 0,
-    onsetBlick: anchor.onset,
-    durationBlick: anchor.duration,
-    pitch: anchor.pitch,
-    lyrics: anchor.lyrics,
-    phonemesOverride: anchor.phonemes,
-    languageOverride: anchor.language,
-    detuneCents: anchor.detune,
-  };
+  const expectedNote = expectedNoteFromModel(model);
   const ok = await service.patch({
     action: "commit",
     contextId: snapshot.contextId,
@@ -524,6 +528,43 @@ test("a moved anchored note fails STALE_CONTEXT via expectedNotes before any wri
   assert.equal(result.ok, false);
   assert.equal(result.error.code, "STALE_CONTEXT");
   assert.equal(model.undoCount, 2);
+});
+
+test("partial pitch-control expectedNotes fingerprints fail before host mutation", async () => {
+  const { model, snapshots, service } = createFixture({ controls: [] });
+  const snapshot = await snapshotWithControls(snapshots);
+  const result = await service.patch({
+    action: "dry_run",
+    contextId: snapshot.contextId,
+    occurrence: 0,
+    target: { expectedNotes: [{ indexInGroup: 0, onsetBlick: 0 }] },
+    operations: [
+      { op: "add", control: { kind: "point", positionBlick: Q, pitchSemitone: 60 } },
+    ],
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, "INVALID_ARGUMENTS");
+  assert.match(result.error.message, /full snapshot fingerprint/);
+  assert.equal(model.undoCount, 0);
+});
+
+test("pitch-control expectedNotes rejects duplicate note indexes", async () => {
+  const { model, snapshots, service } = createFixture({ controls: [] });
+  const snapshot = await snapshotWithControls(snapshots);
+  const expectedNote = expectedNoteFromModel(model);
+  const result = await service.patch({
+    action: "dry_run",
+    contextId: snapshot.contextId,
+    occurrence: 0,
+    target: { expectedNotes: [expectedNote, { ...expectedNote }] },
+    operations: [
+      { op: "add", control: { kind: "point", positionBlick: Q, pitchSemitone: 60 } },
+    ],
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, "INVALID_ARGUMENTS");
+  assert.match(result.error.message, /duplicate.*indexInGroup/i);
+  assert.equal(model.undoCount, 0);
 });
 
 test("a verified write keeps effects:verified when post-commit processing observation fails", async () => {

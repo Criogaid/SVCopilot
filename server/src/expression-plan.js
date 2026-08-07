@@ -4,10 +4,8 @@ import { buildPlanArtifact } from "./plan-reference.js";
 
 import { buildApplyEnvelope, planSealError, sealApplyEnvelope } from "./plan-envelope.js";
 import { COMPACT_MAX_BYTES } from "./response-budget.js";
-import {
-  MAX_CURVE_OPERATIONS_PER_TRANSACTION,
-  MAX_EXPECTED_NOTES_PER_TRANSACTION,
-} from "./parameter-curve.js";
+import { MAX_CURVE_OPERATIONS_PER_TRANSACTION } from "./parameter-curve.js";
+import { MAX_EXPECTED_NOTES_PER_TRANSACTION } from "./expected-note-fingerprint.js";
 import { ServiceTiming } from "./service-timing.js";
 import {
   analyzeVocalEventSequence,

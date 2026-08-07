@@ -25,6 +25,7 @@ import { elapsed, ServiceTiming } from "./service-timing.js";
 import { createHostScope } from "./snapshot.js";
 import { dryRunFromAction } from "./mutation-action.js";
 import { rollbackError } from "./transaction-evidence.js";
+import { normalizeExpectedNotes } from "./expected-note-fingerprint.js";
 
 // sv_patch_pitch_controls —— PitchControl 的原子事务写面（主计划 P1-C）。
 //
@@ -1214,53 +1215,6 @@ function normalizeTarget(target) {
     ...(expectedNotes !== undefined ? { expectedNotes } : {}),
     allowSharedTargetMutation: target.allowSharedTargetMutation === true,
   };
-}
-
-const MAX_EXPECTED_NOTES = 256;
-
-// target.expectedNotes：音高变化曲线锚定的音符快照指纹（sv_plan_pitch_gesture 经 apply 传入）。
-// 与 parameter-curve 同契约：缺字段会导致必然失败的假 STALE_CONTEXT，宁可归一化阶段拒绝。
-function normalizeExpectedNotes(value) {
-  if (value === undefined) return undefined;
-  if (!Array.isArray(value) || value.length === 0) {
-    throw codedError("INVALID_ARGUMENTS", "target.expectedNotes must be a non-empty array when provided");
-  }
-  if (value.length > MAX_EXPECTED_NOTES) {
-    throw codedError("INVALID_ARGUMENTS", `target.expectedNotes must contain at most ${MAX_EXPECTED_NOTES} items`);
-  }
-  return value.map((note, index) => {
-    const label = `target.expectedNotes[${index}]`;
-    if (!isRecord(note)) throw codedError("INVALID_ARGUMENTS", `${label} must be an object`);
-    if (!Number.isSafeInteger(note.indexInGroup) || note.indexInGroup < 0) {
-      throw codedError("INVALID_ARGUMENTS", `${label}.indexInGroup must be a non-negative integer`);
-    }
-    for (const field of ["onsetBlick", "durationBlick"]) {
-      if (!Number.isSafeInteger(note[field]) || note[field] < 0) {
-        throw codedError("INVALID_ARGUMENTS", `${label}.${field} must be a non-negative safe integer`);
-      }
-    }
-    if (!Number.isSafeInteger(note.pitch)) {
-      throw codedError("INVALID_ARGUMENTS", `${label}.pitch must be an integer MIDI pitch`);
-    }
-    if (!Number.isFinite(note.detuneCents)) {
-      throw codedError("INVALID_ARGUMENTS", `${label}.detuneCents must be a finite number`);
-    }
-    for (const field of ["lyrics", "phonemesOverride", "languageOverride"]) {
-      if (typeof note[field] !== "string" && note[field] !== null) {
-        throw codedError("INVALID_ARGUMENTS", `${label}.${field} must be a string or null`);
-      }
-    }
-    return {
-      indexInGroup: note.indexInGroup,
-      onsetBlick: note.onsetBlick,
-      durationBlick: note.durationBlick,
-      pitch: note.pitch,
-      lyrics: note.lyrics,
-      phonemesOverride: note.phonemesOverride,
-      languageOverride: note.languageOverride,
-      detuneCents: note.detuneCents,
-    };
-  });
 }
 
 function normalizeOperation(operation, index) {

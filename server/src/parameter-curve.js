@@ -22,6 +22,7 @@ import {
 import { resolveMutationScope } from "./scope-source.js";
 import { dryRunFromAction } from "./mutation-action.js";
 import { rollbackError, undoEvidence } from "./transaction-evidence.js";
+import { normalizeExpectedNotes } from "./expected-note-fingerprint.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
 
@@ -35,8 +36,6 @@ const MAX_JOURNAL_POINTS = 4000;
 const MAX_SNAPSHOT_POINTS = 20_000;
 const MAX_INLINE_BATCH_DETAIL_BYTES = 8 * 1024;
 export const MAX_CURVE_OPERATIONS_PER_TRANSACTION = 256;
-// target.expectedNotes 的上限：apply 前用快照指纹逐条核对锚点音符是否漂移，绑定合理规模。
-export const MAX_EXPECTED_NOTES_PER_TRANSACTION = 256;
 export const BUILTIN_AUTOMATION_PARAMETERS = Object.freeze([
   "pitchDelta",
   "vibratoEnv",
@@ -2381,79 +2380,6 @@ function normalizeAnchorOffset(offset, label) {
     );
   }
   return { unit: offset.unit, value: offset.value };
-}
-
-// target.expectedNotes：可选的锚点音符指纹快照。apply 预检时对每条调用 verifyAnchoredNote，
-// 使音符被 UI/raw API 移动（UUID 不变、contextId 未失效）时以 STALE_CONTEXT 失败，而非在旧位置写曲线。
-// verifyAnchoredNote 对 8 个指纹字段做严格全等比对，因此这里必须要求完整指纹：
-// 缺字段会导致必然失败的假 STALE_CONTEXT，宁可在归一化阶段拒绝。
-function normalizeExpectedNotes(value) {
-  if (value === undefined) return undefined;
-  if (!Array.isArray(value) || value.length === 0) {
-    throw codedError(
-      "INVALID_ARGUMENTS",
-      "target.expectedNotes must be a non-empty array when provided"
-    );
-  }
-  if (value.length > MAX_EXPECTED_NOTES_PER_TRANSACTION) {
-    throw codedError(
-      "INVALID_ARGUMENTS",
-      `target.expectedNotes must contain at most ${MAX_EXPECTED_NOTES_PER_TRANSACTION} items`
-    );
-  }
-  return value.map((note, index) => {
-    const label = `target.expectedNotes[${index}]`;
-    if (!isRecord(note)) {
-      throw codedError("INVALID_ARGUMENTS", `${label} must be an object`);
-    }
-    if (!Number.isSafeInteger(note.indexInGroup) || note.indexInGroup < 0) {
-      throw codedError("INVALID_ARGUMENTS", `${label}.indexInGroup must be a non-negative integer`);
-    }
-    for (const field of ["onsetBlick", "durationBlick"]) {
-      if (!Number.isSafeInteger(note[field]) || note[field] < 0) {
-        throw codedError(
-          "INVALID_ARGUMENTS",
-          `${label}.${field} must be a non-negative safe integer (full snapshot fingerprint required)`
-        );
-      }
-    }
-    if (!Number.isSafeInteger(note.pitch)) {
-      throw codedError("INVALID_ARGUMENTS", `${label}.pitch must be an integer MIDI pitch`);
-    }
-    if (!Number.isFinite(note.detuneCents)) {
-      throw codedError("INVALID_ARGUMENTS", `${label}.detuneCents must be a finite number`);
-    }
-    for (const field of ["lyrics", "phonemesOverride", "languageOverride"]) {
-      if (typeof note[field] !== "string" && note[field] !== null) {
-        throw codedError(
-          "INVALID_ARGUMENTS",
-          `${label}.${field} must be a string or null (full snapshot fingerprint required)`
-        );
-      }
-    }
-    return {
-      indexInGroup: note.indexInGroup,
-      onsetBlick: note.onsetBlick,
-      durationBlick: note.durationBlick,
-      pitch: note.pitch,
-      lyrics: note.lyrics,
-      phonemesOverride: note.phonemesOverride,
-      languageOverride: note.languageOverride,
-      detuneCents: note.detuneCents,
-    };
-  }).map((note, index, all) => {
-    // 同一 indexInGroup 出现两份指纹是自相矛盾的请求：两份不可能同时为真，
-    // 且重复项会依赖"逐条验证互不影响"的实现细节——在归一化边界直接拒绝。
-    for (let prior = 0; prior < index; prior += 1) {
-      if (all[prior].indexInGroup === note.indexInGroup) {
-        throw codedError(
-          "INVALID_ARGUMENTS",
-          `target.expectedNotes contains duplicate indexInGroup ${note.indexInGroup}; each anchored note may appear once`
-        );
-      }
-    }
-    return note;
-  });
 }
 
 export function normalizeTarget(target) {

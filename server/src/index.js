@@ -59,6 +59,7 @@ import {
 } from "./parameter-curve.js";
 import { PITCH_CONTROL_LIMITS } from "./pitch-control.js";
 import { PitchControlPatchService } from "./pitch-control-patch.js";
+import { EXPECTED_NOTES_SCHEMA } from "./expected-note-fingerprint.js";
 import { PitchCorrectionPlanService } from "./pitch-correction-plan.js";
 import { PitchGesturePlanService } from "./pitch-gesture-plan.js";
 import { FIT_WORKER_NODE_ENGINE } from "./pitch-techniques/fit-worker.js";
@@ -309,37 +310,7 @@ const CURVE_TARGET_SCHEMA = {
       description:
         "Optional drift guard for the whole reference: the occurrence timeOffsetBlick observed at snapshot time. Absolute-coordinate points are converted to group-local positions with the live getTimeOffset() at apply time, and note fingerprints are group-local, so moving the reference via setTimeOffset changes neither — this field fails such a move with STALE_CONTEXT instead of writing curves at wrong local positions. sv_plan_expression emits it automatically.",
     },
-    expectedNotes: {
-      type: "array",
-      minItems: 1,
-      maxItems: 256,
-      description:
-        "Optional note-anchor drift guard: full snapshot fingerprints of the notes this curve edit is anchored to. Each entry is compared field-by-field against the live host before any read or write; a moved/edited note fails STALE_CONTEXT with effects none instead of writing curves at the note's old position. sv_plan_expression seals this automatically in its Plan Artifact.",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          indexInGroup: { type: "integer", minimum: 0 },
-          onsetBlick: { type: "integer", minimum: 0 },
-          durationBlick: { type: "integer", minimum: 0 },
-          pitch: { type: "integer" },
-          lyrics: { type: ["string", "null"] },
-          phonemesOverride: { type: ["string", "null"] },
-          languageOverride: { type: ["string", "null"] },
-          detuneCents: { type: "number" },
-        },
-        required: [
-          "indexInGroup",
-          "onsetBlick",
-          "durationBlick",
-          "pitch",
-          "lyrics",
-          "phonemesOverride",
-          "languageOverride",
-          "detuneCents",
-        ],
-      },
-    },
+    expectedNotes: EXPECTED_NOTES_SCHEMA,
   },
 };
 // sv_patch_pitch_controls 的共享子 schema。单位纪律（GOAL §5.4）：position 是 group-local
@@ -2071,38 +2042,7 @@ export const TOOLS = [
               type: "number",
               description: "Optional drift guard: the occurrence pitchOffsetSemitone at snapshot time.",
             },
-            expectedNotes: {
-              type: "array",
-              minItems: 1,
-              maxItems: 256,
-              description:
-                "Optional note-anchor drift guard (emitted by sv_plan_pitch_gesture): full snapshot fingerprints of the notes the gesture curves are anchored to. Each is compared field-by-field against the live host before any write; a moved/edited note fails STALE_CONTEXT with effects none instead of writing curves at the note's old position.",
-              items: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  note: { type: "integer", minimum: 0 },
-                  indexInGroup: { type: "integer", minimum: 0 },
-                  onsetBlick: { type: "integer", minimum: 0 },
-                  durationBlick: { type: "integer", minimum: 0 },
-                  pitch: { type: "integer" },
-                  lyrics: { type: ["string", "null"] },
-                  phonemesOverride: { type: ["string", "null"] },
-                  languageOverride: { type: ["string", "null"] },
-                  detuneCents: { type: "number" },
-                },
-                required: [
-                  "indexInGroup",
-                  "onsetBlick",
-                  "durationBlick",
-                  "pitch",
-                  "lyrics",
-                  "phonemesOverride",
-                  "languageOverride",
-                  "detuneCents",
-                ],
-              },
-            },
+            expectedNotes: EXPECTED_NOTES_SCHEMA,
             allowSharedTargetMutation: { type: "boolean", default: false },
           },
         },
