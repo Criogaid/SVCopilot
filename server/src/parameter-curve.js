@@ -36,8 +36,10 @@ const MAX_JOURNAL_POINTS = 4000;
 const MAX_SNAPSHOT_POINTS = 20_000;
 const MAX_INLINE_BATCH_DETAIL_BYTES = 8 * 1024;
 export const MAX_CURVE_OPERATIONS_PER_TRANSACTION = 256;
+export const CURVE_COORDINATES = Object.freeze(["local", "absolute"]);
 export const CURVE_EDIT_MODES = Object.freeze(["replace", "add", "scale"]);
 export const CURVE_OFFSET_UNITS = Object.freeze(["blick", "quarter", "beat"]);
+export const CURVE_RANGE_BOUNDARIES = Object.freeze(["start", "end"]);
 export const BUILTIN_AUTOMATION_PARAMETERS = Object.freeze([
   "pitchDelta",
   "vibratoEnv",
@@ -2299,7 +2301,7 @@ function normalizeCurvePoint(point, index) {
     return { kind: "musical", musicalPosition, value: point.value };
   }
   if (positionFields[0] === "rangeBoundary") {
-    if (!["start", "end"].includes(point.rangeBoundary)) {
+    if (!CURVE_RANGE_BOUNDARIES.includes(point.rangeBoundary)) {
       throw codedError("INVALID_ARGUMENTS", `points[${index}].rangeBoundary must be start or end`);
     }
     return { kind: "rangeBoundary", rangeBoundary: point.rangeBoundary, value: point.value };
@@ -2512,7 +2514,7 @@ function normalizeRange(range) {
     );
   }
   const coordinate = range.coordinate ?? "local";
-  if (!["local", "absolute"].includes(coordinate)) {
+  if (!CURVE_COORDINATES.includes(coordinate)) {
     throw codedError("INVALID_ARGUMENTS", 'range.coordinate must be "local" or "absolute"');
   }
   return { kind: "blick", fromBlick: range.fromBlick, toBlick: range.toBlick, coordinate };

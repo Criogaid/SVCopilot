@@ -66,8 +66,10 @@ import {
 import { TECHNIQUE_IR_MAX_TECHNIQUES } from "../server/src/pitch-techniques/ir.js";
 import { CANONICAL_PHASE_LIMIT_RAD } from "../server/src/pitch-techniques/model.js";
 import {
+  CURVE_COORDINATES,
   CURVE_EDIT_MODES,
   CURVE_OFFSET_UNITS,
+  CURVE_RANGE_BOUNDARIES,
   MAX_CURVE_OPERATIONS_PER_TRANSACTION,
 } from "../server/src/parameter-curve.js";
 import { PITCH_CONTROL_LIMITS } from "../server/src/pitch-control.js";
@@ -2239,9 +2241,11 @@ test("served domain vocabularies have one runtime owner", () => {
   assert.match(indexSource, /enum: Object\.keys\(INTENT_PRESETS\)/);
 });
 
-test("parameter-curve modes and offset units have one runtime and schema owner", async () => {
+test("parameter-curve vocabularies have one runtime and schema owner", async () => {
+  assert.deepEqual(CURVE_COORDINATES, ["local", "absolute"]);
   assert.deepEqual(CURVE_EDIT_MODES, ["replace", "add", "scale"]);
   assert.deepEqual(CURVE_OFFSET_UNITS, ["blick", "quarter", "beat"]);
+  assert.deepEqual(CURVE_RANGE_BOUNDARIES, ["start", "end"]);
 
   const schemas = await fetchServedSchemas([
     "sv_patch_parameter_curves",
@@ -2250,7 +2254,25 @@ test("parameter-curve modes and offset units have one runtime and schema owner",
   for (const name of ["sv_patch_parameter_curves", "sv_edit_phrase"]) {
     const schema = schemas[name];
     const curve = schemaAt(schema, ["properties", "curves", "items"]);
+    assert.deepEqual(curve.properties.range.properties.coordinate.enum, CURVE_COORDINATES, name);
     assert.deepEqual(curve.properties.mode.enum, CURVE_EDIT_MODES, `${name}.mode`);
+    assert.deepEqual(
+      schemaAt(schema, [
+        "properties",
+        "curves",
+        "items",
+        "properties",
+        "points",
+        "anyOf",
+        0,
+        "items",
+        "properties",
+        "rangeBoundary",
+        "enum",
+      ]),
+      CURVE_RANGE_BOUNDARIES,
+      `${name}.rangeBoundary`
+    );
     assert.deepEqual(
       schemaAt(schema, [
         "properties",
@@ -2297,14 +2319,20 @@ test("parameter-curve modes and offset units have one runtime and schema owner",
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
   const serviceSource = readFileSync(path.join(sourceDir, "parameter-curve.js"), "utf8");
+  assert.match(serviceSource, /CURVE_COORDINATES\.includes\(coordinate\)/);
   assert.match(serviceSource, /CURVE_EDIT_MODES\.includes\(request\.mode\)/);
   assert.match(serviceSource, /CURVE_OFFSET_UNITS\.includes\(offset\.unit\)/);
+  assert.match(serviceSource, /CURVE_RANGE_BOUNDARIES\.includes\(point\.rangeBoundary\)/);
 
   const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/enum: CURVE_COORDINATES/g)?.length, 1);
   assert.equal(indexSource.match(/enum: CURVE_EDIT_MODES/g)?.length, 2);
   assert.equal(indexSource.match(/enum: CURVE_OFFSET_UNITS/g)?.length, 2);
+  assert.equal(indexSource.match(/enum: CURVE_RANGE_BOUNDARIES/g)?.length, 1);
+  assert.doesNotMatch(indexSource, /\["local", "absolute"\]/);
   assert.doesNotMatch(indexSource, /\["replace", "add", "scale"\]/);
   assert.doesNotMatch(indexSource, /\["blick", "quarter", "beat"\]/);
+  assert.doesNotMatch(indexSource, /\["start", "end"\]/);
 });
 
 test("audition playback statuses have one runtime and schema owner", async () => {

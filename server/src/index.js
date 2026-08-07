@@ -91,8 +91,10 @@ import { MAX_OPERATIONS, NoteStructureService } from "./note-structure.js";
 import { NOTE_INDEX_SCHEMA } from "./note-index.js";
 import {
   BUILTIN_AUTOMATION_PARAMETERS,
+  CURVE_COORDINATES,
   CURVE_EDIT_MODES,
   CURVE_OFFSET_UNITS,
+  CURVE_RANGE_BOUNDARIES,
   MAX_CURVE_OPERATIONS_PER_TRANSACTION,
   ParameterCurveService,
 } from "./parameter-curve.js";
@@ -516,7 +518,7 @@ const CURVE_POSITION_PROPERTIES = {
   blick: { type: "integer" },
   anchor: NOTE_ANCHOR_SCHEMA,
   musicalPosition: MUSICAL_POSITION_SCHEMA,
-  rangeBoundary: { enum: ["start", "end"] },
+  rangeBoundary: { enum: CURVE_RANGE_BOUNDARIES },
   gap: NOTE_GAP_SCHEMA,
 };
 const CURVE_POSITION_SCHEMA = {
@@ -545,7 +547,7 @@ const CURVE_RANGE_SCHEMA = {
   properties: {
     fromBlick: { type: "integer" },
     toBlick: { type: "integer" },
-    coordinate: { enum: ["local", "absolute"], default: "local" },
+    coordinate: { enum: CURVE_COORDINATES, default: "local" },
     from: CURVE_POSITION_SCHEMA,
     to: CURVE_POSITION_SCHEMA,
   },
