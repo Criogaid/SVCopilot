@@ -4,6 +4,7 @@ import {
   validateTimeAxisEvidenceSummary,
 } from "./time-axis-evidence.mjs";
 import { HOST_SEMANTIC_STATUSES } from "../../server/src/terminology.js";
+import { deepFreezeJsonValue as deepFreeze } from "../../server/src/deep-freeze.js";
 
 export const HOST_PROFILE_KIND = "svcopilot-host-profile";
 export const HOST_PROFILE_SCHEMA_VERSION = "2.0.0";
@@ -862,10 +863,4 @@ function profileError(message) {
   const error = new Error(message);
   error.code = "INVALID_HOST_PROFILE";
   return error;
-}
-
-function deepFreeze(value) {
-  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const nested of Object.values(value)) deepFreeze(nested);
-  return Object.freeze(value);
 }

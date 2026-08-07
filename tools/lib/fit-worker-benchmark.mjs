@@ -1,5 +1,6 @@
 import { performance } from "node:perf_hooks";
 
+import { deepFreezeJsonValue as deepFreeze } from "../../server/src/deep-freeze.js";
 import {
   FIT_RICHARDS_PARAMETER_NAMES,
   FIT_WORKER_NODE_ENGINE,
@@ -471,10 +472,4 @@ function assertCandidate(candidate) {
 
 function assertPositiveSafeInteger(value, name) {
   if (!Number.isSafeInteger(value) || value < 1) throw new TypeError(`${name} must be positive`);
-}
-
-function deepFreeze(value) {
-  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const child of Object.values(value)) deepFreeze(child);
-  return Object.freeze(value);
 }

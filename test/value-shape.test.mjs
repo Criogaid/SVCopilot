@@ -79,4 +79,21 @@ test("deep JSON freezing has one owner and one intentional host-profile variant"
   assert.match(hostProfileSource, /^function\s+deepFreeze\s*\(/m);
   assert.doesNotMatch(hostProfileSource, /deep-freeze\.js/);
   assert.ok(hostProfileSource.indexOf("Object.freeze(value)") < hostProfileSource.indexOf("Object.values(value)"));
+
+  const toolConsumers = [
+    "api-surface.mjs",
+    "fit-worker-benchmark.mjs",
+    "host-behavior-profile.mjs",
+    "time-axis-evidence.mjs",
+  ];
+  const toolOffenders = [];
+  for (const file of toolConsumers) {
+    const source = readFileSync(
+      fileURLToPath(new URL(`../tools/lib/${file}`, import.meta.url)),
+      "utf8",
+    );
+    if (!source.includes("server/src/deep-freeze.js")) toolOffenders.push(`${file}:missing-import`);
+    if (/^function\s+deepFreeze\s*\(/m.test(source)) toolOffenders.push(`${file}:local-copy`);
+  }
+  assert.deepEqual(toolOffenders, []);
 });

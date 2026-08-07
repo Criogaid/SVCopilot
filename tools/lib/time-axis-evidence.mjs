@@ -1,5 +1,6 @@
 import { sha256ColonFromText, stableStringify } from "./stable-json.mjs";
 import { blickAtSeconds, secondsAtBlick } from "../../server/src/musical-time.js";
+import { deepFreezeJsonValue as deepFreeze } from "../../server/src/deep-freeze.js";
 
 export const TIME_AXIS_EVIDENCE_KIND = "svcopilot-time-axis-evidence";
 export const TIME_AXIS_EVIDENCE_SCHEMA_VERSION = "1.0.0";
@@ -591,10 +592,4 @@ function evidenceError(message) {
   const error = new Error(message);
   error.code = "INVALID_TIME_AXIS_EVIDENCE";
   return error;
-}
-
-function deepFreeze(value) {
-  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const nested of Object.values(value)) deepFreeze(nested);
-  return Object.freeze(value);
 }

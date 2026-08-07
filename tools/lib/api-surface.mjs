@@ -12,6 +12,8 @@
 //
 // 本模块只做归一化与比对，不读文件、不连宿主，因此可以在 npm test 里离线跑。
 
+import { deepFreezeJsonValue as deepFreeze } from "../../server/src/deep-freeze.js";
+
 export const API_SURFACE_EVIDENCE_KIND = "svcopilot-api-surface-evidence";
 export const API_SURFACE_SCHEMA_VERSION = "1.0.0";
 export const API_SURFACE_CAPTURE_SCHEMA_VERSION = "1.1.0";
@@ -844,10 +846,4 @@ function surfaceError(message) {
   const error = new Error(message);
   error.code = "INVALID_API_SURFACE_EVIDENCE";
   return error;
-}
-
-function deepFreeze(value) {
-  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const nested of Object.values(value)) deepFreeze(nested);
-  return Object.freeze(value);
 }
