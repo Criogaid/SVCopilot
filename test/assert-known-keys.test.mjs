@@ -104,7 +104,7 @@ test("no local copy of this helper is reintroduced", async () => {
   };
   await walk(srcDir);
 
-  // 9 份行为不同的变体刻意留在原处（details.path、自定义 code、不同消息结构等）。
+  // 8 份行为不同的变体刻意留在原处（details.path、自定义 code、不同消息结构等）。
   // 这份名单是白名单：新增文件不得再手写一份。
   assert.deepEqual(offenders.sort(), [
     "dense-codec.js",
@@ -112,8 +112,7 @@ test("no local copy of this helper is reintroduced", async () => {
     "pitch-correction-plan.js",
     "pitch-gesture-plan.js",
     "pitch-technique-analysis.js",
-    "pitch-techniques/compose.js",
-    "pitch-techniques/ir.js",
+    "pitch-techniques/known-keys.js",
     "pitch-techniques/pitch-delta-compiler.js",
     "pitch-techniques/time-grid.js",
   ]);

@@ -1,6 +1,7 @@
 import { contentHash } from "../canonical-json.js";
 import { PITCH_DELTA_LIMIT_CENT } from "./model.js";
 import { assertNormalizedTechniqueIr } from "./ir.js";
+import { assertKnownKeys } from "./known-keys.js";
 import { codedError } from "../coded-error.js";
 import { isRecord } from "../value-shape.js";
 
@@ -318,16 +319,6 @@ function assertGapValuesAreNull({ index, seconds, techniqueOrder, valuesByCanoni
 function clampContribution(value, maximum) {
   const clamped = Math.max(-maximum, Math.min(maximum, value));
   return Object.is(clamped, -0) ? 0 : clamped;
-}
-
-function assertKnownKeys(value, allowed, path) {
-  const allowedSet = new Set(allowed);
-  const unknown = Object.keys(value).filter((key) => !allowedSet.has(key));
-  if (unknown.length === 0) return;
-  throw codedError("INVALID_ARGUMENTS", `unknown field: ${unknown.join(", ")}`, {
-    path,
-    rule: `one of ${[...allowedSet].join(", ")}`,
-  });
 }
 
 function assertRecord(value, path) {
