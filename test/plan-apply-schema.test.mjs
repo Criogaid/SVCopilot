@@ -266,6 +266,62 @@ test("served processing schema exposes opt-in computed-pitch values", async () =
   );
 });
 
+test("served occurrence ordinals retain the current public bounds", async () => {
+  const schemas = await fetchServedSchemas([
+    "sv_wait_for_processing",
+    "sv_patch_notes",
+    "sv_compare_computed_pitch",
+    "sv_analyze_pitch_techniques",
+    "sv_plan_expression",
+    "sv_align_lyrics",
+    "sv_analyze_phrase",
+    "sv_style_profile",
+    "sv_validate_lyrics_prosody",
+    "sv_quantize_notes",
+    "sv_analyze_vocal_context",
+    "sv_get_parameter_curve",
+    "sv_patch_parameter_curves",
+    "sv_patch_pitch_controls",
+    "sv_plan_pitch_gesture",
+    "sv_bake_computed_pitch",
+    "sv_edit_phrase",
+    "sv_restructure_notes",
+    "sv_set_selection",
+  ]);
+  const occurrenceSchemas = [];
+  const resolveLocalRef = (root, value) => {
+    if (typeof value?.$ref !== "string" || !value.$ref.startsWith("#/")) return value;
+    return value.$ref
+      .slice(2)
+      .split("/")
+      .reduce((current, key) => current?.[key.replaceAll("~1", "/").replaceAll("~0", "~")], root);
+  };
+  const visit = (value, pathParts, root) => {
+    if (!value || typeof value !== "object") return;
+    for (const [key, child] of Object.entries(value)) {
+      const childPath = [...pathParts, key];
+      const resolved = resolveLocalRef(root, child);
+      if (key === "occurrence" && resolved?.type === "integer") {
+        occurrenceSchemas.push({ path: childPath.join("."), schema: resolved });
+      }
+      visit(child, childPath, root);
+    }
+  };
+  for (const [tool, schema] of Object.entries(schemas)) visit(schema, [tool], schema);
+
+  assert.equal(occurrenceSchemas.length, 21);
+  for (const { schema } of occurrenceSchemas) {
+    assert.equal(schema.type, "integer");
+    assert.equal(schema.minimum, 0);
+  }
+  assert.deepEqual(
+    occurrenceSchemas
+      .filter(({ schema }) => Object.hasOwn(schema, "maximum"))
+      .map(({ path, schema }) => ({ path, maximum: schema.maximum })),
+    [{ path: "sv_plan_pitch_gesture.properties.occurrence", maximum: Number.MAX_SAFE_INTEGER }]
+  );
+});
+
 test("served curve schema exposes the single-transaction operation budget", async () => {
   const schemas = await fetchServedSchemas(["sv_patch_parameter_curves"]);
   const curves = schemas.sv_patch_parameter_curves.properties.curves;
