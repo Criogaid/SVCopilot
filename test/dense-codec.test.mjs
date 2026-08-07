@@ -68,7 +68,14 @@ import { normalizeCurveInput } from "../server/src/parameter-curve.js";
           }
         ),
       }),
-    /unknown field: typo/
+    // 归属明确化：拒绝发生在 parameter-curve 的业务字段白名单，而不是 dense 解码层。
+    // 这条跨层保证（dense 编码不能绕过曲线业务校验）必须保留，所以仍走 encodeDense
+    // -> normalizeCurveInput，不改成直接 decodeDense。
+    (error) => {
+      assert.equal(error.code, "INVALID_ARGUMENTS");
+      assert.equal(error.message, "points[0] contains unknown field: typo");
+      return true;
+    }
   );
 }
 
@@ -199,7 +206,13 @@ import { normalizeCurveInput } from "../server/src/parameter-curve.js";
         points: [],
         injected: true,
       }),
-    /unknown fields/
+    // 这条走的是 dense 解码层自己的 assertKnownKeys，错误码由调用方注入
+    // （envelope 与 profile 是两类不同的失败），因此把 code 与消息一起锁定。
+    (error) => {
+      assert.equal(error.code, "INVALID_DENSE_ENVELOPE");
+      assert.equal(error.message, "envelope contains unknown fields: injected");
+      return true;
+    }
   );
   assert.throws(
     () =>
