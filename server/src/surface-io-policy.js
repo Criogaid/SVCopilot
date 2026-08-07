@@ -8,6 +8,7 @@
 // （`sv_describe` 既是工具又几乎是 operation 名），不带前缀会互相吞掉。
 
 import { buildOperationCatalog } from "./operation-catalog.js";
+import { MAX_PIPE_FRAME_BYTES } from "./pipe-frame.js";
 import {
   COMPACT_MAX_BYTES,
   ERROR_MAX_BYTES,
@@ -224,7 +225,7 @@ const RESOURCE_POLICIES = {
  */
 const BRIDGE_POLICIES = {
   read_note_fingerprints_v1: {
-    maxFrameBytes: 64 * 1024,
+    maxFrameBytes: MAX_PIPE_FRAME_BYTES,
     maxItems: 512,
     maxFields: 8,
     maxAllocations: 512 * 8,

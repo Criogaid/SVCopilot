@@ -30,7 +30,11 @@ import { BakeComputedPitchService } from "./bake-computed-pitch.js";
 import { ComputedPitchCompareService } from "./computed-pitch-compare.js";
 import { PitchTechniqueAnalysisService } from "./pitch-technique-analysis.js";
 import { ExpressionPlanService } from "./expression-plan.js";
-import { HarmonyPlanService } from "./harmony-plan.js";
+import {
+  HarmonyPlanService,
+  HARMONY_INTERVALS,
+  HARMONY_LYRICS_MODES,
+} from "./harmony-plan.js";
 import { LyricAlignService } from "./lyric-align.js";
 import { LyricProsodyService } from "./lyric-prosody.js";
 import { LyricsService } from "./lyrics.js";
@@ -71,12 +75,14 @@ import {
 } from "./workflow-guide.js";
 import { PhraseEditService } from "./phrase-edit.js";
 import { PhraseAnalysisService } from "./phrase-analysis.js";
-import { QuantizePlanService } from "./quantize-plan.js";
+import { QuantizePlanService, QUANTIZE_DIVISIONS } from "./quantize-plan.js";
+import { MUTATION_ACTIONS } from "./mutation-action.js";
 import { SelectionService } from "./selection.js";
 import { VocalContextAnalysisService } from "./vocal-context.js";
 import { MAX_PROJECT_PAGE_ITEMS, SnapshotService } from "./snapshot.js";
 import { StyleProfileService } from "./style-profile.js";
 import { PipeRelay, resolvePipePaths } from "./transport-pipe.js";
+import { MAX_PIPE_FRAME_BYTES } from "./pipe-frame.js";
 import { VoiceProfileService } from "./voice-profile.js";
 import { WorkflowExecutor } from "./workflow.js";
 import { encodeToolError, encodeToolResult } from "./mcp-result-encoder.js";
@@ -656,7 +662,7 @@ const PLAN_REF_SCHEMA = {
 // 它就等于同意写入。旧 schema 的 `dryRun: {default: false}` 让"我忘了填"和"我确实
 // 要提交"变成同一个请求。enum 没有默认值，因此 schema 层就能挡住漏填。
 const ACTION_SCHEMA = {
-  enum: ["dry_run", "commit"],
+  enum: MUTATION_ACTIONS,
   description:
     "Required. dry_run validates and reports the planned diff without any host write; commit writes and keeps every live preflight check. There is no default — a write must be asked for explicitly.",
 };
@@ -1775,7 +1781,7 @@ export const TOOLS = [
           type: "object",
           additionalProperties: false,
           properties: {
-            division: { enum: ["1/4", "1/8", "1/16", "1/32", "1/8T", "1/16T"] },
+            division: { enum: QUANTIZE_DIVISIONS },
           },
           required: ["division"],
         },
@@ -1834,7 +1840,7 @@ export const TOOLS = [
               description:
                 "Legacy name (third/sixth below/above) or a generalized {degree,direction,octaveOffset?} object (degrees 1-7 incl. unison, above/below, octave displacement).",
               anyOf: [
-                { enum: ["third_below", "third_above", "sixth_below", "sixth_above"] },
+                { enum: HARMONY_INTERVALS },
                 {
                   type: "object",
                   additionalProperties: false,
@@ -1892,7 +1898,7 @@ export const TOOLS = [
           required: ["minPitch", "maxPitch"],
           description: "Optional harmony register; out-of-range pitches octave-shift once, then skip.",
         },
-        lyricsMode: { enum: ["copy", "sustain"], default: "copy" },
+        lyricsMode: { enum: HARMONY_LYRICS_MODES, default: "copy" },
         notes: {
           type: "array",
           minItems: 1,
@@ -3624,7 +3630,7 @@ function capabilities() {
       perception: "human_only",
     },
     limits: {
-      maxFrameBytes: 64 * 1024,
+      maxFrameBytes: MAX_PIPE_FRAME_BYTES,
       maxQueuedCalls: 64,
       maxWorkflowSteps: 128,
       maxSnapshotPageSize: 200,

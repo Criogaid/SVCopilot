@@ -1,3 +1,5 @@
+import { elapsed } from "./service-timing.js";
+
 export function createOperationDiagnostics({ enabled, now = () => Date.now() } = {}) {
   if (!enabled) return null;
 
@@ -136,8 +138,4 @@ export function createOperationDiagnostics({ enabled, now = () => Date.now() } =
 
 export async function measureDiagnosticPhase(diagnostics, name, action) {
   return diagnostics ? diagnostics.measure(name, action) : action();
-}
-
-function elapsed(startedAt, finishedAt) {
-  return Math.max(0, finishedAt - startedAt);
 }

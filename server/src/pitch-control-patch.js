@@ -16,7 +16,7 @@ import {
 import { nestedProcessingStatus, waitForProcessing } from "./processing.js";
 import { resolvePlanReference, settlePlanLedger } from "./plan-reference.js";
 import { resolveMutationScope } from "./scope-source.js";
-import { ServiceTiming } from "./service-timing.js";
+import { elapsed, ServiceTiming } from "./service-timing.js";
 import { createHostScope } from "./snapshot.js";
 import { dryRunFromAction } from "./mutation-action.js";
 
@@ -1394,10 +1394,6 @@ function clampInteger(value, minimum, maximum, fallback) {
     throw codedError("INVALID_ARGUMENTS", `integer must be between ${minimum} and ${maximum}`);
   }
   return value;
-}
-
-function elapsed(startedAt, endedAt) {
-  return Math.max(0, endedAt - startedAt);
 }
 
 function isUnknownOutcomeError(error) {

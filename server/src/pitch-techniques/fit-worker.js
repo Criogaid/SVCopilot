@@ -1,6 +1,7 @@
 import { contentHash } from "../canonical-json.js";
 import { richardsTransition } from "./richards.js";
 import { codedError } from "../coded-error.js";
+import { isRecord } from "../value-shape.js";
 
 export const FIT_WORKER_PROTOCOL_VERSION = 1;
 export const FIT_RICHARDS_SEGMENT_OPERATION = "fit_richards_segment";
@@ -800,7 +801,7 @@ function normalizeNegativeZero(value) {
 }
 
 function assertRecord(value, path, code) {
-  if (value !== null && typeof value === "object" && !Array.isArray(value)) return;
+  if (isRecord(value)) return;
   throw codedError(code, "value must be an object", { path });
 }
 

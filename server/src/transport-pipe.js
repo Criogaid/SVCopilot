@@ -1,5 +1,6 @@
 import net from "node:net";
 import { EventEmitter } from "node:events";
+import { MAX_PIPE_FRAME_BYTES } from "./pipe-frame.js";
 
 const PIPE_PREFIX = "\\\\.\\pipe\\";
 
@@ -28,7 +29,7 @@ export class PipeRelay extends EventEmitter {
     proto = 2,
     timeoutMs = 10000,
     maxQueue = 64,
-    maxFrameBytes = 64 * 1024,
+    maxFrameBytes = MAX_PIPE_FRAME_BYTES,
   } = {}) {
     super();
     this.proto = proto;

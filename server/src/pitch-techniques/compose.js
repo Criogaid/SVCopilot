@@ -2,6 +2,7 @@ import { contentHash } from "../canonical-json.js";
 import { PITCH_DELTA_LIMIT_CENT } from "./model.js";
 import { assertNormalizedTechniqueIr } from "./ir.js";
 import { codedError } from "../coded-error.js";
+import { isRecord } from "../value-shape.js";
 
 export const TECHNIQUE_COMPOSITION_MAX_SAMPLES = 10_000;
 
@@ -330,7 +331,7 @@ function assertKnownKeys(value, allowed, path) {
 }
 
 function assertRecord(value, path) {
-  if (value !== null && typeof value === "object" && !Array.isArray(value)) return;
+  if (isRecord(value)) return;
   throw codedError("INVALID_ARGUMENTS", "value must be an object", { path });
 }
 

@@ -1,5 +1,6 @@
 import { contentHash } from "../canonical-json.js";
 import { codedError } from "../coded-error.js";
+import { isRecord } from "../value-shape.js";
 
 export const HOST_INTERPOLATION_POSTCONDITION_VERSION = 1;
 export const HOST_INTERPOLATION_MAX_BASELINE_SAMPLES = 256;
@@ -453,7 +454,7 @@ function sameCentValue(left, right) {
 }
 
 function assertRecord(value, label) {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+  if (!isRecord(value)) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be an object`);
   }
 }

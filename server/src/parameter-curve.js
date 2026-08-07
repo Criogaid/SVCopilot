@@ -10,6 +10,7 @@ import {
 } from "./musical-time.js";
 import { runChunkedMutation } from "./chunked-mutation.js";
 import { decodeDense } from "./dense-codec.js";
+import { elapsed } from "./service-timing.js";
 import {
   assertHostInterpolationPostconditionFitsCurve,
   assertHostInterpolationPostconditionMatchesPlanned,
@@ -2076,10 +2077,6 @@ async function timed(timings, key, now, task) {
   } finally {
     timings[key] += elapsed(startedAt, now());
   }
-}
-
-function elapsed(startedAt, endedAt) {
-  return Math.max(0, endedAt - startedAt);
 }
 
 function withCurveFailure(error, curveIndex, parameter, phase) {
