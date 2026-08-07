@@ -60,6 +60,7 @@ import { MAX_OPERATIONS } from "../server/src/note-structure.js";
 import { MUTATION_ACTIONS } from "../server/src/mutation-action.js";
 import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/plan-envelope.js";
 import { PHRASE_EDIT_REQUEST_LIMITS } from "../server/src/phrase-edit.js";
+import { HARMONIC_WINDOW_SIZES } from "../server/src/phrase-analysis.js";
 import { PITCH_CORRECTION_REQUEST_POLICY } from "../server/src/pitch-correction-plan.js";
 import { PitchGesturePlanService } from "../server/src/pitch-gesture-plan.js";
 import { PITCH_TECHNIQUE_ANALYSIS_DEFAULTS } from "../server/src/pitch-technique-analysis.js";
@@ -2320,6 +2321,25 @@ test("served domain vocabularies have one runtime owner", () => {
     assert.match(indexSource, new RegExp(`enum: ${owner}\\b`), owner);
   }
   assert.match(indexSource, /enum: Object\.keys\(INTENT_PRESETS\)/);
+});
+
+test("harmonic window sizes have one runtime and schema owner", async () => {
+  assert.deepEqual(HARMONIC_WINDOW_SIZES, ["bar", "half_bar"]);
+
+  const schemas = await fetchServedSchemas(["sv_analyze_phrase"]);
+  assert.deepEqual(
+    schemas.sv_analyze_phrase.properties.harmonicWindow.enum,
+    HARMONIC_WINDOW_SIZES
+  );
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const serviceSource = readFileSync(path.join(sourceDir, "phrase-analysis.js"), "utf8");
+  assert.match(serviceSource, /HARMONIC_WINDOW_SIZES\.includes\(harmonicWindow\)/);
+  assert.equal(serviceSource.match(/\["bar", "half_bar"\]/g)?.length, 1);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/enum: HARMONIC_WINDOW_SIZES/g)?.length, 1);
+  assert.doesNotMatch(indexSource, /\["bar", "half_bar"\]/);
 });
 
 test("parameter-curve vocabularies have one runtime and schema owner", async () => {

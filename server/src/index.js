@@ -137,7 +137,11 @@ import {
   musicWorkflowGuideRecipeIds,
 } from "./workflow-guide.js";
 import { PHRASE_EDIT_REQUEST_LIMITS, PhraseEditService } from "./phrase-edit.js";
-import { PhraseAnalysisService, PHRASE_ANALYSIS_INCLUDES } from "./phrase-analysis.js";
+import {
+  HARMONIC_WINDOW_SIZES,
+  PhraseAnalysisService,
+  PHRASE_ANALYSIS_INCLUDES,
+} from "./phrase-analysis.js";
 import { QuantizePlanService, QUANTIZE_DIVISIONS } from "./quantize-plan.js";
 import { MUTATION_ACTIONS } from "./mutation-action.js";
 import {
@@ -1679,7 +1683,7 @@ export const TOOLS = [
             'Defaults to key, scaleDegrees, phrases, statistics. scaleDegrees implies key detection. The harmonic-context sections (metricalRoles, chordCandidates, cadence, tensionResolution) are OPT-IN and every one of them declares evidenceScope:"melody_only".',
         },
         harmonicWindow: {
-          enum: ["bar", "half_bar"],
+          enum: HARMONIC_WINDOW_SIZES,
           default: "bar",
           description:
             "chordCandidates only: the span aggregated into one harmonic window. Notes spanning a boundary contribute their overlapping duration to each window.",

@@ -38,6 +38,7 @@ export const PHRASE_ANALYSIS_INCLUDES = Object.freeze([
   "statistics",
   ...HARMONIC_INCLUDES,
 ]);
+export const HARMONIC_WINDOW_SIZES = Object.freeze(["bar", "half_bar"]);
 // 默认只返回基础四项。P1-A 的和声语境 section 需要显式 include：它们体积更大，
 // 而且结论受"只观察到单旋律"的硬约束，不应在调用方没要求时悄悄塞进响应。
 const DEFAULT_INCLUDES = Object.freeze(["key", "scaleDegrees", "phrases", "statistics"]);
@@ -638,7 +639,7 @@ function normalizeAnalyzeRequest(request) {
     throw codedError("INVALID_ARGUMENTS", "phraseGapQuarter must be a number between 0.25 and 8");
   }
   const harmonicWindow = request.harmonicWindow ?? "bar";
-  if (!["bar", "half_bar"].includes(harmonicWindow)) {
+  if (!HARMONIC_WINDOW_SIZES.includes(harmonicWindow)) {
     throw codedError("INVALID_ARGUMENTS", 'harmonicWindow must be "bar" or "half_bar"');
   }
   const ambiguityThreshold = request.ambiguityThreshold ?? 0.08;
