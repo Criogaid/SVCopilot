@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { canonicalize, contentHash } from "../server/src/canonical-json.js";
 import { encodeToolError } from "../server/src/mcp-result-encoder.js";
+import { AUTOMATION_INTERPOLATION_METHODS } from "../server/src/pitch-techniques/automation-interpolation.js";
 import {
   canonicalizeTechniques as referenceCanonicalizeTechniques,
   SEMANTIC_NUMERIC_QUANTA as referenceSemanticNumericQuanta,
@@ -65,6 +66,35 @@ function vibrato(overrides = {}) {
     ...overrides,
   };
 }
+
+test("automation interpolation methods have one ordered vocabulary", async () => {
+  assert.deepEqual([...AUTOMATION_INTERPOLATION_METHODS], ["linear", "cosine", "cubic"]);
+
+  const { readFile, readdir } = await import("node:fs/promises");
+  const path = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const srcDir = fileURLToPath(new URL("../server/src/", import.meta.url));
+  const owner = path.join(srcDir, "pitch-techniques", "automation-interpolation.js");
+  const duplicate = /(?:new\s+Set\(|enum\s*:)\s*\[\s*"linear",\s*"cosine",\s*"cubic"\s*\]/;
+  const offenders = [];
+
+  const walk = async (dir) => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await walk(full);
+        continue;
+      }
+      if (!entry.name.endsWith(".js") || full === owner) continue;
+      if (duplicate.test(await readFile(full, "utf8"))) {
+        offenders.push(path.relative(srcDir, full).replace(/\\/g, "/"));
+      }
+    }
+  };
+  await walk(srcDir);
+
+  assert.deepEqual(offenders, []);
+});
 
 test("TechniqueIR unknown fields preserve the structured path contract", () => {
   assert.throws(

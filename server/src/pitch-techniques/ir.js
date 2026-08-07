@@ -4,6 +4,7 @@ import {
   SEMANTIC_NUMERIC_QUANTA as referenceSemanticNumericQuanta,
   TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA as referenceTechniqueIrNumericFieldSchema,
 } from "./model.js";
+import { AUTOMATION_INTERPOLATION_METHODS } from "./automation-interpolation.js";
 import { assertKnownKeys } from "./known-keys.js";
 import { codedError } from "../coded-error.js";
 import { isPlainRecord } from "../value-shape.js";
@@ -29,7 +30,7 @@ const CAPTURE_EVIDENCE_FIELDS = Object.freeze([
   "capturedAtContextId",
   "resolvedParameter",
 ]);
-const INTERPOLATION_METHODS = new Set(["linear", "cosine", "cubic"]);
+const INTERPOLATION_METHODS = new Set(AUTOMATION_INTERPOLATION_METHODS);
 const TECHNIQUE_KINDS = new Set(["portamento", "transient", "vibrato"]);
 const NORMALIZED_TECHNIQUE_IRS = new WeakSet();
 

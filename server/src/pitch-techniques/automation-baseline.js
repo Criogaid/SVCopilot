@@ -1,8 +1,9 @@
 import { contentHash } from "../canonical-json.js";
 import { codedError } from "../coded-error.js";
 import { isPlainRecord } from "../value-shape.js";
+import { AUTOMATION_INTERPOLATION_METHODS } from "./automation-interpolation.js";
 
-const INTERPOLATION_METHODS = new Set(["linear", "cosine", "cubic"]);
+const INTERPOLATION_METHODS = new Set(AUTOMATION_INTERPOLATION_METHODS);
 const TIME_EPSILON = 1e-9;
 
 export function createCapturedAutomationBaseline({ curve, contextId, parameter }) {

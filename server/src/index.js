@@ -68,6 +68,7 @@ import {
   HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES,
   HOST_INTERPOLATION_POSTCONDITION_VERSION,
 } from "./pitch-techniques/host-interpolation.js";
+import { AUTOMATION_INTERPOLATION_METHODS } from "./pitch-techniques/automation-interpolation.js";
 import {
   TECHNIQUE_IR_MODEL_VERSION,
   TECHNIQUE_IR_SCHEMA_VERSION,
@@ -582,7 +583,7 @@ const HOST_INTERPOLATION_POSTCONDITION_SCHEMA = {
       type: "object",
       additionalProperties: false,
       properties: {
-        method: { enum: ["linear", "cosine", "cubic"] },
+        method: { enum: AUTOMATION_INTERPOLATION_METHODS },
         source: { const: "host_getInterpolationMethod" },
         capturedAtContextId: { type: "string", minLength: 1 },
         resolvedParameter: { type: "string", minLength: 1 },

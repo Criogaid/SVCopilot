@@ -2,6 +2,7 @@ import { contentHash } from "../canonical-json.js";
 import { codedError } from "../coded-error.js";
 import { assertKnownKeys } from "../assert-known-keys.js";
 import { isRecord } from "../value-shape.js";
+import { AUTOMATION_INTERPOLATION_METHODS } from "./automation-interpolation.js";
 
 export const HOST_INTERPOLATION_POSTCONDITION_VERSION = 1;
 export const HOST_INTERPOLATION_MAX_BASELINE_SAMPLES = 256;
@@ -11,7 +12,7 @@ export const HOST_INTERPOLATION_MAX_TOTAL_SAMPLES =
   HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES + HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS;
 
 const BASELINE_FINGERPRINT_QUANTUM_CENT = 0.001;
-const INTERPOLATION_METHODS = new Set(["linear", "cosine", "cubic"]);
+const INTERPOLATION_METHODS = new Set(AUTOMATION_INTERPOLATION_METHODS);
 const SUPPORTED_PARAMETERS = new Set(["pitchDelta", "vibratoEnv"]);
 
 export function buildHostInterpolationPostcondition({
