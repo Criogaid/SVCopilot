@@ -25,8 +25,8 @@ import {
 import { composeTechniqueContributions } from "./pitch-techniques/compose.js";
 import { compilePitchDeltaMutationPlan } from "./pitch-techniques/pitch-delta-compiler.js";
 import {
+  buildHostInterpolationAdaptiveMidpoints,
   buildHostInterpolationPostcondition,
-  HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS,
   HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES,
 } from "./pitch-techniques/host-interpolation.js";
 import {
@@ -37,7 +37,6 @@ import {
 import { buildUniformSecondsGrid } from "./pitch-techniques/time-grid.js";
 import {
   createCapturedAutomationBaseline,
-  evaluateAutomationPoints,
   evaluateCapturedAutomation,
   PITCH_TECHNIQUE_CAPTURE_INCLUDE,
   pitchTechniqueCaptureEvidenceRequired,
@@ -1213,12 +1212,12 @@ function attachOneHostInterpolation({ curve, baseline, mandatoryPoints, maxFitEr
     blick,
     value: evaluateCapturedAutomation(baseline, blick),
   }));
-  const adaptiveMidpoints = buildAdaptiveMidpoints({
+  const adaptiveMidpoints = buildHostInterpolationAdaptiveMidpoints({
     points,
-    finalSupport,
-    method: baseline.method,
+    evaluationPoints: finalSupport,
+    interpolationMethod: baseline.method,
     defaultValue: baseline.defaultValue,
-    excluded: new Set(mandatory.map((sample) => sample.blick)),
+    excludedBlicks: mandatory.map((sample) => sample.blick),
   });
   return {
     ...curve,
@@ -1230,30 +1229,6 @@ function attachOneHostInterpolation({ curve, baseline, mandatoryPoints, maxFitEr
       maxFitErrorCent,
     }),
   };
-}
-
-function buildAdaptiveMidpoints({ points, finalSupport, method, defaultValue, excluded }) {
-  const candidates = [];
-  for (let index = 1; index < points.length; index += 1) {
-    const left = points[index - 1];
-    const right = points[index];
-    if (right.blick - left.blick < 2) continue;
-    const blick = left.blick + Math.floor((right.blick - left.blick) / 2);
-    if (excluded.has(blick)) continue;
-    candidates.push({
-      blick,
-      leftBlick: left.blick,
-      rightBlick: right.blick,
-      value: evaluateAutomationPoints({ method, defaultValue, points: finalSupport, blick }),
-    });
-  }
-  candidates.sort((left, right) => (
-    (right.rightBlick - right.leftBlick) - (left.rightBlick - left.leftBlick)
-    || left.blick - right.blick
-  ));
-  return candidates
-    .slice(0, HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS)
-    .sort((left, right) => left.blick - right.blick);
 }
 
 function encodeReplaceCurve(parameter, points) {

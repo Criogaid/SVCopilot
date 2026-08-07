@@ -13,10 +13,12 @@ import { PITCH_DELTA_LIMIT_CENT } from "./pitch-techniques/model.js";
 import {
   captureRemediation,
   createCapturedAutomationBaseline,
-  evaluateAutomationPoints,
   evaluateCapturedAutomation,
 } from "./pitch-techniques/automation-baseline.js";
-import { buildHostInterpolationPostcondition } from "./pitch-techniques/host-interpolation.js";
+import {
+  buildHostInterpolationAdaptiveMidpoints,
+  buildHostInterpolationPostcondition,
+} from "./pitch-techniques/host-interpolation.js";
 import {
   sameTechniqueSeconds as sameSeconds,
   TECHNIQUE_CENT_QUANTUM,
@@ -948,7 +950,12 @@ function buildCorrectionCurves({ solved, localBlicks, currentPitchDeltaCent, bas
 
 function maybeBuildHostInterpolation(baseline, points) {
   const mandatorySamples = samplePoints(points, 256);
-  const adaptiveMidpoints = buildAdaptiveMidpoints(baseline, points, mandatorySamples);
+  const adaptiveMidpoints = buildHostInterpolationAdaptiveMidpoints({
+    points,
+    interpolationMethod: baseline.method,
+    defaultValue: baseline.defaultValue,
+    excludedBlicks: mandatorySamples.map((sample) => sample.blick),
+  });
   if (mandatorySamples.length < 2 || adaptiveMidpoints.length === 0) return null;
   return buildHostInterpolationPostcondition({
     interpolationEvidence: baseline.interpolationEvidence,
@@ -969,36 +976,6 @@ function samplePoints(points, maximum) {
     sampled.push({ ...points[Math.round(index * (points.length - 1) / (maximum - 1))] });
   }
   return sampled;
-}
-
-function buildAdaptiveMidpoints(baseline, points, mandatorySamples) {
-  const mandatoryBlicks = new Set(mandatorySamples.map((sample) => sample.blick));
-  const candidates = [];
-  for (let index = 1; index < points.length; index += 1) {
-    const left = points[index - 1];
-    const right = points[index];
-    if (right.blick - left.blick < 2) continue;
-    const blick = left.blick + Math.floor((right.blick - left.blick) / 2);
-    if (mandatoryBlicks.has(blick)) continue;
-    candidates.push({
-      blick,
-      leftBlick: left.blick,
-      rightBlick: right.blick,
-      value: evaluateAutomationPoints({
-        method: baseline.method,
-        defaultValue: baseline.defaultValue,
-        points,
-        blick,
-      }),
-    });
-  }
-  candidates.sort((left, right) => (
-    (right.rightBlick - right.leftBlick) - (left.rightBlick - left.leftBlick)
-    || left.blick - right.blick
-  ));
-  return candidates
-    .slice(0, 128)
-    .sort((left, right) => left.blick - right.blick);
 }
 
 function sealCorrectionPlan({

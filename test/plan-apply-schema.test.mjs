@@ -1016,6 +1016,10 @@ test("pitch-gesture planner and schema use the canonical technique limits", asyn
     path.resolve(testDir, "..", "server", "src", "pitch-gesture-plan.js"),
     "utf8"
   );
+  const hostInterpolationSource = readFileSync(
+    path.resolve(testDir, "..", "server", "src", "pitch-techniques", "host-interpolation.js"),
+    "utf8"
+  );
   assert.match(
     indexSource,
     /name: "sv_plan_pitch_gesture"[\s\S]*?gestures:\s*\{[\s\S]*?maxItems: TECHNIQUE_IR_MAX_TECHNIQUES/
@@ -1031,7 +1035,7 @@ test("pitch-gesture planner and schema use the canonical technique limits", asyn
     /\.slice\(0, HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES\)/
   );
   assert.match(
-    plannerSource,
+    hostInterpolationSource,
     /\.slice\(0, HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS\)/
   );
   assert.match(plannerSource, /-CANONICAL_PHASE_LIMIT_RAD/);

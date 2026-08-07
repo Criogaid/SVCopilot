@@ -4,7 +4,10 @@ import { deepFreezeJsonValue as deepFreeze } from "../deep-freeze.js";
 import { assertKnownKeys } from "../assert-known-keys.js";
 import { isRecord } from "../value-shape.js";
 import { AUTOMATION_INTERPOLATION_METHODS } from "./automation-interpolation.js";
-import { PITCH_TECHNIQUE_AUTOMATION_PARAMETERS } from "./automation-baseline.js";
+import {
+  evaluateAutomationPoints,
+  PITCH_TECHNIQUE_AUTOMATION_PARAMETERS,
+} from "./automation-baseline.js";
 
 export const HOST_INTERPOLATION_POSTCONDITION_VERSION = 1;
 export const HOST_INTERPOLATION_MAX_BASELINE_SAMPLES = 256;
@@ -16,6 +19,42 @@ export const HOST_INTERPOLATION_MAX_TOTAL_SAMPLES =
 const BASELINE_FINGERPRINT_QUANTUM_CENT = 0.001;
 const INTERPOLATION_METHODS = new Set(AUTOMATION_INTERPOLATION_METHODS);
 const SUPPORTED_PARAMETERS = new Set(PITCH_TECHNIQUE_AUTOMATION_PARAMETERS);
+
+export function buildHostInterpolationAdaptiveMidpoints({
+  points,
+  evaluationPoints = points,
+  interpolationMethod,
+  defaultValue,
+  excludedBlicks = [],
+}) {
+  const excluded = new Set(excludedBlicks);
+  const candidates = [];
+  for (let index = 1; index < points.length; index += 1) {
+    const left = points[index - 1];
+    const right = points[index];
+    if (right.blick - left.blick < 2) continue;
+    const blick = left.blick + Math.floor((right.blick - left.blick) / 2);
+    if (excluded.has(blick)) continue;
+    candidates.push({
+      blick,
+      leftBlick: left.blick,
+      rightBlick: right.blick,
+      value: evaluateAutomationPoints({
+        method: interpolationMethod,
+        defaultValue,
+        points: evaluationPoints,
+        blick,
+      }),
+    });
+  }
+  candidates.sort((left, right) => (
+    (right.rightBlick - right.leftBlick) - (left.rightBlick - left.leftBlick)
+    || left.blick - right.blick
+  ));
+  return candidates
+    .slice(0, HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS)
+    .sort((left, right) => left.blick - right.blick);
+}
 
 export function buildHostInterpolationPostcondition({
   interpolationEvidence,

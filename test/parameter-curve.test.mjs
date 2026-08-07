@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { ArtifactStore, planReference } from "../server/src/artifact-store.js";
 import { ExecutionCoordinator } from "../server/src/execution-coordinator.js";
 import { ParameterCurveService } from "../server/src/parameter-curve.js";
 import { buildPlanArtifact } from "../server/src/plan-reference.js";
 import {
+  buildHostInterpolationAdaptiveMidpoints,
   buildHostInterpolationPostcondition,
   createHostInterpolationBaselineFingerprint,
   normalizeHostInterpolationPostcondition,
@@ -464,6 +467,44 @@ function hostInterpolationConfig({
     maxFitErrorCent,
   });
 }
+
+test("host interpolation adaptive midpoint generation has one algorithm", () => {
+  const midpoints = buildHostInterpolationAdaptiveMidpoints({
+    points: [
+      { blick: 0, value: 0 },
+      { blick: 10, value: 10 },
+      { blick: 30, value: 30 },
+    ],
+    evaluationPoints: [
+      { blick: 0, value: 0 },
+      { blick: 30, value: 60 },
+    ],
+    interpolationMethod: "linear",
+    defaultValue: 0,
+    excludedBlicks: [5],
+  });
+  assert.deepEqual(midpoints, [
+    { blick: 20, leftBlick: 10, rightBlick: 30, value: 40 },
+  ]);
+
+  for (const file of ["pitch-gesture-plan.js", "pitch-correction-plan.js"]) {
+    const source = readFileSync(
+      fileURLToPath(new URL(`../server/src/${file}`, import.meta.url)),
+      "utf8"
+    );
+    assert.doesNotMatch(source, /function buildAdaptiveMidpoints\(/, file);
+  }
+  const owner = readFileSync(
+    fileURLToPath(
+      new URL("../server/src/pitch-techniques/host-interpolation.js", import.meta.url)
+    ),
+    "utf8"
+  );
+  assert.equal(
+    owner.match(/export function buildHostInterpolationAdaptiveMidpoints\(/g)?.length,
+    1
+  );
+});
 
 function pitchDeltaCurveRequest(overrides = {}) {
   return oneCurve({
