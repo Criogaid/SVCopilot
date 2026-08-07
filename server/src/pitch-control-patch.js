@@ -50,6 +50,7 @@ import { normalizeExpectedNotes } from "./expected-note-fingerprint.js";
 
 const MAX_OPERATIONS = PITCH_CONTROL_LIMITS.operationsPerRequest;
 const MAX_CURVE_POINTS = PITCH_CONTROL_LIMITS.curvePointsPerControl;
+export const PITCH_CONTROL_WAIT_KINDS = Object.freeze(["none", "computedPitch"]);
 
 export class PitchControlPatchService {
   constructor(
@@ -1155,7 +1156,7 @@ function normalizeRequest(request) {
     );
   }
   const waitFor = request.waitFor ?? "none";
-  if (!["none", "computedPitch"].includes(waitFor)) {
+  if (!PITCH_CONTROL_WAIT_KINDS.includes(waitFor)) {
     throw codedError("INVALID_ARGUMENTS", "waitFor must be none or computedPitch");
   }
   return {

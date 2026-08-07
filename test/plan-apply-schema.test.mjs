@@ -78,6 +78,7 @@ import {
   MAX_CURVE_OPERATIONS_PER_TRANSACTION,
 } from "../server/src/parameter-curve.js";
 import { PITCH_CONTROL_LIMITS } from "../server/src/pitch-control.js";
+import { PITCH_CONTROL_WAIT_KINDS } from "../server/src/pitch-control-patch.js";
 import {
   MUTATION_PROCESSING_WAIT_KINDS,
   PROCESSING_KINDS,
@@ -1370,11 +1371,13 @@ test("processing wait kinds have one runtime and schema owner", async () => {
     "phonemes",
     "computedAttributes",
   ]);
+  assert.deepEqual(PITCH_CONTROL_WAIT_KINDS, ["none", "computedPitch"]);
 
   const schemas = await fetchServedSchemas([
     "sv_wait_for_processing",
     "sv_set_lyrics",
     "sv_patch_notes",
+    "sv_patch_pitch_controls",
     "sv_edit_phrase",
     "sv_restructure_notes",
   ]);
@@ -1386,6 +1389,10 @@ test("processing wait kinds have one runtime and schema owner", async () => {
     schemas.sv_patch_notes.properties.executionOptions.properties.waitFor.enum,
     PROCESSING_WAIT_KINDS
   );
+  assert.deepEqual(
+    schemas.sv_patch_pitch_controls.properties.waitFor.enum,
+    PITCH_CONTROL_WAIT_KINDS
+  );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
   for (const file of ["lyrics.js", "note-patch.js", "note-structure.js", "phrase-edit.js"]) {
@@ -1395,12 +1402,20 @@ test("processing wait kinds have one runtime and schema owner", async () => {
   }
   const processingSource = readFileSync(path.join(sourceDir, "processing.js"), "utf8");
   assert.match(processingSource, /PROCESSING_KINDS\.includes\(kind\)/);
+  const pitchControlSource = readFileSync(
+    path.join(sourceDir, "pitch-control-patch.js"),
+    "utf8"
+  );
+  assert.match(pitchControlSource, /PITCH_CONTROL_WAIT_KINDS\.includes\(waitFor\)/);
+  assert.equal(pitchControlSource.match(/\["none", "computedPitch"\]/g)?.length, 1);
 
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(indexSource.match(/enum: PROCESSING_KINDS/g)?.length, 1);
   assert.equal(indexSource.match(/enum: PROCESSING_WAIT_KINDS/g)?.length, 1);
   assert.equal(indexSource.match(/enum: MUTATION_PROCESSING_WAIT_KINDS/g)?.length, 4);
+  assert.equal(indexSource.match(/enum: PITCH_CONTROL_WAIT_KINDS/g)?.length, 1);
   assert.doesNotMatch(indexSource, /\["none", "phonemes", "computedAttributes"(?:, "computedPitch")?\]/);
+  assert.doesNotMatch(indexSource, /\["none", "computedPitch"\]/);
 });
 
 test("computed-pitch sampling fields and minimums have one runtime and schema owner", async () => {

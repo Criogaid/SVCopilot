@@ -101,7 +101,10 @@ import {
   ParameterCurveService,
 } from "./parameter-curve.js";
 import { PITCH_CONTROL_LIMITS } from "./pitch-control.js";
-import { PitchControlPatchService } from "./pitch-control-patch.js";
+import {
+  PitchControlPatchService,
+  PITCH_CONTROL_WAIT_KINDS,
+} from "./pitch-control-patch.js";
 import { EXPECTED_NOTES_SCHEMA } from "./expected-note-fingerprint.js";
 import {
   PITCH_CORRECTION_REQUEST_POLICY,
@@ -2195,7 +2198,7 @@ export const TOOLS = [
           description: "Only atomic:true is supported; atomic:false is rejected, never silently ignored.",
         },
         waitFor: {
-          enum: ["none", "computedPitch"],
+          enum: PITCH_CONTROL_WAIT_KINDS,
           default: "none",
           description: "Post-commit observation only; a failure here never reclassifies a verified write.",
         },
