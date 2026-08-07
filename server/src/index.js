@@ -81,6 +81,8 @@ import {
 import { LyricProsodyService, PROSODY_CHECKS } from "./lyric-prosody.js";
 import { LyricsService } from "./lyrics.js";
 import {
+  COMPUTED_PITCH_SAMPLING_FIELDS,
+  COMPUTED_PITCH_SAMPLING_POLICY,
   RANGE_CAPTURE_LIMITS,
   RANGE_PAGE_LIMITS,
   RANGE_REQUEST_LIMITS,
@@ -1051,19 +1053,19 @@ export const TOOLS = [
         },
         startBlick: {
           type: "integer",
-          minimum: 0,
+          minimum: COMPUTED_PITCH_SAMPLING_POLICY.startBlick.minimum,
           description:
             'Computed pitch only. Optional when inferred from a range context captured with include:["computedPitch"]; otherwise required.',
         },
         intervalBlick: {
           type: "integer",
-          minimum: 1,
+          minimum: COMPUTED_PITCH_SAMPLING_POLICY.intervalBlick.minimum,
           description:
             'Computed pitch only. Optional when inferred from a range context captured with include:["computedPitch"]; otherwise required.',
         },
         frames: {
           type: "integer",
-          minimum: 1,
+          minimum: COMPUTED_PITCH_SAMPLING_POLICY.frames.minimum,
           maximum: RANGE_REQUEST_LIMITS.computedPitchFramesPerGroup,
           description:
             'Computed pitch only. Optional when inferred from a range context captured with include:["computedPitch"]; otherwise required.',
@@ -1278,12 +1280,18 @@ export const TOOLS = [
           properties: {
             frames: {
               type: "integer",
-              minimum: 1,
+              minimum: COMPUTED_PITCH_SAMPLING_POLICY.frames.minimum,
               maximum: RANGE_REQUEST_LIMITS.computedPitchFramesPerGroup,
               default: 160,
             },
-            startBlick: { type: "integer", minimum: 0 },
-            intervalBlick: { type: "integer", minimum: 1 },
+            startBlick: {
+              type: "integer",
+              minimum: COMPUTED_PITCH_SAMPLING_POLICY.startBlick.minimum,
+            },
+            intervalBlick: {
+              type: "integer",
+              minimum: COMPUTED_PITCH_SAMPLING_POLICY.intervalBlick.minimum,
+            },
           },
         },
         budgets: {
@@ -2431,11 +2439,20 @@ export const TOOLS = [
           additionalProperties: false,
           description: "Optional explicit sampling (startBlick/intervalBlick/frames, absolute BLICK). Omit to inherit the snapshot's captured computed pitch.",
           properties: {
-            startBlick: { type: "integer", minimum: 0 },
-            intervalBlick: { type: "integer", minimum: 1 },
-            frames: { type: "integer", minimum: 1 },
+            startBlick: {
+              type: "integer",
+              minimum: COMPUTED_PITCH_SAMPLING_POLICY.startBlick.minimum,
+            },
+            intervalBlick: {
+              type: "integer",
+              minimum: COMPUTED_PITCH_SAMPLING_POLICY.intervalBlick.minimum,
+            },
+            frames: {
+              type: "integer",
+              minimum: COMPUTED_PITCH_SAMPLING_POLICY.frames.minimum,
+            },
           },
-          required: ["startBlick", "intervalBlick", "frames"],
+          required: COMPUTED_PITCH_SAMPLING_FIELDS,
         },
         strategy: {
           enum: BAKE_STRATEGIES,

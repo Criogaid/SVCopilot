@@ -1,4 +1,7 @@
-import { getStoredComputedPitch } from "./musical-range.js";
+import {
+  COMPUTED_PITCH_SAMPLING_FIELDS,
+  getStoredComputedPitch,
+} from "./musical-range.js";
 import { codedError, isRecord } from "./pitch-control.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
 import { ServiceTiming } from "./service-timing.js";
@@ -505,8 +508,8 @@ function normalizeBakeRequest(request) {
   let sampling = null;
   if (request.sampling !== undefined) {
     if (!isRecord(request.sampling)) throw codedError("INVALID_ARGUMENTS", "sampling must be an object");
-    assertKnownKeys(request.sampling, ["startBlick", "intervalBlick", "frames"], "sampling");
-    for (const field of ["startBlick", "intervalBlick", "frames"]) {
+    assertKnownKeys(request.sampling, COMPUTED_PITCH_SAMPLING_FIELDS, "sampling");
+    for (const field of COMPUTED_PITCH_SAMPLING_FIELDS) {
       if (!Number.isSafeInteger(request.sampling[field]) || request.sampling[field] < 0) {
         throw codedError("INVALID_ARGUMENTS", `sampling.${field} must be a non-negative safe integer`);
       }

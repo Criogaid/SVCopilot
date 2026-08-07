@@ -28,6 +28,14 @@ import { codedError } from "./coded-error.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
 import { isRecord } from "./value-shape.js";
 
+export const COMPUTED_PITCH_SAMPLING_POLICY = Object.freeze({
+  startBlick: Object.freeze({ minimum: 0 }),
+  intervalBlick: Object.freeze({ minimum: 1 }),
+  frames: Object.freeze({ minimum: 1 }),
+});
+export const COMPUTED_PITCH_SAMPLING_FIELDS = Object.freeze(
+  Object.keys(COMPUTED_PITCH_SAMPLING_POLICY)
+);
 export const RANGE_CAPTURE_LIMITS = Object.freeze({
   notes: 2_000,
   automationPoints: 20_000,
@@ -1344,7 +1352,7 @@ function validateRangeRequestShape(request) {
   if (isRecord(request.computedPitchSampling)) {
     assertKnownKeys(
       request.computedPitchSampling,
-      ["frames", "startBlick", "intervalBlick"],
+      COMPUTED_PITCH_SAMPLING_FIELDS,
       "computedPitchSampling"
     );
   }
@@ -1373,7 +1381,7 @@ function normalizeComputedPitchSampling(value) {
   return {
     frames: clampInteger(
       value.frames,
-      1,
+      COMPUTED_PITCH_SAMPLING_POLICY.frames.minimum,
       RANGE_REQUEST_LIMITS.computedPitchFramesPerGroup,
       160,
       "computedPitchSampling.frames"
@@ -1383,7 +1391,7 @@ function normalizeComputedPitchSampling(value) {
       : {
           startBlick: clampInteger(
             value.startBlick,
-            0,
+            COMPUTED_PITCH_SAMPLING_POLICY.startBlick.minimum,
             Number.MAX_SAFE_INTEGER,
             undefined,
             "computedPitchSampling.startBlick"
@@ -1394,7 +1402,7 @@ function normalizeComputedPitchSampling(value) {
       : {
           intervalBlick: clampInteger(
             value.intervalBlick,
-            1,
+            COMPUTED_PITCH_SAMPLING_POLICY.intervalBlick.minimum,
             Number.MAX_SAFE_INTEGER,
             undefined,
             "computedPitchSampling.intervalBlick"

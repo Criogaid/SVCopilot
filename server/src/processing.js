@@ -1,5 +1,10 @@
 import { analyzePhonemeResult, observedArrayIndices } from "./phoneme-state.js";
-import { getStoredComputedPitch, RANGE_REQUEST_LIMITS } from "./musical-range.js";
+import {
+  COMPUTED_PITCH_SAMPLING_FIELDS,
+  COMPUTED_PITCH_SAMPLING_POLICY,
+  getStoredComputedPitch,
+  RANGE_REQUEST_LIMITS,
+} from "./musical-range.js";
 import { selectOccurrenceByOrdinal } from "./scope-source.js";
 import { createHostScope } from "./snapshot.js";
 import { ServiceTiming } from "./service-timing.js";
@@ -454,7 +459,7 @@ async function resolveProcessingContext(host, stored, contextId, requestedOccurr
 }
 
 function completeComputedPitchSampling(options, capturedSampling) {
-  for (const name of ["startBlick", "intervalBlick", "frames"]) {
+  for (const name of COMPUTED_PITCH_SAMPLING_FIELDS) {
     options[name] ??= capturedSampling?.[name];
   }
   validateComputedPitchSampling(options, { allowMissing: false });
@@ -467,11 +472,7 @@ function completeComputedPitchSampling(options, capturedSampling) {
 }
 
 function validateComputedPitchSampling(values, { allowMissing }) {
-  for (const [name, minimum] of [
-    ["startBlick", 0],
-    ["intervalBlick", 1],
-    ["frames", 1],
-  ]) {
+  for (const [name, { minimum }] of Object.entries(COMPUTED_PITCH_SAMPLING_POLICY)) {
     const value = values[name];
     if (value === undefined && allowMissing) continue;
     if (value === undefined) {

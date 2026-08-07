@@ -46,6 +46,10 @@ import {
 } from "../server/src/expected-note-fingerprint.js";
 import { HARMONY_KEY_MODES, HarmonyPlanService } from "../server/src/harmony-plan.js";
 import {
+  COMPUTED_PITCH_SAMPLING_FIELDS,
+  COMPUTED_PITCH_SAMPLING_POLICY,
+} from "../server/src/musical-range.js";
+import {
   MAX_LYRIC_TEXT_LENGTH,
   LyricAlignService,
 } from "../server/src/lyric-align.js";
@@ -1392,6 +1396,83 @@ test("processing wait kinds have one runtime and schema owner", async () => {
   assert.equal(indexSource.match(/enum: PROCESSING_WAIT_KINDS/g)?.length, 1);
   assert.equal(indexSource.match(/enum: MUTATION_PROCESSING_WAIT_KINDS/g)?.length, 4);
   assert.doesNotMatch(indexSource, /\["none", "phonemes", "computedAttributes"(?:, "computedPitch")?\]/);
+});
+
+test("computed-pitch sampling fields and minimums have one runtime and schema owner", async () => {
+  assert.deepEqual(COMPUTED_PITCH_SAMPLING_FIELDS, [
+    "startBlick",
+    "intervalBlick",
+    "frames",
+  ]);
+  assert.deepEqual(COMPUTED_PITCH_SAMPLING_POLICY, {
+    startBlick: { minimum: 0 },
+    intervalBlick: { minimum: 1 },
+    frames: { minimum: 1 },
+  });
+
+  const schemas = await fetchServedSchemas([
+    "sv_wait_for_processing",
+    "sv_snapshot_range",
+    "sv_bake_computed_pitch",
+  ]);
+  const samplingProperties = [
+    schemas.sv_wait_for_processing.properties,
+    schemas.sv_snapshot_range.properties.computedPitchSampling.properties,
+    schemas.sv_bake_computed_pitch.properties.sampling.properties,
+  ];
+  for (const properties of samplingProperties) {
+    for (const field of COMPUTED_PITCH_SAMPLING_FIELDS) {
+      assert.equal(properties[field].minimum, COMPUTED_PITCH_SAMPLING_POLICY[field].minimum, field);
+    }
+  }
+  assert.deepEqual(
+    schemas.sv_bake_computed_pitch.properties.sampling.required,
+    COMPUTED_PITCH_SAMPLING_FIELDS
+  );
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const rangeSource = readFileSync(path.join(sourceDir, "musical-range.js"), "utf8");
+  assert.match(rangeSource, /assertKnownKeys\(\s*request\.computedPitchSampling,\s*COMPUTED_PITCH_SAMPLING_FIELDS/);
+  for (const field of COMPUTED_PITCH_SAMPLING_FIELDS) {
+    assert.match(
+      rangeSource,
+      new RegExp(`COMPUTED_PITCH_SAMPLING_POLICY\\.${field}\\.minimum`),
+      field
+    );
+  }
+
+  const bakeSource = readFileSync(path.join(sourceDir, "bake-computed-pitch.js"), "utf8");
+  assert.match(bakeSource, /assertKnownKeys\(request\.sampling, COMPUTED_PITCH_SAMPLING_FIELDS/);
+  assert.match(bakeSource, /for \(const field of COMPUTED_PITCH_SAMPLING_FIELDS\)/);
+  const processingSource = readFileSync(path.join(sourceDir, "processing.js"), "utf8");
+  assert.match(processingSource, /for \(const name of COMPUTED_PITCH_SAMPLING_FIELDS\)/);
+  assert.match(
+    processingSource,
+    /Object\.entries\(COMPUTED_PITCH_SAMPLING_POLICY\)/
+  );
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  for (const field of COMPUTED_PITCH_SAMPLING_FIELDS) {
+    assert.equal(
+      indexSource.match(new RegExp(`COMPUTED_PITCH_SAMPLING_POLICY\\.${field}\\.minimum`, "g"))
+        ?.length,
+      3,
+      field
+    );
+  }
+  assert.equal(indexSource.match(/required: COMPUTED_PITCH_SAMPLING_FIELDS/g)?.length, 1);
+  const waitToolSource = indexSource.slice(
+    indexSource.indexOf('name: "sv_wait_for_processing"'),
+    indexSource.indexOf('name: "sv_set_lyrics"')
+  );
+  assert.match(waitToolSource, /expectedNotes:\s*{\s*type: "integer",\s*minimum: 0,/);
+  assert.match(
+    waitToolSource,
+    /startBlick:\s*{\s*type: "integer",\s*minimum: COMPUTED_PITCH_SAMPLING_POLICY\.startBlick\.minimum,/
+  );
+  for (const source of [rangeSource, bakeSource, processingSource]) {
+    assert.doesNotMatch(source, /\["startBlick", "intervalBlick", "frames"\]/);
+  }
 });
 
 test("served audition descriptions expose the terminal polling contract", async () => {
