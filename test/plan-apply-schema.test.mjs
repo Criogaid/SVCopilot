@@ -53,6 +53,7 @@ import { NOTE_INDEX_SCHEMA } from "../server/src/note-index.js";
 import { NOTE_FINGERPRINT_FIELDS } from "../server/src/note-fingerprint-reader.js";
 import { MAX_PATCHES } from "../server/src/note-patch.js";
 import { MAX_OPERATIONS } from "../server/src/note-structure.js";
+import { MUTATION_ACTIONS } from "../server/src/mutation-action.js";
 import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/plan-envelope.js";
 import { PHRASE_EDIT_REQUEST_LIMITS } from "../server/src/phrase-edit.js";
 import { PITCH_CORRECTION_REQUEST_POLICY } from "../server/src/pitch-correction-plan.js";
@@ -1515,6 +1516,7 @@ test("planner outputs validate against the schemas the real server serves", asyn
 });
 
 test("served mutation schemas accept only an explicit planRef execution action", async () => {
+  assert.deepEqual(MUTATION_ACTIONS, ["dry_run", "commit"]);
   const schemas = await fetchServedSchemas([
     "sv_patch_notes",
     "sv_patch_parameter_curves",
@@ -1525,6 +1527,7 @@ test("served mutation schemas accept only an explicit planRef execution action",
   const reference = "a_schemaExample";
 
   for (const [toolName, schema] of Object.entries(schemas)) {
+    assert.deepEqual(schema.properties.action.enum, MUTATION_ACTIONS, toolName);
     const validate = compile(schema);
     assertValid(
       validate,
@@ -1553,6 +1556,13 @@ test("served mutation schemas accept only an explicit planRef execution action",
       `${toolName} must reject the legacy planRef object`
     );
   }
+
+  const planReferenceSource = readFileSync(
+    path.resolve(testDir, "..", "server", "src", "plan-reference.js"),
+    "utf8"
+  );
+  assert.match(planReferenceSource, /MUTATION_ACTIONS\.includes\(action\)/);
+  assert.doesNotMatch(planReferenceSource, /\["dry_run", "commit"\]/);
 });
 
 test("served curve schemas accept dense-table-v1 points on batch and phrase writes", async () => {

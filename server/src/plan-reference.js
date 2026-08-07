@@ -1,6 +1,7 @@
 // 规划引用解析：把只读 plan artifact 展开为目标 mutation 工具的规范请求。
 // 目标工具仍须走自己的 normalization、target resolution、shared-target 检查、live preflight 和 rollback。
 import { canonicalClone } from "./canonical-json.js";
+import { MUTATION_ACTIONS } from "./mutation-action.js";
 import { operationNameForTool } from "./operation-catalog.js";
 import { assertSealedCapsuleSatisfies } from "./scope-source.js";
 import { codedError } from "./coded-error.js";
@@ -53,7 +54,7 @@ export function resolvePlanReference({
       `plan targets ${plan.targetTool}, expected ${expectedTargetTool}`
     );
   }
-  if (!["dry_run", "commit"].includes(action)) {
+  if (!MUTATION_ACTIONS.includes(action)) {
     throw codedError("INVALID_ARGUMENTS", "planRef action must be dry_run or commit");
   }
   // PlanRef 始终消费自身封存的只读 capsule。若原 Context 尚在时改走 SnapshotStore，
