@@ -109,6 +109,7 @@ import {
   SelectionService,
 } from "./selection.js";
 import {
+  VOCAL_CONTEXT_BUDGET_POLICY,
   VOCAL_CONTEXT_SECTIONS,
   VocalContextAnalysisService,
 } from "./vocal-context.js";
@@ -1922,10 +1923,13 @@ export const TOOLS = [
           type: "object",
           additionalProperties: false,
           properties: {
-            issues: { type: "integer", minimum: 1, maximum: 500, default: 50 },
-            perNote: { type: "integer", minimum: 1, maximum: 2000, default: 100 },
-            anomalySegments: { type: "integer", minimum: 1, maximum: 200, default: 20 },
-            bytes: { type: "integer", minimum: 8192, maximum: 200000, default: 60000 },
+            issues: { type: "integer", ...VOCAL_CONTEXT_BUDGET_POLICY.issues },
+            perNote: { type: "integer", ...VOCAL_CONTEXT_BUDGET_POLICY.perNote },
+            anomalySegments: {
+              type: "integer",
+              ...VOCAL_CONTEXT_BUDGET_POLICY.anomalySegments,
+            },
+            bytes: { type: "integer", ...VOCAL_CONTEXT_BUDGET_POLICY.bytes },
           },
           description:
             "Per-section item caps plus a response byte budget. Exceeding bytes drops per-section item lists (never the summaries, topFindings, or nextSteps) and warns RESPONSE_BUDGET_APPLIED.",

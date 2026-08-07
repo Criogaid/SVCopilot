@@ -45,6 +45,7 @@ import { QuantizePlanService } from "../server/src/quantize-plan.js";
 import { MAX_SELECTION_NOTE_IDS } from "../server/src/selection.js";
 import { SnapshotStore } from "../server/src/snapshot.js";
 import { MAX_STYLE_PROFILE_TARGETS } from "../server/src/style-profile.js";
+import { VOCAL_CONTEXT_BUDGET_POLICY } from "../server/src/vocal-context.js";
 import { MAX_WORKFLOW_STEPS } from "../server/src/workflow.js";
 
 // 跨层契约回归：规划器产出的 planRef 请求和 Artifact 内封存的 mutationRequest
@@ -692,6 +693,41 @@ test("expression request policy owns runtime validation and served schema", asyn
     /EXPRESSION_PLAN_REQUEST_POLICY\.constraints\.maxTotalPoints\.maximum/
   );
   assert.doesNotMatch(serviceSource, /const MAX_(?:GESTURES|POINTS_PER_CURVE)/);
+});
+
+test("vocal-context budget policy owns defaults, bounds, and served schema", async () => {
+  const expectedPolicy = {
+    issues: { minimum: 1, maximum: 500, default: 50 },
+    perNote: { minimum: 1, maximum: 2000, default: 100 },
+    anomalySegments: { minimum: 1, maximum: 200, default: 20 },
+    bytes: { minimum: 8192, maximum: 200000, default: 60000 },
+  };
+  assert.deepEqual(VOCAL_CONTEXT_BUDGET_POLICY, expectedPolicy);
+
+  const schemas = await fetchServedSchemas(["sv_analyze_vocal_context"]);
+  const budgets = schemas.sv_analyze_vocal_context.properties.budgets.properties;
+  for (const [name, policy] of Object.entries(expectedPolicy)) {
+    assert.deepEqual(budgets[name], { type: "integer", ...policy });
+  }
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  const serviceSource = readFileSync(
+    path.resolve(testDir, "..", "server", "src", "vocal-context.js"),
+    "utf8"
+  );
+  assert.equal(
+    indexSource.match(/\.\.\.VOCAL_CONTEXT_BUDGET_POLICY\./g)?.length,
+    4
+  );
+  assert.match(
+    serviceSource,
+    /Object\.entries\(VOCAL_CONTEXT_BUDGET_POLICY\)\.map/
+  );
+  assert.match(
+    serviceSource,
+    /for \(const \[key, policy\] of Object\.entries\(VOCAL_CONTEXT_BUDGET_POLICY\)\)/
+  );
+  assert.doesNotMatch(serviceSource, /\b(?:DEFAULT_BUDGETS|BUDGET_LIMITS)\b/);
 });
 
 test("both anchored-note mutation tools publish one expectedNotes contract", async () => {

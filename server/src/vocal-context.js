@@ -38,18 +38,11 @@ export const VOCAL_CONTEXT_SECTIONS = Object.freeze([
 ]);
 const PROJECTION_KIND = "vocal-context-analysis";
 
-const DEFAULT_BUDGETS = Object.freeze({
-  issues: 50,
-  perNote: 100,
-  anomalySegments: 20,
-  bytes: 60000,
-});
-
-const BUDGET_LIMITS = Object.freeze({
-  issues: { min: 1, max: 500 },
-  perNote: { min: 1, max: 2000 },
-  anomalySegments: { min: 1, max: 200 },
-  bytes: { min: 8192, max: 200000 },
+export const VOCAL_CONTEXT_BUDGET_POLICY = Object.freeze({
+  issues: Object.freeze({ minimum: 1, maximum: 500, default: 50 }),
+  perNote: Object.freeze({ minimum: 1, maximum: 2000, default: 100 }),
+  anomalySegments: Object.freeze({ minimum: 1, maximum: 200, default: 20 }),
+  bytes: Object.freeze({ minimum: 8192, maximum: 200000, default: 60000 }),
 });
 
 const PROVENANCE = Object.freeze({
@@ -716,17 +709,19 @@ function normalizeRequest(request) {
   if (typeof phraseGapQuarter !== "number" || !(phraseGapQuarter >= 0.25 && phraseGapQuarter <= 8)) {
     throw codedError("INVALID_ARGUMENTS", "phraseGapQuarter must be a number between 0.25 and 8");
   }
-  const budgets = { ...DEFAULT_BUDGETS };
+  const budgets = Object.fromEntries(
+    Object.entries(VOCAL_CONTEXT_BUDGET_POLICY).map(([key, policy]) => [key, policy.default])
+  );
   if (request.budgets !== undefined) {
     if (!isRecord(request.budgets)) throw codedError("INVALID_ARGUMENTS", "budgets must be an object");
-    assertKnownKeys(request.budgets, Object.keys(DEFAULT_BUDGETS), "budgets");
-    for (const [key, limit] of Object.entries(BUDGET_LIMITS)) {
+    assertKnownKeys(request.budgets, Object.keys(VOCAL_CONTEXT_BUDGET_POLICY), "budgets");
+    for (const [key, policy] of Object.entries(VOCAL_CONTEXT_BUDGET_POLICY)) {
       const value = request.budgets[key];
       if (value === undefined) continue;
-      if (!Number.isSafeInteger(value) || value < limit.min || value > limit.max) {
+      if (!Number.isSafeInteger(value) || value < policy.minimum || value > policy.maximum) {
         throw codedError(
           "INVALID_ARGUMENTS",
-          `budgets.${key} must be an integer between ${limit.min} and ${limit.max}`
+          `budgets.${key} must be an integer between ${policy.minimum} and ${policy.maximum}`
         );
       }
       budgets[key] = value;
