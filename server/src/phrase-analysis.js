@@ -7,6 +7,7 @@ import {
   analyzeMetricalRoles,
   analyzeTensionResolution,
 } from "./harmonic-context.js";
+import { HARMONY_SCALE_TYPES, SHARP_PITCH_CLASS_NAMES } from "./harmony-scale.js";
 import { ServiceTiming } from "./service-timing.js";
 import {
   analyzeVocalEventSequence,
@@ -47,11 +48,8 @@ const KK_MAJOR = Object.freeze([
 const KK_MINOR = Object.freeze([
   6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17,
 ]);
-const PITCH_CLASS_NAMES = Object.freeze([
-  "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-]);
-const MAJOR_SCALE = Object.freeze([0, 2, 4, 5, 7, 9, 11]);
-const NATURAL_MINOR_SCALE = Object.freeze([0, 2, 3, 5, 7, 8, 10]);
+const MAJOR_SCALE = HARMONY_SCALE_TYPES.ionian;
+const NATURAL_MINOR_SCALE = HARMONY_SCALE_TYPES.aeolian;
 const TOP_CANDIDATES = 5;
 // 逐音符/逐乐句列表在长片段（数百音符）上会主导响应体积。standard 截断到此上限并给出警告，
 // verbose 完整返回，compact 只给汇总不逐项展开。
@@ -339,12 +337,12 @@ function compareHostDeclaredScale(hostScale, inferred) {
   if (hostScale.status !== "observed") {
     return { status: "not_comparable", reason: hostScale.status };
   }
-  // 这里用 PITCH_CLASS_NAMES 解析**宿主输入**，而它只含升号拼写。实机 2.2.1 的
+  // 这里用 SHARP_PITCH_CLASS_NAMES 解析宿主输入。实机 2.2.1 的
   // SV.scaleNotes 返回 12 个升号音名（docs/operations/host-profiles.md:208），因此
   // 当前恒能命中。若宿主改为返回 Db 之类的降号拼写，等价调性会退化成
   // unsupported_root 而不是 matched——那时需要的是同音异名归一，不是放宽比较。
   // 注意 PROVENANCE.enharmonicSpelling 说的是本模块的输出拼写，不覆盖这条输入依赖。
-  const tonicPitchClass = PITCH_CLASS_NAMES.indexOf(hostScale.root);
+  const tonicPitchClass = SHARP_PITCH_CLASS_NAMES.indexOf(hostScale.root);
   const mode = hostScale.type === "Major"
     ? "major"
     : hostScale.type === "NaturalMinor"
@@ -397,7 +395,7 @@ export function analyzeKey(notes, warnings) {
       }
       candidates.push({
         tonicPitchClass: tonic,
-        tonic: PITCH_CLASS_NAMES[tonic],
+        tonic: SHARP_PITCH_CLASS_NAMES[tonic],
         mode,
         correlation: pearson(histogram, rotated),
       });
@@ -431,7 +429,7 @@ function scaleDegreesFor(notes, key, warnings) {
       note: note.indexInGroup,
       lyrics: note.lyrics,
       pitch: note.pitch,
-      pitchClass: PITCH_CLASS_NAMES[pitchClass],
+      pitchClass: SHARP_PITCH_CLASS_NAMES[pitchClass],
       degree,
       inScale: degree !== null,
     };

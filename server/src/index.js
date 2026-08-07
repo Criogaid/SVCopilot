@@ -32,9 +32,15 @@ import { PitchTechniqueAnalysisService } from "./pitch-technique-analysis.js";
 import { ExpressionPlanService } from "./expression-plan.js";
 import {
   HarmonyPlanService,
+  HARMONY_INTERVAL_DEGREES,
+  HARMONY_INTERVAL_DIRECTIONS,
   HARMONY_INTERVALS,
   HARMONY_LYRICS_MODES,
 } from "./harmony-plan.js";
+import {
+  HARMONY_SCALE_NAMES,
+  SHARP_PITCH_CLASS_NAMES,
+} from "./harmony-scale.js";
 import { LyricAlignService } from "./lyric-align.js";
 import { LyricProsodyService } from "./lyric-prosody.js";
 import { LyricsService } from "./lyrics.js";
@@ -1845,8 +1851,8 @@ export const TOOLS = [
                   type: "object",
                   additionalProperties: false,
                   properties: {
-                    degree: { enum: [1, 2, 3, 4, 5, 6, 7] },
-                    direction: { enum: ["above", "below"] },
+                    degree: { enum: HARMONY_INTERVAL_DEGREES },
+                    direction: { enum: HARMONY_INTERVAL_DIRECTIONS },
                     octaveOffset: { type: "integer", minimum: -3, maximum: 3, default: 0 },
                   },
                   required: ["degree", "direction"],
@@ -1858,26 +1864,11 @@ export const TOOLS = [
               additionalProperties: false,
               properties: {
                 tonic: {
-                  enum: ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"],
+                  enum: SHARP_PITCH_CLASS_NAMES,
                 },
                 mode: { enum: ["major", "minor"] },
                 scale: {
-                  enum: [
-                    "ionian",
-                    "dorian",
-                    "phrygian",
-                    "lydian",
-                    "mixolydian",
-                    "aeolian",
-                    "locrian",
-                    "harmonic_minor",
-                    "melodic_minor",
-                    "major_pentatonic",
-                    "minor_pentatonic",
-                    "blues",
-                    "whole_tone",
-                    "chromatic",
-                  ],
+                  enum: HARMONY_SCALE_NAMES,
                   description:
                     "Optional explicit scale (caller-approved). Defaults to ionian/aeolian from mode; K-S detection never invents an extended scale.",
                 },

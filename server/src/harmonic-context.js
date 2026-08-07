@@ -12,6 +12,7 @@
 // - 缺 meterMarks 时相关 section 如实报 not_captured，绝不假设 4/4。
 
 import { segmentPhrases } from "./expression-plan.js";
+import { HARMONY_SCALE_TYPES, SHARP_PITCH_CLASS_NAMES } from "./harmony-scale.js";
 import { blickToMusical } from "./musical-time.js";
 
 // 逐项列表统一预算（§4.4 规则 10）：超出的明细进 Artifact，不由调用方选择响应形状。
@@ -22,10 +23,6 @@ export const HARMONIC_INCLUDES = Object.freeze([
   "chordCandidates",
   "cadence",
   "tensionResolution",
-]);
-
-const PITCH_CLASS_NAMES = Object.freeze([
-  "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
 ]);
 
 // 三和弦/七和弦模板：相对根音的半音集合。顺序即同分时的优先顺序
@@ -45,8 +42,8 @@ const CHORD_TEMPLATES = Object.freeze([
   { quality: "minorMajor7", intervals: [0, 3, 7, 11], size: 4 },
 ]);
 
-const MAJOR_SCALE = Object.freeze([0, 2, 4, 5, 7, 9, 11]);
-const NATURAL_MINOR_SCALE = Object.freeze([0, 2, 3, 5, 7, 8, 10]);
+const MAJOR_SCALE = HARMONY_SCALE_TYPES.ionian;
+const NATURAL_MINOR_SCALE = HARMONY_SCALE_TYPES.aeolian;
 
 // 节拍权重：强拍承载更多和声信息。这是通用记谱惯例的工程近似，不是宿主事实。
 const METRICAL_WEIGHT = Object.freeze({
@@ -267,19 +264,21 @@ function scoreWindow(window, options) {
       const score = (covered / totalWeight) * memberCoverage + rootBonus;
       scored.push({
         root,
-        rootName: PITCH_CLASS_NAMES[root],
+        rootName: SHARP_PITCH_CLASS_NAMES[root],
         quality: template.quality,
-        symbol: `${PITCH_CLASS_NAMES[root]}${qualitySuffix(template.quality)}`,
+        symbol: `${SHARP_PITCH_CLASS_NAMES[root]}${qualitySuffix(template.quality)}`,
         score,
         coveredWeightRatio: covered / totalWeight,
         nonChordWeightRatio: nonChord / totalWeight,
-        chordTonesPresent: coveredPitchClasses.map((pitchClass) => PITCH_CLASS_NAMES[pitchClass]),
+        chordTonesPresent: coveredPitchClasses.map(
+          (pitchClass) => SHARP_PITCH_CLASS_NAMES[pitchClass]
+        ),
         chordTonesAbsent: [...members]
           .filter((pitchClass) => weights[pitchClass] === 0)
-          .map((pitchClass) => PITCH_CLASS_NAMES[pitchClass]),
+          .map((pitchClass) => SHARP_PITCH_CLASS_NAMES[pitchClass]),
         nonChordTones: present
           .filter((entry) => !members.has(entry.pitchClass))
-          .map((entry) => PITCH_CLASS_NAMES[entry.pitchClass]),
+          .map((entry) => SHARP_PITCH_CLASS_NAMES[entry.pitchClass]),
       });
     }
   }
@@ -296,7 +295,7 @@ function scoreWindow(window, options) {
     notes: contributors.map((entry) => entry.note),
     pitchClassesPresent: present
       .sort((left, right) => right.weight - left.weight)
-      .map((entry) => PITCH_CLASS_NAMES[entry.pitchClass]),
+      .map((entry) => SHARP_PITCH_CLASS_NAMES[entry.pitchClass]),
     candidates,
     runnerUpGap: gap,
     // 差距薄 = 单旋律不足以在候选间裁决，必须如实标记。
@@ -397,7 +396,7 @@ export function analyzeCadence(loaded, keyResult, chordSection, options, warning
 }
 
 function classifyCadence(loaded, key, scale, finalNote, penultimate, phrase, chordSection, options) {
-  const tonicPitchClass = PITCH_CLASS_NAMES.indexOf(key.tonic);
+  const tonicPitchClass = SHARP_PITCH_CLASS_NAMES.indexOf(key.tonic);
   const finalDegree = degreeOf(finalNote.pitch, tonicPitchClass, scale);
   const penultimateDegree = penultimate
     ? degreeOf(penultimate.pitch, tonicPitchClass, scale)
@@ -487,7 +486,7 @@ export function analyzeTensionResolution(loaded, keyResult, options, warnings) {
     return { status: "insufficient_evidence", reason: "no_key_candidate" };
   }
   const scale = best.mode === "major" ? MAJOR_SCALE : NATURAL_MINOR_SCALE;
-  const tonicPitchClass = PITCH_CLASS_NAMES.indexOf(best.tonic);
+  const tonicPitchClass = SHARP_PITCH_CLASS_NAMES.indexOf(best.tonic);
   const items = [];
   for (let index = 0; index + 1 < loaded.notes.length; index += 1) {
     const from = loaded.notes[index];

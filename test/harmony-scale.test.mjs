@@ -4,8 +4,9 @@ import test from "node:test";
 import {
   HARMONY_SCALE_NAMES,
   HARMONY_SCALE_TYPES,
-  HarmonyPlanService,
-} from "../server/src/harmony-plan.js";
+  SHARP_PITCH_CLASS_NAMES,
+} from "../server/src/harmony-scale.js";
+import { HarmonyPlanService } from "../server/src/harmony-plan.js";
 import { SnapshotStore } from "../server/src/snapshot.js";
 import {
   createPlannerService,
@@ -72,6 +73,9 @@ const notesFromPitches = (pitches) =>
 // ---------- 1. 音阶目录 golden fixture ----------
 
 test("the 14-scale catalog matches the expected pitch-class sets", () => {
+  assert.deepEqual([...SHARP_PITCH_CLASS_NAMES], [
+    "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
+  ]);
   assert.deepEqual([...HARMONY_SCALE_NAMES].sort(), [
     "aeolian",
     "blues",
@@ -107,6 +111,39 @@ test("the 14-scale catalog matches the expected pitch-class sets", () => {
   for (const [name, semitones] of Object.entries(expected)) {
     assert.deepEqual([...HARMONY_SCALE_TYPES[name]], semitones, `${name} semitone set`);
   }
+});
+
+test("harmony-scale is the sole owner of shared pitch-class and scale catalogs", async () => {
+  const { readFile, readdir } = await import("node:fs/promises");
+  const path = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const srcDir = fileURLToPath(new URL("../server/src/", import.meta.url));
+  const owner = path.join(srcDir, "harmony-scale.js");
+  const duplicatedFacts = [
+    /(?:const|let|var)\s+\w*PITCH_CLASS\w*\s*=\s*(?:Object\.freeze\(\s*)?\[\s*"C",\s*"C#",\s*"D",\s*"D#",\s*"E",\s*"F",\s*"F#",\s*"G",\s*"G#",\s*"A",\s*"A#",\s*"B",?\s*\]/,
+    /(?:const|let|var)\s+\w+\s*=\s*(?:Object\.freeze\(\s*)?\[\s*0,\s*2,\s*4,\s*5,\s*7,\s*9,\s*11\s*\]/,
+    /(?:const|let|var)\s+\w+\s*=\s*(?:Object\.freeze\(\s*)?\[\s*0,\s*2,\s*3,\s*5,\s*7,\s*8,\s*10\s*\]/,
+    /enum:\s*\[\s*"ionian",\s*"dorian",\s*"phrygian",\s*"lydian"/,
+  ];
+  const offenders = [];
+
+  const walk = async (dir) => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await walk(full);
+        continue;
+      }
+      if (!entry.name.endsWith(".js") || full === owner) continue;
+      const source = await readFile(full, "utf8");
+      if (duplicatedFacts.some((pattern) => pattern.test(source))) {
+        offenders.push(path.relative(srcDir, full).replace(/\\/g, "/"));
+      }
+    }
+  };
+  await walk(srcDir);
+
+  assert.deepEqual(offenders, []);
 });
 
 // ---------- 2. degree/direction/octaveOffset 属性 ----------

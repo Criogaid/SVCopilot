@@ -2,6 +2,11 @@ import { canonicalHashHex } from "./canonical-json.js";
 import { artifactReference, planReference } from "./artifact-store.js";
 import { buildPlanArtifact } from "./plan-reference.js";
 
+import {
+  HARMONY_SCALE_NAMES,
+  HARMONY_SCALE_TYPES,
+  SHARP_PITCH_CLASS_NAMES,
+} from "./harmony-scale.js";
 import { MAX_OPERATIONS } from "./note-structure.js";
 import { analyzeKey } from "./phrase-analysis.js";
 import { buildApplyEnvelope, planSealError, sealApplyEnvelope } from "./plan-envelope.js";
@@ -34,26 +39,6 @@ export const HARMONY_INTERVALS = Object.freeze([
 ]);
 export const HARMONY_LYRICS_MODES = Object.freeze(["copy", "sustain"]);
 
-// 显式音阶目录（主计划 P1-C Phase 5）：七种调式 + harmonic/melodic minor + major/minor
-// pentatonic + blues + whole-tone + chromatic。音程集合由标准乐理独立给出；外部样本
-// （Hrauroras/SV2-Script，MIT）仅作目录存在性的佐证，不作为正确性来源。
-export const HARMONY_SCALE_TYPES = Object.freeze({
-  ionian: Object.freeze([0, 2, 4, 5, 7, 9, 11]),
-  dorian: Object.freeze([0, 2, 3, 5, 7, 9, 10]),
-  phrygian: Object.freeze([0, 1, 3, 5, 7, 8, 10]),
-  lydian: Object.freeze([0, 2, 4, 6, 7, 9, 11]),
-  mixolydian: Object.freeze([0, 2, 4, 5, 7, 9, 10]),
-  aeolian: Object.freeze([0, 2, 3, 5, 7, 8, 10]),
-  locrian: Object.freeze([0, 1, 3, 5, 6, 8, 10]),
-  harmonic_minor: Object.freeze([0, 2, 3, 5, 7, 8, 11]),
-  melodic_minor: Object.freeze([0, 2, 3, 5, 7, 9, 11]),
-  major_pentatonic: Object.freeze([0, 2, 4, 7, 9]),
-  minor_pentatonic: Object.freeze([0, 3, 5, 7, 10]),
-  blues: Object.freeze([0, 3, 5, 6, 7, 10]),
-  whole_tone: Object.freeze([0, 2, 4, 6, 8, 10]),
-  chromatic: Object.freeze([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
-});
-export const HARMONY_SCALE_NAMES = Object.freeze(Object.keys(HARMONY_SCALE_TYPES));
 export const HARMONY_INTERVAL_DEGREES = Object.freeze([1, 2, 3, 4, 5, 6, 7]);
 export const HARMONY_INTERVAL_DIRECTIONS = Object.freeze(["above", "below"]);
 
@@ -65,9 +50,6 @@ const LEGACY_INTERVAL_STEPS = Object.freeze({
   sixth_above: { degree: 6, direction: "above" },
 });
 const MODE_TO_SCALE = Object.freeze({ major: "ionian", minor: "aeolian" });
-const PITCH_CLASS_NAMES = Object.freeze([
-  "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-]);
 const MAJOR_SCALE = HARMONY_SCALE_TYPES.ionian;
 const NATURAL_MINOR_SCALE = HARMONY_SCALE_TYPES.aeolian;
 // K-S margin 低于此值时调性歧义警告（工程默认，未经真机校准）。
@@ -356,7 +338,7 @@ function mapHarmony(loaded, input, warnings) {
   let key;
   if (input.harmony.key) {
     key = {
-      tonicPitchClass: PITCH_CLASS_NAMES.indexOf(input.harmony.key.tonic),
+      tonicPitchClass: SHARP_PITCH_CLASS_NAMES.indexOf(input.harmony.key.tonic),
       tonic: input.harmony.key.tonic,
       mode: input.harmony.key.mode,
       // 显式 scale（七模式/harmonic/melodic minor/pentatonic/blues/whole-tone/chromatic）
@@ -807,10 +789,10 @@ function normalizeHarmonyRequest(request) {
       throw codedError("INVALID_ARGUMENTS", "harmony.key must be an object");
     }
     assertKnownKeys(request.harmony.key, ["tonic", "mode", "scale"], "harmony.key");
-    if (!PITCH_CLASS_NAMES.includes(request.harmony.key.tonic)) {
+    if (!SHARP_PITCH_CLASS_NAMES.includes(request.harmony.key.tonic)) {
       throw codedError(
         "INVALID_ARGUMENTS",
-        `harmony.key.tonic must be one of ${PITCH_CLASS_NAMES.join(", ")} (sharps-only spelling)`
+        `harmony.key.tonic must be one of ${SHARP_PITCH_CLASS_NAMES.join(", ")} (sharps-only spelling)`
       );
     }
     if (!["major", "minor"].includes(request.harmony.key.mode)) {
