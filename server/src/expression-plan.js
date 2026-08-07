@@ -20,6 +20,7 @@ import {
   expandExpressionGestures,
 } from "./expression-gestures.js";
 import { codedError } from "./coded-error.js";
+import { assertKnownKeys } from "./assert-known-keys.js";
 import { isRecord } from "./value-shape.js";
 
 // sv_plan_expression：dry-run 演唱表现规划器（M-03 / §6.1 演唱表现手法生成器）。
@@ -1364,12 +1365,4 @@ function checkedInteger(value, minimum, maximum, fallback, label) {
     );
   }
   return value;
-}
-
-function assertKnownKeys(value, allowed, label) {
-  const allowedSet = new Set(allowed);
-  const unknown = Object.keys(value).filter((key) => !allowedSet.has(key));
-  if (unknown.length > 0) {
-    throw codedError("INVALID_ARGUMENTS", `${label} contains unknown field: ${unknown.join(", ")}`);
-  }
 }

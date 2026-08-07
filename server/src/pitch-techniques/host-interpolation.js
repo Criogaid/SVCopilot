@@ -1,5 +1,6 @@
 import { contentHash } from "../canonical-json.js";
 import { codedError } from "../coded-error.js";
+import { assertKnownKeys } from "../assert-known-keys.js";
 import { isRecord } from "../value-shape.js";
 
 export const HOST_INTERPOLATION_POSTCONDITION_VERSION = 1;
@@ -456,14 +457,6 @@ function sameCentValue(left, right) {
 function assertRecord(value, label) {
   if (!isRecord(value)) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be an object`);
-  }
-}
-
-function assertKnownKeys(value, allowed, label) {
-  const allowedSet = new Set(allowed);
-  const unknown = Object.keys(value).filter((key) => !allowedSet.has(key));
-  if (unknown.length > 0) {
-    throw codedError("INVALID_ARGUMENTS", `${label} contains unknown field: ${unknown.join(", ")}`);
   }
 }
 

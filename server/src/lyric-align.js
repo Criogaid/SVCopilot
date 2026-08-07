@@ -12,6 +12,7 @@ import {
 import { selectOccurrenceByOrdinal } from "./scope-source.js";
 import { unknownContextError } from "./snapshot.js";
 import { codedError } from "./coded-error.js";
+import { assertKnownKeys } from "./assert-known-keys.js";
 import { isRecord } from "./value-shape.js";
 
 // sv_align_lyrics：无副作用咬字/铺词规划器（HANDOFF §7 P2 定位）。
@@ -874,12 +875,4 @@ function hasAlignmentOverflow(mapped, limit) {
 
 function appendOnce(warnings, warning) {
   if (!warnings.some((item) => item.code === warning.code)) warnings.push(warning);
-}
-
-function assertKnownKeys(value, allowed, label) {
-  const allowedSet = new Set(allowed);
-  const unknown = Object.keys(value).filter((key) => !allowedSet.has(key));
-  if (unknown.length > 0) {
-    throw codedError("INVALID_ARGUMENTS", `${label} contains unknown field: ${unknown.join(", ")}`);
-  }
 }

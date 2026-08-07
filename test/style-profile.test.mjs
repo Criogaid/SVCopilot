@@ -329,3 +329,29 @@ test("profile validates request shape and rejects duplicate targets", async () =
     await assert.rejects(service.profile(request), (error) => error.code === "INVALID_ARGUMENTS");
   }
 });
+
+test("unknown fields are rejected with the shared helper's exact message", async () => {
+  // 调用方侧的集成断言：未知字段拒绝已收敛到 assert-known-keys.js，这里确认经由真实
+  // service 路径产出的 code 与消息文本一字未变（label 用请求内的位置名）。
+  const store = createStore();
+  const { stored } = createStoredContext(store, { notes: simpleNotes() });
+  const service = createService(store);
+
+  await assert.rejects(
+    service.profile({ targets: [{ contextId: stored.contextId }], bogus: 1 }),
+    (error) => {
+      assert.equal(error.code, "INVALID_ARGUMENTS");
+      assert.equal(error.message, "request contains unknown field: bogus");
+      return true;
+    }
+  );
+
+  await assert.rejects(
+    service.profile({ targets: [{ contextId: stored.contextId, nope: 1 }] }),
+    (error) => {
+      assert.equal(error.code, "INVALID_ARGUMENTS");
+      assert.equal(error.message, "targets[0] contains unknown field: nope");
+      return true;
+    }
+  );
+});

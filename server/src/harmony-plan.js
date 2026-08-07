@@ -10,6 +10,7 @@ import { ServiceTiming } from "./service-timing.js";
 import { isBreathEventLyrics } from "./vocal-event-semantics.js";
 import { unknownContextError } from "./snapshot.js";
 import { codedError } from "./coded-error.js";
+import { assertKnownKeys } from "./assert-known-keys.js";
 import { isRecord } from "./value-shape.js";
 
 // sv_generate_harmony：调内和声规划器（HANDOFF §8.16 "仍未实现"清单最后一个规划项）。
@@ -932,12 +933,4 @@ function intervalSteps(spec, scaleLength) {
 
 function appendOnce(warnings, warning) {
   if (!warnings.some((item) => item.code === warning.code)) warnings.push(warning);
-}
-
-function assertKnownKeys(value, allowed, label) {
-  const allowedSet = new Set(allowed);
-  const unknown = Object.keys(value).filter((key) => !allowedSet.has(key));
-  if (unknown.length > 0) {
-    throw codedError("INVALID_ARGUMENTS", `${label} contains unknown field: ${unknown.join(", ")}`);
-  }
 }

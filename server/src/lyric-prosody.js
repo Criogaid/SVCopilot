@@ -13,6 +13,7 @@ import {
 import { unknownContextError } from "./snapshot.js";
 import { selectOccurrenceByOrdinal } from "./scope-source.js";
 import { codedError } from "./coded-error.js";
+import { assertKnownKeys } from "./assert-known-keys.js";
 import { isRecord } from "./value-shape.js";
 
 // sv_validate_lyrics_prosody：咬字/韵律校验器（黑盒审计 M-02 / 研究提示 Layer C）。
@@ -627,12 +628,4 @@ function normalizeValidateRequest(request) {
     occurrence: request.occurrence,
     checks,
   };
-}
-
-function assertKnownKeys(value, allowed, label) {
-  const allowedSet = new Set(allowed);
-  const unknown = Object.keys(value).filter((key) => !allowedSet.has(key));
-  if (unknown.length > 0) {
-    throw codedError("INVALID_ARGUMENTS", `${label} contains unknown field: ${unknown.join(", ")}`);
-  }
 }

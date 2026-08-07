@@ -24,6 +24,7 @@ import { ServiceTiming } from "./service-timing.js";
 import { SnapshotStore, createHostScope } from "./snapshot.js";
 import { normalizeVoiceParameters } from "./voice-parameters.js";
 import { codedError } from "./coded-error.js";
+import { assertKnownKeys } from "./assert-known-keys.js";
 import { isRecord } from "./value-shape.js";
 
 export const RANGE_CAPTURE_LIMITS = Object.freeze({
@@ -1367,14 +1368,6 @@ function validateMusicalPointKeys(value, label) {
   assertKnownKeys(value, ["bar", "beat"], label);
   if (isRecord(value.beat)) {
     assertKnownKeys(value.beat, ["numerator", "denominator"], `${label}.beat`);
-  }
-}
-
-function assertKnownKeys(value, allowed, label) {
-  const allowedSet = new Set(allowed);
-  const unknown = Object.keys(value).filter((key) => !allowedSet.has(key));
-  if (unknown.length > 0) {
-    throw codedError("INVALID_ARGUMENTS", `${label} contains unknown field: ${unknown.join(", ")}`);
   }
 }
 

@@ -1,5 +1,6 @@
 import { getStoredComputedPitch } from "./musical-range.js";
 import { codedError, isRecord } from "./pitch-control.js";
+import { assertKnownKeys } from "./assert-known-keys.js";
 import { ServiceTiming } from "./service-timing.js";
 import { resolveMutationScope } from "./scope-source.js";
 import { dryRunFromAction } from "./mutation-action.js";
@@ -537,12 +538,4 @@ function checkedInteger(value, minimum, maximum, fallback, label) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be an integer between ${minimum} and ${maximum}`);
   }
   return value;
-}
-
-function assertKnownKeys(value, allowed, label) {
-  const allowedSet = new Set(allowed);
-  const unknown = Object.keys(value).filter((key) => !allowedSet.has(key));
-  if (unknown.length > 0) {
-    throw codedError("INVALID_ARGUMENTS", `${label} contains unknown field: ${unknown.join(", ")}`);
-  }
 }
