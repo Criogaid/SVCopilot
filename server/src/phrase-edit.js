@@ -22,6 +22,7 @@ import { createHostScope } from "./snapshot.js";
 import { resolveMutationScope } from "./scope-source.js";
 import { normalizeVoiceParameters } from "./voice-parameters.js";
 import { dryRunFromAction } from "./mutation-action.js";
+import { NOTE_STRUCTURE_OPERATION_TYPES } from "./note-structure.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
 
@@ -1727,7 +1728,7 @@ function normalizeStructureOperations(value) {
     );
   }
   return value.map((operation, index) => {
-    if (!isRecord(operation) || !["insert", "delete", "split", "merge"].includes(operation.op)) {
+    if (!isRecord(operation) || !NOTE_STRUCTURE_OPERATION_TYPES.includes(operation.op)) {
       throw codedError("INVALID_ARGUMENTS", `structureOperations[${index}].op is invalid`);
     }
     if (operation.op === "insert") {

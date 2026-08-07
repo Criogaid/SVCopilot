@@ -56,7 +56,11 @@ import {
 import { NOTE_INDEX_SCHEMA } from "../server/src/note-index.js";
 import { NOTE_FINGERPRINT_FIELDS } from "../server/src/note-fingerprint-reader.js";
 import { MAX_PATCHES } from "../server/src/note-patch.js";
-import { MAX_OPERATIONS } from "../server/src/note-structure.js";
+import {
+  MAX_OPERATIONS,
+  NOTE_LYRICS_JOIN_POLICIES,
+  NOTE_STRUCTURE_OPERATION_TYPES,
+} from "../server/src/note-structure.js";
 import { MUTATION_ACTIONS } from "../server/src/mutation-action.js";
 import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/plan-envelope.js";
 import { PHRASE_EDIT_REQUEST_LIMITS } from "../server/src/phrase-edit.js";
@@ -2418,6 +2422,50 @@ test("transient intent and tail policy vocabularies have one runtime and schema 
   assert.equal(indexSource.match(/enum: TRANSIENT_TAIL_POLICIES/g)?.length, 1);
   assert.doesNotMatch(indexSource, /\["overshoot", "preparation"\]/);
   assert.doesNotMatch(indexSource, /\["reject", "continuous_taper"\]/);
+});
+
+test("note structure operation vocabularies have one executor and schema owner", async () => {
+  assert.deepEqual(NOTE_STRUCTURE_OPERATION_TYPES, ["insert", "delete", "split", "merge"]);
+  assert.deepEqual(NOTE_LYRICS_JOIN_POLICIES, ["first", "concat"]);
+
+  const schemas = await fetchServedSchemas(["sv_edit_phrase", "sv_restructure_notes"]);
+  const phraseOperationPath = ["properties", "structureOperations", "items"];
+  const phraseOperationItems = schemaAt(schemas.sv_edit_phrase, phraseOperationPath);
+  const phraseOperationTypes = phraseOperationItems.oneOf.map((_, index) =>
+    schemaAt(schemas.sv_edit_phrase, [...phraseOperationPath, "oneOf", index])
+      .properties.op.const
+  );
+  assert.deepEqual(phraseOperationTypes, NOTE_STRUCTURE_OPERATION_TYPES);
+  assert.deepEqual(
+    schemaAt(schemas.sv_edit_phrase, [...phraseOperationPath, "oneOf", 3])
+      .properties.lyricsJoin.enum,
+    NOTE_LYRICS_JOIN_POLICIES
+  );
+  const restructureOperation = schemaAt(schemas.sv_restructure_notes, [
+    "properties",
+    "operations",
+    "items",
+  ]);
+  assert.deepEqual(restructureOperation.properties.op.enum, NOTE_STRUCTURE_OPERATION_TYPES);
+  assert.deepEqual(
+    restructureOperation.properties.lyricsJoin.enum,
+    NOTE_LYRICS_JOIN_POLICIES
+  );
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const executorSource = readFileSync(path.join(sourceDir, "note-structure.js"), "utf8");
+  assert.match(executorSource, /NOTE_STRUCTURE_OPERATION_TYPES\.includes\(op\.op\)/);
+  assert.match(executorSource, /NOTE_LYRICS_JOIN_POLICIES\.includes\(op\.lyricsJoin\)/);
+  assert.equal(executorSource.match(/\["first", "concat"\]/g)?.length, 1);
+  const phraseSource = readFileSync(path.join(sourceDir, "phrase-edit.js"), "utf8");
+  assert.match(phraseSource, /NOTE_STRUCTURE_OPERATION_TYPES\.includes\(operation\.op\)/);
+  assert.doesNotMatch(phraseSource, /\["insert", "delete", "split", "merge"\]/);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/enum: NOTE_STRUCTURE_OPERATION_TYPES/g)?.length, 1);
+  assert.equal(indexSource.match(/enum: NOTE_LYRICS_JOIN_POLICIES/g)?.length, 2);
+  assert.doesNotMatch(indexSource, /\["insert", "delete", "split", "merge"\]/);
+  assert.doesNotMatch(indexSource, /\["first", "concat"\]/);
 });
 
 test("parameter-curve vocabularies have one runtime and schema owner", async () => {

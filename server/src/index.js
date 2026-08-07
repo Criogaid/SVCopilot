@@ -89,7 +89,12 @@ import {
   RangeSnapshotService,
 } from "./musical-range.js";
 import { MAX_PATCHES, NotePatchService } from "./note-patch.js";
-import { MAX_OPERATIONS, NoteStructureService } from "./note-structure.js";
+import {
+  MAX_OPERATIONS,
+  NOTE_LYRICS_JOIN_POLICIES,
+  NOTE_STRUCTURE_OPERATION_TYPES,
+  NoteStructureService,
+} from "./note-structure.js";
 import { NOTE_INDEX_SCHEMA } from "./note-index.js";
 import {
   BUILTIN_AUTOMATION_PARAMETERS,
@@ -2619,7 +2624,7 @@ export const TOOLS = [
                 properties: {
                   op: { const: "merge" },
                   notes: { type: "array", minItems: 2, items: NOTE_INDEX_SCHEMA },
-                  lyricsJoin: { enum: ["first", "concat"], default: "first" },
+                  lyricsJoin: { enum: NOTE_LYRICS_JOIN_POLICIES, default: "first" },
                 },
                 required: ["op", "notes"],
               },
@@ -2708,7 +2713,7 @@ export const TOOLS = [
             type: "object",
             additionalProperties: false,
             properties: {
-              op: { enum: ["insert", "delete", "split", "merge"] },
+              op: { enum: NOTE_STRUCTURE_OPERATION_TYPES },
               note: {
                 type: "object",
                 additionalProperties: false,
@@ -2743,7 +2748,10 @@ export const TOOLS = [
                 items: NOTE_INDEX_SCHEMA,
                 description: "merge only: consecutive note indexes in group order.",
               },
-              lyricsJoin: { enum: ["first", "concat"], description: "merge only; default first." },
+              lyricsJoin: {
+                enum: NOTE_LYRICS_JOIN_POLICIES,
+                description: "merge only; default first.",
+              },
             },
             required: ["op"],
           },

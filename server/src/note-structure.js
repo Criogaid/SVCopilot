@@ -19,6 +19,13 @@ import { rollbackError, undoEvidence } from "./transaction-evidence.js";
 // 结构操作按调用方顺序逐个执行；每步都在执行时读取活动 index，避免删除导致的漂移。
 // MAX_OPERATIONS 导出供 harmony 规划器对齐单次可提交批量上限。
 export const MAX_OPERATIONS = 64;
+export const NOTE_STRUCTURE_OPERATION_TYPES = Object.freeze([
+  "insert",
+  "delete",
+  "split",
+  "merge",
+]);
+export const NOTE_LYRICS_JOIN_POLICIES = Object.freeze(["first", "concat"]);
 
 export class NoteStructureService {
   constructor(
@@ -704,6 +711,9 @@ function normalizeRequest(request) {
 function normalizeOperation(op, index) {
   if (!isRecord(op)) throw codedError("INVALID_ARGUMENTS", `operations[${index}] must be an object`);
   const label = `operations[${index}]`;
+  if (!NOTE_STRUCTURE_OPERATION_TYPES.includes(op.op)) {
+    throw codedError("INVALID_ARGUMENTS", `${label}.op must be insert, delete, split, or merge`);
+  }
   if (op.op === "insert") {
     const note = op.note;
     if (!isRecord(note)) throw codedError("INVALID_ARGUMENTS", `${label}.note must be an object`);
@@ -771,12 +781,12 @@ function normalizeOperation(op, index) {
         `${label}.notes must be an array of at least two non-negative note indexes`
       );
     }
-    if (op.lyricsJoin !== undefined && !["first", "concat"].includes(op.lyricsJoin)) {
+    if (op.lyricsJoin !== undefined && !NOTE_LYRICS_JOIN_POLICIES.includes(op.lyricsJoin)) {
       throw codedError("INVALID_ARGUMENTS", `${label}.lyricsJoin must be "first" or "concat"`);
     }
     return { op: "merge", notes: op.notes, lyricsJoin: op.lyricsJoin ?? "first" };
   }
-  throw codedError("INVALID_ARGUMENTS", `${label}.op must be insert, delete, split, or merge`);
+  throw codedError("INTERNAL_ERROR", `${label}.op passed validation but has no handler`);
 }
 
 function deepEqual(a, b) {
