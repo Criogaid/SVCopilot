@@ -17,6 +17,10 @@
 // 顶层响应体积上限在测试中断言（< 60 KiB，实际远小于此）。
 
 import { facadeForTool, operationNameForTool } from "./operation-catalog.js";
+import {
+  PITCH_TECHNIQUE_AUTOMATION_PARAMETERS,
+  PITCH_TECHNIQUE_CAPTURE_INCLUDE,
+} from "./pitch-techniques/automation-baseline.js";
 
 export const GUIDE_VERSION = "2";
 
@@ -569,8 +573,8 @@ const RECIPES = [
     requiredCapabilities: ["automation"],
     expectedCalls: { min: 4, max: 4 },
     humanGates: ["Whether the tuning sounds right is human_only — end with an audition."],
-    captureTemplate: captureTemplate(["notes", "automation"], {
-      automationParameters: ["pitchDelta", "vibratoEnv"],
+    captureTemplate: captureTemplate([...PITCH_TECHNIQUE_CAPTURE_INCLUDE], {
+      automationParameters: [...PITCH_TECHNIQUE_AUTOMATION_PARAMETERS],
     }),
     preconditions: [
       "Any vibrato request additionally needs confirmed vibratoEnv and explicit pitchDelta interaction semantics; otherwise sv_plan_pitch_gesture rejects before creating a mutation plan.",
@@ -583,10 +587,10 @@ const RECIPES = [
           "Capture notes and Automation baseline evidence before planning a pitch technique.",
         arguments: {
           scope: { kind: "range", from: { bar: 1 }, to: { bar: 9 } },
-          include: ["notes", "automation"],
-          automationParameters: ["pitchDelta", "vibratoEnv"],
+          include: [...PITCH_TECHNIQUE_CAPTURE_INCLUDE],
+          automationParameters: [...PITCH_TECHNIQUE_AUTOMATION_PARAMETERS],
         },
-        requiredInclude: ["notes", "automation"],
+        requiredInclude: [...PITCH_TECHNIQUE_CAPTURE_INCLUDE],
         acceptable: ["status captured"],
         readingRules: [
           "transition and transient require captured pitchDelta. Either vibrato branch additionally requires captured vibratoEnv; re-snapshot with the missing parameter before retrying CAPTURE_EVIDENCE_REQUIRED.",

@@ -5,6 +5,11 @@ import {
   TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA as referenceTechniqueIrNumericFieldSchema,
 } from "./model.js";
 import { AUTOMATION_INTERPOLATION_METHODS } from "./automation-interpolation.js";
+import {
+  captureRemediation,
+  PITCH_TECHNIQUE_CAPTURE_INCLUDE,
+  requiredPitchTechniqueAutomationParameters,
+} from "./automation-baseline.js";
 import { assertKnownKeys } from "./known-keys.js";
 import { codedError } from "../coded-error.js";
 import { deepFreezeJsonValue as deepFreeze } from "../deep-freeze.js";
@@ -24,7 +29,6 @@ const PITCH_DELTA_TARGET = Object.freeze({
   mutationMode: "replace",
 });
 
-const CAPTURE_INCLUDE = Object.freeze(["notes", "automation"]);
 const CAPTURE_EVIDENCE_FIELDS = Object.freeze([
   "method",
   "source",
@@ -250,13 +254,10 @@ function normalizeTarget(target, scope, techniques) {
     );
   }
 
-  const automationParameters = techniques.some((technique) => technique.kind === "vibrato")
-    ? ["pitchDelta", "vibratoEnv"]
-    : ["pitchDelta"];
-  const remediation = {
-    include: [...CAPTURE_INCLUDE],
-    automationParameters,
-  };
+  const automationParameters = requiredPitchTechniqueAutomationParameters(
+    techniques.some((technique) => technique.kind === "vibrato")
+  );
+  const remediation = captureRemediation(automationParameters);
   const missing = [];
   if (!isPlainRecord(target.requiredInclude)) missing.push("requiredInclude");
   if (!isPlainRecord(target.baselineGuard)) missing.push("baselineGuard");
@@ -278,7 +279,7 @@ function normalizeTarget(target, scope, techniques) {
     "$/target/interpolationEvidence",
   );
   if (
-    !hasExactStringArray(target.requiredInclude.include, CAPTURE_INCLUDE)
+    !hasExactStringArray(target.requiredInclude.include, PITCH_TECHNIQUE_CAPTURE_INCLUDE)
     || !hasExactStringArray(target.requiredInclude.automationParameters, automationParameters)
   ) {
     missing.push("requiredInclude");

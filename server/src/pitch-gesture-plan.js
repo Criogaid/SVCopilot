@@ -40,7 +40,9 @@ import {
   createCapturedAutomationBaseline,
   evaluateAutomationPoints,
   evaluateCapturedAutomation,
+  PITCH_TECHNIQUE_CAPTURE_INCLUDE,
   replaceAutomationPoints,
+  requiredPitchTechniqueAutomationParameters,
 } from "./pitch-techniques/automation-baseline.js";
 import { codedError } from "./coded-error.js";
 import { isPlainRecord } from "./value-shape.js";
@@ -516,7 +518,7 @@ function resolveAndSelectGestures(gestures, loaded, warnings) {
 }
 
 function loadCapturedBaselines(loaded, requiresVibratoEnvelope) {
-  const parameters = requiresVibratoEnvelope ? ["pitchDelta", "vibratoEnv"] : ["pitchDelta"];
+  const parameters = requiredPitchTechniqueAutomationParameters(requiresVibratoEnvelope);
   if (loaded.stored.context.automationCaptured !== true) {
     throw captureEvidenceRequired(parameters, ["automation"]);
   }
@@ -676,9 +678,9 @@ function buildTechniqueCandidates(selected, loaded, input) {
 }
 
 function buildTechniqueIr({ input, loaded, techniques, baselines, hostProfileHash }) {
-  const requiredParameters = techniques.some((technique) => technique.kind === "vibrato")
-    ? ["pitchDelta", "vibratoEnv"]
-    : ["pitchDelta"];
+  const requiredParameters = requiredPitchTechniqueAutomationParameters(
+    techniques.some((technique) => technique.kind === "vibrato")
+  );
   return normalizeTechniqueIr({
     schemaVersion: 1,
     modelVersion: "pitch-techniques-v1",
@@ -701,7 +703,7 @@ function buildTechniqueIr({ input, loaded, techniques, baselines, hostProfileHas
       mutationMode: "replace",
       referenceFrame: "pitch_delta_contribution_cents",
       requiredInclude: {
-        include: ["notes", "automation"],
+        include: [...PITCH_TECHNIQUE_CAPTURE_INCLUDE],
         automationParameters: requiredParameters,
       },
       baselineGuard: Object.fromEntries(requiredParameters.map((parameter) => [
@@ -1419,18 +1421,12 @@ function buildCorrectionTarget(detail, loaded) {
     : { status: "incomplete" };
   if (inspection.status === "incomplete") {
     throw codedError("CORRECTION_TARGET_UNAVAILABLE", "retainCorrectionTarget needs captured computedPitch sampling", {
-      remediation: {
-        include: ["notes", "automation", "computedPitch"],
-        automationParameters: ["pitchDelta"],
-      },
+      remediation: correctionTargetCaptureRemediation(),
     });
   }
   if (inspection.status === "mismatch") {
     throw codedError("CORRECTION_TARGET_UNAVAILABLE", "captured computedPitch provenance disagrees", {
-      remediation: {
-        include: ["notes", "automation", "computedPitch"],
-        automationParameters: ["pitchDelta"],
-      },
+      remediation: correctionTargetCaptureRemediation(),
     });
   }
   const composition = detail?.composition;
@@ -1783,4 +1779,11 @@ function quantize(value) {
 function quantizeSeconds(value) {
   const output = Math.round(value / TECHNIQUE_SECOND_QUANTUM) * TECHNIQUE_SECOND_QUANTUM;
   return Object.is(output, -0) ? 0 : output;
+}
+
+function correctionTargetCaptureRemediation() {
+  return {
+    include: [...PITCH_TECHNIQUE_CAPTURE_INCLUDE, "computedPitch"],
+    automationParameters: requiredPitchTechniqueAutomationParameters(false),
+  };
 }

@@ -7,6 +7,18 @@ import { AUTOMATION_INTERPOLATION_METHODS } from "./automation-interpolation.js"
 const INTERPOLATION_METHODS = new Set(AUTOMATION_INTERPOLATION_METHODS);
 const TIME_EPSILON = 1e-9;
 
+export const PITCH_TECHNIQUE_CAPTURE_INCLUDE = Object.freeze(["notes", "automation"]);
+export const PITCH_TECHNIQUE_AUTOMATION_PARAMETERS = Object.freeze([
+  "pitchDelta",
+  "vibratoEnv",
+]);
+
+export function requiredPitchTechniqueAutomationParameters(requiresVibratoEnvelope) {
+  return requiresVibratoEnvelope
+    ? [...PITCH_TECHNIQUE_AUTOMATION_PARAMETERS]
+    : [PITCH_TECHNIQUE_AUTOMATION_PARAMETERS[0]];
+}
+
 export function createCapturedAutomationBaseline({ curve, contextId, parameter }) {
   if (!isPlainRecord(curve)) {
     throw codedError("CAPTURE_EVIDENCE_REQUIRED", "captured Automation evidence is required", {
@@ -110,7 +122,7 @@ export function replaceAutomationPoints(baseline, range, replacementPoints) {
 
 export function captureRemediation(automationParameters) {
   return {
-    include: ["notes", "automation"],
+    include: [...PITCH_TECHNIQUE_CAPTURE_INCLUDE],
     automationParameters: [...automationParameters],
   };
 }

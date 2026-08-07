@@ -4,6 +4,7 @@ import { deepFreezeJsonValue as deepFreeze } from "../deep-freeze.js";
 import { assertKnownKeys } from "../assert-known-keys.js";
 import { isRecord } from "../value-shape.js";
 import { AUTOMATION_INTERPOLATION_METHODS } from "./automation-interpolation.js";
+import { PITCH_TECHNIQUE_AUTOMATION_PARAMETERS } from "./automation-baseline.js";
 
 export const HOST_INTERPOLATION_POSTCONDITION_VERSION = 1;
 export const HOST_INTERPOLATION_MAX_BASELINE_SAMPLES = 256;
@@ -14,7 +15,7 @@ export const HOST_INTERPOLATION_MAX_TOTAL_SAMPLES =
 
 const BASELINE_FINGERPRINT_QUANTUM_CENT = 0.001;
 const INTERPOLATION_METHODS = new Set(AUTOMATION_INTERPOLATION_METHODS);
-const SUPPORTED_PARAMETERS = new Set(["pitchDelta", "vibratoEnv"]);
+const SUPPORTED_PARAMETERS = new Set(PITCH_TECHNIQUE_AUTOMATION_PARAMETERS);
 
 export function buildHostInterpolationPostcondition({
   interpolationEvidence,

@@ -7,6 +7,12 @@ import { canonicalize, contentHash } from "../server/src/canonical-json.js";
 import { encodeToolError } from "../server/src/mcp-result-encoder.js";
 import { AUTOMATION_INTERPOLATION_METHODS } from "../server/src/pitch-techniques/automation-interpolation.js";
 import {
+  captureRemediation,
+  PITCH_TECHNIQUE_AUTOMATION_PARAMETERS,
+  PITCH_TECHNIQUE_CAPTURE_INCLUDE,
+  requiredPitchTechniqueAutomationParameters,
+} from "../server/src/pitch-techniques/automation-baseline.js";
+import {
   sameTechniqueCents,
   sameTechniqueSeconds,
   TECHNIQUE_CENT_QUANTUM,
@@ -462,6 +468,59 @@ test("missing captured automation evidence gives a direct snapshot remediation",
       && error.details.remediation.automationParameters.join(",") === "pitchDelta"
       && error.details.missing.includes("interpolationEvidence"),
   );
+});
+
+test("pitch-technique capture requirements have one owner", () => {
+  assert.deepEqual(PITCH_TECHNIQUE_CAPTURE_INCLUDE, ["notes", "automation"]);
+  assert.deepEqual(PITCH_TECHNIQUE_AUTOMATION_PARAMETERS, ["pitchDelta", "vibratoEnv"]);
+
+  const pitchOnly = requiredPitchTechniqueAutomationParameters(false);
+  const withVibrato = requiredPitchTechniqueAutomationParameters(true);
+  assert.deepEqual(pitchOnly, ["pitchDelta"]);
+  assert.deepEqual(withVibrato, PITCH_TECHNIQUE_AUTOMATION_PARAMETERS);
+  assert.notEqual(withVibrato, PITCH_TECHNIQUE_AUTOMATION_PARAMETERS);
+  assert.deepEqual(captureRemediation(pitchOnly), {
+    include: ["notes", "automation"],
+    automationParameters: ["pitchDelta"],
+  });
+
+  const sourceFiles = [
+    "pitch-gesture-plan.js",
+    "pitch-techniques/ir.js",
+    "pitch-techniques/host-interpolation.js",
+    "workflow-guide.js",
+  ];
+  for (const file of sourceFiles) {
+    const source = readFileSync(
+      fileURLToPath(new URL(`../server/src/${file}`, import.meta.url)),
+      "utf8"
+    );
+    assert.doesNotMatch(source, /\["pitchDelta", "vibratoEnv"\]/, file);
+  }
+
+  const ownerSource = readFileSync(
+    fileURLToPath(
+      new URL("../server/src/pitch-techniques/automation-baseline.js", import.meta.url)
+    ),
+    "utf8"
+  );
+  assert.equal(ownerSource.match(/\["notes", "automation"\]/g)?.length, 1);
+  assert.equal(ownerSource.match(/"pitchDelta",\s*"vibratoEnv"/g)?.length, 1);
+
+  const irSource = readFileSync(
+    fileURLToPath(new URL("../server/src/pitch-techniques/ir.js", import.meta.url)),
+    "utf8"
+  );
+  assert.match(irSource, /requiredPitchTechniqueAutomationParameters\(/);
+  assert.match(irSource, /captureRemediation\(automationParameters\)/);
+
+  const hostSource = readFileSync(
+    fileURLToPath(
+      new URL("../server/src/pitch-techniques/host-interpolation.js", import.meta.url)
+    ),
+    "utf8"
+  );
+  assert.match(hostSource, /new Set\(PITCH_TECHNIQUE_AUTOMATION_PARAMETERS\)/);
 });
 
 test("vibrato TechniqueIR requires and normalizes both automation evidence records", () => {
