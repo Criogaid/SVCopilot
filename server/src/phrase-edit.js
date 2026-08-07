@@ -16,7 +16,7 @@ import {
 import { ServiceTiming } from "./service-timing.js";
 import { runChunkedMutation } from "./chunked-mutation.js";
 import { isUnknownHostOutcomeError } from "./host-outcome.js";
-import { readNoteFingerprints } from "./note-fingerprint-reader.js";
+import { projectNoteFingerprint, readNoteFingerprints } from "./note-fingerprint-reader.js";
 import { createHostScope } from "./snapshot.js";
 import { resolveMutationScope } from "./scope-source.js";
 import { normalizeVoiceParameters } from "./voice-parameters.js";
@@ -937,7 +937,7 @@ async function verifyContextFingerprints(
 
   for (const [position, expected] of expectedFingerprints.entries()) {
     const observed = observedFingerprints[position];
-    const comparable = pickFingerprint(expected);
+    const comparable = projectNoteFingerprint(expected);
     if (!jsonEqual(observed, comparable)) {
       const error = codedError("STALE_CONTEXT", `note ${expected.indexInGroup} changed after snapshot`);
       error.noteIndex = expected.indexInGroup;
@@ -1382,19 +1382,6 @@ async function readNoteFingerprint(capture, note) {
     phonemesOverride: await capture.call(note, "getPhonemes"),
     languageOverride: await capture.call(note, "getLanguageOverride"),
     detuneCents: await capture.call(note, "getDetune"),
-  };
-}
-
-function pickFingerprint(value) {
-  return {
-    indexInGroup: value.indexInGroup,
-    onsetBlick: value.onsetBlick,
-    durationBlick: value.durationBlick,
-    pitch: value.pitch,
-    lyrics: value.lyrics,
-    phonemesOverride: value.phonemesOverride,
-    languageOverride: value.languageOverride,
-    detuneCents: value.detuneCents,
   };
 }
 

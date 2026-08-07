@@ -5,6 +5,7 @@ import { analyzePhonemeResult, observedArrayIndices } from "./phoneme-state.js";
 import { collectHandleRefs } from "./wire-codec.js";
 import { normalizeVoiceParameters } from "./voice-parameters.js";
 import { ServiceTiming } from "./service-timing.js";
+import { projectNoteFingerprint } from "./note-fingerprint-reader.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
 
@@ -502,7 +503,7 @@ async function captureSelection(capture, roots, include) {
       trackIndex,
       groupIndex,
       noteIndices: notes.map((note) => note.indexInGroup),
-      fingerprints: notes.map(noteFingerprint),
+      fingerprints: notes.map(projectNoteFingerprint),
     },
   };
 }
@@ -566,7 +567,7 @@ async function captureGroup(capture, roots, scope, include) {
     trackIndex: scope.trackIndex,
     groupIndex: scope.groupIndex,
     noteIndices: notes.map((note) => note.indexInGroup),
-    fingerprints: notes.map(noteFingerprint),
+    fingerprints: notes.map(projectNoteFingerprint),
   };
   const processing = tracks[0]?.groups[0]?.processing;
   return {
@@ -866,20 +867,6 @@ function formatSnapshotPage(stored, offset, pageSize, store) {
       truncated: nextCursor !== null,
     },
     warnings: [],
-  };
-}
-
-function noteFingerprint(note) {
-  // 字段集合必须与 context-target.js 的 readFingerprint 一致（含 detuneCents，与 range 指纹对齐）。
-  return {
-    indexInGroup: note.indexInGroup,
-    onsetBlick: note.onsetBlick,
-    durationBlick: note.durationBlick,
-    pitch: note.pitch,
-    lyrics: note.lyrics,
-    phonemesOverride: note.phonemesOverride,
-    languageOverride: note.languageOverride,
-    detuneCents: note.detuneCents,
   };
 }
 

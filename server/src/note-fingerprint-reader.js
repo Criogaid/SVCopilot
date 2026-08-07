@@ -9,7 +9,7 @@ import { codedError } from "./coded-error.js";
 
 export const READ_NOTE_FINGERPRINTS_V1 = "read_note_fingerprints_v1";
 
-// 字段顺序即 normalized model 的键顺序，必须与 snapshot.js / context-target.js 一致。
+// 字段顺序即 normalized model 的键顺序；读取、投影和 expectedNotes 都以此为准。
 export const NOTE_FINGERPRINT_FIELDS = Object.freeze([
   "indexInGroup",
   "onsetBlick",
@@ -20,6 +20,12 @@ export const NOTE_FINGERPRINT_FIELDS = Object.freeze([
   "languageOverride",
   "detuneCents",
 ]);
+
+export function projectNoteFingerprint(value) {
+  return Object.fromEntries(
+    NOTE_FINGERPRINT_FIELDS.map((field) => [field, value?.[field]])
+  );
+}
 
 const FIELD_GETTERS = Object.freeze({
   indexInGroup: "getIndexInParent",

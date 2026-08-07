@@ -1,19 +1,13 @@
 import { codedError } from "./coded-error.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
 import { NOTE_INDEX_SCHEMA } from "./note-index.js";
+import {
+  NOTE_FINGERPRINT_FIELDS,
+  projectNoteFingerprint,
+} from "./note-fingerprint-reader.js";
 import { isRecord } from "./value-shape.js";
 
 export const MAX_EXPECTED_NOTES_PER_TRANSACTION = 256;
-const EXPECTED_NOTE_FIELDS = Object.freeze([
-  "indexInGroup",
-  "onsetBlick",
-  "durationBlick",
-  "pitch",
-  "lyrics",
-  "phonemesOverride",
-  "languageOverride",
-  "detuneCents",
-]);
 
 export const EXPECTED_NOTES_SCHEMA = Object.freeze({
   type: "array",
@@ -34,7 +28,7 @@ export const EXPECTED_NOTES_SCHEMA = Object.freeze({
       languageOverride: { type: ["string", "null"] },
       detuneCents: { type: "number" },
     },
-    required: EXPECTED_NOTE_FIELDS,
+    required: NOTE_FINGERPRINT_FIELDS,
   },
 });
 
@@ -60,7 +54,7 @@ export function normalizeExpectedNotes(value) {
     if (!isRecord(note)) {
       throw codedError("INVALID_ARGUMENTS", `${label} must be an object`);
     }
-    assertKnownKeys(note, EXPECTED_NOTE_FIELDS, label);
+    assertKnownKeys(note, NOTE_FINGERPRINT_FIELDS, label);
     if (!Number.isSafeInteger(note.indexInGroup) || note.indexInGroup < 0) {
       throw codedError("INVALID_ARGUMENTS", `${label}.indexInGroup must be a non-negative integer`);
     }
@@ -93,15 +87,6 @@ export function normalizeExpectedNotes(value) {
       );
     }
     seenIndexes.add(note.indexInGroup);
-    return {
-      indexInGroup: note.indexInGroup,
-      onsetBlick: note.onsetBlick,
-      durationBlick: note.durationBlick,
-      pitch: note.pitch,
-      lyrics: note.lyrics,
-      phonemesOverride: note.phonemesOverride,
-      languageOverride: note.languageOverride,
-      detuneCents: note.detuneCents,
-    };
+    return projectNoteFingerprint(note);
   });
 }

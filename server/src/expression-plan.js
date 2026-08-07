@@ -6,6 +6,7 @@ import { buildApplyEnvelope, planSealError, sealApplyEnvelope } from "./plan-env
 import { COMPACT_MAX_BYTES } from "./response-budget.js";
 import { MAX_CURVE_OPERATIONS_PER_TRANSACTION } from "./parameter-curve.js";
 import { MAX_EXPECTED_NOTES_PER_TRANSACTION } from "./expected-note-fingerprint.js";
+import { projectNoteFingerprint } from "./note-fingerprint-reader.js";
 import { ServiceTiming } from "./service-timing.js";
 import {
   analyzeVocalEventSequence,
@@ -860,16 +861,7 @@ function buildPlanResponse(loaded, input, gestures, compiled, warnings, timings,
     }
     const notes = [];
     for (const fingerprint of referenced) {
-      notes.push({
-        indexInGroup: fingerprint.indexInGroup,
-        onsetBlick: fingerprint.onsetBlick,
-        durationBlick: fingerprint.durationBlick,
-        pitch: fingerprint.pitch,
-        lyrics: fingerprint.lyrics,
-        phonemesOverride: fingerprint.phonemesOverride,
-        languageOverride: fingerprint.languageOverride,
-        detuneCents: fingerprint.detuneCents,
-      });
+      notes.push(projectNoteFingerprint(fingerprint));
     }
     // 按 indexInGroup 升序固定顺序，保持请求确定性。
     notes.sort((left, right) => left.indexInGroup - right.indexInGroup);

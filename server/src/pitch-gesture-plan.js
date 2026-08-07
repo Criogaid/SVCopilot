@@ -8,6 +8,7 @@ import { buildApplyEnvelope, planSealError, sealApplyEnvelope } from "./plan-env
 import { blickAtSeconds, secondsAtBlick } from "./musical-time.js";
 import { analyzeVocalEventSequence } from "./vocal-event-semantics.js";
 import { unknownContextError } from "./snapshot.js";
+import { projectNoteFingerprint } from "./note-fingerprint-reader.js";
 import { resolveMutationScope, resolveNoteIndex } from "./scope-source.js";
 import {
   PITCH_DELTA_LIMIT_CENT,
@@ -1510,16 +1511,7 @@ function selectedExpectedNotes(ir, loaded) {
   }
   return [...indexes]
     .map((index) => requireLoadedNote(loaded, index).fingerprint)
-    .map((fingerprint) => ({
-      indexInGroup: fingerprint.indexInGroup,
-      onsetBlick: fingerprint.onsetBlick,
-      durationBlick: fingerprint.durationBlick,
-      pitch: fingerprint.pitch,
-      lyrics: fingerprint.lyrics,
-      phonemesOverride: fingerprint.phonemesOverride,
-      languageOverride: fingerprint.languageOverride,
-      detuneCents: fingerprint.detuneCents,
-    }))
+    .map(projectNoteFingerprint)
     .sort((left, right) => left.indexInGroup - right.indexInGroup);
 }
 

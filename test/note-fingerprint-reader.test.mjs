@@ -1,14 +1,21 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import {
   NOTE_FINGERPRINT_FIELDS,
   READ_NOTE_FINGERPRINTS_V1,
   bulkChunkSize,
   createBulkStats,
+  projectNoteFingerprint,
   readNoteFingerprints,
 } from "../server/src/note-fingerprint-reader.js";
 import { createHostScope } from "../server/src/snapshot.js";
+
+const testDir = path.dirname(fileURLToPath(import.meta.url));
+const sourceDir = path.resolve(testDir, "..", "server", "src");
 
 // 共享音符模型：第 2 个音符的 languageOverride 为未设置，第 3 个的 detune 是 NaN。
 // 这两项正是两条路径表示最容易分叉的地方，必须由同一模型同时驱动。
@@ -28,6 +35,41 @@ function createNotes(count) {
 function handle(id, type) {
   return { __handle__: id, __type__: type, __epoch__: 1 };
 }
+
+test("note fingerprint projection owns the normalized eight-field shape", () => {
+  const source = {
+    indexInGroup: 2,
+    onsetBlick: 100,
+    durationBlick: 200,
+    pitch: 64,
+    lyrics: "la",
+    phonemesOverride: "l a",
+    languageOverride: "english",
+    detuneCents: 5,
+    ignored: true,
+  };
+  const projected = projectNoteFingerprint(source);
+
+  assert.deepEqual(Object.keys(projected), [...NOTE_FINGERPRINT_FIELDS]);
+  assert.equal(projected.ignored, undefined);
+  for (const field of NOTE_FINGERPRINT_FIELDS) assert.equal(projected[field], source[field]);
+});
+
+test("note fingerprint consumers do not redefine the projection", () => {
+  for (const file of [
+    "expected-note-fingerprint.js",
+    "context-target.js",
+    "phrase-edit.js",
+    "expression-plan.js",
+    "pitch-gesture-plan.js",
+    "snapshot.js",
+  ]) {
+    const source = readFileSync(path.join(sourceDir, file), "utf8");
+    assert.match(source, /projectNoteFingerprint/);
+    assert.doesNotMatch(source, /\bnoteFingerprint\b/);
+    assert.doesNotMatch(source, /function\s+(?:pickRangeFingerprint|pickFingerprint|noteFingerprint)\s*\(/);
+  }
+});
 
 // legacy 宿主：只有逐 getter。marshal 会把 NaN 降级成 JSON null，未设置的字段返回
 // undefined —— 夹具复现这两点，否则测不出批量路径是否真的收敛到同一表示。

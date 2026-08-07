@@ -2,7 +2,11 @@ import { isDeepStrictEqual } from "node:util";
 
 import { scanTargetOccurrences } from "./parameter-curve.js";
 import { measureDiagnosticPhase } from "./operation-diagnostics.js";
-import { createBulkStats, readNoteFingerprints } from "./note-fingerprint-reader.js";
+import {
+  createBulkStats,
+  projectNoteFingerprint,
+  readNoteFingerprints,
+} from "./note-fingerprint-reader.js";
 import { createHostScope } from "./snapshot.js";
 import { resolveMutationScope, resolveNoteIndex } from "./scope-source.js";
 import { codedError } from "./coded-error.js";
@@ -213,7 +217,7 @@ async function resolveRangeContextTarget(
       for (const [position, expected] of expectedFingerprints.entries()) {
         const note = resolvedNotes[position];
         const observed = observedFingerprints[position];
-        if (verify && !isDeepStrictEqual(observed, pickRangeFingerprint(expected))) {
+        if (verify && !isDeepStrictEqual(observed, projectNoteFingerprint(expected))) {
           throw codedError(
             "STALE_CONTEXT",
             `note ${expected.indexInGroup} changed after the snapshot was captured`
@@ -271,19 +275,6 @@ export function contextGroupNoteCount(stored, fallback = null) {
     fallback,
   ];
   return candidates.find((value) => Number.isSafeInteger(value) && value >= 0) ?? null;
-}
-
-function pickRangeFingerprint(value) {
-  return {
-    indexInGroup: value.indexInGroup,
-    onsetBlick: value.onsetBlick,
-    durationBlick: value.durationBlick,
-    pitch: value.pitch,
-    lyrics: value.lyrics,
-    phonemesOverride: value.phonemesOverride,
-    languageOverride: value.languageOverride,
-    detuneCents: value.detuneCents,
-  };
 }
 
 // range context 的共享 target 契约与 sv_edit_phrase 一致：commit 前扫描整个工程,

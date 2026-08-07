@@ -24,6 +24,7 @@ import {
 import { HarmonyPlanService } from "../server/src/harmony-plan.js";
 import { LyricAlignService } from "../server/src/lyric-align.js";
 import { NOTE_INDEX_SCHEMA } from "../server/src/note-index.js";
+import { NOTE_FINGERPRINT_FIELDS } from "../server/src/note-fingerprint-reader.js";
 import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/plan-envelope.js";
 import { PitchGesturePlanService } from "../server/src/pitch-gesture-plan.js";
 import { MAX_CURVE_OPERATIONS_PER_TRANSACTION } from "../server/src/parameter-curve.js";
@@ -512,7 +513,7 @@ test("both anchored-note mutation tools publish one expectedNotes contract", asy
   assert.equal(curveExpectedNotes.maxItems, 256);
   assert.equal(curveExpectedNotes.items.properties.note, undefined);
   assert.equal(curveExpectedNotes.items.additionalProperties, false);
-  assert.equal(curveExpectedNotes.items.required.length, 8);
+  assert.deepEqual(curveExpectedNotes.items.required, [...NOTE_FINGERPRINT_FIELDS]);
 });
 
 test("expectedNotes normalization rejects incomplete, duplicate, and oversized guards", () => {
