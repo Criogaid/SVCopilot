@@ -191,6 +191,14 @@ test("bulk and legacy fingerprint reads produce deep-equal normalized models", a
   assert.deepEqual(Object.keys(bulk.fingerprints[0]), [...NOTE_FINGERPRINT_FIELDS]);
 });
 
+test("historical contract: a zero native note index becomes a negative public index", async () => {
+  const notes = createNotes(1);
+  notes[0].index = -1;
+  const legacy = await readWith(createLegacyHost(notes), [0]);
+
+  assert.equal(legacy.fingerprints[0].indexInGroup, -1);
+});
+
 test("both paths agree on unset overrides and host special numbers", async () => {
   const bulk = await readWith(createBulkHost(createNotes(4)), [1, 2]);
   const legacy = await readWith(createLegacyHost(createNotes(4)), [1, 2]);

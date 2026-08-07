@@ -30,6 +30,7 @@ function createStructureModel() {
     undoCount: 0,
     failures: [],
     ignoreSetters: new Set(),
+    addNoteHostIndexOverride: null,
   };
   const makeNote = (state) => {
     const noteHandle = handle("Note");
@@ -109,7 +110,7 @@ function createStructureModel() {
           if (!model.states.has(noteId)) throw new Error(`unknown note handle ${noteId}`);
           model.groupNotes.push(noteId);
           sortGroup();
-          return model.groupNotes.indexOf(noteId) + 1;
+          return model.addNoteHostIndexOverride ?? model.groupNotes.indexOf(noteId) + 1;
         }
         if (method === "removeNote") {
           model.groupNotes.splice(args[0] - 1, 1);
@@ -210,6 +211,24 @@ test("sv_restructure_notes inserts a note at the sorted position", async () => {
   assert.deepEqual(model.groupLyrics(), ["a", "i", "ya", "u"]);
   assert.equal(result.data.appliedOperations[0].indexInGroup, 2);
   assert.equal(model.undoCount, 2);
+});
+
+test("historical contract: a zero addNote index is reported as negative after insertion", async () => {
+  const { model, service, snapshot } = await createFixture();
+  model.addNoteHostIndexOverride = 0;
+  const result = await service.restructureNotes({
+    action: "commit",
+    contextId: snapshot.contextId,
+    waitFor: "none",
+    operations: [
+      { op: "insert", note: { onsetBlick: 3 * Q, durationBlick: Q, pitch: 65, lyrics: "e" } },
+    ],
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.effects, "verified");
+  assert.equal(result.data.appliedOperations[0].indexInGroup, -1);
+  assert.equal(model.groupNotes.length, 4);
 });
 
 test("sv_restructure_notes delete honors expected preconditions", async () => {
