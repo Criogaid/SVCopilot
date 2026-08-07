@@ -8,6 +8,7 @@ import {
 } from "./processing.js";
 import { codedError } from "./coded-error.js";
 import { isUnknownHostOutcomeError } from "./host-outcome.js";
+import { undoEvidence } from "./transaction-evidence.js";
 
 export class LyricsService {
   constructor(session, snapshotService, { sleepFn, now = () => Date.now() } = {}) {
@@ -392,13 +393,5 @@ function failed(code, message, effects) {
     undo: undoEvidence(0),
     verification: { attempted: false, passed: null },
     warnings: [],
-  };
-}
-
-function undoEvidence(boundaryCallsCompleted) {
-  return {
-    boundaryCallsCompleted,
-    expectedUserUndoSteps: boundaryCallsCompleted === 2 ? 1 : null,
-    automaticRollback: false,
   };
 }

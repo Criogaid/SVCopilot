@@ -13,6 +13,7 @@ import {
 import { dryRunFromAction } from "./mutation-action.js";
 import { codedError } from "./coded-error.js";
 import { isUnknownHostOutcomeError } from "./host-outcome.js";
+import { undoEvidence } from "./transaction-evidence.js";
 import { isRecord } from "./value-shape.js";
 
 // 字段表同时决定确定性写入顺序：先时间/音高结构，再文本，再表达属性。
@@ -962,13 +963,5 @@ function failed(code, message, effects, details) {
     undo: undoEvidence(0),
     verification: { attempted: false, passed: null },
     warnings: [],
-  };
-}
-
-function undoEvidence(boundaryCallsCompleted) {
-  return {
-    boundaryCallsCompleted,
-    expectedUserUndoSteps: boundaryCallsCompleted === 2 ? 1 : null,
-    automaticRollback: false,
   };
 }

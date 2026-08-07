@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { ExecutionCoordinator } from "../server/src/execution-coordinator.js";
 import { HostSession } from "../server/src/host-session.js";
@@ -12,8 +14,65 @@ import {
   waitForProcessing,
 } from "../server/src/processing.js";
 import { SnapshotService, SnapshotStore, createHostScope } from "../server/src/snapshot.js";
+import { rollbackError, undoEvidence } from "../server/src/transaction-evidence.js";
 import { decodeWireValue, getWireArrayMetadata } from "../server/src/wire-codec.js";
 import { WorkflowExecutor, validatePlan } from "../server/src/workflow.js";
+
+test("transaction evidence preserves Undo boundary and rollback error semantics", () => {
+  assert.deepEqual(undoEvidence(0), {
+    boundaryCallsCompleted: 0,
+    expectedUserUndoSteps: null,
+    automaticRollback: false,
+  });
+  assert.deepEqual(undoEvidence(1), {
+    boundaryCallsCompleted: 1,
+    expectedUserUndoSteps: null,
+    automaticRollback: false,
+  });
+  assert.deepEqual(undoEvidence(2, { automaticRollback: true }), {
+    boundaryCallsCompleted: 2,
+    expectedUserUndoSteps: 1,
+    automaticRollback: true,
+  });
+  assert.deepEqual(undoEvidence(3), {
+    boundaryCallsCompleted: 3,
+    expectedUserUndoSteps: null,
+    automaticRollback: false,
+  });
+
+  const coded = Object.assign(new Error("restore refused"), { code: "HOST_CALL_FAILED" });
+  assert.deepEqual(rollbackError(coded), {
+    code: "HOST_CALL_FAILED",
+    message: "restore refused",
+  });
+  assert.deepEqual(rollbackError("bridge closed"), {
+    code: "ROLLBACK_FAILED",
+    message: "bridge closed",
+  });
+});
+
+test("transaction evidence consumers reuse one owner", () => {
+  const undoConsumers = [
+    "lyrics.js",
+    "note-structure.js",
+    "note-patch.js",
+    "parameter-curve.js",
+    "workflow.js",
+  ];
+  const rollbackConsumers = ["note-structure.js", "parameter-curve.js", "pitch-control-patch.js"];
+  const localOwners = [];
+  const missingImports = [];
+  for (const file of new Set([...undoConsumers, ...rollbackConsumers])) {
+    const source = readFileSync(
+      fileURLToPath(new URL(`../server/src/${file}`, import.meta.url)),
+      "utf8",
+    );
+    if (/function\s+(?:undoEvidence|rollbackError)\s*\(/.test(source)) localOwners.push(file);
+    if (!source.includes("transaction-evidence.js")) missingImports.push(file);
+  }
+  assert.deepEqual(localOwners, []);
+  assert.deepEqual(missingImports, []);
+});
 
 test("ExecutionCoordinator keeps every workflow contiguous", async () => {
   const coordinator = new ExecutionCoordinator();

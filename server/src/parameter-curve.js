@@ -21,6 +21,7 @@ import {
 } from "./pitch-techniques/host-interpolation.js";
 import { resolveMutationScope } from "./scope-source.js";
 import { dryRunFromAction } from "./mutation-action.js";
+import { rollbackError, undoEvidence } from "./transaction-evidence.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
 
@@ -1701,13 +1702,6 @@ export async function rollbackCurve(capture, automation, range, journal, definit
   }
 }
 
-function rollbackError(error) {
-  return {
-    code: typeof error?.code === "string" ? error.code : "ROLLBACK_FAILED",
-    message: error instanceof Error ? error.message : String(error),
-  };
-}
-
 async function closeBoundary(capture, resolved, warnings, onSuccess) {
   try {
     await capture.call(resolved.roots.project, "newUndoRecord", []);
@@ -2599,14 +2593,6 @@ function normalizeRange(range) {
 function stripSyntheticValue(point) {
   const { value, ...position } = point;
   return position;
-}
-
-function undoEvidence(boundaryCallsCompleted, { automaticRollback = false } = {}) {
-  return {
-    boundaryCallsCompleted,
-    expectedUserUndoSteps: boundaryCallsCompleted === 2 ? 1 : null,
-    automaticRollback,
-  };
 }
 
 function clampInteger(value, minimum, maximum, fallback) {

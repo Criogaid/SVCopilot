@@ -4,6 +4,7 @@ import { isReadOnlyMethod } from "./host-session.js";
 import { collectHandleRefs } from "./wire-codec.js";
 import { codedError } from "./coded-error.js";
 import { isUnknownHostOutcomeError } from "./host-outcome.js";
+import { undoEvidence } from "./transaction-evidence.js";
 import { isRecord } from "./value-shape.js";
 
 const STEP_ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
@@ -513,14 +514,6 @@ function evaluateExpectation(value, expectation) {
     message: ok
       ? "expectation passed"
       : `expectation ${expectation.operator} did not match the observed result`,
-  };
-}
-
-function undoEvidence(boundaryCallsCompleted) {
-  return {
-    boundaryCallsCompleted,
-    expectedUserUndoSteps: boundaryCallsCompleted === 2 ? 1 : null,
-    automaticRollback: false,
   };
 }
 

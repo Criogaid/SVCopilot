@@ -13,6 +13,7 @@ import { dryRunFromAction } from "./mutation-action.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
 import { isUnknownHostOutcomeError } from "./host-outcome.js";
+import { rollbackError, undoEvidence } from "./transaction-evidence.js";
 
 // 结构操作按调用方顺序逐个执行；每步都在执行时读取活动 index，避免删除导致的漂移。
 // MAX_OPERATIONS 导出供 harmony 规划器对齐单次可提交批量上限。
@@ -619,13 +620,6 @@ async function rollbackStructure(scope, resolved, inverses, initialNoteCount) {
   }
 }
 
-function rollbackError(error) {
-  return {
-    code: typeof error?.code === "string" ? error.code : "ROLLBACK_FAILED",
-    message: error instanceof Error ? error.message : String(error),
-  };
-}
-
 // 请求引用到的组内 index 全集：insert 不引用任何音符，delete/split 一个，merge 多个。
 function operationNoteIndexList(input) {
   const indexes = [];
@@ -808,13 +802,5 @@ function failedResult(code, message, effects, details) {
     undo: undoEvidence(0),
     verification: { attempted: false, passed: null },
     warnings: [],
-  };
-}
-
-function undoEvidence(boundaryCallsCompleted) {
-  return {
-    boundaryCallsCompleted,
-    expectedUserUndoSteps: boundaryCallsCompleted === 2 ? 1 : null,
-    automaticRollback: false,
   };
 }

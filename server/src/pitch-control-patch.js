@@ -24,6 +24,7 @@ import { isUnknownHostOutcomeError } from "./host-outcome.js";
 import { elapsed, ServiceTiming } from "./service-timing.js";
 import { createHostScope } from "./snapshot.js";
 import { dryRunFromAction } from "./mutation-action.js";
+import { rollbackError } from "./transaction-evidence.js";
 
 // sv_patch_pitch_controls —— PitchControl 的原子事务写面（主计划 P1-C）。
 //
@@ -1126,13 +1127,6 @@ function failureEvidence(error, fallbackPhase, fallbackOpIndex) {
     ...(error?.details && typeof error.details === "object" ? { details: error.details } : {}),
     outcome: isUnknownHostOutcomeError(error) ? "unknown" : "unchanged",
     retryable: isUnknownHostOutcomeError(error),
-  };
-}
-
-function rollbackError(error) {
-  return {
-    code: typeof error?.code === "string" ? error.code : "ROLLBACK_FAILED",
-    message: error instanceof Error ? error.message : String(error),
   };
 }
 
