@@ -98,7 +98,7 @@ import {
   musicWorkflowGuideRecipe,
   musicWorkflowGuideRecipeIds,
 } from "./workflow-guide.js";
-import { PhraseEditService } from "./phrase-edit.js";
+import { PHRASE_EDIT_REQUEST_LIMITS, PhraseEditService } from "./phrase-edit.js";
 import { PhraseAnalysisService, PHRASE_ANALYSIS_INCLUDES } from "./phrase-analysis.js";
 import { QuantizePlanService, QUANTIZE_DIVISIONS } from "./quantize-plan.js";
 import { MUTATION_ACTIONS } from "./mutation-action.js";
@@ -1742,7 +1742,7 @@ export const TOOLS = [
         notes: {
           type: "array",
           minItems: 1,
-          maxItems: 200,
+          maxItems: PHRASE_EDIT_REQUEST_LIMITS.notePatches,
           uniqueItems: true,
           items: NOTE_INDEX_SCHEMA,
           description:
@@ -2416,7 +2416,7 @@ export const TOOLS = [
         },
         structureOperations: {
           type: "array",
-          maxItems: 100,
+          maxItems: PHRASE_EDIT_REQUEST_LIMITS.structureOperations,
           items: {
             discriminator: { propertyName: "op" },
             oneOf: [
@@ -2478,7 +2478,7 @@ export const TOOLS = [
         },
         curves: {
           type: "array",
-          maxItems: 16,
+          maxItems: PHRASE_EDIT_REQUEST_LIMITS.curves,
           items: {
             type: "object",
             additionalProperties: false,

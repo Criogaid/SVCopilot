@@ -24,9 +24,11 @@ import { dryRunFromAction } from "./mutation-action.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
 
-const MAX_CURVES = 16;
-const MAX_NOTE_PATCHES = 200;
-const MAX_STRUCTURE_OPERATIONS = 100;
+export const PHRASE_EDIT_REQUEST_LIMITS = Object.freeze({
+  curves: 16,
+  notePatches: 200,
+  structureOperations: 100,
+});
 const MAX_CURVE_VERIFY_POINTS = 4_000;
 const NOTE_FIELDS = Object.freeze({
   lyrics: { getter: "getLyrics", setter: "setLyrics", kind: "string" },
@@ -1655,8 +1657,11 @@ function normalizeRequest(request) {
 }
 
 function normalizeNotePatches(value) {
-  if (!Array.isArray(value) || value.length > MAX_NOTE_PATCHES) {
-    throw codedError("INVALID_ARGUMENTS", `notePatches must contain at most ${MAX_NOTE_PATCHES} items`);
+  if (!Array.isArray(value) || value.length > PHRASE_EDIT_REQUEST_LIMITS.notePatches) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `notePatches must contain at most ${PHRASE_EDIT_REQUEST_LIMITS.notePatches} items`
+    );
   }
   const seen = new Set();
   return value.map((patch, index) => {
@@ -1714,10 +1719,10 @@ function validateNoteFields(value, label, validateValues) {
 }
 
 function normalizeStructureOperations(value) {
-  if (!Array.isArray(value) || value.length > MAX_STRUCTURE_OPERATIONS) {
+  if (!Array.isArray(value) || value.length > PHRASE_EDIT_REQUEST_LIMITS.structureOperations) {
     throw codedError(
       "INVALID_ARGUMENTS",
-      `structureOperations must contain at most ${MAX_STRUCTURE_OPERATIONS} items`
+      `structureOperations must contain at most ${PHRASE_EDIT_REQUEST_LIMITS.structureOperations} items`
     );
   }
   return value.map((operation, index) => {
@@ -1786,8 +1791,11 @@ function validateInsertedNote(note, index) {
 }
 
 function normalizeCurves(value) {
-  if (!Array.isArray(value) || value.length > MAX_CURVES) {
-    throw codedError("INVALID_ARGUMENTS", `curves must contain at most ${MAX_CURVES} items`);
+  if (!Array.isArray(value) || value.length > PHRASE_EDIT_REQUEST_LIMITS.curves) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `curves must contain at most ${PHRASE_EDIT_REQUEST_LIMITS.curves} items`
+    );
   }
   return value.map((curve) => normalizeCurveInput(curve));
 }

@@ -28,6 +28,7 @@ import { NOTE_FINGERPRINT_FIELDS } from "../server/src/note-fingerprint-reader.j
 import { MAX_PATCHES } from "../server/src/note-patch.js";
 import { MAX_OPERATIONS } from "../server/src/note-structure.js";
 import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/plan-envelope.js";
+import { PHRASE_EDIT_REQUEST_LIMITS } from "../server/src/phrase-edit.js";
 import { PitchGesturePlanService } from "../server/src/pitch-gesture-plan.js";
 import {
   HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS,
@@ -600,6 +601,36 @@ test("served request cardinalities use their service runtime owners", async () =
     );
     assert.match(source, pattern, file);
   }
+});
+
+test("phrase-edit request cardinalities have one transaction owner", async () => {
+  const schemas = await fetchServedSchemas(["sv_edit_phrase"]);
+  const properties = schemas.sv_edit_phrase.properties;
+
+  assert.deepEqual(PHRASE_EDIT_REQUEST_LIMITS, {
+    curves: 16,
+    notePatches: 200,
+    structureOperations: 100,
+  });
+  assert.equal(properties.notePatches.maxItems, 200);
+  assert.equal(properties.structureOperations.maxItems, 100);
+  assert.equal(properties.curves.maxItems, 16);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  const serviceSource = readFileSync(
+    path.resolve(testDir, "..", "server", "src", "phrase-edit.js"),
+    "utf8"
+  );
+  assert.match(indexSource, /maxItems: PHRASE_EDIT_REQUEST_LIMITS\.notePatches/);
+  assert.match(indexSource, /maxItems: PHRASE_EDIT_REQUEST_LIMITS\.structureOperations/);
+  assert.match(indexSource, /maxItems: PHRASE_EDIT_REQUEST_LIMITS\.curves/);
+  assert.match(serviceSource, /value\.length > PHRASE_EDIT_REQUEST_LIMITS\.notePatches/);
+  assert.match(
+    serviceSource,
+    /value\.length > PHRASE_EDIT_REQUEST_LIMITS\.structureOperations/
+  );
+  assert.match(serviceSource, /value\.length > PHRASE_EDIT_REQUEST_LIMITS\.curves/);
+  assert.doesNotMatch(serviceSource, /const MAX_(?:CURVES|NOTE_PATCHES|STRUCTURE_OPERATIONS)/);
 });
 
 test("both anchored-note mutation tools publish one expectedNotes contract", async () => {
