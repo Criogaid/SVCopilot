@@ -134,7 +134,11 @@ import {
   VOCAL_CONTEXT_SECTIONS,
   VocalContextAnalysisService,
 } from "./vocal-context.js";
-import { MAX_PROJECT_PAGE_ITEMS, SnapshotService } from "./snapshot.js";
+import {
+  MAX_PROJECT_PAGE_ITEMS,
+  SNAPSHOT_PAGE_SIZE_POLICY,
+  SnapshotService,
+} from "./snapshot.js";
 import {
   MAX_STYLE_PROFILE_TARGETS,
   STYLE_PROFILE_INCLUDES,
@@ -893,8 +897,8 @@ export const TOOLS = [
         },
         pageSize: {
           type: "integer",
-          minimum: 1,
-          maximum: 200,
+          minimum: SNAPSHOT_PAGE_SIZE_POLICY.minimum,
+          maximum: SNAPSHOT_PAGE_SIZE_POLICY.maximum,
           description:
             `Maximum returned items. Project traversal is additionally capped at ${MAX_PROJECT_PAGE_ITEMS} host-backed items per page to bound latency.`,
         },

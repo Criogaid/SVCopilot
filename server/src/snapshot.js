@@ -9,8 +9,11 @@ import { projectNoteFingerprint } from "./note-fingerprint-reader.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
 
-const DEFAULT_PAGE_SIZE = 100;
-const MAX_PAGE_SIZE = 200;
+export const SNAPSHOT_PAGE_SIZE_POLICY = Object.freeze({
+  minimum: 1,
+  maximum: 200,
+  default: 100,
+});
 const MAX_SNAPSHOT_NOTES = 2_000;
 export const MAX_PROJECT_PAGE_ITEMS = 16;
 
@@ -887,9 +890,16 @@ function normalizeScope(scope) {
 }
 
 function normalizePageSize(value) {
-  if (value === undefined) return DEFAULT_PAGE_SIZE;
-  if (!Number.isSafeInteger(value) || value < 1 || value > MAX_PAGE_SIZE) {
-    throw codedError("INVALID_PAGE_SIZE", `pageSize must be 1-${MAX_PAGE_SIZE}`);
+  if (value === undefined) return SNAPSHOT_PAGE_SIZE_POLICY.default;
+  if (
+    !Number.isSafeInteger(value) ||
+    value < SNAPSHOT_PAGE_SIZE_POLICY.minimum ||
+    value > SNAPSHOT_PAGE_SIZE_POLICY.maximum
+  ) {
+    throw codedError(
+      "INVALID_PAGE_SIZE",
+      `pageSize must be ${SNAPSHOT_PAGE_SIZE_POLICY.minimum}-${SNAPSHOT_PAGE_SIZE_POLICY.maximum}`
+    );
   }
   return value;
 }

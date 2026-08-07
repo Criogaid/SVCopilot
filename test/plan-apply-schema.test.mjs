@@ -61,6 +61,7 @@ import { MAX_CURVE_OPERATIONS_PER_TRANSACTION } from "../server/src/parameter-cu
 import { PITCH_CONTROL_LIMITS } from "../server/src/pitch-control.js";
 import { QuantizePlanService } from "../server/src/quantize-plan.js";
 import { MAX_SELECTION_NOTE_IDS } from "../server/src/selection.js";
+import { SNAPSHOT_PAGE_SIZE_POLICY } from "../server/src/snapshot.js";
 import { SnapshotStore } from "../server/src/snapshot.js";
 import { MAX_STYLE_PROFILE_TARGETS } from "../server/src/style-profile.js";
 import { VOCAL_CONTEXT_BUDGET_POLICY } from "../server/src/vocal-context.js";
@@ -661,6 +662,43 @@ test("lyric alignment text length has one runtime and schema owner", async () =>
   );
   assert.match(toolSource, /maxLength: MAX_LYRIC_TEXT_LENGTH/);
   assert.match(serviceSource, /request\.lyrics\.length > MAX_LYRIC_TEXT_LENGTH/);
+});
+
+test("snapshot page-size policy owns runtime bounds and served schema", async () => {
+  assert.deepEqual(SNAPSHOT_PAGE_SIZE_POLICY, {
+    minimum: 1,
+    maximum: 200,
+    default: 100,
+  });
+  const schemas = await fetchServedSchemas(["sv_snapshot"]);
+  assert.deepEqual(schemas.sv_snapshot.properties.pageSize, {
+    type: "integer",
+    minimum: 1,
+    maximum: 200,
+    description:
+      "Maximum returned items. Project traversal is additionally capped at 16 host-backed items per page to bound latency.",
+  });
+  assert.equal(Object.hasOwn(schemas.sv_snapshot.properties.pageSize, "default"), false);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  const serviceSource = readFileSync(
+    path.resolve(testDir, "..", "server", "src", "snapshot.js"),
+    "utf8"
+  );
+  const toolSource = indexSource.slice(
+    indexSource.indexOf('name: "sv_snapshot"'),
+    indexSource.indexOf('name: "sv_wait_for_processing"')
+  );
+  assert.match(toolSource, /minimum: SNAPSHOT_PAGE_SIZE_POLICY\.minimum/);
+  assert.match(toolSource, /maximum: SNAPSHOT_PAGE_SIZE_POLICY\.maximum/);
+  const normalizerSource = serviceSource.slice(
+    serviceSource.indexOf("function normalizePageSize"),
+    serviceSource.indexOf("function toExternalIndex")
+  );
+  for (const property of ["minimum", "maximum", "default"]) {
+    assert.match(normalizerSource, new RegExp(`SNAPSHOT_PAGE_SIZE_POLICY\\.${property}`));
+  }
+  assert.doesNotMatch(serviceSource, /\b(?:DEFAULT_PAGE_SIZE|MAX_PAGE_SIZE)\b/);
 });
 
 test("served optional context IDs distinguish processing targets from legacy lyric fallback", async () => {
