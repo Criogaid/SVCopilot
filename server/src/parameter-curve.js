@@ -36,6 +36,8 @@ const MAX_JOURNAL_POINTS = 4000;
 const MAX_SNAPSHOT_POINTS = 20_000;
 const MAX_INLINE_BATCH_DETAIL_BYTES = 8 * 1024;
 export const MAX_CURVE_OPERATIONS_PER_TRANSACTION = 256;
+export const CURVE_EDIT_MODES = Object.freeze(["replace", "add", "scale"]);
+export const CURVE_OFFSET_UNITS = Object.freeze(["blick", "quarter", "beat"]);
 export const BUILTIN_AUTOMATION_PARAMETERS = Object.freeze([
   "pitchDelta",
   "vibratoEnv",
@@ -2182,7 +2184,7 @@ export function normalizeCurveInput(request) {
     );
   }
   const parameter = normalizeParameter(request.parameter);
-  if (!["replace", "add", "scale"].includes(request.mode)) {
+  if (!CURVE_EDIT_MODES.includes(request.mode)) {
     throw codedError("INVALID_ARGUMENTS", "mode must be replace, add, or scale");
   }
   const range = normalizeRange(request.range);
@@ -2371,7 +2373,7 @@ function normalizeAnchorOffset(offset, label) {
   if (offset === undefined) return { unit: "blick", value: 0 };
   if (
     !isRecord(offset) ||
-    !["blick", "quarter", "beat"].includes(offset.unit) ||
+    !CURVE_OFFSET_UNITS.includes(offset.unit) ||
     !Number.isFinite(offset.value)
   ) {
     throw codedError(

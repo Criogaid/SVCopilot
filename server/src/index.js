@@ -90,6 +90,8 @@ import { MAX_OPERATIONS, NoteStructureService } from "./note-structure.js";
 import { NOTE_INDEX_SCHEMA } from "./note-index.js";
 import {
   BUILTIN_AUTOMATION_PARAMETERS,
+  CURVE_EDIT_MODES,
+  CURVE_OFFSET_UNITS,
   MAX_CURVE_OPERATIONS_PER_TRANSACTION,
   ParameterCurveService,
 } from "./parameter-curve.js";
@@ -472,7 +474,7 @@ const NOTE_ANCHOR_SCHEMA = {
       type: "object",
       additionalProperties: false,
       properties: {
-        unit: { enum: ["blick", "quarter", "beat"] },
+        unit: { enum: CURVE_OFFSET_UNITS },
         value: { type: "number" },
       },
       required: ["unit", "value"],
@@ -495,7 +497,7 @@ const NOTE_GAP_SCHEMA = {
       type: "object",
       additionalProperties: false,
       properties: {
-        unit: { enum: ["blick", "quarter", "beat"] },
+        unit: { enum: CURVE_OFFSET_UNITS },
         value: { type: "number" },
       },
       required: ["unit", "value"],
@@ -2054,7 +2056,7 @@ export const TOOLS = [
                 description:
                   "One official built-in Automation typeName or a vocalMode_<Name> exposed by the target group's voice.",
               },
-              mode: { enum: ["replace", "add", "scale"] },
+              mode: { enum: CURVE_EDIT_MODES },
               range: CURVE_RANGE_SCHEMA,
               points: {
                 ...CURVE_POINTS_INPUT_SCHEMA,
@@ -2596,7 +2598,7 @@ export const TOOLS = [
             additionalProperties: false,
             properties: {
               parameter: { type: "string", minLength: 1, maxLength: 200 },
-              mode: { enum: ["replace", "add", "scale"] },
+              mode: { enum: CURVE_EDIT_MODES },
               range: CURVE_RANGE_SCHEMA,
               points: CURVE_POINTS_INPUT_SCHEMA,
               amount: { type: "number" },
