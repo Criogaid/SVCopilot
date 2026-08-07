@@ -66,6 +66,21 @@ function vibrato(overrides = {}) {
   };
 }
 
+test("TechniqueIR unknown fields preserve the structured path contract", () => {
+  assert.throws(
+    () => normalizeTechniqueIr({ zeta: true, alpha: true }),
+    (error) => {
+      assert.equal(error.code, "INVALID_ARGUMENTS");
+      assert.equal(error.message, "unknown field: zeta, alpha");
+      assert.deepEqual(error.details, {
+        path: "$",
+        rule: "one of schemaVersion, modelVersion, scope, timeDomain, referenceFrame, techniques, composition, target",
+      });
+      return true;
+    },
+  );
+});
+
 function target({ vibratoRequired = false } = {}) {
   const automationParameters = vibratoRequired ? ["pitchDelta", "vibratoEnv"] : ["pitchDelta"];
   const baselineGuard = {};

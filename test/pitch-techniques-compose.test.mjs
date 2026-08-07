@@ -69,6 +69,21 @@ function normalizedIr(techniques, maxAbsCents = 200) {
   });
 }
 
+test("composition unknown fields preserve the structured path contract", () => {
+  assert.throws(
+    () => composeTechniqueContributions({ zeta: true, alpha: true }),
+    (error) => {
+      assert.equal(error.code, "INVALID_ARGUMENTS");
+      assert.equal(error.message, "unknown field: zeta, alpha");
+      assert.deepEqual(error.details, {
+        path: "$",
+        rule: "one of ir, seconds, finiteMask, techniqueValues, baselineCents",
+      });
+      return true;
+    },
+  );
+});
+
 function techniqueValues(ir, valuesForSharpness, { reverse = false } = {}) {
   const entries = ir.techniques.map((technique) => ({
     canonicalKey: technique.canonicalKey,
