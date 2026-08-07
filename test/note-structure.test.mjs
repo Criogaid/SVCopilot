@@ -267,6 +267,21 @@ test("sv_restructure_notes merges consecutive notes and can concat lyrics", asyn
   assert.equal(merged.duration, 2 * Q);
 });
 
+test("historical contract: sv_restructure_notes rejects an unknown lyricsJoin", async () => {
+  const { service, snapshot } = await createFixture();
+  await assert.rejects(
+    service.restructureNotes({
+      action: "dry_run",
+      contextId: snapshot.contextId,
+      operations: [{ op: "merge", notes: [0, 1], lyricsJoin: "typo" }],
+    }),
+    {
+      code: "INVALID_ARGUMENTS",
+      message: 'operations[0].lyricsJoin must be "first" or "concat"',
+    }
+  );
+});
+
 test("sv_restructure_notes rejects non-consecutive merges before writing", async () => {
   const { model, service, snapshot } = await createFixture();
   const result = await service.restructureNotes({

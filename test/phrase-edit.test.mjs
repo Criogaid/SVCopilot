@@ -632,6 +632,22 @@ test("sv_edit_phrase validates merge adjacency after earlier structure operation
   assert.equal(model.undoCount, 0);
 });
 
+test("historical contract: sv_edit_phrase coerces an unknown lyricsJoin to first", async () => {
+  const { model, service, contextId } = createPhraseModel();
+  const result = await service.edit({
+    action: "dry_run",
+    target: { contextId, occurrence: 0 },
+    structureOperations: [{ op: "merge", notes: [0, 1], lyricsJoin: "typo" }],
+  });
+
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.equal(result.status, "dry_run");
+  assert.deepEqual(result.changes.structure.operations, [
+    { op: "merge", notes: [0, 1], lyricsJoin: "first" },
+  ]);
+  assert.equal(model.undoCount, 0);
+});
+
 test("sv_edit_phrase accepts float32 voice read-back and rejects scalar type mismatches", async () => {
   const quantized = createPhraseModel({ quantizeVoice: true });
   const succeeded = await quantized.service.edit({
