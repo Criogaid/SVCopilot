@@ -26,10 +26,20 @@ import {
 import { HostSession } from "./host-session.js";
 import { AuditionCompareService } from "./audition-compare.js";
 import { AuditionService } from "./audition.js";
-import { BakeComputedPitchService } from "./bake-computed-pitch.js";
-import { ComputedPitchCompareService } from "./computed-pitch-compare.js";
+import { BAKE_STRATEGIES, BakeComputedPitchService } from "./bake-computed-pitch.js";
+import {
+  ANOMALY_SORT_MODES,
+  ComputedPitchCompareService,
+} from "./computed-pitch-compare.js";
 import { PitchTechniqueAnalysisService } from "./pitch-technique-analysis.js";
-import { ExpressionPlanService } from "./expression-plan.js";
+import {
+  ExpressionPlanService,
+  INTENT_EMOTIONS,
+  INTENT_GENRES,
+  INTENT_PRESETS,
+  INTENT_SECTIONS,
+  INTENT_TECHNIQUES,
+} from "./expression-plan.js";
 import {
   HarmonyPlanService,
   HARMONY_INTERVAL_DEGREES,
@@ -41,8 +51,8 @@ import {
   HARMONY_SCALE_NAMES,
   SHARP_PITCH_CLASS_NAMES,
 } from "./harmony-scale.js";
-import { LyricAlignService } from "./lyric-align.js";
-import { LyricProsodyService } from "./lyric-prosody.js";
+import { ALIGN_LANGUAGES, LyricAlignService } from "./lyric-align.js";
+import { LyricProsodyService, PROSODY_CHECKS } from "./lyric-prosody.js";
 import { LyricsService } from "./lyrics.js";
 import {
   RANGE_CAPTURE_LIMITS,
@@ -87,13 +97,16 @@ import {
   musicWorkflowGuideRecipeIds,
 } from "./workflow-guide.js";
 import { PhraseEditService } from "./phrase-edit.js";
-import { PhraseAnalysisService } from "./phrase-analysis.js";
+import { PhraseAnalysisService, PHRASE_ANALYSIS_INCLUDES } from "./phrase-analysis.js";
 import { QuantizePlanService, QUANTIZE_DIVISIONS } from "./quantize-plan.js";
 import { MUTATION_ACTIONS } from "./mutation-action.js";
-import { SelectionService } from "./selection.js";
-import { VocalContextAnalysisService } from "./vocal-context.js";
+import { SELECTION_OPERATIONS, SelectionService } from "./selection.js";
+import {
+  VOCAL_CONTEXT_SECTIONS,
+  VocalContextAnalysisService,
+} from "./vocal-context.js";
 import { MAX_PROJECT_PAGE_ITEMS, SnapshotService } from "./snapshot.js";
-import { StyleProfileService } from "./style-profile.js";
+import { STYLE_PROFILE_INCLUDES, StyleProfileService } from "./style-profile.js";
 import { PipeRelay, resolvePipePaths } from "./transport-pipe.js";
 import { MAX_PIPE_FRAME_BYTES } from "./pipe-frame.js";
 import { VoiceProfileService } from "./voice-profile.js";
@@ -1353,7 +1366,7 @@ export const TOOLS = [
           },
         },
         anomalySortBy: {
-          enum: ["startBlick", "severity"],
+          enum: ANOMALY_SORT_MODES,
           default: "startBlick",
           description:
             "Ordering of anomalySegments.items: startBlick = score order (default), severity = peak error descending. top is always the most severe segment.",
@@ -1451,21 +1464,15 @@ export const TOOLS = [
             "Small heuristic vocabulary; derived gestures carry heuristic confidence. preset expands to constant intent-field and constraint defaults (reviewable via presetExpansion in the response, never an opaque button); explicit intent fields override the preset's values with a PRESET_FIELD_OVERRIDDEN warning, and explicit constraints always win over preset constraint defaults.",
           properties: {
             preset: {
-              enum: [
-                "jpop_cool",
-                "jpop_belt",
-                "controlled_anger",
-                "intimate_whisper",
-                "spoken_rap_transition",
-              ],
+              enum: Object.keys(INTENT_PRESETS),
             },
-            genre: { enum: ["jpop"] },
-            section: { enum: ["verse", "prechorus", "chorus", "bridge"] },
-            emotion: { enum: ["cool_anger", "tender"] },
+            genre: { enum: INTENT_GENRES },
+            section: { enum: INTENT_SECTIONS },
+            emotion: { enum: INTENT_EMOTIONS },
             technique: {
               type: "array",
               uniqueItems: true,
-              items: { enum: ["controlled_belt", "soft_airy", "light_rasp"] },
+              items: { enum: INTENT_TECHNIQUES },
             },
           },
         },
@@ -1516,7 +1523,7 @@ export const TOOLS = [
           description: "Free lyric text; kana/CJK/latin segments are classified automatically.",
         },
         language: {
-          enum: ["auto", "japanese", "english", "mandarin", "cantonese"],
+          enum: ALIGN_LANGUAGES,
           default: "auto",
           description:
             "auto classifies per segment; CJK ideographs without surrounding kana then need an explicit language.",
@@ -1559,16 +1566,7 @@ export const TOOLS = [
           minItems: 1,
           uniqueItems: true,
           items: {
-            enum: [
-              "key",
-              "scaleDegrees",
-              "phrases",
-              "statistics",
-              "metricalRoles",
-              "chordCandidates",
-              "cadence",
-              "tensionResolution",
-            ],
+            enum: PHRASE_ANALYSIS_INCLUDES,
           },
           description:
             'Defaults to key, scaleDegrees, phrases, statistics. scaleDegrees implies key detection. The harmonic-context sections (metricalRoles, chordCandidates, cadence, tensionResolution) are OPT-IN and every one of them declares evidenceScope:"melody_only".',
@@ -1665,16 +1663,7 @@ export const TOOLS = [
           minItems: 1,
           uniqueItems: true,
           items: {
-            enum: [
-              "register",
-              "intervals",
-              "rhythm",
-              "phrases",
-              "parameters",
-              "vocalModes",
-              "languages",
-              "breaths",
-            ],
+            enum: STYLE_PROFILE_INCLUDES,
           },
           description: "Defaults to all sections.",
         },
@@ -1713,16 +1702,7 @@ export const TOOLS = [
           minItems: 1,
           uniqueItems: true,
           items: {
-            enum: [
-              "breath",
-              "specialLyricChains",
-              "japaneseMora",
-              "englishSyllables",
-              "languageConsistency",
-              "stressAlignment",
-              "mandarinReading",
-              "phonemeCoverage",
-            ],
+            enum: PROSODY_CHECKS,
           },
           description: "Defaults to all checks.",
         },
@@ -1901,7 +1881,7 @@ export const TOOLS = [
           type: "array",
           minItems: 1,
           uniqueItems: true,
-          items: { enum: ["phrase", "prosody", "style", "computedPitch"] },
+          items: { enum: VOCAL_CONTEXT_SECTIONS },
           description:
             'Defaults to all sections. computedPitch needs a context captured with include ["computedPitch"]; prosody phoneme coverage and Mandarin reading verification need include ["processing"]; style parameter statistics need include ["automation"].',
         },
@@ -2336,7 +2316,7 @@ export const TOOLS = [
           required: ["startBlick", "intervalBlick", "frames"],
         },
         strategy: {
-          enum: ["preserve_existing", "replace_owned", "replace_explicit"],
+          enum: BAKE_STRATEGIES,
           default: "preserve_existing",
         },
         explicitTargets: {
@@ -2724,7 +2704,7 @@ export const TOOLS = [
       additionalProperties: false,
       properties: {
         operation: {
-          enum: ["clear", "select", "add", "remove"],
+          enum: SELECTION_OPERATIONS,
           description:
             '"clear" takes no targets. "select" replaces the current selection, "add" extends it, "remove" unselects the listed notes.',
         },

@@ -55,7 +55,7 @@ const MAX_PER_NOTE_ITEMS = 200;
 const DEFAULT_TRANSITION_ITEMS = 20;
 const MAX_TRANSITION_ITEMS = 2_000;
 const SEMITONE_DELTA_THRESHOLDS = Object.freeze(["0.01", "0.05", "0.10"]);
-const ANOMALY_SORT_MODES = Object.freeze(["startBlick", "severity"]);
+export const ANOMALY_SORT_MODES = Object.freeze(["startBlick", "severity"]);
 const TIME_GRID_BOUNDARY_EPSILON_SECONDS = 1e-9;
 
 const PROVENANCE = Object.freeze({

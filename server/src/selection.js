@@ -16,7 +16,7 @@ import { isRecord } from "./value-shape.js";
 // 定位音符，因此 context 与宿主之间的结构漂移会被 NOTE_INDEX_OUT_OF_RANGE 拦住，
 // 而不是悄悄选中另一个音符。
 
-const OPERATIONS = Object.freeze(["clear", "select", "add", "remove"]);
+export const SELECTION_OPERATIONS = Object.freeze(["clear", "select", "add", "remove"]);
 const MAX_NOTE_IDS = 200;
 
 const PROVENANCE = Object.freeze({
@@ -277,8 +277,8 @@ function normalizeRequest(request) {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(request, ["operation", "contextId", "occurrence", "notes", "indexInGroup"], "request");
   const operation = request.operation;
-  if (!OPERATIONS.includes(operation)) {
-    throw codedError("INVALID_ARGUMENTS", `operation must be one of ${OPERATIONS.join(", ")}`);
+  if (!SELECTION_OPERATIONS.includes(operation)) {
+    throw codedError("INVALID_ARGUMENTS", `operation must be one of ${SELECTION_OPERATIONS.join(", ")}`);
   }
   if (operation === "clear") {
     for (const key of ["contextId", "occurrence", "notes", "indexInGroup"]) {

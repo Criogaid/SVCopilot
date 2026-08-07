@@ -58,10 +58,10 @@ const PARAMETER_INFO = Object.freeze({
   voicing: Object.freeze({ unit: "normalized", range: Object.freeze([-1, 1]), baseline: 0 }),
   gender: Object.freeze({ unit: "normalized", range: Object.freeze([-1, 1]), baseline: 0 }),
 });
-const INTENT_GENRES = Object.freeze(["jpop"]);
-const INTENT_SECTIONS = Object.freeze(["verse", "prechorus", "chorus", "bridge"]);
-const INTENT_EMOTIONS = Object.freeze(["cool_anger", "tender"]);
-const INTENT_TECHNIQUES = Object.freeze(["controlled_belt", "soft_airy", "light_rasp"]);
+export const INTENT_GENRES = Object.freeze(["jpop"]);
+export const INTENT_SECTIONS = Object.freeze(["verse", "prechorus", "chorus", "bridge"]);
+export const INTENT_EMOTIONS = Object.freeze(["cool_anger", "tender"]);
+export const INTENT_TECHNIQUES = Object.freeze(["controlled_belt", "soft_airy", "light_rasp"]);
 // section-aware presets（M-04）：可审阅的常量展开，不是黑箱按钮。音高意图只给出
 // sv_plan_pitch_gesture 指引，不在这里生成第二套音高操作。
 export const INTENT_PRESETS = Object.freeze({

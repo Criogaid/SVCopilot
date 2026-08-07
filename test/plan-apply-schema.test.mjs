@@ -1336,3 +1336,113 @@ test("served harmony schema preserves every ordered music-theory catalog", async
     "chromatic",
   ]);
 });
+
+test("served schemas preserve every ordered domain vocabulary", async () => {
+  const schemas = await fetchServedSchemas([
+    "sv_compare_computed_pitch",
+    "sv_plan_expression",
+    "sv_align_lyrics",
+    "sv_analyze_phrase",
+    "sv_style_profile",
+    "sv_validate_lyrics_prosody",
+    "sv_analyze_vocal_context",
+    "sv_bake_computed_pitch",
+    "sv_set_selection",
+  ]);
+
+  assert.deepEqual(
+    schemas.sv_compare_computed_pitch.properties.anomalySortBy.enum,
+    ["startBlick", "severity"]
+  );
+  const intent = schemas.sv_plan_expression.properties.intent.properties;
+  assert.deepEqual(intent.preset.enum, [
+    "jpop_cool",
+    "jpop_belt",
+    "controlled_anger",
+    "intimate_whisper",
+    "spoken_rap_transition",
+  ]);
+  assert.deepEqual(intent.genre.enum, ["jpop"]);
+  assert.deepEqual(intent.section.enum, ["verse", "prechorus", "chorus", "bridge"]);
+  assert.deepEqual(intent.emotion.enum, ["cool_anger", "tender"]);
+  assert.deepEqual(intent.technique.items.enum, [
+    "controlled_belt",
+    "soft_airy",
+    "light_rasp",
+  ]);
+  assert.deepEqual(schemas.sv_align_lyrics.properties.language.enum, [
+    "auto",
+    "japanese",
+    "english",
+    "mandarin",
+    "cantonese",
+  ]);
+  assert.deepEqual(schemas.sv_analyze_phrase.properties.include.items.enum, [
+    "key",
+    "scaleDegrees",
+    "phrases",
+    "statistics",
+    "metricalRoles",
+    "chordCandidates",
+    "cadence",
+    "tensionResolution",
+  ]);
+  assert.deepEqual(schemas.sv_style_profile.properties.include.items.enum, [
+    "register",
+    "intervals",
+    "rhythm",
+    "phrases",
+    "parameters",
+    "vocalModes",
+    "languages",
+    "breaths",
+  ]);
+  assert.deepEqual(schemas.sv_validate_lyrics_prosody.properties.checks.items.enum, [
+    "breath",
+    "specialLyricChains",
+    "japaneseMora",
+    "englishSyllables",
+    "languageConsistency",
+    "stressAlignment",
+    "mandarinReading",
+    "phonemeCoverage",
+  ]);
+  assert.deepEqual(schemas.sv_analyze_vocal_context.properties.include.items.enum, [
+    "phrase",
+    "prosody",
+    "style",
+    "computedPitch",
+  ]);
+  assert.deepEqual(schemas.sv_bake_computed_pitch.properties.strategy.enum, [
+    "preserve_existing",
+    "replace_owned",
+    "replace_explicit",
+  ]);
+  assert.deepEqual(schemas.sv_set_selection.properties.operation.enum, [
+    "clear",
+    "select",
+    "add",
+    "remove",
+  ]);
+});
+
+test("served domain vocabularies have one runtime owner", () => {
+  const indexSource = readFileSync(serverScript, "utf8");
+  for (const owner of [
+    "ANOMALY_SORT_MODES",
+    "INTENT_GENRES",
+    "INTENT_SECTIONS",
+    "INTENT_EMOTIONS",
+    "INTENT_TECHNIQUES",
+    "ALIGN_LANGUAGES",
+    "PHRASE_ANALYSIS_INCLUDES",
+    "STYLE_PROFILE_INCLUDES",
+    "PROSODY_CHECKS",
+    "VOCAL_CONTEXT_SECTIONS",
+    "BAKE_STRATEGIES",
+    "SELECTION_OPERATIONS",
+  ]) {
+    assert.match(indexSource, new RegExp(`enum: ${owner}\\b`), owner);
+  }
+  assert.match(indexSource, /enum: Object\.keys\(INTENT_PRESETS\)/);
+});

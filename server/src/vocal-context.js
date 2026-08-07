@@ -30,7 +30,12 @@ import { selectOccurrenceByOrdinal } from "./scope-source.js";
 import { codedError } from "./coded-error.js";
 import { isRecord } from "./value-shape.js";
 
-const SECTIONS = ["phrase", "prosody", "style", "computedPitch"];
+export const VOCAL_CONTEXT_SECTIONS = Object.freeze([
+  "phrase",
+  "prosody",
+  "style",
+  "computedPitch",
+]);
 const PROJECTION_KIND = "vocal-context-analysis";
 
 const DEFAULT_BUDGETS = Object.freeze({
@@ -686,17 +691,17 @@ function normalizeRequest(request) {
       "occurrence must be a non-negative occurrence ordinal when provided"
     );
   }
-  let include = SECTIONS;
+  let include = VOCAL_CONTEXT_SECTIONS;
   if (request.include !== undefined) {
     if (!Array.isArray(request.include) || request.include.length === 0) {
       throw codedError("INVALID_ARGUMENTS", "include must be a non-empty array when provided");
     }
     const seen = new Set();
     for (const name of request.include) {
-      if (!SECTIONS.includes(name)) {
+      if (!VOCAL_CONTEXT_SECTIONS.includes(name)) {
         throw codedError(
           "INVALID_ARGUMENTS",
-          `include contains an unknown section: ${String(name)}; expected ${SECTIONS.join(", ")}`
+          `include contains an unknown section: ${String(name)}; expected ${VOCAL_CONTEXT_SECTIONS.join(", ")}`
         );
       }
       if (seen.has(name)) {
@@ -705,7 +710,7 @@ function normalizeRequest(request) {
       seen.add(name);
     }
     // 固定顺序输出，保证同一请求逐字节确定性。
-    include = SECTIONS.filter((name) => seen.has(name));
+    include = VOCAL_CONTEXT_SECTIONS.filter((name) => seen.has(name));
   }
   const phraseGapQuarter = request.phraseGapQuarter ?? 1;
   if (typeof phraseGapQuarter !== "number" || !(phraseGapQuarter >= 0.25 && phraseGapQuarter <= 8)) {
