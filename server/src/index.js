@@ -38,7 +38,10 @@ import {
   COMPUTED_PITCH_COMPARE_REQUEST_POLICY,
   ComputedPitchCompareService,
 } from "./computed-pitch-compare.js";
-import { PitchTechniqueAnalysisService } from "./pitch-technique-analysis.js";
+import {
+  PITCH_TECHNIQUE_ANALYSIS_DEFAULTS,
+  PitchTechniqueAnalysisService,
+} from "./pitch-technique-analysis.js";
 import {
   ExpressionPlanService,
   EXPRESSION_PLAN_REQUEST_POLICY,
@@ -1452,9 +1455,9 @@ export const TOOLS = [
         },
         maxCandidates: {
           type: "integer",
-          minimum: 1,
-          maximum: 32,
-          default: 12,
+          minimum: PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.minimumCandidates,
+          maximum: PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.maximumCandidates,
+          default: PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.maxCandidates,
           description:
             "Maximum compact candidate items. Response projection only: it never changes how much of the phrase is analyzed. The full candidate set, dense reconstruction, rejected fits, and solver traces always remain in the Artifact.",
         },

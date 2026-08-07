@@ -43,6 +43,7 @@ import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/plan-envelo
 import { PHRASE_EDIT_REQUEST_LIMITS } from "../server/src/phrase-edit.js";
 import { PITCH_CORRECTION_REQUEST_POLICY } from "../server/src/pitch-correction-plan.js";
 import { PitchGesturePlanService } from "../server/src/pitch-gesture-plan.js";
+import { PITCH_TECHNIQUE_ANALYSIS_DEFAULTS } from "../server/src/pitch-technique-analysis.js";
 import {
   HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS,
   HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES,
@@ -510,6 +511,45 @@ test("bake-computed-pitch request policy owns runtime bounds and served schema",
     serviceSource,
     /\b(?:DEFAULT_COVERAGE_THRESHOLD|DEFAULT_TOLERANCE_SEMITONE|MAX_BAKE_POINTS)\b/
   );
+});
+
+test("pitch-technique candidate limits have one runtime and schema owner", async () => {
+  assert.equal(PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.minimumCandidates, 1);
+  assert.equal(PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.maxCandidates, 12);
+  assert.equal(PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.maximumCandidates, 32);
+
+  const schemas = await fetchServedSchemas(["sv_analyze_pitch_techniques"]);
+  assert.deepEqual(schemas.sv_analyze_pitch_techniques.properties.maxCandidates, {
+    type: "integer",
+    minimum: 1,
+    maximum: 32,
+    default: 12,
+    description:
+      "Maximum compact candidate items. Response projection only: it never changes how much of the phrase is analyzed. The full candidate set, dense reconstruction, rejected fits, and solver traces always remain in the Artifact.",
+  });
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  const serviceSource = readFileSync(
+    path.resolve(testDir, "..", "server", "src", "pitch-technique-analysis.js"),
+    "utf8"
+  );
+  const toolSource = indexSource.slice(
+    indexSource.indexOf('name: "sv_analyze_pitch_techniques"'),
+    indexSource.indexOf('name: "sv_plan_expression"')
+  );
+  for (const property of ["minimumCandidates", "maximumCandidates", "maxCandidates"]) {
+    assert.match(toolSource, new RegExp(`PITCH_TECHNIQUE_ANALYSIS_DEFAULTS\\.${property}`));
+  }
+  const normalizerSource = serviceSource.slice(
+    serviceSource.indexOf("function normalizeRequest"),
+    serviceSource.indexOf("function resolveAnalysisSource")
+  );
+  for (const property of ["minimumCandidates", "maximumCandidates", "maxCandidates"]) {
+    assert.match(
+      normalizerSource,
+      new RegExp(`PITCH_TECHNIQUE_ANALYSIS_DEFAULTS\\.${property}`)
+    );
+  }
 });
 
 test("served optional context IDs distinguish processing targets from legacy lyric fallback", async () => {

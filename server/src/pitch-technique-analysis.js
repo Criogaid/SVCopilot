@@ -29,6 +29,7 @@ import { isRecord } from "./value-shape.js";
 export const PITCH_TECHNIQUE_ANALYSIS_VERSION = 1;
 
 export const PITCH_TECHNIQUE_ANALYSIS_DEFAULTS = Object.freeze({
+  minimumCandidates: 1,
   maxCandidates: 12,
   maximumCandidates: 32,
   minimumCoverage: 0.7,
@@ -208,7 +209,7 @@ function normalizeRequest(request) {
   }
   const maxCandidates = checkedInteger(
     request.maxCandidates,
-    1,
+    PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.minimumCandidates,
     PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.maximumCandidates,
     PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.maxCandidates,
     "maxCandidates"
