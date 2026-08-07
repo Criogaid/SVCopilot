@@ -1345,7 +1345,11 @@ test("sv_patch_parameter_curves reports rollback_failed with per-curve evidence"
   assert.equal(result.effects, "may_remain");
   assert.equal(result.rollback.attempted, true);
   assert.equal(result.rollback.verified, false);
-  assert.equal(result.undo.automaticRollback, true);
+  assert.deepEqual(result.undo, {
+    boundaryCallsCompleted: 2,
+    expectedUserUndoSteps: 1,
+    automaticRollback: true,
+  });
   assert.ok(
     result.rollback.curves.some(
       (curve) => curve.parameter === "tension" && curve.verified === false && curve.error

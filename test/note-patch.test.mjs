@@ -251,7 +251,11 @@ test("sv_patch_notes applies multi-field patches deterministically and verifies 
   assert.equal(model.notes[1].attributes.tF0Offset, 0.5);
   assert.equal(model.notes[1].attributes.dur, 1);
   assert.equal(model.undoCount, 2);
-  assert.equal(result.undo.expectedUserUndoSteps, 1);
+  assert.deepEqual(result.undo, {
+    boundaryCallsCompleted: 2,
+    expectedUserUndoSteps: 1,
+    automaticRollback: false,
+  });
   assert.equal(result.data.processing.state, "ready");
   assert.equal(
     result.verification.evidence.observed[nid(snapshot, 1)].lyrics,
@@ -296,6 +300,11 @@ test("sv_patch_notes reports no_change without undo records for a no-op set", as
   assert.equal(result.data.attemptedChangedNotes, 0);
   assert.equal(result.data.remainingChangedNotes, 0);
   assert.equal(model.undoCount, 0);
+  assert.deepEqual(result.undo, {
+    boundaryCallsCompleted: 0,
+    expectedUserUndoSteps: null,
+    automaticRollback: false,
+  });
 });
 
 test("sv_patch_notes atomic mode rolls back applied writes on mid-apply failure", async () => {

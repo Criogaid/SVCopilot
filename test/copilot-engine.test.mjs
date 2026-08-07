@@ -429,7 +429,11 @@ test("sv_run still closes its undo boundary after the workflow deadline", async 
 
   assert.equal(result.ok, true);
   assert.equal(undoCount, 2);
-  assert.equal(result.undo.boundaryCallsCompleted, 2);
+  assert.deepEqual(result.undo, {
+    boundaryCallsCompleted: 2,
+    expectedUserUndoSteps: 1,
+    automaticRollback: false,
+  });
 });
 
 test("sv_run reports coverage details and deduplicates exported large arrays", async () => {
