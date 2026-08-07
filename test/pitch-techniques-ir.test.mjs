@@ -179,6 +179,20 @@ test("TechniqueIR production module stays pure and reuses the concentrated numer
   assert.equal(TECHNIQUE_IR_MAX_TECHNIQUES, 32);
 });
 
+test("pitch-technique second and cent fields retain their numeric precision", () => {
+  const secondFields = ["fromSeconds", "toSeconds", "sampleIntervalSeconds"];
+  const centFields = ["depthCents", "maxAbsCents", "pitchDelta"];
+
+  assert.deepEqual(
+    secondFields.map((field) => TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA[field].quantum),
+    [1e-9, 1e-9, 1e-9],
+  );
+  assert.deepEqual(
+    centFields.map((field) => TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA[field].quantum),
+    [1e-6, 1e-6, 1e-6],
+  );
+});
+
 test("TechniqueIR materializes canonical values and returns a deeply frozen sealed IR", () => {
   const input = techniqueIr();
   const normalized = normalizeTechniqueIr(input);
