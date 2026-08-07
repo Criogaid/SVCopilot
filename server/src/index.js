@@ -271,14 +271,17 @@ const MUSICAL_BEAT_SCHEMA = {
     },
   ],
 };
+const OCCURRENCE_ORDINAL_SCHEMA = Object.freeze({
+  type: "integer",
+  minimum: 0,
+});
 const COMPARE_SIDE_SCHEMA = {
   type: "object",
   additionalProperties: false,
   properties: {
     contextId: { type: "string", minLength: 1 },
     occurrence: {
-      type: "integer",
-      minimum: 0,
+      ...OCCURRENCE_ORDINAL_SCHEMA,
       description:
         "0-based occurrence ordinal; indexes the full occurrences array. Optional when exactly one occurrence has computed pitch.",
     },
@@ -295,8 +298,7 @@ const CURVE_TARGET_SCHEMA = {
     groupIndex: { type: "integer", minimum: 0 },
     contextId: { type: "string", minLength: 1 },
     occurrence: {
-      type: "integer",
-      minimum: 0,
+      ...OCCURRENCE_ORDINAL_SCHEMA,
       description: "0-based occurrence ordinal indexing the full range-context occurrences array.",
     },
     expectedGroupUuid: { type: "string", minLength: 1 },
@@ -981,8 +983,7 @@ export const TOOLS = [
       properties: {
         contextId: { type: "string" },
         occurrence: {
-          type: "integer",
-          minimum: 0,
+          ...OCCURRENCE_ORDINAL_SCHEMA,
           description:
             "0-based occurrence ordinal from sv_snapshot_range; optional only when the range contains exactly one vocal occurrence.",
         },
@@ -1078,8 +1079,7 @@ export const TOOLS = [
         ...PLAN_EXECUTION_PROPERTIES,
         contextId: { type: "string", minLength: 1 },
         occurrence: {
-          type: "integer",
-          minimum: 0,
+          ...OCCURRENCE_ORDINAL_SCHEMA,
           description:
             "Range contexts only: 0-based occurrence ordinal indexing the full occurrences array. May be omitted when exactly one vocal occurrence exists.",
         },
@@ -1308,8 +1308,7 @@ export const TOOLS = [
           description: "compare_to_target only: range context from sv_snapshot_range.",
         },
         occurrence: {
-          type: "integer",
-          minimum: 0,
+          ...OCCURRENCE_ORDINAL_SCHEMA,
           description:
             "compare_to_target only: 0-based occurrence ordinal; optional with exactly one computed-pitch occurrence.",
         },
@@ -1408,8 +1407,7 @@ export const TOOLS = [
             "Range context from sv_snapshot_range captured with include [\"notes\",\"computedPitch\"].",
         },
         occurrence: {
-          type: "integer",
-          minimum: 0,
+          ...OCCURRENCE_ORDINAL_SCHEMA,
           description:
             "Optional 0-based occurrence ordinal; required when the context has multiple usable occurrences.",
         },
@@ -1440,8 +1438,7 @@ export const TOOLS = [
           description: "Range context from sv_snapshot_range captured with notes.",
         },
         occurrence: {
-          type: "integer",
-          minimum: 0,
+          ...OCCURRENCE_ORDINAL_SCHEMA,
           description:
             "0-based occurrence ordinal within the context. Optional when the context has exactly one occurrence.",
         },
@@ -1537,8 +1534,7 @@ export const TOOLS = [
           description: "Range context from sv_snapshot_range captured with notes.",
         },
         occurrence: {
-          type: "integer",
-          minimum: 0,
+          ...OCCURRENCE_ORDINAL_SCHEMA,
           description:
             "0-based occurrence ordinal indexing the full range-context array; optional when exactly one occurrence has notes.",
         },
@@ -1584,8 +1580,7 @@ export const TOOLS = [
           description: "Range context from sv_snapshot_range captured with notes.",
         },
         occurrence: {
-          type: "integer",
-          minimum: 0,
+          ...OCCURRENCE_ORDINAL_SCHEMA,
           description:
             "0-based occurrence ordinal within the context; indexes the full occurrences array. Optional when exactly one occurrence has notes.",
         },
@@ -1679,8 +1674,7 @@ export const TOOLS = [
                 description: "Range context from sv_snapshot_range captured with notes.",
               },
               occurrence: {
-                type: "integer",
-                minimum: 0,
+                ...OCCURRENCE_ORDINAL_SCHEMA,
                 description:
                   "0-based occurrence ordinal within the context; indexes the full occurrences array. Optional when exactly one occurrence has notes.",
               },
@@ -1740,8 +1734,7 @@ export const TOOLS = [
           description: "Range context from sv_snapshot_range captured with notes.",
         },
         occurrence: {
-          type: "integer",
-          minimum: 0,
+          ...OCCURRENCE_ORDINAL_SCHEMA,
           description:
             "0-based occurrence ordinal within the context; indexes the full occurrences array. Optional when exactly one occurrence has notes.",
         },
@@ -1782,8 +1775,7 @@ export const TOOLS = [
           description: "Range context from sv_snapshot_range captured with notes.",
         },
         occurrence: {
-          type: "integer",
-          minimum: 0,
+          ...OCCURRENCE_ORDINAL_SCHEMA,
           description:
             "0-based occurrence ordinal indexing the full range-context array; optional when exactly one occurrence has notes.",
         },
@@ -1931,8 +1923,7 @@ export const TOOLS = [
           description: "Range context from sv_snapshot_range captured with notes.",
         },
         occurrence: {
-          type: "integer",
-          minimum: 0,
+          ...OCCURRENCE_ORDINAL_SCHEMA,
           description:
             "0-based occurrence ordinal within the context; indexes the full occurrences array. Optional when exactly one occurrence has notes.",
         },
@@ -2056,8 +2047,7 @@ export const TOOLS = [
         ...PLAN_EXECUTION_PROPERTIES,
         contextId: { type: "string", minLength: 1 },
         occurrence: {
-          type: "integer",
-          minimum: 0,
+          ...OCCURRENCE_ORDINAL_SCHEMA,
           description:
             "Required: 0-based occurrence ordinal from sv_snapshot_range. PitchControl edits have no single-candidate default because the whole group's controls are rewritten.",
         },
@@ -2235,8 +2225,7 @@ export const TOOLS = [
       properties: {
         contextId: { type: "string", minLength: 1 },
         occurrence: {
-          type: "integer",
-          minimum: 0,
+          ...OCCURRENCE_ORDINAL_SCHEMA,
           maximum: 9007199254740991,
           description: "0-based occurrence ordinal within the captured range context.",
         },
@@ -2393,8 +2382,7 @@ export const TOOLS = [
       properties: {
         contextId: { type: "string", minLength: 1 },
         occurrence: {
-          type: "integer",
-          minimum: 0,
+          ...OCCURRENCE_ORDINAL_SCHEMA,
           description:
             "0-based occurrence ordinal indexing the full range-context array; optional when exactly one vocal occurrence exists.",
         },
@@ -2456,8 +2444,7 @@ export const TOOLS = [
           properties: {
             contextId: { type: "string", minLength: 1 },
             occurrence: {
-              type: "integer",
-              minimum: 0,
+              ...OCCURRENCE_ORDINAL_SCHEMA,
               description:
                 "Required: 0-based occurrence ordinal. A combined transaction must name its target explicitly.",
             },
@@ -2620,8 +2607,7 @@ export const TOOLS = [
         ...PLAN_EXECUTION_PROPERTIES,
         contextId: { type: "string", minLength: 1 },
         occurrence: {
-          type: "integer",
-          minimum: 0,
+          ...OCCURRENCE_ORDINAL_SCHEMA,
           description:
             "Range contexts only: 0-based occurrence ordinal indexing the full occurrences array. May be omitted when exactly one vocal occurrence exists.",
         },
@@ -2811,8 +2797,7 @@ export const TOOLS = [
           description: "Required with notes; the context that issued them.",
         },
         occurrence: {
-          type: "integer",
-          minimum: 0,
+          ...OCCURRENCE_ORDINAL_SCHEMA,
           description:
             "0-based occurrence ordinal for range-context notes. Optional only when the range has one captured occurrence. The host selection always applies to the current editor group.",
         },

@@ -322,6 +322,15 @@ test("served occurrence ordinals retain the current public bounds", async () => 
   );
 });
 
+test("occurrence ordinal schemas have one source owner", () => {
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/\.\.\.OCCURRENCE_ORDINAL_SCHEMA/g)?.length, 19);
+  assert.doesNotMatch(
+    indexSource,
+    /occurrence:\s*\{\s*type:\s*"integer",\s*minimum:\s*0/
+  );
+});
+
 test("served curve schema exposes the single-transaction operation budget", async () => {
   const schemas = await fetchServedSchemas(["sv_patch_parameter_curves"]);
   const curves = schemas.sv_patch_parameter_curves.properties.curves;
