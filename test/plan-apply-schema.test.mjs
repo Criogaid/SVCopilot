@@ -65,6 +65,11 @@ import { TECHNIQUE_IR_MAX_TECHNIQUES } from "../server/src/pitch-techniques/ir.j
 import { CANONICAL_PHASE_LIMIT_RAD } from "../server/src/pitch-techniques/model.js";
 import { MAX_CURVE_OPERATIONS_PER_TRANSACTION } from "../server/src/parameter-curve.js";
 import { PITCH_CONTROL_LIMITS } from "../server/src/pitch-control.js";
+import {
+  MUTATION_PROCESSING_WAIT_KINDS,
+  PROCESSING_KINDS,
+  PROCESSING_WAIT_KINDS,
+} from "../server/src/processing.js";
 import { QuantizePlanService } from "../server/src/quantize-plan.js";
 import { MAX_SELECTION_NOTE_IDS } from "../server/src/selection.js";
 import { SNAPSHOT_PAGE_SIZE_POLICY } from "../server/src/snapshot.js";
@@ -1333,6 +1338,52 @@ test("processing wait timing has one runtime and schema owner", () => {
   assert.doesNotMatch(indexSource, timeoutLiteral);
   assert.doesNotMatch(indexSource, pollLiteral);
   assert.equal(indexSource.match(/\.\.\.PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES/g)?.length, 7);
+});
+
+test("processing wait kinds have one runtime and schema owner", async () => {
+  assert.deepEqual(PROCESSING_KINDS, ["phonemes", "computedAttributes", "computedPitch"]);
+  assert.deepEqual(PROCESSING_WAIT_KINDS, [
+    "none",
+    "phonemes",
+    "computedAttributes",
+    "computedPitch",
+  ]);
+  assert.deepEqual(MUTATION_PROCESSING_WAIT_KINDS, [
+    "none",
+    "phonemes",
+    "computedAttributes",
+  ]);
+
+  const schemas = await fetchServedSchemas([
+    "sv_wait_for_processing",
+    "sv_set_lyrics",
+    "sv_patch_notes",
+    "sv_edit_phrase",
+    "sv_restructure_notes",
+  ]);
+  assert.deepEqual(schemas.sv_wait_for_processing.properties.kind.enum, PROCESSING_KINDS);
+  for (const name of ["sv_set_lyrics", "sv_patch_notes", "sv_edit_phrase", "sv_restructure_notes"]) {
+    assert.deepEqual(schemas[name].properties.waitFor.enum, MUTATION_PROCESSING_WAIT_KINDS, name);
+  }
+  assert.deepEqual(
+    schemas.sv_patch_notes.properties.executionOptions.properties.waitFor.enum,
+    PROCESSING_WAIT_KINDS
+  );
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  for (const file of ["lyrics.js", "note-patch.js", "note-structure.js", "phrase-edit.js"]) {
+    const source = readFileSync(path.join(sourceDir, file), "utf8");
+    assert.match(source, /MUTATION_PROCESSING_WAIT_KINDS\.includes\(waitFor\)/, file);
+    assert.doesNotMatch(source, /\["none", "phonemes", "computedAttributes"\]/, file);
+  }
+  const processingSource = readFileSync(path.join(sourceDir, "processing.js"), "utf8");
+  assert.match(processingSource, /PROCESSING_KINDS\.includes\(kind\)/);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/enum: PROCESSING_KINDS/g)?.length, 1);
+  assert.equal(indexSource.match(/enum: PROCESSING_WAIT_KINDS/g)?.length, 1);
+  assert.equal(indexSource.match(/enum: MUTATION_PROCESSING_WAIT_KINDS/g)?.length, 4);
+  assert.doesNotMatch(indexSource, /\["none", "phonemes", "computedAttributes"(?:, "computedPitch")?\]/);
 });
 
 test("served audition descriptions expose the terminal polling contract", async () => {

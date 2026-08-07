@@ -9,6 +9,7 @@ import {
   verifyCurve,
 } from "./parameter-curve.js";
 import {
+  MUTATION_PROCESSING_WAIT_KINDS,
   nestedProcessingStatus,
   normalizeProcessingWaitTiming,
   waitForProcessing,
@@ -1635,7 +1636,7 @@ function normalizeRequest(request) {
     throw codedError("INVALID_ARGUMENTS", "at least one phrase edit is required");
   }
   const waitFor = request.waitFor ?? "none";
-  if (!["none", "phonemes", "computedAttributes"].includes(waitFor)) {
+  if (!MUTATION_PROCESSING_WAIT_KINDS.includes(waitFor)) {
     throw codedError("INVALID_ARGUMENTS", "waitFor must be none, phonemes, or computedAttributes");
   }
   return {

@@ -4,6 +4,7 @@ import {
   resolveContextTarget,
 } from "./context-target.js";
 import {
+  MUTATION_PROCESSING_WAIT_KINDS,
   nestedProcessingStatus,
   normalizeProcessingWaitTiming,
   waitForProcessing,
@@ -667,7 +668,7 @@ function normalizeRequest(request) {
   }
   const operations = request.operations.map((op, index) => normalizeOperation(op, index));
   const waitFor = request.waitFor ?? "phonemes";
-  if (!["none", "phonemes", "computedAttributes"].includes(waitFor)) {
+  if (!MUTATION_PROCESSING_WAIT_KINDS.includes(waitFor)) {
     throw codedError("INVALID_ARGUMENTS", "waitFor must be none, phonemes, or computedAttributes");
   }
   if (request.atomic !== undefined && typeof request.atomic !== "boolean") {

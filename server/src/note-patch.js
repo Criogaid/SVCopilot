@@ -6,6 +6,7 @@ import {
 import { settlePlanLedger } from "./plan-reference.js";
 import { createOperationDiagnostics } from "./operation-diagnostics.js";
 import {
+  MUTATION_PROCESSING_WAIT_KINDS,
   nestedProcessingStatus,
   normalizeProcessingWaitTiming,
   waitForProcessing,
@@ -858,7 +859,7 @@ function normalizeRequest(request) {
     };
   });
   const waitFor = request.waitFor ?? "phonemes";
-  if (!["none", "phonemes", "computedAttributes"].includes(waitFor)) {
+  if (!MUTATION_PROCESSING_WAIT_KINDS.includes(waitFor)) {
     throw codedError("INVALID_ARGUMENTS", "waitFor must be none, phonemes, or computedAttributes");
   }
   if (request.atomic !== undefined && typeof request.atomic !== "boolean") {

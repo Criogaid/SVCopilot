@@ -8,6 +8,17 @@ import { codedError } from "./coded-error.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const MAX_PROCESSING_EXPECTED_NOTES = 100_000;
+export const PROCESSING_KINDS = Object.freeze([
+  "phonemes",
+  "computedAttributes",
+  "computedPitch",
+]);
+export const PROCESSING_WAIT_KINDS = Object.freeze(["none", ...PROCESSING_KINDS]);
+export const MUTATION_PROCESSING_WAIT_KINDS = Object.freeze([
+  "none",
+  "phonemes",
+  "computedAttributes",
+]);
 export const PROCESSING_WAIT_TIMING_POLICY = Object.freeze({
   timeoutMs: Object.freeze({ minimum: 0, maximum: 30_000, defaultValue: 10_000 }),
   pollIntervalMs: Object.freeze({ minimum: 20, maximum: 2_000, defaultValue: 100 }),
@@ -314,7 +325,7 @@ function normalizeRequest(request) {
     throw codedError("INVALID_ARGUMENTS", "request must be an object");
   }
   const kind = request.kind ?? "phonemes";
-  if (!['phonemes', 'computedAttributes', 'computedPitch'].includes(kind)) {
+  if (!PROCESSING_KINDS.includes(kind)) {
     throw codedError("INVALID_ARGUMENTS", "kind must be phonemes, computedAttributes, or computedPitch");
   }
   if (

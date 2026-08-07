@@ -118,6 +118,9 @@ import {
 } from "./pitch-techniques/ir.js";
 import {
   MAX_PROCESSING_EXPECTED_NOTES,
+  MUTATION_PROCESSING_WAIT_KINDS,
+  PROCESSING_KINDS,
+  PROCESSING_WAIT_KINDS,
   PROCESSING_WAIT_TIMING_POLICY,
   ProcessingService,
 } from "./processing.js";
@@ -735,7 +738,7 @@ const PLAN_EXECUTION_PROPERTIES = {
     properties: {
       atomic: { type: "boolean" },
       undoLabel: { type: "string", maxLength: 200 },
-      waitFor: { enum: ["none", "phonemes", "computedAttributes", "computedPitch"] },
+      waitFor: { enum: PROCESSING_WAIT_KINDS },
       ...PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES,
     },
     description:
@@ -1024,7 +1027,7 @@ export const TOOLS = [
           },
           required: ["__handle__"],
         },
-        kind: { enum: ["phonemes", "computedAttributes", "computedPitch"] },
+        kind: { enum: PROCESSING_KINDS },
         expectedNotes: {
           type: "integer",
           minimum: 0,
@@ -1089,7 +1092,7 @@ export const TOOLS = [
           description:
             "Optional post-write phoneme coverage condition, default false. Legal empty phonemes never make processing pending.",
         },
-        waitFor: { enum: ["none", "phonemes", "computedAttributes"] },
+        waitFor: { enum: MUTATION_PROCESSING_WAIT_KINDS },
         ...PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES,
       },
       required: ["lyrics"],
@@ -1182,7 +1185,7 @@ export const TOOLS = [
           description:
             "Add phase timings and aggregate host method counts. Does not log arguments or musical values and does not change write/Undo behavior.",
         },
-        waitFor: { enum: ["none", "phonemes", "computedAttributes"] },
+        waitFor: { enum: MUTATION_PROCESSING_WAIT_KINDS },
         ...PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES,
       },
       oneOf: [
@@ -2631,7 +2634,7 @@ export const TOOLS = [
         },
         action: ACTION_SCHEMA,
         atomic: { type: "boolean", default: true },
-        waitFor: { enum: ["none", "phonemes", "computedAttributes"], default: "none" },
+        waitFor: { enum: MUTATION_PROCESSING_WAIT_KINDS, default: "none" },
         ...PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES,
       },
       required: ["target", "action"],
@@ -2709,7 +2712,7 @@ export const TOOLS = [
         },
         action: ACTION_SCHEMA,
         atomic: { type: "boolean", default: true },
-        waitFor: { enum: ["none", "phonemes", "computedAttributes"] },
+        waitFor: { enum: MUTATION_PROCESSING_WAIT_KINDS },
         ...PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES,
       },
       oneOf: [
