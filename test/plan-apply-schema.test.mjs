@@ -1209,6 +1209,24 @@ test("expression request policy owns runtime validation and served schema", asyn
   assert.doesNotMatch(serviceSource, /const MAX_(?:GESTURES|POINTS_PER_CURVE)/);
 });
 
+test("historical contract: hairpin schemas keep exact value policy", async () => {
+  const schemas = await fetchServedSchemas(["sv_plan_expression"]);
+  const hairpin = schemas.sv_plan_expression.properties.gestures.items.properties;
+  assert.deepEqual(hairpin.peak, {
+    type: "number",
+    minimum: 0.05,
+    maximum: 0.95,
+    default: 0.6,
+  });
+  assert.deepEqual(hairpin.amounts.properties, {
+    loudness: { type: "number", minimum: -24, maximum: 24 },
+    tension: { type: "number", minimum: -1, maximum: 1 },
+    breathiness: { type: "number", minimum: -1, maximum: 1 },
+    voicing: { type: "number", minimum: -1, maximum: 1 },
+    gender: { type: "number", minimum: -1, maximum: 1 },
+  });
+});
+
 test("vocal-context budget policy owns defaults, bounds, and served schema", async () => {
   const expectedPolicy = {
     issues: { minimum: 1, maximum: 500, default: 50 },

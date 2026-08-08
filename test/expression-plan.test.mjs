@@ -125,6 +125,20 @@ test("explicit hairpin compiles only non-pitch Automation curves into one PlanRe
   assert.equal(plan.apply.arguments.action, "dry_run");
   assert.deepEqual(plan.summary.parameters, ["gender", "loudness", "tension", "voicing"]);
   assertNonPitchRequest(sealedRequest(plan));
+
+  const defaultPeak = await createService(store).plan({
+    contextId: stored.contextId,
+    occurrence: 0,
+    gestures: [
+      {
+        type: "hairpin",
+        from: 0,
+        to: 2,
+        amounts: { loudness: 3, tension: 0.12, voicing: -0.1, gender: 0.1 },
+      },
+    ],
+  });
+  assert.deepEqual(sealedRequest(defaultPeak), sealedRequest(plan));
 });
 
 test("expression has no compatibility aliases for migrated pitch techniques", async () => {

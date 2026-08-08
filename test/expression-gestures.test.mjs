@@ -160,3 +160,50 @@ test("shape errors include a grouped-request JSON Pointer", () => {
     assert.equal(error.details.path, "/gestures/0/amounts/loudness");
   }
 });
+
+test("historical contract: hairpin values keep exact bounds and diagnostics", () => {
+  for (const [parameter, boundary] of [
+    ["loudness", 24],
+    ["tension", 1],
+    ["breathiness", 1],
+    ["voicing", 1],
+    ["gender", 1],
+  ]) {
+    for (const amount of [-boundary, boundary]) {
+      assert.doesNotThrow(() => assertExpressionGestureShapes([
+        { type: "hairpin", from: 0, to: 1, peak: 0.05, amounts: { [parameter]: amount } },
+      ]));
+    }
+  }
+  assert.doesNotThrow(() => assertExpressionGestureShapes([
+    { type: "hairpin", from: 0, to: 1, peak: 0.95, amounts: { loudness: 1 } },
+  ]));
+
+  for (const [gesture, message, path] of [
+    [
+      { type: "hairpin", from: 0, to: 1, peak: 0.049, amounts: { loudness: 1 } },
+      "value must be within [0.05, 0.95]",
+      "/gestures/0/peak",
+    ],
+    [
+      { type: "hairpin", from: 0, to: 1, amounts: { loudness: 24.01 } },
+      "value must be within [-24, 24]",
+      "/gestures/0/amounts/loudness",
+    ],
+    [
+      { type: "hairpin", from: 0, to: 1, amounts: { tension: 1.01 } },
+      "value must be within [-1, 1]",
+      "/gestures/0/amounts/tension",
+    ],
+  ]) {
+    assert.throws(
+      () => assertExpressionGestureShapes([gesture]),
+      (error) => {
+        assert.equal(error.code, "INVALID_ARGUMENTS");
+        assert.equal(error.message, message);
+        assert.equal(error.details.path, path);
+        return true;
+      }
+    );
+  }
+});
