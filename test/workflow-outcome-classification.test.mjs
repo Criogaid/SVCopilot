@@ -263,6 +263,23 @@ test("historical contract: workflow validation coerces or forwards invalid wire 
   assert.equal(validation.plan.steps[0].resultShape, "object");
 });
 
+test("historical contract: workflow timeout defaults and clamps stay exact", () => {
+  const request = {
+    mode: "read",
+    steps: [{ id: "read", op: "call", method: "getFileName" }],
+  };
+  const timeoutFor = (timeoutMs) => validatePlan({
+    ...request,
+    ...(timeoutMs === undefined ? {} : { timeoutMs }),
+  }).plan.timeoutMs;
+
+  assert.equal(timeoutFor(undefined), 30_000);
+  assert.equal(timeoutFor(100), 100);
+  assert.equal(timeoutFor(99), 100);
+  assert.equal(timeoutFor(60_001), 60_000);
+  assert.equal(timeoutFor(100.5), 30_000);
+});
+
 test("historical contract: an invalid expectation operator fails after its write", async () => {
   const methods = [];
   const host = createHost(({ method }) => {
