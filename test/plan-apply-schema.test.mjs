@@ -2440,6 +2440,39 @@ test("harmonic window sizes have one runtime and schema owner", async () => {
   assert.doesNotMatch(indexSource, /\["bar", "half_bar"\]/);
 });
 
+test("historical contract: phrase analysis option schemas keep exact defaults and bounds", async () => {
+  const schemas = await fetchServedSchemas(["sv_analyze_phrase"]);
+  const properties = schemas.sv_analyze_phrase.properties;
+  assert.deepEqual(properties.ambiguityThreshold, {
+    type: "number",
+    minimum: 0,
+    maximum: 1,
+    default: 0.08,
+    description: properties.ambiguityThreshold.description,
+  });
+  assert.deepEqual(properties.maxChordCandidates, {
+    type: "integer",
+    minimum: 2,
+    maximum: 12,
+    default: 4,
+    description: properties.maxChordCandidates.description,
+  });
+  assert.deepEqual(properties.maxCadenceCandidates, {
+    type: "integer",
+    minimum: 2,
+    maximum: 8,
+    default: 3,
+    description: properties.maxCadenceCandidates.description,
+  });
+  assert.deepEqual(properties.suspensionMinQuarter, {
+    type: "number",
+    minimum: 0.25,
+    maximum: 8,
+    default: 1,
+    description: properties.suspensionMinQuarter.description,
+  });
+});
+
 test("phrase segmentation and gap policy have one domain owner", async () => {
   assert.deepEqual(PHRASE_GAP_QUARTER_POLICY, {
     minimum: 0.25,

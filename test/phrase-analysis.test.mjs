@@ -526,3 +526,88 @@ test("analysis validates request shape before touching the store", async () => {
     await assert.rejects(service.analyze(request), (error) => error.code === "INVALID_ARGUMENTS");
   }
 });
+
+test("historical contract: harmonic analysis options keep exact defaults and bounds", async () => {
+  const store = createStore();
+  const { stored } = createStoredContext(store, { notes: fixtureNotes() });
+  const service = createService(store);
+  const base = {
+    contextId: stored.contextId,
+    include: ["key", "chordCandidates", "cadence", "tensionResolution"],
+  };
+
+  const implicit = await service.analyze(base);
+  const explicit = await service.analyze({
+    ...base,
+    ambiguityThreshold: 0.08,
+    maxChordCandidates: 4,
+    maxCadenceCandidates: 3,
+    suspensionMinQuarter: 1,
+  });
+  assert.deepEqual(implicit, explicit);
+  assert.ok(
+    implicit.chordCandidates.items.every((item) => item.candidates.length === 4)
+  );
+
+  const thresholdStore = createStore();
+  const thresholdContext = createStoredContext(thresholdStore, {
+    notes: [
+      { onsetBlick: 0, durationBlick: Q, pitch: 60 },
+      { onsetBlick: Q, durationBlick: 3 * Q, pitch: 61 },
+      { onsetBlick: 2 * Q, durationBlick: 2 * Q, pitch: 62 },
+    ],
+  });
+  const thresholdService = createService(thresholdStore);
+  const defaultThreshold = await thresholdService.analyze({
+    contextId: thresholdContext.stored.contextId,
+    include: ["chordCandidates"],
+  });
+  const thresholdItem = defaultThreshold.chordCandidates.items[0];
+  assert.ok(thresholdItem.runnerUpGap > 0.08 && thresholdItem.runnerUpGap < 0.09);
+  assert.equal(thresholdItem.ambiguous, false);
+  const raisedThreshold = await thresholdService.analyze({
+    contextId: thresholdContext.stored.contextId,
+    include: ["chordCandidates"],
+    ambiguityThreshold: 0.09,
+  });
+  assert.equal(raisedThreshold.chordCandidates.items[0].ambiguous, true);
+
+  for (const option of [
+    { ambiguityThreshold: 0 },
+    { ambiguityThreshold: 1 },
+    { maxChordCandidates: 2 },
+    { maxChordCandidates: 12 },
+    { maxCadenceCandidates: 2 },
+    { maxCadenceCandidates: 8 },
+    { suspensionMinQuarter: 0.25 },
+    { suspensionMinQuarter: 8 },
+  ]) {
+    const result = await service.analyze({ ...base, ...option });
+    assert.equal(result.ok, true, JSON.stringify(option));
+  }
+
+  const invalid = [
+    [
+      { ambiguityThreshold: -0.01 },
+      "ambiguityThreshold must be a number between 0 and 1",
+    ],
+    [
+      { maxChordCandidates: 1 },
+      "maxChordCandidates must be an integer between 2 and 12",
+    ],
+    [
+      { maxCadenceCandidates: 9 },
+      "maxCadenceCandidates must be an integer between 2 and 8",
+    ],
+    [
+      { suspensionMinQuarter: 0 },
+      "suspensionMinQuarter must be a number between 0.25 and 8",
+    ],
+  ];
+  for (const [option, message] of invalid) {
+    await assert.rejects(
+      service.analyze({ ...base, ...option }),
+      { code: "INVALID_ARGUMENTS", message }
+    );
+  }
+});
