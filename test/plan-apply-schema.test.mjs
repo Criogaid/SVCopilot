@@ -2977,6 +2977,11 @@ test("harmonic window sizes have one runtime and schema owner", async () => {
 test("historical contract: phrase analysis option schemas keep exact defaults and bounds", async () => {
   const schemas = await fetchServedSchemas(["sv_analyze_phrase"]);
   const properties = schemas.sv_analyze_phrase.properties;
+  assert.deepEqual(properties.harmonicWindow, {
+    enum: ["bar", "half_bar"],
+    default: "bar",
+    description: properties.harmonicWindow.description,
+  });
   assert.deepEqual(properties.ambiguityThreshold, {
     type: "number",
     minimum: 0,
