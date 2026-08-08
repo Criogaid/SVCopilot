@@ -100,6 +100,7 @@ import { MAX_SELECTION_NOTE_IDS } from "../server/src/selection.js";
 import {
   EDITABLE_GROUP_CONTEXT_KINDS,
   isEditableGroupSnapshotContext,
+  SNAPSHOT_INCLUDE_KINDS,
   SNAPSHOT_PAGE_SIZE_POLICY,
   SNAPSHOT_SCOPE_KINDS,
 } from "../server/src/snapshot.js";
@@ -108,7 +109,10 @@ import { MAX_STYLE_PROFILE_TARGETS } from "../server/src/style-profile.js";
 import { VOCAL_CONTEXT_BUDGET_POLICY } from "../server/src/vocal-context.js";
 import {
   MAX_WORKFLOW_STEPS,
+  WORKFLOW_EXPECTATION_OPERATORS,
   WORKFLOW_MODES,
+  WORKFLOW_RESULT_FORMATS,
+  WORKFLOW_STEP_OPERATIONS,
   WORKFLOW_UNDO_BOUNDARIES,
 } from "../server/src/workflow.js";
 
@@ -2383,10 +2387,28 @@ test("harmonic window sizes have one runtime and schema owner", async () => {
 
 test("workflow modes and Undo boundaries have one runtime and schema owner", async () => {
   assert.deepEqual(WORKFLOW_MODES, ["read", "write"]);
+  assert.deepEqual(WORKFLOW_STEP_OPERATIONS, ["call", "index"]);
+  assert.deepEqual(WORKFLOW_RESULT_FORMATS, ["legacy", "typed-v2"]);
+  assert.deepEqual(WORKFLOW_EXPECTATION_OPERATORS, [
+    "equals",
+    "notEquals",
+    "exists",
+    "nonEmpty",
+    "lengthEquals",
+    "everyNonEmptyString",
+    "coverageAtLeast",
+  ]);
   assert.deepEqual(WORKFLOW_UNDO_BOUNDARIES, ["none", "before", "before-and-after"]);
 
   const schemas = await fetchServedSchemas(["sv_run"]);
   assert.deepEqual(schemas.sv_run.properties.mode.enum, WORKFLOW_MODES);
+  const stepSchema = schemas.sv_run.properties.steps.items;
+  assert.deepEqual(stepSchema.properties.op.enum, WORKFLOW_STEP_OPERATIONS);
+  assert.deepEqual(stepSchema.properties.resultFormat.enum, WORKFLOW_RESULT_FORMATS);
+  assert.deepEqual(
+    stepSchema.properties.expect.properties.operator.enum,
+    WORKFLOW_EXPECTATION_OPERATORS
+  );
   assert.deepEqual(
     schemas.sv_run.properties.undoBoundary.enum,
     WORKFLOW_UNDO_BOUNDARIES
@@ -2395,12 +2417,21 @@ test("workflow modes and Undo boundaries have one runtime and schema owner", asy
   const sourceDir = path.resolve(testDir, "..", "server", "src");
   const serviceSource = readFileSync(path.join(sourceDir, "workflow.js"), "utf8");
   assert.match(serviceSource, /WORKFLOW_MODES\.includes\(mode\)/);
+  assert.match(serviceSource, /WORKFLOW_STEP_OPERATIONS\.includes\(rawStep\.op\)/);
+  assert.match(serviceSource, /WORKFLOW_RESULT_FORMATS\.includes\(rawStep\.resultFormat\)/);
+  assert.match(
+    serviceSource,
+    /WORKFLOW_EXPECTATION_OPERATORS\.includes\(expectation\.operator\)/
+  );
   assert.match(serviceSource, /WORKFLOW_UNDO_BOUNDARIES\.includes\(request\.undoBoundary\)/);
   assert.equal(serviceSource.match(/\["read", "write"\]/g)?.length, 1);
   assert.equal(serviceSource.match(/"none",\s*"before",\s*"before-and-after"/g)?.length, 1);
 
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(indexSource.match(/enum: WORKFLOW_MODES/g)?.length, 1);
+  assert.equal(indexSource.match(/enum: WORKFLOW_STEP_OPERATIONS/g)?.length, 1);
+  assert.equal(indexSource.match(/enum: WORKFLOW_RESULT_FORMATS/g)?.length, 1);
+  assert.equal(indexSource.match(/enum: WORKFLOW_EXPECTATION_OPERATORS/g)?.length, 1);
   assert.equal(indexSource.match(/enum: WORKFLOW_UNDO_BOUNDARIES/g)?.length, 1);
   assert.doesNotMatch(indexSource, /\["read", "write"\]/);
   assert.doesNotMatch(indexSource, /\["none", "before", "before-and-after"\]/);
@@ -2485,6 +2516,12 @@ test("note structure operation vocabularies have one executor and schema owner",
 
 test("snapshot scope kinds and editable-group compatibility have one owner", async () => {
   assert.deepEqual(SNAPSHOT_SCOPE_KINDS, ["selection", "project", "group"]);
+  assert.deepEqual(SNAPSHOT_INCLUDE_KINDS, [
+    "structure",
+    "notes",
+    "voiceParameters",
+    "processing",
+  ]);
   assert.deepEqual(EDITABLE_GROUP_CONTEXT_KINDS, ["selection", "group"]);
   assert.equal(isEditableGroupSnapshotContext({ kind: "selection" }), true);
   assert.equal(isEditableGroupSnapshotContext({ kind: "group" }), true);
@@ -2494,10 +2531,12 @@ test("snapshot scope kinds and editable-group compatibility have one owner", asy
 
   const schemas = await fetchServedSchemas(["sv_snapshot"]);
   assert.deepEqual(schemas.sv_snapshot.properties.scope.properties.kind.enum, SNAPSHOT_SCOPE_KINDS);
+  assert.deepEqual(schemas.sv_snapshot.properties.include.items.enum, SNAPSHOT_INCLUDE_KINDS);
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
   const snapshotSource = readFileSync(path.join(sourceDir, "snapshot.js"), "utf8");
   assert.match(snapshotSource, /SNAPSHOT_SCOPE_KINDS\.includes\(scope\.kind\)/);
+  assert.match(snapshotSource, /SNAPSHOT_DEFAULT_INCLUDES\.selection/);
   assert.match(
     snapshotSource,
     /EDITABLE_GROUP_CONTEXT_KINDS\.includes\(context\?\.kind\)/
@@ -2512,6 +2551,7 @@ test("snapshot scope kinds and editable-group compatibility have one owner", asy
 
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(indexSource.match(/enum: SNAPSHOT_SCOPE_KINDS/g)?.length, 1);
+  assert.equal(indexSource.match(/enum: SNAPSHOT_INCLUDE_KINDS/g)?.length, 1);
   assert.doesNotMatch(indexSource, /\["selection", "project", "group"\]/);
 });
 

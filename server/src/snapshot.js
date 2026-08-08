@@ -16,9 +16,19 @@ export const SNAPSHOT_PAGE_SIZE_POLICY = Object.freeze({
   default: 100,
 });
 export const SNAPSHOT_SCOPE_KINDS = Object.freeze(["selection", "project", "group"]);
+export const SNAPSHOT_INCLUDE_KINDS = Object.freeze([
+  "structure",
+  "notes",
+  "voiceParameters",
+  "processing",
+]);
 export const EDITABLE_GROUP_CONTEXT_KINDS = Object.freeze(
   SNAPSHOT_SCOPE_KINDS.filter((kind) => kind !== "project")
 );
+const SNAPSHOT_DEFAULT_INCLUDES = Object.freeze({
+  selection: Object.freeze(["notes", "voiceParameters", "processing"]),
+  traversal: Object.freeze(["structure"]),
+});
 const MAX_SNAPSHOT_NOTES = 2_000;
 export const MAX_PROJECT_PAGE_ITEMS = 16;
 
@@ -339,8 +349,8 @@ export class SnapshotService {
       Array.isArray(request.include)
         ? request.include
         : scope.kind === "selection"
-          ? ["notes", "voiceParameters", "processing"]
-          : ["structure"]
+          ? SNAPSHOT_DEFAULT_INCLUDES.selection
+          : SNAPSHOT_DEFAULT_INCLUDES.traversal
     );
 
     timer.requestCoordinator();

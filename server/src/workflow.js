@@ -10,6 +10,17 @@ import { isRecord } from "./value-shape.js";
 const STEP_ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 export const MAX_WORKFLOW_STEPS = 128;
 export const WORKFLOW_MODES = Object.freeze(["read", "write"]);
+export const WORKFLOW_STEP_OPERATIONS = Object.freeze(["call", "index"]);
+export const WORKFLOW_RESULT_FORMATS = Object.freeze(["legacy", "typed-v2"]);
+export const WORKFLOW_EXPECTATION_OPERATORS = Object.freeze([
+  "equals",
+  "notEquals",
+  "exists",
+  "nonEmpty",
+  "lengthEquals",
+  "everyNonEmptyString",
+  "coverageAtLeast",
+]);
 export const WORKFLOW_UNDO_BOUNDARIES = Object.freeze([
   "none",
   "before",
@@ -295,7 +306,7 @@ export function validatePlan(request) {
       return invalidPlan("every step needs a valid id");
     }
     if (seen.has(rawStep.id)) return invalidPlan(`duplicate step id: ${rawStep.id}`);
-    if (rawStep.op !== "call" && rawStep.op !== "index") {
+    if (!WORKFLOW_STEP_OPERATIONS.includes(rawStep.op)) {
       return invalidPlan(`unsupported op in step ${rawStep.id}: ${String(rawStep.op)}`);
     }
     if (Object.hasOwn(rawStep, "return")) {
@@ -342,7 +353,9 @@ export function validatePlan(request) {
       ...rawStep,
       args: rawStep.args ?? [],
       target: rawStep.target ?? "SV",
-      resultFormat: rawStep.resultFormat === "typed-v2" ? "typed-v2" : "legacy",
+      resultFormat: WORKFLOW_RESULT_FORMATS.includes(rawStep.resultFormat)
+        ? rawStep.resultFormat
+        : WORKFLOW_RESULT_FORMATS[0],
     });
   }
 
@@ -467,6 +480,9 @@ function evaluateExpectation(value, expectation) {
   const observed = expectation.select
     ? resolvePointer({ value }, `#/value${expectation.select}`)
     : value;
+  if (!WORKFLOW_EXPECTATION_OPERATORS.includes(expectation.operator)) {
+    throw codedError("INVALID_EXPECTATION", `unsupported operator: ${expectation.operator}`);
+  }
   let ok = false;
   let details = null;
   switch (expectation.operator) {

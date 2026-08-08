@@ -171,6 +171,7 @@ import {
 } from "./vocal-context.js";
 import {
   MAX_PROJECT_PAGE_ITEMS,
+  SNAPSHOT_INCLUDE_KINDS,
   SNAPSHOT_PAGE_SIZE_POLICY,
   SNAPSHOT_SCOPE_KINDS,
   SnapshotService,
@@ -186,7 +187,10 @@ import { VoiceProfileService } from "./voice-profile.js";
 import {
   MAX_WORKFLOW_STEPS,
   WorkflowExecutor,
+  WORKFLOW_EXPECTATION_OPERATORS,
   WORKFLOW_MODES,
+  WORKFLOW_RESULT_FORMATS,
+  WORKFLOW_STEP_OPERATIONS,
   WORKFLOW_UNDO_BOUNDARIES,
 } from "./workflow.js";
 import { encodeToolError, encodeToolResult } from "./mcp-result-encoder.js";
@@ -932,7 +936,7 @@ export const TOOLS = [
         include: {
           type: "array",
           uniqueItems: true,
-          items: { enum: ["structure", "notes", "voiceParameters", "processing"] },
+          items: { enum: SNAPSHOT_INCLUDE_KINDS },
           description:
             "Requested data. processing adds an explicit processing summary for selection/group and each project group.",
         },
@@ -975,7 +979,7 @@ export const TOOLS = [
             additionalProperties: false,
             properties: {
               id: { type: "string", pattern: "^[A-Za-z][A-Za-z0-9_-]{0,63}$" },
-              op: { enum: ["call", "index"] },
+              op: { enum: WORKFLOW_STEP_OPERATIONS },
               target: {
                 anyOf: [{ const: "SV" }, HANDLE_SCHEMA, LOCAL_REFERENCE_SCHEMA],
                 description:
@@ -989,22 +993,14 @@ export const TOOLS = [
                 description:
                   "Ordered JSON arguments. A single-key {$ref: ...} object may reference roots, inputs, or an earlier step result.",
               },
-              resultFormat: { enum: ["legacy", "typed-v2"] },
+              resultFormat: { enum: WORKFLOW_RESULT_FORMATS },
               resultShape: { enum: ["array"] },
               resultLength: { type: "integer", minimum: 0 },
               expect: {
                 type: "object",
                 properties: {
                   operator: {
-                    enum: [
-                      "equals",
-                      "notEquals",
-                      "exists",
-                      "nonEmpty",
-                      "lengthEquals",
-                      "everyNonEmptyString",
-                      "coverageAtLeast"
-                    ],
+                    enum: WORKFLOW_EXPECTATION_OPERATORS,
                   },
                   value: {},
                   select: { type: "string" },
