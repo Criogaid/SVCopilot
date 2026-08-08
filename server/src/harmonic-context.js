@@ -11,7 +11,7 @@
 // - suspension/resolution 同时给出前后音符 index 与实际半音/音级运动，不只说"有个挂留"。
 // - 缺 meterMarks 时相关 section 如实报 not_captured，绝不假设 4/4。
 
-import { segmentPhrases } from "./expression-plan.js";
+import { segmentPhrases } from "./phrase-segmentation.js";
 import { HARMONY_SCALE_TYPES, SHARP_PITCH_CLASS_NAMES } from "./harmony-scale.js";
 import { blickToMusical } from "./musical-time.js";
 import { REPRESENTATIVE_LIST_MAX_ITEMS } from "./response-budget.js";

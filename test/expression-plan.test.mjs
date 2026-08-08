@@ -4,8 +4,8 @@ import test from "node:test";
 import {
   EXPRESSION_PLAN_DEFAULTS,
   ExpressionPlanService,
-  segmentPhrases,
 } from "../server/src/expression-plan.js";
+import { segmentPhrases } from "../server/src/phrase-segmentation.js";
 import { normalizeCurveInput, normalizeTarget } from "../server/src/parameter-curve.js";
 import { SnapshotStore } from "../server/src/snapshot.js";
 import {

@@ -71,6 +71,10 @@ import {
 import { MUTATION_ACTIONS } from "../server/src/mutation-action.js";
 import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/plan-envelope.js";
 import { PHRASE_EDIT_REQUEST_LIMITS } from "../server/src/phrase-edit.js";
+import {
+  normalizePhraseGapQuarter,
+  PHRASE_GAP_QUARTER_POLICY,
+} from "../server/src/phrase-segmentation.js";
 import { HARMONIC_WINDOW_SIZES } from "../server/src/phrase-analysis.js";
 import { PITCH_CORRECTION_REQUEST_POLICY } from "../server/src/pitch-correction-plan.js";
 import {
@@ -2434,6 +2438,56 @@ test("harmonic window sizes have one runtime and schema owner", async () => {
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(indexSource.match(/enum: HARMONIC_WINDOW_SIZES/g)?.length, 1);
   assert.doesNotMatch(indexSource, /\["bar", "half_bar"\]/);
+});
+
+test("phrase segmentation and gap policy have one domain owner", async () => {
+  assert.deepEqual(PHRASE_GAP_QUARTER_POLICY, {
+    minimum: 0.25,
+    maximum: 8,
+    default: 1,
+  });
+  assert.equal(normalizePhraseGapQuarter(undefined), 1);
+  assert.equal(normalizePhraseGapQuarter(0.25), 0.25);
+  assert.equal(normalizePhraseGapQuarter(8), 8);
+
+  const schemas = await fetchServedSchemas([
+    "sv_analyze_phrase",
+    "sv_style_profile",
+    "sv_analyze_vocal_context",
+  ]);
+  for (const schema of Object.values(schemas)) {
+    assert.deepEqual(schema.properties.phraseGapQuarter, {
+      type: "number",
+      ...PHRASE_GAP_QUARTER_POLICY,
+      description: schema.properties.phraseGapQuarter.description,
+    });
+  }
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const segmentationSource = readFileSync(
+    path.join(sourceDir, "phrase-segmentation.js"),
+    "utf8"
+  );
+  assert.match(segmentationSource, /export function segmentPhrases/);
+  assert.match(segmentationSource, /export function normalizePhraseGapQuarter/);
+  for (const filename of ["phrase-analysis.js", "style-profile.js", "vocal-context.js"]) {
+    const source = readFileSync(path.join(sourceDir, filename), "utf8");
+    assert.match(source, /normalizePhraseGapQuarter\(request\.phraseGapQuarter\)/, filename);
+  }
+  for (const filename of [
+    "expression-plan.js",
+    "harmonic-context.js",
+    "phrase-analysis.js",
+    "style-profile.js",
+  ]) {
+    const source = readFileSync(path.join(sourceDir, filename), "utf8");
+    assert.match(source, /from "\.\/phrase-segmentation\.js"/, filename);
+  }
+  const expressionSource = readFileSync(path.join(sourceDir, "expression-plan.js"), "utf8");
+  assert.doesNotMatch(expressionSource, /export function segmentPhrases/);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/\.\.\.PHRASE_GAP_QUARTER_POLICY/g)?.length, 3);
 });
 
 test("API search result limits have one runtime and schema owner", async () => {

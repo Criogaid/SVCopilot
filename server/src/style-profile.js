@@ -1,5 +1,8 @@
-import { segmentPhrases } from "./expression-plan.js";
 import { analyzeStatistics } from "./phrase-analysis.js";
+import {
+  normalizePhraseGapQuarter,
+  segmentPhrases,
+} from "./phrase-segmentation.js";
 import { REPRESENTATIVE_LIST_MAX_ITEMS } from "./response-budget.js";
 import { ServiceTiming } from "./service-timing.js";
 import { isBreathEventLyrics } from "./vocal-event-semantics.js";
@@ -626,9 +629,6 @@ function normalizeProfileRequest(request) {
   }
   // parameters 的乐句分段依赖 phrases 池；单独 include parameters 时静默附带 phrases 计算
   // 会让响应缺 phrases 段还耗算力——只在 include phrases 时才给 perPhrase。
-  let phraseGapQuarter = request.phraseGapQuarter ?? 1;
-  if (!Number.isFinite(phraseGapQuarter) || phraseGapQuarter < 0.25 || phraseGapQuarter > 8) {
-    throw codedError("INVALID_ARGUMENTS", "phraseGapQuarter must be a number between 0.25 and 8");
-  }
+  const phraseGapQuarter = normalizePhraseGapQuarter(request.phraseGapQuarter);
   return { targets, include, phraseGapQuarter };
 }

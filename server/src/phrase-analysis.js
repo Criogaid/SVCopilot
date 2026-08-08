@@ -1,4 +1,7 @@
-import { segmentPhrases } from "./expression-plan.js";
+import {
+  normalizePhraseGapQuarter,
+  segmentPhrases,
+} from "./phrase-segmentation.js";
 import {
   HARMONIC_INCLUDES,
   HARMONIC_PROVENANCE,
@@ -634,10 +637,7 @@ function normalizeAnalyzeRequest(request) {
     }
     include = new Set(request.include);
   }
-  let phraseGapQuarter = request.phraseGapQuarter ?? 1;
-  if (!Number.isFinite(phraseGapQuarter) || phraseGapQuarter < 0.25 || phraseGapQuarter > 8) {
-    throw codedError("INVALID_ARGUMENTS", "phraseGapQuarter must be a number between 0.25 and 8");
-  }
+  const phraseGapQuarter = normalizePhraseGapQuarter(request.phraseGapQuarter);
   const harmonicWindow = request.harmonicWindow ?? "bar";
   if (!HARMONIC_WINDOW_SIZES.includes(harmonicWindow)) {
     throw codedError("INVALID_ARGUMENTS", 'harmonicWindow must be "bar" or "half_bar"');

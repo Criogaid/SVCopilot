@@ -157,6 +157,7 @@ import {
   musicWorkflowGuideRecipeIds,
 } from "./workflow-guide.js";
 import { PHRASE_EDIT_REQUEST_LIMITS, PhraseEditService } from "./phrase-edit.js";
+import { PHRASE_GAP_QUARTER_POLICY } from "./phrase-segmentation.js";
 import {
   HARMONIC_WINDOW_SIZES,
   PhraseAnalysisService,
@@ -1748,9 +1749,7 @@ export const TOOLS = [
         },
         phraseGapQuarter: {
           type: "number",
-          minimum: 0.25,
-          maximum: 8,
-          default: 1,
+          ...PHRASE_GAP_QUARTER_POLICY,
           description: "Rest length (in quarters) treated as a phrase boundary.",
         },
       },
@@ -1807,9 +1806,7 @@ export const TOOLS = [
         },
         phraseGapQuarter: {
           type: "number",
-          minimum: 0.25,
-          maximum: 8,
-          default: 1,
+          ...PHRASE_GAP_QUARTER_POLICY,
           description: "Rest length (in quarters) treated as a phrase boundary.",
         },
       },
@@ -2025,9 +2022,7 @@ export const TOOLS = [
         },
         phraseGapQuarter: {
           type: "number",
-          minimum: 0.25,
-          maximum: 8,
-          default: 1,
+          ...PHRASE_GAP_QUARTER_POLICY,
           description: "Rest length (in quarters) treated as a phrase boundary.",
         },
         budgets: {

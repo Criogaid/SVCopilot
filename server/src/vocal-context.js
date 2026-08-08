@@ -22,6 +22,7 @@ import { artifactReference } from "./artifact-store.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
 import { LyricProsodyService } from "./lyric-prosody.js";
 import { PhraseAnalysisService } from "./phrase-analysis.js";
+import { normalizePhraseGapQuarter } from "./phrase-segmentation.js";
 import { project, registerProjection } from "./response-projection.js";
 import { ServiceTiming } from "./service-timing.js";
 import { StyleProfileService } from "./style-profile.js";
@@ -705,10 +706,7 @@ function normalizeRequest(request) {
     // 固定顺序输出，保证同一请求逐字节确定性。
     include = VOCAL_CONTEXT_SECTIONS.filter((name) => seen.has(name));
   }
-  const phraseGapQuarter = request.phraseGapQuarter ?? 1;
-  if (typeof phraseGapQuarter !== "number" || !(phraseGapQuarter >= 0.25 && phraseGapQuarter <= 8)) {
-    throw codedError("INVALID_ARGUMENTS", "phraseGapQuarter must be a number between 0.25 and 8");
-  }
+  const phraseGapQuarter = normalizePhraseGapQuarter(request.phraseGapQuarter);
   const budgets = Object.fromEntries(
     Object.entries(VOCAL_CONTEXT_BUDGET_POLICY).map(([key, policy]) => [key, policy.default])
   );

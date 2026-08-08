@@ -7,6 +7,10 @@ import { COMPACT_MAX_BYTES } from "./response-budget.js";
 import { MAX_CURVE_OPERATIONS_PER_TRANSACTION } from "./parameter-curve.js";
 import { MAX_EXPECTED_NOTES_PER_TRANSACTION } from "./expected-note-fingerprint.js";
 import { projectNoteFingerprint } from "./note-fingerprint-reader.js";
+import {
+  PHRASE_GAP_QUARTER_POLICY,
+  segmentPhrases,
+} from "./phrase-segmentation.js";
 import { ServiceTiming } from "./service-timing.js";
 import {
   analyzeVocalEventSequence,
@@ -65,7 +69,7 @@ export const EXPRESSION_PLAN_DEFAULTS = Object.freeze({
     pointsPerQuarter: EXPRESSION_PLAN_REQUEST_POLICY.sampling.pointsPerQuarter.default,
   }),
   intent: Object.freeze({
-    phraseGapQuarter: 1,
+    phraseGapQuarter: PHRASE_GAP_QUARTER_POLICY.default,
   }),
 });
 
@@ -644,31 +648,6 @@ function candidateSpanBounds(spec, loaded) {
 // 兼容既有内部导入；实际语义由共享分类器按 V2 官方精确写法判定。
 export function isBreathLyrics(lyrics) {
   return isBreathEventLyrics(lyrics);
-}
-
-// 乐句切分：休止 >= phraseGapBlick 即边界；climax 为最高目标音（并列取更长者）。
-// 全部 derived/heuristic，不伪装成宿主事实。phrase-analysis 复用同一实现。
-export function segmentPhrases(notes, phraseGapBlick) {
-  const phrases = [];
-  let current = [];
-  for (const note of notes) {
-    const previous = current[current.length - 1];
-    if (previous && note.absOnsetBlick - previous.absEndBlick >= phraseGapBlick) {
-      phrases.push(current);
-      current = [];
-    }
-    current.push(note);
-  }
-  if (current.length > 0) phrases.push(current);
-  return phrases.map((phraseNotes) => ({
-    notes: phraseNotes,
-    climax: phraseNotes.reduce((best, note) =>
-      note.targetSemitone > best.targetSemitone ||
-      (note.targetSemitone === best.targetSemitone && note.durationBlick > best.durationBlick)
-        ? note
-        : best
-    ),
-  }));
 }
 
 // ---------- 编译：采样、合并、clamp、预算 ----------
