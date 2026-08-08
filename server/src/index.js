@@ -17,6 +17,7 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 
 import {
+  API_SEARCH_LIMIT_POLICY,
   apiManifest,
   apiManifestAvailable,
   describeApi,
@@ -903,7 +904,11 @@ export const TOOLS = [
       type: "object",
       properties: {
         query: { type: "string", minLength: 1 },
-        limit: { type: "integer", minimum: 1, maximum: 50 },
+        limit: {
+          type: "integer",
+          minimum: API_SEARCH_LIMIT_POLICY.minimum,
+          maximum: API_SEARCH_LIMIT_POLICY.maximum,
+        },
       },
       required: ["query"],
     },

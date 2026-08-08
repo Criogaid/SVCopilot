@@ -5,6 +5,11 @@ import { isRecord } from "./value-shape.js";
 
 const sourceDir = path.dirname(fileURLToPath(import.meta.url));
 const manifestPath = path.resolve(sourceDir, "..", "..", "api-docs", "api-manifest.json");
+export const API_SEARCH_LIMIT_POLICY = Object.freeze({
+  minimum: 1,
+  maximum: 50,
+  default: 25,
+});
 
 // manifest 是生成产物(`npm run parse:sv-api`)。当它缺失、读不出、不是合法 JSON,
 // 或结构不对(如 `null`、`{}`、`classes` 不是对象)时,优雅降级而不是在 import 期崩掉:
@@ -91,13 +96,19 @@ export function describeApi(className, method) {
   };
 }
 
-export function searchApi(query, { limit = 25 } = {}) {
+export function searchApi(query, { limit = API_SEARCH_LIMIT_POLICY.default } = {}) {
   if (typeof query !== "string" || !query.trim()) {
     throw new Error("query must be a non-empty string");
   }
 
   const normalizedQuery = query.trim().toLocaleLowerCase();
-  const maxResults = Math.max(1, Math.min(50, Number.isInteger(limit) ? limit : 25));
+  const maxResults = Math.max(
+    API_SEARCH_LIMIT_POLICY.minimum,
+    Math.min(
+      API_SEARCH_LIMIT_POLICY.maximum,
+      Number.isInteger(limit) ? limit : API_SEARCH_LIMIT_POLICY.default
+    )
+  );
   const matches = [];
 
   for (const [className, apiClass] of Object.entries(apiManifest.classes)) {

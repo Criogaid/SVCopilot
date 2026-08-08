@@ -9,6 +9,7 @@ import { Client } from "../server/node_modules/@modelcontextprotocol/sdk/dist/es
 import { StdioClientTransport } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
 import AjvModule from "../server/node_modules/ajv/dist/ajv.js";
 
+import { API_SEARCH_LIMIT_POLICY } from "../server/src/api-catalog.js";
 import { ArtifactStore } from "../server/src/artifact-store.js";
 import {
   AUDITION_PLAYBACK_STATUSES,
@@ -2433,6 +2434,31 @@ test("harmonic window sizes have one runtime and schema owner", async () => {
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(indexSource.match(/enum: HARMONIC_WINDOW_SIZES/g)?.length, 1);
   assert.doesNotMatch(indexSource, /\["bar", "half_bar"\]/);
+});
+
+test("API search result limits have one runtime and schema owner", async () => {
+  assert.deepEqual(API_SEARCH_LIMIT_POLICY, {
+    minimum: 1,
+    maximum: 50,
+    default: 25,
+  });
+
+  const schemas = await fetchServedSchemas(["sv_search_api"]);
+  assert.deepEqual(schemas.sv_search_api.properties.limit, {
+    type: "integer",
+    minimum: API_SEARCH_LIMIT_POLICY.minimum,
+    maximum: API_SEARCH_LIMIT_POLICY.maximum,
+  });
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const catalogSource = readFileSync(path.join(sourceDir, "api-catalog.js"), "utf8");
+  for (const property of ["minimum", "maximum", "default"]) {
+    assert.match(catalogSource, new RegExp(`API_SEARCH_LIMIT_POLICY\\.${property}`));
+  }
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/API_SEARCH_LIMIT_POLICY\.minimum/g)?.length, 1);
+  assert.equal(indexSource.match(/API_SEARCH_LIMIT_POLICY\.maximum/g)?.length, 1);
 });
 
 test("workflow modes and Undo boundaries have one runtime and schema owner", async () => {
