@@ -427,8 +427,13 @@ test("computed-pitch compare request policy owns runtime bounds and served schem
   assert.deepEqual(COMPUTED_PITCH_COMPARE_MODES, ["compare_to_target", "compare_contexts"]);
   const expectedPolicy = {
     metrics: {
+      perNote: { default: true },
+      vibrato: { default: true },
+      transitions: { default: true },
       maxTransitions: { minimum: 1, maximum: 2000, default: 20 },
+      anomalySegments: { default: true },
     },
+    anomalySortBy: { default: "startBlick" },
     analysis: {
       minValidFramesPerNote: { minimum: 1, maximum: 2000 },
       edgeExclusionRatio: { minimum: 0, maximum: 0.4 },
@@ -453,12 +458,16 @@ test("computed-pitch compare request policy owns runtime bounds and served schem
   const schemas = await fetchServedSchemas(["sv_compare_computed_pitch"]);
   const properties = schemas.sv_compare_computed_pitch.properties;
   assert.deepEqual(properties.mode.enum, COMPUTED_PITCH_COMPARE_MODES);
+  for (const name of ["perNote", "vibrato", "transitions", "anomalySegments"]) {
+    assert.equal(properties.metrics.properties[name].default, expectedPolicy.metrics[name].default);
+  }
   assert.deepEqual(properties.metrics.properties.maxTransitions, {
     type: "integer",
     ...expectedPolicy.metrics.maxTransitions,
     description:
       "Maximum transition detail items returned by compare_to_target; count always reports the full population.",
   });
+  assert.equal(properties.anomalySortBy.default, expectedPolicy.anomalySortBy.default);
 
   const analysis = properties.analysis.properties;
   for (const [name, type] of [
@@ -498,6 +507,16 @@ test("computed-pitch compare request policy owns runtime bounds and served schem
     toolSource,
     /\.\.\.COMPUTED_PITCH_COMPARE_REQUEST_POLICY\.metrics\.maxTransitions/
   );
+  for (const name of ["perNote", "vibrato", "transitions", "anomalySegments"]) {
+    assert.match(
+      toolSource,
+      new RegExp(`\\.\\.\\.COMPUTED_PITCH_COMPARE_REQUEST_POLICY\\.metrics\\.${name}`)
+    );
+  }
+  assert.match(
+    toolSource,
+    /\.\.\.COMPUTED_PITCH_COMPARE_REQUEST_POLICY\.anomalySortBy/
+  );
   assert.match(toolSource, /mode: \{ enum: COMPUTED_PITCH_COMPARE_MODES \}/);
   assert.match(
     toolSource,
@@ -507,13 +526,17 @@ test("computed-pitch compare request policy owns runtime bounds and served schem
     serviceSource.indexOf("function normalizeMetrics"),
     serviceSource.indexOf("function normalizeAnalysisParams")
   );
-  assert.match(
-    metricsNormalizerSource,
-    /const maxTransitionsPolicy = COMPUTED_PITCH_COMPARE_REQUEST_POLICY\.metrics\.maxTransitions/
-  );
-  for (const property of ["minimum", "maximum", "default"]) {
-    assert.match(metricsNormalizerSource, new RegExp(`maxTransitionsPolicy\\.${property}`));
+  assert.match(metricsNormalizerSource, /const policy = COMPUTED_PITCH_COMPARE_REQUEST_POLICY\.metrics/);
+  for (const name of ["perNote", "vibrato", "transitions", "anomalySegments"]) {
+    assert.match(metricsNormalizerSource, new RegExp(`${name}: policy\\.${name}\\.default`));
   }
+  for (const property of ["minimum", "maximum", "default"]) {
+    assert.match(metricsNormalizerSource, new RegExp(`policy\\.maxTransitions\\.${property}`));
+  }
+  assert.match(
+    serviceSource,
+    /request\.anomalySortBy \?\? COMPUTED_PITCH_COMPARE_REQUEST_POLICY\.anomalySortBy\.default/
+  );
 
   const analysisNormalizerSource = serviceSource.slice(
     serviceSource.indexOf("function normalizeAnalysisParams"),

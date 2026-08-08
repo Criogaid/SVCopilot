@@ -57,8 +57,13 @@ export const COMPUTED_PITCH_COMPARE_MODES = Object.freeze([
 ]);
 export const COMPUTED_PITCH_COMPARE_REQUEST_POLICY = Object.freeze({
   metrics: Object.freeze({
+    perNote: Object.freeze({ default: true }),
+    vibrato: Object.freeze({ default: true }),
+    transitions: Object.freeze({ default: true }),
     maxTransitions: Object.freeze({ minimum: 1, maximum: 2_000, default: 20 }),
+    anomalySegments: Object.freeze({ default: true }),
   }),
+  anomalySortBy: Object.freeze({ default: "startBlick" }),
   analysis: Object.freeze({
     minValidFramesPerNote: Object.freeze({ minimum: 1, maximum: 2_000 }),
     edgeExclusionRatio: Object.freeze({ minimum: 0, maximum: 0.4 }),
@@ -1251,7 +1256,8 @@ function normalizeCompareRequest(request) {
       'mode must be "compare_to_target" or "compare_contexts"'
     );
   }
-  const anomalySortBy = request.anomalySortBy ?? "startBlick";
+  const anomalySortBy =
+    request.anomalySortBy ?? COMPUTED_PITCH_COMPARE_REQUEST_POLICY.anomalySortBy.default;
   if (!ANOMALY_SORT_MODES.includes(anomalySortBy)) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -1295,13 +1301,13 @@ function normalizeSide(value, label) {
 }
 
 function normalizeMetrics(value) {
-  const maxTransitionsPolicy = COMPUTED_PITCH_COMPARE_REQUEST_POLICY.metrics.maxTransitions;
+  const policy = COMPUTED_PITCH_COMPARE_REQUEST_POLICY.metrics;
   const defaults = {
-    perNote: true,
-    vibrato: true,
-    transitions: true,
-    maxTransitions: maxTransitionsPolicy.default,
-    anomalySegments: true,
+    perNote: policy.perNote.default,
+    vibrato: policy.vibrato.default,
+    transitions: policy.transitions.default,
+    maxTransitions: policy.maxTransitions.default,
+    anomalySegments: policy.anomalySegments.default,
   };
   if (value === undefined) return defaults;
   if (!isRecord(value)) throw codedError("INVALID_ARGUMENTS", "metrics must be an object");
@@ -1316,9 +1322,9 @@ function normalizeMetrics(value) {
   }
   metrics.maxTransitions = checkedInteger(
     value.maxTransitions,
-    maxTransitionsPolicy.minimum,
-    maxTransitionsPolicy.maximum,
-    maxTransitionsPolicy.default,
+    policy.maxTransitions.minimum,
+    policy.maxTransitions.maximum,
+    policy.maxTransitions.default,
     "metrics.maxTransitions"
   );
   return metrics;

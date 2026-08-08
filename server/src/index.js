@@ -1407,11 +1407,17 @@ export const TOOLS = [
           type: "object",
           additionalProperties: false,
           properties: {
-            perNote: { type: "boolean", default: true },
-            vibrato: { type: "boolean", default: true },
+            perNote: {
+              type: "boolean",
+              ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.metrics.perNote,
+            },
+            vibrato: {
+              type: "boolean",
+              ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.metrics.vibrato,
+            },
             transitions: {
               type: "boolean",
-              default: true,
+              ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.metrics.transitions,
               description: "compare_to_target only; ignored by compare_contexts.",
             },
             maxTransitions: {
@@ -1420,7 +1426,10 @@ export const TOOLS = [
               description:
                 "Maximum transition detail items returned by compare_to_target; count always reports the full population.",
             },
-            anomalySegments: { type: "boolean", default: true },
+            anomalySegments: {
+              type: "boolean",
+              ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.metrics.anomalySegments,
+            },
           },
         },
         analysis: {
@@ -1505,7 +1514,7 @@ export const TOOLS = [
         },
         anomalySortBy: {
           enum: ANOMALY_SORT_MODES,
-          default: "startBlick",
+          ...COMPUTED_PITCH_COMPARE_REQUEST_POLICY.anomalySortBy,
           description:
             "Ordering of anomalySegments.items: startBlick = score order (default), severity = peak error descending. top is always the most severe segment.",
         },
