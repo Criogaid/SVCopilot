@@ -191,6 +191,7 @@ import {
   WORKFLOW_MODES,
   WORKFLOW_RESULT_FORMATS,
   WORKFLOW_STEP_OPERATIONS,
+  WORKFLOW_TIMEOUT_POLICY,
   WORKFLOW_UNDO_BOUNDARIES,
 } from "./workflow.js";
 import { encodeToolError, encodeToolResult } from "./mcp-result-encoder.js";
@@ -969,7 +970,11 @@ export const TOOLS = [
           description: "Caller values addressable as #/inputs/<name>.",
         },
         undoBoundary: { enum: WORKFLOW_UNDO_BOUNDARIES },
-        timeoutMs: { type: "integer", minimum: 100, maximum: 60000 },
+        timeoutMs: {
+          type: "integer",
+          minimum: WORKFLOW_TIMEOUT_POLICY.minimum,
+          maximum: WORKFLOW_TIMEOUT_POLICY.maximum,
+        },
         steps: {
           type: "array",
           minItems: 1,

@@ -9,6 +9,11 @@ import { isRecord } from "./value-shape.js";
 
 const STEP_ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 export const MAX_WORKFLOW_STEPS = 128;
+export const WORKFLOW_TIMEOUT_POLICY = Object.freeze({
+  minimum: 100,
+  maximum: 60_000,
+  default: 30_000,
+});
 export const WORKFLOW_MODES = Object.freeze(["read", "write"]);
 export const WORKFLOW_STEP_OPERATIONS = Object.freeze(["call", "index"]);
 export const WORKFLOW_RESULT_FORMATS = Object.freeze(["legacy", "typed-v2"]);
@@ -363,8 +368,11 @@ export function validatePlan(request) {
   const exportError = validateReferences(exports, seen, inputs);
   if (exportError) return invalidPlan(exportError);
   const timeoutMs = Number.isInteger(request.timeoutMs)
-    ? Math.max(100, Math.min(60_000, request.timeoutMs))
-    : 30_000;
+    ? Math.max(
+        WORKFLOW_TIMEOUT_POLICY.minimum,
+        Math.min(WORKFLOW_TIMEOUT_POLICY.maximum, request.timeoutMs)
+      )
+    : WORKFLOW_TIMEOUT_POLICY.default;
   const undoBoundary =
     mode === "write"
       ? WORKFLOW_UNDO_BOUNDARIES.includes(request.undoBoundary)

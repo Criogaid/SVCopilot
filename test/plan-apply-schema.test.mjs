@@ -115,6 +115,7 @@ import {
   WORKFLOW_MODES,
   WORKFLOW_RESULT_FORMATS,
   WORKFLOW_STEP_OPERATIONS,
+  WORKFLOW_TIMEOUT_POLICY,
   WORKFLOW_UNDO_BOUNDARIES,
 } from "../server/src/workflow.js";
 
@@ -2427,6 +2428,11 @@ test("workflow modes and Undo boundaries have one runtime and schema owner", asy
   assert.deepEqual(WORKFLOW_MODES, ["read", "write"]);
   assert.deepEqual(WORKFLOW_STEP_OPERATIONS, ["call", "index"]);
   assert.deepEqual(WORKFLOW_RESULT_FORMATS, ["legacy", "typed-v2"]);
+  assert.deepEqual(WORKFLOW_TIMEOUT_POLICY, {
+    minimum: 100,
+    maximum: 60_000,
+    default: 30_000,
+  });
   assert.deepEqual(WORKFLOW_EXPECTATION_OPERATORS, [
     "equals",
     "notEquals",
@@ -2443,6 +2449,11 @@ test("workflow modes and Undo boundaries have one runtime and schema owner", asy
   const stepSchema = schemas.sv_run.properties.steps.items;
   assert.deepEqual(stepSchema.properties.op.enum, WORKFLOW_STEP_OPERATIONS);
   assert.deepEqual(stepSchema.properties.resultFormat.enum, WORKFLOW_RESULT_FORMATS);
+  assert.deepEqual(schemas.sv_run.properties.timeoutMs, {
+    type: "integer",
+    minimum: WORKFLOW_TIMEOUT_POLICY.minimum,
+    maximum: WORKFLOW_TIMEOUT_POLICY.maximum,
+  });
   assert.deepEqual(
     stepSchema.properties.expect.properties.operator.enum,
     WORKFLOW_EXPECTATION_OPERATORS
@@ -2457,6 +2468,9 @@ test("workflow modes and Undo boundaries have one runtime and schema owner", asy
   assert.match(serviceSource, /WORKFLOW_MODES\.includes\(mode\)/);
   assert.match(serviceSource, /WORKFLOW_STEP_OPERATIONS\.includes\(rawStep\.op\)/);
   assert.match(serviceSource, /WORKFLOW_RESULT_FORMATS\.includes\(rawStep\.resultFormat\)/);
+  assert.match(serviceSource, /WORKFLOW_TIMEOUT_POLICY\.minimum/);
+  assert.match(serviceSource, /WORKFLOW_TIMEOUT_POLICY\.maximum/);
+  assert.match(serviceSource, /WORKFLOW_TIMEOUT_POLICY\.default/);
   assert.match(
     serviceSource,
     /WORKFLOW_EXPECTATION_OPERATORS\.includes\(expectation\.operator\)/
@@ -2469,6 +2483,8 @@ test("workflow modes and Undo boundaries have one runtime and schema owner", asy
   assert.equal(indexSource.match(/enum: WORKFLOW_MODES/g)?.length, 1);
   assert.equal(indexSource.match(/enum: WORKFLOW_STEP_OPERATIONS/g)?.length, 1);
   assert.equal(indexSource.match(/enum: WORKFLOW_RESULT_FORMATS/g)?.length, 1);
+  assert.equal(indexSource.match(/WORKFLOW_TIMEOUT_POLICY\.minimum/g)?.length, 1);
+  assert.equal(indexSource.match(/WORKFLOW_TIMEOUT_POLICY\.maximum/g)?.length, 1);
   assert.equal(indexSource.match(/enum: WORKFLOW_EXPECTATION_OPERATORS/g)?.length, 1);
   assert.equal(indexSource.match(/enum: WORKFLOW_UNDO_BOUNDARIES/g)?.length, 1);
   assert.doesNotMatch(indexSource, /\["read", "write"\]/);
