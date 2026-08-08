@@ -42,6 +42,12 @@ export const PHRASE_ANALYSIS_INCLUDES = Object.freeze([
   ...HARMONIC_INCLUDES,
 ]);
 export const HARMONIC_WINDOW_SIZES = Object.freeze(["bar", "half_bar"]);
+export const PHRASE_ANALYSIS_OPTION_POLICY = Object.freeze({
+  ambiguityThreshold: Object.freeze({ minimum: 0, maximum: 1, default: 0.08 }),
+  maxChordCandidates: Object.freeze({ minimum: 2, maximum: 12, default: 4 }),
+  maxCadenceCandidates: Object.freeze({ minimum: 2, maximum: 8, default: 3 }),
+  suspensionMinQuarter: Object.freeze({ minimum: 0.25, maximum: 8, default: 1 }),
+});
 // 默认只返回基础四项。P1-A 的和声语境 section 需要显式 include：它们体积更大，
 // 而且结论受"只观察到单旋律"的硬约束，不应在调用方没要求时悄悄塞进响应。
 const DEFAULT_INCLUDES = Object.freeze(["key", "scaleDegrees", "phrases", "statistics"]);
@@ -642,32 +648,53 @@ function normalizeAnalyzeRequest(request) {
   if (!HARMONIC_WINDOW_SIZES.includes(harmonicWindow)) {
     throw codedError("INVALID_ARGUMENTS", 'harmonicWindow must be "bar" or "half_bar"');
   }
-  const ambiguityThreshold = request.ambiguityThreshold ?? 0.08;
-  if (!Number.isFinite(ambiguityThreshold) || ambiguityThreshold < 0 || ambiguityThreshold > 1) {
-    throw codedError("INVALID_ARGUMENTS", "ambiguityThreshold must be a number between 0 and 1");
-  }
-  const maxChordCandidates = request.maxChordCandidates ?? 4;
-  if (!Number.isSafeInteger(maxChordCandidates) || maxChordCandidates < 2 || maxChordCandidates > 12) {
-    // 下限 2：歧义案例必须能返回至少两个候选，不允许把最高分写成唯一事实。
-    throw codedError("INVALID_ARGUMENTS", "maxChordCandidates must be an integer between 2 and 12");
-  }
-  const maxCadenceCandidates = request.maxCadenceCandidates ?? 3;
+  const ambiguityPolicy = PHRASE_ANALYSIS_OPTION_POLICY.ambiguityThreshold;
+  const ambiguityThreshold = request.ambiguityThreshold ?? ambiguityPolicy.default;
   if (
-    !Number.isSafeInteger(maxCadenceCandidates) ||
-    maxCadenceCandidates < 2 ||
-    maxCadenceCandidates > 8
-  ) {
-    throw codedError("INVALID_ARGUMENTS", "maxCadenceCandidates must be an integer between 2 and 8");
-  }
-  const suspensionMinQuarter = request.suspensionMinQuarter ?? 1;
-  if (
-    !Number.isFinite(suspensionMinQuarter) ||
-    suspensionMinQuarter < 0.25 ||
-    suspensionMinQuarter > 8
+    !Number.isFinite(ambiguityThreshold)
+    || ambiguityThreshold < ambiguityPolicy.minimum
+    || ambiguityThreshold > ambiguityPolicy.maximum
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",
-      "suspensionMinQuarter must be a number between 0.25 and 8"
+      `ambiguityThreshold must be a number between ${ambiguityPolicy.minimum} and ${ambiguityPolicy.maximum}`
+    );
+  }
+  const chordPolicy = PHRASE_ANALYSIS_OPTION_POLICY.maxChordCandidates;
+  const maxChordCandidates = request.maxChordCandidates ?? chordPolicy.default;
+  if (
+    !Number.isSafeInteger(maxChordCandidates)
+    || maxChordCandidates < chordPolicy.minimum
+    || maxChordCandidates > chordPolicy.maximum
+  ) {
+    // 下限 2：歧义案例必须能返回至少两个候选，不允许把最高分写成唯一事实。
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `maxChordCandidates must be an integer between ${chordPolicy.minimum} and ${chordPolicy.maximum}`
+    );
+  }
+  const cadencePolicy = PHRASE_ANALYSIS_OPTION_POLICY.maxCadenceCandidates;
+  const maxCadenceCandidates = request.maxCadenceCandidates ?? cadencePolicy.default;
+  if (
+    !Number.isSafeInteger(maxCadenceCandidates)
+    || maxCadenceCandidates < cadencePolicy.minimum
+    || maxCadenceCandidates > cadencePolicy.maximum
+  ) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `maxCadenceCandidates must be an integer between ${cadencePolicy.minimum} and ${cadencePolicy.maximum}`
+    );
+  }
+  const suspensionPolicy = PHRASE_ANALYSIS_OPTION_POLICY.suspensionMinQuarter;
+  const suspensionMinQuarter = request.suspensionMinQuarter ?? suspensionPolicy.default;
+  if (
+    !Number.isFinite(suspensionMinQuarter)
+    || suspensionMinQuarter < suspensionPolicy.minimum
+    || suspensionMinQuarter > suspensionPolicy.maximum
+  ) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `suspensionMinQuarter must be a number between ${suspensionPolicy.minimum} and ${suspensionPolicy.maximum}`
     );
   }
   return {

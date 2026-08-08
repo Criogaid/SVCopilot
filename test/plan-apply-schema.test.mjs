@@ -75,7 +75,10 @@ import {
   normalizePhraseGapQuarter,
   PHRASE_GAP_QUARTER_POLICY,
 } from "../server/src/phrase-segmentation.js";
-import { HARMONIC_WINDOW_SIZES } from "../server/src/phrase-analysis.js";
+import {
+  HARMONIC_WINDOW_SIZES,
+  PHRASE_ANALYSIS_OPTION_POLICY,
+} from "../server/src/phrase-analysis.js";
 import { PITCH_CORRECTION_REQUEST_POLICY } from "../server/src/pitch-correction-plan.js";
 import {
   PitchGesturePlanService,
@@ -2471,6 +2474,31 @@ test("historical contract: phrase analysis option schemas keep exact defaults an
     default: 1,
     description: properties.suspensionMinQuarter.description,
   });
+});
+
+test("phrase analysis numeric options have one runtime and schema owner", () => {
+  assert.deepEqual(PHRASE_ANALYSIS_OPTION_POLICY, {
+    ambiguityThreshold: { minimum: 0, maximum: 1, default: 0.08 },
+    maxChordCandidates: { minimum: 2, maximum: 12, default: 4 },
+    maxCadenceCandidates: { minimum: 2, maximum: 8, default: 3 },
+    suspensionMinQuarter: { minimum: 0.25, maximum: 8, default: 1 },
+  });
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const serviceSource = readFileSync(path.join(sourceDir, "phrase-analysis.js"), "utf8");
+  for (const property of Object.keys(PHRASE_ANALYSIS_OPTION_POLICY)) {
+    assert.match(
+      serviceSource,
+      new RegExp(`PHRASE_ANALYSIS_OPTION_POLICY\\.${property}`),
+      property
+    );
+  }
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(
+    indexSource.match(/\.\.\.PHRASE_ANALYSIS_OPTION_POLICY\./g)?.length,
+    4
+  );
 });
 
 test("phrase segmentation and gap policy have one domain owner", async () => {

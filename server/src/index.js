@@ -162,6 +162,7 @@ import {
   HARMONIC_WINDOW_SIZES,
   PhraseAnalysisService,
   PHRASE_ANALYSIS_INCLUDES,
+  PHRASE_ANALYSIS_OPTION_POLICY,
 } from "./phrase-analysis.js";
 import { QuantizePlanService, QUANTIZE_DIVISIONS } from "./quantize-plan.js";
 import { MUTATION_ACTIONS } from "./mutation-action.js";
@@ -1718,32 +1719,24 @@ export const TOOLS = [
         },
         ambiguityThreshold: {
           type: "number",
-          minimum: 0,
-          maximum: 1,
-          default: 0.08,
+          ...PHRASE_ANALYSIS_OPTION_POLICY.ambiguityThreshold,
           description:
             "chordCandidates/cadence only: a runner-up gap below this marks the window or phrase ending ambiguous. It is a ranking margin, not a probability.",
         },
         maxChordCandidates: {
           type: "integer",
-          minimum: 2,
-          maximum: 12,
-          default: 4,
+          ...PHRASE_ANALYSIS_OPTION_POLICY.maxChordCandidates,
           description:
             "chordCandidates only. The floor is 2 so an ambiguous window can never be reported as a single asserted chord.",
         },
         maxCadenceCandidates: {
           type: "integer",
-          minimum: 2,
-          maximum: 8,
-          default: 3,
+          ...PHRASE_ANALYSIS_OPTION_POLICY.maxCadenceCandidates,
           description: "cadence only. The floor is 2 for the same reason as maxChordCandidates.",
         },
         suspensionMinQuarter: {
           type: "number",
-          minimum: 0.25,
-          maximum: 8,
-          default: 1,
+          ...PHRASE_ANALYSIS_OPTION_POLICY.suspensionMinQuarter,
           description:
             "tensionResolution only: minimum note length (in quarters) on a strong beat before a stepwise descent is reported as suspension-like.",
         },
