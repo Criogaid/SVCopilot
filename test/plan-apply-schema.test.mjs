@@ -115,7 +115,9 @@ import {
 import { SHARED_TARGET_CONFIRMATION_POLICY } from "../server/src/shared-target.js";
 import { PITCH_CONTROL_LIMITS } from "../server/src/pitch-control.js";
 import { PITCH_CONTROL_WAIT_KINDS } from "../server/src/pitch-control-patch.js";
+import { planExecutionOptionsFor } from "../server/src/plan-execution-policy.js";
 import {
+  COMPUTED_PITCH_WAIT_KINDS,
   MUTATION_PROCESSING_WAIT_KINDS,
   PROCESSING_KINDS,
   PROCESSING_WAIT_KINDS,
@@ -1745,7 +1747,7 @@ test("processing wait timing has one runtime and schema owner", () => {
   assert.deepEqual(offenders, []);
   assert.doesNotMatch(indexSource, timeoutLiteral);
   assert.doesNotMatch(indexSource, pollLiteral);
-  assert.equal(indexSource.match(/\.\.\.PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES/g)?.length, 7);
+  assert.equal(indexSource.match(/\.\.\.PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES/g)?.length, 6);
 });
 
 test("processing wait kinds have one runtime and schema owner", async () => {
@@ -1761,6 +1763,7 @@ test("processing wait kinds have one runtime and schema owner", async () => {
     "phonemes",
     "computedAttributes",
   ]);
+  assert.deepEqual(COMPUTED_PITCH_WAIT_KINDS, ["none", "computedPitch"]);
   assert.deepEqual(PITCH_CONTROL_WAIT_KINDS, ["none", "computedPitch"]);
 
   const schemas = await fetchServedSchemas([
@@ -1777,10 +1780,14 @@ test("processing wait kinds have one runtime and schema owner", async () => {
   }
   assert.deepEqual(
     schemas.sv_patch_notes.properties.executionOptions.properties.waitFor.enum,
-    PROCESSING_WAIT_KINDS
+    MUTATION_PROCESSING_WAIT_KINDS
   );
   assert.deepEqual(
     schemas.sv_patch_pitch_controls.properties.waitFor.enum,
+    PITCH_CONTROL_WAIT_KINDS
+  );
+  assert.deepEqual(
+    schemas.sv_patch_pitch_controls.properties.executionOptions.properties.waitFor.enum,
     PITCH_CONTROL_WAIT_KINDS
   );
 
@@ -1791,17 +1798,30 @@ test("processing wait kinds have one runtime and schema owner", async () => {
     assert.doesNotMatch(source, /\["none", "phonemes", "computedAttributes"\]/, file);
   }
   const processingSource = readFileSync(path.join(sourceDir, "processing.js"), "utf8");
+  const processingPolicySource = readFileSync(
+    path.join(sourceDir, "processing-policy.js"),
+    "utf8"
+  );
+  const planExecutionPolicySource = readFileSync(
+    path.join(sourceDir, "plan-execution-policy.js"),
+    "utf8"
+  );
   assert.match(processingSource, /PROCESSING_KINDS\.includes\(kind\)/);
+  assert.match(processingSource, /from "\.\/processing-policy\.js"/);
+  assert.doesNotMatch(processingPolicySource, /^import /m);
+  assert.match(planExecutionPolicySource, /from "\.\/processing-policy\.js"/);
+  assert.doesNotMatch(planExecutionPolicySource, /from "\.\/processing\.js"/);
   const pitchControlSource = readFileSync(
     path.join(sourceDir, "pitch-control-patch.js"),
     "utf8"
   );
   assert.match(pitchControlSource, /PITCH_CONTROL_WAIT_KINDS\.includes\(waitFor\)/);
-  assert.equal(pitchControlSource.match(/\["none", "computedPitch"\]/g)?.length, 1);
+  assert.equal(pitchControlSource.match(/\["none", "computedPitch"\]/g)?.length ?? 0, 0);
+  assert.equal(processingPolicySource.match(/\["none", "computedPitch"\]/g)?.length, 1);
 
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(indexSource.match(/enum: PROCESSING_KINDS/g)?.length, 1);
-  assert.equal(indexSource.match(/enum: PROCESSING_WAIT_KINDS/g)?.length, 1);
+  assert.equal(indexSource.match(/enum: PROCESSING_WAIT_KINDS/g)?.length ?? 0, 0);
   assert.equal(indexSource.match(/enum: MUTATION_PROCESSING_WAIT_KINDS/g)?.length, 4);
   assert.equal(indexSource.match(/enum: PITCH_CONTROL_WAIT_KINDS/g)?.length, 1);
   assert.doesNotMatch(indexSource, /\["none", "phonemes", "computedAttributes"(?:, "computedPitch")?\]/);
@@ -2094,27 +2114,49 @@ test("served mutation schemas accept only an explicit planRef execution action",
   assert.doesNotMatch(planReferenceSource, /\["dry_run", "commit"\]/);
 });
 
-test("historical contract: PlanRef execution schemas expose one target-agnostic superset", async () => {
+test("PlanRef execution schemas expose only each target's supported options", async () => {
   const schemas = await fetchServedSchemas([
     "sv_patch_notes",
     "sv_patch_parameter_curves",
     "sv_patch_pitch_controls",
     "sv_restructure_notes",
   ]);
-  const optionValues = {
-    atomic: false,
-    undoLabel: "Plan apply",
-    waitFor: "computedPitch",
-    timeoutMs: 0,
-    pollIntervalMs: 20,
+  const timedMutationOptions = {
+    atomic: { type: "boolean" },
+    waitFor: { enum: MUTATION_PROCESSING_WAIT_KINDS },
+    timeoutMs: { type: "integer", minimum: 0, maximum: 30_000 },
+    pollIntervalMs: { type: "integer", minimum: 20, maximum: 2_000 },
+  };
+  const expectedByTool = {
+    sv_patch_notes: timedMutationOptions,
+    sv_patch_parameter_curves: {
+      atomic: { type: "boolean" },
+      undoLabel: { type: "string", maxLength: 200 },
+    },
+    sv_patch_pitch_controls: {
+      atomic: { const: true },
+      waitFor: { enum: PITCH_CONTROL_WAIT_KINDS },
+      timeoutMs: { type: "integer", minimum: 0, maximum: 30_000 },
+      pollIntervalMs: { type: "integer", minimum: 20, maximum: 2_000 },
+    },
+    sv_restructure_notes: timedMutationOptions,
   };
 
-  for (const [toolName, schema] of Object.entries(schemas)) {
+  for (const [toolName, expected] of Object.entries(expectedByTool)) {
+    const schema = schemas[toolName];
     const executionOptions = schema.properties.executionOptions;
-    assert.deepEqual(Object.keys(executionOptions.properties), Object.keys(optionValues), toolName);
-    assert.deepEqual(executionOptions.properties.waitFor.enum, PROCESSING_WAIT_KINDS, toolName);
+    assert.deepEqual(planExecutionOptionsFor(toolName), expected, `${toolName} policy`);
+    assert.deepEqual(executionOptions.properties, expected, `${toolName} schema`);
     const validate = compile(schema);
-    for (const [key, value] of Object.entries(optionValues)) {
+    for (const [key, propertySchema] of Object.entries(expected)) {
+      const value =
+        key === "atomic"
+          ? true
+          : key === "undoLabel"
+            ? "Plan apply"
+            : key === "waitFor"
+              ? propertySchema.enum.at(-1)
+              : propertySchema.minimum;
       assert.equal(
         validate({
           planRef: "a_schemaExample",
@@ -2125,7 +2167,46 @@ test("historical contract: PlanRef execution schemas expose one target-agnostic 
         `${toolName}.${key}: ${JSON.stringify(validate.errors)}`
       );
     }
+    assert.equal(
+      validate({
+        planRef: "a_schemaExample",
+        action: "dry_run",
+        executionOptions: { unsupported: true },
+      }),
+      false,
+      `${toolName} must reject unsupported execution options`
+    );
   }
+
+  const notes = compile(schemas.sv_patch_notes);
+  const restructure = compile(schemas.sv_restructure_notes);
+  const pitchControls = compile(schemas.sv_patch_pitch_controls);
+  for (const validate of [notes, restructure]) {
+    assert.equal(
+      validate({
+        planRef: "a_schemaExample",
+        action: "dry_run",
+        executionOptions: { waitFor: "computedPitch" },
+      }),
+      false
+    );
+  }
+  assert.equal(
+    pitchControls({
+      planRef: "a_schemaExample",
+      action: "dry_run",
+      executionOptions: { waitFor: "phonemes" },
+    }),
+    false
+  );
+  assert.equal(
+    pitchControls({
+      planRef: "a_schemaExample",
+      action: "dry_run",
+      executionOptions: { atomic: false },
+    }),
+    false
+  );
 });
 
 test("served curve schemas accept dense-table-v1 points on batch and phrase writes", async () => {

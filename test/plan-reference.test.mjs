@@ -6,6 +6,7 @@ import {
   buildPlanArtifact as buildPlanArtifactRaw,
   resolvePlanReference,
 } from "../server/src/plan-reference.js";
+import { planExecutionOptionsFor } from "../server/src/plan-execution-policy.js";
 import { SnapshotStore } from "../server/src/snapshot.js";
 import { PlanExecutionLedger } from "../server/src/plan-ledger.js";
 
@@ -133,6 +134,7 @@ function buildPlanArtifact(options) {
   };
 
   for (const [targetTool, acceptedKeys] of Object.entries(acceptedKeysByTool)) {
+    assert.deepStrictEqual(Object.keys(planExecutionOptionsFor(targetTool)), acceptedKeys, targetTool);
     const store = new ArtifactStore();
     const artifact = store.seal({
       kind: "plan",
@@ -198,14 +200,8 @@ function buildPlanArtifact(options) {
     fileURLToPath(new URL("../server/src/plan-reference.js", import.meta.url)),
     "utf8"
   );
-  assert.strictEqual(
-    source.match(/"atomic",\s*"waitFor",\s*"timeoutMs",\s*"pollIntervalMs"/g)?.length,
-    1
-  );
-  assert.strictEqual(
-    source.match(/new Set\(TIMED_TRANSACTION_EXECUTION_OPTIONS\)/g)?.length,
-    3
-  );
+  assert.match(source, /const allowed = planExecutionOptionsFor\(targetTool\)/);
+  assert.doesNotMatch(source, /EXECUTION_OPTIONS_BY_TOOL|TIMED_TRANSACTION_EXECUTION_OPTIONS/);
 }
 
 // plan artifact 的租期长于可编辑 context；执行时应恢复被 TTL 淘汰的单 occurrence 上下文。

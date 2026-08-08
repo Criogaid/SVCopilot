@@ -18,6 +18,7 @@ import {
   readPitchControlShape,
 } from "./pitch-control.js";
 import {
+  COMPUTED_PITCH_WAIT_KINDS,
   nestedProcessingStatus,
   normalizeProcessingWaitTiming,
   waitForProcessing,
@@ -54,7 +55,7 @@ import { normalizeExpectedNotes } from "./expected-note-fingerprint.js";
 
 const MAX_OPERATIONS = PITCH_CONTROL_LIMITS.operationsPerRequest;
 const MAX_CURVE_POINTS = PITCH_CONTROL_LIMITS.curvePointsPerControl;
-export const PITCH_CONTROL_WAIT_KINDS = Object.freeze(["none", "computedPitch"]);
+export const PITCH_CONTROL_WAIT_KINDS = COMPUTED_PITCH_WAIT_KINDS;
 
 export class PitchControlPatchService {
   constructor(

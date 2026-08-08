@@ -3,22 +3,9 @@
 import { canonicalClone } from "./canonical-json.js";
 import { MUTATION_ACTIONS } from "./mutation-action.js";
 import { operationNameForTool } from "./operation-catalog.js";
+import { planExecutionOptionsFor } from "./plan-execution-policy.js";
 import { assertSealedCapsuleSatisfies } from "./scope-source.js";
 import { codedError } from "./coded-error.js";
-
-const TIMED_TRANSACTION_EXECUTION_OPTIONS = Object.freeze([
-  "atomic",
-  "waitFor",
-  "timeoutMs",
-  "pollIntervalMs",
-]);
-
-const EXECUTION_OPTIONS_BY_TOOL = Object.freeze({
-  sv_patch_notes: new Set(TIMED_TRANSACTION_EXECUTION_OPTIONS),
-  sv_patch_parameter_curves: new Set(["atomic", "undoLabel"]),
-  sv_patch_pitch_controls: new Set(TIMED_TRANSACTION_EXECUTION_OPTIONS),
-  sv_restructure_notes: new Set(TIMED_TRANSACTION_EXECUTION_OPTIONS),
-});
 
 /**
  * 解析 planRef，返回目标 mutation 工具的规范请求。
@@ -305,8 +292,8 @@ function applyExecutionOptions(request, targetTool, executionOptions) {
   if (!executionOptions || typeof executionOptions !== "object" || Array.isArray(executionOptions)) {
     throw codedError("INVALID_ARGUMENTS", "executionOptions must be an object");
   }
-  const allowed = EXECUTION_OPTIONS_BY_TOOL[targetTool] ?? new Set();
-  const unknown = Object.keys(executionOptions).filter((key) => !allowed.has(key));
+  const allowed = planExecutionOptionsFor(targetTool);
+  const unknown = Object.keys(executionOptions).filter((key) => !Object.hasOwn(allowed, key));
   if (unknown.length > 0) {
     throw codedError(
       "INVALID_ARGUMENTS",

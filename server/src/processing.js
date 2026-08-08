@@ -10,24 +10,24 @@ import { createHostScope, isEditableGroupSnapshotContext } from "./snapshot.js";
 import { ServiceTiming } from "./service-timing.js";
 import { contentHash } from "./canonical-json.js";
 import { codedError } from "./coded-error.js";
+import {
+  COMPUTED_PITCH_WAIT_KINDS,
+  MUTATION_PROCESSING_WAIT_KINDS,
+  PROCESSING_KINDS,
+  PROCESSING_WAIT_KINDS,
+  PROCESSING_WAIT_TIMING_POLICY,
+} from "./processing-policy.js";
+
+export {
+  COMPUTED_PITCH_WAIT_KINDS,
+  MUTATION_PROCESSING_WAIT_KINDS,
+  PROCESSING_KINDS,
+  PROCESSING_WAIT_KINDS,
+  PROCESSING_WAIT_TIMING_POLICY,
+};
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const MAX_PROCESSING_EXPECTED_NOTES = 100_000;
-export const PROCESSING_KINDS = Object.freeze([
-  "phonemes",
-  "computedAttributes",
-  "computedPitch",
-]);
-export const PROCESSING_WAIT_KINDS = Object.freeze(["none", ...PROCESSING_KINDS]);
-export const MUTATION_PROCESSING_WAIT_KINDS = Object.freeze([
-  "none",
-  "phonemes",
-  "computedAttributes",
-]);
-export const PROCESSING_WAIT_TIMING_POLICY = Object.freeze({
-  timeoutMs: Object.freeze({ minimum: 0, maximum: 30_000, defaultValue: 10_000 }),
-  pollIntervalMs: Object.freeze({ minimum: 20, maximum: 2_000, defaultValue: 100 }),
-});
 
 export function normalizeProcessingWaitTiming(request) {
   return {

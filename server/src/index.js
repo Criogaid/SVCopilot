@@ -154,10 +154,10 @@ import {
   MAX_PROCESSING_EXPECTED_NOTES,
   MUTATION_PROCESSING_WAIT_KINDS,
   PROCESSING_KINDS,
-  PROCESSING_WAIT_KINDS,
   PROCESSING_WAIT_TIMING_POLICY,
   ProcessingService,
 } from "./processing.js";
+import { planExecutionOptionsFor } from "./plan-execution-policy.js";
 import { SHARED_TARGET_CONFIRMATION_POLICY } from "./shared-target.js";
 import {
   musicWorkflowGuideIndex,
@@ -779,7 +779,7 @@ const PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES = {
     maximum: PROCESSING_WAIT_TIMING_POLICY.pollIntervalMs.maximum,
   },
 };
-const PLAN_EXECUTION_PROPERTIES = {
+const COMMON_PLAN_EXECUTION_PROPERTIES = {
   planRef: PLAN_REF_SCHEMA,
   action: ACTION_SCHEMA,
   confirmations: {
@@ -789,19 +789,19 @@ const PLAN_EXECUTION_PROPERTIES = {
       allowSharedTargetMutation: { type: "boolean", ...SHARED_TARGET_CONFIRMATION_POLICY },
     },
   },
-  executionOptions: {
-    type: "object",
-    additionalProperties: false,
-    properties: {
-      atomic: { type: "boolean" },
-      undoLabel: { type: "string", maxLength: 200 },
-      waitFor: { enum: PROCESSING_WAIT_KINDS },
-      ...PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES,
-    },
-    description:
-      "Optional execution-only overrides. Unsupported options are rejected for the referenced target tool.",
-  },
 };
+function planExecutionPropertiesFor(targetTool) {
+  return {
+    ...COMMON_PLAN_EXECUTION_PROPERTIES,
+    executionOptions: {
+      type: "object",
+      additionalProperties: false,
+      properties: planExecutionOptionsFor(targetTool),
+      description:
+        "Optional execution-only overrides. Unsupported options are rejected for the referenced target tool.",
+    },
+  };
+}
 
 // 内部 handler 目录。这些名字不出现在 tools/list 里（facade 是唯一 surface），
 // 它们的 inputSchema 通过 sv_describe 按需提供。
@@ -1164,7 +1164,7 @@ export const TOOLS = [
       type: "object",
       additionalProperties: false,
       properties: {
-        ...PLAN_EXECUTION_PROPERTIES,
+        ...planExecutionPropertiesFor("sv_patch_notes"),
         contextId: { type: "string", minLength: 1 },
         occurrence: {
           ...OCCURRENCE_ORDINAL_SCHEMA,
@@ -2092,7 +2092,7 @@ export const TOOLS = [
       type: "object",
       additionalProperties: false,
       properties: {
-        ...PLAN_EXECUTION_PROPERTIES,
+        ...planExecutionPropertiesFor("sv_patch_parameter_curves"),
         target: CURVE_TARGET_SCHEMA,
         curves: {
           type: "array",
@@ -2146,7 +2146,7 @@ export const TOOLS = [
       type: "object",
       additionalProperties: false,
       properties: {
-        ...PLAN_EXECUTION_PROPERTIES,
+        ...planExecutionPropertiesFor("sv_patch_pitch_controls"),
         contextId: { type: "string", minLength: 1 },
         occurrence: {
           ...OCCURRENCE_ORDINAL_SCHEMA,
@@ -2809,7 +2809,7 @@ export const TOOLS = [
       type: "object",
       additionalProperties: false,
       properties: {
-        ...PLAN_EXECUTION_PROPERTIES,
+        ...planExecutionPropertiesFor("sv_restructure_notes"),
         contextId: { type: "string", minLength: 1 },
         occurrence: {
           ...OCCURRENCE_ORDINAL_SCHEMA,
