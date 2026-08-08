@@ -539,6 +539,18 @@ test("sv_restructure_notes expands a planRef through its capsule without touchin
   // capsule 是只读证据，绝不写回 store：写回会让它被别人查到、被 LRU 淘汰，
   // 并与真实快照混淆（§4.3.2）。
   assert.equal(snapshots.store.get(contextId), null);
+
+  await assert.rejects(
+    service.restructureNotes({
+      planRef: reference,
+      action: "dry_run",
+      executionOptions: { waitFor: "computedPitch" },
+    }),
+    (error) =>
+      error.code === "INVALID_ARGUMENTS" &&
+      error.message === "waitFor must be none, phonemes, or computedAttributes"
+  );
+  assert.equal(model.undoCount, 0);
 });
 
 test("sv_generate_harmony seals enough target evidence for its restructure PlanRef", async () => {

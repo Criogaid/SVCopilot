@@ -116,16 +116,23 @@ function buildPlanArtifact(options) {
   });
 }
 
-// 带处理等待的三个事务执行器必须共享同一组选项；每个映射仍持有独立 Set。
+// 当前解析契约：字段白名单按目标工具分层，字段值继续交给目标服务校验。
 {
-  const timedTools = ["sv_patch_notes", "sv_patch_pitch_controls", "sv_restructure_notes"];
-  const executionOptions = {
+  const optionValues = {
     atomic: false,
+    undoLabel: "Plan apply",
     waitFor: "none",
     timeoutMs: 1234,
     pollIntervalMs: 56,
   };
-  for (const targetTool of timedTools) {
+  const acceptedKeysByTool = {
+    sv_patch_notes: ["atomic", "waitFor", "timeoutMs", "pollIntervalMs"],
+    sv_patch_parameter_curves: ["atomic", "undoLabel"],
+    sv_patch_pitch_controls: ["atomic", "waitFor", "timeoutMs", "pollIntervalMs"],
+    sv_restructure_notes: ["atomic", "waitFor", "timeoutMs", "pollIntervalMs"],
+  };
+
+  for (const [targetTool, acceptedKeys] of Object.entries(acceptedKeysByTool)) {
     const store = new ArtifactStore();
     const artifact = store.seal({
       kind: "plan",
@@ -133,18 +140,58 @@ function buildPlanArtifact(options) {
       sessionId,
       payload: buildPlanArtifact({ targetTool, mutationRequest: {} }).payload,
     });
-    const resolved = resolvePlanReference({
-      planRef: artifact.id,
-      action: "dry_run",
-      executionOptions,
-      expectedTargetTool: targetTool,
+    for (const [key, value] of Object.entries(optionValues)) {
+      const resolve = () =>
+        resolvePlanReference({
+          planRef: artifact.id,
+          action: "dry_run",
+          executionOptions: { [key]: value },
+          expectedTargetTool: targetTool,
+          sessionId,
+          artifactStore: store,
+        });
+      if (acceptedKeys.includes(key)) {
+        assert.deepStrictEqual(resolve().mutationRequest, {
+          action: "dry_run",
+          [key]: value,
+        });
+      } else {
+        assert.throws(
+          resolve,
+          (error) =>
+            error.code === "INVALID_ARGUMENTS" &&
+            error.message === `executionOptions not supported by ${targetTool}: ${key}`,
+          `${targetTool}.${key}`
+        );
+      }
+    }
+  }
+
+  // 解析器只判字段归属：这些值会原样进入目标请求，再由各服务拒绝。
+  for (const [targetTool, executionOptions] of [
+    ["sv_patch_notes", { waitFor: "computedPitch" }],
+    ["sv_restructure_notes", { waitFor: "computedPitch" }],
+    ["sv_patch_pitch_controls", { waitFor: "phonemes" }],
+  ]) {
+    const store = new ArtifactStore();
+    const artifact = store.seal({
+      kind: "plan",
+      schemaVersion: "1",
       sessionId,
-      artifactStore: store,
+      payload: buildPlanArtifact({ targetTool, mutationRequest: {} }).payload,
     });
-    assert.deepStrictEqual(resolved.mutationRequest, {
-      action: "dry_run",
-      ...executionOptions,
-    });
+    assert.deepStrictEqual(
+      resolvePlanReference({
+        planRef: artifact.id,
+        action: "dry_run",
+        executionOptions,
+        expectedTargetTool: targetTool,
+        sessionId,
+        artifactStore: store,
+      }).mutationRequest,
+      { action: "dry_run", ...executionOptions },
+      targetTool
+    );
   }
 
   const source = readFileSync(
@@ -157,7 +204,7 @@ function buildPlanArtifact(options) {
   );
   assert.strictEqual(
     source.match(/new Set\(TIMED_TRANSACTION_EXECUTION_OPTIONS\)/g)?.length,
-    timedTools.length
+    3
   );
 }
 

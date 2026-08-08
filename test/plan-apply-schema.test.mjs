@@ -2094,6 +2094,40 @@ test("served mutation schemas accept only an explicit planRef execution action",
   assert.doesNotMatch(planReferenceSource, /\["dry_run", "commit"\]/);
 });
 
+test("historical contract: PlanRef execution schemas expose one target-agnostic superset", async () => {
+  const schemas = await fetchServedSchemas([
+    "sv_patch_notes",
+    "sv_patch_parameter_curves",
+    "sv_patch_pitch_controls",
+    "sv_restructure_notes",
+  ]);
+  const optionValues = {
+    atomic: false,
+    undoLabel: "Plan apply",
+    waitFor: "computedPitch",
+    timeoutMs: 0,
+    pollIntervalMs: 20,
+  };
+
+  for (const [toolName, schema] of Object.entries(schemas)) {
+    const executionOptions = schema.properties.executionOptions;
+    assert.deepEqual(Object.keys(executionOptions.properties), Object.keys(optionValues), toolName);
+    assert.deepEqual(executionOptions.properties.waitFor.enum, PROCESSING_WAIT_KINDS, toolName);
+    const validate = compile(schema);
+    for (const [key, value] of Object.entries(optionValues)) {
+      assert.equal(
+        validate({
+          planRef: "a_schemaExample",
+          action: "dry_run",
+          executionOptions: { [key]: value },
+        }),
+        true,
+        `${toolName}.${key}: ${JSON.stringify(validate.errors)}`
+      );
+    }
+  }
+});
+
 test("served curve schemas accept dense-table-v1 points on batch and phrase writes", async () => {
   const schemas = await fetchServedSchemas(["sv_patch_parameter_curves", "sv_edit_phrase"]);
   const points = encodeDense(

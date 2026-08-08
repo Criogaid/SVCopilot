@@ -767,6 +767,18 @@ test("sv_patch_notes expands a planRef through its capsule without touching the 
   assert.equal(result.data.plannedChangedNotes, 1);
   assert.equal(model.notes[1].lyrics, "i");
   assert.equal(snapshots.store.get(contextId), null);
+
+  await assert.rejects(
+    service.patchNotes({
+      planRef: reference,
+      action: "dry_run",
+      executionOptions: { waitFor: "computedPitch" },
+    }),
+    (error) =>
+      error.code === "INVALID_ARGUMENTS" &&
+      error.message === "waitFor must be none, phonemes, or computedAttributes"
+  );
+  assert.equal(model.undoCount, 0);
 });
 
 test("sv_patch_notes accepts a range context and resolves notes by group index", async () => {

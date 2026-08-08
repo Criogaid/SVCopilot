@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { ArtifactStore, planReference } from "../server/src/artifact-store.js";
 import { RangeSnapshotService } from "../server/src/musical-range.js";
+import { buildPlanArtifact } from "../server/src/plan-reference.js";
 import { PitchControlPatchService } from "../server/src/pitch-control-patch.js";
 import { SnapshotService, SnapshotStore } from "../server/src/snapshot.js";
 import { createPitchHostModel } from "./helpers/pitch-host.mjs";
@@ -9,7 +11,11 @@ import { createPitchHostModel } from "./helpers/pitch-host.mjs";
 const Q = 705600000;
 const BAR = 4 * Q;
 
-function createFixture(options = {}, controlIds = ["pc_new_1", "pc_new_2", "pc_new_3"]) {
+function createFixture(
+  options = {},
+  controlIds = ["pc_new_1", "pc_new_2", "pc_new_3"],
+  serviceOptions = {}
+) {
   const model = createPitchHostModel(options);
   const session = { withExclusive: (task) => task(model.host) };
   const store = new SnapshotStore({ now: () => 1000 });
@@ -21,6 +27,7 @@ function createFixture(options = {}, controlIds = ["pc_new_1", "pc_new_2", "pc_n
     sleepFn: async () => {},
     now: () => 1000,
     idGenerator: () => controlIds.shift() ?? "pc_extra",
+    ...serviceOptions,
   });
   return { model, snapshots, service };
 }
@@ -493,6 +500,51 @@ test("atomic:false is rejected explicitly rather than silently ignored", async (
   });
   assert.equal(result.ok, false);
   assert.equal(result.error.code, "INVALID_ARGUMENTS");
+});
+
+test("PlanRef options reach PitchControl value validation after key validation", async () => {
+  const sessionId = "sess_pitch_control_plan_options";
+  const artifactStore = new ArtifactStore({ now: () => 1000 });
+  const { model, snapshots, service } = createFixture(
+    { controls: [] },
+    ["pc_new_1"],
+    { artifactStore, sessionId }
+  );
+  const snapshot = await snapshotWithControls(snapshots);
+  const stored = snapshots.store.get(snapshot.contextId);
+  const occurrence = stored.context.occurrences[0];
+  const { payload } = buildPlanArtifact({
+    targetTool: "sv_patch_pitch_controls",
+    mutationRequest: {
+      contextId: snapshot.contextId,
+      occurrence: 0,
+      operations: [
+        { op: "add", control: { kind: "point", positionBlick: Q, pitchSemitone: 60 } },
+      ],
+    },
+    capsule: { stored, occurrence },
+  });
+  const reference = planReference(
+    artifactStore.seal({
+      kind: "plan",
+      schemaVersion: "1",
+      sessionId,
+      sourceEpoch: 1,
+      payload,
+    })
+  );
+
+  for (const executionOptions of [{ atomic: false }, { waitFor: "phonemes" }]) {
+    const result = await service.patch({
+      planRef: reference,
+      action: "dry_run",
+      executionOptions,
+    });
+    assert.equal(result.ok, false, JSON.stringify(executionOptions));
+    assert.equal(result.error.code, "INVALID_ARGUMENTS", JSON.stringify(executionOptions));
+  }
+  assert.equal(model.controls.length, 0);
+  assert.equal(model.undoCount, 0);
 });
 
 test("a moved anchored note fails STALE_CONTEXT via expectedNotes before any write", async () => {
