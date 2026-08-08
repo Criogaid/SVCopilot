@@ -244,6 +244,17 @@ test("sustain lyricsMode uses the first melodic lyric then '-' melisma; copy cop
     copied.perNote.map((item) => item.harmonyLyrics),
     ["do", "re", "mi", "fa", "sol"]
   );
+  const third = createStoredContext(store, { sourceNotes: cMajorNotes() });
+  const omitted = await createService(store).plan({
+    contextId: third.stored.contextId,
+    targetOccurrence: 1,
+    harmony: { interval: "third_below", key: { tonic: "C", mode: "major" } },
+  });
+  assert.equal(omitted.harmony.lyricsMode, "copy");
+  assert.deepEqual(
+    omitted.perNote.map((item) => item.harmonyLyrics),
+    copied.perNote.map((item) => item.harmonyLyrics)
+  );
 });
 
 test("source breaths are skipped; an all-breath selection fails honestly", async () => {
@@ -660,5 +671,55 @@ test("harmony rejects malformed requests before touching the store", async () =>
     { contextId: "ctx", targetOccurrence: "t", harmony: { interval: "third_below" }, bogus: 1 },
   ]) {
     await assert.rejects(service.plan(request), (error) => error.code === "INVALID_ARGUMENTS");
+  }
+});
+
+test("historical contract: harmony request bounds are accepted or rejected exactly", async () => {
+  const service = createService(createStore());
+  const request = (overrides = {}) => ({
+    contextId: "ctx_missing",
+    targetOccurrence: 1,
+    harmony: { interval: { degree: 3, direction: "above" } },
+    ...overrides,
+  });
+
+  for (const accepted of [
+    request({ harmony: { interval: { degree: 3, direction: "above", octaveOffset: -3 } } }),
+    request({ harmony: { interval: { degree: 3, direction: "above", octaveOffset: 3 } } }),
+    request({ register: { minPitch: 0, maxPitch: 127 } }),
+    request({ lyricsMode: "copy" }),
+    request({ lyricsMode: "sustain" }),
+    request({ notes: [0] }),
+    request({ notes: Array.from({ length: 2000 }, (_, index) => index) }),
+  ]) {
+    await assert.rejects(service.plan(accepted), { code: "UNKNOWN_CONTEXT" });
+  }
+
+  const rejected = [
+    [
+      request({ harmony: { interval: { degree: 3, direction: "above", octaveOffset: -4 } } }),
+      "harmony.interval.octaveOffset must be an integer in [-3, 3]",
+    ],
+    [
+      request({ harmony: { interval: { degree: 3, direction: "above", octaveOffset: 4 } } }),
+      "harmony.interval.octaveOffset must be an integer in [-3, 3]",
+    ],
+    [
+      request({ harmony: { interval: { degree: 3, direction: "above", octaveOffset: 0.5 } } }),
+      "harmony.interval.octaveOffset must be an integer in [-3, 3]",
+    ],
+    [request({ register: { minPitch: -1, maxPitch: 127 } }), "register must satisfy 0 <= minPitch < maxPitch <= 127"],
+    [request({ register: { minPitch: 0, maxPitch: 128 } }), "register must satisfy 0 <= minPitch < maxPitch <= 127"],
+    [request({ register: { minPitch: 60, maxPitch: 60 } }), "register must satisfy 0 <= minPitch < maxPitch <= 127"],
+    [request({ lyricsMode: "hum" }), "lyricsMode must be one of copy, sustain"],
+    [request({ notes: [] }), "notes must be 1-2000 unique non-negative indexes"],
+    [
+      request({ notes: Array.from({ length: 2001 }, (_, index) => index) }),
+      "notes must be 1-2000 unique non-negative indexes",
+    ],
+    [request({ notes: [0, 0] }), "notes must be 1-2000 unique non-negative indexes"],
+  ];
+  for (const [invalid, message] of rejected) {
+    await assert.rejects(service.plan(invalid), { code: "INVALID_ARGUMENTS", message });
   }
 });

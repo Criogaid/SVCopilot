@@ -2429,6 +2429,41 @@ test("served harmony schema preserves every ordered music-theory catalog", async
   ]);
 });
 
+test("historical contract: harmony option schemas keep exact bounds and defaults", async () => {
+  const schemas = await fetchServedSchemas(["sv_generate_harmony"]);
+  const properties = schemas.sv_generate_harmony.properties;
+  const interval = properties.harmony.properties.interval.anyOf[1].properties;
+
+  assert.deepEqual(interval.octaveOffset, {
+    type: "integer",
+    minimum: -3,
+    maximum: 3,
+    default: 0,
+  });
+  assert.deepEqual(properties.register.properties.minPitch, {
+    type: "integer",
+    minimum: 0,
+    maximum: 127,
+  });
+  assert.deepEqual(properties.register.properties.maxPitch, {
+    type: "integer",
+    minimum: 0,
+    maximum: 127,
+  });
+  assert.deepEqual(properties.lyricsMode, {
+    enum: ["copy", "sustain"],
+    default: "copy",
+  });
+  assert.deepEqual(properties.notes, {
+    type: "array",
+    minItems: 1,
+    maxItems: 2000,
+    uniqueItems: true,
+    items: NOTE_INDEX_SCHEMA,
+    description: "Optional source-note subset, as 0-based indexes within the source NoteGroup.",
+  });
+});
+
 test("served schemas preserve every ordered domain vocabulary", async () => {
   const schemas = await fetchServedSchemas([
     "sv_compare_computed_pitch",
