@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { AUDITION_STOP_TOLERANCE_POLICY } from "./audition.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
 import { ServiceTiming } from "./service-timing.js";
 import { codedError } from "./coded-error.js";
@@ -28,7 +29,7 @@ export const AUDITION_COMPARE_REQUEST_POLICY = Object.freeze({
   gapMs: Object.freeze({ minimum: 0, maximum: 5_000, default: 400 }),
   estimatedDurationMs: Object.freeze({ minimum: 100, maximum: 600_000, default: 8_000 }),
   autoRestore: Object.freeze({ const: true, default: true }),
-  stopToleranceMs: Object.freeze({ minimum: 0, maximum: 2_000, default: 100 }),
+  stopToleranceMs: AUDITION_STOP_TOLERANCE_POLICY,
 });
 
 const PROVENANCE = Object.freeze({
@@ -539,7 +540,10 @@ function normalizeCompareRequest(request) {
     stopToleranceMs < stopTolerancePolicy.minimum ||
     stopToleranceMs > stopTolerancePolicy.maximum
   ) {
-    throw codedError("INVALID_ARGUMENTS", "stopToleranceMs must be an integer between 0 and 2000");
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `stopToleranceMs must be an integer between ${stopTolerancePolicy.minimum} and ${stopTolerancePolicy.maximum}`
+    );
   }
   // 段长换算需要 TimeAxis，而调度必须在协调器之外进行；调用方可用 range 的秒数覆盖，
   // 否则用一个保守默认值，真正的停止时刻仍由底层 audition 的 auto-stop 决定。

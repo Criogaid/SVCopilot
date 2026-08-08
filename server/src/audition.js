@@ -10,6 +10,11 @@ import { isRecord } from "./value-shape.js";
 // Node 崩溃可能遗留 solo/mute，因此 start 返回可跨重启使用的 recovery payload。
 const PLAYHEAD_EPSILON_SECONDS = 1e-6;
 export const AUDITION_PLAYBACK_STATUSES = Object.freeze(["stopped", "playing", "looping"]);
+export const AUDITION_STOP_TOLERANCE_POLICY = Object.freeze({
+  minimum: 0,
+  maximum: 2_000,
+  default: 100,
+});
 const PLAYBACK_STATUS_SET = new Set(AUDITION_PLAYBACK_STATUSES);
 
 export class AuditionService {
@@ -883,13 +888,16 @@ function normalizeStartRequest(request) {
   if (request.loop === true && request.autoStop === true) {
     throw codedError("INVALID_ARGUMENTS", "autoStop is only available when loop is false");
   }
-  const stopToleranceMs = request.stopToleranceMs ?? 100;
+  const stopToleranceMs = request.stopToleranceMs ?? AUDITION_STOP_TOLERANCE_POLICY.default;
   if (
     !Number.isSafeInteger(stopToleranceMs) ||
-    stopToleranceMs < 0 ||
-    stopToleranceMs > 2_000
+    stopToleranceMs < AUDITION_STOP_TOLERANCE_POLICY.minimum ||
+    stopToleranceMs > AUDITION_STOP_TOLERANCE_POLICY.maximum
   ) {
-    throw codedError("INVALID_ARGUMENTS", "stopToleranceMs must be an integer between 0 and 2000");
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `stopToleranceMs must be an integer between ${AUDITION_STOP_TOLERANCE_POLICY.minimum} and ${AUDITION_STOP_TOLERANCE_POLICY.maximum}`
+    );
   }
   return {
     fromBlick: request.fromBlick,

@@ -34,7 +34,11 @@ import {
   AUDITION_COMPARE_VARIANT_LABELS,
   AuditionCompareService,
 } from "./audition-compare.js";
-import { AUDITION_PLAYBACK_STATUSES, AuditionService } from "./audition.js";
+import {
+  AUDITION_PLAYBACK_STATUSES,
+  AUDITION_STOP_TOLERANCE_POLICY,
+  AuditionService,
+} from "./audition.js";
 import {
   BAKE_COMPUTED_PITCH_REQUEST_POLICY,
   BAKE_PITCH_DELTA_HANDLINGS,
@@ -2797,9 +2801,7 @@ export const TOOLS = [
         },
         stopToleranceMs: {
           type: "integer",
-          minimum: 0,
-          maximum: 2000,
-          default: 100,
+          ...AUDITION_STOP_TOLERANCE_POLICY,
           description: "Report AUDITION_STOP_OVERRUN when playhead overrun exceeds this threshold.",
         },
       },

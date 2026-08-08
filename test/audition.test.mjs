@@ -582,15 +582,15 @@ test("auto-stop schedules without holding the host queue and restores at the end
   assert.equal(harness.timer().delay, 2_000);
   assert.equal(model.status, "playing");
 
-  model.playhead = 2.12;
-  harness.advance(2_120);
+  model.playhead = 2.101;
+  harness.advance(2_101);
   await harness.timer().callback();
   const terminal = await harness.service.get({ auditionId: started.data.auditionId });
   assert.equal(terminal.status, "restored");
   assert.equal(terminal.data.terminal, true);
-  assert.equal(terminal.data.autoStop.timerDelayMs, 120);
+  assert.equal(terminal.data.autoStop.timerDelayMs, 101);
   assert.equal(terminal.data.autoStop.queueDelayMs, 0);
-  assert.ok(Math.abs(terminal.data.autoStop.overrunMs - 120) < 1e-6);
+  assert.ok(Math.abs(terminal.data.autoStop.overrunMs - 101) < 1e-6);
   assert.deepEqual(
     terminal.data.transitionHistory.map((transition) => transition.state),
     ["scheduled", "playing", "stop_requested", "stopped", "restored"]
