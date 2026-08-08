@@ -1110,6 +1110,91 @@ test("pitch-gesture planner and schema use the canonical technique limits", asyn
   assert.doesNotMatch(plannerSource, /const PHASE_LIMIT_RAD/);
 });
 
+test("historical contract: pitch gesture option schemas keep exact bounds and defaults", async () => {
+  const schemas = await fetchServedSchemas(["sv_plan_pitch_gesture"]);
+  const schema = schemas.sv_plan_pitch_gesture;
+  const defs = schema.$defs;
+
+  assert.deepEqual(schema.properties.retainCorrectionTarget, { type: "boolean", default: false });
+  assert.deepEqual(schema.properties.constraints.properties, {
+    maxAbsPeakSemitone: { type: "number", minimum: 0.000001, maximum: 1.5, default: 1.5 },
+    maxTotalPoints: { type: "integer", minimum: 2, maximum: 4000, default: 1200 },
+    maxFitErrorCent: { type: "number", minimum: 0.000001, maximum: 20, default: 1 },
+  });
+  assert.deepEqual(defs.priority, { type: "integer", minimum: -100, maximum: 100, default: 0 });
+  assert.deepEqual(defs.width.properties.seconds, {
+    type: "number",
+    minimum: 0.000000001,
+    maximum: 2,
+  });
+  assert.deepEqual(defs.richardsCurve.properties, {
+    family: { const: "richards" },
+    inflectionRatio: { type: "number", minimum: 0.05, maximum: 0.95, default: 0.5 },
+    sharpness: { type: "number", minimum: 1, maximum: 40, default: 6 },
+    asymmetryLogB: { type: "number", minimum: -3, maximum: 3, default: 0 },
+  });
+
+  const transient = defs.transient.properties;
+  assert.deepEqual({
+    peakSemitone: transient.peakSemitone,
+    peakTimeSeconds: transient.peakTimeSeconds,
+    dampingRatio: transient.dampingRatio,
+    onsetSeconds: transient.onsetSeconds,
+    spanSeconds: transient.spanSeconds,
+    tailPolicy: transient.tailPolicy,
+  }, {
+    peakSemitone: { type: "number", minimum: -1.5, maximum: 1.5 },
+    peakTimeSeconds: { type: "number", minimum: 0.005, maximum: 0.5 },
+    dampingRatio: { type: "number", minimum: 0, maximum: 1 },
+    onsetSeconds: { type: "number", minimum: -0.5, maximum: 0.5, default: 0 },
+    spanSeconds: { type: "number", minimum: 0.000000001, maximum: 2 },
+    tailPolicy: { enum: ["reject", "continuous_taper"], default: "reject" },
+  });
+  assert.equal(defs.transient.allOf[0].then.properties.dampingRatio.default, 0.5422);
+  assert.equal(defs.transient.allOf[1].then.properties.dampingRatio.default, 0.6681);
+
+  const explicit = defs.explicitVibrato.properties;
+  assert.deepEqual({
+    startRatio: explicit.startRatio,
+    endRatio: explicit.endRatio,
+    rateHz: explicit.rateHz,
+    endRateHz: explicit.endRateHz,
+    depthSemitone: explicit.depthSemitone,
+    endDepthSemitone: explicit.endDepthSemitone,
+    centerDriftSemitone: explicit.centerDriftSemitone,
+    phaseRad: explicit.phaseRad,
+    fadeInSeconds: explicit.fadeInSeconds,
+    fadeOutSeconds: explicit.fadeOutSeconds,
+  }, {
+    startRatio: { type: "number", minimum: 0, maximum: 1, default: 0 },
+    endRatio: { type: "number", minimum: 0, maximum: 1, default: 1 },
+    rateHz: { type: "number", minimum: 0.5, maximum: 12, default: 5.5 },
+    endRateHz: { type: "number", minimum: 0.5, maximum: 12 },
+    depthSemitone: { type: "number", minimum: 0.01, maximum: 2, default: 0.3 },
+    endDepthSemitone: { type: "number", minimum: 0.01, maximum: 2 },
+    centerDriftSemitone: { type: "number", minimum: -1, maximum: 1, default: 0 },
+    phaseRad: {
+      type: "number",
+      minimum: -CANONICAL_PHASE_LIMIT_RAD,
+      maximum: CANONICAL_PHASE_LIMIT_RAD,
+      default: 0,
+    },
+    fadeInSeconds: { type: "number", minimum: 0.000000001, maximum: 1, default: 0.3 },
+    fadeOutSeconds: { type: "number", minimum: 0.000000001, maximum: 1, default: 0.2 },
+  });
+
+  const host = defs.hostVibrato.properties;
+  assert.deepEqual({
+    startRatio: host.startRatio,
+    endRatio: host.endRatio,
+    envelopeScale: host.envelopeScale,
+  }, {
+    startRatio: { type: "number", minimum: 0, maximum: 1, default: 0 },
+    endRatio: { type: "number", minimum: 0, maximum: 1, default: 1 },
+    envelopeScale: { type: "number", minimum: 0, maximum: 2, default: 1 },
+  });
+});
+
 test("served request cardinalities use their service runtime owners", async () => {
   const schemas = await fetchServedSchemas([
     "sv_run",
