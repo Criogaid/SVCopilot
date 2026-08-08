@@ -690,6 +690,45 @@ test("range snapshot samples computed pitch with absolute BLICK for offset occur
   assert.equal(result.data.computedPitch[0].startBlick, BAR_4_4);
 });
 
+test("historical contract: range request defaults and bounds stay exact", async () => {
+  const model = createRangeModel();
+  const service = createService(model);
+  const scope = {
+    kind: "range",
+    trackIndices: [0],
+    from: { bar: 1 },
+    to: { bar: 3 },
+  };
+
+  await service.snapshot({ scope, include: ["computedPitch"] });
+  assert.equal(model.computedPitchCalls[0][3], 160);
+
+  await assert.rejects(
+    service.snapshot({
+      scope,
+      automationParameters: Array.from({ length: 17 }, (_, index) => `parameter_${index}`),
+    }),
+    {
+      code: "INVALID_ARGUMENTS",
+      message: "automationParameters must contain between 1 and 16 non-empty strings",
+    }
+  );
+  await assert.rejects(
+    service.snapshot({ scope, budgets: { notes: 0 } }),
+    {
+      code: "INVALID_ARGUMENTS",
+      message: "budgets.notes must be an integer between 1 and 2000",
+    }
+  );
+  await assert.rejects(
+    service.snapshot({ scope, budgets: { bytes: 8191 } }),
+    {
+      code: "INVALID_ARGUMENTS",
+      message: "budgets.bytes must be an integer between 8192 and 61440",
+    }
+  );
+});
+
 test("range snapshot enforces global Automation and computed-pitch capture limits", async () => {
   const automationModel = createRangeModel();
   const automationService = createService(automationModel, {
