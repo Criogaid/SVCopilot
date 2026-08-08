@@ -349,6 +349,15 @@ test("sv_start_audition validates range and track indices", async () => {
     service.start({ fromBlick: 0, toBlick: Q, soloTrackIndices: [9] }),
     (error) => error.code === "TRACK_INDEX_OUT_OF_RANGE"
   );
+  for (const stopToleranceMs of [-1, 2_001]) {
+    await assert.rejects(
+      service.start({ fromBlick: 0, toBlick: Q, stopToleranceMs }),
+      {
+        code: "INVALID_ARGUMENTS",
+        message: "stopToleranceMs must be an integer between 0 and 2000",
+      }
+    );
+  }
 });
 
 test("sv_start_audition compensates mixer and playhead when startup fails mid-way", async () => {
@@ -566,7 +575,6 @@ test("auto-stop schedules without holding the host queue and restores at the end
     loop: false,
     autoStop: true,
     restore: true,
-    stopToleranceMs: 100,
   });
   assert.equal(started.data.endPolicy, "auto_stop");
   assert.equal(started.data.state, "playing");
