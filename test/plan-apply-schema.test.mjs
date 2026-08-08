@@ -1156,6 +1156,18 @@ test("served request cardinalities use their service runtime owners", async () =
   }
 });
 
+test("historical contract: style labels keep their exact schema length", async () => {
+  const schemas = await fetchServedSchemas(["sv_style_profile"]);
+  const label = schemas.sv_style_profile.properties.targets.items.properties.label;
+  assert.deepEqual(label, {
+    type: "string",
+    minLength: 1,
+    maxLength: 64,
+    description:
+      "Caller-provided section label (e.g. verse/chorus) used for aggregate grouping; never inferred by the service.",
+  });
+});
+
 test("phrase-edit request cardinalities have one transaction owner", async () => {
   const schemas = await fetchServedSchemas(["sv_edit_phrase"]);
   const properties = schemas.sv_edit_phrase.properties;

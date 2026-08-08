@@ -330,6 +330,25 @@ test("profile validates request shape and rejects duplicate targets", async () =
   }
 });
 
+test("historical contract: style labels accept 1-64 characters and reject other lengths", async () => {
+  const service = createService(createStore());
+  for (const label of ["a", "a".repeat(64)]) {
+    await assert.rejects(
+      service.profile({ targets: [{ contextId: "ctx_missing", label }] }),
+      { code: "UNKNOWN_CONTEXT" }
+    );
+  }
+  for (const label of ["", "a".repeat(65)]) {
+    await assert.rejects(
+      service.profile({ targets: [{ contextId: "ctx_missing", label }] }),
+      {
+        code: "INVALID_ARGUMENTS",
+        message: "targets[0].label must be a 1-64 character string when provided",
+      }
+    );
+  }
+});
+
 test("unknown fields are rejected with the shared helper's exact message", async () => {
   // 调用方侧的集成断言：未知字段拒绝已收敛到 assert-known-keys.js，这里确认经由真实
   // service 路径产出的 code 与消息文本一字未变（label 用请求内的位置名）。
