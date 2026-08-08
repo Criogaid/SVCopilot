@@ -3588,6 +3588,25 @@ test("range snapshot include kinds have one runtime and schema owner", async () 
   assert.doesNotMatch(indexSource, /"retakes",\s*\]/);
 });
 
+test("historical contract: audition start options keep exact defaults", async () => {
+  const schemas = await fetchServedSchemas(["sv_start_audition"]);
+  const properties = schemas.sv_start_audition.properties;
+  assert.deepEqual(
+    Object.fromEntries(
+      ["loop", "autoStop", "restore", "stopToleranceMs"].map((name) => [
+        name,
+        properties[name].default,
+      ])
+    ),
+    {
+      loop: false,
+      autoStop: false,
+      restore: true,
+      stopToleranceMs: 100,
+    }
+  );
+});
+
 test("audition playback statuses and stop tolerance have one runtime and schema owner", async () => {
   assert.deepEqual(AUDITION_PLAYBACK_STATUSES, ["stopped", "playing", "looping"]);
   assert.deepEqual(AUDITION_STOP_TOLERANCE_POLICY, {
