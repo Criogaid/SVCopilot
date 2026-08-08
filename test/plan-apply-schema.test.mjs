@@ -2085,6 +2085,23 @@ test("served curve schemas accept dense-table-v1 points on batch and phrase writ
   );
 });
 
+test("served curve schemas keep the historical coordinate and point limits", async () => {
+  const schemas = await fetchServedSchemas(["sv_patch_parameter_curves", "sv_edit_phrase"]);
+
+  for (const name of ["sv_patch_parameter_curves", "sv_edit_phrase"]) {
+    const curve = schemaAt(schemas[name], ["properties", "curves", "items"]);
+    assert.deepEqual(curve.properties.range.properties.coordinate, {
+      enum: ["local", "absolute"],
+      default: "local",
+    });
+
+    const [objectPoints, densePoints] = curve.properties.points.anyOf;
+    assert.equal(objectPoints.maxItems, 2000, `${name}.points`);
+    assert.equal(densePoints.properties.points.maxItems, 2000, `${name}.dense.points`);
+    assert.equal(densePoints.properties.points.items.maxItems, 64, `${name}.dense.tuple`);
+  }
+});
+
 // P0-D 统一信封：通用消费者只读 apply.tool + apply.arguments 就能提交，不需要知道
 // 自己在跟哪个规划器说话。这里对四个规划器跑同一段泛型代码。
 function harmonyContext(store) {

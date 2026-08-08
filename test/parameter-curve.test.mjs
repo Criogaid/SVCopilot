@@ -5,7 +5,10 @@ import { fileURLToPath } from "node:url";
 
 import { ArtifactStore, planReference } from "../server/src/artifact-store.js";
 import { ExecutionCoordinator } from "../server/src/execution-coordinator.js";
-import { ParameterCurveService } from "../server/src/parameter-curve.js";
+import {
+  normalizeCurveInput,
+  ParameterCurveService,
+} from "../server/src/parameter-curve.js";
 import { buildPlanArtifact } from "../server/src/plan-reference.js";
 import {
   buildHostInterpolationAdaptiveMidpoints,
@@ -15,6 +18,27 @@ import {
 } from "../server/src/pitch-techniques/host-interpolation.js";
 
 const Q = 705600000;
+
+test("parameter curve normalization keeps the historical write boundary", () => {
+  const points = Array.from({ length: 2000 }, (_, blick) => ({ blick, value: 0 }));
+  const request = {
+    parameter: "tension",
+    mode: "replace",
+    range: { fromBlick: 0, toBlick: 2000 },
+    points,
+  };
+
+  const normalized = normalizeCurveInput(request);
+  assert.equal(normalized.range.coordinate, "local");
+  assert.equal(normalized.points.length, 2000);
+  assert.throws(
+    () => normalizeCurveInput({ ...request, points: [...points, { blick: 2000, value: 0 }] }),
+    {
+      code: "INVALID_ARGUMENTS",
+      message: "points must contain at most 2000 items",
+    }
+  );
+});
 
 // Automation 模型：有序控制点数组 + 线性插值 + 朴素 simplify（移除线性可省略点）。
 function createCurveModel() {
