@@ -37,7 +37,7 @@ import {
 } from "./audition-compare.js";
 import {
   AUDITION_PLAYBACK_STATUSES,
-  AUDITION_STOP_TOLERANCE_POLICY,
+  AUDITION_START_REQUEST_POLICY,
   AuditionService,
 } from "./audition.js";
 import {
@@ -2900,20 +2900,20 @@ export const TOOLS = [
           items: { type: "integer", minimum: 0 },
           description: "0-based tracks to solo for the audition; omit to leave the mixer untouched.",
         },
-        loop: { type: "boolean", default: false },
+        loop: { type: "boolean", ...AUDITION_START_REQUEST_POLICY.loop },
         autoStop: {
           type: "boolean",
-          default: false,
+          ...AUDITION_START_REQUEST_POLICY.autoStop,
           description: "For loop:false, stop at the requested endpoint without occupying the host queue while waiting.",
         },
         restore: {
           type: "boolean",
-          default: true,
+          ...AUDITION_START_REQUEST_POLICY.restore,
           description: "After an automatic stop, restore temporary solo and saved playhead state.",
         },
         stopToleranceMs: {
           type: "integer",
-          ...AUDITION_STOP_TOLERANCE_POLICY,
+          ...AUDITION_START_REQUEST_POLICY.stopToleranceMs,
           description: "Report AUDITION_STOP_OVERRUN when playhead overrun exceeds this threshold.",
         },
       },

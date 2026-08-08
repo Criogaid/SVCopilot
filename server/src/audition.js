@@ -10,10 +10,11 @@ import { isRecord } from "./value-shape.js";
 // Node 崩溃可能遗留 solo/mute，因此 start 返回可跨重启使用的 recovery payload。
 const PLAYHEAD_EPSILON_SECONDS = 1e-6;
 export const AUDITION_PLAYBACK_STATUSES = Object.freeze(["stopped", "playing", "looping"]);
-export const AUDITION_STOP_TOLERANCE_POLICY = Object.freeze({
-  minimum: 0,
-  maximum: 2_000,
-  default: 100,
+export const AUDITION_START_REQUEST_POLICY = Object.freeze({
+  loop: Object.freeze({ default: false }),
+  autoStop: Object.freeze({ default: false }),
+  restore: Object.freeze({ default: true }),
+  stopToleranceMs: Object.freeze({ minimum: 0, maximum: 2_000, default: 100 }),
 });
 const PLAYBACK_STATUS_SET = new Set(AUDITION_PLAYBACK_STATUSES);
 
@@ -888,24 +889,25 @@ function normalizeStartRequest(request) {
   if (request.loop === true && request.autoStop === true) {
     throw codedError("INVALID_ARGUMENTS", "autoStop is only available when loop is false");
   }
-  const stopToleranceMs = request.stopToleranceMs ?? AUDITION_STOP_TOLERANCE_POLICY.default;
+  const stopToleranceMs =
+    request.stopToleranceMs ?? AUDITION_START_REQUEST_POLICY.stopToleranceMs.default;
   if (
     !Number.isSafeInteger(stopToleranceMs) ||
-    stopToleranceMs < AUDITION_STOP_TOLERANCE_POLICY.minimum ||
-    stopToleranceMs > AUDITION_STOP_TOLERANCE_POLICY.maximum
+    stopToleranceMs < AUDITION_START_REQUEST_POLICY.stopToleranceMs.minimum ||
+    stopToleranceMs > AUDITION_START_REQUEST_POLICY.stopToleranceMs.maximum
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",
-      `stopToleranceMs must be an integer between ${AUDITION_STOP_TOLERANCE_POLICY.minimum} and ${AUDITION_STOP_TOLERANCE_POLICY.maximum}`
+      `stopToleranceMs must be an integer between ${AUDITION_START_REQUEST_POLICY.stopToleranceMs.minimum} and ${AUDITION_START_REQUEST_POLICY.stopToleranceMs.maximum}`
     );
   }
   return {
     fromBlick: request.fromBlick,
     toBlick: request.toBlick,
     soloTrackIndices,
-    loop: request.loop === true,
-    autoStop: request.autoStop === true,
-    restore: request.restore !== false,
+    loop: request.loop ?? AUDITION_START_REQUEST_POLICY.loop.default,
+    autoStop: request.autoStop ?? AUDITION_START_REQUEST_POLICY.autoStop.default,
+    restore: request.restore ?? AUDITION_START_REQUEST_POLICY.restore.default,
     stopToleranceMs,
   };
 }

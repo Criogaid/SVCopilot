@@ -13,7 +13,7 @@ import { API_SEARCH_LIMIT_POLICY } from "../server/src/api-catalog.js";
 import { ArtifactStore } from "../server/src/artifact-store.js";
 import {
   AUDITION_PLAYBACK_STATUSES,
-  AUDITION_STOP_TOLERANCE_POLICY,
+  AUDITION_START_REQUEST_POLICY,
 } from "../server/src/audition.js";
 import {
   AUDITION_COMPARE_REQUEST_POLICY,
@@ -702,7 +702,7 @@ test("audition-compare request policy owns runtime bounds and served schema", as
   assert.deepEqual(AUDITION_COMPARE_REQUEST_POLICY, expectedPolicy);
   assert.equal(
     AUDITION_COMPARE_REQUEST_POLICY.stopToleranceMs,
-    AUDITION_STOP_TOLERANCE_POLICY
+    AUDITION_START_REQUEST_POLICY.stopToleranceMs
   );
   assert.deepEqual(AUDITION_COMPARE_VARIANT_LABELS, ["a", "b"]);
 
@@ -776,7 +776,7 @@ test("audition-compare request policy owns runtime bounds and served schema", as
   );
   assert.match(
     serviceSource,
-    /stopToleranceMs: AUDITION_STOP_TOLERANCE_POLICY/
+    /stopToleranceMs: AUDITION_START_REQUEST_POLICY\.stopToleranceMs/
   );
   assert.match(normalizerSource, /AUDITION_COMPARE_VARIANT_LABELS\.includes/);
   assert.doesNotMatch(serviceSource, /\b(?:MAX_VARIANT_TRACKS|DEFAULT_GAP_MS)\b/);
@@ -3607,12 +3607,13 @@ test("historical contract: audition start options keep exact defaults", async ()
   );
 });
 
-test("audition playback statuses and stop tolerance have one runtime and schema owner", async () => {
+test("audition playback statuses and start options have one runtime and schema owner", async () => {
   assert.deepEqual(AUDITION_PLAYBACK_STATUSES, ["stopped", "playing", "looping"]);
-  assert.deepEqual(AUDITION_STOP_TOLERANCE_POLICY, {
-    minimum: 0,
-    maximum: 2_000,
-    default: 100,
+  assert.deepEqual(AUDITION_START_REQUEST_POLICY, {
+    loop: { default: false },
+    autoStop: { default: false },
+    restore: { default: true },
+    stopToleranceMs: { minimum: 0, maximum: 2_000, default: 100 },
   });
 
   const schemas = await fetchServedSchemas(["sv_start_audition", "sv_restore_audition"]);
@@ -3620,23 +3621,33 @@ test("audition playback statuses and stop tolerance have one runtime and schema 
     schemas.sv_restore_audition.properties.recovery.properties.savedStatus.enum,
     AUDITION_PLAYBACK_STATUSES
   );
-  assert.deepEqual(schemas.sv_start_audition.properties.stopToleranceMs, {
-    type: "integer",
-    ...AUDITION_STOP_TOLERANCE_POLICY,
-    description: schemas.sv_start_audition.properties.stopToleranceMs.description,
-  });
+  const startProperties = schemas.sv_start_audition.properties;
+  for (const [name, policy] of Object.entries(AUDITION_START_REQUEST_POLICY)) {
+    assert.deepEqual(startProperties[name], {
+      type: name === "stopToleranceMs" ? "integer" : "boolean",
+      ...policy,
+      ...(startProperties[name].description
+        ? { description: startProperties[name].description }
+        : {}),
+    });
+  }
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
   const serviceSource = readFileSync(path.join(sourceDir, "audition.js"), "utf8");
   assert.match(serviceSource, /new Set\(AUDITION_PLAYBACK_STATUSES\)/);
   assert.match(serviceSource, /PLAYBACK_STATUS_SET\.has\(recovery\.savedStatus\)/);
-  for (const property of ["minimum", "maximum", "default"]) {
-    assert.match(serviceSource, new RegExp(`AUDITION_STOP_TOLERANCE_POLICY\\.${property}`));
+  const normalizerSource = serviceSource.slice(
+    serviceSource.indexOf("function normalizeStartRequest"),
+    serviceSource.indexOf("function autoStopTiming")
+  );
+  for (const name of Object.keys(AUDITION_START_REQUEST_POLICY)) {
+    assert.match(normalizerSource, new RegExp(`AUDITION_START_REQUEST_POLICY\\.${name}`));
   }
 
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(indexSource.match(/enum: AUDITION_PLAYBACK_STATUSES/g)?.length, 1);
-  assert.equal(indexSource.match(/\.\.\.AUDITION_STOP_TOLERANCE_POLICY/g)?.length, 1);
+  assert.equal(indexSource.match(/\.\.\.AUDITION_START_REQUEST_POLICY\./g)?.length, 4);
+  assert.doesNotMatch(indexSource, /AUDITION_STOP_TOLERANCE_POLICY/);
   assert.doesNotMatch(indexSource, /\["stopped", "playing", "looping"\]/);
 });
 

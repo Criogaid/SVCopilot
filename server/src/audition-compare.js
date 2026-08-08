@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { AUDITION_STOP_TOLERANCE_POLICY } from "./audition.js";
+import { AUDITION_START_REQUEST_POLICY } from "./audition.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
 import { ServiceTiming } from "./service-timing.js";
 import { codedError } from "./coded-error.js";
@@ -29,7 +29,7 @@ export const AUDITION_COMPARE_REQUEST_POLICY = Object.freeze({
   gapMs: Object.freeze({ minimum: 0, maximum: 5_000, default: 400 }),
   estimatedDurationMs: Object.freeze({ minimum: 100, maximum: 600_000, default: 8_000 }),
   autoRestore: Object.freeze({ const: true, default: true }),
-  stopToleranceMs: AUDITION_STOP_TOLERANCE_POLICY,
+  stopToleranceMs: AUDITION_START_REQUEST_POLICY.stopToleranceMs,
 });
 
 const PROVENANCE = Object.freeze({
