@@ -49,6 +49,8 @@ import {
   COMPUTED_PITCH_SAMPLING_FIELDS,
   COMPUTED_PITCH_SAMPLING_POLICY,
   RANGE_INCLUDE_KINDS,
+  RANGE_PAGE_LIMITS,
+  RANGE_REQUEST_LIMITS,
 } from "../server/src/musical-range.js";
 import {
   MAX_LYRIC_TEXT_LENGTH,
@@ -1451,7 +1453,7 @@ test("computed-pitch sampling fields and minimums have one runtime and schema ow
   assert.deepEqual(COMPUTED_PITCH_SAMPLING_POLICY, {
     startBlick: { minimum: 0 },
     intervalBlick: { minimum: 1 },
-    frames: { minimum: 1 },
+    frames: { minimum: 1, maximum: 2_000, default: 160 },
   });
 
   const schemas = await fetchServedSchemas([
@@ -1469,6 +1471,22 @@ test("computed-pitch sampling fields and minimums have one runtime and schema ow
       assert.equal(properties[field].minimum, COMPUTED_PITCH_SAMPLING_POLICY[field].minimum, field);
     }
   }
+  const rangeProperties = schemas.sv_snapshot_range.properties;
+  assert.equal(
+    rangeProperties.automationParameters.maxItems,
+    RANGE_REQUEST_LIMITS.automationParameters
+  );
+  assert.equal(
+    rangeProperties.computedPitchSampling.properties.frames.maximum,
+    COMPUTED_PITCH_SAMPLING_POLICY.frames.maximum
+  );
+  assert.equal(
+    rangeProperties.computedPitchSampling.properties.frames.default,
+    COMPUTED_PITCH_SAMPLING_POLICY.frames.default
+  );
+  for (const [field, minimum] of Object.entries(RANGE_PAGE_LIMITS.minimums)) {
+    assert.equal(rangeProperties.budgets.properties[field].minimum, minimum, field);
+  }
   assert.deepEqual(
     schemas.sv_bake_computed_pitch.properties.sampling.required,
     COMPUTED_PITCH_SAMPLING_FIELDS
@@ -1477,6 +1495,17 @@ test("computed-pitch sampling fields and minimums have one runtime and schema ow
   const sourceDir = path.resolve(testDir, "..", "server", "src");
   const rangeSource = readFileSync(path.join(sourceDir, "musical-range.js"), "utf8");
   assert.match(rangeSource, /assertKnownKeys\(\s*request\.computedPitchSampling,\s*COMPUTED_PITCH_SAMPLING_FIELDS/);
+  assert.match(
+    rangeSource,
+    /RANGE_REQUEST_LIMITS\.automationParameters/
+  );
+  assert.match(
+    rangeSource,
+    /COMPUTED_PITCH_SAMPLING_POLICY\.frames\.default/
+  );
+  for (const field of Object.keys(RANGE_PAGE_LIMITS.minimums)) {
+    assert.match(rangeSource, new RegExp(`RANGE_PAGE_LIMITS\\.minimums\\.${field}`), field);
+  }
   for (const field of COMPUTED_PITCH_SAMPLING_FIELDS) {
     assert.match(
       rangeSource,
@@ -1505,6 +1534,15 @@ test("computed-pitch sampling fields and minimums have one runtime and schema ow
     );
   }
   assert.equal(indexSource.match(/required: COMPUTED_PITCH_SAMPLING_FIELDS/g)?.length, 1);
+  assert.equal(indexSource.match(/RANGE_REQUEST_LIMITS\.automationParameters/g)?.length, 1);
+  assert.equal(indexSource.match(/COMPUTED_PITCH_SAMPLING_POLICY\.frames\.default/g)?.length, 1);
+  for (const field of Object.keys(RANGE_PAGE_LIMITS.minimums)) {
+    assert.equal(
+      indexSource.match(new RegExp(`RANGE_PAGE_LIMITS\\.minimums\\.${field}`, "g"))?.length,
+      1,
+      field
+    );
+  }
   const waitToolSource = indexSource.slice(
     indexSource.indexOf('name: "sv_wait_for_processing"'),
     indexSource.indexOf('name: "sv_set_lyrics"')

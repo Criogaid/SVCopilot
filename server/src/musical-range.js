@@ -28,10 +28,18 @@ import { codedError } from "./coded-error.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
 import { isRecord } from "./value-shape.js";
 
+export const RANGE_REQUEST_LIMITS = Object.freeze({
+  automationParameters: 16,
+  computedPitchFramesPerGroup: 2_000,
+});
 export const COMPUTED_PITCH_SAMPLING_POLICY = Object.freeze({
   startBlick: Object.freeze({ minimum: 0 }),
   intervalBlick: Object.freeze({ minimum: 1 }),
-  frames: Object.freeze({ minimum: 1 }),
+  frames: Object.freeze({
+    minimum: 1,
+    maximum: RANGE_REQUEST_LIMITS.computedPitchFramesPerGroup,
+    default: 160,
+  }),
 });
 export const COMPUTED_PITCH_SAMPLING_FIELDS = Object.freeze(
   Object.keys(COMPUTED_PITCH_SAMPLING_POLICY)
@@ -42,10 +50,6 @@ export const RANGE_CAPTURE_LIMITS = Object.freeze({
   computedPitchFrames: 20_000,
   pitchControls: PITCH_CONTROL_LIMITS.controlsPerSnapshot,
   pitchControlCurvePoints: PITCH_CONTROL_LIMITS.curvePointsPerControl,
-});
-export const RANGE_REQUEST_LIMITS = Object.freeze({
-  automationParameters: 16,
-  computedPitchFramesPerGroup: 2_000,
 });
 export const RANGE_INCLUDE_KINDS = Object.freeze([
   "notes",
@@ -61,6 +65,14 @@ export const RANGE_INCLUDE_KINDS = Object.freeze([
   "retakes",
 ]);
 export const RANGE_PAGE_LIMITS = Object.freeze({
+  minimums: Object.freeze({
+    notes: 1,
+    attributes: 1,
+    automationPoints: 1,
+    computedPitchFrames: 1,
+    pitchControls: 1,
+    bytes: 8 * 1024,
+  }),
   defaults: Object.freeze({
     notes: 200,
     attributes: 200,
@@ -1305,7 +1317,7 @@ function normalizeRequest(request) {
     request.automationParameters,
     DEFAULT_AUTOMATION_PARAMETERS,
     "automationParameters",
-    16
+    RANGE_REQUEST_LIMITS.automationParameters
   );
   const computedPitchSampling = normalizeComputedPitchSampling(request.computedPitchSampling);
   const budgets = normalizeBudgets(request.budgets);
@@ -1378,7 +1390,7 @@ function validateMusicalPointKeys(value, label) {
 }
 
 function normalizeComputedPitchSampling(value) {
-  if (value === undefined) return { frames: 160 };
+  if (value === undefined) return { frames: COMPUTED_PITCH_SAMPLING_POLICY.frames.default };
   if (!isRecord(value)) {
     throw codedError("INVALID_ARGUMENTS", "computedPitchSampling must be an object");
   }
@@ -1386,8 +1398,8 @@ function normalizeComputedPitchSampling(value) {
     frames: clampInteger(
       value.frames,
       COMPUTED_PITCH_SAMPLING_POLICY.frames.minimum,
-      RANGE_REQUEST_LIMITS.computedPitchFramesPerGroup,
-      160,
+      COMPUTED_PITCH_SAMPLING_POLICY.frames.maximum,
+      COMPUTED_PITCH_SAMPLING_POLICY.frames.default,
       "computedPitchSampling.frames"
     ),
     ...(value.startBlick === undefined
@@ -1423,42 +1435,42 @@ function normalizeBudgets(value) {
   return {
     notes: clampInteger(
       source.notes,
-      1,
+      RANGE_PAGE_LIMITS.minimums.notes,
       RANGE_PAGE_LIMITS.maximums.notes,
       DEFAULT_BUDGETS.notes,
       "budgets.notes"
     ),
     attributes: clampInteger(
       source.attributes,
-      1,
+      RANGE_PAGE_LIMITS.minimums.attributes,
       RANGE_PAGE_LIMITS.maximums.attributes,
       DEFAULT_BUDGETS.attributes,
       "budgets.attributes"
     ),
     automationPoints: clampInteger(
       source.automationPoints,
-      1,
+      RANGE_PAGE_LIMITS.minimums.automationPoints,
       RANGE_PAGE_LIMITS.maximums.automationPoints,
       DEFAULT_BUDGETS.automationPoints,
       "budgets.automationPoints"
     ),
     computedPitchFrames: clampInteger(
       source.computedPitchFrames,
-      1,
+      RANGE_PAGE_LIMITS.minimums.computedPitchFrames,
       RANGE_PAGE_LIMITS.maximums.computedPitchFrames,
       DEFAULT_BUDGETS.computedPitchFrames,
       "budgets.computedPitchFrames"
     ),
     pitchControls: clampInteger(
       source.pitchControls,
-      1,
+      RANGE_PAGE_LIMITS.minimums.pitchControls,
       RANGE_PAGE_LIMITS.maximums.pitchControls,
       DEFAULT_BUDGETS.pitchControls,
       "budgets.pitchControls"
     ),
     bytes: clampInteger(
       source.bytes,
-      8_192,
+      RANGE_PAGE_LIMITS.minimums.bytes,
       RANGE_PAGE_LIMITS.maximums.bytes,
       DEFAULT_BUDGETS.bytes,
       "budgets.bytes"

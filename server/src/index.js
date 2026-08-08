@@ -1277,7 +1277,7 @@ export const TOOLS = [
         automationParameters: {
           type: "array",
           minItems: 1,
-          maxItems: 16,
+          maxItems: RANGE_REQUEST_LIMITS.automationParameters,
           uniqueItems: true,
           items: { type: "string", minLength: 1 },
           description:
@@ -1290,8 +1290,8 @@ export const TOOLS = [
             frames: {
               type: "integer",
               minimum: COMPUTED_PITCH_SAMPLING_POLICY.frames.minimum,
-              maximum: RANGE_REQUEST_LIMITS.computedPitchFramesPerGroup,
-              default: 160,
+              maximum: COMPUTED_PITCH_SAMPLING_POLICY.frames.maximum,
+              default: COMPUTED_PITCH_SAMPLING_POLICY.frames.default,
             },
             startBlick: {
               type: "integer",
@@ -1307,28 +1307,36 @@ export const TOOLS = [
           type: "object",
           additionalProperties: false,
           properties: {
-            notes: { type: "integer", minimum: 1, maximum: RANGE_PAGE_LIMITS.maximums.notes },
+            notes: {
+              type: "integer",
+              minimum: RANGE_PAGE_LIMITS.minimums.notes,
+              maximum: RANGE_PAGE_LIMITS.maximums.notes,
+            },
             attributes: {
               type: "integer",
-              minimum: 1,
+              minimum: RANGE_PAGE_LIMITS.minimums.attributes,
               maximum: RANGE_PAGE_LIMITS.maximums.attributes,
             },
             automationPoints: {
               type: "integer",
-              minimum: 1,
+              minimum: RANGE_PAGE_LIMITS.minimums.automationPoints,
               maximum: RANGE_PAGE_LIMITS.maximums.automationPoints,
             },
             computedPitchFrames: {
               type: "integer",
-              minimum: 1,
+              minimum: RANGE_PAGE_LIMITS.minimums.computedPitchFrames,
               maximum: RANGE_PAGE_LIMITS.maximums.computedPitchFrames,
             },
             pitchControls: {
               type: "integer",
-              minimum: 1,
+              minimum: RANGE_PAGE_LIMITS.minimums.pitchControls,
               maximum: RANGE_PAGE_LIMITS.maximums.pitchControls,
             },
-            bytes: { type: "integer", minimum: 8192, maximum: RANGE_PAGE_LIMITS.maximums.bytes },
+            bytes: {
+              type: "integer",
+              minimum: RANGE_PAGE_LIMITS.minimums.bytes,
+              maximum: RANGE_PAGE_LIMITS.maximums.bytes,
+            },
           },
           description: "Independent per-page data budgets; overflow returns page.nextCursor.",
         },
