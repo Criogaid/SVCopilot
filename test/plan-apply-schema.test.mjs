@@ -113,7 +113,10 @@ import {
   PROCESSING_KINDS,
   PROCESSING_WAIT_KINDS,
 } from "../server/src/processing.js";
-import { QuantizePlanService } from "../server/src/quantize-plan.js";
+import {
+  QuantizePlanService,
+  QUANTIZE_OPTION_POLICY,
+} from "../server/src/quantize-plan.js";
 import { MAX_SELECTION_NOTE_IDS } from "../server/src/selection.js";
 import {
   EDITABLE_GROUP_CONTEXT_KINDS,
@@ -1201,6 +1204,26 @@ test("historical contract: quantize option schemas keep exact bounds and default
     default: false,
     description: properties.quantizeDurations.description,
   });
+});
+
+test("quantize options have one runtime and schema owner", () => {
+  assert.deepEqual(QUANTIZE_OPTION_POLICY, {
+    strength: { exclusiveMinimum: 0, maximum: 1, default: 1 },
+    swing: { minimum: 0, maximum: 1, default: 0 },
+    quantizeDurations: { default: false },
+  });
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const serviceSource = readFileSync(path.join(sourceDir, "quantize-plan.js"), "utf8");
+  assert.match(serviceSource, /strengthPolicy\.exclusiveMinimum/);
+  assert.match(serviceSource, /swingPolicy\.minimum/);
+  assert.match(
+    serviceSource,
+    /QUANTIZE_OPTION_POLICY\.quantizeDurations\.default/
+  );
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/\.\.\.QUANTIZE_OPTION_POLICY\./g)?.length, 3);
 });
 
 test("expression request policy owns runtime validation and served schema", async () => {

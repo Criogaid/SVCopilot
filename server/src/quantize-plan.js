@@ -26,6 +26,11 @@ import { appendWarningOnce } from "./warning-list.js";
 // - 网格以小节边界为原点（拍号变化处重锚），swing 只对直分网格有意义（三连音 + swing
 //   直接拒绝）。"br" 换气音符照常量化——它有时值位置，不属于"无音高"排除范畴。
 export const QUANTIZE_DIVISIONS = Object.freeze(["1/4", "1/8", "1/16", "1/32", "1/8T", "1/16T"]);
+export const QUANTIZE_OPTION_POLICY = Object.freeze({
+  strength: Object.freeze({ exclusiveMinimum: 0, maximum: 1, default: 1 }),
+  swing: Object.freeze({ minimum: 0, maximum: 1, default: 0 }),
+  quantizeDurations: Object.freeze({ default: false }),
+});
 
 // 每 division 对应的每拍格数（step = quarterBlick * 4 / denominatorUnits）。
 // 直接以四分音符为基准：1/4=1 格/拍，1/8T=3 格/拍（三连音）。
@@ -561,12 +566,22 @@ function normalizeQuantizeRequest(request) {
   if (!QUANTIZE_DIVISIONS.includes(request.grid.division)) {
     throw codedError("INVALID_ARGUMENTS", `grid.division must be one of ${QUANTIZE_DIVISIONS.join(", ")}`);
   }
-  const strength = request.strength ?? 1;
-  if (!Number.isFinite(strength) || strength <= 0 || strength > 1) {
+  const strengthPolicy = QUANTIZE_OPTION_POLICY.strength;
+  const strength = request.strength ?? strengthPolicy.default;
+  if (
+    !Number.isFinite(strength)
+    || strength <= strengthPolicy.exclusiveMinimum
+    || strength > strengthPolicy.maximum
+  ) {
     throw codedError("INVALID_ARGUMENTS", "strength must be a number in (0, 1]");
   }
-  const swing = request.swing ?? 0;
-  if (!Number.isFinite(swing) || swing < 0 || swing > 1) {
+  const swingPolicy = QUANTIZE_OPTION_POLICY.swing;
+  const swing = request.swing ?? swingPolicy.default;
+  if (
+    !Number.isFinite(swing)
+    || swing < swingPolicy.minimum
+    || swing > swingPolicy.maximum
+  ) {
     throw codedError("INVALID_ARGUMENTS", "swing must be a number in [0, 1]");
   }
   if (swing > 0 && TRIPLET_DIVISIONS.has(request.grid.division)) {
@@ -585,6 +600,7 @@ function normalizeQuantizeRequest(request) {
     grid: { division: request.grid.division },
     strength,
     swing,
-    quantizeDurations: request.quantizeDurations ?? false,
+    quantizeDurations:
+      request.quantizeDurations ?? QUANTIZE_OPTION_POLICY.quantizeDurations.default,
   };
 }

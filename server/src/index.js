@@ -169,7 +169,11 @@ import {
   PHRASE_ANALYSIS_INCLUDES,
   PHRASE_ANALYSIS_OPTION_POLICY,
 } from "./phrase-analysis.js";
-import { QuantizePlanService, QUANTIZE_DIVISIONS } from "./quantize-plan.js";
+import {
+  QuantizePlanService,
+  QUANTIZE_DIVISIONS,
+  QUANTIZE_OPTION_POLICY,
+} from "./quantize-plan.js";
 import { MUTATION_ACTIONS } from "./mutation-action.js";
 import {
   MAX_SELECTION_NOTE_IDS,
@@ -1881,21 +1885,17 @@ export const TOOLS = [
         },
         strength: {
           type: "number",
-          exclusiveMinimum: 0,
-          maximum: 1,
-          default: 1,
+          ...QUANTIZE_OPTION_POLICY.strength,
           description: "1 snaps fully onto the grid; smaller values interpolate toward it.",
         },
         swing: {
           type: "number",
-          minimum: 0,
-          maximum: 1,
-          default: 0,
+          ...QUANTIZE_OPTION_POLICY.swing,
           description: "Shifts odd grid slots late by swing×half-step; straight divisions only.",
         },
         quantizeDurations: {
           type: "boolean",
-          default: false,
+          ...QUANTIZE_OPTION_POLICY.quantizeDurations,
           description: "Also snap durations to whole grid steps and trim overlaps.",
         },
       },
