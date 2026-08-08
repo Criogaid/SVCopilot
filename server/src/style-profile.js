@@ -37,6 +37,7 @@ export const STYLE_PROFILE_INCLUDES = Object.freeze([
 ]);
 
 export const MAX_STYLE_PROFILE_TARGETS = 8;
+export const STYLE_PROFILE_LABEL_POLICY = Object.freeze({ minLength: 1, maxLength: 64 });
 
 const PROVENANCE = Object.freeze({
   basis: "derived_not_host_fact",
@@ -593,9 +594,16 @@ function normalizeProfileRequest(request) {
     }
     if (
       target.label !== undefined &&
-      (typeof target.label !== "string" || target.label.length === 0 || target.label.length > 64)
+      (
+        typeof target.label !== "string"
+        || target.label.length < STYLE_PROFILE_LABEL_POLICY.minLength
+        || target.label.length > STYLE_PROFILE_LABEL_POLICY.maxLength
+      )
     ) {
-      throw codedError("INVALID_ARGUMENTS", `${label}.label must be a 1-64 character string when provided`);
+      throw codedError(
+        "INVALID_ARGUMENTS",
+        `${label}.label must be a ${STYLE_PROFILE_LABEL_POLICY.minLength}-${STYLE_PROFILE_LABEL_POLICY.maxLength} character string when provided`
+      );
     }
     return { contextId: target.contextId, occurrence: target.occurrence, label: target.label };
   });

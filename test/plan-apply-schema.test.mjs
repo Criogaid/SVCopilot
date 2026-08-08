@@ -130,7 +130,10 @@ import {
   SNAPSHOT_SCOPE_KINDS,
 } from "../server/src/snapshot.js";
 import { SnapshotStore } from "../server/src/snapshot.js";
-import { MAX_STYLE_PROFILE_TARGETS } from "../server/src/style-profile.js";
+import {
+  MAX_STYLE_PROFILE_TARGETS,
+  STYLE_PROFILE_LABEL_POLICY,
+} from "../server/src/style-profile.js";
 import { VOCAL_CONTEXT_BUDGET_POLICY } from "../server/src/vocal-context.js";
 import {
   MAX_WORKFLOW_STEPS,
@@ -1166,6 +1169,18 @@ test("historical contract: style labels keep their exact schema length", async (
     description:
       "Caller-provided section label (e.g. verse/chorus) used for aggregate grouping; never inferred by the service.",
   });
+});
+
+test("style label length has one runtime and schema owner", () => {
+  assert.deepEqual(STYLE_PROFILE_LABEL_POLICY, { minLength: 1, maxLength: 64 });
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const serviceSource = readFileSync(path.join(sourceDir, "style-profile.js"), "utf8");
+  assert.match(serviceSource, /target\.label\.length < STYLE_PROFILE_LABEL_POLICY\.minLength/);
+  assert.match(serviceSource, /target\.label\.length > STYLE_PROFILE_LABEL_POLICY\.maxLength/);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/\.\.\.STYLE_PROFILE_LABEL_POLICY/g)?.length, 1);
 });
 
 test("phrase-edit request cardinalities have one transaction owner", async () => {

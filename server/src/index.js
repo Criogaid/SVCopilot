@@ -195,6 +195,7 @@ import {
 } from "./snapshot.js";
 import {
   MAX_STYLE_PROFILE_TARGETS,
+  STYLE_PROFILE_LABEL_POLICY,
   STYLE_PROFILE_INCLUDES,
   StyleProfileService,
 } from "./style-profile.js";
@@ -1788,8 +1789,7 @@ export const TOOLS = [
               },
               label: {
                 type: "string",
-                minLength: 1,
-                maxLength: 64,
+                ...STYLE_PROFILE_LABEL_POLICY,
                 description:
                   "Caller-provided section label (e.g. verse/chorus) used for aggregate grouping; never inferred by the service.",
               },
