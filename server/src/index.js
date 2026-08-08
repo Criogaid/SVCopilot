@@ -130,6 +130,7 @@ import {
   PitchCorrectionPlanService,
 } from "./pitch-correction-plan.js";
 import {
+  PITCH_GESTURE_REQUEST_POLICY,
   PitchGesturePlanService,
   TRANSIENT_INTENTS,
   TRANSIENT_TAIL_POLICIES,
@@ -142,7 +143,6 @@ import {
   HOST_INTERPOLATION_POSTCONDITION_VERSION,
 } from "./pitch-techniques/host-interpolation.js";
 import { AUTOMATION_INTERPOLATION_METHODS } from "./pitch-techniques/automation-interpolation.js";
-import { CANONICAL_PHASE_LIMIT_RAD } from "./pitch-techniques/model.js";
 import {
   TECHNIQUE_IR_MAX_TECHNIQUES,
   TECHNIQUE_IR_MODEL_VERSION,
@@ -2316,26 +2316,41 @@ export const TOOLS = [
             ],
           },
         },
-        retainCorrectionTarget: { type: "boolean", default: false },
+        retainCorrectionTarget: {
+          type: "boolean",
+          ...PITCH_GESTURE_REQUEST_POLICY.retainCorrectionTarget,
+        },
         constraints: {
           type: "object",
           additionalProperties: false,
           properties: {
-            maxAbsPeakSemitone: { type: "number", minimum: 0.000001, maximum: 1.5, default: 1.5 },
-            maxTotalPoints: { type: "integer", minimum: 2, maximum: 4000, default: 1200 },
-            maxFitErrorCent: { type: "number", minimum: 0.000001, maximum: 20, default: 1 },
+            maxAbsPeakSemitone: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.constraints.maxAbsPeakSemitone,
+            },
+            maxTotalPoints: {
+              type: "integer",
+              ...PITCH_GESTURE_REQUEST_POLICY.constraints.maxTotalPoints,
+            },
+            maxFitErrorCent: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.constraints.maxFitErrorCent,
+            },
           },
         },
       },
       $defs: {
         noteIndex: NOTE_INDEX_SCHEMA,
-        priority: { type: "integer", minimum: -100, maximum: 100, default: 0 },
+        priority: { type: "integer", ...PITCH_GESTURE_REQUEST_POLICY.priority },
         width: {
           type: "object",
           additionalProperties: false,
           required: ["seconds"],
           properties: {
-            seconds: { type: "number", minimum: 0.000000001, maximum: 2 },
+            seconds: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.transition.widthSeconds,
+            },
           },
         },
         linearCurve: {
@@ -2350,9 +2365,18 @@ export const TOOLS = [
           required: ["family"],
           properties: {
             family: { const: "richards" },
-            inflectionRatio: { type: "number", minimum: 0.05, maximum: 0.95, default: 0.5 },
-            sharpness: { type: "number", minimum: 1, maximum: 40, default: 6 },
-            asymmetryLogB: { type: "number", minimum: -3, maximum: 3, default: 0 },
+            inflectionRatio: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.transition.richards.inflectionRatio,
+            },
+            sharpness: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.transition.richards.sharpness,
+            },
+            asymmetryLogB: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.transition.richards.asymmetryLogB,
+            },
           },
         },
         transition: {
@@ -2380,11 +2404,25 @@ export const TOOLS = [
           allOf: [
             {
               if: { properties: { intent: { const: "overshoot" } }, required: ["intent"] },
-              then: { properties: { dampingRatio: { default: 0.5422 } } },
+              then: {
+                properties: {
+                  dampingRatio: {
+                    default:
+                      PITCH_GESTURE_REQUEST_POLICY.transient.dampingRatio.defaultsByIntent.overshoot,
+                  },
+                },
+              },
             },
             {
               if: { properties: { intent: { const: "preparation" } }, required: ["intent"] },
-              then: { properties: { dampingRatio: { default: 0.6681 } } },
+              then: {
+                properties: {
+                  dampingRatio: {
+                    default:
+                      PITCH_GESTURE_REQUEST_POLICY.transient.dampingRatio.defaultsByIntent.preparation,
+                  },
+                },
+              },
             },
             {
               if: { properties: { dampingRatio: { const: 0 } }, required: ["dampingRatio"] },
@@ -2399,12 +2437,31 @@ export const TOOLS = [
             note: { $ref: "#/$defs/noteIndex" },
             intent: { enum: TRANSIENT_INTENTS },
             priority: { $ref: "#/$defs/priority" },
-            peakSemitone: { type: "number", minimum: -1.5, maximum: 1.5 },
-            peakTimeSeconds: { type: "number", minimum: 0.005, maximum: 0.5 },
-            dampingRatio: { type: "number", minimum: 0, maximum: 1 },
-            onsetSeconds: { type: "number", minimum: -0.5, maximum: 0.5, default: 0 },
-            spanSeconds: { type: "number", minimum: 0.000000001, maximum: 2 },
-            tailPolicy: { enum: TRANSIENT_TAIL_POLICIES, default: "reject" },
+            peakSemitone: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.transient.peakSemitone,
+            },
+            peakTimeSeconds: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.transient.peakTimeSeconds,
+            },
+            dampingRatio: {
+              type: "number",
+              minimum: PITCH_GESTURE_REQUEST_POLICY.transient.dampingRatio.minimum,
+              maximum: PITCH_GESTURE_REQUEST_POLICY.transient.dampingRatio.maximum,
+            },
+            onsetSeconds: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.transient.onsetSeconds,
+            },
+            spanSeconds: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.transient.spanSeconds,
+            },
+            tailPolicy: {
+              enum: TRANSIENT_TAIL_POLICIES,
+              ...PITCH_GESTURE_REQUEST_POLICY.transient.tailPolicy,
+            },
           },
         },
         explicitVibrato: {
@@ -2416,21 +2473,45 @@ export const TOOLS = [
             source: { const: "explicit_pitch_delta" },
             note: { $ref: "#/$defs/noteIndex" },
             priority: { $ref: "#/$defs/priority" },
-            startRatio: { type: "number", minimum: 0, maximum: 1, default: 0 },
-            endRatio: { type: "number", minimum: 0, maximum: 1, default: 1 },
-            rateHz: { type: "number", minimum: 0.5, maximum: 12, default: 5.5 },
-            endRateHz: { type: "number", minimum: 0.5, maximum: 12 },
-            depthSemitone: { type: "number", minimum: 0.01, maximum: 2, default: 0.3 },
-            endDepthSemitone: { type: "number", minimum: 0.01, maximum: 2 },
-            centerDriftSemitone: { type: "number", minimum: -1, maximum: 1, default: 0 },
+            startRatio: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.vibrato.startRatio,
+            },
+            endRatio: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.vibrato.endRatio,
+            },
+            rateHz: { type: "number", ...PITCH_GESTURE_REQUEST_POLICY.vibrato.rateHz },
+            endRateHz: {
+              type: "number",
+              minimum: PITCH_GESTURE_REQUEST_POLICY.vibrato.rateHz.minimum,
+              maximum: PITCH_GESTURE_REQUEST_POLICY.vibrato.rateHz.maximum,
+            },
+            depthSemitone: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.vibrato.depthSemitone,
+            },
+            endDepthSemitone: {
+              type: "number",
+              minimum: PITCH_GESTURE_REQUEST_POLICY.vibrato.depthSemitone.minimum,
+              maximum: PITCH_GESTURE_REQUEST_POLICY.vibrato.depthSemitone.maximum,
+            },
+            centerDriftSemitone: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.vibrato.centerDriftSemitone,
+            },
             phaseRad: {
               type: "number",
-              minimum: -CANONICAL_PHASE_LIMIT_RAD,
-              maximum: CANONICAL_PHASE_LIMIT_RAD,
-              default: 0,
+              ...PITCH_GESTURE_REQUEST_POLICY.vibrato.phaseRad,
             },
-            fadeInSeconds: { type: "number", minimum: 0.000000001, maximum: 1, default: 0.3 },
-            fadeOutSeconds: { type: "number", minimum: 0.000000001, maximum: 1, default: 0.2 },
+            fadeInSeconds: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.vibrato.fadeInSeconds,
+            },
+            fadeOutSeconds: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.vibrato.fadeOutSeconds,
+            },
           },
         },
         hostVibrato: {
@@ -2442,9 +2523,18 @@ export const TOOLS = [
             source: { const: "host_envelope" },
             note: { $ref: "#/$defs/noteIndex" },
             priority: { $ref: "#/$defs/priority" },
-            startRatio: { type: "number", minimum: 0, maximum: 1, default: 0 },
-            endRatio: { type: "number", minimum: 0, maximum: 1, default: 1 },
-            envelopeScale: { type: "number", minimum: 0, maximum: 2, default: 1 },
+            startRatio: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.vibrato.startRatio,
+            },
+            endRatio: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.vibrato.endRatio,
+            },
+            envelopeScale: {
+              type: "number",
+              ...PITCH_GESTURE_REQUEST_POLICY.vibrato.envelopeScale,
+            },
           },
         },
       },

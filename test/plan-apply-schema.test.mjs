@@ -89,6 +89,7 @@ import {
 } from "../server/src/phrase-analysis.js";
 import { PITCH_CORRECTION_REQUEST_POLICY } from "../server/src/pitch-correction-plan.js";
 import {
+  PITCH_GESTURE_REQUEST_POLICY,
   PitchGesturePlanService,
   TRANSIENT_INTENTS,
   TRANSIENT_TAIL_POLICIES,
@@ -1091,8 +1092,10 @@ test("pitch-gesture planner and schema use the canonical technique limits", asyn
     indexSource,
     /name: "sv_plan_pitch_gesture"[\s\S]*?gestures:\s*\{[\s\S]*?maxItems: TECHNIQUE_IR_MAX_TECHNIQUES/
   );
-  assert.match(indexSource, /minimum: -CANONICAL_PHASE_LIMIT_RAD/);
-  assert.match(indexSource, /maximum: CANONICAL_PHASE_LIMIT_RAD/);
+  assert.match(
+    indexSource,
+    /\.\.\.PITCH_GESTURE_REQUEST_POLICY\.vibrato\.phaseRad/
+  );
   assert.match(
     plannerSource,
     /request\.gestures\.length > TECHNIQUE_IR_MAX_TECHNIQUES/
@@ -1105,7 +1108,8 @@ test("pitch-gesture planner and schema use the canonical technique limits", asyn
     hostInterpolationSource,
     /\.slice\(0, HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS\)/
   );
-  assert.match(plannerSource, /-CANONICAL_PHASE_LIMIT_RAD/);
+  assert.match(plannerSource, /minimum: -CANONICAL_PHASE_LIMIT_RAD/);
+  assert.match(plannerSource, /maximum: CANONICAL_PHASE_LIMIT_RAD/);
   assert.doesNotMatch(plannerSource, /const MAX_(?:GESTURES|VERIFICATION_)/);
   assert.doesNotMatch(plannerSource, /const PHASE_LIMIT_RAD/);
 });
@@ -1193,6 +1197,72 @@ test("historical contract: pitch gesture option schemas keep exact bounds and de
     endRatio: { type: "number", minimum: 0, maximum: 1, default: 1 },
     envelopeScale: { type: "number", minimum: 0, maximum: 2, default: 1 },
   });
+});
+
+test("pitch gesture request policy owns runtime validation, defaults, and served schema", () => {
+  assert.deepEqual(PITCH_GESTURE_REQUEST_POLICY, {
+    retainCorrectionTarget: { default: false },
+    constraints: {
+      maxAbsPeakSemitone: { minimum: 0.000001, maximum: 1.5, default: 1.5 },
+      maxTotalPoints: { minimum: 2, maximum: 4000, default: 1200 },
+      maxFitErrorCent: { minimum: 0.000001, maximum: 20, default: 1 },
+    },
+    priority: { minimum: -100, maximum: 100, default: 0 },
+    transition: {
+      widthSeconds: { minimum: 1e-9, maximum: 2 },
+      richards: {
+        inflectionRatio: { minimum: 0.05, maximum: 0.95, default: 0.5 },
+        sharpness: { minimum: 1, maximum: 40, default: 6 },
+        asymmetryLogB: { minimum: -3, maximum: 3, default: 0 },
+      },
+    },
+    transient: {
+      peakSemitone: { minimum: -1.5, maximum: 1.5 },
+      peakTimeSeconds: { minimum: 0.005, maximum: 0.5 },
+      dampingRatio: {
+        minimum: 0,
+        maximum: 1,
+        defaultsByIntent: { overshoot: 0.5422, preparation: 0.6681 },
+      },
+      onsetSeconds: { minimum: -0.5, maximum: 0.5, default: 0 },
+      spanSeconds: { minimum: 1e-9, maximum: 2 },
+      tailPolicy: { default: "reject" },
+    },
+    vibrato: {
+      startRatio: { minimum: 0, maximum: 1, default: 0 },
+      endRatio: { minimum: 0, maximum: 1, default: 1 },
+      rateHz: { minimum: 0.5, maximum: 12, default: 5.5 },
+      depthSemitone: { minimum: 0.01, maximum: 2, default: 0.3 },
+      centerDriftSemitone: { minimum: -1, maximum: 1, default: 0 },
+      phaseRad: {
+        minimum: -CANONICAL_PHASE_LIMIT_RAD,
+        maximum: CANONICAL_PHASE_LIMIT_RAD,
+        default: 0,
+      },
+      fadeInSeconds: { minimum: 1e-9, maximum: 1, default: 0.3 },
+      fadeOutSeconds: { minimum: 1e-9, maximum: 1, default: 0.2 },
+      envelopeScale: { minimum: 0, maximum: 2, default: 1 },
+    },
+  });
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const plannerSource = readFileSync(path.join(sourceDir, "pitch-gesture-plan.js"), "utf8");
+  for (const pattern of [
+    /PITCH_GESTURE_REQUEST_POLICY\.retainCorrectionTarget\.default/,
+    /PITCH_GESTURE_REQUEST_POLICY\.constraints/,
+    /PITCH_GESTURE_REQUEST_POLICY\.priority/,
+    /PITCH_GESTURE_REQUEST_POLICY\.transition\.widthSeconds/,
+    /PITCH_GESTURE_REQUEST_POLICY\.transient/,
+    /PITCH_GESTURE_REQUEST_POLICY\.vibrato/,
+    /function optionalNumber\(value, policy, path/,
+  ]) {
+    assert.match(plannerSource, pattern);
+  }
+  assert.doesNotMatch(plannerSource, /PITCH_GESTURE_DEFAULTS/);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/PITCH_GESTURE_REQUEST_POLICY/g)?.length, 34);
+  assert.doesNotMatch(indexSource, /CANONICAL_PHASE_LIMIT_RAD/);
 });
 
 test("served request cardinalities use their service runtime owners", async () => {

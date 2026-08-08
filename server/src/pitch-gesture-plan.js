@@ -46,13 +46,49 @@ import {
 import { codedError } from "./coded-error.js";
 import { isPlainRecord } from "./value-shape.js";
 
-export const PITCH_GESTURE_DEFAULTS = Object.freeze({
-  retainCorrectionTarget: false,
-  constraints: Object.freeze({
-    maxAbsPeakSemitone: 1.5,
-    maxTotalPoints: 1200,
-    maxFitErrorCent: 1,
-  }),
+export const PITCH_GESTURE_REQUEST_POLICY = deepFreeze({
+  retainCorrectionTarget: { default: false },
+  constraints: {
+    maxAbsPeakSemitone: { minimum: 0.000001, maximum: 1.5, default: 1.5 },
+    maxTotalPoints: { minimum: 2, maximum: 4000, default: 1200 },
+    maxFitErrorCent: { minimum: 0.000001, maximum: 20, default: 1 },
+  },
+  priority: { minimum: -100, maximum: 100, default: 0 },
+  transition: {
+    widthSeconds: { minimum: 1e-9, maximum: 2 },
+    richards: {
+      inflectionRatio: { minimum: 0.05, maximum: 0.95, default: 0.5 },
+      sharpness: { minimum: 1, maximum: 40, default: 6 },
+      asymmetryLogB: { minimum: -3, maximum: 3, default: 0 },
+    },
+  },
+  transient: {
+    peakSemitone: { minimum: -1.5, maximum: 1.5 },
+    peakTimeSeconds: { minimum: 0.005, maximum: 0.5 },
+    dampingRatio: {
+      minimum: 0,
+      maximum: 1,
+      defaultsByIntent: { overshoot: 0.5422, preparation: 0.6681 },
+    },
+    onsetSeconds: { minimum: -0.5, maximum: 0.5, default: 0 },
+    spanSeconds: { minimum: 1e-9, maximum: 2 },
+    tailPolicy: { default: "reject" },
+  },
+  vibrato: {
+    startRatio: { minimum: 0, maximum: 1, default: 0 },
+    endRatio: { minimum: 0, maximum: 1, default: 1 },
+    rateHz: { minimum: 0.5, maximum: 12, default: 5.5 },
+    depthSemitone: { minimum: 0.01, maximum: 2, default: 0.3 },
+    centerDriftSemitone: { minimum: -1, maximum: 1, default: 0 },
+    phaseRad: {
+      minimum: -CANONICAL_PHASE_LIMIT_RAD,
+      maximum: CANONICAL_PHASE_LIMIT_RAD,
+      default: 0,
+    },
+    fadeInSeconds: { minimum: 1e-9, maximum: 1, default: 0.3 },
+    fadeOutSeconds: { minimum: 1e-9, maximum: 1, default: 0.2 },
+    envelopeScale: { minimum: 0, maximum: 2, default: 1 },
+  },
 });
 export const PITCH_GESTURE_TYPES = Object.freeze(["transition", "transient", "vibrato"]);
 export const TRANSIENT_INTENTS = Object.freeze(["overshoot", "preparation"]);
@@ -208,7 +244,7 @@ function normalizePlanRequest(request) {
     occurrence: request.occurrence,
     gestures: request.gestures.map(normalizeGesture),
     retainCorrectionTarget:
-      request.retainCorrectionTarget ?? PITCH_GESTURE_DEFAULTS.retainCorrectionTarget,
+      request.retainCorrectionTarget ?? PITCH_GESTURE_REQUEST_POLICY.retainCorrectionTarget.default,
     constraints: normalizeConstraints(request.constraints),
   };
 }
@@ -233,7 +269,11 @@ function normalizeTransition(value, path) {
   }
   if (!isPlainRecord(value.width)) throw codedError("INVALID_ARGUMENTS", `${path}.width must be an object`);
   assertKnownKeys(value.width, ["seconds"], `${path}.width`);
-  requireNumber(value.width.seconds, 1e-9, 2, `${path}.width.seconds`);
+  requireNumber(
+    value.width.seconds,
+    PITCH_GESTURE_REQUEST_POLICY.transition.widthSeconds,
+    `${path}.width.seconds`
+  );
   if (!isPlainRecord(value.curve)) throw codedError("INVALID_ARGUMENTS", `${path}.curve must be an object`);
   if (value.curve.family === "linear") {
     assertKnownKeys(value.curve, ["family"], `${path}.curve`);
@@ -262,9 +302,21 @@ function normalizeTransition(value, path) {
     width: { seconds: value.width.seconds },
     curve: {
       family: "richards",
-      inflectionRatio: optionalNumber(value.curve.inflectionRatio, 0.05, 0.95, 0.5, `${path}.curve.inflectionRatio`),
-      sharpness: optionalNumber(value.curve.sharpness, 1, 40, 6, `${path}.curve.sharpness`),
-      asymmetryLogB: optionalNumber(value.curve.asymmetryLogB, -3, 3, 0, `${path}.curve.asymmetryLogB`),
+      inflectionRatio: optionalNumber(
+        value.curve.inflectionRatio,
+        PITCH_GESTURE_REQUEST_POLICY.transition.richards.inflectionRatio,
+        `${path}.curve.inflectionRatio`
+      ),
+      sharpness: optionalNumber(
+        value.curve.sharpness,
+        PITCH_GESTURE_REQUEST_POLICY.transition.richards.sharpness,
+        `${path}.curve.sharpness`
+      ),
+      asymmetryLogB: optionalNumber(
+        value.curve.asymmetryLogB,
+        PITCH_GESTURE_REQUEST_POLICY.transition.richards.asymmetryLogB,
+        `${path}.curve.asymmetryLogB`
+      ),
     },
   };
 }
@@ -290,17 +342,17 @@ function normalizeTransient(value, path) {
   if (!TRANSIENT_INTENTS.includes(value.intent)) {
     throw codedError("INVALID_ARGUMENTS", `${path}.intent must be overshoot or preparation`);
   }
-  requireNumber(value.peakSemitone, -1.5, 1.5, `${path}.peakSemitone`);
-  requireNumber(value.peakTimeSeconds, 0.005, 0.5, `${path}.peakTimeSeconds`);
-  requireNumber(value.spanSeconds, 1e-9, 2, `${path}.spanSeconds`);
+  const policy = PITCH_GESTURE_REQUEST_POLICY.transient;
+  requireNumber(value.peakSemitone, policy.peakSemitone, `${path}.peakSemitone`);
+  requireNumber(value.peakTimeSeconds, policy.peakTimeSeconds, `${path}.peakTimeSeconds`);
+  requireNumber(value.spanSeconds, policy.spanSeconds, `${path}.spanSeconds`);
   const dampingRatio = optionalNumber(
     value.dampingRatio,
-    0,
-    1,
-    value.intent === "overshoot" ? 0.5422 : 0.6681,
+    policy.dampingRatio,
     `${path}.dampingRatio`,
+    policy.dampingRatio.defaultsByIntent[value.intent]
   );
-  const tailPolicy = value.tailPolicy ?? "reject";
+  const tailPolicy = value.tailPolicy ?? policy.tailPolicy.default;
   if (!TRANSIENT_TAIL_POLICIES.includes(tailPolicy)) {
     throw codedError("INVALID_ARGUMENTS", `${path}.tailPolicy must be reject or continuous_taper`);
   }
@@ -322,7 +374,7 @@ function normalizeTransient(value, path) {
     peakSemitone: value.peakSemitone,
     peakTimeSeconds: value.peakTimeSeconds,
     dampingRatio,
-    onsetSeconds: optionalNumber(value.onsetSeconds, -0.5, 0.5, 0, `${path}.onsetSeconds`),
+    onsetSeconds: optionalNumber(value.onsetSeconds, policy.onsetSeconds, `${path}.onsetSeconds`),
     spanSeconds: value.spanSeconds,
     tailPolicy,
   };
@@ -351,11 +403,16 @@ function normalizeVibrato(value, path) {
       path,
     );
     requireNoteIndex(value.note, `${path}.note`);
-    const startRatio = optionalNumber(value.startRatio, 0, 1, 0, `${path}.startRatio`);
-    const endRatio = optionalNumber(value.endRatio, 0, 1, 1, `${path}.endRatio`);
+    const policy = PITCH_GESTURE_REQUEST_POLICY.vibrato;
+    const startRatio = optionalNumber(value.startRatio, policy.startRatio, `${path}.startRatio`);
+    const endRatio = optionalNumber(value.endRatio, policy.endRatio, `${path}.endRatio`);
     assertStrictOrder(startRatio, endRatio, "startRatio", "endRatio", path);
-    const rateHz = optionalNumber(value.rateHz, 0.5, 12, 5.5, `${path}.rateHz`);
-    const depthSemitone = optionalNumber(value.depthSemitone, 0.01, 2, 0.3, `${path}.depthSemitone`);
+    const rateHz = optionalNumber(value.rateHz, policy.rateHz, `${path}.rateHz`);
+    const depthSemitone = optionalNumber(
+      value.depthSemitone,
+      policy.depthSemitone,
+      `${path}.depthSemitone`
+    );
     return {
       type: "vibrato",
       source: "explicit_pitch_delta",
@@ -364,25 +421,26 @@ function normalizeVibrato(value, path) {
       startRatio,
       endRatio,
       rateHz,
-      endRateHz: optionalNumber(value.endRateHz, 0.5, 12, rateHz, `${path}.endRateHz`),
+      endRateHz: optionalNumber(value.endRateHz, policy.rateHz, `${path}.endRateHz`, rateHz),
       depthSemitone,
       endDepthSemitone: optionalNumber(
         value.endDepthSemitone,
-        0.01,
-        2,
-        depthSemitone,
+        policy.depthSemitone,
         `${path}.endDepthSemitone`,
+        depthSemitone
       ),
-      centerDriftSemitone: optionalNumber(value.centerDriftSemitone, -1, 1, 0, `${path}.centerDriftSemitone`),
+      centerDriftSemitone: optionalNumber(
+        value.centerDriftSemitone,
+        policy.centerDriftSemitone,
+        `${path}.centerDriftSemitone`
+      ),
       phaseRad: optionalNumber(
         value.phaseRad,
-        -CANONICAL_PHASE_LIMIT_RAD,
-        CANONICAL_PHASE_LIMIT_RAD,
-        0,
+        policy.phaseRad,
         `${path}.phaseRad`
       ),
-      fadeInSeconds: optionalNumber(value.fadeInSeconds, 1e-9, 1, 0.3, `${path}.fadeInSeconds`),
-      fadeOutSeconds: optionalNumber(value.fadeOutSeconds, 1e-9, 1, 0.2, `${path}.fadeOutSeconds`),
+      fadeInSeconds: optionalNumber(value.fadeInSeconds, policy.fadeInSeconds, `${path}.fadeInSeconds`),
+      fadeOutSeconds: optionalNumber(value.fadeOutSeconds, policy.fadeOutSeconds, `${path}.fadeOutSeconds`),
     };
   }
   if (value.source !== "host_envelope") {
@@ -394,8 +452,9 @@ function normalizeVibrato(value, path) {
     path,
   );
   requireNoteIndex(value.note, `${path}.note`);
-  const startRatio = optionalNumber(value.startRatio, 0, 1, 0, `${path}.startRatio`);
-  const endRatio = optionalNumber(value.endRatio, 0, 1, 1, `${path}.endRatio`);
+  const policy = PITCH_GESTURE_REQUEST_POLICY.vibrato;
+  const startRatio = optionalNumber(value.startRatio, policy.startRatio, `${path}.startRatio`);
+  const endRatio = optionalNumber(value.endRatio, policy.endRatio, `${path}.endRatio`);
   assertStrictOrder(startRatio, endRatio, "startRatio", "endRatio", path);
   return {
     type: "vibrato",
@@ -404,35 +463,36 @@ function normalizeVibrato(value, path) {
     priority: normalizePriority(value.priority, `${path}.priority`),
     startRatio,
     endRatio,
-    envelopeScale: optionalNumber(value.envelopeScale, 0, 2, 1, `${path}.envelopeScale`),
+    envelopeScale: optionalNumber(value.envelopeScale, policy.envelopeScale, `${path}.envelopeScale`),
   };
 }
 
 function normalizeConstraints(value) {
-  if (value === undefined) return { ...PITCH_GESTURE_DEFAULTS.constraints };
+  const policy = PITCH_GESTURE_REQUEST_POLICY.constraints;
+  if (value === undefined) {
+    return {
+      maxAbsPeakSemitone: policy.maxAbsPeakSemitone.default,
+      maxTotalPoints: policy.maxTotalPoints.default,
+      maxFitErrorCent: policy.maxFitErrorCent.default,
+    };
+  }
   if (!isPlainRecord(value)) throw codedError("INVALID_ARGUMENTS", "constraints must be an object");
   assertKnownKeys(value, ["maxAbsPeakSemitone", "maxTotalPoints", "maxFitErrorCent"], "constraints");
   return {
     maxAbsPeakSemitone: optionalNumber(
       value.maxAbsPeakSemitone,
-      1e-6,
-      1.5,
-      PITCH_GESTURE_DEFAULTS.constraints.maxAbsPeakSemitone,
-      "constraints.maxAbsPeakSemitone",
+      policy.maxAbsPeakSemitone,
+      "constraints.maxAbsPeakSemitone"
     ),
     maxTotalPoints: optionalInteger(
       value.maxTotalPoints,
-      2,
-      4000,
-      PITCH_GESTURE_DEFAULTS.constraints.maxTotalPoints,
-      "constraints.maxTotalPoints",
+      policy.maxTotalPoints,
+      "constraints.maxTotalPoints"
     ),
     maxFitErrorCent: optionalNumber(
       value.maxFitErrorCent,
-      1e-6,
-      20,
-      PITCH_GESTURE_DEFAULTS.constraints.maxFitErrorCent,
-      "constraints.maxFitErrorCent",
+      policy.maxFitErrorCent,
+      "constraints.maxFitErrorCent"
     ),
   };
 }
@@ -1705,30 +1765,40 @@ function requireNoteIndex(value, path) {
 }
 
 function normalizePriority(value, path) {
-  if (value === undefined) return 0;
-  if (!Number.isSafeInteger(value) || value < -100 || value > 100) {
-    throw codedError("INVALID_ARGUMENTS", `${path} must be an integer between -100 and 100`);
+  const policy = PITCH_GESTURE_REQUEST_POLICY.priority;
+  if (value === undefined) return policy.default;
+  if (!Number.isSafeInteger(value) || value < policy.minimum || value > policy.maximum) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `${path} must be an integer between ${policy.minimum} and ${policy.maximum}`
+    );
   }
   return value;
 }
 
-function optionalNumber(value, minimum, maximum, fallback, path) {
+function optionalNumber(value, policy, path, fallback = policy.default) {
   if (value === undefined) return fallback;
-  requireNumber(value, minimum, maximum, path);
+  requireNumber(value, policy, path);
   return value;
 }
 
-function optionalInteger(value, minimum, maximum, fallback, path) {
-  if (value === undefined) return fallback;
-  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
-    throw codedError("INVALID_ARGUMENTS", `${path} must be an integer between ${minimum} and ${maximum}`);
+function optionalInteger(value, policy, path) {
+  if (value === undefined) return policy.default;
+  if (!Number.isSafeInteger(value) || value < policy.minimum || value > policy.maximum) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `${path} must be an integer between ${policy.minimum} and ${policy.maximum}`
+    );
   }
   return value;
 }
 
-function requireNumber(value, minimum, maximum, path) {
-  if (!Number.isFinite(value) || value < minimum || value > maximum) {
-    throw codedError("INVALID_ARGUMENTS", `${path} must be a number between ${minimum} and ${maximum}`);
+function requireNumber(value, policy, path) {
+  if (!Number.isFinite(value) || value < policy.minimum || value > policy.maximum) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `${path} must be a number between ${policy.minimum} and ${policy.maximum}`
+    );
   }
 }
 
