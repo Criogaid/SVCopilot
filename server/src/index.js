@@ -1735,7 +1735,7 @@ export const TOOLS = [
         },
         harmonicWindow: {
           enum: HARMONIC_WINDOW_SIZES,
-          default: "bar",
+          ...PHRASE_ANALYSIS_OPTION_POLICY.harmonicWindow,
           description:
             "chordCandidates only: the span aggregated into one harmonic window. Notes spanning a boundary contribute their overlapping duration to each window.",
         },

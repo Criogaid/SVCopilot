@@ -3012,8 +3012,9 @@ test("historical contract: phrase analysis option schemas keep exact defaults an
   });
 });
 
-test("phrase analysis numeric options have one runtime and schema owner", () => {
+test("phrase analysis options have one runtime and schema owner", () => {
   assert.deepEqual(PHRASE_ANALYSIS_OPTION_POLICY, {
+    harmonicWindow: { default: "bar" },
     ambiguityThreshold: { minimum: 0, maximum: 1, default: 0.08 },
     maxChordCandidates: { minimum: 2, maximum: 12, default: 4 },
     maxCadenceCandidates: { minimum: 2, maximum: 8, default: 3 },
@@ -3033,7 +3034,7 @@ test("phrase analysis numeric options have one runtime and schema owner", () => 
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(
     indexSource.match(/\.\.\.PHRASE_ANALYSIS_OPTION_POLICY\./g)?.length,
-    4
+    5
   );
 });
 

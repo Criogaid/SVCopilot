@@ -43,6 +43,7 @@ export const PHRASE_ANALYSIS_INCLUDES = Object.freeze([
 ]);
 export const HARMONIC_WINDOW_SIZES = Object.freeze(["bar", "half_bar"]);
 export const PHRASE_ANALYSIS_OPTION_POLICY = Object.freeze({
+  harmonicWindow: Object.freeze({ default: "bar" }),
   ambiguityThreshold: Object.freeze({ minimum: 0, maximum: 1, default: 0.08 }),
   maxChordCandidates: Object.freeze({ minimum: 2, maximum: 12, default: 4 }),
   maxCadenceCandidates: Object.freeze({ minimum: 2, maximum: 8, default: 3 }),
@@ -644,7 +645,8 @@ function normalizeAnalyzeRequest(request) {
     include = new Set(request.include);
   }
   const phraseGapQuarter = normalizePhraseGapQuarter(request.phraseGapQuarter);
-  const harmonicWindow = request.harmonicWindow ?? "bar";
+  const harmonicWindow =
+    request.harmonicWindow ?? PHRASE_ANALYSIS_OPTION_POLICY.harmonicWindow.default;
   if (!HARMONIC_WINDOW_SIZES.includes(harmonicWindow)) {
     throw codedError("INVALID_ARGUMENTS", 'harmonicWindow must be "bar" or "half_bar"');
   }
