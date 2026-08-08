@@ -117,6 +117,7 @@ import {
   NOTE_ANCHOR_POSITIONS,
   NOTE_GAP_POSITIONS,
   PARAMETER_CURVE_READ_POLICY,
+  PARAMETER_CURVE_WRITE_POLICY,
   ParameterCurveService,
 } from "./parameter-curve.js";
 import { PITCH_CONTROL_LIMITS } from "./pitch-control.js";
@@ -597,7 +598,7 @@ const CURVE_RANGE_SCHEMA = {
   properties: {
     fromBlick: { type: "integer" },
     toBlick: { type: "integer" },
-    coordinate: { enum: CURVE_COORDINATES, default: "local" },
+    coordinate: { enum: CURVE_COORDINATES, ...PARAMETER_CURVE_WRITE_POLICY.coordinate },
     from: CURVE_POSITION_SCHEMA,
     to: CURVE_POSITION_SCHEMA,
   },
@@ -636,15 +637,15 @@ const DENSE_TABLE_SCHEMA = {
     },
     points: {
       type: "array",
-      maxItems: 2000,
-      items: { type: "array", maxItems: 64 },
+      ...PARAMETER_CURVE_WRITE_POLICY.points,
+      items: { type: "array", maxItems: DENSE_CODEC_LIMITS.columns },
     },
   },
   required: ["encoding", "schemaVersion", "columns", "points"],
 };
 const CURVE_POINTS_INPUT_SCHEMA = {
   anyOf: [
-    { type: "array", maxItems: 2000, items: CURVE_POINT_SCHEMA },
+    { type: "array", ...PARAMETER_CURVE_WRITE_POLICY.points, items: CURVE_POINT_SCHEMA },
     DENSE_TABLE_SCHEMA,
   ],
   description:

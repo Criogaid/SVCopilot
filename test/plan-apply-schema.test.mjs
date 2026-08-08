@@ -110,6 +110,7 @@ import {
   NOTE_ANCHOR_POSITIONS,
   NOTE_GAP_POSITIONS,
   PARAMETER_CURVE_READ_POLICY,
+  PARAMETER_CURVE_WRITE_POLICY,
 } from "../server/src/parameter-curve.js";
 import { PITCH_CONTROL_LIMITS } from "../server/src/pitch-control.js";
 import { PITCH_CONTROL_WAIT_KINDS } from "../server/src/pitch-control-patch.js";
@@ -3271,6 +3272,46 @@ test("parameter-curve vocabularies have one runtime and schema owner", async () 
   assert.doesNotMatch(indexSource, /\["start", "end"\]/);
   assert.doesNotMatch(indexSource, /\["onset", "center", "end", "ratio"\]/);
   assert.doesNotMatch(indexSource, /\["start", "center", "end", "ratio"\]/);
+});
+
+test("parameter-curve write policy has one runtime and schema owner", async () => {
+  assert.deepEqual(PARAMETER_CURVE_WRITE_POLICY, {
+    coordinate: { default: "local" },
+    points: { maxItems: 2000 },
+  });
+
+  const schemas = await fetchServedSchemas([
+    "sv_patch_parameter_curves",
+    "sv_edit_phrase",
+  ]);
+  for (const name of ["sv_patch_parameter_curves", "sv_edit_phrase"]) {
+    const curve = schemaAt(schemas[name], ["properties", "curves", "items"]);
+    assert.equal(
+      curve.properties.range.properties.coordinate.default,
+      PARAMETER_CURVE_WRITE_POLICY.coordinate.default,
+      `${name}.coordinate.default`
+    );
+    assert.equal(
+      curve.properties.points.anyOf[0].maxItems,
+      PARAMETER_CURVE_WRITE_POLICY.points.maxItems,
+      `${name}.points.maxItems`
+    );
+    assert.equal(
+      curve.properties.points.anyOf[1].properties.points.maxItems,
+      PARAMETER_CURVE_WRITE_POLICY.points.maxItems,
+      `${name}.dense.points.maxItems`
+    );
+  }
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const serviceSource = readFileSync(path.join(sourceDir, "parameter-curve.js"), "utf8");
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(serviceSource.match(/\bPARAMETER_CURVE_WRITE_POLICY\b/g)?.length, 4);
+  assert.equal(indexSource.match(/\bPARAMETER_CURVE_WRITE_POLICY\b/g)?.length, 4);
+  assert.doesNotMatch(serviceSource, /decodedPoints\.length > 2000/);
+  assert.doesNotMatch(serviceSource, /coordinate \?\? "local"/);
+  assert.doesNotMatch(indexSource, /maxItems: 2000/);
+  assert.doesNotMatch(indexSource, /default: "local"/);
 });
 
 test("range snapshot include kinds have one runtime and schema owner", async () => {

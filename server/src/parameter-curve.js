@@ -40,6 +40,10 @@ export const MAX_CURVE_OPERATIONS_PER_TRANSACTION = 256;
 export const PARAMETER_CURVE_READ_POLICY = Object.freeze({
   maxPoints: Object.freeze({ minimum: 1, maximum: 2000, default: MAX_INLINE_POINTS }),
 });
+export const PARAMETER_CURVE_WRITE_POLICY = Object.freeze({
+  coordinate: Object.freeze({ default: "local" }),
+  points: Object.freeze({ maxItems: 2000 }),
+});
 export const CURVE_COORDINATES = Object.freeze(["local", "absolute"]);
 export const CURVE_EDIT_MODES = Object.freeze(["replace", "add", "scale"]);
 export const CURVE_OFFSET_UNITS = Object.freeze(["blick", "quarter", "beat"]);
@@ -823,7 +827,7 @@ async function resolveCurvePoints(capture, target, points, inputRange) {
   const resolved = [];
   for (const point of points) {
     if (point.kind === "blick") {
-      const coordinate = inputRange.coordinate ?? "local";
+      const coordinate = inputRange.coordinate ?? PARAMETER_CURVE_WRITE_POLICY.coordinate.default;
       const localBlick =
         coordinate === "absolute"
           ? point.blick - target.groupTimeOffsetBlick
@@ -2220,8 +2224,9 @@ export function normalizeCurveInput(request) {
         "replace mode requires a points array or dense-table-v1 envelope"
       );
     }
-    if (decodedPoints.length > 2000) {
-      throw codedError("INVALID_ARGUMENTS", "points must contain at most 2000 items");
+    const maxPoints = PARAMETER_CURVE_WRITE_POLICY.points.maxItems;
+    if (decodedPoints.length > maxPoints) {
+      throw codedError("INVALID_ARGUMENTS", `points must contain at most ${maxPoints} items`);
     }
     points = decodedPoints.map((point, index) => normalizeCurvePoint(point, index));
   } else {
@@ -2530,7 +2535,7 @@ function normalizeRange(range) {
       "range must be {fromBlick, toBlick, coordinate?} with integer toBlick > fromBlick"
     );
   }
-  const coordinate = range.coordinate ?? "local";
+  const coordinate = range.coordinate ?? PARAMETER_CURVE_WRITE_POLICY.coordinate.default;
   if (!CURVE_COORDINATES.includes(coordinate)) {
     throw codedError("INVALID_ARGUMENTS", 'range.coordinate must be "local" or "absolute"');
   }
