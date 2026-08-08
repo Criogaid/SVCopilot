@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   EXPRESSION_PLAN_DEFAULTS,
   ExpressionPlanService,
+  segmentPhrases,
 } from "../server/src/expression-plan.js";
 import { normalizeCurveInput, normalizeTarget } from "../server/src/parameter-curve.js";
 import { SnapshotStore } from "../server/src/snapshot.js";
@@ -17,6 +18,24 @@ const Q = 705_600_000;
 function createStore() {
   return new SnapshotStore({ now: () => 1000 });
 }
+
+test("historical contract: phrase segmentation uses an inclusive gap and stable climax tie-break", () => {
+  const notes = [
+    { id: "a", absOnsetBlick: 0, absEndBlick: 10, targetSemitone: 60, durationBlick: 10 },
+    { id: "b", absOnsetBlick: 19, absEndBlick: 21, targetSemitone: 64, durationBlick: 2 },
+    { id: "c", absOnsetBlick: 31, absEndBlick: 36, targetSemitone: 64, durationBlick: 5 },
+    { id: "d", absOnsetBlick: 41, absEndBlick: 51, targetSemitone: 64, durationBlick: 10 },
+  ];
+
+  const phrases = segmentPhrases(notes, 10);
+
+  assert.deepEqual(
+    phrases.map((phrase) => phrase.notes.map((note) => note.id)),
+    [["a", "b"], ["c", "d"]]
+  );
+  assert.equal(phrases[0].climax, notes[1]);
+  assert.equal(phrases[1].climax, notes[3]);
+});
 
 function createStoredContext(store, options = {}) {
   const {
