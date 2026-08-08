@@ -104,6 +104,49 @@ test("full-strength 1/8 quantization snaps offsets and emits expected preconditi
   assert.deepEqual(first.expected, { onsetBlick: Q / 8, durationBlick: Q });
   assert.deepEqual(first.set, { onsetBlick: 0 });
   assert.equal(result.provenance.humanize, "not_provided_conflicts_with_deterministic_planner_contract");
+
+  const explicitDefaults = await createService(store).plan({
+    contextId: stored.contextId,
+    grid: { division: "1/8" },
+    strength: 1,
+    swing: 0,
+    quantizeDurations: false,
+  });
+  assert.deepEqual(sealedRequest(explicitDefaults), sealedRequest(result));
+});
+
+test("historical contract: quantize options keep exact open and closed bounds", async () => {
+  const store = createStore();
+  const { stored } = createStoredContext(store, {
+    notes: [{ onsetBlick: Q / 8, durationBlick: Q }],
+  });
+  const service = createService(store);
+  const base = { contextId: stored.contextId, grid: { division: "1/8" } };
+
+  for (const options of [
+    { strength: Number.EPSILON },
+    { strength: 1 },
+    { swing: 0 },
+    { swing: 1 },
+    { quantizeDurations: false },
+    { quantizeDurations: true },
+  ]) {
+    const result = await service.plan({ ...base, ...options });
+    assert.equal(result.ok, true, JSON.stringify(options));
+  }
+
+  for (const [options, message] of [
+    [{ strength: 0 }, "strength must be a number in (0, 1]"],
+    [{ strength: 1.01 }, "strength must be a number in (0, 1]"],
+    [{ swing: -0.01 }, "swing must be a number in [0, 1]"],
+    [{ swing: 1.01 }, "swing must be a number in [0, 1]"],
+    [{ quantizeDurations: "false" }, "quantizeDurations must be a boolean"],
+  ]) {
+    await assert.rejects(
+      service.plan({ ...base, ...options }),
+      { code: "INVALID_ARGUMENTS", message }
+    );
+  }
 });
 
 test("strength interpolates linearly toward the grid target", async () => {

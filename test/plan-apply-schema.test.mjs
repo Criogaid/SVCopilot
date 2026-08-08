@@ -1179,6 +1179,30 @@ test("phrase-edit request cardinalities have one transaction owner", async () =>
   assert.doesNotMatch(serviceSource, /const MAX_(?:CURVES|NOTE_PATCHES|STRUCTURE_OPERATIONS)/);
 });
 
+test("historical contract: quantize option schemas keep exact bounds and defaults", async () => {
+  const schemas = await fetchServedSchemas(["sv_quantize_notes"]);
+  const properties = schemas.sv_quantize_notes.properties;
+  assert.deepEqual(properties.strength, {
+    type: "number",
+    exclusiveMinimum: 0,
+    maximum: 1,
+    default: 1,
+    description: properties.strength.description,
+  });
+  assert.deepEqual(properties.swing, {
+    type: "number",
+    minimum: 0,
+    maximum: 1,
+    default: 0,
+    description: properties.swing.description,
+  });
+  assert.deepEqual(properties.quantizeDurations, {
+    type: "boolean",
+    default: false,
+    description: properties.quantizeDurations.description,
+  });
+});
+
 test("expression request policy owns runtime validation and served schema", async () => {
   const expectedPolicy = {
     gestures: { maxItems: 32 },
