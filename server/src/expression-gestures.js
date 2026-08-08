@@ -12,13 +12,14 @@ export const HAIRPIN_PARAMETER_ORDER = Object.freeze([
   "gender",
 ]);
 
-const HAIRPIN_LIMITS = Object.freeze({
-  loudness: { max: 24, unit: "dB" },
-  tension: { max: 1, unit: "ratio" },
-  breathiness: { max: 1, unit: "ratio" },
-  voicing: { max: 1, unit: "ratio" },
-  gender: { max: 1, unit: "ratio" },
+export const HAIRPIN_AMOUNT_POLICY = Object.freeze({
+  loudness: Object.freeze({ minimum: -24, maximum: 24 }),
+  tension: Object.freeze({ minimum: -1, maximum: 1 }),
+  breathiness: Object.freeze({ minimum: -1, maximum: 1 }),
+  voicing: Object.freeze({ minimum: -1, maximum: 1 }),
+  gender: Object.freeze({ minimum: -1, maximum: 1 }),
 });
+export const HAIRPIN_PEAK_POLICY = Object.freeze({ minimum: 0.05, maximum: 0.95, default: 0.6 });
 
 const ALLOWED_HAIRPIN_FIELDS = Object.freeze(["type", "from", "to", "peak", "amounts"]);
 
@@ -63,11 +64,19 @@ export function assertExpressionGestureShapes(gestures) {
         { path: `${path}/amounts`, rule: HAIRPIN_PARAMETER_ORDER.join(", ") },
       );
     }
-    checkNumber(gesture.peak, 0.05, 0.95, `${path}/peak`);
+    checkNumber(
+      gesture.peak,
+      HAIRPIN_PEAK_POLICY.minimum,
+      HAIRPIN_PEAK_POLICY.maximum,
+      `${path}/peak`
+    );
     for (const parameter of HAIRPIN_PARAMETER_ORDER) {
       if (!Object.hasOwn(gesture.amounts, parameter)) continue;
       const amount = gesture.amounts[parameter];
-      checkNumber(amount, -HAIRPIN_LIMITS[parameter].max, HAIRPIN_LIMITS[parameter].max, `${path}/amounts/${parameter}`, { required: true });
+      const policy = HAIRPIN_AMOUNT_POLICY[parameter];
+      checkNumber(amount, policy.minimum, policy.maximum, `${path}/amounts/${parameter}`, {
+        required: true,
+      });
       if (amount === 0) {
         throw codedError("INVALID_ARGUMENTS", "hairpin amount must be non-zero", {
           path: `${path}/amounts/${parameter}`,

@@ -45,6 +45,10 @@ import {
   ExpressionPlanService,
 } from "../server/src/expression-plan.js";
 import {
+  HAIRPIN_AMOUNT_POLICY,
+  HAIRPIN_PEAK_POLICY,
+} from "../server/src/expression-gestures.js";
+import {
   MAX_EXPECTED_NOTES_PER_TRANSACTION,
   normalizeExpectedNotes,
 } from "../server/src/expected-note-fingerprint.js";
@@ -1225,6 +1229,28 @@ test("historical contract: hairpin schemas keep exact value policy", async () =>
     voicing: { type: "number", minimum: -1, maximum: 1 },
     gender: { type: "number", minimum: -1, maximum: 1 },
   });
+});
+
+test("hairpin values have one validator, compiler, and schema owner", () => {
+  assert.deepEqual(HAIRPIN_PEAK_POLICY, { minimum: 0.05, maximum: 0.95, default: 0.6 });
+  assert.deepEqual(HAIRPIN_AMOUNT_POLICY, {
+    loudness: { minimum: -24, maximum: 24 },
+    tension: { minimum: -1, maximum: 1 },
+    breathiness: { minimum: -1, maximum: 1 },
+    voicing: { minimum: -1, maximum: 1 },
+    gender: { minimum: -1, maximum: 1 },
+  });
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const validatorSource = readFileSync(path.join(sourceDir, "expression-gestures.js"), "utf8");
+  const compilerSource = readFileSync(path.join(sourceDir, "expression-plan.js"), "utf8");
+  assert.match(validatorSource, /HAIRPIN_PEAK_POLICY\.minimum/);
+  assert.match(validatorSource, /HAIRPIN_AMOUNT_POLICY\[parameter\]/);
+  assert.match(compilerSource, /HAIRPIN_PEAK_POLICY\.default/);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/\.\.\.HAIRPIN_AMOUNT_POLICY\./g)?.length, 5);
+  assert.equal(indexSource.match(/\.\.\.HAIRPIN_PEAK_POLICY/g)?.length, 1);
 });
 
 test("vocal-context budget policy owns defaults, bounds, and served schema", async () => {

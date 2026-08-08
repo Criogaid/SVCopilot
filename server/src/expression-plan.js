@@ -21,6 +21,7 @@ import { resolveMutationScope } from "./scope-source.js";
 import {
   assertExpressionGestureShapes,
   expandExpressionGestures,
+  HAIRPIN_PEAK_POLICY,
 } from "./expression-gestures.js";
 import { codedError } from "./coded-error.js";
 import { assertKnownKeys } from "./assert-known-keys.js";
@@ -302,7 +303,7 @@ function instantiateHairpin(gesture, loaded, input, meta) {
   }
   const parameter = gesture.parameter ?? "loudness";
   const amount = gesture.amount ?? (parameter === "loudness" ? 3 : 0.15);
-  const peak = gesture.peakPosition ?? 0.6;
+  const peak = gesture.peakPosition ?? HAIRPIN_PEAK_POLICY.default;
   const from = fromNote.absOnsetBlick;
   const to = toNote.absEndBlick;
   return {

@@ -58,6 +58,10 @@ import {
   PitchTechniqueAnalysisService,
 } from "./pitch-technique-analysis.js";
 import {
+  HAIRPIN_AMOUNT_POLICY,
+  HAIRPIN_PEAK_POLICY,
+} from "./expression-gestures.js";
+import {
   ExpressionPlanService,
   EXPRESSION_PLAN_REQUEST_POLICY,
   INTENT_EMOTIONS,
@@ -1570,14 +1574,14 @@ export const TOOLS = [
                 description:
                   "Peak delta per parameter in that parameter own unit. One hairpin can drive several non-pitch parameters over the same span.",
                 properties: {
-                  loudness: { type: "number", minimum: -24, maximum: 24 },
-                  tension: { type: "number", minimum: -1, maximum: 1 },
-                  breathiness: { type: "number", minimum: -1, maximum: 1 },
-                  voicing: { type: "number", minimum: -1, maximum: 1 },
-                  gender: { type: "number", minimum: -1, maximum: 1 },
+                  loudness: { type: "number", ...HAIRPIN_AMOUNT_POLICY.loudness },
+                  tension: { type: "number", ...HAIRPIN_AMOUNT_POLICY.tension },
+                  breathiness: { type: "number", ...HAIRPIN_AMOUNT_POLICY.breathiness },
+                  voicing: { type: "number", ...HAIRPIN_AMOUNT_POLICY.voicing },
+                  gender: { type: "number", ...HAIRPIN_AMOUNT_POLICY.gender },
                 },
               },
-              peak: { type: "number", minimum: 0.05, maximum: 0.95, default: 0.6 },
+              peak: { type: "number", ...HAIRPIN_PEAK_POLICY },
             },
             required: ["type", "from", "to", "amounts"],
           },
