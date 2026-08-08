@@ -52,7 +52,11 @@ import {
   MAX_EXPECTED_NOTES_PER_TRANSACTION,
   normalizeExpectedNotes,
 } from "../server/src/expected-note-fingerprint.js";
-import { HARMONY_KEY_MODES, HarmonyPlanService } from "../server/src/harmony-plan.js";
+import {
+  HARMONY_KEY_MODES,
+  HARMONY_REQUEST_POLICY,
+  HarmonyPlanService,
+} from "../server/src/harmony-plan.js";
 import {
   COMPUTED_PITCH_SAMPLING_FIELDS,
   COMPUTED_PITCH_SAMPLING_POLICY,
@@ -2462,6 +2466,25 @@ test("historical contract: harmony option schemas keep exact bounds and defaults
     items: NOTE_INDEX_SCHEMA,
     description: "Optional source-note subset, as 0-based indexes within the source NoteGroup.",
   });
+});
+
+test("harmony request policy owns runtime bounds, defaults, and served schema", () => {
+  assert.deepEqual(HARMONY_REQUEST_POLICY, {
+    interval: { octaveOffset: { minimum: -3, maximum: 3, default: 0 } },
+    register: { pitch: { minimum: 0, maximum: 127 } },
+    lyricsMode: { default: "copy" },
+    notes: { minItems: 1, maxItems: 2000 },
+  });
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const serviceSource = readFileSync(path.join(sourceDir, "harmony-plan.js"), "utf8");
+  assert.match(serviceSource, /octaveOffset < octaveOffsetPolicy\.minimum/);
+  assert.match(serviceSource, /minPitch < pitchPolicy\.minimum/);
+  assert.match(serviceSource, /request\.notes\.length < notesPolicy\.minItems/);
+  assert.match(serviceSource, /HARMONY_REQUEST_POLICY\.lyricsMode\.default/);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.equal(indexSource.match(/\.\.\.HARMONY_REQUEST_POLICY\./g)?.length, 5);
 });
 
 test("served schemas preserve every ordered domain vocabulary", async () => {

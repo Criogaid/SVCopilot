@@ -43,6 +43,16 @@ export const HARMONY_LYRICS_MODES = Object.freeze(["copy", "sustain"]);
 
 export const HARMONY_INTERVAL_DEGREES = Object.freeze([1, 2, 3, 4, 5, 6, 7]);
 export const HARMONY_INTERVAL_DIRECTIONS = Object.freeze(["above", "below"]);
+export const HARMONY_REQUEST_POLICY = Object.freeze({
+  interval: Object.freeze({
+    octaveOffset: Object.freeze({ minimum: -3, maximum: 3, default: 0 }),
+  }),
+  register: Object.freeze({
+    pitch: Object.freeze({ minimum: 0, maximum: 127 }),
+  }),
+  lyricsMode: Object.freeze({ default: "copy" }),
+  notes: Object.freeze({ minItems: 1, maxItems: 2000 }),
+});
 
 // 旧命名 interval -> 广义 {degree, direction} 映射。sixth ≡ third 的转位（±5 级）。
 const LEGACY_INTERVAL_STEPS = Object.freeze({
@@ -820,33 +830,38 @@ function normalizeHarmonyRequest(request) {
     if (!isRecord(request.register)) throw codedError("INVALID_ARGUMENTS", "register must be an object");
     assertKnownKeys(request.register, ["minPitch", "maxPitch"], "register");
     const { minPitch, maxPitch } = request.register;
+    const pitchPolicy = HARMONY_REQUEST_POLICY.register.pitch;
     if (
       !Number.isSafeInteger(minPitch) ||
       !Number.isSafeInteger(maxPitch) ||
-      minPitch < 0 ||
-      maxPitch > 127 ||
+      minPitch < pitchPolicy.minimum ||
+      maxPitch > pitchPolicy.maximum ||
       minPitch >= maxPitch
     ) {
       throw codedError(
         "INVALID_ARGUMENTS",
-        "register must satisfy 0 <= minPitch < maxPitch <= 127"
+        `register must satisfy ${pitchPolicy.minimum} <= minPitch < maxPitch <= ${pitchPolicy.maximum}`
       );
     }
     register = { minPitch, maxPitch };
   }
-  const lyricsMode = request.lyricsMode ?? "copy";
+  const lyricsMode = request.lyricsMode ?? HARMONY_REQUEST_POLICY.lyricsMode.default;
   if (!HARMONY_LYRICS_MODES.includes(lyricsMode)) {
     throw codedError("INVALID_ARGUMENTS", `lyricsMode must be one of ${HARMONY_LYRICS_MODES.join(", ")}`);
   }
   if (request.notes !== undefined) {
+    const notesPolicy = HARMONY_REQUEST_POLICY.notes;
     if (
       !Array.isArray(request.notes) ||
-      request.notes.length === 0 ||
-      request.notes.length > 2000 ||
+      request.notes.length < notesPolicy.minItems ||
+      request.notes.length > notesPolicy.maxItems ||
       !request.notes.every((index) => Number.isSafeInteger(index) && index >= 0) ||
       new Set(request.notes).size !== request.notes.length
     ) {
-      throw codedError("INVALID_ARGUMENTS", "notes must be 1-2000 unique non-negative indexes");
+      throw codedError(
+        "INVALID_ARGUMENTS",
+        `notes must be ${notesPolicy.minItems}-${notesPolicy.maxItems} unique non-negative indexes`
+      );
     }
   }
   return {
@@ -893,9 +908,17 @@ function normalizeInterval(interval) {
       `harmony.interval.direction must be ${HARMONY_INTERVAL_DIRECTIONS.join(" or ")}`
     );
   }
-  const octaveOffset = interval.octaveOffset ?? 0;
-  if (!Number.isSafeInteger(octaveOffset) || Math.abs(octaveOffset) > 3) {
-    throw codedError("INVALID_ARGUMENTS", "harmony.interval.octaveOffset must be an integer in [-3, 3]");
+  const octaveOffsetPolicy = HARMONY_REQUEST_POLICY.interval.octaveOffset;
+  const octaveOffset = interval.octaveOffset ?? octaveOffsetPolicy.default;
+  if (
+    !Number.isSafeInteger(octaveOffset)
+    || octaveOffset < octaveOffsetPolicy.minimum
+    || octaveOffset > octaveOffsetPolicy.maximum
+  ) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `harmony.interval.octaveOffset must be an integer in [${octaveOffsetPolicy.minimum}, ${octaveOffsetPolicy.maximum}]`
+    );
   }
   return {
     degree: interval.degree,

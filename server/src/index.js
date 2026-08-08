@@ -77,6 +77,7 @@ import {
   HARMONY_INTERVALS,
   HARMONY_KEY_MODES,
   HARMONY_LYRICS_MODES,
+  HARMONY_REQUEST_POLICY,
 } from "./harmony-plan.js";
 import {
   HARMONY_SCALE_NAMES,
@@ -1941,7 +1942,10 @@ export const TOOLS = [
                   properties: {
                     degree: { enum: HARMONY_INTERVAL_DEGREES },
                     direction: { enum: HARMONY_INTERVAL_DIRECTIONS },
-                    octaveOffset: { type: "integer", minimum: -3, maximum: 3, default: 0 },
+                    octaveOffset: {
+                      type: "integer",
+                      ...HARMONY_REQUEST_POLICY.interval.octaveOffset,
+                    },
                   },
                   required: ["degree", "direction"],
                 },
@@ -1971,17 +1975,16 @@ export const TOOLS = [
           type: "object",
           additionalProperties: false,
           properties: {
-            minPitch: { type: "integer", minimum: 0, maximum: 127 },
-            maxPitch: { type: "integer", minimum: 0, maximum: 127 },
+            minPitch: { type: "integer", ...HARMONY_REQUEST_POLICY.register.pitch },
+            maxPitch: { type: "integer", ...HARMONY_REQUEST_POLICY.register.pitch },
           },
           required: ["minPitch", "maxPitch"],
           description: "Optional harmony register; out-of-range pitches octave-shift once, then skip.",
         },
-        lyricsMode: { enum: HARMONY_LYRICS_MODES, default: "copy" },
+        lyricsMode: { enum: HARMONY_LYRICS_MODES, ...HARMONY_REQUEST_POLICY.lyricsMode },
         notes: {
           type: "array",
-          minItems: 1,
-          maxItems: 2000,
+          ...HARMONY_REQUEST_POLICY.notes,
           uniqueItems: true,
           items: NOTE_INDEX_SCHEMA,
           description:
