@@ -5,7 +5,6 @@ import {
   readPointsInRange,
   rollbackCurve,
   resolveParameterName,
-  scanTargetOccurrences,
   verifyCurve,
 } from "./parameter-curve.js";
 import {
@@ -28,6 +27,10 @@ import {
   normalizeNoteLyricsJoin,
 } from "./note-structure.js";
 import { codedError } from "./coded-error.js";
+import {
+  scanTargetOccurrences,
+  SHARED_TARGET_CONFIRMATION_POLICY,
+} from "./shared-target.js";
 import { isRecord } from "./value-shape.js";
 
 export const PHRASE_EDIT_REQUEST_LIMITS = Object.freeze({
@@ -1658,7 +1661,8 @@ function normalizeRequest(request) {
       contextId: target.contextId,
       occurrence: target.occurrence,
       expectedGroupUuid: target.expectedGroupUuid,
-      allowSharedTargetMutation: target.allowSharedTargetMutation === true,
+      allowSharedTargetMutation:
+        target.allowSharedTargetMutation ?? SHARED_TARGET_CONFIRMATION_POLICY.default,
     },
     notePatches,
     structureOperations,

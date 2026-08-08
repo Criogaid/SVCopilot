@@ -13,6 +13,7 @@ import {
 } from "./processing.js";
 import { dryRunFromAction } from "./mutation-action.js";
 import { codedError } from "./coded-error.js";
+import { SHARED_TARGET_CONFIRMATION_POLICY } from "./shared-target.js";
 import { isUnknownHostOutcomeError } from "./host-outcome.js";
 import { undoEvidence } from "./transaction-evidence.js";
 import { isRecord } from "./value-shape.js";
@@ -887,7 +888,8 @@ function normalizeRequest(request) {
     contextId: request.contextId,
     patches,
     occurrence: request.occurrence,
-    allowSharedTargetMutation: request.allowSharedTargetMutation === true,
+    allowSharedTargetMutation:
+      request.allowSharedTargetMutation ?? SHARED_TARGET_CONFIRMATION_POLICY.default,
     dryRun: dryRunFromAction(request.action),
     atomic: request.atomic !== false,
     diagnostics: request.diagnostics === true,

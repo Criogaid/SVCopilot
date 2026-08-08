@@ -12,6 +12,7 @@ import {
 import { resolvePlanReference, settlePlanLedger } from "./plan-reference.js";
 import { dryRunFromAction } from "./mutation-action.js";
 import { codedError } from "./coded-error.js";
+import { SHARED_TARGET_CONFIRMATION_POLICY } from "./shared-target.js";
 import { isRecord } from "./value-shape.js";
 import { isUnknownHostOutcomeError } from "./host-outcome.js";
 import { toExternalHostIndex } from "./host-index.js";
@@ -716,7 +717,8 @@ function normalizeRequest(request) {
     contextId: request.contextId,
     operations,
     occurrence: request.occurrence,
-    allowSharedTargetMutation: request.allowSharedTargetMutation === true,
+    allowSharedTargetMutation:
+      request.allowSharedTargetMutation ?? SHARED_TARGET_CONFIRMATION_POLICY.default,
     dryRun: dryRunFromAction(request.action),
     atomic: request.atomic !== false,
     waitFor,

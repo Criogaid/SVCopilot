@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 
-import { scanTargetOccurrences } from "./parameter-curve.js";
+import { scanTargetOccurrences } from "./shared-target.js";
 import { measureDiagnosticPhase } from "./operation-diagnostics.js";
 import {
   createBulkStats,

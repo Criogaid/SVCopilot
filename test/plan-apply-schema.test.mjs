@@ -112,6 +112,7 @@ import {
   PARAMETER_CURVE_READ_POLICY,
   PARAMETER_CURVE_WRITE_POLICY,
 } from "../server/src/parameter-curve.js";
+import { SHARED_TARGET_CONFIRMATION_POLICY } from "../server/src/shared-target.js";
 import { PITCH_CONTROL_LIMITS } from "../server/src/pitch-control.js";
 import { PITCH_CONTROL_WAIT_KINDS } from "../server/src/pitch-control-patch.js";
 import {
@@ -2141,6 +2142,47 @@ test("historical contract: shared-target confirmation defaults fail closed", asy
   for (const [label, field] of confirmationFields) {
     assert.equal(field.type, "boolean", `${label}.type`);
     assert.equal(field.default, false, `${label}.default`);
+  }
+});
+
+test("shared-target scanning and confirmation default have one owner", () => {
+  assert.deepEqual(SHARED_TARGET_CONFIRMATION_POLICY, { default: false });
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const indexSource = readFileSync(serverScript, "utf8");
+  const sharedTargetSource = readFileSync(path.join(sourceDir, "shared-target.js"), "utf8");
+  const parameterCurveSource = readFileSync(path.join(sourceDir, "parameter-curve.js"), "utf8");
+  assert.equal(indexSource.match(/\bSHARED_TARGET_CONFIRMATION_POLICY\b/g)?.length, 8);
+  assert.equal(sharedTargetSource.match(/function scanTargetOccurrences/g)?.length, 1);
+  assert.doesNotMatch(parameterCurveSource, /function scanTargetOccurrences/);
+  assert.doesNotMatch(
+    indexSource,
+    /allowSharedTargetMutation:\s*\{\s*type:\s*"boolean",\s*default:\s*false/
+  );
+
+  for (const [file, expectedPolicyReferences] of [
+    ["note-patch.js", 2],
+    ["note-structure.js", 2],
+    ["parameter-curve.js", 3],
+    ["phrase-edit.js", 2],
+    ["pitch-control-patch.js", 2],
+  ]) {
+    const source = readFileSync(path.join(sourceDir, file), "utf8");
+    assert.equal(
+      source.match(/\bSHARED_TARGET_CONFIRMATION_POLICY\b/g)?.length,
+      expectedPolicyReferences,
+      file
+    );
+  }
+
+  for (const file of [
+    "context-target.js",
+    "parameter-curve.js",
+    "phrase-edit.js",
+    "pitch-control-patch.js",
+  ]) {
+    const source = readFileSync(path.join(sourceDir, file), "utf8");
+    assert.match(source, /from "\.\/shared-target\.js";/, file);
   }
 });
 

@@ -158,6 +158,7 @@ import {
   PROCESSING_WAIT_TIMING_POLICY,
   ProcessingService,
 } from "./processing.js";
+import { SHARED_TARGET_CONFIRMATION_POLICY } from "./shared-target.js";
 import {
   musicWorkflowGuideIndex,
   musicWorkflowGuideRecipe,
@@ -420,7 +421,7 @@ const CURVE_TARGET_SCHEMA = {
       description: "0-based occurrence ordinal indexing the full range-context occurrences array.",
     },
     expectedGroupUuid: { type: "string", minLength: 1 },
-    allowSharedTargetMutation: { type: "boolean", default: false },
+    allowSharedTargetMutation: { type: "boolean", ...SHARED_TARGET_CONFIRMATION_POLICY },
     expectedTimeOffsetBlick: {
       type: "integer",
       description:
@@ -785,7 +786,7 @@ const PLAN_EXECUTION_PROPERTIES = {
     type: "object",
     additionalProperties: false,
     properties: {
-      allowSharedTargetMutation: { type: "boolean", default: false },
+      allowSharedTargetMutation: { type: "boolean", ...SHARED_TARGET_CONFIRMATION_POLICY },
     },
   },
   executionOptions: {
@@ -1172,7 +1173,7 @@ export const TOOLS = [
         },
         allowSharedTargetMutation: {
           type: "boolean",
-          default: false,
+          ...SHARED_TARGET_CONFIRMATION_POLICY,
           description:
             "Range contexts: required true when the target NoteGroup has multiple project occurrences (the edit applies to all of them).",
         },
@@ -2163,7 +2164,10 @@ export const TOOLS = [
               description: "Optional drift guard: the occurrence pitchOffsetSemitone at snapshot time.",
             },
             expectedNotes: EXPECTED_NOTES_SCHEMA,
-            allowSharedTargetMutation: { type: "boolean", default: false },
+            allowSharedTargetMutation: {
+              type: "boolean",
+              ...SHARED_TARGET_CONFIRMATION_POLICY,
+            },
           },
         },
         operations: {
@@ -2612,7 +2616,7 @@ export const TOOLS = [
           default: BAKE_COMPUTED_PITCH_REQUEST_POLICY.pitchDeltaHandlingDefault,
           description: "Only preserve is supported; clearing pitchDelta requires a cross-type transaction this version does not implement.",
         },
-        allowSharedTargetMutation: { type: "boolean", default: false },
+        allowSharedTargetMutation: { type: "boolean", ...SHARED_TARGET_CONFIRMATION_POLICY },
         action: ACTION_SCHEMA,
       },
       required: ["contextId", "action"],
@@ -2638,7 +2642,10 @@ export const TOOLS = [
                 "Required: 0-based occurrence ordinal. A combined transaction must name its target explicitly.",
             },
             expectedGroupUuid: { type: "string", minLength: 1 },
-            allowSharedTargetMutation: { type: "boolean", default: false },
+            allowSharedTargetMutation: {
+              type: "boolean",
+              ...SHARED_TARGET_CONFIRMATION_POLICY,
+            },
           },
           required: ["contextId", "occurrence"],
         },
@@ -2802,7 +2809,7 @@ export const TOOLS = [
         },
         allowSharedTargetMutation: {
           type: "boolean",
-          default: false,
+          ...SHARED_TARGET_CONFIRMATION_POLICY,
           description:
             "Range contexts: required true when the target NoteGroup has multiple project occurrences (the edit applies to all of them).",
         },

@@ -1,4 +1,7 @@
-import { scanTargetOccurrences } from "./parameter-curve.js";
+import {
+  scanTargetOccurrences,
+  SHARED_TARGET_CONFIRMATION_POLICY,
+} from "./shared-target.js";
 import {
   OWNERSHIP,
   PITCH_CONTROL_LIMITS,
@@ -1214,7 +1217,8 @@ function normalizeTarget(target) {
       ? { expectedPitchOffsetSemitone: target.expectedPitchOffsetSemitone }
       : {}),
     ...(expectedNotes !== undefined ? { expectedNotes } : {}),
-    allowSharedTargetMutation: target.allowSharedTargetMutation === true,
+    allowSharedTargetMutation:
+      target.allowSharedTargetMutation ?? SHARED_TARGET_CONFIRMATION_POLICY.default,
   };
 }
 

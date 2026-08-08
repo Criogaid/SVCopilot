@@ -25,6 +25,10 @@ import { dryRunFromAction } from "./mutation-action.js";
 import { rollbackError, undoEvidence } from "./transaction-evidence.js";
 import { normalizeExpectedNotes } from "./expected-note-fingerprint.js";
 import { codedError } from "./coded-error.js";
+import {
+  scanTargetOccurrences,
+  SHARED_TARGET_CONFIRMATION_POLICY,
+} from "./shared-target.js";
 import { isRecord } from "./value-shape.js";
 
 // Automation 位于 NoteGroup 本地坐标；对外同时报告 local 与 absolute blick。
@@ -1339,31 +1343,6 @@ async function resolveCurveTarget(capture, target, context = {}) {
   };
 }
 
-export async function scanTargetOccurrences(capture, project, targetUuid) {
-  const occurrences = [];
-  const trackCount = await capture.call(project, "getNumTracks");
-  for (let trackIndex = 0; trackIndex < trackCount; trackIndex += 1) {
-    const track = await capture.call(project, "getTrack", [trackIndex + 1], {
-      inferredType: "Track",
-    });
-    const groupCount = await capture.call(track, "getNumGroups");
-    for (let groupIndex = 0; groupIndex < groupCount; groupIndex += 1) {
-      const reference = await capture.call(track, "getGroupReference", [groupIndex + 1], {
-        inferredType: "NoteGroupReference",
-      });
-      if (await capture.call(reference, "isInstrumental")) continue;
-      const target = await capture.call(reference, "getTarget", [], { inferredType: "NoteGroup" });
-      if ((await capture.call(target, "getUUID")) !== targetUuid) continue;
-      occurrences.push({
-        trackIndex,
-        groupIndex,
-        timeOffsetBlick: await capture.call(reference, "getTimeOffset"),
-      });
-    }
-  }
-  return occurrences;
-}
-
 async function resolveAutomationForTarget(capture, target, parameter) {
   const group = target.group;
   const automation = await capture.call(group, "getParameter", [parameter], {
@@ -2451,7 +2430,8 @@ export function normalizeTarget(target) {
     return {
       contextId: target.contextId,
       occurrence: target.occurrence,
-      allowSharedTargetMutation: target.allowSharedTargetMutation === true,
+      allowSharedTargetMutation:
+        target.allowSharedTargetMutation ?? SHARED_TARGET_CONFIRMATION_POLICY.default,
       ...(target.expectedGroupUuid !== undefined
         ? { expectedGroupUuid: target.expectedGroupUuid }
         : {}),
@@ -2486,7 +2466,8 @@ export function normalizeTarget(target) {
   return {
     trackIndex: target.trackIndex,
     groupIndex: target.groupIndex,
-    allowSharedTargetMutation: target.allowSharedTargetMutation === true,
+    allowSharedTargetMutation:
+      target.allowSharedTargetMutation ?? SHARED_TARGET_CONFIRMATION_POLICY.default,
     ...(target.expectedGroupUuid !== undefined
       ? { expectedGroupUuid: target.expectedGroupUuid }
       : {}),
