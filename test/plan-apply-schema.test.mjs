@@ -2103,6 +2103,47 @@ test("served curve schemas keep the historical coordinate and point limits", asy
   }
 });
 
+test("historical contract: shared-target confirmation defaults fail closed", async () => {
+  const schemas = await fetchServedSchemas([
+    "sv_patch_notes",
+    "sv_patch_parameter_curves",
+    "sv_patch_pitch_controls",
+    "sv_bake_computed_pitch",
+    "sv_edit_phrase",
+    "sv_restructure_notes",
+  ]);
+  const confirmationFields = [
+    [
+      "sv_patch_notes.confirmations",
+      schemas.sv_patch_notes.properties.confirmations.properties.allowSharedTargetMutation,
+    ],
+    ["sv_patch_notes", schemas.sv_patch_notes.properties.allowSharedTargetMutation],
+    [
+      "sv_patch_parameter_curves",
+      schemas.sv_patch_parameter_curves.properties.target.properties.allowSharedTargetMutation,
+    ],
+    [
+      "sv_patch_pitch_controls",
+      schemas.sv_patch_pitch_controls.properties.target.properties.allowSharedTargetMutation,
+    ],
+    [
+      "sv_bake_computed_pitch",
+      schemas.sv_bake_computed_pitch.properties.allowSharedTargetMutation,
+    ],
+    [
+      "sv_edit_phrase",
+      schemas.sv_edit_phrase.properties.target.properties.allowSharedTargetMutation,
+    ],
+    ["sv_restructure_notes", schemas.sv_restructure_notes.properties.allowSharedTargetMutation],
+  ];
+
+  assert.equal(confirmationFields.length, 7);
+  for (const [label, field] of confirmationFields) {
+    assert.equal(field.type, "boolean", `${label}.type`);
+    assert.equal(field.default, false, `${label}.default`);
+  }
+});
+
 // P0-D 统一信封：通用消费者只读 apply.tool + apply.arguments 就能提交，不需要知道
 // 自己在跟哪个规划器说话。这里对四个规划器跑同一段泛型代码。
 function harmonyContext(store) {
