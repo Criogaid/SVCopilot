@@ -1019,6 +1019,34 @@ test("sv_get_parameter_curve filters a wide range from one getAllPoints call", a
   assert.equal(result.data.points.length + rest.data.points.length, 300);
 });
 
+test("historical contract: curve read point limits keep exact defaults and bounds", async () => {
+  const model = createCurveModel();
+  model.points = Array.from({ length: 300 }, (_, index) => [index * Q, index]);
+  const service = createService(model);
+  const request = {
+    target: TARGET,
+    parameter: "loudness",
+    range: { fromBlick: 0, toBlick: 301 * Q },
+  };
+
+  const implicit = await service.getCurve(request);
+  const explicit = await service.getCurve({ ...request, maxPoints: 200 });
+  assert.deepEqual(implicit, explicit);
+  assert.equal(implicit.data.points.length, 200);
+  assert.equal(implicit.data.complete, false);
+
+  for (const maxPoints of [1, 2000]) {
+    const result = await service.getCurve({ ...request, maxPoints });
+    assert.equal(result.ok, true);
+  }
+  for (const maxPoints of [0, 2001, 1.5]) {
+    await assert.rejects(
+      service.getCurve({ ...request, maxPoints }),
+      { code: "INVALID_ARGUMENTS", message: "integer must be between 1 and 2000" }
+    );
+  }
+});
+
 test("sv_patch_parameter_curves refuses ranges denser than the journal cap", async () => {
   const model = createCurveModel();
   model.points = Array.from({ length: 4001 }, (_, index) => [index, 0]);

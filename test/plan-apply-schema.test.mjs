@@ -1011,6 +1011,13 @@ test("served curve schema exposes the single-transaction operation budget", asyn
   );
 });
 
+test("historical contract: curve read schema keeps exact point bounds without a default", async () => {
+  const schemas = await fetchServedSchemas(["sv_get_parameter_curve"]);
+  const maxPoints = schemas.sv_get_parameter_curve.properties.maxPoints;
+  assert.deepEqual(maxPoints, { type: "integer", minimum: 1, maximum: 2000 });
+  assert.equal(Object.hasOwn(maxPoints, "default"), false);
+});
+
 test("served pitch-control schemas use the runtime operation and point budgets", async () => {
   const schemas = await fetchServedSchemas(["sv_patch_pitch_controls"]);
   const schema = schemas.sv_patch_pitch_controls;
