@@ -405,6 +405,24 @@ test("served processing schema exposes opt-in computed-pitch values", async () =
   );
 });
 
+test("historical contract: computed-pitch compare presentation defaults stay exact", async () => {
+  const schemas = await fetchServedSchemas(["sv_compare_computed_pitch"]);
+  const properties = schemas.sv_compare_computed_pitch.properties;
+  const metrics = properties.metrics.properties;
+
+  for (const name of ["perNote", "vibrato", "transitions", "anomalySegments"]) {
+    assert.deepEqual(
+      { type: metrics[name].type, default: metrics[name].default },
+      { type: "boolean", default: true },
+      name
+    );
+  }
+  assert.deepEqual(
+    { enum: properties.anomalySortBy.enum, default: properties.anomalySortBy.default },
+    { enum: ["startBlick", "severity"], default: "startBlick" }
+  );
+});
+
 test("computed-pitch compare request policy owns runtime bounds and served schema", async () => {
   assert.deepEqual(COMPUTED_PITCH_COMPARE_MODES, ["compare_to_target", "compare_contexts"]);
   const expectedPolicy = {
