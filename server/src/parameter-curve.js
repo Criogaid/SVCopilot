@@ -37,6 +37,9 @@ const MAX_JOURNAL_POINTS = 4000;
 const MAX_SNAPSHOT_POINTS = 20_000;
 const MAX_INLINE_BATCH_DETAIL_BYTES = 8 * 1024;
 export const MAX_CURVE_OPERATIONS_PER_TRANSACTION = 256;
+export const PARAMETER_CURVE_READ_POLICY = Object.freeze({
+  maxPoints: Object.freeze({ minimum: 1, maximum: 2000, default: MAX_INLINE_POINTS }),
+});
 export const CURVE_COORDINATES = Object.freeze(["local", "absolute"]);
 export const CURVE_EDIT_MODES = Object.freeze(["replace", "add", "scale"]);
 export const CURVE_OFFSET_UNITS = Object.freeze(["blick", "quarter", "beat"]);
@@ -2133,7 +2136,13 @@ function normalizeGetRequest(request) {
     );
   }
   const range = normalizeRange(request.range);
-  const maxPoints = clampInteger(request.maxPoints, 1, 2000, MAX_INLINE_POINTS);
+  const maxPointsPolicy = PARAMETER_CURVE_READ_POLICY.maxPoints;
+  const maxPoints = clampInteger(
+    request.maxPoints,
+    maxPointsPolicy.minimum,
+    maxPointsPolicy.maximum,
+    maxPointsPolicy.default
+  );
   return { target, parameter, range, maxPoints };
 }
 

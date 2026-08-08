@@ -115,6 +115,7 @@ import {
   MAX_CURVE_OPERATIONS_PER_TRANSACTION,
   NOTE_ANCHOR_POSITIONS,
   NOTE_GAP_POSITIONS,
+  PARAMETER_CURVE_READ_POLICY,
   ParameterCurveService,
 } from "./parameter-curve.js";
 import { PITCH_CONTROL_LIMITS } from "./pitch-control.js";
@@ -2059,7 +2060,11 @@ export const TOOLS = [
             "One official built-in Automation typeName or a vocalMode_<Name> exposed by the target group's voice.",
         },
         range: CURVE_RANGE_SCHEMA,
-        maxPoints: { type: "integer", minimum: 1, maximum: 2000 },
+        maxPoints: {
+          type: "integer",
+          minimum: PARAMETER_CURVE_READ_POLICY.maxPoints.minimum,
+          maximum: PARAMETER_CURVE_READ_POLICY.maxPoints.maximum,
+        },
       },
       required: ["target", "parameter", "range"],
     },

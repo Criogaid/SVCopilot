@@ -104,6 +104,7 @@ import {
   MAX_CURVE_OPERATIONS_PER_TRANSACTION,
   NOTE_ANCHOR_POSITIONS,
   NOTE_GAP_POSITIONS,
+  PARAMETER_CURVE_READ_POLICY,
 } from "../server/src/parameter-curve.js";
 import { PITCH_CONTROL_LIMITS } from "../server/src/pitch-control.js";
 import { PITCH_CONTROL_WAIT_KINDS } from "../server/src/pitch-control-patch.js";
@@ -1016,6 +1017,22 @@ test("historical contract: curve read schema keeps exact point bounds without a 
   const maxPoints = schemas.sv_get_parameter_curve.properties.maxPoints;
   assert.deepEqual(maxPoints, { type: "integer", minimum: 1, maximum: 2000 });
   assert.equal(Object.hasOwn(maxPoints, "default"), false);
+});
+
+test("curve read point limits have one runtime and schema owner", () => {
+  assert.deepEqual(PARAMETER_CURVE_READ_POLICY, {
+    maxPoints: { minimum: 1, maximum: 2000, default: 200 },
+  });
+
+  const sourceDir = path.resolve(testDir, "..", "server", "src");
+  const serviceSource = readFileSync(path.join(sourceDir, "parameter-curve.js"), "utf8");
+  assert.match(serviceSource, /PARAMETER_CURVE_READ_POLICY\.maxPoints/);
+  assert.match(serviceSource, /maxPointsPolicy\.default/);
+
+  const indexSource = readFileSync(serverScript, "utf8");
+  assert.match(indexSource, /minimum: PARAMETER_CURVE_READ_POLICY\.maxPoints\.minimum/);
+  assert.match(indexSource, /maximum: PARAMETER_CURVE_READ_POLICY\.maxPoints\.maximum/);
+  assert.doesNotMatch(indexSource, /\.\.\.PARAMETER_CURVE_READ_POLICY\.maxPoints/);
 });
 
 test("served pitch-control schemas use the runtime operation and point budgets", async () => {
