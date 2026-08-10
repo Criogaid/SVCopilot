@@ -3,6 +3,7 @@ import { assertKnownKeys } from "../../contracts/assert-known-keys.js";
 import { NOTE_INDEX_SCHEMA } from "./note-index.js";
 import {
   NOTE_FINGERPRINT_FIELDS,
+  projectNoteFingerprint,
   type NoteFingerprintRecord,
 } from "./note-fingerprint-reader.js";
 import { isRecord } from "../../contracts/value-shape.js";
@@ -91,7 +92,7 @@ export function normalizeExpectedNotes(
       );
     }
     seenIndexes.add(indexInGroup);
-    return {
+    return projectNoteFingerprint({
       indexInGroup,
       onsetBlick,
       durationBlick,
@@ -100,7 +101,7 @@ export function normalizeExpectedNotes(
       phonemesOverride,
       languageOverride,
       detuneCents,
-    };
+    });
   });
 }
 

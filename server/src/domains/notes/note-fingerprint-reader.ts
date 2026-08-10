@@ -83,6 +83,8 @@ interface BulkReadOptions {
   stats: BulkFingerprintStats | null;
 }
 
+export function projectNoteFingerprint(value: NoteFingerprintRecord): NoteFingerprintRecord;
+export function projectNoteFingerprint(value: unknown): ProjectedNoteFingerprint;
 export function projectNoteFingerprint(value: unknown): ProjectedNoteFingerprint {
   const record = isRecord(value) ? value : {};
   return {

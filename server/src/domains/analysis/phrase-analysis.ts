@@ -45,7 +45,7 @@ export const PHRASE_ANALYSIS_INCLUDES = Object.freeze([
   "statistics",
   ...HARMONIC_INCLUDES,
 ]);
-export const HARMONIC_WINDOW_SIZES = Object.freeze(["bar", "half_bar"]);
+export const HARMONIC_WINDOW_SIZES = Object.freeze(["bar", "half_bar"] as const);
 export const PHRASE_ANALYSIS_OPTION_POLICY = Object.freeze({
   harmonicWindow: Object.freeze({ default: "bar" }),
   ambiguityThreshold: Object.freeze({ minimum: 0, maximum: 1, default: 0.08 }),
@@ -85,6 +85,7 @@ const PROVENANCE = Object.freeze({
 
 type Warning = { code: string; message: string; [key: string]: unknown };
 type AnalysisInclude = (typeof PHRASE_ANALYSIS_INCLUDES)[number];
+type HarmonicWindow = (typeof HARMONIC_WINDOW_SIZES)[number];
 type AnalysisNote = Record<string, unknown> & {
   indexInGroup: number;
   lyrics: unknown;
@@ -99,7 +100,7 @@ type AnalysisInput = {
   occurrence?: number;
   include: Set<AnalysisInclude>;
   phraseGapQuarter: number;
-  harmonicWindow: "bar" | "half_bar";
+  harmonicWindow: HarmonicWindow;
   ambiguityThreshold: number;
   maxChordCandidates: number;
   maxCadenceCandidates: number;
@@ -725,6 +726,10 @@ function median(sortedAscending: readonly number[]): number {
 
 // ---------- 请求校验 ----------
 
+function isHarmonicWindow(value: unknown): value is HarmonicWindow {
+  return HARMONIC_WINDOW_SIZES.some((candidate) => candidate === value);
+}
+
 function normalizeAnalyzeRequest(request: unknown): AnalysisInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(
@@ -773,11 +778,7 @@ function normalizeAnalyzeRequest(request: unknown): AnalysisInput {
   }
   const phraseGapQuarter = normalizePhraseGapQuarter(request.phraseGapQuarter);
   const rawHarmonicWindow = request.harmonicWindow;
-  if (
-    rawHarmonicWindow !== undefined
-    && rawHarmonicWindow !== "bar"
-    && rawHarmonicWindow !== "half_bar"
-  ) {
+  if (rawHarmonicWindow !== undefined && !isHarmonicWindow(rawHarmonicWindow)) {
     throw codedError("INVALID_ARGUMENTS", 'harmonicWindow must be "bar" or "half_bar"');
   }
   const harmonicWindow =
