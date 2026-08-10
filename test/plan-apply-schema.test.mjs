@@ -1350,7 +1350,7 @@ test("served request cardinalities use their service runtime owners", async () =
   }
 
   const runtimeOwners = [
-    ["execution/workflow.js", /request\.steps\.length > MAX_WORKFLOW_STEPS/],
+    ["execution/workflow.ts", /request\.steps\.length > MAX_WORKFLOW_STEPS/],
     ["domains/notes/note-patch.js", /request\.patches\.length > MAX_PATCHES/],
     ["domains/notes/note-structure.js", /request\.operations\.length > MAX_OPERATIONS/],
     ["domains/analysis/style-profile.js", /request\.targets\.length > MAX_STYLE_PROFILE_TARGETS/],
@@ -1803,16 +1803,19 @@ test("processing wait kinds have one runtime and schema owner", async () => {
     assert.match(source, /MUTATION_PROCESSING_WAIT_KINDS\.includes\(waitFor\)/, file);
     assert.doesNotMatch(source, /\["none", "phonemes", "computedAttributes"\]/, file);
   }
-  const processingSource = readFileSync(path.join(sourceDir, "execution/processing.js"), "utf8");
+  const processingSource = readFileSync(path.join(sourceDir, "execution/processing.ts"), "utf8");
   const processingPolicySource = readFileSync(
     path.join(sourceDir, "contracts/processing-policy.ts"),
     "utf8"
   );
   const planExecutionPolicySource = readFileSync(
-    path.join(sourceDir, "execution/plan-execution-policy.js"),
+    path.join(sourceDir, "execution/plan-execution-policy.ts"),
     "utf8"
   );
-  assert.match(processingSource, /PROCESSING_KINDS\.includes\(kind\)/);
+  assert.match(
+    processingSource,
+    /PROCESSING_KINDS\.(?:includes\(kind\)|some\(\(candidate\) => candidate === rawKind\))/
+  );
   assert.match(processingSource, /from "[^"]*contracts\/processing-policy\.js"/);
   assert.doesNotMatch(processingPolicySource, /^import /m);
   assert.match(planExecutionPolicySource, /from "[^"]*contracts\/processing-policy\.js"/);
@@ -1907,7 +1910,7 @@ test("computed-pitch sampling fields and minimums have one runtime and schema ow
   const bakeSource = readFileSync(path.join(sourceDir, "domains/notes/bake-computed-pitch.js"), "utf8");
   assert.match(bakeSource, /assertKnownKeys\(request\.sampling, COMPUTED_PITCH_SAMPLING_FIELDS/);
   assert.match(bakeSource, /for \(const field of COMPUTED_PITCH_SAMPLING_FIELDS\)/);
-  const processingSource = readFileSync(path.join(sourceDir, "execution/processing.js"), "utf8");
+  const processingSource = readFileSync(path.join(sourceDir, "execution/processing.ts"), "utf8");
   assert.match(processingSource, /for \(const name of COMPUTED_PITCH_SAMPLING_FIELDS\)/);
   assert.match(
     processingSource,
@@ -2113,10 +2116,13 @@ test("served mutation schemas accept only an explicit planRef execution action",
   }
 
   const planReferenceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "execution/plan-reference.js"),
+    path.resolve(testDir, "..", "server", "src", "execution/plan-reference.ts"),
     "utf8"
   );
-  assert.match(planReferenceSource, /MUTATION_ACTIONS\.includes\(action\)/);
+  assert.match(
+    planReferenceSource,
+    /MUTATION_ACTIONS\.(?:includes\(action\)|some\(\(candidate\) => candidate === action\))/
+  );
   assert.doesNotMatch(planReferenceSource, /\["dry_run", "commit"\]/);
 });
 
@@ -3240,18 +3246,30 @@ test("workflow modes and Undo boundaries have one runtime and schema owner", asy
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "execution/workflow.js"), "utf8");
-  assert.match(serviceSource, /WORKFLOW_MODES\.includes\(mode\)/);
-  assert.match(serviceSource, /WORKFLOW_STEP_OPERATIONS\.includes\(rawStep\.op\)/);
-  assert.match(serviceSource, /WORKFLOW_RESULT_FORMATS\.includes\(rawStep\.resultFormat\)/);
+  const serviceSource = readFileSync(path.join(sourceDir, "execution/workflow.ts"), "utf8");
+  assert.match(
+    serviceSource,
+    /WORKFLOW_MODES\.some\(\(candidate\) => candidate === rawMode\)/
+  );
+  assert.match(
+    serviceSource,
+    /WORKFLOW_STEP_OPERATIONS\.some\(\(candidate\) => candidate === rawStep\.op\)/
+  );
+  assert.match(
+    serviceSource,
+    /WORKFLOW_RESULT_FORMATS\.some\(\s*\(candidate\) => candidate === rawStep\.resultFormat/
+  );
   assert.match(serviceSource, /WORKFLOW_TIMEOUT_POLICY\.minimum/);
   assert.match(serviceSource, /WORKFLOW_TIMEOUT_POLICY\.maximum/);
   assert.match(serviceSource, /WORKFLOW_TIMEOUT_POLICY\.default/);
   assert.match(
     serviceSource,
-    /WORKFLOW_EXPECTATION_OPERATORS\.includes\(expectation\.operator\)/
+    /WORKFLOW_EXPECTATION_OPERATORS\.some\(\(candidate\) => candidate === expectation\.operator\)/
   );
-  assert.match(serviceSource, /WORKFLOW_UNDO_BOUNDARIES\.includes\(request\.undoBoundary\)/);
+  assert.match(
+    serviceSource,
+    /WORKFLOW_UNDO_BOUNDARIES\.some\(\(candidate\) => candidate === request\.undoBoundary\)/
+  );
   assert.equal(serviceSource.match(/\["read", "write"\]/g)?.length, 1);
   assert.equal(serviceSource.match(/"none",\s*"before",\s*"before-and-after"/g)?.length, 1);
 
@@ -3373,7 +3391,7 @@ test("snapshot scope kinds and editable-group compatibility have one owner", asy
   );
   assert.equal(snapshotSource.match(/\["selection", "project", "group"\]/g)?.length, 1);
 
-  for (const file of ["context/context-target.ts", "execution/processing.js"]) {
+  for (const file of ["context/context-target.ts", "execution/processing.ts"]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
     assert.match(source, /isEditableGroupSnapshotContext\(stored(?:\?\.|\.)context\)/, file);
     assert.doesNotMatch(source, /\["selection", "group"\]/, file);

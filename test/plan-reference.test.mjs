@@ -197,7 +197,7 @@ function buildPlanArtifact(options) {
   }
 
   const source = readFileSync(
-    fileURLToPath(new URL("../server/src/execution/plan-reference.js", import.meta.url)),
+    fileURLToPath(new URL("../server/src/execution/plan-reference.ts", import.meta.url)),
     "utf8"
   );
   assert.match(source, /const allowed = planExecutionOptionsFor\(targetTool\)/);
