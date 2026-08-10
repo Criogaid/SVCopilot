@@ -3,7 +3,7 @@ import { assertKnownKeys } from "../../contracts/assert-known-keys.js";
 import { NOTE_INDEX_SCHEMA } from "./note-index.js";
 import {
   NOTE_FINGERPRINT_FIELDS,
-  projectNoteFingerprint,
+  type NoteFingerprintRecord,
 } from "./note-fingerprint-reader.js";
 import { isRecord } from "../../contracts/value-shape.js";
 
@@ -33,7 +33,9 @@ export const EXPECTED_NOTES_SCHEMA = Object.freeze({
 });
 
 // 宿主预检会严格比较八个字段；缺字段若延后处理，会把无效请求误报成宿主状态漂移。
-export function normalizeExpectedNotes(value) {
+export function normalizeExpectedNotes(
+  value: unknown
+): NoteFingerprintRecord[] | undefined {
   if (value === undefined) return undefined;
   if (!Array.isArray(value) || value.length === 0) {
     throw codedError(
@@ -48,45 +50,80 @@ export function normalizeExpectedNotes(value) {
     );
   }
 
-  const seenIndexes = new Set();
+  const seenIndexes = new Set<number>();
   return value.map((note, index) => {
     const label = `target.expectedNotes[${index}]`;
     if (!isRecord(note)) {
       throw codedError("INVALID_ARGUMENTS", `${label} must be an object`);
     }
     assertKnownKeys(note, NOTE_FINGERPRINT_FIELDS, label);
-    if (!Number.isSafeInteger(note.indexInGroup) || note.indexInGroup < 0) {
+
+    const indexInGroup = note.indexInGroup;
+    if (!isSafeInteger(indexInGroup) || indexInGroup < 0) {
       throw codedError("INVALID_ARGUMENTS", `${label}.indexInGroup must be a non-negative integer`);
     }
-    for (const field of ["onsetBlick", "durationBlick"]) {
-      if (!Number.isSafeInteger(note[field]) || note[field] < 0) {
-        throw codedError(
-          "INVALID_ARGUMENTS",
-          `${label}.${field} must be a non-negative safe integer (full snapshot fingerprint required)`
-        );
-      }
-    }
-    if (!Number.isSafeInteger(note.pitch)) {
+    const onsetBlick = requireNonNegativeInteger(note.onsetBlick, `${label}.onsetBlick`);
+    const durationBlick = requireNonNegativeInteger(note.durationBlick, `${label}.durationBlick`);
+
+    const pitch = note.pitch;
+    if (!isSafeInteger(pitch)) {
       throw codedError("INVALID_ARGUMENTS", `${label}.pitch must be an integer MIDI pitch`);
     }
-    if (!Number.isFinite(note.detuneCents)) {
+    const detuneCents = note.detuneCents;
+    if (typeof detuneCents !== "number" || !Number.isFinite(detuneCents)) {
       throw codedError("INVALID_ARGUMENTS", `${label}.detuneCents must be a finite number`);
     }
-    for (const field of ["lyrics", "phonemesOverride", "languageOverride"]) {
-      if (typeof note[field] !== "string" && note[field] !== null) {
-        throw codedError(
-          "INVALID_ARGUMENTS",
-          `${label}.${field} must be a string or null (full snapshot fingerprint required)`
-        );
-      }
-    }
-    if (seenIndexes.has(note.indexInGroup)) {
+
+    const lyrics = requireNullableString(note.lyrics, `${label}.lyrics`);
+    const phonemesOverride = requireNullableString(
+      note.phonemesOverride,
+      `${label}.phonemesOverride`
+    );
+    const languageOverride = requireNullableString(
+      note.languageOverride,
+      `${label}.languageOverride`
+    );
+
+    if (seenIndexes.has(indexInGroup)) {
       throw codedError(
         "INVALID_ARGUMENTS",
-        `target.expectedNotes contains duplicate indexInGroup ${note.indexInGroup}; each anchored note may appear once`
+        `target.expectedNotes contains duplicate indexInGroup ${indexInGroup}; each anchored note may appear once`
       );
     }
-    seenIndexes.add(note.indexInGroup);
-    return projectNoteFingerprint(note);
+    seenIndexes.add(indexInGroup);
+    return {
+      indexInGroup,
+      onsetBlick,
+      durationBlick,
+      pitch,
+      lyrics,
+      phonemesOverride,
+      languageOverride,
+      detuneCents,
+    };
   });
+}
+
+function requireNonNegativeInteger(value: unknown, label: string): number {
+  if (!isSafeInteger(value) || value < 0) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `${label} must be a non-negative safe integer (full snapshot fingerprint required)`
+    );
+  }
+  return value;
+}
+
+function requireNullableString(value: unknown, label: string): string | null {
+  if (typeof value !== "string" && value !== null) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `${label} must be a string or null (full snapshot fingerprint required)`
+    );
+  }
+  return value;
+}
+
+function isSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value);
 }

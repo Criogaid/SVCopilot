@@ -3,6 +3,7 @@ import {
   requireExternalHostIndex,
   toExternalHostIndex,
 } from "../../host/protocol/host-index.js";
+import { isRecord } from "../../contracts/value-shape.js";
 
 /**
  * 音符指纹读取适配器。
@@ -24,15 +25,79 @@ export const NOTE_FINGERPRINT_FIELDS = Object.freeze([
   "phonemesOverride",
   "languageOverride",
   "detuneCents",
-]);
+] as const);
 
-export function projectNoteFingerprint(value) {
-  return Object.fromEntries(
-    NOTE_FINGERPRINT_FIELDS.map((field) => [field, value?.[field]])
-  );
+export type NoteFingerprintField = (typeof NOTE_FINGERPRINT_FIELDS)[number];
+export type ProjectedNoteFingerprint = Record<NoteFingerprintField, unknown>;
+type PartialNoteFingerprint = Partial<ProjectedNoteFingerprint>;
+
+export interface NoteFingerprintRecord extends Record<string, unknown> {
+  indexInGroup: number;
+  onsetBlick: number;
+  durationBlick: number;
+  pitch: number;
+  lyrics: string | null;
+  phonemesOverride: string | null;
+  languageOverride: string | null;
+  detuneCents: number;
 }
 
-const FIELD_GETTERS = Object.freeze({
+export interface BulkFingerprintStats {
+  bulkHostCalls: number;
+  bulkNotes: number;
+  bulkFields: number;
+  fallbackUsed: boolean;
+  fallbackReason: string | null;
+}
+
+interface FingerprintScope {
+  call(note: unknown, method: string): unknown | Promise<unknown>;
+}
+
+interface FingerprintHost {
+  supportsOp?: (operation: string) => boolean;
+  bulk?: (command: Record<string, unknown>) => Promise<unknown>;
+}
+
+interface BulkFingerprintHost extends FingerprintHost {
+  bulk: (command: Record<string, unknown>) => Promise<unknown>;
+}
+
+interface ReadFingerprintOptions {
+  host?: FingerprintHost | null;
+  notes: unknown[];
+  trackIndex: unknown;
+  groupReferenceIndex: unknown;
+  expectedGroupUuid?: unknown;
+  noteIndicesInGroup: Iterable<number>;
+  fields?: readonly NoteFingerprintField[];
+  stats?: BulkFingerprintStats | null;
+}
+
+interface BulkReadOptions {
+  trackIndex: number;
+  groupReferenceIndex: number;
+  expectedGroupUuid: unknown;
+  indices: number[];
+  fields: readonly NoteFingerprintField[];
+  stats: BulkFingerprintStats | null;
+}
+
+export function projectNoteFingerprint(value: unknown): ProjectedNoteFingerprint {
+  const record = isRecord(value) ? value : {};
+  return {
+    indexInGroup: record.indexInGroup,
+    onsetBlick: record.onsetBlick,
+    durationBlick: record.durationBlick,
+    pitch: record.pitch,
+    lyrics: record.lyrics,
+    phonemesOverride: record.phonemesOverride,
+    languageOverride: record.languageOverride,
+    detuneCents: record.detuneCents,
+  };
+}
+
+const FIELD_GETTERS: Readonly<Record<NoteFingerprintField, string>> = Object.freeze({
   indexInGroup: "getIndexInParent",
   onsetBlick: "getOnset",
   durationBlick: "getDuration",
@@ -49,14 +114,20 @@ const BULK_MAX_NOTES = 200;
 const BULK_RESULT_BUDGET = 60 * 1024;
 const BULK_FIELD_ESTIMATE = 48;
 
-export function bulkChunkSize(fieldCount) {
+export function bulkChunkSize(fieldCount: number): number {
   const perNote = 48 + fieldCount * BULK_FIELD_ESTIMATE;
   const fits = Math.floor((BULK_RESULT_BUDGET - 64) / perNote);
   return Math.max(1, Math.min(BULK_MAX_NOTES, fits));
 }
 
-export function createBulkStats() {
-  return { bulkHostCalls: 0, bulkNotes: 0, bulkFields: 0, fallbackUsed: false, fallbackReason: null };
+export function createBulkStats(): BulkFingerprintStats {
+  return {
+    bulkHostCalls: 0,
+    bulkNotes: 0,
+    bulkFields: 0,
+    fallbackUsed: false,
+    fallbackReason: null,
+  };
 }
 
 /**
@@ -69,7 +140,7 @@ export function createBulkStats() {
  * `stats` 可选，用于把批量诊断计数带回调用方；绝不记录歌词或音素内容。
  */
 export async function readNoteFingerprints(
-  scope,
+  scope: FingerprintScope,
   {
     host,
     notes,
@@ -79,8 +150,8 @@ export async function readNoteFingerprints(
     noteIndicesInGroup,
     fields = NOTE_FINGERPRINT_FIELDS,
     stats = null,
-  }
-) {
+  }: ReadFingerprintOptions
+): Promise<PartialNoteFingerprint[]> {
   const indices = [...noteIndicesInGroup];
   if (indices.length === 0) return [];
   if (!Array.isArray(notes) || notes.length !== indices.length) {
@@ -90,13 +161,11 @@ export async function readNoteFingerprints(
     );
   }
 
-  const canBulk =
-    host?.supportsOp?.(READ_NOTE_FINGERPRINTS_V1) === true &&
-    typeof host.bulk === "function" &&
-    Number.isSafeInteger(trackIndex) &&
-    Number.isSafeInteger(groupReferenceIndex);
-
-  if (canBulk) {
+  if (
+    supportsBulk(host)
+    && isSafeInteger(trackIndex)
+    && isSafeInteger(groupReferenceIndex)
+  ) {
     try {
       return await readViaBulk(host, {
         trackIndex,
@@ -112,7 +181,7 @@ export async function readNoteFingerprints(
       if (!isBulkCapabilityFailure(error)) throw error;
       if (stats) {
         stats.fallbackUsed = true;
-        stats.fallbackReason = error.code ?? "BULK_FAILED";
+        stats.fallbackReason = errorCode(error) ?? "BULK_FAILED";
       }
     }
   }
@@ -125,14 +194,21 @@ export async function readNoteFingerprints(
 }
 
 async function readViaBulk(
-  host,
-  { trackIndex, groupReferenceIndex, expectedGroupUuid, indices, fields, stats }
-) {
+  host: BulkFingerprintHost,
+  {
+    trackIndex,
+    groupReferenceIndex,
+    expectedGroupUuid,
+    indices,
+    fields,
+    stats,
+  }: BulkReadOptions
+): Promise<PartialNoteFingerprint[]> {
   const chunkSize = bulkChunkSize(fields.length);
-  const byIndex = new Map();
+  const byIndex = new Map<number, PartialNoteFingerprint>();
   for (let offset = 0; offset < indices.length; offset += chunkSize) {
     const chunk = indices.slice(offset, offset + chunkSize);
-    const command = {
+    const command: Record<string, unknown> = {
       op: READ_NOTE_FINGERPRINTS_V1,
       trackIndex,
       groupReferenceIndex,
@@ -148,7 +224,7 @@ async function readViaBulk(
       stats.bulkNotes += chunk.length;
       stats.bulkFields = fields.length;
     }
-    const items = Array.isArray(result?.items) ? result.items : [];
+    const items = isRecord(result) && Array.isArray(result.items) ? result.items : [];
     if (items.length !== chunk.length) {
       throw codedError(
         "HOST_CALL_FAILED",
@@ -156,7 +232,13 @@ async function readViaBulk(
       );
     }
     for (const item of items) {
-      byIndex.set(item.noteIndexInGroup, normalizeFingerprint(item.fingerprint, fields));
+      if (!isRecord(item) || !isSafeInteger(item.noteIndexInGroup)) {
+        throw codedError("HOST_CALL_FAILED", "bulk fingerprint read returned an invalid note index");
+      }
+      byIndex.set(
+        item.noteIndexInGroup,
+        normalizeFingerprint(item.fingerprint, fields)
+      );
     }
   }
 
@@ -169,10 +251,14 @@ async function readViaBulk(
   });
 }
 
-async function readViaGetters(scope, notes, fields) {
-  const output = [];
+async function readViaGetters(
+  scope: FingerprintScope,
+  notes: unknown[],
+  fields: readonly NoteFingerprintField[]
+): Promise<PartialNoteFingerprint[]> {
+  const output: PartialNoteFingerprint[] = [];
   for (const note of notes) {
-    const fingerprint = {};
+    const fingerprint: PartialNoteFingerprint = {};
     for (const field of fields) {
       const raw = await scope.call(note, FIELD_GETTERS[field]);
       fingerprint[field] =
@@ -189,10 +275,14 @@ async function readViaGetters(scope, notes, fields) {
 // 那里 nil 变成 undefined（键缺失），NaN/±Inf 被降级成 null。快照里存的指纹来自
 // legacy 路径，所以批量结果必须收敛到 legacy 的表示，否则同一音符在两条路径上
 // 不深度相等，会被上层误判成 STALE_CONTEXT。
-function normalizeFingerprint(fingerprint, fields) {
-  const output = {};
+function normalizeFingerprint(
+  fingerprint: unknown,
+  fields: readonly NoteFingerprintField[]
+): PartialNoteFingerprint {
+  const record = isRecord(fingerprint) ? fingerprint : {};
+  const output: PartialNoteFingerprint = {};
   for (const field of fields) {
-    const value = fingerprint?.[field];
+    const value = record[field];
     if (value === null) {
       output[field] = undefined;
     } else if (isSpecialNumber(value)) {
@@ -207,10 +297,25 @@ function normalizeFingerprint(fingerprint, fields) {
   return output;
 }
 
-function isSpecialNumber(value) {
-  return value !== null && typeof value === "object" && value.$sv === "number";
+function isSpecialNumber(value: unknown): boolean {
+  return isRecord(value) && value.$sv === "number";
 }
 
-function isBulkCapabilityFailure(error) {
-  return ["UNSUPPORTED_HOST_CAPABILITY", "FRAME_TOO_LARGE", "UNKNOWN_METHOD"].includes(error?.code);
+function isBulkCapabilityFailure(error: unknown): boolean {
+  const code = errorCode(error);
+  return code !== null
+    && ["UNSUPPORTED_HOST_CAPABILITY", "FRAME_TOO_LARGE", "UNKNOWN_METHOD"].includes(code);
+}
+
+function errorCode(error: unknown): string | null {
+  return isRecord(error) && typeof error.code === "string" ? error.code : null;
+}
+
+function isSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value);
+}
+
+function supportsBulk(host: FingerprintHost | null | undefined): host is BulkFingerprintHost {
+  return host?.supportsOp?.(READ_NOTE_FINGERPRINTS_V1) === true
+    && typeof host.bulk === "function";
 }
