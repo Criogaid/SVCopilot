@@ -50,41 +50,43 @@ const PROVENANCE = Object.freeze({
 });
 
 export class StyleProfileService {
-  constructor({ store, now = () => Date.now() } = {}) {
+  store: any;
+  now: any;
+  constructor({ store, now = (): any  => Date.now() }: any = {}) {
     if (!store) throw new Error("StyleProfileService requires the shared SnapshotStore");
     this.store = store;
     this.now = now;
   }
 
-  async profile(request = {}) {
-    const timer = new ServiceTiming({
+  async profile(request: unknown = {}): Promise<any> {
+    const timer: any = new (ServiceTiming as any)({
       now: this.now,
-      phaseNames: ["loadMs", "analyzeMs", "aggregateMs"],
+      phaseNames: [("loadMs" as any), ("analyzeMs" as any), ("aggregateMs" as any)],
     });
     const input = normalizeProfileRequest(request);
     // 纯内存服务：不进入协调器；coordinatorQueueMs/operationMs 恒 0，如实报告。
     timer.requestCoordinator();
-    const warnings = [];
-    const loadedTargets = await timer.measure("loadMs", async () =>
-      input.targets.map((target, index) => resolveProfileTarget(this.store, target, index))
+    const warnings: any[] = [];
+    const loadedTargets = await timer.measure("loadMs", async (): Promise<any>  =>
+      input.targets.map((target: any, index: any): any  => resolveProfileTarget(this.store, target, index))
     );
-    const profiles = await timer.measure("analyzeMs", async () =>
-      loadedTargets.map((loaded) => buildTargetProfile(loaded, input, warnings))
+    const profiles = await timer.measure("analyzeMs", async (): Promise<any>  =>
+      loadedTargets.map((loaded: any): any  => buildTargetProfile(loaded, input, warnings))
     );
-    if (profiles.every((profile) => profile.noteCount === 0)) {
+    if (profiles.every((profile: any): any  => profile.noteCount === 0)) {
       throw codedError(
         "NO_MELODIC_NOTES",
         "every captured note across all targets is a breath event (lyrics 'br'); there is no melodic material to profile"
       );
     }
-    const aggregate = await timer.measure("aggregateMs", async () =>
+    const aggregate = await timer.measure("aggregateMs", async (): Promise<any>  =>
       buildAggregate(profiles, input)
     );
     return {
       ok: true,
       status: "succeeded",
       targetCount: profiles.length,
-      targets: profiles.map((profile) => publicTargetProfile(profile)),
+      targets: profiles.map((profile: any): any  => publicTargetProfile(profile)),
       aggregate,
       provenance: PROVENANCE,
       warnings,
@@ -95,7 +97,7 @@ export class StyleProfileService {
 
 // ---------- 上下文解析（与 phrase-analysis 同模式，错误信息标注 target 序号） ----------
 
-function resolveProfileTarget(store, target, index) {
+function resolveProfileTarget(store: any, target: any, index: any): any {
   const label = `targets[${index}]`;
   const stored = store.get(target.contextId);
   if (!stored) {
@@ -111,7 +113,7 @@ function resolveProfileTarget(store, target, index) {
     stored.context.occurrences,
     target.occurrence,
     {
-      eligible: (item) =>
+      eligible: (item: any): any  =>
         Array.isArray(item.noteFingerprints) && item.noteFingerprints.length > 0,
       noneCode: "NOTES_NOT_CAPTURED",
       noneMessage: `${label}: sv_style_profile needs note fingerprints; re-run sv_snapshot_range with include ["notes"]`,
@@ -122,9 +124,9 @@ function resolveProfileTarget(store, target, index) {
   if (!Number.isSafeInteger(quarterBlick) || quarterBlick <= 0) {
     throw codedError("INVALID_CONTEXT", `${label}: context is missing a usable SV.QUARTER timebase`);
   }
-  const timeOffset = occurrence.timeOffsetBlick ?? 0;
-  const allNotes = [...(occurrence.noteFingerprints ?? [])]
-    .map((fingerprint) => ({
+  const timeOffset = (occurrence as any).timeOffsetBlick ?? 0;
+  const allNotes = [...((occurrence as any).noteFingerprints ?? [])]
+    .map((fingerprint: any): any  => ({
       indexInGroup: fingerprint.indexInGroup,
       lyrics: fingerprint.lyrics,
       pitch: fingerprint.pitch,
@@ -134,9 +136,9 @@ function resolveProfileTarget(store, target, index) {
       absEndBlick: timeOffset + fingerprint.onsetBlick + fingerprint.durationBlick,
       durationBlick: fingerprint.durationBlick,
     }))
-    .sort((left, right) => left.absOnsetBlick - right.absOnsetBlick);
-  const notes = allNotes.filter((note) => !isBreathEventLyrics(note.lyrics));
-  const breathNotes = allNotes.filter((note) => isBreathEventLyrics(note.lyrics));
+    .sort((left: any, right: any): any  => left.absOnsetBlick - right.absOnsetBlick);
+  const notes = allNotes.filter((note: any): any  => !isBreathEventLyrics(note.lyrics));
+  const breathNotes = allNotes.filter((note: any): any  => isBreathEventLyrics(note.lyrics));
   return {
     index,
     label: target.label ?? null,
@@ -151,9 +153,9 @@ function resolveProfileTarget(store, target, index) {
 
 // ---------- 逐 target 剖面 ----------
 
-function buildTargetProfile(loaded, input, warnings) {
+function buildTargetProfile(loaded: any, input: any, warnings: any): any {
   const targetLabel = loaded.label ? `targets[${loaded.index}] (${loaded.label})` : `targets[${loaded.index}]`;
-  const profile = {
+  const profile: any = {
     index: loaded.index,
     label: loaded.label,
     contextId: loaded.stored.contextId,
@@ -169,14 +171,14 @@ function buildTargetProfile(loaded, input, warnings) {
     sections: {},
     // 聚合层用的原始池（不进响应）：跨 target 中位数必须用合并样本重算，不能平均中位数。
     pools: {
-      pitches: loaded.notes.map((note) => note.pitch),
-      durationsQuarter: loaded.notes.map((note) => note.durationBlick / loaded.quarterBlick),
+      pitches: loaded.notes.map((note: any): any  => note.pitch),
+      durationsQuarter: loaded.notes.map((note: any): any  => note.durationBlick / loaded.quarterBlick),
       intervalHistogram: Object.create(null),
       intervalCount: 0,
       rests: { count: 0, totalQuarter: 0, longestQuarter: null },
       phrases: [],
       breathTotalQuarter: loaded.breathNotes.reduce(
-        (sum, note) => sum + note.durationBlick / loaded.quarterBlick,
+        (sum: any, note: any): any  => sum + note.durationBlick / loaded.quarterBlick,
         0
       ),
       languageHistogram: Object.create(null),
@@ -239,10 +241,10 @@ function buildTargetProfile(loaded, input, warnings) {
   return profile;
 }
 
-function buildPhraseSection(loaded, input, pools) {
+function buildPhraseSection(loaded: any, input: any, pools: any): any {
   const gapBlick = Math.max(1, Math.round(input.phraseGapQuarter * loaded.quarterBlick));
   const phrases = segmentPhrases(loaded.notes, gapBlick);
-  const items = phrases.map((phrase) => {
+  const items = phrases.map((phrase: any): any  => {
     const first = phrase.notes[0];
     const last = phrase.notes[phrase.notes.length - 1];
     return {
@@ -253,8 +255,8 @@ function buildPhraseSection(loaded, input, pools) {
     };
   });
   pools.phrases = items;
-  const noteCounts = items.map((item) => item.noteCount);
-  const durations = items.map((item) => item.durationQuarter);
+  const noteCounts = items.map((item: any): any  => item.noteCount);
+  const durations = items.map((item: any): any  => item.durationQuarter);
   return {
     phraseGapQuarter: input.phraseGapQuarter,
     count: items.length,
@@ -262,19 +264,19 @@ function buildPhraseSection(loaded, input, pools) {
     durationQuarter: {
       min: Math.min(...durations),
       max: Math.max(...durations),
-      median: median([...durations].sort((left, right) => left - right)),
+      median: median([...durations].sort((left: any, right: any): any  => left - right)),
     },
   };
 }
 
-function buildLanguageSection(loaded, pools) {
+function buildLanguageSection(loaded: any, pools: any): any {
   const histogram = Object.create(null);
   for (const note of loaded.notes) {
     const key = note.languageOverride === "" ? "none" : note.languageOverride;
     histogram[key] = (histogram[key] ?? 0) + 1;
   }
   pools.languageHistogram = { ...histogram };
-  const overrides = Object.keys(histogram).filter((key) => key !== "none");
+  const overrides = Object.keys(histogram).filter((key: any): any  => key !== "none");
   return {
     overrideHistogram: histogram,
     distinctOverrides: overrides,
@@ -283,7 +285,7 @@ function buildLanguageSection(loaded, pools) {
   };
 }
 
-function buildParameterSection(loaded, input, warnings, targetLabel, profile) {
+function buildParameterSection(loaded: any, input: any, warnings: any, targetLabel: any, profile: any): any {
   // automationCaptured 区分"context 没 include automation"与"确实无曲线"。
   if (loaded.stored.context.automationCaptured !== true) {
     warnings.push({
@@ -296,24 +298,24 @@ function buildParameterSection(loaded, input, warnings, targetLabel, profile) {
   const curves = Object.hasOwn(map, loaded.occurrenceOrdinal)
     ? map[loaded.occurrenceOrdinal]
     : [];
-  const phraseSpans = (profile.pools.phrases ?? []).map((phrase) => ({
+  const phraseSpans = (profile.pools.phrases ?? []).map((phrase: any): any  => ({
     startBlick: phrase.startBlick,
     endBlick: phrase.endBlick,
   }));
-  const items = curves.map((curve) => {
-    const values = curve.points.map((point) => point.value);
+  const items = curves.map((curve: any): any  => {
+    const values = curve.points.map((point: any): any  => point.value);
     const defaultValue = curve.definition?.defaultValue;
     const nonDefaultCount = Number.isFinite(defaultValue)
-      ? values.filter((value) => value !== defaultValue).length
+      ? values.filter((value: any): any  => value !== defaultValue).length
       : null;
     const perPhrase =
       phraseSpans.length > 0
-        ? phraseSpans.slice(0, REPRESENTATIVE_LIST_MAX_ITEMS).map((span) => {
+        ? phraseSpans.slice(0, REPRESENTATIVE_LIST_MAX_ITEMS).map((span: any): any  => {
             const inSpan = curve.points
               .filter(
-                (point) => point.absoluteBlick >= span.startBlick && point.absoluteBlick <= span.endBlick
+                (point: any): any  => point.absoluteBlick >= span.startBlick && point.absoluteBlick <= span.endBlick
               )
-              .map((point) => point.value);
+              .map((point: any): any  => point.value);
             return inSpan.length > 0
               ? { pointCount: inSpan.length, min: Math.min(...inSpan), max: Math.max(...inSpan) }
               : { pointCount: 0, min: null, max: null };
@@ -326,7 +328,7 @@ function buildParameterSection(loaded, input, warnings, targetLabel, profile) {
         ? {
             min: Math.min(...values),
             max: Math.max(...values),
-            mean: values.reduce((sum, value) => sum + value, 0) / values.length,
+            mean: values.reduce((sum: any, value: any): any  => sum + value, 0) / values.length,
           }
         : { min: null, max: null, mean: null }),
       defaultValue: Number.isFinite(defaultValue) ? defaultValue : null,
@@ -338,7 +340,7 @@ function buildParameterSection(loaded, input, warnings, targetLabel, profile) {
   return { status: "captured", curves: items };
 }
 
-function buildVocalModeSection(loaded, warnings, targetLabel) {
+function buildVocalModeSection(loaded: any, warnings: any, targetLabel: any): any {
   const voice = loaded.occurrence.voiceParameters;
   if (voice === undefined) {
     warnings.push({
@@ -364,13 +366,13 @@ function buildVocalModeSection(loaded, warnings, targetLabel) {
 
 // ---------- 聚合层 ----------
 
-function buildAggregate(profiles, input) {
+function buildAggregate(profiles: any, input: any): any {
   const overall = aggregateGroup(profiles, input);
-  const labeled = profiles.filter((profile) => profile.label !== null);
+  const labeled = profiles.filter((profile: any): any  => profile.label !== null);
   const byLabel = Object.create(null);
-  for (const label of [...new Set(labeled.map((profile) => profile.label))]) {
-    byLabel[label] = aggregateGroup(
-      labeled.filter((profile) => profile.label === label),
+  for (const label of [...new Set(labeled.map((profile: any): any  => profile.label))]) {
+    (byLabel as any)[label as any] = aggregateGroup(
+      labeled.filter((profile: any): any  => profile.label === label),
       input
     );
   }
@@ -380,19 +382,19 @@ function buildAggregate(profiles, input) {
   };
 }
 
-function aggregateGroup(profiles, input) {
-  const group = {
+function aggregateGroup(profiles: any, input: any): any {
+  const group: any = {
     targetCount: profiles.length,
-    targetIndices: profiles.map((profile) => profile.index),
-    noteCount: profiles.reduce((sum, profile) => sum + profile.noteCount, 0),
-    breathCount: profiles.reduce((sum, profile) => sum + profile.breathCount, 0),
+    targetIndices: profiles.map((profile: any): any  => profile.index),
+    noteCount: profiles.reduce((sum: any, profile: any): any  => sum + profile.noteCount, 0),
+    breathCount: profiles.reduce((sum: any, profile: any): any  => sum + profile.breathCount, 0),
   };
   const pooledPitches = profiles
-    .flatMap((profile) => profile.pools.pitches)
-    .sort((left, right) => left - right);
+    .flatMap((profile: any): any  => profile.pools.pitches)
+    .sort((left: any, right: any): any  => left - right);
   const pooledDurations = profiles
-    .flatMap((profile) => profile.pools.durationsQuarter)
-    .sort((left, right) => left - right);
+    .flatMap((profile: any): any  => profile.pools.durationsQuarter)
+    .sort((left: any, right: any): any  => left - right);
   if (input.include.has("register")) {
     group.register =
       pooledPitches.length > 0
@@ -415,14 +417,14 @@ function aggregateGroup(profiles, input) {
       }
     }
     const stepwise = Object.entries(histogram)
-      .filter(([key]) => Math.abs(Number(key)) <= 2)
-      .reduce((sum, [, value]) => sum + value, 0);
+      .filter(([key]: any): any  => Math.abs(Number(key)) <= 2)
+      .reduce((sum: any, [, value]: any): any  => sum + value, 0);
     group.intervals =
       count > 0 ? { count, histogram, stepwiseRatio: stepwise / count } : null;
   }
   if (input.include.has("rhythm")) {
     const rests = profiles.reduce(
-      (merged, profile) => ({
+      (merged: any, profile: any): any  => ({
         count: merged.count + profile.pools.rests.count,
         totalQuarter: merged.totalQuarter + profile.pools.rests.totalQuarter,
         longestQuarter:
@@ -438,17 +440,17 @@ function aggregateGroup(profiles, input) {
             minDurationQuarter: pooledDurations[0],
             maxDurationQuarter: pooledDurations[pooledDurations.length - 1],
             medianDurationQuarter: median(pooledDurations),
-            sustainCount: pooledDurations.filter((duration) => duration >= 2).length,
+            sustainCount: pooledDurations.filter((duration: any): any  => duration >= 2).length,
             rests,
           }
         : null;
   }
   if (input.include.has("phrases")) {
-    const pooledPhrases = profiles.flatMap((profile) => profile.pools.phrases);
-    const noteCounts = pooledPhrases.map((phrase) => phrase.noteCount);
+    const pooledPhrases = profiles.flatMap((profile: any): any  => profile.pools.phrases);
+    const noteCounts = pooledPhrases.map((phrase: any): any  => phrase.noteCount);
     const durations = pooledPhrases
-      .map((phrase) => phrase.durationQuarter)
-      .sort((left, right) => left - right);
+      .map((phrase: any): any  => phrase.durationQuarter)
+      .sort((left: any, right: any): any  => left - right);
     group.phrases =
       pooledPhrases.length > 0
         ? {
@@ -465,7 +467,7 @@ function aggregateGroup(profiles, input) {
   if (input.include.has("breaths")) {
     group.breaths = {
       count: group.breathCount,
-      totalQuarter: profiles.reduce((sum, profile) => sum + profile.pools.breathTotalQuarter, 0),
+      totalQuarter: profiles.reduce((sum: any, profile: any): any  => sum + profile.pools.breathTotalQuarter, 0),
     };
   }
   if (input.include.has("languages")) {
@@ -475,7 +477,7 @@ function aggregateGroup(profiles, input) {
         histogram[key] = (histogram[key] ?? 0) + value;
       }
     }
-    const overrides = Object.keys(histogram).filter((key) => key !== "none");
+    const overrides = Object.keys(histogram).filter((key: any): any  => key !== "none");
     group.languages = {
       overrideHistogram: histogram,
       distinctOverrides: overrides,
@@ -484,7 +486,7 @@ function aggregateGroup(profiles, input) {
   }
   if (input.include.has("parameters")) {
     // 只聚合 captured 的 target；not_captured 不混入（缺数据不能被平均掉）。
-    const byParameter = new Map();
+    const byParameter: any = new Map();
     let capturedTargets = 0;
     for (const profile of profiles) {
       const section = profile.sections.parameters;
@@ -508,7 +510,7 @@ function aggregateGroup(profiles, input) {
     group.parameters = {
       capturedTargets,
       notCapturedTargets: profiles.length - capturedTargets,
-      curves: [...byParameter.values()].map((entry) => ({
+      curves: [...byParameter.values()].map((entry: any): any  => ({
         parameter: entry.parameter,
         pointCount: entry.pointCount,
         min: entry.min,
@@ -518,7 +520,7 @@ function aggregateGroup(profiles, input) {
     };
   }
   if (input.include.has("vocalModes")) {
-    const names = new Set();
+    const names: any = new Set();
     let capturedTargets = 0;
     for (const profile of profiles) {
       const section = profile.sections.vocalModes;
@@ -540,8 +542,8 @@ function aggregateGroup(profiles, input) {
 
 // 单一响应形状（§4.4 规则 14）：sections 一律返回。它按 include 有界，
 // 而"让调用方选形状"会让同一个 operation 有三份契约。
-function publicTargetProfile(profile) {
-  const base = {
+function publicTargetProfile(profile: any): any {
+  const base: any = {
     index: profile.index,
     label: profile.label,
     contextId: profile.contextId,
@@ -554,7 +556,7 @@ function publicTargetProfile(profile) {
 
 // ---------- 统计小工具 ----------
 
-function median(sortedAscending) {
+function median(sortedAscending: any): any {
   const n = sortedAscending.length;
   return n % 2 === 1
     ? sortedAscending[(n - 1) / 2]
@@ -563,7 +565,7 @@ function median(sortedAscending) {
 
 // ---------- 请求校验 ----------
 
-function normalizeProfileRequest(request) {
+function normalizeProfileRequest(request: any): any {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(request, ["targets", "include", "phraseGapQuarter"], "request");
   if (
@@ -576,7 +578,7 @@ function normalizeProfileRequest(request) {
       `targets must be an array of 1-${MAX_STYLE_PROFILE_TARGETS} items`
     );
   }
-  const targets = request.targets.map((target, index) => {
+  const targets = request.targets.map((target: any, index: any): any  => {
     const label = `targets[${index}]`;
     if (!isRecord(target)) throw codedError("INVALID_ARGUMENTS", `${label} must be an object`);
     assertKnownKeys(target, ["contextId", "occurrence", "label"], label);
@@ -608,7 +610,7 @@ function normalizeProfileRequest(request) {
     return { contextId: target.contextId, occurrence: target.occurrence, label: target.label };
   });
   // 重复 target 会让聚合统计重复计数，直接拒绝。
-  const seen = new Set();
+  const seen: any = new Set();
   for (let index = 0; index < targets.length; index += 1) {
     const key = `${targets[index].contextId}\u0000${targets[index].occurrence ?? ""}`;
     if (seen.has(key)) {
@@ -619,14 +621,14 @@ function normalizeProfileRequest(request) {
     }
     seen.add(key);
   }
-  let include;
+  let include: any;
   if (request.include === undefined) {
     include = new Set(STYLE_PROFILE_INCLUDES);
   } else {
     if (
       !Array.isArray(request.include) ||
       request.include.length === 0 ||
-      !request.include.every((item) => STYLE_PROFILE_INCLUDES.includes(item))
+      !request.include.every((item: any): any  => STYLE_PROFILE_INCLUDES.includes(item))
     ) {
       throw codedError(
         "INVALID_ARGUMENTS",
