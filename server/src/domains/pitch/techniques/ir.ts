@@ -308,7 +308,7 @@ function normalizeTarget(target: DynamicBoundaryValue, scope: DynamicBoundaryVal
     }
     assertKnownKeys(evidence, CAPTURE_EVIDENCE_FIELDS, `$/target/interpolationEvidence/${parameter}`);
     const method = typeof evidence.method === "string" ? evidence.method.toLowerCase() : null;
-    if (method === null || !INTERPOLATION_METHODS.has(method)) {
+    if (!INTERPOLATION_METHODS.has(method)) {
       missing.push(`interpolationEvidence.${parameter}.method`);
     }
     if (evidence.source !== "host_getInterpolationMethod") {
@@ -321,8 +321,7 @@ function normalizeTarget(target: DynamicBoundaryValue, scope: DynamicBoundaryVal
       missing.push(`interpolationEvidence.${parameter}.resolvedParameter`);
     }
     if (
-      method !== null
-      && INTERPOLATION_METHODS.has(method)
+      INTERPOLATION_METHODS.has(method)
       && evidence.source === "host_getInterpolationMethod"
       && evidence.capturedAtContextId === scope.contextId
       && evidence.resolvedParameter === parameter

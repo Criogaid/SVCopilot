@@ -1,11 +1,7 @@
 type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
 
 import { codedError } from "../../../foundation/coded-error.js";
-import {
-  blickAtSeconds,
-  secondsAtBlick,
-  type TempoMark,
-} from "../../../foundation/musical-time.js";
+import { blickAtSeconds, secondsAtBlick } from "../../../foundation/musical-time.js";
 import { isRecord } from "../../../contracts/value-shape.js";
 import {
   sameTechniqueSeconds as sameSeconds,
@@ -14,35 +10,22 @@ import {
 
 const MAX_UNIFORM_SECONDS_FRAMES = 20_000;
 
-type NormalizedGridSource = {
-  startBlick: number;
-  intervalBlick: number;
-  values: Array<number | null>;
-  tempoMarks: TempoMark[];
-  quarterBlick: number;
-  sampleIntervalSeconds?: number;
-  maxGapSeconds?: number;
-};
-
 export function buildUniformSecondsGrid(input: DynamicBoundaryValue) {
   const source = normalizeSource(input);
   if (source.values.length === 0) return unavailableGrid(source, "source_empty");
 
-  const sourceSeconds: number[] = [];
-  for (let index = 0; index < source.values.length; index += 1) {
-    const seconds = secondsAtBlick(
+  const sourceSeconds = source.values.map((_: DynamicBoundaryValue, index: DynamicBoundaryValue) =>
+    secondsAtBlick(
       source.tempoMarks,
       source.quarterBlick,
       source.startBlick + index * source.intervalBlick
-    );
-    if (
-      typeof seconds !== "number"
-      || !Number.isFinite(seconds)
-      || (index > 0 && seconds <= sourceSeconds[index - 1])
-    ) {
-      return unavailableGrid(source, "tempo_mapping_unavailable");
-    }
-    sourceSeconds.push(seconds);
+    )
+  );
+  if (
+    sourceSeconds.some((seconds: DynamicBoundaryValue) => !Number.isFinite(seconds)) ||
+    sourceSeconds.some((seconds: DynamicBoundaryValue, index: DynamicBoundaryValue) => index > 0 && seconds <= sourceSeconds[index - 1])
+  ) {
+    return unavailableGrid(source, "tempo_mapping_unavailable");
   }
   if (sourceSeconds.length < 2) return unavailableGrid(source, "source_single_frame");
 
@@ -157,7 +140,7 @@ export function splitFiniteRuns(mask: DynamicBoundaryValue, minimumRunFrames: Dy
   return runs;
 }
 
-function normalizeSource(input: DynamicBoundaryValue): NormalizedGridSource {
+function normalizeSource(input: DynamicBoundaryValue) {
   if (!isRecord(input)) throw codedError("INVALID_TIME_GRID_INPUT", "input must be an object");
   assertKnownKeys(
     input,
@@ -172,61 +155,37 @@ function normalizeSource(input: DynamicBoundaryValue): NormalizedGridSource {
     ],
     "input"
   );
-  if (
-    typeof input.startBlick !== "number"
-    || !Number.isSafeInteger(input.startBlick)
-    || input.startBlick < 0
-  ) {
+  if (!Number.isSafeInteger(input.startBlick) || input.startBlick < 0) {
     throw codedError("INVALID_TIME_GRID_INPUT", "startBlick must be a non-negative safe integer");
   }
-  if (
-    typeof input.intervalBlick !== "number"
-    || !Number.isSafeInteger(input.intervalBlick)
-    || input.intervalBlick < 1
-  ) {
+  if (!Number.isSafeInteger(input.intervalBlick) || input.intervalBlick < 1) {
     throw codedError("INVALID_TIME_GRID_INPUT", "intervalBlick must be a positive safe integer");
   }
   if (!Array.isArray(input.values)) {
     throw codedError("INVALID_TIME_GRID_INPUT", "values must be an array");
   }
-  if (!Array.isArray(input.tempoMarks) || !input.tempoMarks.every(isTempoMark)) {
+  if (!Array.isArray(input.tempoMarks)) {
     throw codedError("INVALID_TIME_GRID_INPUT", "tempoMarks must be an array");
   }
-  if (
-    typeof input.quarterBlick !== "number"
-    || !Number.isFinite(input.quarterBlick)
-    || input.quarterBlick <= 0
-  ) {
+  if (!Number.isFinite(input.quarterBlick) || input.quarterBlick <= 0) {
     throw codedError("INVALID_TIME_GRID_INPUT", "quarterBlick must be positive");
   }
-  const sampleIntervalSeconds = optionalPositiveNumber(
-    input.sampleIntervalSeconds,
-    "sampleIntervalSeconds"
-  );
-  const maxGapSeconds = optionalPositiveNumber(input.maxGapSeconds, "maxGapSeconds");
+  for (const field of ["sampleIntervalSeconds", "maxGapSeconds"]) {
+    if (input[field] !== undefined && (!Number.isFinite(input[field]) || input[field] <= 0)) {
+      throw codedError("INVALID_TIME_GRID_INPUT", `${field} must be a positive finite number`);
+    }
+  }
   return {
     startBlick: input.startBlick,
     intervalBlick: input.intervalBlick,
-    values: input.values.map((value: DynamicBoundaryValue) =>
-      typeof value === "number" && Number.isFinite(value) ? value : null
-    ),
+    values: input.values.map((value: DynamicBoundaryValue) => (Number.isFinite(value) ? value : null)),
     tempoMarks: input.tempoMarks,
     quarterBlick: input.quarterBlick,
-    ...(sampleIntervalSeconds === undefined ? {} : { sampleIntervalSeconds }),
-    ...(maxGapSeconds === undefined ? {} : { maxGapSeconds }),
+    ...(input.sampleIntervalSeconds === undefined
+      ? {}
+      : { sampleIntervalSeconds: input.sampleIntervalSeconds }),
+    ...(input.maxGapSeconds === undefined ? {} : { maxGapSeconds: input.maxGapSeconds }),
   };
-}
-
-function isTempoMark(value: unknown): value is TempoMark {
-  return isRecord(value) && typeof value.positionBlick === "number";
-}
-
-function optionalPositiveNumber(value: unknown, field: string): number | undefined {
-  if (value === undefined) return undefined;
-  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
-    throw codedError("INVALID_TIME_GRID_INPUT", `${field} must be a positive finite number`);
-  }
-  return value;
 }
 
 function resampleFiniteRuns({
@@ -325,12 +284,11 @@ function fillFiniteRun({
   }
 }
 
-function crossesTempoChange(tempoMarks: DynamicBoundaryValue, source: NormalizedGridSource) {
+function crossesTempoChange(tempoMarks: DynamicBoundaryValue, source: DynamicBoundaryValue) {
   const endBlick = source.startBlick + (source.values.length - 1) * source.intervalBlick;
   return tempoMarks.some(
     (mark: DynamicBoundaryValue) =>
-      typeof mark?.positionBlick === "number" &&
-      Number.isFinite(mark.positionBlick) &&
+      Number.isFinite(mark?.positionBlick) &&
       mark.positionBlick > source.startBlick &&
       mark.positionBlick <= endBlick
   );

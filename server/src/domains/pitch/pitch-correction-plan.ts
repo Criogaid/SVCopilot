@@ -450,40 +450,32 @@ function normalizeCorrectionTarget(value: DynamicBoundaryValue) {
       cause: (error as DynamicBoundaryValue)?.message ?? String(error),
     });
   }
-  const points = value.points;
   if (
-    !isRecord(points)
-    || points.kind !== "pitch-technique-correction-target"
-    || !Array.isArray(points.columns)
-    || points.columns.length !== 2
-    || !isRecord(points.columns[0])
-    || points.columns[0].name !== "frame"
-    || !isRecord(points.columns[1])
-    || points.columns[1].name !== "targetCent"
+    value.points?.kind !== "pitch-technique-correction-target"
+    || !Array.isArray(value.points?.columns)
+    || value.points.columns.length !== 2
+    || value.points.columns[0]?.name !== "frame"
+    || value.points.columns[1]?.name !== "targetCent"
   ) {
     throw codedError("CORRECTION_TARGET_UNAVAILABLE", "source correction target uses an unsupported table profile");
   }
   if (!Number.isSafeInteger(value.finiteFrames) || value.finiteFrames !== rows.length) {
     throw codedError("CORRECTION_TARGET_UNAVAILABLE", "source correction target finite-frame evidence disagrees");
   }
-  const values = Array<number | null>(grid.frames).fill(null);
+  const values = Array(grid.frames).fill(null);
   let previousFrame = -1;
   for (const row of rows) {
-    const frame = row.frame;
-    const targetCent = row.targetCent;
     if (
-      typeof frame !== "number"
-      || !Number.isSafeInteger(frame)
-      || frame < 0
-      || frame >= grid.frames
-      || frame <= previousFrame
-      || typeof targetCent !== "number"
-      || !Number.isFinite(targetCent)
+      !Number.isSafeInteger(row.frame)
+      || row.frame < 0
+      || row.frame >= grid.frames
+      || row.frame <= previousFrame
+      || !Number.isFinite(row.targetCent)
     ) {
       throw codedError("CORRECTION_TARGET_UNAVAILABLE", "source correction target rows are invalid");
     }
-    values[frame] = targetCent;
-    previousFrame = frame;
+    values[row.frame] = row.targetCent;
+    previousFrame = row.frame;
   }
   if (rows.length === 0) {
     throw codedError("CORRECTION_TARGET_UNAVAILABLE", "source correction target has no finite frames");
@@ -496,29 +488,23 @@ function normalizeTargetGrid(value: DynamicBoundaryValue) {
     throw codedError("CORRECTION_TARGET_UNAVAILABLE", "source correction target has no grid metadata");
   }
   assertKnownKeys(value, ["timeGrid", "startSeconds", "sampleIntervalSeconds", "frames"], "correctionTarget.grid");
-  const startSeconds = value.startSeconds;
-  const sampleIntervalSeconds = value.sampleIntervalSeconds;
-  const frames = value.frames;
   if (
     value.timeGrid !== "uniform_seconds"
-    || typeof startSeconds !== "number"
-    || !Number.isFinite(startSeconds)
-    || typeof sampleIntervalSeconds !== "number"
-    || !Number.isFinite(sampleIntervalSeconds)
-    || sampleIntervalSeconds <= 0
-    || typeof frames !== "number"
-    || !Number.isSafeInteger(frames)
-    || frames < 1
-    || frames > PITCH_CORRECTION_POLICY.maxTotalPoints
-    || !Number.isFinite(startSeconds + (frames - 1) * sampleIntervalSeconds)
+    || !Number.isFinite(value.startSeconds)
+    || !Number.isFinite(value.sampleIntervalSeconds)
+    || value.sampleIntervalSeconds <= 0
+    || !Number.isSafeInteger(value.frames)
+    || value.frames < 1
+    || value.frames > PITCH_CORRECTION_POLICY.maxTotalPoints
+    || !Number.isFinite(value.startSeconds + (value.frames - 1) * value.sampleIntervalSeconds)
   ) {
     throw codedError("CORRECTION_TARGET_UNAVAILABLE", "source correction target grid is invalid");
   }
   return {
     timeGrid: "uniform_seconds",
-    startSeconds,
-    sampleIntervalSeconds,
-    frames,
+    startSeconds: value.startSeconds,
+    sampleIntervalSeconds: value.sampleIntervalSeconds,
+    frames: value.frames,
   };
 }
 
@@ -677,9 +663,7 @@ function localBlickAtSeconds(seconds: DynamicBoundaryValue, observed: DynamicBou
     observed.stored.context.quarterBlick,
     seconds,
   );
-  const rounded = typeof absoluteBlick === "number" && Number.isFinite(absoluteBlick)
-    ? Math.round(absoluteBlick)
-    : null;
+  const rounded = Number.isFinite(absoluteBlick) ? Math.round(absoluteBlick) : null;
   const local = rounded === null ? null : rounded - observed.occurrence.timeOffsetBlick;
   if (!Number.isSafeInteger(local)) {
     throw codedError(

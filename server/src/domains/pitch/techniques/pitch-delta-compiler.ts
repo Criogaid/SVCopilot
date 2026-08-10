@@ -769,14 +769,8 @@ function secondsAtAbsoluteBlick(blick: DynamicBoundaryValue, evidence: DynamicBo
 
 function secondsToAbsoluteBlick(seconds: DynamicBoundaryValue, evidence: DynamicBoundaryValue) {
   const rawBlick = blickAtSeconds(evidence.tempoMarks, evidence.quarterBlick, seconds);
-  const blick = typeof rawBlick === "number" ? Math.round(rawBlick) : null;
-  if (
-    typeof rawBlick !== "number"
-    || !Number.isFinite(rawBlick)
-    || blick === null
-    || !Number.isSafeInteger(blick)
-    || blick < 0
-  ) {
+  const blick = Math.round(rawBlick);
+  if (!Number.isFinite(rawBlick) || !Number.isSafeInteger(blick) || blick < 0) {
     throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", "seconds-to-BLICK mapping is unavailable", {
       seconds,
       rawBlick: Number.isFinite(rawBlick) ? rawBlick : null,

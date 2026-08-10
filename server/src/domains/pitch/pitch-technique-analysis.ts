@@ -204,9 +204,7 @@ function normalizeRequest(request: DynamicBoundaryValue) {
   }
   if (
     request.occurrence !== undefined &&
-    (typeof request.occurrence !== "number"
-      || !Number.isSafeInteger(request.occurrence)
-      || request.occurrence < 0)
+    (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0)
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",

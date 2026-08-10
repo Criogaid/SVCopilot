@@ -107,24 +107,16 @@ export function evaluateAutomationPoints({ method, defaultValue, points, blick }
 }
 
 export function replaceAutomationPoints(baseline: DynamicBoundaryValue, range: DynamicBoundaryValue, replacementPoints: DynamicBoundaryValue) {
-  if (
-    !isPlainRecord(range)
-    || typeof range.fromBlick !== "number"
-    || !Number.isSafeInteger(range.fromBlick)
-    || typeof range.toBlick !== "number"
-    || !Number.isSafeInteger(range.toBlick)
-  ) {
+  if (!isPlainRecord(range) || !Number.isSafeInteger(range.fromBlick) || !Number.isSafeInteger(range.toBlick)) {
     throw codedError("INVALID_ARGUMENTS", "replacement range must use safe-integer BLICK bounds");
   }
   if (range.toBlick <= range.fromBlick) {
     throw codedError("INVALID_ARGUMENTS", "replacement range must contain at least two BLICK values");
   }
-  const fromBlick = range.fromBlick;
-  const toBlick = range.toBlick;
   const replacement = normalizePoints(replacementPoints);
   return normalizePoints([
     ...baseline.points.filter(
-      (point: DynamicBoundaryValue) => point.blick < fromBlick || point.blick > toBlick,
+      (point: DynamicBoundaryValue) => point.blick < range.fromBlick || point.blick > range.toBlick,
     ),
     ...replacement,
   ]);
@@ -179,26 +171,19 @@ function normalizePoints(value: DynamicBoundaryValue) {
   }
   const byBlick = new Map();
   for (const [index, point] of value.entries()) {
-    const blick = isPlainRecord(point) ? point.localBlick ?? point.blick : undefined;
-    const pointValue = isPlainRecord(point) ? point.value : undefined;
-    if (
-      !isPlainRecord(point)
-      || typeof blick !== "number"
-      || !Number.isSafeInteger(blick)
-      || typeof pointValue !== "number"
-      || !Number.isFinite(pointValue)
-    ) {
+    if (!isPlainRecord(point) || !Number.isSafeInteger(point.localBlick ?? point.blick) || !Number.isFinite(point.value)) {
       throw codedError("HOST_DATA_INVALID", "captured Automation points must have finite values and local BLICK", {
         index,
       });
     }
+    const blick = point.localBlick ?? point.blick;
     const previous = byBlick.get(blick);
-    if (previous !== undefined && Math.abs(previous - pointValue) > TIME_EPSILON) {
+    if (previous !== undefined && Math.abs(previous - point.value) > TIME_EPSILON) {
       throw codedError("HOST_DATA_INVALID", "captured Automation repeats one BLICK with different values", {
         blick,
       });
     }
-    byBlick.set(blick, pointValue);
+    byBlick.set(blick, point.value);
   }
   return [...byBlick.entries()]
     .map(([blick, valueAtBlick]: DynamicBoundaryValue) => ({ blick, value: valueAtBlick }))
