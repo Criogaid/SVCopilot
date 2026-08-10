@@ -112,20 +112,12 @@ export interface CanonicalReferenceTechnique {
   semantic: Record<string, unknown>;
 }
 
-interface CanonicalNormalizedTechnique extends CanonicalReferenceTechnique {
-  semantic: NormalizedTechnique;
-}
-
 type CanonicalizeReferenceTechniques = (
   techniques: readonly Record<string, unknown>[]
 ) => CanonicalReferenceTechnique[];
 
-type CanonicalizeNormalizedTechniques = (
-  techniques: readonly TechniqueCandidate[]
-) => CanonicalNormalizedTechnique[];
-
 const canonicalizeReference: CanonicalizeReferenceTechniques = canonicalizeReferenceTechniques;
-const canonicalizeNormalized: CanonicalizeNormalizedTechniques = canonicalizeReferenceTechniques;
+const canonicalizeNormalized = canonicalizeReferenceTechniques;
 
 const PITCH_DELTA_TARGET = Object.freeze({
   surface: "pitchDelta",
@@ -250,11 +242,54 @@ function normalizeTechniques(techniques: unknown): NormalizedTechnique[] {
     ...technique,
     exclusive: technique.exclusive ?? false,
   }));
-  return canonicalizeNormalized(canonicalInput).map((technique) => Object.assign({
-    id: technique.id,
-    priority: technique.priority,
-    canonicalKey: technique.canonicalKey,
-  }, technique.semantic));
+  return canonicalizeNormalized(canonicalInput).map((technique) => {
+    const normalized = Object.assign({
+      id: technique.id,
+      priority: technique.priority,
+      canonicalKey: technique.canonicalKey,
+    }, technique.semantic);
+    assertCanonicalNormalizedTechnique(normalized);
+    return normalized;
+  });
+}
+
+function assertCanonicalNormalizedTechnique(
+  value: Record<string, unknown>
+): asserts value is NormalizedTechnique {
+  if (
+    typeof value.id !== "string"
+    || typeof value.priority !== "number"
+    || typeof value.canonicalKey !== "string"
+    || typeof value.exclusive !== "boolean"
+    || !isPlainRecord(value.span)
+    || typeof value.span.fromSeconds !== "number"
+    || typeof value.span.toSeconds !== "number"
+    || !isPlainRecord(value.model)
+    || typeof value.model.family !== "string"
+    || (value.model.inflectionRatio !== undefined
+      && typeof value.model.inflectionRatio !== "number")
+    || (value.model.sharpness !== undefined && typeof value.model.sharpness !== "number")
+    || (value.model.asymmetryLogB !== undefined
+      && typeof value.model.asymmetryLogB !== "number")
+    || !isPlainRecord(value.anchors)
+  ) {
+    throw new Error("canonical technique output is incomplete");
+  }
+  if (value.kind === "portamento") {
+    if (
+      typeof value.anchors.fromNote !== "number"
+      || typeof value.anchors.toNote !== "number"
+    ) {
+      throw new Error("canonical portamento anchors are incomplete");
+    }
+    return;
+  }
+  if (
+    (value.kind !== "transient" && value.kind !== "vibrato")
+    || typeof value.anchors.note !== "number"
+  ) {
+    throw new Error("canonical single-note technique anchors are incomplete");
+  }
 }
 
 function assertTechniqueShape(
