@@ -24,7 +24,7 @@ const cases = createFitBenchmarkCases();
 
 test("FitWorker stays pure and seals a strict v1 request", () => {
   const sourcePath = fileURLToPath(
-    new URL("../server/src/domains/pitch/techniques/fit-worker.js", import.meta.url),
+    new URL("../server/src/domains/pitch/techniques/fit-worker.ts", import.meta.url),
   );
   const source = readFileSync(sourcePath, "utf8");
   assert.doesNotMatch(source, /artifact-store|host-|mcp|process\.env|session|store/i);

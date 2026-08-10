@@ -56,7 +56,7 @@ test("deep JSON freezing has one owner and one intentional host-profile variant"
     "mcp/terminology.ts",
     "domains/pitch/techniques/automation-baseline.ts",
     "domains/pitch/techniques/compose.ts",
-    "domains/pitch/techniques/fit-worker.js",
+    "domains/pitch/techniques/fit-worker.ts",
     "domains/pitch/techniques/host-interpolation.ts",
     "domains/pitch/techniques/ir.ts",
     "domains/pitch/techniques/pitch-delta-compiler.ts",

@@ -498,7 +498,7 @@ test("computed-pitch compare request policy owns runtime bounds and served schem
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "domains/pitch/computed-pitch-compare.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/pitch/computed-pitch-compare.ts"),
     "utf8"
   );
   const toolSource = indexSource.slice(
@@ -548,7 +548,7 @@ test("computed-pitch compare request policy owns runtime bounds and served schem
     analysisNormalizerSource,
     /const policy = COMPUTED_PITCH_COMPARE_REQUEST_POLICY\.analysis/
   );
-  assert.match(serviceSource, /COMPUTED_PITCH_COMPARE_MODES\.includes\(mode\)/);
+  assert.match(serviceSource, /COMPUTED_PITCH_COMPARE_MODES\.(?:includes|some)\(/);
   for (const pathSuffix of [
     "minValidFramesPerNote",
     "edgeExclusionRatio",

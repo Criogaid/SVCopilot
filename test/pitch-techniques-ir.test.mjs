@@ -220,7 +220,7 @@ test("pitch-technique numeric policy has no local shadow constants", () => {
     "domains/pitch/pitch-correction-plan.js",
     "domains/pitch/pitch-gesture-plan.js",
     "domains/pitch/pitch-technique-analysis.js",
-    "domains/pitch/techniques/model.js",
+    "domains/pitch/techniques/model.ts",
     "domains/pitch/techniques/pitch-delta-compiler.ts",
     "domains/pitch/techniques/time-grid.ts",
   ];
