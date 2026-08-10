@@ -2,14 +2,30 @@ import { canonicalHashHex, contentHash } from "../../foundation/canonical-json.j
 import { inspectComputedPitchSeries } from "./computed-pitch-provenance.js";
 import { deepFreezeJsonValue as deepFreeze } from "../../foundation/deep-freeze.js";
 import { encodeDense, decodeDense } from "../../foundation/dense-codec.js";
-import { planReference } from "../../artifacts/artifact-store.js";
+import {
+  planReference,
+  type ArtifactStore,
+} from "../../artifacts/artifact-store.js";
 import { buildPlanArtifact } from "../../execution/plan-reference.js";
 import { buildApplyEnvelope, planSealError, sealApplyEnvelope } from "../../execution/plan-envelope.js";
 import { blickAtSeconds, secondsAtBlick } from "../../foundation/musical-time.js";
 import { analyzeVocalEventSequence } from "../../contracts/vocal-event-semantics.js";
-import { unknownContextError } from "../../context/snapshot.js";
-import { projectNoteFingerprint } from "../notes/note-fingerprint-reader.js";
-import { resolveMutationScope, resolveNoteIndex } from "../../context/scope-source.js";
+import {
+  unknownContextError,
+  type SnapshotEntry,
+  type SnapshotStore,
+} from "../../context/snapshot.js";
+import {
+  projectNoteFingerprint,
+  type NoteFingerprintRecord,
+} from "../notes/note-fingerprint-reader.js";
+import {
+  resolveMutationScope,
+  resolveNoteIndex,
+  type RangeOccurrence,
+  type ResolvedMutationScope,
+} from "../../context/scope-source.js";
+import type { TempoMark } from "../../foundation/musical-time.js";
 import {
   CANONICAL_PHASE_LIMIT_RAD,
   PITCH_DELTA_LIMIT_CENT,
@@ -21,8 +37,13 @@ import {
 import {
   normalizeTechniqueIr,
   TECHNIQUE_IR_MAX_TECHNIQUES,
+  type NormalizedTechniqueIr,
+  type TechniqueIrTarget,
 } from "./techniques/ir.js";
-import { composeTechniqueContributions } from "./techniques/compose.js";
+import {
+  composeTechniqueContributions,
+  type TechniqueCompositionResult,
+} from "./techniques/compose.js";
 import { compilePitchDeltaMutationPlan } from "./techniques/pitch-delta-compiler.js";
 import {
   buildHostInterpolationAdaptiveMidpoints,
@@ -42,6 +63,9 @@ import {
   pitchTechniqueCaptureEvidenceRequired,
   replaceAutomationPoints,
   requiredPitchTechniqueAutomationParameters,
+  type AutomationPoint,
+  type CapturedAutomationBaseline,
+  type PitchTechniqueAutomationParameter,
 } from "./techniques/automation-baseline.js";
 import { codedError } from "../../foundation/coded-error.js";
 import { isPlainRecord } from "../../contracts/value-shape.js";
@@ -90,9 +114,9 @@ export const PITCH_GESTURE_REQUEST_POLICY = deepFreeze({
     envelopeScale: { minimum: 0, maximum: 2, default: 1 },
   },
 });
-export const PITCH_GESTURE_TYPES = Object.freeze(["transition", "transient", "vibrato"]);
-export const TRANSIENT_INTENTS = Object.freeze(["overshoot", "preparation"]);
-export const TRANSIENT_TAIL_POLICIES = Object.freeze(["reject", "continuous_taper"]);
+export const PITCH_GESTURE_TYPES = Object.freeze(["transition", "transient", "vibrato"] as const);
+export const TRANSIENT_INTENTS = Object.freeze(["overshoot", "preparation"] as const);
+export const TRANSIENT_TAIL_POLICIES = Object.freeze(["reject", "continuous_taper"] as const);
 
 const BASE_SAMPLE_INTERVAL_SECONDS = 0.004;
 
@@ -139,7 +163,369 @@ const PROVENANCE = Object.freeze({
   perception: "human_only",
 });
 
+type DomainWarning = { code: string; message?: string; [key: string]: unknown };
+type CompositionWarning = TechniqueCompositionResult["warnings"][number];
+type Warning = DomainWarning | CompositionWarning;
+type GestureType = (typeof PITCH_GESTURE_TYPES)[number];
+type TransientIntent = (typeof TRANSIENT_INTENTS)[number];
+type TransientTailPolicy = (typeof TRANSIENT_TAIL_POLICIES)[number];
+type ServiceTimings = ReturnType<typeof Date.now>;
+type CompiledTransition = ReturnType<typeof compilePitchDeltaTransition>;
+type CompiledTransient = ReturnType<typeof compileFirstPeakTransient>;
+type DenseTable = ReturnType<typeof encodeDense>;
+
+interface NumericPolicy {
+  minimum: number;
+  maximum: number;
+  default?: number;
+}
+
+interface PlanConstraints {
+  maxAbsPeakSemitone: number;
+  maxTotalPoints: number;
+  maxFitErrorCent: number;
+}
+
+interface TransitionGesture {
+  type: "transition";
+  from: number;
+  to: number;
+  priority: number;
+  width: { seconds: number };
+  curve:
+    | { family: "linear" }
+    | {
+        family: "richards";
+        inflectionRatio: number;
+        sharpness: number;
+        asymmetryLogB: number;
+      };
+}
+
+interface TransientGesture {
+  type: "transient";
+  note: number;
+  intent: TransientIntent;
+  priority: number;
+  peakSemitone: number;
+  peakTimeSeconds: number;
+  dampingRatio: number;
+  onsetSeconds: number;
+  spanSeconds: number;
+  tailPolicy: TransientTailPolicy;
+}
+
+interface ExplicitVibratoGesture {
+  type: "vibrato";
+  source: "explicit_pitch_delta";
+  note: number;
+  priority: number;
+  startRatio: number;
+  endRatio: number;
+  rateHz: number;
+  endRateHz: number;
+  depthSemitone: number;
+  endDepthSemitone: number;
+  centerDriftSemitone: number;
+  phaseRad: number;
+  fadeInSeconds: number;
+  fadeOutSeconds: number;
+}
+
+interface EnvelopeVibratoGesture {
+  type: "vibrato";
+  source: "host_envelope";
+  note: number;
+  priority: number;
+  startRatio: number;
+  endRatio: number;
+  envelopeScale: number;
+}
+
+type PlanGesture =
+  | TransitionGesture
+  | TransientGesture
+  | ExplicitVibratoGesture
+  | EnvelopeVibratoGesture;
+
+interface PlanInput {
+  contextId: string;
+  occurrence: number;
+  gestures: PlanGesture[];
+  retainCorrectionTarget: boolean;
+  constraints: PlanConstraints;
+}
+
+interface PlannerOccurrence extends RangeOccurrence {
+  targetGroupUuid?: string | null;
+  timeOffsetBlick: number;
+  noteFingerprints?: NoteFingerprintRecord[];
+}
+
+interface CapturedAutomationRecord extends Record<string, unknown> {
+  resolvedParameter?: unknown;
+}
+
+interface ComputedPitchCapture extends Record<string, unknown> {
+  startBlick: number;
+  intervalBlick: number;
+  values: Array<number | null>;
+  evidence?: unknown;
+}
+
+interface PlannerContext extends Record<string, unknown> {
+  kind: "range";
+  occurrences: PlannerOccurrence[];
+  quarterBlick: number;
+  tempoMarks: TempoMark[];
+  automationCaptured?: boolean;
+  automationByOccurrence?: Record<number, CapturedAutomationRecord[]>;
+  computedPitchByOccurrence?: Record<number, ComputedPitchCapture>;
+}
+
+type PlannerStored = SnapshotEntry & { context: PlannerContext };
+
+interface LoadedNote {
+  fingerprint: NoteFingerprintRecord;
+  indexInGroup: number;
+  onsetBlick: number;
+  durationBlick: number;
+  endBlick: number;
+  pitchSemitone: number;
+  lyrics: string | null;
+}
+
+interface TimedLoadedNote extends LoadedNote {
+  onsetSeconds: number;
+  endSeconds: number;
+}
+
+type VocalEvent = ReturnType<typeof analyzeVocalEventSequence>["events"][number];
+
+interface PlannerLoaded {
+  stored: PlannerStored;
+  scope: ResolvedMutationScope;
+  occurrence: PlannerOccurrence;
+  quarterBlick: number;
+  tempoMarks: TempoMark[];
+  timeOffsetBlick: number;
+  notes: LoadedNote[];
+  noteByIndex: Map<number, LoadedNote>;
+  eventByIndex: Map<number, VocalEvent>;
+}
+
+interface SelectedGesture {
+  requestIndex: number;
+  gesture: PlanGesture;
+  notes: LoadedNote[];
+}
+
+interface TechniqueCandidate extends Record<string, unknown> {
+  id: string;
+  requestIndex: number;
+  kind: "portamento" | "transient" | "vibrato";
+  anchors: Record<string, unknown>;
+  priority: number;
+  exclusive: boolean;
+  model: Record<string, unknown>;
+  span: { fromSeconds: number; toSeconds: number };
+}
+
+interface PlannerTechniqueBase extends Record<string, unknown> {
+  id: string;
+  canonicalKey: string;
+  priority: number;
+  exclusive: boolean;
+  span: { fromSeconds: number; toSeconds: number };
+}
+
+interface PortamentoTechnique extends PlannerTechniqueBase {
+  kind: "portamento";
+  anchors: { fromNote: number; toNote: number };
+  model:
+    | { source?: never; family: "linear" }
+    | {
+        source?: never;
+        family: "richards_segment_normalized";
+        inflectionRatio: number;
+        sharpness: number;
+        asymmetryLogB: number;
+      };
+}
+
+interface TransientTechnique extends PlannerTechniqueBase {
+  kind: "transient";
+  anchors: { note: number };
+  model: {
+    source?: never;
+    family: "first_peak_transient";
+    intent: TransientIntent;
+    peakSemitone: number;
+    peakTimeSeconds: number;
+    dampingRatio: number;
+    onsetSeconds: number;
+    spanSeconds: number;
+    tailPolicy: TransientTailPolicy;
+    taperRatio: number;
+    maxFitErrorCent: number;
+    sampleIntervalSeconds: number;
+  };
+}
+
+interface ExplicitVibratoTechnique extends PlannerTechniqueBase {
+  kind: "vibrato";
+  anchors: { note: number };
+  model: {
+    source: "explicit_pitch_delta";
+    family: "time_varying_vibrato";
+    startRatio: number;
+    endRatio: number;
+    startSeconds: number;
+    endSeconds: number;
+    rateHz: number;
+    endRateHz: number;
+    depthSemitone: number;
+    endDepthSemitone: number;
+    centerDriftSemitone: number;
+    phaseRad: number;
+    fadeInSeconds: number;
+    fadeOutSeconds: number;
+  };
+}
+
+interface EnvelopeVibratoTechnique extends PlannerTechniqueBase {
+  kind: "vibrato";
+  anchors: { note: number };
+  model: {
+    source: "host_envelope";
+    family: "host_envelope";
+    startRatio: number;
+    endRatio: number;
+    startSeconds: number;
+    endSeconds: number;
+    envelopeScale: number;
+    rateHz?: never;
+    endRateHz?: never;
+  };
+}
+
+type PlannerTechnique =
+  | PortamentoTechnique
+  | TransientTechnique
+  | ExplicitVibratoTechnique
+  | EnvelopeVibratoTechnique;
+
+type PlannerIr = Omit<NormalizedTechniqueIr, "techniques"> & {
+  techniques: PlannerTechnique[];
+};
+
+type BaselineMap = Map<PitchTechniqueAutomationParameter, CapturedAutomationBaseline>;
+
+interface ReplaceCurve extends Record<string, unknown> {
+  parameter: string;
+  mode: "replace";
+  range: { fromBlick: number; toBlick: number; coordinate: "local" };
+  points: DenseTable;
+}
+
+interface PlannerDetail {
+  ir: PlannerIr;
+  composition: TechniqueCompositionResult;
+  evidence: Record<string, unknown>;
+  compiler: ReturnType<typeof compilePitchDeltaMutationPlan>;
+}
+
+interface CompiledAutomationPlan {
+  curves: ReplaceCurve[];
+  warnings: Warning[];
+  pointCount: number;
+  detail: PlannerDetail | null;
+}
+
+type TransitionSide = "auto" | "before" | "at";
+
+interface TransitionDescriptor {
+  technique: PortamentoTechnique;
+  compiled: CompiledTransition;
+  evaluate(seconds: number, side?: TransitionSide): number;
+}
+
+interface TransientDescriptor {
+  technique: TransientTechnique;
+  compiled: CompiledTransient;
+  evaluate(seconds: number, side?: TransitionSide): number;
+}
+
+interface VibratoDescriptor {
+  technique: ExplicitVibratoTechnique;
+  evaluate(seconds: number, side?: TransitionSide): number;
+}
+
+type PitchDescriptor = TransitionDescriptor | TransientDescriptor | VibratoDescriptor;
+type DescriptorMap = Map<string, PitchDescriptor>;
+
+interface MandatoryAnchor {
+  canonicalKey: string;
+  role: string;
+  timeSeconds: number;
+  contributionCents: number;
+  baselineCents: number;
+}
+
+interface TechniqueGrid {
+  seconds: number[];
+  finiteMask: boolean[];
+}
+
+interface GridSample { seconds: number; finite: boolean }
+interface TimeSpan { fromSeconds: number; toSeconds: number }
+
+interface VibratoGate {
+  suppression: { value: number } | null;
+}
+
+interface HostProfile extends Record<string, unknown> {
+  profileHash?: unknown;
+  evidenceSha256?: unknown;
+  profileId?: unknown;
+  semantics?: Record<string, unknown>;
+}
+
+interface ServiceOptions {
+  store?: SnapshotStore;
+  now?: () => number;
+  artifactStore?: ArtifactStore | null;
+  sessionId?: string | null;
+  hostProfile?: HostProfile | null;
+  hostProfileProvider?: (() => HostProfile | null) | null;
+  hostProfileHash?: string | null;
+}
+
+interface SealResponseOptions {
+  input: PlanInput;
+  loaded: PlannerLoaded;
+  ir: PlannerIr;
+  compiled: CompiledAutomationPlan;
+  warnings: Warning[];
+  artifactStore: ArtifactStore | null;
+  sessionId: string | null;
+}
+
+interface InterpolationComposition {
+  seconds: number[];
+  finiteMask: boolean[];
+  contributionCents: Array<number | null>;
+}
+
+
 export class PitchGesturePlanService {
+  readonly store: SnapshotStore;
+  readonly now: () => number;
+  readonly artifactStore: ArtifactStore | null;
+  readonly sessionId: string | null;
+  readonly hostProfile: HostProfile | null;
+  readonly hostProfileProvider: (() => HostProfile | null) | null;
+  readonly hostProfileHash: string;
   constructor({
     store,
     now = () => Date.now(),
@@ -148,7 +534,7 @@ export class PitchGesturePlanService {
     hostProfile = null,
     hostProfileProvider = null,
     hostProfileHash = null,
-  } = {}) {
+  }: ServiceOptions = {}) {
     if (!store) throw new Error("PitchGesturePlanService requires the shared SnapshotStore");
     this.store = store;
     this.now = now;
@@ -159,9 +545,9 @@ export class PitchGesturePlanService {
     this.hostProfileHash = hostProfileHash ?? profileHash(hostProfile);
   }
 
-  async plan(request = {}) {
+  async plan(request: unknown = {}) {
     const input = normalizePlanRequest(request);
-    const warnings = [];
+    const warnings: Warning[] = [];
     const loaded = resolvePlanSource(this.store, input);
     // 重连后同一版本号也可能不再代表同一宿主产品，故在每次规划时重新选择 profile。
     const hostProfile = this.hostProfileProvider ? this.hostProfileProvider() : this.hostProfile;
@@ -210,7 +596,7 @@ export class PitchGesturePlanService {
   }
 }
 
-function normalizePlanRequest(request) {
+function normalizePlanRequest(request: unknown): PlanInput {
   if (!isPlainRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(
     request,
@@ -220,7 +606,11 @@ function normalizePlanRequest(request) {
   if (typeof request.contextId !== "string" || request.contextId.length === 0) {
     throw codedError("INVALID_ARGUMENTS", "contextId must be a non-empty string");
   }
-  if (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0) {
+  if (
+    typeof request.occurrence !== "number"
+    || !Number.isSafeInteger(request.occurrence)
+    || request.occurrence < 0
+  ) {
     throw codedError("INVALID_ARGUMENTS", "occurrence must be a non-negative safe integer");
   }
   if (
@@ -249,10 +639,10 @@ function normalizePlanRequest(request) {
   };
 }
 
-function normalizeGesture(value, index) {
+function normalizeGesture(value: unknown, index: number): PlanGesture {
   const path = `gestures[${index}]`;
   if (!isPlainRecord(value)) throw codedError("INVALID_ARGUMENTS", `${path} must be an object`);
-  if (!PITCH_GESTURE_TYPES.includes(value.type)) {
+  if (!isAllowedValue(value.type, PITCH_GESTURE_TYPES)) {
     throw codedError("INVALID_ARGUMENTS", `${path}.type must be transition, transient, or vibrato`);
   }
   if (value.type === "transition") return normalizeTransition(value, path);
@@ -260,7 +650,7 @@ function normalizeGesture(value, index) {
   return normalizeVibrato(value, path);
 }
 
-function normalizeTransition(value, path) {
+function normalizeTransition(value: Record<string, unknown>, path: string): TransitionGesture {
   assertKnownKeys(value, ["type", "from", "to", "priority", "width", "curve"], path);
   requireNoteIndex(value.from, `${path}.from`);
   requireNoteIndex(value.to, `${path}.to`);
@@ -321,7 +711,7 @@ function normalizeTransition(value, path) {
   };
 }
 
-function normalizeTransient(value, path) {
+function normalizeTransient(value: Record<string, unknown>, path: string): TransientGesture {
   assertKnownKeys(
     value,
     [
@@ -339,7 +729,7 @@ function normalizeTransient(value, path) {
     path,
   );
   requireNoteIndex(value.note, `${path}.note`);
-  if (!TRANSIENT_INTENTS.includes(value.intent)) {
+  if (!isAllowedValue(value.intent, TRANSIENT_INTENTS)) {
     throw codedError("INVALID_ARGUMENTS", `${path}.intent must be overshoot or preparation`);
   }
   const policy = PITCH_GESTURE_REQUEST_POLICY.transient;
@@ -353,7 +743,7 @@ function normalizeTransient(value, path) {
     policy.dampingRatio.defaultsByIntent[value.intent]
   );
   const tailPolicy = value.tailPolicy ?? policy.tailPolicy.default;
-  if (!TRANSIENT_TAIL_POLICIES.includes(tailPolicy)) {
+  if (!isAllowedValue(tailPolicy, TRANSIENT_TAIL_POLICIES)) {
     throw codedError("INVALID_ARGUMENTS", `${path}.tailPolicy must be reject or continuous_taper`);
   }
   if (dampingRatio === 0 && tailPolicy !== "continuous_taper") {
@@ -380,7 +770,7 @@ function normalizeTransient(value, path) {
   };
 }
 
-function normalizeVibrato(value, path) {
+function normalizeVibrato(value: Record<string, unknown>, path: string): ExplicitVibratoGesture | EnvelopeVibratoGesture {
   if (value.source === "explicit_pitch_delta") {
     assertKnownKeys(
       value,
@@ -467,7 +857,7 @@ function normalizeVibrato(value, path) {
   };
 }
 
-function normalizeConstraints(value) {
+function normalizeConstraints(value: unknown): PlanConstraints {
   const policy = PITCH_GESTURE_REQUEST_POLICY.constraints;
   if (value === undefined) {
     return {
@@ -497,7 +887,7 @@ function normalizeConstraints(value) {
   };
 }
 
-function resolvePlanSource(store, input) {
+function resolvePlanSource(store: SnapshotStore, input: PlanInput): PlannerLoaded {
   const stored = store.get(input.contextId);
   if (!stored) throw unknownContextError(store, input.contextId);
   if (stored.context?.kind !== "range") {
@@ -506,6 +896,7 @@ function resolvePlanSource(store, input) {
       'sv_plan_pitch_gesture needs a range context from sv_snapshot_range with include ["notes", "automation"]',
     );
   }
+  assertPlannerStored(stored);
   const scope = resolveMutationScope({ source: { kind: "snapshot", stored }, occurrence: input.occurrence });
   const occurrence = scope.occurrence;
   const quarterBlick = stored.context.quarterBlick;
@@ -520,6 +911,7 @@ function resolvePlanSource(store, input) {
   if (!Number.isSafeInteger(timeOffsetBlick)) {
     throw codedError("INVALID_CONTEXT", "occurrence is missing timeOffsetBlick");
   }
+  assertPlannerOccurrence(occurrence);
   const notes = (occurrence.noteFingerprints ?? [])
     .map((fingerprint) => ({
       fingerprint,
@@ -533,21 +925,27 @@ function resolvePlanSource(store, input) {
     .sort((left, right) => left.onsetBlick - right.onsetBlick || left.indexInGroup - right.indexInGroup);
   const noteByIndex = new Map(notes.map((note) => [note.indexInGroup, note]));
   const semanticEvents = analyzeVocalEventSequence(notes);
-  const eventByIndex = new Map(semanticEvents.events.map((event) => [event.note.indexInGroup, event]));
+  const eventByIndex = new Map(
+    semanticEvents.events.map((event) => [requireEventNoteIndex(event), event])
+  );
   return {
     stored,
     scope,
     occurrence,
     quarterBlick,
     tempoMarks,
-    timeOffsetBlick,
+    timeOffsetBlick: occurrence.timeOffsetBlick,
     notes,
     noteByIndex,
     eventByIndex,
   };
 }
 
-function resolveAndSelectGestures(gestures, loaded, warnings) {
+function resolveAndSelectGestures(
+  gestures: PlanGesture[],
+  loaded: PlannerLoaded,
+  warnings: Warning[]
+): SelectedGesture[] {
   const selected = [];
   for (const [requestIndex, gesture] of gestures.entries()) {
     const indexes = gesture.type === "transition" ? [gesture.from, gesture.to] : [gesture.note];
@@ -561,7 +959,7 @@ function resolveAndSelectGestures(gestures, loaded, warnings) {
     const nonMelodic = notes
       .map((note) => ({ note, event: loaded.eventByIndex.get(note.indexInGroup) }))
       .find(({ event }) => event && !event.melodicEligible);
-    if (nonMelodic) {
+    if (nonMelodic?.event) {
       warnings.push({
         code: "NON_MELODIC_SPECIAL_EVENT_SKIPPED",
         noteIndex: nonMelodic.note.indexInGroup,
@@ -576,7 +974,10 @@ function resolveAndSelectGestures(gestures, loaded, warnings) {
   return selected;
 }
 
-function loadCapturedBaselines(loaded, requiresVibratoEnvelope) {
+function loadCapturedBaselines(
+  loaded: PlannerLoaded,
+  requiresVibratoEnvelope: boolean
+): BaselineMap {
   const parameters = requiredPitchTechniqueAutomationParameters(requiresVibratoEnvelope);
   if (loaded.stored.context.automationCaptured !== true) {
     throw pitchTechniqueCaptureEvidenceRequired(parameters, ["automation"]);
@@ -598,7 +999,11 @@ function loadCapturedBaselines(loaded, requiresVibratoEnvelope) {
   return baselines;
 }
 
-function buildTechniqueCandidates(selected, loaded, input) {
+function buildTechniqueCandidates(
+  selected: SelectedGesture[],
+  loaded: PlannerLoaded,
+  input: PlanInput
+): TechniqueCandidate[] {
   return selected.map(({ requestIndex, gesture, notes }) => {
     if (gesture.type === "transition") {
       const [fromNote, toNote] = notes;
@@ -736,7 +1141,13 @@ function buildTechniqueCandidates(selected, loaded, input) {
   });
 }
 
-function buildTechniqueIr({ input, loaded, techniques, baselines, hostProfileHash }) {
+function buildTechniqueIr({ input, loaded, techniques, baselines, hostProfileHash }: {
+  input: PlanInput;
+  loaded: PlannerLoaded;
+  techniques: TechniqueCandidate[];
+  baselines: BaselineMap;
+  hostProfileHash: string;
+}): PlannerIr {
   const requiredParameters = requiredPitchTechniqueAutomationParameters(
     techniques.some((technique) => technique.kind === "vibrato")
   );
@@ -767,23 +1178,29 @@ function buildTechniqueIr({ input, loaded, techniques, baselines, hostProfileHas
       },
       baselineGuard: Object.fromEntries(requiredParameters.map((parameter) => [
         `${parameter}Fingerprint`,
-        baselines.get(parameter).fingerprint,
+        requireBaseline(baselines, parameter).fingerprint,
       ])),
       interpolationEvidence: Object.fromEntries(requiredParameters.map((parameter) => [
         parameter,
-        baselines.get(parameter).interpolationEvidence,
+        requireBaseline(baselines, parameter).interpolationEvidence,
       ])),
       hostProfileHash,
     },
-  });
+  }) as PlannerIr;
 }
 
-function compileAutomationPlan({ input, loaded, ir, baselines, vibratoGate }) {
-  const warnings = [];
-  const pitchTechniques = ir.techniques.filter((technique) => technique.model.source !== "host_envelope");
-  const envelopeTechniques = ir.techniques.filter((technique) => technique.model.source === "host_envelope");
-  const curves = [];
-  let pitchDetail = null;
+function compileAutomationPlan({ input, loaded, ir, baselines, vibratoGate }: {
+  input: PlanInput;
+  loaded: PlannerLoaded;
+  ir: PlannerIr;
+  baselines: BaselineMap;
+  vibratoGate: VibratoGate | null;
+}): CompiledAutomationPlan {
+  const warnings: Warning[] = [];
+  const pitchTechniques = ir.techniques.filter(isPitchTechnique);
+  const envelopeTechniques = ir.techniques.filter(isEnvelopeTechnique);
+  const curves: ReplaceCurve[] = [];
+  let pitchDetail: PlannerDetail | null = null;
   if (pitchTechniques.length > 0) {
     const pitchIr = normalizeTechniqueIr({
       ...ir,
@@ -797,8 +1214,13 @@ function compileAutomationPlan({ input, loaded, ir, baselines, vibratoGate }) {
         span: technique.span,
       })),
       target: pitchOnlyTarget(ir.target),
+    }) as PlannerIr;
+    const pitch = compilePitchDeltaCurves({
+      input,
+      loaded,
+      ir: pitchIr,
+      baseline: requireBaseline(baselines, "pitchDelta"),
     });
-    const pitch = compilePitchDeltaCurves({ input, loaded, ir: pitchIr, baseline: baselines.get("pitchDelta") });
     curves.push(...pitch.curves);
     warnings.push(...pitch.warnings);
     pitchDetail = pitch.detail;
@@ -808,18 +1230,18 @@ function compileAutomationPlan({ input, loaded, ir, baselines, vibratoGate }) {
       input,
       loaded,
       techniques: envelopeTechniques,
-      baseline: baselines.get("vibratoEnv"),
+      baseline: requireBaseline(baselines, "vibratoEnv"),
     });
     curves.push(...envelope.curves);
     warnings.push(...envelope.warnings);
   }
-  const explicit = ir.techniques.filter((technique) => technique.model.source === "explicit_pitch_delta");
+  const explicit = ir.techniques.filter(isExplicitVibratoTechnique);
   if (explicit.length > 0) {
     const suppressed = compileExplicitVibratoSuppression({
       input,
       loaded,
       techniques: explicit,
-      baseline: baselines.get("vibratoEnv"),
+      baseline: requireBaseline(baselines, "vibratoEnv"),
       gate: vibratoGate,
     });
     curves.push(...suppressed.curves);
@@ -839,7 +1261,12 @@ function compileAutomationPlan({ input, loaded, ir, baselines, vibratoGate }) {
   };
 }
 
-function compilePitchDeltaCurves({ input, loaded, ir, baseline }) {
+function compilePitchDeltaCurves({ input, loaded, ir, baseline }: {
+  input: PlanInput;
+  loaded: PlannerLoaded;
+  ir: PlannerIr;
+  baseline: CapturedAutomationBaseline;
+}): { curves: ReplaceCurve[]; warnings: Warning[]; detail: PlannerDetail } {
   const descriptors = buildPitchDescriptors(ir, loaded, input);
   const mandatory = buildPitchMandatoryAnchors({ descriptors, ir, baseline, loaded, input });
   const grid = buildTechniqueGrid({
@@ -856,7 +1283,9 @@ function compilePitchDeltaCurves({ input, loaded, ir, baseline }) {
   const techniqueValues = ir.techniques.map((technique) => ({
     canonicalKey: technique.canonicalKey,
     values: grid.seconds.map((seconds, index) => (
-      grid.finiteMask[index] ? descriptors.get(technique.canonicalKey).evaluate(seconds) : null
+      grid.finiteMask[index]
+        ? requireDescriptor(descriptors, technique.canonicalKey).evaluate(seconds)
+        : null
     )),
   }));
   const composition = composeTechniqueContributions({
@@ -866,7 +1295,7 @@ function compilePitchDeltaCurves({ input, loaded, ir, baseline }) {
     techniqueValues,
     baselineCents,
   });
-  const evidence = deepFreeze({
+  const evidence: Record<string, unknown> = deepFreeze({
     notes: loaded.notes.map((note) => ({
       indexInGroup: note.indexInGroup,
       onsetBlick: note.onsetBlick,
@@ -886,7 +1315,7 @@ function compilePitchDeltaCurves({ input, loaded, ir, baseline }) {
     maxPoints: input.constraints.maxTotalPoints,
   });
   const curves = attachHostInterpolation({
-    curves: plan.mutation.curves,
+    curves: plan.mutation.curves.map(requireReplaceCurve),
     baseline,
     mandatoryAnchors: mandatory,
     maxFitErrorCent: input.constraints.maxFitErrorCent,
@@ -900,7 +1329,12 @@ function compilePitchDeltaCurves({ input, loaded, ir, baseline }) {
   };
 }
 
-function compileEnvelopeScaleCurves({ input, loaded, techniques, baseline }) {
+function compileEnvelopeScaleCurves({ input, loaded, techniques, baseline }: {
+  input: PlanInput;
+  loaded: PlannerLoaded;
+  techniques: EnvelopeVibratoTechnique[];
+  baseline: CapturedAutomationBaseline;
+}): { curves: ReplaceCurve[]; warnings: Warning[] } {
   const grid = buildTechniqueGrid({
     techniques,
     mandatoryTimes: techniques.flatMap((technique) => [technique.span.fromSeconds, technique.span.toSeconds]),
@@ -910,7 +1344,7 @@ function compileEnvelopeScaleCurves({ input, loaded, techniques, baseline }) {
     vibratoRateHz: 0,
   });
   const runs = splitGridRuns(grid);
-  const curves = [];
+  const curves: ReplaceCurve[] = [];
   for (const run of runs) {
     const points = run.map(({ seconds }) => {
       const blick = localBlickAtSeconds(seconds, loaded);
@@ -941,7 +1375,13 @@ function compileEnvelopeScaleCurves({ input, loaded, techniques, baseline }) {
   return { curves, warnings: [] };
 }
 
-function compileExplicitVibratoSuppression({ input, loaded, techniques, baseline, gate }) {
+function compileExplicitVibratoSuppression({ input, loaded, techniques, baseline, gate }: {
+  input: PlanInput;
+  loaded: PlannerLoaded;
+  techniques: ExplicitVibratoTechnique[];
+  baseline: CapturedAutomationBaseline;
+  gate: VibratoGate | null;
+}): { curves: ReplaceCurve[] } {
   if (!gate?.suppression) {
     throw codedError("HOST_SEMANTIC_UNCONFIRMED", "explicit pitchDelta vibrato has no confirmed safe vibratoEnv suppression", {
       semantic: "vibrato.hostEnvelopeWithExplicitPitchDelta",
@@ -956,7 +1396,7 @@ function compileExplicitVibratoSuppression({ input, loaded, techniques, baseline
     maxPoints: input.constraints.maxTotalPoints,
     vibratoRateHz: 0,
   });
-  const curves = [];
+  const curves: ReplaceCurve[] = [];
   for (const run of splitGridRuns(grid)) {
     const points = normalizePlannedPoints(
       run.map(({ seconds }) => ({ blick: localBlickAtSeconds(seconds, loaded), value })),
@@ -965,15 +1405,19 @@ function compileExplicitVibratoSuppression({ input, loaded, techniques, baseline
     curves.push(attachOneHostInterpolation({
       curve: encodeReplaceCurve("vibratoEnv", points),
       baseline,
-      mandatoryPoints: [points[0], points.at(-1)],
+      mandatoryPoints: [firstPoint(points), lastPoint(points)],
       maxFitErrorCent: input.constraints.maxFitErrorCent,
     }));
   }
   return { curves };
 }
 
-function buildPitchDescriptors(ir, loaded, input) {
-  const descriptors = new Map();
+function buildPitchDescriptors(
+  ir: PlannerIr,
+  loaded: PlannerLoaded,
+  input: PlanInput
+): DescriptorMap {
+  const descriptors: DescriptorMap = new Map();
   for (const technique of ir.techniques) {
     if (technique.kind === "portamento") {
       const from = noteWithSeconds(requireLoadedNote(loaded, technique.anchors.fromNote), loaded);
@@ -995,7 +1439,7 @@ function buildPitchDescriptors(ir, loaded, input) {
       descriptors.set(technique.canonicalKey, {
         technique,
         compiled,
-        evaluate: (seconds, side = "auto") => evaluateTransitionContribution({
+        evaluate: (seconds: number, side: TransitionSide = "auto") => evaluateTransitionContribution({
           technique,
           compiled,
           seconds,
@@ -1018,14 +1462,17 @@ function buildPitchDescriptors(ir, loaded, input) {
       descriptors.set(technique.canonicalKey, {
         technique,
         compiled,
-        evaluate: (seconds) => compiled.valueAt(seconds) * 100,
+        evaluate: (seconds: number) => compiled.valueAt(seconds) * 100,
       });
       continue;
+    }
+    if (!isExplicitVibratoTechnique(technique)) {
+      throw new Error("pitch-only TechniqueIR contains a host-envelope technique");
     }
     const model = technique.model;
     descriptors.set(technique.canonicalKey, {
       technique,
-      evaluate: (seconds) => timeVaryingVibrato(seconds, {
+      evaluate: (seconds: number) => timeVaryingVibrato(seconds, {
         startSeconds: model.startSeconds,
         endSeconds: model.endSeconds,
         rateStartHz: model.rateHz,
@@ -1043,7 +1490,12 @@ function buildPitchDescriptors(ir, loaded, input) {
   return descriptors;
 }
 
-function evaluateTransitionContribution({ technique, compiled, seconds, side }) {
+function evaluateTransitionContribution({ technique, compiled, seconds, side }: {
+  technique: PortamentoTechnique;
+  compiled: CompiledTransition;
+  seconds: number;
+  side: TransitionSide;
+}): number {
   if (
     seconds < technique.span.fromSeconds - TECHNIQUE_SECOND_QUANTUM
     || seconds > technique.span.toSeconds + TECHNIQUE_SECOND_QUANTUM
@@ -1057,9 +1509,19 @@ function evaluateTransitionContribution({ technique, compiled, seconds, side }) 
   return compiled.contributionCentAt(boundedSeconds, side);
 }
 
-function buildPitchMandatoryAnchors({ descriptors, ir, baseline, loaded, input }) {
-  const anchors = [];
-  const totalAt = (seconds, current = null, side = "auto") => quantize(
+function buildPitchMandatoryAnchors({ descriptors, ir, baseline, loaded, input }: {
+  descriptors: DescriptorMap;
+  ir: PlannerIr;
+  baseline: CapturedAutomationBaseline;
+  loaded: PlannerLoaded;
+  input: PlanInput;
+}): MandatoryAnchor[] {
+  const anchors: MandatoryAnchor[] = [];
+  const totalAt = (
+    seconds: number,
+    current: string | null = null,
+    side: TransitionSide = "auto"
+  ) => quantize(
     Math.max(
       -ir.composition.maxAbsCents,
       Math.min(
@@ -1074,7 +1536,13 @@ function buildPitchMandatoryAnchors({ descriptors, ir, baseline, loaded, input }
       ),
     ),
   );
-  const push = (descriptor, role, seconds, side = "auto", localBlick = null) => {
+  const push = (
+    descriptor: PitchDescriptor,
+    role: string,
+    seconds: number,
+    side: TransitionSide = "auto",
+    localBlick: number | null = null
+  ) => {
     const blick = localBlick ?? localBlickAtSeconds(seconds, loaded);
     anchors.push({
       canonicalKey: descriptor.technique.canonicalKey,
@@ -1086,12 +1554,16 @@ function buildPitchMandatoryAnchors({ descriptors, ir, baseline, loaded, input }
   };
   for (const descriptor of descriptors.values()) {
     const { technique } = descriptor;
-    if (technique.kind === "portamento") {
-      const boundaryLocalBlick = requireLoadedNote(loaded, technique.anchors.toNote).onsetBlick;
+    if (isTransitionDescriptor(descriptor)) {
+      const transitionTechnique = descriptor.technique;
+      const boundaryLocalBlick = requireLoadedNote(
+        loaded,
+        transitionTechnique.anchors.toNote
+      ).onsetBlick;
       push(
         descriptor,
         "start",
-        technique.span.fromSeconds,
+        transitionTechnique.span.fromSeconds,
         "auto",
         localBlickAtSeconds(descriptor.compiled.fromSeconds, loaded),
       );
@@ -1100,34 +1572,59 @@ function buildPitchMandatoryAnchors({ descriptors, ir, baseline, loaded, input }
       push(
         descriptor,
         "end",
-        technique.span.toSeconds,
+        transitionTechnique.span.toSeconds,
         "auto",
         localBlickAtSeconds(descriptor.compiled.toSeconds, loaded),
       );
-      if (technique.model.family === "richards_segment_normalized") {
+      if (transitionTechnique.model.family === "richards_segment_normalized") {
         push(
           descriptor,
           "inflection",
-          technique.span.fromSeconds
-            + (technique.span.toSeconds - technique.span.fromSeconds) * technique.model.inflectionRatio,
+          transitionTechnique.span.fromSeconds
+            + (transitionTechnique.span.toSeconds - transitionTechnique.span.fromSeconds)
+              * transitionTechnique.model.inflectionRatio,
         );
       }
       continue;
     }
     push(descriptor, "start", technique.span.fromSeconds);
-    if (technique.kind === "transient") {
-      push(descriptor, "peak", technique.model.onsetSeconds + technique.model.peakTimeSeconds);
-      if (technique.model.tailPolicy === "continuous_taper") {
+    if (isTransientDescriptor(descriptor)) {
+      const transientTechnique = descriptor.technique;
+      push(
+        descriptor,
+        "peak",
+        transientTechnique.model.onsetSeconds + transientTechnique.model.peakTimeSeconds
+);
+      if (transientTechnique.model.tailPolicy === "continuous_taper") {
         push(
           descriptor,
           "taper_start",
-          technique.model.onsetSeconds + technique.model.spanSeconds * (1 - TRANSIENT_TAPER_RATIO),
+          transientTechnique.model.onsetSeconds
+            + transientTechnique.model.spanSeconds * (1 - TRANSIENT_TAPER_RATIO),
         );
       }
     } else {
-      const duration = technique.span.toSeconds - technique.span.fromSeconds;
-      push(descriptor, "fade_in_end", Math.min(technique.span.toSeconds, technique.span.fromSeconds + technique.model.fadeInSeconds));
-      push(descriptor, "fade_out_start", Math.max(technique.span.fromSeconds, technique.span.toSeconds - technique.model.fadeOutSeconds));
+      if (!isVibratoDescriptor(descriptor)) {
+        throw new Error("unknown pitch descriptor kind");
+      }
+      const vibratoTechnique = descriptor.technique;
+      const duration = vibratoTechnique.span.toSeconds - vibratoTechnique.span.fromSeconds;
+      push(
+        descriptor,
+        "fade_in_end",
+        Math.min(
+          vibratoTechnique.span.toSeconds,
+          vibratoTechnique.span.fromSeconds + vibratoTechnique.model.fadeInSeconds
+        )
+);
+      push(
+        descriptor,
+        "fade_out_start",
+        Math.max(
+          vibratoTechnique.span.fromSeconds,
+          vibratoTechnique.span.toSeconds - vibratoTechnique.model.fadeOutSeconds
+        )
+);
       const extrema = vibratoExtrema(descriptor, duration, input.constraints.maxTotalPoints);
       extrema.forEach((seconds, index) => push(descriptor, `extremum_${alphabeticOrdinal(index)}`, seconds));
     }
@@ -1140,7 +1637,11 @@ function buildPitchMandatoryAnchors({ descriptors, ir, baseline, loaded, input }
   ));
 }
 
-function vibratoExtrema(descriptor, duration, pointBudget) {
+function vibratoExtrema(
+  descriptor: VibratoDescriptor,
+  duration: number,
+  pointBudget: number
+): number[] {
   const rate = Math.max(descriptor.technique.model.rateHz, descriptor.technique.model.endRateHz);
   const samples = Math.min(pointBudget, Math.max(8, Math.ceil(duration * rate * 24)));
   const result = [];
@@ -1156,7 +1657,7 @@ function vibratoExtrema(descriptor, duration, pointBudget) {
   return result;
 }
 
-function alphabeticOrdinal(index) {
+function alphabeticOrdinal(index: number): string {
   let remaining = index;
   let output = "";
   do {
@@ -1166,12 +1667,19 @@ function alphabeticOrdinal(index) {
   return output;
 }
 
-function buildTechniqueGrid({ techniques, mandatoryTimes, baseline, loaded, maxPoints, vibratoRateHz }) {
+function buildTechniqueGrid({ techniques, mandatoryTimes, baseline, loaded, maxPoints, vibratoRateHz }: {
+  techniques: PlannerTechnique[];
+  mandatoryTimes: number[];
+  baseline: CapturedAutomationBaseline;
+  loaded: PlannerLoaded;
+  maxPoints: number;
+  vibratoRateHz: number;
+}): TechniqueGrid {
   const spans = mergeSpans(techniques.map((technique) => technique.span));
   const step = vibratoRateHz > 0
     ? Math.min(BASE_SAMPLE_INTERVAL_SECONDS, 1 / (vibratoRateHz * 24))
     : BASE_SAMPLE_INTERVAL_SECONDS;
-  const samples = [];
+  const samples: GridSample[] = [];
   for (const span of spans) {
     const steps = Math.max(1, Math.ceil((span.toSeconds - span.fromSeconds) / step));
     for (let index = 0; index <= steps; index += 1) {
@@ -1186,7 +1694,12 @@ function buildTechniqueGrid({ techniques, mandatoryTimes, baseline, loaded, maxP
         loaded.quarterBlick,
         point.blick + loaded.timeOffsetBlick,
       );
-      if (Number.isFinite(seconds) && seconds >= span.fromSeconds && seconds <= span.toSeconds) {
+      if (
+        typeof seconds === "number"
+        && Number.isFinite(seconds)
+        && seconds >= span.fromSeconds
+        && seconds <= span.toSeconds
+      ) {
         samples.push({ seconds, finite: true });
       }
     }
@@ -1197,7 +1710,7 @@ function buildTechniqueGrid({ techniques, mandatoryTimes, baseline, loaded, maxP
       finite: false,
     });
   }
-  const deduped = new Map();
+  const deduped = new Map<number, boolean>();
   for (const sample of samples) {
     const seconds = quantizeSeconds(sample.seconds);
     const existing = deduped.get(seconds);
@@ -1217,7 +1730,7 @@ function buildTechniqueGrid({ techniques, mandatoryTimes, baseline, loaded, maxP
   };
 }
 
-function splitGridRuns(grid) {
+function splitGridRuns(grid: TechniqueGrid): Array<Array<{ seconds: number }>> {
   const runs = [];
   let active = [];
   for (let index = 0; index < grid.seconds.length; index += 1) {
@@ -1239,9 +1752,16 @@ function attachHostInterpolation({
   maxFitErrorCent,
   loaded,
   descriptors,
-}) {
+}: {
+  curves: ReplaceCurve[];
+  baseline: CapturedAutomationBaseline;
+  mandatoryAnchors: MandatoryAnchor[];
+  maxFitErrorCent: number;
+  loaded: PlannerLoaded;
+  descriptors: DescriptorMap;
+}): ReplaceCurve[] {
   return curves.map((curve) => {
-    const points = decodeDense(curve.points);
+    const points = decodeAutomationPoints(curve.points);
     const mandatoryPoints = mandatoryAnchors
       .flatMap((anchor) => {
         const blick = anchorLocalBlick(anchor, loaded, descriptors);
@@ -1252,18 +1772,23 @@ function attachHostInterpolation({
   });
 }
 
-function attachOneHostInterpolation({ curve, baseline, mandatoryPoints, maxFitErrorCent }) {
-  const points = decodeDense(curve.points);
+function attachOneHostInterpolation({ curve, baseline, mandatoryPoints, maxFitErrorCent }: {
+  curve: ReplaceCurve;
+  baseline: CapturedAutomationBaseline;
+  mandatoryPoints: AutomationPoint[];
+  maxFitErrorCent: number;
+}): ReplaceCurve {
+  const points = decodeAutomationPoints(curve.points);
   const range = curve.range;
   const finalSupport = replaceAutomationPoints(baseline, range, points);
   const mandatory = dedupePointSamples([
     ...mandatoryPoints,
-    { blick: points[0].blick, value: points[0].value },
-    { blick: points.at(-1).blick, value: points.at(-1).value },
+    firstPoint(points),
+    lastPoint(points),
   ], "mandatory");
   const baselineBlicks = dedupeIntegers([
-    points[0].blick,
-    points.at(-1).blick,
+    firstPoint(points).blick,
+    lastPoint(points).blick,
     ...baseline.points
       .filter((point) => point.blick >= range.fromBlick && point.blick <= range.toBlick)
       .map((point) => point.blick),
@@ -1291,22 +1816,25 @@ function attachOneHostInterpolation({ curve, baseline, mandatoryPoints, maxFitEr
   };
 }
 
-function encodeReplaceCurve(parameter, points) {
+function encodeReplaceCurve(parameter: string, points: AutomationPoint[]): ReplaceCurve {
   const normalized = normalizePlannedPoints(points, parameter);
   return {
     parameter,
     mode: "replace",
     range: {
-      fromBlick: normalized[0].blick,
-      toBlick: normalized.at(-1).blick,
+      fromBlick: firstPoint(normalized).blick,
+      toBlick: lastPoint(normalized).blick,
       coordinate: "local",
     },
     points: encodeDense(normalized, DENSE_POINT_PROFILE),
   };
 }
 
-function normalizePlannedPoints(points, parameter) {
-  const byBlick = new Map();
+function normalizePlannedPoints(
+  points: AutomationPoint[],
+  parameter: string
+): AutomationPoint[] {
+  const byBlick = new Map<number, number>();
   for (const point of points) {
     if (!Number.isSafeInteger(point.blick) || !Number.isFinite(point.value)) {
       throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", `cannot map ${parameter} plan to local BLICK`);
@@ -1323,7 +1851,10 @@ function normalizePlannedPoints(points, parameter) {
   const normalized = [...byBlick.entries()]
     .map(([blick, value]) => ({ blick, value }))
     .sort((left, right) => left.blick - right.blick);
-  if (normalized.length < 2 || normalized.at(-1).blick <= normalized[0].blick) {
+  if (
+    normalized.length < 2
+    || lastPoint(normalized).blick <= firstPoint(normalized).blick
+  ) {
     throw codedError("PITCH_DELTA_RUN_TOO_SHORT", `${parameter} needs two distinct local BLICK points`);
   }
   if (normalized.length > 2000) {
@@ -1332,7 +1863,7 @@ function normalizePlannedPoints(points, parameter) {
   return normalized;
 }
 
-function sealPlanResponse({ input, loaded, ir, compiled, warnings, artifactStore, sessionId }) {
+function sealPlanResponse({ input, loaded, ir, compiled, warnings, artifactStore, sessionId }: SealResponseOptions) {
   if (!artifactStore || !sessionId) throw planSealError();
   const expectedNotes = selectedExpectedNotes(ir, loaded);
   const planId = `plan_${canonicalHashHex({
@@ -1371,7 +1902,7 @@ function sealPlanResponse({ input, loaded, ir, compiled, warnings, artifactStore
     const sealed = buildPlanArtifact({
       targetTool: "sv_patch_parameter_curves",
       mutationRequest,
-      targetGroupUuid: loaded.occurrence.targetGroupUuid,
+      targetGroupUuid: loaded.occurrence.targetGroupUuid ?? undefined,
       occurrence: input.occurrence,
       expectedTimeOffsetBlick: loaded.timeOffsetBlick,
       fingerprints: { expectedNotes },
@@ -1381,19 +1912,21 @@ function sealPlanResponse({ input, loaded, ir, compiled, warnings, artifactStore
         noteIndexes: expectedNotes.map((note) => note.indexInGroup),
       },
     });
-    sealed.payload.pitchTechniques = {
-      schemaVersion: 1,
-      planId,
-      provenance: PROVENANCE,
-      ir,
-      compiler: compiled.detail?.compiler
-        ? {
-            planHash: compiled.detail.compiler.planHash,
-            summary: compiled.detail.compiler.summary,
-          }
-        : null,
-      ...(correctionTarget ? { correctionTarget } : {}),
-    };
+    Object.assign(sealed.payload, {
+      pitchTechniques: {
+        schemaVersion: 1,
+        planId,
+        provenance: PROVENANCE,
+        ir,
+        compiler: compiled.detail?.compiler
+          ? {
+              planHash: compiled.detail.compiler.planHash,
+              summary: compiled.detail.compiler.summary,
+            }
+          : null,
+        ...(correctionTarget ? { correctionTarget } : {}),
+      },
+    });
     artifact = artifactStore.seal({
       kind: "plan",
       schemaVersion: "1",
@@ -1449,8 +1982,15 @@ function sealPlanResponse({ input, loaded, ir, compiled, warnings, artifactStore
   };
 }
 
-function buildCorrectionTarget(detail, loaded) {
+function buildCorrectionTarget(detail: PlannerDetail | null, loaded: PlannerLoaded) {
   const captured = loaded.stored.context.computedPitchByOccurrence?.[loaded.scope.occurrenceOrdinal];
+  if (!captured) {
+    throw codedError(
+      "CORRECTION_TARGET_UNAVAILABLE",
+      "retainCorrectionTarget needs captured computedPitch sampling",
+      { remediation: correctionTargetCaptureRemediation() }
+    );
+  }
   const inspection = isPlainRecord(captured?.evidence)
     ? inspectComputedPitchSeries(captured)
     : { status: "incomplete" };
@@ -1496,9 +2036,9 @@ function buildCorrectionTarget(detail, loaded) {
   const rows = [];
   for (let index = 0; index < grid.frames; index += 1) {
     const midi = grid.values[index];
-    if (!Number.isFinite(midi)) continue;
+    if (typeof midi !== "number" || !Number.isFinite(midi)) continue;
     const contribution = interpolateComposition(composition, grid.timeSeconds[index]);
-    if (!Number.isFinite(contribution)) continue;
+    if (typeof contribution !== "number" || !Number.isFinite(contribution)) continue;
     const targetCent = midi * 100 + contribution;
     if (!Number.isFinite(targetCent)) continue;
     rows.push({ frame: index, targetCent: quantize(targetCent) });
@@ -1520,19 +2060,38 @@ function buildCorrectionTarget(detail, loaded) {
   };
 }
 
-function interpolateComposition(composition, seconds) {
+function interpolateComposition(
+  composition: InterpolationComposition,
+  seconds: number
+): number | null {
   const index = composition.seconds.findIndex((entry) => entry >= seconds);
   if (index === -1 || composition.finiteMask[index] !== true) return null;
-  if (composition.seconds[index] === seconds) return composition.contributionCents[index];
+  if (composition.seconds[index] === seconds) {
+    const exact = composition.contributionCents[index];
+    return typeof exact === "number" ? exact : null;
+  }
   if (index === 0 || composition.finiteMask[index - 1] !== true) return null;
   const leftSeconds = composition.seconds[index - 1];
   const rightSeconds = composition.seconds[index];
+  const leftValue = composition.contributionCents[index - 1];
+  const rightValue = composition.contributionCents[index];
+  if (
+    typeof leftSeconds !== "number"
+    || typeof rightSeconds !== "number"
+    || typeof leftValue !== "number"
+    || typeof rightValue !== "number"
+  ) {
+    return null;
+  }
   const ratio = (seconds - leftSeconds) / (rightSeconds - leftSeconds);
-  return (1 - ratio) * composition.contributionCents[index - 1]
-    + ratio * composition.contributionCents[index];
+  return (1 - ratio) * leftValue + ratio * rightValue;
 }
 
-function noChangeResponse(input, warnings, { techniques = 0 } = {}) {
+function noChangeResponse(
+  input: PlanInput,
+  warnings: Warning[],
+  { techniques = 0 }: { techniques?: number } = {}
+) {
   return {
     ok: true,
     status: "no_change",
@@ -1550,8 +2109,11 @@ function noChangeResponse(input, warnings, { techniques = 0 } = {}) {
   };
 }
 
-function selectedExpectedNotes(ir, loaded) {
-  const indexes = new Set();
+function selectedExpectedNotes(
+  ir: PlannerIr,
+  loaded: PlannerLoaded
+): NoteFingerprintRecord[] {
+  const indexes = new Set<number>();
   for (const technique of ir.techniques) {
     if (technique.kind === "portamento") {
       indexes.add(technique.anchors.fromNote);
@@ -1562,12 +2124,16 @@ function selectedExpectedNotes(ir, loaded) {
   }
   return [...indexes]
     .map((index) => requireLoadedNote(loaded, index).fingerprint)
-    .map(projectNoteFingerprint)
+    .map((fingerprint) => projectNoteFingerprint(fingerprint))
     .sort((left, right) => left.indexInGroup - right.indexInGroup);
 }
 
-function requireVibratoGate(hostProfile, selected) {
-  const fact = hostProfile?.semantics?.["vibrato.hostEnvelopeWithExplicitPitchDelta"];
+function requireVibratoGate(
+  hostProfile: HostProfile | null,
+  selected: SelectedGesture[]
+): VibratoGate {
+  const rawFact = hostProfile?.semantics?.["vibrato.hostEnvelopeWithExplicitPitchDelta"];
+  const fact = isPlainRecord(rawFact) ? rawFact : null;
   if (fact?.status !== "confirmed") {
     throw codedError(
       "HOST_SEMANTIC_UNCONFIRMED",
@@ -1580,29 +2146,45 @@ function requireVibratoGate(hostProfile, selected) {
     );
   }
   const value = fact.value;
-  const hostEnvelopeAllowed = value === "baseline_scale" || value?.hostEnvelope === "baseline_scale";
-  const suppression = value?.explicitPitchDelta?.vibratoEnv;
-  const needsHostEnvelope = selected.some(({ gesture }) => gesture.source === "host_envelope");
-  const needsExplicit = selected.some(({ gesture }) => gesture.source === "explicit_pitch_delta");
+  const valueRecord = isPlainRecord(value) ? value : null;
+  const explicitPitchDelta = isPlainRecord(valueRecord?.explicitPitchDelta)
+    ? valueRecord.explicitPitchDelta
+    : null;
+  const hostEnvelopeAllowed = value === "baseline_scale"
+    || valueRecord?.hostEnvelope === "baseline_scale";
+  const suppression = explicitPitchDelta?.vibratoEnv;
+  const needsHostEnvelope = selected.some(
+    ({ gesture }) => gesture.type === "vibrato" && gesture.source === "host_envelope"
+  );
+  const needsExplicit = selected.some(
+    ({ gesture }) => gesture.type === "vibrato" && gesture.source === "explicit_pitch_delta"
+  );
   if (needsHostEnvelope && !hostEnvelopeAllowed) {
     throw codedError("HOST_SEMANTIC_UNCONFIRMED", "Host-envelope vibrato requires confirmed baseline-scale semantics for vibratoEnv.", {
       semantic: "vibrato.hostEnvelopeWithExplicitPitchDelta",
       evidenceIds: ["H2"],
     });
   }
+  if (!needsExplicit) return { suppression: null };
   if (
-    needsExplicit
-    && (!isPlainRecord(suppression) || suppression.mode !== "replace" || !Number.isFinite(suppression.value))
+    !isPlainRecord(suppression)
+    || suppression.mode !== "replace"
+    || typeof suppression.value !== "number"
+    || !Number.isFinite(suppression.value)
   ) {
-    throw codedError("HOST_SEMANTIC_UNCONFIRMED", "Explicit pitchDelta vibrato requires a confirmed safe vibratoEnv suppression value.", {
-      semantic: "vibrato.hostEnvelopeWithExplicitPitchDelta",
-      evidenceIds: ["H2"],
-    });
+    throw codedError(
+      "HOST_SEMANTIC_UNCONFIRMED",
+      "Explicit pitchDelta vibrato requires a confirmed safe vibratoEnv suppression value.",
+      {
+        semantic: "vibrato.hostEnvelopeWithExplicitPitchDelta",
+        evidenceIds: ["H2"],
+      }
+    );
   }
-  return { suppression: needsExplicit ? { value: suppression.value } : null };
+  return { suppression: { value: suppression.value } };
 }
 
-function pitchOnlyTarget(target) {
+function pitchOnlyTarget(target: TechniqueIrTarget): TechniqueIrTarget {
   return {
     surface: "pitchDelta",
     compositionMode: "baseline_plus_contribution",
@@ -1616,7 +2198,7 @@ function pitchOnlyTarget(target) {
   };
 }
 
-function noteWithSeconds(note, loaded) {
+function noteWithSeconds(note: LoadedNote, loaded: PlannerLoaded): TimedLoadedNote {
   const onsetSeconds = secondsAtBlick(
     loaded.tempoMarks,
     loaded.quarterBlick,
@@ -1627,40 +2209,69 @@ function noteWithSeconds(note, loaded) {
     loaded.quarterBlick,
     loaded.timeOffsetBlick + note.endBlick,
   );
-  if (!Number.isFinite(onsetSeconds) || !Number.isFinite(endSeconds) || endSeconds <= onsetSeconds) {
+  if (
+    typeof onsetSeconds !== "number"
+    || typeof endSeconds !== "number"
+    || !Number.isFinite(onsetSeconds)
+    || !Number.isFinite(endSeconds)
+    || endSeconds <= onsetSeconds
+  ) {
     throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", "note anchors cannot map to a strictly increasing seconds span");
   }
   return { ...note, onsetSeconds, endSeconds };
 }
 
-function assertProjectSeconds(fromSeconds, toSeconds, loaded, label) {
+function assertProjectSeconds(
+  fromSeconds: number,
+  toSeconds: number,
+  loaded: PlannerLoaded,
+  label: string
+): void {
   if (!Number.isFinite(fromSeconds) || !Number.isFinite(toSeconds) || toSeconds <= fromSeconds) {
     throw codedError("INVALID_ARGUMENTS", `${label} must have a strictly increasing seconds span`);
   }
   const fromBlick = blickAtSeconds(loaded.tempoMarks, loaded.quarterBlick, fromSeconds);
   const toBlick = blickAtSeconds(loaded.tempoMarks, loaded.quarterBlick, toSeconds);
-  if (!Number.isFinite(fromBlick) || !Number.isFinite(toBlick) || fromBlick < 0 || toBlick < 0) {
+  if (
+    typeof fromBlick !== "number"
+    || typeof toBlick !== "number"
+    || !Number.isFinite(fromBlick)
+    || !Number.isFinite(toBlick)
+    || fromBlick < 0
+    || toBlick < 0
+  ) {
     throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", `${label} cannot map into project BLICK coordinates`);
   }
 }
 
-function evaluateBaselineAtSeconds(baseline, seconds, loaded) {
+function evaluateBaselineAtSeconds(
+  baseline: CapturedAutomationBaseline,
+  seconds: number,
+  loaded: PlannerLoaded
+): number {
   return evaluateCapturedAutomation(baseline, localBlickAtSeconds(seconds, loaded));
 }
 
-function localBlickAtSeconds(seconds, loaded) {
+function localBlickAtSeconds(seconds: number, loaded: PlannerLoaded): number {
   const absolute = blickAtSeconds(loaded.tempoMarks, loaded.quarterBlick, seconds);
+  if (typeof absolute !== "number" || !Number.isFinite(absolute)) {
+    throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", "seconds cannot map to local BLICK", { seconds });
+  }
   const rounded = Math.round(absolute);
   const local = rounded - loaded.timeOffsetBlick;
-  if (!Number.isFinite(absolute) || !Number.isSafeInteger(local)) {
+  if (!Number.isSafeInteger(local)) {
     throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", "seconds cannot map to local BLICK", { seconds });
   }
   return local;
 }
 
-function anchorLocalBlick(anchor, loaded, descriptors) {
+function anchorLocalBlick(
+  anchor: MandatoryAnchor,
+  loaded: PlannerLoaded,
+  descriptors: DescriptorMap
+): number {
   const descriptor = descriptors.get(anchor.canonicalKey);
-  if (descriptor?.technique.kind === "portamento") {
+  if (descriptor && isTransitionDescriptor(descriptor)) {
     if (anchor.role === "start") {
       return localBlickAtSeconds(descriptor.compiled.fromSeconds, loaded);
     }
@@ -1678,19 +2289,19 @@ function anchorLocalBlick(anchor, loaded, descriptors) {
   return localBlickAtSeconds(anchor.timeSeconds, loaded);
 }
 
-function maximumVibratoRate(techniques) {
+function maximumVibratoRate(techniques: PlannerTechnique[]): number {
   return techniques.reduce((maximum, technique) => (
-    technique.kind === "vibrato"
+    isExplicitVibratoTechnique(technique)
       ? Math.max(maximum, technique.model.rateHz, technique.model.endRateHz)
       : maximum
   ), 0);
 }
 
-function mergeSpans(spans) {
+function mergeSpans(spans: TimeSpan[]): TimeSpan[] {
   const sorted = spans
     .map(({ fromSeconds, toSeconds }) => ({ fromSeconds, toSeconds }))
     .sort((left, right) => left.fromSeconds - right.fromSeconds || left.toSeconds - right.toSeconds);
-  const merged = [];
+  const merged: TimeSpan[] = [];
   for (const span of sorted) {
     const previous = merged.at(-1);
     if (!previous || span.fromSeconds > previous.toSeconds + TECHNIQUE_SECOND_QUANTUM) {
@@ -1702,8 +2313,11 @@ function mergeSpans(spans) {
   return merged;
 }
 
-function dedupePointSamples(points, label) {
-  const byBlick = new Map();
+function dedupePointSamples(
+  points: AutomationPoint[],
+  label: string
+): AutomationPoint[] {
+  const byBlick = new Map<number, number>();
   for (const point of points) {
     const previous = byBlick.get(point.blick);
     if (previous !== undefined && !sameValue(previous, point.value)) {
@@ -1725,11 +2339,11 @@ function dedupePointSamples(points, label) {
   return output;
 }
 
-function dedupeIntegers(values) {
+function dedupeIntegers(values: number[]): number[] {
   return [...new Set(values)].sort((left, right) => left - right);
 }
 
-function pointValueAt(points, blick) {
+function pointValueAt(points: AutomationPoint[], blick: number): number {
   const point = points.find((entry) => entry.blick === blick);
   if (!point) {
     throw codedError("INTERPOLATION_EXPECTED_VALUE_MISMATCH", "mandatory anchor is absent from the compiled curve", { blick });
@@ -1737,13 +2351,13 @@ function pointValueAt(points, blick) {
   return point.value;
 }
 
-function requireLoadedNote(loaded, index) {
+function requireLoadedNote(loaded: PlannerLoaded, index: number): LoadedNote {
   const note = loaded.noteByIndex.get(index);
   if (!note) throw codedError("INTERNAL_ERROR", "TechniqueIR anchor is absent from loaded notes", { index });
   return note;
 }
 
-function profileHash(profile) {
+function profileHash(profile: HostProfile | null): string {
   if (typeof profile?.profileHash === "string" && profile.profileHash.length > 0) return profile.profileHash;
   if (typeof profile?.evidenceSha256 === "string" && profile.evidenceSha256.length > 0) {
     return contentHash({ profileId: profile.profileId ?? null, evidenceSha256: profile.evidenceSha256 });
@@ -1751,23 +2365,32 @@ function profileHash(profile) {
   return contentHash({ kind: "unbound-host-profile", modelVersion: "pitch-techniques-v1" });
 }
 
-function assertKnownKeys(value, allowed, path) {
+function assertKnownKeys(
+  value: Record<string, unknown>,
+  allowed: readonly string[],
+  path: string
+): void {
   const unknown = Object.keys(value).filter((key) => !allowed.includes(key));
   if (unknown.length > 0) {
     throw codedError("INVALID_ARGUMENTS", `${path} contains unknown field: ${unknown.join(", ")}`, { path, unknown });
   }
 }
 
-function requireNoteIndex(value, path) {
-  if (!Number.isSafeInteger(value) || value < 0) {
+function requireNoteIndex(value: unknown, path: string): asserts value is number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
     throw codedError("INVALID_ARGUMENTS", `${path} must be a non-negative safe integer`);
   }
 }
 
-function normalizePriority(value, path) {
+function normalizePriority(value: unknown, path: string): number {
   const policy = PITCH_GESTURE_REQUEST_POLICY.priority;
   if (value === undefined) return policy.default;
-  if (!Number.isSafeInteger(value) || value < policy.minimum || value > policy.maximum) {
+  if (
+    typeof value !== "number"
+    || !Number.isSafeInteger(value)
+    || value < policy.minimum
+    || value > policy.maximum
+  ) {
     throw codedError(
       "INVALID_ARGUMENTS",
       `${path} must be an integer between ${policy.minimum} and ${policy.maximum}`
@@ -1776,15 +2399,35 @@ function normalizePriority(value, path) {
   return value;
 }
 
-function optionalNumber(value, policy, path, fallback = policy.default) {
-  if (value === undefined) return fallback;
+function optionalNumber(
+  value: unknown,
+  policy: NumericPolicy,
+  path: string,
+  fallback = policy.default
+): number {
+  if (value === undefined) {
+    if (typeof fallback !== "number") {
+      throw new Error(`numeric policy for ${path} is missing a default`);
+    }
+    return fallback;
+  }
   requireNumber(value, policy, path);
   return value;
 }
 
-function optionalInteger(value, policy, path) {
-  if (value === undefined) return policy.default;
-  if (!Number.isSafeInteger(value) || value < policy.minimum || value > policy.maximum) {
+function optionalInteger(value: unknown, policy: NumericPolicy, path: string): number {
+  if (value === undefined) {
+    if (typeof policy.default !== "number") {
+      throw new Error(`integer policy for ${path} is missing a default`);
+    }
+    return policy.default;
+  }
+  if (
+    typeof value !== "number"
+    || !Number.isSafeInteger(value)
+    || value < policy.minimum
+    || value > policy.maximum
+  ) {
     throw codedError(
       "INVALID_ARGUMENTS",
       `${path} must be an integer between ${policy.minimum} and ${policy.maximum}`
@@ -1793,8 +2436,17 @@ function optionalInteger(value, policy, path) {
   return value;
 }
 
-function requireNumber(value, policy, path) {
-  if (!Number.isFinite(value) || value < policy.minimum || value > policy.maximum) {
+function requireNumber(
+  value: unknown,
+  policy: NumericPolicy,
+  path: string
+): asserts value is number {
+  if (
+    typeof value !== "number"
+    || !Number.isFinite(value)
+    || value < policy.minimum
+    || value > policy.maximum
+  ) {
     throw codedError(
       "INVALID_ARGUMENTS",
       `${path} must be a number between ${policy.minimum} and ${policy.maximum}`
@@ -1802,19 +2454,176 @@ function requireNumber(value, policy, path) {
   }
 }
 
-function assertStrictOrder(left, right, leftName, rightName, path) {
+function assertStrictOrder(
+  left: number,
+  right: number,
+  leftName: string,
+  rightName: string,
+  path: string
+): void {
   if (left < right) return;
   throw codedError("INVALID_ARGUMENTS", `${path}.${leftName} must be less than ${rightName}`);
 }
 
-function quantize(value) {
+function quantize(value: number): number {
   const output = Math.round(value / TECHNIQUE_CENT_QUANTUM) * TECHNIQUE_CENT_QUANTUM;
   return Object.is(output, -0) ? 0 : output;
 }
 
-function quantizeSeconds(value) {
+function quantizeSeconds(value: number): number {
   const output = Math.round(value / TECHNIQUE_SECOND_QUANTUM) * TECHNIQUE_SECOND_QUANTUM;
   return Object.is(output, -0) ? 0 : output;
+}
+
+function isAllowedValue<T extends string>(
+  value: unknown,
+  allowed: readonly T[]
+): value is T {
+  return typeof value === "string" && allowed.some((candidate) => candidate === value);
+}
+
+function assertPlannerStored(value: SnapshotEntry): asserts value is PlannerStored {
+  const context = value.context;
+  if (
+    !isPlainRecord(context)
+    || context.kind !== "range"
+    || !Array.isArray(context.occurrences)
+  ) {
+    throw codedError("INVALID_CONTEXT", "range context is incomplete");
+  }
+}
+
+function assertPlannerOccurrence(
+  value: RangeOccurrence
+): asserts value is PlannerOccurrence {
+  if (typeof value.timeOffsetBlick !== "number" || !Number.isSafeInteger(value.timeOffsetBlick)) {
+    throw codedError("INVALID_CONTEXT", "occurrence is missing timeOffsetBlick");
+  }
+  if (value.noteFingerprints !== undefined) {
+    for (const fingerprint of value.noteFingerprints) assertNoteFingerprintRecord(fingerprint);
+  }
+}
+
+function assertNoteFingerprintRecord(
+  value: Record<string, unknown>
+): asserts value is NoteFingerprintRecord {
+  if (
+    typeof value.indexInGroup !== "number"
+    || typeof value.onsetBlick !== "number"
+    || typeof value.durationBlick !== "number"
+    || typeof value.pitch !== "number"
+    || typeof value.detuneCents !== "number"
+    || (typeof value.lyrics !== "string" && value.lyrics !== null)
+    || (typeof value.phonemesOverride !== "string" && value.phonemesOverride !== null)
+    || (typeof value.languageOverride !== "string" && value.languageOverride !== null)
+  ) {
+    throw codedError("INVALID_CONTEXT", "captured note fingerprint is incomplete");
+  }
+}
+
+function requireEventNoteIndex(event: VocalEvent): number {
+  const index = event.note.indexInGroup;
+  if (typeof index !== "number" || !Number.isSafeInteger(index)) {
+    throw new Error("vocal event is missing its normalized note index");
+  }
+  return index;
+}
+
+function isPitchTechnique(
+  technique: PlannerTechnique
+): technique is PortamentoTechnique | TransientTechnique | ExplicitVibratoTechnique {
+  return technique.model.source !== "host_envelope";
+}
+
+function isEnvelopeTechnique(
+  technique: PlannerTechnique
+): technique is EnvelopeVibratoTechnique {
+  return technique.model.source === "host_envelope";
+}
+
+function isExplicitVibratoTechnique(
+  technique: PlannerTechnique
+): technique is ExplicitVibratoTechnique {
+  return technique.kind === "vibrato" && technique.model.source === "explicit_pitch_delta";
+}
+
+function requireBaseline(
+  baselines: BaselineMap,
+  parameter: PitchTechniqueAutomationParameter
+): CapturedAutomationBaseline {
+  const baseline = baselines.get(parameter);
+  if (!baseline) throw new Error(`missing normalized ${parameter} baseline`);
+  return baseline;
+}
+
+function requireDescriptor(descriptors: DescriptorMap, key: string): PitchDescriptor {
+  const descriptor = descriptors.get(key);
+  if (!descriptor) throw new Error(`missing compiled descriptor ${key}`);
+  return descriptor;
+}
+
+function isTransitionDescriptor(
+  descriptor: PitchDescriptor
+): descriptor is TransitionDescriptor {
+  return descriptor.technique.kind === "portamento" && "compiled" in descriptor;
+}
+
+function isTransientDescriptor(
+  descriptor: PitchDescriptor
+): descriptor is TransientDescriptor {
+  return descriptor.technique.kind === "transient" && "compiled" in descriptor;
+}
+
+function isVibratoDescriptor(
+  descriptor: PitchDescriptor
+): descriptor is VibratoDescriptor {
+  return isExplicitVibratoTechnique(descriptor.technique) && !("compiled" in descriptor);
+}
+
+function assertReplaceCurve(value: unknown): asserts value is ReplaceCurve {
+  if (
+    !isPlainRecord(value)
+    || typeof value.parameter !== "string"
+    || value.mode !== "replace"
+    || !isPlainRecord(value.range)
+    || typeof value.range.fromBlick !== "number"
+    || typeof value.range.toBlick !== "number"
+    || value.range.coordinate !== "local"
+    || !isPlainRecord(value.points)
+  ) {
+    throw new Error("compiled pitchDelta curve is incomplete");
+  }
+}
+
+function requireReplaceCurve(value: unknown): ReplaceCurve {
+  assertReplaceCurve(value);
+  return value;
+}
+
+function decodeAutomationPoints(table: DenseTable): AutomationPoint[] {
+  return decodeDense(table).map((value) => {
+    if (
+      typeof value.blick !== "number"
+      || typeof value.value !== "number"
+      || !Number.isFinite(value.blick)
+      || !Number.isFinite(value.value)
+    ) {
+      throw new Error("decoded automation point is incomplete");
+    }
+    return { blick: value.blick, value: value.value };
+  });
+}
+
+function firstPoint(points: AutomationPoint[]): AutomationPoint {
+  const point = points[0];
+  if (!point) throw new Error("automation point list is empty");
+  return point;
+}
+
+function lastPoint(points: AutomationPoint[]): AutomationPoint {
+  const point = points.at(-1);
+  if (!point) throw new Error("automation point list is empty");
+  return point;
 }
 
 function correctionTargetCaptureRemediation() {
