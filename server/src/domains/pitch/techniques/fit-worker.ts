@@ -16,7 +16,7 @@ export const FIT_RICHARDS_PARAMETER_NAMES = Object.freeze([
   "inflectionSeconds",
   "growthPerSecond",
   "asymmetryB",
-]);
+] as const);
 export const FIT_WORKER_LIMITS = Object.freeze({
   maximumSamples: 2_000,
   minimumFiniteSamples: 11,
@@ -36,15 +36,15 @@ const REQUEST_KEYS = [
   "loss",
   "limits",
   "seed",
-];
-const SAMPLE_KEYS = ["timeSeconds", "cents", "mask"];
+] as const;
+const SAMPLE_KEYS = ["timeSeconds", "cents", "mask"] as const;
 const INITIAL_KEYS = [
   "fromSeconds",
   "toSeconds",
   ...FIT_RICHARDS_PARAMETER_NAMES,
-];
-const LOSS_KEYS = ["kind", "scaleCents"];
-const LIMIT_KEYS = ["maxIterations", "maxStarts", "timeoutMs"];
+] as const;
+const LOSS_KEYS = ["kind", "scaleCents"] as const;
+const LIMIT_KEYS = ["maxIterations", "maxStarts", "timeoutMs"] as const;
 const RESULT_KEYS = [
   "protocolVersion",
   "requestId",
@@ -54,11 +54,122 @@ const RESULT_KEYS = [
   "parameters",
   "metrics",
   "warnings",
-];
-const METRIC_KEYS = ["rmseCents", "maxAbsCents", "iterations", "multiStartSpread"];
-const TERMINATIONS = new Set(["converged", "iteration_limit", "timeout", "rejected"]);
+] as const;
+const METRIC_KEYS = ["rmseCents", "maxAbsCents", "iterations", "multiStartSpread"] as const;
+const TERMINATIONS = new Set<unknown>([
+  "converged",
+  "iteration_limit",
+  "timeout",
+  "rejected",
+]);
 
-export function normalizeFitWorkerRequest(input) {
+type FitParameterName = (typeof FIT_RICHARDS_PARAMETER_NAMES)[number];
+type FitInitialName = (typeof INITIAL_KEYS)[number];
+type FitTermination = "converged" | "iteration_limit" | "timeout" | "rejected";
+type FitSuccessTermination = "converged" | "iteration_limit";
+type FitTerminalTermination = "timeout" | "rejected";
+type ErrorCode = string;
+type Now = () => number;
+
+type FitParameters = Record<FitParameterName, number> & {
+  fromSeconds: number;
+  toSeconds: number;
+};
+
+type FitBounds = Record<FitParameterName, { minimum: number; maximum: number }>;
+
+interface FitSamples {
+  timeSeconds: number[];
+  cents: Array<number | null>;
+  mask: boolean[];
+}
+
+interface FitLoss {
+  kind: "huber";
+  scaleCents: number;
+}
+
+interface FitLimits {
+  maxIterations: number;
+  maxStarts: number;
+  timeoutMs: number;
+}
+
+export interface FitWorkerRequest {
+  protocolVersion: 1;
+  requestId: string;
+  operation: "fit_richards_segment";
+  samples: FitSamples;
+  initial: FitParameters;
+  bounds: FitBounds;
+  loss: FitLoss;
+  limits: FitLimits;
+  seed: number;
+}
+
+interface FitMetrics {
+  rmseCents: number;
+  maxAbsCents: number;
+  iterations: number;
+  multiStartSpread: number;
+}
+
+interface FitTerminalMetrics {
+  rmseCents: null;
+  maxAbsCents: null;
+  iterations: number;
+  multiStartSpread: null;
+}
+
+interface FitWarning {
+  code: string;
+}
+
+interface FitEngine {
+  name: string;
+  version: string;
+}
+
+export type FitWorkerResult =
+  | {
+      protocolVersion: 1;
+      requestId: string;
+      operation: "fit_richards_segment";
+      engine: FitEngine;
+      termination: FitSuccessTermination;
+      parameters: FitParameters;
+      metrics: FitMetrics;
+      warnings: FitWarning[];
+    }
+  | {
+      protocolVersion: 1;
+      requestId: string;
+      operation: "fit_richards_segment";
+      engine: FitEngine;
+      termination: FitTerminalTermination;
+      parameters: null;
+      metrics: FitTerminalMetrics;
+      warnings: FitWarning[];
+    };
+
+interface FitState {
+  request: FitWorkerRequest;
+  finiteIndexes: number[];
+  lower: number[];
+  upper: number[];
+}
+
+interface FitCandidate {
+  timeout?: false;
+  normalized: number[];
+  objective: number;
+  iterations: number;
+  converged: boolean;
+}
+
+type FitOptimization = FitCandidate | { timeout: true };
+
+export function normalizeFitWorkerRequest(input: unknown): FitWorkerRequest {
   assertRecord(input, "$", "INVALID_FIT_WORKER_REQUEST");
   assertExactKeys(input, REQUEST_KEYS, "$", "INVALID_FIT_WORKER_REQUEST");
   if (input.protocolVersion !== FIT_WORKER_PROTOCOL_VERSION) {
@@ -85,7 +196,7 @@ export function normalizeFitWorkerRequest(input) {
   const samples = normalizeSamples(input.samples, initial);
   const loss = normalizeLoss(input.loss);
   const limits = normalizeLimits(input.limits);
-  if (!Number.isSafeInteger(input.seed) || input.seed < 0) {
+  if (typeof input.seed !== "number" || !Number.isSafeInteger(input.seed) || input.seed < 0) {
     throw codedError("INVALID_FIT_WORKER_REQUEST", "seed must be a non-negative safe integer", {
       path: "$/seed",
     });
@@ -103,7 +214,10 @@ export function normalizeFitWorkerRequest(input) {
   });
 }
 
-export function fitRichardsSegment(input, { now = () => performance.now() } = {}) {
+export function fitRichardsSegment(
+  input: unknown,
+  { now = () => performance.now() }: { now?: Now } = {}
+): FitWorkerResult {
   const request = normalizeFitWorkerRequest(input);
   const finiteIndexes = request.samples.mask
     .map((isFiniteSample, index) => (isFiniteSample ? index : null))
@@ -115,7 +229,7 @@ export function fitRichardsSegment(input, { now = () => performance.now() } = {}
   const deadline = startedAt + request.limits.timeoutMs;
   const state = createFitState(request, finiteIndexes);
   const starts = createStarts(state, request.limits.maxStarts, request.seed);
-  const candidates = [];
+  const candidates: FitCandidate[] = [];
   for (const start of starts) {
     if (now() >= deadline) return terminalResult(request, "timeout", "FIT_TIMEOUT");
     const candidate = optimizeStart(state, start, request.limits.maxIterations, now, deadline);
@@ -141,10 +255,10 @@ export function fitRichardsSegment(input, { now = () => performance.now() } = {}
   });
 }
 
-export function revalidateFitWorkerResult(input, result) {
+export function revalidateFitWorkerResult(input: unknown, result: unknown) {
   const request = normalizeFitWorkerRequest(input);
   const normalizedResult = normalizeFitWorkerResult(request, result);
-  if (normalizedResult.termination === "rejected" || normalizedResult.termination === "timeout") {
+  if (normalizedResult.parameters === null) {
     return deepFreeze({
       accepted: false,
       result: normalizedResult,
@@ -196,15 +310,18 @@ export function revalidateFitWorkerResult(input, result) {
   });
 }
 
-export function fitWorkerResultHash(result) {
+export function fitWorkerResultHash(result: unknown): string {
   return contentHash(result);
 }
 
-function normalizeInitial(value) {
+function normalizeInitial(value: unknown): FitParameters {
   assertRecord(value, "$/initial", "INVALID_FIT_WORKER_REQUEST");
   assertExactKeys(value, INITIAL_KEYS, "$/initial", "INVALID_FIT_WORKER_REQUEST");
-  const initial = {};
-  for (const name of INITIAL_KEYS) initial[name] = finiteNumber(value[name], `$/initial/${name}`);
+  const initial: FitParameters = {
+    fromSeconds: finiteNumber(value.fromSeconds, "$/initial/fromSeconds"),
+    toSeconds: finiteNumber(value.toSeconds, "$/initial/toSeconds"),
+    ...mapFitParameterRecord((name) => finiteNumber(value[name], `$/initial/${name}`)),
+  };
   if (initial.toSeconds <= initial.fromSeconds) {
     throw codedError("INVALID_FIT_WORKER_REQUEST", "toSeconds must be after fromSeconds", {
       path: "$/initial/toSeconds",
@@ -226,11 +343,10 @@ function normalizeInitial(value) {
   return deepFreeze(initial);
 }
 
-function normalizeBounds(value, initial) {
+function normalizeBounds(value: unknown, initial: FitParameters): FitBounds {
   assertRecord(value, "$/bounds", "INVALID_FIT_WORKER_REQUEST");
   assertExactKeys(value, FIT_RICHARDS_PARAMETER_NAMES, "$/bounds", "INVALID_FIT_WORKER_REQUEST");
-  const bounds = {};
-  for (const name of FIT_RICHARDS_PARAMETER_NAMES) {
+  const bounds = mapFitParameterRecord((name) => {
     const current = value[name];
     assertRecord(current, `$/bounds/${name}`, "INVALID_FIT_WORKER_REQUEST");
     assertExactKeys(
@@ -263,12 +379,12 @@ function normalizeBounds(value, initial) {
         path: `$/initial/${name}`,
       });
     }
-    bounds[name] = { minimum, maximum };
-  }
+    return { minimum, maximum };
+  });
   return deepFreeze(bounds);
 }
 
-function normalizeSamples(value, initial) {
+function normalizeSamples(value: unknown, initial: FitParameters): FitSamples {
   assertRecord(value, "$/samples", "INVALID_FIT_WORKER_REQUEST");
   assertExactKeys(value, SAMPLE_KEYS, "$/samples", "INVALID_FIT_WORKER_REQUEST");
   if (
@@ -330,7 +446,7 @@ function normalizeSamples(value, initial) {
   return deepFreeze({ timeSeconds, cents, mask });
 }
 
-function normalizeLoss(value) {
+function normalizeLoss(value: unknown): FitLoss {
   assertRecord(value, "$/loss", "INVALID_FIT_WORKER_REQUEST");
   assertExactKeys(value, LOSS_KEYS, "$/loss", "INVALID_FIT_WORKER_REQUEST");
   if (value.kind !== "huber") {
@@ -347,28 +463,34 @@ function normalizeLoss(value) {
   return deepFreeze({ kind: "huber", scaleCents });
 }
 
-function normalizeLimits(value) {
+function normalizeLimits(value: unknown): FitLimits {
   assertRecord(value, "$/limits", "INVALID_FIT_WORKER_REQUEST");
   assertExactKeys(value, LIMIT_KEYS, "$/limits", "INVALID_FIT_WORKER_REQUEST");
-  const limits = {};
-  for (const [name, maximum] of [
-    ["maxIterations", FIT_WORKER_LIMITS.maximumIterations],
-    ["maxStarts", FIT_WORKER_LIMITS.maximumStarts],
-    ["timeoutMs", FIT_WORKER_LIMITS.maximumTimeoutMs],
-  ]) {
+  const normalizeLimit = (
+    name: keyof FitLimits,
+    maximum: number
+): number => {
     const current = value[name];
-    if (!Number.isSafeInteger(current) || current < 1 || current > maximum) {
+    if (typeof current !== "number"
+      || !Number.isSafeInteger(current)
+      || current < 1
+      || current > maximum
+    ) {
       throw codedError("INVALID_FIT_WORKER_REQUEST", `${name} is outside the supported range`, {
         path: `$/limits/${name}`,
         maximum,
       });
     }
-    limits[name] = current;
-  }
-  return deepFreeze(limits);
+    return current;
+  };
+  return deepFreeze({
+    maxIterations: normalizeLimit("maxIterations", FIT_WORKER_LIMITS.maximumIterations),
+    maxStarts: normalizeLimit("maxStarts", FIT_WORKER_LIMITS.maximumStarts),
+    timeoutMs: normalizeLimit("timeoutMs", FIT_WORKER_LIMITS.maximumTimeoutMs),
+  });
 }
 
-function createFitState(request, finiteIndexes) {
+function createFitState(request: FitWorkerRequest, finiteIndexes: number[]): FitState {
   return {
     request,
     finiteIndexes,
@@ -377,7 +499,7 @@ function createFitState(request, finiteIndexes) {
   };
 }
 
-function createStarts(state, maxStarts, seed) {
+function createStarts(state: FitState, maxStarts: number, seed: number): number[][] {
   const starts = [normalizedParameters(state, state.request.initial)];
   const random = seededRandom(seed);
   for (let index = 1; index < maxStarts; index += 1) {
@@ -386,7 +508,13 @@ function createStarts(state, maxStarts, seed) {
   return starts;
 }
 
-function optimizeStart(state, start, maximumIterations, now, deadline) {
+function optimizeStart(
+  state: FitState,
+  start: number[],
+  maximumIterations: number,
+  now: Now,
+  deadline: number
+): FitOptimization {
   let normalized = [...start];
   let objective = objectiveFor(state, normalized);
   let lambda = 0.01;
@@ -416,7 +544,7 @@ function optimizeStart(state, start, maximumIterations, now, deadline) {
   return { normalized, objective, iterations: maximumIterations, converged: false };
 }
 
-function predictionsFor(state, normalized) {
+function predictionsFor(state: FitState, normalized: number[]): number[] | null {
   const parameters = parametersFor(state, normalized);
   const values = [];
   try {
@@ -440,19 +568,19 @@ function predictionsFor(state, normalized) {
   return values;
 }
 
-function objectiveFor(state, normalized) {
+function objectiveFor(state: FitState, normalized: number[]): number {
   const predictions = predictionsFor(state, normalized);
   if (!predictions) return Infinity;
   let total = 0;
   for (let index = 0; index < predictions.length; index += 1) {
     const sampleIndex = state.finiteIndexes[index];
-    const residual = predictions[index] - state.request.samples.cents[sampleIndex];
+    const residual = predictions[index] - state.request.samples.cents[sampleIndex]!;
     total += huberLoss(residual, state.request.loss.scaleCents);
   }
   return total / predictions.length;
 }
 
-function jacobianFor(state, normalized, base) {
+function jacobianFor(state: FitState, normalized: number[], base: number[]): number[][] {
   const jacobian = Array.from(
     { length: FIT_RICHARDS_PARAMETER_NAMES.length },
     () => Array(base.length).fill(0),
@@ -477,13 +605,18 @@ function jacobianFor(state, normalized, base) {
   return jacobian;
 }
 
-function solveNormalEquations(state, predictions, jacobian, lambda) {
+function solveNormalEquations(
+  state: FitState,
+  predictions: number[],
+  jacobian: number[][],
+  lambda: number
+): number[] | null {
   const count = FIT_RICHARDS_PARAMETER_NAMES.length;
   const matrix = Array.from({ length: count }, () => Array(count).fill(0));
   const vector = Array(count).fill(0);
   for (let sampleIndex = 0; sampleIndex < predictions.length; sampleIndex += 1) {
     const sourceIndex = state.finiteIndexes[sampleIndex];
-    const residual = predictions[sampleIndex] - state.request.samples.cents[sourceIndex];
+    const residual = predictions[sampleIndex] - state.request.samples.cents[sourceIndex]!;
     const weight = Math.min(1, state.request.loss.scaleCents / Math.max(Math.abs(residual), Number.EPSILON));
     for (let row = 0; row < count; row += 1) {
       vector[row] -= jacobian[row][sampleIndex] * weight * residual;
@@ -496,7 +629,7 @@ function solveNormalEquations(state, predictions, jacobian, lambda) {
   return solveLinearSystem(matrix, vector);
 }
 
-function solveLinearSystem(matrix, vector) {
+function solveLinearSystem(matrix: number[][], vector: number[]): number[] | null {
   const size = vector.length;
   const augmented = matrix.map((row, index) => [...row, vector[index]]);
   for (let column = 0; column < size; column += 1) {
@@ -520,20 +653,18 @@ function solveLinearSystem(matrix, vector) {
   return solution.every(Number.isFinite) ? solution : null;
 }
 
-function parametersFor(state, normalized) {
-  const parameters = {
+function parametersFor(state: FitState, normalized: number[]): FitParameters {
+  const parameters: FitParameters = {
     fromSeconds: state.request.initial.fromSeconds,
     toSeconds: state.request.initial.toSeconds,
-  };
-  for (const [index, name] of FIT_RICHARDS_PARAMETER_NAMES.entries()) {
-    parameters[name] = normalizeNegativeZero(
+    ...mapFitParameterRecord((name, index) => normalizeNegativeZero(
       state.lower[index] + normalized[index] * (state.upper[index] - state.lower[index]),
-    );
-  }
+    )),
+  };
   return deepFreeze(parameters);
 }
 
-function normalizedParameters(state, parameters) {
+function normalizedParameters(state: FitState, parameters: FitParameters): number[] {
   const normalized = [];
   for (const [index, name] of FIT_RICHARDS_PARAMETER_NAMES.entries()) {
     const value = parameters[name];
@@ -549,7 +680,12 @@ function normalizedParameters(state, parameters) {
   return normalized;
 }
 
-function metricsFor(state, normalized, iterations, multiStartSpread) {
+function metricsFor(
+  state: FitState,
+  normalized: number[],
+  iterations: number,
+  multiStartSpread: number
+): FitMetrics {
   const predictions = predictionsFor(state, normalized);
   if (!predictions) {
     throw codedError("FIT_WORKER_RESULT_MISMATCH", "canonical Richards prediction is not finite");
@@ -558,7 +694,7 @@ function metricsFor(state, normalized, iterations, multiStartSpread) {
   let maximumAbsolute = 0;
   for (let index = 0; index < predictions.length; index += 1) {
     const sourceIndex = state.finiteIndexes[index];
-    const residual = predictions[index] - state.request.samples.cents[sourceIndex];
+    const residual = predictions[index] - state.request.samples.cents[sourceIndex]!;
     squaredTotal += residual * residual;
     maximumAbsolute = Math.max(maximumAbsolute, Math.abs(residual));
   }
@@ -570,7 +706,7 @@ function metricsFor(state, normalized, iterations, multiStartSpread) {
   });
 }
 
-function multiStartSpread(best, candidates) {
+function multiStartSpread(best: FitCandidate, candidates: FitCandidate[]): number {
   const comparable = candidates.filter((candidate) => (
     candidate.objective <= best.objective + Math.max(1e-9, best.objective * 0.01)
   ));
@@ -583,7 +719,7 @@ function multiStartSpread(best, candidates) {
   return spread;
 }
 
-function normalizeFitWorkerResult(request, value) {
+function normalizeFitWorkerResult(request: FitWorkerRequest, value: unknown): FitWorkerResult {
   assertRecord(value, "$", "INVALID_FIT_WORKER_RESULT");
   assertExactKeys(value, RESULT_KEYS, "$", "INVALID_FIT_WORKER_RESULT");
   if (
@@ -605,25 +741,19 @@ function normalizeFitWorkerResult(request, value) {
       path: "$/engine",
     });
   }
-  if (!TERMINATIONS.has(value.termination)) {
+  if (!isFitTermination(value.termination)) {
     throw codedError("INVALID_FIT_WORKER_RESULT", "worker termination is unsupported", {
       path: "$/termination",
     });
   }
-  if (!Array.isArray(value.warnings) || value.warnings.some((warning) => (
-    !warning
-    || typeof warning !== "object"
-    || Array.isArray(warning)
-    || typeof warning.code !== "string"
-    || Object.keys(warning).length !== 1
-    || !Object.hasOwn(warning, "code")
-  ))) {
+  const termination = value.termination;
+  if (!Array.isArray(value.warnings) || !value.warnings.every(isFitWarning)) {
     throw codedError("INVALID_FIT_WORKER_RESULT", "warnings must contain code records", {
       path: "$/warnings",
     });
   }
   const warnings = value.warnings.map((warning) => ({ code: warning.code }));
-  if (value.termination === "rejected" || value.termination === "timeout") {
+  if (termination === "rejected" || termination === "timeout") {
     if (value.parameters !== null) {
       throw codedError("INVALID_FIT_WORKER_RESULT", "terminal non-converged result must omit parameters", {
         path: "$/parameters",
@@ -635,7 +765,7 @@ function normalizeFitWorkerResult(request, value) {
       requestId: request.requestId,
       operation: request.operation,
       engine: { name: value.engine.name, version: value.engine.version },
-      termination: value.termination,
+      termination,
       parameters: null,
       metrics,
       warnings,
@@ -653,24 +783,36 @@ function normalizeFitWorkerResult(request, value) {
     requestId: request.requestId,
     operation: request.operation,
     engine: { name: value.engine.name, version: value.engine.version },
-    termination: value.termination,
+    termination,
     parameters,
     metrics,
     warnings,
   });
 }
 
-function normalizeResultParameters(request, value) {
+function normalizeResultParameters(
+  request: FitWorkerRequest,
+  value: unknown
+): FitParameters {
   assertRecord(value, "$/parameters", "INVALID_FIT_WORKER_RESULT");
   assertExactKeys(value, INITIAL_KEYS, "$/parameters", "INVALID_FIT_WORKER_RESULT");
-  const parameters = {};
-  for (const name of INITIAL_KEYS) {
-    parameters[name] = finiteNumber(
+  const parameters: FitParameters = {
+    fromSeconds: finiteNumber(
+      value.fromSeconds,
+      "$/parameters/fromSeconds",
+      "INVALID_FIT_WORKER_RESULT",
+    ),
+    toSeconds: finiteNumber(
+      value.toSeconds,
+      "$/parameters/toSeconds",
+      "INVALID_FIT_WORKER_RESULT",
+    ),
+    ...mapFitParameterRecord((name) => finiteNumber(
       value[name],
       `$/parameters/${name}`,
       "INVALID_FIT_WORKER_RESULT",
-    );
-  }
+    )),
+  };
   if (
     parameters.fromSeconds !== request.initial.fromSeconds
     || parameters.toSeconds !== request.initial.toSeconds
@@ -692,7 +834,7 @@ function normalizeResultParameters(request, value) {
   return deepFreeze(parameters);
 }
 
-function normalizeMetrics(value) {
+function normalizeMetrics(value: unknown): FitMetrics {
   assertRecord(value, "$/metrics", "INVALID_FIT_WORKER_RESULT");
   assertExactKeys(value, METRIC_KEYS, "$/metrics", "INVALID_FIT_WORKER_RESULT");
   const rmseCents = finiteNumber(value.rmseCents, "$/metrics/rmseCents", "INVALID_FIT_WORKER_RESULT");
@@ -701,7 +843,10 @@ function normalizeMetrics(value) {
     "$/metrics/maxAbsCents",
     "INVALID_FIT_WORKER_RESULT",
   );
-  if (!Number.isSafeInteger(value.iterations) || value.iterations < 1) {
+  if (typeof value.iterations !== "number"
+    || !Number.isSafeInteger(value.iterations)
+    || value.iterations < 1
+  ) {
     throw codedError("INVALID_FIT_WORKER_RESULT", "iterations must be a positive safe integer", {
       path: "$/metrics/iterations",
     });
@@ -724,13 +869,14 @@ function normalizeMetrics(value) {
   });
 }
 
-function normalizeTerminalMetrics(value) {
+function normalizeTerminalMetrics(value: unknown): FitTerminalMetrics {
   assertRecord(value, "$/metrics", "INVALID_FIT_WORKER_RESULT");
   assertExactKeys(value, METRIC_KEYS, "$/metrics", "INVALID_FIT_WORKER_RESULT");
   if (
     value.rmseCents !== null
     || value.maxAbsCents !== null
     || value.multiStartSpread !== null
+    || typeof value.iterations !== "number"
     || !Number.isSafeInteger(value.iterations)
     || value.iterations < 0
   ) {
@@ -746,7 +892,11 @@ function normalizeTerminalMetrics(value) {
   });
 }
 
-function terminalResult(request, termination, warningCode) {
+function terminalResult(
+  request: FitWorkerRequest,
+  termination: FitTerminalTermination,
+  warningCode: string
+): FitWorkerResult {
   return deepFreeze({
     protocolVersion: FIT_WORKER_PROTOCOL_VERSION,
     requestId: request.requestId,
@@ -764,7 +914,7 @@ function terminalResult(request, termination, warningCode) {
   });
 }
 
-function assertMetricMatches(actual, expected, path) {
+function assertMetricMatches(actual: number, expected: number, path: string): void {
   const tolerance = Math.max(1e-9, Math.abs(expected) * 1e-9);
   if (Math.abs(actual - expected) <= tolerance) return;
   throw codedError("FIT_WORKER_RESULT_MISMATCH", "worker metric does not match canonical recomputation", {
@@ -775,7 +925,7 @@ function assertMetricMatches(actual, expected, path) {
   });
 }
 
-function seededRandom(seed) {
+function seededRandom(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
     state = (Math.imul(1_664_525, state) + 1_013_904_223) >>> 0;
@@ -783,30 +933,68 @@ function seededRandom(seed) {
   };
 }
 
-function huberLoss(value, scale) {
+function huberLoss(value: number, scale: number): number {
   const magnitude = Math.abs(value);
   return magnitude <= scale ? 0.5 * value * value : scale * (magnitude - 0.5 * scale);
 }
 
-function clampUnit(value) {
+function clampUnit(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
 
-function finiteNumber(value, path, code = "INVALID_FIT_WORKER_REQUEST") {
-  if (Number.isFinite(value)) return normalizeNegativeZero(value);
+function isFitTermination(value: unknown): value is FitTermination {
+  return TERMINATIONS.has(value);
+}
+
+function isFitWarning(value: unknown): value is FitWarning {
+  return isRecord(value)
+    && typeof value.code === "string"
+    && Object.keys(value).length === 1
+    && Object.hasOwn(value, "code");
+}
+
+function mapFitParameterRecord<T>(
+  map: (name: FitParameterName, index: number) => T
+): Record<FitParameterName, T> {
+  return {
+    fromCents: map("fromCents", 0),
+    toCents: map("toCents", 1),
+    inflectionSeconds: map("inflectionSeconds", 2),
+    growthPerSecond: map("growthPerSecond", 3),
+    asymmetryB: map("asymmetryB", 4),
+  };
+}
+
+function finiteNumber(
+  value: unknown,
+  path: string,
+  code: ErrorCode = "INVALID_FIT_WORKER_REQUEST"
+): number {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return normalizeNegativeZero(value);
+  }
   throw codedError(code, "value must be finite", { path });
 }
 
-function normalizeNegativeZero(value) {
+function normalizeNegativeZero(value: number): number {
   return Object.is(value, -0) ? 0 : value;
 }
 
-function assertRecord(value, path, code) {
+function assertRecord(
+  value: unknown,
+  path: string,
+  code: ErrorCode
+): asserts value is Record<string, unknown> {
   if (isRecord(value)) return;
   throw codedError(code, "value must be an object", { path });
 }
 
-function assertExactKeys(value, keys, path, code) {
+function assertExactKeys(
+  value: Record<string, unknown>,
+  keys: readonly string[],
+  path: string,
+  code: ErrorCode
+): void {
   const actual = Object.keys(value);
   const missing = keys.filter((key) => !Object.hasOwn(value, key));
   const unknown = actual.filter((key) => !keys.includes(key));
