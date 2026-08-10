@@ -1,5 +1,3 @@
-type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
-
 import {
   scanTargetOccurrences,
   SHARED_TARGET_CONFIRMATION_POLICY,
@@ -60,11 +58,10 @@ const MAX_CURVE_POINTS = PITCH_CONTROL_LIMITS.curvePointsPerControl;
 export const PITCH_CONTROL_WAIT_KINDS = COMPUTED_PITCH_WAIT_KINDS;
 
 export class PitchControlPatchService {
-  [key: string]: DynamicBoundaryValue;
   constructor(
-    session: DynamicBoundaryValue,
-    snapshotService: DynamicBoundaryValue,
-    { sleepFn, now = () => Date.now(), idGenerator, artifactStore = null, sessionId = null }: DynamicBoundaryValue = {}
+    session,
+    snapshotService,
+    { sleepFn, now = () => Date.now(), idGenerator, artifactStore = null, sessionId = null } = {}
   ) {
     this.session = session;
     this.snapshotService = snapshotService;
@@ -77,14 +74,14 @@ export class PitchControlPatchService {
       idGenerator ?? (() => `pc_${globalThis.crypto?.randomUUID?.() ?? `${this.now()}_${Math.random()}`}`);
   }
 
-  async patch(request: DynamicBoundaryValue) {
+  async patch(request) {
     const serviceStartedAt = this.now();
     let resolvedRequest = request;
-    let ledgerRef: DynamicBoundaryValue = null;
-    let planScopeSource: DynamicBoundaryValue = null;
+    let ledgerRef = null;
+    let planScopeSource = null;
     // 如果请求携带 planRef，先从 artifact 展开为规范 mutation 请求。
     if (request?.planRef && this.artifactStore && this.sessionId) {
-      const resolved = resolvePlanReference(({
+      const resolved = resolvePlanReference({
         planRef: request.planRef,
         action: request.action,
         confirmations: request.confirmations,
@@ -93,10 +90,10 @@ export class PitchControlPatchService {
         sessionId: this.sessionId,
         artifactStore: this.artifactStore,
         planLedger: this.artifactStore.planLedger ?? null,
-      } as DynamicBoundaryValue));
+      });
       resolvedRequest = resolved.mutationRequest;
       ledgerRef = resolved.ledgerRef;
-      planScopeSource = (resolved as DynamicBoundaryValue).scopeSource;
+      planScopeSource = resolved.scopeSource;
     }
     let input;
     try {
@@ -108,7 +105,7 @@ export class PitchControlPatchService {
       return settlePlanLedger(this.artifactStore?.planLedger ?? null, ledgerRef, failure);
     }
     const coordinatorRequestedAt = this.now();
-    const result = await this.session.withExclusive(async (host: DynamicBoundaryValue) => {
+    const result = await this.session.withExclusive(async (host) => {
       const acquiredAt = this.now();
       const scope = createHostScope(host);
       try {
@@ -126,10 +123,10 @@ export class PitchControlPatchService {
     return settlePlanLedger(this.artifactStore?.planLedger ?? null, ledgerRef, result);
   }
 
-  async _execute(scope: DynamicBoundaryValue, host: DynamicBoundaryValue, input: DynamicBoundaryValue, clock: DynamicBoundaryValue) {
+  async _execute(scope, host, input, clock) {
     const timer = new ServiceTiming({
       now: this.now,
-      phaseNames: (["preflightReadMs", "hostWriteMs", "verificationMs", "rollbackMs"] as DynamicBoundaryValue),
+      phaseNames: ["preflightReadMs", "hostWriteMs", "verificationMs", "rollbackMs"],
     });
     timer.values.validationMs = elapsed(clock.serviceStartedAt, clock.coordinatorRequestedAt);
     timer.values.coordinatorQueueMs = elapsed(clock.coordinatorRequestedAt, clock.acquiredAt);
@@ -137,7 +134,7 @@ export class PitchControlPatchService {
     timer.coordinatorRequestedAt = clock.coordinatorRequestedAt;
     timer.acquiredAt = clock.acquiredAt;
 
-    const tx: DynamicBoundaryValue = {
+    const tx = {
       ok: false,
       status: "failed",
       effects: "none",
@@ -152,8 +149,8 @@ export class PitchControlPatchService {
     };
 
     let phase = "preflight";
-    let failedOpIndex: DynamicBoundaryValue = null;
-    const inverses: DynamicBoundaryValue = [];
+    let failedOpIndex = null;
+    const inverses = [];
     try {
       const source = clock.planScopeSource ?? {
         kind: "snapshot",
@@ -181,7 +178,7 @@ export class PitchControlPatchService {
 
       const plans = await timer.measure("preflightReadMs", () => buildPlan(scope, target, input));
       tx.plans = plans;
-      tx.warnings.push(...plans.flatMap((plan: DynamicBoundaryValue) => plan.warnings));
+      tx.warnings.push(...plans.flatMap((plan) => plan.warnings));
 
       if (input.dryRun) {
         tx.ok = true;
@@ -192,7 +189,7 @@ export class PitchControlPatchService {
 
       // no-change：所有 operation 解析为空操作（update 值全等）。dry-run 之外的数学空操作
       // 不开 Undo、不触碰宿主（与 parameter-curve 的黑盒审计 F-06 一致）。
-      if (plans.every((plan: DynamicBoundaryValue) => plan.noop)) {
+      if (plans.every((plan) => plan.noop)) {
         tx.ok = true;
         tx.status = "no_change";
         tx.effects = "none";
@@ -258,7 +255,7 @@ export class PitchControlPatchService {
       const writeAttempted = tx.writeAttempted === true || inverses.length > 0;
       if (!writeAttempted) {
         for (const plan of tx.plans) if (plan.status !== "no_change") plan.status = "not_applied";
-        tx.status = (error as DynamicBoundaryValue)?.code === "TARGET_CONFLICT" ? "conflict" : "failed";
+        tx.status = error?.code === "TARGET_CONFLICT" ? "conflict" : "failed";
         return finish(tx, timer, input);
       }
 
@@ -300,12 +297,12 @@ export class PitchControlPatchService {
     }
   }
 
-  async _observeProcessing(host: DynamicBoundaryValue, target: DynamicBoundaryValue, input: DynamicBoundaryValue, tx: DynamicBoundaryValue) {
+  async _observeProcessing(host, target, input, tx) {
     if (input.waitFor === "none") return null;
     // 提交与读回验证完成、Undo 边界已关闭；processing 观测失败只降级为子结果 + warning，
     // 绝不把已验证成功的写入误报为 outcome_unknown/partial（对齐 note-structure）。
     try {
-      const processing = await waitForProcessing(host, ({
+      const processing = await waitForProcessing(host, {
         roots: target.roots,
         group: target.reference,
         kind: input.waitFor,
@@ -316,7 +313,7 @@ export class PitchControlPatchService {
         pollIntervalMs: input.pollIntervalMs,
         sleepFn: this.sleep,
         now: this.now,
-      } as DynamicBoundaryValue));
+      });
       tx.warnings.push(...(processing.warnings ?? []));
       return processing;
     } catch (error) {
@@ -329,7 +326,7 @@ export class PitchControlPatchService {
         status: "processing_observation_failed",
         data: { state: "unknown" },
         error: {
-          code: typeof (error as DynamicBoundaryValue)?.code === "string" ? (error as DynamicBoundaryValue).code : "HOST_CALL_FAILED",
+          code: typeof error?.code === "string" ? error.code : "HOST_CALL_FAILED",
           message: error instanceof Error ? error.message : String(error),
         },
       };
@@ -339,7 +336,7 @@ export class PitchControlPatchService {
 
 // 解析目标：定位 range occurrence、比对 target UUID、读取 live offset、枚举全部 PitchControl
 // 并计算 live 全组 fingerprint。shared-target 的工程级扫描延迟到 commit（dry-run 保持无副作用）。
-async function resolvePitchTarget(scope: DynamicBoundaryValue, source: DynamicBoundaryValue, input: DynamicBoundaryValue, epoch: DynamicBoundaryValue) {
+async function resolvePitchTarget(scope, source, input, epoch) {
   const mutationScope = resolveMutationScope({
     source,
     occurrence: input.occurrence,
@@ -347,15 +344,15 @@ async function resolvePitchTarget(scope: DynamicBoundaryValue, source: DynamicBo
     requireCapturedNotes: false,
   });
   const occurrence = mutationScope.occurrence;
-  if (typeof (occurrence as DynamicBoundaryValue).targetGroupUuid !== "string" || (occurrence as DynamicBoundaryValue).targetGroupUuid.length === 0) {
+  if (typeof occurrence.targetGroupUuid !== "string" || occurrence.targetGroupUuid.length === 0) {
     throw codedError("INVALID_TARGET", "instrumental occurrences have no pitch controls to edit");
   }
 
   const roots = await scope.roots();
-  const track = await scope.call(roots.project, "getTrack", [(occurrence as DynamicBoundaryValue).trackIndex + 1], {
+  const track = await scope.call(roots.project, "getTrack", [occurrence.trackIndex + 1], {
     inferredType: "Track",
   });
-  const reference = await scope.call(track, "getGroupReference", [(occurrence as DynamicBoundaryValue).groupIndex + 1], {
+  const reference = await scope.call(track, "getGroupReference", [occurrence.groupIndex + 1], {
     inferredType: "NoteGroupReference",
   });
   if (await scope.call(reference, "isInstrumental")) {
@@ -363,7 +360,7 @@ async function resolvePitchTarget(scope: DynamicBoundaryValue, source: DynamicBo
   }
   const group = await scope.call(reference, "getTarget", [], { inferredType: "NoteGroup" });
   const groupUuid = await scope.call(group, "getUUID");
-  const expectedGroupUuid = input.target.expectedGroupUuid ?? (occurrence as DynamicBoundaryValue).targetGroupUuid;
+  const expectedGroupUuid = input.target.expectedGroupUuid ?? occurrence.targetGroupUuid;
   if (expectedGroupUuid !== groupUuid) {
     throw codedError(
       input.target.expectedGroupUuid !== undefined ? "TARGET_CONFLICT" : "STALE_CONTEXT",
@@ -415,9 +412,9 @@ async function resolvePitchTarget(scope: DynamicBoundaryValue, source: DynamicBo
     timeOffsetBlick,
     pitchOffsetSemitone,
     controls,
-    controlById: new Map(controls.map((control: DynamicBoundaryValue) => [control.fingerprint, control])),
+    controlById: new Map(controls.map((control) => [control.fingerprint, control])),
     groupFingerprint: computeGroupFingerprint(controls, groupUuid),
-    sharedTargetOccurrences: (occurrence as DynamicBoundaryValue).sharedTargetOccurrences ?? [],
+    sharedTargetOccurrences: occurrence.sharedTargetOccurrences ?? [],
     mutationScope,
     observationStartBlick: onsetBlick,
     observationIntervalBlick: Math.max(1, Math.ceil(span / frames)),
@@ -427,9 +424,9 @@ async function resolvePitchTarget(scope: DynamicBoundaryValue, source: DynamicBo
 
 // 读取 group 全部 PitchControl 的完整可变状态（含完整 scriptData map）。这是 patch 的
 // live 真值来源，也是 journal/rollback 的 scriptData 来源。
-async function readLivePitchControls(scope: DynamicBoundaryValue, group: DynamicBoundaryValue, groupUuid: DynamicBoundaryValue) {
+async function readLivePitchControls(scope, group, groupUuid) {
   const count = await scope.call(group, "getNumPitchControls");
-  const controls: DynamicBoundaryValue = [];
+  const controls = [];
   for (let index = 0; index < count; index += 1) {
     const handle = await scope.call(group, "getPitchControl", [index + 1]);
     controls.push(await readLivePitchControl(scope, handle, groupUuid, index));
@@ -437,7 +434,7 @@ async function readLivePitchControls(scope: DynamicBoundaryValue, group: Dynamic
   return controls;
 }
 
-async function readLivePitchControl(scope: DynamicBoundaryValue, handle: DynamicBoundaryValue, groupUuid: DynamicBoundaryValue, indexInGroup: DynamicBoundaryValue) {
+async function readLivePitchControl(scope, handle, groupUuid, indexInGroup) {
   const positionBlick = await scope.call(handle, "getPosition");
   const pitchSemitone = await scope.call(handle, "getPitch");
   const { kind, points } = await readPitchControlShape(scope, handle);
@@ -447,7 +444,7 @@ async function readLivePitchControl(scope: DynamicBoundaryValue, handle: Dynamic
       resultShape: "array",
     })
   );
-  const scriptData: DynamicBoundaryValue = {};
+  const scriptData = {};
   for (const key of scriptDataKeys) {
     scriptData[key] = await scope.call(handle, "getScriptData", [key], { resultFormat: "typed-v2" });
   }
@@ -473,14 +470,14 @@ async function readLivePitchControl(scope: DynamicBoundaryValue, handle: Dynamic
 
 // 与 parameter-curve 的 verifyAnchoredNote 同语义：按 indexInGroup 取活音符，逐字段严格比对
 // 快照指纹；任何漂移抛 STALE_CONTEXT（写路径在任何写入之前触发，effects 保持 none）。
-async function verifyAnchoredNote(scope: DynamicBoundaryValue, group: DynamicBoundaryValue, expected: DynamicBoundaryValue) {
+async function verifyAnchoredNote(scope, group, expected) {
   const note = await scope.call(group, "getNote", [expected.indexInGroup + 1], {
     inferredType: "Note",
   });
   if (!note?.__handle__) {
     throw codedError("STALE_CONTEXT", `anchored note ${expected.indexInGroup} no longer exists`);
   }
-  const observed: DynamicBoundaryValue = {
+  const observed = {
     indexInGroup: toExternalHostIndex(
       await scope.call(note, "getIndexInParent"),
       "Note.getIndexInParent"
@@ -493,7 +490,7 @@ async function verifyAnchoredNote(scope: DynamicBoundaryValue, group: DynamicBou
     languageOverride: await scope.call(note, "getLanguageOverride"),
     detuneCents: await scope.call(note, "getDetune"),
   };
-  const comparableExpected: DynamicBoundaryValue = {
+  const comparableExpected = {
     indexInGroup: expected.indexInGroup,
     onsetBlick: expected.onsetBlick,
     durationBlick: expected.durationBlick,
@@ -508,8 +505,8 @@ async function verifyAnchoredNote(scope: DynamicBoundaryValue, group: DynamicBou
       "STALE_CONTEXT",
       `anchored note ${expected.indexInGroup} changed after snapshot`
     );
-    (error as DynamicBoundaryValue).expectedFingerprint = comparableExpected;
-    (error as DynamicBoundaryValue).observedFingerprint = observed;
+    error.expectedFingerprint = comparableExpected;
+    error.observedFingerprint = observed;
     throw error;
   }
   return observed;
@@ -518,11 +515,11 @@ async function verifyAnchoredNote(scope: DynamicBoundaryValue, group: DynamicBou
 // 归一化 plan：把每个 operation 解析到 live 对象（按 fingerprint + ownership 唯一匹配），
 // 计算 noop 与期望终态。add 永远是 change；delete 目标不存在即 UNKNOWN_CONTROL；
 // update 的 set 与现值全等（pitch 用 epsilon、BLICK/点数精确）即 noop。
-async function buildPlan(scope: DynamicBoundaryValue, target: DynamicBoundaryValue, input: DynamicBoundaryValue) {
-  const plans: DynamicBoundaryValue = [];
+async function buildPlan(scope, target, input) {
+  const plans = [];
   const claimed = new Set();
   for (const operation of input.operations) {
-    const plan: DynamicBoundaryValue = { index: operation.index, op: operation.op, status: "prepared", warnings: [] };
+    const plan = { index: operation.index, op: operation.op, status: "prepared", warnings: [] };
     if (operation.op === "add") {
       plan.control = operation.control;
       plan.noop = false;
@@ -561,10 +558,10 @@ async function buildPlan(scope: DynamicBoundaryValue, target: DynamicBoundaryVal
 
 // Point 与 Curve 的 set 字段不得混用：point 用 positionBlick/pitchSemitone，curve 用
 // anchorPositionBlick/anchorPitchSemitone/points。跨 kind 字段显式拒绝，绝不静默忽略。
-function validateUpdateSetForKind(set: DynamicBoundaryValue, kind: DynamicBoundaryValue, opIndex: DynamicBoundaryValue) {
-  const pointOnly = ["positionBlick", "pitchSemitone"].filter((field: DynamicBoundaryValue) => set[field] !== undefined);
+function validateUpdateSetForKind(set, kind, opIndex) {
+  const pointOnly = ["positionBlick", "pitchSemitone"].filter((field) => set[field] !== undefined);
   const curveOnly = ["anchorPositionBlick", "anchorPitchSemitone", "points"].filter(
-    (field: DynamicBoundaryValue) => set[field] !== undefined
+    (field) => set[field] !== undefined
   );
   if (kind === "point" && curveOnly.length > 0) {
     throw withOpFailure(
@@ -590,16 +587,16 @@ function validateUpdateSetForKind(set: DynamicBoundaryValue, kind: DynamicBounda
 
 // 按 expectedFingerprint 在 live 集合中唯一匹配；零匹配 UNKNOWN_CONTROL，多匹配
 // AMBIGUOUS_CONTROL，绝不"取第一个"。controlId（owned / context-scoped 两种）作交叉检查。
-function resolveTargetControl(target: DynamicBoundaryValue, operation: DynamicBoundaryValue) {
+function resolveTargetControl(target, operation) {
   const matches = target.controls.filter(
-    (control: DynamicBoundaryValue) => control.fingerprint === operation.expectedFingerprint
+    (control) => control.fingerprint === operation.expectedFingerprint
   );
   if (matches.length === 0) {
     const error = codedError(
       "UNKNOWN_CONTROL",
       `operations[${operation.index}]: no pitch control matches the expected fingerprint; the group changed after snapshot (re-snapshot and re-plan)`
     );
-    (error as DynamicBoundaryValue).controlId = operation.controlId;
+    error.controlId = operation.controlId;
     throw withOpFailure(error, operation.index, "preflight");
   }
   if (matches.length > 1) {
@@ -607,8 +604,8 @@ function resolveTargetControl(target: DynamicBoundaryValue, operation: DynamicBo
       "AMBIGUOUS_CONTROL",
       `operations[${operation.index}]: ${matches.length} pitch controls match the expected fingerprint; identical duplicates cannot be addressed safely (re-snapshot and disambiguate)`
     );
-    (error as DynamicBoundaryValue).controlId = operation.controlId;
-    (error as DynamicBoundaryValue).matchCount = matches.length;
+    error.controlId = operation.controlId;
+    error.matchCount = matches.length;
     throw withOpFailure(error, operation.index, "preflight");
   }
   const control = matches[0];
@@ -620,14 +617,14 @@ function resolveTargetControl(target: DynamicBoundaryValue, operation: DynamicBo
       "CONTROL_ID_MISMATCH",
       `operations[${operation.index}]: controlId ${operation.controlId} does not match the resolved control's ownership`
     );
-    (error as DynamicBoundaryValue).controlId = operation.controlId;
+    error.controlId = operation.controlId;
     throw withOpFailure(error, operation.index, "preflight");
   }
   return control;
 }
 
 // 计算 update 后的完整定义（未提供的字段沿用现值；points 一旦提供即整体替换）。
-function computeUpdatedDefinition(control: DynamicBoundaryValue, set: DynamicBoundaryValue) {
+function computeUpdatedDefinition(control, set) {
   if (control.kind === "point") {
     return {
       kind: "point",
@@ -645,7 +642,7 @@ function computeUpdatedDefinition(control: DynamicBoundaryValue, set: DynamicBou
 }
 
 // 期望终态与 live 现值是否全等（noop 判定）。BLICK 精确、pitch epsilon、点数与逐点精确+epsilon。
-function definitionMatchesControl(definition: DynamicBoundaryValue, control: DynamicBoundaryValue) {
+function definitionMatchesControl(definition, control) {
   if (definition.kind !== control.kind) return false;
   if (definition.positionBlick !== control.positionBlick) return false;
   if (!pitchEquals(definition.pitchSemitone, control.pitchSemitone)) return false;
@@ -665,7 +662,7 @@ function definitionMatchesControl(definition: DynamicBoundaryValue, control: Dyn
 
 // journal：为每个将被改/删的对象 clone + 抓取完整 scriptData（含外部脚本值），在第一次写之前完成。
 // liveHandle 一并保存：update 是原位 set（对象 handle 不变），回滚直接在同一 handle 上还原旧值。
-async function captureJournal(scope: DynamicBoundaryValue, plans: DynamicBoundaryValue) {
+async function captureJournal(scope, plans) {
   const journal = new Map();
   for (const plan of plans) {
     if (plan.op === "add" || plan.noop) continue;
@@ -677,7 +674,7 @@ async function captureJournal(scope: DynamicBoundaryValue, plans: DynamicBoundar
       kind: control.kind,
       positionBlick: control.positionBlick,
       pitchSemitone: control.pitchSemitone,
-      points: control.points ? control.points.map((point: DynamicBoundaryValue) => ({ ...point })) : null,
+      points: control.points ? control.points.map((point) => ({ ...point })) : null,
       scriptData: { ...control.scriptData },
       backup,
       liveHandle: control.handle,
@@ -686,7 +683,7 @@ async function captureJournal(scope: DynamicBoundaryValue, plans: DynamicBoundar
   return journal;
 }
 
-async function applyOperation(scope: DynamicBoundaryValue, target: DynamicBoundaryValue, plan: DynamicBoundaryValue, inverses: DynamicBoundaryValue, service: DynamicBoundaryValue) {
+async function applyOperation(scope, target, plan, inverses, service) {
   if (plan.noop) return;
   if (plan.op === "add") {
     const controlId = service.newControlId();
@@ -699,7 +696,7 @@ async function applyOperation(scope: DynamicBoundaryValue, target: DynamicBounda
     await scope.call(handle, "setPitch", [plan.control.pitchSemitone]);
     if (plan.control.kind === "curve") {
       await scope.call(handle, "setPoints", [
-        plan.control.points.map((point: DynamicBoundaryValue) => [point.timeFromAnchorBlick, point.pitchFromAnchorSemitone]),
+        plan.control.points.map((point) => [point.timeFromAnchorBlick, point.pitchFromAnchorSemitone]),
       ]);
     }
     // SVCopilot 自有标记：持久 controlId + generator + schemaVersion，供跨 snapshot 身份与所有权。
@@ -736,18 +733,18 @@ async function applyOperation(scope: DynamicBoundaryValue, target: DynamicBounda
   }
   if (definition.kind === "curve" && definition.points !== control.points) {
     await scope.call(control.handle, "setPoints", [
-      definition.points.map((point: DynamicBoundaryValue) => [point.timeFromAnchorBlick, point.pitchFromAnchorSemitone]),
+      definition.points.map((point) => [point.timeFromAnchorBlick, point.pitchFromAnchorSemitone]),
     ]);
   }
 }
 
 // 读回验证：重新枚举全组，比对终态数量与每个受影响对象的字段（pitch epsilon、BLICK/点数精确）。
-async function verifyTransaction(scope: DynamicBoundaryValue, target: DynamicBoundaryValue, plans: DynamicBoundaryValue, inverses: DynamicBoundaryValue) {
+async function verifyTransaction(scope, target, plans, inverses) {
   const observed = await readLivePitchControls(scope, target.group, target.groupUuid);
-  const evidence: DynamicBoundaryValue = { observedCount: observed.length, checks: 0, mismatches: [] };
-  let failedOpIndex: DynamicBoundaryValue = null;
+  const evidence = { observedCount: observed.length, checks: 0, mismatches: [] };
+  let failedOpIndex = null;
   const expectedDelta = plans.reduce(
-    (sum: DynamicBoundaryValue, plan: DynamicBoundaryValue) => sum + (plan.noop ? 0 : plan.op === "add" ? 1 : plan.op === "delete" ? -1 : 0),
+    (sum, plan) => sum + (plan.noop ? 0 : plan.op === "add" ? 1 : plan.op === "delete" ? -1 : 0),
     0
   );
   const expectedCount = target.controls.length + expectedDelta;
@@ -783,7 +780,7 @@ async function verifyTransaction(scope: DynamicBoundaryValue, target: DynamicBou
     if (plan.op === "delete") {
       evidence.checks += 1;
       // 被删对象的 fingerprint 不应再出现在 live 集合（内容级消失）。
-      if (observed.some((control: DynamicBoundaryValue) => control.fingerprint === plan.targetControl.fingerprint)) {
+      if (observed.some((control) => control.fingerprint === plan.targetControl.fingerprint)) {
         passed = false;
         failedOpIndex = plan.index;
         evidence.mismatches.push({ op: "delete", reason: "control still present after delete", controlId: plan.targetControl.ownedControlId });
@@ -810,9 +807,9 @@ async function verifyTransaction(scope: DynamicBoundaryValue, target: DynamicBou
 }
 
 // 逆序补偿：删除新增、还原修改、重加删除（重加后显式还原完整 scriptData）。全程用 live index。
-async function rollbackTransaction(scope: DynamicBoundaryValue, target: DynamicBoundaryValue, inverses: DynamicBoundaryValue, journal: DynamicBoundaryValue) {
-  const errors: DynamicBoundaryValue = [];
-  const operations: DynamicBoundaryValue = [];
+async function rollbackTransaction(scope, target, inverses, journal) {
+  const errors = [];
+  const operations = [];
   for (const inverse of [...inverses].reverse()) {
     try {
       if (inverse.op === "removeAdded") {
@@ -867,25 +864,25 @@ async function rollbackTransaction(scope: DynamicBoundaryValue, target: DynamicB
 
 // restoreInPlace：update 是原位 set（对象 handle 不变），直接在同一 live handle 上 set 回
 // journal 保存的旧 position/pitch/points。BLICK 精确、points 整体还原。
-async function restoreUpdatedControl(scope: DynamicBoundaryValue, journalEntry: DynamicBoundaryValue) {
+async function restoreUpdatedControl(scope, journalEntry) {
   const liveHandle = journalEntry.liveHandle;
   if (!liveHandle) throw codedError("ROLLBACK_FAILED", "missing live handle for in-place restore");
   await scope.call(liveHandle, "setPosition", [journalEntry.positionBlick]);
   await scope.call(liveHandle, "setPitch", [journalEntry.pitchSemitone]);
   if (journalEntry.kind === "curve" && journalEntry.points) {
     await scope.call(liveHandle, "setPoints", [
-      journalEntry.points.map((point: DynamicBoundaryValue) => [point.timeFromAnchorBlick, point.pitchFromAnchorSemitone]),
+      journalEntry.points.map((point) => [point.timeFromAnchorBlick, point.pitchFromAnchorSemitone]),
     ]);
   }
 }
 
-async function restoreScriptData(scope: DynamicBoundaryValue, handle: DynamicBoundaryValue, scriptData: DynamicBoundaryValue) {
+async function restoreScriptData(scope, handle, scriptData) {
   for (const [key, value] of Object.entries(scriptData)) {
     await scope.call(handle, "setScriptData", [key, value]);
   }
 }
 
-async function ensureSharedTargetConfirmed(scope: DynamicBoundaryValue, target: DynamicBoundaryValue, input: DynamicBoundaryValue) {
+async function ensureSharedTargetConfirmed(scope, target, input) {
   const projectTargetOccurrences = await scanTargetOccurrences(
     scope,
     target.roots.project,
@@ -900,14 +897,14 @@ async function ensureSharedTargetConfirmed(scope: DynamicBoundaryValue, target: 
       "SHARED_TARGET_REQUIRES_CONFIRMATION",
       "the target NoteGroup has multiple project occurrences; set allowSharedTargetMutation:true to confirm a project-wide edit"
     );
-    (error as DynamicBoundaryValue).projectTargetOccurrences = projectTargetOccurrences;
+    error.projectTargetOccurrences = projectTargetOccurrences;
     error.details = { projectTargetOccurrences };
     throw error;
   }
   target.projectTargetOccurrences = projectTargetOccurrences;
 }
 
-function appendSharedTargetDryRunWarnings(target: DynamicBoundaryValue, input: DynamicBoundaryValue, warnings: DynamicBoundaryValue) {
+function appendSharedTargetDryRunWarnings(target, input, warnings) {
   warnings.push({
     code: "SHARED_TARGET_CHECK_DEFERRED",
     message: "Project-wide shared-target scanning is deferred to commit; dry-run remains side-effect free.",
@@ -921,7 +918,7 @@ function appendSharedTargetDryRunWarnings(target: DynamicBoundaryValue, input: D
   }
 }
 
-async function closeBoundary(scope: DynamicBoundaryValue, target: DynamicBoundaryValue, tx: DynamicBoundaryValue, timer: DynamicBoundaryValue) {
+async function closeBoundary(scope, target, tx, timer) {
   if (!target) return;
   try {
     await timer.measure("hostWriteMs", async () => {
@@ -936,8 +933,8 @@ async function closeBoundary(scope: DynamicBoundaryValue, target: DynamicBoundar
   }
 }
 
-function summarizeChanges(plans: DynamicBoundaryValue) {
-  const changes: DynamicBoundaryValue = { planned: plans.length, actuallyChanged: 0, added: 0, updated: 0, deleted: 0 };
+function summarizeChanges(plans) {
+  const changes = { planned: plans.length, actuallyChanged: 0, added: 0, updated: 0, deleted: 0 };
   for (const plan of plans) {
     if (plan.noop) continue;
     changes.actuallyChanged += 1;
@@ -948,7 +945,7 @@ function summarizeChanges(plans: DynamicBoundaryValue) {
   return changes;
 }
 
-function postconditionError(verification: DynamicBoundaryValue) {
+function postconditionError(verification) {
   const error = codedError(
     "POSTCONDITION_FAILED",
     "the group's pitch controls did not match the planned end state after write-back verification"
@@ -957,7 +954,7 @@ function postconditionError(verification: DynamicBoundaryValue) {
   return error;
 }
 
-function finish(tx: DynamicBoundaryValue, timer: DynamicBoundaryValue, input: DynamicBoundaryValue) {
+function finish(tx, timer, input) {
   const timings = timer.finish();
   return {
     ok: tx.ok,
@@ -1006,7 +1003,7 @@ function finish(tx: DynamicBoundaryValue, timer: DynamicBoundaryValue, input: Dy
   };
 }
 
-function formatTarget(target: DynamicBoundaryValue, input: DynamicBoundaryValue) {
+function formatTarget(target, input) {
   if (!target) {
     return {
       contextId: input.contextId,
@@ -1031,9 +1028,9 @@ function formatTarget(target: DynamicBoundaryValue, input: DynamicBoundaryValue)
   };
 }
 
-function formatOperations(tx: DynamicBoundaryValue, input: DynamicBoundaryValue) {
-  const plansByIndex = new Map(tx.plans.map((plan: DynamicBoundaryValue) => [plan.index, plan]));
-  return input.operations.map((operation: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
+function formatOperations(tx, input) {
+  const plansByIndex = new Map(tx.plans.map((plan) => [plan.index, plan]));
+  return input.operations.map((operation, index) => {
     const plan = plansByIndex.get(index);
     if (!plan) {
       const isFailure = tx.failure?.opIndex === index;
@@ -1043,32 +1040,32 @@ function formatOperations(tx: DynamicBoundaryValue, input: DynamicBoundaryValue)
         ...(isFailure ? { error: tx.failure } : {}),
       };
     }
-    const output: DynamicBoundaryValue = { op: (plan as DynamicBoundaryValue).op, status: (plan as DynamicBoundaryValue).status };
-    if ((plan as DynamicBoundaryValue).op !== "add" && (plan as DynamicBoundaryValue).targetControl) {
-      output.controlId = (plan as DynamicBoundaryValue).targetControl.ownedControlId ?? operation.controlId;
-      output.kind = (plan as DynamicBoundaryValue).targetControl.kind;
+    const output = { op: plan.op, status: plan.status };
+    if (plan.op !== "add" && plan.targetControl) {
+      output.controlId = plan.targetControl.ownedControlId ?? operation.controlId;
+      output.kind = plan.targetControl.kind;
     }
-    if ((plan as DynamicBoundaryValue).op === "add") {
-      output.kind = (plan as DynamicBoundaryValue).control.kind;
-      if ((plan as DynamicBoundaryValue).createdControlId) output.controlId = (plan as DynamicBoundaryValue).createdControlId;
-      if (Number.isSafeInteger((plan as DynamicBoundaryValue).hostIndex)) output.hostIndex = (plan as DynamicBoundaryValue).hostIndex;
+    if (plan.op === "add") {
+      output.kind = plan.control.kind;
+      if (plan.createdControlId) output.controlId = plan.createdControlId;
+      if (Number.isSafeInteger(plan.hostIndex)) output.hostIndex = plan.hostIndex;
     }
     // 单一形状（§10.6 规则 14）：planned 恒定返回。它是 dry-run 唯一的可审内容，
     // 由调用方选档会让"我看到的就是将要写入的"变成一句要先猜对参数才成立的话。
-    if ((plan as DynamicBoundaryValue).op === "update" && (plan as DynamicBoundaryValue).newDefinition) output.planned = publicDefinition((plan as DynamicBoundaryValue).newDefinition);
-    if ((plan as DynamicBoundaryValue).op === "add") output.planned = publicDefinition((plan as DynamicBoundaryValue).control);
-    if ((plan as DynamicBoundaryValue).noop) output.noChange = true;
+    if (plan.op === "update" && plan.newDefinition) output.planned = publicDefinition(plan.newDefinition);
+    if (plan.op === "add") output.planned = publicDefinition(plan.control);
+    if (plan.noop) output.noChange = true;
     return output;
   });
 }
 
-function publicDefinition(definition: DynamicBoundaryValue) {
+function publicDefinition(definition) {
   if (definition.kind === "curve") {
     return {
       kind: "curve",
       anchorPositionBlick: definition.positionBlick,
       anchorPitchSemitone: definition.pitchSemitone,
-      points: (definition.points ?? []).map((point: DynamicBoundaryValue) => ({ ...point })),
+      points: (definition.points ?? []).map((point) => ({ ...point })),
     };
   }
   return {
@@ -1078,7 +1075,7 @@ function publicDefinition(definition: DynamicBoundaryValue) {
   };
 }
 
-function formatValidationFailure(request: DynamicBoundaryValue, error: DynamicBoundaryValue, { elapsedMs }: DynamicBoundaryValue) {
+function formatValidationFailure(request, error, { elapsedMs }) {
   const operations = Array.isArray(request?.operations) ? request.operations : [];
   const failure = failureEvidence(error, "validate", null);
   return {
@@ -1095,7 +1092,7 @@ function formatValidationFailure(request: DynamicBoundaryValue, error: DynamicBo
         }
       : null,
     changes: { planned: operations.length, actuallyChanged: 0, added: 0, updated: 0, deleted: 0 },
-    operations: operations.map((operation: DynamicBoundaryValue, index: DynamicBoundaryValue) => ({
+    operations: operations.map((operation, index) => ({
       op: typeof operation?.op === "string" ? operation.op : null,
       status: failure.opIndex === index ? "failed" : "not_attempted",
       ...(failure.opIndex === index ? { error: failure } : {}),
@@ -1119,14 +1116,14 @@ function formatValidationFailure(request: DynamicBoundaryValue, error: DynamicBo
   };
 }
 
-function withOpFailure(error: DynamicBoundaryValue, opIndex: DynamicBoundaryValue, phase: DynamicBoundaryValue) {
+function withOpFailure(error, opIndex, phase) {
   const wrapped = error instanceof Error ? error : new Error(String(error));
-  (wrapped as DynamicBoundaryValue).opIndex = opIndex;
-  (wrapped as DynamicBoundaryValue).phase = phase;
+  wrapped.opIndex = opIndex;
+  wrapped.phase = phase;
   return wrapped;
 }
 
-function failureEvidence(error: DynamicBoundaryValue, fallbackPhase: DynamicBoundaryValue, fallbackOpIndex: DynamicBoundaryValue) {
+function failureEvidence(error, fallbackPhase, fallbackOpIndex) {
   return {
     code: typeof error?.code === "string" ? error.code : "HOST_CALL_FAILED",
     message: error instanceof Error ? error.message : String(error),
@@ -1143,7 +1140,7 @@ function failureEvidence(error: DynamicBoundaryValue, fallbackPhase: DynamicBoun
 // 请求归一化（schema 之外的语义校验；schema 层由 MCP 的 ajv 先挡一道）。
 // --------------------------------------------------------------------------- //
 
-function normalizeRequest(request: DynamicBoundaryValue) {
+function normalizeRequest(request) {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   if (typeof request.contextId !== "string" || !request.contextId) {
     throw codedError("INVALID_ARGUMENTS", "contextId is required; take it from sv_snapshot_range");
@@ -1174,7 +1171,7 @@ function normalizeRequest(request: DynamicBoundaryValue) {
     contextId: request.contextId,
     occurrence: request.occurrence,
     target: normalizeTarget(request.target),
-    operations: request.operations.map((operation: DynamicBoundaryValue, index: DynamicBoundaryValue) => normalizeOperation(operation, index)),
+    operations: request.operations.map((operation, index) => normalizeOperation(operation, index)),
     atomic: true,
     dryRun: dryRunFromAction(request.action),
     waitFor,
@@ -1182,7 +1179,7 @@ function normalizeRequest(request: DynamicBoundaryValue) {
   };
 }
 
-function normalizeTarget(target: DynamicBoundaryValue) {
+function normalizeTarget(target) {
   if (target === undefined) return {};
   if (!isRecord(target)) throw codedError("INVALID_ARGUMENTS", "target must be an object");
   for (const field of ["expectedGroupUuid", "expectedPitchControlFingerprint"]) {
@@ -1226,7 +1223,7 @@ function normalizeTarget(target: DynamicBoundaryValue) {
   };
 }
 
-function normalizeOperation(operation: DynamicBoundaryValue, index: DynamicBoundaryValue) {
+function normalizeOperation(operation, index) {
   const label = `operations[${index}]`;
   if (!isRecord(operation)) throw codedError("INVALID_ARGUMENTS", `${label} must be an object`);
   if (operation.op === "add") {
@@ -1245,7 +1242,7 @@ function normalizeOperation(operation: DynamicBoundaryValue, index: DynamicBound
   throw codedError("INVALID_ARGUMENTS", `${label}.op must be add, update, or delete`);
 }
 
-function normalizeTargeting(operation: DynamicBoundaryValue, label: DynamicBoundaryValue) {
+function normalizeTargeting(operation, label) {
   if (typeof operation.controlId !== "string" || !operation.controlId) {
     throw codedError("INVALID_ARGUMENTS", `${label}.controlId must be a non-empty string`);
   }
@@ -1259,7 +1256,7 @@ function normalizeTargeting(operation: DynamicBoundaryValue, label: DynamicBound
 }
 
 // add 的完整对象定义。坐标一律 group-local BLICK / group-relative semitone；Curve 点相对 anchor。
-function normalizeControlSpec(control: DynamicBoundaryValue, label: DynamicBoundaryValue) {
+function normalizeControlSpec(control, label) {
   if (!isRecord(control)) throw codedError("INVALID_ARGUMENTS", `${label} must be an object`);
   if (control.kind === "point") {
     return {
@@ -1281,8 +1278,8 @@ function normalizeControlSpec(control: DynamicBoundaryValue, label: DynamicBound
   throw codedError("INVALID_ARGUMENTS", `${label}.kind must be point or curve`);
 }
 
-function normalizeUpdateSet(set: DynamicBoundaryValue, label: DynamicBoundaryValue) {
-  const normalized: DynamicBoundaryValue = {};
+function normalizeUpdateSet(set, label) {
+  const normalized = {};
   if (set.positionBlick !== undefined) {
     normalized.positionBlick = requireSafeInteger(set.positionBlick, `${label}.positionBlick`);
   }
@@ -1307,7 +1304,7 @@ function normalizeUpdateSet(set: DynamicBoundaryValue, label: DynamicBoundaryVal
   return normalized;
 }
 
-function normalizeInputPoints(points: DynamicBoundaryValue, label: DynamicBoundaryValue) {
+function normalizeInputPoints(points, label) {
   if (!Array.isArray(points) || points.length === 0) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be a non-empty array`);
   }
@@ -1315,19 +1312,19 @@ function normalizeInputPoints(points: DynamicBoundaryValue, label: DynamicBounda
     throw codedError("INVALID_ARGUMENTS", `${label} must contain at most ${MAX_CURVE_POINTS} points`);
   }
   return normalizeCurvePoints(
-    points.map((point: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
+    points.map((point, index) => {
       if (!isRecord(point)) {
         throw codedError("INVALID_ARGUMENTS", `${label}[${index}] must be an object`);
       }
       return [point.timeFromAnchorBlick, point.pitchFromAnchorSemitone];
     }),
     {
-      errorFactory: (message: DynamicBoundaryValue) => codedError("INVALID_ARGUMENTS", `${label}: ${message}`),
+      errorFactory: (message) => codedError("INVALID_ARGUMENTS", `${label}: ${message}`),
     }
   );
 }
 
-function normalizeGenerator(generator: DynamicBoundaryValue, label: DynamicBoundaryValue) {
+function normalizeGenerator(generator, label) {
   if (generator === undefined) return "sv_patch_pitch_controls";
   if (typeof generator !== "string" || !generator || generator.length > 100) {
     throw codedError("INVALID_ARGUMENTS", `${label}.generator must be a non-empty string up to 100 chars`);
@@ -1335,14 +1332,14 @@ function normalizeGenerator(generator: DynamicBoundaryValue, label: DynamicBound
   return generator;
 }
 
-function requireSafeInteger(value: DynamicBoundaryValue, label: DynamicBoundaryValue) {
+function requireSafeInteger(value, label) {
   if (!Number.isSafeInteger(value)) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be a safe integer BLICK (group-local)`);
   }
   return value;
 }
 
-function requireFinite(value: DynamicBoundaryValue, label: DynamicBoundaryValue) {
+function requireFinite(value, label) {
   if (!Number.isFinite(value)) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be a finite semitone (group-relative)`);
   }

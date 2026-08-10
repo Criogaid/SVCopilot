@@ -11,11 +11,11 @@ export const RICHARDS_MODEL_FAMILY = Object.freeze({
 });
 
 function segmentParameters(
-  fromSeconds: number,
-  toSeconds: number,
-  inflectionSeconds: number,
-  steepnessPerSecond: number,
-  asymmetryB: number,
+  fromSeconds,
+  toSeconds,
+  inflectionSeconds,
+  steepnessPerSecond,
+  asymmetryB,
 ) {
   return {
     spanSeconds: toSeconds - fromSeconds,
@@ -26,10 +26,10 @@ function segmentParameters(
 }
 
 export function richardsInflectionSeconds(
-  asymmetryA: number,
-  asymmetryB: number,
-  steepnessPerSecond: number,
-  midpointSeconds: number,
+  asymmetryA,
+  asymmetryB,
+  steepnessPerSecond,
+  midpointSeconds,
 ) {
   return avaInflectionSeconds({
     A: asymmetryA,
@@ -40,10 +40,10 @@ export function richardsInflectionSeconds(
 }
 
 export function rawRichards(
-  timeSeconds: number,
-  inflectionSeconds: number,
-  steepnessPerSecond: number,
-  asymmetryB: number,
+  timeSeconds,
+  inflectionSeconds,
+  steepnessPerSecond,
+  asymmetryB,
 ) {
   return avaRichardsUnitAtInflection(timeSeconds, {
     inflectionSeconds,
@@ -53,12 +53,12 @@ export function rawRichards(
 }
 
 export function richardsSegment(
-  timeSeconds: number,
-  fromSeconds: number,
-  toSeconds: number,
-  inflectionSeconds: number,
-  steepnessPerSecond: number,
-  asymmetryB: number,
+  timeSeconds,
+  fromSeconds,
+  toSeconds,
+  inflectionSeconds,
+  steepnessPerSecond,
+  asymmetryB,
 ) {
   return normalizedRichardsSegment(
     timeSeconds - fromSeconds,
@@ -73,14 +73,14 @@ export function richardsSegment(
 }
 
 export function richardsTransition(
-  timeSeconds: number,
-  fromSeconds: number,
-  toSeconds: number,
-  fromValue: number,
-  toValue: number,
-  inflectionSeconds: number,
-  steepnessPerSecond: number,
-  asymmetryB: number,
+  timeSeconds,
+  fromSeconds,
+  toSeconds,
+  fromValue,
+  toValue,
+  inflectionSeconds,
+  steepnessPerSecond,
+  asymmetryB,
 ) {
   return normalizedRichardsTransition(
     timeSeconds - fromSeconds,

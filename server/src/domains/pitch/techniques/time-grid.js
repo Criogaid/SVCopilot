@@ -1,5 +1,3 @@
-type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
-
 import { codedError } from "../../../foundation/coded-error.js";
 import { blickAtSeconds, secondsAtBlick } from "../../../foundation/musical-time.js";
 import { isRecord } from "../../../contracts/value-shape.js";
@@ -10,11 +8,11 @@ import {
 
 const MAX_UNIFORM_SECONDS_FRAMES = 20_000;
 
-export function buildUniformSecondsGrid(input: DynamicBoundaryValue) {
+export function buildUniformSecondsGrid(input) {
   const source = normalizeSource(input);
   if (source.values.length === 0) return unavailableGrid(source, "source_empty");
 
-  const sourceSeconds = source.values.map((_: DynamicBoundaryValue, index: DynamicBoundaryValue) =>
+  const sourceSeconds = source.values.map((_, index) =>
     secondsAtBlick(
       source.tempoMarks,
       source.quarterBlick,
@@ -22,8 +20,8 @@ export function buildUniformSecondsGrid(input: DynamicBoundaryValue) {
     )
   );
   if (
-    sourceSeconds.some((seconds: DynamicBoundaryValue) => !Number.isFinite(seconds)) ||
-    sourceSeconds.some((seconds: DynamicBoundaryValue, index: DynamicBoundaryValue) => index > 0 && seconds <= sourceSeconds[index - 1])
+    sourceSeconds.some((seconds) => !Number.isFinite(seconds)) ||
+    sourceSeconds.some((seconds, index) => index > 0 && seconds <= sourceSeconds[index - 1])
   ) {
     return unavailableGrid(source, "tempo_mapping_unavailable");
   }
@@ -53,12 +51,12 @@ export function buildUniformSecondsGrid(input: DynamicBoundaryValue) {
 
   const timeSeconds = Array.from(
     { length: frames },
-    (_: DynamicBoundaryValue, index: DynamicBoundaryValue) => startSeconds + index * sampleIntervalSeconds
+    (_, index) => startSeconds + index * sampleIntervalSeconds
   );
-  const blicks = timeSeconds.map((seconds: DynamicBoundaryValue) =>
+  const blicks = timeSeconds.map((seconds) =>
     blickAtSeconds(source.tempoMarks, source.quarterBlick, seconds)
   );
-  if (blicks.some((blick: DynamicBoundaryValue) => !Number.isFinite(blick))) {
+  if (blicks.some((blick) => !Number.isFinite(blick))) {
     return unavailableGrid(source, "tempo_mapping_unavailable");
   }
   const values = resampleFiniteRuns({
@@ -95,7 +93,7 @@ export function buildUniformSecondsGrid(input: DynamicBoundaryValue) {
   });
 }
 
-export function compareUniformSecondsGridAxes(left: DynamicBoundaryValue, right: DynamicBoundaryValue) {
+export function compareUniformSecondsGridAxes(left, right) {
   if (left?.status !== "ready" || right?.status !== "ready") {
     return {
       compatible: false,
@@ -118,15 +116,15 @@ export function compareUniformSecondsGridAxes(left: DynamicBoundaryValue, right:
   return { compatible: true };
 }
 
-export function splitFiniteRuns(mask: DynamicBoundaryValue, minimumRunFrames: DynamicBoundaryValue = 1) {
-  if (!Array.isArray(mask) || mask.some((value: DynamicBoundaryValue) => typeof value !== "boolean")) {
+export function splitFiniteRuns(mask, minimumRunFrames = 1) {
+  if (!Array.isArray(mask) || mask.some((value) => typeof value !== "boolean")) {
     throw codedError("INVALID_TIME_GRID_INPUT", "finite-run mask must be a boolean array");
   }
   if (!Number.isSafeInteger(minimumRunFrames) || minimumRunFrames < 1) {
     throw codedError("INVALID_TIME_GRID_INPUT", "minimumRunFrames must be a positive safe integer");
   }
-  const runs: DynamicBoundaryValue = [];
-  let start: DynamicBoundaryValue = null;
+  const runs = [];
+  let start = null;
   for (let index = 0; index <= mask.length; index += 1) {
     if (index < mask.length && mask[index]) {
       if (start === null) start = index;
@@ -140,7 +138,7 @@ export function splitFiniteRuns(mask: DynamicBoundaryValue, minimumRunFrames: Dy
   return runs;
 }
 
-function normalizeSource(input: DynamicBoundaryValue) {
+function normalizeSource(input) {
   if (!isRecord(input)) throw codedError("INVALID_TIME_GRID_INPUT", "input must be an object");
   assertKnownKeys(
     input,
@@ -178,7 +176,7 @@ function normalizeSource(input: DynamicBoundaryValue) {
   return {
     startBlick: input.startBlick,
     intervalBlick: input.intervalBlick,
-    values: input.values.map((value: DynamicBoundaryValue) => (Number.isFinite(value) ? value : null)),
+    values: input.values.map((value) => (Number.isFinite(value) ? value : null)),
     tempoMarks: input.tempoMarks,
     quarterBlick: input.quarterBlick,
     ...(input.sampleIntervalSeconds === undefined
@@ -195,7 +193,7 @@ function resampleFiniteRuns({
   sampleIntervalSeconds,
   frames,
   maxGapSeconds,
-}: DynamicBoundaryValue) {
+}) {
   const values = new Array(frames).fill(null);
   let runStart = 0;
   while (runStart < sourceValues.length) {
@@ -235,7 +233,7 @@ function fillFiniteRun({
   runEnd,
   startSeconds,
   sampleIntervalSeconds,
-}: DynamicBoundaryValue) {
+}) {
   const firstGridIndex = Math.max(
     0,
     Math.ceil(
@@ -284,17 +282,17 @@ function fillFiniteRun({
   }
 }
 
-function crossesTempoChange(tempoMarks: DynamicBoundaryValue, source: DynamicBoundaryValue) {
+function crossesTempoChange(tempoMarks, source) {
   const endBlick = source.startBlick + (source.values.length - 1) * source.intervalBlick;
   return tempoMarks.some(
-    (mark: DynamicBoundaryValue) =>
+    (mark) =>
       Number.isFinite(mark?.positionBlick) &&
       mark.positionBlick > source.startBlick &&
       mark.positionBlick <= endBlick
   );
 }
 
-function unavailableGrid(source: DynamicBoundaryValue, reason: DynamicBoundaryValue, details: DynamicBoundaryValue = {}) {
+function unavailableGrid(source, reason, details = {}) {
   return Object.freeze({
     status: "unavailable",
     reason,
@@ -308,7 +306,7 @@ function unavailableGrid(source: DynamicBoundaryValue, reason: DynamicBoundaryVa
   });
 }
 
-function freezeGrid(grid: DynamicBoundaryValue) {
+function freezeGrid(grid) {
   return Object.freeze({
     ...grid,
     timeSeconds: Object.freeze(grid.timeSeconds),
@@ -320,8 +318,8 @@ function freezeGrid(grid: DynamicBoundaryValue) {
   });
 }
 
-function assertKnownKeys(value: DynamicBoundaryValue, allowed: DynamicBoundaryValue, label: DynamicBoundaryValue) {
-  const unknown = Object.keys(value).filter((key: DynamicBoundaryValue) => !allowed.includes(key));
+function assertKnownKeys(value, allowed, label) {
+  const unknown = Object.keys(value).filter((key) => !allowed.includes(key));
   if (unknown.length > 0) {
     throw codedError("INVALID_TIME_GRID_INPUT", `${label} has unknown fields`, { unknown });
   }

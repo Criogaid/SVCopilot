@@ -1,5 +1,3 @@
-type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
-
 import {
   canonicalizeTechniques as canonicalizeReferenceTechniques,
   PITCH_DELTA_LIMIT_CENT,
@@ -42,11 +40,11 @@ const INTERPOLATION_METHODS = new Set(AUTOMATION_INTERPOLATION_METHODS);
 const TECHNIQUE_KINDS = new Set(["portamento", "transient", "vibrato"]);
 const NORMALIZED_TECHNIQUE_IRS = new WeakSet();
 
-export function canonicalizeTechniques(techniques: DynamicBoundaryValue) {
+export function canonicalizeTechniques(techniques) {
   return canonicalizeReferenceTechniques(techniques);
 }
 
-export function normalizeTechniqueIr(candidate: DynamicBoundaryValue) {
+export function normalizeTechniqueIr(candidate) {
   assertRecord(candidate, "$");
   assertKnownKeys(candidate, [
     "schemaVersion",
@@ -98,14 +96,14 @@ export function normalizeTechniqueIr(candidate: DynamicBoundaryValue) {
   return normalized;
 }
 
-export function assertNormalizedTechniqueIr(value: DynamicBoundaryValue) {
+export function assertNormalizedTechniqueIr(value) {
   if (NORMALIZED_TECHNIQUE_IRS.has(value)) return value;
   throw codedError("UNNORMALIZED_TECHNIQUE_IR", "TechniqueIR must come from normalizeTechniqueIr", {
     path: "$/ir",
   });
 }
 
-function normalizeScope(scope: DynamicBoundaryValue) {
+function normalizeScope(scope) {
   assertRecord(scope, "$/scope");
   assertKnownKeys(scope, ["contextId", "occurrence", "expectedTargetGroupUuid"], "$/scope");
   assertNonEmptyString(scope.contextId, "$/scope/contextId");
@@ -125,7 +123,7 @@ function normalizeScope(scope: DynamicBoundaryValue) {
   };
 }
 
-function normalizeTechniques(techniques: DynamicBoundaryValue) {
+function normalizeTechniques(techniques) {
   if (!Array.isArray(techniques) || techniques.length === 0) {
     throw codedError("INVALID_ARGUMENTS", "techniques must be a non-empty array", {
       path: "$/techniques",
@@ -138,11 +136,11 @@ function normalizeTechniques(techniques: DynamicBoundaryValue) {
     });
   }
   techniques.forEach(assertTechniqueShape);
-  const canonicalInput = techniques.map((technique: DynamicBoundaryValue) => ({
+  const canonicalInput = techniques.map((technique) => ({
     ...technique,
     exclusive: technique.exclusive ?? false,
   }));
-  return canonicalizeReferenceTechniques(canonicalInput).map((technique: DynamicBoundaryValue) => ({
+  return canonicalizeReferenceTechniques(canonicalInput).map((technique) => ({
     id: technique.id,
     priority: technique.priority,
     canonicalKey: technique.canonicalKey,
@@ -150,7 +148,7 @@ function normalizeTechniques(techniques: DynamicBoundaryValue) {
   }));
 }
 
-function assertTechniqueShape(technique: DynamicBoundaryValue, index: DynamicBoundaryValue) {
+function assertTechniqueShape(technique, index) {
   const path = `$/techniques/${index}`;
   assertRecord(technique, path);
   assertKnownKeys(
@@ -196,7 +194,7 @@ function assertTechniqueShape(technique: DynamicBoundaryValue, index: DynamicBou
   }
 }
 
-function normalizeComposition(composition: DynamicBoundaryValue) {
+function normalizeComposition(composition) {
   assertRecord(composition, "$/composition");
   assertKnownKeys(composition, ["rule", "maxAbsCents", "overlapPolicy"], "$/composition");
   assertExactString(composition.rule, "sum_then_clamp", "$/composition/rule");
@@ -220,7 +218,7 @@ function normalizeComposition(composition: DynamicBoundaryValue) {
   };
 }
 
-function normalizeTarget(target: DynamicBoundaryValue, scope: DynamicBoundaryValue, techniques: DynamicBoundaryValue) {
+function normalizeTarget(target, scope, techniques) {
   assertRecord(target, "$/target");
   assertKnownKeys(target, [
     "surface",
@@ -232,7 +230,7 @@ function normalizeTarget(target: DynamicBoundaryValue, scope: DynamicBoundaryVal
     "interpolationEvidence",
     "hostProfileHash",
   ], "$/target");
-  const actual: DynamicBoundaryValue = {
+  const actual = {
     surface: target.surface,
     compositionMode: target.compositionMode,
     mutationMode: target.mutationMode,
@@ -258,10 +256,10 @@ function normalizeTarget(target: DynamicBoundaryValue, scope: DynamicBoundaryVal
   }
 
   const automationParameters = requiredPitchTechniqueAutomationParameters(
-    techniques.some((technique: DynamicBoundaryValue) => technique.kind === "vibrato")
+    techniques.some((technique) => technique.kind === "vibrato")
   );
   const remediation = captureRemediation(automationParameters);
-  const missing: DynamicBoundaryValue = [];
+  const missing = [];
   if (!isPlainRecord(target.requiredInclude)) missing.push("requiredInclude");
   if (!isPlainRecord(target.baselineGuard)) missing.push("baselineGuard");
   if (!isPlainRecord(target.interpolationEvidence)) missing.push("interpolationEvidence");
@@ -275,7 +273,7 @@ function normalizeTarget(target: DynamicBoundaryValue, scope: DynamicBoundaryVal
   assertKnownKeys(target.requiredInclude, ["include", "automationParameters"], "$/target/requiredInclude");
   assertKnownKeys(
     target.baselineGuard,
-    automationParameters.map((parameter: DynamicBoundaryValue) => `${parameter}Fingerprint`),
+    automationParameters.map((parameter) => `${parameter}Fingerprint`),
     "$/target/baselineGuard",
   );
   assertKnownKeys(
@@ -290,8 +288,8 @@ function normalizeTarget(target: DynamicBoundaryValue, scope: DynamicBoundaryVal
     missing.push("requiredInclude");
   }
 
-  const baselineGuard: DynamicBoundaryValue = {};
-  const interpolationEvidence: DynamicBoundaryValue = {};
+  const baselineGuard = {};
+  const interpolationEvidence = {};
   for (const parameter of automationParameters) {
     const fingerprintField = `${parameter}Fingerprint`;
     const fingerprint = target.baselineGuard[fingerprintField];
@@ -350,7 +348,7 @@ function normalizeTarget(target: DynamicBoundaryValue, scope: DynamicBoundaryVal
   };
 }
 
-function normalizeRegisteredNumber(field: DynamicBoundaryValue, value: DynamicBoundaryValue, path: DynamicBoundaryValue) {
+function normalizeRegisteredNumber(field, value, path) {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw codedError("INVALID_ARGUMENTS", "value must be a finite number", { path });
   }
@@ -361,14 +359,14 @@ function normalizeRegisteredNumber(field: DynamicBoundaryValue, value: DynamicBo
     }]);
     return canonical.semantic[field];
   } catch (error) {
-    if ((error as DynamicBoundaryValue)?.details?.field === field && typeof (error as DynamicBoundaryValue).code === "string") {
-      throw codedError((error as DynamicBoundaryValue).code, (error as DynamicBoundaryValue).message, { ...(error as DynamicBoundaryValue).details, path });
+    if (error?.details?.field === field && typeof error.code === "string") {
+      throw codedError(error.code, error.message, { ...error.details, path });
     }
     throw error;
   }
 }
 
-function assertSafeInteger(value: DynamicBoundaryValue, path: DynamicBoundaryValue, field: DynamicBoundaryValue) {
+function assertSafeInteger(value, path, field) {
   if (Number.isSafeInteger(value)) return;
   throw codedError("INVALID_INTEGER_SEMANTIC_FIELD", "value must be a safe integer", {
     field,
@@ -377,7 +375,7 @@ function assertSafeInteger(value: DynamicBoundaryValue, path: DynamicBoundaryVal
   });
 }
 
-function canonicalRangeError(field: DynamicBoundaryValue, value: DynamicBoundaryValue, minimum: DynamicBoundaryValue, maximum: DynamicBoundaryValue) {
+function canonicalRangeError(field, value, minimum, maximum) {
   return codedError("CANONICAL_VALUE_OUT_OF_RANGE", `${field} is outside the canonical range`, {
     field,
     value,
@@ -386,23 +384,23 @@ function canonicalRangeError(field: DynamicBoundaryValue, value: DynamicBoundary
   });
 }
 
-function assertExactString(value: DynamicBoundaryValue, expected: DynamicBoundaryValue, path: DynamicBoundaryValue, code: DynamicBoundaryValue = "INVALID_ARGUMENTS") {
+function assertExactString(value, expected, path, code = "INVALID_ARGUMENTS") {
   if (value === expected) return;
   throw codedError(code, `value must be ${expected}`, { path, value, expected });
 }
 
-function assertNonEmptyString(value: DynamicBoundaryValue, path: DynamicBoundaryValue) {
+function assertNonEmptyString(value, path) {
   if (typeof value === "string" && value.length > 0) return;
   throw codedError("INVALID_ARGUMENTS", "value must be a non-empty string", { path });
 }
 
-function assertRecord(value: DynamicBoundaryValue, path: DynamicBoundaryValue) {
+function assertRecord(value, path) {
   if (isPlainRecord(value)) return;
   throw codedError("INVALID_ARGUMENTS", "value must be an object", { path });
 }
 
-function hasExactStringArray(value: DynamicBoundaryValue, expected: DynamicBoundaryValue) {
+function hasExactStringArray(value, expected) {
   return Array.isArray(value)
     && value.length === expected.length
-    && value.every((entry: DynamicBoundaryValue, index: DynamicBoundaryValue) => entry === expected[index]);
+    && value.every((entry, index) => entry === expected[index]);
 }

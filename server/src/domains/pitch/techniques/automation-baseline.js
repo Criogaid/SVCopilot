@@ -1,5 +1,3 @@
-type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
-
 import { contentHash } from "../../../foundation/canonical-json.js";
 import { codedError } from "../../../foundation/coded-error.js";
 import { deepFreezeJsonValue as deepFreeze } from "../../../foundation/deep-freeze.js";
@@ -15,13 +13,13 @@ export const PITCH_TECHNIQUE_AUTOMATION_PARAMETERS = Object.freeze([
   "vibratoEnv",
 ]);
 
-export function requiredPitchTechniqueAutomationParameters(requiresVibratoEnvelope: DynamicBoundaryValue) {
+export function requiredPitchTechniqueAutomationParameters(requiresVibratoEnvelope) {
   return requiresVibratoEnvelope
     ? [...PITCH_TECHNIQUE_AUTOMATION_PARAMETERS]
     : [PITCH_TECHNIQUE_AUTOMATION_PARAMETERS[0]];
 }
 
-export function createCapturedAutomationBaseline({ curve, contextId, parameter }: DynamicBoundaryValue) {
+export function createCapturedAutomationBaseline({ curve, contextId, parameter }) {
   if (!isPlainRecord(curve)) {
     throw codedError("CAPTURE_EVIDENCE_REQUIRED", "captured Automation evidence is required", {
       remediation: captureRemediation([parameter]),
@@ -52,7 +50,7 @@ export function createCapturedAutomationBaseline({ curve, contextId, parameter }
     capturedAtContextId: contextId,
     resolvedParameter: parameter,
   });
-  const baseline: DynamicBoundaryValue = {
+  const baseline = {
     parameter,
     method,
     defaultValue: definition.defaultValue,
@@ -69,7 +67,7 @@ export function createCapturedAutomationBaseline({ curve, contextId, parameter }
   return deepFreeze(baseline);
 }
 
-export function evaluateCapturedAutomation(baseline: DynamicBoundaryValue, blick: DynamicBoundaryValue) {
+export function evaluateCapturedAutomation(baseline, blick) {
   if (!baseline || typeof baseline !== "object") {
     throw codedError("INVALID_ARGUMENTS", "baseline must be a captured Automation baseline");
   }
@@ -81,7 +79,7 @@ export function evaluateCapturedAutomation(baseline: DynamicBoundaryValue, blick
   });
 }
 
-export function evaluateAutomationPoints({ method, defaultValue, points, blick }: DynamicBoundaryValue) {
+export function evaluateAutomationPoints({ method, defaultValue, points, blick }) {
   const normalizedMethod = normalizeInterpolationMethod(method);
   if (!Number.isFinite(defaultValue)) {
     throw codedError("HOST_DATA_INVALID", "Automation definition.defaultValue must be finite");
@@ -91,11 +89,11 @@ export function evaluateAutomationPoints({ method, defaultValue, points, blick }
   }
   const normalizedPoints = normalizePoints(points);
   if (normalizedPoints.length === 0) return defaultValue;
-  const exact = normalizedPoints.find((point: DynamicBoundaryValue) => point.blick === blick);
+  const exact = normalizedPoints.find((point) => point.blick === blick);
   if (exact) return exact.value;
-  const rightIndex = normalizedPoints.findIndex((point: DynamicBoundaryValue) => point.blick > blick);
+  const rightIndex = normalizedPoints.findIndex((point) => point.blick > blick);
   if (rightIndex === 0) return normalizedPoints[0].value;
-  if (rightIndex === -1) return (normalizedPoints as DynamicBoundaryValue).at(-1).value;
+  if (rightIndex === -1) return normalizedPoints.at(-1).value;
   const left = normalizedPoints[rightIndex - 1];
   const right = normalizedPoints[rightIndex];
   const ratio = (blick - left.blick) / (right.blick - left.blick);
@@ -106,7 +104,7 @@ export function evaluateAutomationPoints({ method, defaultValue, points, blick }
   return cubicCatmullRom(normalizedPoints, rightIndex, ratio);
 }
 
-export function replaceAutomationPoints(baseline: DynamicBoundaryValue, range: DynamicBoundaryValue, replacementPoints: DynamicBoundaryValue) {
+export function replaceAutomationPoints(baseline, range, replacementPoints) {
   if (!isPlainRecord(range) || !Number.isSafeInteger(range.fromBlick) || !Number.isSafeInteger(range.toBlick)) {
     throw codedError("INVALID_ARGUMENTS", "replacement range must use safe-integer BLICK bounds");
   }
@@ -116,20 +114,20 @@ export function replaceAutomationPoints(baseline: DynamicBoundaryValue, range: D
   const replacement = normalizePoints(replacementPoints);
   return normalizePoints([
     ...baseline.points.filter(
-      (point: DynamicBoundaryValue) => point.blick < range.fromBlick || point.blick > range.toBlick,
+      (point) => point.blick < range.fromBlick || point.blick > range.toBlick,
     ),
     ...replacement,
   ]);
 }
 
-export function captureRemediation(automationParameters: DynamicBoundaryValue) {
+export function captureRemediation(automationParameters) {
   return {
     include: [...PITCH_TECHNIQUE_CAPTURE_INCLUDE],
     automationParameters: [...automationParameters],
   };
 }
 
-export function pitchTechniqueCaptureEvidenceRequired(automationParameters: DynamicBoundaryValue, missing: DynamicBoundaryValue) {
+export function pitchTechniqueCaptureEvidenceRequired(automationParameters, missing) {
   const remediation = captureRemediation(automationParameters);
   return codedError(
     "CAPTURE_EVIDENCE_REQUIRED",
@@ -138,9 +136,9 @@ export function pitchTechniqueCaptureEvidenceRequired(automationParameters: Dyna
   );
 }
 
-export function normalizeInterpolationMethod(value: DynamicBoundaryValue) {
+export function normalizeInterpolationMethod(value) {
   const method = typeof value === "string" ? value.toLowerCase() : null;
-  if (!INTERPOLATION_METHODS.has((method as DynamicBoundaryValue))) {
+  if (!INTERPOLATION_METHODS.has(method)) {
     throw codedError(
       "UNSUPPORTED_INTERPOLATION",
       "Automation interpolation method must be linear, cosine, or cubic",
@@ -150,7 +148,7 @@ export function normalizeInterpolationMethod(value: DynamicBoundaryValue) {
   return method;
 }
 
-function normalizeDefinition(value: DynamicBoundaryValue, parameter: DynamicBoundaryValue) {
+function normalizeDefinition(value, parameter) {
   if (!isPlainRecord(value) || !Number.isFinite(value.defaultValue)) {
     throw codedError(
       "CAPTURE_EVIDENCE_REQUIRED",
@@ -165,7 +163,7 @@ function normalizeDefinition(value: DynamicBoundaryValue, parameter: DynamicBoun
   };
 }
 
-function normalizePoints(value: DynamicBoundaryValue) {
+function normalizePoints(value) {
   if (!Array.isArray(value)) {
     throw codedError("INVALID_ARGUMENTS", "Automation points must be an array");
   }
@@ -186,11 +184,11 @@ function normalizePoints(value: DynamicBoundaryValue) {
     byBlick.set(blick, point.value);
   }
   return [...byBlick.entries()]
-    .map(([blick, valueAtBlick]: DynamicBoundaryValue) => ({ blick, value: valueAtBlick }))
-    .sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left.blick - right.blick);
+    .map(([blick, valueAtBlick]) => ({ blick, value: valueAtBlick }))
+    .sort((left, right) => left.blick - right.blick);
 }
 
-function cubicCatmullRom(points: DynamicBoundaryValue, rightIndex: DynamicBoundaryValue, ratio: DynamicBoundaryValue) {
+function cubicCatmullRom(points, rightIndex, ratio) {
   const left = points[rightIndex - 1];
   const right = points[rightIndex];
   // Cubic 的相邻点必须随 snapshot 一并保留；端点退化仅覆盖真实曲线边缘，提交仍由 T12 以宿主 get() 裁定。
@@ -207,6 +205,6 @@ function cubicCatmullRom(points: DynamicBoundaryValue, rightIndex: DynamicBounda
   );
 }
 
-function lerp(left: DynamicBoundaryValue, right: DynamicBoundaryValue, ratio: DynamicBoundaryValue) {
+function lerp(left, right, ratio) {
   return (1 - ratio) * left + ratio * right;
 }

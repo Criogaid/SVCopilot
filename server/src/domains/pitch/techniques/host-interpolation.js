@@ -1,5 +1,3 @@
-type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
-
 import { contentHash } from "../../../foundation/canonical-json.js";
 import { codedError } from "../../../foundation/coded-error.js";
 import { deepFreezeJsonValue as deepFreeze } from "../../../foundation/deep-freeze.js";
@@ -28,9 +26,9 @@ export function buildHostInterpolationAdaptiveMidpoints({
   interpolationMethod,
   defaultValue,
   excludedBlicks = [],
-}: DynamicBoundaryValue) {
+}) {
   const excluded = new Set(excludedBlicks);
-  const candidates: DynamicBoundaryValue = [];
+  const candidates = [];
   for (let index = 1; index < points.length; index += 1) {
     const left = points[index - 1];
     const right = points[index];
@@ -49,13 +47,13 @@ export function buildHostInterpolationAdaptiveMidpoints({
       }),
     });
   }
-  candidates.sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => (
+  candidates.sort((left, right) => (
     (right.rightBlick - right.leftBlick) - (left.rightBlick - left.leftBlick)
     || left.blick - right.blick
   ));
   return candidates
     .slice(0, HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS)
-    .sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left.blick - right.blick);
+    .sort((left, right) => left.blick - right.blick);
 }
 
 export function buildHostInterpolationPostcondition({
@@ -64,7 +62,7 @@ export function buildHostInterpolationPostcondition({
   mandatorySamples,
   adaptiveMidpoints,
   maxFitErrorCent = 1,
-}: DynamicBoundaryValue) {
+}) {
   const normalizedEvidence = normalizeInterpolationEvidence(interpolationEvidence);
   const normalizedBaselineSamples = normalizeSamples(
     baselineSamples,
@@ -92,7 +90,7 @@ export function buildHostInterpolationPostcondition({
   });
 }
 
-export function normalizeHostInterpolationPostcondition(value: DynamicBoundaryValue) {
+export function normalizeHostInterpolationPostcondition(value) {
   assertRecord(value, "hostInterpolation");
   assertKnownKeys(
     value,
@@ -122,7 +120,7 @@ export function normalizeHostInterpolationPostcondition(value: DynamicBoundaryVa
   });
 }
 
-export function createHostInterpolationBaselineFingerprint({ interpolationEvidence, samples }: DynamicBoundaryValue) {
+export function createHostInterpolationBaselineFingerprint({ interpolationEvidence, samples }) {
   const evidence = normalizeInterpolationEvidence(interpolationEvidence);
   const normalizedSamples = normalizeSamples(
     samples,
@@ -134,17 +132,17 @@ export function createHostInterpolationBaselineFingerprint({ interpolationEviden
     schemaVersion: HOST_INTERPOLATION_POSTCONDITION_VERSION,
     resolvedParameter: evidence.resolvedParameter,
     interpolationMethod: evidence.method,
-    samples: normalizedSamples.map((sample: DynamicBoundaryValue) => ({
+    samples: normalizedSamples.map((sample) => ({
       blick: sample.blick,
       value: quantizeFingerprintValue(sample.value),
     })),
   });
 }
 
-export function assertHostInterpolationPostconditionFitsCurve(postcondition: DynamicBoundaryValue, {
+export function assertHostInterpolationPostconditionFitsCurve(postcondition, {
   parameter,
   range,
-}: DynamicBoundaryValue) {
+}) {
   if (postcondition === null) return;
   if (postcondition.interpolationEvidence.resolvedParameter !== parameter) {
     throw codedError(
@@ -171,9 +169,9 @@ export function assertHostInterpolationPostconditionFitsCurve(postcondition: Dyn
   }
 }
 
-export function assertHostInterpolationPostconditionMatchesPlanned(postcondition: DynamicBoundaryValue, planned: DynamicBoundaryValue) {
+export function assertHostInterpolationPostconditionMatchesPlanned(postcondition, planned) {
   if (postcondition === null) return;
-  const plannedByBlick = new Map(planned.map((point: DynamicBoundaryValue) => [point.blick, point.value]));
+  const plannedByBlick = new Map(planned.map((point) => [point.blick, point.value]));
   for (const sample of postcondition.final.mandatorySamples) {
     const plannedValue = plannedByBlick.get(sample.blick);
     if (plannedValue === undefined || !sameCentValue(plannedValue, sample.value)) {
@@ -200,7 +198,7 @@ export async function preflightHostInterpolationPostcondition({
   postcondition,
   readInterpolationMethod,
   readValue,
-}: DynamicBoundaryValue) {
+}) {
   if (postcondition === null) return null;
   const observedMethod = normalizeInterpolationMethod(await readInterpolationMethod());
   const expectedMethod = postcondition.interpolationEvidence.method;
@@ -215,7 +213,7 @@ export async function preflightHostInterpolationPostcondition({
       }
     );
   }
-  const observedSamples: DynamicBoundaryValue = [];
+  const observedSamples = [];
   for (const sample of postcondition.baseline.samples) {
     const value = await readFiniteValue(readValue, sample.blick, "baseline");
     observedSamples.push({ blick: sample.blick, value });
@@ -245,13 +243,13 @@ export async function preflightHostInterpolationPostcondition({
   };
 }
 
-export async function verifyHostInterpolationPostcondition({ postcondition, readValue }: DynamicBoundaryValue) {
+export async function verifyHostInterpolationPostcondition({ postcondition, readValue }) {
   if (postcondition === null) return null;
   let maxAbsErrorCent = 0;
-  let firstMismatch: DynamicBoundaryValue = null;
-  const samples: DynamicBoundaryValue = [
-    ...postcondition.final.mandatorySamples.map((sample: DynamicBoundaryValue) => ({ ...sample, source: "mandatory" })),
-    ...postcondition.final.adaptiveMidpoints.map((sample: DynamicBoundaryValue) => ({ ...sample, source: "adaptive_midpoint" })),
+  let firstMismatch = null;
+  const samples = [
+    ...postcondition.final.mandatorySamples.map((sample) => ({ ...sample, source: "mandatory" })),
+    ...postcondition.final.adaptiveMidpoints.map((sample) => ({ ...sample, source: "adaptive_midpoint" })),
   ];
   for (const sample of samples) {
     const observed = await readFiniteValue(readValue, sample.blick, "final");
@@ -282,7 +280,7 @@ export async function verifyHostInterpolationPostcondition({ postcondition, read
   };
 }
 
-function normalizeInterpolationEvidence(value: DynamicBoundaryValue) {
+function normalizeInterpolationEvidence(value) {
   assertRecord(value, "hostInterpolation.interpolationEvidence");
   assertKnownKeys(
     value,
@@ -315,7 +313,7 @@ function normalizeInterpolationEvidence(value: DynamicBoundaryValue) {
   };
 }
 
-function normalizeBaseline(value: DynamicBoundaryValue, interpolationEvidence: DynamicBoundaryValue) {
+function normalizeBaseline(value, interpolationEvidence) {
   assertRecord(value, "hostInterpolation.baseline");
   assertKnownKeys(value, ["samples", "fingerprint"], "hostInterpolation.baseline");
   const samples = normalizeSamples(
@@ -337,7 +335,7 @@ function normalizeBaseline(value: DynamicBoundaryValue, interpolationEvidence: D
   return { samples, fingerprint: expectedFingerprint };
 }
 
-function normalizeFinalSamples(value: DynamicBoundaryValue) {
+function normalizeFinalSamples(value) {
   assertRecord(value, "hostInterpolation.final");
   assertKnownKeys(value, ["mandatorySamples", "adaptiveMidpoints"], "hostInterpolation.final");
   const mandatorySamples = normalizeSamples(
@@ -364,7 +362,7 @@ function normalizeFinalSamples(value: DynamicBoundaryValue) {
       `hostInterpolation.final.adaptiveMidpoints must contain at most ${HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS} samples`
     );
   }
-  const adaptiveMidpoints = value.adaptiveMidpoints.map((sample: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
+  const adaptiveMidpoints = value.adaptiveMidpoints.map((sample, index) => {
     assertRecord(sample, `hostInterpolation.final.adaptiveMidpoints[${index}]`);
     assertKnownKeys(
       sample,
@@ -394,7 +392,7 @@ function normalizeFinalSamples(value: DynamicBoundaryValue) {
     return { blick, value: valueAtBlick, leftBlick, rightBlick };
   });
   assertSamplesStrictlyIncreasing(adaptiveMidpoints, "hostInterpolation.final.adaptiveMidpoints");
-  const finalBlicks = new Set(mandatorySamples.map((sample: DynamicBoundaryValue) => sample.blick));
+  const finalBlicks = new Set(mandatorySamples.map((sample) => sample.blick));
   for (const sample of adaptiveMidpoints) {
     if (finalBlicks.has(sample.blick)) {
       throw codedError(
@@ -413,14 +411,14 @@ function normalizeFinalSamples(value: DynamicBoundaryValue) {
   return { mandatorySamples, adaptiveMidpoints };
 }
 
-function normalizeSamples(value: DynamicBoundaryValue, label: DynamicBoundaryValue, maximum: DynamicBoundaryValue, { minimum = 0 }: DynamicBoundaryValue = {}) {
+function normalizeSamples(value, label, maximum, { minimum = 0 } = {}) {
   if (!Array.isArray(value) || value.length < minimum || value.length > maximum) {
     throw codedError(
       "INVALID_ARGUMENTS",
       `${label} must contain between ${minimum} and ${maximum} samples`
     );
   }
-  const samples = value.map((sample: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
+  const samples = value.map((sample, index) => {
     assertRecord(sample, `${label}[${index}]`);
     assertKnownKeys(sample, ["blick", "value"], `${label}[${index}]`);
     return {
@@ -432,7 +430,7 @@ function normalizeSamples(value: DynamicBoundaryValue, label: DynamicBoundaryVal
   return samples;
 }
 
-function assertSamplesStrictlyIncreasing(samples: DynamicBoundaryValue, label: DynamicBoundaryValue) {
+function assertSamplesStrictlyIncreasing(samples, label) {
   for (let index = 1; index < samples.length; index += 1) {
     if (samples[index].blick <= samples[index - 1].blick) {
       throw codedError("INVALID_ARGUMENTS", `${label} BLICK values must strictly increase`);
@@ -440,21 +438,21 @@ function assertSamplesStrictlyIncreasing(samples: DynamicBoundaryValue, label: D
   }
 }
 
-function normalizeBlick(value: DynamicBoundaryValue, label: DynamicBoundaryValue) {
+function normalizeBlick(value, label) {
   if (!Number.isSafeInteger(value)) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be a safe integer`);
   }
   return value;
 }
 
-function normalizeValue(value: DynamicBoundaryValue, label: DynamicBoundaryValue) {
+function normalizeValue(value, label) {
   if (!Number.isFinite(value)) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be finite`);
   }
   return value;
 }
 
-function normalizeMaxFitErrorCent(value: DynamicBoundaryValue) {
+function normalizeMaxFitErrorCent(value) {
   if (!Number.isFinite(value) || value < 0.000001 || value > 20) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -464,9 +462,9 @@ function normalizeMaxFitErrorCent(value: DynamicBoundaryValue) {
   return value;
 }
 
-function normalizeInterpolationMethod(value: DynamicBoundaryValue) {
+function normalizeInterpolationMethod(value) {
   const method = typeof value === "string" ? value.toLowerCase() : null;
-  if (!INTERPOLATION_METHODS.has((method as DynamicBoundaryValue))) {
+  if (!INTERPOLATION_METHODS.has(method)) {
     throw codedError(
       "UNSUPPORTED_INTERPOLATION",
       "Automation interpolation method must be linear, cosine, or cubic"
@@ -475,7 +473,7 @@ function normalizeInterpolationMethod(value: DynamicBoundaryValue) {
   return method;
 }
 
-async function readFiniteValue(readValue: DynamicBoundaryValue, blick: DynamicBoundaryValue, phase: DynamicBoundaryValue) {
+async function readFiniteValue(readValue, blick, phase) {
   const value = await readValue(blick);
   if (!Number.isFinite(value)) {
     throw codedError(
@@ -486,7 +484,7 @@ async function readFiniteValue(readValue: DynamicBoundaryValue, blick: DynamicBo
   return value;
 }
 
-function quantizeFingerprintValue(value: DynamicBoundaryValue) {
+function quantizeFingerprintValue(value) {
   // Automation.get() 以 float32 返回；先对齐宿主精度，避免微差跨过 fingerprint 舍入边界。
   const hostValue = Math.fround(value);
   const quantized = Math.round(hostValue / BASELINE_FINGERPRINT_QUANTUM_CENT)
@@ -494,11 +492,11 @@ function quantizeFingerprintValue(value: DynamicBoundaryValue) {
   return quantized === 0 ? 0 : quantized;
 }
 
-function sameCentValue(left: DynamicBoundaryValue, right: DynamicBoundaryValue) {
+function sameCentValue(left, right) {
   return Math.abs(left - right) <= 0.000001;
 }
 
-function assertRecord(value: DynamicBoundaryValue, label: DynamicBoundaryValue) {
+function assertRecord(value, label) {
   if (!isRecord(value)) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be an object`);
   }
