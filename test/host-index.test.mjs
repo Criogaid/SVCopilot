@@ -69,7 +69,7 @@ test("host index projection has one Node owner", () => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (entry.name.endsWith(".js")) sourceFiles.push(full);
+      else if (entry.name.endsWith(".js") || entry.name.endsWith(".ts")) sourceFiles.push(full);
     }
   };
   walk(sourceDir);

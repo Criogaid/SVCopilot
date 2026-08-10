@@ -344,7 +344,7 @@ test("every host error reaching these predicates already carries a structured co
   // 收敛时"code 优先、正则降级为兼容层"是安全的。
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(
-    new URL("../server/src/host/protocol/host-session.js", import.meta.url),
+    new URL("../server/src/host/protocol/host-session.ts", import.meta.url),
     "utf8"
   );
   assert.match(
