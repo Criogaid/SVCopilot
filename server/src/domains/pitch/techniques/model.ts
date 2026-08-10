@@ -1,3 +1,5 @@
+type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
+
 // 音高技法的集中闭式模型：Richards/二阶瞬态/时变颤音、canonical IR 量化与开环修正
 // 的唯一定义处。它是运行时代码，被 planner、compiler 与分析器直接引用；
 // docs/pitch-techniques/reference/model.mjs 只是再导出本文件，不持有第二份实现。
@@ -175,7 +177,7 @@ const NUMERIC_FIELD_GROUPS = Object.freeze([
   },
 ]);
 
-function buildTechniqueIrNumericFieldSchema(groups) {
+function buildTechniqueIrNumericFieldSchema(groups: DynamicBoundaryValue) {
   const schema = Object.create(null);
   for (const group of groups) {
     if (!Array.isArray(group.fields) || group.fields.length === 0) {
@@ -222,43 +224,43 @@ export const TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA = buildTechniqueIrNumericFieldSch
 
 export const SEMANTIC_NUMERIC_QUANTA = Object.freeze(Object.fromEntries(
   Object.entries(TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA)
-    .map(([field, rule]) => [field, rule.quantum]),
+    .map(([field, rule]: DynamicBoundaryValue) => [field, rule.quantum]),
 ));
 
-function requireFinite(name, value) {
+function requireFinite(name: DynamicBoundaryValue, value: DynamicBoundaryValue) {
   if (!Number.isFinite(value)) throw new TypeError(`${name} must be finite`);
   return value;
 }
 
-function requirePositive(name, value) {
+function requirePositive(name: DynamicBoundaryValue, value: DynamicBoundaryValue) {
   requireFinite(name, value);
   if (value <= 0) throw new RangeError(`${name} must be > 0`);
   return value;
 }
 
-function codedRangeError(code, message, details) {
+function codedRangeError(code: DynamicBoundaryValue, message: DynamicBoundaryValue, details: DynamicBoundaryValue) {
   const error = new RangeError(message);
-  error.code = code;
-  error.details = details;
+  (error as DynamicBoundaryValue).code = code;
+  (error as DynamicBoundaryValue).details = details;
   return error;
 }
 
-function finiteLerp(start, end, ratio, name) {
+function finiteLerp(start: DynamicBoundaryValue, end: DynamicBoundaryValue, ratio: DynamicBoundaryValue, name: DynamicBoundaryValue) {
   if (ratio <= 0) return start;
   if (ratio >= 1) return end;
   // 凸组合避免先计算 end-start，端点异号且接近 MAX_VALUE 时不会溢出。
   const value = (1 - ratio) * start + ratio * end;
   if (Number.isFinite(value)) return value;
   const error = new RangeError(`${name} exceeds the finite numeric domain`);
-  error.code = "INTERPOLATION_OVERFLOW";
+  (error as DynamicBoundaryValue).code = "INTERPOLATION_OVERFLOW";
   throw error;
 }
 
-function logAddExpZero(value) {
+function logAddExpZero(value: DynamicBoundaryValue) {
   return Math.max(0, value) + Math.log1p(Math.exp(-Math.abs(value)));
 }
 
-export function avaGeneralizedLogistic(timeSeconds, parameters) {
+export function avaGeneralizedLogistic(timeSeconds: DynamicBoundaryValue, parameters: DynamicBoundaryValue) {
   const {
     lowerPitch,
     upperPitch,
@@ -280,7 +282,7 @@ export function avaGeneralizedLogistic(timeSeconds, parameters) {
   return finiteLerp(lowerPitch, upperPitch, unit, "AVA pitch interpolation");
 }
 
-export function avaInflectionSeconds(parameters) {
+export function avaInflectionSeconds(parameters: DynamicBoundaryValue) {
   const { A, B, growthPerSecond, midpointSeconds } = parameters;
   requirePositive("A", A);
   requirePositive("B", B);
@@ -290,11 +292,11 @@ export function avaInflectionSeconds(parameters) {
     - (Math.log(B) - Math.log(A)) / growthPerSecond;
   if (Number.isFinite(inflectionSeconds)) return inflectionSeconds;
   const error = new RangeError("AVA inflection exceeds the finite numeric domain");
-  error.code = "RICHARDS_INFLECTION_OVERFLOW";
+  (error as DynamicBoundaryValue).code = "RICHARDS_INFLECTION_OVERFLOW";
   throw error;
 }
 
-export function avaRichardsUnitAtInflection(timeSeconds, parameters) {
+export function avaRichardsUnitAtInflection(timeSeconds: DynamicBoundaryValue, parameters: DynamicBoundaryValue) {
   const { inflectionSeconds, growthPerSecond, asymmetryB } = parameters;
   requireFinite("timeSeconds", timeSeconds);
   requireFinite("inflectionSeconds", inflectionSeconds);
@@ -306,7 +308,7 @@ export function avaRichardsUnitAtInflection(timeSeconds, parameters) {
   return Math.exp(-logAddExpZero(logInnerTerm) / asymmetryB);
 }
 
-export function normalizedRichardsSegment(timeSeconds, parameters) {
+export function normalizedRichardsSegment(timeSeconds: DynamicBoundaryValue, parameters: DynamicBoundaryValue) {
   const { spanSeconds } = parameters;
   requireFinite("timeSeconds", timeSeconds);
   requirePositive("spanSeconds", spanSeconds);
@@ -319,14 +321,14 @@ export function normalizedRichardsSegment(timeSeconds, parameters) {
   const denominator = q1 - q0;
   if (!Number.isFinite(denominator) || Math.abs(denominator) < 1e-15) {
     const error = new RangeError("normalized Richards segment is numerically degenerate");
-    error.code = "RICHARDS_DEGENERATE_SEGMENT";
+    (error as DynamicBoundaryValue).code = "RICHARDS_DEGENERATE_SEGMENT";
     throw error;
   }
   const qt = avaRichardsUnitAtInflection(timeSeconds, parameters);
   return (qt - q0) / denominator;
 }
 
-export function normalizedRichardsTransition(timeSeconds, fromPitch, toPitch, parameters) {
+export function normalizedRichardsTransition(timeSeconds: DynamicBoundaryValue, fromPitch: DynamicBoundaryValue, toPitch: DynamicBoundaryValue, parameters: DynamicBoundaryValue) {
   requireFinite("fromPitch", fromPitch);
   requireFinite("toPitch", toPitch);
   const unit = normalizedRichardsSegment(timeSeconds, parameters);
@@ -338,7 +340,7 @@ export function normalizedRichardsTransition(timeSeconds, fromPitch, toPitch, pa
   );
 }
 
-function validateTransitionNote(note, label) {
+function validateTransitionNote(note: DynamicBoundaryValue, label: DynamicBoundaryValue) {
   if (!note || typeof note !== "object") throw new TypeError(`${label} must be an object`);
   if (!Number.isSafeInteger(note.indexInGroup) || note.indexInGroup < 0) {
     throw new TypeError(`${label}.indexInGroup must be a non-negative safe integer`);
@@ -357,7 +359,7 @@ function validateTransitionNote(note, label) {
   }
 }
 
-function transitionUnitAt(localSeconds, widthSeconds, curve) {
+function transitionUnitAt(localSeconds: DynamicBoundaryValue, widthSeconds: DynamicBoundaryValue, curve: DynamicBoundaryValue) {
   if (curve.family === "linear") return localSeconds / widthSeconds;
   if (curve.family !== "richards") {
     throw codedRangeError(
@@ -389,7 +391,7 @@ function transitionUnitAt(localSeconds, widthSeconds, curve) {
   });
 }
 
-export function compilePitchDeltaTransition(input) {
+export function compilePitchDeltaTransition(input: DynamicBoundaryValue) {
   const {
     fromNote,
     toNote,
@@ -406,8 +408,8 @@ export function compilePitchDeltaTransition(input) {
   const fromEndBlick = fromNote.onsetBlick + fromNote.durationBlick;
   if (!Number.isSafeInteger(fromEndBlick)) {
     const error = new RangeError("derived fromNote end BLICK exceeds the safe-integer domain");
-    error.code = "INVALID_INTEGER_SEMANTIC_FIELD";
-    error.details = {
+    (error as DynamicBoundaryValue).code = "INVALID_INTEGER_SEMANTIC_FIELD";
+    (error as DynamicBoundaryValue).details = {
       field: "endBlick",
       path: "$/fromNote/endBlick",
       value: fromEndBlick,
@@ -472,7 +474,7 @@ export function compilePitchDeltaTransition(input) {
     );
   }
 
-  const desiredPitchAt = (timeSeconds) => {
+  const desiredPitchAt = (timeSeconds: DynamicBoundaryValue) => {
     requireFinite("timeSeconds", timeSeconds);
     const endpointTolerance = Math.max(1e-15, widthSeconds * Number.EPSILON * 8);
     if (
@@ -531,7 +533,7 @@ export function compilePitchDeltaTransition(input) {
       { timeSeconds: toSeconds, boundarySide: "at" },
     ],
     desiredPitchAt,
-    contributionCentAt(timeSeconds, boundarySide = "auto") {
+    contributionCentAt(timeSeconds: DynamicBoundaryValue, boundarySide: DynamicBoundaryValue = "auto") {
       const desiredPitchSemitone = desiredPitchAt(timeSeconds);
       const useFromScore = timeSeconds < boundarySeconds
         || (timeSeconds === boundarySeconds && boundarySide === "before");
@@ -543,13 +545,13 @@ export function compilePitchDeltaTransition(input) {
   };
 }
 
-export function projectTransitionMandatoryBlickAnchors(input) {
+export function projectTransitionMandatoryBlickAnchors(input: DynamicBoundaryValue) {
   const { spanFromBlick, boundaryBlick, spanToBlick } = input;
   for (const [field, value] of Object.entries({ spanFromBlick, boundaryBlick, spanToBlick })) {
     if (!Number.isSafeInteger(value)) {
       const error = new TypeError(`${field} must be a safe integer`);
-      error.code = "INVALID_INTEGER_SEMANTIC_FIELD";
-      error.details = { field, path: `$/` + field, value };
+      (error as DynamicBoundaryValue).code = "INVALID_INTEGER_SEMANTIC_FIELD";
+      (error as DynamicBoundaryValue).details = { field, path: `$/` + field, value };
       throw error;
     }
   }
@@ -571,7 +573,7 @@ export function projectTransitionMandatoryBlickAnchors(input) {
   ];
 }
 
-function validateSecondOrder(parameters) {
+function validateSecondOrder(parameters: DynamicBoundaryValue) {
   const {
     naturalAngularFrequencyRadPerSecond,
     dampingRatio,
@@ -588,13 +590,13 @@ function validateSecondOrder(parameters) {
   requireFinite("onsetSeconds", onsetSeconds);
 }
 
-function sinc(value) {
+function sinc(value: DynamicBoundaryValue) {
   const squared = value * value;
   if (Math.abs(value) < 1e-4) return 1 - squared / 6 + squared * squared / 120;
   return Math.sin(value) / value;
 }
 
-function overdampedRoot(dampingRatio) {
+function overdampedRoot(dampingRatio: DynamicBoundaryValue) {
   if (dampingRatio < 2) {
     return Math.sqrt((dampingRatio - 1) * (dampingRatio + 1));
   }
@@ -605,13 +607,13 @@ function overdampedRoot(dampingRatio) {
 const LOG_MAX_VALUE = Math.log(Number.MAX_VALUE);
 const LOG_MIN_VALUE = Math.log(Number.MIN_VALUE);
 
-function positiveValueFromLog(logValue) {
+function positiveValueFromLog(logValue: DynamicBoundaryValue) {
   if (logValue > LOG_MAX_VALUE) return Infinity;
   if (logValue < LOG_MIN_VALUE) return 0;
   return Math.exp(logValue);
 }
 
-function signedValueFromLog(signSource, logMagnitude) {
+function signedValueFromLog(signSource: DynamicBoundaryValue, logMagnitude: DynamicBoundaryValue) {
   if (signSource === 0 || logMagnitude < LOG_MIN_VALUE) return 0;
   if (logMagnitude > LOG_MAX_VALUE) {
     return Math.sign(signSource) * Infinity;
@@ -619,8 +621,8 @@ function signedValueFromLog(signSource, logMagnitude) {
   return Math.sign(signSource) * Math.exp(logMagnitude);
 }
 
-function signedProductWithDecay(values, decayMagnitude) {
-  if (decayMagnitude === Infinity || values.some((value) => value === 0)) return 0;
+function signedProductWithDecay(values: DynamicBoundaryValue, decayMagnitude: DynamicBoundaryValue) {
+  if (decayMagnitude === Infinity || values.some((value: DynamicBoundaryValue) => value === 0)) return 0;
   let direct = 1;
   let sign = 1;
   let logMagnitude = -decayMagnitude;
@@ -636,15 +638,15 @@ function signedProductWithDecay(values, decayMagnitude) {
   return signedValueFromLog(sign, logMagnitude);
 }
 
-function representableOscillatoryPhase(logPhase) {
+function representableOscillatoryPhase(logPhase: DynamicBoundaryValue) {
   const phase = positiveValueFromLog(logPhase);
   if (phase !== Infinity) return phase;
   const error = new RangeError("oscillatory phase exceeds the finite numeric domain");
-  error.code = "OSCILLATORY_PHASE_OVERFLOW";
+  (error as DynamicBoundaryValue).code = "OSCILLATORY_PHASE_OVERFLOW";
   throw error;
 }
 
-function overdampedScaleProducts(omega, dampingRatio, root, localSeconds) {
+function overdampedScaleProducts(omega: DynamicBoundaryValue, dampingRatio: DynamicBoundaryValue, root: DynamicBoundaryValue, localSeconds: DynamicBoundaryValue) {
   // ζ-r = 1/(ζ+r)，该写法不会在有限大 ζ 下先把 ζ+r 加成 Infinity。
   const inverseRateSum = (1 / dampingRatio) / (1 + root / dampingRatio);
   const logTime = Math.log(localSeconds);
@@ -658,7 +660,7 @@ function overdampedScaleProducts(omega, dampingRatio, root, localSeconds) {
   };
 }
 
-function overdampedImpulseValue(numerator, localSeconds, factors) {
+function overdampedImpulseValue(numerator: DynamicBoundaryValue, localSeconds: DynamicBoundaryValue, factors: DynamicBoundaryValue) {
   if (numerator === 0 || factors.slow === Infinity) return 0;
   const decay = Math.exp(-factors.slow);
   const shape = factors.gap === 0
@@ -681,7 +683,7 @@ function overdampedImpulseValue(numerator, localSeconds, factors) {
   );
 }
 
-export function secondOrderImpulse(timeSeconds, parameters) {
+export function secondOrderImpulse(timeSeconds: DynamicBoundaryValue, parameters: DynamicBoundaryValue) {
   validateSecondOrder(parameters);
   requireFinite("timeSeconds", timeSeconds);
   const localSeconds = timeSeconds - (parameters.onsetSeconds ?? 0);
@@ -728,7 +730,7 @@ export function secondOrderImpulse(timeSeconds, parameters) {
   return overdampedImpulseValue(numerator, localSeconds, factors);
 }
 
-export function secondOrderImpulseDerivative(timeSeconds, parameters) {
+export function secondOrderImpulseDerivative(timeSeconds: DynamicBoundaryValue, parameters: DynamicBoundaryValue) {
   validateSecondOrder(parameters);
   requireFinite("timeSeconds", timeSeconds);
   const localSeconds = timeSeconds - (parameters.onsetSeconds ?? 0);
@@ -771,7 +773,7 @@ export function secondOrderImpulseDerivative(timeSeconds, parameters) {
   return signedProductWithDecay([numerator, derivativeShape], factors.slow);
 }
 
-export function firstPeakAngularFactor(dampingRatio) {
+export function firstPeakAngularFactor(dampingRatio: DynamicBoundaryValue) {
   requireFinite("dampingRatio", dampingRatio);
   if (dampingRatio < 0) throw new RangeError("dampingRatio must be >= 0");
   if (dampingRatio === 1) return 1;
@@ -783,7 +785,7 @@ export function firstPeakAngularFactor(dampingRatio) {
   return Math.acosh(dampingRatio) / root;
 }
 
-function cubicSmoothstepToZero(localRatio) {
+function cubicSmoothstepToZero(localRatio: DynamicBoundaryValue) {
   const s = localRatio;
   if (s <= 0) return 1;
   if (s >= 1) return 0;
@@ -791,7 +793,7 @@ function cubicSmoothstepToZero(localRatio) {
   return 1 - 3 * (s * s) + 2 * (s * s * s);
 }
 
-export function compileFirstPeakTransient(parameters) {
+export function compileFirstPeakTransient(parameters: DynamicBoundaryValue) {
   const {
     peakSemitone,
     peakTimeSeconds,
@@ -811,8 +813,8 @@ export function compileFirstPeakTransient(parameters) {
     const error = new RangeError(
       "dampingRatio is outside the v1 public transient range [0, 1]",
     );
-    error.code = "DAMPING_RATIO_OUT_OF_V1_RANGE";
-    error.details = { dampingRatio, minimum: 0, maximum: 1 };
+    (error as DynamicBoundaryValue).code = "DAMPING_RATIO_OUT_OF_V1_RANGE";
+    (error as DynamicBoundaryValue).details = { dampingRatio, minimum: 0, maximum: 1 };
     throw error;
   }
   requirePositive("spanSeconds", spanSeconds);
@@ -826,8 +828,8 @@ export function compileFirstPeakTransient(parameters) {
   }
   if (dampingRatio === 0 && tailPolicy === "reject") {
     const error = new RangeError("undamped transients require continuous_taper");
-    error.code = "UNDAMPED_TAIL_REQUIRES_TAPER";
-    error.details = { dampingRatio, tailPolicy };
+    (error as DynamicBoundaryValue).code = "UNDAMPED_TAIL_REQUIRES_TAPER";
+    (error as DynamicBoundaryValue).details = { dampingRatio, tailPolicy };
     throw error;
   }
   if (
@@ -835,8 +837,8 @@ export function compileFirstPeakTransient(parameters) {
     && peakTimeSeconds > spanSeconds * (1 - TRANSIENT_TAPER_RATIO)
   ) {
     const error = new RangeError("continuous taper would alter the requested first peak");
-    error.code = "TAPER_OVERLAPS_PEAK";
-    error.details = {
+    (error as DynamicBoundaryValue).code = "TAPER_OVERLAPS_PEAK";
+    (error as DynamicBoundaryValue).details = {
       peakTimeSeconds,
       taperStartSeconds: spanSeconds * (1 - TRANSIENT_TAPER_RATIO),
       spanSeconds,
@@ -846,13 +848,13 @@ export function compileFirstPeakTransient(parameters) {
   }
 
   const omega = firstPeakAngularFactor(dampingRatio) / peakTimeSeconds;
-  const unitParameters = {
+  const unitParameters: DynamicBoundaryValue = {
     naturalAngularFrequencyRadPerSecond: omega,
     dampingRatio,
     numeratorRatePerSecond: 1,
   };
   const unitPeak = secondOrderImpulse(peakTimeSeconds, unitParameters);
-  const modelParameters = {
+  const modelParameters: DynamicBoundaryValue = {
     ...unitParameters,
     numeratorRatePerSecond: peakSemitone / unitPeak,
   };
@@ -869,8 +871,8 @@ export function compileFirstPeakTransient(parameters) {
     )
   ) {
     const error = new RangeError("second-order tail has not settled inside spanSeconds");
-    error.code = "TAIL_NOT_SETTLED";
-    error.details = {
+    (error as DynamicBoundaryValue).code = "TAIL_NOT_SETTLED";
+    (error as DynamicBoundaryValue).details = {
       spanSeconds,
       observedTailSemitone: rawAtSpan,
       observedTailSlopeSemitonePerSecond: rawSlopeAtSpan,
@@ -883,7 +885,7 @@ export function compileFirstPeakTransient(parameters) {
   const taperDuration = spanSeconds * TRANSIENT_TAPER_RATIO;
   const taperStart = spanSeconds - taperDuration;
 
-  function valueAt(timeSeconds) {
+  function valueAt(timeSeconds: DynamicBoundaryValue) {
     requireFinite("timeSeconds", timeSeconds);
     const localSeconds = timeSeconds - onsetSeconds;
     if (localSeconds < 0 || localSeconds > spanSeconds) return 0;
@@ -920,13 +922,13 @@ export function compileFirstPeakTransient(parameters) {
   };
 }
 
-function raisedCosineRamp(unit) {
+function raisedCosineRamp(unit: DynamicBoundaryValue) {
   if (unit <= 0) return 0;
   if (unit >= 1) return 1;
   return 0.5 - 0.5 * Math.cos(Math.PI * unit);
 }
 
-export function integratedLinearFrequencyPhase(localSeconds, parameters) {
+export function integratedLinearFrequencyPhase(localSeconds: DynamicBoundaryValue, parameters: DynamicBoundaryValue) {
   const { durationSeconds, rateStartHz, rateEndHz, phaseRad = 0 } = parameters;
   requirePositive("durationSeconds", durationSeconds);
   requirePositive("rateStartHz", rateStartHz);
@@ -945,11 +947,11 @@ export function integratedLinearFrequencyPhase(localSeconds, parameters) {
   const phase = phaseRad + 2 * Math.PI * cycles;
   if (Number.isFinite(phase)) return phase;
   const error = new RangeError("oscillatory phase exceeds the finite numeric domain");
-  error.code = "OSCILLATORY_PHASE_OVERFLOW";
+  (error as DynamicBoundaryValue).code = "OSCILLATORY_PHASE_OVERFLOW";
   throw error;
 }
 
-function normalizedFadeDurations(durationSeconds, fadeInSeconds, fadeOutSeconds) {
+function normalizedFadeDurations(durationSeconds: DynamicBoundaryValue, fadeInSeconds: DynamicBoundaryValue, fadeOutSeconds: DynamicBoundaryValue) {
   if (fadeInSeconds <= durationSeconds - fadeOutSeconds) {
     return { fadeInSeconds, fadeOutSeconds };
   }
@@ -963,7 +965,7 @@ function normalizedFadeDurations(durationSeconds, fadeInSeconds, fadeOutSeconds)
   const largerDuration = durationSeconds / (1 + ratio);
   if (!(smallerDuration > 0) || !(largerDuration > 0)) {
     const error = new RangeError("normalized vibrato fade is below numeric resolution");
-    error.code = "VIBRATO_FADE_RESOLUTION_OVERFLOW";
+    (error as DynamicBoundaryValue).code = "VIBRATO_FADE_RESOLUTION_OVERFLOW";
     throw error;
   }
   return fadeInIsSmaller
@@ -971,7 +973,7 @@ function normalizedFadeDurations(durationSeconds, fadeInSeconds, fadeOutSeconds)
     : { fadeInSeconds: largerDuration, fadeOutSeconds: smallerDuration };
 }
 
-export function timeVaryingVibrato(timeSeconds, parameters) {
+export function timeVaryingVibrato(timeSeconds: DynamicBoundaryValue, parameters: DynamicBoundaryValue) {
   const {
     startSeconds,
     endSeconds,
@@ -1002,7 +1004,7 @@ export function timeVaryingVibrato(timeSeconds, parameters) {
   const durationSeconds = endSeconds - startSeconds;
   if (!Number.isFinite(durationSeconds)) {
     const error = new RangeError("vibrato span exceeds the finite numeric domain");
-    error.code = "VIBRATO_SPAN_OVERFLOW";
+    (error as DynamicBoundaryValue).code = "VIBRATO_SPAN_OVERFLOW";
     throw error;
   }
   const localSeconds = timeSeconds - startSeconds;
@@ -1039,27 +1041,27 @@ export function timeVaryingVibrato(timeSeconds, parameters) {
   const value = envelope * center + envelope * depth * Math.sin(phase);
   if (Number.isFinite(value)) return value;
   const error = new RangeError("vibrato output exceeds the finite numeric domain");
-  error.code = "VIBRATO_OUTPUT_OVERFLOW";
+  (error as DynamicBoundaryValue).code = "VIBRATO_OUTPUT_OVERFLOW";
   throw error;
 }
 
-export function buildCorrectionTargetCent(baselineComputedMidi, contributionCent) {
+export function buildCorrectionTargetCent(baselineComputedMidi: DynamicBoundaryValue, contributionCent: DynamicBoundaryValue) {
   if (baselineComputedMidi.length !== contributionCent.length) {
     throw new RangeError("baseline and contribution lengths differ");
   }
-  return baselineComputedMidi.map((midi, index) => {
+  return baselineComputedMidi.map((midi: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
     if (!Number.isFinite(midi) || !Number.isFinite(contributionCent[index])) return null;
     const targetCent = midi * 100 + contributionCent[index];
     return Number.isFinite(targetCent) ? targetCent : null;
   });
 }
 
-export function splitFiniteRuns(mask, minimumRunFrames = 1) {
+export function splitFiniteRuns(mask: DynamicBoundaryValue, minimumRunFrames: DynamicBoundaryValue = 1) {
   if (!Number.isSafeInteger(minimumRunFrames) || minimumRunFrames < 1) {
     throw new RangeError("minimumRunFrames must be a positive safe integer");
   }
-  const runs = [];
-  let start = null;
+  const runs: DynamicBoundaryValue = [];
+  let start: DynamicBoundaryValue = null;
   for (let index = 0; index <= mask.length; index++) {
     if (index < mask.length && mask[index]) {
       if (start === null) start = index;
@@ -1073,11 +1075,11 @@ export function splitFiniteRuns(mask, minimumRunFrames = 1) {
   return runs;
 }
 
-function buildSecondDifferencePenalty(length) {
+function buildSecondDifferencePenalty(length: DynamicBoundaryValue) {
   const penalty = Array.from({ length }, () => Array(length).fill(0));
   for (let row = 0; row + 2 < length; row++) {
-    const indices = [row, row + 1, row + 2];
-    const coefficients = [1, -2, 1];
+    const indices: DynamicBoundaryValue = [row, row + 1, row + 2];
+    const coefficients: DynamicBoundaryValue = [1, -2, 1];
     for (let left = 0; left < 3; left++) {
       for (let right = 0; right < 3; right++) {
         penalty[indices[left]][indices[right]] += coefficients[left] * coefficients[right];
@@ -1087,7 +1089,7 @@ function buildSecondDifferencePenalty(length) {
   return penalty;
 }
 
-function choleskySolve(matrix, vector) {
+function choleskySolve(matrix: DynamicBoundaryValue, vector: DynamicBoundaryValue) {
   const length = vector.length;
   const lower = Array.from({ length }, () => Array(length).fill(0));
   for (let row = 0; row < length; row++) {
@@ -1098,13 +1100,13 @@ function choleskySolve(matrix, vector) {
       }
       if (!Number.isFinite(value)) {
         const error = new RangeError("correction normal equation exceeds numeric range");
-        error.code = "CORRECTION_NUMERIC_OVERFLOW";
+        (error as DynamicBoundaryValue).code = "CORRECTION_NUMERIC_OVERFLOW";
         throw error;
       }
       if (row === column) {
         if (!(value > 0)) {
           const error = new RangeError("normal equation is not positive definite");
-          error.code = "SOLVER_NOT_POSITIVE_DEFINITE";
+          (error as DynamicBoundaryValue).code = "SOLVER_NOT_POSITIVE_DEFINITE";
           throw error;
         }
         lower[row][column] = Math.sqrt(value);
@@ -1123,7 +1125,7 @@ function choleskySolve(matrix, vector) {
     intermediate[row] = value / lower[row][row];
     if (!Number.isFinite(intermediate[row])) {
       const error = new RangeError("correction forward solve exceeds numeric range");
-      error.code = "CORRECTION_NUMERIC_OVERFLOW";
+      (error as DynamicBoundaryValue).code = "CORRECTION_NUMERIC_OVERFLOW";
       throw error;
     }
   }
@@ -1137,25 +1139,25 @@ function choleskySolve(matrix, vector) {
     solution[row] = value / lower[row][row];
     if (!Number.isFinite(solution[row])) {
       const error = new RangeError("correction backward solve exceeds numeric range");
-      error.code = "CORRECTION_NUMERIC_OVERFLOW";
+      (error as DynamicBoundaryValue).code = "CORRECTION_NUMERIC_OVERFLOW";
       throw error;
     }
   }
   return solution;
 }
 
-function solveCorrectionRun(currentControlCent, errorCent, parameters) {
+function solveCorrectionRun(currentControlCent: DynamicBoundaryValue, errorCent: DynamicBoundaryValue, parameters: DynamicBoundaryValue) {
   const { smoothnessLambda, magnitudeMu, dataWeight } = parameters;
   const length = currentControlCent.length;
   // 稠密矩阵只作为小规模 oracle；生产实现应使用五对角 O(n) 求解器。
   const penalty = buildSecondDifferencePenalty(length);
-  const matrix = Array.from({ length }, (_, row) => (
-    Array.from({ length }, (_, column) => (
+  const matrix = Array.from({ length }, (_: DynamicBoundaryValue, row: DynamicBoundaryValue) => (
+    Array.from({ length }, (_: DynamicBoundaryValue, column: DynamicBoundaryValue) => (
       smoothnessLambda * penalty[row][column]
       + (row === column ? dataWeight + magnitudeMu : 0)
     ))
   ));
-  const vector = Array.from({ length }, (_, row) => {
+  const vector = Array.from({ length }, (_: DynamicBoundaryValue, row: DynamicBoundaryValue) => {
     let penaltyOnCurrent = 0;
     for (let column = 0; column < length; column++) {
       penaltyOnCurrent += penalty[row][column] * currentControlCent[column];
@@ -1165,8 +1167,8 @@ function solveCorrectionRun(currentControlCent, errorCent, parameters) {
   try {
     return choleskySolve(matrix, vector);
   } catch (error) {
-    if (error?.code === "SOLVER_NOT_POSITIVE_DEFINITE") {
-      error.details = {
+    if ((error as DynamicBoundaryValue)?.code === "SOLVER_NOT_POSITIVE_DEFINITE") {
+      (error as DynamicBoundaryValue).details = {
         smoothnessLambda,
         magnitudeMu,
         dataWeight,
@@ -1186,7 +1188,7 @@ const CORRECTION_PARAMETER_FIELDS = new Set([
   "smoothnessLambda",
 ]);
 
-export function solveOpenLoopCorrection(input, parameters = {}) {
+export function solveOpenLoopCorrection(input: DynamicBoundaryValue, parameters: DynamicBoundaryValue = {}) {
   const {
     targetAbsoluteCent,
     observedComputedMidi,
@@ -1202,13 +1204,13 @@ export function solveOpenLoopCorrection(input, parameters = {}) {
   for (const parameter of Object.keys(parameters)) {
     if (!CORRECTION_PARAMETER_FIELDS.has(parameter)) {
       const error = new TypeError(`unknown correction parameter: ${parameter}`);
-      error.code = "INVALID_ARGUMENTS";
-      error.details = { parameter };
+      (error as DynamicBoundaryValue).code = "INVALID_ARGUMENTS";
+      (error as DynamicBoundaryValue).details = { parameter };
       throw error;
     }
   }
 
-  const options = {
+  const options: DynamicBoundaryValue = {
     smoothnessLambda: parameters.smoothnessLambda ?? 1,
     magnitudeMu: parameters.magnitudeMu ?? 0.01,
     dataWeight: parameters.dataWeight ?? 1,
@@ -1229,7 +1231,7 @@ export function solveOpenLoopCorrection(input, parameters = {}) {
   }
   requirePositive("maxAbsCorrectionCent", options.maxAbsCorrectionCent);
 
-  const mask = targetAbsoluteCent.map((target, index) => {
+  const mask = targetAbsoluteCent.map((target: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
     const observedCent = observedComputedMidi[index] * 100;
     const errorCent = target - observedCent;
     return Number.isFinite(target)
@@ -1246,8 +1248,8 @@ export function solveOpenLoopCorrection(input, parameters = {}) {
   );
   if (finiteCount < requiredFiniteCount) {
     const error = new RangeError("computed pitch coverage is below minimumCoverage");
-    error.code = "INSUFFICIENT_COMPUTED_PITCH";
-    error.details = {
+    (error as DynamicBoundaryValue).code = "INSUFFICIENT_COMPUTED_PITCH";
+    (error as DynamicBoundaryValue).details = {
       reason: "FINITE_FRAME_REQUIREMENT_NOT_MET",
       observedCoverage: coverage,
       requiredCoverage: options.minimumCoverage,
@@ -1259,15 +1261,15 @@ export function solveOpenLoopCorrection(input, parameters = {}) {
 
   const allFiniteRuns = splitFiniteRuns(mask, 1);
   const runs = allFiniteRuns.filter(
-    (run) => run.endExclusive - run.start >= options.minimumRunFrames,
+    (run: DynamicBoundaryValue) => run.endExclusive - run.start >= options.minimumRunFrames,
   );
   const skippedRuns = allFiniteRuns.filter(
-    (run) => run.endExclusive - run.start < options.minimumRunFrames,
+    (run: DynamicBoundaryValue) => run.endExclusive - run.start < options.minimumRunFrames,
   );
   if (runs.length === 0) {
     const error = new RangeError("all finite runs are shorter than minimumRunFrames");
-    error.code = "INSUFFICIENT_COMPUTED_PITCH";
-    error.details = {
+    (error as DynamicBoundaryValue).code = "INSUFFICIENT_COMPUTED_PITCH";
+    (error as DynamicBoundaryValue).details = {
       reason: "NO_ELIGIBLE_FINITE_RUN",
       observedCoverage: coverage,
       requiredCoverage: options.minimumCoverage,
@@ -1281,7 +1283,7 @@ export function solveOpenLoopCorrection(input, parameters = {}) {
     const current = currentPitchDeltaCent.slice(run.start, run.endExclusive);
     const error = targetAbsoluteCent
       .slice(run.start, run.endExclusive)
-      .map((target, localIndex) => (
+      .map((target: DynamicBoundaryValue, localIndex: DynamicBoundaryValue) => (
         target - observedComputedMidi[run.start + localIndex] * 100
       ));
     const solved = solveCorrectionRun(current, error, options);
@@ -1296,17 +1298,17 @@ export function solveOpenLoopCorrection(input, parameters = {}) {
   return { coverage, finiteCount, runs, skippedRuns, correctionCent };
 }
 
-function numericRuleForKey(key, path, value) {
+function numericRuleForKey(key: DynamicBoundaryValue, path: DynamicBoundaryValue, value: DynamicBoundaryValue) {
   if (Object.hasOwn(TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA, key)) {
     return TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA[key];
   }
   const error = new RangeError(`numeric semantic field ${path} is not registered`);
-  error.code = "UNQUANTIZED_SEMANTIC_FIELD";
-  error.details = { field: key, path, value };
+  (error as DynamicBoundaryValue).code = "UNQUANTIZED_SEMANTIC_FIELD";
+  (error as DynamicBoundaryValue).details = { field: key, path, value };
   throw error;
 }
 
-function quantizeNumber(value, quantum) {
+function quantizeNumber(value: DynamicBoundaryValue, quantum: DynamicBoundaryValue) {
   const decimalPlaces = Math.max(0, Math.round(-Math.log10(quantum)));
   const scaled = value / quantum;
   const rounded = Number.isFinite(scaled) ? Math.round(scaled) * quantum : value;
@@ -1314,13 +1316,13 @@ function quantizeNumber(value, quantum) {
   return Object.is(quantized, -0) ? 0 : quantized;
 }
 
-function escapeJsonPointerSegment(value) {
+function escapeJsonPointerSegment(value: DynamicBoundaryValue) {
   return value.replaceAll("~", "~0").replaceAll("/", "~1");
 }
 
-function normalizeSemanticValue(value, key = "", path = "$", quantizationTrace = []) {
+function normalizeSemanticValue(value: DynamicBoundaryValue, key: DynamicBoundaryValue = "", path: DynamicBoundaryValue = "$", quantizationTrace: DynamicBoundaryValue = []) : DynamicBoundaryValue {
   if (Array.isArray(value)) {
-    return value.map((item, index) => normalizeSemanticValue(
+    return value.map((item: DynamicBoundaryValue, index: DynamicBoundaryValue) : DynamicBoundaryValue => normalizeSemanticValue(
       item,
       key,
       `${path}/${index}`,
@@ -1328,7 +1330,7 @@ function normalizeSemanticValue(value, key = "", path = "$", quantizationTrace =
     ));
   }
   if (value && typeof value === "object") {
-    const output = {};
+    const output: DynamicBoundaryValue = {};
     for (const childKey of Object.keys(value).sort()) {
       if (
         path === "$"
@@ -1348,8 +1350,8 @@ function normalizeSemanticValue(value, key = "", path = "$", quantizationTrace =
     const rule = numericRuleForKey(key, path, value);
     if (rule.domain === "safe_integer" && !Number.isSafeInteger(value)) {
       const error = new TypeError(`numeric semantic field ${path} must be a safe integer`);
-      error.code = "INVALID_INTEGER_SEMANTIC_FIELD";
-      error.details = { field: key, path, value };
+      (error as DynamicBoundaryValue).code = "INVALID_INTEGER_SEMANTIC_FIELD";
+      (error as DynamicBoundaryValue).details = { field: key, path, value };
       throw error;
     }
     const normalized = rule.domain === "safe_integer"
@@ -1369,7 +1371,7 @@ function normalizeSemanticValue(value, key = "", path = "$", quantizationTrace =
   return value;
 }
 
-function canonicalValueAt(semantic, field) {
+function canonicalValueAt(semantic: DynamicBoundaryValue, field: DynamicBoundaryValue) {
   for (const container of [semantic, semantic.model, semantic.span]) {
     if (container && typeof container === "object" && Object.hasOwn(container, field)) {
       return container[field];
@@ -1378,7 +1380,7 @@ function canonicalValueAt(semantic, field) {
   return undefined;
 }
 
-function assertCanonicalOrder(semantic, leftField, rightField) {
+function assertCanonicalOrder(semantic: DynamicBoundaryValue, leftField: DynamicBoundaryValue, rightField: DynamicBoundaryValue) {
   const left = canonicalValueAt(semantic, leftField);
   const right = canonicalValueAt(semantic, rightField);
   if (left === undefined || right === undefined || left < right) return;
@@ -1393,7 +1395,7 @@ function assertCanonicalOrder(semantic, leftField, rightField) {
   );
 }
 
-function validateCanonicalTechnique(semantic) {
+function validateCanonicalTechnique(semantic: DynamicBoundaryValue) {
   assertCanonicalOrder(semantic, "startRatio", "endRatio");
   assertCanonicalOrder(semantic, "fromSeconds", "toSeconds");
   assertCanonicalOrder(semantic, "startSeconds", "endSeconds");
@@ -1432,26 +1434,26 @@ function validateCanonicalTechnique(semantic) {
   }
 }
 
-export function canonicalizeTechniques(techniques) {
+export function canonicalizeTechniques(techniques: DynamicBoundaryValue) {
   // 先量化语义 IR，再计算哈希，避免“同 key、不同执行值”。
-  const normalized = techniques.map((technique) => {
+  const normalized = techniques.map((technique: DynamicBoundaryValue) => {
     const priority = technique.priority ?? 0;
     if (!Number.isSafeInteger(priority)) {
       const error = new TypeError("priority must be a safe integer");
-      error.code = "INVALID_INTEGER_SEMANTIC_FIELD";
-      error.details = { field: "priority", path: "$/priority", value: priority };
+      (error as DynamicBoundaryValue).code = "INVALID_INTEGER_SEMANTIC_FIELD";
+      (error as DynamicBoundaryValue).details = { field: "priority", path: "$/priority", value: priority };
       throw error;
     }
-    const quantizationTrace = [];
+    const quantizationTrace: DynamicBoundaryValue = [];
     const semantic = normalizeSemanticValue(technique, "", "$", quantizationTrace);
     validateCanonicalTechnique(semantic);
     const canonicalKey = contentHash(semantic);
-    const source = {};
+    const source: DynamicBoundaryValue = {};
     if (Object.hasOwn(technique, "id")) source.id = technique.id;
     if (Object.hasOwn(technique, "requestIndex")) source.requestIndex = technique.requestIndex;
     return { priority, canonicalKey, semantic, source, quantizationTrace };
   });
-  normalized.sort((left, right) => (
+  normalized.sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => (
     left.priority - right.priority || left.canonicalKey.localeCompare(right.canonicalKey)
   ));
   for (let index = 1; index < normalized.length; index++) {
@@ -1462,8 +1464,8 @@ export function canonicalizeTechniques(techniques) {
       && previous.canonicalKey === current.canonicalKey
     ) {
       const error = new RangeError("techniques collide after canonical quantization");
-      error.code = "DUPLICATE_TECHNIQUE";
-      error.details = {
+      (error as DynamicBoundaryValue).code = "DUPLICATE_TECHNIQUE";
+      (error as DynamicBoundaryValue).details = {
         priority: current.priority,
         canonicalKey: current.canonicalKey,
         left: {
@@ -1478,7 +1480,7 @@ export function canonicalizeTechniques(techniques) {
       throw error;
     }
   }
-  return normalized.map(({ priority, canonicalKey, semantic }, index) => ({
+  return normalized.map(({ priority, canonicalKey, semantic }: DynamicBoundaryValue, index: DynamicBoundaryValue) => ({
     id: `tech_${index}`,
     priority,
     canonicalKey,

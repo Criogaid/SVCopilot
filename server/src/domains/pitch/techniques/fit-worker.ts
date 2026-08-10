@@ -1,3 +1,5 @@
+type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
+
 import { contentHash } from "../../../foundation/canonical-json.js";
 import { deepFreezeJsonValue as deepFreeze } from "../../../foundation/deep-freeze.js";
 import { richardsTransition } from "./richards.js";
@@ -26,7 +28,7 @@ export const FIT_WORKER_LIMITS = Object.freeze({
 });
 export const FIT_IDENTIFIABILITY_MAX_NORMALIZED_SPREAD = 0.1;
 
-const REQUEST_KEYS = [
+const REQUEST_KEYS: DynamicBoundaryValue = [
   "protocolVersion",
   "requestId",
   "operation",
@@ -37,15 +39,15 @@ const REQUEST_KEYS = [
   "limits",
   "seed",
 ];
-const SAMPLE_KEYS = ["timeSeconds", "cents", "mask"];
-const INITIAL_KEYS = [
+const SAMPLE_KEYS: DynamicBoundaryValue = ["timeSeconds", "cents", "mask"];
+const INITIAL_KEYS: DynamicBoundaryValue = [
   "fromSeconds",
   "toSeconds",
   ...FIT_RICHARDS_PARAMETER_NAMES,
 ];
-const LOSS_KEYS = ["kind", "scaleCents"];
-const LIMIT_KEYS = ["maxIterations", "maxStarts", "timeoutMs"];
-const RESULT_KEYS = [
+const LOSS_KEYS: DynamicBoundaryValue = ["kind", "scaleCents"];
+const LIMIT_KEYS: DynamicBoundaryValue = ["maxIterations", "maxStarts", "timeoutMs"];
+const RESULT_KEYS: DynamicBoundaryValue = [
   "protocolVersion",
   "requestId",
   "operation",
@@ -55,10 +57,10 @@ const RESULT_KEYS = [
   "metrics",
   "warnings",
 ];
-const METRIC_KEYS = ["rmseCents", "maxAbsCents", "iterations", "multiStartSpread"];
+const METRIC_KEYS: DynamicBoundaryValue = ["rmseCents", "maxAbsCents", "iterations", "multiStartSpread"];
 const TERMINATIONS = new Set(["converged", "iteration_limit", "timeout", "rejected"]);
 
-export function normalizeFitWorkerRequest(input) {
+export function normalizeFitWorkerRequest(input: DynamicBoundaryValue) {
   assertRecord(input, "$", "INVALID_FIT_WORKER_REQUEST");
   assertExactKeys(input, REQUEST_KEYS, "$", "INVALID_FIT_WORKER_REQUEST");
   if (input.protocolVersion !== FIT_WORKER_PROTOCOL_VERSION) {
@@ -103,11 +105,11 @@ export function normalizeFitWorkerRequest(input) {
   });
 }
 
-export function fitRichardsSegment(input, { now = () => performance.now() } = {}) {
+export function fitRichardsSegment(input: DynamicBoundaryValue, { now = () => performance.now() }: DynamicBoundaryValue = {}) {
   const request = normalizeFitWorkerRequest(input);
   const finiteIndexes = request.samples.mask
-    .map((isFiniteSample, index) => (isFiniteSample ? index : null))
-    .filter((index) => index !== null);
+    .map((isFiniteSample: DynamicBoundaryValue, index: DynamicBoundaryValue) => (isFiniteSample ? index : null))
+    .filter((index: DynamicBoundaryValue) => index !== null);
   if (finiteIndexes.length < FIT_WORKER_LIMITS.minimumFiniteSamples) {
     return terminalResult(request, "rejected", "INSUFFICIENT_FINITE_SAMPLES");
   }
@@ -115,7 +117,7 @@ export function fitRichardsSegment(input, { now = () => performance.now() } = {}
   const deadline = startedAt + request.limits.timeoutMs;
   const state = createFitState(request, finiteIndexes);
   const starts = createStarts(state, request.limits.maxStarts, request.seed);
-  const candidates = [];
+  const candidates: DynamicBoundaryValue = [];
   for (const start of starts) {
     if (now() >= deadline) return terminalResult(request, "timeout", "FIT_TIMEOUT");
     const candidate = optimizeStart(state, start, request.limits.maxIterations, now, deadline);
@@ -125,7 +127,7 @@ export function fitRichardsSegment(input, { now = () => performance.now() } = {}
   if (candidates.length === 0) {
     return terminalResult(request, "rejected", "FIT_NUMERIC_FAILURE");
   }
-  candidates.sort((left, right) => left.objective - right.objective);
+  candidates.sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left.objective - right.objective);
   const best = candidates[0];
   const termination = best.converged ? "converged" : "iteration_limit";
   const metrics = metricsFor(state, best.normalized, best.iterations, multiStartSpread(best, candidates));
@@ -141,7 +143,7 @@ export function fitRichardsSegment(input, { now = () => performance.now() } = {}
   });
 }
 
-export function revalidateFitWorkerResult(input, result) {
+export function revalidateFitWorkerResult(input: DynamicBoundaryValue, result: DynamicBoundaryValue) {
   const request = normalizeFitWorkerRequest(input);
   const normalizedResult = normalizeFitWorkerResult(request, result);
   if (normalizedResult.termination === "rejected" || normalizedResult.termination === "timeout") {
@@ -153,8 +155,8 @@ export function revalidateFitWorkerResult(input, result) {
     });
   }
   const finiteIndexes = request.samples.mask
-    .map((isFiniteSample, index) => (isFiniteSample ? index : null))
-    .filter((index) => index !== null);
+    .map((isFiniteSample: DynamicBoundaryValue, index: DynamicBoundaryValue) => (isFiniteSample ? index : null))
+    .filter((index: DynamicBoundaryValue) => index !== null);
   const state = createFitState(request, finiteIndexes);
   const normalized = normalizedParameters(state, normalizedResult.parameters);
   const canonicalMetrics = metricsFor(
@@ -196,14 +198,14 @@ export function revalidateFitWorkerResult(input, result) {
   });
 }
 
-export function fitWorkerResultHash(result) {
+export function fitWorkerResultHash(result: DynamicBoundaryValue) {
   return contentHash(result);
 }
 
-function normalizeInitial(value) {
+function normalizeInitial(value: DynamicBoundaryValue) {
   assertRecord(value, "$/initial", "INVALID_FIT_WORKER_REQUEST");
   assertExactKeys(value, INITIAL_KEYS, "$/initial", "INVALID_FIT_WORKER_REQUEST");
-  const initial = {};
+  const initial: DynamicBoundaryValue = {};
   for (const name of INITIAL_KEYS) initial[name] = finiteNumber(value[name], `$/initial/${name}`);
   if (initial.toSeconds <= initial.fromSeconds) {
     throw codedError("INVALID_FIT_WORKER_REQUEST", "toSeconds must be after fromSeconds", {
@@ -226,10 +228,10 @@ function normalizeInitial(value) {
   return deepFreeze(initial);
 }
 
-function normalizeBounds(value, initial) {
+function normalizeBounds(value: DynamicBoundaryValue, initial: DynamicBoundaryValue) {
   assertRecord(value, "$/bounds", "INVALID_FIT_WORKER_REQUEST");
   assertExactKeys(value, FIT_RICHARDS_PARAMETER_NAMES, "$/bounds", "INVALID_FIT_WORKER_REQUEST");
-  const bounds = {};
+  const bounds: DynamicBoundaryValue = {};
   for (const name of FIT_RICHARDS_PARAMETER_NAMES) {
     const current = value[name];
     assertRecord(current, `$/bounds/${name}`, "INVALID_FIT_WORKER_REQUEST");
@@ -268,7 +270,7 @@ function normalizeBounds(value, initial) {
   return deepFreeze(bounds);
 }
 
-function normalizeSamples(value, initial) {
+function normalizeSamples(value: DynamicBoundaryValue, initial: DynamicBoundaryValue) {
   assertRecord(value, "$/samples", "INVALID_FIT_WORKER_REQUEST");
   assertExactKeys(value, SAMPLE_KEYS, "$/samples", "INVALID_FIT_WORKER_REQUEST");
   if (
@@ -289,9 +291,9 @@ function normalizeSamples(value, initial) {
       actual: value.timeSeconds.length,
     });
   }
-  const timeSeconds = [];
-  const cents = [];
-  const mask = [];
+  const timeSeconds: DynamicBoundaryValue = [];
+  const cents: DynamicBoundaryValue = [];
+  const mask: DynamicBoundaryValue = [];
   let previous = -Infinity;
   for (let index = 0; index < value.timeSeconds.length; index += 1) {
     const timeSecondsValue = finiteNumber(value.timeSeconds[index], `$/samples/timeSeconds/${index}`);
@@ -330,7 +332,7 @@ function normalizeSamples(value, initial) {
   return deepFreeze({ timeSeconds, cents, mask });
 }
 
-function normalizeLoss(value) {
+function normalizeLoss(value: DynamicBoundaryValue) {
   assertRecord(value, "$/loss", "INVALID_FIT_WORKER_REQUEST");
   assertExactKeys(value, LOSS_KEYS, "$/loss", "INVALID_FIT_WORKER_REQUEST");
   if (value.kind !== "huber") {
@@ -347,10 +349,10 @@ function normalizeLoss(value) {
   return deepFreeze({ kind: "huber", scaleCents });
 }
 
-function normalizeLimits(value) {
+function normalizeLimits(value: DynamicBoundaryValue) {
   assertRecord(value, "$/limits", "INVALID_FIT_WORKER_REQUEST");
   assertExactKeys(value, LIMIT_KEYS, "$/limits", "INVALID_FIT_WORKER_REQUEST");
-  const limits = {};
+  const limits: DynamicBoundaryValue = {};
   for (const [name, maximum] of [
     ["maxIterations", FIT_WORKER_LIMITS.maximumIterations],
     ["maxStarts", FIT_WORKER_LIMITS.maximumStarts],
@@ -368,17 +370,17 @@ function normalizeLimits(value) {
   return deepFreeze(limits);
 }
 
-function createFitState(request, finiteIndexes) {
+function createFitState(request: DynamicBoundaryValue, finiteIndexes: DynamicBoundaryValue) {
   return {
     request,
     finiteIndexes,
-    lower: FIT_RICHARDS_PARAMETER_NAMES.map((name) => request.bounds[name].minimum),
-    upper: FIT_RICHARDS_PARAMETER_NAMES.map((name) => request.bounds[name].maximum),
+    lower: FIT_RICHARDS_PARAMETER_NAMES.map((name: DynamicBoundaryValue) => request.bounds[name].minimum),
+    upper: FIT_RICHARDS_PARAMETER_NAMES.map((name: DynamicBoundaryValue) => request.bounds[name].maximum),
   };
 }
 
-function createStarts(state, maxStarts, seed) {
-  const starts = [normalizedParameters(state, state.request.initial)];
+function createStarts(state: DynamicBoundaryValue, maxStarts: DynamicBoundaryValue, seed: DynamicBoundaryValue) {
+  const starts: DynamicBoundaryValue = [normalizedParameters(state, state.request.initial)];
   const random = seededRandom(seed);
   for (let index = 1; index < maxStarts; index += 1) {
     starts.push(FIT_RICHARDS_PARAMETER_NAMES.map(() => 0.1 + random() * 0.8));
@@ -386,8 +388,8 @@ function createStarts(state, maxStarts, seed) {
   return starts;
 }
 
-function optimizeStart(state, start, maximumIterations, now, deadline) {
-  let normalized = [...start];
+function optimizeStart(state: DynamicBoundaryValue, start: DynamicBoundaryValue, maximumIterations: DynamicBoundaryValue, now: DynamicBoundaryValue, deadline: DynamicBoundaryValue) {
+  let normalized: DynamicBoundaryValue = [...start];
   let objective = objectiveFor(state, normalized);
   let lambda = 0.01;
   for (let iteration = 1; iteration <= maximumIterations; iteration += 1) {
@@ -400,13 +402,13 @@ function optimizeStart(state, start, maximumIterations, now, deadline) {
       lambda = Math.min(lambda * 10, 1e12);
       continue;
     }
-    const candidate = normalized.map((value, index) => clampUnit(value + delta[index]));
+    const candidate = normalized.map((value: DynamicBoundaryValue, index: DynamicBoundaryValue) => clampUnit(value + delta[index]));
     const candidateObjective = objectiveFor(state, candidate);
     if (candidateObjective < objective) {
       normalized = candidate;
       objective = candidateObjective;
       lambda = Math.max(lambda / 10, 1e-12);
-      if (Math.max(...delta.map((value) => Math.abs(value))) < 1e-7) {
+      if (Math.max(...delta.map((value: DynamicBoundaryValue) => Math.abs(value))) < 1e-7) {
         return { normalized, objective, iterations: iteration, converged: true };
       }
       continue;
@@ -416,9 +418,9 @@ function optimizeStart(state, start, maximumIterations, now, deadline) {
   return { normalized, objective, iterations: maximumIterations, converged: false };
 }
 
-function predictionsFor(state, normalized) {
+function predictionsFor(state: DynamicBoundaryValue, normalized: DynamicBoundaryValue) {
   const parameters = parametersFor(state, normalized);
-  const values = [];
+  const values: DynamicBoundaryValue = [];
   try {
     for (const index of state.finiteIndexes) {
       const value = richardsTransition(
@@ -440,7 +442,7 @@ function predictionsFor(state, normalized) {
   return values;
 }
 
-function objectiveFor(state, normalized) {
+function objectiveFor(state: DynamicBoundaryValue, normalized: DynamicBoundaryValue) {
   const predictions = predictionsFor(state, normalized);
   if (!predictions) return Infinity;
   let total = 0;
@@ -452,15 +454,15 @@ function objectiveFor(state, normalized) {
   return total / predictions.length;
 }
 
-function jacobianFor(state, normalized, base) {
+function jacobianFor(state: DynamicBoundaryValue, normalized: DynamicBoundaryValue, base: DynamicBoundaryValue) {
   const jacobian = Array.from(
     { length: FIT_RICHARDS_PARAMETER_NAMES.length },
     () => Array(base.length).fill(0),
   );
   for (let parameterIndex = 0; parameterIndex < FIT_RICHARDS_PARAMETER_NAMES.length; parameterIndex += 1) {
     const step = 1e-5;
-    const positive = [...normalized];
-    const negative = [...normalized];
+    const positive: DynamicBoundaryValue = [...normalized];
+    const negative: DynamicBoundaryValue = [...normalized];
     positive[parameterIndex] = clampUnit(positive[parameterIndex] + step);
     negative[parameterIndex] = clampUnit(negative[parameterIndex] - step);
     const denominator = positive[parameterIndex] - negative[parameterIndex];
@@ -477,7 +479,7 @@ function jacobianFor(state, normalized, base) {
   return jacobian;
 }
 
-function solveNormalEquations(state, predictions, jacobian, lambda) {
+function solveNormalEquations(state: DynamicBoundaryValue, predictions: DynamicBoundaryValue, jacobian: DynamicBoundaryValue, lambda: DynamicBoundaryValue) {
   const count = FIT_RICHARDS_PARAMETER_NAMES.length;
   const matrix = Array.from({ length: count }, () => Array(count).fill(0));
   const vector = Array(count).fill(0);
@@ -496,9 +498,9 @@ function solveNormalEquations(state, predictions, jacobian, lambda) {
   return solveLinearSystem(matrix, vector);
 }
 
-function solveLinearSystem(matrix, vector) {
+function solveLinearSystem(matrix: DynamicBoundaryValue, vector: DynamicBoundaryValue) {
   const size = vector.length;
-  const augmented = matrix.map((row, index) => [...row, vector[index]]);
+  const augmented = matrix.map((row: DynamicBoundaryValue, index: DynamicBoundaryValue) => [...row, vector[index]]);
   for (let column = 0; column < size; column += 1) {
     let pivot = column;
     for (let row = column + 1; row < size; row += 1) {
@@ -516,12 +518,12 @@ function solveLinearSystem(matrix, vector) {
       }
     }
   }
-  const solution = augmented.map((row) => row[size]);
+  const solution = augmented.map((row: DynamicBoundaryValue) => row[size]);
   return solution.every(Number.isFinite) ? solution : null;
 }
 
-function parametersFor(state, normalized) {
-  const parameters = {
+function parametersFor(state: DynamicBoundaryValue, normalized: DynamicBoundaryValue) {
+  const parameters: DynamicBoundaryValue = {
     fromSeconds: state.request.initial.fromSeconds,
     toSeconds: state.request.initial.toSeconds,
   };
@@ -533,8 +535,8 @@ function parametersFor(state, normalized) {
   return deepFreeze(parameters);
 }
 
-function normalizedParameters(state, parameters) {
-  const normalized = [];
+function normalizedParameters(state: DynamicBoundaryValue, parameters: DynamicBoundaryValue) {
+  const normalized: DynamicBoundaryValue = [];
   for (const [index, name] of FIT_RICHARDS_PARAMETER_NAMES.entries()) {
     const value = parameters[name];
     const minimum = state.lower[index];
@@ -549,7 +551,7 @@ function normalizedParameters(state, parameters) {
   return normalized;
 }
 
-function metricsFor(state, normalized, iterations, multiStartSpread) {
+function metricsFor(state: DynamicBoundaryValue, normalized: DynamicBoundaryValue, iterations: DynamicBoundaryValue, multiStartSpread: DynamicBoundaryValue) {
   const predictions = predictionsFor(state, normalized);
   if (!predictions) {
     throw codedError("FIT_WORKER_RESULT_MISMATCH", "canonical Richards prediction is not finite");
@@ -570,8 +572,8 @@ function metricsFor(state, normalized, iterations, multiStartSpread) {
   });
 }
 
-function multiStartSpread(best, candidates) {
-  const comparable = candidates.filter((candidate) => (
+function multiStartSpread(best: DynamicBoundaryValue, candidates: DynamicBoundaryValue) {
+  const comparable = candidates.filter((candidate: DynamicBoundaryValue) => (
     candidate.objective <= best.objective + Math.max(1e-9, best.objective * 0.01)
   ));
   let spread = 0;
@@ -583,7 +585,7 @@ function multiStartSpread(best, candidates) {
   return spread;
 }
 
-function normalizeFitWorkerResult(request, value) {
+function normalizeFitWorkerResult(request: DynamicBoundaryValue, value: DynamicBoundaryValue) {
   assertRecord(value, "$", "INVALID_FIT_WORKER_RESULT");
   assertExactKeys(value, RESULT_KEYS, "$", "INVALID_FIT_WORKER_RESULT");
   if (
@@ -610,7 +612,7 @@ function normalizeFitWorkerResult(request, value) {
       path: "$/termination",
     });
   }
-  if (!Array.isArray(value.warnings) || value.warnings.some((warning) => (
+  if (!Array.isArray(value.warnings) || value.warnings.some((warning: DynamicBoundaryValue) => (
     !warning
     || typeof warning !== "object"
     || Array.isArray(warning)
@@ -622,7 +624,7 @@ function normalizeFitWorkerResult(request, value) {
       path: "$/warnings",
     });
   }
-  const warnings = value.warnings.map((warning) => ({ code: warning.code }));
+  const warnings = value.warnings.map((warning: DynamicBoundaryValue) => ({ code: warning.code }));
   if (value.termination === "rejected" || value.termination === "timeout") {
     if (value.parameters !== null) {
       throw codedError("INVALID_FIT_WORKER_RESULT", "terminal non-converged result must omit parameters", {
@@ -660,10 +662,10 @@ function normalizeFitWorkerResult(request, value) {
   });
 }
 
-function normalizeResultParameters(request, value) {
+function normalizeResultParameters(request: DynamicBoundaryValue, value: DynamicBoundaryValue) {
   assertRecord(value, "$/parameters", "INVALID_FIT_WORKER_RESULT");
   assertExactKeys(value, INITIAL_KEYS, "$/parameters", "INVALID_FIT_WORKER_RESULT");
-  const parameters = {};
+  const parameters: DynamicBoundaryValue = {};
   for (const name of INITIAL_KEYS) {
     parameters[name] = finiteNumber(
       value[name],
@@ -692,7 +694,7 @@ function normalizeResultParameters(request, value) {
   return deepFreeze(parameters);
 }
 
-function normalizeMetrics(value) {
+function normalizeMetrics(value: DynamicBoundaryValue) {
   assertRecord(value, "$/metrics", "INVALID_FIT_WORKER_RESULT");
   assertExactKeys(value, METRIC_KEYS, "$/metrics", "INVALID_FIT_WORKER_RESULT");
   const rmseCents = finiteNumber(value.rmseCents, "$/metrics/rmseCents", "INVALID_FIT_WORKER_RESULT");
@@ -724,7 +726,7 @@ function normalizeMetrics(value) {
   });
 }
 
-function normalizeTerminalMetrics(value) {
+function normalizeTerminalMetrics(value: DynamicBoundaryValue) {
   assertRecord(value, "$/metrics", "INVALID_FIT_WORKER_RESULT");
   assertExactKeys(value, METRIC_KEYS, "$/metrics", "INVALID_FIT_WORKER_RESULT");
   if (
@@ -746,7 +748,7 @@ function normalizeTerminalMetrics(value) {
   });
 }
 
-function terminalResult(request, termination, warningCode) {
+function terminalResult(request: DynamicBoundaryValue, termination: DynamicBoundaryValue, warningCode: DynamicBoundaryValue) {
   return deepFreeze({
     protocolVersion: FIT_WORKER_PROTOCOL_VERSION,
     requestId: request.requestId,
@@ -764,7 +766,7 @@ function terminalResult(request, termination, warningCode) {
   });
 }
 
-function assertMetricMatches(actual, expected, path) {
+function assertMetricMatches(actual: DynamicBoundaryValue, expected: DynamicBoundaryValue, path: DynamicBoundaryValue) {
   const tolerance = Math.max(1e-9, Math.abs(expected) * 1e-9);
   if (Math.abs(actual - expected) <= tolerance) return;
   throw codedError("FIT_WORKER_RESULT_MISMATCH", "worker metric does not match canonical recomputation", {
@@ -775,7 +777,7 @@ function assertMetricMatches(actual, expected, path) {
   });
 }
 
-function seededRandom(seed) {
+function seededRandom(seed: DynamicBoundaryValue) {
   let state = seed >>> 0;
   return () => {
     state = (Math.imul(1_664_525, state) + 1_013_904_223) >>> 0;
@@ -783,33 +785,33 @@ function seededRandom(seed) {
   };
 }
 
-function huberLoss(value, scale) {
+function huberLoss(value: DynamicBoundaryValue, scale: DynamicBoundaryValue) {
   const magnitude = Math.abs(value);
   return magnitude <= scale ? 0.5 * value * value : scale * (magnitude - 0.5 * scale);
 }
 
-function clampUnit(value) {
+function clampUnit(value: DynamicBoundaryValue) {
   return Math.max(0, Math.min(1, value));
 }
 
-function finiteNumber(value, path, code = "INVALID_FIT_WORKER_REQUEST") {
+function finiteNumber(value: DynamicBoundaryValue, path: DynamicBoundaryValue, code: DynamicBoundaryValue = "INVALID_FIT_WORKER_REQUEST") {
   if (Number.isFinite(value)) return normalizeNegativeZero(value);
   throw codedError(code, "value must be finite", { path });
 }
 
-function normalizeNegativeZero(value) {
+function normalizeNegativeZero(value: DynamicBoundaryValue) {
   return Object.is(value, -0) ? 0 : value;
 }
 
-function assertRecord(value, path, code) {
+function assertRecord(value: DynamicBoundaryValue, path: DynamicBoundaryValue, code: DynamicBoundaryValue) {
   if (isRecord(value)) return;
   throw codedError(code, "value must be an object", { path });
 }
 
-function assertExactKeys(value, keys, path, code) {
+function assertExactKeys(value: DynamicBoundaryValue, keys: DynamicBoundaryValue, path: DynamicBoundaryValue, code: DynamicBoundaryValue) {
   const actual = Object.keys(value);
-  const missing = keys.filter((key) => !Object.hasOwn(value, key));
-  const unknown = actual.filter((key) => !keys.includes(key));
+  const missing = keys.filter((key: DynamicBoundaryValue) => !Object.hasOwn(value, key));
+  const unknown = actual.filter((key: DynamicBoundaryValue) => !keys.includes(key));
   if (missing.length === 0 && unknown.length === 0) return;
   throw codedError(code, "object fields do not match the protocol", { path, missing, unknown });
 }

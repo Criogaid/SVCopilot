@@ -1,3 +1,5 @@
+type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
+
 import { canonicalHashHex, contentHash } from "../../foundation/canonical-json.js";
 import { inspectComputedPitchSeries } from "./computed-pitch-provenance.js";
 import { deepFreezeJsonValue as deepFreeze } from "../../foundation/deep-freeze.js";
@@ -140,6 +142,7 @@ const PROVENANCE = Object.freeze({
 });
 
 export class PitchGesturePlanService {
+  [key: string]: DynamicBoundaryValue;
   constructor({
     store,
     now = () => Date.now(),
@@ -148,7 +151,7 @@ export class PitchGesturePlanService {
     hostProfile = null,
     hostProfileProvider = null,
     hostProfileHash = null,
-  } = {}) {
+  }: DynamicBoundaryValue = {}) {
     if (!store) throw new Error("PitchGesturePlanService requires the shared SnapshotStore");
     this.store = store;
     this.now = now;
@@ -159,9 +162,9 @@ export class PitchGesturePlanService {
     this.hostProfileHash = hostProfileHash ?? profileHash(hostProfile);
   }
 
-  async plan(request = {}) {
+  async plan(request: DynamicBoundaryValue = {}) {
     const input = normalizePlanRequest(request);
-    const warnings = [];
+    const warnings: DynamicBoundaryValue = [];
     const loaded = resolvePlanSource(this.store, input);
     // 重连后同一版本号也可能不再代表同一宿主产品，故在每次规划时重新选择 profile。
     const hostProfile = this.hostProfileProvider ? this.hostProfileProvider() : this.hostProfile;
@@ -173,7 +176,7 @@ export class PitchGesturePlanService {
       return noChangeResponse(input, warnings);
     }
 
-    const requiresVibratoEnvelope = selected.some(({ gesture }) => gesture.type === "vibrato");
+    const requiresVibratoEnvelope = selected.some(({ gesture }: DynamicBoundaryValue) => gesture.type === "vibrato");
     const baselines = loadCapturedBaselines(loaded, requiresVibratoEnvelope);
     const techniques = buildTechniqueCandidates(selected, loaded, input);
     const ir = buildTechniqueIr({
@@ -210,7 +213,7 @@ export class PitchGesturePlanService {
   }
 }
 
-function normalizePlanRequest(request) {
+function normalizePlanRequest(request: DynamicBoundaryValue) {
   if (!isPlainRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(
     request,
@@ -249,7 +252,7 @@ function normalizePlanRequest(request) {
   };
 }
 
-function normalizeGesture(value, index) {
+function normalizeGesture(value: DynamicBoundaryValue, index: DynamicBoundaryValue) {
   const path = `gestures[${index}]`;
   if (!isPlainRecord(value)) throw codedError("INVALID_ARGUMENTS", `${path} must be an object`);
   if (!PITCH_GESTURE_TYPES.includes(value.type)) {
@@ -260,7 +263,7 @@ function normalizeGesture(value, index) {
   return normalizeVibrato(value, path);
 }
 
-function normalizeTransition(value, path) {
+function normalizeTransition(value: DynamicBoundaryValue, path: DynamicBoundaryValue) {
   assertKnownKeys(value, ["type", "from", "to", "priority", "width", "curve"], path);
   requireNoteIndex(value.from, `${path}.from`);
   requireNoteIndex(value.to, `${path}.to`);
@@ -321,7 +324,7 @@ function normalizeTransition(value, path) {
   };
 }
 
-function normalizeTransient(value, path) {
+function normalizeTransient(value: DynamicBoundaryValue, path: DynamicBoundaryValue) {
   assertKnownKeys(
     value,
     [
@@ -380,7 +383,7 @@ function normalizeTransient(value, path) {
   };
 }
 
-function normalizeVibrato(value, path) {
+function normalizeVibrato(value: DynamicBoundaryValue, path: DynamicBoundaryValue) {
   if (value.source === "explicit_pitch_delta") {
     assertKnownKeys(
       value,
@@ -467,7 +470,7 @@ function normalizeVibrato(value, path) {
   };
 }
 
-function normalizeConstraints(value) {
+function normalizeConstraints(value: DynamicBoundaryValue) {
   const policy = PITCH_GESTURE_REQUEST_POLICY.constraints;
   if (value === undefined) {
     return {
@@ -497,7 +500,7 @@ function normalizeConstraints(value) {
   };
 }
 
-function resolvePlanSource(store, input) {
+function resolvePlanSource(store: DynamicBoundaryValue, input: DynamicBoundaryValue) {
   const stored = store.get(input.contextId);
   if (!stored) throw unknownContextError(store, input.contextId);
   if (stored.context?.kind !== "range") {
@@ -516,12 +519,12 @@ function resolvePlanSource(store, input) {
   if (!Array.isArray(tempoMarks) || tempoMarks.length === 0) {
     throw codedError("INVALID_CONTEXT", "context is missing a usable tempo map");
   }
-  const timeOffsetBlick = occurrence.timeOffsetBlick;
+  const timeOffsetBlick = (occurrence as DynamicBoundaryValue).timeOffsetBlick;
   if (!Number.isSafeInteger(timeOffsetBlick)) {
     throw codedError("INVALID_CONTEXT", "occurrence is missing timeOffsetBlick");
   }
-  const notes = (occurrence.noteFingerprints ?? [])
-    .map((fingerprint) => ({
+  const notes = ((occurrence as DynamicBoundaryValue).noteFingerprints ?? [])
+    .map((fingerprint: DynamicBoundaryValue) => ({
       fingerprint,
       indexInGroup: fingerprint.indexInGroup,
       onsetBlick: fingerprint.onsetBlick,
@@ -530,10 +533,10 @@ function resolvePlanSource(store, input) {
       pitchSemitone: fingerprint.pitch + fingerprint.detuneCents / 100,
       lyrics: fingerprint.lyrics,
     }))
-    .sort((left, right) => left.onsetBlick - right.onsetBlick || left.indexInGroup - right.indexInGroup);
-  const noteByIndex = new Map(notes.map((note) => [note.indexInGroup, note]));
+    .sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left.onsetBlick - right.onsetBlick || left.indexInGroup - right.indexInGroup);
+  const noteByIndex = new Map(notes.map((note: DynamicBoundaryValue) => [note.indexInGroup, note]));
   const semanticEvents = analyzeVocalEventSequence(notes);
-  const eventByIndex = new Map(semanticEvents.events.map((event) => [event.note.indexInGroup, event]));
+  const eventByIndex = new Map(semanticEvents.events.map((event: DynamicBoundaryValue) => [event.note.indexInGroup, event]));
   return {
     stored,
     scope,
@@ -547,11 +550,11 @@ function resolvePlanSource(store, input) {
   };
 }
 
-function resolveAndSelectGestures(gestures, loaded, warnings) {
-  const selected = [];
+function resolveAndSelectGestures(gestures: DynamicBoundaryValue, loaded: DynamicBoundaryValue, warnings: DynamicBoundaryValue) {
+  const selected: DynamicBoundaryValue = [];
   for (const [requestIndex, gesture] of gestures.entries()) {
     const indexes = gesture.type === "transition" ? [gesture.from, gesture.to] : [gesture.note];
-    const notes = indexes.map((index, position) => {
+    const notes = indexes.map((index: DynamicBoundaryValue, position: DynamicBoundaryValue) => {
       const field = gesture.type === "transition" ? (position === 0 ? "from" : "to") : "note";
       resolveNoteIndex(loaded.scope, index, `/gestures/${requestIndex}/${field}`);
       const note = loaded.noteByIndex.get(index);
@@ -559,8 +562,8 @@ function resolveAndSelectGestures(gestures, loaded, warnings) {
       return note;
     });
     const nonMelodic = notes
-      .map((note) => ({ note, event: loaded.eventByIndex.get(note.indexInGroup) }))
-      .find(({ event }) => event && !event.melodicEligible);
+      .map((note: DynamicBoundaryValue) => ({ note, event: loaded.eventByIndex.get(note.indexInGroup) }))
+      .find(({ event }: DynamicBoundaryValue) => event && !event.melodicEligible);
     if (nonMelodic) {
       warnings.push({
         code: "NON_MELODIC_SPECIAL_EVENT_SKIPPED",
@@ -576,7 +579,7 @@ function resolveAndSelectGestures(gestures, loaded, warnings) {
   return selected;
 }
 
-function loadCapturedBaselines(loaded, requiresVibratoEnvelope) {
+function loadCapturedBaselines(loaded: DynamicBoundaryValue, requiresVibratoEnvelope: DynamicBoundaryValue) {
   const parameters = requiredPitchTechniqueAutomationParameters(requiresVibratoEnvelope);
   if (loaded.stored.context.automationCaptured !== true) {
     throw pitchTechniqueCaptureEvidenceRequired(parameters, ["automation"]);
@@ -584,7 +587,7 @@ function loadCapturedBaselines(loaded, requiresVibratoEnvelope) {
   const captured = loaded.stored.context.automationByOccurrence?.[loaded.scope.occurrenceOrdinal] ?? [];
   const baselines = new Map();
   for (const parameter of parameters) {
-    const curve = captured.find((item) => item?.resolvedParameter === parameter);
+    const curve = captured.find((item: DynamicBoundaryValue) => item?.resolvedParameter === parameter);
     if (!curve) throw pitchTechniqueCaptureEvidenceRequired(parameters, [parameter]);
     baselines.set(
       parameter,
@@ -598,8 +601,8 @@ function loadCapturedBaselines(loaded, requiresVibratoEnvelope) {
   return baselines;
 }
 
-function buildTechniqueCandidates(selected, loaded, input) {
-  return selected.map(({ requestIndex, gesture, notes }) => {
+function buildTechniqueCandidates(selected: DynamicBoundaryValue, loaded: DynamicBoundaryValue, input: DynamicBoundaryValue) {
+  return selected.map(({ requestIndex, gesture, notes }: DynamicBoundaryValue) => {
     if (gesture.type === "transition") {
       const [fromNote, toNote] = notes;
       const from = noteWithSeconds(fromNote, loaded);
@@ -736,9 +739,9 @@ function buildTechniqueCandidates(selected, loaded, input) {
   });
 }
 
-function buildTechniqueIr({ input, loaded, techniques, baselines, hostProfileHash }) {
+function buildTechniqueIr({ input, loaded, techniques, baselines, hostProfileHash }: DynamicBoundaryValue) {
   const requiredParameters = requiredPitchTechniqueAutomationParameters(
-    techniques.some((technique) => technique.kind === "vibrato")
+    techniques.some((technique: DynamicBoundaryValue) => technique.kind === "vibrato")
   );
   return normalizeTechniqueIr({
     schemaVersion: 1,
@@ -765,11 +768,11 @@ function buildTechniqueIr({ input, loaded, techniques, baselines, hostProfileHas
         include: [...PITCH_TECHNIQUE_CAPTURE_INCLUDE],
         automationParameters: requiredParameters,
       },
-      baselineGuard: Object.fromEntries(requiredParameters.map((parameter) => [
+      baselineGuard: Object.fromEntries(requiredParameters.map((parameter: DynamicBoundaryValue) => [
         `${parameter}Fingerprint`,
         baselines.get(parameter).fingerprint,
       ])),
-      interpolationEvidence: Object.fromEntries(requiredParameters.map((parameter) => [
+      interpolationEvidence: Object.fromEntries(requiredParameters.map((parameter: DynamicBoundaryValue) => [
         parameter,
         baselines.get(parameter).interpolationEvidence,
       ])),
@@ -778,16 +781,16 @@ function buildTechniqueIr({ input, loaded, techniques, baselines, hostProfileHas
   });
 }
 
-function compileAutomationPlan({ input, loaded, ir, baselines, vibratoGate }) {
-  const warnings = [];
-  const pitchTechniques = ir.techniques.filter((technique) => technique.model.source !== "host_envelope");
-  const envelopeTechniques = ir.techniques.filter((technique) => technique.model.source === "host_envelope");
-  const curves = [];
-  let pitchDetail = null;
+function compileAutomationPlan({ input, loaded, ir, baselines, vibratoGate }: DynamicBoundaryValue) {
+  const warnings: DynamicBoundaryValue = [];
+  const pitchTechniques = ir.techniques.filter((technique: DynamicBoundaryValue) => technique.model.source !== "host_envelope");
+  const envelopeTechniques = ir.techniques.filter((technique: DynamicBoundaryValue) => technique.model.source === "host_envelope");
+  const curves: DynamicBoundaryValue = [];
+  let pitchDetail: DynamicBoundaryValue = null;
   if (pitchTechniques.length > 0) {
     const pitchIr = normalizeTechniqueIr({
       ...ir,
-      techniques: pitchTechniques.map((technique) => ({
+      techniques: pitchTechniques.map((technique: DynamicBoundaryValue) => ({
         id: technique.id,
         kind: technique.kind,
         anchors: technique.anchors,
@@ -813,7 +816,7 @@ function compileAutomationPlan({ input, loaded, ir, baselines, vibratoGate }) {
     curves.push(...envelope.curves);
     warnings.push(...envelope.warnings);
   }
-  const explicit = ir.techniques.filter((technique) => technique.model.source === "explicit_pitch_delta");
+  const explicit = ir.techniques.filter((technique: DynamicBoundaryValue) => technique.model.source === "explicit_pitch_delta");
   if (explicit.length > 0) {
     const suppressed = compileExplicitVibratoSuppression({
       input,
@@ -824,7 +827,7 @@ function compileAutomationPlan({ input, loaded, ir, baselines, vibratoGate }) {
     });
     curves.push(...suppressed.curves);
   }
-  const totalPoints = curves.reduce((total, curve) => total + decodeDense(curve.points).length, 0);
+  const totalPoints = curves.reduce((total: DynamicBoundaryValue, curve: DynamicBoundaryValue) => total + decodeDense(curve.points).length, 0);
   if (totalPoints > input.constraints.maxTotalPoints) {
     throw codedError("PITCH_DELTA_POINT_BUDGET_EXCEEDED", "compiled points exceed constraints.maxTotalPoints", {
       maximum: input.constraints.maxTotalPoints,
@@ -839,23 +842,23 @@ function compileAutomationPlan({ input, loaded, ir, baselines, vibratoGate }) {
   };
 }
 
-function compilePitchDeltaCurves({ input, loaded, ir, baseline }) {
+function compilePitchDeltaCurves({ input, loaded, ir, baseline }: DynamicBoundaryValue) {
   const descriptors = buildPitchDescriptors(ir, loaded, input);
   const mandatory = buildPitchMandatoryAnchors({ descriptors, ir, baseline, loaded, input });
   const grid = buildTechniqueGrid({
     techniques: ir.techniques,
-    mandatoryTimes: mandatory.map((anchor) => anchor.timeSeconds),
+    mandatoryTimes: mandatory.map((anchor: DynamicBoundaryValue) => anchor.timeSeconds),
     baseline,
     loaded,
     maxPoints: input.constraints.maxTotalPoints,
     vibratoRateHz: maximumVibratoRate(ir.techniques),
   });
-  const baselineCents = grid.seconds.map((seconds, index) => (
+  const baselineCents = grid.seconds.map((seconds: DynamicBoundaryValue, index: DynamicBoundaryValue) => (
     grid.finiteMask[index] ? evaluateBaselineAtSeconds(baseline, seconds, loaded) : null
   ));
-  const techniqueValues = ir.techniques.map((technique) => ({
+  const techniqueValues = ir.techniques.map((technique: DynamicBoundaryValue) => ({
     canonicalKey: technique.canonicalKey,
-    values: grid.seconds.map((seconds, index) => (
+    values: grid.seconds.map((seconds: DynamicBoundaryValue, index: DynamicBoundaryValue) => (
       grid.finiteMask[index] ? descriptors.get(technique.canonicalKey).evaluate(seconds) : null
     )),
   }));
@@ -867,7 +870,7 @@ function compilePitchDeltaCurves({ input, loaded, ir, baseline }) {
     baselineCents,
   });
   const evidence = deepFreeze({
-    notes: loaded.notes.map((note) => ({
+    notes: loaded.notes.map((note: DynamicBoundaryValue) => ({
       indexInGroup: note.indexInGroup,
       onsetBlick: note.onsetBlick,
       durationBlick: note.durationBlick,
@@ -900,21 +903,21 @@ function compilePitchDeltaCurves({ input, loaded, ir, baseline }) {
   };
 }
 
-function compileEnvelopeScaleCurves({ input, loaded, techniques, baseline }) {
+function compileEnvelopeScaleCurves({ input, loaded, techniques, baseline }: DynamicBoundaryValue) {
   const grid = buildTechniqueGrid({
     techniques,
-    mandatoryTimes: techniques.flatMap((technique) => [technique.span.fromSeconds, technique.span.toSeconds]),
+    mandatoryTimes: techniques.flatMap((technique: DynamicBoundaryValue) => [technique.span.fromSeconds, technique.span.toSeconds]),
     baseline,
     loaded,
     maxPoints: input.constraints.maxTotalPoints,
     vibratoRateHz: 0,
   });
   const runs = splitGridRuns(grid);
-  const curves = [];
+  const curves: DynamicBoundaryValue = [];
   for (const run of runs) {
-    const points = run.map(({ seconds }) => {
+    const points = run.map(({ seconds }: DynamicBoundaryValue) => {
       const blick = localBlickAtSeconds(seconds, loaded);
-      const factor = techniques.reduce((product, technique) => (
+      const factor = techniques.reduce((product: DynamicBoundaryValue, technique: DynamicBoundaryValue) => (
         seconds >= technique.span.fromSeconds && seconds <= technique.span.toSeconds
           ? product * technique.model.envelopeScale
           : product
@@ -922,11 +925,11 @@ function compileEnvelopeScaleCurves({ input, loaded, techniques, baseline }) {
       return { blick, value: quantize(evaluateCapturedAutomation(baseline, blick) * factor) };
     });
     const normalized = normalizePlannedPoints(points, "vibratoEnv");
-    if (normalized.every((point) => sameValue(point.value, evaluateCapturedAutomation(baseline, point.blick)))) {
+    if (normalized.every((point: DynamicBoundaryValue) => sameValue(point.value, evaluateCapturedAutomation(baseline, point.blick)))) {
       continue;
     }
-    const mandatory = normalized.filter((point) => (
-      techniques.some((technique) => (
+    const mandatory = normalized.filter((point: DynamicBoundaryValue) => (
+      techniques.some((technique: DynamicBoundaryValue) => (
         point.blick === localBlickAtSeconds(technique.span.fromSeconds, loaded)
         || point.blick === localBlickAtSeconds(technique.span.toSeconds, loaded)
       ))
@@ -941,7 +944,7 @@ function compileEnvelopeScaleCurves({ input, loaded, techniques, baseline }) {
   return { curves, warnings: [] };
 }
 
-function compileExplicitVibratoSuppression({ input, loaded, techniques, baseline, gate }) {
+function compileExplicitVibratoSuppression({ input, loaded, techniques, baseline, gate }: DynamicBoundaryValue) {
   if (!gate?.suppression) {
     throw codedError("HOST_SEMANTIC_UNCONFIRMED", "explicit pitchDelta vibrato has no confirmed safe vibratoEnv suppression", {
       semantic: "vibrato.hostEnvelopeWithExplicitPitchDelta",
@@ -950,16 +953,16 @@ function compileExplicitVibratoSuppression({ input, loaded, techniques, baseline
   const value = gate.suppression.value;
   const grid = buildTechniqueGrid({
     techniques,
-    mandatoryTimes: techniques.flatMap((technique) => [technique.span.fromSeconds, technique.span.toSeconds]),
+    mandatoryTimes: techniques.flatMap((technique: DynamicBoundaryValue) => [technique.span.fromSeconds, technique.span.toSeconds]),
     baseline,
     loaded,
     maxPoints: input.constraints.maxTotalPoints,
     vibratoRateHz: 0,
   });
-  const curves = [];
+  const curves: DynamicBoundaryValue = [];
   for (const run of splitGridRuns(grid)) {
     const points = normalizePlannedPoints(
-      run.map(({ seconds }) => ({ blick: localBlickAtSeconds(seconds, loaded), value })),
+      run.map(({ seconds }: DynamicBoundaryValue) => ({ blick: localBlickAtSeconds(seconds, loaded), value })),
       "vibratoEnv",
     );
     curves.push(attachOneHostInterpolation({
@@ -972,7 +975,7 @@ function compileExplicitVibratoSuppression({ input, loaded, techniques, baseline
   return { curves };
 }
 
-function buildPitchDescriptors(ir, loaded, input) {
+function buildPitchDescriptors(ir: DynamicBoundaryValue, loaded: DynamicBoundaryValue, input: DynamicBoundaryValue) {
   const descriptors = new Map();
   for (const technique of ir.techniques) {
     if (technique.kind === "portamento") {
@@ -995,7 +998,7 @@ function buildPitchDescriptors(ir, loaded, input) {
       descriptors.set(technique.canonicalKey, {
         technique,
         compiled,
-        evaluate: (seconds, side = "auto") => evaluateTransitionContribution({
+        evaluate: (seconds: DynamicBoundaryValue, side: DynamicBoundaryValue = "auto") => evaluateTransitionContribution({
           technique,
           compiled,
           seconds,
@@ -1018,14 +1021,14 @@ function buildPitchDescriptors(ir, loaded, input) {
       descriptors.set(technique.canonicalKey, {
         technique,
         compiled,
-        evaluate: (seconds) => compiled.valueAt(seconds) * 100,
+        evaluate: (seconds: DynamicBoundaryValue) => compiled.valueAt(seconds) * 100,
       });
       continue;
     }
     const model = technique.model;
     descriptors.set(technique.canonicalKey, {
       technique,
-      evaluate: (seconds) => timeVaryingVibrato(seconds, {
+      evaluate: (seconds: DynamicBoundaryValue) => timeVaryingVibrato(seconds, {
         startSeconds: model.startSeconds,
         endSeconds: model.endSeconds,
         rateStartHz: model.rateHz,
@@ -1043,7 +1046,7 @@ function buildPitchDescriptors(ir, loaded, input) {
   return descriptors;
 }
 
-function evaluateTransitionContribution({ technique, compiled, seconds, side }) {
+function evaluateTransitionContribution({ technique, compiled, seconds, side }: DynamicBoundaryValue) {
   if (
     seconds < technique.span.fromSeconds - TECHNIQUE_SECOND_QUANTUM
     || seconds > technique.span.toSeconds + TECHNIQUE_SECOND_QUANTUM
@@ -1057,15 +1060,15 @@ function evaluateTransitionContribution({ technique, compiled, seconds, side }) 
   return compiled.contributionCentAt(boundedSeconds, side);
 }
 
-function buildPitchMandatoryAnchors({ descriptors, ir, baseline, loaded, input }) {
-  const anchors = [];
-  const totalAt = (seconds, current = null, side = "auto") => quantize(
+function buildPitchMandatoryAnchors({ descriptors, ir, baseline, loaded, input }: DynamicBoundaryValue) {
+  const anchors: DynamicBoundaryValue = [];
+  const totalAt = (seconds: DynamicBoundaryValue, current: DynamicBoundaryValue = null, side: DynamicBoundaryValue = "auto") => quantize(
     Math.max(
       -ir.composition.maxAbsCents,
       Math.min(
         ir.composition.maxAbsCents,
         [...descriptors.values()].reduce(
-          (total, descriptor) => total + descriptor.evaluate(
+          (total: DynamicBoundaryValue, descriptor: DynamicBoundaryValue) => total + descriptor.evaluate(
             seconds,
             descriptor.technique.canonicalKey === current ? side : "auto",
           ),
@@ -1074,7 +1077,7 @@ function buildPitchMandatoryAnchors({ descriptors, ir, baseline, loaded, input }
       ),
     ),
   );
-  const push = (descriptor, role, seconds, side = "auto", localBlick = null) => {
+  const push = (descriptor: DynamicBoundaryValue, role: DynamicBoundaryValue, seconds: DynamicBoundaryValue, side: DynamicBoundaryValue = "auto", localBlick: DynamicBoundaryValue = null) => {
     const blick = localBlick ?? localBlickAtSeconds(seconds, loaded);
     anchors.push({
       canonicalKey: descriptor.technique.canonicalKey,
@@ -1129,21 +1132,21 @@ function buildPitchMandatoryAnchors({ descriptors, ir, baseline, loaded, input }
       push(descriptor, "fade_in_end", Math.min(technique.span.toSeconds, technique.span.fromSeconds + technique.model.fadeInSeconds));
       push(descriptor, "fade_out_start", Math.max(technique.span.fromSeconds, technique.span.toSeconds - technique.model.fadeOutSeconds));
       const extrema = vibratoExtrema(descriptor, duration, input.constraints.maxTotalPoints);
-      extrema.forEach((seconds, index) => push(descriptor, `extremum_${alphabeticOrdinal(index)}`, seconds));
+      extrema.forEach((seconds: DynamicBoundaryValue, index: DynamicBoundaryValue) => push(descriptor, `extremum_${alphabeticOrdinal(index)}`, seconds));
     }
     push(descriptor, "end", technique.span.toSeconds);
   }
-  return anchors.sort((left, right) => (
+  return anchors.sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => (
     left.timeSeconds - right.timeSeconds
     || left.canonicalKey.localeCompare(right.canonicalKey)
     || left.role.localeCompare(right.role)
   ));
 }
 
-function vibratoExtrema(descriptor, duration, pointBudget) {
+function vibratoExtrema(descriptor: DynamicBoundaryValue, duration: DynamicBoundaryValue, pointBudget: DynamicBoundaryValue) {
   const rate = Math.max(descriptor.technique.model.rateHz, descriptor.technique.model.endRateHz);
   const samples = Math.min(pointBudget, Math.max(8, Math.ceil(duration * rate * 24)));
-  const result = [];
+  const result: DynamicBoundaryValue = [];
   let previous = descriptor.evaluate(descriptor.technique.span.fromSeconds);
   let current = descriptor.evaluate(descriptor.technique.span.fromSeconds + duration / samples);
   for (let index = 1; index < samples; index += 1) {
@@ -1156,7 +1159,7 @@ function vibratoExtrema(descriptor, duration, pointBudget) {
   return result;
 }
 
-function alphabeticOrdinal(index) {
+function alphabeticOrdinal(index: DynamicBoundaryValue) {
   let remaining = index;
   let output = "";
   do {
@@ -1166,12 +1169,12 @@ function alphabeticOrdinal(index) {
   return output;
 }
 
-function buildTechniqueGrid({ techniques, mandatoryTimes, baseline, loaded, maxPoints, vibratoRateHz }) {
-  const spans = mergeSpans(techniques.map((technique) => technique.span));
+function buildTechniqueGrid({ techniques, mandatoryTimes, baseline, loaded, maxPoints, vibratoRateHz }: DynamicBoundaryValue) {
+  const spans = mergeSpans(techniques.map((technique: DynamicBoundaryValue) => technique.span));
   const step = vibratoRateHz > 0
     ? Math.min(BASE_SAMPLE_INTERVAL_SECONDS, 1 / (vibratoRateHz * 24))
     : BASE_SAMPLE_INTERVAL_SECONDS;
-  const samples = [];
+  const samples: DynamicBoundaryValue = [];
   for (const span of spans) {
     const steps = Math.max(1, Math.ceil((span.toSeconds - span.fromSeconds) / step));
     for (let index = 0; index <= steps; index += 1) {
@@ -1203,8 +1206,8 @@ function buildTechniqueGrid({ techniques, mandatoryTimes, baseline, loaded, maxP
     const existing = deduped.get(seconds);
     if (existing === undefined || sample.finite) deduped.set(seconds, sample.finite);
   }
-  const ordered = [...deduped.entries()].sort((left, right) => left[0] - right[0]);
-  const finiteCount = ordered.filter(([, finite]) => finite).length;
+  const ordered = [...deduped.entries()].sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left[0] - right[0]);
+  const finiteCount = ordered.filter(([, finite]: DynamicBoundaryValue) => finite).length;
   if (finiteCount > maxPoints) {
     throw codedError("PITCH_DELTA_POINT_BUDGET_EXCEEDED", "technique sampling exceeds constraints.maxTotalPoints", {
       maximum: maxPoints,
@@ -1212,14 +1215,14 @@ function buildTechniqueGrid({ techniques, mandatoryTimes, baseline, loaded, maxP
     });
   }
   return {
-    seconds: ordered.map(([seconds]) => seconds),
-    finiteMask: ordered.map(([, finite]) => finite),
+    seconds: ordered.map(([seconds]: DynamicBoundaryValue) => seconds),
+    finiteMask: ordered.map(([, finite]: DynamicBoundaryValue) => finite),
   };
 }
 
-function splitGridRuns(grid) {
-  const runs = [];
-  let active = [];
+function splitGridRuns(grid: DynamicBoundaryValue) {
+  const runs: DynamicBoundaryValue = [];
+  let active: DynamicBoundaryValue = [];
   for (let index = 0; index < grid.seconds.length; index += 1) {
     if (!grid.finiteMask[index]) {
       if (active.length > 0) runs.push(active);
@@ -1239,11 +1242,11 @@ function attachHostInterpolation({
   maxFitErrorCent,
   loaded,
   descriptors,
-}) {
-  return curves.map((curve) => {
+}: DynamicBoundaryValue) {
+  return curves.map((curve: DynamicBoundaryValue) => {
     const points = decodeDense(curve.points);
     const mandatoryPoints = mandatoryAnchors
-      .flatMap((anchor) => {
+      .flatMap((anchor: DynamicBoundaryValue) => {
         const blick = anchorLocalBlick(anchor, loaded, descriptors);
         if (blick < curve.range.fromBlick || blick > curve.range.toBlick) return [];
         return [{ blick, value: pointValueAt(points, blick) }];
@@ -1252,7 +1255,7 @@ function attachHostInterpolation({
   });
 }
 
-function attachOneHostInterpolation({ curve, baseline, mandatoryPoints, maxFitErrorCent }) {
+function attachOneHostInterpolation({ curve, baseline, mandatoryPoints, maxFitErrorCent }: DynamicBoundaryValue) {
   const points = decodeDense(curve.points);
   const range = curve.range;
   const finalSupport = replaceAutomationPoints(baseline, range, points);
@@ -1265,10 +1268,10 @@ function attachOneHostInterpolation({ curve, baseline, mandatoryPoints, maxFitEr
     points[0].blick,
     points.at(-1).blick,
     ...baseline.points
-      .filter((point) => point.blick >= range.fromBlick && point.blick <= range.toBlick)
-      .map((point) => point.blick),
+      .filter((point: DynamicBoundaryValue) => point.blick >= range.fromBlick && point.blick <= range.toBlick)
+      .map((point: DynamicBoundaryValue) => point.blick),
   ]).slice(0, HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES);
-  const baselineSamples = baselineBlicks.map((blick) => ({
+  const baselineSamples = baselineBlicks.map((blick: DynamicBoundaryValue) => ({
     blick,
     value: evaluateCapturedAutomation(baseline, blick),
   }));
@@ -1277,7 +1280,7 @@ function attachOneHostInterpolation({ curve, baseline, mandatoryPoints, maxFitEr
     evaluationPoints: finalSupport,
     interpolationMethod: baseline.method,
     defaultValue: baseline.defaultValue,
-    excludedBlicks: mandatory.map((sample) => sample.blick),
+    excludedBlicks: mandatory.map((sample: DynamicBoundaryValue) => sample.blick),
   });
   return {
     ...curve,
@@ -1291,21 +1294,21 @@ function attachOneHostInterpolation({ curve, baseline, mandatoryPoints, maxFitEr
   };
 }
 
-function encodeReplaceCurve(parameter, points) {
+function encodeReplaceCurve(parameter: DynamicBoundaryValue, points: DynamicBoundaryValue) {
   const normalized = normalizePlannedPoints(points, parameter);
   return {
     parameter,
     mode: "replace",
     range: {
       fromBlick: normalized[0].blick,
-      toBlick: normalized.at(-1).blick,
+      toBlick: (normalized as DynamicBoundaryValue).at(-1).blick,
       coordinate: "local",
     },
     points: encodeDense(normalized, DENSE_POINT_PROFILE),
   };
 }
 
-function normalizePlannedPoints(points, parameter) {
+function normalizePlannedPoints(points: DynamicBoundaryValue, parameter: DynamicBoundaryValue) {
   const byBlick = new Map();
   for (const point of points) {
     if (!Number.isSafeInteger(point.blick) || !Number.isFinite(point.value)) {
@@ -1321,9 +1324,9 @@ function normalizePlannedPoints(points, parameter) {
     byBlick.set(point.blick, quantize(point.value));
   }
   const normalized = [...byBlick.entries()]
-    .map(([blick, value]) => ({ blick, value }))
-    .sort((left, right) => left.blick - right.blick);
-  if (normalized.length < 2 || normalized.at(-1).blick <= normalized[0].blick) {
+    .map(([blick, value]: DynamicBoundaryValue) => ({ blick, value }))
+    .sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left.blick - right.blick);
+  if (normalized.length < 2 || (normalized as DynamicBoundaryValue).at(-1).blick <= normalized[0].blick) {
     throw codedError("PITCH_DELTA_RUN_TOO_SHORT", `${parameter} needs two distinct local BLICK points`);
   }
   if (normalized.length > 2000) {
@@ -1332,7 +1335,7 @@ function normalizePlannedPoints(points, parameter) {
   return normalized;
 }
 
-function sealPlanResponse({ input, loaded, ir, compiled, warnings, artifactStore, sessionId }) {
+function sealPlanResponse({ input, loaded, ir, compiled, warnings, artifactStore, sessionId }: DynamicBoundaryValue) {
   if (!artifactStore || !sessionId) throw planSealError();
   const expectedNotes = selectedExpectedNotes(ir, loaded);
   const planId = `plan_${canonicalHashHex({
@@ -1341,7 +1344,7 @@ function sealPlanResponse({ input, loaded, ir, compiled, warnings, artifactStore
     ir,
     curves: compiled.curves,
   }).slice(0, 16)}`;
-  const mutationRequest = {
+  const mutationRequest: DynamicBoundaryValue = {
     target: {
       contextId: input.contextId,
       occurrence: input.occurrence,
@@ -1356,9 +1359,9 @@ function sealPlanResponse({ input, loaded, ir, compiled, warnings, artifactStore
     atomic: true,
     undoLabel: `sv_plan_pitch_gesture ${planId}`,
   };
-  let correctionTarget = null;
+  let correctionTarget: DynamicBoundaryValue = null;
   if (input.retainCorrectionTarget) {
-    if (ir.techniques.some((technique) => technique.kind === "vibrato")) {
+    if (ir.techniques.some((technique: DynamicBoundaryValue) => technique.kind === "vibrato")) {
       throw codedError(
         "CORRECTION_TARGET_UNAVAILABLE",
         "retainCorrectionTarget is unavailable for plans that touch vibratoEnv",
@@ -1378,10 +1381,10 @@ function sealPlanResponse({ input, loaded, ir, compiled, warnings, artifactStore
       capsule: {
         stored: loaded.stored,
         occurrence: loaded.occurrence,
-        noteIndexes: expectedNotes.map((note) => note.indexInGroup),
+        noteIndexes: expectedNotes.map((note: DynamicBoundaryValue) => note.indexInGroup),
       },
     });
-    sealed.payload.pitchTechniques = {
+    (sealed.payload as DynamicBoundaryValue).pitchTechniques = {
       schemaVersion: 1,
       planId,
       provenance: PROVENANCE,
@@ -1414,7 +1417,7 @@ function sealPlanResponse({ input, loaded, ir, compiled, warnings, artifactStore
     artifact.expiresAt,
   );
   const requiresSharedTargetConfirmation = (loaded.occurrence.sharedTargetOccurrences ?? []).length > 1;
-  const checklist = [
+  const checklist: DynamicBoundaryValue = [
     "Review the selected note anchors and technique parameters before applying the sealed Automation replacement.",
     "The transaction replaces only its bounded ranges after validating the captured Automation baseline and host interpolation.",
     "Submit apply.arguments with action dry_run before committing the identical arguments.",
@@ -1449,7 +1452,7 @@ function sealPlanResponse({ input, loaded, ir, compiled, warnings, artifactStore
   };
 }
 
-function buildCorrectionTarget(detail, loaded) {
+function buildCorrectionTarget(detail: DynamicBoundaryValue, loaded: DynamicBoundaryValue) {
   const captured = loaded.stored.context.computedPitchByOccurrence?.[loaded.scope.occurrenceOrdinal];
   const inspection = isPlainRecord(captured?.evidence)
     ? inspectComputedPitchSeries(captured)
@@ -1493,7 +1496,7 @@ function buildCorrectionTarget(detail, loaded) {
       },
     );
   }
-  const rows = [];
+  const rows: DynamicBoundaryValue = [];
   for (let index = 0; index < grid.frames; index += 1) {
     const midi = grid.values[index];
     if (!Number.isFinite(midi)) continue;
@@ -1520,8 +1523,8 @@ function buildCorrectionTarget(detail, loaded) {
   };
 }
 
-function interpolateComposition(composition, seconds) {
-  const index = composition.seconds.findIndex((entry) => entry >= seconds);
+function interpolateComposition(composition: DynamicBoundaryValue, seconds: DynamicBoundaryValue) {
+  const index = composition.seconds.findIndex((entry: DynamicBoundaryValue) => entry >= seconds);
   if (index === -1 || composition.finiteMask[index] !== true) return null;
   if (composition.seconds[index] === seconds) return composition.contributionCents[index];
   if (index === 0 || composition.finiteMask[index - 1] !== true) return null;
@@ -1532,7 +1535,7 @@ function interpolateComposition(composition, seconds) {
     + ratio * composition.contributionCents[index];
 }
 
-function noChangeResponse(input, warnings, { techniques = 0 } = {}) {
+function noChangeResponse(input: DynamicBoundaryValue, warnings: DynamicBoundaryValue, { techniques = 0 }: DynamicBoundaryValue = {}) {
   return {
     ok: true,
     status: "no_change",
@@ -1550,7 +1553,7 @@ function noChangeResponse(input, warnings, { techniques = 0 } = {}) {
   };
 }
 
-function selectedExpectedNotes(ir, loaded) {
+function selectedExpectedNotes(ir: DynamicBoundaryValue, loaded: DynamicBoundaryValue) {
   const indexes = new Set();
   for (const technique of ir.techniques) {
     if (technique.kind === "portamento") {
@@ -1561,12 +1564,12 @@ function selectedExpectedNotes(ir, loaded) {
     }
   }
   return [...indexes]
-    .map((index) => requireLoadedNote(loaded, index).fingerprint)
+    .map((index: DynamicBoundaryValue) => requireLoadedNote(loaded, index).fingerprint)
     .map(projectNoteFingerprint)
-    .sort((left, right) => left.indexInGroup - right.indexInGroup);
+    .sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left.indexInGroup - right.indexInGroup);
 }
 
-function requireVibratoGate(hostProfile, selected) {
+function requireVibratoGate(hostProfile: DynamicBoundaryValue, selected: DynamicBoundaryValue) {
   const fact = hostProfile?.semantics?.["vibrato.hostEnvelopeWithExplicitPitchDelta"];
   if (fact?.status !== "confirmed") {
     throw codedError(
@@ -1582,8 +1585,8 @@ function requireVibratoGate(hostProfile, selected) {
   const value = fact.value;
   const hostEnvelopeAllowed = value === "baseline_scale" || value?.hostEnvelope === "baseline_scale";
   const suppression = value?.explicitPitchDelta?.vibratoEnv;
-  const needsHostEnvelope = selected.some(({ gesture }) => gesture.source === "host_envelope");
-  const needsExplicit = selected.some(({ gesture }) => gesture.source === "explicit_pitch_delta");
+  const needsHostEnvelope = selected.some(({ gesture }: DynamicBoundaryValue) => gesture.source === "host_envelope");
+  const needsExplicit = selected.some(({ gesture }: DynamicBoundaryValue) => gesture.source === "explicit_pitch_delta");
   if (needsHostEnvelope && !hostEnvelopeAllowed) {
     throw codedError("HOST_SEMANTIC_UNCONFIRMED", "Host-envelope vibrato requires confirmed baseline-scale semantics for vibratoEnv.", {
       semantic: "vibrato.hostEnvelopeWithExplicitPitchDelta",
@@ -1602,7 +1605,7 @@ function requireVibratoGate(hostProfile, selected) {
   return { suppression: needsExplicit ? { value: suppression.value } : null };
 }
 
-function pitchOnlyTarget(target) {
+function pitchOnlyTarget(target: DynamicBoundaryValue) {
   return {
     surface: "pitchDelta",
     compositionMode: "baseline_plus_contribution",
@@ -1616,7 +1619,7 @@ function pitchOnlyTarget(target) {
   };
 }
 
-function noteWithSeconds(note, loaded) {
+function noteWithSeconds(note: DynamicBoundaryValue, loaded: DynamicBoundaryValue) {
   const onsetSeconds = secondsAtBlick(
     loaded.tempoMarks,
     loaded.quarterBlick,
@@ -1633,7 +1636,7 @@ function noteWithSeconds(note, loaded) {
   return { ...note, onsetSeconds, endSeconds };
 }
 
-function assertProjectSeconds(fromSeconds, toSeconds, loaded, label) {
+function assertProjectSeconds(fromSeconds: DynamicBoundaryValue, toSeconds: DynamicBoundaryValue, loaded: DynamicBoundaryValue, label: DynamicBoundaryValue) {
   if (!Number.isFinite(fromSeconds) || !Number.isFinite(toSeconds) || toSeconds <= fromSeconds) {
     throw codedError("INVALID_ARGUMENTS", `${label} must have a strictly increasing seconds span`);
   }
@@ -1644,11 +1647,11 @@ function assertProjectSeconds(fromSeconds, toSeconds, loaded, label) {
   }
 }
 
-function evaluateBaselineAtSeconds(baseline, seconds, loaded) {
+function evaluateBaselineAtSeconds(baseline: DynamicBoundaryValue, seconds: DynamicBoundaryValue, loaded: DynamicBoundaryValue) {
   return evaluateCapturedAutomation(baseline, localBlickAtSeconds(seconds, loaded));
 }
 
-function localBlickAtSeconds(seconds, loaded) {
+function localBlickAtSeconds(seconds: DynamicBoundaryValue, loaded: DynamicBoundaryValue) {
   const absolute = blickAtSeconds(loaded.tempoMarks, loaded.quarterBlick, seconds);
   const rounded = Math.round(absolute);
   const local = rounded - loaded.timeOffsetBlick;
@@ -1658,7 +1661,7 @@ function localBlickAtSeconds(seconds, loaded) {
   return local;
 }
 
-function anchorLocalBlick(anchor, loaded, descriptors) {
+function anchorLocalBlick(anchor: DynamicBoundaryValue, loaded: DynamicBoundaryValue, descriptors: DynamicBoundaryValue) {
   const descriptor = descriptors.get(anchor.canonicalKey);
   if (descriptor?.technique.kind === "portamento") {
     if (anchor.role === "start") {
@@ -1678,19 +1681,19 @@ function anchorLocalBlick(anchor, loaded, descriptors) {
   return localBlickAtSeconds(anchor.timeSeconds, loaded);
 }
 
-function maximumVibratoRate(techniques) {
-  return techniques.reduce((maximum, technique) => (
+function maximumVibratoRate(techniques: DynamicBoundaryValue) {
+  return techniques.reduce((maximum: DynamicBoundaryValue, technique: DynamicBoundaryValue) => (
     technique.kind === "vibrato"
       ? Math.max(maximum, technique.model.rateHz, technique.model.endRateHz)
       : maximum
   ), 0);
 }
 
-function mergeSpans(spans) {
+function mergeSpans(spans: DynamicBoundaryValue) {
   const sorted = spans
-    .map(({ fromSeconds, toSeconds }) => ({ fromSeconds, toSeconds }))
-    .sort((left, right) => left.fromSeconds - right.fromSeconds || left.toSeconds - right.toSeconds);
-  const merged = [];
+    .map(({ fromSeconds, toSeconds }: DynamicBoundaryValue) => ({ fromSeconds, toSeconds }))
+    .sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left.fromSeconds - right.fromSeconds || left.toSeconds - right.toSeconds);
+  const merged: DynamicBoundaryValue = [];
   for (const span of sorted) {
     const previous = merged.at(-1);
     if (!previous || span.fromSeconds > previous.toSeconds + TECHNIQUE_SECOND_QUANTUM) {
@@ -1702,7 +1705,7 @@ function mergeSpans(spans) {
   return merged;
 }
 
-function dedupePointSamples(points, label) {
+function dedupePointSamples(points: DynamicBoundaryValue, label: DynamicBoundaryValue) {
   const byBlick = new Map();
   for (const point of points) {
     const previous = byBlick.get(point.blick);
@@ -1714,8 +1717,8 @@ function dedupePointSamples(points, label) {
     byBlick.set(point.blick, point.value);
   }
   const output = [...byBlick.entries()]
-    .map(([blick, value]) => ({ blick, value }))
-    .sort((left, right) => left.blick - right.blick);
+    .map(([blick, value]: DynamicBoundaryValue) => ({ blick, value }))
+    .sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left.blick - right.blick);
   if (output.length > HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES) {
     throw codedError("PLAN_VERIFICATION_SAMPLE_BUDGET_EXCEEDED", "mandatory interpolation samples exceed the verifier budget", {
       maximum: HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES,
@@ -1725,25 +1728,25 @@ function dedupePointSamples(points, label) {
   return output;
 }
 
-function dedupeIntegers(values) {
-  return [...new Set(values)].sort((left, right) => left - right);
+function dedupeIntegers(values: DynamicBoundaryValue) {
+  return [...new Set(values)].sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left - right);
 }
 
-function pointValueAt(points, blick) {
-  const point = points.find((entry) => entry.blick === blick);
+function pointValueAt(points: DynamicBoundaryValue, blick: DynamicBoundaryValue) {
+  const point = points.find((entry: DynamicBoundaryValue) => entry.blick === blick);
   if (!point) {
     throw codedError("INTERPOLATION_EXPECTED_VALUE_MISMATCH", "mandatory anchor is absent from the compiled curve", { blick });
   }
   return point.value;
 }
 
-function requireLoadedNote(loaded, index) {
+function requireLoadedNote(loaded: DynamicBoundaryValue, index: DynamicBoundaryValue) {
   const note = loaded.noteByIndex.get(index);
   if (!note) throw codedError("INTERNAL_ERROR", "TechniqueIR anchor is absent from loaded notes", { index });
   return note;
 }
 
-function profileHash(profile) {
+function profileHash(profile: DynamicBoundaryValue) {
   if (typeof profile?.profileHash === "string" && profile.profileHash.length > 0) return profile.profileHash;
   if (typeof profile?.evidenceSha256 === "string" && profile.evidenceSha256.length > 0) {
     return contentHash({ profileId: profile.profileId ?? null, evidenceSha256: profile.evidenceSha256 });
@@ -1751,20 +1754,20 @@ function profileHash(profile) {
   return contentHash({ kind: "unbound-host-profile", modelVersion: "pitch-techniques-v1" });
 }
 
-function assertKnownKeys(value, allowed, path) {
-  const unknown = Object.keys(value).filter((key) => !allowed.includes(key));
+function assertKnownKeys(value: DynamicBoundaryValue, allowed: DynamicBoundaryValue, path: DynamicBoundaryValue) {
+  const unknown = Object.keys(value).filter((key: DynamicBoundaryValue) => !allowed.includes(key));
   if (unknown.length > 0) {
     throw codedError("INVALID_ARGUMENTS", `${path} contains unknown field: ${unknown.join(", ")}`, { path, unknown });
   }
 }
 
-function requireNoteIndex(value, path) {
+function requireNoteIndex(value: DynamicBoundaryValue, path: DynamicBoundaryValue) {
   if (!Number.isSafeInteger(value) || value < 0) {
     throw codedError("INVALID_ARGUMENTS", `${path} must be a non-negative safe integer`);
   }
 }
 
-function normalizePriority(value, path) {
+function normalizePriority(value: DynamicBoundaryValue, path: DynamicBoundaryValue) {
   const policy = PITCH_GESTURE_REQUEST_POLICY.priority;
   if (value === undefined) return policy.default;
   if (!Number.isSafeInteger(value) || value < policy.minimum || value > policy.maximum) {
@@ -1776,13 +1779,13 @@ function normalizePriority(value, path) {
   return value;
 }
 
-function optionalNumber(value, policy, path, fallback = policy.default) {
+function optionalNumber(value: DynamicBoundaryValue, policy: DynamicBoundaryValue, path: DynamicBoundaryValue, fallback: DynamicBoundaryValue = policy.default) {
   if (value === undefined) return fallback;
   requireNumber(value, policy, path);
   return value;
 }
 
-function optionalInteger(value, policy, path) {
+function optionalInteger(value: DynamicBoundaryValue, policy: DynamicBoundaryValue, path: DynamicBoundaryValue) {
   if (value === undefined) return policy.default;
   if (!Number.isSafeInteger(value) || value < policy.minimum || value > policy.maximum) {
     throw codedError(
@@ -1793,7 +1796,7 @@ function optionalInteger(value, policy, path) {
   return value;
 }
 
-function requireNumber(value, policy, path) {
+function requireNumber(value: DynamicBoundaryValue, policy: DynamicBoundaryValue, path: DynamicBoundaryValue) {
   if (!Number.isFinite(value) || value < policy.minimum || value > policy.maximum) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -1802,17 +1805,17 @@ function requireNumber(value, policy, path) {
   }
 }
 
-function assertStrictOrder(left, right, leftName, rightName, path) {
+function assertStrictOrder(left: DynamicBoundaryValue, right: DynamicBoundaryValue, leftName: DynamicBoundaryValue, rightName: DynamicBoundaryValue, path: DynamicBoundaryValue) {
   if (left < right) return;
   throw codedError("INVALID_ARGUMENTS", `${path}.${leftName} must be less than ${rightName}`);
 }
 
-function quantize(value) {
+function quantize(value: DynamicBoundaryValue) {
   const output = Math.round(value / TECHNIQUE_CENT_QUANTUM) * TECHNIQUE_CENT_QUANTUM;
   return Object.is(output, -0) ? 0 : output;
 }
 
-function quantizeSeconds(value) {
+function quantizeSeconds(value: DynamicBoundaryValue) {
   const output = Math.round(value / TECHNIQUE_SECOND_QUANTUM) * TECHNIQUE_SECOND_QUANTUM;
   return Object.is(output, -0) ? 0 : output;
 }

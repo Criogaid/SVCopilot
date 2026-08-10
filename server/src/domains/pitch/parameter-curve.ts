@@ -1,3 +1,5 @@
+type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
+
 import { createHostScope } from "../../context/snapshot.js";
 import { artifactReference } from "../../artifacts/artifact-store.js";
 import { settlePlanLedger } from "../../execution/plan-reference.js";
@@ -54,8 +56,8 @@ export const CURVE_OFFSET_UNITS = Object.freeze(["blick", "quarter", "beat"]);
 export const CURVE_RANGE_BOUNDARIES = Object.freeze(["start", "end"]);
 export const NOTE_ANCHOR_POSITIONS = Object.freeze(["onset", "center", "end", "ratio"]);
 export const NOTE_GAP_POSITIONS = Object.freeze(["start", "center", "end", "ratio"]);
-const NOTE_ANCHOR_FIXED_POSITIONS = NOTE_ANCHOR_POSITIONS.filter((value) => value !== "ratio");
-const NOTE_GAP_FIXED_POSITIONS = NOTE_GAP_POSITIONS.filter((value) => value !== "ratio");
+const NOTE_ANCHOR_FIXED_POSITIONS = NOTE_ANCHOR_POSITIONS.filter((value: DynamicBoundaryValue) => value !== "ratio");
+const NOTE_GAP_FIXED_POSITIONS = NOTE_GAP_POSITIONS.filter((value: DynamicBoundaryValue) => value !== "ratio");
 export const BUILTIN_AUTOMATION_PARAMETERS = Object.freeze([
   "pitchDelta",
   "vibratoEnv",
@@ -66,15 +68,15 @@ export const BUILTIN_AUTOMATION_PARAMETERS = Object.freeze([
   "gender",
 ]);
 const BUILTIN_PARAMETER_BY_LOWERCASE = new Map(
-  BUILTIN_AUTOMATION_PARAMETERS.map((parameter) => [parameter.toLowerCase(), parameter])
+  BUILTIN_AUTOMATION_PARAMETERS.map((parameter: DynamicBoundaryValue) => [parameter.toLowerCase(), parameter])
 );
 
 export async function readAutomationSnapshot(
-  capture,
-  target,
-  requestedParameter,
-  range,
-  { maxPoints = MAX_SNAPSHOT_POINTS } = {}
+  capture: DynamicBoundaryValue,
+  target: DynamicBoundaryValue,
+  requestedParameter: DynamicBoundaryValue,
+  range: DynamicBoundaryValue,
+  { maxPoints = MAX_SNAPSHOT_POINTS }: DynamicBoundaryValue = {}
 ) {
   const resolvedParameter = await resolveParameterName(capture, target, requestedParameter);
   const resolved = await resolveAutomationForTarget(capture, target, resolvedParameter);
@@ -97,12 +99,12 @@ export async function readAutomationSnapshot(
     resolvedParameter: resolved.typeName,
     definition: resolved.definition,
     interpolationMethod: resolved.interpolationMethod,
-    points: read.points.map((point) => ({
+    points: read.points.map((point: DynamicBoundaryValue) => ({
       localBlick: point.blick,
       absoluteBlick: point.blick + target.groupTimeOffsetBlick,
       value: point.value,
     })),
-    supportPoints: supportPoints.map((point) => ({
+    supportPoints: supportPoints.map((point: DynamicBoundaryValue) => ({
       localBlick: point.blick,
       absoluteBlick: point.blick + target.groupTimeOffsetBlick,
       value: point.value,
@@ -111,14 +113,15 @@ export async function readAutomationSnapshot(
 }
 
 export class ParameterCurveService {
+  [key: string]: DynamicBoundaryValue;
   constructor(
-    session,
+    session: DynamicBoundaryValue,
     {
       now = () => Date.now(),
       snapshotService = null,
       artifactStore = null,
       sessionId = null,
-    } = {}
+    }: DynamicBoundaryValue = {}
   ) {
     this.session = session;
     this.now = now;
@@ -127,9 +130,9 @@ export class ParameterCurveService {
     this.sessionId = sessionId;
   }
 
-  async getCurve(request) {
+  async getCurve(request: DynamicBoundaryValue) {
     const input = normalizeGetRequest(request);
-    return this.session.withExclusive(async (host) => {
+    return this.session.withExclusive(async (host: DynamicBoundaryValue) => {
       const capture = createHostScope(host);
       try {
         const resolved = await resolveAutomation(capture, input.target, input.parameter, {
@@ -141,12 +144,12 @@ export class ParameterCurveService {
         const read = await readPointsInRange(capture, resolved.automation, range, {
           maxPoints: input.maxPoints,
         });
-        const points = read.points.map((point) => ({
+        const points = read.points.map((point: DynamicBoundaryValue) => ({
           localBlick: point.blick,
           absoluteBlick: point.blick + resolved.groupTimeOffsetBlick,
           value: point.value,
         }));
-        const warnings = [];
+        const warnings: DynamicBoundaryValue = [];
         if (read.truncated) {
           warnings.push({
             code: "POINTS_TRUNCATED",
@@ -164,8 +167,8 @@ export class ParameterCurveService {
             definition: resolved.definition,
             interpolationMethod: resolved.interpolationMethod,
             group: {
-              trackIndex: input.target.trackIndex,
-              groupIndex: input.target.groupIndex,
+              trackIndex: (input.target as DynamicBoundaryValue).trackIndex,
+              groupIndex: (input.target as DynamicBoundaryValue).groupIndex,
               uuid: resolved.groupUuid,
               onsetBlick: resolved.groupOnsetBlick,
               timeOffsetBlick: resolved.groupTimeOffsetBlick,
@@ -184,15 +187,15 @@ export class ParameterCurveService {
     });
   }
 
-  async patchCurves(request) {
+  async patchCurves(request: DynamicBoundaryValue) {
     const serviceStartedAt = this.now();
     let resolvedRequest = request;
-    let ledgerRef = null;
-    let planScopeSource = null;
+    let ledgerRef: DynamicBoundaryValue = null;
+    let planScopeSource: DynamicBoundaryValue = null;
     // 如果请求携带 planRef，先从 artifact 展开为规范 mutation 请求。
     if (request?.planRef && this.artifactStore && this.sessionId) {
       const { resolvePlanReference } = await import("../../execution/plan-reference.js");
-      const resolved = resolvePlanReference({
+      const resolved = resolvePlanReference(({
         planRef: request.planRef,
         action: request.action,
         confirmations: request.confirmations,
@@ -201,10 +204,10 @@ export class ParameterCurveService {
         sessionId: this.sessionId,
         artifactStore: this.artifactStore,
         planLedger: this.artifactStore.planLedger ?? null,
-      });
+      } as DynamicBoundaryValue));
       resolvedRequest = resolved.mutationRequest;
       ledgerRef = resolved.ledgerRef;
-      planScopeSource = resolved.scopeSource;
+      planScopeSource = (resolved as DynamicBoundaryValue).scopeSource;
     }
     let input;
     try {
@@ -229,11 +232,11 @@ export class ParameterCurveService {
     return settlePlanLedger(this.artifactStore?.planLedger ?? null, ledgerRef, response);
   }
 
-  async _runTransaction(input, timingOrigin = {}) {
+  async _runTransaction(input: DynamicBoundaryValue, timingOrigin: DynamicBoundaryValue = {}) {
     const serviceStartedAt = timingOrigin.serviceStartedAt ?? this.now();
     const coordinatorRequestedAt = timingOrigin.coordinatorRequestedAt ?? serviceStartedAt;
     const planScopeSource = timingOrigin.planScopeSource ?? null;
-    return this.session.withExclusive(async (host) => {
+    return this.session.withExclusive(async (host: DynamicBoundaryValue) => {
       const acquiredAt = this.now();
       const capture = createHostScope(host);
       try {
@@ -253,8 +256,8 @@ export class ParameterCurveService {
   }
 }
 
-async function executeCurveTransaction(capture, input, clock) {
-  const timings = {
+async function executeCurveTransaction(capture: DynamicBoundaryValue, input: DynamicBoundaryValue, clock: DynamicBoundaryValue) {
+  const timings: DynamicBoundaryValue = {
     dispatcherQueueMs: null,
     validationMs: elapsed(clock.serviceStartedAt, clock.coordinatorRequestedAt),
     coordinatorQueueMs: elapsed(clock.coordinatorRequestedAt, clock.acquiredAt),
@@ -265,7 +268,7 @@ async function executeCurveTransaction(capture, input, clock) {
     operationMs: 0,
     serviceTotalMs: 0,
   };
-  const transaction = {
+  const transaction: DynamicBoundaryValue = {
     ok: false,
     status: "failed",
     effects: "none",
@@ -287,8 +290,8 @@ async function executeCurveTransaction(capture, input, clock) {
   };
 
   let phase = "preflight";
-  let failedCurveIndex = null;
-  const touched = [];
+  let failedCurveIndex: DynamicBoundaryValue = null;
+  const touched: DynamicBoundaryValue = [];
   try {
     await timed(timings, "preflightReadMs", clock.now, async () => {
       transaction.target = await resolveCurveTarget(capture, input.target, {
@@ -325,7 +328,7 @@ async function executeCurveTransaction(capture, input, clock) {
           await verifyAnchoredNote(capture, transaction.target, expected);
         }
       }
-      const resolvedCurves = [];
+      const resolvedCurves: DynamicBoundaryValue = [];
       for (let index = 0; index < input.curves.length; index += 1) {
         failedCurveIndex = index;
         try {
@@ -374,7 +377,7 @@ async function executeCurveTransaction(capture, input, clock) {
           "OVERLAPPING_CURVE_RANGES",
           `curves[${overlap.previous.index}] and curves[${overlap.current.index}] resolve to ${overlap.current.typeName} with overlapping local ranges [${overlap.previous.range.fromLocal}, ${overlap.previous.range.toLocal}] and [${overlap.current.range.fromLocal}, ${overlap.current.range.toLocal}]`
         );
-        overlapError.resolvedParameter = overlap.current.typeName;
+        (overlapError as DynamicBoundaryValue).resolvedParameter = overlap.current.typeName;
         overlapError.details = {
           previousCurveIndex: overlap.previous.index,
           curveIndex: overlap.current.index,
@@ -423,7 +426,7 @@ async function executeCurveTransaction(capture, input, clock) {
 
     // 数学空操作（计划点与现有点完全一致且无 simplify）不开启 Undo 边界、不触碰宿主：
     // 反复预览/归一化曲线的调用方不应制造一串空 Undo 记录（黑盒审计 F-06）。
-    if (transaction.plans.every((plan) => curvePlanIsNoOp(plan))) {
+    if (transaction.plans.every((plan: DynamicBoundaryValue) => curvePlanIsNoOp(plan))) {
       await timed(timings, "preflightReadMs", clock.now, () =>
         verifyHostInterpolationPreconditions(capture, transaction.plans)
       );
@@ -462,12 +465,12 @@ async function executeCurveTransaction(capture, input, clock) {
     const chunkResult = await runChunkedMutation({
       // 所有曲线 journal 已在第一条写入前完成，这里只负责有序执行与逆序补偿。
       prepareJournal: async () =>
-        transaction.plans.map((plan) => ({
+        transaction.plans.map((plan: DynamicBoundaryValue) => ({
           parameter: plan.typeName,
           points: plan.journal,
         })),
       chunks: transaction.plans,
-      applyChunk: async (plan) => {
+      applyChunk: async (plan: DynamicBoundaryValue) => {
         failedCurveIndex = plan.index;
         const curveStartedAt = clock.now();
         touched.push(plan);
@@ -524,7 +527,7 @@ async function executeCurveTransaction(capture, input, clock) {
         }
         return { ok: true };
       },
-      rollbackChunk: async (plan) => {
+      rollbackChunk: async (plan: DynamicBoundaryValue) => {
         const rollbackStartedAt = clock.now();
         const rollback = await timed(timings, "rollbackMs", clock.now, () =>
           rollbackCurve(
@@ -551,17 +554,22 @@ async function executeCurveTransaction(capture, input, clock) {
       verifyRollback: async () => ({
         ok:
           transaction.rollback.curves.length === touched.length &&
-          transaction.rollback.curves.every((curve) => curve.verified),
+          transaction.rollback.curves.every((curve: DynamicBoundaryValue) => curve.verified),
         evidence: { curves: transaction.rollback.curves },
       }),
-      shouldRollback: (error) => input.atomic && !isUnknownHostOutcomeError(error),
-      classifyUnknownOutcome: (error) =>
-        isUnknownHostOutcomeError(error) ? "outcome_unknown" : "partial",
+      shouldRollback: (
+        ((error: DynamicBoundaryValue) => input.atomic && !isUnknownHostOutcomeError(error)) as DynamicBoundaryValue
+      ),
+      classifyUnknownOutcome: (
+        ((error: DynamicBoundaryValue) => (
+          isUnknownHostOutcomeError(error) ? "outcome_unknown" : "partial"
+        )) as DynamicBoundaryValue
+      ),
     });
 
     if (!chunkResult.ok) {
       const runnerError = Object.assign(
-        codedError(chunkResult.error.code, chunkResult.error.message),
+        codedError((chunkResult as DynamicBoundaryValue).error.code, (chunkResult as DynamicBoundaryValue).error.message),
         chunkResult.error
       );
       transaction.failure = failureEvidence(
@@ -570,11 +578,11 @@ async function executeCurveTransaction(capture, input, clock) {
         failedCurveIndex
       );
       transaction.rollback = {
-        attempted: chunkResult.rollback.attempted,
-        verified: chunkResult.rollback.verified,
+        attempted: (chunkResult as DynamicBoundaryValue).rollback.attempted,
+        verified: (chunkResult as DynamicBoundaryValue).rollback.verified,
         curves: transaction.rollback.curves,
-        ...(chunkResult.rollback.failures.length > 0
-          ? { failures: chunkResult.rollback.failures }
+        ...((chunkResult as DynamicBoundaryValue).rollback.failures.length > 0
+          ? { failures: (chunkResult as DynamicBoundaryValue).rollback.failures }
           : {}),
       };
       transaction.status = chunkResult.status;
@@ -621,7 +629,7 @@ async function executeCurveTransaction(capture, input, clock) {
       for (const plan of transaction.plans) {
         plan.status = plan.index === transaction.failure.curveIndex ? "failed" : "not_applied";
       }
-      transaction.status = error?.code === "TARGET_CONFLICT" ? "conflict" : "failed";
+      transaction.status = (error as DynamicBoundaryValue)?.code === "TARGET_CONFLICT" ? "conflict" : "failed";
       return finish();
     }
 
@@ -669,7 +677,7 @@ async function executeCurveTransaction(capture, input, clock) {
         });
       }
     });
-    transaction.rollback.verified = transaction.rollback.curves.every((curve) => curve.verified);
+    transaction.rollback.verified = transaction.rollback.curves.every((curve: DynamicBoundaryValue) => curve.verified);
     await timed(timings, "hostWriteMs", clock.now, () =>
       closeBoundary(
         capture,
@@ -681,7 +689,7 @@ async function executeCurveTransaction(capture, input, clock) {
     transaction.status = transaction.rollback.verified ? "rolled_back" : "rollback_failed";
     transaction.effects = transaction.rollback.verified
       ? "reverted"
-      : transaction.rollback.curves.some((curve) => curve.error?.code === "HOST_TIMEOUT")
+      : transaction.rollback.curves.some((curve: DynamicBoundaryValue) => curve.error?.code === "HOST_TIMEOUT")
         ? "unknown"
         : "may_remain";
     transaction.failure.outcome = transaction.rollback.verified
@@ -693,7 +701,7 @@ async function executeCurveTransaction(capture, input, clock) {
   }
 }
 
-export async function prepareCurvePlan(capture, target, input, index) {
+export async function prepareCurvePlan(capture: DynamicBoundaryValue, target: DynamicBoundaryValue, input: DynamicBoundaryValue, index: DynamicBoundaryValue) {
   const resolved = await resolveAutomationForTarget(capture, target, input.parameter);
   const range = await resolveCurveRange(capture, target, input.range);
   const journalRead = await readPointsInRange(capture, resolved.automation, range, {
@@ -710,10 +718,10 @@ export async function prepareCurvePlan(capture, target, input, index) {
   const [minValue, maxValue] = resolved.definition.range;
   let clampedCount = 0;
   let planned;
-  let resolvedInputPoints = [];
+  let resolvedInputPoints: DynamicBoundaryValue = [];
   if (input.mode === "replace") {
     resolvedInputPoints = await resolveCurvePoints(capture, target, input.points, input.range);
-    planned = resolvedInputPoints.map((point) => {
+    planned = resolvedInputPoints.map((point: DynamicBoundaryValue) => {
       const local = point.localBlick;
       if (local < range.fromLocal || local > range.toLocal) {
         throw codedError(
@@ -731,7 +739,7 @@ export async function prepareCurvePlan(capture, target, input, index) {
     });
   } else {
     // add/scale 只变换范围内现有控制点，不对连续曲线重新采样。
-    planned = journal.map((point) => {
+    planned = journal.map((point: DynamicBoundaryValue) => {
       const rawValue =
         input.mode === "add" ? point.value + input.amount : point.value * input.amount;
       const value = Math.min(maxValue, Math.max(minValue, rawValue));
@@ -739,13 +747,13 @@ export async function prepareCurvePlan(capture, target, input, index) {
       return { blick: point.blick, value };
     });
   }
-  planned.sort((a, b) => a.blick - b.blick);
+  planned.sort((a: DynamicBoundaryValue, b: DynamicBoundaryValue) => a.blick - b.blick);
   for (let pointIndex = 1; pointIndex < planned.length; pointIndex += 1) {
     if (planned[pointIndex].blick === planned[pointIndex - 1].blick) {
       throw codedError("INVALID_ARGUMENTS", "points must have unique positions");
     }
   }
-  const warnings = [];
+  const warnings: DynamicBoundaryValue = [];
   if (clampedCount > 0) {
     warnings.push({
       code: "CLAMPED_TO_RANGE",
@@ -789,14 +797,14 @@ export async function prepareCurvePlan(capture, target, input, index) {
   };
 }
 
-async function verifyHostInterpolationPreconditions(capture, plans) {
+async function verifyHostInterpolationPreconditions(capture: DynamicBoundaryValue, plans: DynamicBoundaryValue) {
   for (const plan of plans) {
     if (plan.hostInterpolation === null) continue;
     try {
       plan.hostInterpolationPreflight = await preflightHostInterpolationPostcondition({
         postcondition: plan.hostInterpolation,
         readInterpolationMethod: () => capture.call(plan.automation, "getInterpolationMethod"),
-        readValue: (blick) => capture.call(plan.automation, "get", [blick]),
+        readValue: (blick: DynamicBoundaryValue) => capture.call(plan.automation, "get", [blick]),
       });
       plan.interpolationMethod = plan.hostInterpolationPreflight.interpolationMethod;
     } catch (error) {
@@ -805,7 +813,7 @@ async function verifyHostInterpolationPreconditions(capture, plans) {
   }
 }
 
-function findOverlappingCurveRanges(plans) {
+function findOverlappingCurveRanges(plans: DynamicBoundaryValue) {
   const byParameter = new Map();
   for (const plan of plans) {
     const key = plan.typeName.toLowerCase();
@@ -815,7 +823,7 @@ function findOverlappingCurveRanges(plans) {
   }
   for (const ranges of byParameter.values()) {
     ranges.sort(
-      (left, right) =>
+      (left: DynamicBoundaryValue, right: DynamicBoundaryValue) =>
         left.range.fromLocal - right.range.fromLocal || left.range.toLocal - right.range.toLocal
     );
     for (let index = 1; index < ranges.length; index += 1) {
@@ -827,8 +835,8 @@ function findOverlappingCurveRanges(plans) {
   return null;
 }
 
-async function resolveCurvePoints(capture, target, points, inputRange) {
-  const resolved = [];
+async function resolveCurvePoints(capture: DynamicBoundaryValue, target: DynamicBoundaryValue, points: DynamicBoundaryValue, inputRange: DynamicBoundaryValue) {
+  const resolved: DynamicBoundaryValue = [];
   for (const point of points) {
     if (point.kind === "blick") {
       const coordinate = inputRange.coordinate ?? PARAMETER_CURVE_WRITE_POLICY.coordinate.default;
@@ -940,14 +948,14 @@ async function resolveCurvePoints(capture, target, points, inputRange) {
       value: point.value,
     });
   }
-  resolved.sort((left, right) => left.localBlick - right.localBlick);
+  resolved.sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left.localBlick - right.localBlick);
   for (let index = 1; index < resolved.length; index += 1) {
     if (resolved[index].localBlick === resolved[index - 1].localBlick) {
       const error = codedError(
         "DUPLICATE_RESOLVED_POSITION",
         `multiple points resolve to local blick ${resolved[index].localBlick}`
       );
-      error.resolvedPosition = {
+      (error as DynamicBoundaryValue).resolvedPosition = {
         localBlick: resolved[index].localBlick,
         absoluteBlick: resolved[index].absoluteBlick,
       };
@@ -959,9 +967,9 @@ async function resolveCurvePoints(capture, target, points, inputRange) {
 
 // 锚点解析按组内 index。两种失败必须分开（§3.2 规则 5）：越界靠重试永远不会成功，
 // 未捕获则需要重新捕获更宽的范围——合并成一个码会让模型分不清该怎么办。
-function findAnchorFingerprint(target, noteIndex) {
+function findAnchorFingerprint(target: DynamicBoundaryValue, noteIndex: DynamicBoundaryValue) {
   const fingerprints = target.contextOccurrence.noteFingerprints;
-  const fingerprint = fingerprints.find((item) => item.indexInGroup === noteIndex);
+  const fingerprint = fingerprints.find((item: DynamicBoundaryValue) => item.indexInGroup === noteIndex);
   if (!fingerprint) {
     const groupNoteCount = target.contextOccurrence.groupNoteCount ?? fingerprints.length;
     if (noteIndex >= groupNoteCount) {
@@ -980,7 +988,7 @@ function findAnchorFingerprint(target, noteIndex) {
   return fingerprint;
 }
 
-async function ensureLiveMusicalContext(capture, target) {
+async function ensureLiveMusicalContext(capture: DynamicBoundaryValue, target: DynamicBoundaryValue) {
   if (target.liveMusicalContextVerified) return;
   const timeAxis = await capture.call(target.roots.project, "getTimeAxis", [], {
     inferredType: "TimeAxis",
@@ -1003,7 +1011,7 @@ async function ensureLiveMusicalContext(capture, target) {
   target.liveMusicalContextVerified = true;
 }
 
-async function verifyAnchoredNote(capture, target, expected) {
+async function verifyAnchoredNote(capture: DynamicBoundaryValue, target: DynamicBoundaryValue, expected: DynamicBoundaryValue) {
   // 缓存只省略对同一音符的重复宿主读取（按 indexInGroup 键），指纹比对每次调用都必须执行：
   // 若命中缓存即返回，同一 index 的第二份不同指纹会搭首份验证的车绕过比对（复审 R-P2）。
   target.anchorObservedByIndex ??= new Map();
@@ -1030,7 +1038,7 @@ async function verifyAnchoredNote(capture, target, expected) {
     };
     target.anchorObservedByIndex.set(expected.indexInGroup, observed);
   }
-  const comparableExpected = {
+  const comparableExpected: DynamicBoundaryValue = {
     indexInGroup: expected.indexInGroup,
     onsetBlick: expected.onsetBlick,
     durationBlick: expected.durationBlick,
@@ -1045,14 +1053,14 @@ async function verifyAnchoredNote(capture, target, expected) {
       "STALE_CONTEXT",
       `anchored note ${expected.indexInGroup} changed after snapshot`
     );
-    error.expectedFingerprint = comparableExpected;
-    error.observedFingerprint = observed;
+    (error as DynamicBoundaryValue).expectedFingerprint = comparableExpected;
+    (error as DynamicBoundaryValue).observedFingerprint = observed;
     throw error;
   }
   return observed;
 }
 
-function resolveIntervalPosition(startBlick, endBlick, position, label) {
+function resolveIntervalPosition(startBlick: DynamicBoundaryValue, endBlick: DynamicBoundaryValue, position: DynamicBoundaryValue, label: DynamicBoundaryValue) {
   if (position === "onset" || position === "start") return startBlick;
   if (position === "end") return endBlick;
   const ratio = position === "center" ? 0.5 : position.ratio;
@@ -1068,7 +1076,7 @@ function resolveIntervalPosition(startBlick, endBlick, position, label) {
   return startBlick + numerator / fraction.denominator;
 }
 
-function resolveAnchorOffset(offset, absoluteBase, meterMarks, quarterBlick) {
+function resolveAnchorOffset(offset: DynamicBoundaryValue, absoluteBase: DynamicBoundaryValue, meterMarks: DynamicBoundaryValue, quarterBlick: DynamicBoundaryValue) {
   if (offset.unit === "blick") {
     if (!Number.isSafeInteger(offset.value)) {
       throw codedError("LOSSY_NOTE_ANCHOR", "blick offsets must be integers");
@@ -1097,23 +1105,23 @@ function resolveAnchorOffset(offset, absoluteBase, meterMarks, quarterBlick) {
 
 // 空操作判定必须精确：planned 与 journal 逐点 blick/value 全等（二者均按 blick 升序），
 // 且未请求 simplify——simplify 即使在等值计划下也可能合法地删除控制点。
-function curvePlanIsNoOp(plan) {
+function curvePlanIsNoOp(plan: DynamicBoundaryValue) {
   if (plan.simplifyThreshold !== undefined) return false;
   if (plan.planned.length !== plan.journal.length) return false;
   return plan.planned.every(
-    (point, index) =>
+    (point: DynamicBoundaryValue, index: DynamicBoundaryValue) =>
       point.blick === plan.journal[index].blick && point.value === plan.journal[index].value
   );
 }
 
-async function assertSharedTargetMutationConfirmed(capture, resolved, requested) {
+async function assertSharedTargetMutationConfirmed(capture: DynamicBoundaryValue, resolved: DynamicBoundaryValue, requested: DynamicBoundaryValue) {
   const confirmed = requested.allowSharedTargetMutation === true;
   if (!confirmed && resolved.sharedTargetOccurrences.length > 1) {
     const error = codedError(
       "SHARED_TARGET_REQUIRES_CONFIRMATION",
       "the target NoteGroup is referenced by multiple occurrences; set allowSharedTargetMutation:true to confirm that every reference may change"
     );
-    error.sharedTargetOccurrences = resolved.sharedTargetOccurrences;
+    (error as DynamicBoundaryValue).sharedTargetOccurrences = resolved.sharedTargetOccurrences;
     throw error;
   }
   resolved.projectTargetOccurrences = await scanTargetOccurrences(
@@ -1126,12 +1134,12 @@ async function assertSharedTargetMutationConfirmed(capture, resolved, requested)
       "SHARED_TARGET_REQUIRES_CONFIRMATION",
       "the target NoteGroup has multiple project occurrences; set allowSharedTargetMutation:true to confirm a project-wide edit"
     );
-    error.projectTargetOccurrences = resolved.projectTargetOccurrences;
+    (error as DynamicBoundaryValue).projectTargetOccurrences = resolved.projectTargetOccurrences;
     throw error;
   }
 }
 
-export async function applyCurvePlan(capture, plan) {
+export async function applyCurvePlan(capture: DynamicBoundaryValue, plan: DynamicBoundaryValue) {
   await capture.call(plan.automation, "remove", [
     plan.removalRange.fromLocal,
     plan.removalRange.toExclusive,
@@ -1148,7 +1156,7 @@ export async function applyCurvePlan(capture, plan) {
   }
 }
 
-async function resolveAutomation(capture, target, parameter, context = {}) {
+async function resolveAutomation(capture: DynamicBoundaryValue, target: DynamicBoundaryValue, parameter: DynamicBoundaryValue, context: DynamicBoundaryValue = {}) {
   const resolvedTarget = await resolveCurveTarget(capture, target, context);
   // expectedGroupUuid 是读写共用的目标身份守卫：直连 target（无 contextId）在读取路径
   // 也必须校验，否则读端接受错误 UUID、写端 TARGET_CONFLICT，语义不一致（黑盒审计 F-02）。
@@ -1188,7 +1196,7 @@ async function resolveAutomation(capture, target, parameter, context = {}) {
   };
 }
 
-export async function resolveParameterName(capture, target, requestedParameter) {
+export async function resolveParameterName(capture: DynamicBoundaryValue, target: DynamicBoundaryValue, requestedParameter: DynamicBoundaryValue) {
   const builtin = BUILTIN_PARAMETER_BY_LOWERCASE.get(requestedParameter.toLowerCase());
   if (builtin) return builtin;
   if (!requestedParameter.toLowerCase().startsWith("vocalmode_")) {
@@ -1200,7 +1208,7 @@ export async function resolveParameterName(capture, target, requestedParameter) 
       await capture.call(target.reference, "getVoice", [], { resultFormat: "typed-v2" })
     );
     target.vocalModeParameterByLowercase = new Map(
-      getVocalModeNames(voice).map((name) => {
+      getVocalModeNames(voice).map((name: DynamicBoundaryValue) => {
         const parameter = `vocalMode_${name}`;
         return [parameter.toLowerCase(), parameter];
       })
@@ -1213,22 +1221,22 @@ export async function resolveParameterName(capture, target, requestedParameter) 
   ]);
 }
 
-function unknownParameterError(requestedParameter, vocalModeParameters) {
-  const available = [...BUILTIN_PARAMETER_BY_LOWERCASE.values(), ...vocalModeParameters];
+function unknownParameterError(requestedParameter: DynamicBoundaryValue, vocalModeParameters: DynamicBoundaryValue) {
+  const available: DynamicBoundaryValue = [...BUILTIN_PARAMETER_BY_LOWERCASE.values(), ...vocalModeParameters];
   const error = codedError(
     "UNKNOWN_PARAMETER",
     `unknown Automation parameter "${requestedParameter}"; available parameters: ${available.join(", ")}`
   );
-  error.requestedParameter = requestedParameter;
-  error.availableParameters = available;
+  (error as DynamicBoundaryValue).requestedParameter = requestedParameter;
+  (error as DynamicBoundaryValue).availableParameters = available;
   return error;
 }
 
-async function resolveCurveTarget(capture, target, context = {}) {
+async function resolveCurveTarget(capture: DynamicBoundaryValue, target: DynamicBoundaryValue, context: DynamicBoundaryValue = {}) {
   let requestedTarget = target;
-  let contextOccurrence = null;
-  let mutationScope = null;
-  let contextData = null;
+  let contextOccurrence: DynamicBoundaryValue = null;
+  let mutationScope: DynamicBoundaryValue = null;
+  let contextData: DynamicBoundaryValue = null;
   if (target.contextId) {
     if (!context.scopeSource && !context.snapshotService) {
       throw codedError("CONTEXT_UNAVAILABLE", "range context resolution is not configured");
@@ -1260,7 +1268,7 @@ async function resolveCurveTarget(capture, target, context = {}) {
         "SHARED_TARGET_REQUIRES_CONFIRMATION",
         "the target NoteGroup is referenced by multiple occurrences; set allowSharedTargetMutation:true to confirm that every reference may change"
       );
-      error.sharedTargetOccurrences = contextOccurrence.sharedTargetOccurrences;
+      (error as DynamicBoundaryValue).sharedTargetOccurrences = contextOccurrence.sharedTargetOccurrences;
       throw error;
     }
     requestedTarget = {
@@ -1322,7 +1330,7 @@ async function resolveCurveTarget(capture, target, context = {}) {
       "SHARED_TARGET_REQUIRES_CONFIRMATION",
       "the target NoteGroup has multiple project occurrences; set allowSharedTargetMutation:true to confirm a project-wide edit"
     );
-    error.projectTargetOccurrences = projectTargetOccurrences;
+    (error as DynamicBoundaryValue).projectTargetOccurrences = projectTargetOccurrences;
     throw error;
   }
   return {
@@ -1343,7 +1351,7 @@ async function resolveCurveTarget(capture, target, context = {}) {
   };
 }
 
-async function resolveAutomationForTarget(capture, target, parameter) {
+async function resolveAutomationForTarget(capture: DynamicBoundaryValue, target: DynamicBoundaryValue, parameter: DynamicBoundaryValue) {
   const group = target.group;
   const automation = await capture.call(group, "getParameter", [parameter], {
     inferredType: "Automation",
@@ -1376,9 +1384,9 @@ async function resolveAutomationForTarget(capture, target, parameter) {
       "PARAMETER_RESOLUTION_MISMATCH",
       `requested Automation ${parameter}, but the host resolved getType=${String(typeName)} and definition.typeName=${definition.typeName}`
     );
-    error.requestedParameter = parameter;
-    error.observedTypeName = typeName;
-    error.observedDefinitionTypeName = definition.typeName;
+    (error as DynamicBoundaryValue).requestedParameter = parameter;
+    (error as DynamicBoundaryValue).observedTypeName = typeName;
+    (error as DynamicBoundaryValue).observedDefinitionTypeName = definition.typeName;
     throw error;
   }
   return {
@@ -1390,7 +1398,7 @@ async function resolveAutomationForTarget(capture, target, parameter) {
 }
 
 // 常见曲线一次 getAllPoints 后本地过滤，使耗时只与点数相关；超帧才按请求范围二分。
-export async function readPointsInRange(capture, automation, range, { maxPoints }) {
+export async function readPointsInRange(capture: DynamicBoundaryValue, automation: DynamicBoundaryValue, range: DynamicBoundaryValue, { maxPoints }: DynamicBoundaryValue) {
   try {
     const raw = await capture.call(automation, "getAllPoints", [], {
       resultFormat: "typed-v2",
@@ -1398,19 +1406,19 @@ export async function readPointsInRange(capture, automation, range, { maxPoints 
     });
     return limitPoints(
       normalizePoints(raw).filter(
-        (point) => point.blick >= range.fromLocal && point.blick <= range.toLocal
+        (point: DynamicBoundaryValue) => point.blick >= range.fromLocal && point.blick <= range.toLocal
       ),
       maxPoints
     );
   } catch (error) {
-    if (error?.code !== "FRAME_TOO_LARGE") throw error;
+    if ((error as DynamicBoundaryValue)?.code !== "FRAME_TOO_LARGE") throw error;
     return readPointsChunked(capture, automation, range, { maxPoints });
   }
 }
 
-async function readPointsChunked(capture, automation, range, { maxPoints }) {
-  const points = [];
-  const windows = [{ from: range.fromLocal, to: range.toLocal }];
+async function readPointsChunked(capture: DynamicBoundaryValue, automation: DynamicBoundaryValue, range: DynamicBoundaryValue, { maxPoints }: DynamicBoundaryValue) {
+  const points: DynamicBoundaryValue = [];
+  const windows: DynamicBoundaryValue = [{ from: range.fromLocal, to: range.toLocal }];
   while (windows.length > 0) {
     const { from: windowStart, to: windowEnd } = windows.pop();
     let raw;
@@ -1420,7 +1428,7 @@ async function readPointsChunked(capture, automation, range, { maxPoints }) {
         resultShape: "array",
       });
     } catch (error) {
-      if (error?.code === "FRAME_TOO_LARGE") {
+      if ((error as DynamicBoundaryValue)?.code === "FRAME_TOO_LARGE") {
         if (windowEnd - windowStart + 1 <= MIN_READ_WINDOW_BLICK) {
           throw codedError(
             "CURVE_TOO_DENSE",
@@ -1445,7 +1453,7 @@ async function readPointsChunked(capture, automation, range, { maxPoints }) {
   return { points, truncated: false, nextFromBlick: null };
 }
 
-function limitPoints(points, maxPoints) {
+function limitPoints(points: DynamicBoundaryValue, maxPoints: DynamicBoundaryValue) {
   if (points.length <= maxPoints) {
     return { points, truncated: false, nextFromBlick: null };
   }
@@ -1457,15 +1465,15 @@ function limitPoints(points, maxPoints) {
 }
 
 export async function verifyCurve(
-  capture,
-  automation,
-  planned,
-  observed,
-  definition,
-  simplifyThreshold,
-  observedTruncated,
-  hostInterpolation = null,
-  hostInterpolationPreflight = null
+  capture: DynamicBoundaryValue,
+  automation: DynamicBoundaryValue,
+  planned: DynamicBoundaryValue,
+  observed: DynamicBoundaryValue,
+  definition: DynamicBoundaryValue,
+  simplifyThreshold: DynamicBoundaryValue,
+  observedTruncated: DynamicBoundaryValue,
+  hostInterpolation: DynamicBoundaryValue = null,
+  hostInterpolationPreflight: DynamicBoundaryValue = null
 ) {
   const valueTolerance = curveValueTolerance(definition);
   // 读回被截断说明范围内点数远超计划，本身就是后置条件失败。
@@ -1483,7 +1491,7 @@ export async function verifyCurve(
   }
   if (simplifyThreshold === undefined) {
     const comparison = compareExactPoints(planned, observed, valueTolerance);
-    const verification = {
+    const verification: DynamicBoundaryValue = {
       attempted: true,
       passed: comparison.firstMismatch === null,
       mode: "exact",
@@ -1511,7 +1519,7 @@ export async function verifyCurve(
     const value = await capture.call(automation, "get", [point.blick]);
     maxDeviation = Math.max(maxDeviation, Math.abs(value - point.value));
   }
-  const plannedByBlick = new Map(planned.map((point) => [point.blick, point]));
+  const plannedByBlick = new Map(planned.map((point: DynamicBoundaryValue) => [point.blick, point]));
   let maxObservedPointDeviation = 0;
   let unexpectedObservedPointCount = 0;
   for (const point of observed) {
@@ -1522,11 +1530,11 @@ export async function verifyCurve(
     }
     maxObservedPointDeviation = Math.max(
       maxObservedPointDeviation,
-      Math.abs(point.value - expected.value)
+      Math.abs(point.value - (expected as DynamicBoundaryValue).value)
     );
   }
   const effectiveTolerance = simplifyThreshold + valueTolerance;
-  const verification = {
+  const verification: DynamicBoundaryValue = {
     attempted: true,
     passed:
       maxDeviation <= effectiveTolerance &&
@@ -1553,7 +1561,7 @@ export async function verifyCurve(
   );
 }
 
-async function readAutomationSupportPoints(capture, automation, range, interpolationMethod) {
+async function readAutomationSupportPoints(capture: DynamicBoundaryValue, automation: DynamicBoundaryValue, range: DynamicBoundaryValue, interpolationMethod: DynamicBoundaryValue) {
   const supportCount = String(interpolationMethod).toLowerCase() === "cubic" ? 2 : 1;
   try {
     const raw = await capture.call(automation, "getAllPoints", [], {
@@ -1562,32 +1570,32 @@ async function readAutomationSupportPoints(capture, automation, range, interpola
     });
     const allPoints = normalizePoints(raw);
     return [
-      ...allPoints.filter((point) => point.blick < range.fromLocal).slice(-supportCount),
-      ...allPoints.filter((point) => point.blick > range.toLocal).slice(0, supportCount),
+      ...allPoints.filter((point: DynamicBoundaryValue) => point.blick < range.fromLocal).slice(-supportCount),
+      ...allPoints.filter((point: DynamicBoundaryValue) => point.blick > range.toLocal).slice(0, supportCount),
     ];
   } catch (error) {
     // 大曲线的主区间读取已有分块回退；支撑点缺失由 planner 的 baseline 证据门禁如实拒绝，
     // 不能在这里猜测范围外插值值。
-    if (error?.code === "FRAME_TOO_LARGE") return [];
+    if ((error as DynamicBoundaryValue)?.code === "FRAME_TOO_LARGE") return [];
     throw error;
   }
 }
 
 async function verifyHostInterpolationAfterWrite(
-  verification,
-  hostInterpolation,
-  hostInterpolationPreflight,
-  capture,
-  automation
+  verification: DynamicBoundaryValue,
+  hostInterpolation: DynamicBoundaryValue,
+  hostInterpolationPreflight: DynamicBoundaryValue,
+  capture: DynamicBoundaryValue,
+  automation: DynamicBoundaryValue
 ) {
   if (!verification.passed || hostInterpolation === null) return verification;
   const hostEvidence = await verifyHostInterpolationPostcondition({
     postcondition: hostInterpolation,
-    readValue: (blick) => capture.call(automation, "get", [blick]),
+    readValue: (blick: DynamicBoundaryValue) => capture.call(automation, "get", [blick]),
   });
   return {
     ...verification,
-    passed: hostEvidence.passed,
+    passed: (hostEvidence as DynamicBoundaryValue).passed,
     evidence: {
       ...verification.evidence,
       hostInterpolation: {
@@ -1598,8 +1606,8 @@ async function verifyHostInterpolationAfterWrite(
   };
 }
 
-function compareExactPoints(planned, observed, valueTolerance) {
-  let firstMismatch = null;
+function compareExactPoints(planned: DynamicBoundaryValue, observed: DynamicBoundaryValue, valueTolerance: DynamicBoundaryValue) {
+  let firstMismatch: DynamicBoundaryValue = null;
   let maxValueDelta = 0;
   const sharedLength = Math.min(planned.length, observed.length);
   for (let index = 0; index < sharedLength; index += 1) {
@@ -1639,7 +1647,7 @@ function compareExactPoints(planned, observed, valueTolerance) {
   return { firstMismatch, maxValueDelta };
 }
 
-function curveValueTolerance(definition) {
+function curveValueTolerance(definition: DynamicBoundaryValue) {
   const [minimum, maximum] = definition.range;
   return Math.max(
     MIN_VALUE_TOLERANCE,
@@ -1647,8 +1655,8 @@ function curveValueTolerance(definition) {
   );
 }
 
-export async function rollbackCurve(capture, automation, range, journal, definition) {
-  const errors = [];
+export async function rollbackCurve(capture: DynamicBoundaryValue, automation: DynamicBoundaryValue, range: DynamicBoundaryValue, journal: DynamicBoundaryValue, definition: DynamicBoundaryValue) {
+  const errors: DynamicBoundaryValue = [];
   try {
     const removalRange = automationRemovalRange(range);
     await capture.call(automation, "remove", [removalRange.fromLocal, removalRange.toExclusive]);
@@ -1680,7 +1688,7 @@ export async function rollbackCurve(capture, automation, range, journal, definit
       !observedRead.truncated &&
       observed.length === journal.length &&
       journal.every(
-        (point, index) =>
+        (point: DynamicBoundaryValue, index: DynamicBoundaryValue) =>
           observed[index].blick === point.blick &&
           Math.abs(observed[index].value - point.value) <= valueTolerance
       );
@@ -1699,7 +1707,7 @@ export async function rollbackCurve(capture, automation, range, journal, definit
   }
 }
 
-async function closeBoundary(capture, resolved, warnings, onSuccess) {
+async function closeBoundary(capture: DynamicBoundaryValue, resolved: DynamicBoundaryValue, warnings: DynamicBoundaryValue, onSuccess: DynamicBoundaryValue) {
   try {
     await capture.call(resolved.roots.project, "newUndoRecord", []);
     onSuccess();
@@ -1711,12 +1719,12 @@ async function closeBoundary(capture, resolved, warnings, onSuccess) {
   }
 }
 
-function toLocalRange(range, groupOnsetBlick) {
+function toLocalRange(range: DynamicBoundaryValue, groupOnsetBlick: DynamicBoundaryValue) {
   const offset = range.coordinate === "absolute" ? groupOnsetBlick : 0;
   return { fromLocal: range.fromBlick - offset, toLocal: range.toBlick - offset };
 }
 
-async function resolveCurveRange(capture, target, range) {
+async function resolveCurveRange(capture: DynamicBoundaryValue, target: DynamicBoundaryValue, range: DynamicBoundaryValue) {
   if (range.kind !== "semantic") return toLocalRange(range, target.groupTimeOffsetBlick);
   if (!target.contextOccurrence || !target.contextData) {
     throw codedError("CONTEXT_REQUIRED", "semantic ranges require a target from sv_snapshot_range");
@@ -1741,7 +1749,7 @@ async function resolveCurveRange(capture, target, range) {
   };
 }
 
-function formatResolvedRange(inputRange, resolvedRange) {
+function formatResolvedRange(inputRange: DynamicBoundaryValue, resolvedRange: DynamicBoundaryValue) {
   if (inputRange.kind === "semantic") {
     return {
       coordinate: "semantic",
@@ -1770,34 +1778,34 @@ function formatResolvedRange(inputRange, resolvedRange) {
   };
 }
 
-function normalizePoints(raw) {
+function normalizePoints(raw: DynamicBoundaryValue) {
   return (Array.isArray(raw) ? raw : [])
-    .filter((entry) => Array.isArray(entry) && entry.length >= 2)
-    .map((entry) => ({ blick: entry[0], value: entry[1] }))
-    .filter((point) => Number.isFinite(point.blick) && Number.isFinite(point.value))
-    .sort((a, b) => a.blick - b.blick);
+    .filter((entry: DynamicBoundaryValue) => Array.isArray(entry) && entry.length >= 2)
+    .map((entry: DynamicBoundaryValue) => ({ blick: entry[0], value: entry[1] }))
+    .filter((point: DynamicBoundaryValue) => Number.isFinite(point.blick) && Number.isFinite(point.value))
+    .sort((a: DynamicBoundaryValue, b: DynamicBoundaryValue) => a.blick - b.blick);
 }
 
-function inlinePoints(points, groupOnsetBlick, maximum = MAX_INLINE_POINTS) {
-  return points.slice(0, maximum).map((point) => ({
+function inlinePoints(points: DynamicBoundaryValue, groupOnsetBlick: DynamicBoundaryValue, maximum: DynamicBoundaryValue = MAX_INLINE_POINTS) {
+  return points.slice(0, maximum).map((point: DynamicBoundaryValue) => ({
     localBlick: point.blick,
     absoluteBlick: point.blick + groupOnsetBlick,
     value: point.value,
   }));
 }
 
-function pointStats(points) {
+function pointStats(points: DynamicBoundaryValue) {
   if (points.length === 0) return { count: 0, min: null, max: null, mean: null };
-  const values = points.map((point) => point.value);
+  const values = points.map((point: DynamicBoundaryValue) => point.value);
   return {
     count: points.length,
     min: Math.min(...values),
     max: Math.max(...values),
-    mean: values.reduce((sum, value) => sum + value, 0) / values.length,
+    mean: values.reduce((sum: DynamicBoundaryValue, value: DynamicBoundaryValue) => sum + value, 0) / values.length,
   };
 }
 
-function formatBatchValidationFailure(request, error, { elapsedMs }) {
+function formatBatchValidationFailure(request: DynamicBoundaryValue, error: DynamicBoundaryValue, { elapsedMs }: DynamicBoundaryValue) {
   const rawCurves = Array.isArray(request?.curves) ? request.curves : [];
   const failure = failureEvidence(error, "validate", null);
   const target = isRecord(request?.target)
@@ -1826,7 +1834,7 @@ function formatBatchValidationFailure(request, error, { elapsedMs }) {
     atomicity: request?.atomic === false ? "none" : "verified_compensation",
     indexBase: 0,
     target,
-    curves: rawCurves.map((curve, index) => {
+    curves: rawCurves.map((curve: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
       const requestedParameter =
         typeof curve?.parameter === "string" ? curve.parameter : null;
       return {
@@ -1865,12 +1873,12 @@ function formatBatchValidationFailure(request, error, { elapsedMs }) {
   };
 }
 
-function formatBatchTransaction(transaction, input) {
-  const plansByIndex = new Map(transaction.plans.map((plan) => [plan.index, plan]));
-  const curves = input.curves.map((curve, index) =>
+function formatBatchTransaction(transaction: DynamicBoundaryValue, input: DynamicBoundaryValue) {
+  const plansByIndex = new Map(transaction.plans.map((plan: DynamicBoundaryValue) => [plan.index, plan]));
+  const curves = input.curves.map((curve: DynamicBoundaryValue, index: DynamicBoundaryValue) =>
     formatBatchCurve(plansByIndex.get(index) ?? null, curve, index, transaction)
   );
-  const verifiedPlans = transaction.plans.filter((plan) => plan.verification?.attempted);
+  const verifiedPlans = transaction.plans.filter((plan: DynamicBoundaryValue) => plan.verification?.attempted);
   const noChange = transaction.status === "no_change";
   const undo = noChange
     ? { boundaryCallsCompleted: 0, expectedUserUndoSteps: 0, automaticRollback: false }
@@ -1907,7 +1915,7 @@ function formatBatchTransaction(transaction, input) {
     },
     ...(transaction.target ? { targetUuid: transaction.target.groupUuid } : {}),
     curves,
-    clampedCount: transaction.plans.reduce((sum, plan) => sum + plan.clampedCount, 0),
+    clampedCount: transaction.plans.reduce((sum: DynamicBoundaryValue, plan: DynamicBoundaryValue) => sum + plan.clampedCount, 0),
     rollback: transaction.rollback,
     undo,
     undoRecords: transaction.boundaryCalls === 0 ? 0 : expectedUndoSteps,
@@ -1919,8 +1927,8 @@ function formatBatchTransaction(transaction, input) {
         verifiedPlans.length === 0
           ? null
           : verifiedPlans.length === transaction.plans.length &&
-            verifiedPlans.every((plan) => plan.verification.passed),
-      verifiedCurves: verifiedPlans.filter((plan) => plan.verification.passed).length,
+            verifiedPlans.every((plan: DynamicBoundaryValue) => plan.verification.passed),
+      verifiedCurves: verifiedPlans.filter((plan: DynamicBoundaryValue) => plan.verification.passed).length,
       totalCurves: input.curves.length,
     },
     ...(transaction.failure ? { error: transaction.failure } : {}),
@@ -1929,7 +1937,7 @@ function formatBatchTransaction(transaction, input) {
   };
 }
 
-function externalizeBatchCurveDetails(response, { artifactStore, sessionId }) {
+function externalizeBatchCurveDetails(response: DynamicBoundaryValue, { artifactStore, sessionId }: DynamicBoundaryValue) {
   if (
     !response.ok ||
     !artifactStore ||
@@ -1950,7 +1958,7 @@ function externalizeBatchCurveDetails(response, { artifactStore, sessionId }) {
         curves: response.curves,
       },
     });
-    const statuses = {};
+    const statuses: DynamicBoundaryValue = {};
     let pointCount = 0;
     let verifiedCurves = 0;
     for (const curve of response.curves) {
@@ -1993,7 +2001,7 @@ function externalizeBatchCurveDetails(response, { artifactStore, sessionId }) {
   }
 }
 
-function formatBatchCurve(plan, input, index, transaction) {
+function formatBatchCurve(plan: DynamicBoundaryValue, input: DynamicBoundaryValue, index: DynamicBoundaryValue, transaction: DynamicBoundaryValue) {
   if (!plan) {
     const isFailure = transaction.failure?.curveIndex === index;
     return {
@@ -2004,7 +2012,7 @@ function formatBatchCurve(plan, input, index, transaction) {
       ...(isFailure ? { error: transaction.failure } : {}),
     };
   }
-  const output = {
+  const output: DynamicBoundaryValue = {
     parameter: plan.typeName,
     requestedParameter: plan.requestedParameter,
     resolvedParameter: plan.resolvedParameter,
@@ -2040,14 +2048,14 @@ function formatBatchCurve(plan, input, index, transaction) {
   return output;
 }
 
-function formatRange(plan) {
+function formatRange(plan: DynamicBoundaryValue) {
   return formatResolvedRange(plan.inputRange, plan.range);
 }
 
-function formatResolvedInputPositions(plan) {
-  if (!plan.resolvedInputPoints.some((point) => point.source !== "blick")) return {};
+function formatResolvedInputPositions(plan: DynamicBoundaryValue) {
+  if (!plan.resolvedInputPoints.some((point: DynamicBoundaryValue) => point.source !== "blick")) return {};
   return {
-    resolvedPositions: plan.resolvedInputPoints.map((point) => ({
+    resolvedPositions: plan.resolvedInputPoints.map((point: DynamicBoundaryValue) => ({
       source: point.source,
       input: point.input,
       localBlick: point.localBlick,
@@ -2057,12 +2065,12 @@ function formatResolvedInputPositions(plan) {
   };
 }
 
-function pointStatsCompact(points) {
+function pointStatsCompact(points: DynamicBoundaryValue) {
   const stats = pointStats(points);
   return { min: stats.min, max: stats.max, mean: stats.mean };
 }
 
-async function timed(timings, key, now, task) {
+async function timed(timings: DynamicBoundaryValue, key: DynamicBoundaryValue, now: DynamicBoundaryValue, task: DynamicBoundaryValue) {
   const startedAt = now();
   try {
     return await task();
@@ -2071,16 +2079,16 @@ async function timed(timings, key, now, task) {
   }
 }
 
-function withCurveFailure(error, curveIndex, parameter, phase) {
+function withCurveFailure(error: DynamicBoundaryValue, curveIndex: DynamicBoundaryValue, parameter: DynamicBoundaryValue, phase: DynamicBoundaryValue) {
   const wrapped = error instanceof Error ? error : new Error(String(error));
-  wrapped.curveIndex = curveIndex;
-  wrapped.parameter = parameter;
-  if (typeof parameter === "string") wrapped.requestedParameter = parameter;
-  wrapped.phase = phase;
+  (wrapped as DynamicBoundaryValue).curveIndex = curveIndex;
+  (wrapped as DynamicBoundaryValue).parameter = parameter;
+  if (typeof parameter === "string") (wrapped as DynamicBoundaryValue).requestedParameter = parameter;
+  (wrapped as DynamicBoundaryValue).phase = phase;
   return wrapped;
 }
 
-function failureEvidence(error, fallbackPhase, fallbackCurveIndex) {
+function failureEvidence(error: DynamicBoundaryValue, fallbackPhase: DynamicBoundaryValue, fallbackCurveIndex: DynamicBoundaryValue) {
   return {
     code: typeof error?.code === "string" ? error.code : "HOST_CALL_FAILED",
     message: error instanceof Error ? error.message : String(error),
@@ -2108,7 +2116,7 @@ function failureEvidence(error, fallbackPhase, fallbackCurveIndex) {
   };
 }
 
-function normalizeGetRequest(request) {
+function normalizeGetRequest(request: DynamicBoundaryValue) {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   const target = normalizeTarget(request.target);
   const parameter = normalizeParameter(request.parameter);
@@ -2129,7 +2137,7 @@ function normalizeGetRequest(request) {
   return { target, parameter, range, maxPoints };
 }
 
-function normalizeBatchPatchRequest(request) {
+function normalizeBatchPatchRequest(request: DynamicBoundaryValue) {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   const target = normalizeTarget(request.target);
   if (
@@ -2142,7 +2150,7 @@ function normalizeBatchPatchRequest(request) {
       `curves must contain between 1 and ${MAX_CURVE_OPERATIONS_PER_TRANSACTION} items`
     );
   }
-  const curves = request.curves.map((curve, index) => {
+  const curves = request.curves.map((curve: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
     try {
       return normalizeCurveInput(curve);
     } catch (error) {
@@ -2167,7 +2175,7 @@ function normalizeBatchPatchRequest(request) {
   };
 }
 
-export function normalizeCurveInput(request) {
+export function normalizeCurveInput(request: DynamicBoundaryValue) {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "curve must be an object");
   const allowedFields = new Set([
     "parameter",
@@ -2178,7 +2186,7 @@ export function normalizeCurveInput(request) {
     "simplifyThreshold",
     "hostInterpolation",
   ]);
-  const unknownFields = Object.keys(request).filter((field) => !allowedFields.has(field));
+  const unknownFields = Object.keys(request).filter((field: DynamicBoundaryValue) => !allowedFields.has(field));
   if (unknownFields.length > 0) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -2190,8 +2198,8 @@ export function normalizeCurveInput(request) {
     throw codedError("INVALID_ARGUMENTS", "mode must be replace, add, or scale");
   }
   const range = normalizeRange(request.range);
-  let points = null;
-  let amount = null;
+  let points: DynamicBoundaryValue = null;
+  let amount: DynamicBoundaryValue = null;
   if (request.mode === "replace") {
     const decodedPoints =
       isRecord(request.points) && request.points.encoding === "dense-table-v1"
@@ -2207,7 +2215,7 @@ export function normalizeCurveInput(request) {
     if (decodedPoints.length > maxPoints) {
       throw codedError("INVALID_ARGUMENTS", `points must contain at most ${maxPoints} items`);
     }
-    points = decodedPoints.map((point, index) => normalizeCurvePoint(point, index));
+    points = decodedPoints.map((point: DynamicBoundaryValue, index: DynamicBoundaryValue) => normalizeCurvePoint(point, index));
   } else {
     if (!Number.isFinite(request.amount)) {
       throw codedError("INVALID_ARGUMENTS", `${request.mode} mode requires a finite amount`);
@@ -2241,7 +2249,7 @@ export function normalizeCurveInput(request) {
   };
 }
 
-function automationRemovalRange(range) {
+function automationRemovalRange(range: DynamicBoundaryValue) {
   // Automation.remove 的上界是宿主右开区间；公共曲线范围保持闭区间。
   if (!Number.isSafeInteger(range.fromLocal) || !Number.isSafeInteger(range.toLocal)) {
     throw codedError("INVALID_ARGUMENTS", "Automation removal bounds must be safe integers");
@@ -2255,7 +2263,7 @@ function automationRemovalRange(range) {
   return { fromLocal: range.fromLocal, toExclusive: range.toLocal + 1 };
 }
 
-function normalizeCurvePoint(point, index) {
+function normalizeCurvePoint(point: DynamicBoundaryValue, index: DynamicBoundaryValue) {
   if (!isRecord(point) || !Number.isFinite(point.value)) {
     throw codedError("INVALID_ARGUMENTS", `points[${index}] must contain a finite value`);
   }
@@ -2267,7 +2275,7 @@ function normalizeCurvePoint(point, index) {
     "rangeBoundary",
     "gap",
   ]);
-  const unknownFields = Object.keys(point).filter((field) => !allowedFields.has(field));
+  const unknownFields = Object.keys(point).filter((field: DynamicBoundaryValue) => !allowedFields.has(field));
   if (unknownFields.length > 0) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -2275,7 +2283,7 @@ function normalizeCurvePoint(point, index) {
     );
   }
   const positionFields = ["blick", "anchor", "musicalPosition", "rangeBoundary", "gap"].filter(
-    (field) => point[field] !== undefined
+    (field: DynamicBoundaryValue) => point[field] !== undefined
   );
   if (positionFields.length !== 1) {
     throw codedError(
@@ -2297,7 +2305,7 @@ function normalizeCurvePoint(point, index) {
         `points[${index}].musicalPosition`
       );
     } catch (error) {
-      throw codedError(error?.code ?? "INVALID_ARGUMENTS", error.message);
+      throw codedError((error as DynamicBoundaryValue)?.code ?? "INVALID_ARGUMENTS", (error as DynamicBoundaryValue).message);
     }
     return { kind: "musical", musicalPosition, value: point.value };
   }
@@ -2315,7 +2323,7 @@ function normalizeCurvePoint(point, index) {
 
 // Note/gap 语义位置的身份改为组内 index（§B2 步骤 7：只替换身份，不缩减坐标语义）。
 // position/offset/ratio 的含义完全不变——变的只是"指哪个音符"的写法。
-function normalizeNoteAnchor(anchor, index) {
+function normalizeNoteAnchor(anchor: DynamicBoundaryValue, index: DynamicBoundaryValue) {
   const label = `points[${index}].anchor`;
   if (!isRecord(anchor) || !Number.isSafeInteger(anchor.note) || anchor.note < 0) {
     throw codedError(
@@ -2332,7 +2340,7 @@ function normalizeNoteAnchor(anchor, index) {
   return { note: anchor.note, position, offset };
 }
 
-function normalizeNoteGap(gap, index) {
+function normalizeNoteGap(gap: DynamicBoundaryValue, index: DynamicBoundaryValue) {
   const label = `points[${index}].gap`;
   if (
     !isRecord(gap) ||
@@ -2356,7 +2364,7 @@ function normalizeNoteGap(gap, index) {
   };
 }
 
-function normalizeRelativePosition(position, label, names) {
+function normalizeRelativePosition(position: DynamicBoundaryValue, label: DynamicBoundaryValue, names: DynamicBoundaryValue) {
   if (names.includes(position)) return position;
   if (
     isRecord(position) &&
@@ -2372,7 +2380,7 @@ function normalizeRelativePosition(position, label, names) {
   );
 }
 
-function normalizeAnchorOffset(offset, label) {
+function normalizeAnchorOffset(offset: DynamicBoundaryValue, label: DynamicBoundaryValue) {
   if (offset === undefined) return { unit: "blick", value: 0 };
   if (
     !isRecord(offset) ||
@@ -2387,7 +2395,7 @@ function normalizeAnchorOffset(offset, label) {
   return { unit: offset.unit, value: offset.value };
 }
 
-export function normalizeTarget(target) {
+export function normalizeTarget(target: DynamicBoundaryValue) {
   const expectedNotes = isRecord(target) ? normalizeExpectedNotes(target.expectedNotes) : undefined;
   if (
     isRecord(target) &&
@@ -2476,7 +2484,7 @@ export function normalizeTarget(target) {
   };
 }
 
-function normalizeParameter(parameter) {
+function normalizeParameter(parameter: DynamicBoundaryValue) {
   if (
     typeof parameter !== "string" ||
     parameter.length < 1 ||
@@ -2492,7 +2500,7 @@ function normalizeParameter(parameter) {
   return parameter;
 }
 
-function normalizeRange(range) {
+function normalizeRange(range: DynamicBoundaryValue) {
   if (isRecord(range) && (range.from !== undefined || range.to !== undefined)) {
     if (!isRecord(range.from) || !isRecord(range.to)) {
       throw codedError("INVALID_ARGUMENTS", "semantic range requires from and to position objects");
@@ -2523,12 +2531,12 @@ function normalizeRange(range) {
   return { kind: "blick", fromBlick: range.fromBlick, toBlick: range.toBlick, coordinate };
 }
 
-function stripSyntheticValue(point) {
+function stripSyntheticValue(point: DynamicBoundaryValue) {
   const { value, ...position } = point;
   return position;
 }
 
-function clampInteger(value, minimum, maximum, fallback) {
+function clampInteger(value: DynamicBoundaryValue, minimum: DynamicBoundaryValue, maximum: DynamicBoundaryValue, fallback: DynamicBoundaryValue) {
   if (value === undefined) return fallback;
   if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
     throw codedError("INVALID_ARGUMENTS", `integer must be between ${minimum} and ${maximum}`);

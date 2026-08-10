@@ -1,3 +1,5 @@
+type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
+
 import { canonicalHashHex } from "../../foundation/canonical-json.js";
 import { codedError } from "../../foundation/coded-error.js";
 import { isRecord } from "../../contracts/value-shape.js";
@@ -52,12 +54,12 @@ export const PITCH_REL_EPSILON = 1e-6;
 // { timeFromAnchorBlick, pitchFromAnchorSemitone }。typed-v2 解码后应是干净的嵌套数组；
 // 任何非数组项、NaN/Inf、非整数 time、重复 time 都在此拒绝（HOST_DATA_INVALID 用于读路径，
 // 写路径由 patch 模块用 INVALID_ARGUMENTS 自行校验）。
-export function normalizeCurvePoints(raw, { errorFactory = hostDataError } = {}) {
+export function normalizeCurvePoints(raw: DynamicBoundaryValue, { errorFactory = hostDataError }: DynamicBoundaryValue = {}) {
   if (!Array.isArray(raw)) {
     throw errorFactory("curve points must be an array");
   }
   const source = raw;
-  const points = [];
+  const points: DynamicBoundaryValue = [];
   for (const entry of source) {
     if (!Array.isArray(entry) || entry.length < 2) {
       throw errorFactory(
@@ -73,7 +75,7 @@ export function normalizeCurvePoints(raw, { errorFactory = hostDataError } = {})
     }
     points.push({ timeFromAnchorBlick: time, pitchFromAnchorSemitone: value });
   }
-  points.sort((a, b) => a.timeFromAnchorBlick - b.timeFromAnchorBlick);
+  points.sort((a: DynamicBoundaryValue, b: DynamicBoundaryValue) => a.timeFromAnchorBlick - b.timeFromAnchorBlick);
   for (let index = 1; index < points.length; index += 1) {
     if (points[index].timeFromAnchorBlick === points[index - 1].timeFromAnchorBlick) {
       throw errorFactory("curve points must have strictly increasing anchor-relative times");
@@ -82,7 +84,7 @@ export function normalizeCurvePoints(raw, { errorFactory = hostDataError } = {})
   return points;
 }
 
-export async function readPitchControlShape(capture, handle) {
+export async function readPitchControlShape(capture: DynamicBoundaryValue, handle: DynamicBoundaryValue) {
   if (handle?.__type__ === "PitchControlPoint") {
     return { kind: "point", points: null };
   }
@@ -110,7 +112,7 @@ export async function readPitchControlShape(capture, handle) {
       ),
     };
   } catch (error) {
-    if (error?.code === "UNKNOWN_METHOD") {
+    if ((error as DynamicBoundaryValue)?.code === "UNKNOWN_METHOD") {
       return { kind: "point", points: null };
     }
     throw error;
@@ -121,9 +123,9 @@ export async function readPitchControlShape(capture, handle) {
 // occurrence ordinal 要在 prepareStoredRange 才确定）与 group fingerprint。
 // groupCtx: { group, groupUuid, timeOffsetBlick, pitchOffsetSemitone }
 export async function readPitchControlsForGroup(
-  capture,
-  groupCtx,
-  { maxControls = PITCH_CONTROL_LIMITS.controlsPerGroup, maxCurvePoints = PITCH_CONTROL_LIMITS.curvePointsPerControl } = {}
+  capture: DynamicBoundaryValue,
+  groupCtx: DynamicBoundaryValue,
+  { maxControls = PITCH_CONTROL_LIMITS.controlsPerGroup, maxCurvePoints = PITCH_CONTROL_LIMITS.curvePointsPerControl }: DynamicBoundaryValue = {}
 ) {
   const count = await capture.call(groupCtx.group, "getNumPitchControls");
   if (!Number.isSafeInteger(count) || count < 0) {
@@ -135,7 +137,7 @@ export async function readPitchControlsForGroup(
       `the group holds ${count} pitch controls, exceeding the ${maxControls}-control capture limit; narrow the range`
     );
   }
-  const controls = [];
+  const controls: DynamicBoundaryValue = [];
   for (let index = 0; index < count; index += 1) {
     // getPitchControl 用 1-based 索引（Lua 约定），返回 Point 或 Curve。
     const handle = await capture.call(groupCtx.group, "getPitchControl", [index + 1]);
@@ -150,7 +152,7 @@ export async function readPitchControlsForGroup(
   };
 }
 
-async function readOnePitchControl(capture, handle, groupCtx, indexInGroup, { maxCurvePoints }) {
+async function readOnePitchControl(capture: DynamicBoundaryValue, handle: DynamicBoundaryValue, groupCtx: DynamicBoundaryValue, indexInGroup: DynamicBoundaryValue, { maxCurvePoints }: DynamicBoundaryValue) {
   const positionBlick = await capture.call(handle, "getPosition");
   const pitchSemitone = await capture.call(handle, "getPitch");
   if (!Number.isSafeInteger(positionBlick)) {
@@ -177,7 +179,7 @@ async function readOnePitchControl(capture, handle, groupCtx, indexInGroup, { ma
   const ownedValues = await readOwnedValues(capture, handle, scriptDataKeys);
   const isTemporary = kind === "point" ? await readPointTemporaryState(capture, handle) : null;
 
-  const base = {
+  const base: DynamicBoundaryValue = {
     kind,
     indexInGroup,
     ownership: publicOwnership(ownedValues, scriptDataKeys),
@@ -213,7 +215,7 @@ async function readOnePitchControl(capture, handle, groupCtx, indexInGroup, { ma
   };
 }
 
-async function readPointTemporaryState(capture, handle) {
+async function readPointTemporaryState(capture: DynamicBoundaryValue, handle: DynamicBoundaryValue) {
   try {
     const value = await capture.call(handle, "isTemporary", [], { runtimeConfirmed: true });
     if (typeof value !== "boolean") {
@@ -221,7 +223,7 @@ async function readPointTemporaryState(capture, handle) {
     }
     return value;
   } catch (error) {
-    if (error?.code === "UNKNOWN_METHOD") return null;
+    if ((error as DynamicBoundaryValue)?.code === "UNKNOWN_METHOD") return null;
     throw error;
   }
 }
@@ -230,11 +232,11 @@ async function readPointTemporaryState(capture, handle) {
 // （clone/rollback 需要完整保存 scriptData，那是 patch 模块的 journal 职责，不在此读取）。
 // 返回形状与 extractOwnedValues 完全一致（四键、缺省为 null、全空为 null），保证 snapshot
 // 与 patch live 读出的 fingerprint 可互相解析。
-async function readOwnedValues(capture, handle, scriptDataKeys) {
-  const present = (key) => scriptDataKeys.includes(key);
-  const read = async (key) =>
+async function readOwnedValues(capture: DynamicBoundaryValue, handle: DynamicBoundaryValue, scriptDataKeys: DynamicBoundaryValue) {
+  const present = (key: DynamicBoundaryValue) => scriptDataKeys.includes(key);
+  const read = async (key: DynamicBoundaryValue) =>
     present(key) ? await capture.call(handle, "getScriptData", [key], { resultFormat: "typed-v2" }) : null;
-  const owned = {
+  const owned: DynamicBoundaryValue = {
     owner: (await read(OWNERSHIP.ownerKey)) ?? null,
     controlId: (await read(OWNERSHIP.controlIdKey)) ?? null,
     generator: (await read(OWNERSHIP.generatorKey)) ?? null,
@@ -243,14 +245,14 @@ async function readOwnedValues(capture, handle, scriptDataKeys) {
   for (const key of Object.keys(owned)) {
     if (typeof owned[key] !== "string") owned[key] = null;
   }
-  return Object.values(owned).every((value) => value === null) ? null : owned;
+  return Object.values(owned).every((value: DynamicBoundaryValue) => value === null) ? null : owned;
 }
 
 // 从完整 scriptData map 提取 SVCopilot 命名空间值（fingerprint 的所有权分量）。
 // snapshot 读路径与 patch 的 live 读路径都用它，保证两处 fingerprint 严格一致。
-export function extractOwnedValues(scriptData) {
+export function extractOwnedValues(scriptData: DynamicBoundaryValue) {
   if (!isRecord(scriptData)) return null;
-  const owned = {
+  const owned: DynamicBoundaryValue = {
     owner: typeof scriptData[OWNERSHIP.ownerKey] === "string" ? scriptData[OWNERSHIP.ownerKey] : null,
     controlId:
       typeof scriptData[OWNERSHIP.controlIdKey] === "string" ? scriptData[OWNERSHIP.controlIdKey] : null,
@@ -261,12 +263,12 @@ export function extractOwnedValues(scriptData) {
         ? scriptData[OWNERSHIP.schemaVersionKey]
         : null,
   };
-  return Object.values(owned).every((value) => value === null) ? null : owned;
+  return Object.values(owned).every((value: DynamicBoundaryValue) => value === null) ? null : owned;
 }
 
-function publicOwnership(ownedValues, scriptDataKeys) {
+function publicOwnership(ownedValues: DynamicBoundaryValue, scriptDataKeys: DynamicBoundaryValue) {
   const isSvcopilot = ownedValues?.owner === OWNERSHIP.ownerValue;
-  const ownership = {
+  const ownership: DynamicBoundaryValue = {
     owner: isSvcopilot ? "svcopilot" : "external_or_unknown",
     scriptDataKeys,
   };
@@ -283,7 +285,7 @@ function publicOwnership(ownedValues, scriptDataKeys) {
 // 单个 PitchControl 的内容 fingerprint：kind + group-local position + group-relative pitch +
 // 完整有序 points + SVCopilot 命名空间值 + 目标 group UUID。刻意不含 indexInGroup
 // （重排不改变对象本质身份），也不含相邻摘要（那是 group 级 fingerprint 的职责）。
-export function computeControlFingerprint(control, groupUuid) {
+export function computeControlFingerprint(control: DynamicBoundaryValue, groupUuid: DynamicBoundaryValue) {
   return `sha256:${canonicalHashHex({
     v: 1,
     kind: control.kind,
@@ -297,31 +299,31 @@ export function computeControlFingerprint(control, groupUuid) {
 
 // group 级 fingerprint：对象数量 + 有序 per-control fingerprint 序列。任何增删、重排或
 // 单对象内容变化都会改变它——这是 target.expectedPitchControlFingerprint 比对的全组守卫。
-export function computeGroupFingerprint(controls, groupUuid) {
+export function computeGroupFingerprint(controls: DynamicBoundaryValue, groupUuid: DynamicBoundaryValue) {
   return `sha256:${canonicalHashHex({
     v: 1,
     groupUuid: groupUuid ?? null,
     count: controls.length,
-    ordered: controls.map((control) => control.fingerprint),
+    ordered: controls.map((control: DynamicBoundaryValue) => control.fingerprint),
   })}`;
 }
 
 // context-scoped controlId：外部/无标签对象用 occurrence ordinal + 捕获索引。SVCopilot
 // 自有对象直接暴露其 scriptData 里的持久 controlId（跨 snapshot 稳定）。fingerprint 才是真正身份。
-export function finalizeControlId(control, occurrence) {
+export function finalizeControlId(control: DynamicBoundaryValue, occurrence: DynamicBoundaryValue) {
   if (typeof control.ownedControlId === "string" && control.ownedControlId) {
     return control.ownedControlId;
   }
   return makeContextControlId(occurrence, control.indexInGroup);
 }
 
-export function makeContextControlId(occurrence, indexInGroup) {
+export function makeContextControlId(occurrence: DynamicBoundaryValue, indexInGroup: DynamicBoundaryValue) {
   return `o:${occurrence}:pc:${indexInGroup}`;
 }
 
 // 解析 context-scoped controlId，取出 occurrence ordinal 与捕获索引提示。owned controlId
 // （不 match 此格式）返回 null——它不含 occurrence/index 信息。
-export function parseContextControlId(controlId) {
+export function parseContextControlId(controlId: DynamicBoundaryValue) {
   if (typeof controlId !== "string") return null;
   const match = controlId.match(/^o:(\d+):pc:(\d+)$/);
   if (!match) return null;
@@ -330,17 +332,17 @@ export function parseContextControlId(controlId) {
 
 // pitch 浮点相等（semitone）：绝对 + 相对 epsilon。用于 read-back 验证，不用于 fingerprint
 // （fingerprint 直接哈希宿主读回的精确 double，保证同一存储值两次读取指纹一致）。
-export function pitchEquals(a, b, { abs = PITCH_ABS_EPSILON, rel = PITCH_REL_EPSILON } = {}) {
+export function pitchEquals(a: DynamicBoundaryValue, b: DynamicBoundaryValue, { abs = PITCH_ABS_EPSILON, rel = PITCH_REL_EPSILON }: DynamicBoundaryValue = {}) {
   return Math.abs(a - b) <= Math.max(abs, Math.abs(a) * rel, Math.abs(b) * rel);
 }
 
 // scriptDataKeys 必须是非 $sv 的字符串数组；typed-v2 解码后的内部信封键不得泄漏为业务数据。
-export function normalizeScriptDataKeys(raw) {
+export function normalizeScriptDataKeys(raw: DynamicBoundaryValue) {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((key) => typeof key === "string" && !key.startsWith("$sv"));
+  return raw.filter((key: DynamicBoundaryValue) => typeof key === "string" && !key.startsWith("$sv"));
 }
 
-function hostDataError(message) {
+function hostDataError(message: DynamicBoundaryValue) {
   return codedError("HOST_DATA_INVALID", message);
 }
 

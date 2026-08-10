@@ -1,3 +1,5 @@
+type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
+
 import { getStoredComputedPitch } from "../../context/musical-range.js";
 import { secondsAtBlick } from "../../foundation/musical-time.js";
 import {
@@ -101,21 +103,22 @@ const PROVENANCE = Object.freeze({
 });
 
 export class ComputedPitchCompareService {
-  constructor({ store, now = () => Date.now() } = {}) {
+  [key: string]: DynamicBoundaryValue;
+  constructor({ store, now = () => Date.now() }: DynamicBoundaryValue = {}) {
     if (!store) throw new Error("ComputedPitchCompareService requires the shared SnapshotStore");
     this.store = store;
     this.now = now;
   }
 
-  async compare(request = {}) {
+  async compare(request: DynamicBoundaryValue = {}) {
     const timer = new ServiceTiming({
       now: this.now,
-      phaseNames: ["loadMs", "statsMs", "detectMs"],
+      phaseNames: (["loadMs", "statsMs", "detectMs"] as DynamicBoundaryValue),
     });
     const input = normalizeCompareRequest(request);
     // 纯内存服务：不进入协调器；coordinatorQueueMs/operationMs 恒为 0，如实报告。
     timer.requestCoordinator();
-    const warnings = [];
+    const warnings: DynamicBoundaryValue = [];
     const loaded = await timer.measure("loadMs", async () =>
       input.mode === "compare_to_target"
         ? loadTargetSource(this.store, input)
@@ -136,12 +139,12 @@ export class ComputedPitchCompareService {
 
 // ---------- 上下文与 occurrence 解析（纯数据） ----------
 
-function loadTargetSource(store, input) {
+function loadTargetSource(store: DynamicBoundaryValue, input: DynamicBoundaryValue) {
   const source = resolveCompareSource(store, input.contextId, input.occurrence, "request");
   return { ...source };
 }
 
-function loadContextsSources(store, input) {
+function loadContextsSources(store: DynamicBoundaryValue, input: DynamicBoundaryValue) {
   const before = resolveCompareSource(
     store,
     input.before.contextId,
@@ -150,7 +153,7 @@ function loadContextsSources(store, input) {
   );
   const after = resolveCompareSource(store, input.after.contextId, input.after.occurrence, "after");
   // 两侧必须共享同一采样栅格：过去的曲线无法重采样，栅格不同就不存在诚实的逐帧对齐。
-  const grids = [before.series, after.series];
+  const grids: DynamicBoundaryValue = [before.series, after.series];
   if (
     grids[0].startBlick !== grids[1].startBlick ||
     grids[0].intervalBlick !== grids[1].intervalBlick ||
@@ -175,7 +178,7 @@ function loadContextsSources(store, input) {
   return { before, after };
 }
 
-function resolveCompareSource(store, contextId, requestedOrdinal, label) {
+function resolveCompareSource(store: DynamicBoundaryValue, contextId: DynamicBoundaryValue, requestedOrdinal: DynamicBoundaryValue, label: DynamicBoundaryValue) {
   const stored = store.get(contextId);
   if (!stored) {
     throw unknownContextError(store, contextId, label);
@@ -198,7 +201,7 @@ function resolveCompareSource(store, contextId, requestedOrdinal, label) {
   // 不同，因此判据由调用方给出而不是写进选择器。显式点名一个没有 computed pitch 的
   // occurrence 与越界是两回事：前者存在但这项分析用不了。
   const { occurrence, ordinal } = selectOccurrenceByOrdinal(occurrences, requestedOrdinal, {
-    eligible: (item) => Object.hasOwn(map, item.occurrence),
+    eligible: (item: DynamicBoundaryValue) => Object.hasOwn(map, item.occurrence),
     noneCode: "COMPUTED_PITCH_NOT_CAPTURED",
     noneMessage: `${label} context captured no computed pitch for any occurrence`,
     ambiguousMessage: `${label} context has multiple occurrences with computed pitch; pass one occurrence ordinal`,
@@ -217,7 +220,7 @@ function resolveCompareSource(store, contextId, requestedOrdinal, label) {
 
 // ---------- compare_to_target ----------
 
-async function runTargetAnalysis(loaded, input, warnings, timer) {
+async function runTargetAnalysis(loaded: DynamicBoundaryValue, input: DynamicBoundaryValue, warnings: DynamicBoundaryValue, timer: DynamicBoundaryValue) {
   const { stored, occurrence, ordinal, series } = loaded;
   const context = stored.context;
   const grid = buildAnalysisGrid(series, context, "request");
@@ -237,7 +240,7 @@ async function runTargetAnalysis(loaded, input, warnings, timer) {
 
   const base = await timer.measure("statsMs", async () => {
     const frameData = buildTargetFrameData(grid, spans, partition.excludedSpans);
-    const cents = frameData.frameCents.filter(Boolean).map((frame) => frame.cents);
+    const cents = frameData.frameCents.filter(Boolean).map((frame: DynamicBoundaryValue) => frame.cents);
     if (cents.length === 0) {
       throw insufficientComputedPitch(grid, frameData);
     }
@@ -292,11 +295,11 @@ async function runTargetAnalysis(loaded, input, warnings, timer) {
   };
 }
 
-function buildNoteSpans(occurrence, context) {
+function buildNoteSpans(occurrence: DynamicBoundaryValue, context: DynamicBoundaryValue) {
   const timeOffset = occurrence.timeOffsetBlick ?? 0;
   const pitchOffset = occurrence.pitchOffsetSemitone ?? 0;
   return (occurrence.noteFingerprints ?? [])
-    .map((fingerprint) => {
+    .map((fingerprint: DynamicBoundaryValue) => {
       const absOnsetBlick = timeOffset + fingerprint.onsetBlick;
       const absEndBlick = absOnsetBlick + fingerprint.durationBlick;
       return {
@@ -312,18 +315,18 @@ function buildNoteSpans(occurrence, context) {
         durationBlick: fingerprint.durationBlick,
       };
     })
-    .sort((left, right) => left.absOnsetBlick - right.absOnsetBlick);
+    .sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left.absOnsetBlick - right.absOnsetBlick);
 }
 
-function buildNoteSpanPartition(occurrence, context) {
+function buildNoteSpanPartition(occurrence: DynamicBoundaryValue, context: DynamicBoundaryValue) {
   const inputSpans = buildNoteSpans(occurrence, context);
   const sequence = analyzeVocalEventSequence(inputSpans);
   const melodicSpans = sequence.events
-    .filter((event) => event.melodicEligible)
-    .map((event) => event.note);
+    .filter((event: DynamicBoundaryValue) => event.melodicEligible)
+    .map((event: DynamicBoundaryValue) => event.note);
   const excludedSpans = sequence.events
-    .filter((event) => !event.melodicEligible)
-    .map((event) => event.note);
+    .filter((event: DynamicBoundaryValue) => !event.melodicEligible)
+    .map((event: DynamicBoundaryValue) => event.note);
   return {
     inputNoteCount: inputSpans.length,
     melodicSpans,
@@ -332,7 +335,7 @@ function buildNoteSpanPartition(occurrence, context) {
   };
 }
 
-function buildExcludedFrameMask(grid, spans) {
+function buildExcludedFrameMask(grid: DynamicBoundaryValue, spans: DynamicBoundaryValue) {
   const frameCount = grid.frames;
   const mask = new Uint8Array(frameCount);
   let count = 0;
@@ -361,7 +364,7 @@ function buildExcludedFrameMask(grid, spans) {
   return { mask, count };
 }
 
-function buildTargetFrameData(grid, spans, excludedSpans = []) {
+function buildTargetFrameData(grid: DynamicBoundaryValue, spans: DynamicBoundaryValue, excludedSpans: DynamicBoundaryValue = []) {
   const perSpan = spans.map(() => []);
   const frameCents = new Array(grid.values.length).fill(null);
   let finiteFrames = 0;
@@ -420,7 +423,7 @@ function buildTargetFrameData(grid, spans, excludedSpans = []) {
   };
 }
 
-function buildTargetSummary(grid, frameData, cents) {
+function buildTargetSummary(grid: DynamicBoundaryValue, frameData: DynamicBoundaryValue, cents: DynamicBoundaryValue) {
   return {
     frameCount: grid.values.length,
     eligibleFrameCount: frameData.eligibleFrameCount,
@@ -436,8 +439,8 @@ function buildTargetSummary(grid, frameData, cents) {
   };
 }
 
-function buildPerNoteItems(spans, perSpan, params, grid, { vibrato, warnings }) {
-  const items = [];
+function buildPerNoteItems(spans: DynamicBoundaryValue, perSpan: DynamicBoundaryValue, params: DynamicBoundaryValue, grid: DynamicBoundaryValue, { vibrato, warnings }: DynamicBoundaryValue) {
+  const items: DynamicBoundaryValue = [];
   const total = spans.length;
   for (let index = 0; index < spans.length && items.length < MAX_PER_NOTE_ITEMS; index += 1) {
     const span = spans[index];
@@ -463,9 +466,9 @@ function buildPerNoteItems(spans, perSpan, params, grid, { vibrato, warnings }) 
 
 // 单音符分析：音准（稳态段中心）与颤音（去趋势 + 自相关）分族。
 // noteFrames 含该音符跨度内全部帧（含 null）；targetSemitone 为 null 时只报中心不报误差。
-function analyzeNoteSeries(noteFrames, targetSemitone, params, fs, { vibrato }) {
-  const finite = noteFrames.filter((frame) => Number.isFinite(frame.value));
-  const result = {
+function analyzeNoteSeries(noteFrames: DynamicBoundaryValue, targetSemitone: DynamicBoundaryValue, params: DynamicBoundaryValue, fs: DynamicBoundaryValue, { vibrato }: DynamicBoundaryValue) {
+  const finite = noteFrames.filter((frame: DynamicBoundaryValue) => Number.isFinite(frame.value));
+  const result: DynamicBoundaryValue = {
     frameCount: noteFrames.length,
     validFrameCount: finite.length,
     coverage: noteFrames.length > 0 ? finite.length / noteFrames.length : 0,
@@ -478,16 +481,16 @@ function analyzeNoteSeries(noteFrames, targetSemitone, params, fs, { vibrato }) 
   if (targetSemitone !== null) {
     // 逐帧误差只是诊断：带颤音的长音在此必然波动，不代表跑调。
     result.framewise = summarizeCents(
-      finite.map((frame) => (frame.value - targetSemitone) * 100)
+      finite.map((frame: DynamicBoundaryValue) => (frame.value - targetSemitone) * 100)
     );
   }
   // 稳态段：按帧位置对称去掉 attack/release 边缘，再取均值作为感知音高中心。
   const cut = Math.floor(noteFrames.length * params.edgeExclusionRatio);
   const stable = noteFrames.slice(cut, noteFrames.length - cut);
-  const stableFinite = stable.filter((frame) => Number.isFinite(frame.value));
+  const stableFinite = stable.filter((frame: DynamicBoundaryValue) => Number.isFinite(frame.value));
   if (stableFinite.length >= params.centerMinFrames) {
     const center =
-      stableFinite.reduce((sum, frame) => sum + frame.value, 0) / stableFinite.length;
+      stableFinite.reduce((sum: DynamicBoundaryValue, frame: DynamicBoundaryValue) => sum + frame.value, 0) / stableFinite.length;
     result.center = {
       status: "ok",
       valueSemitone: center,
@@ -500,7 +503,7 @@ function analyzeNoteSeries(noteFrames, targetSemitone, params, fs, { vibrato }) 
   if (vibrato) {
     const run = longestFiniteRun(stable);
     result.vibrato = detectVibrato(
-      run.map((frame) => frame.value * 100),
+      run.map((frame: DynamicBoundaryValue) => frame.value * 100),
       fs,
       params.vibrato
     );
@@ -508,14 +511,14 @@ function analyzeNoteSeries(noteFrames, targetSemitone, params, fs, { vibrato }) 
   return result;
 }
 
-function buildTransitions(spans, perSpan, params, limit) {
-  const transitions = [];
+function buildTransitions(spans: DynamicBoundaryValue, perSpan: DynamicBoundaryValue, params: DynamicBoundaryValue, limit: DynamicBoundaryValue) {
+  const transitions: DynamicBoundaryValue = [];
   const count = Math.max(0, spans.length - 1);
   for (let index = 0; index < count && transitions.length < limit; index += 1) {
     const from = spans[index];
     const to = spans[index + 1];
     const direction = Math.sign(to.targetSemitone - from.targetSemitone);
-    const item = {
+    const item: DynamicBoundaryValue = {
       fromNote: from.indexInGroup,
       toNote: to.indexInGroup,
       intervalSemitones: to.targetSemitone - from.targetSemitone,
@@ -541,23 +544,23 @@ function buildTransitions(spans, perSpan, params, limit) {
 
 // 转换分析只看进入新音符后的窗口：overshoot（越过目标的最大有向偏差）、
 // arrival（首次进入到达带）与 settling（连续 holdFrames 帧维持在稳定带内）。
-function analyzeTransition(toSpan, toFrames, direction, params) {
+function analyzeTransition(toSpan: DynamicBoundaryValue, toFrames: DynamicBoundaryValue, direction: DynamicBoundaryValue, params: DynamicBoundaryValue) {
   const boundarySeconds = toSpan.onsetSeconds;
   if (!Number.isFinite(boundarySeconds)) {
     return { status: "insufficient_data", reason: "tempo_unavailable" };
   }
   const windowSeconds = params.windowMs / 1000;
-  const windowFrames = [];
+  const windowFrames: DynamicBoundaryValue = [];
   for (const frame of toFrames) {
     const offsetMs = (frame.seconds - boundarySeconds) * 1000;
     if (frame.seconds - boundarySeconds > windowSeconds) break;
     windowFrames.push({ ...frame, offsetMs });
   }
-  const finite = windowFrames.filter((frame) => Number.isFinite(frame.value));
+  const finite = windowFrames.filter((frame: DynamicBoundaryValue) => Number.isFinite(frame.value));
   if (finite.length === 0) return { status: "insufficient_data", reason: "no_frames_in_window" };
   let overshootCent = 0;
-  let arrivalMs = null;
-  let settlingMs = null;
+  let arrivalMs: DynamicBoundaryValue = null;
+  let settlingMs: DynamicBoundaryValue = null;
   let holdRun = 0;
   for (const frame of windowFrames) {
     if (!Number.isFinite(frame.value)) {
@@ -591,7 +594,7 @@ function analyzeTransition(toSpan, toFrames, direction, params) {
 
 // ---------- compare_contexts ----------
 
-async function runContextsAnalysis(loaded, input, warnings, timer) {
+async function runContextsAnalysis(loaded: DynamicBoundaryValue, input: DynamicBoundaryValue, warnings: DynamicBoundaryValue, timer: DynamicBoundaryValue) {
   const { before, after } = loaded;
   const beforeGrid = buildAnalysisGrid(before.series, before.stored.context, "before");
   const afterGrid = buildAnalysisGrid(after.series, after.stored.context, "after");
@@ -610,11 +613,11 @@ async function runContextsAnalysis(loaded, input, warnings, timer) {
     ...beforePartition.excludedSpans,
     ...afterPartition.excludedSpans,
   ]);
-  const sampling = {
+  const sampling: DynamicBoundaryValue = {
     ...buildSamplingBlock(after.series, afterGrid, params, warnings),
     nullFrames: {
-      before: beforeGrid.values.filter((value) => !Number.isFinite(value)).length,
-      after: afterGrid.values.filter((value) => !Number.isFinite(value)).length,
+      before: beforeGrid.values.filter((value: DynamicBoundaryValue) => !Number.isFinite(value)).length,
+      after: afterGrid.values.filter((value: DynamicBoundaryValue) => !Number.isFinite(value)).length,
     },
     sourceNullFrames: {
       before: before.series.evidence?.nullFrameIndices?.length ?? null,
@@ -624,7 +627,7 @@ async function runContextsAnalysis(loaded, input, warnings, timer) {
 
   const base = await timer.measure("statsMs", async () => {
     const frameCents = new Array(series.frames).fill(null);
-    const deltasSemitone = [];
+    const deltasSemitone: DynamicBoundaryValue = [];
     for (let index = 0; index < series.frames; index += 1) {
       if (excludedFrameMask.mask[index] === 1) continue;
       const beforeValue = beforeGrid.values[index];
@@ -696,7 +699,7 @@ async function runContextsAnalysis(loaded, input, warnings, timer) {
       validFrameCount: base.deltasSemitone.length,
       coverage,
       orientation: "after_minus_before",
-      ...summarizeCents(base.deltasSemitone.map((delta) => delta * 100)),
+      ...summarizeCents(base.deltasSemitone.map((delta: DynamicBoundaryValue) => delta * 100)),
     },
     semitoneDelta: buildSemitoneDelta(base.deltasSemitone),
     ...(detail.perNote ? { perNote: detail.perNote } : {}),
@@ -708,19 +711,19 @@ async function runContextsAnalysis(loaded, input, warnings, timer) {
 }
 
 // §13.8 兼容的半音差值统计（after - before）。
-function buildSemitoneDelta(deltas) {
-  const sorted = [...deltas].sort((a, b) => a - b);
+function buildSemitoneDelta(deltas: DynamicBoundaryValue) {
+  const sorted = [...deltas].sort((a: DynamicBoundaryValue, b: DynamicBoundaryValue) => a - b);
   const absMax = Math.max(...deltas.map(Math.abs));
   const framesAtLeast = Object.create(null);
   for (const key of SEMITONE_DELTA_THRESHOLDS) {
     const threshold = Number(key);
-    framesAtLeast[key] = deltas.filter((delta) => Math.abs(delta) >= threshold).length;
+    framesAtLeast[key] = deltas.filter((delta: DynamicBoundaryValue) => Math.abs(delta) >= threshold).length;
   }
   return {
     comparedFrames: deltas.length,
-    meanDeltaSemitone: deltas.reduce((sum, delta) => sum + delta, 0) / deltas.length,
+    meanDeltaSemitone: deltas.reduce((sum: DynamicBoundaryValue, delta: DynamicBoundaryValue) => sum + delta, 0) / deltas.length,
     meanAbsoluteDeltaSemitone:
-      deltas.reduce((sum, delta) => sum + Math.abs(delta), 0) / deltas.length,
+      deltas.reduce((sum: DynamicBoundaryValue, delta: DynamicBoundaryValue) => sum + Math.abs(delta), 0) / deltas.length,
     minDeltaSemitone: sorted[0],
     maxDeltaSemitone: sorted[sorted.length - 1],
     maxAbsoluteDeltaSemitone: absMax,
@@ -729,14 +732,14 @@ function buildSemitoneDelta(deltas) {
 }
 
 function buildContextsPerNote(
-  before,
-  after,
-  params,
-  wantVibrato,
-  warnings,
-  melodicSpans = null,
-  beforeGrid,
-  afterGrid
+  before: DynamicBoundaryValue,
+  after: DynamicBoundaryValue,
+  params: DynamicBoundaryValue,
+  wantVibrato: DynamicBoundaryValue,
+  warnings: DynamicBoundaryValue,
+  melodicSpans: DynamicBoundaryValue = null,
+  beforeGrid: DynamicBoundaryValue,
+  afterGrid: DynamicBoundaryValue
 ) {
   const spans =
     melodicSpans ?? buildNoteSpanPartition(after.occurrence, after.stored.context).melodicSpans;
@@ -752,13 +755,13 @@ function buildContextsPerNote(
   // 开头插入一个音符会让其后所有 index 错位，把新音符拿去和旧音符比。改按乐谱绝对起点建立 before 索引。
   const beforeOffset = before.occurrence.timeOffsetBlick ?? 0;
   const beforeByOnset = new Map(
-    (before.occurrence.noteFingerprints ?? []).map((fingerprint) => [
+    (before.occurrence.noteFingerprints ?? []).map((fingerprint: DynamicBoundaryValue) => [
       beforeOffset + fingerprint.onsetBlick,
       fingerprint,
     ])
   );
   const afterByIndex = new Map(
-    (after.occurrence.noteFingerprints ?? []).map((fingerprint) => [
+    (after.occurrence.noteFingerprints ?? []).map((fingerprint: DynamicBoundaryValue) => [
       fingerprint.indexInGroup,
       fingerprint,
     ])
@@ -766,14 +769,14 @@ function buildContextsPerNote(
   // onset 集合一致 = 无插入/删除/移动，只可能就地编辑：位置窗口逐一可信，按 onset 对齐即可。
   // onset 集合不同 = 结构变化：位置窗口与音符身份不再一一对应（插入会占用被后移音符的旧 onset），
   // 只对"完全未变"（同 onset 且指纹一致）的音符给 delta，其余标 unmatched 并省略 before/delta，避免误导数值。
-  const afterOnsets = spans.map((span) => span.absOnsetBlick);
+  const afterOnsets = spans.map((span: DynamicBoundaryValue) => span.absOnsetBlick);
   const structuralChange =
     beforeByOnset.size !== afterOnsets.length ||
-    afterOnsets.some((onset) => !beforeByOnset.has(onset));
+    afterOnsets.some((onset: DynamicBoundaryValue) => !beforeByOnset.has(onset));
   const beforePitchOffset = before.occurrence.pitchOffsetSemitone ?? 0;
   const afterFrames = buildTargetFrameData(afterGrid, spans).perSpan;
-  const beforeFrames = spans.map((span, index) =>
-    afterFrames[index].map((frame) => ({
+  const beforeFrames = spans.map((span: DynamicBoundaryValue, index: DynamicBoundaryValue) =>
+    afterFrames[index].map((frame: DynamicBoundaryValue) => ({
       ...frame,
       blick: Math.round(beforeGrid.blicks[frame.frameIndex]),
       value: beforeGrid.values[frame.frameIndex],
@@ -781,7 +784,7 @@ function buildContextsPerNote(
   );
   // 先对全量 span 做廉价的指纹分类：matched/unmatched/edited 与告警必须统计全量，
   // MAX_PER_NOTE_ITEMS 截断只作用于昂贵的逐音符序列分析（items 明细）。
-  const classified = spans.map((span) => {
+  const classified = spans.map((span: DynamicBoundaryValue) => {
     const afterFingerprint = afterByIndex.get(span.indexInGroup) ?? null;
     const beforeFingerprint = beforeByOnset.get(span.absOnsetBlick) ?? null;
     const changedFields = beforeFingerprint ? diffFingerprints(beforeFingerprint, afterFingerprint) : [];
@@ -789,12 +792,12 @@ function buildContextsPerNote(
     const comparable = Boolean(beforeFingerprint) && (!structuralChange || changedFields.length === 0);
     return { span, beforeFingerprint, changedFields, comparable };
   });
-  const matchedTotal = classified.filter((entry) => entry.comparable).length;
+  const matchedTotal = classified.filter((entry: DynamicBoundaryValue) => entry.comparable).length;
   const unmatchedTotal = classified.length - matchedTotal;
   const editedTotal = classified.filter(
-    (entry) => entry.comparable && entry.changedFields.length > 0
+    (entry: DynamicBoundaryValue) => entry.comparable && entry.changedFields.length > 0
   ).length;
-  const items = [];
+  const items: DynamicBoundaryValue = [];
   for (let index = 0; index < classified.length && items.length < MAX_PER_NOTE_ITEMS; index += 1) {
     const { span, beforeFingerprint, changedFields, comparable } = classified[index];
     const afterResult = analyzeNoteSeries(
@@ -868,10 +871,10 @@ function buildContextsPerNote(
   };
 }
 
-function diffFingerprints(before, after) {
+function diffFingerprints(before: DynamicBoundaryValue, after: DynamicBoundaryValue) {
   if (!after) return [];
   if (!before) return ["missing_before"];
-  const changed = [];
+  const changed: DynamicBoundaryValue = [];
   for (const field of ["onsetBlick", "durationBlick", "pitch", "detuneCents", "lyrics"]) {
     if (before[field] !== after[field]) changed.push(field);
   }
@@ -882,7 +885,7 @@ function diffFingerprints(before, after) {
 
 // valuesCents：稳态段内最长连续有限帧（cent 单位）；fs：该音符处的帧率（Hz）。
 // 返回值只报实测 rate/depth/regularity，不与任何“规范颤音区间”比较——那是风格判断。
-export function detectVibrato(valuesCents, fs, params) {
+export function detectVibrato(valuesCents: DynamicBoundaryValue, fs: DynamicBoundaryValue, params: DynamicBoundaryValue) {
   if (!Number.isFinite(fs) || fs <= 0) {
     return { status: "insufficient_data", reason: "frame_rate_unavailable" };
   }
@@ -933,7 +936,7 @@ export function detectVibrato(valuesCents, fs, params) {
       samplingAssessment,
     };
   }
-  const sorted = [...residuals].sort((a, b) => a - b);
+  const sorted = [...residuals].sort((a: DynamicBoundaryValue, b: DynamicBoundaryValue) => a - b);
   const depthCent = (quantileSorted(sorted, 0.95) - quantileSorted(sorted, 0.05)) / 2;
   const windowScore = Math.min(1, valuesCents.length / (2 * params.minWindowFrames));
   const samplingScore = samplingAssessment === "ok" ? 1 : 0.6;
@@ -958,10 +961,10 @@ export function detectVibrato(valuesCents, fs, params) {
   };
 }
 
-function detrendLinear(values) {
+function detrendLinear(values: DynamicBoundaryValue) {
   const n = values.length;
   const meanX = (n - 1) / 2;
-  const meanY = values.reduce((sum, value) => sum + value, 0) / n;
+  const meanY = values.reduce((sum: DynamicBoundaryValue, value: DynamicBoundaryValue) => sum + value, 0) / n;
   let numerator = 0;
   let denominator = 0;
   for (let index = 0; index < n; index += 1) {
@@ -970,10 +973,10 @@ function detrendLinear(values) {
   }
   const slope = denominator > 0 ? numerator / denominator : 0;
   const intercept = meanY - slope * meanX;
-  return values.map((value, index) => value - (intercept + slope * index));
+  return values.map((value: DynamicBoundaryValue, index: DynamicBoundaryValue) => value - (intercept + slope * index));
 }
 
-function normalizedAutocorrelation(values, lag) {
+function normalizedAutocorrelation(values: DynamicBoundaryValue, lag: DynamicBoundaryValue) {
   const n = values.length - lag;
   if (n <= 1) return 0;
   let numerator = 0;
@@ -988,9 +991,9 @@ function normalizedAutocorrelation(values, lag) {
   return denominator > 0 ? numerator / denominator : 0;
 }
 
-function longestFiniteRun(frames) {
-  let best = [];
-  let current = [];
+function longestFiniteRun(frames: DynamicBoundaryValue) {
+  let best: DynamicBoundaryValue = [];
+  let current: DynamicBoundaryValue = [];
   for (const frame of frames) {
     if (Number.isFinite(frame.value)) {
       current.push(frame);
@@ -1004,14 +1007,14 @@ function longestFiniteRun(frames) {
 
 // ---------- 通用统计与时间换算 ----------
 
-function summarizeCents(values) {
+function summarizeCents(values: DynamicBoundaryValue) {
   const n = values.length;
   if (n === 0) return {};
-  const sorted = [...values].sort((a, b) => a - b);
-  const absSorted = values.map(Math.abs).sort((a, b) => a - b);
-  const sum = values.reduce((total, value) => total + value, 0);
-  const sumAbs = absSorted.reduce((total, value) => total + value, 0);
-  const sumSquares = values.reduce((total, value) => total + value * value, 0);
+  const sorted = [...values].sort((a: DynamicBoundaryValue, b: DynamicBoundaryValue) => a - b);
+  const absSorted = values.map(Math.abs).sort((a: DynamicBoundaryValue, b: DynamicBoundaryValue) => a - b);
+  const sum = values.reduce((total: DynamicBoundaryValue, value: DynamicBoundaryValue) => total + value, 0);
+  const sumAbs = absSorted.reduce((total: DynamicBoundaryValue, value: DynamicBoundaryValue) => total + value, 0);
+  const sumSquares = values.reduce((total: DynamicBoundaryValue, value: DynamicBoundaryValue) => total + value * value, 0);
   return {
     meanCent: sum / n,
     medianCent: n % 2 === 1 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2,
@@ -1022,15 +1025,15 @@ function summarizeCents(values) {
   };
 }
 
-function quantileSorted(sortedAscending, quantile) {
+function quantileSorted(sortedAscending: DynamicBoundaryValue, quantile: DynamicBoundaryValue) {
   const n = sortedAscending.length;
   const index = Math.min(n - 1, Math.max(0, Math.ceil(quantile * n) - 1));
   return sortedAscending[index];
 }
 
-function collectAnomalySegments(frameCents, thresholdCent) {
-  const segments = [];
-  let current = null;
+function collectAnomalySegments(frameCents: DynamicBoundaryValue, thresholdCent: DynamicBoundaryValue) {
+  const segments: DynamicBoundaryValue = [];
+  let current: DynamicBoundaryValue = null;
   for (let index = 0; index < frameCents.length; index += 1) {
     const frame = frameCents[index];
     const qualifies = frame !== null && Math.abs(frame.cents) >= thresholdCent;
@@ -1057,19 +1060,19 @@ function collectAnomalySegments(frameCents, thresholdCent) {
   return segments;
 }
 
-function emitAnomalies(segments, sortBy) {
+function emitAnomalies(segments: DynamicBoundaryValue, sortBy: DynamicBoundaryValue) {
   // top 恒为最严重段：无论 sortBy 与截断如何，最严重段绝不被时间序截断吞掉。
   const top = segments.reduce(
-    (best, segment) => (best === null || segment.peakAbsCent > best.peakAbsCent ? segment : best),
+    (best: DynamicBoundaryValue, segment: DynamicBoundaryValue) => (best === null || segment.peakAbsCent > best.peakAbsCent ? segment : best),
     null
   );
   const sorted =
     sortBy === "severity"
       ? [...segments].sort(
-          (left, right) =>
+          (left: DynamicBoundaryValue, right: DynamicBoundaryValue) =>
             right.peakAbsCent - left.peakAbsCent || left.startBlick - right.startBlick
         )
-      : [...segments].sort((left, right) => left.startBlick - right.startBlick);
+      : [...segments].sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left.startBlick - right.startBlick);
   return {
     total: segments.length,
     sortBy,
@@ -1080,7 +1083,7 @@ function emitAnomalies(segments, sortBy) {
 }
 
 // tempoMarks 换算已提升到 musical-time.js（secondsAtBlick），compare 与 expression-plan 共享。
-function buildAnalysisGrid(series, context, label) {
+function buildAnalysisGrid(series: DynamicBoundaryValue, context: DynamicBoundaryValue, label: DynamicBoundaryValue) {
   const grid = buildUniformSecondsGrid({
     startBlick: series.startBlick,
     intervalBlick: series.intervalBlick,
@@ -1097,7 +1100,7 @@ function buildAnalysisGrid(series, context, label) {
   throw error;
 }
 
-function assertCompatibleTimeGrids(before, after) {
+function assertCompatibleTimeGrids(before: DynamicBoundaryValue, after: DynamicBoundaryValue) {
   const comparison = compareUniformSecondsGridAxes(before, after);
   if (comparison.compatible) return;
   const error = codedError(
@@ -1113,7 +1116,7 @@ function assertCompatibleTimeGrids(before, after) {
   throw error;
 }
 
-function gridAxisSummary(grid) {
+function gridAxisSummary(grid: DynamicBoundaryValue) {
   return {
     timeGrid: grid.timeGrid,
     frames: grid.frames,
@@ -1123,7 +1126,7 @@ function gridAxisSummary(grid) {
   };
 }
 
-function buildSamplingBlock(sourceSeries, grid, params, warnings) {
+function buildSamplingBlock(sourceSeries: DynamicBoundaryValue, grid: DynamicBoundaryValue, params: DynamicBoundaryValue, warnings: DynamicBoundaryValue) {
   const fs = grid.sampleRateHz;
   const hzMax = params.vibrato.hzRange[1];
   const framesPerCycle = fs / hzMax;
@@ -1153,7 +1156,7 @@ function buildSamplingBlock(sourceSeries, grid, params, warnings) {
     frameRateHz: fs,
     framesPerCycleAtHzMax: framesPerCycle,
     samplingAssessment,
-    nullFrames: grid.values.filter((value) => !Number.isFinite(value)).length,
+    nullFrames: grid.values.filter((value: DynamicBoundaryValue) => !Number.isFinite(value)).length,
     sourceNullFrames: sourceSeries.evidence?.nullFrameIndices?.length ?? null,
     resampling: grid.resampling,
   };
@@ -1162,7 +1165,7 @@ function buildSamplingBlock(sourceSeries, grid, params, warnings) {
 // 低覆盖率显式警告：有效帧太少时汇总统计基于小样本，绝不能默默当成可靠结论。
 // 覆盖率语义按模式不同（to_target=对齐到音符的有效帧占比；contexts=两侧同帧有限的占比），
 // 阈值同一个：低于 lowCoverageWarnRatio 即警告。
-function warnLowCoverage(coverage, params, warnings) {
+function warnLowCoverage(coverage: DynamicBoundaryValue, params: DynamicBoundaryValue, warnings: DynamicBoundaryValue) {
   if (coverage >= params.lowCoverageWarnRatio) return;
   warnings.push({
     code: "LOW_COMPUTED_PITCH_COVERAGE",
@@ -1170,7 +1173,7 @@ function warnLowCoverage(coverage, params, warnings) {
   });
 }
 
-function insufficientComputedPitch(series, frameData) {
+function insufficientComputedPitch(series: DynamicBoundaryValue, frameData: DynamicBoundaryValue) {
   const observed = series.evidence?.observedFrames ?? series.source?.finiteFrames ?? frameData.finiteFrames;
   const error = codedError(
     "INSUFFICIENT_COMPUTED_PITCH",
@@ -1186,7 +1189,7 @@ function insufficientComputedPitch(series, frameData) {
   return error;
 }
 
-function noMelodicEvidence(partition, side = "request") {
+function noMelodicEvidence(partition: DynamicBoundaryValue, side: DynamicBoundaryValue = "request") {
   const error = codedError(
     "NO_MELODIC_EVIDENCE",
     `${side} occurrence contains note fingerprints, but every event is excluded from melodic computed-pitch analysis.`
@@ -1202,7 +1205,7 @@ function noMelodicEvidence(partition, side = "request") {
 
 // ---------- 输出辅助 ----------
 
-function publicOccurrence(occurrence, ordinal) {
+function publicOccurrence(occurrence: DynamicBoundaryValue, ordinal: DynamicBoundaryValue) {
   return {
     occurrence: ordinal,
     trackIndex: occurrence.trackIndex,
@@ -1213,7 +1216,7 @@ function publicOccurrence(occurrence, ordinal) {
   };
 }
 
-function publicSide(side) {
+function publicSide(side: DynamicBoundaryValue) {
   return {
     contextId: side.stored.contextId,
     observedAt: side.stored.observedAt,
@@ -1222,7 +1225,7 @@ function publicSide(side) {
   };
 }
 
-function publicAnalysisParams(params) {
+function publicAnalysisParams(params: DynamicBoundaryValue) {
   return {
     ...params,
     vibrato: { ...params.vibrato, hzRange: [...params.vibrato.hzRange] },
@@ -1233,7 +1236,7 @@ function publicAnalysisParams(params) {
 
 // ---------- 请求校验 ----------
 
-function normalizeCompareRequest(request) {
+function normalizeCompareRequest(request: DynamicBoundaryValue) {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(
     request,
@@ -1292,7 +1295,7 @@ function normalizeCompareRequest(request) {
   return { mode, before, after, metrics, analysis, anomalySortBy };
 }
 
-function normalizeSide(value, label) {
+function normalizeSide(value: DynamicBoundaryValue, label: DynamicBoundaryValue) {
   if (!isRecord(value)) throw codedError("INVALID_ARGUMENTS", `${label} must be an object`);
   assertKnownKeys(value, ["contextId", "occurrence"], label);
   requireContextId(value.contextId, `${label}.contextId`);
@@ -1300,9 +1303,9 @@ function normalizeSide(value, label) {
   return { contextId: value.contextId, occurrence: value.occurrence };
 }
 
-function normalizeMetrics(value) {
+function normalizeMetrics(value: DynamicBoundaryValue) {
   const policy = COMPUTED_PITCH_COMPARE_REQUEST_POLICY.metrics;
-  const defaults = {
+  const defaults: DynamicBoundaryValue = {
     perNote: policy.perNote.default,
     vibrato: policy.vibrato.default,
     transitions: policy.transitions.default,
@@ -1312,7 +1315,7 @@ function normalizeMetrics(value) {
   if (value === undefined) return defaults;
   if (!isRecord(value)) throw codedError("INVALID_ARGUMENTS", "metrics must be an object");
   assertKnownKeys(value, Object.keys(defaults), "metrics");
-  const metrics = { ...defaults };
+  const metrics: DynamicBoundaryValue = { ...defaults };
   for (const key of ["perNote", "vibrato", "transitions", "anomalySegments"]) {
     if (value[key] === undefined) continue;
     if (typeof value[key] !== "boolean") {
@@ -1330,7 +1333,7 @@ function normalizeMetrics(value) {
   return metrics;
 }
 
-function normalizeAnalysisParams(value) {
+function normalizeAnalysisParams(value: DynamicBoundaryValue) {
   const defaults = COMPARE_ANALYSIS_DEFAULTS;
   const policy = COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis;
   if (value === undefined) return cloneAnalysisDefaults();
@@ -1413,7 +1416,7 @@ function normalizeAnalysisParams(value) {
         !Array.isArray(hzRange) ||
         hzRange.length !== policy.vibrato.hzRange.length ||
         !hzRange.every(
-          (item) =>
+          (item: DynamicBoundaryValue) =>
             Number.isFinite(item) &&
             item >= policy.vibrato.hzRange.minimum &&
             item <= policy.vibrato.hzRange.maximum
@@ -1482,13 +1485,13 @@ function cloneAnalysisDefaults() {
   };
 }
 
-function requireContextId(value, label) {
+function requireContextId(value: DynamicBoundaryValue, label: DynamicBoundaryValue) {
   if (typeof value !== "string" || value.length === 0) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be a non-empty string`);
   }
 }
 
-function requireOptionalOrdinal(value, label) {
+function requireOptionalOrdinal(value: DynamicBoundaryValue, label: DynamicBoundaryValue) {
   if (value !== undefined && (!Number.isSafeInteger(value) || value < 0)) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -1497,7 +1500,7 @@ function requireOptionalOrdinal(value, label) {
   }
 }
 
-function pickGrid(series) {
+function pickGrid(series: DynamicBoundaryValue) {
   return {
     startBlick: series.startBlick,
     intervalBlick: series.intervalBlick,
@@ -1505,6 +1508,6 @@ function pickGrid(series) {
   };
 }
 
-function clamp01(value) {
+function clamp01(value: DynamicBoundaryValue) {
   return Math.min(1, Math.max(0, value));
 }

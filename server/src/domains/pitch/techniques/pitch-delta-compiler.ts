@@ -1,3 +1,5 @@
+type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
+
 import { contentHash } from "../../../foundation/canonical-json.js";
 import { deepFreezeJsonValue as deepFreeze } from "../../../foundation/deep-freeze.js";
 import { encodeDense } from "../../../foundation/dense-codec.js";
@@ -38,7 +40,7 @@ const PITCH_DELTA_POINT_DENSE_PROFILE = Object.freeze({
 });
 
 // 公开 planner 尚未接入前，这里只生成可封存的 replace 请求，不执行任何宿主操作。
-export function compilePitchDeltaMutationPlan(input) {
+export function compilePitchDeltaMutationPlan(input: DynamicBoundaryValue) {
   assertRecord(input, "$");
   assertKnownKeys(input, ["ir", "composition", "evidence", "maxPoints"], "$");
   const ir = assertNormalizedTechniqueIr(input.ir);
@@ -53,12 +55,12 @@ export function compilePitchDeltaMutationPlan(input) {
   const attached = attachMandatoryAnchors({ runs, anchors, evidence, transitions });
   const encoded = encodeCurves(attached, maxPoints);
   const curves = encoded.curves;
-  const mutation = {
+  const mutation: DynamicBoundaryValue = {
     action: "dry_run",
     atomic: true,
     curves,
   };
-  const plan = {
+  const plan: DynamicBoundaryValue = {
     schemaVersion: 1,
     surface: "pitchDelta",
     compositionMode: "baseline_plus_contribution",
@@ -73,10 +75,10 @@ export function compilePitchDeltaMutationPlan(input) {
     summary: {
       curveCount: curves.length,
       pointCount: encoded.pointCount,
-      densePointCount: runs.reduce((total, run) => total + run.densePointCount, 0),
+      densePointCount: runs.reduce((total: DynamicBoundaryValue, run: DynamicBoundaryValue) => total + run.densePointCount, 0),
       mandatoryAnchorCount: anchors.length,
       overriddenDensePointCount: attached.reduce(
-        (total, run) => total + run.overriddenDensePointCount,
+        (total: DynamicBoundaryValue, run: DynamicBoundaryValue) => total + run.overriddenDensePointCount,
         0,
       ),
       serializedMutationBytes: Buffer.byteLength(JSON.stringify(mutation), "utf8"),
@@ -93,7 +95,7 @@ export {
   projectTransitionMandatoryBlickAnchors,
 } from "./model.js";
 
-function normalizeComposition(composition, ir) {
+function normalizeComposition(composition: DynamicBoundaryValue, ir: DynamicBoundaryValue) {
   assertRecord(composition, "$/composition");
   assertDeepFrozen(composition, "$/composition");
   assertKnownKeys(
@@ -149,9 +151,9 @@ function normalizeComposition(composition, ir) {
       length,
     });
   }
-  const seconds = [];
-  const finiteMask = [];
-  const contributionCents = [];
+  const seconds: DynamicBoundaryValue = [];
+  const finiteMask: DynamicBoundaryValue = [];
+  const contributionCents: DynamicBoundaryValue = [];
   let previousSeconds = -Infinity;
   for (let index = 0; index < length; index += 1) {
     const secondsValue = composition.seconds[index];
@@ -182,14 +184,14 @@ function normalizeComposition(composition, ir) {
   };
 }
 
-function assertCompositionTechniqueOrder(actual, ir) {
+function assertCompositionTechniqueOrder(actual: DynamicBoundaryValue, ir: DynamicBoundaryValue) {
   if (!Array.isArray(actual) || actual.length !== ir.techniques.length) {
     throw codedError("COMPOSITION_EVIDENCE_MISMATCH", "composition technique order does not match the IR", {
       expected: ir.techniques.length,
       actual: Array.isArray(actual) ? actual.length : null,
     });
   }
-  const expected = [...ir.techniques].sort((left, right) => (
+  const expected = [...ir.techniques].sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => (
     left.priority - right.priority || compareStrings(left.canonicalKey, right.canonicalKey)
   ));
   for (let index = 0; index < expected.length; index += 1) {
@@ -209,7 +211,7 @@ function assertCompositionTechniqueOrder(actual, ir) {
   }
 }
 
-function normalizeEvidence(evidence, composition) {
+function normalizeEvidence(evidence: DynamicBoundaryValue, composition: DynamicBoundaryValue) {
   assertRecord(evidence, "$/evidence");
   assertDeepFrozen(evidence, "$/evidence");
   assertKnownKeys(
@@ -240,7 +242,7 @@ function normalizeEvidence(evidence, composition) {
   };
 }
 
-function normalizeNotes(value) {
+function normalizeNotes(value: DynamicBoundaryValue) {
   if (!Array.isArray(value) || value.length === 0) {
     throw codedError("INVALID_PITCH_DELTA_EVIDENCE", "notes must be a non-empty array", {
       path: "$/evidence/notes",
@@ -283,7 +285,7 @@ function normalizeNotes(value) {
   return byIndex;
 }
 
-function normalizeTimeAxis(tempoMarks, quarterBlick) {
+function normalizeTimeAxis(tempoMarks: DynamicBoundaryValue, quarterBlick: DynamicBoundaryValue) {
   if (!Number.isSafeInteger(quarterBlick) || quarterBlick < 1) {
     throw codedError("INVALID_PITCH_DELTA_EVIDENCE", "quarterBlick must be a positive safe integer", {
       path: "$/evidence/quarterBlick",
@@ -296,7 +298,7 @@ function normalizeTimeAxis(tempoMarks, quarterBlick) {
   }
   let previousBlick = -Infinity;
   let previousSeconds = -Infinity;
-  const normalized = tempoMarks.map((mark, index) => {
+  const normalized = tempoMarks.map((mark: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
     const path = `$/evidence/tempoMarks/${index}`;
     assertRecord(mark, path);
     assertKnownKeys(mark, ["positionBlick", "positionSeconds", "bpm"], path);
@@ -319,7 +321,7 @@ function normalizeTimeAxis(tempoMarks, quarterBlick) {
   return { tempoMarks: normalized, quarterBlick };
 }
 
-function normalizeBaselineCents(value, composition) {
+function normalizeBaselineCents(value: DynamicBoundaryValue, composition: DynamicBoundaryValue) {
   if (!Array.isArray(value) || value.length !== composition.seconds.length) {
     throw codedError("INVALID_PITCH_DELTA_EVIDENCE", "baselineCents must align with composition", {
       path: "$/evidence/baselineCents",
@@ -327,7 +329,7 @@ function normalizeBaselineCents(value, composition) {
       actual: Array.isArray(value) ? value.length : null,
     });
   }
-  return value.map((entry, index) => {
+  return value.map((entry: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
     const finite = composition.finiteMask[index];
     if ((finite && !Number.isFinite(entry)) || (!finite && entry !== null)) {
       throw codedError("INVALID_PITCH_DELTA_EVIDENCE", "baselineCents must preserve finite-mask gaps", {
@@ -350,7 +352,7 @@ function normalizeBaselineCents(value, composition) {
   });
 }
 
-function compileTransitions(ir, evidence) {
+function compileTransitions(ir: DynamicBoundaryValue, evidence: DynamicBoundaryValue) {
   const transitions = new Map();
   const boundaries = new Map();
   for (const technique of ir.techniques) {
@@ -398,7 +400,7 @@ function compileTransitions(ir, evidence) {
     }
     boundaries.set(boundaryAbsoluteBlick, technique.canonicalKey);
     const localProjection = new Map(
-      projected.map((anchor) => [anchor.role, localBlick(anchor.blick, evidence)]),
+      projected.map((anchor: DynamicBoundaryValue) => [anchor.role, localBlick(anchor.blick, evidence)]),
     );
     const inflectionSeconds = technique.model.family === "richards_segment_normalized"
       ? compiled.fromSeconds + compiled.widthSeconds * (technique.model.inflectionRatio ?? 0.5)
@@ -415,7 +417,7 @@ function compileTransitions(ir, evidence) {
   return transitions;
 }
 
-function withSeconds(note, evidence) {
+function withSeconds(note: DynamicBoundaryValue, evidence: DynamicBoundaryValue) {
   return {
     ...note,
     onsetSeconds: secondsAtAbsoluteBlick(absoluteBlick(note.onsetBlick, evidence), evidence),
@@ -423,7 +425,7 @@ function withSeconds(note, evidence) {
   };
 }
 
-function transitionCurve(model) {
+function transitionCurve(model: DynamicBoundaryValue) {
   assertRecord(model, "$/technique/model");
   if (model.family === "linear") return { family: "linear" };
   if (model.family === "richards_segment_normalized") {
@@ -439,15 +441,15 @@ function transitionCurve(model) {
   });
 }
 
-function normalizeMandatoryAnchors(value, ir, transitions) {
+function normalizeMandatoryAnchors(value: DynamicBoundaryValue, ir: DynamicBoundaryValue, transitions: DynamicBoundaryValue) {
   if (!Array.isArray(value)) {
     throw codedError("INVALID_PITCH_DELTA_EVIDENCE", "mandatoryAnchors must be an array", {
       path: "$/evidence/mandatoryAnchors",
     });
   }
-  const knownKeys = new Set(ir.techniques.map((technique) => technique.canonicalKey));
+  const knownKeys = new Set(ir.techniques.map((technique: DynamicBoundaryValue) => technique.canonicalKey));
   const seen = new Set();
-  const anchors = value.map((anchor, index) => {
+  const anchors = value.map((anchor: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
     const path = `$/evidence/mandatoryAnchors/${index}`;
     assertRecord(anchor, path);
     assertKnownKeys(
@@ -490,21 +492,21 @@ function normalizeMandatoryAnchors(value, ir, transitions) {
       transition: transitions.get(anchor.canonicalKey) ?? null,
     };
   });
-  return anchors.sort((left, right) => (
+  return anchors.sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => (
     left.timeSeconds - right.timeSeconds
     || compareStrings(left.canonicalKey, right.canonicalKey)
     || compareStrings(left.role, right.role)
   ));
 }
 
-function assertTransitionAnchors(transitions, anchors) {
+function assertTransitionAnchors(transitions: DynamicBoundaryValue, anchors: DynamicBoundaryValue) {
   for (const [canonicalKey, transition] of transitions) {
     const byRole = new Map(
       anchors
-        .filter((anchor) => anchor.canonicalKey === canonicalKey)
-        .map((anchor) => [anchor.role, anchor]),
+        .filter((anchor: DynamicBoundaryValue) => anchor.canonicalKey === canonicalKey)
+        .map((anchor: DynamicBoundaryValue) => [anchor.role, anchor]),
     );
-    const expected = [
+    const expected: DynamicBoundaryValue = [
       ["start", transition.compiled.fromSeconds],
       ["boundary_before", transition.compiled.boundarySeconds],
       ["boundary_at", transition.compiled.boundarySeconds],
@@ -519,12 +521,12 @@ function assertTransitionAnchors(transitions, anchors) {
           role,
         });
       }
-      if (!sameSeconds(anchor.timeSeconds, expectedSeconds)) {
+      if (!sameSeconds((anchor as DynamicBoundaryValue).timeSeconds, expectedSeconds)) {
         throw codedError("MANDATORY_ANCHOR_TIME_MISMATCH", "mandatory anchor seconds differ from the transition oracle", {
           canonicalKey,
           role,
           expectedSeconds,
-          actualSeconds: anchor.timeSeconds,
+          actualSeconds: (anchor as DynamicBoundaryValue).timeSeconds,
         });
       }
     }
@@ -532,7 +534,7 @@ function assertTransitionAnchors(transitions, anchors) {
     const at = byRole.get("boundary_at");
     const expectedJump = transition.compiled.atBoundaryContributionCent
       - transition.compiled.beforeBoundaryContributionCent;
-    const actualJump = at.contributionCents - before.contributionCents;
+    const actualJump = (at as DynamicBoundaryValue).contributionCents - (before as DynamicBoundaryValue).contributionCents;
     if (!sameCents(actualJump, expectedJump)) {
       throw codedError("TRANSITION_SCORE_STEP_NOT_CANCELLED", "boundary anchor contributions do not cancel the score step", {
         canonicalKey,
@@ -540,8 +542,8 @@ function assertTransitionAnchors(transitions, anchors) {
         actualJumpCents: actualJump,
       });
     }
-    const beforeAbsolutePitch = transition.fromNote.pitchSemitone + before.contributionCents / 100;
-    const atAbsolutePitch = transition.toNote.pitchSemitone + at.contributionCents / 100;
+    const beforeAbsolutePitch = transition.fromNote.pitchSemitone + (before as DynamicBoundaryValue).contributionCents / 100;
+    const atAbsolutePitch = transition.toNote.pitchSemitone + (at as DynamicBoundaryValue).contributionCents / 100;
     if (
       Math.abs(beforeAbsolutePitch - atAbsolutePitch)
       > TECHNIQUE_CENT_QUANTUM / 100
@@ -555,13 +557,13 @@ function assertTransitionAnchors(transitions, anchors) {
   }
 }
 
-function assertTechniqueBoundaryAnchors(ir, anchors) {
+function assertTechniqueBoundaryAnchors(ir: DynamicBoundaryValue, anchors: DynamicBoundaryValue) {
   for (const technique of ir.techniques) {
     if (technique.kind === "portamento") continue;
     const byRole = new Map(
       anchors
-        .filter((anchor) => anchor.canonicalKey === technique.canonicalKey)
-        .map((anchor) => [anchor.role, anchor]),
+        .filter((anchor: DynamicBoundaryValue) => anchor.canonicalKey === technique.canonicalKey)
+        .map((anchor: DynamicBoundaryValue) => [anchor.role, anchor]),
     );
     for (const [role, expectedSeconds] of [
       ["start", technique.span.fromSeconds],
@@ -574,21 +576,21 @@ function assertTechniqueBoundaryAnchors(ir, anchors) {
           role,
         });
       }
-      if (!sameSeconds(anchor.timeSeconds, expectedSeconds)) {
+      if (!sameSeconds((anchor as DynamicBoundaryValue).timeSeconds, expectedSeconds)) {
         throw codedError("MANDATORY_ANCHOR_TIME_MISMATCH", "technique span boundary differs from canonical IR", {
           canonicalKey: technique.canonicalKey,
           role,
           expectedSeconds,
-          actualSeconds: anchor.timeSeconds,
+          actualSeconds: (anchor as DynamicBoundaryValue).timeSeconds,
         });
       }
     }
   }
 }
 
-function compileDenseRuns({ composition, evidence, transitions }) {
-  const runs = [];
-  let active = null;
+function compileDenseRuns({ composition, evidence, transitions }: DynamicBoundaryValue) {
+  const runs: DynamicBoundaryValue = [];
+  let active: DynamicBoundaryValue = null;
   for (let index = 0; index < composition.seconds.length; index += 1) {
     if (!composition.finiteMask[index]) {
       if (active) runs.push(active);
@@ -629,7 +631,7 @@ function compileDenseRuns({ composition, evidence, transitions }) {
   return runs;
 }
 
-function insertDensePoint(run, point) {
+function insertDensePoint(run: DynamicBoundaryValue, point: DynamicBoundaryValue) {
   const previous = run.points.get(point.blick);
   if (previous) {
     if (!sameCents(previous.value, point.value)) {
@@ -649,9 +651,9 @@ function insertDensePoint(run, point) {
   run.densePointCount += 1;
 }
 
-function attachMandatoryAnchors({ runs, anchors, evidence, transitions }) {
+function attachMandatoryAnchors({ runs, anchors, evidence, transitions }: DynamicBoundaryValue) {
   for (const anchor of anchors) {
-    const run = runs.find((candidate) => (
+    const run = runs.find((candidate: DynamicBoundaryValue) => (
       anchor.timeSeconds >= candidate.startSeconds - TECHNIQUE_SECOND_QUANTUM
       && anchor.timeSeconds <= candidate.endSeconds + TECHNIQUE_SECOND_QUANTUM
     ));
@@ -691,19 +693,19 @@ function attachMandatoryAnchors({ runs, anchors, evidence, transitions }) {
   return runs;
 }
 
-function anchorLocalBlick(anchor, evidence) {
+function anchorLocalBlick(anchor: DynamicBoundaryValue, evidence: DynamicBoundaryValue) {
   const projected = anchor.transition?.localProjection.get(anchor.role);
   if (projected !== undefined) return projected;
   return localBlick(secondsToAbsoluteBlick(anchor.timeSeconds, evidence), evidence);
 }
 
-function encodeCurves(runs, maxPoints) {
+function encodeCurves(runs: DynamicBoundaryValue, maxPoints: DynamicBoundaryValue) {
   let totalPoints = 0;
-  const curves = runs.map((run, index) => {
+  const curves = runs.map((run: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
     const points = [...run.points.values()]
-      .map(({ blick, value }) => ({ blick, value }))
-      .sort((left, right) => left.blick - right.blick);
-    if (points.length < 2 || points.at(-1).blick <= points[0].blick) {
+      .map(({ blick, value }: DynamicBoundaryValue) => ({ blick, value }))
+      .sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left.blick - right.blick);
+    if (points.length < 2 || (points as DynamicBoundaryValue).at(-1).blick <= points[0].blick) {
       throw codedError("PITCH_DELTA_RUN_TOO_SHORT", "a finite run must map to two distinct BLICK points", {
         run: index,
         pointCount: points.length,
@@ -722,7 +724,7 @@ function encodeCurves(runs, maxPoints) {
       mode: "replace",
       range: {
         fromBlick: points[0].blick,
-        toBlick: points.at(-1).blick,
+        toBlick: (points as DynamicBoundaryValue).at(-1).blick,
         coordinate: "local",
       },
       points: encodeDense(points, PITCH_DELTA_POINT_DENSE_PROFILE),
@@ -737,7 +739,7 @@ function encodeCurves(runs, maxPoints) {
   return { curves, pointCount: totalPoints };
 }
 
-function checkedFinalCents(baselineCents, contributionCents, transitions, details) {
+function checkedFinalCents(baselineCents: DynamicBoundaryValue, contributionCents: DynamicBoundaryValue, transitions: DynamicBoundaryValue, details: DynamicBoundaryValue) {
   const finalCents = baselineCents + contributionCents;
   if (!Number.isFinite(finalCents) || Math.abs(finalCents) > PITCH_DELTA_LIMIT_CENT) {
     const hasTransition = transitions.size > 0;
@@ -757,7 +759,7 @@ function checkedFinalCents(baselineCents, contributionCents, transitions, detail
   return quantizeCents(finalCents);
 }
 
-function secondsAtAbsoluteBlick(blick, evidence) {
+function secondsAtAbsoluteBlick(blick: DynamicBoundaryValue, evidence: DynamicBoundaryValue) {
   const seconds = secondsAtBlick(evidence.tempoMarks, evidence.quarterBlick, blick);
   if (!Number.isFinite(seconds)) {
     throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", "BLICK-to-seconds mapping is unavailable", { blick });
@@ -765,7 +767,7 @@ function secondsAtAbsoluteBlick(blick, evidence) {
   return seconds;
 }
 
-function secondsToAbsoluteBlick(seconds, evidence) {
+function secondsToAbsoluteBlick(seconds: DynamicBoundaryValue, evidence: DynamicBoundaryValue) {
   const rawBlick = blickAtSeconds(evidence.tempoMarks, evidence.quarterBlick, seconds);
   const blick = Math.round(rawBlick);
   if (!Number.isFinite(rawBlick) || !Number.isSafeInteger(blick) || blick < 0) {
@@ -777,7 +779,7 @@ function secondsToAbsoluteBlick(seconds, evidence) {
   return blick;
 }
 
-function absoluteBlick(local, evidence) {
+function absoluteBlick(local: DynamicBoundaryValue, evidence: DynamicBoundaryValue) {
   const absolute = evidence.occurrenceTimeOffsetBlick + local;
   if (!Number.isSafeInteger(absolute) || absolute < 0) {
     throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", "local BLICK cannot map to a valid absolute BLICK", {
@@ -789,7 +791,7 @@ function absoluteBlick(local, evidence) {
   return absolute;
 }
 
-function localBlick(absolute, evidence) {
+function localBlick(absolute: DynamicBoundaryValue, evidence: DynamicBoundaryValue) {
   const local = absolute - evidence.occurrenceTimeOffsetBlick;
   if (!Number.isSafeInteger(local)) {
     throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", "absolute BLICK cannot map to a local BLICK", {
@@ -801,7 +803,7 @@ function localBlick(absolute, evidence) {
   return local;
 }
 
-function normalizeMaxPoints(value) {
+function normalizeMaxPoints(value: DynamicBoundaryValue) {
   if (value === undefined) return PITCH_DELTA_MAX_COMPILED_POINTS;
   if (!Number.isSafeInteger(value) || value < 2 || value > PITCH_DELTA_MAX_COMPILED_POINTS) {
     throw codedError("INVALID_ARGUMENTS", "maxPoints must be an integer within the compiled point budget", {
@@ -814,12 +816,12 @@ function normalizeMaxPoints(value) {
   return value;
 }
 
-function quantizeCents(value) {
+function quantizeCents(value: DynamicBoundaryValue) {
   const quantized = Math.round(value / TECHNIQUE_CENT_QUANTUM) * TECHNIQUE_CENT_QUANTUM;
   return Object.is(quantized, -0) ? 0 : quantized;
 }
 
-function techniqueReference(technique) {
+function techniqueReference(technique: DynamicBoundaryValue) {
   return {
     id: technique.id,
     priority: technique.priority,
@@ -827,12 +829,12 @@ function techniqueReference(technique) {
   };
 }
 
-function compareStrings(left, right) {
+function compareStrings(left: DynamicBoundaryValue, right: DynamicBoundaryValue) {
   if (left === right) return 0;
   return left < right ? -1 : 1;
 }
 
-function requireSafeInteger(value, path, minimum = Number.MIN_SAFE_INTEGER) {
+function requireSafeInteger(value: DynamicBoundaryValue, path: DynamicBoundaryValue, minimum: DynamicBoundaryValue = Number.MIN_SAFE_INTEGER) {
   if (!Number.isSafeInteger(value) || value < minimum) {
     throw codedError("INVALID_INTEGER_SEMANTIC_FIELD", "value must be a safe integer", {
       path,
@@ -843,7 +845,7 @@ function requireSafeInteger(value, path, minimum = Number.MIN_SAFE_INTEGER) {
   return value;
 }
 
-function assertDeepFrozen(value, path, seen = new WeakSet()) {
+function assertDeepFrozen(value: DynamicBoundaryValue, path: DynamicBoundaryValue, seen: DynamicBoundaryValue = new WeakSet()) {
   if (!value || typeof value !== "object") return;
   if (seen.has(value)) return;
   if (!Object.isFrozen(value)) {
@@ -853,14 +855,14 @@ function assertDeepFrozen(value, path, seen = new WeakSet()) {
   for (const child of Object.values(value)) assertDeepFrozen(child, path, seen);
 }
 
-function assertKnownKeys(value, allowed, path) {
-  const unknown = Object.keys(value).filter((key) => !allowed.includes(key));
+function assertKnownKeys(value: DynamicBoundaryValue, allowed: DynamicBoundaryValue, path: DynamicBoundaryValue) {
+  const unknown = Object.keys(value).filter((key: DynamicBoundaryValue) => !allowed.includes(key));
   if (unknown.length > 0) {
     throw codedError("INVALID_ARGUMENTS", `unknown field: ${unknown.join(", ")}`, { path, unknown });
   }
 }
 
-function assertRecord(value, path) {
+function assertRecord(value: DynamicBoundaryValue, path: DynamicBoundaryValue) {
   if (isRecord(value)) return;
   throw codedError("INVALID_ARGUMENTS", "value must be an object", { path });
 }

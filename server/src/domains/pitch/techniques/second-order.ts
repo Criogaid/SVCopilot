@@ -20,10 +20,10 @@ import { compileFirstPeakTransient } from "./model.js";
  * compileFirstPeakTransient，而 T06 evidence 与调用方都以 transientFromFirstPeak
  * 这个领域命名为准。多一层调用换取零可见变化，这里是划算的。
  *
- * @param {object} parameters
- * @returns {object}
  */
-export function transientFromFirstPeak(parameters) {
+export function transientFromFirstPeak(
+  parameters: Parameters<typeof compileFirstPeakTransient>[0],
+) {
   return compileFirstPeakTransient(parameters);
 }
 

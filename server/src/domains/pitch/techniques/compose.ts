@@ -1,3 +1,5 @@
+type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
+
 import { contentHash } from "../../../foundation/canonical-json.js";
 import { deepFreezeJsonValue as deepFreeze } from "../../../foundation/deep-freeze.js";
 import { PITCH_DELTA_LIMIT_CENT } from "./model.js";
@@ -8,7 +10,7 @@ import { isRecord } from "../../../contracts/value-shape.js";
 
 export const TECHNIQUE_COMPOSITION_MAX_SAMPLES = 10_000;
 
-export function composeTechniqueContributions(input) {
+export function composeTechniqueContributions(input: DynamicBoundaryValue) {
   assertRecord(input, "$");
   assertKnownKeys(
     input,
@@ -34,7 +36,7 @@ export function composeTechniqueContributions(input) {
     valuesByCanonicalKey,
     baselineCents,
   });
-  const result = {
+  const result: DynamicBoundaryValue = {
     techniqueOrder: output.techniqueOrder,
     seconds,
     finiteMask,
@@ -49,7 +51,7 @@ export function composeTechniqueContributions(input) {
   });
 }
 
-function normalizeSeconds(seconds) {
+function normalizeSeconds(seconds: DynamicBoundaryValue) {
   if (!Array.isArray(seconds) || seconds.length === 0) {
     throw codedError("INVALID_ARGUMENTS", "seconds must be a non-empty array", {
       path: "$/seconds",
@@ -63,7 +65,7 @@ function normalizeSeconds(seconds) {
     });
   }
   let previous = -Infinity;
-  return seconds.map((secondsValue, index) => {
+  return seconds.map((secondsValue: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
     if (!Number.isFinite(secondsValue)) {
       throw codedError("INVALID_ARGUMENTS", "seconds must contain finite values", {
         path: `$/seconds/${index}`,
@@ -81,9 +83,9 @@ function normalizeSeconds(seconds) {
   });
 }
 
-function normalizeFiniteMask(value, length) {
+function normalizeFiniteMask(value: DynamicBoundaryValue, length: DynamicBoundaryValue) {
   if (value === undefined) return Array(length).fill(true);
-  if (!Array.isArray(value) || value.length !== length || value.some((entry) => typeof entry !== "boolean")) {
+  if (!Array.isArray(value) || value.length !== length || value.some((entry: DynamicBoundaryValue) => typeof entry !== "boolean")) {
     throw codedError("INVALID_ARGUMENTS", "finiteMask must be a boolean array aligned with seconds", {
       path: "$/finiteMask",
     });
@@ -91,13 +93,13 @@ function normalizeFiniteMask(value, length) {
   return [...value];
 }
 
-function orderedTechniques(techniques) {
+function orderedTechniques(techniques: DynamicBoundaryValue) {
   return [...techniques]
-    .sort((left, right) => left.priority - right.priority || compareCanonicalKeys(
+    .sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left.priority - right.priority || compareCanonicalKeys(
       left.canonicalKey,
       right.canonicalKey,
     ))
-    .map((technique) => ({
+    .map((technique: DynamicBoundaryValue) => ({
       id: technique.id,
       priority: technique.priority,
       canonicalKey: technique.canonicalKey,
@@ -106,12 +108,12 @@ function orderedTechniques(techniques) {
     }));
 }
 
-function compareCanonicalKeys(left, right) {
+function compareCanonicalKeys(left: DynamicBoundaryValue, right: DynamicBoundaryValue) {
   if (left === right) return 0;
   return left < right ? -1 : 1;
 }
 
-function assertNoExclusiveOverlap(techniques) {
+function assertNoExclusiveOverlap(techniques: DynamicBoundaryValue) {
   for (let leftIndex = 0; leftIndex < techniques.length; leftIndex += 1) {
     const left = techniques[leftIndex];
     for (let rightIndex = leftIndex + 1; rightIndex < techniques.length; rightIndex += 1) {
@@ -128,11 +130,11 @@ function assertNoExclusiveOverlap(techniques) {
   }
 }
 
-function spansOverlap(left, right) {
+function spansOverlap(left: DynamicBoundaryValue, right: DynamicBoundaryValue) {
   return Math.max(left.fromSeconds, right.fromSeconds) < Math.min(left.toSeconds, right.toSeconds);
 }
 
-function techniqueReference(technique) {
+function techniqueReference(technique: DynamicBoundaryValue) {
   return {
     id: technique.id,
     canonicalKey: technique.canonicalKey,
@@ -140,14 +142,14 @@ function techniqueReference(technique) {
   };
 }
 
-function normalizeTechniqueValues(value, techniques, length) {
+function normalizeTechniqueValues(value: DynamicBoundaryValue, techniques: DynamicBoundaryValue, length: DynamicBoundaryValue) {
   if (!Array.isArray(value) || value.length !== techniques.length) {
     throw codedError("TECHNIQUE_CONTRIBUTION_MISMATCH", "one contribution vector is required per technique", {
       expected: techniques.length,
       actual: Array.isArray(value) ? value.length : null,
     });
   }
-  const expectedKeys = new Set(techniques.map((technique) => technique.canonicalKey));
+  const expectedKeys = new Set(techniques.map((technique: DynamicBoundaryValue) => technique.canonicalKey));
   const valuesByCanonicalKey = new Map();
   for (const [index, entry] of value.entries()) {
     const path = `$/techniqueValues/${index}`;
@@ -172,7 +174,7 @@ function normalizeTechniqueValues(value, techniques, length) {
         actual: Array.isArray(entry.values) ? entry.values.length : null,
       });
     }
-    const normalizedValues = entry.values.map((sample, sampleIndex) => {
+    const normalizedValues = entry.values.map((sample: DynamicBoundaryValue, sampleIndex: DynamicBoundaryValue) => {
       if (sample === null) return null;
       if (Number.isFinite(sample)) return Object.is(sample, -0) ? 0 : sample;
       throw codedError("INVALID_ARGUMENTS", "contribution values must be finite numbers or null", {
@@ -182,7 +184,7 @@ function normalizeTechniqueValues(value, techniques, length) {
     valuesByCanonicalKey.set(entry.canonicalKey, normalizedValues);
   }
   if (valuesByCanonicalKey.size !== expectedKeys.size) {
-    const missing = [...expectedKeys].filter((canonicalKey) => !valuesByCanonicalKey.has(canonicalKey));
+    const missing = [...expectedKeys].filter((canonicalKey: DynamicBoundaryValue) => !valuesByCanonicalKey.has(canonicalKey));
     throw codedError("TECHNIQUE_CONTRIBUTION_MISMATCH", "contribution is missing a technique", {
       missing,
     });
@@ -190,7 +192,7 @@ function normalizeTechniqueValues(value, techniques, length) {
   return valuesByCanonicalKey;
 }
 
-function normalizeBaseline(value, length) {
+function normalizeBaseline(value: DynamicBoundaryValue, length: DynamicBoundaryValue) {
   if (value === undefined) return null;
   if (!Array.isArray(value) || value.length !== length) {
     throw codedError("INVALID_ARGUMENTS", "baselineCents must align with seconds", {
@@ -199,7 +201,7 @@ function normalizeBaseline(value, length) {
       actual: Array.isArray(value) ? value.length : null,
     });
   }
-  return value.map((sample, index) => {
+  return value.map((sample: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
     if (sample === null || Number.isFinite(sample)) return Object.is(sample, -0) ? 0 : sample;
     throw codedError("INVALID_ARGUMENTS", "baselineCents must contain finite numbers or null", {
       path: `$/baselineCents/${index}`,
@@ -214,7 +216,7 @@ function composeSamples({
   techniqueOrder,
   valuesByCanonicalKey,
   baselineCents,
-}) {
+}: DynamicBoundaryValue) {
   const contributionCents = Array(seconds.length);
   const finalPitchDeltaCents = baselineCents ? Array(seconds.length) : null;
   let finiteSampleCount = 0;
@@ -280,7 +282,7 @@ function composeSamples({
     maxAbsCents: ir.composition.maxAbsCents,
   }];
   return {
-    techniqueOrder: techniqueOrder.map(({ exclusive: _exclusive, ...technique }) => technique),
+    techniqueOrder: techniqueOrder.map(({ exclusive: _exclusive, ...technique }: DynamicBoundaryValue) => technique),
     contributionCents,
     finalPitchDeltaCents,
     warnings,
@@ -296,7 +298,7 @@ function composeSamples({
   };
 }
 
-function assertGapValuesAreNull({ index, seconds, techniqueOrder, valuesByCanonicalKey, baselineCents }) {
+function assertGapValuesAreNull({ index, seconds, techniqueOrder, valuesByCanonicalKey, baselineCents }: DynamicBoundaryValue) {
   for (const technique of techniqueOrder) {
     const value = valuesByCanonicalKey.get(technique.canonicalKey)[index];
     if (value !== null) {
@@ -317,12 +319,12 @@ function assertGapValuesAreNull({ index, seconds, techniqueOrder, valuesByCanoni
   }
 }
 
-function clampContribution(value, maximum) {
+function clampContribution(value: DynamicBoundaryValue, maximum: DynamicBoundaryValue) {
   const clamped = Math.max(-maximum, Math.min(maximum, value));
   return Object.is(clamped, -0) ? 0 : clamped;
 }
 
-function assertRecord(value, path) {
+function assertRecord(value: DynamicBoundaryValue, path: DynamicBoundaryValue) {
   if (isRecord(value)) return;
   throw codedError("INVALID_ARGUMENTS", "value must be an object", { path });
 }

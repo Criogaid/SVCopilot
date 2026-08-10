@@ -1,3 +1,5 @@
+type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
+
 import { canonicalHashHex } from "../../foundation/canonical-json.js";
 import { inspectComputedPitchSeries } from "./computed-pitch-provenance.js";
 import { decodeDense, encodeDense } from "../../foundation/dense-codec.js";
@@ -89,14 +91,15 @@ const CORRECTION_CURVE_PROFILE = Object.freeze({
 });
 
 export class PitchCorrectionPlanService {
-  constructor({ store, artifactStore = null, sessionId = null } = {}) {
+  [key: string]: DynamicBoundaryValue;
+  constructor({ store, artifactStore = null, sessionId = null }: DynamicBoundaryValue = {}) {
     if (!store) throw new Error("PitchCorrectionPlanService requires the shared SnapshotStore");
     this.store = store;
     this.artifactStore = artifactStore;
     this.sessionId = sessionId;
   }
 
-  async plan(request = {}) {
+  async plan(request: DynamicBoundaryValue = {}) {
     const input = normalizeRequest(request);
     const source = resolveCorrectionSource({
       artifactStore: this.artifactStore,
@@ -107,11 +110,11 @@ export class PitchCorrectionPlanService {
     const targetTimes = targetTimeAxis(source.target.grid);
     const observedGrid = buildObservedGrid(observed);
     const observedComputedMidi = resampleObservedGrid(observedGrid, targetTimes);
-    const localBlicks = targetTimes.map((seconds, index) =>
+    const localBlicks = targetTimes.map((seconds: DynamicBoundaryValue, index: DynamicBoundaryValue) =>
       localBlickAtSeconds(seconds, observed, index)
     );
     const baseline = loadObservedPitchDeltaBaseline(observed);
-    const currentPitchDeltaCent = localBlicks.map((blick) => {
+    const currentPitchDeltaCent = localBlicks.map((blick: DynamicBoundaryValue) => {
       try {
         const value = evaluateCapturedAutomation(baseline, blick);
         return Number.isFinite(value) ? value : null;
@@ -131,8 +134,8 @@ export class PitchCorrectionPlanService {
         ...input.evidence,
       });
     } catch (error) {
-      if (error?.code === "INSUFFICIENT_COMPUTED_PITCH") {
-        return insufficientEvidenceResponse(error.details, source.target.grid.frames);
+      if ((error as DynamicBoundaryValue)?.code === "INSUFFICIENT_COMPUTED_PITCH") {
+        return insufficientEvidenceResponse((error as DynamicBoundaryValue).details, source.target.grid.frames);
       }
       throw error;
     }
@@ -162,7 +165,7 @@ export class PitchCorrectionPlanService {
       currentPitchDeltaCent,
       baseline,
     });
-    const pointCount = curves.reduce((total, curve) => total + curve.pointCount, 0);
+    const pointCount = curves.reduce((total: DynamicBoundaryValue, curve: DynamicBoundaryValue) => total + curve.pointCount, 0);
     if (pointCount > PITCH_CORRECTION_POLICY.maxTotalPoints) {
       throw codedError(
         "PITCH_DELTA_POINT_BUDGET_EXCEEDED",
@@ -195,7 +198,7 @@ export class PitchCorrectionPlanService {
   }
 }
 
-export function solveBandedOpenLoopCorrection(input, parameters = {}) {
+export function solveBandedOpenLoopCorrection(input: DynamicBoundaryValue, parameters: DynamicBoundaryValue = {}) {
   const normalized = normalizeSolverInput(input, parameters);
   const {
     targetAbsoluteCent,
@@ -203,7 +206,7 @@ export function solveBandedOpenLoopCorrection(input, parameters = {}) {
     currentPitchDeltaCent,
     options,
   } = normalized;
-  const mask = targetAbsoluteCent.map((target, index) => {
+  const mask = targetAbsoluteCent.map((target: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
     const observedCent = observedComputedMidi[index] * 100;
     const errorCent = target - observedCent;
     return Number.isFinite(target)
@@ -231,8 +234,8 @@ export function solveBandedOpenLoopCorrection(input, parameters = {}) {
 
   const allFiniteRuns = splitFiniteRuns(mask, 1);
   const runs = splitFiniteRuns(mask, options.minimumRunFrames);
-  const eligible = new Set(runs.map((run) => `${run.start}:${run.endExclusive}`));
-  const skippedRuns = allFiniteRuns.filter((run) => !eligible.has(`${run.start}:${run.endExclusive}`));
+  const eligible = new Set(runs.map((run: DynamicBoundaryValue) => `${run.start}:${run.endExclusive}`));
+  const skippedRuns = allFiniteRuns.filter((run: DynamicBoundaryValue) => !eligible.has(`${run.start}:${run.endExclusive}`));
   if (runs.length === 0) {
     throw codedError(
       "INSUFFICIENT_COMPUTED_PITCH",
@@ -253,7 +256,7 @@ export function solveBandedOpenLoopCorrection(input, parameters = {}) {
     const current = currentPitchDeltaCent.slice(run.start, run.endExclusive);
     const error = targetAbsoluteCent
       .slice(run.start, run.endExclusive)
-      .map((target, localIndex) => (
+      .map((target: DynamicBoundaryValue, localIndex: DynamicBoundaryValue) => (
         target - observedComputedMidi[run.start + localIndex] * 100
       ));
     const raw = solveBandedCorrectionRun(current, error, options);
@@ -277,7 +280,7 @@ export function solveBandedOpenLoopCorrection(input, parameters = {}) {
   };
 }
 
-function normalizeRequest(request) {
+function normalizeRequest(request: DynamicBoundaryValue) {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(
     request,
@@ -300,7 +303,7 @@ function normalizeRequest(request) {
   };
 }
 
-function normalizeEvidence(value) {
+function normalizeEvidence(value: DynamicBoundaryValue) {
   if (value === undefined) return { ...PITCH_CORRECTION_DEFAULTS.evidence };
   if (!isRecord(value)) throw codedError("INVALID_ARGUMENTS", "evidence must be an object");
   assertKnownKeys(value, ["minimumCoverage", "minimumRunFrames"], "evidence");
@@ -322,7 +325,7 @@ function normalizeEvidence(value) {
   };
 }
 
-function normalizeRegularization(value) {
+function normalizeRegularization(value: DynamicBoundaryValue) {
   if (value === undefined) return { ...PITCH_CORRECTION_DEFAULTS.regularization };
   if (!isRecord(value)) throw codedError("INVALID_ARGUMENTS", "regularization must be an object");
   assertKnownKeys(value, ["smoothnessLambda", "magnitudeMu", "maxAbsCorrectionCent"], "regularization");
@@ -351,7 +354,7 @@ function normalizeRegularization(value) {
   };
 }
 
-function resolveCorrectionSource({ artifactStore, sessionId, sourcePlanRef }) {
+function resolveCorrectionSource({ artifactStore, sessionId, sourcePlanRef }: DynamicBoundaryValue) {
   if (!artifactStore || !sessionId) throw planSealError();
   const artifact = artifactStore.resolve({
     artifactId: sourcePlanRef,
@@ -369,7 +372,7 @@ function resolveCorrectionSource({ artifactStore, sessionId, sourcePlanRef }) {
   const payload = artifact.payload;
   const sourceCurves = payload?.mutationRequest?.curves;
   const hasVibratoEnvelope = sourceCurves?.some(
-    (curve) => curve?.parameter === "vibratoEnv",
+    (curve: DynamicBoundaryValue) => curve?.parameter === "vibratoEnv",
   );
   const correctionTarget = payload?.pitchTechniques?.correctionTarget;
   if (!correctionTarget) {
@@ -391,7 +394,7 @@ function resolveCorrectionSource({ artifactStore, sessionId, sourcePlanRef }) {
     !Array.isArray(sourceCurves)
     || sourceCurves.length === 0
     || !sourceCurves.every(
-      (curve) => curve?.parameter === "pitchDelta" && curve?.mode === "replace",
+      (curve: DynamicBoundaryValue) => curve?.parameter === "pitchDelta" && curve?.mode === "replace",
     )
     || payload?.pitchTechniques?.provenance?.writeSurface !== "pitchDelta"
     || payload?.pitchTechniques?.provenance?.composition !== "baseline_plus_contribution"
@@ -419,15 +422,15 @@ function resolveCorrectionSource({ artifactStore, sessionId, sourcePlanRef }) {
   };
 }
 
-function normalizeSourceExpectedNotes(value) {
+function normalizeSourceExpectedNotes(value: DynamicBoundaryValue) {
   if (value === undefined) return [];
   if (!Array.isArray(value)) {
     throw codedError("CORRECTION_TARGET_UNAVAILABLE", "source plan expectedNotes must be an array");
   }
-  return value.map((note) => ({ ...note }));
+  return value.map((note: DynamicBoundaryValue) => ({ ...note }));
 }
 
-function normalizeCorrectionTarget(value) {
+function normalizeCorrectionTarget(value: DynamicBoundaryValue) {
   if (!isRecord(value)) {
     throw codedError("CORRECTION_TARGET_UNAVAILABLE", "source correction target is malformed");
   }
@@ -444,7 +447,7 @@ function normalizeCorrectionTarget(value) {
     rows = decodeDense(value.points);
   } catch (error) {
     throw codedError("CORRECTION_TARGET_UNAVAILABLE", "source correction target points are malformed", {
-      cause: error?.message ?? String(error),
+      cause: (error as DynamicBoundaryValue)?.message ?? String(error),
     });
   }
   if (
@@ -480,7 +483,7 @@ function normalizeCorrectionTarget(value) {
   return { grid, values };
 }
 
-function normalizeTargetGrid(value) {
+function normalizeTargetGrid(value: DynamicBoundaryValue) {
   if (!isRecord(value)) {
     throw codedError("CORRECTION_TARGET_UNAVAILABLE", "source correction target has no grid metadata");
   }
@@ -505,7 +508,7 @@ function normalizeTargetGrid(value) {
   };
 }
 
-function resolveObservedSource(store, contextId, source) {
+function resolveObservedSource(store: DynamicBoundaryValue, contextId: DynamicBoundaryValue, source: DynamicBoundaryValue) {
   const stored = store.get(contextId);
   if (!stored) throw unknownContextError(store, contextId, "observed");
   if (stored.context?.kind !== "range") {
@@ -515,7 +518,7 @@ function resolveObservedSource(store, contextId, source) {
     );
   }
   const occurrences = Array.isArray(stored.context.occurrences) ? stored.context.occurrences : [];
-  const candidates = occurrences.flatMap((occurrence, ordinal) => (
+  const candidates = occurrences.flatMap((occurrence: DynamicBoundaryValue, ordinal: DynamicBoundaryValue) => (
     occurrence?.targetGroupUuid === source.occurrence.targetGroupUuid
     && occurrence?.timeOffsetBlick === source.occurrence.timeOffsetBlick
       ? [{ occurrence, ordinal }]
@@ -531,7 +534,7 @@ function resolveObservedSource(store, contextId, source) {
     throw codedError(
       "AMBIGUOUS_PLAN_TARGET",
       "observed context contains multiple occurrences that match sourcePlanRef",
-      { candidateOrdinals: candidates.map((candidate) => candidate.ordinal) },
+      { candidateOrdinals: candidates.map((candidate: DynamicBoundaryValue) => candidate.ordinal) },
     );
   }
   const { ordinal } = candidates[0];
@@ -554,7 +557,7 @@ function resolveObservedSource(store, contextId, source) {
   return { stored, scope, occurrence: scope.occurrence, ordinal, series };
 }
 
-function assertExpectedNotesPresent(expectedNotes, scope) {
+function assertExpectedNotesPresent(expectedNotes: DynamicBoundaryValue, scope: DynamicBoundaryValue) {
   for (const expected of expectedNotes) {
     if (!Number.isSafeInteger(expected?.indexInGroup) || !scope.noteByIndex.has(expected.indexInGroup)) {
       throw codedError(
@@ -566,7 +569,7 @@ function assertExpectedNotesPresent(expectedNotes, scope) {
   }
 }
 
-function assertComputedPitchSeries(series) {
+function assertComputedPitchSeries(series: DynamicBoundaryValue) {
   const inspection = inspectComputedPitchSeries(series);
   if (inspection.status === "incomplete") {
     throw codedError("COMPUTED_PITCH_NOT_CAPTURED", "observed computed-pitch sampling provenance is incomplete");
@@ -576,7 +579,7 @@ function assertComputedPitchSeries(series) {
   }
 }
 
-function buildObservedGrid(observed) {
+function buildObservedGrid(observed: DynamicBoundaryValue) {
   const grid = buildUniformSecondsGrid({
     startBlick: observed.series.startBlick,
     intervalBlick: observed.series.intervalBlick,
@@ -594,14 +597,14 @@ function buildObservedGrid(observed) {
   return grid;
 }
 
-function targetTimeAxis(grid) {
+function targetTimeAxis(grid: DynamicBoundaryValue) {
   return Array.from(
     { length: grid.frames },
-    (_, index) => grid.startSeconds + index * grid.sampleIntervalSeconds,
+    (_: DynamicBoundaryValue, index: DynamicBoundaryValue) => grid.startSeconds + index * grid.sampleIntervalSeconds,
   );
 }
 
-function resampleObservedGrid(grid, targetTimes) {
+function resampleObservedGrid(grid: DynamicBoundaryValue, targetTimes: DynamicBoundaryValue) {
   const start = grid.timeSeconds[0];
   const end = grid.timeSeconds.at(-1);
   const targetStart = targetTimes[0];
@@ -654,7 +657,7 @@ function resampleObservedGrid(grid, targetTimes) {
   return values;
 }
 
-function localBlickAtSeconds(seconds, observed, frame) {
+function localBlickAtSeconds(seconds: DynamicBoundaryValue, observed: DynamicBoundaryValue, frame: DynamicBoundaryValue) {
   const absoluteBlick = blickAtSeconds(
     observed.stored.context.tempoMarks,
     observed.stored.context.quarterBlick,
@@ -672,14 +675,14 @@ function localBlickAtSeconds(seconds, observed, frame) {
   return local;
 }
 
-function loadObservedPitchDeltaBaseline(observed) {
+function loadObservedPitchDeltaBaseline(observed: DynamicBoundaryValue) {
   if (observed.stored.context.automationCaptured !== true) {
     throw codedError("CAPTURE_EVIDENCE_REQUIRED", "captured pitchDelta Automation is required", {
       remediation: captureRemediation(["pitchDelta"]),
     });
   }
   const captured = observed.stored.context.automationByOccurrence?.[observed.ordinal] ?? [];
-  const curve = captured.find((item) => item?.resolvedParameter === "pitchDelta");
+  const curve = captured.find((item: DynamicBoundaryValue) => item?.resolvedParameter === "pitchDelta");
   if (!curve) {
     throw codedError("CAPTURE_EVIDENCE_REQUIRED", "captured pitchDelta Automation is required", {
       remediation: captureRemediation(["pitchDelta"]),
@@ -692,7 +695,7 @@ function loadObservedPitchDeltaBaseline(observed) {
   });
 }
 
-function normalizeSolverInput(input, parameters) {
+function normalizeSolverInput(input: DynamicBoundaryValue, parameters: DynamicBoundaryValue) {
   if (!isRecord(input)) throw codedError("INVALID_ARGUMENTS", "solver input must be an object");
   assertKnownKeys(
     input,
@@ -724,7 +727,7 @@ function normalizeSolverInput(input, parameters) {
     ],
     "solver parameters",
   );
-  const options = {
+  const options: DynamicBoundaryValue = {
     smoothnessLambda: parameters.smoothnessLambda ?? PITCH_CORRECTION_DEFAULTS.regularization.smoothnessLambda,
     magnitudeMu: parameters.magnitudeMu ?? PITCH_CORRECTION_DEFAULTS.regularization.magnitudeMu,
     dataWeight: parameters.dataWeight ?? 1,
@@ -750,7 +753,7 @@ function normalizeSolverInput(input, parameters) {
   return { targetAbsoluteCent, observedComputedMidi, currentPitchDeltaCent, options };
 }
 
-function solveBandedCorrectionRun(current, error, options) {
+function solveBandedCorrectionRun(current: DynamicBoundaryValue, error: DynamicBoundaryValue, options: DynamicBoundaryValue) {
   const length = current.length;
   const main = Array(length).fill(options.dataWeight + options.magnitudeMu);
   const firstUpper = Array(Math.max(0, length - 1)).fill(0);
@@ -769,22 +772,22 @@ function solveBandedCorrectionRun(current, error, options) {
     secondDifferenceCurrent[row + 1] -= value * 2;
     secondDifferenceCurrent[row + 2] += value;
   }
-  const rightHand = error.map((value, index) => {
+  const rightHand = error.map((value: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
     const result = options.dataWeight * value - options.smoothnessLambda * secondDifferenceCurrent[index];
     if (!Number.isFinite(result)) throw correctionOverflow();
     return result;
   });
   if (
-    main.some((value) => !Number.isFinite(value))
-    || firstUpper.some((value) => !Number.isFinite(value))
-    || secondUpper.some((value) => !Number.isFinite(value))
+    main.some((value: DynamicBoundaryValue) => !Number.isFinite(value))
+    || firstUpper.some((value: DynamicBoundaryValue) => !Number.isFinite(value))
+    || secondUpper.some((value: DynamicBoundaryValue) => !Number.isFinite(value))
   ) {
     throw correctionOverflow();
   }
   return solvePentadiagonalCholesky({ main, firstUpper, secondUpper, rightHand, options, length });
 }
 
-function solvePentadiagonalCholesky({ main, firstUpper, secondUpper, rightHand, options, length }) {
+function solvePentadiagonalCholesky({ main, firstUpper, secondUpper, rightHand, options, length }: DynamicBoundaryValue) {
   const diagonal = Array(length).fill(0);
   const firstLower = Array(length).fill(0);
   const secondLower = Array(length).fill(0);
@@ -836,9 +839,9 @@ function solvePentadiagonalCholesky({ main, firstUpper, secondUpper, rightHand, 
   return solution;
 }
 
-function correctionObjective({ targetAbsoluteCent, observedComputedMidi, correctionCent }) {
-  const before = [];
-  const after = [];
+function correctionObjective({ targetAbsoluteCent, observedComputedMidi, correctionCent }: DynamicBoundaryValue) {
+  const before: DynamicBoundaryValue = [];
+  const after: DynamicBoundaryValue = [];
   for (let index = 0; index < targetAbsoluteCent.length; index += 1) {
     if (!Number.isFinite(targetAbsoluteCent[index]) || !Number.isFinite(observedComputedMidi[index])) continue;
     const error = targetAbsoluteCent[index] - observedComputedMidi[index] * 100;
@@ -854,7 +857,7 @@ function correctionObjective({ targetAbsoluteCent, observedComputedMidi, correct
   };
 }
 
-function correctionSummary(correctionCent) {
+function correctionSummary(correctionCent: DynamicBoundaryValue) {
   const finite = correctionCent.filter(Number.isFinite);
   return {
     points: finite.length,
@@ -862,7 +865,7 @@ function correctionSummary(correctionCent) {
   };
 }
 
-function assertCorrectionSlope(correctionCent, timeSeconds) {
+function assertCorrectionSlope(correctionCent: DynamicBoundaryValue, timeSeconds: DynamicBoundaryValue) {
   let maximumObserved = 0;
   for (const run of splitFiniteRuns(correctionCent.map(Number.isFinite), 1)) {
     for (let index = run.start + 1; index < run.endExclusive; index += 1) {
@@ -891,10 +894,10 @@ function assertCorrectionSlope(correctionCent, timeSeconds) {
   }
 }
 
-function buildCorrectionCurves({ solved, localBlicks, currentPitchDeltaCent, baseline }) {
-  const curves = [];
+function buildCorrectionCurves({ solved, localBlicks, currentPitchDeltaCent, baseline }: DynamicBoundaryValue) {
+  const curves: DynamicBoundaryValue = [];
   for (const run of solved.runs) {
-    const points = [];
+    const points: DynamicBoundaryValue = [];
     for (let index = run.start; index < run.endExclusive; index += 1) {
       const localBlick = localBlicks[index];
       const finalValue = currentPitchDeltaCent[index] + solved.correctionCent[index];
@@ -929,7 +932,7 @@ function buildCorrectionCurves({ solved, localBlicks, currentPitchDeltaCent, bas
         { maximum: PITCH_CORRECTION_POLICY.maxPointsPerCurve, actual: points.length },
       );
     }
-    const curve = {
+    const curve: DynamicBoundaryValue = {
       parameter: "pitchDelta",
       mode: "replace",
       range: {
@@ -948,18 +951,18 @@ function buildCorrectionCurves({ solved, localBlicks, currentPitchDeltaCent, bas
   return curves;
 }
 
-function maybeBuildHostInterpolation(baseline, points) {
+function maybeBuildHostInterpolation(baseline: DynamicBoundaryValue, points: DynamicBoundaryValue) {
   const mandatorySamples = samplePoints(points, 256);
   const adaptiveMidpoints = buildHostInterpolationAdaptiveMidpoints({
     points,
     interpolationMethod: baseline.method,
     defaultValue: baseline.defaultValue,
-    excludedBlicks: mandatorySamples.map((sample) => sample.blick),
+    excludedBlicks: mandatorySamples.map((sample: DynamicBoundaryValue) => sample.blick),
   });
   if (mandatorySamples.length < 2 || adaptiveMidpoints.length === 0) return null;
   return buildHostInterpolationPostcondition({
     interpolationEvidence: baseline.interpolationEvidence,
-    baselineSamples: mandatorySamples.map((point) => ({
+    baselineSamples: mandatorySamples.map((point: DynamicBoundaryValue) => ({
       blick: point.blick,
       value: evaluateCapturedAutomation(baseline, point.blick),
     })),
@@ -969,9 +972,9 @@ function maybeBuildHostInterpolation(baseline, points) {
   });
 }
 
-function samplePoints(points, maximum) {
-  if (points.length <= maximum) return points.map((point) => ({ ...point }));
-  const sampled = [];
+function samplePoints(points: DynamicBoundaryValue, maximum: DynamicBoundaryValue) {
+  if (points.length <= maximum) return points.map((point: DynamicBoundaryValue) => ({ ...point }));
+  const sampled: DynamicBoundaryValue = [];
   for (let index = 0; index < maximum; index += 1) {
     sampled.push({ ...points[Math.round(index * (points.length - 1) / (maximum - 1))] });
   }
@@ -991,9 +994,9 @@ function sealCorrectionPlan({
   curves,
   artifactStore,
   sessionId,
-}) {
+}: DynamicBoundaryValue) {
   if (!artifactStore || !sessionId) throw planSealError();
-  const curveRequests = curves.map(({ pointCount: _pointCount, ...curve }) => curve);
+  const curveRequests = curves.map(({ pointCount: _pointCount, ...curve }: DynamicBoundaryValue) => curve);
   const planId = `correction_${canonicalHashHex({
     sourcePlanRef: input.sourcePlanRef,
     observedContextId: input.observedContextId,
@@ -1002,7 +1005,7 @@ function sealCorrectionPlan({
     curves: curveRequests,
   }).slice(0, 16)}`;
   const expectedNotes = source.expectedNotes;
-  const mutationRequest = {
+  const mutationRequest: DynamicBoundaryValue = {
     target: {
       contextId: observed.stored.contextId,
       occurrence: observed.ordinal,
@@ -1028,11 +1031,11 @@ function sealCorrectionPlan({
         stored: observed.stored,
         occurrence: observed.occurrence,
         ...(expectedNotes.length > 0
-          ? { noteIndexes: expectedNotes.map((note) => note.indexInGroup) }
+          ? { noteIndexes: expectedNotes.map((note: DynamicBoundaryValue) => note.indexInGroup) }
           : {}),
       },
     });
-    sealed.payload.pitchCorrection = {
+    (sealed.payload as DynamicBoundaryValue).pitchCorrection = {
       schemaVersion: 1,
       planId,
       iterationBasis: "single_open_loop_step",
@@ -1102,8 +1105,8 @@ function sealCorrectionPlan({
   };
 }
 
-function encodeFrameSeries(values, kind, unit) {
-  const profile = {
+function encodeFrameSeries(values: DynamicBoundaryValue, kind: DynamicBoundaryValue, unit: DynamicBoundaryValue) {
+  const profile: DynamicBoundaryValue = {
     schemaVersion: CORRECTION_DENSE_SCHEMA_VERSION,
     kind: `pitch-correction-${kind}`,
     maxRows: PITCH_CORRECTION_POLICY.maxTotalPoints,
@@ -1122,12 +1125,12 @@ function encodeFrameSeries(values, kind, unit) {
     ],
   };
   return encodeDense(
-    values.flatMap((value, frame) => (Number.isFinite(value) ? [{ frame, value }] : [])),
+    values.flatMap((value: DynamicBoundaryValue, frame: DynamicBoundaryValue) => (Number.isFinite(value) ? [{ frame, value }] : [])),
     profile,
   );
 }
 
-function insufficientEvidenceResponse(details, totalFrames) {
+function insufficientEvidenceResponse(details: DynamicBoundaryValue, totalFrames: DynamicBoundaryValue) {
   return {
     ok: true,
     status: "insufficient_evidence",
@@ -1152,7 +1155,7 @@ function insufficientEvidenceResponse(details, totalFrames) {
   };
 }
 
-function noChangeResponse({ solved, objective, correction, totalFrames }) {
+function noChangeResponse({ solved, objective, correction, totalFrames }: DynamicBoundaryValue) {
   return {
     ok: true,
     status: "no_change",
@@ -1173,38 +1176,38 @@ function noChangeResponse({ solved, objective, correction, totalFrames }) {
   };
 }
 
-function requireFinite(label, value) {
+function requireFinite(label: DynamicBoundaryValue, value: DynamicBoundaryValue) {
   if (!Number.isFinite(value)) throw codedError("INVALID_ARGUMENTS", `${label} must be finite`);
 }
 
-function requirePositive(label, value) {
+function requirePositive(label: DynamicBoundaryValue, value: DynamicBoundaryValue) {
   if (!Number.isFinite(value) || value <= 0) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be positive and finite`);
   }
 }
 
-function requireAtLeast(label, value, minimum) {
+function requireAtLeast(label: DynamicBoundaryValue, value: DynamicBoundaryValue, minimum: DynamicBoundaryValue) {
   if (!Number.isFinite(value) || value < minimum) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be finite and >= ${minimum}`);
   }
 }
 
-function rmse(values) {
+function rmse(values: DynamicBoundaryValue) {
   if (values.length === 0) return Infinity;
-  const sum = values.reduce((total, value) => total + value ** 2, 0);
+  const sum = values.reduce((total: DynamicBoundaryValue, value: DynamicBoundaryValue) => total + value ** 2, 0);
   const result = Math.sqrt(sum / values.length);
   if (!Number.isFinite(result)) throw correctionOverflow();
   return result;
 }
 
-function quantize(value) {
+function quantize(value: DynamicBoundaryValue) {
   const result = Number((
     Math.round(value / TECHNIQUE_CENT_QUANTUM) * TECHNIQUE_CENT_QUANTUM
   ).toFixed(6));
   return Object.is(result, -0) ? 0 : result;
 }
 
-function clamp(value, minimum, maximum) {
+function clamp(value: DynamicBoundaryValue, minimum: DynamicBoundaryValue, maximum: DynamicBoundaryValue) {
   return Math.max(minimum, Math.min(maximum, value));
 }
 
@@ -1212,9 +1215,9 @@ function correctionOverflow() {
   return codedError("CORRECTION_NUMERIC_OVERFLOW", "correction arithmetic exceeds the finite numeric domain");
 }
 
-function assertKnownKeys(value, allowed, label) {
+function assertKnownKeys(value: DynamicBoundaryValue, allowed: DynamicBoundaryValue, label: DynamicBoundaryValue) {
   const allowedSet = new Set(allowed);
-  const unknown = Object.keys(value).filter((key) => !allowedSet.has(key));
+  const unknown = Object.keys(value).filter((key: DynamicBoundaryValue) => !allowedSet.has(key));
   if (unknown.length > 0) {
     throw codedError("INVALID_ARGUMENTS", `${label} contains unknown field: ${unknown.join(", ")}`, { unknown });
   }

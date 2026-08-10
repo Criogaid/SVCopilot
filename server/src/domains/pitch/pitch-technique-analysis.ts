@@ -1,3 +1,5 @@
+type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
+
 import { artifactReference } from "../../artifacts/artifact-store.js";
 import { contentHash } from "../../foundation/canonical-json.js";
 import { inspectComputedPitchSeries } from "./computed-pitch-provenance.js";
@@ -86,6 +88,7 @@ const CANDIDATE_KIND_ORDER = new Map([
  * 此服务只读取 SnapshotStore，并强制把 dense 轨迹和 solver 证据封存到 Artifact。
  */
 export class PitchTechniqueAnalysisService {
+  [key: string]: DynamicBoundaryValue;
   constructor({
     store,
     artifactStore,
@@ -93,7 +96,7 @@ export class PitchTechniqueAnalysisService {
     now = () => Date.now(),
     fitRichards = fitRichardsSegment,
     revalidateFit = revalidateFitWorkerResult,
-  } = {}) {
+  }: DynamicBoundaryValue = {}) {
     if (!store) {
       throw new Error("PitchTechniqueAnalysisService requires the shared SnapshotStore");
     }
@@ -113,15 +116,15 @@ export class PitchTechniqueAnalysisService {
     this.revalidateFit = revalidateFit;
   }
 
-  async analyze(request = {}) {
+  async analyze(request: DynamicBoundaryValue = {}) {
     const timer = new ServiceTiming({
       now: this.now,
-      phaseNames: ["loadMs", "gridMs", "fitMs", "artifactMs"],
+      phaseNames: (["loadMs", "gridMs", "fitMs", "artifactMs"] as DynamicBoundaryValue),
     });
     const input = normalizeRequest(request);
     // 这是纯内存读：显式登记协调器请求但永远不获取宿主锁，timing 因而可证明零宿主控制。
     timer.requestCoordinator();
-    const warnings = [];
+    const warnings: DynamicBoundaryValue = [];
     const loaded = await timer.measure("loadMs", async () =>
       resolveAnalysisSource(this.store, input)
     );
@@ -191,7 +194,7 @@ export class PitchTechniqueAnalysisService {
 
 // ---------- Context 与采样证据 ----------
 
-function normalizeRequest(request) {
+function normalizeRequest(request: DynamicBoundaryValue) {
   if (!isRecord(request)) {
     throw codedError("INVALID_ARGUMENTS", "request must be an object");
   }
@@ -222,7 +225,7 @@ function normalizeRequest(request) {
   };
 }
 
-function resolveAnalysisSource(store, input) {
+function resolveAnalysisSource(store: DynamicBoundaryValue, input: DynamicBoundaryValue) {
   const stored = store.get(input.contextId);
   if (!stored) throw unknownContextError(store, input.contextId);
   if (stored.context?.kind !== "range") {
@@ -239,7 +242,7 @@ function resolveAnalysisSource(store, input) {
     stored.context.occurrences,
     input.occurrence,
     {
-      eligible: (item) =>
+      eligible: (item: DynamicBoundaryValue) =>
         Array.isArray(item.noteFingerprints) &&
         item.noteFingerprints.length > 0 &&
         Object.hasOwn(computedPitchByOccurrence, item.occurrence),
@@ -265,8 +268,8 @@ function resolveAnalysisSource(store, input) {
   const noteData = buildNotes(occurrence, stored.context);
   const sequence = analyzeVocalEventSequence(noteData.notes);
   const melodicNotes = sequence.events
-    .filter((event) => event.melodicEligible)
-    .map((event) => event.note);
+    .filter((event: DynamicBoundaryValue) => event.melodicEligible)
+    .map((event: DynamicBoundaryValue) => event.note);
   return {
     stored,
     occurrence,
@@ -279,7 +282,7 @@ function resolveAnalysisSource(store, input) {
   };
 }
 
-function assertComputedPitchProvenance(series) {
+function assertComputedPitchProvenance(series: DynamicBoundaryValue) {
   const inspection = inspectComputedPitchSeries(series);
   if (inspection.status === "incomplete") {
     throw insufficientEvidenceError("sampling_provenance_incomplete", {
@@ -294,14 +297,14 @@ function assertComputedPitchProvenance(series) {
   }
 }
 
-function buildNotes(occurrence, context) {
+function buildNotes(occurrence: DynamicBoundaryValue, context: DynamicBoundaryValue) {
   const timeOffsetBlick = occurrence.timeOffsetBlick ?? 0;
   const pitchOffsetSemitone = occurrence.pitchOffsetSemitone ?? 0;
   if (!Number.isSafeInteger(timeOffsetBlick) || !Number.isFinite(pitchOffsetSemitone)) {
     throw codedError("INVALID_CONTEXT", "occurrence is missing usable time or pitch offsets");
   }
   const notes = (occurrence.noteFingerprints ?? [])
-    .map((fingerprint) => {
+    .map((fingerprint: DynamicBoundaryValue) => {
       const detuneCents = fingerprint.detuneCents ?? 0;
       const absOnsetBlick = timeOffsetBlick + fingerprint.onsetBlick;
       const absEndBlick = absOnsetBlick + fingerprint.durationBlick;
@@ -333,11 +336,11 @@ function buildNotes(occurrence, context) {
         targetSemitone: fingerprint.pitch + detuneCents / 100 + pitchOffsetSemitone,
       };
     })
-    .sort((left, right) => left.absOnsetBlick - right.absOnsetBlick);
+    .sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left.absOnsetBlick - right.absOnsetBlick);
   return { notes };
 }
 
-function buildGrid(loaded) {
+function buildGrid(loaded: DynamicBoundaryValue) {
   const grid = buildUniformSecondsGrid({
     startBlick: loaded.series.startBlick,
     intervalBlick: loaded.series.intervalBlick,
@@ -354,7 +357,7 @@ function buildGrid(loaded) {
   return grid;
 }
 
-function noMelodicCanonical(loaded) {
+function noMelodicCanonical(loaded: DynamicBoundaryValue) {
   return {
     analysisStatus: "no_technique_candidate",
     reasonCode: "NO_TECHNIQUE_CANDIDATE",
@@ -386,9 +389,9 @@ async function analyzeGrid({
   fitRichards,
   revalidateFit,
   warnings,
-}) {
+}: DynamicBoundaryValue) {
   const baseline = buildScoreBaseline(grid, loaded.melodicNotes);
-  const finiteFrames = baseline.frameNoteIndexes.filter((noteIndex, index) => (
+  const finiteFrames = baseline.frameNoteIndexes.filter((noteIndex: DynamicBoundaryValue, index: DynamicBoundaryValue) => (
     noteIndex !== null && Number.isFinite(grid.values[index])
   )).length;
   const coverage = baseline.eligibleFrameCount > 0
@@ -429,11 +432,11 @@ async function analyzeGrid({
     throw error;
   }
 
-  const observedCents = grid.values.map((value) => (
+  const observedCents = grid.values.map((value: DynamicBoundaryValue) => (
     Number.isFinite(value) ? value * 100 : null
   ));
-  const rejected = [];
-  const solver = [];
+  const rejected: DynamicBoundaryValue = [];
+  const solver: DynamicBoundaryValue = [];
   const vibrato = analyzeVibratoCandidates({
     grid,
     baseline,
@@ -441,7 +444,7 @@ async function analyzeGrid({
     observedCents,
     rejected,
   });
-  const flattenedCents = observedCents.map((value, index) => (
+  const flattenedCents = observedCents.map((value: DynamicBoundaryValue, index: DynamicBoundaryValue) => (
     Number.isFinite(value) ? value - vibrato.contributions[index] : null
   ));
 
@@ -469,7 +472,7 @@ async function analyzeGrid({
     grid.frames,
     selectedTransitions
   );
-  const residualAfterTransitions = observedCents.map((value, index) => {
+  const residualAfterTransitions = observedCents.map((value: DynamicBoundaryValue, index: DynamicBoundaryValue) => {
     if (!Number.isFinite(value) || baseline.scoreCents[index] === null) return null;
     return value
       - vibrato.contributions[index]
@@ -491,10 +494,10 @@ async function analyzeGrid({
     rejected
   );
   const selectedTransitionIds = new Set(
-    selectedStructural.filter((candidate) => candidate.kind === "transition").map((candidate) => candidate.id)
+    selectedStructural.filter((candidate: DynamicBoundaryValue) => candidate.kind === "transition").map((candidate: DynamicBoundaryValue) => candidate.id)
   );
-  const finalTransitions = selectedTransitions.filter((candidate) => selectedTransitionIds.has(candidate.id));
-  const finalTransients = selectedStructural.filter((candidate) => candidate.kind === "transient");
+  const finalTransitions = selectedTransitions.filter((candidate: DynamicBoundaryValue) => selectedTransitionIds.has(candidate.id));
+  const finalTransients = selectedStructural.filter((candidate: DynamicBoundaryValue) => candidate.kind === "transient");
   const finalTransitionContributions = contributionsForCandidates(grid.frames, finalTransitions);
   const transientContributions = contributionsForCandidates(grid.frames, finalTransients);
   const allCandidates = [
@@ -509,7 +512,7 @@ async function analyzeGrid({
     transientContributions,
     observedCents,
   });
-  const candidateWindows = {
+  const candidateWindows: DynamicBoundaryValue = {
     considered: Math.max(
       transitionResult.consideredBoundaries,
       transientResult.consideredBoundaries
@@ -546,7 +549,7 @@ async function analyzeGrid({
     rejected,
     dense: {
       timeSeconds: [...grid.timeSeconds],
-      blicks: grid.blicks.map((blick) => Math.round(blick)),
+      blicks: grid.blicks.map((blick: DynamicBoundaryValue) => Math.round(blick)),
       observedCents,
       scoreCents: baseline.scoreCents,
       vibratoFlattenedCents: flattenedCents,
@@ -558,7 +561,7 @@ async function analyzeGrid({
   };
 }
 
-function buildScoreBaseline(grid, notes) {
+function buildScoreBaseline(grid: DynamicBoundaryValue, notes: DynamicBoundaryValue) {
   const frameNoteIndexes = new Array(grid.frames).fill(null);
   const scoreCents = new Array(grid.frames).fill(null);
   let eligibleFrameCount = 0;
@@ -586,9 +589,9 @@ function buildScoreBaseline(grid, notes) {
   return { frameNoteIndexes, scoreCents, eligibleFrameCount };
 }
 
-function analyzeVibratoCandidates({ grid, baseline, notes, observedCents, rejected }) {
+function analyzeVibratoCandidates({ grid, baseline, notes, observedCents, rejected }: DynamicBoundaryValue) {
   const contributions = new Array(grid.frames).fill(0);
-  const accepted = [];
+  const accepted: DynamicBoundaryValue = [];
   const noteIndexes = new Map();
   for (const [frameIndex, noteIndex] of baseline.frameNoteIndexes.entries()) {
     if (noteIndex === null) continue;
@@ -605,7 +608,7 @@ function analyzeVibratoCandidates({ grid, baseline, notes, observedCents, reject
       }));
       continue;
     }
-    const residual = run.map((index) => observedCents[index] - baseline.scoreCents[index]);
+    const residual = run.map((index: DynamicBoundaryValue) => observedCents[index] - baseline.scoreCents[index]);
     const detection = detectVibrato(
       residual,
       grid.sampleRateHz,
@@ -619,7 +622,7 @@ function analyzeVibratoCandidates({ grid, baseline, notes, observedCents, reject
       continue;
     }
     const sine = fitLinearSine(
-      run.map((index) => grid.timeSeconds[index]),
+      run.map((index: DynamicBoundaryValue) => grid.timeSeconds[index]),
       residual,
       detection.rateHz
     );
@@ -646,7 +649,7 @@ function analyzeVibratoCandidates({ grid, baseline, notes, observedCents, reject
         centerDriftCentsPerSecond: sine.slopeCentsPerSecond,
       },
       confidence: {
-        score: detection.confidence.score,
+        score: (detection as DynamicBoundaryValue).confidence.score,
         kind: "heuristic_score",
         calibrated: false,
       },
@@ -657,7 +660,7 @@ function analyzeVibratoCandidates({ grid, baseline, notes, observedCents, reject
         regularity: detection.regularity,
         projectionRmseCents: sine.rmseCents,
       },
-      contribution: run.map((index, localIndex) => ({
+      contribution: run.map((index: DynamicBoundaryValue, localIndex: DynamicBoundaryValue) => ({
         index,
         cents: sine.oscillationCents[localIndex],
       })),
@@ -678,8 +681,8 @@ async function analyzeTransitionCandidates({
   revalidateFit,
   rejected,
   solver,
-}) {
-  const accepted = [];
+}: DynamicBoundaryValue) {
+  const accepted: DynamicBoundaryValue = [];
   const totalBoundaries = Math.max(0, notes.length - 1);
   let consideredBoundaries = 0;
   for (let index = 0; index < totalBoundaries && consideredBoundaries < boundaryLimit; index += 1) {
@@ -723,12 +726,12 @@ async function analyzeTransitionCandidates({
       continue;
     }
     const sampleIndexes = frameIndexesInSpan(grid, fromSeconds, toSeconds);
-    const samples = sampleIndexes.map((frameIndex) => ({
+    const samples = sampleIndexes.map((frameIndex: DynamicBoundaryValue) => ({
       frameIndex,
       timeSeconds: grid.timeSeconds[frameIndex],
       cents: flattenedCents[frameIndex],
     }));
-    const finite = samples.filter((item) => Number.isFinite(item.cents));
+    const finite = samples.filter((item: DynamicBoundaryValue) => Number.isFinite(item.cents));
     if (finite.length < PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.minimumFiniteFrames) {
       rejected.push(rejection("transition", "INSUFFICIENT_COMPUTED_PITCH", {
         fromNote: from.indexInGroup,
@@ -770,13 +773,13 @@ async function analyzeTransitionCandidates({
       rawResult = await fitRichards(request);
       verified = revalidateFit(request, rawResult);
     } catch (error) {
-      const code = error?.code === "FIT_TIMEOUT" ? "FIT_TIMEOUT" : "FIT_WORKER_UNAVAILABLE";
+      const code = (error as DynamicBoundaryValue)?.code === "FIT_TIMEOUT" ? "FIT_TIMEOUT" : "FIT_WORKER_UNAVAILABLE";
       rejected.push(rejection("transition", code, {
         fromNote: from.indexInGroup,
         toNote: to.indexInGroup,
-        message: error?.message ?? "FitWorker invocation failed",
+        message: (error as DynamicBoundaryValue)?.message ?? "FitWorker invocation failed",
       }));
-      solver.push({ request, result: null, failure: { code, message: error?.message ?? null } });
+      solver.push({ request, result: null, failure: { code, message: (error as DynamicBoundaryValue)?.message ?? null } });
       continue;
     }
     solver.push({
@@ -816,7 +819,7 @@ async function analyzeTransitionCandidates({
       continue;
     }
     const parameters = verified.result.parameters;
-    const contribution = sampleIndexes.map((frameIndex) => ({
+    const contribution = sampleIndexes.map((frameIndex: DynamicBoundaryValue) => ({
       index: frameIndex,
       cents:
         richardsTransition(
@@ -886,8 +889,8 @@ function analyzeTransientCandidates({
   residualCents,
   boundaryLimit,
   rejected,
-}) {
-  const accepted = [];
+}: DynamicBoundaryValue) {
+  const accepted: DynamicBoundaryValue = [];
   const totalBoundaries = Math.max(0, notes.length - 1);
   let consideredBoundaries = 0;
   for (let index = 0; index < totalBoundaries && consideredBoundaries < boundaryLimit; index += 1) {
@@ -940,7 +943,7 @@ function fitTransientCandidate({
   endSeconds,
   grid,
   residualCents,
-}) {
+}: DynamicBoundaryValue) {
   const spanSeconds = Math.min(
     PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.transient.maxSpanSeconds,
     endSeconds - onsetSeconds
@@ -961,8 +964,8 @@ function fitTransientCandidate({
   }
   const sampleIndexes = frameIndexesInSpan(grid, onsetSeconds, onsetSeconds + spanSeconds);
   const samples = sampleIndexes
-    .filter((index) => Number.isFinite(residualCents[index]))
-    .map((index) => ({
+    .filter((index: DynamicBoundaryValue) => Number.isFinite(residualCents[index]))
+    .map((index: DynamicBoundaryValue) => ({
       index,
       seconds: grid.timeSeconds[index],
       cents: residualCents[index],
@@ -993,7 +996,7 @@ function fitTransientCandidate({
     };
   }
   const peakTimes = transientPeakTimes(samples, onsetSeconds, spanSeconds, directionalPeak.seconds);
-  let best = null;
+  let best: DynamicBoundaryValue = null;
   for (const dampingRatio of PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.transient.dampingRatios) {
     for (const peakTimeSeconds of peakTimes) {
       let model;
@@ -1011,11 +1014,11 @@ function fitTransientCandidate({
       } catch {
         continue;
       }
-      const basis = samples.map((sample) => model.valueAt(sample.seconds) * 100);
-      const denominator = basis.reduce((sum, value) => sum + value * value, 0);
+      const basis = samples.map((sample: DynamicBoundaryValue) => model.valueAt(sample.seconds) * 100);
+      const denominator = basis.reduce((sum: DynamicBoundaryValue, value: DynamicBoundaryValue) => sum + value * value, 0);
       if (!(denominator > Number.EPSILON)) continue;
       const peakSemitone = samples.reduce(
-        (sum, sample, sampleIndex) => sum + sample.cents * basis[sampleIndex],
+        (sum: DynamicBoundaryValue, sample: DynamicBoundaryValue, sampleIndex: DynamicBoundaryValue) => sum + sample.cents * basis[sampleIndex],
         0
       ) / denominator;
       if (
@@ -1025,9 +1028,9 @@ function fitTransientCandidate({
       ) {
         continue;
       }
-      const predicted = basis.map((value) => value * peakSemitone);
+      const predicted = basis.map((value: DynamicBoundaryValue) => value * peakSemitone);
       const rmseCents = rmse(
-        samples.map((sample) => sample.cents),
+        samples.map((sample: DynamicBoundaryValue) => sample.cents),
         predicted
       );
       if (!best || rmseCents < best.rmseCents) {
@@ -1053,7 +1056,7 @@ function fitTransientCandidate({
     };
   }
   const zeroRmseCents = Math.sqrt(
-    samples.reduce((sum, sample) => sum + sample.cents * sample.cents, 0) / samples.length
+    samples.reduce((sum: DynamicBoundaryValue, sample: DynamicBoundaryValue) => sum + sample.cents * sample.cents, 0) / samples.length
   );
   const rmseImprovementCents = zeroRmseCents - best.rmseCents;
   const rmseImprovementRatio = zeroRmseCents > 0
@@ -1076,7 +1079,7 @@ function fitTransientCandidate({
       }),
     };
   }
-  const contribution = sampleIndexes.map((index) => ({
+  const contribution = sampleIndexes.map((index: DynamicBoundaryValue) => ({
     index,
     cents: best.model.valueAt(grid.timeSeconds[index]) * 100 * best.peakSemitone,
   }));
@@ -1120,13 +1123,13 @@ function fitTransientCandidate({
   };
 }
 
-function appendNonOverlappingStructuralCandidates(existing, candidates, rejected) {
-  const selected = [...existing];
-  const ranked = [...candidates].sort((left, right) => (
+function appendNonOverlappingStructuralCandidates(existing: DynamicBoundaryValue, candidates: DynamicBoundaryValue, rejected: DynamicBoundaryValue) {
+  const selected: DynamicBoundaryValue = [...existing];
+  const ranked = [...candidates].sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => (
     right.confidence.score - left.confidence.score || compareCandidates(left, right)
   ));
   for (const current of ranked) {
-    const overlap = selected.find((accepted) => spansOverlap(current.span, accepted.span));
+    const overlap = selected.find((accepted: DynamicBoundaryValue) => spansOverlap(current.span, accepted.span));
     if (overlap) {
       rejected.push(rejection(current.kind, "OVERLAPPING_TECHNIQUES", {
         candidate: current.id,
@@ -1140,7 +1143,7 @@ function appendNonOverlappingStructuralCandidates(existing, candidates, rejected
   return selected.sort(compareCandidates);
 }
 
-function contributionsForCandidates(frameCount, candidates) {
+function contributionsForCandidates(frameCount: DynamicBoundaryValue, candidates: DynamicBoundaryValue) {
   const values = new Array(frameCount).fill(0);
   for (const item of candidates) {
     for (const point of item.contribution) values[point.index] += point.cents;
@@ -1154,7 +1157,7 @@ function buildReconstruction({
   transitionContributions,
   transientContributions,
   observedCents,
-}) {
+}: DynamicBoundaryValue) {
   const values = new Array(observedCents.length).fill(null);
   const residualCents = new Array(observedCents.length).fill(null);
   const validMask = new Array(observedCents.length).fill(false);
@@ -1174,27 +1177,27 @@ function buildReconstruction({
   return { values, residualCents, validMask };
 }
 
-function summarizeJointModel(reconstruction) {
+function summarizeJointModel(reconstruction: DynamicBoundaryValue) {
   const residual = reconstruction.residualCents.filter(Number.isFinite);
   return {
     finiteFrames: residual.length,
     residualRmseCents: residual.length > 0
-      ? Math.sqrt(residual.reduce((sum, value) => sum + value * value, 0) / residual.length)
+      ? Math.sqrt(residual.reduce((sum: DynamicBoundaryValue, value: DynamicBoundaryValue) => sum + value * value, 0) / residual.length)
       : null,
   };
 }
 
 // ---------- 数值拟合辅助 ----------
 
-function buildRichardsRequest({ from, to, fromSeconds, toSeconds, samples, endpoint }) {
+function buildRichardsRequest({ from, to, fromSeconds, toSeconds, samples, endpoint }: DynamicBoundaryValue) {
   const durationSeconds = toSeconds - fromSeconds;
   const downsampled = downsampleFitSamples(samples);
-  const identity = {
+  const identity: DynamicBoundaryValue = {
     from: from.indexInGroup,
     to: to.indexInGroup,
     fromSeconds,
     toSeconds,
-    samples: downsampled.map((sample) => [sample.timeSeconds, sample.cents]),
+    samples: downsampled.map((sample: DynamicBoundaryValue) => [sample.timeSeconds, sample.cents]),
   };
   const hash = contentHash(identity).slice("sha256_".length);
   return {
@@ -1202,11 +1205,11 @@ function buildRichardsRequest({ from, to, fromSeconds, toSeconds, samples, endpo
     requestId: "fit_" + hash.slice(0, 24),
     operation: "fit_richards_segment",
     samples: {
-      timeSeconds: downsampled.map((sample) => sample.timeSeconds),
-      cents: downsampled.map((sample) => (
+      timeSeconds: downsampled.map((sample: DynamicBoundaryValue) => sample.timeSeconds),
+      cents: downsampled.map((sample: DynamicBoundaryValue) => (
         Number.isFinite(sample.cents) ? sample.cents : null
       )),
-      mask: downsampled.map((sample) => Number.isFinite(sample.cents)),
+      mask: downsampled.map((sample: DynamicBoundaryValue) => Number.isFinite(sample.cents)),
     },
     initial: {
       fromSeconds,
@@ -1245,9 +1248,9 @@ function buildRichardsRequest({ from, to, fromSeconds, toSeconds, samples, endpo
   };
 }
 
-function downsampleFitSamples(samples) {
+function downsampleFitSamples(samples: DynamicBoundaryValue) {
   if (samples.length <= FIT_WORKER_LIMITS.maximumSamples) return samples;
-  const result = [];
+  const result: DynamicBoundaryValue = [];
   for (let index = 0; index < FIT_WORKER_LIMITS.maximumSamples; index += 1) {
     const sourceIndex = Math.round(
       index * (samples.length - 1) / (FIT_WORKER_LIMITS.maximumSamples - 1)
@@ -1257,21 +1260,21 @@ function downsampleFitSamples(samples) {
   return result;
 }
 
-function endpointEvidence(samples, fromSeconds, toSeconds) {
+function endpointEvidence(samples: DynamicBoundaryValue, fromSeconds: DynamicBoundaryValue, toSeconds: DynamicBoundaryValue) {
   const durationSeconds = toSeconds - fromSeconds;
   const edgeSeconds = Math.max(durationSeconds * 0.2, 1e-6);
   const head = samples
-    .filter((sample) => (
+    .filter((sample: DynamicBoundaryValue) => (
       Number.isFinite(sample.cents) &&
       sample.timeSeconds <= fromSeconds + edgeSeconds + TECHNIQUE_SECOND_QUANTUM
     ))
-    .map((sample) => sample.cents);
+    .map((sample: DynamicBoundaryValue) => sample.cents);
   const tail = samples
-    .filter((sample) => (
+    .filter((sample: DynamicBoundaryValue) => (
       Number.isFinite(sample.cents) &&
       sample.timeSeconds >= toSeconds - edgeSeconds - TECHNIQUE_SECOND_QUANTUM
     ))
-    .map((sample) => sample.cents);
+    .map((sample: DynamicBoundaryValue) => sample.cents);
   if (head.length === 0 || tail.length === 0) return null;
   return {
     fromCents: median(head),
@@ -1281,15 +1284,15 @@ function endpointEvidence(samples, fromSeconds, toSeconds) {
   };
 }
 
-function fitLinear(samples) {
-  const finite = samples.filter((sample) => Number.isFinite(sample.cents));
+function fitLinear(samples: DynamicBoundaryValue) {
+  const finite = samples.filter((sample: DynamicBoundaryValue) => Number.isFinite(sample.cents));
   const fromSeconds = finite[0].timeSeconds;
   const toSeconds = finite.at(-1).timeSeconds;
   const durationSeconds = Math.max(Number.EPSILON, toSeconds - fromSeconds);
-  const unit = finite.map((sample) => (sample.timeSeconds - fromSeconds) / durationSeconds);
-  const values = finite.map((sample) => sample.cents);
-  const meanUnit = unit.reduce((sum, value) => sum + value, 0) / unit.length;
-  const meanValue = values.reduce((sum, value) => sum + value, 0) / values.length;
+  const unit = finite.map((sample: DynamicBoundaryValue) => (sample.timeSeconds - fromSeconds) / durationSeconds);
+  const values = finite.map((sample: DynamicBoundaryValue) => sample.cents);
+  const meanUnit = unit.reduce((sum: DynamicBoundaryValue, value: DynamicBoundaryValue) => sum + value, 0) / unit.length;
+  const meanValue = values.reduce((sum: DynamicBoundaryValue, value: DynamicBoundaryValue) => sum + value, 0) / values.length;
   let numerator = 0;
   let denominator = 0;
   for (let index = 0; index < unit.length; index += 1) {
@@ -1301,19 +1304,19 @@ function fitLinear(samples) {
   return {
     interceptCents: intercept,
     slopeCents: slope,
-    rmseCents: rmse(values, unit.map((value) => intercept + slope * value)),
+    rmseCents: rmse(values, unit.map((value: DynamicBoundaryValue) => intercept + slope * value)),
   };
 }
 
-function fitLinearSine(timeSeconds, cents, rateHz) {
+function fitLinearSine(timeSeconds: DynamicBoundaryValue, cents: DynamicBoundaryValue, rateHz: DynamicBoundaryValue) {
   if (timeSeconds.length !== cents.length || timeSeconds.length < 4) return null;
   const origin = timeSeconds[0];
-  const centered = timeSeconds.map((value) => value - origin);
+  const centered = timeSeconds.map((value: DynamicBoundaryValue) => value - origin);
   const omega = 2 * Math.PI * rateHz;
   const matrix = Array.from({ length: 4 }, () => Array(4).fill(0));
   const vector = Array(4).fill(0);
   for (let index = 0; index < cents.length; index += 1) {
-    const row = [
+    const row: DynamicBoundaryValue = [
       1,
       centered[index],
       Math.sin(omega * centered[index]),
@@ -1329,11 +1332,11 @@ function fitLinearSine(timeSeconds, cents, rateHz) {
   const solution = solveLinearSystem(matrix, vector);
   if (!solution) return null;
   const [centerCents, slopeCentsPerSecond, sineCoefficient, cosineCoefficient] = solution;
-  const oscillationCents = centered.map((seconds) => (
+  const oscillationCents = centered.map((seconds: DynamicBoundaryValue) => (
     sineCoefficient * Math.sin(omega * seconds) +
     cosineCoefficient * Math.cos(omega * seconds)
   ));
-  const predicted = centered.map((seconds, index) => (
+  const predicted = centered.map((seconds: DynamicBoundaryValue, index: DynamicBoundaryValue) => (
     centerCents + slopeCentsPerSecond * seconds + oscillationCents[index]
   ));
   return {
@@ -1346,9 +1349,9 @@ function fitLinearSine(timeSeconds, cents, rateHz) {
   };
 }
 
-function solveLinearSystem(matrix, vector) {
+function solveLinearSystem(matrix: DynamicBoundaryValue, vector: DynamicBoundaryValue) {
   const size = vector.length;
-  const augmented = matrix.map((row, index) => [...row, vector[index]]);
+  const augmented = matrix.map((row: DynamicBoundaryValue, index: DynamicBoundaryValue) => [...row, vector[index]]);
   for (let column = 0; column < size; column += 1) {
     let pivot = column;
     for (let row = column + 1; row < size; row += 1) {
@@ -1370,26 +1373,26 @@ function solveLinearSystem(matrix, vector) {
       }
     }
   }
-  const solution = augmented.map((row) => row[size]);
+  const solution = augmented.map((row: DynamicBoundaryValue) => row[size]);
   return solution.every(Number.isFinite) ? solution : null;
 }
 
-function transientPeakTimes(samples, onsetSeconds, spanSeconds, observedPeakSeconds) {
+function transientPeakTimes(samples: DynamicBoundaryValue, onsetSeconds: DynamicBoundaryValue, spanSeconds: DynamicBoundaryValue, observedPeakSeconds: DynamicBoundaryValue) {
   const latestPeakSeconds = Math.min(spanSeconds * 0.75, 0.5);
   const candidates = [
     observedPeakSeconds - onsetSeconds,
-    ...samples.map((sample) => sample.seconds - onsetSeconds),
+    ...samples.map((sample: DynamicBoundaryValue) => sample.seconds - onsetSeconds),
   ]
-    .filter((value) => value >= 0.005 && value <= latestPeakSeconds)
-    .sort((left, right) => left - right);
-  const unique = [];
+    .filter((value: DynamicBoundaryValue) => value >= 0.005 && value <= latestPeakSeconds)
+    .sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left - right);
+  const unique: DynamicBoundaryValue = [];
   for (const value of candidates) {
     if (unique.length === 0 || Math.abs(value - unique.at(-1)) > 1e-9) unique.push(value);
   }
   if (unique.length <= PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.transient.maximumPeakTimeCandidates) {
     return unique;
   }
-  const selected = [];
+  const selected: DynamicBoundaryValue = [];
   const maximum = PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.transient.maximumPeakTimeCandidates;
   for (let index = 0; index < maximum; index += 1) {
     selected.push(unique[Math.round(index * (unique.length - 1) / (maximum - 1))]);
@@ -1397,15 +1400,15 @@ function transientPeakTimes(samples, onsetSeconds, spanSeconds, observedPeakSeco
   return selected;
 }
 
-function directionalPeakSample(samples, direction) {
-  let best = null;
+function directionalPeakSample(samples: DynamicBoundaryValue, direction: DynamicBoundaryValue) {
+  let best: DynamicBoundaryValue = null;
   for (const sample of samples) {
     if (!best || direction * sample.cents > direction * best.cents) best = sample;
   }
   return best;
 }
 
-function transitionConfidence({ coverage, rmseImprovementRatio, rmseCents, endpoint, from, to }) {
+function transitionConfidence({ coverage, rmseImprovementRatio, rmseCents, endpoint, from, to }: DynamicBoundaryValue) {
   const endpointError = (
     Math.abs(endpoint.fromCents - from.targetSemitone * 100) +
     Math.abs(endpoint.toCents - to.targetSemitone * 100)
@@ -1418,7 +1421,7 @@ function transitionConfidence({ coverage, rmseImprovementRatio, rmseCents, endpo
   );
 }
 
-function fitRejectionCode(rawResult, verified) {
+function fitRejectionCode(rawResult: DynamicBoundaryValue, verified: DynamicBoundaryValue) {
   if (rawResult?.termination === "timeout") return "FIT_TIMEOUT";
   if (rawResult?.termination === "iteration_limit") return "FIT_DID_NOT_CONVERGE";
   if (rawResult?.termination === "rejected") return "MODEL_NOT_IDENTIFIABLE";
@@ -1426,7 +1429,7 @@ function fitRejectionCode(rawResult, verified) {
   return "FIT_DID_NOT_CONVERGE";
 }
 
-function seedFromHash(hash) {
+function seedFromHash(hash: DynamicBoundaryValue) {
   let value = 0;
   for (let index = 0; index < hash.length; index += 1) {
     value = (value * 33 + hash.charCodeAt(index)) >>> 0;
@@ -1439,7 +1442,7 @@ function seedFromHash(hash) {
 // maxCandidates 只在这里生效：它裁剪紧凑响应，不参与 canonical 分析或 analysisHash。
 // candidateCount / candidateWindows 始终报告完整的分析范围，因此"响应里少了几条"
 // 与"这段乐句没有技法"在语义上不会混淆。
-function compactAnalysis(canonical, maxCandidates) {
+function compactAnalysis(canonical: DynamicBoundaryValue, maxCandidates: DynamicBoundaryValue) {
   const candidates = canonical.candidates.slice(0, maxCandidates).map(publicCandidate);
   const rejectedSummary = summarizeRejected(canonical.rejected);
   return {
@@ -1463,7 +1466,7 @@ function compactAnalysis(canonical, maxCandidates) {
   };
 }
 
-function publicCandidate(item) {
+function publicCandidate(item: DynamicBoundaryValue) {
   return {
     id: item.id,
     kind: item.kind,
@@ -1476,15 +1479,15 @@ function publicCandidate(item) {
   };
 }
 
-function candidate(value) {
+function candidate(value: DynamicBoundaryValue) {
   return value;
 }
 
-function rejection(kind, code, details) {
+function rejection(kind: DynamicBoundaryValue, code: DynamicBoundaryValue, details: DynamicBoundaryValue) {
   return { kind, code, details };
 }
 
-function summarizeRejected(rejected) {
+function summarizeRejected(rejected: DynamicBoundaryValue) {
   const byCode = Object.create(null);
   for (const item of rejected) byCode[item.code] = (byCode[item.code] ?? 0) + 1;
   return {
@@ -1496,7 +1499,7 @@ function summarizeRejected(rejected) {
   };
 }
 
-function publicSampling(grid, baseline, finiteFrames, coverage) {
+function publicSampling(grid: DynamicBoundaryValue, baseline: DynamicBoundaryValue, finiteFrames: DynamicBoundaryValue, coverage: DynamicBoundaryValue) {
   return {
     timeGrid: grid.timeGrid,
     frameCount: grid.frames,
@@ -1510,7 +1513,7 @@ function publicSampling(grid, baseline, finiteFrames, coverage) {
   };
 }
 
-function publicSource(loaded) {
+function publicSource(loaded: DynamicBoundaryValue) {
   return {
     contextId: loaded.stored.contextId,
     occurrence: publicOccurrence(loaded.occurrence, loaded.occurrenceOrdinal),
@@ -1519,7 +1522,7 @@ function publicSource(loaded) {
   };
 }
 
-function publicOccurrence(occurrence, ordinal) {
+function publicOccurrence(occurrence: DynamicBoundaryValue, ordinal: DynamicBoundaryValue) {
   return {
     occurrence: ordinal,
     trackIndex: occurrence.trackIndex,
@@ -1529,8 +1532,8 @@ function publicOccurrence(occurrence, ordinal) {
   };
 }
 
-function frameIndexesInSpan(grid, fromSeconds, toSeconds) {
-  const indexes = [];
+function frameIndexesInSpan(grid: DynamicBoundaryValue, fromSeconds: DynamicBoundaryValue, toSeconds: DynamicBoundaryValue) {
+  const indexes: DynamicBoundaryValue = [];
   for (let index = 0; index < grid.frames; index += 1) {
     const seconds = grid.timeSeconds[index];
     if (seconds < fromSeconds - TECHNIQUE_SECOND_QUANTUM) continue;
@@ -1540,10 +1543,10 @@ function frameIndexesInSpan(grid, fromSeconds, toSeconds) {
   return indexes;
 }
 
-function longestFiniteFrameRun(indexes, observedCents, scoreCents) {
-  let best = [];
-  let current = [];
-  let previous = null;
+function longestFiniteFrameRun(indexes: DynamicBoundaryValue, observedCents: DynamicBoundaryValue, scoreCents: DynamicBoundaryValue) {
+  let best: DynamicBoundaryValue = [];
+  let current: DynamicBoundaryValue = [];
+  let previous: DynamicBoundaryValue = null;
   for (const index of indexes) {
     if (
       previous !== null &&
@@ -1562,14 +1565,14 @@ function longestFiniteFrameRun(indexes, observedCents, scoreCents) {
   return best;
 }
 
-function spansOverlap(left, right) {
+function spansOverlap(left: DynamicBoundaryValue, right: DynamicBoundaryValue) {
   return (
     left.fromSeconds < right.toSeconds - TECHNIQUE_SECOND_QUANTUM &&
     right.fromSeconds < left.toSeconds - TECHNIQUE_SECOND_QUANTUM
   );
 }
 
-function compareCandidates(left, right) {
+function compareCandidates(left: DynamicBoundaryValue, right: DynamicBoundaryValue) {
   return (
     left.span.fromSeconds - right.span.fromSeconds ||
     (CANDIDATE_KIND_ORDER.get(left.kind) ?? 99) -
@@ -1578,27 +1581,27 @@ function compareCandidates(left, right) {
   );
 }
 
-function rmse(actual, predicted) {
+function rmse(actual: DynamicBoundaryValue, predicted: DynamicBoundaryValue) {
   if (actual.length === 0 || actual.length !== predicted.length) return Infinity;
   return Math.sqrt(
-    actual.reduce((sum, value, index) => sum + (value - predicted[index]) ** 2, 0) /
+    actual.reduce((sum: DynamicBoundaryValue, value: DynamicBoundaryValue, index: DynamicBoundaryValue) => sum + (value - predicted[index]) ** 2, 0) /
       actual.length
   );
 }
 
-function median(values) {
-  const sorted = [...values].sort((left, right) => left - right);
+function median(values: DynamicBoundaryValue) {
+  const sorted = [...values].sort((left: DynamicBoundaryValue, right: DynamicBoundaryValue) => left - right);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 1
     ? sorted[middle]
     : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-function clamp01(value) {
+function clamp01(value: DynamicBoundaryValue) {
   return Math.min(1, Math.max(0, value));
 }
 
-function waitForProcessingRemedy(loaded) {
+function waitForProcessingRemedy(loaded: DynamicBoundaryValue) {
   return {
     tool: "sv_wait_for_processing",
     arguments: {
@@ -1619,7 +1622,7 @@ function recaptureRemedy() {
   };
 }
 
-function captureRequiredError(code) {
+function captureRequiredError(code: DynamicBoundaryValue) {
   const error = codedError(
     code,
     'computed pitch and note fingerprints must be captured with include ["notes","computedPitch"]'
@@ -1628,7 +1631,7 @@ function captureRequiredError(code) {
   return error;
 }
 
-function insufficientEvidenceError(reason, details = {}) {
+function insufficientEvidenceError(reason: DynamicBoundaryValue, details: DynamicBoundaryValue = {}) {
   const error = codedError(
     "INSUFFICIENT_COMPUTED_PITCH",
     "captured computed pitch does not meet the evidence threshold for technique decomposition"
@@ -1641,8 +1644,8 @@ function insufficientEvidenceError(reason, details = {}) {
   return error;
 }
 
-function assertKnownKeys(value, allowed, label) {
-  const unknown = Object.keys(value).filter((key) => !allowed.includes(key));
+function assertKnownKeys(value: DynamicBoundaryValue, allowed: DynamicBoundaryValue, label: DynamicBoundaryValue) {
+  const unknown = Object.keys(value).filter((key: DynamicBoundaryValue) => !allowed.includes(key));
   if (unknown.length > 0) {
     throw codedError("INVALID_ARGUMENTS", label + " contains unknown fields", { unknown });
   }
