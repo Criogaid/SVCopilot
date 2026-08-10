@@ -6,7 +6,12 @@ import {
   RANGE_REQUEST_LIMITS,
 } from "../context/musical-range.js";
 import { selectOccurrenceByOrdinal } from "../context/scope-source.js";
-import { createHostScope, isEditableGroupSnapshotContext } from "../context/snapshot.js";
+import {
+  createHostScope,
+  isEditableGroupSnapshotContext,
+  type HostSession,
+  type SnapshotEntry,
+} from "../context/snapshot.js";
 import { ServiceTiming } from "../foundation/service-timing.js";
 import { contentHash } from "../foundation/canonical-json.js";
 import { codedError } from "../foundation/coded-error.js";
@@ -22,14 +27,11 @@ type MutableRecord = Record<string, unknown>;
 type ProcessingKind = "phonemes" | "computedAttributes" | "computedPitch";
 type SleepFunction = (ms: number) => void | Promise<void>;
 type HostRoots = { sv: unknown; project: unknown; [key: string]: unknown };
-type ProcessingHost = {
-  call: (request: MutableRecord) => Promise<unknown>;
-  epoch: () => number;
-};
+type ProcessingHost = HostSession;
 type ProcessingSession = {
   withExclusive: <T>(task: (host: ProcessingHost) => T | Promise<T>) => Promise<T>;
 };
-type SnapshotService = { getContext: (contextId: string, epoch: number) => unknown };
+type SnapshotService = { getContext: (contextId: string, epoch: number) => SnapshotEntry };
 type ProcessingScope = {
   roots: () => Promise<HostRoots>;
   call: <T = unknown>(
@@ -494,7 +496,7 @@ function normalizeRequest(request: unknown): NormalizedProcessingRequest {
 
 async function resolveProcessingContext(
   host: ProcessingHost,
-  stored: unknown,
+  stored: SnapshotEntry,
   contextId: string,
   requestedOccurrence?: number
 ): Promise<ResolvedProcessingContext> {

@@ -127,7 +127,10 @@ export function createOperationDiagnostics({
     markCoordinatorAcquired() {
       if (coordinatorRequestedAt === null) this.markCoordinatorRequested();
       coordinatorAcquiredAt = now();
-      timings.coordinatorQueueMs = elapsed(coordinatorRequestedAt, coordinatorAcquiredAt);
+      timings.coordinatorQueueMs = elapsed(
+        coordinatorRequestedAt ?? coordinatorAcquiredAt,
+        coordinatorAcquiredAt
+      );
     },
     instrumentHost(host: DiagnosticHost) {
       return Object.freeze({

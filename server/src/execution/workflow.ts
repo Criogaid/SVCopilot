@@ -422,7 +422,11 @@ export function validatePlan(request: unknown): ValidationResult {
       if (!rawStep.expect) {
         return invalidPlan(`step ${rawStep.id} needs expect when verifiesStep is present`);
       }
-      if (rawStep.op === "call" && !isReadOnlyMethod(rawStep.method)) {
+      if (
+        rawStep.op === "call"
+        && typeof rawStep.method === "string"
+        && !isReadOnlyMethod(rawStep.method)
+      ) {
         return invalidPlan(`step ${rawStep.id} must be read-only when verifiesStep is present`);
       }
     }

@@ -4,12 +4,16 @@ import { canonicalClone } from "../foundation/canonical-json.js";
 import { MUTATION_ACTIONS } from "./mutation-action.js";
 import { operationNameForTool } from "../mcp/operation-catalog.js";
 import { planExecutionOptionsFor } from "./plan-execution-policy.js";
-import { assertSealedCapsuleSatisfies } from "../context/scope-source.js";
+import {
+  assertSealedCapsuleSatisfies,
+  type RangeOccurrence,
+  type ScopeStoreEntry,
+} from "../context/scope-source.js";
 import { codedError } from "../foundation/coded-error.js";
 import type { PlanExecutionLedger } from "./plan-ledger.js";
 
 type MutableRecord = Record<string, unknown>;
-type PlanCapsule = { epoch: number; context?: { kind?: unknown }; [key: string]: unknown };
+type PlanCapsule = ScopeStoreEntry;
 type PlanPayload = {
   targetTool: string;
   mutationRequest: MutableRecord;
@@ -31,8 +35,8 @@ type ResolvePlanReferenceOptions = {
   planLedger?: PlanExecutionLedger | null;
 };
 type CapsuleSource = {
-  stored: MutableRecord & { epoch: number };
-  occurrence: MutableRecord;
+  stored: ScopeStoreEntry;
+  occurrence: RangeOccurrence;
   noteIndexes?: number[];
 };
 type BuildPlanArtifactOptions = {
@@ -233,10 +237,10 @@ export function buildPlanArtifact({
 // 以前这个函数是导出的，于是五个 planner 各自构造 capsule、而校验器住在另一个模块里，
 // 两边谁也不认识谁——那道缝正是 groupNoteCount 缺陷藏身的地方。
 function buildPlanCapsule(
-  stored: MutableRecord & { epoch: number },
-  occurrence: MutableRecord,
+  stored: ScopeStoreEntry,
+  occurrence: RangeOccurrence,
   { noteIndexes }: { noteIndexes?: number[] } = {}
-) {
+): ScopeStoreEntry {
   if (!stored || typeof stored.contextId !== "string" || !occurrence) {
     throw codedError("INVALID_ARGUMENTS", "plan context snapshot requires a stored context and occurrence");
   }
@@ -256,7 +260,7 @@ function buildPlanCapsule(
         "plan context snapshot noteIndexes must be non-negative integers"
       );
     }
-    const requested = new Set<unknown>(noteIndexes);
+    const requested = new Set<number>(noteIndexes);
     selectedFingerprints = fingerprints.filter(
       (fingerprint) => isRecord(fingerprint) && requested.has(fingerprint.indexInGroup)
     );
@@ -268,7 +272,7 @@ function buildPlanCapsule(
     }
   }
   // Capsule 只保留恢复 live preflight 所需字段；分析结果、voice、Automation 等大块数据不进入计划。
-  const minimalOccurrence = {
+  const minimalOccurrence: RangeOccurrence = {
     // capsule 只封存一个 occurrence，因此它在 capsule 内的 ordinal 恒为 0——原 Context
     // 里的 ordinal 不能带进来：capsule 的 occurrences 数组只有一项，带一个非 0 的编号
     // 会让 scope-source 的 ordinal 一致性检查（正确地）拒绝它。
@@ -299,7 +303,7 @@ function buildPlanCapsule(
   return {
     epoch: stored.epoch,
     context: {
-      kind: (isRecord(stored.context) ? stored.context.kind : undefined) ?? "range",
+      kind: ((isRecord(stored.context) ? stored.context.kind : undefined) ?? "range") as "range",
       occurrences: [minimalOccurrence],
     },
   };
