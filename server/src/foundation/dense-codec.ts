@@ -1,5 +1,26 @@
 import { codedError } from "./coded-error.js";
 import { isRecord } from "../contracts/value-shape.js";
+
+type DenseColumnType = "integer" | "number" | "string" | "boolean";
+type DenseEncoding = "delta" | "qint" | "identity" | "dictionary";
+type DenseScalar = number | string | boolean | null;
+type UnknownRecord = Record<string, unknown>;
+
+interface DenseColumn extends UnknownRecord {
+  name: string;
+  type: DenseColumnType;
+  encoding: DenseEncoding;
+  nullable?: boolean;
+}
+
+interface NormalizedProfile {
+  schemaVersion: string;
+  kind: string | undefined;
+  columns: DenseColumn[];
+  maxRows: number;
+}
+
+type Accumulators = Record<string, number>;
 // Schema-described Dense Codec：只做有界结构转换，不解释音乐语义。
 export const DENSE_COLUMN_TYPES = Object.freeze(["integer", "number", "string", "boolean"]);
 export const DENSE_ENCODINGS = Object.freeze(["delta", "qint", "identity", "dictionary"]);
@@ -73,18 +94,19 @@ export const NOTE_DENSE_PROFILE = Object.freeze({
   ),
 });
 
-export function encodeDense(rows, profile) {
+export function encodeDense(rows: unknown, profile: unknown) {
   const normalized = validateProfile(profile);
   if (!Array.isArray(rows)) throw codedError("INVALID_DENSE_ROWS", "rows must be an array");
   assertAllocation(rows.length, normalized.columns.length, normalized.maxRows);
 
-  const accumulators = Object.create(null);
+  const accumulators: Accumulators = Object.create(null);
   const points = rows.map((row, rowIndex) => {
     if (!isRecord(row)) {
       throw codedError("INVALID_DENSE_ROWS", `rows[${rowIndex}] must be an object`);
     }
+    const record = row as UnknownRecord;
     const allowed = new Set(normalized.columns.map((column) => column.name));
-    const unknown = Object.keys(row).filter((name) => !allowed.has(name));
+    const unknown = Object.keys(record).filter((name) => !allowed.has(name));
     if (unknown.length > 0) {
       throw codedError(
         "INVALID_DENSE_ROWS",
@@ -92,7 +114,7 @@ export function encodeDense(rows, profile) {
       );
     }
     return normalized.columns.map((column) => {
-      const value = Object.hasOwn(row, column.name) ? row[column.name] : column.default;
+      const value = Object.hasOwn(record, column.name) ? record[column.name] : column.default;
       if (value === undefined) {
         throw codedError(
           "INVALID_DENSE_VALUE",
@@ -112,90 +134,104 @@ export function encodeDense(rows, profile) {
   };
 }
 
-export function decodeDense(envelope) {
+export function decodeDense(envelope: unknown): Array<Record<string, DenseScalar>> {
   if (!isRecord(envelope)) {
     throw codedError("INVALID_DENSE_ENVELOPE", "envelope must be an object");
   }
-  assertKnownKeys(envelope, ENVELOPE_KEYS, "envelope", "INVALID_DENSE_ENVELOPE");
-  if (envelope.encoding !== "dense-table-v1") {
-    throw codedError("INVALID_DENSE_ENVELOPE", `unsupported encoding: ${envelope.encoding}`);
+  const record = envelope as UnknownRecord;
+  assertKnownKeys(record, ENVELOPE_KEYS, "envelope", "INVALID_DENSE_ENVELOPE");
+  if (record.encoding !== "dense-table-v1") {
+    throw codedError("INVALID_DENSE_ENVELOPE", `unsupported encoding: ${record.encoding}`);
   }
   const profile = validateProfile({
-    schemaVersion: envelope.schemaVersion,
-    ...(envelope.kind !== undefined ? { kind: envelope.kind } : {}),
-    columns: envelope.columns,
+    schemaVersion: record.schemaVersion,
+    ...(record.kind !== undefined ? { kind: record.kind } : {}),
+    columns: record.columns,
   });
-  validateTupleRows(envelope.points, profile);
-  const accumulators = Object.create(null);
-  return envelope.points.map((tuple, rowIndex) =>
-    profile.columns.reduce((row, column, columnIndex) => {
+  validateTupleRows(record.points, profile);
+  const accumulators: Accumulators = Object.create(null);
+  return record.points.map((tuple, rowIndex) =>
+    profile.columns.reduce<Record<string, DenseScalar>>((row, column, columnIndex) => {
       row[column.name] = decodeValue(tuple[columnIndex], column, rowIndex, accumulators);
       return row;
     }, {})
   );
 }
 
-function validateProfile(profile) {
+function validateProfile(profile: unknown): NormalizedProfile {
   if (!isRecord(profile)) {
     throw codedError("INVALID_DENSE_PROFILE", "profile must be an object");
   }
-  assertKnownKeys(profile, PROFILE_KEYS, "profile", "INVALID_DENSE_PROFILE");
-  if (typeof profile.schemaVersion !== "string" || !profile.schemaVersion) {
+  const record = profile as UnknownRecord;
+  assertKnownKeys(record, PROFILE_KEYS, "profile", "INVALID_DENSE_PROFILE");
+  if (typeof record.schemaVersion !== "string" || !record.schemaVersion) {
     throw codedError("INVALID_DENSE_PROFILE", "profile.schemaVersion must be a non-empty string");
   }
-  if (profile.kind !== undefined && (typeof profile.kind !== "string" || !profile.kind)) {
+  if (record.kind !== undefined && (typeof record.kind !== "string" || !record.kind)) {
     throw codedError("INVALID_DENSE_PROFILE", "profile.kind must be a non-empty string");
   }
   if (
-    !Array.isArray(profile.columns) ||
-    profile.columns.length === 0 ||
-    profile.columns.length > DENSE_CODEC_LIMITS.columns
+    !Array.isArray(record.columns) ||
+    record.columns.length === 0 ||
+    record.columns.length > DENSE_CODEC_LIMITS.columns
   ) {
     throw codedError(
       "INVALID_DENSE_PROFILE",
       `profile.columns must contain 1-${DENSE_CODEC_LIMITS.columns} columns`
     );
   }
-  const names = new Set();
-  const columns = profile.columns.map((column, index) => {
+  const names = new Set<string>();
+  const columns = record.columns.map((column, index): DenseColumn => {
     if (!isRecord(column)) {
       throw codedError("INVALID_DENSE_PROFILE", `columns[${index}] must be an object`);
     }
-    assertKnownKeys(column, COLUMN_KEYS, `columns[${index}]`, "INVALID_DENSE_PROFILE");
-    if (typeof column.name !== "string" || !column.name) {
+    const columnRecord = column as UnknownRecord;
+    assertKnownKeys(columnRecord, COLUMN_KEYS, `columns[${index}]`, "INVALID_DENSE_PROFILE");
+    if (typeof columnRecord.name !== "string" || !columnRecord.name) {
       throw codedError("INVALID_DENSE_PROFILE", `columns[${index}].name must be non-empty`);
     }
-    if (names.has(column.name)) {
-      throw codedError("INVALID_DENSE_PROFILE", `duplicate column name: ${column.name}`);
+    if (names.has(columnRecord.name)) {
+      throw codedError("INVALID_DENSE_PROFILE", `duplicate column name: ${columnRecord.name}`);
     }
-    names.add(column.name);
-    if (!ALLOWED_TYPES.has(column.type)) {
-      throw codedError("INVALID_DENSE_PROFILE", `unsupported type for ${column.name}`);
+    names.add(columnRecord.name);
+    if (!ALLOWED_TYPES.has(columnRecord.type as DenseColumnType)) {
+      throw codedError("INVALID_DENSE_PROFILE", `unsupported type for ${columnRecord.name}`);
     }
-    const encoding = column.encoding ?? "identity";
-    if (!ALLOWED_ENCODINGS.has(encoding)) {
-      throw codedError("INVALID_DENSE_PROFILE", `unsupported encoding for ${column.name}`);
+    const encoding = columnRecord.encoding ?? "identity";
+    if (!ALLOWED_ENCODINGS.has(encoding as DenseEncoding)) {
+      throw codedError("INVALID_DENSE_PROFILE", `unsupported encoding for ${columnRecord.name}`);
     }
-    validateColumnEncoding({ ...column, encoding });
-    if (column.nullable !== undefined && typeof column.nullable !== "boolean") {
-      throw codedError("INVALID_DENSE_PROFILE", `column ${column.name}: nullable must be boolean`);
+    const normalized = {
+      ...columnRecord,
+      name: columnRecord.name,
+      type: columnRecord.type as DenseColumnType,
+      encoding: encoding as DenseEncoding,
+    };
+    validateColumnEncoding(normalized);
+    if (columnRecord.nullable !== undefined && typeof columnRecord.nullable !== "boolean") {
+      throw codedError("INVALID_DENSE_PROFILE", `column ${columnRecord.name}: nullable must be boolean`);
     }
-    if (column.default !== undefined) validateScalar(column.default, column, "default");
-    return { ...column, encoding };
+    if (columnRecord.default !== undefined) validateScalar(columnRecord.default, normalized, "default");
+    return normalized;
   });
-  const maxRows = profile.maxRows ?? DENSE_CODEC_LIMITS.rows;
-  if (!Number.isSafeInteger(maxRows) || maxRows < 1 || maxRows > DENSE_CODEC_LIMITS.rows) {
+  const maxRows = record.maxRows ?? DENSE_CODEC_LIMITS.rows;
+  if (
+    typeof maxRows !== "number" ||
+    !Number.isSafeInteger(maxRows) ||
+    maxRows < 1 ||
+    maxRows > DENSE_CODEC_LIMITS.rows
+  ) {
     throw codedError("INVALID_DENSE_PROFILE", `profile.maxRows must be 1-${DENSE_CODEC_LIMITS.rows}`);
   }
   return {
-    schemaVersion: profile.schemaVersion,
-    kind: profile.kind,
+    schemaVersion: record.schemaVersion,
+    kind: record.kind as string | undefined,
     columns,
     maxRows,
   };
 }
 
-function validateColumnEncoding(column) {
+function validateColumnEncoding(column: DenseColumn): void {
   if (column.encoding === "delta" && column.type !== "integer") {
     throw codedError("INVALID_DENSE_PROFILE", `column ${column.name}: delta requires integer`);
   }
@@ -206,10 +242,14 @@ function validateColumnEncoding(column) {
     if (column.unit === "blick" || /(?:blick|index|count)$/i.test(column.name)) {
       throw codedError("INVALID_DENSE_PROFILE", `column ${column.name}: exact fields cannot use qint`);
     }
-    if (!Number.isFinite(column.scale) || column.scale <= 0) {
+    if (typeof column.scale !== "number" || !Number.isFinite(column.scale) || column.scale <= 0) {
       throw codedError("INVALID_DENSE_PROFILE", `column ${column.name}: qint requires scale > 0`);
     }
-    if (!Number.isFinite(column.maxError) || column.maxError < column.scale / 2) {
+    if (
+      typeof column.maxError !== "number" ||
+      !Number.isFinite(column.maxError) ||
+      column.maxError < column.scale / 2
+    ) {
       throw codedError(
         "INVALID_DENSE_PROFILE",
         `column ${column.name}: qint requires maxError >= scale/2`
@@ -234,7 +274,7 @@ function validateColumnEncoding(column) {
   }
 }
 
-function validateTupleRows(rows, profile) {
+function validateTupleRows(rows: unknown, profile: NormalizedProfile): asserts rows is unknown[][] {
   if (!Array.isArray(rows)) throw codedError("INVALID_DENSE_ROWS", "points must be an array");
   assertAllocation(rows.length, profile.columns.length, profile.maxRows);
   for (let index = 0; index < rows.length; index += 1) {
@@ -247,26 +287,32 @@ function validateTupleRows(rows, profile) {
   }
 }
 
-function encodeValue(value, column, rowIndex, accumulators) {
+function encodeValue(
+  value: unknown,
+  column: DenseColumn,
+  rowIndex: number,
+  accumulators: Accumulators
+): DenseScalar {
   validateScalar(value, column, `row ${rowIndex}`);
   if (value === null) return null;
   if (column.encoding === "qint") {
-    const encoded = Math.round(value / column.scale);
+    const encoded = Math.round((value as number) / (column.scale as number));
     if (!Number.isSafeInteger(encoded)) {
       throw codedError("INVALID_DENSE_VALUE", `row ${rowIndex} column ${column.name}: qint overflow`);
     }
     return encoded;
   }
   if (column.encoding === "delta") {
-    const delta = value - (accumulators[column.name] ?? 0);
+    const numericValue = value as number;
+    const delta = numericValue - (accumulators[column.name] ?? 0);
     if (!Number.isSafeInteger(delta)) {
       throw codedError("INVALID_DENSE_VALUE", `row ${rowIndex} column ${column.name}: delta overflow`);
     }
-    accumulators[column.name] = value;
+    accumulators[column.name] = numericValue;
     return delta;
   }
   if (column.encoding === "dictionary") {
-    const index = column.dictionary.indexOf(value);
+    const index = (column.dictionary as string[]).indexOf(value as string);
     if (index < 0) {
       throw codedError(
         "INVALID_DENSE_VALUE",
@@ -278,7 +324,12 @@ function encodeValue(value, column, rowIndex, accumulators) {
   return value;
 }
 
-function decodeValue(value, column, rowIndex, accumulators) {
+function decodeValue(
+  value: unknown,
+  column: DenseColumn,
+  rowIndex: number,
+  accumulators: Accumulators
+): DenseScalar {
   if (value === null) {
     validateScalar(value, column, `row ${rowIndex}`);
     return null;
@@ -287,13 +338,13 @@ function decodeValue(value, column, rowIndex, accumulators) {
     if (!Number.isSafeInteger(value)) {
       throw codedError("INVALID_DENSE_VALUE", `row ${rowIndex} column ${column.name}: invalid qint`);
     }
-    return value * column.scale;
+    return (value as number) * (column.scale as number);
   }
   if (column.encoding === "delta") {
     if (!Number.isSafeInteger(value)) {
       throw codedError("INVALID_DENSE_VALUE", `row ${rowIndex} column ${column.name}: invalid delta`);
     }
-    const current = (accumulators[column.name] ?? 0) + value;
+    const current = (accumulators[column.name] ?? 0) + (value as number);
     if (!Number.isSafeInteger(current)) {
       throw codedError(
         "INVALID_DENSE_VALUE",
@@ -304,19 +355,28 @@ function decodeValue(value, column, rowIndex, accumulators) {
     return current;
   }
   if (column.encoding === "dictionary") {
-    if (!Number.isSafeInteger(value) || value < 0 || value >= column.dictionary.length) {
+    const dictionary = column.dictionary as string[];
+    if (
+      !Number.isSafeInteger(value) ||
+      (value as number) < 0 ||
+      (value as number) >= dictionary.length
+    ) {
       throw codedError(
         "INVALID_DENSE_VALUE",
         `row ${rowIndex} column ${column.name}: dictionary index out of bounds`
       );
     }
-    return column.dictionary[value];
+    return dictionary[value as number];
   }
   validateScalar(value, column, `row ${rowIndex}`);
   return value;
 }
 
-function validateScalar(value, column, label) {
+function validateScalar(
+  value: unknown,
+  column: DenseColumn,
+  label: string
+): asserts value is DenseScalar {
   if (value === null && column.nullable === true) return;
   const valid =
     column.type === "integer"
@@ -332,7 +392,7 @@ function validateScalar(value, column, label) {
   }
 }
 
-function assertAllocation(rows, columns, maxRows) {
+function assertAllocation(rows: number, columns: number, maxRows: number): void {
   if (
     rows > maxRows ||
     rows > DENSE_CODEC_LIMITS.rows ||
@@ -345,7 +405,12 @@ function assertAllocation(rows, columns, maxRows) {
   }
 }
 
-function assertKnownKeys(value, allowed, label, code) {
+function assertKnownKeys(
+  value: UnknownRecord,
+  allowed: ReadonlySet<string>,
+  label: string,
+  code: string
+): void {
   const unknown = Object.keys(value).filter((key) => !allowed.has(key));
   if (unknown.length > 0) {
     throw codedError(code, `${label} contains unknown fields: ${unknown.join(", ")}`);

@@ -1,27 +1,64 @@
 import { codedError } from "./coded-error.js";
 import { isRecord } from "../contracts/value-shape.js";
-export function normalizeMusicalPoint(point, label = "position") {
+
+export interface RationalBeat {
+  numerator: number;
+  denominator: number;
+}
+
+export interface NormalizedMusicalPoint {
+  bar: number;
+  beat: number | RationalBeat;
+  beatNumerator: number;
+  beatDenominator: number;
+}
+
+export interface MeterMark {
+  position: number;
+  positionBlick: number;
+  numerator: number;
+  denominator: number;
+}
+
+export interface TempoMark {
+  positionBlick: number;
+  positionSeconds: unknown;
+  bpm: unknown;
+}
+
+type UnknownRecord = Record<string, unknown>;
+export function normalizeMusicalPoint(
+  point: unknown,
+  label = "position"
+): NormalizedMusicalPoint {
   if (!isRecord(point)) throw codedError("INVALID_MUSICAL_POSITION", `${label} must be an object`);
-  if (!Number.isSafeInteger(point.bar) || point.bar < 1) {
+  const record = point as UnknownRecord;
+  if (typeof record.bar !== "number" || !Number.isSafeInteger(record.bar) || record.bar < 1) {
     throw codedError(
       "INVALID_MUSICAL_POSITION",
       `${label}.bar must be an integer >= 1 (bars are 1-based)`
     );
   }
-  const beat = normalizeBeat(point.beat ?? 1, `${label}.beat`);
+  const beat = normalizeBeat(record.beat ?? 1, `${label}.beat`);
   return {
-    bar: point.bar,
+    bar: record.bar,
     beat: beat.publicValue,
     beatNumerator: beat.numerator,
     beatDenominator: beat.denominator,
   };
 }
 
-export function publicMusicalPoint(point) {
+export function publicMusicalPoint(
+  point: Pick<NormalizedMusicalPoint, "bar" | "beat">
+): { bar: number; beat: number | RationalBeat } {
   return { bar: point.bar, beat: point.beat };
 }
 
-export function musicalToBlick(point, meterMarks, quarterBlick) {
+export function musicalToBlick(
+  point: NormalizedMusicalPoint,
+  meterMarks: readonly MeterMark[],
+  quarterBlick: number
+): number {
   const hostMeasure = point.bar - 1;
   let active = meterMarks[0];
   for (const mark of meterMarks) {
@@ -72,7 +109,11 @@ export function musicalToBlick(point, meterMarks, quarterBlick) {
   return position;
 }
 
-export function blickToMusical(blick, meterMarks, quarterBlick) {
+export function blickToMusical(
+  blick: number,
+  meterMarks: readonly MeterMark[],
+  quarterBlick: number
+) {
   let active = meterMarks[0];
   for (const mark of meterMarks) {
     if (mark.positionBlick <= blick) active = mark;
@@ -95,9 +136,9 @@ export function blickToMusical(blick, meterMarks, quarterBlick) {
   };
 }
 
-export function normalizeMeterMarks(raw) {
+export function normalizeMeterMarks(raw: unknown): MeterMark[] {
   const marks = (Array.isArray(raw) ? raw : [])
-    .filter(isRecord)
+    .filter((mark): mark is UnknownRecord => isRecord(mark))
     .map((mark) => ({
       position: mark.position,
       positionBlick: mark.positionBlick,
@@ -105,11 +146,15 @@ export function normalizeMeterMarks(raw) {
       denominator: mark.denominator,
     }))
     .filter(
-      (mark) =>
+      (mark): mark is MeterMark =>
+        typeof mark.position === "number" &&
         Number.isSafeInteger(mark.position) &&
+        typeof mark.positionBlick === "number" &&
         Number.isFinite(mark.positionBlick) &&
+        typeof mark.numerator === "number" &&
         Number.isSafeInteger(mark.numerator) &&
         mark.numerator >= 1 &&
+        typeof mark.denominator === "number" &&
         Number.isSafeInteger(mark.denominator) &&
         mark.denominator >= 1
     )
@@ -120,8 +165,8 @@ export function normalizeMeterMarks(raw) {
   return marks;
 }
 
-export function numberToFraction(value, label = "number") {
-  if (!Number.isFinite(value)) {
+export function numberToFraction(value: unknown, label = "number"): RationalBeat {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
     throw codedError("INVALID_MUSICAL_POSITION", `${label} must be finite`);
   }
   return decimalNumberToFraction(value, label);
@@ -129,7 +174,11 @@ export function numberToFraction(value, label = "number") {
 
 // tempoMarks 由宿主提供 positionBlick/positionSeconds/bpm（升序），无需自行积分；
 // 取位置之前最近的标记外推。数据不可用时返回 null，由调用方降级而不是抛错。
-export function secondsAtBlick(tempoMarks, quarterBlick, blick) {
+export function secondsAtBlick(
+  tempoMarks: readonly TempoMark[],
+  quarterBlick: number,
+  blick: number
+): number | null {
   if (!Array.isArray(tempoMarks) || tempoMarks.length === 0) return null;
   if (!Number.isFinite(quarterBlick) || quarterBlick <= 0) return null;
   let mark = tempoMarks[0];
@@ -137,31 +186,57 @@ export function secondsAtBlick(tempoMarks, quarterBlick, blick) {
     if (candidate.positionBlick <= blick) mark = candidate;
     else break;
   }
-  if (!Number.isFinite(mark.bpm) || mark.bpm <= 0 || !Number.isFinite(mark.positionSeconds)) {
+  if (
+    typeof mark.bpm !== "number" ||
+    !Number.isFinite(mark.bpm) ||
+    mark.bpm <= 0 ||
+    typeof mark.positionSeconds !== "number" ||
+    !Number.isFinite(mark.positionSeconds)
+  ) {
     return null;
   }
   return mark.positionSeconds + ((blick - mark.positionBlick) / quarterBlick) * (60 / mark.bpm);
 }
 
-export function blickAtSeconds(tempoMarks, quarterBlick, seconds) {
+export function blickAtSeconds(
+  tempoMarks: readonly TempoMark[],
+  quarterBlick: number,
+  seconds: number
+): number | null {
   if (!Array.isArray(tempoMarks) || tempoMarks.length === 0) return null;
   if (!Number.isFinite(quarterBlick) || quarterBlick <= 0) return null;
   let mark = tempoMarks[0];
   for (const candidate of tempoMarks) {
-    if (Number.isFinite(candidate.positionSeconds) && candidate.positionSeconds <= seconds) {
+    if (
+      typeof candidate.positionSeconds === "number" &&
+      Number.isFinite(candidate.positionSeconds) &&
+      candidate.positionSeconds <= seconds
+    ) {
       mark = candidate;
     } else break;
   }
-  if (!Number.isFinite(mark.bpm) || mark.bpm <= 0 || !Number.isFinite(mark.positionSeconds)) {
+  if (
+    typeof mark.bpm !== "number" ||
+    !Number.isFinite(mark.bpm) ||
+    mark.bpm <= 0 ||
+    typeof mark.positionSeconds !== "number" ||
+    !Number.isFinite(mark.positionSeconds)
+  ) {
     return null;
   }
   return mark.positionBlick + (seconds - mark.positionSeconds) * quarterBlick * (mark.bpm / 60);
 }
 
-function normalizeBeat(value, label) {
+function normalizeBeat(
+  value: unknown,
+  label: string
+): RationalBeat & { publicValue: number | RationalBeat } {
   if (isRecord(value)) {
-    const { numerator, denominator } = value;
+    const record = value as UnknownRecord;
+    const { numerator, denominator } = record;
     if (
+      typeof numerator !== "number" ||
+      typeof denominator !== "number" ||
       !Number.isSafeInteger(numerator) ||
       !Number.isSafeInteger(denominator) ||
       numerator < 1 ||
@@ -180,7 +255,7 @@ function normalizeBeat(value, label) {
       publicValue: { numerator: numerator / divisor, denominator: denominator / divisor },
     };
   }
-  if (!Number.isFinite(value) || value < 1) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 1) {
     throw codedError(
       "INVALID_MUSICAL_POSITION",
       `${label} must be a finite number >= 1 or {numerator, denominator}`
@@ -190,7 +265,7 @@ function normalizeBeat(value, label) {
   return { ...fraction, publicValue: value };
 }
 
-function decimalNumberToFraction(value, label) {
+function decimalNumberToFraction(value: number, label: string): RationalBeat {
   const text = String(value).toLowerCase();
   const [coefficient, exponentText] = text.split("e");
   const exponent = exponentText === undefined ? 0 : Number(exponentText);
@@ -210,7 +285,7 @@ function decimalNumberToFraction(value, label) {
   return { numerator: numerator / divisor, denominator: denominator / divisor };
 }
 
-function greatestCommonDivisor(left, right) {
+function greatestCommonDivisor(left: number, right: number): number {
   let a = left;
   let b = right;
   while (b !== 0) {
@@ -221,7 +296,7 @@ function greatestCommonDivisor(left, right) {
   return a || 1;
 }
 
-function checkedMultiply(left, right, label) {
+function checkedMultiply(left: number, right: number, label: string): number {
   const value = left * right;
   if (!Number.isSafeInteger(value)) {
     throw codedError("MUSICAL_POSITION_OVERFLOW", `${label} exceeds safe integer range`);
@@ -229,7 +304,7 @@ function checkedMultiply(left, right, label) {
   return value;
 }
 
-function formatBeat(point) {
+function formatBeat(point: Pick<NormalizedMusicalPoint, "beatNumerator" | "beatDenominator">): string {
   return point.beatDenominator === 1
     ? String(point.beatNumerator)
     : `${point.beatNumerator}/${point.beatDenominator}`;

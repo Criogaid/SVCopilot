@@ -19,15 +19,20 @@ import { isPlainRecord } from "../contracts/value-shape.js";
 // Error / 类实例一律视为「没有 details」。错误证据最终进入 JSON surface；要求它由
 // 明确命名的字段组成，列表应放在对象字段内，不能把带隐式序列化语义的实例带到边界。
 
+export interface CodedError extends Error {
+  code: string;
+  details?: Record<string, unknown>;
+}
+
 /**
  * @param {string} code - 稳定机器码；调用方按它分支，不解析 message
  * @param {string} message - 面向人的说明，不含 code
  * @param {object} [details] - 结构化证据；非 plain record 一律忽略
  * @returns {Error & {code: string, details?: object}}
  */
-export function codedError(code, message, details) {
-  const error = new Error(message);
+export function codedError(code: string, message: string, details?: unknown): CodedError {
+  const error = new Error(message) as CodedError;
   error.code = code;
-  if (isPlainRecord(details)) error.details = details;
+  if (isPlainRecord(details)) error.details = details as Record<string, unknown>;
   return error;
 }

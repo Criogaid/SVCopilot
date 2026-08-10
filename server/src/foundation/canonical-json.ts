@@ -4,7 +4,7 @@ import { isPlainRecord } from "../contracts/value-shape.js";
 
 const MAX_STRING_LENGTH = 1_000_000_000;
 
-function assertSerializable(value, path = "") {
+function assertSerializable(value: unknown, path = ""): asserts value is object | null | boolean | number | string {
   if (value === undefined) {
     throw new TypeError(`Cannot canonicalize undefined at ${path || "root"}`);
   }
@@ -33,28 +33,29 @@ function assertSerializable(value, path = "") {
     throw new TypeError(`Cannot canonicalize ${typeof value} at ${path || "root"}`);
   }
   if (!Array.isArray(value) && !isPlainRecord(value)) {
+    const constructorName = (value as { constructor?: { name?: string } }).constructor?.name;
     throw new TypeError(
-      `Cannot canonicalize ${value?.constructor?.name ?? "non-plain object"} at ${path || "root"}`
+      `Cannot canonicalize ${constructorName ?? "non-plain object"} at ${path || "root"}`
     );
   }
-  if (
-    !Array.isArray(value) &&
-    (Object.hasOwn(value, "__handle__") || (value.$sv === "handle" && Object.hasOwn(value, "id")))
-  ) {
-    throw new TypeError(`Cannot canonicalize host handle at ${path || "root"}`);
+  if (!Array.isArray(value)) {
+    const record = value as Record<string, unknown>;
+    if (Object.hasOwn(record, "__handle__") || (record.$sv === "handle" && Object.hasOwn(record, "id"))) {
+      throw new TypeError(`Cannot canonicalize host handle at ${path || "root"}`);
+    }
   }
   if (!Array.isArray(value) && Object.getOwnPropertySymbols(value).length > 0) {
     throw new TypeError(`Cannot canonicalize symbol-keyed property at ${path || "root"}`);
   }
 }
 
-function canonicalizeInternal(value, path, seen) {
+function canonicalizeInternal(value: unknown, path: string, seen: Set<object>): string {
   assertSerializable(value, path);
 
   if (value === null) return "null";
   if (typeof value === "boolean") return value ? "true" : "false";
   if (typeof value === "number") {
-    // JSON.stringify 对安全整数范围内的整数保持精确；对浮点使用 shortest representation。
+    // JSON.stringify 对安全整数保持精确，对浮点使用最短表示。
     if (Number.isInteger(value) && Number.isSafeInteger(value)) {
       return String(value);
     }
@@ -82,11 +83,11 @@ function canonicalizeInternal(value, path, seen) {
       return `[${parts.join(",")}]`;
     }
 
-    // Plain object.
-    const keys = Object.keys(value).sort();
+    const record = value as Record<string, unknown>;
+    const keys = Object.keys(record).sort();
     const parts = keys.map((key) => {
       const childPath = path ? `${path}.${key}` : key;
-      return `${JSON.stringify(key)}:${canonicalizeInternal(value[key], childPath, seen)}`;
+      return `${JSON.stringify(key)}:${canonicalizeInternal(record[key], childPath, seen)}`;
     });
     return `{${parts.join(",")}}`;
   } finally {
@@ -106,7 +107,7 @@ function canonicalizeInternal(value, path, seen) {
  * @param {unknown} value
  * @returns {string}
  */
-export function canonicalize(value) {
+export function canonicalize(value: unknown): string {
   return canonicalizeInternal(value, "", new Set());
 }
 
@@ -117,12 +118,12 @@ export function canonicalize(value) {
  * @param {unknown} value
  * @returns {string}
  */
-function sha256Hex(value) {
+function sha256Hex(value: unknown): string {
   const text = canonicalize(value);
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-export function contentHash(value) {
+export function contentHash(value: unknown): string {
   return `sha256_${sha256Hex(value)}`;
 }
 
@@ -132,7 +133,7 @@ export function contentHash(value) {
  * @param {unknown} value
  * @returns {string}
  */
-export function canonicalHashHex(value) {
+export function canonicalHashHex(value: unknown): string {
   return sha256Hex(value);
 }
 
@@ -142,6 +143,6 @@ export function canonicalHashHex(value) {
  * @param {unknown} value
  * @returns {unknown}
  */
-export function canonicalClone(value) {
+export function canonicalClone(value: unknown): unknown {
   return JSON.parse(canonicalize(value));
 }

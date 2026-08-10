@@ -1,5 +1,18 @@
+export interface ServiceTimingOptions {
+  now?: () => number;
+  phaseNames?: string[];
+}
+
+export type ServiceTimingValues = Record<string, number | null>;
+
 export class ServiceTiming {
-  constructor({ now = () => Date.now(), phaseNames = [] } = {}) {
+  readonly now: () => number;
+  readonly serviceStartedAt: number;
+  coordinatorRequestedAt: number | null;
+  acquiredAt: number | null;
+  readonly values: ServiceTimingValues;
+
+  constructor({ now = () => Date.now(), phaseNames = [] }: ServiceTimingOptions = {}) {
     this.now = now;
     this.serviceStartedAt = now();
     this.coordinatorRequestedAt = null;
@@ -14,29 +27,29 @@ export class ServiceTiming {
     };
   }
 
-  requestCoordinator() {
+  requestCoordinator(): void {
     if (this.coordinatorRequestedAt !== null) return;
     this.coordinatorRequestedAt = this.now();
     this.values.validationMs = elapsed(this.serviceStartedAt, this.coordinatorRequestedAt);
   }
 
-  acquiredCoordinator() {
+  acquiredCoordinator(): void {
     if (this.coordinatorRequestedAt === null) this.requestCoordinator();
     this.acquiredAt = this.now();
-    this.values.coordinatorQueueMs = elapsed(this.coordinatorRequestedAt, this.acquiredAt);
+    this.values.coordinatorQueueMs = elapsed(this.coordinatorRequestedAt!, this.acquiredAt);
   }
 
-  async measure(name, action) {
+  async measure<T>(name: string, action: () => T | Promise<T>): Promise<T> {
     if (!Object.hasOwn(this.values, name)) this.values[name] = 0;
     const startedAt = this.now();
     try {
       return await action();
     } finally {
-      this.values[name] += elapsed(startedAt, this.now());
+      this.values[name]! += elapsed(startedAt, this.now());
     }
   }
 
-  finish() {
+  finish(): ServiceTimingValues {
     const finishedAt = this.now();
     if (this.coordinatorRequestedAt === null) {
       this.values.validationMs = elapsed(this.serviceStartedAt, finishedAt);
@@ -49,6 +62,6 @@ export class ServiceTiming {
   }
 }
 
-export function elapsed(startedAt, finishedAt) {
+export function elapsed(startedAt: number, finishedAt: number): number {
   return Math.max(0, finishedAt - startedAt);
 }
