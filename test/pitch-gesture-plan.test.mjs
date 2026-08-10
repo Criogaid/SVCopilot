@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ArtifactStore } from "../server/src/artifacts/artifact-store.js";
-import { decodeDense } from "../server/src/foundation/dense-codec.js";
-import { ParameterCurveService, normalizeCurveInput } from "../server/src/domains/pitch/parameter-curve.js";
-import { PitchGesturePlanService } from "../server/src/domains/pitch/pitch-gesture-plan.js";
-import { evaluateAutomationPoints } from "../server/src/domains/pitch/techniques/automation-baseline.js";
-import { SnapshotStore } from "../server/src/context/snapshot.js";
+import { ArtifactStore } from "../server/dist/artifacts/artifact-store.js";
+import { decodeDense } from "../server/dist/foundation/dense-codec.js";
+import { ParameterCurveService, normalizeCurveInput } from "../server/dist/domains/pitch/parameter-curve.js";
+import { PitchGesturePlanService } from "../server/dist/domains/pitch/pitch-gesture-plan.js";
+import { evaluateAutomationPoints } from "../server/dist/domains/pitch/techniques/automation-baseline.js";
+import { SnapshotStore } from "../server/dist/context/snapshot.js";
 import { createPitchHostModel } from "./helpers/pitch-host.mjs";
 
 const Q = 705_600_000;

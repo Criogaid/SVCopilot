@@ -21,11 +21,11 @@ import {
   classifyRootField,
   isStatuslessOperation,
   unregisteredRootFields,
-} from "../server/src/contracts/root-envelope.js";
-import { RESULT_STATUSES } from "../server/src/contracts/result-status.js";
+} from "../server/dist/contracts/root-envelope.js";
+import { RESULT_STATUSES } from "../server/dist/contracts/result-status.js";
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
-const serverScript = path.resolve(testDir, "..", "server", "src", "index.js");
+const serverScript = path.resolve(testDir, "..", "server", "dist", "index.js");
 const MISSING_CONTEXT = "c_missing000000000";
 
 // 不需要宿主连接即可返回信封的调用。覆盖：scalar、诊断、API 查询、四类分析、

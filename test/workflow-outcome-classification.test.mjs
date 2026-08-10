@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { WorkflowExecutor, validatePlan } from "../server/src/execution/workflow.js";
-import { codedError } from "../server/src/foundation/coded-error.js";
+import { WorkflowExecutor, validatePlan } from "../server/dist/execution/workflow.js";
+import { codedError } from "../server/dist/foundation/coded-error.js";
 
 // WorkflowExecutor 的 outcome 分类集成测试（只读锁定当前行为）。
 //

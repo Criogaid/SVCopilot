@@ -25,8 +25,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { HostSession } from "../server/src/host/protocol/host-session.js";
-import { PipeRelay } from "../server/src/host/protocol/transport-pipe.js";
+import { HostSession } from "../server/dist/host/protocol/host-session.js";
+import { PipeRelay } from "../server/dist/host/protocol/transport-pipe.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.join(HERE, "out");

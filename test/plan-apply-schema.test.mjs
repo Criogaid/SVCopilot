@@ -9,98 +9,98 @@ import { Client } from "../server/node_modules/@modelcontextprotocol/sdk/dist/es
 import { StdioClientTransport } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
 import AjvModule from "../server/node_modules/ajv/dist/ajv.js";
 
-import { API_SEARCH_LIMIT_POLICY } from "../server/src/host/protocol/api-catalog.js";
-import { ArtifactStore } from "../server/src/artifacts/artifact-store.js";
+import { API_SEARCH_LIMIT_POLICY } from "../server/dist/host/protocol/api-catalog.js";
+import { ArtifactStore } from "../server/dist/artifacts/artifact-store.js";
 import {
   AUDITION_PLAYBACK_STATUSES,
   AUDITION_START_REQUEST_POLICY,
-} from "../server/src/domains/audition/audition.js";
+} from "../server/dist/domains/audition/audition.js";
 import {
   AUDITION_COMPARE_REQUEST_POLICY,
   AUDITION_COMPARE_VARIANT_LABELS,
-} from "../server/src/domains/audition/audition-compare.js";
+} from "../server/dist/domains/audition/audition-compare.js";
 import {
   BAKE_COMPUTED_PITCH_REQUEST_POLICY,
   BAKE_PITCH_DELTA_HANDLINGS,
   BAKE_STRATEGIES,
-} from "../server/src/domains/notes/bake-computed-pitch.js";
+} from "../server/dist/domains/notes/bake-computed-pitch.js";
 import {
   DESCRIBE_OPERATION_TOOL,
   MAX_DESCRIBE_OPERATIONS,
-} from "../server/src/mcp/compact-facade.js";
-import { operationNameForTool } from "../server/src/mcp/operation-catalog.js";
+} from "../server/dist/mcp/compact-facade.js";
+import { operationNameForTool } from "../server/dist/mcp/operation-catalog.js";
 import {
   DENSE_CODEC_LIMITS,
   DENSE_COLUMN_TYPES,
   DENSE_ENCODINGS,
   encodeDense,
-} from "../server/src/foundation/dense-codec.js";
+} from "../server/dist/foundation/dense-codec.js";
 import {
   COMPARE_ANALYSIS_DEFAULTS,
   COMPUTED_PITCH_COMPARE_MODES,
   COMPUTED_PITCH_COMPARE_REQUEST_POLICY,
-} from "../server/src/domains/pitch/computed-pitch-compare.js";
+} from "../server/dist/domains/pitch/computed-pitch-compare.js";
 import {
   EXPRESSION_PLAN_REQUEST_POLICY,
   ExpressionPlanService,
-} from "../server/src/domains/expression/expression-plan.js";
+} from "../server/dist/domains/expression/expression-plan.js";
 import {
   HAIRPIN_AMOUNT_POLICY,
   HAIRPIN_PEAK_POLICY,
-} from "../server/src/domains/expression/expression-gestures.js";
+} from "../server/dist/domains/expression/expression-gestures.js";
 import {
   MAX_EXPECTED_NOTES_PER_TRANSACTION,
   normalizeExpectedNotes,
-} from "../server/src/domains/notes/expected-note-fingerprint.js";
+} from "../server/dist/domains/notes/expected-note-fingerprint.js";
 import {
   HARMONY_KEY_MODES,
   HARMONY_REQUEST_POLICY,
   HarmonyPlanService,
-} from "../server/src/domains/harmony/harmony-plan.js";
+} from "../server/dist/domains/harmony/harmony-plan.js";
 import {
   COMPUTED_PITCH_SAMPLING_FIELDS,
   COMPUTED_PITCH_SAMPLING_POLICY,
   RANGE_INCLUDE_KINDS,
   RANGE_PAGE_LIMITS,
   RANGE_REQUEST_LIMITS,
-} from "../server/src/context/musical-range.js";
+} from "../server/dist/context/musical-range.js";
 import {
   MAX_LYRIC_TEXT_LENGTH,
   LyricAlignService,
-} from "../server/src/domains/lyrics/lyric-align.js";
-import { NOTE_INDEX_SCHEMA } from "../server/src/domains/notes/note-index.js";
-import { NOTE_FINGERPRINT_FIELDS } from "../server/src/domains/notes/note-fingerprint-reader.js";
-import { MAX_PATCHES } from "../server/src/domains/notes/note-patch.js";
+} from "../server/dist/domains/lyrics/lyric-align.js";
+import { NOTE_INDEX_SCHEMA } from "../server/dist/domains/notes/note-index.js";
+import { NOTE_FINGERPRINT_FIELDS } from "../server/dist/domains/notes/note-fingerprint-reader.js";
+import { MAX_PATCHES } from "../server/dist/domains/notes/note-patch.js";
 import {
   MAX_OPERATIONS,
   NOTE_LYRICS_JOIN_POLICIES,
   NOTE_STRUCTURE_OPERATION_TYPES,
-} from "../server/src/domains/notes/note-structure.js";
-import { MUTATION_ACTIONS } from "../server/src/execution/mutation-action.js";
-import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/execution/plan-envelope.js";
-import { PHRASE_EDIT_REQUEST_LIMITS } from "../server/src/domains/notes/phrase-edit.js";
+} from "../server/dist/domains/notes/note-structure.js";
+import { MUTATION_ACTIONS } from "../server/dist/execution/mutation-action.js";
+import { buildApplyEnvelope, sealApplyEnvelope } from "../server/dist/execution/plan-envelope.js";
+import { PHRASE_EDIT_REQUEST_LIMITS } from "../server/dist/domains/notes/phrase-edit.js";
 import {
   normalizePhraseGapQuarter,
   PHRASE_GAP_QUARTER_POLICY,
-} from "../server/src/domains/analysis/phrase-segmentation.js";
+} from "../server/dist/domains/analysis/phrase-segmentation.js";
 import {
   HARMONIC_WINDOW_SIZES,
   PHRASE_ANALYSIS_OPTION_POLICY,
-} from "../server/src/domains/analysis/phrase-analysis.js";
-import { PITCH_CORRECTION_REQUEST_POLICY } from "../server/src/domains/pitch/pitch-correction-plan.js";
+} from "../server/dist/domains/analysis/phrase-analysis.js";
+import { PITCH_CORRECTION_REQUEST_POLICY } from "../server/dist/domains/pitch/pitch-correction-plan.js";
 import {
   PITCH_GESTURE_REQUEST_POLICY,
   PitchGesturePlanService,
   TRANSIENT_INTENTS,
   TRANSIENT_TAIL_POLICIES,
-} from "../server/src/domains/pitch/pitch-gesture-plan.js";
-import { PITCH_TECHNIQUE_ANALYSIS_DEFAULTS } from "../server/src/domains/pitch/pitch-technique-analysis.js";
+} from "../server/dist/domains/pitch/pitch-gesture-plan.js";
+import { PITCH_TECHNIQUE_ANALYSIS_DEFAULTS } from "../server/dist/domains/pitch/pitch-technique-analysis.js";
 import {
   HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS,
   HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES,
-} from "../server/src/domains/pitch/techniques/host-interpolation.js";
-import { TECHNIQUE_IR_MAX_TECHNIQUES } from "../server/src/domains/pitch/techniques/ir.js";
-import { CANONICAL_PHASE_LIMIT_RAD } from "../server/src/domains/pitch/techniques/model.js";
+} from "../server/dist/domains/pitch/techniques/host-interpolation.js";
+import { TECHNIQUE_IR_MAX_TECHNIQUES } from "../server/dist/domains/pitch/techniques/ir.js";
+import { CANONICAL_PHASE_LIMIT_RAD } from "../server/dist/domains/pitch/techniques/model.js";
 import {
   CURVE_COORDINATES,
   CURVE_EDIT_MODES,
@@ -111,35 +111,35 @@ import {
   NOTE_GAP_POSITIONS,
   PARAMETER_CURVE_READ_POLICY,
   PARAMETER_CURVE_WRITE_POLICY,
-} from "../server/src/domains/pitch/parameter-curve.js";
-import { SHARED_TARGET_CONFIRMATION_POLICY } from "../server/src/context/shared-target.js";
-import { PITCH_CONTROL_LIMITS } from "../server/src/domains/pitch/pitch-control.js";
-import { PITCH_CONTROL_WAIT_KINDS } from "../server/src/domains/pitch/pitch-control-patch.js";
-import { planExecutionOptionsFor } from "../server/src/execution/plan-execution-policy.js";
+} from "../server/dist/domains/pitch/parameter-curve.js";
+import { SHARED_TARGET_CONFIRMATION_POLICY } from "../server/dist/context/shared-target.js";
+import { PITCH_CONTROL_LIMITS } from "../server/dist/domains/pitch/pitch-control.js";
+import { PITCH_CONTROL_WAIT_KINDS } from "../server/dist/domains/pitch/pitch-control-patch.js";
+import { planExecutionOptionsFor } from "../server/dist/execution/plan-execution-policy.js";
 import {
   COMPUTED_PITCH_WAIT_KINDS,
   MUTATION_PROCESSING_WAIT_KINDS,
   PROCESSING_KINDS,
   PROCESSING_WAIT_KINDS,
-} from "../server/src/execution/processing.js";
+} from "../server/dist/execution/processing.js";
 import {
   QuantizePlanService,
   QUANTIZE_OPTION_POLICY,
-} from "../server/src/domains/notes/quantize-plan.js";
-import { MAX_SELECTION_NOTE_IDS } from "../server/src/context/selection.js";
+} from "../server/dist/domains/notes/quantize-plan.js";
+import { MAX_SELECTION_NOTE_IDS } from "../server/dist/context/selection.js";
 import {
   EDITABLE_GROUP_CONTEXT_KINDS,
   isEditableGroupSnapshotContext,
   SNAPSHOT_INCLUDE_KINDS,
   SNAPSHOT_PAGE_SIZE_POLICY,
   SNAPSHOT_SCOPE_KINDS,
-} from "../server/src/context/snapshot.js";
-import { SnapshotStore } from "../server/src/context/snapshot.js";
+} from "../server/dist/context/snapshot.js";
+import { SnapshotStore } from "../server/dist/context/snapshot.js";
 import {
   MAX_STYLE_PROFILE_TARGETS,
   STYLE_PROFILE_LABEL_POLICY,
-} from "../server/src/domains/analysis/style-profile.js";
-import { VOCAL_CONTEXT_BUDGET_POLICY } from "../server/src/context/vocal-context.js";
+} from "../server/dist/domains/analysis/style-profile.js";
+import { VOCAL_CONTEXT_BUDGET_POLICY } from "../server/dist/context/vocal-context.js";
 import {
   MAX_WORKFLOW_STEPS,
   WORKFLOW_EXPECTATION_OPERATORS,
@@ -148,7 +148,7 @@ import {
   WORKFLOW_STEP_OPERATIONS,
   WORKFLOW_TIMEOUT_POLICY,
   WORKFLOW_UNDO_BOUNDARIES,
-} from "../server/src/execution/workflow.js";
+} from "../server/dist/execution/workflow.js";
 
 // 跨层契约回归：规划器产出的 planRef 请求和 Artifact 内封存的 mutationRequest
 // 都必须能通过真实 MCP 服务器对下游工具公布的 inputSchema——
@@ -159,7 +159,7 @@ import {
 const Ajv = AjvModule.default ?? AjvModule;
 const Q = 705600000;
 const testDir = path.dirname(fileURLToPath(import.meta.url));
-const serverScript = path.resolve(testDir, "..", "server", "src", "index.js");
+const serverScript = path.resolve(testDir, "..", "server", "dist", "index.js");
 
 function createStoredContext(store, notes) {
   const stored = store.create({

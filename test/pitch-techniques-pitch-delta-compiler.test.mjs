@@ -3,16 +3,16 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { deepFreezeJsonValue as deepFreeze } from "../server/src/foundation/deep-freeze.js";
-import { decodeDense } from "../server/src/foundation/dense-codec.js";
-import { normalizeCurveInput } from "../server/src/domains/pitch/parameter-curve.js";
+import { deepFreezeJsonValue as deepFreeze } from "../server/dist/foundation/deep-freeze.js";
+import { decodeDense } from "../server/dist/foundation/dense-codec.js";
+import { normalizeCurveInput } from "../server/dist/domains/pitch/parameter-curve.js";
 import {
   compilePitchDeltaMutationPlan,
   compilePitchDeltaTransition,
   PITCH_DELTA_MAX_COMPILED_POINTS,
-} from "../server/src/domains/pitch/techniques/pitch-delta-compiler.js";
-import { composeTechniqueContributions } from "../server/src/domains/pitch/techniques/compose.js";
-import { normalizeTechniqueIr } from "../server/src/domains/pitch/techniques/ir.js";
+} from "../server/dist/domains/pitch/techniques/pitch-delta-compiler.js";
+import { composeTechniqueContributions } from "../server/dist/domains/pitch/techniques/compose.js";
+import { normalizeTechniqueIr } from "../server/dist/domains/pitch/techniques/ir.js";
 
 const DEFAULT_QUARTER_BLICK = 1_000;
 const DEFAULT_OFFSET_BLICK = 2_000;

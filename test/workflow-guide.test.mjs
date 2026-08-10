@@ -11,15 +11,15 @@ import AjvModule from "../server/node_modules/ajv/dist/ajv.js";
 import {
   DESCRIBE_OPERATION_TOOL,
   MAX_DESCRIBE_OPERATIONS,
-} from "../server/src/mcp/compact-facade.js";
-import { operationNameForTool } from "../server/src/mcp/operation-catalog.js";
+} from "../server/dist/mcp/compact-facade.js";
+import { operationNameForTool } from "../server/dist/mcp/operation-catalog.js";
 import {
   GUIDE_VERSION,
   musicWorkflowGuideExamples,
   musicWorkflowGuideIndex,
   musicWorkflowGuideRecipe,
   musicWorkflowGuideRecipeIds,
-} from "../server/src/mcp/workflow-guide.js";
+} from "../server/dist/mcp/workflow-guide.js";
 
 // P0-B 验收：指南资源必须
 // 1) 每个示例 request 逐字通过真实服务器公布的 inputSchema（否则模型照抄会被拒）；
@@ -29,7 +29,7 @@ import {
 
 const Ajv = AjvModule.default ?? AjvModule;
 const testDir = path.dirname(fileURLToPath(import.meta.url));
-const serverScript = path.resolve(testDir, "..", "server", "src", "index.js");
+const serverScript = path.resolve(testDir, "..", "server", "dist", "index.js");
 
 const REQUIRED_RECIPES = [
   "inspect_project",

@@ -6,15 +6,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { TOOLS } from "../server/src/index.js";
-import { buildOperationCatalog } from "../server/src/mcp/operation-catalog.js";
-import { SnapshotStore } from "../server/src/context/snapshot.js";
+import { TOOLS } from "../server/dist/index.js";
+import { buildOperationCatalog } from "../server/dist/mcp/operation-catalog.js";
+import { SnapshotStore } from "../server/dist/context/snapshot.js";
 import {
   CONTEXT_INVALIDATION_BY_OPERATION,
   INVALIDATION_SCOPES,
   invalidateContextsFor,
   invalidationPolicyFor,
-} from "../server/src/context/context-invalidation.js";
+} from "../server/dist/context/context-invalidation.js";
 
 const Q = 705_600_000;
 

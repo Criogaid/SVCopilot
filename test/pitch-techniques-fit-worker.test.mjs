@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { ArtifactStore } from "../server/src/artifacts/artifact-store.js";
+import { ArtifactStore } from "../server/dist/artifacts/artifact-store.js";
 import {
   FIT_BENCHMARK_DEFAULTS,
   createFitBenchmarkCases,
@@ -17,8 +17,8 @@ import {
   fitWorkerResultHash,
   normalizeFitWorkerRequest,
   revalidateFitWorkerResult,
-} from "../server/src/domains/pitch/techniques/fit-worker.js";
-import { richardsTransition } from "../server/src/domains/pitch/techniques/richards.js";
+} from "../server/dist/domains/pitch/techniques/fit-worker.js";
+import { richardsTransition } from "../server/dist/domains/pitch/techniques/richards.js";
 
 const cases = createFitBenchmarkCases();
 

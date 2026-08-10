@@ -1,14 +1,14 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { canonicalize, contentHash } from "../server/src/foundation/canonical-json.js";
+import { canonicalize, contentHash } from "../server/dist/foundation/canonical-json.js";
 import {
   compileFirstPeakTransient,
   normalizedRichardsTransition,
   secondOrderImpulse,
   solveOpenLoopCorrection,
   timeVaryingVibrato,
-} from "../server/src/domains/pitch/techniques/model.js";
+} from "../server/dist/domains/pitch/techniques/model.js";
 
 const FIXTURE_URL = new URL(
   "../test/fixtures/pitch-techniques/synthetic-corpus.v1.json",

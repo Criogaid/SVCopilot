@@ -5,8 +5,8 @@ import {
   HAIRPIN_PARAMETER_ORDER,
   assertExpressionGestureShapes,
   expandExpressionGestures,
-} from "../server/src/domains/expression/expression-gestures.js";
-import { resolveMutationScope } from "../server/src/context/scope-source.js";
+} from "../server/dist/domains/expression/expression-gestures.js";
+import { resolveMutationScope } from "../server/dist/context/scope-source.js";
 
 const Q = 705_600_000;
 

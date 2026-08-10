@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { codedError } from "../server/src/foundation/coded-error.js";
-import { isUnknownHostOutcomeError } from "../server/src/host/protocol/host-outcome.js";
+import { codedError } from "../server/dist/foundation/coded-error.js";
+import { isUnknownHostOutcomeError } from "../server/dist/host/protocol/host-outcome.js";
 
 // 「宿主结果不确定」判定的真值表。
 //

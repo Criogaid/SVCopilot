@@ -7,19 +7,19 @@ import { fileURLToPath } from "node:url";
 import { Client } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js";
 import { StdioClientTransport } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
 
-import { isErrorStatus } from "../server/src/mcp/mcp-result-encoder.js";
+import { isErrorStatus } from "../server/dist/mcp/mcp-result-encoder.js";
 import {
   DESCRIBE_OPERATION_TOOL,
   MAX_DESCRIBE_OPERATIONS,
-} from "../server/src/mcp/compact-facade.js";
-import { facadeForTool, operationNameForTool } from "../server/src/mcp/operation-catalog.js";
-import { MAX_CURVE_OPERATIONS_PER_TRANSACTION } from "../server/src/domains/pitch/parameter-curve.js";
+} from "../server/dist/mcp/compact-facade.js";
+import { facadeForTool, operationNameForTool } from "../server/dist/mcp/operation-catalog.js";
+import { MAX_CURVE_OPERATIONS_PER_TRANSACTION } from "../server/dist/domains/pitch/parameter-curve.js";
 
 const Q = 705600000;
 const MAX_SCHEMA_RESOURCE_CHARS = 16_000;
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const productDir = path.resolve(testDir, "..", "..");
-const serverScript = path.join(productDir, "SVCopilot", "server", "src", "index.js");
+const serverScript = path.join(productDir, "SVCopilot", "server", "dist", "index.js");
 const luaBin = path.join(
   productDir,
   "scripts",

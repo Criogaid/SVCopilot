@@ -9,14 +9,14 @@ import {
   secondOrderImpulse as referenceSecondOrderImpulse,
   secondOrderImpulseDerivative as referenceSecondOrderImpulseDerivative,
   TRANSIENT_TAPER_RATIO as referenceTransientTaperRatio,
-} from "../server/src/domains/pitch/techniques/model.js";
+} from "../server/dist/domains/pitch/techniques/model.js";
 import {
   firstPeakAngularFactor,
   secondOrderImpulse,
   secondOrderImpulseDerivative,
   transientFromFirstPeak,
   TRANSIENT_TAPER_RATIO,
-} from "../server/src/domains/pitch/techniques/second-order.js";
+} from "../server/dist/domains/pitch/techniques/second-order.js";
 import { loadPitchTechniqueCorpus } from "./helpers/pitch-technique-corpus.mjs";
 
 function assertClose(actual, expected, tolerance, message = "values differ") {

@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { deepFreezeJsonValue } from "../server/src/foundation/deep-freeze.js";
-import { isPlainRecord, isRecord } from "../server/src/contracts/value-shape.js";
+import { deepFreezeJsonValue } from "../server/dist/foundation/deep-freeze.js";
+import { isPlainRecord, isRecord } from "../server/dist/contracts/value-shape.js";
 
 test("object predicates keep their loose and plain-record contracts distinct", () => {
   const nullPrototype = Object.create(null);
@@ -92,7 +92,7 @@ test("deep JSON freezing has one owner and one intentional host-profile variant"
       fileURLToPath(new URL(`../tools/lib/${file}`, import.meta.url)),
       "utf8",
     );
-    if (!source.includes("server/src/foundation/deep-freeze.js")) toolOffenders.push(`${file}:missing-import`);
+    if (!source.includes("server/dist/foundation/deep-freeze.js")) toolOffenders.push(`${file}:missing-import`);
     if (/^function\s+deepFreeze\s*\(/m.test(source)) toolOffenders.push(`${file}:local-copy`);
   }
   assert.deepEqual(toolOffenders, []);
@@ -108,7 +108,7 @@ test("deep JSON freezing has one owner and one intentional host-profile variant"
       fileURLToPath(new URL(`../test/${file}`, import.meta.url)),
       "utf8",
     );
-    if (!source.includes("server/src/foundation/deep-freeze.js")) {
+    if (!source.includes("server/dist/foundation/deep-freeze.js")) {
       testOffenders.push(`${file}:missing-import`);
     }
     if (/^function\s+deepFreeze\s*\(/m.test(source)) {

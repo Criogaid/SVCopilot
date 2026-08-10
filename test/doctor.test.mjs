@@ -7,11 +7,11 @@ import { fileURLToPath } from "node:url";
 import { Client } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js";
 import { StdioClientTransport } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
 
-import { collectDoctorReport, summarizeHostProfiles } from "../server/src/host/protocol/doctor.js";
-import { resolvePipePaths } from "../server/src/host/protocol/transport-pipe.js";
+import { collectDoctorReport, summarizeHostProfiles } from "../server/dist/host/protocol/doctor.js";
+import { resolvePipePaths } from "../server/dist/host/protocol/transport-pipe.js";
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
-const serverScript = path.resolve(testDir, "..", "server", "src", "index.js");
+const serverScript = path.resolve(testDir, "..", "server", "dist", "index.js");
 // 与生产一致：doctor 汇总的是服务自带的 host profile 目录。
 const fixturesDir = path.resolve(testDir, "..", "server", "host-profiles");
 
@@ -168,7 +168,7 @@ test("sv_doctor summarizes committed host profiles", async () => {
 });
 
 test("collectDoctorReport unit: findings are correct for a detached host", () => {
-  const moduleDir = path.resolve(testDir, "..", "server", "src");
+  const moduleDir = path.resolve(testDir, "..", "server", "dist");
   const report = collectDoctorReport({
     interfaceVersion: "0.9.0",
     moduleDir,
@@ -188,7 +188,7 @@ test("collectDoctorReport unit: findings are correct for a detached host", () =>
 });
 
 test("collectDoctorReport unit: proto mismatch produces a finding per found script", () => {
-  const moduleDir = path.resolve(testDir, "..", "server", "src");
+  const moduleDir = path.resolve(testDir, "..", "server", "dist");
   const report = collectDoctorReport({
     interfaceVersion: "0.9.0",
     moduleDir,
@@ -217,7 +217,7 @@ test("collectDoctorReport unit: proto mismatch produces a finding per found scri
 });
 
 test("collectDoctorReport unit: attached host with no ops produces warning", () => {
-  const moduleDir = path.resolve(testDir, "..", "server", "src");
+  const moduleDir = path.resolve(testDir, "..", "server", "dist");
   const report = collectDoctorReport({
     interfaceVersion: "0.9.0",
     moduleDir,
@@ -263,7 +263,7 @@ test("summarizeHostProfiles returns correct shape for existing fixtures", () => 
 });
 
 test("collectDoctorReport unit: never calls the host", () => {
-  const moduleDir = path.resolve(testDir, "..", "server", "src");
+  const moduleDir = path.resolve(testDir, "..", "server", "dist");
   // Doctor 只允许读取已采集好的 status 快照字段。传入的 proxy 对任何看起来像
   // 宿主调用入口的成员抛错——如果哪天有人为了"补全"信息在 Doctor 里发起宿主调用，
   // 这个测试立刻失败，而不是等到用户在 SynthV 关闭时看到诊断卡住。

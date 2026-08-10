@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { PhraseAnalysisService } from "../server/src/domains/analysis/phrase-analysis.js";
-import { SnapshotStore } from "../server/src/context/snapshot.js";
+import { PhraseAnalysisService } from "../server/dist/domains/analysis/phrase-analysis.js";
+import { SnapshotStore } from "../server/dist/context/snapshot.js";
 
 const Q = 705600000;
 

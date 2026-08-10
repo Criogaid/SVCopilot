@@ -3,27 +3,27 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { canonicalize, contentHash } from "../server/src/foundation/canonical-json.js";
-import { encodeToolError } from "../server/src/mcp/mcp-result-encoder.js";
-import { AUTOMATION_INTERPOLATION_METHODS } from "../server/src/domains/pitch/techniques/automation-interpolation.js";
+import { canonicalize, contentHash } from "../server/dist/foundation/canonical-json.js";
+import { encodeToolError } from "../server/dist/mcp/mcp-result-encoder.js";
+import { AUTOMATION_INTERPOLATION_METHODS } from "../server/dist/domains/pitch/techniques/automation-interpolation.js";
 import {
   captureRemediation,
   PITCH_TECHNIQUE_AUTOMATION_PARAMETERS,
   PITCH_TECHNIQUE_CAPTURE_INCLUDE,
   pitchTechniqueCaptureEvidenceRequired,
   requiredPitchTechniqueAutomationParameters,
-} from "../server/src/domains/pitch/techniques/automation-baseline.js";
+} from "../server/dist/domains/pitch/techniques/automation-baseline.js";
 import {
   sameTechniqueCents,
   sameTechniqueSeconds,
   TECHNIQUE_CENT_QUANTUM,
   TECHNIQUE_SECOND_QUANTUM,
-} from "../server/src/domains/pitch/techniques/numeric-policy.js";
+} from "../server/dist/domains/pitch/techniques/numeric-policy.js";
 import {
   canonicalizeTechniques as referenceCanonicalizeTechniques,
   SEMANTIC_NUMERIC_QUANTA as referenceSemanticNumericQuanta,
   TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA as referenceTechniqueIrNumericFieldSchema,
-} from "../server/src/domains/pitch/techniques/model.js";
+} from "../server/dist/domains/pitch/techniques/model.js";
 import {
   assertNormalizedTechniqueIr,
   canonicalizeTechniques,
@@ -35,7 +35,7 @@ import {
   TECHNIQUE_IR_MODEL_VERSION,
   TECHNIQUE_IR_SCHEMA_VERSION,
   TECHNIQUE_IR_TIME_DOMAIN,
-} from "../server/src/domains/pitch/techniques/ir.js";
+} from "../server/dist/domains/pitch/techniques/ir.js";
 
 function portamento(overrides = {}) {
   return {

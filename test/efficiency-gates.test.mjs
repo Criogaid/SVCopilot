@@ -12,13 +12,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { TOOLS } from "../server/src/index.js";
-import { createCompactFacade, MAX_DESCRIBE_BYTES } from "../server/src/mcp/compact-facade.js";
-import { buildOperationCatalog } from "../server/src/mcp/operation-catalog.js";
-import { COMPACT_MAX_BYTES, ERROR_MAX_BYTES } from "../server/src/contracts/surface-io-policy.js";
-import { ArtifactStore } from "../server/src/artifacts/artifact-store.js";
-import { ExpressionPlanService } from "../server/src/domains/expression/expression-plan.js";
-import { SnapshotStore } from "../server/src/context/snapshot.js";
+import { TOOLS } from "../server/dist/index.js";
+import { createCompactFacade, MAX_DESCRIBE_BYTES } from "../server/dist/mcp/compact-facade.js";
+import { buildOperationCatalog } from "../server/dist/mcp/operation-catalog.js";
+import { COMPACT_MAX_BYTES, ERROR_MAX_BYTES } from "../server/dist/contracts/surface-io-policy.js";
+import { ArtifactStore } from "../server/dist/artifacts/artifact-store.js";
+import { ExpressionPlanService } from "../server/dist/domains/expression/expression-plan.js";
+import { SnapshotStore } from "../server/dist/context/snapshot.js";
 
 const Q = 705_600_000;
 

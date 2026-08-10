@@ -7,11 +7,11 @@ import { fileURLToPath } from "node:url";
 import {
   integratedLinearFrequencyPhase as referenceIntegratedLinearFrequencyPhase,
   timeVaryingVibrato as referenceTimeVaryingVibrato,
-} from "../server/src/domains/pitch/techniques/model.js";
+} from "../server/dist/domains/pitch/techniques/model.js";
 import {
   integratedLinearFrequencyPhase,
   timeVaryingVibrato,
-} from "../server/src/domains/pitch/techniques/vibrato.js";
+} from "../server/dist/domains/pitch/techniques/vibrato.js";
 import { loadPitchTechniqueCorpus } from "./helpers/pitch-technique-corpus.mjs";
 
 function assertClose(actual, expected, tolerance, message = "values differ") {

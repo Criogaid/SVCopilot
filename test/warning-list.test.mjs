@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { appendWarningOnce } from "../server/src/foundation/warning-list.js";
+import { appendWarningOnce } from "../server/dist/foundation/warning-list.js";
 
 test("appendWarningOnce preserves first-wins warning identity and order", () => {
   const first = { code: "A", detail: 1 };

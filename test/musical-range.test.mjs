@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ArtifactStore } from "../server/src/artifacts/artifact-store.js";
-import { ComputedPitchCompareService } from "../server/src/domains/pitch/computed-pitch-compare.js";
+import { ArtifactStore } from "../server/dist/artifacts/artifact-store.js";
+import { ComputedPitchCompareService } from "../server/dist/domains/pitch/computed-pitch-compare.js";
 import {
   createComputedPitchProvenanceEvidence,
   inspectComputedPitchSeries,
-} from "../server/src/domains/pitch/computed-pitch-provenance.js";
-import { decodeDense } from "../server/src/foundation/dense-codec.js";
+} from "../server/dist/domains/pitch/computed-pitch-provenance.js";
+import { decodeDense } from "../server/dist/foundation/dense-codec.js";
 import {
   RANGE_PAGE_LIMITS,
   RangeSnapshotService,
   getStoredComputedPitch,
-} from "../server/src/context/musical-range.js";
-import { StyleProfileService } from "../server/src/domains/analysis/style-profile.js";
-import { blickToMusical, musicalToBlick, normalizeMusicalPoint } from "../server/src/foundation/musical-time.js";
+} from "../server/dist/context/musical-range.js";
+import { StyleProfileService } from "../server/dist/domains/analysis/style-profile.js";
+import { blickToMusical, musicalToBlick, normalizeMusicalPoint } from "../server/dist/foundation/musical-time.js";
 
 const Q = 705600000;
 const BAR_4_4 = 4 * Q;

@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import { project, registerProjection, registeredProjectionKinds } from "../server/src/mcp/response-projection.js";
+import { project, registerProjection, registeredProjectionKinds } from "../server/dist/mcp/response-projection.js";
 
 // 注册前必须提供 summarize。
 {

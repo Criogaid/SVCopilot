@@ -4,12 +4,12 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { normalizeTechniqueIr } from "../server/src/domains/pitch/techniques/ir.js";
-import { encodeToolError } from "../server/src/mcp/mcp-result-encoder.js";
+import { normalizeTechniqueIr } from "../server/dist/domains/pitch/techniques/ir.js";
+import { encodeToolError } from "../server/dist/mcp/mcp-result-encoder.js";
 import {
   composeTechniqueContributions,
   TECHNIQUE_COMPOSITION_MAX_SAMPLES,
-} from "../server/src/domains/pitch/techniques/compose.js";
+} from "../server/dist/domains/pitch/techniques/compose.js";
 
 function portamento({ id, requestIndex, priority = 0, sharpness, exclusive = false }) {
   return {

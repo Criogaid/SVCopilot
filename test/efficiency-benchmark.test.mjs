@@ -36,7 +36,7 @@ try {
   assert.ok(report.host);
   assert.strictEqual(report.listTools, undefined, "旧的含混 listTools 口径必须删除");
 
-  const { TOOLS } = await import("../server/src/index.js");
+  const { TOOLS } = await import("../server/dist/index.js");
   assert.strictEqual(report.servedMcp.toolsList.toolCount, 8);
   assert.strictEqual(report.operationSchemas.handlerCount, TOOLS.length);
   assert.strictEqual(report.operationSchemas.operationCount, TOOLS.length);

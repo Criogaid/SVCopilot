@@ -1,4 +1,4 @@
-import { ArtifactStore } from "../../server/src/artifacts/artifact-store.js";
+import { ArtifactStore } from "../../server/dist/artifacts/artifact-store.js";
 
 const FIXTURE_ARTIFACTS = Symbol("plannerFixtureArtifacts");
 let fixtureSequence = 0;

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { SelectionService } from "../server/src/context/selection.js";
-import { SnapshotStore } from "../server/src/context/snapshot.js";
+import { SelectionService } from "../server/dist/context/selection.js";
+import { SnapshotStore } from "../server/dist/context/snapshot.js";
 
 // P1-E 验收：高层 selection 必须以读回为准。
 //

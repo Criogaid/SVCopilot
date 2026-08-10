@@ -8,11 +8,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { encodeToolResult } from "../server/src/mcp/mcp-result-encoder.js";
+import { encodeToolResult } from "../server/dist/mcp/mcp-result-encoder.js";
 import {
   NESTED_PROCESSING_STATUSES,
   nestedProcessingStatus,
-} from "../server/src/execution/processing.js";
+} from "../server/dist/execution/processing.js";
 import {
   RESULT_STATUSES,
   RESULT_STATUS_MATRIX,
@@ -21,7 +21,7 @@ import {
   forbidsAutomaticRetry,
   isErrorStatus,
   projectStatusEnvelope,
-} from "../server/src/contracts/result-status.js";
+} from "../server/dist/contracts/result-status.js";
 
 test("the matrix is exactly the ten statuses the plan freezes", () => {
   assert.deepEqual([...RESULT_STATUSES].sort(), [

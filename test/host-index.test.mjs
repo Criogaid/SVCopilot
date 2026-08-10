@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   requireExternalHostIndex,
   toExternalHostIndex,
-} from "../server/src/host/protocol/host-index.js";
+} from "../server/dist/host/protocol/host-index.js";
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const sourceDir = path.resolve(testDir, "..", "server", "src");

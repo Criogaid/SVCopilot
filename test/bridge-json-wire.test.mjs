@@ -6,7 +6,7 @@ import { spawn, spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { PipeRelay } from "../server/src/host/protocol/transport-pipe.js";
+import { PipeRelay } from "../server/dist/host/protocol/transport-pipe.js";
 
 // Bridge JSON wire 一致性：Node <-> 真实 Lua 桥的双向编解码。
 //

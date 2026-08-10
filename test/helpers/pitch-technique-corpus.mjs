@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { contentHash } from "../../server/src/foundation/canonical-json.js";
-import { deepFreezeJsonValue as deepFreeze } from "../../server/src/foundation/deep-freeze.js";
+import { contentHash } from "../../server/dist/foundation/canonical-json.js";
+import { deepFreezeJsonValue as deepFreeze } from "../../server/dist/foundation/deep-freeze.js";
 
 export const PITCH_TECHNIQUE_CORPUS_DIRECTORY = fileURLToPath(
   new URL("../fixtures/pitch-techniques", import.meta.url),

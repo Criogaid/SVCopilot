@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   loadRuntimeHostProfiles,
   selectRuntimeHostProfile,
-} from "../server/src/host/protocol/runtime-host-profile.js";
+} from "../server/dist/host/protocol/runtime-host-profile.js";
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 // 运行时 profile 现在属于服务自身目录（随 npm 包发布），不再放在 test fixtures 下。

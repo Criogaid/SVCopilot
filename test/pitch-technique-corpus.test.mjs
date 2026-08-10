@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { contentHash } from "../server/src/foundation/canonical-json.js";
+import { contentHash } from "../server/dist/foundation/canonical-json.js";
 import {
   loadPitchTechniqueCorpus,
   PITCH_TECHNIQUE_CORPUS_DIRECTORY,

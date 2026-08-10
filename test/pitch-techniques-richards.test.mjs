@@ -4,14 +4,14 @@ import { performance } from "node:perf_hooks";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { avaRichardsUnitAtInflection } from "../server/src/domains/pitch/techniques/model.js";
+import { avaRichardsUnitAtInflection } from "../server/dist/domains/pitch/techniques/model.js";
 import {
   RICHARDS_MODEL_FAMILY,
   rawRichards,
   richardsInflectionSeconds,
   richardsSegment,
   richardsTransition,
-} from "../server/src/domains/pitch/techniques/richards.js";
+} from "../server/dist/domains/pitch/techniques/richards.js";
 import { loadPitchTechniqueCorpus } from "./helpers/pitch-technique-corpus.mjs";
 
 function assertClose(actual, expected, tolerance, message = "values differ") {

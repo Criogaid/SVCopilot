@@ -7,7 +7,7 @@ import path from "node:path";
 import process from "node:process";
 import { writeFileSync } from "node:fs";
 
-import { ArtifactStore } from "../server/src/artifacts/artifact-store.js";
+import { ArtifactStore } from "../server/dist/artifacts/artifact-store.js";
 import {
   createNodeFitCandidate,
   runFitBenchmark,

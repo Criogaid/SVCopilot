@@ -7,8 +7,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import AjvModule from "../server/node_modules/ajv/dist/ajv.js";
-import { TOOLS } from "../server/src/index.js";
-import { dedupeSchema } from "../server/src/contracts/schema-defs.js";
+import { TOOLS } from "../server/dist/index.js";
+import { dedupeSchema } from "../server/dist/contracts/schema-defs.js";
 
 const Ajv = AjvModule.default ?? AjvModule;
 const bytes = (value) => Buffer.byteLength(JSON.stringify(value), "utf8");

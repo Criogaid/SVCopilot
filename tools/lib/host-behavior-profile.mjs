@@ -3,8 +3,8 @@ import {
   summarizeTimeAxisEvidence,
   validateTimeAxisEvidenceSummary,
 } from "./time-axis-evidence.mjs";
-import { HOST_SEMANTIC_STATUSES } from "../../server/src/mcp/terminology.js";
-import { deepFreezeJsonValue as deepFreeze } from "../../server/src/foundation/deep-freeze.js";
+import { HOST_SEMANTIC_STATUSES } from "../../server/dist/mcp/terminology.js";
+import { deepFreezeJsonValue as deepFreeze } from "../../server/dist/foundation/deep-freeze.js";
 
 export const HOST_PROFILE_KIND = "svcopilot-host-profile";
 export const HOST_PROFILE_SCHEMA_VERSION = "2.0.0";

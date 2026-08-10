@@ -129,14 +129,14 @@ test("sha256ColonFromText is stable for a known input", () => {
 test("the prefix is deliberately NOT canonical-json's underscore form", async () => {
   // evidence 侧是 sha256:，server content hash 是 sha256_。两种格式都已对外可见，
   // 不能择一统一。
-  const { contentHash } = await import("../server/src/foundation/canonical-json.js");
+  const { contentHash } = await import("../server/dist/foundation/canonical-json.js");
   assert.match(contentHash({ a: 1 }), /^sha256_/);
   assert.match(sha256ColonFromText('{"a":1}'), /^sha256:/);
 });
 
 test("stableStringify differs from canonicalize, so the two must not be swapped", async () => {
   // 具体的分歧证据：canonicalize 拒绝 undefined 值，stableStringify 把它写出来。
-  const { canonicalize } = await import("../server/src/foundation/canonical-json.js");
+  const { canonicalize } = await import("../server/dist/foundation/canonical-json.js");
   assert.equal(stableStringify({ a: undefined, b: 1 }), '{"a":undefined,"b":1}');
   assert.throws(() => canonicalize({ a: undefined, b: 1 }));
 });

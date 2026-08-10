@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { PhraseEditService } from "../server/src/domains/notes/phrase-edit.js";
+import { PhraseEditService } from "../server/dist/domains/notes/phrase-edit.js";
 
 const Q = 705600000;
 

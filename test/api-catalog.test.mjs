@@ -9,7 +9,7 @@ import {
   normalizeManifest,
   searchApi,
   validateApiCall,
-} from "../server/src/host/protocol/api-catalog.js";
+} from "../server/dist/host/protocol/api-catalog.js";
 
 test("API catalog searches and describes parsed official methods", () => {
   const search = searchApi("setLyrics");

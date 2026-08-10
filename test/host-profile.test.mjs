@@ -10,7 +10,7 @@ import {
   summarizeHostSemanticStatuses,
   validateHostBehaviorProfile,
 } from "../tools/lib/host-behavior-profile.mjs";
-import { blickAtSeconds, secondsAtBlick } from "../server/src/foundation/musical-time.js";
+import { blickAtSeconds, secondsAtBlick } from "../server/dist/foundation/musical-time.js";
 import {
   createTimeAxisProbePlan,
   evaluateTimeAxisProbe,

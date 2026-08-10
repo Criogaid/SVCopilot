@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { AuditionService } from "../server/src/domains/audition/audition.js";
+import { AuditionService } from "../server/dist/domains/audition/audition.js";
 
 const Q = 705600;
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { VoiceProfileService } from "../server/src/domains/voice/voice-profile.js";
+import { VoiceProfileService } from "../server/dist/domains/voice/voice-profile.js";
 
 // 两轨模型：track0 有 vocal + instrumental group；track 支持 clone/addTrack。
 function createVoiceModel() {

@@ -5,9 +5,9 @@ import {
   HARMONY_SCALE_NAMES,
   HARMONY_SCALE_TYPES,
   SHARP_PITCH_CLASS_NAMES,
-} from "../server/src/domains/harmony/harmony-scale.js";
-import { HarmonyPlanService } from "../server/src/domains/harmony/harmony-plan.js";
-import { SnapshotStore } from "../server/src/context/snapshot.js";
+} from "../server/dist/domains/harmony/harmony-scale.js";
+import { HarmonyPlanService } from "../server/dist/domains/harmony/harmony-plan.js";
+import { SnapshotStore } from "../server/dist/context/snapshot.js";
 import {
   createPlannerService,
   sealedPlannerRequest as sealedRequest,

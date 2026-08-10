@@ -7,15 +7,15 @@ import { fileURLToPath } from "node:url";
 import { Client } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js";
 import { StdioClientTransport } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
 
-import { TOOLS } from "../server/src/index.js";
+import { TOOLS } from "../server/dist/index.js";
 import {
   DESCRIBE_OPERATION_TOOL,
   MAX_DESCRIBE_BYTES,
   MAX_DESCRIBE_OPERATIONS,
   createCompactFacade,
-} from "../server/src/mcp/compact-facade.js";
-import { buildOperationCatalog, operationNameForTool } from "../server/src/mcp/operation-catalog.js";
-import { jsonContentHash } from "../server/src/contracts/schema-identity.js";
+} from "../server/dist/mcp/compact-facade.js";
+import { buildOperationCatalog, operationNameForTool } from "../server/dist/mcp/operation-catalog.js";
+import { jsonContentHash } from "../server/dist/contracts/schema-identity.js";
 
 // facade 是唯一 MCP surface 的跨层契约回归。
 //
@@ -25,7 +25,7 @@ import { jsonContentHash } from "../server/src/contracts/schema-identity.js";
 // server 对比，不使用任何手写的期望 schema。
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
-const serverScript = path.resolve(testDir, "..", "server", "src", "index.js");
+const serverScript = path.resolve(testDir, "..", "server", "dist", "index.js");
 const MAX_LIST_BYTES = 12 * 1024;
 const EXPECTED_FACADES = [
   "sv_status",

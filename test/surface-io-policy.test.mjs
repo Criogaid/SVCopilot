@@ -13,9 +13,9 @@ import { fileURLToPath } from "node:url";
 import { Client } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js";
 import { StdioClientTransport } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
 
-import { TOOLS } from "../server/src/index.js";
-import { buildOperationCatalog } from "../server/src/mcp/operation-catalog.js";
-import { READ_NOTE_FINGERPRINTS_V1 } from "../server/src/domains/notes/note-fingerprint-reader.js";
+import { TOOLS } from "../server/dist/index.js";
+import { buildOperationCatalog } from "../server/dist/mcp/operation-catalog.js";
+import { READ_NOTE_FINGERPRINTS_V1 } from "../server/dist/domains/notes/note-fingerprint-reader.js";
 import {
   BANNED_REQUEST_FIELDS,
   COMPACT_MAX_BYTES,
@@ -25,10 +25,10 @@ import {
   allowedEchoReason,
   buildSurfaceIoPolicies,
   isAllowedEcho,
-} from "../server/src/contracts/surface-io-policy.js";
+} from "../server/dist/contracts/surface-io-policy.js";
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
-const serverScript = path.resolve(testDir, "..", "server", "src", "index.js");
+const serverScript = path.resolve(testDir, "..", "server", "dist", "index.js");
 
 const policies = buildSurfaceIoPolicies(TOOLS);
 const byKind = (kind) => policies.filter((entry) => entry.kind === kind);

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { SnapshotStore } from "../server/src/context/snapshot.js";
-import { VocalContextAnalysisService } from "../server/src/context/vocal-context.js";
+import { SnapshotStore } from "../server/dist/context/snapshot.js";
+import { VocalContextAnalysisService } from "../server/dist/context/vocal-context.js";
 
 // P0-C 验收：一次调用组合四个分析器，宿主调用数恒为 0，分区状态互不吞噬，
 // 缺数据如实报 not_captured / insufficient_evidence 而不是造 0。

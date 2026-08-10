@@ -1,6 +1,6 @@
 import assert from "node:assert";
-import { decodeDense, encodeDense } from "../server/src/foundation/dense-codec.js";
-import { normalizeCurveInput } from "../server/src/domains/pitch/parameter-curve.js";
+import { decodeDense, encodeDense } from "../server/dist/foundation/dense-codec.js";
+import { normalizeCurveInput } from "../server/dist/domains/pitch/parameter-curve.js";
 
 // 简单对象数组：identity 编码。
 {

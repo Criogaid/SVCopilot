@@ -4,7 +4,7 @@ import test from "node:test";
 import {
   ContinuationIdentityStore,
   DEFAULT_MAX_CONTINUATION_IDENTITIES,
-} from "../server/src/context/continuation-identity-store.js";
+} from "../server/dist/context/continuation-identity-store.js";
 
 // continuation 身份存储：有界、带 TTL、按**写入**新旧淘汰。
 //

@@ -3,8 +3,8 @@
 //
 // 注意：这是模拟宿主，不是真机。它能证明 host-call 数与契约行为的变化，
 // 不能替代 SynthV 实机验收。
-import { NotePatchService } from "../../server/src/domains/notes/note-patch.js";
-import { SnapshotService, SnapshotStore } from "../../server/src/context/snapshot.js";
+import { NotePatchService } from "../../server/dist/domains/notes/note-patch.js";
+import { SnapshotService, SnapshotStore } from "../../server/dist/context/snapshot.js";
 
 const FIELDS = [
   "indexInGroup",

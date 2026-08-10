@@ -5,10 +5,10 @@ import {
   MAX_ARTIFACT_DIRECT_READ_BYTES,
   artifactReference,
   artifactResourceView,
-} from "../server/src/artifacts/artifact-store.js";
-import { readArtifactOffsetPage } from "../server/src/artifacts/artifact-read.js";
-import { encodeToolResult, measureToolEnvelope } from "../server/src/mcp/mcp-result-encoder.js";
-import { COMPACT_MAX_BYTES } from "../server/src/foundation/response-budget.js";
+} from "../server/dist/artifacts/artifact-store.js";
+import { readArtifactOffsetPage } from "../server/dist/artifacts/artifact-read.js";
+import { encodeToolResult, measureToolEnvelope } from "../server/dist/mcp/mcp-result-encoder.js";
+import { COMPACT_MAX_BYTES } from "../server/dist/foundation/response-budget.js";
 
 const sessionId = "sess_001";
 

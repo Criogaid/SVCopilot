@@ -129,10 +129,10 @@ function measureToolResult() {
 }
 
 export async function measureEfficiencySurface() {
-  const indexUrl = pathToFileURL(path.join(productDir, "server", "src", "index.js")).href;
-  const facadeUrl = pathToFileURL(path.join(productDir, "server", "src", "mcp/compact-facade.js")).href;
-  const catalogUrl = pathToFileURL(path.join(productDir, "server", "src", "mcp/operation-catalog.js")).href;
-  const artifactUrl = pathToFileURL(path.join(productDir, "server", "src", "artifacts/artifact-store.js")).href;
+  const indexUrl = pathToFileURL(path.join(productDir, "server", "dist", "index.js")).href;
+  const facadeUrl = pathToFileURL(path.join(productDir, "server", "dist", "mcp/compact-facade.js")).href;
+  const catalogUrl = pathToFileURL(path.join(productDir, "server", "dist", "mcp/operation-catalog.js")).href;
+  const artifactUrl = pathToFileURL(path.join(productDir, "server", "dist", "artifacts/artifact-store.js")).href;
   const [
     { INTERFACE_VERSION, TOOLS },
     { createCompactFacade, MAX_DESCRIBE_BYTES },

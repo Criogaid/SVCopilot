@@ -5,15 +5,15 @@ import { fileURLToPath } from "node:url";
 
 import { Client } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js";
 import { StdioClientTransport } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
-import { facadeForTool, operationNameForTool } from "../server/src/mcp/operation-catalog.js";
-import { terminologyDictionary } from "../server/src/mcp/terminology.js";
+import { facadeForTool, operationNameForTool } from "../server/dist/mcp/operation-catalog.js";
+import { terminologyDictionary } from "../server/dist/mcp/terminology.js";
 import {
   TIME_AXIS_MINIMUM_SAMPLES,
 } from "./lib/time-axis-evidence.mjs";
 import { captureTimeAxisEvidence } from "./lib/time-axis-capture.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_SERVER = path.resolve(HERE, "..", "server", "src", "index.js");
+const DEFAULT_SERVER = path.resolve(HERE, "..", "server", "dist", "index.js");
 
 async function main(args = process.argv.slice(2)) {
   const options = parseArgs(args);

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   checkedInteger,
   checkedNumber,
-} from "../server/src/foundation/request-number.js";
+} from "../server/dist/foundation/request-number.js";
 
 test("checkedNumber preserves fallback, inclusive bounds, and error identity", () => {
   const fallback = { default: true };

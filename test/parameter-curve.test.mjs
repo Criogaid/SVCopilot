@@ -3,19 +3,19 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { ArtifactStore, planReference } from "../server/src/artifacts/artifact-store.js";
-import { ExecutionCoordinator } from "../server/src/execution/execution-coordinator.js";
+import { ArtifactStore, planReference } from "../server/dist/artifacts/artifact-store.js";
+import { ExecutionCoordinator } from "../server/dist/execution/execution-coordinator.js";
 import {
   normalizeCurveInput,
   ParameterCurveService,
-} from "../server/src/domains/pitch/parameter-curve.js";
-import { buildPlanArtifact } from "../server/src/execution/plan-reference.js";
+} from "../server/dist/domains/pitch/parameter-curve.js";
+import { buildPlanArtifact } from "../server/dist/execution/plan-reference.js";
 import {
   buildHostInterpolationAdaptiveMidpoints,
   buildHostInterpolationPostcondition,
   createHostInterpolationBaselineFingerprint,
   normalizeHostInterpolationPostcondition,
-} from "../server/src/domains/pitch/techniques/host-interpolation.js";
+} from "../server/dist/domains/pitch/techniques/host-interpolation.js";
 
 const Q = 705600000;
 

@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { ArtifactStore } from "../server/src/artifacts/artifact-store.js";
-import { encodeToolError, encodeToolResult } from "../server/src/mcp/mcp-result-encoder.js";
-import { PitchTechniqueAnalysisService } from "../server/src/domains/pitch/pitch-technique-analysis.js";
-import { fitRichardsSegment } from "../server/src/domains/pitch/techniques/fit-worker.js";
-import { normalizedRichardsTransition } from "../server/src/domains/pitch/techniques/model.js";
-import { SnapshotStore } from "../server/src/context/snapshot.js";
+import { ArtifactStore } from "../server/dist/artifacts/artifact-store.js";
+import { encodeToolError, encodeToolResult } from "../server/dist/mcp/mcp-result-encoder.js";
+import { PitchTechniqueAnalysisService } from "../server/dist/domains/pitch/pitch-technique-analysis.js";
+import { fitRichardsSegment } from "../server/dist/domains/pitch/techniques/fit-worker.js";
+import { normalizedRichardsTransition } from "../server/dist/domains/pitch/techniques/model.js";
+import { SnapshotStore } from "../server/dist/context/snapshot.js";
 import {
   ANALYSIS_REFERENCE_TIMEBASE,
   createTechniqueAnalysisReferenceCases,

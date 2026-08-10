@@ -1,11 +1,11 @@
-import { contentHash } from "../../server/src/foundation/canonical-json.js";
-import { deepFreezeJsonValue as deepFreeze } from "../../server/src/foundation/deep-freeze.js";
-import { composeTechniqueContributions } from "../../server/src/domains/pitch/techniques/compose.js";
+import { contentHash } from "../../server/dist/foundation/canonical-json.js";
+import { deepFreezeJsonValue as deepFreeze } from "../../server/dist/foundation/deep-freeze.js";
+import { composeTechniqueContributions } from "../../server/dist/domains/pitch/techniques/compose.js";
 import {
   compilePitchDeltaMutationPlan,
   compilePitchDeltaTransition,
-} from "../../server/src/domains/pitch/techniques/pitch-delta-compiler.js";
-import { normalizeTechniqueIr } from "../../server/src/domains/pitch/techniques/ir.js";
+} from "../../server/dist/domains/pitch/techniques/pitch-delta-compiler.js";
+import { normalizeTechniqueIr } from "../../server/dist/domains/pitch/techniques/ir.js";
 
 const QUARTER_BLICK = 1_000;
 const OCCURRENCE_OFFSET_BLICK = 2_000;

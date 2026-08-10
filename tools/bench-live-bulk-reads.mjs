@@ -24,12 +24,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { HostSession } from "../server/src/host/protocol/host-session.js";
-import { PipeRelay } from "../server/src/host/protocol/transport-pipe.js";
-import { NotePatchService } from "../server/src/domains/notes/note-patch.js";
-import { RangeSnapshotService } from "../server/src/context/musical-range.js";
-import { SnapshotService } from "../server/src/context/snapshot.js";
-import { READ_NOTE_FINGERPRINTS_V1 } from "../server/src/domains/notes/note-fingerprint-reader.js";
+import { HostSession } from "../server/dist/host/protocol/host-session.js";
+import { PipeRelay } from "../server/dist/host/protocol/transport-pipe.js";
+import { NotePatchService } from "../server/dist/domains/notes/note-patch.js";
+import { RangeSnapshotService } from "../server/dist/context/musical-range.js";
+import { SnapshotService } from "../server/dist/context/snapshot.js";
+import { READ_NOTE_FINGERPRINTS_V1 } from "../server/dist/domains/notes/note-fingerprint-reader.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.join(HERE, "out");

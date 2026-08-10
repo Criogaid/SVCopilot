@@ -4,19 +4,19 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { ExecutionCoordinator } from "../server/src/execution/execution-coordinator.js";
-import { HostSession } from "../server/src/host/protocol/host-session.js";
-import { LyricsService } from "../server/src/domains/lyrics/lyrics.js";
+import { ExecutionCoordinator } from "../server/dist/execution/execution-coordinator.js";
+import { HostSession } from "../server/dist/host/protocol/host-session.js";
+import { LyricsService } from "../server/dist/domains/lyrics/lyrics.js";
 import {
   normalizeProcessingWaitTiming,
   PROCESSING_WAIT_TIMING_POLICY,
   ProcessingService,
   waitForProcessing,
-} from "../server/src/execution/processing.js";
-import { SnapshotService, SnapshotStore, createHostScope } from "../server/src/context/snapshot.js";
-import { rollbackError, undoEvidence } from "../server/src/contracts/transaction-evidence.js";
-import { decodeWireValue, getWireArrayMetadata } from "../server/src/host/protocol/wire-codec.js";
-import { WorkflowExecutor, validatePlan } from "../server/src/execution/workflow.js";
+} from "../server/dist/execution/processing.js";
+import { SnapshotService, SnapshotStore, createHostScope } from "../server/dist/context/snapshot.js";
+import { rollbackError, undoEvidence } from "../server/dist/contracts/transaction-evidence.js";
+import { decodeWireValue, getWireArrayMetadata } from "../server/dist/host/protocol/wire-codec.js";
+import { WorkflowExecutor, validatePlan } from "../server/dist/execution/workflow.js";
 
 test("transaction evidence preserves Undo boundary and rollback error semantics", () => {
   assert.deepEqual(undoEvidence(0), {

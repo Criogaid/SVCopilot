@@ -6,7 +6,7 @@ import {
   ERROR_MAX_BYTES,
   REPRESENTATIVE_LIST_MAX_ITEMS,
   REQUEST_MAX_BYTES,
-} from "../server/src/foundation/response-budget.js";
+} from "../server/dist/foundation/response-budget.js";
 
 test("response budgets keep their exact shared values", () => {
   assert.equal(COMPACT_MAX_BYTES, 16 * 1024);

@@ -11,8 +11,8 @@ import {
   createBulkStats,
   projectNoteFingerprint,
   readNoteFingerprints,
-} from "../server/src/domains/notes/note-fingerprint-reader.js";
-import { createHostScope } from "../server/src/context/snapshot.js";
+} from "../server/dist/domains/notes/note-fingerprint-reader.js";
+import { createHostScope } from "../server/dist/context/snapshot.js";
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const sourceDir = path.resolve(testDir, "..", "server", "src");

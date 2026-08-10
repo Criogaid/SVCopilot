@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { LyricProsodyService } from "../server/src/domains/lyrics/lyric-prosody.js";
-import { SnapshotStore } from "../server/src/context/snapshot.js";
+import { LyricProsodyService } from "../server/dist/domains/lyrics/lyric-prosody.js";
+import { SnapshotStore } from "../server/dist/context/snapshot.js";
 
 const Q = 705600000;
 

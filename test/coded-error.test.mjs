@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { codedError } from "../server/src/foundation/coded-error.js";
+import { codedError } from "../server/dist/foundation/coded-error.js";
 
 test("coded errors keep the machine code separate from human prose", () => {
   const error = codedError("ARTIFACT_NOT_FOUND", "artifact not found: a_x");

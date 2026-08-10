@@ -12,7 +12,7 @@
 //
 // 本模块只做归一化与比对，不读文件、不连宿主，因此可以在 npm test 里离线跑。
 
-import { deepFreezeJsonValue as deepFreeze } from "../../server/src/foundation/deep-freeze.js";
+import { deepFreezeJsonValue as deepFreeze } from "../../server/dist/foundation/deep-freeze.js";
 
 export const API_SURFACE_EVIDENCE_KIND = "svcopilot-api-surface-evidence";
 export const API_SURFACE_SCHEMA_VERSION = "1.0.0";

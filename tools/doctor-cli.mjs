@@ -9,12 +9,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { collectDoctorReport, summarizeHostProfiles } from "../server/src/host/protocol/doctor.js";
-import { apiManifest, apiManifestAvailable } from "../server/src/host/protocol/api-catalog.js";
-import { PipeRelay, resolvePipePaths } from "../server/src/host/protocol/transport-pipe.js";
+import { collectDoctorReport, summarizeHostProfiles } from "../server/dist/host/protocol/doctor.js";
+import { apiManifest, apiManifestAvailable } from "../server/dist/host/protocol/api-catalog.js";
+import { PipeRelay, resolvePipePaths } from "../server/dist/host/protocol/transport-pipe.js";
 
 const toolsDir = path.dirname(fileURLToPath(import.meta.url));
-const moduleDir = path.resolve(toolsDir, "..", "server", "src");
+const moduleDir = path.resolve(toolsDir, "..", "server", "dist");
 const asJson = process.argv.includes("--json");
 
 // 版本与协议号都取自唯一来源，不在 CLI 里硬编码第二份：

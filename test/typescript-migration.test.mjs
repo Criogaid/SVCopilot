@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SERVER = path.join(ROOT, "server");
 const BASELINE = readJson("docs/operations/evidence/typescript-migration-0.11-baseline.json");
+const MIGRATION = readJson("docs/operations/evidence/typescript-migration-0.11.json");
 
 function readJson(relativePath) {
   return JSON.parse(readFileSync(path.join(ROOT, relativePath), "utf8"));
@@ -50,6 +51,60 @@ test("the package test manifest exactly covers every test file", () => {
 
   assert.ok(onDisk.length >= BASELINE.tests.explicitPathCount);
   assert.deepEqual(declared, onDisk);
+});
+
+function collectPathReferences(files, segment) {
+  const pattern = new RegExp(
+    `server[\\\\/]${segment}|["']server["']\\s*,\\s*["']${segment}["']`,
+    "g"
+  );
+  return files.flatMap((file) => {
+    const relative = path.relative(ROOT, file).replace(/\\/g, "/");
+    return [...readFileSync(file, "utf8").matchAll(pattern)].map((match, index) =>
+      `${relative}\0${index}\0${match[0].replace(/\s+/g, " ")}`
+    );
+  }).sort();
+}
+
+function pathReferenceHash(references) {
+  return `sha256:${createHash("sha256").update(JSON.stringify(references)).digest("hex")}`;
+}
+
+test("runtime consumers execute dist while policy checks keep reading src", () => {
+  const consumerFiles = [
+    ...walk(path.join(ROOT, "test"), (file) => file.endsWith(".mjs")),
+    ...walk(path.join(ROOT, "tools"), (file) => file.endsWith(".mjs")),
+    ...walk(
+      path.join(ROOT, "docs", "pitch-techniques", "reference"),
+      (file) => file.endsWith(".mjs")
+    ),
+  ].filter((file) => file !== fileURLToPath(import.meta.url));
+  const expected = MIGRATION.validation.consumerCutover;
+  const runtimeReferences = collectPathReferences(consumerFiles, "dist");
+  const sourceReferences = collectPathReferences(consumerFiles, "src");
+
+  assert.equal(runtimeReferences.length, expected.runtimeReferenceCount);
+  assert.equal(pathReferenceHash(runtimeReferences), expected.runtimeReferenceHash);
+  assert.equal(sourceReferences.length, expected.sourceReferenceCount);
+  assert.equal(pathReferenceHash(sourceReferences), expected.sourceReferenceHash);
+
+  const computedSourceImport = [
+    "const runtimeRoot = path.join(ROOT, \"server\", \"src\");",
+    "await import(pathToFileURL(path.join(runtimeRoot, \"index.js\")));",
+  ].join("\n");
+  const mutationFile = path.join(ROOT, "test", "computed-source-import.mjs");
+  const mutationPattern = new RegExp(
+    `server[\\\\/]src|["']server["']\\s*,\\s*["']src["']`,
+    "g"
+  );
+  const mutationReferences = [...computedSourceImport.matchAll(mutationPattern)].map(
+    (match, index) => `${path.relative(ROOT, mutationFile).replace(/\\/g, "/")}\0${index}\0${match[0]}`
+  );
+  assert.equal(mutationReferences.length, 1);
+  assert.notEqual(
+    pathReferenceHash([...sourceReferences, ...mutationReferences].sort()),
+    expected.sourceReferenceHash
+  );
 });
 
 test("the mixed build emits every server module and preserves the MCP contract", async () => {

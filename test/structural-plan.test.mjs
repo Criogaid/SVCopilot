@@ -14,7 +14,7 @@ import {
   expectedSequence,
   planRestructure,
   snapshotIndicesConsumedBy,
-} from "../server/src/contracts/structural-plan.js";
+} from "../server/dist/contracts/structural-plan.js";
 
 function codeOf(fn) {
   try {

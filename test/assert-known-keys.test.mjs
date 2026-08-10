@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { assertKnownKeys } from "../server/src/contracts/assert-known-keys.js";
+import { assertKnownKeys } from "../server/dist/contracts/assert-known-keys.js";
 
 // 共享的未知字段拒绝实现（11 份逐字节相同实现加 3 个已统一契约的调用方）。
 //

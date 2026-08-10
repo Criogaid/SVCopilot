@@ -1,14 +1,14 @@
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { ArtifactStore } from "../server/src/artifacts/artifact-store.js";
+import { ArtifactStore } from "../server/dist/artifacts/artifact-store.js";
 import {
   buildPlanArtifact as buildPlanArtifactRaw,
   resolvePlanReference,
-} from "../server/src/execution/plan-reference.js";
-import { planExecutionOptionsFor } from "../server/src/execution/plan-execution-policy.js";
-import { SnapshotStore } from "../server/src/context/snapshot.js";
-import { PlanExecutionLedger } from "../server/src/execution/plan-ledger.js";
+} from "../server/dist/execution/plan-reference.js";
+import { planExecutionOptionsFor } from "../server/dist/execution/plan-execution-policy.js";
+import { SnapshotStore } from "../server/dist/context/snapshot.js";
+import { PlanExecutionLedger } from "../server/dist/execution/plan-ledger.js";
 
 const sessionId = "sess_plan";
 

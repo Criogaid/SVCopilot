@@ -4,7 +4,7 @@ import test from "node:test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { RangeSnapshotService } from "../server/src/context/musical-range.js";
+import { RangeSnapshotService } from "../server/dist/context/musical-range.js";
 import {
   OWNERSHIP,
   computeControlFingerprint,
@@ -12,7 +12,7 @@ import {
   normalizeCurvePoints,
   normalizeScriptDataKeys,
   pitchEquals,
-} from "../server/src/domains/pitch/pitch-control.js";
+} from "../server/dist/domains/pitch/pitch-control.js";
 import { createPitchHostModel } from "./helpers/pitch-host.mjs";
 
 const Q = 705600000;

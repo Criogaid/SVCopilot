@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { QuantizePlanService } from "../server/src/domains/notes/quantize-plan.js";
-import { SnapshotStore } from "../server/src/context/snapshot.js";
+import { QuantizePlanService } from "../server/dist/domains/notes/quantize-plan.js";
+import { SnapshotStore } from "../server/dist/context/snapshot.js";
 import {
   createPlannerService,
   sealedPlannerRequest as sealedRequest,

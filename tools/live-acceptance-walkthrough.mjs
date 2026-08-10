@@ -30,13 +30,13 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { Client } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js";
 import { StdioClientTransport } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
 
-import { DESCRIBE_OPERATION_TOOL } from "../server/src/mcp/compact-facade.js";
-import { facadeForTool, operationNameForTool } from "../server/src/mcp/operation-catalog.js";
-import { isErrorStatus } from "../server/src/mcp/mcp-result-encoder.js";
+import { DESCRIBE_OPERATION_TOOL } from "../server/dist/mcp/compact-facade.js";
+import { facadeForTool, operationNameForTool } from "../server/dist/mcp/operation-catalog.js";
+import { isErrorStatus } from "../server/dist/mcp/mcp-result-encoder.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.join(HERE, "out");
-const SERVER_SCRIPT = path.resolve(HERE, "..", "server", "src", "index.js");
+const SERVER_SCRIPT = path.resolve(HERE, "..", "server", "dist", "index.js");
 const REQUIRED_NOTES = 373;
 
 // §15 自动化步骤的编号。缺任何一个都不得判 PASS——少跑一步的报告不是验收证据。
