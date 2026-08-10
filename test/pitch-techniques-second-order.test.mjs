@@ -233,6 +233,20 @@ test("continuous taper is C1 and does not amplify a first-peak transient", () =>
   }
 });
 
+test("continuous taper keeps the Node 22 corpus sample byte-stable", () => {
+  const compiled = transientFromFirstPeak({
+    peakSemitone: 0.22,
+    peakTimeSeconds: 0.06,
+    dampingRatio: 0,
+    onsetSeconds: 0,
+    spanSeconds: 0.4,
+    tailPolicy: "continuous_taper",
+    maxFitErrorCent: 1,
+    sampleIntervalSeconds: 0.005,
+  });
+  assert.equal(compiled.valueAt(0.375), -0.013154742987550067);
+});
+
 test("second-order production model replays the concentrated corpus cases", () => {
   const { corpus } = loadPitchTechniqueCorpus();
   for (const current of corpus.cases.filter((entry) => (

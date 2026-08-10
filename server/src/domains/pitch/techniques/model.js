@@ -787,7 +787,8 @@ function cubicSmoothstepToZero(localRatio) {
   const s = localRatio;
   if (s <= 0) return 1;
   if (s >= 1) return 0;
-  return 1 - 3 * s ** 2 + 2 * s ** 3;
+  // 显式乘法固定 Node 22/24 的舍入；幂运算在此边界上会相差 1 ULP。
+  return 1 - 3 * (s * s) + 2 * (s * s * s);
 }
 
 export function compileFirstPeakTransient(parameters) {
