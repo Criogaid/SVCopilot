@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { blickAtSeconds, secondsAtBlick } from "../server/src/musical-time.js";
-import { terminologyCatalog, terminologyEntry } from "../server/src/terminology.js";
+import { blickAtSeconds, secondsAtBlick } from "../server/src/foundation/musical-time.js";
+import { terminologyCatalog, terminologyEntry } from "../server/src/mcp/terminology.js";
 import {
   createTimeAxisProbePlan,
   evaluateTimeAxisProbe,

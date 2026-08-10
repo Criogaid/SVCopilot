@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   requireExternalHostIndex,
   toExternalHostIndex,
-} from "../server/src/host-index.js";
+} from "../server/src/host/protocol/host-index.js";
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const sourceDir = path.resolve(testDir, "..", "server", "src");
@@ -51,26 +51,37 @@ test("invalid bridge-projected indices fail before entering public models", () =
 
 test("host index projection has one Node owner", () => {
   for (const file of [
-    "note-fingerprint-reader.js",
-    "note-structure.js",
-    "parameter-curve.js",
-    "phrase-edit.js",
-    "pitch-control-patch.js",
-    "selection.js",
-    "snapshot.js",
-    "voice-profile.js",
+    "domains/notes/note-fingerprint-reader.js",
+    "domains/notes/note-structure.js",
+    "domains/pitch/parameter-curve.js",
+    "domains/notes/phrase-edit.js",
+    "domains/pitch/pitch-control-patch.js",
+    "context/selection.js",
+    "context/snapshot.js",
+    "domains/voice/voice-profile.js",
   ]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
-    assert.match(source, /from "\.\/host-index\.js"/);
+    assert.match(source, /from "[^"]*host\/protocol\/host-index\.js"/);
   }
 
-  for (const file of readdirSync(sourceDir).filter((name) => name.endsWith(".js"))) {
-    const source = readFileSync(path.join(sourceDir, file), "utf8");
-    assert.doesNotMatch(source, /function\s+toExternalIndex\s*\(/, file);
+  const sourceFiles = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith(".js")) sourceFiles.push(full);
+    }
+  };
+  walk(sourceDir);
+  assert.ok(sourceFiles.length > 0);
+  for (const file of sourceFiles) {
+    const source = readFileSync(file, "utf8");
+    const relative = path.relative(sourceDir, file).replace(/\\/g, "/");
+    assert.doesNotMatch(source, /function\s+toExternalIndex\s*\(/, relative);
     assert.doesNotMatch(
       source,
       /\b(?:luaIndex|hostIndex|addedHostIndex|native)\s*-\s*1\b/,
-      file
+      relative
     );
   }
 });

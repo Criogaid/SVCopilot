@@ -15,7 +15,7 @@ import {
   resolveMutationScope,
   resolveNoteIndex,
   summarizeIndexRuns,
-} from "../server/src/scope-source.js";
+} from "../server/src/context/scope-source.js";
 
 const Q = 705_600_000;
 

@@ -5,8 +5,8 @@ import {
   LyricAlignService,
   countEnglishSyllables,
   splitKanaMorae,
-} from "../server/src/lyric-align.js";
-import { SnapshotStore } from "../server/src/snapshot.js";
+} from "../server/src/domains/lyrics/lyric-align.js";
+import { SnapshotStore } from "../server/src/context/snapshot.js";
 import {
   createPlannerService,
   sealedPlannerRequest as sealedRequest,

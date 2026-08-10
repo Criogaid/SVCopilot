@@ -1,8 +1,8 @@
 import { performance } from "node:perf_hooks";
 
-import { ArtifactStore } from "../server/src/artifact-store.js";
-import { ExpressionPlanService } from "../server/src/expression-plan.js";
-import { SnapshotStore } from "../server/src/snapshot.js";
+import { ArtifactStore } from "../server/src/artifacts/artifact-store.js";
+import { ExpressionPlanService } from "../server/src/domains/expression/expression-plan.js";
+import { SnapshotStore } from "../server/src/context/snapshot.js";
 
 const QUARTER_BLICK = 705_600_000;
 const RUNS = 25;

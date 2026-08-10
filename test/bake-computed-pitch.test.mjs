@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { BakeComputedPitchService } from "../server/src/bake-computed-pitch.js";
-import { RANGE_PAGE_LIMITS, RangeSnapshotService } from "../server/src/musical-range.js";
-import { PitchControlPatchService } from "../server/src/pitch-control-patch.js";
-import { SnapshotService, SnapshotStore } from "../server/src/snapshot.js";
+import { BakeComputedPitchService } from "../server/src/domains/notes/bake-computed-pitch.js";
+import { RANGE_PAGE_LIMITS, RangeSnapshotService } from "../server/src/context/musical-range.js";
+import { PitchControlPatchService } from "../server/src/domains/pitch/pitch-control-patch.js";
+import { SnapshotService, SnapshotStore } from "../server/src/context/snapshot.js";
 import { createPitchHostModel } from "./helpers/pitch-host.mjs";
 
 const Q = 705600000;

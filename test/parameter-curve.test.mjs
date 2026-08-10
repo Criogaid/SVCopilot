@@ -3,19 +3,19 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { ArtifactStore, planReference } from "../server/src/artifact-store.js";
-import { ExecutionCoordinator } from "../server/src/execution-coordinator.js";
+import { ArtifactStore, planReference } from "../server/src/artifacts/artifact-store.js";
+import { ExecutionCoordinator } from "../server/src/execution/execution-coordinator.js";
 import {
   normalizeCurveInput,
   ParameterCurveService,
-} from "../server/src/parameter-curve.js";
-import { buildPlanArtifact } from "../server/src/plan-reference.js";
+} from "../server/src/domains/pitch/parameter-curve.js";
+import { buildPlanArtifact } from "../server/src/execution/plan-reference.js";
 import {
   buildHostInterpolationAdaptiveMidpoints,
   buildHostInterpolationPostcondition,
   createHostInterpolationBaselineFingerprint,
   normalizeHostInterpolationPostcondition,
-} from "../server/src/pitch-techniques/host-interpolation.js";
+} from "../server/src/domains/pitch/techniques/host-interpolation.js";
 
 const Q = 705600000;
 
@@ -511,7 +511,7 @@ test("host interpolation adaptive midpoint generation has one algorithm", () => 
     { blick: 20, leftBlick: 10, rightBlick: 30, value: 40 },
   ]);
 
-  for (const file of ["pitch-gesture-plan.js", "pitch-correction-plan.js"]) {
+  for (const file of ["domains/pitch/pitch-gesture-plan.js", "domains/pitch/pitch-correction-plan.js"]) {
     const source = readFileSync(
       fileURLToPath(new URL(`../server/src/${file}`, import.meta.url)),
       "utf8"
@@ -520,7 +520,7 @@ test("host interpolation adaptive midpoint generation has one algorithm", () => 
   }
   const owner = readFileSync(
     fileURLToPath(
-      new URL("../server/src/pitch-techniques/host-interpolation.js", import.meta.url)
+      new URL("../server/src/domains/pitch/techniques/host-interpolation.js", import.meta.url)
     ),
     "utf8"
   );

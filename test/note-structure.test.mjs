@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ArtifactStore, planReference } from "../server/src/artifact-store.js";
-import { HarmonyPlanService } from "../server/src/harmony-plan.js";
-import { NoteStructureService } from "../server/src/note-structure.js";
-import { buildPlanArtifact } from "../server/src/plan-reference.js";
-import { SnapshotService, SnapshotStore } from "../server/src/snapshot.js";
+import { ArtifactStore, planReference } from "../server/src/artifacts/artifact-store.js";
+import { HarmonyPlanService } from "../server/src/domains/harmony/harmony-plan.js";
+import { NoteStructureService } from "../server/src/domains/notes/note-structure.js";
+import { buildPlanArtifact } from "../server/src/execution/plan-reference.js";
+import { SnapshotService, SnapshotStore } from "../server/src/context/snapshot.js";
 
 const Q = 705600;
 

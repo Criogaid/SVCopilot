@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 // 而它们产出的 hash 已经写进了受版本控制的 evidence 文件。两份实现一旦漂移，跨桥
 // 证据就不再可比，所以这里只有一份。
 //
-// **这不是 server/src/canonical-json.js。** 那个模块是严格规范化：拒绝 undefined、
+// **这不是 server/src/foundation/canonical-json.js。** 那个模块是严格规范化：拒绝 undefined、
 // 非有限数、非安全整数、稀疏数组与非 plain record，并输出合法 JSON。本模块没有这些
 // 保证，且刻意保持原样——迁移到严格版会改变既有 evidence 的字节与 hash，那属于行为
 // 强化，不是复用清理。两者的 hash 前缀也不同（这里是 sha256:，canonical-json 是

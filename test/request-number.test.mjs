@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import {
   checkedInteger,
   checkedNumber,
-} from "../server/src/request-number.js";
+} from "../server/src/foundation/request-number.js";
 
 test("checkedNumber preserves fallback, inclusive bounds, and error identity", () => {
   const fallback = { default: true };
@@ -54,15 +56,21 @@ test("checkedInteger requires inclusive safe-integer bounds", () => {
 });
 
 test("bounded request numbers have one production owner", () => {
-  const sourceRoot = new URL("../server/src/", import.meta.url);
-  const duplicates = fs
-    .readdirSync(sourceRoot, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".js") && entry.name !== "request-number.js")
-    .filter((entry) => {
-      const source = fs.readFileSync(new URL(entry.name, sourceRoot), "utf8");
-      return /function checked(?:Number|Integer)\s*\(/.test(source);
-    })
-    .map((entry) => entry.name);
+  const sourceRoot = fileURLToPath(new URL("../server/src/", import.meta.url));
+  const sourceFiles = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith(".js")) sourceFiles.push(full);
+    }
+  };
+  walk(sourceRoot);
+  assert.ok(sourceFiles.length > 0);
+  const duplicates = sourceFiles
+    .filter((file) => path.relative(sourceRoot, file).replace(/\\/g, "/") !== "foundation/request-number.js")
+    .filter((file) => /function checked(?:Number|Integer)\s*\(/.test(fs.readFileSync(file, "utf8")))
+    .map((file) => path.relative(sourceRoot, file).replace(/\\/g, "/"));
 
   assert.deepEqual(duplicates, []);
 });

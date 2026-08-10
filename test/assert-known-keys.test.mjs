@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { assertKnownKeys } from "../server/src/assert-known-keys.js";
+import { assertKnownKeys } from "../server/src/contracts/assert-known-keys.js";
 
 // 共享的未知字段拒绝实现（11 份逐字节相同实现加 3 个已统一契约的调用方）。
 //
@@ -97,9 +97,11 @@ test("no local copy of this helper is reintroduced", async () => {
         await walk(full);
         continue;
       }
-      if (!entry.name.endsWith(".js") || entry.name === "assert-known-keys.js") continue;
+      if (!entry.name.endsWith(".js")) continue;
+      const relative = path.relative(srcDir, full).replace(/\\/g, "/");
+      if (relative === "contracts/assert-known-keys.js") continue;
       const source = await readFile(full, "utf8");
-      if (declaration.test(source)) offenders.push(path.relative(srcDir, full).replace(/\\/g, "/"));
+      if (declaration.test(source)) offenders.push(relative);
     }
   };
   await walk(srcDir);
@@ -107,13 +109,13 @@ test("no local copy of this helper is reintroduced", async () => {
   // 8 份行为不同的变体刻意留在原处（details.path、自定义 code、不同消息结构等）。
   // 这份名单是白名单：新增文件不得再手写一份。
   assert.deepEqual(offenders.sort(), [
-    "dense-codec.js",
-    "expression-gestures.js",
-    "pitch-correction-plan.js",
-    "pitch-gesture-plan.js",
-    "pitch-technique-analysis.js",
-    "pitch-techniques/known-keys.js",
-    "pitch-techniques/pitch-delta-compiler.js",
-    "pitch-techniques/time-grid.js",
+    "domains/expression/expression-gestures.js",
+    "domains/pitch/pitch-correction-plan.js",
+    "domains/pitch/pitch-gesture-plan.js",
+    "domains/pitch/pitch-technique-analysis.js",
+    "domains/pitch/techniques/known-keys.js",
+    "domains/pitch/techniques/pitch-delta-compiler.js",
+    "domains/pitch/techniques/time-grid.js",
+    "foundation/dense-codec.js",
   ]);
 });

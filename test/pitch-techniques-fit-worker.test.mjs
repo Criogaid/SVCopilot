@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { ArtifactStore } from "../server/src/artifact-store.js";
+import { ArtifactStore } from "../server/src/artifacts/artifact-store.js";
 import {
   FIT_BENCHMARK_DEFAULTS,
   createFitBenchmarkCases,
@@ -17,14 +17,14 @@ import {
   fitWorkerResultHash,
   normalizeFitWorkerRequest,
   revalidateFitWorkerResult,
-} from "../server/src/pitch-techniques/fit-worker.js";
-import { richardsTransition } from "../server/src/pitch-techniques/richards.js";
+} from "../server/src/domains/pitch/techniques/fit-worker.js";
+import { richardsTransition } from "../server/src/domains/pitch/techniques/richards.js";
 
 const cases = createFitBenchmarkCases();
 
 test("FitWorker stays pure and seals a strict v1 request", () => {
   const sourcePath = fileURLToPath(
-    new URL("../server/src/pitch-techniques/fit-worker.js", import.meta.url),
+    new URL("../server/src/domains/pitch/techniques/fit-worker.js", import.meta.url),
   );
   const source = readFileSync(sourcePath, "utf8");
   assert.doesNotMatch(source, /artifact-store|host-|mcp|process\.env|session|store/i);

@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import { canonicalize, contentHash, canonicalClone } from "../server/src/canonical-json.js";
+import { canonicalize, contentHash, canonicalClone } from "../server/src/foundation/canonical-json.js";
 
 // key 稳定排序：不同插入顺序应产生相同 canonical string。
 {

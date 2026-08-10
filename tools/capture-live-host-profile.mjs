@@ -12,7 +12,7 @@ import {
   summarizeHostSemanticStatuses,
   validateHostBehaviorProfile,
 } from "./lib/host-behavior-profile.mjs";
-import { terminologyDictionary } from "../server/src/terminology.js";
+import { terminologyDictionary } from "../server/src/mcp/terminology.js";
 
 const execFileAsync = promisify(execFile);
 const HERE = path.dirname(fileURLToPath(import.meta.url));

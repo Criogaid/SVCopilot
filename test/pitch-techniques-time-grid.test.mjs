@@ -5,8 +5,8 @@ import {
   buildUniformSecondsGrid,
   compareUniformSecondsGridAxes,
   splitFiniteRuns,
-} from "../server/src/pitch-techniques/time-grid.js";
-import { secondsAtBlick } from "../server/src/musical-time.js";
+} from "../server/src/domains/pitch/techniques/time-grid.js";
+import { secondsAtBlick } from "../server/src/foundation/musical-time.js";
 
 const Q = 705_600_000;
 

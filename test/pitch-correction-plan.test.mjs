@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ArtifactStore } from "../server/src/artifact-store.js";
-import { decodeDense, encodeDense } from "../server/src/dense-codec.js";
-import { ParameterCurveService } from "../server/src/parameter-curve.js";
-import { PlanExecutionLedger } from "../server/src/plan-ledger.js";
+import { ArtifactStore } from "../server/src/artifacts/artifact-store.js";
+import { decodeDense, encodeDense } from "../server/src/foundation/dense-codec.js";
+import { ParameterCurveService } from "../server/src/domains/pitch/parameter-curve.js";
+import { PlanExecutionLedger } from "../server/src/execution/plan-ledger.js";
 import {
   PitchCorrectionPlanService,
   solveBandedOpenLoopCorrection,
-} from "../server/src/pitch-correction-plan.js";
-import { SnapshotStore } from "../server/src/snapshot.js";
-import { solveOpenLoopCorrection } from "../server/src/pitch-techniques/model.js";
+} from "../server/src/domains/pitch/pitch-correction-plan.js";
+import { SnapshotStore } from "../server/src/context/snapshot.js";
+import { solveOpenLoopCorrection } from "../server/src/domains/pitch/techniques/model.js";
 import { createPitchHostModel } from "./helpers/pitch-host.mjs";
 
 const Q = 705_600_000;

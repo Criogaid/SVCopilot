@@ -4,14 +4,14 @@ import { performance } from "node:perf_hooks";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { avaRichardsUnitAtInflection } from "../server/src/pitch-techniques/model.js";
+import { avaRichardsUnitAtInflection } from "../server/src/domains/pitch/techniques/model.js";
 import {
   RICHARDS_MODEL_FAMILY,
   rawRichards,
   richardsInflectionSeconds,
   richardsSegment,
   richardsTransition,
-} from "../server/src/pitch-techniques/richards.js";
+} from "../server/src/domains/pitch/techniques/richards.js";
 import { loadPitchTechniqueCorpus } from "./helpers/pitch-technique-corpus.mjs";
 
 function assertClose(actual, expected, tolerance, message = "values differ") {
@@ -31,10 +31,10 @@ function seededRandom(seed) {
 
 test("Richards production module only depends on the concentrated reference model", () => {
   const sourcePath = fileURLToPath(
-    new URL("../server/src/pitch-techniques/richards.js", import.meta.url),
+    new URL("../server/src/domains/pitch/techniques/richards.js", import.meta.url),
   );
   const source = readFileSync(sourcePath, "utf8");
-  // 模型集中在 server/src/pitch-techniques/model.js（运行时代码，随 npm 包发布）。
+  // 模型集中在 server/src/domains/pitch/techniques/model.js（运行时代码，随 npm 包发布）。
   assert.match(source, /from "\.\/model\.js"/);
   assert.doesNotMatch(source, /docs\//);
   assert.doesNotMatch(source, /artifact-store|host-|mcp|process\.env|session|store/i);

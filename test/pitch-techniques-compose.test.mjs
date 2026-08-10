@@ -4,12 +4,12 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { normalizeTechniqueIr } from "../server/src/pitch-techniques/ir.js";
-import { encodeToolError } from "../server/src/mcp-result-encoder.js";
+import { normalizeTechniqueIr } from "../server/src/domains/pitch/techniques/ir.js";
+import { encodeToolError } from "../server/src/mcp/mcp-result-encoder.js";
 import {
   composeTechniqueContributions,
   TECHNIQUE_COMPOSITION_MAX_SAMPLES,
-} from "../server/src/pitch-techniques/compose.js";
+} from "../server/src/domains/pitch/techniques/compose.js";
 
 function portamento({ id, requestIndex, priority = 0, sharpness, exclusive = false }) {
   return {
@@ -104,7 +104,7 @@ function compose(ir, values, options = {}) {
 
 test("composition stays pure and refuses a frozen object that bypassed T09 normalization", () => {
   const sourcePath = fileURLToPath(
-    new URL("../server/src/pitch-techniques/compose.js", import.meta.url),
+    new URL("../server/src/domains/pitch/techniques/compose.js", import.meta.url),
   );
   const source = readFileSync(sourcePath, "utf8");
   assert.doesNotMatch(source, /artifact-store|host-|mcp|process\.env|session|store/i);

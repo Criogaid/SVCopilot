@@ -23,44 +23,44 @@ import {
   describeApi,
   getApiClass,
   searchApi,
-} from "./api-catalog.js";
-import { HostSession } from "./host-session.js";
+} from "./host/protocol/api-catalog.js";
+import { HostSession } from "./host/protocol/host-session.js";
 import {
   DENSE_CODEC_LIMITS,
   DENSE_COLUMN_TYPES,
   DENSE_ENCODINGS,
-} from "./dense-codec.js";
+} from "./foundation/dense-codec.js";
 import {
   AUDITION_COMPARE_REQUEST_POLICY,
   AUDITION_COMPARE_VARIANT_LABELS,
   AuditionCompareService,
-} from "./audition-compare.js";
+} from "./domains/audition/audition-compare.js";
 import {
   AUDITION_PLAYBACK_STATUSES,
   AUDITION_START_REQUEST_POLICY,
   AuditionService,
-} from "./audition.js";
+} from "./domains/audition/audition.js";
 import {
   BAKE_COMPUTED_PITCH_REQUEST_POLICY,
   BAKE_PITCH_DELTA_HANDLINGS,
   BAKE_STRATEGIES,
   BakeComputedPitchService,
-} from "./bake-computed-pitch.js";
+} from "./domains/notes/bake-computed-pitch.js";
 import {
   ANOMALY_SORT_MODES,
   COMPARE_ANALYSIS_DEFAULTS,
   COMPUTED_PITCH_COMPARE_MODES,
   COMPUTED_PITCH_COMPARE_REQUEST_POLICY,
   ComputedPitchCompareService,
-} from "./computed-pitch-compare.js";
+} from "./domains/pitch/computed-pitch-compare.js";
 import {
   PITCH_TECHNIQUE_ANALYSIS_DEFAULTS,
   PitchTechniqueAnalysisService,
-} from "./pitch-technique-analysis.js";
+} from "./domains/pitch/pitch-technique-analysis.js";
 import {
   HAIRPIN_AMOUNT_POLICY,
   HAIRPIN_PEAK_POLICY,
-} from "./expression-gestures.js";
+} from "./domains/expression/expression-gestures.js";
 import {
   ExpressionPlanService,
   EXPRESSION_PLAN_REQUEST_POLICY,
@@ -69,7 +69,7 @@ import {
   INTENT_PRESETS,
   INTENT_SECTIONS,
   INTENT_TECHNIQUES,
-} from "./expression-plan.js";
+} from "./domains/expression/expression-plan.js";
 import {
   HarmonyPlanService,
   HARMONY_INTERVAL_DEGREES,
@@ -78,18 +78,18 @@ import {
   HARMONY_KEY_MODES,
   HARMONY_LYRICS_MODES,
   HARMONY_REQUEST_POLICY,
-} from "./harmony-plan.js";
+} from "./domains/harmony/harmony-plan.js";
 import {
   HARMONY_SCALE_NAMES,
   SHARP_PITCH_CLASS_NAMES,
-} from "./harmony-scale.js";
+} from "./domains/harmony/harmony-scale.js";
 import {
   ALIGN_LANGUAGES,
   MAX_LYRIC_TEXT_LENGTH,
   LyricAlignService,
-} from "./lyric-align.js";
-import { LyricProsodyService, PROSODY_CHECKS } from "./lyric-prosody.js";
-import { LyricsService } from "./lyrics.js";
+} from "./domains/lyrics/lyric-align.js";
+import { LyricProsodyService, PROSODY_CHECKS } from "./domains/lyrics/lyric-prosody.js";
+import { LyricsService } from "./domains/lyrics/lyrics.js";
 import {
   COMPUTED_PITCH_SAMPLING_FIELDS,
   COMPUTED_PITCH_SAMPLING_POLICY,
@@ -98,15 +98,15 @@ import {
   RANGE_PAGE_LIMITS,
   RANGE_REQUEST_LIMITS,
   RangeSnapshotService,
-} from "./musical-range.js";
-import { MAX_PATCHES, NotePatchService } from "./note-patch.js";
+} from "./context/musical-range.js";
+import { MAX_PATCHES, NotePatchService } from "./domains/notes/note-patch.js";
 import {
   MAX_OPERATIONS,
   NOTE_LYRICS_JOIN_POLICIES,
   NOTE_STRUCTURE_OPERATION_TYPES,
   NoteStructureService,
-} from "./note-structure.js";
-import { NOTE_INDEX_SCHEMA } from "./note-index.js";
+} from "./domains/notes/note-structure.js";
+import { NOTE_INDEX_SCHEMA } from "./domains/notes/note-index.js";
 import {
   BUILTIN_AUTOMATION_PARAMETERS,
   CURVE_COORDINATES,
@@ -119,91 +119,91 @@ import {
   PARAMETER_CURVE_READ_POLICY,
   PARAMETER_CURVE_WRITE_POLICY,
   ParameterCurveService,
-} from "./parameter-curve.js";
-import { PITCH_CONTROL_LIMITS } from "./pitch-control.js";
+} from "./domains/pitch/parameter-curve.js";
+import { PITCH_CONTROL_LIMITS } from "./domains/pitch/pitch-control.js";
 import {
   PitchControlPatchService,
   PITCH_CONTROL_WAIT_KINDS,
-} from "./pitch-control-patch.js";
-import { EXPECTED_NOTES_SCHEMA } from "./expected-note-fingerprint.js";
+} from "./domains/pitch/pitch-control-patch.js";
+import { EXPECTED_NOTES_SCHEMA } from "./domains/notes/expected-note-fingerprint.js";
 import {
   PITCH_CORRECTION_REQUEST_POLICY,
   PitchCorrectionPlanService,
-} from "./pitch-correction-plan.js";
+} from "./domains/pitch/pitch-correction-plan.js";
 import {
   PITCH_GESTURE_REQUEST_POLICY,
   PitchGesturePlanService,
   TRANSIENT_INTENTS,
   TRANSIENT_TAIL_POLICIES,
-} from "./pitch-gesture-plan.js";
-import { FIT_WORKER_NODE_ENGINE } from "./pitch-techniques/fit-worker.js";
+} from "./domains/pitch/pitch-gesture-plan.js";
+import { FIT_WORKER_NODE_ENGINE } from "./domains/pitch/techniques/fit-worker.js";
 import {
   HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS,
   HOST_INTERPOLATION_MAX_BASELINE_SAMPLES,
   HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES,
   HOST_INTERPOLATION_POSTCONDITION_VERSION,
-} from "./pitch-techniques/host-interpolation.js";
-import { AUTOMATION_INTERPOLATION_METHODS } from "./pitch-techniques/automation-interpolation.js";
+} from "./domains/pitch/techniques/host-interpolation.js";
+import { AUTOMATION_INTERPOLATION_METHODS } from "./domains/pitch/techniques/automation-interpolation.js";
 import {
   TECHNIQUE_IR_MAX_TECHNIQUES,
   TECHNIQUE_IR_MODEL_VERSION,
   TECHNIQUE_IR_SCHEMA_VERSION,
   TECHNIQUE_IR_TIME_DOMAIN,
-} from "./pitch-techniques/ir.js";
+} from "./domains/pitch/techniques/ir.js";
 import {
   MAX_PROCESSING_EXPECTED_NOTES,
   MUTATION_PROCESSING_WAIT_KINDS,
   PROCESSING_KINDS,
   PROCESSING_WAIT_TIMING_POLICY,
   ProcessingService,
-} from "./processing.js";
-import { planExecutionOptionsFor } from "./plan-execution-policy.js";
-import { SHARED_TARGET_CONFIRMATION_POLICY } from "./shared-target.js";
+} from "./execution/processing.js";
+import { planExecutionOptionsFor } from "./execution/plan-execution-policy.js";
+import { SHARED_TARGET_CONFIRMATION_POLICY } from "./context/shared-target.js";
 import {
   musicWorkflowGuideIndex,
   musicWorkflowGuideRecipe,
   musicWorkflowGuideRecipeIds,
-} from "./workflow-guide.js";
-import { PHRASE_EDIT_REQUEST_LIMITS, PhraseEditService } from "./phrase-edit.js";
-import { PHRASE_GAP_QUARTER_POLICY } from "./phrase-segmentation.js";
+} from "./mcp/workflow-guide.js";
+import { PHRASE_EDIT_REQUEST_LIMITS, PhraseEditService } from "./domains/notes/phrase-edit.js";
+import { PHRASE_GAP_QUARTER_POLICY } from "./domains/analysis/phrase-segmentation.js";
 import {
   HARMONIC_WINDOW_SIZES,
   PhraseAnalysisService,
   PHRASE_ANALYSIS_INCLUDES,
   PHRASE_ANALYSIS_OPTION_POLICY,
-} from "./phrase-analysis.js";
+} from "./domains/analysis/phrase-analysis.js";
 import {
   QuantizePlanService,
   QUANTIZE_DIVISIONS,
   QUANTIZE_OPTION_POLICY,
-} from "./quantize-plan.js";
-import { MUTATION_ACTIONS } from "./mutation-action.js";
+} from "./domains/notes/quantize-plan.js";
+import { MUTATION_ACTIONS } from "./execution/mutation-action.js";
 import {
   MAX_SELECTION_NOTE_IDS,
   SELECTION_OPERATIONS,
   SelectionService,
-} from "./selection.js";
+} from "./context/selection.js";
 import {
   VOCAL_CONTEXT_BUDGET_POLICY,
   VOCAL_CONTEXT_SECTIONS,
   VocalContextAnalysisService,
-} from "./vocal-context.js";
+} from "./context/vocal-context.js";
 import {
   MAX_PROJECT_PAGE_ITEMS,
   SNAPSHOT_INCLUDE_KINDS,
   SNAPSHOT_PAGE_SIZE_POLICY,
   SNAPSHOT_SCOPE_KINDS,
   SnapshotService,
-} from "./snapshot.js";
+} from "./context/snapshot.js";
 import {
   MAX_STYLE_PROFILE_TARGETS,
   STYLE_PROFILE_LABEL_POLICY,
   STYLE_PROFILE_INCLUDES,
   StyleProfileService,
-} from "./style-profile.js";
-import { PipeRelay, resolvePipePaths } from "./transport-pipe.js";
-import { MAX_PIPE_FRAME_BYTES } from "./pipe-frame.js";
-import { VoiceProfileService } from "./voice-profile.js";
+} from "./domains/analysis/style-profile.js";
+import { PipeRelay, resolvePipePaths } from "./host/protocol/transport-pipe.js";
+import { MAX_PIPE_FRAME_BYTES } from "./host/protocol/pipe-frame.js";
+import { VoiceProfileService } from "./domains/voice/voice-profile.js";
 import {
   MAX_WORKFLOW_STEPS,
   WorkflowExecutor,
@@ -213,8 +213,8 @@ import {
   WORKFLOW_STEP_OPERATIONS,
   WORKFLOW_TIMEOUT_POLICY,
   WORKFLOW_UNDO_BOUNDARIES,
-} from "./workflow.js";
-import { encodeToolError, encodeToolResult } from "./mcp-result-encoder.js";
+} from "./execution/workflow.js";
+import { encodeToolError, encodeToolResult } from "./mcp/mcp-result-encoder.js";
 import {
   ArtifactStore,
   DEFAULT_ARTIFACT_PAGE_BYTES,
@@ -223,15 +223,15 @@ import {
   MIN_ARTIFACT_PAGE_BYTES,
   artifactReference,
   artifactResourceView,
-} from "./artifact-store.js";
-import { readArtifactOffsetPage } from "./artifact-read.js";
-import { PlanExecutionLedger } from "./plan-ledger.js";
-import { DESCRIBE_OPERATION_TOOL, createCompactFacade } from "./compact-facade.js";
-import { dedupeSchema } from "./schema-defs.js";
-import { jsonContentHash } from "./schema-identity.js";
-import { terminologyCatalog, terminologyEntry } from "./terminology.js";
-import { collectDoctorReport, summarizeHostProfiles } from "./doctor.js";
-import { loadRuntimeHostProfiles, selectRuntimeHostProfile } from "./runtime-host-profile.js";
+} from "./artifacts/artifact-store.js";
+import { readArtifactOffsetPage } from "./artifacts/artifact-read.js";
+import { PlanExecutionLedger } from "./execution/plan-ledger.js";
+import { DESCRIBE_OPERATION_TOOL, createCompactFacade } from "./mcp/compact-facade.js";
+import { dedupeSchema } from "./contracts/schema-defs.js";
+import { jsonContentHash } from "./contracts/schema-identity.js";
+import { terminologyCatalog, terminologyEntry } from "./mcp/terminology.js";
+import { collectDoctorReport, summarizeHostProfiles } from "./host/protocol/doctor.js";
+import { loadRuntimeHostProfiles, selectRuntimeHostProfile } from "./host/protocol/runtime-host-profile.js";
 
 // 单一接口版本来源：server info、capabilities、schema 资源和指南资源都引用它，
 // 避免升级时漏改其中一处。

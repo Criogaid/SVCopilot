@@ -4,7 +4,7 @@ import test from "node:test";
 import {
   analyzeVocalEventSequence,
   classifyVocalEvent,
-} from "../server/src/vocal-event-semantics.js";
+} from "../server/src/contracts/vocal-event-semantics.js";
 
 function note(lyrics, onsetBlick, durationBlick = 10) {
   return {

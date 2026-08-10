@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { codedError } from "../server/src/coded-error.js";
-import { isUnknownHostOutcomeError } from "../server/src/host-outcome.js";
+import { codedError } from "../server/src/foundation/coded-error.js";
+import { isUnknownHostOutcomeError } from "../server/src/host/protocol/host-outcome.js";
 
 // 「宿主结果不确定」判定的真值表。
 //
@@ -304,6 +304,7 @@ test("host-outcome.js is the only home for this judgement", async () => {
   const srcDir = fileURLToPath(new URL("../server/src/", import.meta.url));
 
   const offenders = [];
+  let scanned = 0;
   const walk = async (dir) => {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
@@ -311,14 +312,18 @@ test("host-outcome.js is the only home for this judgement", async () => {
         await walk(full);
         continue;
       }
-      if (!entry.name.endsWith(".js") || entry.name === "host-outcome.js") continue;
+      if (!entry.name.endsWith(".js")) continue;
+      const relative = path.relative(srcDir, full).replace(/\\/g, "/");
+      if (relative === "host/protocol/host-outcome.js") continue;
+      scanned += 1;
       const source = await readFile(full, "utf8");
       if (/function\s+isUnknown\w*OutcomeError\s*\(/.test(source)) {
-        offenders.push(path.relative(srcDir, full));
+        offenders.push(relative);
       }
     }
   };
   await walk(srcDir);
+  assert.ok(scanned > 0);
 
   assert.deepEqual(
     offenders,
@@ -339,7 +344,7 @@ test("every host error reaching these predicates already carries a structured co
   // 收敛时"code 优先、正则降级为兼容层"是安全的。
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(
-    new URL("../server/src/host-session.js", import.meta.url),
+    new URL("../server/src/host/protocol/host-session.js", import.meta.url),
     "utf8"
   );
   assert.match(

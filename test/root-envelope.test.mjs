@@ -21,8 +21,8 @@ import {
   classifyRootField,
   isStatuslessOperation,
   unregisteredRootFields,
-} from "../server/src/root-envelope.js";
-import { RESULT_STATUSES } from "../server/src/result-status.js";
+} from "../server/src/contracts/root-envelope.js";
+import { RESULT_STATUSES } from "../server/src/contracts/result-status.js";
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const serverScript = path.resolve(testDir, "..", "server", "src", "index.js");

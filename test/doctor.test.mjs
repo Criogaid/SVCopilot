@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 import { Client } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js";
 import { StdioClientTransport } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
 
-import { collectDoctorReport, summarizeHostProfiles } from "../server/src/doctor.js";
-import { resolvePipePaths } from "../server/src/transport-pipe.js";
+import { collectDoctorReport, summarizeHostProfiles } from "../server/src/host/protocol/doctor.js";
+import { resolvePipePaths } from "../server/src/host/protocol/transport-pipe.js";
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const serverScript = path.resolve(testDir, "..", "server", "src", "index.js");

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { StyleProfileService } from "../server/src/style-profile.js";
-import { SnapshotStore } from "../server/src/snapshot.js";
+import { StyleProfileService } from "../server/src/domains/analysis/style-profile.js";
+import { SnapshotStore } from "../server/src/context/snapshot.js";
 
 const Q = 705600000;
 

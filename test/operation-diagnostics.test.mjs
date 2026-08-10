@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createOperationDiagnostics } from "../server/src/operation-diagnostics.js";
+import { createOperationDiagnostics } from "../server/src/execution/operation-diagnostics.js";
 
 test("operation diagnostics separate queue, phases, and host method aggregates", async () => {
   let clock = 0;

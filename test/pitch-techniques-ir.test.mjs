@@ -3,27 +3,27 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { canonicalize, contentHash } from "../server/src/canonical-json.js";
-import { encodeToolError } from "../server/src/mcp-result-encoder.js";
-import { AUTOMATION_INTERPOLATION_METHODS } from "../server/src/pitch-techniques/automation-interpolation.js";
+import { canonicalize, contentHash } from "../server/src/foundation/canonical-json.js";
+import { encodeToolError } from "../server/src/mcp/mcp-result-encoder.js";
+import { AUTOMATION_INTERPOLATION_METHODS } from "../server/src/domains/pitch/techniques/automation-interpolation.js";
 import {
   captureRemediation,
   PITCH_TECHNIQUE_AUTOMATION_PARAMETERS,
   PITCH_TECHNIQUE_CAPTURE_INCLUDE,
   pitchTechniqueCaptureEvidenceRequired,
   requiredPitchTechniqueAutomationParameters,
-} from "../server/src/pitch-techniques/automation-baseline.js";
+} from "../server/src/domains/pitch/techniques/automation-baseline.js";
 import {
   sameTechniqueCents,
   sameTechniqueSeconds,
   TECHNIQUE_CENT_QUANTUM,
   TECHNIQUE_SECOND_QUANTUM,
-} from "../server/src/pitch-techniques/numeric-policy.js";
+} from "../server/src/domains/pitch/techniques/numeric-policy.js";
 import {
   canonicalizeTechniques as referenceCanonicalizeTechniques,
   SEMANTIC_NUMERIC_QUANTA as referenceSemanticNumericQuanta,
   TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA as referenceTechniqueIrNumericFieldSchema,
-} from "../server/src/pitch-techniques/model.js";
+} from "../server/src/domains/pitch/techniques/model.js";
 import {
   assertNormalizedTechniqueIr,
   canonicalizeTechniques,
@@ -35,7 +35,7 @@ import {
   TECHNIQUE_IR_MODEL_VERSION,
   TECHNIQUE_IR_SCHEMA_VERSION,
   TECHNIQUE_IR_TIME_DOMAIN,
-} from "../server/src/pitch-techniques/ir.js";
+} from "../server/src/domains/pitch/techniques/ir.js";
 
 function portamento(overrides = {}) {
   return {
@@ -87,7 +87,7 @@ test("automation interpolation methods have one ordered vocabulary", async () =>
   const path = await import("node:path");
   const { fileURLToPath } = await import("node:url");
   const srcDir = fileURLToPath(new URL("../server/src/", import.meta.url));
-  const owner = path.join(srcDir, "pitch-techniques", "automation-interpolation.js");
+  const owner = path.join(srcDir, "domains/pitch/techniques/automation-interpolation.js");
   const duplicate = /(?:new\s+Set\(|enum\s*:)\s*\[\s*"linear",\s*"cosine",\s*"cubic"\s*\]/;
   const offenders = [];
 
@@ -176,7 +176,7 @@ function techniqueIr(techniques = [portamento()]) {
 
 test("TechniqueIR production module stays pure and reuses the concentrated numeric registry", () => {
   const sourcePath = fileURLToPath(
-    new URL("../server/src/pitch-techniques/ir.js", import.meta.url),
+    new URL("../server/src/domains/pitch/techniques/ir.js", import.meta.url),
   );
   const source = readFileSync(sourcePath, "utf8");
   // 集中模型现在与 planner 同包（docs/ 不进 npm 包），因此这里断言的是包内相对路径。
@@ -217,12 +217,12 @@ test("pitch-technique second and cent fields retain their numeric precision", ()
 
 test("pitch-technique numeric policy has no local shadow constants", () => {
   const files = [
-    "pitch-correction-plan.js",
-    "pitch-gesture-plan.js",
-    "pitch-technique-analysis.js",
-    "pitch-techniques/model.js",
-    "pitch-techniques/pitch-delta-compiler.js",
-    "pitch-techniques/time-grid.js",
+    "domains/pitch/pitch-correction-plan.js",
+    "domains/pitch/pitch-gesture-plan.js",
+    "domains/pitch/pitch-technique-analysis.js",
+    "domains/pitch/techniques/model.js",
+    "domains/pitch/techniques/pitch-delta-compiler.js",
+    "domains/pitch/techniques/time-grid.js",
   ];
   const shadowDeclaration = /const\s+(?:CENT_QUANTUM|SECOND_QUANTUM|TIME_(?:EPSILON|TOLERANCE)_SECONDS)\s*=/;
   const offenders = [];
@@ -243,9 +243,9 @@ test("pitch-technique numeric policy has no local shadow constants", () => {
 
 test("pitch-technique second equality has one numeric-policy owner", () => {
   const files = [
-    "pitch-correction-plan.js",
-    "pitch-techniques/pitch-delta-compiler.js",
-    "pitch-techniques/time-grid.js",
+    "domains/pitch/pitch-correction-plan.js",
+    "domains/pitch/techniques/pitch-delta-compiler.js",
+    "domains/pitch/techniques/time-grid.js",
   ];
   const localDefinitions = [];
   const missingImports = [];
@@ -266,8 +266,8 @@ test("pitch-technique second equality has one numeric-policy owner", () => {
 
 test("pitch-technique cent equality has one numeric-policy owner", () => {
   const files = [
-    ["pitch-gesture-plan.js", "sameValue"],
-    ["pitch-techniques/pitch-delta-compiler.js", "sameCents"],
+    ["domains/pitch/pitch-gesture-plan.js", "sameValue"],
+    ["domains/pitch/techniques/pitch-delta-compiler.js", "sameCents"],
   ];
   const localDefinitions = [];
   const missingImports = [];
@@ -286,9 +286,9 @@ test("pitch-technique cent equality has one numeric-policy owner", () => {
 
 test("computed-pitch provenance has one derivation and validation owner", () => {
   const consumers = [
-    "pitch-correction-plan.js",
-    "pitch-gesture-plan.js",
-    "pitch-technique-analysis.js",
+    "domains/pitch/pitch-correction-plan.js",
+    "domains/pitch/pitch-gesture-plan.js",
+    "domains/pitch/pitch-technique-analysis.js",
   ];
   const localDefinitions = [];
   const missingImports = [];
@@ -304,13 +304,13 @@ test("computed-pitch provenance has one derivation and validation owner", () => 
   }
 
   const producer = readFileSync(
-    fileURLToPath(new URL("../server/src/musical-range.js", import.meta.url)),
+    fileURLToPath(new URL("../server/src/context/musical-range.js", import.meta.url)),
     "utf8",
   );
   assert.deepEqual(localDefinitions, []);
   assert.deepEqual(missingImports, []);
   assert.match(producer, /createComputedPitchProvenanceEvidence/);
-  assert.match(producer, /from "\.\/computed-pitch-provenance\.js"/);
+  assert.match(producer, /from "[^"]*computed-pitch-provenance\.js"/);
 });
 
 test("TechniqueIR materializes canonical values and returns a deeply frozen sealed IR", () => {
@@ -502,10 +502,10 @@ test("pitch-technique capture requirements have one owner", () => {
   });
 
   const sourceFiles = [
-    "pitch-gesture-plan.js",
-    "pitch-techniques/ir.js",
-    "pitch-techniques/host-interpolation.js",
-    "workflow-guide.js",
+    "domains/pitch/pitch-gesture-plan.js",
+    "domains/pitch/techniques/ir.js",
+    "domains/pitch/techniques/host-interpolation.js",
+    "mcp/workflow-guide.js",
   ];
   for (const file of sourceFiles) {
     const source = readFileSync(
@@ -517,7 +517,7 @@ test("pitch-technique capture requirements have one owner", () => {
 
   const ownerSource = readFileSync(
     fileURLToPath(
-      new URL("../server/src/pitch-techniques/automation-baseline.js", import.meta.url)
+      new URL("../server/src/domains/pitch/techniques/automation-baseline.js", import.meta.url)
     ),
     "utf8"
   );
@@ -525,7 +525,7 @@ test("pitch-technique capture requirements have one owner", () => {
   assert.equal(ownerSource.match(/"pitchDelta",\s*"vibratoEnv"/g)?.length, 1);
 
   const irSource = readFileSync(
-    fileURLToPath(new URL("../server/src/pitch-techniques/ir.js", import.meta.url)),
+    fileURLToPath(new URL("../server/src/domains/pitch/techniques/ir.js", import.meta.url)),
     "utf8"
   );
   assert.match(irSource, /requiredPitchTechniqueAutomationParameters\(/);
@@ -533,14 +533,14 @@ test("pitch-technique capture requirements have one owner", () => {
   assert.doesNotMatch(irSource, /function captureEvidenceRequired\(/);
 
   const plannerSource = readFileSync(
-    fileURLToPath(new URL("../server/src/pitch-gesture-plan.js", import.meta.url)),
+    fileURLToPath(new URL("../server/src/domains/pitch/pitch-gesture-plan.js", import.meta.url)),
     "utf8"
   );
   assert.doesNotMatch(plannerSource, /function captureEvidenceRequired\(/);
 
   const hostSource = readFileSync(
     fileURLToPath(
-      new URL("../server/src/pitch-techniques/host-interpolation.js", import.meta.url)
+      new URL("../server/src/domains/pitch/techniques/host-interpolation.js", import.meta.url)
     ),
     "utf8"
   );

@@ -9,9 +9,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { collectDoctorReport, summarizeHostProfiles } from "../server/src/doctor.js";
-import { apiManifest, apiManifestAvailable } from "../server/src/api-catalog.js";
-import { PipeRelay, resolvePipePaths } from "../server/src/transport-pipe.js";
+import { collectDoctorReport, summarizeHostProfiles } from "../server/src/host/protocol/doctor.js";
+import { apiManifest, apiManifestAvailable } from "../server/src/host/protocol/api-catalog.js";
+import { PipeRelay, resolvePipePaths } from "../server/src/host/protocol/transport-pipe.js";
 
 const toolsDir = path.dirname(fileURLToPath(import.meta.url));
 const moduleDir = path.resolve(toolsDir, "..", "server", "src");

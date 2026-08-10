@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { AuditionCompareService } from "../server/src/audition-compare.js";
-import { AuditionService } from "../server/src/audition.js";
+import { AuditionCompareService } from "../server/src/domains/audition/audition-compare.js";
+import { AuditionService } from "../server/src/domains/audition/audition.js";
 
 // P1-D 验收：既有版本的人类 A/B 试听编排。
 //

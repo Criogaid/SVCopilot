@@ -1,14 +1,14 @@
 import { performance } from "node:perf_hooks";
 
-import { deepFreezeJsonValue as deepFreeze } from "../../server/src/deep-freeze.js";
+import { deepFreezeJsonValue as deepFreeze } from "../../server/src/foundation/deep-freeze.js";
 import {
   FIT_RICHARDS_PARAMETER_NAMES,
   FIT_WORKER_NODE_ENGINE,
   fitRichardsSegment,
   fitWorkerResultHash,
   revalidateFitWorkerResult,
-} from "../../server/src/pitch-techniques/fit-worker.js";
-import { richardsTransition } from "../../server/src/pitch-techniques/richards.js";
+} from "../../server/src/domains/pitch/techniques/fit-worker.js";
+import { richardsTransition } from "../../server/src/domains/pitch/techniques/richards.js";
 import { loadPitchTechniqueCorpus } from "../../test/helpers/pitch-technique-corpus.mjs";
 
 export const FIT_BENCHMARK_SCHEMA_VERSION = 1;

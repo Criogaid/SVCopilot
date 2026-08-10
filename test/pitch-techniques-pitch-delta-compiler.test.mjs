@@ -3,16 +3,16 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { deepFreezeJsonValue as deepFreeze } from "../server/src/deep-freeze.js";
-import { decodeDense } from "../server/src/dense-codec.js";
-import { normalizeCurveInput } from "../server/src/parameter-curve.js";
+import { deepFreezeJsonValue as deepFreeze } from "../server/src/foundation/deep-freeze.js";
+import { decodeDense } from "../server/src/foundation/dense-codec.js";
+import { normalizeCurveInput } from "../server/src/domains/pitch/parameter-curve.js";
 import {
   compilePitchDeltaMutationPlan,
   compilePitchDeltaTransition,
   PITCH_DELTA_MAX_COMPILED_POINTS,
-} from "../server/src/pitch-techniques/pitch-delta-compiler.js";
-import { composeTechniqueContributions } from "../server/src/pitch-techniques/compose.js";
-import { normalizeTechniqueIr } from "../server/src/pitch-techniques/ir.js";
+} from "../server/src/domains/pitch/techniques/pitch-delta-compiler.js";
+import { composeTechniqueContributions } from "../server/src/domains/pitch/techniques/compose.js";
+import { normalizeTechniqueIr } from "../server/src/domains/pitch/techniques/ir.js";
 
 const DEFAULT_QUARTER_BLICK = 1_000;
 const DEFAULT_OFFSET_BLICK = 2_000;
@@ -565,7 +565,7 @@ test("pitchDelta compiler preserves null gaps as separate replace curves and bou
 
 test("pitchDelta compiler remains a pure T11 layer", () => {
   const sourcePath = fileURLToPath(
-    new URL("../server/src/pitch-techniques/pitch-delta-compiler.js", import.meta.url),
+    new URL("../server/src/domains/pitch/techniques/pitch-delta-compiler.js", import.meta.url),
   );
   const source = readFileSync(sourcePath, "utf8");
   assert.doesNotMatch(source, /from\s+["'][^"']*(?:artifact-store|snapshot|host-|session)[^"']*["']/i);

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ArtifactStore, planReference } from "../server/src/artifact-store.js";
-import { NotePatchService } from "../server/src/note-patch.js";
-import { buildPlanArtifact } from "../server/src/plan-reference.js";
-import { SnapshotService, SnapshotStore } from "../server/src/snapshot.js";
+import { ArtifactStore, planReference } from "../server/src/artifacts/artifact-store.js";
+import { NotePatchService } from "../server/src/domains/notes/note-patch.js";
+import { buildPlanArtifact } from "../server/src/execution/plan-reference.js";
+import { SnapshotService, SnapshotStore } from "../server/src/context/snapshot.js";
 
 // 独立的宿主模型：支持全部可 patch 字段、按 (方法, 调用序号) 注入失败，用于补偿回滚测试。
 function createPatchModel() {

@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { deepFreezeJsonValue } from "../server/src/deep-freeze.js";
-import { isPlainRecord, isRecord } from "../server/src/value-shape.js";
+import { deepFreezeJsonValue } from "../server/src/foundation/deep-freeze.js";
+import { isPlainRecord, isRecord } from "../server/src/contracts/value-shape.js";
 
 test("object predicates keep their loose and plain-record contracts distinct", () => {
   const nullPrototype = Object.create(null);
@@ -51,15 +51,15 @@ test("deep JSON freezing retains the established recursive contract", () => {
 
 test("deep JSON freezing has one owner and one intentional host-profile variant", () => {
   const consumers = [
-    "artifact-store.js",
-    "pitch-gesture-plan.js",
-    "terminology.js",
-    "pitch-techniques/automation-baseline.js",
-    "pitch-techniques/compose.js",
-    "pitch-techniques/fit-worker.js",
-    "pitch-techniques/host-interpolation.js",
-    "pitch-techniques/ir.js",
-    "pitch-techniques/pitch-delta-compiler.js",
+    "artifacts/artifact-store.js",
+    "domains/pitch/pitch-gesture-plan.js",
+    "mcp/terminology.js",
+    "domains/pitch/techniques/automation-baseline.js",
+    "domains/pitch/techniques/compose.js",
+    "domains/pitch/techniques/fit-worker.js",
+    "domains/pitch/techniques/host-interpolation.js",
+    "domains/pitch/techniques/ir.js",
+    "domains/pitch/techniques/pitch-delta-compiler.js",
   ];
   const offenders = [];
   for (const file of consumers) {
@@ -67,12 +67,12 @@ test("deep JSON freezing has one owner and one intentional host-profile variant"
       fileURLToPath(new URL(`../server/src/${file}`, import.meta.url)),
       "utf8",
     );
-    if (!source.includes("deep-freeze.js")) offenders.push(`${file}:missing-import`);
+    if (!source.includes("foundation/deep-freeze.js")) offenders.push(`${file}:missing-import`);
     if (/^function\s+deepFreeze\s*\(/m.test(source)) offenders.push(`${file}:local-copy`);
   }
 
   const hostProfileSource = readFileSync(
-    fileURLToPath(new URL("../server/src/runtime-host-profile.js", import.meta.url)),
+    fileURLToPath(new URL("../server/src/host/protocol/runtime-host-profile.js", import.meta.url)),
     "utf8",
   );
   assert.deepEqual(offenders, []);
@@ -92,7 +92,7 @@ test("deep JSON freezing has one owner and one intentional host-profile variant"
       fileURLToPath(new URL(`../tools/lib/${file}`, import.meta.url)),
       "utf8",
     );
-    if (!source.includes("server/src/deep-freeze.js")) toolOffenders.push(`${file}:missing-import`);
+    if (!source.includes("server/src/foundation/deep-freeze.js")) toolOffenders.push(`${file}:missing-import`);
     if (/^function\s+deepFreeze\s*\(/m.test(source)) toolOffenders.push(`${file}:local-copy`);
   }
   assert.deepEqual(toolOffenders, []);
@@ -108,7 +108,7 @@ test("deep JSON freezing has one owner and one intentional host-profile variant"
       fileURLToPath(new URL(`../test/${file}`, import.meta.url)),
       "utf8",
     );
-    if (!source.includes("server/src/deep-freeze.js")) {
+    if (!source.includes("server/src/foundation/deep-freeze.js")) {
       testOffenders.push(`${file}:missing-import`);
     }
     if (/^function\s+deepFreeze\s*\(/m.test(source)) {

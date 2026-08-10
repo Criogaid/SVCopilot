@@ -4,7 +4,7 @@ import test from "node:test";
 import { once } from "node:events";
 
 import "./helpers/pipe-namespace.mjs";
-import { PipeRelay, resolvePipePaths } from "../server/src/transport-pipe.js";
+import { PipeRelay, resolvePipePaths } from "../server/src/host/protocol/transport-pipe.js";
 
 test("transport uses one fixed data-pipe pair without a session namespace", () => {
   // 正式安装不设置 SV_COPILOT_PIPE_NAMESPACE，管道名必须恰好是这一对。

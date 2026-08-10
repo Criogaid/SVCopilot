@@ -14,8 +14,8 @@ import { Client } from "../server/node_modules/@modelcontextprotocol/sdk/dist/es
 import { StdioClientTransport } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
 
 import { TOOLS } from "../server/src/index.js";
-import { buildOperationCatalog } from "../server/src/operation-catalog.js";
-import { READ_NOTE_FINGERPRINTS_V1 } from "../server/src/note-fingerprint-reader.js";
+import { buildOperationCatalog } from "../server/src/mcp/operation-catalog.js";
+import { READ_NOTE_FINGERPRINTS_V1 } from "../server/src/domains/notes/note-fingerprint-reader.js";
 import {
   BANNED_REQUEST_FIELDS,
   COMPACT_MAX_BYTES,
@@ -25,7 +25,7 @@ import {
   allowedEchoReason,
   buildSurfaceIoPolicies,
   isAllowedEcho,
-} from "../server/src/surface-io-policy.js";
+} from "../server/src/contracts/surface-io-policy.js";
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const serverScript = path.resolve(testDir, "..", "server", "src", "index.js");
@@ -257,13 +257,22 @@ test("the registry is audit-only and never imported by a handler", async () => {
   // 而且 policy 表本来只是给门禁看的。
   const { readFile, readdir } = await import("node:fs/promises");
   const srcDir = path.resolve(testDir, "..", "server", "src");
-  const files = (await readdir(srcDir)).filter(
-    (name) => name.endsWith(".js") && name !== "surface-io-policy.js"
-  );
+  const sourceFiles = [];
+  const walk = async (dir) => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) await walk(full);
+      else if (entry.name.endsWith(".js")) sourceFiles.push(full);
+    }
+  };
+  await walk(srcDir);
+  assert.ok(sourceFiles.length > 0);
   const importers = [];
-  for (const name of files) {
-    const source = await readFile(path.join(srcDir, name), "utf8");
-    if (source.includes("surface-io-policy.js")) importers.push(name);
+  for (const file of sourceFiles) {
+    const relative = path.relative(srcDir, file).replace(/\\/g, "/");
+    if (relative === "contracts/surface-io-policy.js") continue;
+    const source = await readFile(file, "utf8");
+    if (source.includes("contracts/surface-io-policy.js")) importers.push(relative);
   }
   assert.deepEqual(
     importers,

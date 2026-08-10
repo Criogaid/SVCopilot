@@ -30,9 +30,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { Client } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js";
 import { StdioClientTransport } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
 
-import { DESCRIBE_OPERATION_TOOL } from "../server/src/compact-facade.js";
-import { facadeForTool, operationNameForTool } from "../server/src/operation-catalog.js";
-import { isErrorStatus } from "../server/src/mcp-result-encoder.js";
+import { DESCRIBE_OPERATION_TOOL } from "../server/src/mcp/compact-facade.js";
+import { facadeForTool, operationNameForTool } from "../server/src/mcp/operation-catalog.js";
+import { isErrorStatus } from "../server/src/mcp/mcp-result-encoder.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.join(HERE, "out");

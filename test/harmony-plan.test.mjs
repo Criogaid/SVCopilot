@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { HarmonyPlanService } from "../server/src/harmony-plan.js";
-import { SnapshotStore } from "../server/src/snapshot.js";
+import { HarmonyPlanService } from "../server/src/domains/harmony/harmony-plan.js";
+import { SnapshotStore } from "../server/src/context/snapshot.js";
 import {
   createPlannerService,
   sealedPlannerRequest as sealedRequest,

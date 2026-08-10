@@ -7,7 +7,7 @@ import {
   isErrorStatus,
   measureToolEnvelope,
   summarizeLine,
-} from "../server/src/mcp-result-encoder.js";
+} from "../server/src/mcp/mcp-result-encoder.js";
 
 // 成功结果：content 只有一行摘要，绝不复制完整 payload。
 {

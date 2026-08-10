@@ -4,19 +4,19 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { ExecutionCoordinator } from "../server/src/execution-coordinator.js";
-import { HostSession } from "../server/src/host-session.js";
-import { LyricsService } from "../server/src/lyrics.js";
+import { ExecutionCoordinator } from "../server/src/execution/execution-coordinator.js";
+import { HostSession } from "../server/src/host/protocol/host-session.js";
+import { LyricsService } from "../server/src/domains/lyrics/lyrics.js";
 import {
   normalizeProcessingWaitTiming,
   PROCESSING_WAIT_TIMING_POLICY,
   ProcessingService,
   waitForProcessing,
-} from "../server/src/processing.js";
-import { SnapshotService, SnapshotStore, createHostScope } from "../server/src/snapshot.js";
-import { rollbackError, undoEvidence } from "../server/src/transaction-evidence.js";
-import { decodeWireValue, getWireArrayMetadata } from "../server/src/wire-codec.js";
-import { WorkflowExecutor, validatePlan } from "../server/src/workflow.js";
+} from "../server/src/execution/processing.js";
+import { SnapshotService, SnapshotStore, createHostScope } from "../server/src/context/snapshot.js";
+import { rollbackError, undoEvidence } from "../server/src/contracts/transaction-evidence.js";
+import { decodeWireValue, getWireArrayMetadata } from "../server/src/host/protocol/wire-codec.js";
+import { WorkflowExecutor, validatePlan } from "../server/src/execution/workflow.js";
 
 test("transaction evidence preserves Undo boundary and rollback error semantics", () => {
   assert.deepEqual(undoEvidence(0), {
@@ -53,13 +53,13 @@ test("transaction evidence preserves Undo boundary and rollback error semantics"
 
 test("transaction evidence consumers reuse one owner", () => {
   const undoConsumers = [
-    "lyrics.js",
-    "note-structure.js",
-    "note-patch.js",
-    "parameter-curve.js",
-    "workflow.js",
+    "domains/lyrics/lyrics.js",
+    "domains/notes/note-structure.js",
+    "domains/notes/note-patch.js",
+    "domains/pitch/parameter-curve.js",
+    "execution/workflow.js",
   ];
-  const rollbackConsumers = ["note-structure.js", "parameter-curve.js", "pitch-control-patch.js"];
+  const rollbackConsumers = ["domains/notes/note-structure.js", "domains/pitch/parameter-curve.js", "domains/pitch/pitch-control-patch.js"];
   const localOwners = [];
   const missingImports = [];
   for (const file of new Set([...undoConsumers, ...rollbackConsumers])) {
@@ -68,7 +68,7 @@ test("transaction evidence consumers reuse one owner", () => {
       "utf8",
     );
     if (/function\s+(?:undoEvidence|rollbackError)\s*\(/.test(source)) localOwners.push(file);
-    if (!source.includes("transaction-evidence.js")) missingImports.push(file);
+    if (!source.includes("contracts/transaction-evidence.js")) missingImports.push(file);
   }
   assert.deepEqual(localOwners, []);
   assert.deepEqual(missingImports, []);

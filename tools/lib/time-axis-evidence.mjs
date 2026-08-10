@@ -1,6 +1,6 @@
 import { sha256ColonFromText, stableStringify } from "./stable-json.mjs";
-import { blickAtSeconds, secondsAtBlick } from "../../server/src/musical-time.js";
-import { deepFreezeJsonValue as deepFreeze } from "../../server/src/deep-freeze.js";
+import { blickAtSeconds, secondsAtBlick } from "../../server/src/foundation/musical-time.js";
+import { deepFreezeJsonValue as deepFreeze } from "../../server/src/foundation/deep-freeze.js";
 
 export const TIME_AXIS_EVIDENCE_KIND = "svcopilot-time-axis-evidence";
 export const TIME_AXIS_EVIDENCE_SCHEMA_VERSION = "1.0.0";

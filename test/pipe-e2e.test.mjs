@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { PipeRelay } from "../server/src/transport-pipe.js";
+import { PipeRelay } from "../server/src/host/protocol/transport-pipe.js";
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const productDir = path.resolve(testDir, "..", "..");

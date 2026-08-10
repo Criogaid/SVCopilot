@@ -8,7 +8,7 @@ import {
   MAX_CONTEXT_TTL_MS,
   SnapshotStore,
   unknownContextError,
-} from "../server/src/snapshot.js";
+} from "../server/src/context/snapshot.js";
 
 function clock(start = 1_000) {
   const state = { now: start };

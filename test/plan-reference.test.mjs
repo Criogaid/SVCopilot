@@ -1,14 +1,14 @@
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { ArtifactStore } from "../server/src/artifact-store.js";
+import { ArtifactStore } from "../server/src/artifacts/artifact-store.js";
 import {
   buildPlanArtifact as buildPlanArtifactRaw,
   resolvePlanReference,
-} from "../server/src/plan-reference.js";
-import { planExecutionOptionsFor } from "../server/src/plan-execution-policy.js";
-import { SnapshotStore } from "../server/src/snapshot.js";
-import { PlanExecutionLedger } from "../server/src/plan-ledger.js";
+} from "../server/src/execution/plan-reference.js";
+import { planExecutionOptionsFor } from "../server/src/execution/plan-execution-policy.js";
+import { SnapshotStore } from "../server/src/context/snapshot.js";
+import { PlanExecutionLedger } from "../server/src/execution/plan-ledger.js";
 
 const sessionId = "sess_plan";
 
@@ -197,7 +197,7 @@ function buildPlanArtifact(options) {
   }
 
   const source = readFileSync(
-    fileURLToPath(new URL("../server/src/plan-reference.js", import.meta.url)),
+    fileURLToPath(new URL("../server/src/execution/plan-reference.js", import.meta.url)),
     "utf8"
   );
   assert.match(source, /const allowed = planExecutionOptionsFor\(targetTool\)/);

@@ -5,8 +5,8 @@ import {
   COMPARE_ANALYSIS_DEFAULTS,
   ComputedPitchCompareService,
   detectVibrato,
-} from "../server/src/computed-pitch-compare.js";
-import { SnapshotStore } from "../server/src/snapshot.js";
+} from "../server/src/domains/pitch/computed-pitch-compare.js";
+import { SnapshotStore } from "../server/src/context/snapshot.js";
 
 const Q = 705600000;
 

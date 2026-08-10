@@ -9,98 +9,98 @@ import { Client } from "../server/node_modules/@modelcontextprotocol/sdk/dist/es
 import { StdioClientTransport } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
 import AjvModule from "../server/node_modules/ajv/dist/ajv.js";
 
-import { API_SEARCH_LIMIT_POLICY } from "../server/src/api-catalog.js";
-import { ArtifactStore } from "../server/src/artifact-store.js";
+import { API_SEARCH_LIMIT_POLICY } from "../server/src/host/protocol/api-catalog.js";
+import { ArtifactStore } from "../server/src/artifacts/artifact-store.js";
 import {
   AUDITION_PLAYBACK_STATUSES,
   AUDITION_START_REQUEST_POLICY,
-} from "../server/src/audition.js";
+} from "../server/src/domains/audition/audition.js";
 import {
   AUDITION_COMPARE_REQUEST_POLICY,
   AUDITION_COMPARE_VARIANT_LABELS,
-} from "../server/src/audition-compare.js";
+} from "../server/src/domains/audition/audition-compare.js";
 import {
   BAKE_COMPUTED_PITCH_REQUEST_POLICY,
   BAKE_PITCH_DELTA_HANDLINGS,
   BAKE_STRATEGIES,
-} from "../server/src/bake-computed-pitch.js";
+} from "../server/src/domains/notes/bake-computed-pitch.js";
 import {
   DESCRIBE_OPERATION_TOOL,
   MAX_DESCRIBE_OPERATIONS,
-} from "../server/src/compact-facade.js";
-import { operationNameForTool } from "../server/src/operation-catalog.js";
+} from "../server/src/mcp/compact-facade.js";
+import { operationNameForTool } from "../server/src/mcp/operation-catalog.js";
 import {
   DENSE_CODEC_LIMITS,
   DENSE_COLUMN_TYPES,
   DENSE_ENCODINGS,
   encodeDense,
-} from "../server/src/dense-codec.js";
+} from "../server/src/foundation/dense-codec.js";
 import {
   COMPARE_ANALYSIS_DEFAULTS,
   COMPUTED_PITCH_COMPARE_MODES,
   COMPUTED_PITCH_COMPARE_REQUEST_POLICY,
-} from "../server/src/computed-pitch-compare.js";
+} from "../server/src/domains/pitch/computed-pitch-compare.js";
 import {
   EXPRESSION_PLAN_REQUEST_POLICY,
   ExpressionPlanService,
-} from "../server/src/expression-plan.js";
+} from "../server/src/domains/expression/expression-plan.js";
 import {
   HAIRPIN_AMOUNT_POLICY,
   HAIRPIN_PEAK_POLICY,
-} from "../server/src/expression-gestures.js";
+} from "../server/src/domains/expression/expression-gestures.js";
 import {
   MAX_EXPECTED_NOTES_PER_TRANSACTION,
   normalizeExpectedNotes,
-} from "../server/src/expected-note-fingerprint.js";
+} from "../server/src/domains/notes/expected-note-fingerprint.js";
 import {
   HARMONY_KEY_MODES,
   HARMONY_REQUEST_POLICY,
   HarmonyPlanService,
-} from "../server/src/harmony-plan.js";
+} from "../server/src/domains/harmony/harmony-plan.js";
 import {
   COMPUTED_PITCH_SAMPLING_FIELDS,
   COMPUTED_PITCH_SAMPLING_POLICY,
   RANGE_INCLUDE_KINDS,
   RANGE_PAGE_LIMITS,
   RANGE_REQUEST_LIMITS,
-} from "../server/src/musical-range.js";
+} from "../server/src/context/musical-range.js";
 import {
   MAX_LYRIC_TEXT_LENGTH,
   LyricAlignService,
-} from "../server/src/lyric-align.js";
-import { NOTE_INDEX_SCHEMA } from "../server/src/note-index.js";
-import { NOTE_FINGERPRINT_FIELDS } from "../server/src/note-fingerprint-reader.js";
-import { MAX_PATCHES } from "../server/src/note-patch.js";
+} from "../server/src/domains/lyrics/lyric-align.js";
+import { NOTE_INDEX_SCHEMA } from "../server/src/domains/notes/note-index.js";
+import { NOTE_FINGERPRINT_FIELDS } from "../server/src/domains/notes/note-fingerprint-reader.js";
+import { MAX_PATCHES } from "../server/src/domains/notes/note-patch.js";
 import {
   MAX_OPERATIONS,
   NOTE_LYRICS_JOIN_POLICIES,
   NOTE_STRUCTURE_OPERATION_TYPES,
-} from "../server/src/note-structure.js";
-import { MUTATION_ACTIONS } from "../server/src/mutation-action.js";
-import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/plan-envelope.js";
-import { PHRASE_EDIT_REQUEST_LIMITS } from "../server/src/phrase-edit.js";
+} from "../server/src/domains/notes/note-structure.js";
+import { MUTATION_ACTIONS } from "../server/src/execution/mutation-action.js";
+import { buildApplyEnvelope, sealApplyEnvelope } from "../server/src/execution/plan-envelope.js";
+import { PHRASE_EDIT_REQUEST_LIMITS } from "../server/src/domains/notes/phrase-edit.js";
 import {
   normalizePhraseGapQuarter,
   PHRASE_GAP_QUARTER_POLICY,
-} from "../server/src/phrase-segmentation.js";
+} from "../server/src/domains/analysis/phrase-segmentation.js";
 import {
   HARMONIC_WINDOW_SIZES,
   PHRASE_ANALYSIS_OPTION_POLICY,
-} from "../server/src/phrase-analysis.js";
-import { PITCH_CORRECTION_REQUEST_POLICY } from "../server/src/pitch-correction-plan.js";
+} from "../server/src/domains/analysis/phrase-analysis.js";
+import { PITCH_CORRECTION_REQUEST_POLICY } from "../server/src/domains/pitch/pitch-correction-plan.js";
 import {
   PITCH_GESTURE_REQUEST_POLICY,
   PitchGesturePlanService,
   TRANSIENT_INTENTS,
   TRANSIENT_TAIL_POLICIES,
-} from "../server/src/pitch-gesture-plan.js";
-import { PITCH_TECHNIQUE_ANALYSIS_DEFAULTS } from "../server/src/pitch-technique-analysis.js";
+} from "../server/src/domains/pitch/pitch-gesture-plan.js";
+import { PITCH_TECHNIQUE_ANALYSIS_DEFAULTS } from "../server/src/domains/pitch/pitch-technique-analysis.js";
 import {
   HOST_INTERPOLATION_MAX_ADAPTIVE_MIDPOINTS,
   HOST_INTERPOLATION_MAX_MANDATORY_SAMPLES,
-} from "../server/src/pitch-techniques/host-interpolation.js";
-import { TECHNIQUE_IR_MAX_TECHNIQUES } from "../server/src/pitch-techniques/ir.js";
-import { CANONICAL_PHASE_LIMIT_RAD } from "../server/src/pitch-techniques/model.js";
+} from "../server/src/domains/pitch/techniques/host-interpolation.js";
+import { TECHNIQUE_IR_MAX_TECHNIQUES } from "../server/src/domains/pitch/techniques/ir.js";
+import { CANONICAL_PHASE_LIMIT_RAD } from "../server/src/domains/pitch/techniques/model.js";
 import {
   CURVE_COORDINATES,
   CURVE_EDIT_MODES,
@@ -111,35 +111,35 @@ import {
   NOTE_GAP_POSITIONS,
   PARAMETER_CURVE_READ_POLICY,
   PARAMETER_CURVE_WRITE_POLICY,
-} from "../server/src/parameter-curve.js";
-import { SHARED_TARGET_CONFIRMATION_POLICY } from "../server/src/shared-target.js";
-import { PITCH_CONTROL_LIMITS } from "../server/src/pitch-control.js";
-import { PITCH_CONTROL_WAIT_KINDS } from "../server/src/pitch-control-patch.js";
-import { planExecutionOptionsFor } from "../server/src/plan-execution-policy.js";
+} from "../server/src/domains/pitch/parameter-curve.js";
+import { SHARED_TARGET_CONFIRMATION_POLICY } from "../server/src/context/shared-target.js";
+import { PITCH_CONTROL_LIMITS } from "../server/src/domains/pitch/pitch-control.js";
+import { PITCH_CONTROL_WAIT_KINDS } from "../server/src/domains/pitch/pitch-control-patch.js";
+import { planExecutionOptionsFor } from "../server/src/execution/plan-execution-policy.js";
 import {
   COMPUTED_PITCH_WAIT_KINDS,
   MUTATION_PROCESSING_WAIT_KINDS,
   PROCESSING_KINDS,
   PROCESSING_WAIT_KINDS,
-} from "../server/src/processing.js";
+} from "../server/src/execution/processing.js";
 import {
   QuantizePlanService,
   QUANTIZE_OPTION_POLICY,
-} from "../server/src/quantize-plan.js";
-import { MAX_SELECTION_NOTE_IDS } from "../server/src/selection.js";
+} from "../server/src/domains/notes/quantize-plan.js";
+import { MAX_SELECTION_NOTE_IDS } from "../server/src/context/selection.js";
 import {
   EDITABLE_GROUP_CONTEXT_KINDS,
   isEditableGroupSnapshotContext,
   SNAPSHOT_INCLUDE_KINDS,
   SNAPSHOT_PAGE_SIZE_POLICY,
   SNAPSHOT_SCOPE_KINDS,
-} from "../server/src/snapshot.js";
-import { SnapshotStore } from "../server/src/snapshot.js";
+} from "../server/src/context/snapshot.js";
+import { SnapshotStore } from "../server/src/context/snapshot.js";
 import {
   MAX_STYLE_PROFILE_TARGETS,
   STYLE_PROFILE_LABEL_POLICY,
-} from "../server/src/style-profile.js";
-import { VOCAL_CONTEXT_BUDGET_POLICY } from "../server/src/vocal-context.js";
+} from "../server/src/domains/analysis/style-profile.js";
+import { VOCAL_CONTEXT_BUDGET_POLICY } from "../server/src/context/vocal-context.js";
 import {
   MAX_WORKFLOW_STEPS,
   WORKFLOW_EXPECTATION_OPERATORS,
@@ -148,7 +148,7 @@ import {
   WORKFLOW_STEP_OPERATIONS,
   WORKFLOW_TIMEOUT_POLICY,
   WORKFLOW_UNDO_BOUNDARIES,
-} from "../server/src/workflow.js";
+} from "../server/src/execution/workflow.js";
 
 // 跨层契约回归：规划器产出的 planRef 请求和 Artifact 内封存的 mutationRequest
 // 都必须能通过真实 MCP 服务器对下游工具公布的 inputSchema——
@@ -498,7 +498,7 @@ test("computed-pitch compare request policy owns runtime bounds and served schem
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "computed-pitch-compare.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/pitch/computed-pitch-compare.js"),
     "utf8"
   );
   const toolSource = indexSource.slice(
@@ -615,7 +615,7 @@ test("bake-computed-pitch request policy owns runtime bounds and served schema",
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "bake-computed-pitch.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/notes/bake-computed-pitch.js"),
     "utf8"
   );
   const toolSource = indexSource.slice(
@@ -666,7 +666,7 @@ test("pitch-technique candidate limits have one runtime and schema owner", async
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "pitch-technique-analysis.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/pitch/pitch-technique-analysis.js"),
     "utf8"
   );
   const toolSource = indexSource.slice(
@@ -737,7 +737,7 @@ test("audition-compare request policy owns runtime bounds and served schema", as
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "audition-compare.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/audition/audition-compare.js"),
     "utf8"
   );
   const toolSource = indexSource.slice(
@@ -789,7 +789,7 @@ test("lyric alignment text length has one runtime and schema owner", async () =>
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "lyric-align.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/lyrics/lyric-align.js"),
     "utf8"
   );
   const toolSource = indexSource.slice(
@@ -818,7 +818,7 @@ test("snapshot page-size policy owns runtime bounds and served schema", async ()
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "snapshot.js"),
+    path.resolve(testDir, "..", "server", "src", "context/snapshot.js"),
     "utf8"
   );
   const toolSource = indexSource.slice(
@@ -858,7 +858,7 @@ test("dense codec vocabularies and limits own runtime validation and served sche
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "dense-codec.js"),
+    path.resolve(testDir, "..", "server", "src", "foundation/dense-codec.js"),
     "utf8"
   );
   const schemaSource = indexSource.slice(
@@ -1037,7 +1037,7 @@ test("served note indexes enforce non-negative safe-integer bounds", async () =>
 test("public note-index schemas have one source owner", () => {
   const indexSource = readFileSync(serverScript, "utf8");
   const fingerprintSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "expected-note-fingerprint.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/notes/expected-note-fingerprint.js"),
     "utf8"
   );
 
@@ -1081,7 +1081,7 @@ test("curve read point limits have one runtime and schema owner", () => {
   });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "parameter-curve.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/pitch/parameter-curve.js"), "utf8");
   assert.match(serviceSource, /PARAMETER_CURVE_READ_POLICY\.maxPoints/);
   assert.match(serviceSource, /maxPointsPolicy\.default/);
 
@@ -1126,11 +1126,17 @@ test("pitch-gesture planner and schema use the canonical technique limits", asyn
 
   const indexSource = readFileSync(serverScript, "utf8");
   const plannerSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "pitch-gesture-plan.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/pitch/pitch-gesture-plan.js"),
     "utf8"
   );
   const hostInterpolationSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "pitch-techniques", "host-interpolation.js"),
+    path.resolve(
+      testDir,
+      "..",
+      "server",
+      "src",
+      "domains/pitch/techniques/host-interpolation.js"
+    ),
     "utf8"
   );
   assert.match(
@@ -1291,7 +1297,7 @@ test("pitch gesture request policy owns runtime validation, defaults, and served
   });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const plannerSource = readFileSync(path.join(sourceDir, "pitch-gesture-plan.js"), "utf8");
+  const plannerSource = readFileSync(path.join(sourceDir, "domains/pitch/pitch-gesture-plan.js"), "utf8");
   for (const pattern of [
     /PITCH_GESTURE_REQUEST_POLICY\.retainCorrectionTarget\.default/,
     /PITCH_GESTURE_REQUEST_POLICY\.constraints/,
@@ -1344,11 +1350,11 @@ test("served request cardinalities use their service runtime owners", async () =
   }
 
   const runtimeOwners = [
-    ["workflow.js", /request\.steps\.length > MAX_WORKFLOW_STEPS/],
-    ["note-patch.js", /request\.patches\.length > MAX_PATCHES/],
-    ["note-structure.js", /request\.operations\.length > MAX_OPERATIONS/],
-    ["style-profile.js", /request\.targets\.length > MAX_STYLE_PROFILE_TARGETS/],
-    ["selection.js", /value\.length > MAX_SELECTION_NOTE_IDS/],
+    ["execution/workflow.js", /request\.steps\.length > MAX_WORKFLOW_STEPS/],
+    ["domains/notes/note-patch.js", /request\.patches\.length > MAX_PATCHES/],
+    ["domains/notes/note-structure.js", /request\.operations\.length > MAX_OPERATIONS/],
+    ["domains/analysis/style-profile.js", /request\.targets\.length > MAX_STYLE_PROFILE_TARGETS/],
+    ["context/selection.js", /value\.length > MAX_SELECTION_NOTE_IDS/],
   ];
   for (const [file, pattern] of runtimeOwners) {
     const source = readFileSync(
@@ -1375,7 +1381,7 @@ test("style label length has one runtime and schema owner", () => {
   assert.deepEqual(STYLE_PROFILE_LABEL_POLICY, { minLength: 1, maxLength: 64 });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "style-profile.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/analysis/style-profile.js"), "utf8");
   assert.match(serviceSource, /target\.label\.length < STYLE_PROFILE_LABEL_POLICY\.minLength/);
   assert.match(serviceSource, /target\.label\.length > STYLE_PROFILE_LABEL_POLICY\.maxLength/);
 
@@ -1398,7 +1404,7 @@ test("phrase-edit request cardinalities have one transaction owner", async () =>
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "phrase-edit.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/notes/phrase-edit.js"),
     "utf8"
   );
   assert.match(indexSource, /maxItems: PHRASE_EDIT_REQUEST_LIMITS\.notePatches/);
@@ -1445,7 +1451,7 @@ test("quantize options have one runtime and schema owner", () => {
   });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "quantize-plan.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/notes/quantize-plan.js"), "utf8");
   assert.match(serviceSource, /strengthPolicy\.exclusiveMinimum/);
   assert.match(serviceSource, /swingPolicy\.minimum/);
   assert.match(
@@ -1489,7 +1495,7 @@ test("expression request policy owns runtime validation and served schema", asyn
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "expression-plan.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/expression/expression-plan.js"),
     "utf8"
   );
   assert.match(
@@ -1544,8 +1550,8 @@ test("hairpin values have one validator, compiler, and schema owner", () => {
   });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const validatorSource = readFileSync(path.join(sourceDir, "expression-gestures.js"), "utf8");
-  const compilerSource = readFileSync(path.join(sourceDir, "expression-plan.js"), "utf8");
+  const validatorSource = readFileSync(path.join(sourceDir, "domains/expression/expression-gestures.js"), "utf8");
+  const compilerSource = readFileSync(path.join(sourceDir, "domains/expression/expression-plan.js"), "utf8");
   assert.match(validatorSource, /HAIRPIN_PEAK_POLICY\.minimum/);
   assert.match(validatorSource, /HAIRPIN_AMOUNT_POLICY\[parameter\]/);
   assert.match(compilerSource, /HAIRPIN_PEAK_POLICY\.default/);
@@ -1572,7 +1578,7 @@ test("vocal-context budget policy owns defaults, bounds, and served schema", asy
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "vocal-context.js"),
+    path.resolve(testDir, "..", "server", "src", "context/vocal-context.js"),
     "utf8"
   );
   assert.equal(
@@ -1621,7 +1627,7 @@ test("pitch-correction request policy owns runtime validation and served schema"
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "pitch-correction-plan.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/pitch/pitch-correction-plan.js"),
     "utf8"
   );
   assert.equal(
@@ -1691,9 +1697,9 @@ test("expectedNotes normalization rejects incomplete, duplicate, and oversized g
 });
 
 test("expectedNotes fingerprint semantics have one runtime owner", () => {
-  for (const file of ["parameter-curve.js", "pitch-control-patch.js"]) {
+  for (const file of ["domains/pitch/parameter-curve.js", "domains/pitch/pitch-control-patch.js"]) {
     const source = readFileSync(path.resolve(testDir, "..", "server", "src", file), "utf8");
-    assert.match(source, /import \{ normalizeExpectedNotes \} from "\.\/expected-note-fingerprint\.js";/);
+    assert.match(source, /import \{ normalizeExpectedNotes \} from "[^"]*expected-note-fingerprint\.js";/);
     assert.doesNotMatch(source, /function\s+normalizeExpectedNotes\s*\(/);
   }
 });
@@ -1728,11 +1734,11 @@ test("served processing wait timings retain one public range", async () => {
 
 test("processing wait timing has one runtime and schema owner", () => {
   const consumerFiles = [
-    "lyrics.js",
-    "note-patch.js",
-    "note-structure.js",
-    "phrase-edit.js",
-    "pitch-control-patch.js",
+    "domains/lyrics/lyrics.js",
+    "domains/notes/note-patch.js",
+    "domains/notes/note-structure.js",
+    "domains/notes/phrase-edit.js",
+    "domains/pitch/pitch-control-patch.js",
   ];
   const offenders = [];
   for (const file of consumerFiles) {
@@ -1792,27 +1798,27 @@ test("processing wait kinds have one runtime and schema owner", async () => {
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  for (const file of ["lyrics.js", "note-patch.js", "note-structure.js", "phrase-edit.js"]) {
+  for (const file of ["domains/lyrics/lyrics.js", "domains/notes/note-patch.js", "domains/notes/note-structure.js", "domains/notes/phrase-edit.js"]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
     assert.match(source, /MUTATION_PROCESSING_WAIT_KINDS\.includes\(waitFor\)/, file);
     assert.doesNotMatch(source, /\["none", "phonemes", "computedAttributes"\]/, file);
   }
-  const processingSource = readFileSync(path.join(sourceDir, "processing.js"), "utf8");
+  const processingSource = readFileSync(path.join(sourceDir, "execution/processing.js"), "utf8");
   const processingPolicySource = readFileSync(
-    path.join(sourceDir, "processing-policy.js"),
+    path.join(sourceDir, "contracts/processing-policy.js"),
     "utf8"
   );
   const planExecutionPolicySource = readFileSync(
-    path.join(sourceDir, "plan-execution-policy.js"),
+    path.join(sourceDir, "execution/plan-execution-policy.js"),
     "utf8"
   );
   assert.match(processingSource, /PROCESSING_KINDS\.includes\(kind\)/);
-  assert.match(processingSource, /from "\.\/processing-policy\.js"/);
+  assert.match(processingSource, /from "[^"]*contracts\/processing-policy\.js"/);
   assert.doesNotMatch(processingPolicySource, /^import /m);
-  assert.match(planExecutionPolicySource, /from "\.\/processing-policy\.js"/);
+  assert.match(planExecutionPolicySource, /from "[^"]*contracts\/processing-policy\.js"/);
   assert.doesNotMatch(planExecutionPolicySource, /from "\.\/processing\.js"/);
   const pitchControlSource = readFileSync(
-    path.join(sourceDir, "pitch-control-patch.js"),
+    path.join(sourceDir, "domains/pitch/pitch-control-patch.js"),
     "utf8"
   );
   assert.match(pitchControlSource, /PITCH_CONTROL_WAIT_KINDS\.includes\(waitFor\)/);
@@ -1877,7 +1883,7 @@ test("computed-pitch sampling fields and minimums have one runtime and schema ow
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const rangeSource = readFileSync(path.join(sourceDir, "musical-range.js"), "utf8");
+  const rangeSource = readFileSync(path.join(sourceDir, "context/musical-range.js"), "utf8");
   assert.match(rangeSource, /assertKnownKeys\(\s*request\.computedPitchSampling,\s*COMPUTED_PITCH_SAMPLING_FIELDS/);
   assert.match(
     rangeSource,
@@ -1898,10 +1904,10 @@ test("computed-pitch sampling fields and minimums have one runtime and schema ow
     );
   }
 
-  const bakeSource = readFileSync(path.join(sourceDir, "bake-computed-pitch.js"), "utf8");
+  const bakeSource = readFileSync(path.join(sourceDir, "domains/notes/bake-computed-pitch.js"), "utf8");
   assert.match(bakeSource, /assertKnownKeys\(request\.sampling, COMPUTED_PITCH_SAMPLING_FIELDS/);
   assert.match(bakeSource, /for \(const field of COMPUTED_PITCH_SAMPLING_FIELDS\)/);
-  const processingSource = readFileSync(path.join(sourceDir, "processing.js"), "utf8");
+  const processingSource = readFileSync(path.join(sourceDir, "execution/processing.js"), "utf8");
   assert.match(processingSource, /for \(const name of COMPUTED_PITCH_SAMPLING_FIELDS\)/);
   assert.match(
     processingSource,
@@ -2107,7 +2113,7 @@ test("served mutation schemas accept only an explicit planRef execution action",
   }
 
   const planReferenceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "plan-reference.js"),
+    path.resolve(testDir, "..", "server", "src", "execution/plan-reference.js"),
     "utf8"
   );
   assert.match(planReferenceSource, /MUTATION_ACTIONS\.includes\(action\)/);
@@ -2306,8 +2312,8 @@ test("shared-target scanning and confirmation default have one owner", () => {
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
   const indexSource = readFileSync(serverScript, "utf8");
-  const sharedTargetSource = readFileSync(path.join(sourceDir, "shared-target.js"), "utf8");
-  const parameterCurveSource = readFileSync(path.join(sourceDir, "parameter-curve.js"), "utf8");
+  const sharedTargetSource = readFileSync(path.join(sourceDir, "context/shared-target.js"), "utf8");
+  const parameterCurveSource = readFileSync(path.join(sourceDir, "domains/pitch/parameter-curve.js"), "utf8");
   assert.equal(indexSource.match(/\bSHARED_TARGET_CONFIRMATION_POLICY\b/g)?.length, 8);
   assert.equal(sharedTargetSource.match(/function scanTargetOccurrences/g)?.length, 1);
   assert.doesNotMatch(parameterCurveSource, /function scanTargetOccurrences/);
@@ -2317,11 +2323,11 @@ test("shared-target scanning and confirmation default have one owner", () => {
   );
 
   for (const [file, expectedPolicyReferences] of [
-    ["note-patch.js", 2],
-    ["note-structure.js", 2],
-    ["parameter-curve.js", 3],
-    ["phrase-edit.js", 2],
-    ["pitch-control-patch.js", 2],
+    ["domains/notes/note-patch.js", 2],
+    ["domains/notes/note-structure.js", 2],
+    ["domains/pitch/parameter-curve.js", 3],
+    ["domains/notes/phrase-edit.js", 2],
+    ["domains/pitch/pitch-control-patch.js", 2],
   ]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
     assert.equal(
@@ -2332,13 +2338,13 @@ test("shared-target scanning and confirmation default have one owner", () => {
   }
 
   for (const file of [
-    "context-target.js",
-    "parameter-curve.js",
-    "phrase-edit.js",
-    "pitch-control-patch.js",
+    "context/context-target.js",
+    "domains/pitch/parameter-curve.js",
+    "domains/notes/phrase-edit.js",
+    "domains/pitch/pitch-control-patch.js",
   ]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
-    assert.match(source, /from "\.\/shared-target\.js";/, file);
+    assert.match(source, /from "[^"]*shared-target\.js";/, file);
   }
 });
 
@@ -2916,7 +2922,7 @@ test("harmony request policy owns runtime bounds, defaults, and served schema", 
   });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "harmony-plan.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/harmony/harmony-plan.js"), "utf8");
   assert.match(serviceSource, /octaveOffset < octaveOffsetPolicy\.minimum/);
   assert.match(serviceSource, /minPitch < pitchPolicy\.minimum/);
   assert.match(serviceSource, /request\.notes\.length < notesPolicy\.minItems/);
@@ -3046,7 +3052,7 @@ test("harmonic window sizes have one runtime and schema owner", async () => {
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "phrase-analysis.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/analysis/phrase-analysis.js"), "utf8");
   assert.match(serviceSource, /HARMONIC_WINDOW_SIZES\.includes\(harmonicWindow\)/);
   assert.equal(serviceSource.match(/\["bar", "half_bar"\]/g)?.length, 1);
 
@@ -3103,7 +3109,7 @@ test("phrase analysis options have one runtime and schema owner", () => {
   });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "phrase-analysis.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/analysis/phrase-analysis.js"), "utf8");
   for (const property of Object.keys(PHRASE_ANALYSIS_OPTION_POLICY)) {
     assert.match(
       serviceSource,
@@ -3144,25 +3150,25 @@ test("phrase segmentation and gap policy have one domain owner", async () => {
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
   const segmentationSource = readFileSync(
-    path.join(sourceDir, "phrase-segmentation.js"),
+    path.join(sourceDir, "domains/analysis/phrase-segmentation.js"),
     "utf8"
   );
   assert.match(segmentationSource, /export function segmentPhrases/);
   assert.match(segmentationSource, /export function normalizePhraseGapQuarter/);
-  for (const filename of ["phrase-analysis.js", "style-profile.js", "vocal-context.js"]) {
+  for (const filename of ["domains/analysis/phrase-analysis.js", "domains/analysis/style-profile.js", "context/vocal-context.js"]) {
     const source = readFileSync(path.join(sourceDir, filename), "utf8");
     assert.match(source, /normalizePhraseGapQuarter\(request\.phraseGapQuarter\)/, filename);
   }
   for (const filename of [
-    "expression-plan.js",
-    "harmonic-context.js",
-    "phrase-analysis.js",
-    "style-profile.js",
+    "domains/expression/expression-plan.js",
+    "domains/harmony/harmonic-context.js",
+    "domains/analysis/phrase-analysis.js",
+    "domains/analysis/style-profile.js",
   ]) {
     const source = readFileSync(path.join(sourceDir, filename), "utf8");
-    assert.match(source, /from "\.\/phrase-segmentation\.js"/, filename);
+    assert.match(source, /from "[^"]*phrase-segmentation\.js"/, filename);
   }
-  const expressionSource = readFileSync(path.join(sourceDir, "expression-plan.js"), "utf8");
+  const expressionSource = readFileSync(path.join(sourceDir, "domains/expression/expression-plan.js"), "utf8");
   assert.doesNotMatch(expressionSource, /export function segmentPhrases/);
 
   const indexSource = readFileSync(serverScript, "utf8");
@@ -3184,7 +3190,7 @@ test("API search result limits have one runtime and schema owner", async () => {
   });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const catalogSource = readFileSync(path.join(sourceDir, "api-catalog.js"), "utf8");
+  const catalogSource = readFileSync(path.join(sourceDir, "host/protocol/api-catalog.js"), "utf8");
   for (const property of ["minimum", "maximum", "default"]) {
     assert.match(catalogSource, new RegExp(`API_SEARCH_LIMIT_POLICY\\.${property}`));
   }
@@ -3234,7 +3240,7 @@ test("workflow modes and Undo boundaries have one runtime and schema owner", asy
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "workflow.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "execution/workflow.js"), "utf8");
   assert.match(serviceSource, /WORKFLOW_MODES\.includes\(mode\)/);
   assert.match(serviceSource, /WORKFLOW_STEP_OPERATIONS\.includes\(rawStep\.op\)/);
   assert.match(serviceSource, /WORKFLOW_RESULT_FORMATS\.includes\(rawStep\.resultFormat\)/);
@@ -3278,7 +3284,7 @@ test("transient intent and tail policy vocabularies have one runtime and schema 
   assert.deepEqual(transient.properties.tailPolicy.enum, TRANSIENT_TAIL_POLICIES);
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "pitch-gesture-plan.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/pitch/pitch-gesture-plan.js"), "utf8");
   assert.match(serviceSource, /TRANSIENT_INTENTS\.includes\(value\.intent\)/);
   assert.match(serviceSource, /TRANSIENT_TAIL_POLICIES\.includes\(tailPolicy\)/);
   assert.equal(serviceSource.match(/\["overshoot", "preparation"\]/g)?.length, 1);
@@ -3320,12 +3326,12 @@ test("note structure operation vocabularies have one executor and schema owner",
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const executorSource = readFileSync(path.join(sourceDir, "note-structure.js"), "utf8");
+  const executorSource = readFileSync(path.join(sourceDir, "domains/notes/note-structure.js"), "utf8");
   assert.match(executorSource, /NOTE_STRUCTURE_OPERATION_TYPES\.includes\(op\.op\)/);
   assert.match(executorSource, /export function normalizeNoteLyricsJoin/);
   assert.match(executorSource, /normalizeNoteLyricsJoin\(op\.lyricsJoin/);
   assert.equal(executorSource.match(/\["first", "concat"\]/g)?.length, 1);
-  const phraseSource = readFileSync(path.join(sourceDir, "phrase-edit.js"), "utf8");
+  const phraseSource = readFileSync(path.join(sourceDir, "domains/notes/phrase-edit.js"), "utf8");
   assert.match(phraseSource, /NOTE_STRUCTURE_OPERATION_TYPES\.includes\(operation\.op\)/);
   assert.match(phraseSource, /normalizeNoteLyricsJoin\(/);
   assert.doesNotMatch(phraseSource, /lyricsJoin:\s*operation\.lyricsJoin ===/);
@@ -3358,7 +3364,7 @@ test("snapshot scope kinds and editable-group compatibility have one owner", asy
   assert.deepEqual(schemas.sv_snapshot.properties.include.items.enum, SNAPSHOT_INCLUDE_KINDS);
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const snapshotSource = readFileSync(path.join(sourceDir, "snapshot.js"), "utf8");
+  const snapshotSource = readFileSync(path.join(sourceDir, "context/snapshot.js"), "utf8");
   assert.match(snapshotSource, /SNAPSHOT_SCOPE_KINDS\.includes\(scope\.kind\)/);
   assert.match(snapshotSource, /SNAPSHOT_DEFAULT_INCLUDES\.selection/);
   assert.match(
@@ -3367,7 +3373,7 @@ test("snapshot scope kinds and editable-group compatibility have one owner", asy
   );
   assert.equal(snapshotSource.match(/\["selection", "project", "group"\]/g)?.length, 1);
 
-  for (const file of ["context-target.js", "processing.js"]) {
+  for (const file of ["context/context-target.js", "execution/processing.js"]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
     assert.match(source, /isEditableGroupSnapshotContext\(stored\?\.context\)/, file);
     assert.doesNotMatch(source, /\["selection", "group"\]/, file);
@@ -3496,7 +3502,7 @@ test("parameter-curve vocabularies have one runtime and schema owner", async () 
   }
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "parameter-curve.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/pitch/parameter-curve.js"), "utf8");
   assert.match(serviceSource, /CURVE_COORDINATES\.includes\(coordinate\)/);
   assert.match(serviceSource, /CURVE_EDIT_MODES\.includes\(request\.mode\)/);
   assert.match(serviceSource, /CURVE_OFFSET_UNITS\.includes\(offset\.unit\)/);
@@ -3549,7 +3555,7 @@ test("parameter-curve write policy has one runtime and schema owner", async () =
   }
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "parameter-curve.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/pitch/parameter-curve.js"), "utf8");
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(serviceSource.match(/\bPARAMETER_CURVE_WRITE_POLICY\b/g)?.length, 4);
   assert.equal(indexSource.match(/\bPARAMETER_CURVE_WRITE_POLICY\b/g)?.length, 4);
@@ -3581,7 +3587,7 @@ test("range snapshot include kinds have one runtime and schema owner", async () 
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "musical-range.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "context/musical-range.js"), "utf8");
   assert.match(serviceSource, /RANGE_INCLUDE_KINDS\.filter\(/);
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(indexSource.match(/enum: RANGE_INCLUDE_KINDS/g)?.length, 1);
@@ -3633,7 +3639,7 @@ test("audition playback statuses and start options have one runtime and schema o
   }
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "audition.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/audition/audition.js"), "utf8");
   assert.match(serviceSource, /new Set\(AUDITION_PLAYBACK_STATUSES\)/);
   assert.match(serviceSource, /PLAYBACK_STATUS_SET\.has\(recovery\.savedStatus\)/);
   const normalizerSource = serviceSource.slice(
@@ -3661,7 +3667,7 @@ test("harmony key modes derive from the mode-to-scale runtime owner", async () =
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "harmony-plan.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/harmony/harmony-plan.js"), "utf8");
   assert.match(serviceSource, /HARMONY_KEY_MODES = Object\.freeze\(Object\.keys\(MODE_TO_SCALE\)\)/);
   assert.match(serviceSource, /HARMONY_KEY_MODES\.includes\(request\.harmony\.key\.mode\)/);
 

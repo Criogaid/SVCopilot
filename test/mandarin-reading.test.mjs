@@ -5,7 +5,7 @@ import {
   isMandarinReadingCandidate,
   lookupMandarinReading,
   MANDARIN_READING_DATA,
-} from "../server/src/mandarin-reading-data.js";
+} from "../server/src/domains/lyrics/mandarin-reading-data.js";
 
 test("Mandarin reading data has the audited unique sizes", () => {
   assert.deepEqual(MANDARIN_READING_DATA, {

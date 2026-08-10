@@ -11,8 +11,8 @@ import {
   createBulkStats,
   projectNoteFingerprint,
   readNoteFingerprints,
-} from "../server/src/note-fingerprint-reader.js";
-import { createHostScope } from "../server/src/snapshot.js";
+} from "../server/src/domains/notes/note-fingerprint-reader.js";
+import { createHostScope } from "../server/src/context/snapshot.js";
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const sourceDir = path.resolve(testDir, "..", "server", "src");
@@ -57,12 +57,12 @@ test("note fingerprint projection owns the normalized eight-field shape", () => 
 
 test("note fingerprint consumers do not redefine the projection", () => {
   for (const file of [
-    "expected-note-fingerprint.js",
-    "context-target.js",
-    "phrase-edit.js",
-    "expression-plan.js",
-    "pitch-gesture-plan.js",
-    "snapshot.js",
+    "domains/notes/expected-note-fingerprint.js",
+    "context/context-target.js",
+    "domains/notes/phrase-edit.js",
+    "domains/expression/expression-plan.js",
+    "domains/pitch/pitch-gesture-plan.js",
+    "context/snapshot.js",
   ]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
     assert.match(source, /projectNoteFingerprint/);

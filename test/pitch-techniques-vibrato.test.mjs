@@ -7,11 +7,11 @@ import { fileURLToPath } from "node:url";
 import {
   integratedLinearFrequencyPhase as referenceIntegratedLinearFrequencyPhase,
   timeVaryingVibrato as referenceTimeVaryingVibrato,
-} from "../server/src/pitch-techniques/model.js";
+} from "../server/src/domains/pitch/techniques/model.js";
 import {
   integratedLinearFrequencyPhase,
   timeVaryingVibrato,
-} from "../server/src/pitch-techniques/vibrato.js";
+} from "../server/src/domains/pitch/techniques/vibrato.js";
 import { loadPitchTechniqueCorpus } from "./helpers/pitch-technique-corpus.mjs";
 
 function assertClose(actual, expected, tolerance, message = "values differ") {
@@ -31,7 +31,7 @@ function seededRandom(seed) {
 
 test("vibrato production module only depends on the concentrated reference model", () => {
   const sourcePath = fileURLToPath(
-    new URL("../server/src/pitch-techniques/vibrato.js", import.meta.url),
+    new URL("../server/src/domains/pitch/techniques/vibrato.js", import.meta.url),
   );
   const source = readFileSync(sourcePath, "utf8");
   // 集中模型现在与 planner 同包（docs/ 不进 npm 包），因此这里断言的是包内相对路径。

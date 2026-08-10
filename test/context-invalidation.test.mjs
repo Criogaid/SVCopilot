@@ -7,14 +7,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { TOOLS } from "../server/src/index.js";
-import { buildOperationCatalog } from "../server/src/operation-catalog.js";
-import { SnapshotStore } from "../server/src/snapshot.js";
+import { buildOperationCatalog } from "../server/src/mcp/operation-catalog.js";
+import { SnapshotStore } from "../server/src/context/snapshot.js";
 import {
   CONTEXT_INVALIDATION_BY_OPERATION,
   INVALIDATION_SCOPES,
   invalidateContextsFor,
   invalidationPolicyFor,
-} from "../server/src/context-invalidation.js";
+} from "../server/src/context/context-invalidation.js";
 
 const Q = 705_600_000;
 

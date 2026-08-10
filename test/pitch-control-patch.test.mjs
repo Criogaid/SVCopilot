@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ArtifactStore, planReference } from "../server/src/artifact-store.js";
-import { RangeSnapshotService } from "../server/src/musical-range.js";
-import { buildPlanArtifact } from "../server/src/plan-reference.js";
-import { PitchControlPatchService } from "../server/src/pitch-control-patch.js";
-import { SnapshotService, SnapshotStore } from "../server/src/snapshot.js";
+import { ArtifactStore, planReference } from "../server/src/artifacts/artifact-store.js";
+import { RangeSnapshotService } from "../server/src/context/musical-range.js";
+import { buildPlanArtifact } from "../server/src/execution/plan-reference.js";
+import { PitchControlPatchService } from "../server/src/domains/pitch/pitch-control-patch.js";
+import { SnapshotService, SnapshotStore } from "../server/src/context/snapshot.js";
 import { createPitchHostModel } from "./helpers/pitch-host.mjs";
 
 const Q = 705600000;

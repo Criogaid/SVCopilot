@@ -6,7 +6,7 @@ import {
   ERROR_MAX_BYTES,
   REPRESENTATIVE_LIST_MAX_ITEMS,
   REQUEST_MAX_BYTES,
-} from "../server/src/response-budget.js";
+} from "../server/src/foundation/response-budget.js";
 
 test("response budgets keep their exact shared values", () => {
   assert.equal(COMPACT_MAX_BYTES, 16 * 1024);
@@ -21,15 +21,16 @@ test("representative list consumers do not reintroduce local 100-item policies",
   const { fileURLToPath } = await import("node:url");
   const srcDir = fileURLToPath(new URL("../server/src/", import.meta.url));
   const consumers = [
-    "harmonic-context.js",
-    "harmony-plan.js",
-    "lyric-prosody.js",
-    "phrase-analysis.js",
-    "quantize-plan.js",
-    "style-profile.js",
+    "domains/harmony/harmonic-context.js",
+    "domains/harmony/harmony-plan.js",
+    "domains/lyrics/lyric-prosody.js",
+    "domains/analysis/phrase-analysis.js",
+    "domains/notes/quantize-plan.js",
+    "domains/analysis/style-profile.js",
   ];
   const localPolicy = /const\s+MAX_(?:LIST|ISSUE)_ITEMS\s*=\s*100\b/;
-  const sharedImport = /import\s*\{\s*REPRESENTATIVE_LIST_MAX_ITEMS\s*\}\s*from\s*"\.\/response-budget\.js"/;
+  const sharedImport =
+    /import\s*\{\s*REPRESENTATIVE_LIST_MAX_ITEMS\s*\}\s*from\s*"[^"]*response-budget\.js"/;
   const localOffenders = [];
   const missingImports = [];
 

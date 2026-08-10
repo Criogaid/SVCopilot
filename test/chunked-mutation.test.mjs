@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import { runChunkedMutation } from "../server/src/chunked-mutation.js";
+import { runChunkedMutation } from "../server/src/execution/chunked-mutation.js";
 
 // 所有 chunk 成功。
 {

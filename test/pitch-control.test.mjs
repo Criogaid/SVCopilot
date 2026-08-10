@@ -4,7 +4,7 @@ import test from "node:test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { RangeSnapshotService } from "../server/src/musical-range.js";
+import { RangeSnapshotService } from "../server/src/context/musical-range.js";
 import {
   OWNERSHIP,
   computeControlFingerprint,
@@ -12,7 +12,7 @@ import {
   normalizeCurvePoints,
   normalizeScriptDataKeys,
   pitchEquals,
-} from "../server/src/pitch-control.js";
+} from "../server/src/domains/pitch/pitch-control.js";
 import { createPitchHostModel } from "./helpers/pitch-host.mjs";
 
 const Q = 705600000;
@@ -36,7 +36,7 @@ test("scriptData key normalization has one PitchControl owner", () => {
   assert.deepEqual(normalizeScriptDataKeys(null), []);
 
   const patchSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "pitch-control-patch.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/pitch/pitch-control-patch.js"),
     "utf8"
   );
   assert.match(patchSource, /normalizeScriptDataKeys/);

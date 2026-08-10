@@ -11,15 +11,15 @@ import AjvModule from "../server/node_modules/ajv/dist/ajv.js";
 import {
   DESCRIBE_OPERATION_TOOL,
   MAX_DESCRIBE_OPERATIONS,
-} from "../server/src/compact-facade.js";
-import { operationNameForTool } from "../server/src/operation-catalog.js";
+} from "../server/src/mcp/compact-facade.js";
+import { operationNameForTool } from "../server/src/mcp/operation-catalog.js";
 import {
   GUIDE_VERSION,
   musicWorkflowGuideExamples,
   musicWorkflowGuideIndex,
   musicWorkflowGuideRecipe,
   musicWorkflowGuideRecipeIds,
-} from "../server/src/workflow-guide.js";
+} from "../server/src/mcp/workflow-guide.js";
 
 // P0-B 验收：指南资源必须
 // 1) 每个示例 request 逐字通过真实服务器公布的 inputSchema（否则模型照抄会被拒）；

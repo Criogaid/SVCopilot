@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { ArtifactStore } from "../server/src/artifact-store.js";
-import { encodeToolError, encodeToolResult } from "../server/src/mcp-result-encoder.js";
-import { PitchTechniqueAnalysisService } from "../server/src/pitch-technique-analysis.js";
-import { fitRichardsSegment } from "../server/src/pitch-techniques/fit-worker.js";
-import { normalizedRichardsTransition } from "../server/src/pitch-techniques/model.js";
-import { SnapshotStore } from "../server/src/snapshot.js";
+import { ArtifactStore } from "../server/src/artifacts/artifact-store.js";
+import { encodeToolError, encodeToolResult } from "../server/src/mcp/mcp-result-encoder.js";
+import { PitchTechniqueAnalysisService } from "../server/src/domains/pitch/pitch-technique-analysis.js";
+import { fitRichardsSegment } from "../server/src/domains/pitch/techniques/fit-worker.js";
+import { normalizedRichardsTransition } from "../server/src/domains/pitch/techniques/model.js";
+import { SnapshotStore } from "../server/src/context/snapshot.js";
 import {
   ANALYSIS_REFERENCE_TIMEBASE,
   createTechniqueAnalysisReferenceCases,
@@ -444,7 +444,7 @@ test("maxCandidates only projects the response and never narrows analyzed covera
 });
 
 test("T17 has no host session, setter, or Undo dependency", async () => {
-  const source = readFileSync(new URL("../server/src/pitch-technique-analysis.js", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../server/src/domains/pitch/pitch-technique-analysis.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /HostSession|withExclusive|newUndoRecord|\.set[A-Z]\w*\(/);
   const referenceCase = createTechniqueAnalysisReferenceCases()[1];
   const fixture = createFixture(referenceCase);

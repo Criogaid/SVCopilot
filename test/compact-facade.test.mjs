@@ -13,9 +13,9 @@ import {
   MAX_DESCRIBE_BYTES,
   MAX_DESCRIBE_OPERATIONS,
   createCompactFacade,
-} from "../server/src/compact-facade.js";
-import { buildOperationCatalog, operationNameForTool } from "../server/src/operation-catalog.js";
-import { jsonContentHash } from "../server/src/schema-identity.js";
+} from "../server/src/mcp/compact-facade.js";
+import { buildOperationCatalog, operationNameForTool } from "../server/src/mcp/operation-catalog.js";
+import { jsonContentHash } from "../server/src/contracts/schema-identity.js";
 
 // facade 是唯一 MCP surface 的跨层契约回归。
 //

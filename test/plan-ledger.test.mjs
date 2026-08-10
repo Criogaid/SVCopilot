@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { PLAN_LEDGER_STATES, PlanExecutionLedger } from "../server/src/plan-ledger.js";
+import { PLAN_LEDGER_STATES, PlanExecutionLedger } from "../server/src/execution/plan-ledger.js";
 
 function ledger(start = 1000) {
   const state = { now: start };

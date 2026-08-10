@@ -4,10 +4,10 @@ import test from "node:test";
 import {
   EXPRESSION_PLAN_DEFAULTS,
   ExpressionPlanService,
-} from "../server/src/expression-plan.js";
-import { segmentPhrases } from "../server/src/phrase-segmentation.js";
-import { normalizeCurveInput, normalizeTarget } from "../server/src/parameter-curve.js";
-import { SnapshotStore } from "../server/src/snapshot.js";
+} from "../server/src/domains/expression/expression-plan.js";
+import { segmentPhrases } from "../server/src/domains/analysis/phrase-segmentation.js";
+import { normalizeCurveInput, normalizeTarget } from "../server/src/domains/pitch/parameter-curve.js";
+import { SnapshotStore } from "../server/src/context/snapshot.js";
 import {
   allSealedPlannerRequests,
   createPlannerService,
