@@ -18,6 +18,7 @@ import { runChunkedMutation } from "../../execution/chunked-mutation.js";
 import { isUnknownHostOutcomeError } from "../../host/protocol/host-outcome.js";
 import { toExternalHostIndex } from "../../host/protocol/host-index.js";
 import { projectNoteFingerprint, readNoteFingerprints } from "./note-fingerprint-reader.js";
+import type { NoteFingerprintRecord } from "./note-fingerprint-reader.js";
 import { createHostScope } from "../../context/snapshot.js";
 import { resolveMutationScope } from "../../context/scope-source.js";
 import { normalizeVoiceParameters } from "../voice/voice-parameters.js";
@@ -32,6 +33,15 @@ import {
   SHARED_TARGET_CONFIRMATION_POLICY,
 } from "../../context/shared-target.js";
 import { isRecord } from "../../contracts/value-shape.js";
+import type {
+  ExclusiveSession,
+  HostScope,
+  HostSession,
+  SnapshotEntry,
+  SnapshotService,
+} from "../../context/snapshot.js";
+import type { RangeOccurrence, ScopeStoreEntry } from "../../context/scope-source.js";
+import type { CodedError } from "../../foundation/coded-error.js";
 
 export const PHRASE_EDIT_REQUEST_LIMITS = Object.freeze({
   curves: 16,
@@ -54,15 +64,254 @@ const NOTE_FIELDS = Object.freeze({
   attributes: { getter: "getAttributes", setter: "setAttributes", kind: "object" },
 });
 
+type Warning = { code: string; message: string; [key: string]: unknown };
+type SleepFunction = (ms: number) => void | Promise<void>;
+type ProcessingWaitKind = "none" | "phonemes" | "computedAttributes";
+type CurveInput = ReturnType<typeof normalizeCurveInput>;
+type FingerprintProjection = ReturnType<typeof projectNoteFingerprint>;
+type NoteField = keyof typeof NOTE_FIELDS;
+
+interface CurveVerification {
+  attempted: boolean;
+  passed: boolean | null;
+  phase?: string;
+  evidence?: unknown;
+}
+
+interface CurvePlan extends Record<string, unknown> {
+  typeName: string;
+  automation: unknown;
+  range: unknown;
+  journal: unknown;
+  definition: unknown;
+  planned: unknown[];
+  simplifyThreshold?: number;
+  verification?: CurveVerification | null;
+  observed?: unknown[];
+}
+
+type PhraseStored = SnapshotEntry & ScopeStoreEntry;
+
+function asPhraseStored(entry: SnapshotEntry): PhraseStored {
+  return entry as PhraseStored;
+}
+
+interface PhraseServiceOptions {
+  sleepFn?: SleepFunction;
+  now?: () => number;
+}
+
+interface PhraseTargetInput {
+  contextId: string;
+  occurrence: number;
+  expectedGroupUuid?: string;
+  allowSharedTargetMutation: boolean;
+}
+
+interface NotePatch {
+  note: number;
+  set: Record<string, unknown>;
+  expected?: Record<string, unknown>;
+}
+
+interface InsertedNote extends Record<string, unknown> {
+  onsetBlick: number;
+  durationBlick: number;
+  pitch: number;
+}
+
+type StructureOperation =
+  | { op: "insert"; note: InsertedNote }
+  | { op: "delete"; noteIndex: number }
+  | { op: "split"; noteIndex: number; atBlick: number; secondLyrics: string }
+  | { op: "merge"; notes: number[]; lyricsJoin: string };
+
+interface PhraseInput {
+  target: PhraseTargetInput;
+  notePatches: NotePatch[];
+  structureOperations: StructureOperation[];
+  curves: CurveInput[];
+  voicePatch?: Record<string, unknown>;
+  dryRun: boolean;
+  atomic: boolean;
+  waitFor: ProcessingWaitKind;
+  timeoutMs: number;
+  pollIntervalMs: number;
+}
+
+type PhraseOccurrence = RangeOccurrence & {
+  trackIndex: number;
+  groupIndex: number;
+  targetGroupUuid: string;
+  noteFingerprints: NoteFingerprintRecord[];
+  timeOffsetBlick?: number;
+  sharedTargetOccurrences?: unknown[];
+};
+
+interface HostRoots {
+  project: unknown;
+  sv: unknown;
+  [key: string]: unknown;
+}
+
+interface PhraseResolved {
+  roots: HostRoots;
+  track: unknown;
+  reference: unknown;
+  originalTarget: unknown;
+  originalTargetUuid: string;
+  originalVoice: Record<string, unknown> | null;
+  projectTargetOccurrences: unknown[];
+  knownTargetOccurrenceCount: number;
+  mutatesSharedTarget: boolean;
+  occurrence: PhraseOccurrence;
+  mutationScope: unknown;
+  contextData: Record<string, unknown>;
+  groupTimeOffsetBlick: number;
+  groupOnsetBlick: number | null;
+}
+
+interface NoteDiff {
+  note: number;
+  field: string;
+  before: unknown;
+  after: unknown;
+}
+
+interface NotePlan {
+  requested: number;
+  changedNotes: number;
+  diff: NoteDiff[];
+}
+
+interface StructurePlan {
+  operations: Array<Record<string, unknown>>;
+  initialNoteCount: number;
+  finalNoteCount: number;
+  countScope: "target_group";
+}
+
+interface VoiceDiff {
+  path: string;
+  before: unknown;
+  after: unknown;
+}
+
+interface VoicePlan {
+  changed: boolean;
+  before: Record<string, unknown> | null;
+  planned: Record<string, unknown> | null;
+  diff: VoiceDiff[];
+}
+
+interface NoteState extends NoteFingerprintRecord {
+  attributes: unknown;
+}
+
+interface ModeledNote {
+  snapshotIndex: number | null;
+  data: Record<string, unknown> & {
+    onsetBlick: number;
+    durationBlick: number;
+    lyrics?: unknown;
+  };
+}
+
+interface PreparedPhrase {
+  resolved: PhraseResolved;
+  clone: unknown | null;
+  cloneUuid: string | null;
+  backup: unknown | null;
+  backupNotes: NoteState[] | null;
+  finalNotes: NoteState[] | null;
+  detachedTarget: Record<string, unknown> | null;
+  curvePlans: CurvePlan[];
+  liveCurvePlans: CurvePlan[];
+  notePlan: NotePlan;
+  structurePlan: StructurePlan;
+  voice: VoicePlan;
+  finalNoteCount: number;
+  hasChanges: boolean;
+  preflightMode: "detached_note_group" | "live_non_structural" | "live_structural_model";
+}
+
+interface MutationState {
+  touchedCurves: CurvePlan[];
+  notesTouched: boolean;
+  voiceWritten: boolean;
+}
+
+type MutationChunk =
+  | { kind: "curve"; plan: CurvePlan }
+  | { kind: "notes" }
+  | { kind: "voice" };
+
+interface PhraseVerification {
+  attempted: boolean;
+  passed: boolean;
+  phase: string;
+  evidence?: Record<string, unknown>;
+}
+
+interface ProcessingObservation {
+  ok: boolean;
+  status: string;
+  data: { state: string; evidence: unknown; [key: string]: unknown };
+  error?: unknown;
+  warnings: Warning[];
+}
+
+interface RollbackStep extends Record<string, unknown> {
+  kind: string;
+  verified: boolean;
+  error?: unknown;
+}
+
+type ServiceTimings = ReturnType<ServiceTiming["finish"]>;
+
+interface PhraseSuccessOptions {
+  input: PhraseInput;
+  resolved: PhraseResolved;
+  prepared: PreparedPhrase;
+  status: string;
+  effects: string;
+  boundaryCalls: number;
+  processing: ProcessingObservation | null;
+  verification?: PhraseVerification | null;
+  warnings: Warning[];
+  timings: ServiceTimings;
+}
+
+interface PhraseFailureOptions {
+  atomicity: string;
+  error: unknown;
+  status: string;
+  effects: string;
+  boundaryCalls: number;
+  rollback: Record<string, unknown>;
+  prepared: PreparedPhrase | null;
+  warnings: Warning[];
+  timings: ServiceTimings;
+}
+
 export class PhraseEditService {
-  constructor(session, snapshotService, { sleepFn, now = () => Date.now() } = {}) {
+  readonly session: ExclusiveSession;
+  readonly snapshotService: SnapshotService;
+  readonly sleep?: SleepFunction;
+  readonly now: () => number;
+
+  constructor(
+    session: ExclusiveSession,
+    snapshotService: SnapshotService,
+    { sleepFn, now = () => Date.now() }: PhraseServiceOptions = {}
+  ) {
     this.session = session;
     this.snapshotService = snapshotService;
     this.sleep = sleepFn;
     this.now = now;
   }
 
-  async edit(request) {
+  async edit(request: unknown) {
     const timer = new ServiceTiming({
       now: this.now,
       phaseNames: [
@@ -74,7 +323,7 @@ export class PhraseEditService {
         "rollbackMs",
       ],
     });
-    let input;
+    let input: PhraseInput;
     try {
       input = normalizeRequest(request);
     } catch (error) {
@@ -85,9 +334,13 @@ export class PhraseEditService {
       timer.acquiredCoordinator();
       const capture = createHostScope(host);
       let boundaryCalls = 0;
-      const mutationState = { touchedCurves: [], notesTouched: false, voiceWritten: false };
-      let prepared = null;
-      const warnings = [];
+      const mutationState: MutationState = {
+        touchedCurves: [],
+        notesTouched: false,
+        voiceWritten: false,
+      };
+      let preparedForFailure: PreparedPhrase | null = null;
+      const warnings: Warning[] = [];
       try {
         const resolved = await timer.measure("preflightReadMs", () =>
           resolveTarget(
@@ -95,7 +348,9 @@ export class PhraseEditService {
             host,
             {
               kind: "snapshot",
-              stored: this.snapshotService.getContext(input.target.contextId, host.epoch()),
+              stored: asPhraseStored(
+                this.snapshotService.getContext(input.target.contextId, host.epoch())
+              ),
             },
             input.target,
             {
@@ -110,9 +365,10 @@ export class PhraseEditService {
             }
           )
         );
-        prepared = await timer.measure("detachedPrepareMs", () =>
+        const prepared = await timer.measure("detachedPrepareMs", () =>
           prepareDetachedPhrase(capture, resolved, input, host)
         );
+        preparedForFailure = prepared;
         if (input.dryRun) {
           if (
             input.notePatches.length > 0 ||
@@ -171,15 +427,15 @@ export class PhraseEditService {
           boundaryCalls += 1;
         });
 
-        const chunks = [
-          ...prepared.liveCurvePlans.map((plan) => ({ kind: "curve", plan })),
-          ...(input.notePatches.length > 0 || input.structureOperations.length > 0
-            ? [{ kind: "notes" }]
-            : []),
-          ...(prepared.voice.changed ? [{ kind: "voice" }] : []),
-        ];
-        const rollbackSteps = [];
-        let verification = null;
+        const chunks: MutationChunk[] = prepared.liveCurvePlans.map(
+          (plan): MutationChunk => ({ kind: "curve", plan })
+        );
+        if (input.notePatches.length > 0 || input.structureOperations.length > 0) {
+          chunks.push({ kind: "notes" });
+        }
+        if (prepared.voice.changed) chunks.push({ kind: "voice" });
+        const rollbackSteps: RollbackStep[] = [];
+        let verification: PhraseVerification | null = null;
         let notesRolledBack = false;
         const chunkResult = await runChunkedMutation({
           // detached/live preflight 已在 Undo 之前建立曲线、音符和 voice 的完整 journal。
@@ -233,8 +489,7 @@ export class PhraseEditService {
               "POSTCONDITION_FAILED",
               "the committed phrase did not match the verified detached plan"
             );
-            error.verification = verification;
-            return { ok: false, error };
+            return { ok: false, error: Object.assign(error, { verification }) };
           },
           rollbackChunk: async (chunk) => {
             if (chunk.kind === "voice") {
@@ -261,7 +516,7 @@ export class PhraseEditService {
               rollbackSteps.push({
                 kind: "notes",
                 verified,
-                expectedNoteCount: prepared.backupNotes.length,
+                expectedNoteCount: prepared.backupNotes!.length,
                 observedNoteCount: observed.length,
               });
               return { ok: verified };
@@ -307,13 +562,22 @@ export class PhraseEditService {
         });
 
         if (!chunkResult.ok) {
+          const chunkError = chunkResult.error ?? {
+            code: "CHUNK_APPLY_FAILED",
+            message: "phrase mutation chunk failed",
+          };
+          const chunkRollback = chunkResult.rollback ?? {
+            attempted: false,
+            verified: null,
+            failures: [],
+          };
           this.snapshotService.store.delete(input.target.contextId);
           await tryCloseBoundary(capture, resolved.roots.project, warnings, () => {
             boundaryCalls += 1;
           });
           const failure = Object.assign(
-            codedError(chunkResult.error.code, chunkResult.error.message),
-            chunkResult.error
+            codedError(chunkError.code, chunkError.message),
+            chunkError
           );
           return phraseFailure({
             atomicity: phraseAtomicity(input),
@@ -322,12 +586,12 @@ export class PhraseEditService {
             effects: chunkResult.status === "rolled_back" ? "reverted" : chunkResult.effects,
             boundaryCalls,
             rollback: {
-              attempted: chunkResult.rollback.attempted,
-              verified: chunkResult.rollback.verified,
+              attempted: chunkRollback.attempted,
+              verified: chunkRollback.verified,
               outcomeUnknown: chunkResult.status === "outcome_unknown",
               evidence: { steps: rollbackSteps },
-              ...(chunkResult.rollback.failures.length > 0
-                ? { failures: chunkResult.rollback.failures }
+              ...(chunkRollback.failures.length > 0
+                ? { failures: chunkRollback.failures }
                 : {}),
             },
             prepared,
@@ -341,15 +605,20 @@ export class PhraseEditService {
           boundaryCalls += 1;
         });
 
-        let processing = null;
-        if (input.waitFor !== "none") {
+        let processing: ProcessingObservation | null = null;
+        const waitKind = input.waitFor;
+        if (waitKind !== "none") {
           try {
             processing = await timer.measure("processingWaitMs", () =>
               waitForProcessing(host, {
                 roots: resolved.roots,
                 group: resolved.reference,
-                kind: input.waitFor,
+                kind: waitKind,
                 expectedNotes: prepared.finalNoteCount,
+                requireNonEmpty: false,
+                includeValues: true,
+                minimumObservedFrames: 1,
+                stablePolls: 1,
                 timeoutMs: input.timeoutMs,
                 pollIntervalMs: input.pollIntervalMs,
                 sleepFn: this.sleep,
@@ -401,14 +670,18 @@ export class PhraseEditService {
             effects: "none",
             boundaryCalls,
             rollback: { attempted: false, verified: null },
-            prepared,
+            prepared: preparedForFailure,
             warnings,
             timings: timer.finish(),
           });
         }
         this.snapshotService.store.delete(input.target.contextId);
         if (unknown || !input.atomic) {
-          await tryCloseBoundary(capture, prepared?.resolved?.roots?.project, warnings, () => {
+          await tryCloseBoundary(
+            capture,
+            preparedForFailure?.resolved.roots.project,
+            warnings,
+            () => {
             boundaryCalls += 1;
           });
           return phraseFailure({
@@ -418,16 +691,27 @@ export class PhraseEditService {
             effects: unknown ? "unknown" : "may_remain",
             boundaryCalls,
             rollback: { attempted: false, verified: null },
-            prepared,
+            prepared: preparedForFailure,
             warnings,
             timings: timer.finish(),
           });
         }
 
+        if (!preparedForFailure) throw error;
+        const failedPrepared = preparedForFailure;
         const rollback = await timer.measure("rollbackMs", () =>
-          rollbackPhrase(capture, prepared.resolved, prepared, mutationState)
+          rollbackPhrase(
+            capture,
+            failedPrepared.resolved,
+            failedPrepared,
+            mutationState
+          )
         );
-        await tryCloseBoundary(capture, prepared.resolved.roots.project, warnings, () => {
+        await tryCloseBoundary(
+          capture,
+          failedPrepared.resolved.roots.project,
+          warnings,
+          () => {
           boundaryCalls += 1;
         });
         return phraseFailure({
@@ -437,7 +721,7 @@ export class PhraseEditService {
           effects: rollback.verified ? "reverted" : rollback.outcomeUnknown ? "unknown" : "may_remain",
           boundaryCalls,
           rollback,
-          prepared,
+          prepared: preparedForFailure,
           warnings,
           timings: timer.finish(),
         });
@@ -449,24 +733,29 @@ export class PhraseEditService {
 }
 
 async function resolveTarget(
-  capture,
-  host,
-  source,
-  targetInput,
+  capture: HostScope,
+  host: HostSession,
+  source: NonNullable<Parameters<typeof resolveMutationScope>[0]>["source"],
+  targetInput: PhraseTargetInput,
   {
     readOnly = false,
     scanSharedTargets = true,
     readVoice = true,
     readGeometry = true,
+  }: {
+    readOnly?: boolean;
+    scanSharedTargets?: boolean;
+    readVoice?: boolean;
+    readGeometry?: boolean;
   } = {}
-) {
+): Promise<PhraseResolved> {
   const mutationScope = resolveMutationScope({
     source,
     occurrence: targetInput.occurrence,
     expectedEpoch: host.epoch(),
     requireCapturedNotes: false,
   });
-  const occurrence = mutationScope.occurrence;
+  const occurrence = mutationScope.occurrence as PhraseOccurrence;
   if (typeof occurrence.targetGroupUuid !== "string" || occurrence.targetGroupUuid.length === 0) {
     throw codedError("INVALID_TARGET", "instrumental occurrences cannot be edited as phrases");
   }
@@ -491,11 +780,14 @@ async function resolveTarget(
       `expected group UUID ${expectedUuid}, observed ${originalTargetUuid}`
     );
   }
-  const originalVoice = readVoice
+  const normalizedVoice = readVoice
     ? normalizeVoiceParameters(
         await capture.call(reference, "getVoice", [], { resultFormat: "typed-v2" })
       )
     : null;
+  const originalVoice = normalizedVoice === null
+    ? null
+    : normalizedVoice as Record<string, unknown>;
   const projectTargetOccurrences = scanSharedTargets
     ? await scanTargetOccurrences(capture, roots.project, originalTargetUuid)
     : [];
@@ -513,8 +805,7 @@ async function resolveTarget(
       "SHARED_TARGET_REQUIRES_CONFIRMATION",
       "the target NoteGroup has multiple project occurrences; set allowSharedTargetMutation:true to confirm a project-wide edit"
     );
-    error.projectTargetOccurrences = projectTargetOccurrences;
-    throw error;
+    throw Object.assign(error, { projectTargetOccurrences });
   }
   return {
     roots,
@@ -536,7 +827,12 @@ async function resolveTarget(
   };
 }
 
-async function prepareDetachedPhrase(capture, resolved, input, host) {
+async function prepareDetachedPhrase(
+  capture: HostScope,
+  resolved: PhraseResolved,
+  input: PhraseInput,
+  host: HostSession
+): Promise<PreparedPhrase> {
   const curvesAreDeterministic = input.curves.every(
     (curve) => curve.simplifyThreshold === undefined
   );
@@ -594,7 +890,7 @@ async function prepareDetachedPhrase(capture, resolved, input, host) {
       plan.simplifyThreshold,
       observed.truncated
     );
-    if (!plan.verification.passed) {
+    if (plan.verification?.passed !== true) {
       throw codedError(
         "DETACHED_PREPARATION_FAILED",
         `detached Automation ${plan.typeName} failed read-back verification`
@@ -641,7 +937,12 @@ async function prepareDetachedPhrase(capture, resolved, input, host) {
   };
 }
 
-async function prepareNonStructuralPhrase(capture, resolved, input, host) {
+async function prepareNonStructuralPhrase(
+  capture: HostScope,
+  resolved: PhraseResolved,
+  input: PhraseInput,
+  host: HostSession
+): Promise<PreparedPhrase> {
   const liveTarget = {
     roots: resolved.roots,
     reference: resolved.reference,
@@ -656,7 +957,7 @@ async function prepareNonStructuralPhrase(capture, resolved, input, host) {
   for (const plan of liveCurvePlans) {
     plan.verification = { attempted: false, passed: null, phase: "live_preflight" };
   }
-  let notePlan = { requested: 0, changedNotes: 0, diff: [] };
+  let notePlan: NotePlan = { requested: 0, changedNotes: 0, diff: [] };
   if (input.notePatches.length > 0) {
     const noteIndexes = input.notePatches.map((patch) => patch.note);
     const liveNotes = await resolveOccurrenceNotes(
@@ -703,7 +1004,12 @@ async function prepareNonStructuralPhrase(capture, resolved, input, host) {
   };
 }
 
-async function prepareStructuralDryRun(capture, resolved, input, host) {
+async function prepareStructuralDryRun(
+  capture: HostScope,
+  resolved: PhraseResolved,
+  input: PhraseInput,
+  host: HostSession
+): Promise<PreparedPhrase | null> {
   const noteCount = await capture.call(resolved.originalTarget, "getNumNotes");
   if (!hasCompleteGroupCapture(resolved.occurrence, noteCount)) return null;
 
@@ -771,7 +1077,7 @@ async function prepareStructuralDryRun(capture, resolved, input, host) {
   };
 }
 
-function hasCompleteGroupCapture(occurrence, noteCount) {
+function hasCompleteGroupCapture(occurrence: PhraseOccurrence, noteCount: number): boolean {
   const fingerprints = Array.isArray(occurrence.noteFingerprints)
     ? occurrence.noteFingerprints
     : [];
@@ -784,8 +1090,12 @@ function hasCompleteGroupCapture(occurrence, noteCount) {
   return true;
 }
 
-function planStructureOperationsInMemory(fingerprints, noteDiff, operations) {
-  let notes = [...fingerprints]
+function planStructureOperationsInMemory(
+  fingerprints: NoteFingerprintRecord[],
+  noteDiff: NoteDiff[],
+  operations: StructureOperation[]
+): StructurePlan {
+  let notes: ModeledNote[] = [...fingerprints]
     .sort((left, right) => left.indexInGroup - right.indexInGroup)
     .map((fingerprint) => ({
       snapshotIndex: fingerprint.indexInGroup,
@@ -795,7 +1105,7 @@ function planStructureOperationsInMemory(fingerprints, noteDiff, operations) {
     // V8 的 Array#sort 是稳定排序；同 onset 时保留宿主当前顺序。
     notes.sort((left, right) => left.data.onsetBlick - right.data.onsetBlick);
   };
-  const findSnapshotNote = (noteIndex) =>
+  const findSnapshotNote = (noteIndex: number): ModeledNote | null =>
     notes.find((note) => note.snapshotIndex === noteIndex) ?? null;
 
   for (const change of noteDiff) {
@@ -805,8 +1115,8 @@ function planStructureOperationsInMemory(fingerprints, noteDiff, operations) {
     if (change.field === "onsetBlick") sortNotes();
   }
 
-  const results = [];
-  const claimed = new Set();
+  const results: Array<Record<string, unknown>> = [];
+  const claimed = new Set<number>();
   for (const operation of operations) {
     for (const noteIndex of operationNoteIndexes(operation)) {
       if (claimed.has(noteIndex)) {
@@ -824,7 +1134,7 @@ function planStructureOperationsInMemory(fingerprints, noteDiff, operations) {
     }
 
     if (operation.op === "insert") {
-      const inserted = {
+      const inserted: ModeledNote = {
         snapshotIndex: null,
         data: { ...operation.note },
       };
@@ -834,13 +1144,13 @@ function planStructureOperationsInMemory(fingerprints, noteDiff, operations) {
       continue;
     }
     if (operation.op === "delete") {
-      const note = findSnapshotNote(operation.noteIndex);
+      const note = findSnapshotNote(operation.noteIndex)!;
       notes.splice(notes.indexOf(note), 1);
       results.push({ op: "delete", noteIndex: operation.noteIndex });
       continue;
     }
     if (operation.op === "split") {
-      const note = findSnapshotNote(operation.noteIndex);
+      const note = findSnapshotNote(operation.noteIndex)!;
       const onset = note.data.onsetBlick;
       const end = onset + note.data.durationBlick;
       if (operation.atBlick <= onset || operation.atBlick >= end) {
@@ -862,16 +1172,16 @@ function planStructureOperationsInMemory(fingerprints, noteDiff, operations) {
     }
 
     const ordered = operation.notes
-      .map((noteIndex) => ({ noteIndex, note: findSnapshotNote(noteIndex) }))
+      .map((noteIndex) => ({ noteIndex, note: findSnapshotNote(noteIndex)! }))
       .sort((left, right) => notes.indexOf(left.note) - notes.indexOf(right.note));
     const positions = ordered.map((item) => notes.indexOf(item.note));
     for (let index = 1; index < positions.length; index += 1) {
-      if (positions[index] !== positions[index - 1] + 1) {
+      if (positions[index]! !== positions[index - 1]! + 1) {
         throw codedError("INVALID_ARGUMENTS", "merge notes must be consecutive");
       }
     }
-    const first = ordered[0].note;
-    const last = ordered.at(-1).note;
+    const first = ordered[0]!.note;
+    const last = ordered.at(-1)!.note;
     const mergedLyrics =
       operation.lyricsJoin === "concat"
         ? ordered.map((item) => item.note.data.lyrics).join("")
@@ -906,17 +1216,23 @@ function planStructureOperationsInMemory(fingerprints, noteDiff, operations) {
 }
 
 async function verifyContextFingerprints(
-  capture,
-  resolved,
-  host,
-  { noteIndexes = null, notesByIndex = null } = {}
-) {
+  capture: HostScope,
+  resolved: PhraseResolved,
+  host: HostSession,
+  {
+    noteIndexes = null,
+    notesByIndex = null,
+  }: {
+    noteIndexes?: number[] | null;
+    notesByIndex?: Map<number, unknown> | null;
+  } = {}
+): Promise<Map<number, FingerprintProjection>> {
   const requested = noteIndexes === null ? null : new Set(noteIndexes);
   const expectedFingerprints = resolved.occurrence.noteFingerprints.filter(
     (fingerprint) => requested === null || requested.has(fingerprint.indexInGroup)
   );
   if (requested !== null && expectedFingerprints.length !== requested.size) {
-    const missing = noteIndexes.find(
+    const missing = noteIndexes?.find(
       (index) => !expectedFingerprints.some((fingerprint) => fingerprint.indexInGroup === index)
     );
     throw codedError("NOTE_NOT_IN_CONTEXT", `note ${missing} is not part of this occurrence`, {
@@ -937,33 +1253,52 @@ async function verifyContextFingerprints(
     notes.push(note);
   }
   const observedFingerprints = await readNoteFingerprints(capture, {
-    host,
+    host: host as Parameters<typeof readNoteFingerprints>[1]["host"],
     notes,
     trackIndex: resolved.occurrence.trackIndex,
     groupReferenceIndex: resolved.occurrence.groupIndex,
     expectedGroupUuid: resolved.originalTargetUuid,
     noteIndicesInGroup: expectedFingerprints.map((expected) => expected.indexInGroup),
   });
-  const observedByIndex = new Map();
+  const observedByIndex = new Map<number, FingerprintProjection>();
 
   for (const [position, expected] of expectedFingerprints.entries()) {
-    const observed = observedFingerprints[position];
+    const observed = projectNoteFingerprint(observedFingerprints[position]);
     const comparable = projectNoteFingerprint(expected);
     if (!jsonEqual(observed, comparable)) {
       const error = codedError("STALE_CONTEXT", `note ${expected.indexInGroup} changed after snapshot`);
-      error.noteIndex = expected.indexInGroup;
-      error.expectedFingerprint = comparable;
-      error.observedFingerprint = observed;
-      throw error;
+      throw Object.assign(error, {
+        noteIndex: expected.indexInGroup,
+        expectedFingerprint: comparable,
+        observedFingerprint: observed,
+      });
     }
     observedByIndex.set(expected.indexInGroup, observed);
   }
   return observedByIndex;
 }
 
-async function prepareCurves(capture, target, curves) {
-  const resolvedInputs = [];
-  const ownerByParameter = new Map();
+function requireCurvePlan(value: unknown): CurvePlan {
+  if (
+    !isRecord(value)
+    || typeof value.typeName !== "string"
+    || !Array.isArray(value.planned)
+  ) {
+    throw codedError("INTERNAL_ERROR", "prepared curve plan has an invalid shape");
+  }
+  return value as CurvePlan;
+}
+
+async function prepareCurves(
+  capture: HostScope,
+  target: Record<string, unknown>,
+  curves: CurveInput[]
+): Promise<CurvePlan[]> {
+  const resolvedInputs: Array<CurveInput & {
+    requestedParameter: string;
+    parameter: string;
+  }> = [];
+  const ownerByParameter = new Map<string, number>();
   for (let index = 0; index < curves.length; index += 1) {
     const requestedParameter = curves[index].parameter;
     const parameter = await resolveParameterName(capture, target, requestedParameter);
@@ -977,27 +1312,33 @@ async function prepareCurves(capture, target, curves) {
     ownerByParameter.set(key, index);
     resolvedInputs.push({ ...curves[index], requestedParameter, parameter });
   }
-  const plans = [];
+  const plans: CurvePlan[] = [];
   for (let index = 0; index < resolvedInputs.length; index += 1) {
-    plans.push(await prepareCurvePlan(capture, target, resolvedInputs[index], index));
+    const plan = await prepareCurvePlan(capture, target, resolvedInputs[index], index);
+    plans.push(requireCurvePlan(plan));
   }
   return plans;
 }
 
-async function resolveOccurrenceNotes(capture, group, occurrence, noteIndexes = null) {
+async function resolveOccurrenceNotes(
+  capture: HostScope,
+  group: unknown,
+  occurrence: PhraseOccurrence,
+  noteIndexes: number[] | null = null
+): Promise<Map<number, unknown>> {
   const requested = noteIndexes === null ? null : new Set(noteIndexes);
   const fingerprints = occurrence.noteFingerprints.filter(
     (fingerprint) => requested === null || requested.has(fingerprint.indexInGroup)
   );
   if (requested !== null && fingerprints.length !== requested.size) {
-    const missing = noteIndexes.find(
+    const missing = noteIndexes?.find(
       (index) => !fingerprints.some((fingerprint) => fingerprint.indexInGroup === index)
     );
     throw codedError("NOTE_NOT_IN_CONTEXT", `note ${missing} is not part of this occurrence`, {
       got: missing,
     });
   }
-  const notes = new Map();
+  const notes = new Map<number, unknown>();
   for (const fingerprint of fingerprints) {
     const note = await capture.call(group, "getNote", [fingerprint.indexInGroup + 1], {
       inferredType: "Note",
@@ -1011,12 +1352,18 @@ async function resolveOccurrenceNotes(capture, group, occurrence, noteIndexes = 
 }
 
 async function applyNotePatches(
-  capture,
-  notesByIndex,
-  patches,
-  { write = true, baselineByNote = new Map() } = {}
-) {
-  const diff = [];
+  capture: HostScope,
+  notesByIndex: Map<number, unknown>,
+  patches: NotePatch[],
+  {
+    write = true,
+    baselineByNote = new Map<number, FingerprintProjection>(),
+  }: {
+    write?: boolean;
+    baselineByNote?: Map<number, FingerprintProjection>;
+  } = {}
+): Promise<NotePlan> {
+  const diff: NoteDiff[] = [];
   for (const patch of patches) {
     const note = notesByIndex.get(patch.note);
     if (!note) {
@@ -1026,9 +1373,9 @@ async function applyNotePatches(
         { got: patch.note }
       );
     }
-    const baseline = baselineByNote.get(patch.note) ?? {};
-    const values = new Map();
-    const readCurrent = async (field) => {
+    const baseline: Record<string, unknown> = baselineByNote.get(patch.note) ?? {};
+    const values = new Map<string, unknown>();
+    const readCurrent = async (field: string): Promise<unknown> => {
       if (values.has(field)) return values.get(field);
       const observed = Object.hasOwn(baseline, field)
         ? baseline[field]
@@ -1040,14 +1387,17 @@ async function applyNotePatches(
       const observed = await readCurrent(field);
       if (!noteFieldEqual(field, observed, expected)) {
         const error = codedError("EXPECTED_MISMATCH", `note ${patch.note}.${field} changed`);
-        error.expected = expected;
-        error.observed = observed;
-        throw error;
+        throw Object.assign(error, { expected, observed });
       }
     }
     for (const [field, requested] of Object.entries(patch.set)) {
       const before = await readCurrent(field);
-      const planned = field === "attributes" ? { ...before, ...requested } : requested;
+      const planned = field === "attributes"
+        ? {
+            ...(isRecord(before) ? before : {}),
+            ...(isRecord(requested) ? requested : {}),
+          }
+        : requested;
       if (noteFieldEqual(field, before, planned)) continue;
       let observed = planned;
       if (write) {
@@ -1073,9 +1423,13 @@ async function applyNotePatches(
   };
 }
 
+function noteFieldSpec(field: string): (typeof NOTE_FIELDS)[NoteField] | undefined {
+  return Object.hasOwn(NOTE_FIELDS, field) ? NOTE_FIELDS[field as NoteField] : undefined;
+}
+
 // 宿主可能以 float32 存储 detune/attributes 浮点值，读回带量化误差；
 // 这两个字段按 voiceValueEqual 的相对容差比较，其余字段（blick/pitch/文本）仍精确比较。
-function noteFieldEqual(field, observed, expected) {
+function noteFieldEqual(field: string, observed: unknown, expected: unknown): boolean {
   if (field === "detuneCents" || field === "attributes") {
     return voiceValueEqual(observed, expected);
   }
@@ -1083,12 +1437,12 @@ function noteFieldEqual(field, observed, expected) {
 }
 
 async function applyStructureOperations(
-  capture,
-  roots,
-  clone,
-  operations,
-  originalNotes
-) {
+  capture: HostScope,
+  roots: HostRoots,
+  clone: unknown,
+  operations: StructureOperation[],
+  originalNotes: Map<number, unknown>
+): Promise<StructurePlan> {
   const initialNoteCount = await capture.call(clone, "getNumNotes");
   const results = [];
   const claimed = new Set();
@@ -1150,7 +1504,7 @@ async function applyStructureOperations(
       results.push({ op: "split", noteIndex: operation.noteIndex, atBlick: operation.atBlick });
       continue;
     }
-    const ordered = [];
+    const ordered: Array<{ noteIndex: number; note: unknown; hostIndex: number }> = [];
     for (const noteIndex of operation.notes) {
       const note = originalNotes.get(noteIndex);
       const hostIndex = await capture.call(note, "getIndexInParent");
@@ -1162,13 +1516,13 @@ async function applyStructureOperations(
     ordered.sort((left, right) => left.hostIndex - right.hostIndex);
     const indices = ordered.map((item) => item.hostIndex);
     for (let index = 1; index < indices.length; index += 1) {
-      if (indices[index] !== indices[index - 1] + 1) {
+      if (indices[index]! !== indices[index - 1]! + 1) {
         throw codedError("INVALID_ARGUMENTS", "merge notes must be consecutive");
       }
     }
-    const first = ordered[0].note;
+    const first = ordered[0]!.note;
     const firstOnset = await capture.call(first, "getOnset");
-    const last = ordered.at(-1).note;
+    const last = ordered.at(-1)!.note;
     const lastEnd = (await capture.call(last, "getOnset")) + (await capture.call(last, "getDuration"));
     const lyrics =
       operation.lyricsJoin === "concat"
@@ -1203,14 +1557,22 @@ async function applyStructureOperations(
   };
 }
 
-function planVoicePatch(original, patch) {
+function planVoicePatch(
+  original: Record<string, unknown> | null,
+  patch: Record<string, unknown> | undefined
+): VoicePlan {
   if (!patch) return { changed: false, before: original, planned: original, diff: [] };
-  const diff = [];
+  const diff: VoiceDiff[] = [];
   const planned = mergeObservableVoice(original, patch, "voicePatch", diff);
   return { changed: diff.length > 0, before: original, planned, diff };
 }
 
-function mergeObservableVoice(original, patch, path, diff) {
+function mergeObservableVoice(
+  original: unknown,
+  patch: unknown,
+  path: string,
+  diff: VoiceDiff[]
+): Record<string, unknown> {
   if (!isRecord(original) || !isRecord(patch)) {
     throw codedError("INVALID_ARGUMENTS", `${path} must patch an observable voice object`);
   }
@@ -1234,7 +1596,11 @@ function mergeObservableVoice(original, patch, path, diff) {
   return merged;
 }
 
-async function verifyCommittedPhrase(capture, resolved, prepared) {
+async function verifyCommittedPhrase(
+  capture: HostScope,
+  resolved: PhraseResolved,
+  prepared: PreparedPhrase
+): Promise<PhraseVerification> {
   const observedTarget = await capture.call(resolved.reference, "getTarget", [], {
     inferredType: "NoteGroup",
   });
@@ -1243,15 +1609,20 @@ async function verifyCommittedPhrase(capture, resolved, prepared) {
     prepared.finalNotes === null ? null : await readGroupNoteStates(capture, observedTarget);
   const observedNoteCount =
     observedNotes?.length ?? await capture.call(observedTarget, "getNumNotes");
-  const observedVoice = prepared.voice.changed
+  const normalizedObservedVoice = prepared.voice.changed
     ? normalizeVoiceParameters(
         await capture.call(resolved.reference, "getVoice", [], { resultFormat: "typed-v2" })
       )
     : null;
+  const observedVoice = isRecord(normalizedObservedVoice) ? normalizedObservedVoice : null;
   const voicePassed =
     !prepared.voice.changed ||
     patchMatches(prepared.voice.planned, observedVoice, prepared.voice.diff);
-  const curveChecks = [];
+  const curveChecks: Array<{
+    parameter: string;
+    passed: boolean;
+    evidence: unknown;
+  }> = [];
   for (const plan of prepared.liveCurvePlans) {
     const automation = await capture.call(observedTarget, "getParameter", [plan.typeName], {
       inferredType: "Automation",
@@ -1296,13 +1667,25 @@ async function verifyCommittedPhrase(capture, resolved, prepared) {
   };
 }
 
-async function rollbackPhrase(capture, resolved, prepared, state) {
-  const steps = [];
+async function rollbackPhrase(
+  capture: HostScope,
+  resolved: PhraseResolved,
+  prepared: PreparedPhrase,
+  state: MutationState
+) {
+  const steps: RollbackStep[] = [];
   let outcomeUnknown = false;
-  const attempt = async (kind, action) => {
+  const attempt = async (
+    kind: string,
+    action: () => Promise<(Record<string, unknown> & { verified?: boolean }) | undefined>
+  ): Promise<void> => {
     try {
       const evidence = await action();
-      steps.push({ kind, verified: evidence?.verified !== false, ...evidence });
+      steps.push({
+        kind,
+        verified: evidence?.verified !== false,
+        ...(evidence ?? {}),
+      });
     } catch (error) {
       const unknown = isUnknownHostOutcomeError(error);
       outcomeUnknown ||= unknown;
@@ -1321,11 +1704,11 @@ async function rollbackPhrase(capture, resolved, prepared, state) {
   }
   if (state.notesTouched) {
     await attempt("notes", async () => {
-      await restoreGroupNotes(capture, resolved.originalTarget, prepared.backup);
+      await restoreGroupNotes(capture, resolved.originalTarget, prepared.backup!);
       const observed = await readGroupNoteStates(capture, resolved.originalTarget);
       return {
         verified: jsonEqual(observed, prepared.backupNotes),
-        expectedNoteCount: prepared.backupNotes.length,
+        expectedNoteCount: prepared.backupNotes!.length,
         observedNoteCount: observed.length,
       };
     });
@@ -1352,18 +1735,17 @@ async function rollbackPhrase(capture, resolved, prepared, state) {
       observedTargetUuid,
     };
   });
+  const failureStep = steps.find((step) => step.error);
   return {
     attempted: true,
     verified: steps.every((step) => step.verified),
     outcomeUnknown,
     evidence: { steps },
-    ...(steps.find((step) => step.error)?.error
-      ? { error: steps.find((step) => step.error).error }
-      : {}),
+    ...(failureStep?.error ? { error: failureStep.error } : {}),
   };
 }
 
-async function restoreGroupNotes(capture, target, backup) {
+async function restoreGroupNotes(capture: HostScope, target: unknown, backup: unknown): Promise<void> {
   const currentCount = await capture.call(target, "getNumNotes");
   for (let index = currentCount; index >= 1; index -= 1) {
     await capture.call(target, "removeNote", [index]);
@@ -1376,7 +1758,7 @@ async function restoreGroupNotes(capture, target, backup) {
   }
 }
 
-async function readGroupNoteStates(capture, group) {
+async function readGroupNoteStates(capture: HostScope, group: unknown): Promise<NoteState[]> {
   const count = await capture.call(group, "getNumNotes");
   const notes = [];
   for (let index = 1; index <= count; index += 1) {
@@ -1389,7 +1771,10 @@ async function readGroupNoteStates(capture, group) {
   return notes;
 }
 
-async function readNoteFingerprint(capture, note) {
+async function readNoteFingerprint(
+  capture: HostScope,
+  note: unknown
+): Promise<NoteFingerprintRecord> {
   return {
     indexInGroup: toExternalHostIndex(
       await capture.call(note, "getIndexInParent"),
@@ -1405,8 +1790,12 @@ async function readNoteFingerprint(capture, note) {
   };
 }
 
-async function readNoteField(capture, note, field) {
-  const spec = NOTE_FIELDS[field];
+async function readNoteField(
+  capture: HostScope,
+  note: unknown,
+  field: string
+): Promise<unknown> {
+  const spec = noteFieldSpec(field);
   if (!spec) throw codedError("UNKNOWN_FIELD", `unsupported note field: ${field}`);
   const value = await capture.call(note, spec.getter, [], {
     ...(field === "attributes" ? { resultFormat: "typed-v2" } : {}),
@@ -1424,23 +1813,39 @@ async function readNoteField(capture, note, field) {
   return value;
 }
 
-async function writeNoteField(capture, note, field, value) {
-  const spec = NOTE_FIELDS[field];
+async function writeNoteField(
+  capture: HostScope,
+  note: unknown,
+  field: string,
+  value: unknown
+): Promise<unknown> {
+  const spec = noteFieldSpec(field);
   if (!spec) throw codedError("UNKNOWN_FIELD", `unsupported note field: ${field}`);
   return capture.call(note, spec.setter, [value]);
 }
 
-function patchMatches(expected, observed, diff) {
+function patchMatches(
+  _expected: Record<string, unknown> | null,
+  observed: Record<string, unknown> | null,
+  diff: VoiceDiff[]
+): boolean {
   return diff.every((item) =>
     voiceValueEqual(readPath(observed, item.path.slice("voicePatch.".length)), item.after)
   );
 }
 
-function readPath(value, path) {
-  return path.split(".").reduce((current, key) => current?.[key], value);
+function readPath(value: unknown, path: string): unknown {
+  return path.split(".").reduce<unknown>(
+    (current, key) => isRecord(current) ? current[key] : undefined,
+    value
+  );
 }
 
-async function closeUndoBoundary(capture, project, warnings) {
+async function closeUndoBoundary(
+  capture: HostScope,
+  project: unknown,
+  warnings: Warning[]
+): Promise<void> {
   try {
     await capture.call(project, "newUndoRecord", []);
   } catch (error) {
@@ -1452,7 +1857,12 @@ async function closeUndoBoundary(capture, project, warnings) {
   }
 }
 
-async function tryCloseBoundary(capture, project, warnings, onClosed) {
+async function tryCloseBoundary(
+  capture: HostScope,
+  project: unknown,
+  warnings: Warning[],
+  onClosed: () => void
+): Promise<void> {
   if (!project) return;
   try {
     await capture.call(project, "newUndoRecord", []);
@@ -1465,7 +1875,7 @@ async function tryCloseBoundary(capture, project, warnings, onClosed) {
   }
 }
 
-function phraseSuccess(options) {
+function phraseSuccess(options: PhraseSuccessOptions) {
   const { input, resolved, prepared, status, effects, boundaryCalls, processing, verification, warnings, timings } = options;
   return {
     ok: true,
@@ -1520,13 +1930,13 @@ function phraseSuccess(options) {
   };
 }
 
-function preflightVerificationPhase(prepared) {
+function preflightVerificationPhase(prepared: PreparedPhrase): string {
   return prepared.preflightMode === "detached_note_group"
     ? "detached_preflight"
     : "live_preflight";
 }
 
-function phraseFailure(options) {
+function phraseFailure(options: PhraseFailureOptions) {
   const {
     atomicity,
     error,
@@ -1560,7 +1970,7 @@ function phraseFailure(options) {
 // 保留 diff、丢弃逐点 resolvedPositions/plannedPoints，不是任意取舍：diff 有界于
 // operation cap（模型据它判断"改了什么"），而逐点展开会随曲线长度线性增长且没有
 // 上限。让调用方选形状会让同一个 operation 有三种契约，模型必须先猜该要哪一种。
-function phraseChanges(prepared) {
+function phraseChanges(prepared: PreparedPhrase, _shape?: unknown) {
   const curves = prepared.curvePlans.map((plan) => ({
     parameter: plan.typeName,
     points: plan.planned.length,
@@ -1582,13 +1992,13 @@ function phraseChanges(prepared) {
   };
 }
 
-function phraseAtomicity(input) {
+function phraseAtomicity(input: PhraseInput): string {
   return input.atomic
     ? "operation_specific_preflight_live_journal_with_verified_compensation"
     : "none";
 }
 
-function validationFailure(error, timings) {
+function validationFailure(error: unknown, timings: ServiceTimings) {
   return {
     ok: false,
     status: "failed",
@@ -1602,15 +2012,14 @@ function validationFailure(error, timings) {
   };
 }
 
-function normalizeRequest(request) {
+function normalizeRequest(request: unknown): PhraseInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   const target = request.target;
   if (
     !isRecord(target) ||
     typeof target.contextId !== "string" ||
     !target.contextId ||
-    !Number.isSafeInteger(target.occurrence) ||
-    target.occurrence < 0
+    !isNonNegativeSafeInteger(target.occurrence)
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -1653,7 +2062,7 @@ function normalizeRequest(request) {
     throw codedError("INVALID_ARGUMENTS", "at least one phrase edit is required");
   }
   const waitFor = request.waitFor ?? "none";
-  if (!MUTATION_PROCESSING_WAIT_KINDS.includes(waitFor)) {
+  if (!isProcessingWaitKind(waitFor)) {
     throw codedError("INVALID_ARGUMENTS", "waitFor must be none, phonemes, or computedAttributes");
   }
   return {
@@ -1675,16 +2084,16 @@ function normalizeRequest(request) {
   };
 }
 
-function normalizeNotePatches(value) {
+function normalizeNotePatches(value: unknown): NotePatch[] {
   if (!Array.isArray(value) || value.length > PHRASE_EDIT_REQUEST_LIMITS.notePatches) {
     throw codedError(
       "INVALID_ARGUMENTS",
       `notePatches must contain at most ${PHRASE_EDIT_REQUEST_LIMITS.notePatches} items`
     );
   }
-  const seen = new Set();
+  const seen = new Set<number>();
   return value.map((patch, index) => {
-    if (!isRecord(patch) || !Number.isSafeInteger(patch.note) || patch.note < 0) {
+    if (!isRecord(patch) || !isNonNegativeSafeInteger(patch.note)) {
       throw codedError(
         "INVALID_ARGUMENTS",
         `notePatches[${index}].note must be a non-negative note index in the group`
@@ -1711,24 +2120,43 @@ function normalizeNotePatches(value) {
   });
 }
 
-function validateNoteFields(value, label, validateValues) {
+function validateNoteFields(
+  value: Record<string, unknown>,
+  label: string,
+  validateValues: boolean
+): void {
   for (const [field, fieldValue] of Object.entries(value)) {
-    const spec = NOTE_FIELDS[field];
+    const spec = noteFieldSpec(field);
     if (!spec) throw codedError("UNKNOWN_FIELD", `${label}.${field} is not patchable`);
     if (!validateValues) continue;
     if (spec.kind === "string" && typeof fieldValue !== "string") {
       throw codedError("INVALID_ARGUMENTS", `${label}.${field} must be a string`);
     }
-    if (spec.kind === "midi" && (!Number.isSafeInteger(fieldValue) || fieldValue < 0 || fieldValue > 127)) {
+    if (
+      spec.kind === "midi"
+      && (typeof fieldValue !== "number"
+        || !Number.isSafeInteger(fieldValue)
+        || fieldValue < 0
+        || fieldValue > 127)
+    ) {
       throw codedError("INVALID_ARGUMENTS", `${label}.${field} must be MIDI 0-127`);
     }
-    if (spec.kind === "nonNegativeInteger" && (!Number.isSafeInteger(fieldValue) || fieldValue < 0)) {
+    if (
+      spec.kind === "nonNegativeInteger"
+      && (typeof fieldValue !== "number" || !Number.isSafeInteger(fieldValue) || fieldValue < 0)
+    ) {
       throw codedError("INVALID_ARGUMENTS", `${label}.${field} must be a non-negative integer`);
     }
-    if (spec.kind === "positiveInteger" && (!Number.isSafeInteger(fieldValue) || fieldValue < 1)) {
+    if (
+      spec.kind === "positiveInteger"
+      && (typeof fieldValue !== "number" || !Number.isSafeInteger(fieldValue) || fieldValue < 1)
+    ) {
       throw codedError("INVALID_ARGUMENTS", `${label}.${field} must be a positive integer`);
     }
-    if (spec.kind === "number" && !Number.isFinite(fieldValue)) {
+    if (
+      spec.kind === "number"
+      && (typeof fieldValue !== "number" || !Number.isFinite(fieldValue))
+    ) {
       throw codedError("INVALID_ARGUMENTS", `${label}.${field} must be finite`);
     }
     if (spec.kind === "object" && (!isRecord(fieldValue) || Object.keys(fieldValue).length === 0)) {
@@ -1737,7 +2165,7 @@ function validateNoteFields(value, label, validateValues) {
   }
 }
 
-function normalizeStructureOperations(value) {
+function normalizeStructureOperations(value: unknown): StructureOperation[] {
   if (!Array.isArray(value) || value.length > PHRASE_EDIT_REQUEST_LIMITS.structureOperations) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -1745,7 +2173,7 @@ function normalizeStructureOperations(value) {
     );
   }
   return value.map((operation, index) => {
-    if (!isRecord(operation) || !NOTE_STRUCTURE_OPERATION_TYPES.includes(operation.op)) {
+    if (!isRecord(operation) || !isStructureOperationType(operation.op)) {
       throw codedError("INVALID_ARGUMENTS", `structureOperations[${index}].op is invalid`);
     }
     if (operation.op === "insert") {
@@ -1759,7 +2187,7 @@ function normalizeStructureOperations(value) {
       if (
         !Array.isArray(operation.notes) ||
         operation.notes.length < 2 ||
-        !operation.notes.every((item) => Number.isSafeInteger(item) && item >= 0)
+        !operation.notes.every(isNonNegativeSafeInteger)
       ) {
         throw codedError("INVALID_ARGUMENTS", `structureOperations[${index}].notes is invalid`);
       }
@@ -1772,14 +2200,14 @@ function normalizeStructureOperations(value) {
         ),
       };
     }
-    if (!Number.isSafeInteger(operation.noteIndex) || operation.noteIndex < 0) {
+    if (!isNonNegativeSafeInteger(operation.noteIndex)) {
       throw codedError(
         "INVALID_ARGUMENTS",
         `structureOperations[${index}].noteIndex must be a non-negative note index`
       );
     }
     if (operation.op === "split") {
-      if (!Number.isSafeInteger(operation.atBlick)) {
+      if (typeof operation.atBlick !== "number" || !Number.isSafeInteger(operation.atBlick)) {
         throw codedError("INVALID_ARGUMENTS", `structureOperations[${index}].atBlick must be an integer`);
       }
       return {
@@ -1793,14 +2221,26 @@ function normalizeStructureOperations(value) {
   });
 }
 
-function validateInsertedNote(note, index) {
-  if (!Number.isSafeInteger(note.onsetBlick) || note.onsetBlick < 0) {
+function validateInsertedNote(
+  note: Record<string, unknown>,
+  index: number
+): asserts note is InsertedNote {
+  if (!isNonNegativeSafeInteger(note.onsetBlick)) {
     throw codedError("INVALID_ARGUMENTS", `structureOperations[${index}].note.onsetBlick is invalid`);
   }
-  if (!Number.isSafeInteger(note.durationBlick) || note.durationBlick < 1) {
+  if (
+    typeof note.durationBlick !== "number"
+    || !Number.isSafeInteger(note.durationBlick)
+    || note.durationBlick < 1
+  ) {
     throw codedError("INVALID_ARGUMENTS", `structureOperations[${index}].note.durationBlick is invalid`);
   }
-  if (!Number.isSafeInteger(note.pitch) || note.pitch < 0 || note.pitch > 127) {
+  if (
+    typeof note.pitch !== "number"
+    || !Number.isSafeInteger(note.pitch)
+    || note.pitch < 0
+    || note.pitch > 127
+  ) {
     throw codedError("INVALID_ARGUMENTS", `structureOperations[${index}].note.pitch is invalid`);
   }
   validateNoteFields(
@@ -1812,7 +2252,7 @@ function validateInsertedNote(note, index) {
   );
 }
 
-function normalizeCurves(value) {
+function normalizeCurves(value: unknown): CurveInput[] {
   if (!Array.isArray(value) || value.length > PHRASE_EDIT_REQUEST_LIMITS.curves) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -1822,23 +2262,38 @@ function normalizeCurves(value) {
   return value.map((curve) => normalizeCurveInput(curve));
 }
 
-function operationNoteIndexes(operation) {
+function isNonNegativeSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isProcessingWaitKind(value: unknown): value is ProcessingWaitKind {
+  return MUTATION_PROCESSING_WAIT_KINDS.some((candidate) => candidate === value);
+}
+
+function isStructureOperationType(
+  value: unknown
+): value is (typeof NOTE_STRUCTURE_OPERATION_TYPES)[number] {
+  return NOTE_STRUCTURE_OPERATION_TYPES.some((candidate) => candidate === value);
+}
+
+function operationNoteIndexes(operation: StructureOperation): number[] {
   if (operation.op === "insert") return [];
   if (operation.op === "merge") return operation.notes;
   return [operation.noteIndex];
 }
 
-function failureEvidence(error) {
+function failureEvidence(error: unknown) {
+  const record = isRecord(error) ? error : {};
   return {
-    code: typeof error?.code === "string" ? error.code : "HOST_CALL_FAILED",
+    code: typeof record.code === "string" ? record.code : "HOST_CALL_FAILED",
     message: error instanceof Error ? error.message : String(error),
     outcome: isUnknownHostOutcomeError(error) ? "unknown" : "unchanged",
     retryable: isUnknownHostOutcomeError(error),
-    ...(error?.verification ? { verification: error.verification } : {}),
+    ...(record.verification ? { verification: record.verification } : {}),
   };
 }
 
-function jsonEqual(left, right) {
+function jsonEqual(left: unknown, right: unknown): boolean {
   if (left === right) return true;
   if (Array.isArray(left) && Array.isArray(right)) {
     return left.length === right.length && left.every((item, index) => jsonEqual(item, right[index]));
@@ -1854,11 +2309,11 @@ function jsonEqual(left, right) {
   return false;
 }
 
-function isJsonScalar(value) {
+function isJsonScalar(value: unknown): value is null | string | number | boolean {
   return value === null || ["string", "number", "boolean"].includes(typeof value);
 }
 
-function validateVoiceScalar(observed, requested, path) {
+function validateVoiceScalar(observed: unknown, requested: unknown, path: string): void {
   if (typeof observed === "number") {
     if (typeof requested !== "number" || !Number.isFinite(requested)) {
       throw codedError("INVALID_ARGUMENTS", `${path} must be a finite number`);
@@ -1876,7 +2331,7 @@ function validateVoiceScalar(observed, requested, path) {
   }
 }
 
-function voiceValueEqual(observed, expected) {
+function voiceValueEqual(observed: unknown, expected: unknown): boolean {
   if (typeof observed === "number" && typeof expected === "number") {
     const tolerance = Math.max(1e-6, Math.abs(expected) * 1e-6);
     return Number.isFinite(observed) && Math.abs(observed - expected) <= tolerance;
