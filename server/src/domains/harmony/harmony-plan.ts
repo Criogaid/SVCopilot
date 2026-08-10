@@ -1165,7 +1165,8 @@ function isHarmonyLyricsMode(value: unknown): value is HarmonyLyricsMode {
 }
 
 function isHarmonyKeyMode(value: unknown): value is HarmonyKeyMode {
-  return typeof value === "string" && Object.hasOwn(MODE_TO_SCALE, value);
+  return typeof value === "string"
+    && HARMONY_KEY_MODES.some((candidate) => candidate === value);
 }
 
 function isHarmonyScaleName(value: unknown): value is HarmonyScaleName {
