@@ -17,6 +17,106 @@ import { SHARED_TARGET_CONFIRMATION_POLICY } from "../../context/shared-target.j
 import { isUnknownHostOutcomeError } from "../../host/protocol/host-outcome.js";
 import { undoEvidence } from "../../contracts/transaction-evidence.js";
 import { isRecord } from "../../contracts/value-shape.js";
+import type { PlanExecutionLedger } from "../../execution/plan-ledger.js";
+import type {
+  resolvePlanReference as resolvePlanReferenceContract,
+} from "../../execution/plan-reference.js";
+import type { ExclusiveSession, HostSession, SnapshotService } from "../../context/snapshot.js";
+import type { RangeOccurrence } from "../../context/scope-source.js";
+import type { NoteFingerprintRecord } from "./note-fingerprint-reader.js";
+import type { OperationDiagnostics } from "../../execution/operation-diagnostics.js";
+
+type FieldKind =
+  | "nonNegativeInteger"
+  | "positiveInteger"
+  | "midiPitch"
+  | "string"
+  | "finiteNumber"
+  | "attributes";
+interface FieldSpec {
+  field: string;
+  getter: string;
+  setter: string;
+  kind: FieldKind;
+}
+type Warning = { code: string; message: string };
+type SleepFunction = (ms: number) => void | Promise<void>;
+type ProcessingWaitKind = "none" | Parameters<typeof waitForProcessing>[1]["kind"];
+type PlanArtifactStore = Parameters<
+  typeof resolvePlanReferenceContract
+>[0]["artifactStore"] & { planLedger: PlanExecutionLedger | null };
+
+interface PatchServiceOptions {
+  sleepFn?: SleepFunction;
+  now?: () => number;
+  artifactStore?: PlanArtifactStore | null;
+  sessionId?: string | null;
+}
+
+interface PatchRequestItem {
+  note: number;
+  set: Record<string, unknown>;
+  expected?: Record<string, unknown>;
+}
+interface PatchInput {
+  contextId: string;
+  patches: PatchRequestItem[];
+  occurrence?: number;
+  allowSharedTargetMutation: boolean;
+  dryRun: boolean;
+  atomic: boolean;
+  diagnostics: boolean;
+  waitFor: ProcessingWaitKind;
+  timeoutMs: number;
+  pollIntervalMs: number;
+}
+
+type PatchResolved = Awaited<ReturnType<typeof resolveContextTarget>> & {
+  roots: { sv: unknown; project: unknown; [key: string]: unknown };
+  group: unknown;
+  notes: unknown[];
+  fingerprints: NoteFingerprintRecord[];
+  occurrence?: RangeOccurrence;
+  contextKind: string;
+  contextPositionByIndexInGroup: Map<number, number>;
+  groupNoteCount?: number;
+  targetNoteCount?: number;
+};
+
+interface PatchTarget {
+  position: number;
+  outputPosition: number;
+  order: number;
+  note: unknown;
+  fingerprint: NoteFingerprintRecord;
+  indexInGroup: number;
+  set: Record<string, unknown>;
+  expected: Record<string, unknown>;
+  touchedFields: Set<string>;
+  current: Record<string, unknown>;
+}
+interface PatchDiff {
+  targetPosition: number;
+  position: number;
+  indexInGroup: number;
+  field: string;
+  from: unknown;
+  to: unknown;
+  writeValue: unknown;
+  rollbackValue: unknown;
+}
+interface ProcessingObservation {
+  ok: boolean;
+  status: string;
+  data: {
+    state: string;
+    attempts: number | null;
+    elapsedMs: number | null;
+    evidence: unknown;
+  };
+  error?: { code: string; message: string };
+  warnings: Warning[];
+}
 
 // 字段表同时决定确定性写入顺序：先时间/音高结构，再文本，再表达属性。
 const FIELD_SPECS = [
@@ -33,16 +133,29 @@ const FIELD_SPECS = [
   },
   { field: "detuneCents", getter: "getDetune", setter: "setDetune", kind: "finiteNumber" },
   { field: "attributes", getter: "getAttributes", setter: "setAttributes", kind: "attributes" },
-];
-const FIELD_BY_NAME = new Map(FIELD_SPECS.map((spec) => [spec.field, spec]));
-const PROCESSING_FIELDS = new Set(["lyrics", "phonemesOverride", "languageOverride"]);
+] as const satisfies readonly FieldSpec[];
+const FIELD_BY_NAME: ReadonlyMap<string, FieldSpec> = new Map(
+  FIELD_SPECS.map((spec) => [spec.field, spec])
+);
+const PROCESSING_FIELDS = new Set<string>([
+  "lyrics",
+  "phonemesOverride",
+  "languageOverride",
+]);
 export const MAX_PATCHES = 200;
 
 export class NotePatchService {
+  readonly session: ExclusiveSession;
+  readonly snapshotService: SnapshotService;
+  readonly sleep?: SleepFunction;
+  readonly now: () => number;
+  readonly artifactStore: PlanArtifactStore | null;
+  readonly sessionId: string | null;
+
   constructor(
-    session,
-    snapshotService,
-    { sleepFn, now = () => Date.now(), artifactStore = null, sessionId = null } = {}
+    session: ExclusiveSession,
+    snapshotService: SnapshotService,
+    { sleepFn, now = () => Date.now(), artifactStore = null, sessionId = null }: PatchServiceOptions = {}
   ) {
     this.session = session;
     this.snapshotService = snapshotService;
@@ -52,22 +165,23 @@ export class NotePatchService {
     this.sessionId = sessionId;
   }
 
-  async patchNotes(request) {
+  async patchNotes(request: unknown) {
+    const requestRecord = isRecord(request) ? request : {};
     const diagnostics = createOperationDiagnostics({
-      enabled: request?.diagnostics === true,
+      enabled: requestRecord.diagnostics === true,
       now: this.now,
     });
     let resolvedRequest = request;
     let ledgerRef = null;
     let planScopeSource = null;
     // 如果请求携带 planRef，先从 artifact 展开为规范 mutation 请求。
-    if (request?.planRef && this.artifactStore && this.sessionId) {
+    if (requestRecord.planRef && this.artifactStore && this.sessionId) {
       const { resolvePlanReference } = await import("../../execution/plan-reference.js");
       const resolved = resolvePlanReference({
-        planRef: request.planRef,
-        action: request.action,
-        confirmations: request.confirmations,
-        executionOptions: request.executionOptions,
+        planRef: requestRecord.planRef,
+        action: requestRecord.action,
+        confirmations: requestRecord.confirmations,
+        executionOptions: requestRecord.executionOptions,
         expectedTargetTool: "sv_patch_notes",
         sessionId: this.sessionId,
         artifactStore: this.artifactStore,
@@ -78,33 +192,38 @@ export class NotePatchService {
       planScopeSource = resolved.scopeSource;
     }
     if (diagnostics && resolvedRequest !== request) {
-      resolvedRequest = { ...resolvedRequest, diagnostics: true };
+      resolvedRequest = {
+        ...(isRecord(resolvedRequest) ? resolvedRequest : {}),
+        diagnostics: true,
+      };
     }
     const input = normalizeRequest(resolvedRequest);
     diagnostics?.markValidationComplete();
     diagnostics?.markCoordinatorRequested();
     const result = await this.session.withExclusive(async (hostLease) => {
       diagnostics?.markCoordinatorAcquired();
-      const host = diagnostics ? diagnostics.instrumentHost(hostLease) : hostLease;
-      let resolved;
+      const host: HostSession = diagnostics
+        ? diagnostics.instrumentHost(
+            hostLease as Parameters<OperationDiagnostics["instrumentHost"]>[0]
+          ) as HostSession
+        : hostLease;
+      let resolved: PatchResolved | undefined;
       let boundaryCalls = 0;
       let writeAttempted = false;
-      const appliedDiff = [];
-      const warnings = [];
+      const appliedDiff: PatchDiff[] = [];
+      const warnings: Warning[] = [];
       const startedAt = this.now();
       const atomicity = input.atomic ? "verified_compensation" : "none";
       try {
-        const source = diagnostics
-          ? diagnostics.measureSync("contextRestoreMs", () =>
-              planScopeSource ?? {
-                kind: "snapshot",
-                stored: this.snapshotService.getContext(input.contextId, host.epoch()),
-              }
-            )
-          : planScopeSource ?? {
-              kind: "snapshot",
+        const restoreSource = () => planScopeSource
+          ? { kind: "plan_capsule" as const, capsule: planScopeSource.capsule }
+          : {
+              kind: "snapshot" as const,
               stored: this.snapshotService.getContext(input.contextId, host.epoch()),
             };
+        const source = diagnostics
+          ? diagnostics.measureSync("contextRestoreMs", restoreSource)
+          : restoreSource();
         resolved = await resolveContextTarget(host, source, {
           verify: true,
           acceptRange: true,
@@ -113,7 +232,7 @@ export class NotePatchService {
           occurrence: input.occurrence,
           noteIndicesInGroup: input.patches.map((patch) => patch.note),
           diagnostics,
-        });
+        }) as PatchResolved;
         const targets = resolveNoteTargets(input, resolved);
         const targetByPosition = new Map(targets.map((target) => [target.position, target]));
 
@@ -125,7 +244,7 @@ export class NotePatchService {
               // 指纹刚在同一 host lease 中完成 live 校验；attributes 不在指纹中，仍需单独读取。
               target.current[field] =
                 field === "attributes"
-                  ? await readField(host, target.note, FIELD_BY_NAME.get(field))
+                  ? await readField(host, target.note, requireFieldSpec(field))
                   : target.fingerprint[field];
             }
           }
@@ -136,8 +255,8 @@ export class NotePatchService {
           await readPreflight();
         }
 
-        let expectedMismatches;
-        let plannedDiff;
+        let expectedMismatches: Array<Record<string, unknown>> = [];
+        let plannedDiff: PatchDiff[] = [];
         if (diagnostics) {
           diagnostics.measureSync("planningMs", () => {
             expectedMismatches = collectExpectedMismatches(targets);
@@ -230,12 +349,12 @@ export class NotePatchService {
         await host.call({ handle: resolved.roots.project, method: "newUndoRecord", args: [] });
         boundaryCalls += 1;
 
-        let applyError = null;
+        let applyError: unknown = null;
         try {
           const applyWrites = async () => {
             for (const entry of plannedDiff) {
-              const spec = FIELD_BY_NAME.get(entry.field);
-              const target = targetByPosition.get(entry.targetPosition);
+              const spec = requireFieldSpec(entry.field);
+              const target = requirePatchTarget(targetByPosition, entry.targetPosition);
               writeAttempted = true;
               await host.call({
                 handle: target.note,
@@ -256,9 +375,9 @@ export class NotePatchService {
 
         // 读回 getter 本身也可能抛错；该错误必须走与 apply 失败相同的补偿路径，
         // 而不是漏到外层 catch 后既不回滚也不关闭 Undo 边界。
-        let verifyError = null;
-        let verificationEvidence = null;
-        let verificationPassed = null;
+        let verifyError: unknown = null;
+        let verificationEvidence: Record<string, unknown> | null = null;
+        let verificationPassed: boolean | null = null;
         if (!applyError) {
           try {
             const verified = diagnostics
@@ -277,7 +396,7 @@ export class NotePatchService {
           const causeError = applyError ?? verifyError;
           const failure = causeError
             ? {
-                code: causeError?.code ?? "HOST_CALL_FAILED",
+                code: errorCode(causeError),
                 message: causeError instanceof Error ? causeError.message : String(causeError),
               }
             : {
@@ -359,24 +478,32 @@ export class NotePatchService {
 
         await this._closeUndoBoundary(host, resolved, warnings, () => (boundaryCalls += 1));
 
-        let processing = null;
+        let processing: ProcessingObservation | null = null;
         // phonemes 关注文本字段；computedAttributes 还会因 attributes/pitch/detune 变化而重算。
         const processingFields =
           input.waitFor === "computedAttributes"
             ? new Set([...PROCESSING_FIELDS, "attributes", "pitch", "detuneCents"])
             : PROCESSING_FIELDS;
         const touchesProcessing = plannedDiff.some((entry) => processingFields.has(entry.field));
-        if (input.waitFor !== "none" && touchesProcessing) {
+        const waitKind = input.waitFor;
+        if (waitKind !== "none" && touchesProcessing) {
+          const processingResolved = resolved;
           // 提交与逐字段读回已完成、Undo 边界已关闭；处理观测只是后续附加信息。
           // 观测失败绝不能把已验证成功的写入降级为 outcome_unknown/partial（对齐 phrase-edit）。
           try {
             const observeProcessing = () =>
               waitForProcessing(host, {
-                roots: resolved.roots,
-                group: resolved.group,
-                kind: input.waitFor,
+                roots: processingResolved.roots,
+                group: processingResolved.group,
+                kind: waitKind,
                 expectedNotes:
-                  resolved.groupNoteCount ?? resolved.targetNoteCount ?? resolved.notes.length,
+                  processingResolved.groupNoteCount
+                  ?? processingResolved.targetNoteCount
+                  ?? processingResolved.notes.length,
+                requireNonEmpty: false,
+                includeValues: true,
+                minimumObservedFrames: 1,
+                stablePolls: 1,
                 timeoutMs: input.timeoutMs,
                 pollIntervalMs: input.pollIntervalMs,
                 sleepFn: this.sleep,
@@ -392,7 +519,7 @@ export class NotePatchService {
               status: "processing_observation_failed",
               data: { state: "unknown", attempts: null, elapsedMs: null, evidence: null },
               error: {
-                code: typeof error?.code === "string" ? error.code : "HOST_CALL_FAILED",
+                code: errorCode(error),
                 message: error instanceof Error ? error.message : String(error),
               },
               warnings: [],
@@ -450,10 +577,10 @@ export class NotePatchService {
         }
         return {
           ...failed(
-            typeof error?.code === "string" ? error.code : "HOST_CALL_FAILED",
+            errorCode(error),
             error instanceof Error ? error.message : String(error),
             effects,
-            error?.details
+            errorDetails(error)
           ),
           status: writeAttempted ? (unknown ? "outcome_unknown" : "partial") : "failed",
           atomicity,
@@ -477,12 +604,16 @@ export class NotePatchService {
     return diagnostics ? { ...result, diagnostics: diagnostics.finish() } : result;
   }
 
-  async _verifyReadBack(host, targetByPosition, plannedDiff) {
-    const observed = {};
+  async _verifyReadBack(
+    host: HostSession,
+    targetByPosition: Map<number, PatchTarget>,
+    plannedDiff: PatchDiff[]
+  ) {
+    const observed: Record<number, Record<string, unknown>> = {};
     let passed = true;
     for (const entry of plannedDiff) {
-      const target = targetByPosition.get(entry.targetPosition);
-      const spec = FIELD_BY_NAME.get(entry.field);
+      const target = requirePatchTarget(targetByPosition, entry.targetPosition);
+      const spec = requireFieldSpec(entry.field);
       const value = await readField(host, target.note, spec);
       observed[entry.indexInGroup] = observed[entry.indexInGroup] ?? {};
       observed[entry.indexInGroup][entry.field] = value;
@@ -493,14 +624,18 @@ export class NotePatchService {
 
   // 补偿回滚只恢复已确认写出的字段，逆序执行并逐项读回确认。
   // 单个补偿写失败不终止其余补偿；宿主超时/断开才放弃（继续写只会更不可信）。
-  async _rollback(host, targetByPosition, appliedDiff) {
-    const evidence = { restored: {} };
-    const errors = [];
+  async _rollback(
+    host: HostSession,
+    targetByPosition: Map<number, PatchTarget>,
+    appliedDiff: PatchDiff[]
+  ) {
+    const evidence: { restored: Record<number, Record<string, unknown>> } = { restored: {} };
+    const errors: Array<Record<string, unknown>> = [];
     for (const entry of [...appliedDiff].reverse()) {
-      const spec = FIELD_BY_NAME.get(entry.field);
+      const spec = requireFieldSpec(entry.field);
       try {
         await host.call({
-          handle: targetByPosition.get(entry.targetPosition).note,
+          handle: requirePatchTarget(targetByPosition, entry.targetPosition).note,
           method: spec.setter,
           args: [entry.rollbackValue],
         });
@@ -512,7 +647,7 @@ export class NotePatchService {
             outcomeUnknown: true,
             unrestoredNoteIndexes: [...new Set(appliedDiff.map((entry) => entry.indexInGroup))],
             error: {
-              code: typeof error?.code === "string" ? error.code : "ROLLBACK_FAILED",
+              code: errorCode(error, "ROLLBACK_FAILED"),
               message: error instanceof Error ? error.message : String(error),
             },
           };
@@ -520,7 +655,7 @@ export class NotePatchService {
         errors.push({
           note: entry.indexInGroup,
           field: entry.field,
-          code: typeof error?.code === "string" ? error.code : "ROLLBACK_FAILED",
+          code: errorCode(error, "ROLLBACK_FAILED"),
           message: error instanceof Error ? error.message : String(error),
         });
       }
@@ -531,8 +666,12 @@ export class NotePatchService {
     );
     try {
       for (const entry of appliedDiff) {
-        const spec = FIELD_BY_NAME.get(entry.field);
-        const value = await readField(host, targetByPosition.get(entry.targetPosition).note, spec);
+        const spec = requireFieldSpec(entry.field);
+        const value = await readField(
+          host,
+          requirePatchTarget(targetByPosition, entry.targetPosition).note,
+          spec
+        );
         evidence.restored[entry.indexInGroup] = evidence.restored[entry.indexInGroup] ?? {};
         evidence.restored[entry.indexInGroup][entry.field] = value;
         // 回滚后比较完整旧值；官方部分更新无法删除新增 key，此时如实报告未恢复。
@@ -549,7 +688,7 @@ export class NotePatchService {
       verified = false;
       for (const entry of appliedDiff) unrestoredNoteIndexes.add(entry.indexInGroup);
       errors.push({
-        code: typeof error?.code === "string" ? error.code : "ROLLBACK_VERIFY_FAILED",
+        code: errorCode(error, "ROLLBACK_VERIFY_FAILED"),
         message: error instanceof Error ? error.message : String(error),
       });
     }
@@ -562,7 +701,12 @@ export class NotePatchService {
     };
   }
 
-  async _closeUndoBoundary(host, resolved, warnings, onSuccess) {
+  async _closeUndoBoundary(
+    host: HostSession,
+    resolved: PatchResolved,
+    warnings: Warning[],
+    onSuccess: () => void
+  ): Promise<void> {
     try {
       await host.call({ handle: resolved.roots.project, method: "newUndoRecord", args: [] });
       onSuccess();
@@ -575,7 +719,11 @@ export class NotePatchService {
   }
 }
 
-async function readField(host, note, spec) {
+async function readField(
+  host: HostSession,
+  note: unknown,
+  spec: FieldSpec
+): Promise<unknown> {
   const value = await host.call({
     handle: note,
     method: spec.getter,
@@ -585,9 +733,9 @@ async function readField(host, note, spec) {
   return spec.kind === "attributes" ? normalizeAttributes(value) : value;
 }
 
-function resolveNoteTargets(input, resolved) {
-  const seen = new Set();
-  const targets = [];
+function resolveNoteTargets(input: PatchInput, resolved: PatchResolved): PatchTarget[] {
+  const seen = new Set<number>();
+  const targets: PatchTarget[] = [];
   for (const patch of input.patches) {
     const { position, outputPosition } = resolvePatchReference(patch, input, resolved);
     if (seen.has(position)) {
@@ -610,6 +758,8 @@ function resolveNoteTargets(input, resolved) {
       set: patch.set,
       expected: patch.expected ?? {},
       touchedFields,
+      current: {},
+      order: 0,
     });
   }
   // 目标按上下文位置升序排列，保证写入顺序确定。
@@ -622,7 +772,11 @@ function resolveNoteTargets(input, resolved) {
 //
 // 越界与"合法但未捕获"必须分开（§3.2 规则 5）：越界靠重试永远不会成功，未捕获则
 // 需要重新捕获更宽的范围——合并成一个码会让模型分不清该怎么办。
-function resolvePatchReference(patch, input, resolved) {
+function resolvePatchReference(
+  patch: PatchRequestItem,
+  _input: PatchInput,
+  resolved: PatchResolved
+): { position: number; outputPosition: number } {
   const position = resolved.fingerprints.findIndex(
     (fingerprint) => fingerprint.indexInGroup === patch.note
   );
@@ -642,20 +796,22 @@ function resolvePatchReference(patch, input, resolved) {
       { got: patch.note }
     );
   }
-  return {
-    position,
-    outputPosition:
-      resolved.contextKind === "range"
-        ? resolved.contextPositionByIndexInGroup.get(patch.note)
-        : position,
-  };
+  const outputPosition = resolved.contextKind === "range"
+    ? resolved.contextPositionByIndexInGroup.get(patch.note)
+    : position;
+  if (outputPosition === undefined) {
+    throw codedError("INTERNAL_ERROR", "resolved note is missing its context position");
+  }
+  return { position, outputPosition };
 }
 
-function collectExpectedMismatches(targets) {
-  const mismatches = [];
+function collectExpectedMismatches(
+  targets: PatchTarget[]
+): Array<Record<string, unknown>> {
+  const mismatches: Array<Record<string, unknown>> = [];
   for (const target of targets) {
     for (const [field, expectedValue] of Object.entries(target.expected)) {
-      const spec = FIELD_BY_NAME.get(field);
+      const spec = requireFieldSpec(field);
       const current = target.current[field];
       const matches =
         spec.kind === "attributes"
@@ -676,8 +832,8 @@ function collectExpectedMismatches(targets) {
   return mismatches;
 }
 
-function buildPlannedDiff(targets) {
-  const diff = [];
+function buildPlannedDiff(targets: PatchTarget[]): PatchDiff[] {
+  const diff: PatchDiff[] = [];
   for (const spec of FIELD_SPECS) {
     for (const target of targets) {
       if (!Object.hasOwn(target.set, spec.field)) continue;
@@ -685,10 +841,12 @@ function buildPlannedDiff(targets) {
       // 官方 setAttributes 是部分更新；只把请求字段送回宿主，避免把 typed-v2 的
       // NaN/Inf 信封或空 table 形状标记误当作 Note 属性写入。
       const writeValue = target.set[spec.field];
-      const to =
-        spec.kind === "attributes"
-          ? { ...from, ...writeValue }
-          : target.set[spec.field];
+      const to = spec.kind === "attributes"
+        ? {
+            ...(isRecord(from) ? from : {}),
+            ...(isRecord(writeValue) ? writeValue : {}),
+          }
+        : target.set[spec.field];
       if (fieldMatches(spec, to, from)) continue;
       diff.push({
         targetPosition: target.position,
@@ -700,20 +858,24 @@ function buildPlannedDiff(targets) {
         writeValue,
         rollbackValue:
           spec.kind === "attributes"
-            ? pickAttributeValues(from, Object.keys(writeValue))
+            ? pickAttributeValues(from, isRecord(writeValue) ? Object.keys(writeValue) : [])
             : from,
       });
     }
   }
   // 按 (note 位置, 字段表顺序) 排序，得到确定性的逐音符写入序列。
-  const fieldOrder = new Map(FIELD_SPECS.map((spec, index) => [spec.field, index]));
+  const fieldOrder = new Map<string, number>(
+    FIELD_SPECS.map((spec, index) => [spec.field, index])
+);
   diff.sort(
-    (a, b) => a.position - b.position || fieldOrder.get(a.field) - fieldOrder.get(b.field)
+    (a, b) =>
+      a.position - b.position
+      || (fieldOrder.get(a.field) ?? 0) - (fieldOrder.get(b.field) ?? 0)
   );
   return diff;
 }
 
-function fieldMatches(spec, requested, observed) {
+function fieldMatches(spec: FieldSpec, requested: unknown, observed: unknown): boolean {
   // 写入的 attributes 已是全量合并对象，读回按完整对象比较（含浮点容差）。
   if (spec.kind === "attributes") return jsonValueCloseEnough(observed, requested);
   // 宿主可能以 float32 存储 detune 等浮点字段，读回带量化误差；精确比较会误触发回滚。
@@ -722,7 +884,7 @@ function fieldMatches(spec, requested, observed) {
 }
 
 // attributes 的 expected 仍是部分匹配：只要求请求过的 key 与观测值一致。
-function attributeKeysMatch(requested, observed) {
+function attributeKeysMatch(requested: unknown, observed: unknown): boolean {
   if (!isRecord(requested)) return false;
   if (!isRecord(observed)) return false;
   return Object.entries(requested).every(([key, value]) =>
@@ -732,14 +894,14 @@ function attributeKeysMatch(requested, observed) {
 
 // 浮点相对容差比较：覆盖 float32 量化（相对误差 ~1.2e-7 < 1e-6）。
 // 只用于浮点字段；blick/pitch 等整数结构字段必须精确比较。
-function numbersClose(a, b) {
+function numbersClose(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (typeof a !== "number" || typeof b !== "number") return false;
   if (Number.isNaN(a) && Number.isNaN(b)) return true;
   return Math.abs(a - b) <= Math.max(1e-6, Math.abs(b) * 1e-6);
 }
 
-function jsonValueCloseEnough(a, b) {
+function jsonValueCloseEnough(a: unknown, b: unknown): boolean {
   if (typeof a === "number" || typeof b === "number") return numbersClose(a, b);
   if (a === b) return true;
   if (Array.isArray(a) && Array.isArray(b)) {
@@ -756,7 +918,7 @@ function jsonValueCloseEnough(a, b) {
 
 // 管道解码出的嵌套对象是 null-prototype；比较必须按 JSON 值结构进行，
 // 不能用 isDeepStrictEqual（它区分 prototype，会把合法读回判为不等）。
-function jsonValueEquals(a, b) {
+function jsonValueEquals(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (typeof a === "number" && typeof b === "number") {
     return Number.isNaN(a) && Number.isNaN(b);
@@ -775,7 +937,12 @@ function jsonValueEquals(a, b) {
 
 // attemptedChangedNotes 是"曾写过"的音符数；remainingChangedNotes 是最终仍偏离原值的数量
 // （成功 = attempted；已验证回滚 = 0；结果不可知 = null）。actuallyChangedNotes 与后者同义。
-function patchResultData(targets, plannedDiff, appliedDiff, remainingChangedNotes) {
+function patchResultData(
+  targets: PatchTarget[],
+  plannedDiff: PatchDiff[],
+  appliedDiff: PatchDiff[],
+  remainingChangedNotes?: number | null
+) {
   const attempted = new Set(appliedDiff.map((entry) => entry.indexInGroup)).size;
   const remaining = remainingChangedNotes === undefined ? attempted : remainingChangedNotes;
   return {
@@ -789,7 +956,7 @@ function patchResultData(targets, plannedDiff, appliedDiff, remainingChangedNote
   };
 }
 
-function publicDiff(diff) {
+function publicDiff(diff: PatchDiff[]) {
   return diff.map(
     ({
       writeValue: _writeValue,
@@ -800,15 +967,16 @@ function publicDiff(diff) {
   );
 }
 
-function pickAttributeValues(source, keys) {
-  const selected = {};
+function pickAttributeValues(source: unknown, keys: string[]): Record<string, unknown> {
+  const record = isRecord(source) ? source : {};
+  const selected: Record<string, unknown> = {};
   for (const key of keys) {
-    if (Object.hasOwn(source, key)) selected[key] = source[key];
+    if (Object.hasOwn(record, key)) selected[key] = record[key];
   }
   return selected;
 }
 
-function normalizeAttributes(value) {
+function normalizeAttributes(value: unknown): Record<string, unknown> {
   if (
     isRecord(value) &&
     value.$sv === "table" &&
@@ -821,7 +989,50 @@ function normalizeAttributes(value) {
   return isRecord(value) ? value : {};
 }
 
-function normalizeRequest(request) {
+function requireFieldSpec(field: string): FieldSpec {
+  const spec = FIELD_BY_NAME.get(field);
+  if (!spec) {
+    throw codedError("INTERNAL_ERROR", `validated patch field is missing: ${field}`);
+  }
+  return spec;
+}
+
+function requirePatchTarget(
+  targets: Map<number, PatchTarget>,
+  position: number
+): PatchTarget {
+  const target = targets.get(position);
+  if (!target) {
+    throw codedError("INTERNAL_ERROR", `resolved patch target is missing: ${position}`);
+  }
+  return target;
+}
+
+function isNonNegativeSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isPositiveSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
+}
+
+function isMidiPitch(value: unknown): value is number {
+  return isNonNegativeSafeInteger(value) && value <= 127;
+}
+
+function isProcessingWaitKind(value: unknown): value is ProcessingWaitKind {
+  return MUTATION_PROCESSING_WAIT_KINDS.some((candidate) => candidate === value);
+}
+
+function errorCode(error: unknown, fallback = "HOST_CALL_FAILED"): string {
+  return isRecord(error) && typeof error.code === "string" ? error.code : fallback;
+}
+
+function errorDetails(error: unknown): unknown {
+  return isRecord(error) ? error.details : undefined;
+}
+
+function normalizeRequest(request: unknown): PatchInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   if (typeof request.contextId !== "string" || !request.contextId) {
     throw codedError("INVALID_ARGUMENTS", "contextId is required; take it from sv_snapshot");
@@ -837,7 +1048,7 @@ function normalizeRequest(request) {
     // 身份只有一种写法：组内 index（§3.1）。三种上下文（range/group/selection）的
     // 指纹都带 indexInGroup，且 selection/group 都锁定单个 group，因此 index 在
     // 每种上下文内都唯一。
-    if (!Number.isSafeInteger(patch.note) || patch.note < 0) {
+    if (!isNonNegativeSafeInteger(patch.note)) {
       throw codedError(
         "INVALID_ARGUMENTS",
         `patches[${index}].note must be a non-negative note index in the group`
@@ -860,7 +1071,7 @@ function normalizeRequest(request) {
     };
   });
   const waitFor = request.waitFor ?? "phonemes";
-  if (!MUTATION_PROCESSING_WAIT_KINDS.includes(waitFor)) {
+  if (!isProcessingWaitKind(waitFor)) {
     throw codedError("INVALID_ARGUMENTS", "waitFor must be none, phonemes, or computedAttributes");
   }
   if (request.atomic !== undefined && typeof request.atomic !== "boolean") {
@@ -869,10 +1080,8 @@ function normalizeRequest(request) {
   if (request.diagnostics !== undefined && typeof request.diagnostics !== "boolean") {
     throw codedError("INVALID_ARGUMENTS", "diagnostics must be a boolean");
   }
-  if (
-    request.occurrence !== undefined &&
-    (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0)
-  ) {
+  const occurrence = request.occurrence;
+  if (occurrence !== undefined && !isNonNegativeSafeInteger(occurrence)) {
     throw codedError(
       "INVALID_ARGUMENTS",
       "occurrence must be a non-negative occurrence ordinal when provided"
@@ -887,7 +1096,7 @@ function normalizeRequest(request) {
   return {
     contextId: request.contextId,
     patches,
-    occurrence: request.occurrence,
+    occurrence,
     allowSharedTargetMutation:
       request.allowSharedTargetMutation ?? SHARED_TARGET_CONFIRMATION_POLICY.default,
     dryRun: dryRunFromAction(request.action),
@@ -898,7 +1107,11 @@ function normalizeRequest(request) {
   };
 }
 
-function validateFieldObject(record, label, validateValues) {
+function validateFieldObject(
+  record: Record<string, unknown>,
+  label: string,
+  validateValues: boolean
+): void {
   for (const [field, value] of Object.entries(record)) {
     const spec = FIELD_BY_NAME.get(field);
     if (!spec) {
@@ -911,28 +1124,28 @@ function validateFieldObject(record, label, validateValues) {
   }
 }
 
-function validateFieldValue(spec, value, label) {
+function validateFieldValue(spec: FieldSpec, value: unknown, label: string): void {
   switch (spec.kind) {
     case "string":
       if (typeof value !== "string") throw codedError("INVALID_ARGUMENTS", `${label} must be a string`);
       return;
     case "nonNegativeInteger":
-      if (!Number.isSafeInteger(value) || value < 0) {
+      if (!isNonNegativeSafeInteger(value)) {
         throw codedError("INVALID_ARGUMENTS", `${label} must be a non-negative integer (blick)`);
       }
       return;
     case "positiveInteger":
-      if (!Number.isSafeInteger(value) || value < 1) {
+      if (!isPositiveSafeInteger(value)) {
         throw codedError("INVALID_ARGUMENTS", `${label} must be a positive integer (blick)`);
       }
       return;
     case "midiPitch":
-      if (!Number.isSafeInteger(value) || value < 0 || value > 127) {
+      if (!isMidiPitch(value)) {
         throw codedError("INVALID_ARGUMENTS", `${label} must be an integer MIDI pitch 0-127`);
       }
       return;
     case "finiteNumber":
-      if (!Number.isFinite(value)) {
+      if (typeof value !== "number" || !Number.isFinite(value)) {
         throw codedError("INVALID_ARGUMENTS", `${label} must be a finite number (cents)`);
       }
       return;
@@ -946,7 +1159,7 @@ function validateFieldValue(spec, value, label) {
   }
 }
 
-function failed(code, message, effects, details) {
+function failed(code: string, message: string, effects: string, details?: unknown) {
   return {
     ok: false,
     status: "failed",

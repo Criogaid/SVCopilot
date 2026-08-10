@@ -17,6 +17,148 @@ import { isRecord } from "../../contracts/value-shape.js";
 import { isUnknownHostOutcomeError } from "../../host/protocol/host-outcome.js";
 import { toExternalHostIndex } from "../../host/protocol/host-index.js";
 import { rollbackError, undoEvidence } from "../../contracts/transaction-evidence.js";
+import type { PlanExecutionLedger } from "../../execution/plan-ledger.js";
+import type { ExclusiveSession, SnapshotService } from "../../context/snapshot.js";
+import type { RangeOccurrence } from "../../context/scope-source.js";
+import type { NoteFingerprintRecord } from "./note-fingerprint-reader.js";
+
+type Warning = { code: string; message: string };
+type PlanArtifactStore = Parameters<typeof resolvePlanReference>[0]["artifactStore"] & {
+  planLedger: PlanExecutionLedger | null;
+};
+type LyricsJoin = (typeof NOTE_LYRICS_JOIN_POLICIES)[number];
+type ProcessingWaitKind = "none" | Parameters<typeof waitForProcessing>[1]["kind"];
+type SleepFunction = (ms: number) => void | Promise<void>;
+type HostRoots = { sv: unknown; project: unknown; [key: string]: unknown };
+interface StructureScope {
+  call<T = unknown>(
+    handle: unknown,
+    method: string,
+    args?: unknown[],
+    options?: Record<string, unknown>
+  ): Promise<T>;
+  releaseAll(): Promise<void>;
+}
+
+interface StructureServiceOptions {
+  sleepFn?: SleepFunction;
+  now?: () => number;
+  artifactStore?: PlanArtifactStore | null;
+  sessionId?: string | null;
+}
+
+interface InsertNote {
+  onsetBlick: number;
+  durationBlick: number;
+  pitch: number;
+  lyrics?: string;
+  phonemesOverride?: string;
+  languageOverride?: string;
+}
+
+interface InsertOperation { op: "insert"; note: InsertNote }
+interface DeleteOperation {
+  op: "delete";
+  noteIndex: number;
+  expected?: Record<string, unknown>;
+}
+interface SplitOperation {
+  op: "split";
+  noteIndex: number;
+  atBlick: number;
+  secondLyrics: string;
+}
+interface MergeOperation { op: "merge"; notes: number[]; lyricsJoin: LyricsJoin }
+type StructureOperation =
+  | InsertOperation
+  | DeleteOperation
+  | SplitOperation
+  | MergeOperation;
+
+interface StructureInput {
+  contextId: string;
+  operations: StructureOperation[];
+  occurrence?: number;
+  allowSharedTargetMutation: boolean;
+  dryRun: boolean;
+  atomic: boolean;
+  waitFor: ProcessingWaitKind;
+  timeoutMs: number;
+  pollIntervalMs: number;
+}
+
+type StructureResolved = Awaited<ReturnType<typeof resolveContextTarget>> & {
+  scope: StructureScope;
+  roots: HostRoots;
+  group: unknown;
+  target: unknown;
+  notes: unknown[];
+  fingerprints: NoteFingerprintRecord[];
+  occurrence?: RangeOccurrence;
+};
+
+interface PlannedDelete extends DeleteOperation {
+  position: number;
+  note: unknown;
+  fingerprint: NoteFingerprintRecord;
+}
+interface PlannedSplit extends SplitOperation {
+  position: number;
+  note: unknown;
+  fingerprint: NoteFingerprintRecord;
+}
+interface OrderedMergeNote {
+  position: number;
+  note: unknown;
+  fingerprint: NoteFingerprintRecord;
+  noteIndex: number;
+}
+interface PlannedMerge extends MergeOperation { ordered: OrderedMergeNote[] }
+type PlannedOperation = InsertOperation | PlannedDelete | PlannedSplit | PlannedMerge;
+
+interface StructurePlan {
+  operations: PlannedOperation[];
+  summaries: Array<Record<string, unknown>>;
+  mismatches: Array<Record<string, unknown>>;
+  noteCountDelta: number;
+}
+
+type StructureInverse =
+  | { op: "removeByHandle"; note: unknown }
+  | { op: "addBackup"; backup: unknown }
+  | { op: "setDuration"; note: unknown; value: number }
+  | { op: "setLyrics"; note: unknown; value: unknown };
+
+interface StructureCheck {
+  op: StructureOperation["op"];
+  note: unknown;
+  getter: string;
+  expected: unknown;
+}
+
+interface StructureVerification {
+  attempted: true;
+  passed: boolean;
+  evidence: {
+    observedNoteCount: unknown;
+    expectedNoteCount: number;
+    fieldChecks: number;
+    fieldMismatches?: Array<Record<string, unknown>>;
+  };
+}
+
+interface ProcessingObservation {
+  ok: boolean;
+  status: string;
+  data: {
+    state: string;
+    attempts: number | null;
+    elapsedMs: number | null;
+    evidence: unknown;
+  };
+  error?: { code: string; message: string };
+  warnings: Warning[];
+}
 
 // 结构操作按调用方顺序逐个执行；每步都在执行时读取活动 index，避免删除导致的漂移。
 // MAX_OPERATIONS 导出供 harmony 规划器对齐单次可提交批量上限。
@@ -26,21 +168,28 @@ export const NOTE_STRUCTURE_OPERATION_TYPES = Object.freeze([
   "delete",
   "split",
   "merge",
-]);
-export const NOTE_LYRICS_JOIN_POLICIES = Object.freeze(["first", "concat"]);
+] as const);
+export const NOTE_LYRICS_JOIN_POLICIES = Object.freeze(["first", "concat"] as const);
 
-export function normalizeNoteLyricsJoin(value, label) {
-  if (value !== undefined && !NOTE_LYRICS_JOIN_POLICIES.includes(value)) {
+export function normalizeNoteLyricsJoin(value: unknown, label: string): LyricsJoin {
+  if (value !== undefined && !isLyricsJoin(value)) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be "first" or "concat"`);
   }
   return value ?? "first";
 }
 
 export class NoteStructureService {
+  readonly session: ExclusiveSession;
+  readonly snapshotService: SnapshotService;
+  readonly sleep?: SleepFunction;
+  readonly now: () => number;
+  readonly artifactStore: PlanArtifactStore | null;
+  readonly sessionId: string | null;
+
   constructor(
-    session,
-    snapshotService,
-    { sleepFn, now = () => Date.now(), artifactStore = null, sessionId = null } = {}
+    session: ExclusiveSession,
+    snapshotService: SnapshotService,
+    { sleepFn, now = () => Date.now(), artifactStore = null, sessionId = null }: StructureServiceOptions = {}
   ) {
     this.session = session;
     this.snapshotService = snapshotService;
@@ -50,16 +199,17 @@ export class NoteStructureService {
     this.sessionId = sessionId;
   }
 
-  async restructureNotes(request) {
+  async restructureNotes(request: unknown) {
     let resolvedRequest = request;
     let ledgerRef = null;
     let planScopeSource = null;
-    if (request?.planRef && this.artifactStore && this.sessionId) {
+    const requestRecord = isRecord(request) ? request : {};
+    if (requestRecord.planRef && this.artifactStore && this.sessionId) {
       const resolvedPlan = resolvePlanReference({
-        planRef: request.planRef,
-        action: request.action,
-        confirmations: request.confirmations,
-        executionOptions: request.executionOptions,
+        planRef: requestRecord.planRef,
+        action: requestRecord.action,
+        confirmations: requestRecord.confirmations,
+        executionOptions: requestRecord.executionOptions,
         expectedTargetTool: "sv_restructure_notes",
         sessionId: this.sessionId,
         artifactStore: this.artifactStore,
@@ -71,19 +221,21 @@ export class NoteStructureService {
     }
     const input = normalizeRequest(resolvedRequest);
     const result = await this.session.withExclusive(async (host) => {
-      let resolved;
+      let resolved: StructureResolved | undefined;
       let boundaryCalls = 0;
       let writeAttempted = false;
-      const inverses = [];
-      const appliedOperations = [];
-      const warnings = [];
+      const inverses: StructureInverse[] = [];
+      const appliedOperations: Array<Record<string, unknown>> = [];
+      const warnings: Warning[] = [];
       const startedAt = this.now();
       const atomicity = input.atomic ? "verified_compensation" : "none";
       try {
-        const source = planScopeSource ?? {
-          kind: "snapshot",
-          stored: this.snapshotService.getContext(input.contextId, host.epoch()),
-        };
+        const source = planScopeSource
+          ? { kind: "plan_capsule" as const, capsule: planScopeSource.capsule }
+          : {
+              kind: "snapshot" as const,
+              stored: this.snapshotService.getContext(input.contextId, host.epoch()),
+            };
         resolved = await resolveContextTarget(host, source, {
           verify: true,
           acceptRange: true,
@@ -92,7 +244,7 @@ export class NoteStructureService {
           allowEmptyGroup: true,
         });
         const scope = resolved.scope;
-        const initialNoteCount = await scope.call(resolved.target, "getNumNotes");
+        const initialNoteCount = await scope.call<number>(resolved.target, "getNumNotes");
 
         const plan = buildPlan(input, resolved, initialNoteCount);
         if (plan.mismatches.length > 0) {
@@ -134,8 +286,8 @@ export class NoteStructureService {
         await scope.call(resolved.roots.project, "newUndoRecord", []);
         boundaryCalls += 1;
 
-        let applyError = null;
-        const checks = [];
+        let applyError: unknown = null;
+        const checks: StructureCheck[] = [];
         try {
           for (const operation of plan.operations) {
             writeAttempted = true;
@@ -149,8 +301,8 @@ export class NoteStructureService {
         }
 
         // 读回 getter 抛错也必须走补偿路径，而不是漏到外层 catch。
-        let verifyError = null;
-        let verification = null;
+        let verifyError: unknown = null;
+        let verification: StructureVerification | null = null;
         if (!applyError) {
           try {
             verification = await verifyStructure(scope, resolved, plan, initialNoteCount, checks);
@@ -163,7 +315,7 @@ export class NoteStructureService {
           const causeError = applyError ?? verifyError;
           const failure = causeError
             ? {
-                code: typeof causeError?.code === "string" ? causeError.code : "HOST_CALL_FAILED",
+                code: errorCode(causeError),
                 message: causeError instanceof Error ? causeError.message : String(causeError),
               }
             : {
@@ -222,16 +374,21 @@ export class NoteStructureService {
 
         await this._closeBoundary(scope, resolved, warnings, () => (boundaryCalls += 1));
 
-        let processing = null;
-        if (input.waitFor !== "none") {
+        let processing: ProcessingObservation | null = null;
+        const waitKind = input.waitFor;
+        if (waitKind !== "none") {
           // 提交与结构读回已完成、Undo 边界已关闭；处理观测失败只降级 processing 子结果，
           // 绝不把已验证成功的写入误报为 outcome_unknown/partial（对齐 phrase-edit）。
           try {
             processing = await waitForProcessing(host, {
               roots: resolved.roots,
               group: resolved.group,
-              kind: input.waitFor,
+              kind: waitKind,
               expectedNotes: initialNoteCount + plan.noteCountDelta,
+              requireNonEmpty: false,
+              includeValues: true,
+              minimumObservedFrames: 1,
+              stablePolls: 1,
               timeoutMs: input.timeoutMs,
               pollIntervalMs: input.pollIntervalMs,
               sleepFn: this.sleep,
@@ -244,7 +401,7 @@ export class NoteStructureService {
               status: "processing_observation_failed",
               data: { state: "unknown", attempts: null, elapsedMs: null, evidence: null },
               error: {
-                code: typeof error?.code === "string" ? error.code : "HOST_CALL_FAILED",
+                code: errorCode(error),
                 message: error instanceof Error ? error.message : String(error),
               },
               warnings: [],
@@ -257,6 +414,9 @@ export class NoteStructureService {
         }
         this.snapshotService.store.delete(input.contextId);
 
+        if (!verification) {
+          throw codedError("INTERNAL_ERROR", "structure verification did not produce a result");
+        }
         return {
           ok: true,
           // 写入已通过读回验证，因此根级恒为 succeeded：processing 观察是提交之后的
@@ -297,10 +457,10 @@ export class NoteStructureService {
         }
         return {
           ...failedResult(
-            typeof error?.code === "string" ? error.code : "HOST_CALL_FAILED",
+            errorCode(error),
             error instanceof Error ? error.message : String(error),
             effects,
-            error?.details
+            errorDetails(error)
           ),
           status: writeAttempted ? (unknown ? "outcome_unknown" : "partial") : "failed",
           atomicity,
@@ -317,7 +477,12 @@ export class NoteStructureService {
     return settlePlanLedger(this.artifactStore?.planLedger ?? null, ledgerRef, result);
   }
 
-  async _closeBoundary(scope, resolved, warnings, onSuccess) {
+  async _closeBoundary(
+    scope: StructureScope,
+    resolved: StructureResolved,
+    warnings: Warning[],
+    onSuccess: () => void
+  ): Promise<void> {
     try {
       await scope.call(resolved.roots.project, "newUndoRecord", []);
       onSuccess();
@@ -330,14 +495,18 @@ export class NoteStructureService {
   }
 }
 
-function buildPlan(input, resolved, initialNoteCount) {
-  const mismatches = [];
-  const summaries = [];
-  const operations = [];
-  const usedPositions = new Set();
+function buildPlan(
+  input: StructureInput,
+  resolved: StructureResolved,
+  initialNoteCount: number
+): StructurePlan {
+  const mismatches: Array<Record<string, unknown>> = [];
+  const summaries: Array<Record<string, unknown>> = [];
+  const operations: PlannedOperation[] = [];
+  const usedPositions = new Set<number>();
   let noteCountDelta = 0;
 
-  const claimPosition = (noteIndex, position) => {
+  const claimPosition = (noteIndex: number, position: number): void => {
     if (usedPositions.has(position)) {
       throw codedError(
         "DUPLICATE_NOTE_INDEX",
@@ -433,7 +602,13 @@ function buildPlan(input, resolved, initialNoteCount) {
   return { operations, summaries, mismatches, noteCountDelta };
 }
 
-async function applyOperation(scope, resolved, operation, inverses, checks) {
+async function applyOperation(
+  scope: StructureScope,
+  resolved: StructureResolved,
+  operation: PlannedOperation,
+  inverses: StructureInverse[],
+  checks: StructureCheck[]
+): Promise<Record<string, unknown>> {
   if (operation.op === "insert") {
     // 未入组的 Note 是 detached 对象；配置阶段失败不需要补偿。
     const note = await scope.call(undefined, "create", ["Note"], { inferredType: "Note" });
@@ -520,9 +695,9 @@ async function applyOperation(scope, resolved, operation, inverses, checks) {
   const last = operation.ordered[operation.ordered.length - 1];
   // 执行期用活动 index 复核相邻性：同请求中先前的 insert/split 可能已把新音符排进
   // 计划相邻的 merge 音符之间，按计划期指纹继续合并会把它静默埋进时值里（对齐 phrase-edit）。
-  const liveIndices = [];
+  const liveIndices: number[] = [];
   for (const item of operation.ordered) {
-    const liveIndex = await scope.call(item.note, "getIndexInParent");
+    const liveIndex = await scope.call<number>(item.note, "getIndexInParent");
     if (!Number.isSafeInteger(liveIndex) || liveIndex < 1) {
       throw codedError(
         "STALE_CONTEXT",
@@ -564,10 +739,16 @@ async function applyOperation(scope, resolved, operation, inverses, checks) {
   return { op: "merge", notes: operation.notes, mergedDurationBlick: span };
 }
 
-async function verifyStructure(scope, resolved, plan, initialNoteCount, checks) {
-  const observedNoteCount = await scope.call(resolved.target, "getNumNotes");
+async function verifyStructure(
+  scope: StructureScope,
+  resolved: StructureResolved,
+  plan: StructurePlan,
+  initialNoteCount: number,
+  checks: StructureCheck[]
+): Promise<StructureVerification> {
+  const observedNoteCount = await scope.call<number>(resolved.target, "getNumNotes");
   const expectedNoteCount = initialNoteCount + plan.noteCountDelta;
-  const fieldMismatches = [];
+  const fieldMismatches: Array<Record<string, unknown>> = [];
   for (const check of checks) {
     const observed = await scope.call(check.note, check.getter, []);
     if (observed !== check.expected) {
@@ -592,8 +773,13 @@ async function verifyStructure(scope, resolved, plan, initialNoteCount, checks) 
   };
 }
 
-async function rollbackStructure(scope, resolved, inverses, initialNoteCount) {
-  const errors = [];
+async function rollbackStructure(
+  scope: StructureScope,
+  resolved: StructureResolved,
+  inverses: StructureInverse[],
+  initialNoteCount: number
+) {
+  const errors: Array<Record<string, unknown>> = [];
   // 单个补偿写失败不终止其余补偿；宿主超时/断开才放弃。
   for (const inverse of [...inverses].reverse()) {
     try {
@@ -624,7 +810,7 @@ async function rollbackStructure(scope, resolved, inverses, initialNoteCount) {
       } else if (inverse.op === "setLyrics") {
         if ((await scope.call(inverse.note, "getLyrics", [])) !== inverse.value) fieldsVerified = false;
       } else if (inverse.op === "addBackup") {
-        const index = await scope.call(inverse.backup, "getIndexInParent", []);
+        const index = await scope.call<number>(inverse.backup, "getIndexInParent", []);
         if (!Number.isSafeInteger(index) || index < 1) fieldsVerified = false;
       }
     }
@@ -646,17 +832,22 @@ async function rollbackStructure(scope, resolved, inverses, initialNoteCount) {
 }
 
 // 请求引用到的组内 index 全集：insert 不引用任何音符，delete/split 一个，merge 多个。
-function operationNoteIndexList(input) {
-  const indexes = [];
+function operationNoteIndexList(input: StructureInput): number[] {
+  const indexes: number[] = [];
   for (const op of input.operations) {
-    if (Number.isSafeInteger(op.noteIndex)) indexes.push(op.noteIndex);
-    if (Array.isArray(op.notes)) indexes.push(...op.notes.filter((n) => Number.isSafeInteger(n)));
+    if (op.op === "delete" || op.op === "split") indexes.push(op.noteIndex);
+    if (op.op === "merge") indexes.push(...op.notes);
   }
   return indexes;
 }
 
 // 组内 index -> 已解析上下文里的位置。两种失败保持可区分（§3.2 规则 5）。
-function resolveOpNoteIndex(noteIndex, input, resolved, operationIndex) {
+function resolveOpNoteIndex(
+  noteIndex: number,
+  _input: StructureInput,
+  resolved: StructureResolved,
+  operationIndex: number
+): number {
   const position = resolved.fingerprints.findIndex(
     (fingerprint) => fingerprint.indexInGroup === noteIndex
   );
@@ -679,7 +870,7 @@ function resolveOpNoteIndex(noteIndex, input, resolved, operationIndex) {
   return position;
 }
 
-function normalizeRequest(request) {
+function normalizeRequest(request: unknown): StructureInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   if (typeof request.contextId !== "string" || !request.contextId) {
     throw codedError("INVALID_ARGUMENTS", "contextId is required; take it from sv_snapshot");
@@ -692,16 +883,14 @@ function normalizeRequest(request) {
   }
   const operations = request.operations.map((op, index) => normalizeOperation(op, index));
   const waitFor = request.waitFor ?? "phonemes";
-  if (!MUTATION_PROCESSING_WAIT_KINDS.includes(waitFor)) {
+  if (!isProcessingWaitKind(waitFor)) {
     throw codedError("INVALID_ARGUMENTS", "waitFor must be none, phonemes, or computedAttributes");
   }
   if (request.atomic !== undefined && typeof request.atomic !== "boolean") {
     throw codedError("INVALID_ARGUMENTS", "atomic must be a boolean");
   }
-  if (
-    request.occurrence !== undefined &&
-    (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0)
-  ) {
+  const occurrence = request.occurrence;
+  if (occurrence !== undefined && !isNonNegativeSafeInteger(occurrence)) {
     throw codedError(
       "INVALID_ARGUMENTS",
       "occurrence must be a non-negative occurrence ordinal when provided"
@@ -716,7 +905,7 @@ function normalizeRequest(request) {
   return {
     contextId: request.contextId,
     operations,
-    occurrence: request.occurrence,
+    occurrence,
     allowSharedTargetMutation:
       request.allowSharedTargetMutation ?? SHARED_TARGET_CONFIRMATION_POLICY.default,
     dryRun: dryRunFromAction(request.action),
@@ -726,29 +915,25 @@ function normalizeRequest(request) {
   };
 }
 
-function normalizeOperation(op, index) {
+function normalizeOperation(op: unknown, index: number): StructureOperation {
   if (!isRecord(op)) throw codedError("INVALID_ARGUMENTS", `operations[${index}] must be an object`);
   const label = `operations[${index}]`;
-  if (!NOTE_STRUCTURE_OPERATION_TYPES.includes(op.op)) {
+  if (!isStructureOperationType(op.op)) {
     throw codedError("INVALID_ARGUMENTS", `${label}.op must be insert, delete, split, or merge`);
   }
   if (op.op === "insert") {
     const note = op.note;
     if (!isRecord(note)) throw codedError("INVALID_ARGUMENTS", `${label}.note must be an object`);
-    if (!Number.isSafeInteger(note.onsetBlick) || note.onsetBlick < 0) {
+    if (!isNonNegativeSafeInteger(note.onsetBlick)) {
       throw codedError("INVALID_ARGUMENTS", `${label}.note.onsetBlick must be a non-negative integer`);
     }
-    if (!Number.isSafeInteger(note.durationBlick) || note.durationBlick < 1) {
+    if (!isPositiveSafeInteger(note.durationBlick)) {
       throw codedError("INVALID_ARGUMENTS", `${label}.note.durationBlick must be a positive integer`);
     }
-    if (!Number.isSafeInteger(note.pitch) || note.pitch < 0 || note.pitch > 127) {
+    if (!isMidiPitch(note.pitch)) {
       throw codedError("INVALID_ARGUMENTS", `${label}.note.pitch must be an integer MIDI pitch 0-127`);
     }
-    for (const field of ["lyrics", "phonemesOverride", "languageOverride"]) {
-      if (note[field] !== undefined && typeof note[field] !== "string") {
-        throw codedError("INVALID_ARGUMENTS", `${label}.note.${field} must be a string`);
-      }
-    }
+    assertOptionalNoteStrings(note, label);
     return {
       op: "insert",
       note: {
@@ -762,7 +947,7 @@ function normalizeOperation(op, index) {
     };
   }
   if (op.op === "delete") {
-    if (!Number.isSafeInteger(op.noteIndex) || op.noteIndex < 0) {
+    if (!isNonNegativeSafeInteger(op.noteIndex)) {
       throw codedError(
         "INVALID_ARGUMENTS",
         `${label}.noteIndex must be a non-negative note index in the group`
@@ -774,13 +959,13 @@ function normalizeOperation(op, index) {
     return { op: "delete", noteIndex: op.noteIndex, expected: op.expected };
   }
   if (op.op === "split") {
-    if (!Number.isSafeInteger(op.noteIndex) || op.noteIndex < 0) {
+    if (!isNonNegativeSafeInteger(op.noteIndex)) {
       throw codedError(
         "INVALID_ARGUMENTS",
         `${label}.noteIndex must be a non-negative note index in the group`
       );
     }
-    if (!Number.isSafeInteger(op.atBlick) || op.atBlick < 1) {
+    if (!isPositiveSafeInteger(op.atBlick)) {
       throw codedError("INVALID_ARGUMENTS", `${label}.atBlick must be a positive integer (group-local blick)`);
     }
     if (op.secondLyrics !== undefined && typeof op.secondLyrics !== "string") {
@@ -792,7 +977,7 @@ function normalizeOperation(op, index) {
     if (
       !Array.isArray(op.notes) ||
       op.notes.length < 2 ||
-      !op.notes.every((noteIndex) => Number.isSafeInteger(noteIndex) && noteIndex >= 0)
+      !op.notes.every(isNonNegativeSafeInteger)
     ) {
       throw codedError(
         "INVALID_ARGUMENTS",
@@ -808,11 +993,67 @@ function normalizeOperation(op, index) {
   throw codedError("INTERNAL_ERROR", `${label}.op passed validation but has no handler`);
 }
 
-function deepEqual(a, b) {
+function isLyricsJoin(value: unknown): value is LyricsJoin {
+  return NOTE_LYRICS_JOIN_POLICIES.some((candidate) => candidate === value);
+}
+
+function isProcessingWaitKind(value: unknown): value is ProcessingWaitKind {
+  return MUTATION_PROCESSING_WAIT_KINDS.some((candidate) => candidate === value);
+}
+
+function isStructureOperationType(
+  value: unknown
+): value is StructureOperation["op"] {
+  return NOTE_STRUCTURE_OPERATION_TYPES.some((candidate) => candidate === value);
+}
+
+function isNonNegativeSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isPositiveSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
+}
+
+function isMidiPitch(value: unknown): value is number {
+  return isNonNegativeSafeInteger(value) && value <= 127;
+}
+
+function assertOptionalNoteStrings(
+  note: Record<string, unknown>,
+  label: string
+): asserts note is Record<string, unknown> & {
+  lyrics?: string;
+  phonemesOverride?: string;
+  languageOverride?: string;
+} {
+  for (const field of ["lyrics", "phonemesOverride", "languageOverride"] as const) {
+    if (note[field] !== undefined && typeof note[field] !== "string") {
+      throw codedError("INVALID_ARGUMENTS", `${label}.note.${field} must be a string`);
+    }
+  }
+}
+
+function errorCode(error: unknown): string {
+  return isRecord(error) && typeof error.code === "string"
+    ? error.code
+    : "HOST_CALL_FAILED";
+}
+
+function errorDetails(error: unknown): unknown {
+  return isRecord(error) ? error.details : undefined;
+}
+
+function deepEqual(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-function failedResult(code, message, effects, details) {
+function failedResult(
+  code: string,
+  message: string,
+  effects: string,
+  details?: unknown
+) {
   return {
     ok: false,
     status: "failed",
