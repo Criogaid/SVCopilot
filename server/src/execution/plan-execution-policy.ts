@@ -4,6 +4,9 @@ import {
   PROCESSING_WAIT_TIMING_POLICY,
 } from "../contracts/processing-policy.js";
 
+type OptionSchema = Readonly<Record<string, unknown>>;
+type ToolOptionSchemas = Readonly<Record<string, OptionSchema>>;
+
 const TIMING_OPTION_SCHEMAS = Object.freeze({
   timeoutMs: Object.freeze({
     type: "integer",
@@ -23,7 +26,7 @@ const TIMED_MUTATION_OPTION_SCHEMAS = Object.freeze({
   ...TIMING_OPTION_SCHEMAS,
 });
 
-const PLAN_EXECUTION_OPTIONS_BY_TOOL = Object.freeze({
+const PLAN_EXECUTION_OPTIONS_BY_TOOL: Readonly<Record<string, ToolOptionSchemas>> = Object.freeze({
   sv_patch_notes: TIMED_MUTATION_OPTION_SCHEMAS,
   sv_patch_parameter_curves: Object.freeze({
     atomic: Object.freeze({ type: "boolean" }),
@@ -37,9 +40,9 @@ const PLAN_EXECUTION_OPTIONS_BY_TOOL = Object.freeze({
   sv_restructure_notes: TIMED_MUTATION_OPTION_SCHEMAS,
 });
 
-const EMPTY_OPTIONS = Object.freeze({});
+const EMPTY_OPTIONS: ToolOptionSchemas = Object.freeze({});
 
 // PlanRef 的 resolver 与公开 schema 共用此目标策略；业务服务仍负责最终语义校验。
-export function planExecutionOptionsFor(targetTool) {
+export function planExecutionOptionsFor(targetTool: string): ToolOptionSchemas {
   return PLAN_EXECUTION_OPTIONS_BY_TOOL[targetTool] ?? EMPTY_OPTIONS;
 }

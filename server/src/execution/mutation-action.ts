@@ -12,21 +12,19 @@
 // 内部各 service 仍用 `dryRun` 布尔驱动自己的执行路径：那是实现细节，改它没有收益。
 // 本模块只负责把外部契约翻译成那个布尔。
 
-export const MUTATION_ACTIONS = Object.freeze(["dry_run", "commit"]);
+export const MUTATION_ACTIONS = Object.freeze(["dry_run", "commit"] as const);
 
 /**
  * 把外部 `action` 翻译成内部 dryRun 布尔。
  *
- * @param {unknown} action - 请求里的 action 字段
- * @param {object} [options]
- * @param {string} [options.path] - JSON Pointer，用于错误定位
- * @returns {boolean} true 表示本次不写宿主
+ * @param action 请求里的 action 字段
+ * @param options.path JSON Pointer，用于错误定位
  */
-export function dryRunFromAction(action, { path = "/action" } = {}) {
-  if (!MUTATION_ACTIONS.includes(action)) {
+export function dryRunFromAction(action: unknown, { path = "/action" }: { path?: string } = {}): boolean {
+  if (!MUTATION_ACTIONS.some((candidate) => candidate === action)) {
     // 缺失与拼错走同一条路径：两者都意味着调用方没有明确表达"要写"，
     // 而在写操作上，把不明确当成同意是不可接受的。
-    const error = new Error(
+    const error: Error & { code?: string; details?: object } = new Error(
       `action must be one of ${MUTATION_ACTIONS.join(", ")}; a write must be requested explicitly`
     );
     error.code = "INVALID_ARGUMENTS";

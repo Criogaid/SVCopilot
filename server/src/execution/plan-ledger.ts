@@ -25,13 +25,25 @@ export const PLAN_LEDGER_STATES = Object.freeze([
   "committed",
   "rolled_back",
   "uncertain",
-]);
+] as const);
+
+type PlanLedgerState = (typeof PLAN_LEDGER_STATES)[number];
+type OwnerInstanceId = string | null;
+type LedgerEntry = {
+  state: PlanLedgerState;
+  ownerInstanceId: OwnerInstanceId;
+  registeredAt: number;
+  expiresAt: number;
+  dryRunCount: number;
+  commitAttempts: number;
+  settledStatus?: string;
+};
 
 // 终态：到达后该 planRef 永久不可再 commit。
-const TERMINAL_STATES = new Set(["committed", "rolled_back", "uncertain"]);
+const TERMINAL_STATES = new Set<PlanLedgerState>(["committed", "rolled_back", "uncertain"]);
 
 // 允许 commit 的前置状态。只有 dry_run_seen——sealed 表示还没 dry-run 过。
-const COMMITTABLE_STATES = new Set(["dry_run_seen"]);
+const COMMITTABLE_STATES = new Set<PlanLedgerState>(["dry_run_seen"]);
 
 // 结果 status -> 终态。矩阵（result-status.js）里的写入结论在这里落到 ledger 上。
 const TERMINAL_BY_STATUS = Object.freeze({
@@ -47,68 +59,62 @@ const TERMINAL_BY_STATUS = Object.freeze({
   // 零写入的失败：计划仍然可以在修正外部条件后重试，因此回到 dry_run_seen 而非终态。
   failed: null,
   conflict: null,
-});
+} satisfies Record<string, PlanLedgerState | null>);
+
+type SettleStatus = keyof typeof TERMINAL_BY_STATUS;
 
 export class PlanExecutionLedger {
+  private readonly now: () => number;
+  readonly ttlMs: number;
+  readonly maxEntries: number;
+  private readonly entries = new Map<string, LedgerEntry>();
+
   /**
-   * @param {object} [options]
-   * @param {() => number} [options.now]
-   * @param {number} [options.ttlMs] - 与 Artifact 租期一致；过期条目按 TTL 回收
-   * @param {number} [options.maxEntries] - 条数配额，避免无界增长
+   * @param options.now 当前时间函数
+   * @param options.ttlMs 与 Artifact 租期一致
+   * @param options.maxEntries 条数配额
    */
-  constructor({ now = () => Date.now(), ttlMs = 60 * 60 * 1000, maxEntries = 256 } = {}) {
+  constructor({
+    now = () => Date.now(),
+    ttlMs = 60 * 60 * 1000,
+    maxEntries = 256,
+  }: { now?: () => number; ttlMs?: number; maxEntries?: number } = {}) {
     this.now = now;
     this.ttlMs = ttlMs;
     this.maxEntries = maxEntries;
-    this.entries = new Map();
   }
 
-  /**
-   * 登记一个刚封存的 plan。重复 seal 同一个 planRef 是实现 bug（artifactId 是随机的）。
-   *
-   * @param {string} planRef
-   * @param {object} [options]
-   * @param {string} [options.ownerInstanceId] - 与 ArtifactStore 同一个实例归属键
-   */
-  register(planRef, { ownerInstanceId = null } = {}) {
+  /** 登记刚封存的 plan。 */
+  register(planRef: string, { ownerInstanceId = null }: { ownerInstanceId?: OwnerInstanceId } = {}): LedgerEntry {
     this._prune();
     if (this.entries.has(planRef)) {
       throw codedError("PLAN_ALREADY_REGISTERED", `planRef already in the ledger: ${planRef}`);
     }
-    this.entries.set(planRef, {
+    const entry: LedgerEntry = {
       state: "sealed",
       ownerInstanceId,
       registeredAt: this.now(),
       expiresAt: this.now() + this.ttlMs,
       dryRunCount: 0,
       commitAttempts: 0,
-    });
+    };
+    this.entries.set(planRef, entry);
     this._enforceQuota(planRef);
-    return this.entries.get(planRef);
+    return entry;
   }
 
-  /**
-   * @param {string} planRef
-   * @returns {object|null}
-   */
-  get(planRef) {
+  get(planRef: string): LedgerEntry | null {
     this._prune();
     return this.entries.get(planRef) ?? null;
   }
 
-  /**
-   * dry-run 可重复执行且不推进终态（§4.3.1 规则 1）：它零 setter、零 Undo，
-   * 反复审阅同一个计划是正常用法。
-   *
-   * @param {string} planRef
-   * @param {object} [options]
-   * @param {string} [options.ownerInstanceId]
-   */
-  noteDryRun(planRef, { ownerInstanceId = null } = {}) {
+  /** dry-run 可重复执行且不推进终态。 */
+  noteDryRun(
+    planRef: string,
+    { ownerInstanceId = null }: { ownerInstanceId?: OwnerInstanceId } = {}
+  ): LedgerEntry {
     const entry = this._require(planRef, ownerInstanceId);
     if (TERMINAL_STATES.has(entry.state)) {
-      // 终态后连 dry-run 都不该继续：计划已经生效（或状态未知），再"预览"它
-      // 只会让调用方以为还能提交。
       throw codedError(
         "PLAN_ALREADY_EXECUTED",
         `planRef is ${entry.state}; re-snapshot and re-plan instead of reusing it`
@@ -119,19 +125,11 @@ export class PlanExecutionLedger {
     return entry;
   }
 
-  /**
-   * 进入 commit。未经 dry-run 的 commit 被拒绝（§4.3.1 规则 2）——这把「先 dry-run
-   * 再 commit」从文档建议变成服务端强制约束。
-   *
-   * 返回的 token 必须在写入结束后交给 settle()，否则条目会永久停在 committing，
-   * 从而拒绝一切后续 commit。那是刻意的失败方向：宁可要求重新规划，也不在
-   * 未知状态上重放写入。
-   *
-   * @param {string} planRef
-   * @param {object} [options]
-   * @param {string} [options.ownerInstanceId]
-   */
-  beginCommit(planRef, { ownerInstanceId = null } = {}) {
+  /** 进入 commit；返回值必须在写入后交给 settle。 */
+  beginCommit(
+    planRef: string,
+    { ownerInstanceId = null }: { ownerInstanceId?: OwnerInstanceId } = {}
+  ): LedgerEntry {
     const entry = this._require(planRef, ownerInstanceId);
     if (TERMINAL_STATES.has(entry.state) || entry.state === "committing") {
       throw codedError(
@@ -150,16 +148,12 @@ export class PlanExecutionLedger {
     return entry;
   }
 
-  /**
-   * 用写入结果推进终态。零写入的失败（failed/conflict）退回 dry_run_seen：
-   * 计划本身仍然有效，修正外部条件后可以再提交。
-   *
-   * @param {string} planRef
-   * @param {string} status - 冻结矩阵里的 status
-   * @param {object} [options]
-   * @param {string} [options.ownerInstanceId]
-   */
-  settle(planRef, status, { ownerInstanceId = null } = {}) {
+  /** 用写入结果推进终态。 */
+  settle(
+    planRef: string,
+    status: string,
+    { ownerInstanceId = null }: { ownerInstanceId?: OwnerInstanceId } = {}
+  ): LedgerEntry {
     const entry = this._require(planRef, ownerInstanceId);
     if (!Object.hasOwn(TERMINAL_BY_STATUS, status)) {
       throw codedError(
@@ -167,42 +161,43 @@ export class PlanExecutionLedger {
         `status "${status}" cannot settle a plan ledger entry; it is not a write conclusion`
       );
     }
-    const terminal = TERMINAL_BY_STATUS[status];
+    const terminal = TERMINAL_BY_STATUS[status as SettleStatus];
     entry.state = terminal ?? "dry_run_seen";
     entry.settledStatus = status;
     return entry;
   }
 
-  /**
-   * 可观测面，供 doctor 报告。
-   */
+  /** 可观测面，供 doctor 报告。 */
   stats() {
     this._prune();
-    const byState = Object.create(null);
+    const byState: Partial<Record<PlanLedgerState, number>> = Object.create(null);
     for (const entry of this.entries.values()) {
       byState[entry.state] = (byState[entry.state] ?? 0) + 1;
     }
     return { entries: this.entries.size, byState, ttlMs: this.ttlMs, maxEntries: this.maxEntries };
   }
 
-  _require(planRef, ownerInstanceId) {
+  private _require(planRef: string, ownerInstanceId: OwnerInstanceId): LedgerEntry {
     this._prune();
     const entry = this.entries.get(planRef);
     if (!entry) {
-      // 找不到条目与"artifact 已过期"是同一个结论：无法证明这个计划没被执行过，
-      // 因此不能放行 commit。
+      // 找不到条目时无法证明计划未执行，因此拒绝 commit。
       throw codedError(
         "UNKNOWN_PLAN_REF",
         `planRef is not in the execution ledger (expired or never sealed): ${planRef}`
       );
     }
-    if (ownerInstanceId !== null && entry.ownerInstanceId !== null && entry.ownerInstanceId !== ownerInstanceId) {
+    if (
+      ownerInstanceId !== null &&
+      entry.ownerInstanceId !== null &&
+      entry.ownerInstanceId !== ownerInstanceId
+    ) {
       throw codedError("PLAN_TARGET_MISMATCH", "planRef belongs to a different server instance");
     }
     return entry;
   }
 
-  _enforceQuota(protectedRef) {
+  private _enforceQuota(protectedRef: string): void {
     while (this.entries.size > this.maxEntries) {
       const victim = [...this.entries.keys()].find((key) => key !== protectedRef);
       if (victim === undefined) break;
@@ -210,7 +205,7 @@ export class PlanExecutionLedger {
     }
   }
 
-  _prune() {
+  private _prune(): void {
     const now = this.now();
     for (const [planRef, entry] of this.entries) {
       if (entry.expiresAt <= now) this.entries.delete(planRef);

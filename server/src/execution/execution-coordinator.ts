@@ -1,15 +1,13 @@
 export class ExecutionCoordinator {
-  constructor() {
-    this.tail = Promise.resolve();
-    this.pending = 0;
-  }
+  private tail: Promise<void> = Promise.resolve();
+  pending = 0;
 
-  async runExclusive(task) {
+  async runExclusive<T>(task: () => T | Promise<T>): Promise<T> {
     if (typeof task !== "function") throw new TypeError("task must be a function");
 
     const predecessor = this.tail;
-    let release;
-    const gate = new Promise((resolve) => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
     this.tail = predecessor.then(

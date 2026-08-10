@@ -1,11 +1,71 @@
 import { isDeepStrictEqual } from "node:util";
 
 import { isReadOnlyMethod } from "../host/protocol/host-session.js";
-import { collectHandleRefs } from "../host/protocol/wire-codec.js";
+import { collectHandleRefs as collectRuntimeHandleRefs } from "../host/protocol/wire-codec.js";
 import { codedError } from "../foundation/coded-error.js";
 import { isUnknownHostOutcomeError } from "../host/protocol/host-outcome.js";
 import { undoEvidence } from "../contracts/transaction-evidence.js";
-import { isRecord } from "../contracts/value-shape.js";
+import { isRecord as isRuntimeRecord } from "../contracts/value-shape.js";
+
+type MutableRecord = Record<string, unknown>;
+type HandleRef = { __handle__: number; __type__?: string; __epoch__?: number; [key: string]: unknown };
+type HandleMap = Map<number, HandleRef>;
+type WorkflowMode = "read" | "write";
+type WorkflowUndoBoundary = "none" | "before" | "before-and-after";
+type WorkflowBaseStep = {
+  id: string;
+  target: unknown;
+  expect?: unknown;
+  verifiesStep?: string;
+  retainResult?: boolean;
+  resultFormat: string;
+  resultShape?: unknown;
+  resultLength?: unknown;
+  [key: string]: unknown;
+};
+type WorkflowCallStep = WorkflowBaseStep & { op: "call"; method: string; args: unknown[] };
+type WorkflowIndexStep = WorkflowBaseStep & { op: "index"; field: string; args: unknown[] };
+type WorkflowStep = WorkflowCallStep | WorkflowIndexStep;
+type WorkflowPlan = {
+  mode: WorkflowMode;
+  steps: WorkflowStep[];
+  inputs: MutableRecord;
+  exports: MutableRecord;
+  timeoutMs: number;
+  undoBoundary: WorkflowUndoBoundary;
+};
+type ValidationResult =
+  | { ok: true; plan: WorkflowPlan }
+  | { ok: false; error: Error & { code: string; details?: object } };
+type HostRoots = { project: unknown; [key: string]: unknown };
+type WorkflowHost = {
+  roots: () => Promise<HostRoots>;
+  call: (request: MutableRecord) => Promise<unknown>;
+  index: (request: MutableRecord) => Promise<unknown>;
+  free: (handle: number) => Promise<unknown>;
+};
+type WorkflowSession = {
+  withExclusive: <T>(task: (host: WorkflowHost) => T | Promise<T>) => Promise<T>;
+};
+type WorkflowContext = {
+  inputs: MutableRecord;
+  roots: HostRoots | null;
+  steps: Record<string, { result: unknown }>;
+};
+type StepReport = {
+  id: string;
+  status: "succeeded" | "failed";
+  verified: boolean;
+  observed?: unknown;
+  assertion?: MutableRecord;
+  verifiesStep?: string;
+  resultRef?: string;
+  result?: unknown;
+  error?: SerializedError;
+};
+type WorkflowWarning = { code: string; message: string; stepId?: string };
+type ExecutionFailure = { step: WorkflowStep | null; error: unknown };
+type SerializedError = { code: string; message: string; details?: unknown };
 
 const STEP_ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 export const MAX_WORKFLOW_STEPS = 128;
@@ -41,45 +101,54 @@ const ROOT_NAMES = new Set([
 ]);
 
 export class WorkflowExecutor {
-  constructor(session, { now = () => Date.now() } = {}) {
+  private readonly session: WorkflowSession;
+  private readonly now: () => number;
+
+  constructor(
+    session: WorkflowSession,
+    { now = () => Date.now() }: { now?: () => number } = {}
+  ) {
     this.session = session;
     this.now = now;
   }
 
-  async run(request) {
+  async run(request: unknown) {
     const validation = validatePlan(request);
     if (!validation.ok) {
       return failureReport(validation.error, {
         outcome: "not-started",
-        inputHandleCount: collectHandleRefs(request?.inputs).size,
+        inputHandleCount: collectHandleRefs(isRecord(request) ? request.inputs : undefined).size,
       });
     }
     return this.session.withExclusive((host) => this._execute(host, validation.plan));
   }
 
-  async _execute(host, plan) {
+  private async _execute(host: WorkflowHost, plan: WorkflowPlan) {
     const startedAt = this.now();
     const deadline = startedAt + plan.timeoutMs;
-    const context = {
+    const context: WorkflowContext = {
       inputs: plan.inputs,
       roots: null,
-      steps: Object.create(null),
+      steps: Object.create(null) as Record<string, { result: unknown }>,
     };
-    const stepReports = [];
-    const warnings = [];
-    const pendingWriteVerifications = new Map();
+    const stepReports: StepReport[] = [];
+    const warnings: WorkflowWarning[] = [];
+    const pendingWriteVerifications = new Map<string, string>();
     const directResultExports = findDirectResultExports(plan.exports);
     let hostCalls = 0;
     let undoBoundaryCalls = 0;
     let writeAttempted = false;
-    let failed = null;
+    let failed: ExecutionFailure | null = null;
 
     // writeAttempted 只在这里置位，且必须在 deadline 检查**之后**：本地超时时宿主
     // 一次调用都没收到，工程绝无改动，那样的失败是 unchanged 而不是 partial。
     // 由 callHost 统一负责，调用方不再自己赋值——否则赋值顺序很容易再写错一次。
     // write:true 只标业务写入；Undo 边界与读回验证不算（前者不是调用方的意图，
     // 后者是只读的）。
-    const callHost = async (operation, { write = false } = {}) => {
+    const callHost = async <T>(
+      operation: () => T | Promise<T>,
+      { write = false }: { write?: boolean } = {}
+    ): Promise<T> => {
       if (this.now() > deadline) throw codedError("RUN_TIMEOUT", "workflow timeout elapsed");
       if (write) writeAttempted = true;
       hostCalls += 1;
@@ -87,18 +156,19 @@ export class WorkflowExecutor {
     };
 
     try {
-      context.roots = await callHost(() => host.roots());
+      const roots = await callHost(() => host.roots());
+      context.roots = roots;
       if (plan.mode === "write" && plan.undoBoundary !== "none") {
         await callHost(() =>
-          host.call({ handle: context.roots.project, method: "newUndoRecord", args: [] })
+          host.call({ handle: roots.project, method: "newUndoRecord", args: [] })
         );
         undoBoundaryCalls += 1;
       }
 
       for (const step of plan.steps) {
         const resolvedTarget = resolveTarget(resolveReferences(step.target, context));
-        const report = { id: step.id, status: "succeeded", verified: false };
-        let result;
+        const report: StepReport = { id: step.id, status: "succeeded", verified: false };
+        let result: unknown;
         try {
           if (step.op === "call") {
             const resolvedArgs = resolveReferences(step.args, context);
@@ -130,8 +200,10 @@ export class WorkflowExecutor {
             report.observed = summarizeObserved(assertion.observed);
             if (assertion.details) report.assertion = assertion.details;
             if (!assertion.ok) {
-              const error = codedError("POSTCONDITION_FAILED", assertion.message);
-              error.details = assertion.details;
+              const error = Object.assign(
+                codedError("POSTCONDITION_FAILED", assertion.message),
+                { details: assertion.details }
+              );
               throw error;
             }
             if (step.verifiesStep) {
@@ -191,7 +263,7 @@ export class WorkflowExecutor {
       });
     }
 
-    let exports = Object.create(null);
+    const exports: MutableRecord = Object.create(null) as MutableRecord;
     if (!failed) {
       try {
         for (const [name, ref] of Object.entries(plan.exports)) {
@@ -208,14 +280,14 @@ export class WorkflowExecutor {
       if (step.result !== undefined) collectHandleRefs(step.result, responseHandles);
     }
     // 只有进入响应的句柄才转移给调用方；inputs 中的句柄继续由原调用方持有。
-    const retainedHandles = new Map(inputHandles);
+    const retainedHandles: HandleMap = new Map(inputHandles);
     collectHandleRefs(exports, retainedHandles);
     for (const step of stepReports) {
       if (step.result !== undefined) collectHandleRefs(step.result, retainedHandles);
     }
     const generatedHandles = collectHandleRefs({ roots: context.roots, steps: context.steps });
-    const autoFreedHandles = [];
-    const cleanupFailedHandles = [];
+    const autoFreedHandles: HandleRef[] = [];
+    const cleanupFailedHandles: HandleRef[] = [];
     for (const [handle, handleRef] of generatedHandles) {
       if (retainedHandles.has(handle)) continue;
       try {
@@ -291,10 +363,13 @@ export class WorkflowExecutor {
   }
 }
 
-export function validatePlan(request) {
+export function validatePlan(request: unknown): ValidationResult {
   if (!isRecord(request)) return invalidPlan("workflow request must be an object");
-  const mode = request.mode;
-  if (!WORKFLOW_MODES.includes(mode)) return invalidPlan("mode must be read or write");
+  const rawMode = request.mode;
+  if (!WORKFLOW_MODES.some((candidate) => candidate === rawMode)) {
+    return invalidPlan("mode must be read or write");
+  }
+  const mode = rawMode as WorkflowMode;
   if (
     !Array.isArray(request.steps)
     || request.steps.length < 1
@@ -304,14 +379,14 @@ export function validatePlan(request) {
   }
 
   const inputs = isRecord(request.inputs) ? request.inputs : {};
-  const seen = new Set();
-  const steps = [];
+  const seen = new Set<string>();
+  const steps: WorkflowStep[] = [];
   for (const rawStep of request.steps) {
-    if (!isRecord(rawStep) || !STEP_ID_PATTERN.test(rawStep.id ?? "")) {
+    if (!isRecord(rawStep) || typeof rawStep.id !== "string" || !STEP_ID_PATTERN.test(rawStep.id)) {
       return invalidPlan("every step needs a valid id");
     }
     if (seen.has(rawStep.id)) return invalidPlan(`duplicate step id: ${rawStep.id}`);
-    if (!WORKFLOW_STEP_OPERATIONS.includes(rawStep.op)) {
+    if (!WORKFLOW_STEP_OPERATIONS.some((candidate) => candidate === rawStep.op)) {
       return invalidPlan(`unsupported op in step ${rawStep.id}: ${String(rawStep.op)}`);
     }
     if (Object.hasOwn(rawStep, "return")) {
@@ -334,7 +409,7 @@ export function validatePlan(request) {
       return invalidPlan(`step ${rawStep.id} needs a field`);
     }
     if (rawStep.verifiesStep !== undefined) {
-      if (!STEP_ID_PATTERN.test(rawStep.verifiesStep)) {
+      if (typeof rawStep.verifiesStep !== "string" || !STEP_ID_PATTERN.test(rawStep.verifiesStep)) {
         return invalidPlan(`step ${rawStep.id} has an invalid verifiesStep`);
       }
       const mutation = steps.find((step) => step.id === rawStep.verifiesStep);
@@ -354,29 +429,42 @@ export function validatePlan(request) {
     const referenceError = validateReferences(rawStep, seen, inputs);
     if (referenceError) return invalidPlan(referenceError);
     seen.add(rawStep.id);
-    steps.push({
+    const common = {
       ...rawStep,
-      args: rawStep.args ?? [],
+      id: rawStep.id,
+      args: Array.isArray(rawStep.args) ? rawStep.args : [],
       target: rawStep.target ?? "SV",
-      resultFormat: WORKFLOW_RESULT_FORMATS.includes(rawStep.resultFormat)
-        ? rawStep.resultFormat
+      resultFormat: WORKFLOW_RESULT_FORMATS.some(
+        (candidate) => candidate === rawStep.resultFormat
+      )
+        ? (rawStep.resultFormat as string)
         : WORKFLOW_RESULT_FORMATS[0],
-    });
+      ...(typeof rawStep.verifiesStep === "string"
+        ? { verifiesStep: rawStep.verifiesStep }
+        : {}),
+      ...(typeof rawStep.retainResult === "boolean"
+        ? { retainResult: rawStep.retainResult }
+        : {}),
+    };
+    const normalized: WorkflowStep = rawStep.op === "call"
+      ? { ...common, op: "call", method: rawStep.method as string }
+      : { ...common, op: "index", field: rawStep.field as string };
+    steps.push(normalized);
   }
 
   const exports = isRecord(request.exports) ? request.exports : {};
   const exportError = validateReferences(exports, seen, inputs);
   if (exportError) return invalidPlan(exportError);
-  const timeoutMs = Number.isInteger(request.timeoutMs)
+  const timeoutMs = typeof request.timeoutMs === "number" && Number.isInteger(request.timeoutMs)
     ? Math.max(
         WORKFLOW_TIMEOUT_POLICY.minimum,
         Math.min(WORKFLOW_TIMEOUT_POLICY.maximum, request.timeoutMs)
       )
     : WORKFLOW_TIMEOUT_POLICY.default;
-  const undoBoundary =
+  const undoBoundary: WorkflowUndoBoundary =
     mode === "write"
-      ? WORKFLOW_UNDO_BOUNDARIES.includes(request.undoBoundary)
-        ? request.undoBoundary
+      ? WORKFLOW_UNDO_BOUNDARIES.some((candidate) => candidate === request.undoBoundary)
+        ? (request.undoBoundary as WorkflowUndoBoundary)
         : "before-and-after"
       : "none";
 
@@ -393,7 +481,11 @@ export function validatePlan(request) {
   };
 }
 
-function validateReferences(value, previousSteps, inputs) {
+function validateReferences(
+  value: unknown,
+  previousSteps: Set<string>,
+  inputs: MutableRecord
+): string | null {
   for (const pointer of collectReferences(value)) {
     const segments = parsePointer(pointer);
     if (!segments) return `invalid reference: ${pointer}`;
@@ -423,7 +515,7 @@ function validateReferences(value, previousSteps, inputs) {
   return null;
 }
 
-function collectReferences(value, output = []) {
+function collectReferences(value: unknown, output: string[] = []): string[] {
   if (Array.isArray(value)) {
     for (const item of value) collectReferences(item, output);
   } else if (isRecord(value)) {
@@ -436,21 +528,23 @@ function collectReferences(value, output = []) {
   return output;
 }
 
-function resolveReferences(value, context) {
+function resolveReferences(value: unknown, context: WorkflowContext): unknown {
   if (Array.isArray(value)) return value.map((item) => resolveReferences(item, context));
   if (!isRecord(value)) return value;
   if (Object.keys(value).length === 1 && typeof value.$ref === "string") {
     return resolvePointer(context, value.$ref);
   }
-  const output = Object.create(null);
-  for (const [key, nested] of Object.entries(value)) output[key] = resolveReferences(nested, context);
+  const output: MutableRecord = Object.create(null) as MutableRecord;
+  for (const [key, nested] of Object.entries(value)) {
+    output[key] = resolveReferences(nested, context);
+  }
   return output;
 }
 
-function resolvePointer(context, pointer) {
+function resolvePointer(context: MutableRecord | WorkflowContext, pointer: string): unknown {
   const segments = parsePointer(pointer);
   if (!segments) throw codedError("INVALID_REFERENCE", `invalid reference: ${pointer}`);
-  let current = context;
+  let current: unknown = context;
   for (const segment of segments) {
     if (!isRecord(current) && !Array.isArray(current)) {
       throw codedError("REF_NOT_FOUND", `reference does not exist: ${pointer}`);
@@ -461,12 +555,12 @@ function resolvePointer(context, pointer) {
     if (!Object.hasOwn(current, segment)) {
       throw codedError("REF_NOT_FOUND", `reference does not exist: ${pointer}`);
     }
-    current = current[segment];
+    current = (current as MutableRecord)[segment];
   }
   return current;
 }
 
-function parsePointer(pointer) {
+function parsePointer(pointer: unknown): string[] | null {
   if (typeof pointer !== "string" || !pointer.startsWith("#/")) return null;
   const segments = pointer
     .slice(2)
@@ -475,24 +569,24 @@ function parsePointer(pointer) {
   return segments.length > 0 ? segments : null;
 }
 
-function resolveTarget(value) {
+function resolveTarget(value: unknown): MutableRecord | undefined {
   if (value === "SV" || value === undefined || value === null) return undefined;
   if (isRecord(value) && Number.isSafeInteger(value.__handle__)) return value;
   throw codedError("REF_TYPE_MISMATCH", "target must resolve to SV or a handle reference");
 }
 
-function evaluateExpectation(value, expectation) {
+function evaluateExpectation(value: unknown, expectation: unknown) {
   if (!isRecord(expectation) || typeof expectation.operator !== "string") {
     throw codedError("INVALID_EXPECTATION", "expect must contain an operator");
   }
   const observed = expectation.select
     ? resolvePointer({ value }, `#/value${expectation.select}`)
     : value;
-  if (!WORKFLOW_EXPECTATION_OPERATORS.includes(expectation.operator)) {
+  if (!WORKFLOW_EXPECTATION_OPERATORS.some((candidate) => candidate === expectation.operator)) {
     throw codedError("INVALID_EXPECTATION", `unsupported operator: ${expectation.operator}`);
   }
   let ok = false;
-  let details = null;
+  let details: MutableRecord | null = null;
   switch (expectation.operator) {
     case "equals":
       ok = isDeepStrictEqual(observed, expectation.value);
@@ -510,7 +604,7 @@ function evaluateExpectation(value, expectation) {
           : isRecord(observed) && Object.keys(observed).length > 0;
       break;
     case "lengthEquals":
-      ok = observed?.length === expectation.value;
+      ok = valueLength(observed) === expectation.value;
       break;
     case "everyNonEmptyString":
       ok =
@@ -551,7 +645,10 @@ function evaluateExpectation(value, expectation) {
   };
 }
 
-function failureReport(error, { outcome, inputHandleCount = 0 }) {
+function failureReport(
+  error: unknown,
+  { outcome, inputHandleCount = 0 }: { outcome: string; inputHandleCount?: number }
+) {
   return {
     ok: false,
     status: "failed",
@@ -572,6 +669,12 @@ function buildHandleOwnership({
   responseHandles,
   autoFreedHandles,
   cleanupFailedHandles,
+}: {
+  inputHandles: HandleMap;
+  generatedHandles: HandleMap;
+  responseHandles: HandleMap;
+  autoFreedHandles: HandleRef[];
+  cleanupFailedHandles: HandleRef[];
 }) {
   const returnedHandles = [...responseHandles.values()]
     .map(summarizeHandleRef)
@@ -602,27 +705,30 @@ function emptyHandleOwnership(inputHandleCount = 0) {
   };
 }
 
-function summarizeHandleRef(value) {
-  const output = { __handle__: value.__handle__ };
+function summarizeHandleRef(value: HandleRef): HandleRef {
+  const output: HandleRef = { __handle__: value.__handle__ };
   if (typeof value.__type__ === "string") output.__type__ = value.__type__;
-  if (Number.isSafeInteger(value.__epoch__)) output.__epoch__ = value.__epoch__;
+  if (typeof value.__epoch__ === "number" && Number.isSafeInteger(value.__epoch__)) {
+    output.__epoch__ = value.__epoch__;
+  }
   return output;
 }
 
-function invalidPlan(message) {
+function invalidPlan(message: string): ValidationResult {
   return { ok: false, error: codedError("INVALID_PLAN", message) };
 }
 
-function serializeError(error) {
+function serializeError(error: unknown): SerializedError {
+  const record = isRecord(error) ? error : null;
   return {
-    code: typeof error?.code === "string" ? error.code : "HOST_CALL_FAILED",
+    code: typeof record?.code === "string" ? record.code : "HOST_CALL_FAILED",
     message: error instanceof Error ? error.message : String(error),
-    ...(error?.details !== undefined ? { details: error.details } : {}),
+    ...(record?.details !== undefined ? { details: record.details } : {}),
   };
 }
 
-function findDirectResultExports(exports) {
-  const result = new Map();
+function findDirectResultExports(exports: MutableRecord): Map<string, string> {
+  const result = new Map<string, string>();
   for (const [name, value] of Object.entries(exports)) {
     if (!isRecord(value) || Object.keys(value).length !== 1 || typeof value.$ref !== "string") {
       continue;
@@ -635,7 +741,7 @@ function findDirectResultExports(exports) {
   return result;
 }
 
-function summarizeObserved(value) {
+function summarizeObserved(value: unknown): unknown {
   if (!Array.isArray(value) || value.length <= 32) return value;
   const finiteNumbers = value.filter((item) => typeof item === "number" && Number.isFinite(item));
   return {
@@ -649,6 +755,19 @@ function summarizeObserved(value) {
   };
 }
 
-function escapePointerSegment(value) {
+function escapePointerSegment(value: string): string {
   return value.replace(/~/g, "~0").replace(/\//g, "~1");
+}
+
+function isRecord(value: unknown): value is MutableRecord {
+  return isRuntimeRecord(value);
+}
+
+function collectHandleRefs(value: unknown, output?: HandleMap): HandleMap {
+  return collectRuntimeHandleRefs(value, output) as HandleMap;
+}
+
+function valueLength(value: unknown): unknown {
+  if (typeof value === "string" || Array.isArray(value)) return value.length;
+  return isRecord(value) ? value.length : undefined;
 }

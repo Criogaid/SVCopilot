@@ -18,6 +18,76 @@ import {
   PROCESSING_WAIT_TIMING_POLICY,
 } from "../contracts/processing-policy.js";
 
+type MutableRecord = Record<string, unknown>;
+type ProcessingKind = "phonemes" | "computedAttributes" | "computedPitch";
+type SleepFunction = (ms: number) => void | Promise<void>;
+type HostRoots = { sv: unknown; project: unknown; [key: string]: unknown };
+type ProcessingHost = {
+  call: (request: MutableRecord) => Promise<unknown>;
+  epoch: () => number;
+};
+type ProcessingSession = {
+  withExclusive: <T>(task: (host: ProcessingHost) => T | Promise<T>) => Promise<T>;
+};
+type SnapshotService = { getContext: (contextId: string, epoch: number) => unknown };
+type ProcessingScope = {
+  roots: () => Promise<HostRoots>;
+  call: <T = unknown>(
+    handle: unknown,
+    method: string,
+    args?: unknown[],
+    options?: MutableRecord
+  ) => Promise<T>;
+  releaseAll: () => Promise<void>;
+};
+type NormalizedProcessingRequest = {
+  contextId?: string;
+  occurrence?: number;
+  group: unknown;
+  kind: ProcessingKind;
+  expectedNotes?: number;
+  requireNonEmpty: boolean;
+  includeValues: boolean;
+  startBlick?: number;
+  intervalBlick?: number;
+  frames?: number;
+  minimumObservedFrames: number;
+  timeoutMs: number;
+  pollIntervalMs: number;
+  stablePolls: number;
+  [key: string]: unknown;
+};
+type ComputedPitchSampling = {
+  startBlick: number;
+  intervalBlick: number;
+  frames: number;
+  [key: string]: number;
+};
+type ResolvedProcessingContext = {
+  scope?: ProcessingScope;
+  roots: HostRoots;
+  group: unknown;
+  expectedNotes?: number;
+  computedPitchSampling?: ComputedPitchSampling | null;
+  target?: MutableRecord;
+};
+type SelectedOccurrence = {
+  occurrence?: number;
+  trackIndex: number;
+  groupIndex: number;
+  expectedGroupUuid: string | null;
+};
+type ServiceTimer = {
+  requestCoordinator: () => void;
+  acquiredCoordinator: () => void;
+  measure: <T>(name: string, action: () => T | Promise<T>) => Promise<T>;
+  finish: () => MutableRecord;
+};
+const ProcessingTimer = ServiceTiming as unknown as new (options: {
+  now: () => number;
+  phaseNames: string[];
+}) => ServiceTimer;
+
 export {
   COMPUTED_PITCH_WAIT_KINDS,
   MUTATION_PROCESSING_WAIT_KINDS,
@@ -26,10 +96,10 @@ export {
   PROCESSING_WAIT_TIMING_POLICY,
 };
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep: SleepFunction = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const MAX_PROCESSING_EXPECTED_NOTES = 100_000;
 
-export function normalizeProcessingWaitTiming(request) {
+export function normalizeProcessingWaitTiming(request: MutableRecord) {
   return {
     timeoutMs: clampInteger(
       request.timeoutMs,
@@ -47,15 +117,24 @@ export function normalizeProcessingWaitTiming(request) {
 }
 
 export class ProcessingService {
-  constructor(session, snapshotService, { sleepFn = sleep, now = () => Date.now() } = {}) {
+  private readonly session: ProcessingSession;
+  private readonly snapshotService: SnapshotService;
+  private readonly sleep: SleepFunction;
+  private readonly now: () => number;
+
+  constructor(
+    session: ProcessingSession,
+    snapshotService: SnapshotService,
+    { sleepFn = sleep, now = () => Date.now() }: { sleepFn?: SleepFunction; now?: () => number } = {}
+  ) {
     this.session = session;
     this.snapshotService = snapshotService;
     this.sleep = sleepFn;
     this.now = now;
   }
 
-  async wait(request) {
-    const timer = new ServiceTiming({
+  async wait(request: unknown) {
+    const timer = new ProcessingTimer({
       now: this.now,
       phaseNames: ["preflightReadMs", "processingWaitMs"],
     });
@@ -63,8 +142,8 @@ export class ProcessingService {
     timer.requestCoordinator();
     return this.session.withExclusive(async (host) => {
       timer.acquiredCoordinator();
-      let resolved;
-      let scope;
+      let resolved!: ResolvedProcessingContext;
+      let scope: ProcessingScope | undefined;
       try {
         await timer.measure("preflightReadMs", async () => {
           if (typeof options.contextId === "string") {
@@ -78,7 +157,7 @@ export class ProcessingService {
             scope = resolved.scope;
             options.expectedNotes ??= resolved.expectedNotes;
           } else {
-            scope = createHostScope(host);
+            scope = hostScope(host);
             const roots = await scope.roots();
             resolved = { roots, group: options.group };
           }
@@ -146,7 +225,9 @@ export const NESTED_PROCESSING_STATUSES = Object.freeze([
  * @param {object|null} processing - waitForProcessing 的返回值，或 null（未请求观察）
  * @returns {"observed"|"observation_failed"|"not_ready"|null} 嵌套用的 status
  */
-export function nestedProcessingStatus(processing) {
+export function nestedProcessingStatus(
+  processing: { status?: unknown } | null | undefined
+): "observed" | "observation_failed" | "not_ready" | null {
   if (!processing) return null;
   if (processing.status === "succeeded") return "observed";
   // 宿主调用本身抛了错：连结论都没拿到。
@@ -157,7 +238,7 @@ export function nestedProcessingStatus(processing) {
 }
 
 export async function waitForProcessing(
-  host,
+  host: ProcessingHost,
   {
     roots,
     group,
@@ -174,22 +255,22 @@ export async function waitForProcessing(
     stablePolls = 1,
     sleepFn = sleep,
     now = () => Date.now(),
-  }
+  }: NormalizedProcessingRequest & { roots: HostRoots; sleepFn?: SleepFunction; now?: () => number }
 ) {
   const startedAt = now();
   const deadline = startedAt + timeoutMs;
   let attempts = 0;
   let stable = 0;
-  let lastObservation = null;
-  let evidence = null;
+  let lastObservation: unknown = null;
+  let evidence: MutableRecord | null = null;
   let readyState = "ready";
-  let lastReadyFingerprint = null;
+  let lastReadyFingerprint: string | null = null;
   const shouldIncludeValues = includeValues ?? kind !== "computedPitch";
 
   while (true) {
     attempts += 1;
     let conditionReady = false;
-    let observationFingerprint = null;
+    let observationFingerprint: string | null = null;
     if (kind === "phonemes") {
       lastObservation = await host.call({
         handle: roots.sv,
@@ -221,7 +302,7 @@ export async function waitForProcessing(
       });
       const values = Array.isArray(lastObservation) ? lastObservation : [];
       const observedItems = observedArrayIndices(values).length;
-      const ready = Number.isSafeInteger(expectedNotes)
+      const ready = typeof expectedNotes === "number" && Number.isSafeInteger(expectedNotes)
         ? observedItems >= expectedNotes
         : observedItems > 0;
       readyState = expectedNotes === 0 ? "not_applicable" : ready ? "ready" : "pending";
@@ -252,7 +333,7 @@ export async function waitForProcessing(
         returnedFrames,
         observedFrames,
         nullFrames: returnedFrames - observedFrames,
-        coverage: frames > 0 ? observedFrames / frames : 0,
+        coverage: (frames as number) > 0 ? observedFrames / (frames as number) : 0,
         contentHash: contentHash(normalizedValues),
       };
       conditionReady = observedFrames >= minimumObservedFrames;
@@ -288,6 +369,7 @@ export async function waitForProcessing(
         kind === "phonemes" &&
         requireNonEmpty &&
         readyState === "ready" &&
+        typeof evidence?.emptyPhonemes === "number" &&
         evidence.emptyPhonemes > 0;
       const stabilityPending = readyState !== "pending" && !coverageUnsatisfied;
       return {
@@ -325,14 +407,15 @@ export async function waitForProcessing(
   }
 }
 
-function normalizeRequest(request) {
-  if (!request || typeof request !== "object" || Array.isArray(request)) {
+function normalizeRequest(request: unknown): NormalizedProcessingRequest {
+  if (!isRecord(request)) {
     throw codedError("INVALID_ARGUMENTS", "request must be an object");
   }
-  const kind = request.kind ?? "phonemes";
-  if (!PROCESSING_KINDS.includes(kind)) {
+  const rawKind = request.kind ?? "phonemes";
+  if (!PROCESSING_KINDS.some((candidate) => candidate === rawKind)) {
     throw codedError("INVALID_ARGUMENTS", "kind must be phonemes, computedAttributes, or computedPitch");
   }
+  const kind = rawKind as ProcessingKind;
   if (
     request.contextId !== undefined
     && (typeof request.contextId !== "string" || request.contextId.length === 0)
@@ -344,7 +427,9 @@ function normalizeRequest(request) {
   }
   if (
     request.occurrence !== undefined &&
-    (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0)
+    (typeof request.occurrence !== "number" ||
+      !Number.isSafeInteger(request.occurrence) ||
+      request.occurrence < 0)
   ) {
     throw codedError("INVALID_ARGUMENTS", "occurrence must be a non-negative occurrence ordinal");
   }
@@ -363,7 +448,8 @@ function normalizeRequest(request) {
   // expectedNotes 直接决定 resultLength 数组分配；不做上限会允许 [1,1e6) 级别的无谓大分配。
   if (
     request.expectedNotes !== undefined &&
-    (!Number.isSafeInteger(request.expectedNotes) ||
+    (typeof request.expectedNotes !== "number" ||
+      !Number.isSafeInteger(request.expectedNotes) ||
       request.expectedNotes < 0 ||
       request.expectedNotes > MAX_PROCESSING_EXPECTED_NOTES)
   ) {
@@ -380,7 +466,7 @@ function normalizeRequest(request) {
   );
   if (
     kind === "computedPitch" &&
-    request.frames !== undefined &&
+    typeof request.frames === "number" &&
     minimumObservedFrames > request.frames
   ) {
     throw codedError(
@@ -389,26 +475,32 @@ function normalizeRequest(request) {
     );
   }
   return {
-    contextId: request.contextId,
-    occurrence: request.occurrence,
+    contextId: typeof request.contextId === "string" ? request.contextId : undefined,
+    occurrence: typeof request.occurrence === "number" ? request.occurrence : undefined,
     group: request.group,
     kind,
-    expectedNotes: request.expectedNotes,
+    expectedNotes: typeof request.expectedNotes === "number" ? request.expectedNotes : undefined,
     requireNonEmpty: request.requireNonEmpty === true,
-    includeValues: request.includeValues ?? kind !== "computedPitch",
-    startBlick: request.startBlick,
-    intervalBlick: request.intervalBlick,
-    frames: request.frames,
+    includeValues:
+      typeof request.includeValues === "boolean" ? request.includeValues : kind !== "computedPitch",
+    startBlick: typeof request.startBlick === "number" ? request.startBlick : undefined,
+    intervalBlick: typeof request.intervalBlick === "number" ? request.intervalBlick : undefined,
+    frames: typeof request.frames === "number" ? request.frames : undefined,
     minimumObservedFrames,
     ...normalizeProcessingWaitTiming(request),
     stablePolls: clampInteger(request.stablePolls, 1, 10, 1),
   };
 }
 
-async function resolveProcessingContext(host, stored, contextId, requestedOccurrence) {
+async function resolveProcessingContext(
+  host: ProcessingHost,
+  stored: unknown,
+  contextId: string,
+  requestedOccurrence?: number
+): Promise<ResolvedProcessingContext> {
   const selected = selectContextOccurrence(stored, contextId, requestedOccurrence);
   const capturedPitch = getStoredComputedPitch(stored, selected.occurrence);
-  const scope = createHostScope(host);
+  const scope = hostScope(host);
   try {
     const roots = await scope.roots();
     const track = await scope.call(roots.project, "getTrack", [selected.trackIndex + 1], {
@@ -417,15 +509,15 @@ async function resolveProcessingContext(host, stored, contextId, requestedOccurr
     const group = await scope.call(track, "getGroupReference", [selected.groupIndex + 1], {
       inferredType: "NoteGroupReference",
     });
-    if (await scope.call(group, "isInstrumental")) {
+    if (await scope.call<boolean>(group, "isInstrumental")) {
       throw codedError("INVALID_TARGET", "instrumental groups have no computed vocal processing");
     }
     const target = await scope.call(group, "getTarget", [], { inferredType: "NoteGroup" });
-    const observedGroupUuid = await scope.call(target, "getUUID");
+    const observedGroupUuid = await scope.call<string>(target, "getUUID");
     if (selected.expectedGroupUuid && observedGroupUuid !== selected.expectedGroupUuid) {
       throw codedError("STALE_CONTEXT", "the target note group changed after snapshot capture");
     }
-    const expectedNotes = await scope.call(target, "getNumNotes");
+    const expectedNotes = await scope.call<number>(target, "getNumNotes");
     return {
       scope,
       roots,
@@ -448,7 +540,7 @@ async function resolveProcessingContext(host, stored, contextId, requestedOccurr
     };
   } catch (error) {
     await scope.releaseAll();
-    if (["INVALID_CONTEXT", "INVALID_TARGET", "STALE_CONTEXT"].includes(error?.code)) {
+    if (["INVALID_CONTEXT", "INVALID_TARGET", "STALE_CONTEXT"].includes(errorCode(error) ?? "")) {
       throw error;
     }
     throw codedError(
@@ -458,12 +550,15 @@ async function resolveProcessingContext(host, stored, contextId, requestedOccurr
   }
 }
 
-function completeComputedPitchSampling(options, capturedSampling) {
+function completeComputedPitchSampling(
+  options: NormalizedProcessingRequest,
+  capturedSampling: ComputedPitchSampling | null | undefined
+): void {
   for (const name of COMPUTED_PITCH_SAMPLING_FIELDS) {
     options[name] ??= capturedSampling?.[name];
   }
   validateComputedPitchSampling(options, { allowMissing: false });
-  if (options.minimumObservedFrames > options.frames) {
+  if (options.minimumObservedFrames > (options.frames as number)) {
     throw codedError(
       "INVALID_ARGUMENTS",
       "minimumObservedFrames cannot exceed the requested frame count"
@@ -471,7 +566,10 @@ function completeComputedPitchSampling(options, capturedSampling) {
   }
 }
 
-function validateComputedPitchSampling(values, { allowMissing }) {
+function validateComputedPitchSampling(
+  values: MutableRecord,
+  { allowMissing }: { allowMissing: boolean }
+): void {
   for (const [name, { minimum }] of Object.entries(COMPUTED_PITCH_SAMPLING_POLICY)) {
     const value = values[name];
     if (value === undefined && allowMissing) continue;
@@ -481,13 +579,16 @@ function validateComputedPitchSampling(values, { allowMissing }) {
         `${name} is required for computedPitch unless it can be inferred from a range context captured with include:["computedPitch"]`
       );
     }
-    if (!Number.isSafeInteger(value) || value < minimum) {
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value < minimum) {
       const requirement = minimum === 0 ? "a non-negative safe integer" : "a positive safe integer";
       throw codedError("INVALID_ARGUMENTS", `${name} must be ${requirement}`);
     }
   }
   // frames 会直接进入宿主计算并决定结果规模，必须在调用 SynthV 前应用单组硬上限。
-  if (values.frames > RANGE_REQUEST_LIMITS.computedPitchFramesPerGroup) {
+  if (
+    typeof values.frames === "number" &&
+    values.frames > RANGE_REQUEST_LIMITS.computedPitchFramesPerGroup
+  ) {
     throw codedError(
       "INVALID_ARGUMENTS",
       `frames must be between 1 and ${RANGE_REQUEST_LIMITS.computedPitchFramesPerGroup}`
@@ -495,13 +596,20 @@ function validateComputedPitchSampling(values, { allowMissing }) {
   }
 }
 
-function selectContextOccurrence(stored, contextId, requestedOrdinal) {
-  if (stored?.context?.kind === "range") {
+function selectContextOccurrence(
+  stored: unknown,
+  _contextId: string,
+  requestedOrdinal?: number
+): SelectedOccurrence {
+  if (isRecord(stored) && isRecord(stored.context) && stored.context.kind === "range") {
+    const occurrences = Array.isArray(stored.context.occurrences)
+      ? stored.context.occurrences.filter(isRecord)
+      : [];
     const { occurrence, ordinal } = selectOccurrenceByOrdinal(
-      stored.context.occurrences,
+      occurrences,
       requestedOrdinal,
       {
-        eligible: (item) => typeof item.targetGroupUuid === "string",
+        eligible: (item: object) => isRecord(item) && typeof item.targetGroupUuid === "string",
         noneCode: "INVALID_CONTEXT",
         noneMessage: "range context has no editable vocal occurrence",
         ambiguousMessage:
@@ -518,38 +626,74 @@ function selectContextOccurrence(stored, contextId, requestedOrdinal) {
       "occurrence is only valid with a range snapshot context"
     );
   }
-  if (!isEditableGroupSnapshotContext(stored?.context)) {
+  if (!isRecord(stored) || !isRecord(stored.context) || !isEditableGroupSnapshotContext(stored.context)) {
     throw codedError("INVALID_CONTEXT", "context does not identify an editable note group");
   }
+  const baseData = isRecord(stored.baseData) ? stored.baseData : null;
+  const groupData = baseData && isRecord(baseData.group) ? baseData.group : null;
+  const tracks = baseData && Array.isArray(baseData.tracks) ? baseData.tracks : [];
+  const firstTrack = isRecord(tracks[0]) ? tracks[0] : null;
+  const groups = firstTrack && Array.isArray(firstTrack.groups) ? firstTrack.groups : [];
+  const firstGroup = isRecord(groups[0]) ? groups[0] : null;
   return {
-    trackIndex: stored.context.trackIndex,
-    groupIndex: stored.context.groupIndex,
+    trackIndex: numberProperty(stored.context, "trackIndex"),
+    groupIndex: numberProperty(stored.context, "groupIndex"),
     expectedGroupUuid:
-      stored.baseData?.group?.uuid ?? stored.baseData?.tracks?.[0]?.groups?.[0]?.uuid ?? null,
+      stringProperty(groupData, "uuid") ?? stringProperty(firstGroup, "uuid") ?? null,
   };
 }
 
-function rangeOccurrenceTarget(occurrence, ordinal) {
-  if (typeof occurrence.targetGroupUuid !== "string") {
+function rangeOccurrenceTarget(occurrence: unknown, ordinal: number): SelectedOccurrence {
+  if (!isRecord(occurrence) || typeof occurrence.targetGroupUuid !== "string") {
     throw codedError("INVALID_TARGET", "selected occurrence is not an editable vocal group");
   }
   return {
     occurrence: ordinal,
-    trackIndex: occurrence.trackIndex,
-    groupIndex: occurrence.groupIndex,
+    trackIndex: numberProperty(occurrence, "trackIndex"),
+    groupIndex: numberProperty(occurrence, "groupIndex"),
     expectedGroupUuid: occurrence.targetGroupUuid,
   };
 }
 
 
-function clampInteger(value, minimum, maximum, fallback) {
+function clampInteger(
+  value: unknown,
+  minimum: number,
+  maximum: number,
+  fallback: number
+): number {
   if (value === undefined) return fallback;
-  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < minimum || value > maximum) {
     throw codedError("INVALID_ARGUMENTS", `integer must be between ${minimum} and ${maximum}`);
   }
   return value;
 }
 
-function isHandle(value) {
-  return value !== null && typeof value === "object" && Number.isSafeInteger(value.__handle__);
+function isHandle(value: unknown): boolean {
+  return isRecord(value) && Number.isSafeInteger(value.__handle__);
+}
+
+function hostScope(host: ProcessingHost): ProcessingScope {
+  return createHostScope(host) as ProcessingScope;
+}
+
+function isRecord(value: unknown): value is MutableRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function errorCode(error: unknown): string | null {
+  return isRecord(error) && typeof error.code === "string" ? error.code : null;
+}
+
+function numberProperty(value: MutableRecord, key: string): number {
+  const property = value[key];
+  if (typeof property !== "number") {
+    throw codedError("INVALID_CONTEXT", `${key} must be a number`);
+  }
+  return property;
+}
+
+function stringProperty(value: MutableRecord | null, key: string): string | null {
+  const property = value?.[key];
+  return typeof property === "string" ? property : null;
 }

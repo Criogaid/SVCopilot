@@ -6,6 +6,44 @@ import { operationNameForTool } from "../mcp/operation-catalog.js";
 import { planExecutionOptionsFor } from "./plan-execution-policy.js";
 import { assertSealedCapsuleSatisfies } from "../context/scope-source.js";
 import { codedError } from "../foundation/coded-error.js";
+import type { PlanExecutionLedger } from "./plan-ledger.js";
+
+type MutableRecord = Record<string, unknown>;
+type PlanCapsule = { epoch: number; context?: { kind?: unknown }; [key: string]: unknown };
+type PlanPayload = {
+  targetTool: string;
+  mutationRequest: MutableRecord;
+  capsule: PlanCapsule;
+};
+type ArtifactStore = {
+  resolve: (options: { artifactId: string; expectedKind: string; sessionId: string }) => {
+    payload: PlanPayload;
+  };
+};
+type ResolvePlanReferenceOptions = {
+  planRef: unknown;
+  action: unknown;
+  confirmations?: unknown;
+  executionOptions?: unknown;
+  expectedTargetTool: string;
+  sessionId: string;
+  artifactStore: ArtifactStore;
+  planLedger?: PlanExecutionLedger | null;
+};
+type CapsuleSource = {
+  stored: MutableRecord & { epoch: number };
+  occurrence: MutableRecord;
+  noteIndexes?: number[];
+};
+type BuildPlanArtifactOptions = {
+  targetTool: string;
+  mutationRequest: MutableRecord;
+  targetGroupUuid?: string;
+  occurrence?: number;
+  expectedTimeOffsetBlick?: number;
+  fingerprints?: MutableRecord;
+  capsule?: CapsuleSource;
+};
 
 /**
  * 解析 planRef，返回目标 mutation 工具的规范请求。
@@ -27,7 +65,7 @@ export function resolvePlanReference({
   sessionId,
   artifactStore,
   planLedger = null,
-}) {
+}: ResolvePlanReferenceOptions) {
   if (typeof planRef !== "string" || planRef.length === 0) {
     throw codedError("INVALID_ARGUMENTS", "planRef must be the artifactId string from apply.planRef");
   }
@@ -48,7 +86,7 @@ export function resolvePlanReference({
       `plan targets ${plan.targetTool}, expected ${expectedTargetTool}`
     );
   }
-  if (!MUTATION_ACTIONS.includes(action)) {
+  if (!MUTATION_ACTIONS.some((candidate) => candidate === action)) {
     throw codedError("INVALID_ARGUMENTS", "planRef action must be dry_run or commit");
   }
   // PlanRef 始终消费自身封存的只读 capsule。若原 Context 尚在时改走 SnapshotStore，
@@ -61,18 +99,15 @@ export function resolvePlanReference({
     plan.capsule,
     plan.capsule.epoch
   );
-  const scopeSource = { kind: "plan_capsule", capsule: canonicalClone(plan.capsule) };
+  const scopeSource = { kind: "plan_capsule", capsule: cloneValue(plan.capsule) };
 
-  const mutationRequest = canonicalClone(plan.mutationRequest);
+  const mutationRequest = cloneValue(plan.mutationRequest);
   // Plan capsule 只封存目标 occurrence，因此它在 capsule 内的 ordinal 恒为 0。
   // PlanRef 始终使用 capsule，因此这里无条件把原 Context ordinal 重映射为 0。
   if (Number.isSafeInteger(mutationRequest.occurrence)) mutationRequest.occurrence = 0;
-  if (
-    mutationRequest.target &&
-    typeof mutationRequest.target === "object" &&
-    Number.isSafeInteger(mutationRequest.target.occurrence)
-  ) {
-    mutationRequest.target.occurrence = 0;
+  const target = isRecord(mutationRequest.target) ? mutationRequest.target : null;
+  if (target && Number.isSafeInteger(target.occurrence)) {
+    target.occurrence = 0;
   }
   // 执行请求只带 action（§10.6）；dryRun 布尔已从整个 surface 删除。
   mutationRequest.action = action;
@@ -115,9 +150,13 @@ export function resolvePlanReference({
  * @param {object} result - 目标工具的返回值（读取 status）
  * @returns {object} 原样返回 result，便于 `return settlePlanLedger(...)`
  */
-export function settlePlanLedger(planLedger, ledgerRef, result) {
+export function settlePlanLedger<T extends MutableRecord>(
+  planLedger: PlanExecutionLedger | null | undefined,
+  ledgerRef: string | null,
+  result: T
+): T {
   if (!planLedger || !ledgerRef) return result;
-  const status = typeof result?.status === "string" ? result.status : null;
+  const status = typeof result.status === "string" ? result.status : null;
   // status 不在写入结论矩阵里（例如 dry_run）说明调用方把非 commit 结果传了进来；
   // 静默忽略比抛错更危险，但这里也不能让一次记账失败掩盖真实的写入结果。
   try {
@@ -153,7 +192,7 @@ export function buildPlanArtifact({
   expectedTimeOffsetBlick,
   fingerprints = {},
   capsule,
-}) {
+}: BuildPlanArtifactOptions) {
   if (capsule === undefined) {
     throw codedError("PLAN_CAPSULE_INCOMPLETE", "an actionable plan must seal a scope capsule");
   }
@@ -193,7 +232,11 @@ export function buildPlanArtifact({
 // **不导出**：capsule 的唯一构造入口是 buildPlanArtifact，它构造完立刻校验完整性。
 // 以前这个函数是导出的，于是五个 planner 各自构造 capsule、而校验器住在另一个模块里，
 // 两边谁也不认识谁——那道缝正是 groupNoteCount 缺陷藏身的地方。
-function buildPlanCapsule(stored, occurrence, { noteIndexes } = {}) {
+function buildPlanCapsule(
+  stored: MutableRecord & { epoch: number },
+  occurrence: MutableRecord,
+  { noteIndexes }: { noteIndexes?: number[] } = {}
+) {
   if (!stored || typeof stored.contextId !== "string" || !occurrence) {
     throw codedError("INVALID_ARGUMENTS", "plan context snapshot requires a stored context and occurrence");
   }
@@ -213,9 +256,9 @@ function buildPlanCapsule(stored, occurrence, { noteIndexes } = {}) {
         "plan context snapshot noteIndexes must be non-negative integers"
       );
     }
-    const requested = new Set(noteIndexes);
-    selectedFingerprints = fingerprints.filter((fingerprint) =>
-      requested.has(fingerprint.indexInGroup)
+    const requested = new Set<unknown>(noteIndexes);
+    selectedFingerprints = fingerprints.filter(
+      (fingerprint) => isRecord(fingerprint) && requested.has(fingerprint.indexInGroup)
     );
     if (selectedFingerprints.length !== requested.size) {
       throw codedError(
@@ -233,10 +276,11 @@ function buildPlanCapsule(stored, occurrence, { noteIndexes } = {}) {
     trackIndex: occurrence.trackIndex,
     groupIndex: occurrence.groupIndex,
     targetGroupUuid: occurrence.targetGroupUuid,
-    ...(Number.isFinite(occurrence.timeOffsetBlick)
+    ...(typeof occurrence.timeOffsetBlick === "number" && Number.isFinite(occurrence.timeOffsetBlick)
       ? { timeOffsetBlick: occurrence.timeOffsetBlick }
       : {}),
-    ...(Number.isFinite(occurrence.pitchOffsetSemitone)
+    ...(typeof occurrence.pitchOffsetSemitone === "number" &&
+    Number.isFinite(occurrence.pitchOffsetSemitone)
       ? { pitchOffsetSemitone: occurrence.pitchOffsetSemitone }
       : {}),
     // groupNoteCount 必须原样封存，绝不能靠 noteFingerprints.length 推导。
@@ -255,15 +299,19 @@ function buildPlanCapsule(stored, occurrence, { noteIndexes } = {}) {
   return {
     epoch: stored.epoch,
     context: {
-      kind: stored.context?.kind ?? "range",
+      kind: (isRecord(stored.context) ? stored.context.kind : undefined) ?? "range",
       occurrences: [minimalOccurrence],
     },
   };
 }
 
-function applyConfirmations(request, targetTool, confirmations) {
+function applyConfirmations(
+  request: MutableRecord,
+  targetTool: string,
+  confirmations: unknown
+): void {
   if (confirmations === undefined) return;
-  if (!confirmations || typeof confirmations !== "object" || Array.isArray(confirmations)) {
+  if (!isRecord(confirmations)) {
     throw codedError("INVALID_ARGUMENTS", "confirmations must be an object");
   }
   const unknown = Object.keys(confirmations).filter((key) => key !== "allowSharedTargetMutation");
@@ -282,14 +330,18 @@ function applyConfirmations(request, targetTool, confirmations) {
     return;
   }
   request.target = {
-    ...request.target,
+    ...(isRecord(request.target) ? request.target : {}),
     allowSharedTargetMutation: confirmations.allowSharedTargetMutation,
   };
 }
 
-function applyExecutionOptions(request, targetTool, executionOptions) {
+function applyExecutionOptions(
+  request: MutableRecord,
+  targetTool: string,
+  executionOptions: unknown
+): void {
   if (executionOptions === undefined) return;
-  if (!executionOptions || typeof executionOptions !== "object" || Array.isArray(executionOptions)) {
+  if (!isRecord(executionOptions)) {
     throw codedError("INVALID_ARGUMENTS", "executionOptions must be an object");
   }
   const allowed = planExecutionOptionsFor(targetTool);
@@ -300,5 +352,13 @@ function applyExecutionOptions(request, targetTool, executionOptions) {
       `executionOptions not supported by ${targetTool}: ${unknown.join(", ")}`
     );
   }
-  Object.assign(request, canonicalClone(executionOptions));
+  Object.assign(request, cloneValue(executionOptions));
+}
+
+function cloneValue<T>(value: T): T {
+  return canonicalClone(value) as T;
+}
+
+function isRecord(value: unknown): value is MutableRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
 }

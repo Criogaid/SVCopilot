@@ -2,16 +2,36 @@
 // 调用方负责 Undo 边界、业务预检和具体写入；runner 负责顺序、逆序补偿与结果诚实性。
 import { codedError } from "../foundation/coded-error.js";
 
-export async function runChunkedMutation({
+type CallbackResult = { ok?: boolean; error?: unknown } | null | undefined;
+type VerificationResult = { ok?: boolean; error?: unknown; evidence?: unknown } | null | undefined;
+type Failure = {
+  phase: "apply" | "verify" | "unknown";
+  index?: number | null;
+  error: unknown;
+  classifiedStatus?: string;
+};
+
+type ChunkedMutationOptions<Chunk, Journal> = {
+  prepareJournal: () => Journal | Promise<Journal>;
+  chunks: Chunk[];
+  applyChunk: (chunk: Chunk, journal: Journal, index: number) => CallbackResult | Promise<CallbackResult>;
+  verifyAll: (journal: Journal) => VerificationResult | Promise<VerificationResult>;
+  rollbackChunk: (chunk: Chunk, journal: Journal, index: number) => CallbackResult | Promise<CallbackResult>;
+  verifyRollback?: (journal: Journal) => VerificationResult | Promise<VerificationResult>;
+  classifyUnknownOutcome?: (error: unknown) => string;
+  shouldRollback?: (error: unknown, failure: Failure) => boolean;
+};
+
+export async function runChunkedMutation<Chunk, Journal>({
   prepareJournal,
   chunks,
   applyChunk,
   verifyAll,
   rollbackChunk,
   verifyRollback,
-  classifyUnknownOutcome = () => "outcome_unknown",
-  shouldRollback = () => true,
-}) {
+  classifyUnknownOutcome = (_error: unknown) => "outcome_unknown",
+  shouldRollback = (_error: unknown, _failure: Failure) => true,
+}: ChunkedMutationOptions<Chunk, Journal>) {
   validateCallbacks({
     prepareJournal,
     chunks,
@@ -22,7 +42,7 @@ export async function runChunkedMutation({
     shouldRollback,
   });
 
-  let journal;
+  let journal: Journal;
   try {
     journal = await prepareJournal();
   } catch (error) {
@@ -36,9 +56,9 @@ export async function runChunkedMutation({
     };
   }
 
-  const attempted = [];
-  const applied = [];
-  let failure = null;
+  const attempted: number[] = [];
+  const applied: number[] = [];
+  let failure: Failure | null = null;
   try {
     for (let index = 0; index < chunks.length; index += 1) {
       // 宿主调用抛错也可能已产生副作用，因此调用前就纳入补偿集合。
@@ -98,7 +118,7 @@ export async function runChunkedMutation({
     };
   }
 
-  const rollbackFailures = [];
+  const rollbackFailures: Array<{ index: number; error: SerializedError }> = [];
   for (const index of [...attempted].reverse()) {
     try {
       const result = await rollbackChunk(chunks[index], journal, index);
@@ -110,7 +130,7 @@ export async function runChunkedMutation({
     }
   }
 
-  let rollbackVerification = null;
+  let rollbackVerification: VerificationResult = null;
   if (rollbackFailures.length === 0 && verifyRollback) {
     try {
       rollbackVerification = await verifyRollback(journal);
@@ -120,7 +140,7 @@ export async function runChunkedMutation({
   }
   const rollbackVerified = rollbackVerification?.ok === true;
   const rollbackFailed =
-    rollbackFailures.length > 0 || (verifyRollback && rollbackVerification?.ok !== true);
+    rollbackFailures.length > 0 || (verifyRollback !== undefined && rollbackVerification?.ok !== true);
   const status = rollbackVerified
     ? "rolled_back"
     : rollbackFailed
@@ -157,7 +177,15 @@ function validateCallbacks({
   rollbackChunk,
   verifyRollback,
   shouldRollback,
-}) {
+}: {
+  prepareJournal: unknown;
+  chunks: unknown;
+  applyChunk: unknown;
+  verifyAll: unknown;
+  rollbackChunk: unknown;
+  verifyRollback: unknown;
+  shouldRollback: unknown;
+}): void {
   if (!Array.isArray(chunks)) throw codedError("INVALID_ARGUMENTS", "chunks must be an array");
   for (const [name, value] of Object.entries({
     prepareJournal,
@@ -177,13 +205,23 @@ function validateCallbacks({
   }
 }
 
-function serializeError(error) {
-  if (error && typeof error === "object") {
+type SerializedError = {
+  code: string;
+  message: string;
+  phase?: string;
+  curveIndex?: number;
+  parameter?: string;
+  requestedParameter?: string;
+  resolvedParameter?: string;
+};
+
+function serializeError(error: unknown): SerializedError {
+  if (isRecord(error)) {
     return {
       code: typeof error.code === "string" ? error.code : "OPERATION_FAILED",
       message: error instanceof Error ? error.message : String(error.message ?? error),
       ...(typeof error.phase === "string" ? { phase: error.phase } : {}),
-      ...(Number.isSafeInteger(error.curveIndex) ? { curveIndex: error.curveIndex } : {}),
+      ...(Number.isSafeInteger(error.curveIndex) ? { curveIndex: error.curveIndex as number } : {}),
       ...(typeof error.parameter === "string" ? { parameter: error.parameter } : {}),
       ...(typeof error.requestedParameter === "string"
         ? { requestedParameter: error.requestedParameter }
@@ -194,4 +232,8 @@ function serializeError(error) {
     };
   }
   return { code: "OPERATION_FAILED", message: String(error) };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
 }
