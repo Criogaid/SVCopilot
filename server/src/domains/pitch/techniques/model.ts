@@ -7,6 +7,164 @@ import {
   TECHNIQUE_SECOND_QUANTUM,
 } from "./numeric-policy.js";
 
+interface ErrorWithMetadata extends Error {
+  code?: string;
+  details?: unknown;
+}
+
+function isErrorWithMetadata(value: unknown): value is ErrorWithMetadata {
+  return value instanceof Error;
+}
+
+type NumericDomain = "finite" | "safe_integer";
+
+interface NumericFieldGroup {
+  fields: readonly string[];
+  unit: string;
+  quantum: number;
+  domain: NumericDomain;
+  owners: readonly string[];
+}
+
+export interface NumericFieldRule {
+  unit: string;
+  quantum: number;
+  domain: NumericDomain;
+  owners: readonly string[];
+}
+
+interface AvaGeneralizedParameters {
+  lowerPitch: number;
+  upperPitch: number;
+  A: number;
+  B: number;
+  growthPerSecond: number;
+  midpointSeconds: number;
+}
+
+export interface RichardsParameters {
+  spanSeconds: number;
+  inflectionSeconds: number;
+  growthPerSecond: number;
+  asymmetryB: number;
+}
+
+export interface TransitionNote {
+  indexInGroup: number;
+  onsetBlick: number;
+  durationBlick: number;
+  onsetSeconds: number;
+  endSeconds: number;
+  pitchSemitone: number;
+}
+
+export interface TransitionCurve extends Record<string, unknown> {
+  family?: unknown;
+  inflectionRatio?: unknown;
+  sharpness?: unknown;
+  asymmetryLogB?: unknown;
+}
+
+export interface CompileTransitionInput {
+  fromNote: TransitionNote;
+  toNote: TransitionNote;
+  widthSeconds: number;
+  curve: TransitionCurve;
+  maxAbsPitchDeltaCent?: number;
+}
+
+interface SecondOrderParameters {
+  naturalAngularFrequencyRadPerSecond: number;
+  dampingRatio: number;
+  numeratorRatePerSecond: number;
+  onsetSeconds?: number;
+}
+
+export interface FirstPeakTransientParameters {
+  peakSemitone: number;
+  peakTimeSeconds: number;
+  dampingRatio: number;
+  onsetSeconds?: number;
+  spanSeconds: number;
+  tailPolicy?: "reject" | "continuous_taper";
+  maxFitErrorCent?: number;
+  sampleIntervalSeconds?: number;
+}
+
+interface LinearFrequencyParameters {
+  durationSeconds: number;
+  rateStartHz: number;
+  rateEndHz: number;
+  phaseRad?: number;
+}
+
+export interface TimeVaryingVibratoParameters {
+  startSeconds: number;
+  endSeconds: number;
+  rateStartHz: number;
+  rateEndHz: number;
+  depthStartSemitone: number;
+  depthEndSemitone: number;
+  centerStartSemitone?: number;
+  centerEndSemitone?: number;
+  phaseRad?: number;
+  fadeInSeconds?: number;
+  fadeOutSeconds?: number;
+}
+
+interface CorrectionParameters {
+  dataWeight?: number;
+  magnitudeMu?: number;
+  maxAbsCorrectionCent?: number;
+  minimumCoverage?: number;
+  minimumRunFrames?: number;
+  smoothnessLambda?: number;
+}
+
+interface NormalizedCorrectionParameters {
+  dataWeight: number;
+  magnitudeMu: number;
+  maxAbsCorrectionCent: number;
+  minimumCoverage: number;
+  minimumRunFrames: number;
+  smoothnessLambda: number;
+}
+
+export interface OpenLoopCorrectionInput {
+  targetAbsoluteCent: Array<number | null>;
+  observedComputedMidi: Array<number | null>;
+  currentPitchDeltaCent: Array<number | null>;
+}
+
+export interface FiniteRun {
+  start: number;
+  endExclusive: number;
+}
+
+interface QuantizationTraceEntry {
+  path: string;
+  field: string;
+  input: number;
+  output: number;
+  quantum: number;
+  unit: string;
+  domain: NumericDomain;
+}
+
+type SemanticRecord = Record<string, unknown>;
+
+type CanonicalSemantic<T extends SemanticRecord> = Omit<
+  T,
+  "id" | "requestIndex" | "canonicalKey" | "priority"
+> & SemanticRecord;
+
+export interface CanonicalTechnique<T extends SemanticRecord = SemanticRecord> {
+  id: string;
+  priority: number;
+  canonicalKey: string;
+  semantic: T;
+}
+
 export const TRANSIENT_TAPER_RATIO = 0.25;
 export const PITCH_DELTA_LIMIT_CENT = 1200;
 export const CANONICAL_PHASE_LIMIT_RAD = 6.283185307179;
@@ -21,7 +179,7 @@ const NUMERIC_FIELD_OWNERS = new Set([
   "sampling",
 ]);
 
-const NUMERIC_FIELD_GROUPS = Object.freeze([
+const NUMERIC_FIELD_GROUPS: readonly NumericFieldGroup[] = Object.freeze([
   {
     fields: [
       "anchorIndex", "from", "fromNote", "indexInGroup", "note", "noteIndex",
@@ -175,7 +333,9 @@ const NUMERIC_FIELD_GROUPS = Object.freeze([
   },
 ]);
 
-function buildTechniqueIrNumericFieldSchema(groups) {
+function buildTechniqueIrNumericFieldSchema(
+  groups: readonly NumericFieldGroup[]
+): Readonly<Record<string, NumericFieldRule>> {
   const schema = Object.create(null);
   for (const group of groups) {
     if (!Array.isArray(group.fields) || group.fields.length === 0) {
@@ -225,40 +385,43 @@ export const SEMANTIC_NUMERIC_QUANTA = Object.freeze(Object.fromEntries(
     .map(([field, rule]) => [field, rule.quantum]),
 ));
 
-function requireFinite(name, value) {
-  if (!Number.isFinite(value)) throw new TypeError(`${name} must be finite`);
-  return value;
+function requireFinite(name: string, value: unknown): asserts value is number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new TypeError(`${name} must be finite`);
+  }
 }
 
-function requirePositive(name, value) {
+function requirePositive(name: string, value: unknown): asserts value is number {
   requireFinite(name, value);
   if (value <= 0) throw new RangeError(`${name} must be > 0`);
-  return value;
 }
 
-function codedRangeError(code, message, details) {
-  const error = new RangeError(message);
+function codedRangeError(code: string, message: string, details: unknown): RangeError {
+  const error: ErrorWithMetadata = new RangeError(message);
   error.code = code;
   error.details = details;
   return error;
 }
 
-function finiteLerp(start, end, ratio, name) {
+function finiteLerp(start: number, end: number, ratio: number, name: string): number {
   if (ratio <= 0) return start;
   if (ratio >= 1) return end;
   // 凸组合避免先计算 end-start，端点异号且接近 MAX_VALUE 时不会溢出。
   const value = (1 - ratio) * start + ratio * end;
   if (Number.isFinite(value)) return value;
-  const error = new RangeError(`${name} exceeds the finite numeric domain`);
+  const error: ErrorWithMetadata = new RangeError(`${name} exceeds the finite numeric domain`);
   error.code = "INTERPOLATION_OVERFLOW";
   throw error;
 }
 
-function logAddExpZero(value) {
+function logAddExpZero(value: number): number {
   return Math.max(0, value) + Math.log1p(Math.exp(-Math.abs(value)));
 }
 
-export function avaGeneralizedLogistic(timeSeconds, parameters) {
+export function avaGeneralizedLogistic(
+  timeSeconds: number,
+  parameters: AvaGeneralizedParameters
+): number {
   const {
     lowerPitch,
     upperPitch,
@@ -280,7 +443,10 @@ export function avaGeneralizedLogistic(timeSeconds, parameters) {
   return finiteLerp(lowerPitch, upperPitch, unit, "AVA pitch interpolation");
 }
 
-export function avaInflectionSeconds(parameters) {
+export function avaInflectionSeconds(parameters: Pick<
+  AvaGeneralizedParameters,
+  "A" | "B" | "growthPerSecond" | "midpointSeconds"
+>): number {
   const { A, B, growthPerSecond, midpointSeconds } = parameters;
   requirePositive("A", A);
   requirePositive("B", B);
@@ -289,12 +455,15 @@ export function avaInflectionSeconds(parameters) {
   const inflectionSeconds = midpointSeconds
     - (Math.log(B) - Math.log(A)) / growthPerSecond;
   if (Number.isFinite(inflectionSeconds)) return inflectionSeconds;
-  const error = new RangeError("AVA inflection exceeds the finite numeric domain");
+  const error: ErrorWithMetadata = new RangeError("AVA inflection exceeds the finite numeric domain");
   error.code = "RICHARDS_INFLECTION_OVERFLOW";
   throw error;
 }
 
-export function avaRichardsUnitAtInflection(timeSeconds, parameters) {
+export function avaRichardsUnitAtInflection(
+  timeSeconds: number,
+  parameters: Omit<RichardsParameters, "spanSeconds">
+): number {
   const { inflectionSeconds, growthPerSecond, asymmetryB } = parameters;
   requireFinite("timeSeconds", timeSeconds);
   requireFinite("inflectionSeconds", inflectionSeconds);
@@ -306,7 +475,10 @@ export function avaRichardsUnitAtInflection(timeSeconds, parameters) {
   return Math.exp(-logAddExpZero(logInnerTerm) / asymmetryB);
 }
 
-export function normalizedRichardsSegment(timeSeconds, parameters) {
+export function normalizedRichardsSegment(
+  timeSeconds: number,
+  parameters: RichardsParameters
+): number {
   const { spanSeconds } = parameters;
   requireFinite("timeSeconds", timeSeconds);
   requirePositive("spanSeconds", spanSeconds);
@@ -318,7 +490,7 @@ export function normalizedRichardsSegment(timeSeconds, parameters) {
   const q1 = avaRichardsUnitAtInflection(spanSeconds, parameters);
   const denominator = q1 - q0;
   if (!Number.isFinite(denominator) || Math.abs(denominator) < 1e-15) {
-    const error = new RangeError("normalized Richards segment is numerically degenerate");
+    const error: ErrorWithMetadata = new RangeError("normalized Richards segment is numerically degenerate");
     error.code = "RICHARDS_DEGENERATE_SEGMENT";
     throw error;
   }
@@ -326,7 +498,12 @@ export function normalizedRichardsSegment(timeSeconds, parameters) {
   return (qt - q0) / denominator;
 }
 
-export function normalizedRichardsTransition(timeSeconds, fromPitch, toPitch, parameters) {
+export function normalizedRichardsTransition(
+  timeSeconds: number,
+  fromPitch: number,
+  toPitch: number,
+  parameters: RichardsParameters
+): number {
   requireFinite("fromPitch", fromPitch);
   requireFinite("toPitch", toPitch);
   const unit = normalizedRichardsSegment(timeSeconds, parameters);
@@ -338,7 +515,7 @@ export function normalizedRichardsTransition(timeSeconds, fromPitch, toPitch, pa
   );
 }
 
-function validateTransitionNote(note, label) {
+function validateTransitionNote(note: TransitionNote, label: string): void {
   if (!note || typeof note !== "object") throw new TypeError(`${label} must be an object`);
   if (!Number.isSafeInteger(note.indexInGroup) || note.indexInGroup < 0) {
     throw new TypeError(`${label}.indexInGroup must be a non-negative safe integer`);
@@ -357,7 +534,11 @@ function validateTransitionNote(note, label) {
   }
 }
 
-function transitionUnitAt(localSeconds, widthSeconds, curve) {
+function transitionUnitAt(
+  localSeconds: number,
+  widthSeconds: number,
+  curve: TransitionCurve
+): number {
   if (curve.family === "linear") return localSeconds / widthSeconds;
   if (curve.family !== "richards") {
     throw codedRangeError(
@@ -389,7 +570,7 @@ function transitionUnitAt(localSeconds, widthSeconds, curve) {
   });
 }
 
-export function compilePitchDeltaTransition(input) {
+export function compilePitchDeltaTransition(input: CompileTransitionInput) {
   const {
     fromNote,
     toNote,
@@ -405,7 +586,7 @@ export function compilePitchDeltaTransition(input) {
 
   const fromEndBlick = fromNote.onsetBlick + fromNote.durationBlick;
   if (!Number.isSafeInteger(fromEndBlick)) {
-    const error = new RangeError("derived fromNote end BLICK exceeds the safe-integer domain");
+    const error: ErrorWithMetadata = new RangeError("derived fromNote end BLICK exceeds the safe-integer domain");
     error.code = "INVALID_INTEGER_SEMANTIC_FIELD";
     error.details = {
       field: "endBlick",
@@ -472,7 +653,7 @@ export function compilePitchDeltaTransition(input) {
     );
   }
 
-  const desiredPitchAt = (timeSeconds) => {
+  const desiredPitchAt = (timeSeconds: number): number => {
     requireFinite("timeSeconds", timeSeconds);
     const endpointTolerance = Math.max(1e-15, widthSeconds * Number.EPSILON * 8);
     if (
@@ -531,7 +712,10 @@ export function compilePitchDeltaTransition(input) {
       { timeSeconds: toSeconds, boundarySide: "at" },
     ],
     desiredPitchAt,
-    contributionCentAt(timeSeconds, boundarySide = "auto") {
+    contributionCentAt(
+      timeSeconds: number,
+      boundarySide: "auto" | "before" | "at" = "auto"
+    ) {
       const desiredPitchSemitone = desiredPitchAt(timeSeconds);
       const useFromScore = timeSeconds < boundarySeconds
         || (timeSeconds === boundarySeconds && boundarySide === "before");
@@ -543,11 +727,15 @@ export function compilePitchDeltaTransition(input) {
   };
 }
 
-export function projectTransitionMandatoryBlickAnchors(input) {
+export function projectTransitionMandatoryBlickAnchors(input: {
+  spanFromBlick: number;
+  boundaryBlick: number;
+  spanToBlick: number;
+}) {
   const { spanFromBlick, boundaryBlick, spanToBlick } = input;
   for (const [field, value] of Object.entries({ spanFromBlick, boundaryBlick, spanToBlick })) {
     if (!Number.isSafeInteger(value)) {
-      const error = new TypeError(`${field} must be a safe integer`);
+      const error: ErrorWithMetadata = new TypeError(`${field} must be a safe integer`);
       error.code = "INVALID_INTEGER_SEMANTIC_FIELD";
       error.details = { field, path: `$/` + field, value };
       throw error;
@@ -571,7 +759,7 @@ export function projectTransitionMandatoryBlickAnchors(input) {
   ];
 }
 
-function validateSecondOrder(parameters) {
+function validateSecondOrder(parameters: SecondOrderParameters): void {
   const {
     naturalAngularFrequencyRadPerSecond,
     dampingRatio,
@@ -588,13 +776,13 @@ function validateSecondOrder(parameters) {
   requireFinite("onsetSeconds", onsetSeconds);
 }
 
-function sinc(value) {
+function sinc(value: number): number {
   const squared = value * value;
   if (Math.abs(value) < 1e-4) return 1 - squared / 6 + squared * squared / 120;
   return Math.sin(value) / value;
 }
 
-function overdampedRoot(dampingRatio) {
+function overdampedRoot(dampingRatio: number): number {
   if (dampingRatio < 2) {
     return Math.sqrt((dampingRatio - 1) * (dampingRatio + 1));
   }
@@ -605,13 +793,13 @@ function overdampedRoot(dampingRatio) {
 const LOG_MAX_VALUE = Math.log(Number.MAX_VALUE);
 const LOG_MIN_VALUE = Math.log(Number.MIN_VALUE);
 
-function positiveValueFromLog(logValue) {
+function positiveValueFromLog(logValue: number): number {
   if (logValue > LOG_MAX_VALUE) return Infinity;
   if (logValue < LOG_MIN_VALUE) return 0;
   return Math.exp(logValue);
 }
 
-function signedValueFromLog(signSource, logMagnitude) {
+function signedValueFromLog(signSource: number, logMagnitude: number): number {
   if (signSource === 0 || logMagnitude < LOG_MIN_VALUE) return 0;
   if (logMagnitude > LOG_MAX_VALUE) {
     return Math.sign(signSource) * Infinity;
@@ -619,7 +807,7 @@ function signedValueFromLog(signSource, logMagnitude) {
   return Math.sign(signSource) * Math.exp(logMagnitude);
 }
 
-function signedProductWithDecay(values, decayMagnitude) {
+function signedProductWithDecay(values: readonly number[], decayMagnitude: number): number {
   if (decayMagnitude === Infinity || values.some((value) => value === 0)) return 0;
   let direct = 1;
   let sign = 1;
@@ -636,15 +824,20 @@ function signedProductWithDecay(values, decayMagnitude) {
   return signedValueFromLog(sign, logMagnitude);
 }
 
-function representableOscillatoryPhase(logPhase) {
+function representableOscillatoryPhase(logPhase: number): number {
   const phase = positiveValueFromLog(logPhase);
   if (phase !== Infinity) return phase;
-  const error = new RangeError("oscillatory phase exceeds the finite numeric domain");
+  const error: ErrorWithMetadata = new RangeError("oscillatory phase exceeds the finite numeric domain");
   error.code = "OSCILLATORY_PHASE_OVERFLOW";
   throw error;
 }
 
-function overdampedScaleProducts(omega, dampingRatio, root, localSeconds) {
+function overdampedScaleProducts(
+  omega: number,
+  dampingRatio: number,
+  root: number,
+  localSeconds: number
+) {
   // ζ-r = 1/(ζ+r)，该写法不会在有限大 ζ 下先把 ζ+r 加成 Infinity。
   const inverseRateSum = (1 / dampingRatio) / (1 + root / dampingRatio);
   const logTime = Math.log(localSeconds);
@@ -658,7 +851,11 @@ function overdampedScaleProducts(omega, dampingRatio, root, localSeconds) {
   };
 }
 
-function overdampedImpulseValue(numerator, localSeconds, factors) {
+function overdampedImpulseValue(
+  numerator: number,
+  localSeconds: number,
+  factors: ReturnType<typeof overdampedScaleProducts>
+): number {
   if (numerator === 0 || factors.slow === Infinity) return 0;
   const decay = Math.exp(-factors.slow);
   const shape = factors.gap === 0
@@ -681,7 +878,10 @@ function overdampedImpulseValue(numerator, localSeconds, factors) {
   );
 }
 
-export function secondOrderImpulse(timeSeconds, parameters) {
+export function secondOrderImpulse(
+  timeSeconds: number,
+  parameters: SecondOrderParameters
+): number {
   validateSecondOrder(parameters);
   requireFinite("timeSeconds", timeSeconds);
   const localSeconds = timeSeconds - (parameters.onsetSeconds ?? 0);
@@ -728,7 +928,10 @@ export function secondOrderImpulse(timeSeconds, parameters) {
   return overdampedImpulseValue(numerator, localSeconds, factors);
 }
 
-export function secondOrderImpulseDerivative(timeSeconds, parameters) {
+export function secondOrderImpulseDerivative(
+  timeSeconds: number,
+  parameters: SecondOrderParameters
+): number {
   validateSecondOrder(parameters);
   requireFinite("timeSeconds", timeSeconds);
   const localSeconds = timeSeconds - (parameters.onsetSeconds ?? 0);
@@ -771,7 +974,7 @@ export function secondOrderImpulseDerivative(timeSeconds, parameters) {
   return signedProductWithDecay([numerator, derivativeShape], factors.slow);
 }
 
-export function firstPeakAngularFactor(dampingRatio) {
+export function firstPeakAngularFactor(dampingRatio: number): number {
   requireFinite("dampingRatio", dampingRatio);
   if (dampingRatio < 0) throw new RangeError("dampingRatio must be >= 0");
   if (dampingRatio === 1) return 1;
@@ -783,7 +986,7 @@ export function firstPeakAngularFactor(dampingRatio) {
   return Math.acosh(dampingRatio) / root;
 }
 
-function cubicSmoothstepToZero(localRatio) {
+function cubicSmoothstepToZero(localRatio: number): number {
   const s = localRatio;
   if (s <= 0) return 1;
   if (s >= 1) return 0;
@@ -791,7 +994,7 @@ function cubicSmoothstepToZero(localRatio) {
   return 1 - 3 * (s * s) + 2 * (s * s * s);
 }
 
-export function compileFirstPeakTransient(parameters) {
+export function compileFirstPeakTransient(parameters: FirstPeakTransientParameters) {
   const {
     peakSemitone,
     peakTimeSeconds,
@@ -808,7 +1011,7 @@ export function compileFirstPeakTransient(parameters) {
   requireFinite("onsetSeconds", onsetSeconds);
   if (dampingRatio < 0) throw new RangeError("dampingRatio must be >= 0");
   if (dampingRatio > 1) {
-    const error = new RangeError(
+    const error: ErrorWithMetadata = new RangeError(
       "dampingRatio is outside the v1 public transient range [0, 1]",
     );
     error.code = "DAMPING_RATIO_OUT_OF_V1_RANGE";
@@ -825,7 +1028,7 @@ export function compileFirstPeakTransient(parameters) {
     throw new RangeError("unknown tailPolicy");
   }
   if (dampingRatio === 0 && tailPolicy === "reject") {
-    const error = new RangeError("undamped transients require continuous_taper");
+    const error: ErrorWithMetadata = new RangeError("undamped transients require continuous_taper");
     error.code = "UNDAMPED_TAIL_REQUIRES_TAPER";
     error.details = { dampingRatio, tailPolicy };
     throw error;
@@ -834,7 +1037,7 @@ export function compileFirstPeakTransient(parameters) {
     tailPolicy === "continuous_taper"
     && peakTimeSeconds > spanSeconds * (1 - TRANSIENT_TAPER_RATIO)
   ) {
-    const error = new RangeError("continuous taper would alter the requested first peak");
+    const error: ErrorWithMetadata = new RangeError("continuous taper would alter the requested first peak");
     error.code = "TAPER_OVERLAPS_PEAK";
     error.details = {
       peakTimeSeconds,
@@ -868,7 +1071,7 @@ export function compileFirstPeakTransient(parameters) {
       || Math.abs(rawSlopeAtSpan) > maxTailSlopeSemitonePerSecond
     )
   ) {
-    const error = new RangeError("second-order tail has not settled inside spanSeconds");
+    const error: ErrorWithMetadata = new RangeError("second-order tail has not settled inside spanSeconds");
     error.code = "TAIL_NOT_SETTLED";
     error.details = {
       spanSeconds,
@@ -883,7 +1086,7 @@ export function compileFirstPeakTransient(parameters) {
   const taperDuration = spanSeconds * TRANSIENT_TAPER_RATIO;
   const taperStart = spanSeconds - taperDuration;
 
-  function valueAt(timeSeconds) {
+  function valueAt(timeSeconds: number): number {
     requireFinite("timeSeconds", timeSeconds);
     const localSeconds = timeSeconds - onsetSeconds;
     if (localSeconds < 0 || localSeconds > spanSeconds) return 0;
@@ -920,13 +1123,16 @@ export function compileFirstPeakTransient(parameters) {
   };
 }
 
-function raisedCosineRamp(unit) {
+function raisedCosineRamp(unit: number): number {
   if (unit <= 0) return 0;
   if (unit >= 1) return 1;
   return 0.5 - 0.5 * Math.cos(Math.PI * unit);
 }
 
-export function integratedLinearFrequencyPhase(localSeconds, parameters) {
+export function integratedLinearFrequencyPhase(
+  localSeconds: number,
+  parameters: LinearFrequencyParameters
+): number {
   const { durationSeconds, rateStartHz, rateEndHz, phaseRad = 0 } = parameters;
   requirePositive("durationSeconds", durationSeconds);
   requirePositive("rateStartHz", rateStartHz);
@@ -944,12 +1150,16 @@ export function integratedLinearFrequencyPhase(localSeconds, parameters) {
   const cycles = averageRateHz * clamped;
   const phase = phaseRad + 2 * Math.PI * cycles;
   if (Number.isFinite(phase)) return phase;
-  const error = new RangeError("oscillatory phase exceeds the finite numeric domain");
+  const error: ErrorWithMetadata = new RangeError("oscillatory phase exceeds the finite numeric domain");
   error.code = "OSCILLATORY_PHASE_OVERFLOW";
   throw error;
 }
 
-function normalizedFadeDurations(durationSeconds, fadeInSeconds, fadeOutSeconds) {
+function normalizedFadeDurations(
+  durationSeconds: number,
+  fadeInSeconds: number,
+  fadeOutSeconds: number
+) {
   if (fadeInSeconds <= durationSeconds - fadeOutSeconds) {
     return { fadeInSeconds, fadeOutSeconds };
   }
@@ -962,7 +1172,7 @@ function normalizedFadeDurations(durationSeconds, fadeInSeconds, fadeOutSeconds)
   const smallerDuration = durationSeconds * (ratio / (1 + ratio));
   const largerDuration = durationSeconds / (1 + ratio);
   if (!(smallerDuration > 0) || !(largerDuration > 0)) {
-    const error = new RangeError("normalized vibrato fade is below numeric resolution");
+    const error: ErrorWithMetadata = new RangeError("normalized vibrato fade is below numeric resolution");
     error.code = "VIBRATO_FADE_RESOLUTION_OVERFLOW";
     throw error;
   }
@@ -971,7 +1181,10 @@ function normalizedFadeDurations(durationSeconds, fadeInSeconds, fadeOutSeconds)
     : { fadeInSeconds: largerDuration, fadeOutSeconds: smallerDuration };
 }
 
-export function timeVaryingVibrato(timeSeconds, parameters) {
+export function timeVaryingVibrato(
+  timeSeconds: number,
+  parameters: TimeVaryingVibratoParameters
+): number {
   const {
     startSeconds,
     endSeconds,
@@ -1001,7 +1214,7 @@ export function timeVaryingVibrato(timeSeconds, parameters) {
 
   const durationSeconds = endSeconds - startSeconds;
   if (!Number.isFinite(durationSeconds)) {
-    const error = new RangeError("vibrato span exceeds the finite numeric domain");
+    const error: ErrorWithMetadata = new RangeError("vibrato span exceeds the finite numeric domain");
     error.code = "VIBRATO_SPAN_OVERFLOW";
     throw error;
   }
@@ -1038,28 +1251,40 @@ export function timeVaryingVibrato(timeSeconds, parameters) {
   const envelope = fadeIn * fadeOut;
   const value = envelope * center + envelope * depth * Math.sin(phase);
   if (Number.isFinite(value)) return value;
-  const error = new RangeError("vibrato output exceeds the finite numeric domain");
+  const error: ErrorWithMetadata = new RangeError("vibrato output exceeds the finite numeric domain");
   error.code = "VIBRATO_OUTPUT_OVERFLOW";
   throw error;
 }
 
-export function buildCorrectionTargetCent(baselineComputedMidi, contributionCent) {
+export function buildCorrectionTargetCent(
+  baselineComputedMidi: ReadonlyArray<number | null>,
+  contributionCent: ReadonlyArray<number | null>
+): Array<number | null> {
   if (baselineComputedMidi.length !== contributionCent.length) {
     throw new RangeError("baseline and contribution lengths differ");
   }
   return baselineComputedMidi.map((midi, index) => {
-    if (!Number.isFinite(midi) || !Number.isFinite(contributionCent[index])) return null;
-    const targetCent = midi * 100 + contributionCent[index];
+    const contribution = contributionCent[index];
+    if (
+      typeof midi !== "number"
+      || !Number.isFinite(midi)
+      || typeof contribution !== "number"
+      || !Number.isFinite(contribution)
+    ) return null;
+    const targetCent = midi * 100 + contribution;
     return Number.isFinite(targetCent) ? targetCent : null;
   });
 }
 
-export function splitFiniteRuns(mask, minimumRunFrames = 1) {
+export function splitFiniteRuns(
+  mask: readonly boolean[],
+  minimumRunFrames = 1
+): FiniteRun[] {
   if (!Number.isSafeInteger(minimumRunFrames) || minimumRunFrames < 1) {
     throw new RangeError("minimumRunFrames must be a positive safe integer");
   }
-  const runs = [];
-  let start = null;
+  const runs: FiniteRun[] = [];
+  let start: number | null = null;
   for (let index = 0; index <= mask.length; index++) {
     if (index < mask.length && mask[index]) {
       if (start === null) start = index;
@@ -1073,7 +1298,7 @@ export function splitFiniteRuns(mask, minimumRunFrames = 1) {
   return runs;
 }
 
-function buildSecondDifferencePenalty(length) {
+function buildSecondDifferencePenalty(length: number): number[][] {
   const penalty = Array.from({ length }, () => Array(length).fill(0));
   for (let row = 0; row + 2 < length; row++) {
     const indices = [row, row + 1, row + 2];
@@ -1087,7 +1312,7 @@ function buildSecondDifferencePenalty(length) {
   return penalty;
 }
 
-function choleskySolve(matrix, vector) {
+function choleskySolve(matrix: number[][], vector: number[]): number[] {
   const length = vector.length;
   const lower = Array.from({ length }, () => Array(length).fill(0));
   for (let row = 0; row < length; row++) {
@@ -1097,13 +1322,13 @@ function choleskySolve(matrix, vector) {
         value -= lower[row][inner] * lower[column][inner];
       }
       if (!Number.isFinite(value)) {
-        const error = new RangeError("correction normal equation exceeds numeric range");
+        const error: ErrorWithMetadata = new RangeError("correction normal equation exceeds numeric range");
         error.code = "CORRECTION_NUMERIC_OVERFLOW";
         throw error;
       }
       if (row === column) {
         if (!(value > 0)) {
-          const error = new RangeError("normal equation is not positive definite");
+          const error: ErrorWithMetadata = new RangeError("normal equation is not positive definite");
           error.code = "SOLVER_NOT_POSITIVE_DEFINITE";
           throw error;
         }
@@ -1122,7 +1347,7 @@ function choleskySolve(matrix, vector) {
     }
     intermediate[row] = value / lower[row][row];
     if (!Number.isFinite(intermediate[row])) {
-      const error = new RangeError("correction forward solve exceeds numeric range");
+      const error: ErrorWithMetadata = new RangeError("correction forward solve exceeds numeric range");
       error.code = "CORRECTION_NUMERIC_OVERFLOW";
       throw error;
     }
@@ -1136,7 +1361,7 @@ function choleskySolve(matrix, vector) {
     }
     solution[row] = value / lower[row][row];
     if (!Number.isFinite(solution[row])) {
-      const error = new RangeError("correction backward solve exceeds numeric range");
+      const error: ErrorWithMetadata = new RangeError("correction backward solve exceeds numeric range");
       error.code = "CORRECTION_NUMERIC_OVERFLOW";
       throw error;
     }
@@ -1144,7 +1369,11 @@ function choleskySolve(matrix, vector) {
   return solution;
 }
 
-function solveCorrectionRun(currentControlCent, errorCent, parameters) {
+function solveCorrectionRun(
+  currentControlCent: number[],
+  errorCent: number[],
+  parameters: NormalizedCorrectionParameters
+): number[] {
   const { smoothnessLambda, magnitudeMu, dataWeight } = parameters;
   const length = currentControlCent.length;
   // 稠密矩阵只作为小规模 oracle；生产实现应使用五对角 O(n) 求解器。
@@ -1165,7 +1394,7 @@ function solveCorrectionRun(currentControlCent, errorCent, parameters) {
   try {
     return choleskySolve(matrix, vector);
   } catch (error) {
-    if (error?.code === "SOLVER_NOT_POSITIVE_DEFINITE") {
+    if (isErrorWithMetadata(error) && error.code === "SOLVER_NOT_POSITIVE_DEFINITE") {
       error.details = {
         smoothnessLambda,
         magnitudeMu,
@@ -1186,7 +1415,10 @@ const CORRECTION_PARAMETER_FIELDS = new Set([
   "smoothnessLambda",
 ]);
 
-export function solveOpenLoopCorrection(input, parameters = {}) {
+export function solveOpenLoopCorrection(
+  input: OpenLoopCorrectionInput,
+  parameters: CorrectionParameters = {}
+) {
   const {
     targetAbsoluteCent,
     observedComputedMidi,
@@ -1201,7 +1433,7 @@ export function solveOpenLoopCorrection(input, parameters = {}) {
 
   for (const parameter of Object.keys(parameters)) {
     if (!CORRECTION_PARAMETER_FIELDS.has(parameter)) {
-      const error = new TypeError(`unknown correction parameter: ${parameter}`);
+      const error: ErrorWithMetadata = new TypeError(`unknown correction parameter: ${parameter}`);
       error.code = "INVALID_ARGUMENTS";
       error.details = { parameter };
       throw error;
@@ -1230,11 +1462,16 @@ export function solveOpenLoopCorrection(input, parameters = {}) {
   requirePositive("maxAbsCorrectionCent", options.maxAbsCorrectionCent);
 
   const mask = targetAbsoluteCent.map((target, index) => {
-    const observedCent = observedComputedMidi[index] * 100;
-    const errorCent = target - observedCent;
-    return Number.isFinite(target)
-      && Number.isFinite(observedComputedMidi[index])
-      && Number.isFinite(currentPitchDeltaCent[index])
+    const observed = observedComputedMidi[index];
+    const current = currentPitchDeltaCent[index];
+    const observedCent = typeof observed === "number" ? observed * 100 : NaN;
+    const errorCent = typeof target === "number" ? target - observedCent : NaN;
+    return typeof target === "number"
+      && typeof observed === "number"
+      && typeof current === "number"
+      && Number.isFinite(target)
+      && Number.isFinite(observed)
+      && Number.isFinite(current)
       && Number.isFinite(observedCent)
       && Number.isFinite(errorCent);
   });
@@ -1245,7 +1482,7 @@ export function solveOpenLoopCorrection(input, parameters = {}) {
     Math.ceil(options.minimumCoverage * mask.length),
   );
   if (finiteCount < requiredFiniteCount) {
-    const error = new RangeError("computed pitch coverage is below minimumCoverage");
+    const error: ErrorWithMetadata = new RangeError("computed pitch coverage is below minimumCoverage");
     error.code = "INSUFFICIENT_COMPUTED_PITCH";
     error.details = {
       reason: "FINITE_FRAME_REQUIREMENT_NOT_MET",
@@ -1265,7 +1502,7 @@ export function solveOpenLoopCorrection(input, parameters = {}) {
     (run) => run.endExclusive - run.start < options.minimumRunFrames,
   );
   if (runs.length === 0) {
-    const error = new RangeError("all finite runs are shorter than minimumRunFrames");
+    const error: ErrorWithMetadata = new RangeError("all finite runs are shorter than minimumRunFrames");
     error.code = "INSUFFICIENT_COMPUTED_PITCH";
     error.details = {
       reason: "NO_ELIGIBLE_FINITE_RUN",
@@ -1278,11 +1515,13 @@ export function solveOpenLoopCorrection(input, parameters = {}) {
   }
   const correctionCent = Array(mask.length).fill(null);
   for (const run of runs) {
-    const current = currentPitchDeltaCent.slice(run.start, run.endExclusive);
+    const current = currentPitchDeltaCent
+      .slice(run.start, run.endExclusive)
+      .map((value) => value as number);
     const error = targetAbsoluteCent
       .slice(run.start, run.endExclusive)
       .map((target, localIndex) => (
-        target - observedComputedMidi[run.start + localIndex] * 100
+        (target as number) - (observedComputedMidi[run.start + localIndex] as number) * 100
       ));
     const solved = solveCorrectionRun(current, error, options);
     for (let localIndex = 0; localIndex < solved.length; localIndex++) {
@@ -1296,17 +1535,17 @@ export function solveOpenLoopCorrection(input, parameters = {}) {
   return { coverage, finiteCount, runs, skippedRuns, correctionCent };
 }
 
-function numericRuleForKey(key, path, value) {
+function numericRuleForKey(key: string, path: string, value: number): NumericFieldRule {
   if (Object.hasOwn(TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA, key)) {
     return TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA[key];
   }
-  const error = new RangeError(`numeric semantic field ${path} is not registered`);
+  const error: ErrorWithMetadata = new RangeError(`numeric semantic field ${path} is not registered`);
   error.code = "UNQUANTIZED_SEMANTIC_FIELD";
   error.details = { field: key, path, value };
   throw error;
 }
 
-function quantizeNumber(value, quantum) {
+function quantizeNumber(value: number, quantum: number): number {
   const decimalPlaces = Math.max(0, Math.round(-Math.log10(quantum)));
   const scaled = value / quantum;
   const rounded = Number.isFinite(scaled) ? Math.round(scaled) * quantum : value;
@@ -1314,11 +1553,28 @@ function quantizeNumber(value, quantum) {
   return Object.is(quantized, -0) ? 0 : quantized;
 }
 
-function escapeJsonPointerSegment(value) {
+function escapeJsonPointerSegment(value: string): string {
   return value.replaceAll("~", "~0").replaceAll("/", "~1");
 }
 
-function normalizeSemanticValue(value, key = "", path = "$", quantizationTrace = []) {
+function normalizeSemanticValue(
+  value: SemanticRecord,
+  key?: string,
+  path?: string,
+  quantizationTrace?: QuantizationTraceEntry[]
+): SemanticRecord;
+function normalizeSemanticValue(
+  value: unknown,
+  key?: string,
+  path?: string,
+  quantizationTrace?: QuantizationTraceEntry[]
+): unknown;
+function normalizeSemanticValue(
+  value: unknown,
+  key = "",
+  path = "$",
+  quantizationTrace: QuantizationTraceEntry[] = []
+): unknown {
   if (Array.isArray(value)) {
     return value.map((item, index) => normalizeSemanticValue(
       item,
@@ -1328,14 +1584,15 @@ function normalizeSemanticValue(value, key = "", path = "$", quantizationTrace =
     ));
   }
   if (value && typeof value === "object") {
-    const output = {};
-    for (const childKey of Object.keys(value).sort()) {
+    const record = value as Record<string, unknown>;
+    const output: SemanticRecord = {};
+    for (const childKey of Object.keys(record).sort()) {
       if (
         path === "$"
         && ["id", "requestIndex", "canonicalKey", "priority"].includes(childKey)
       ) continue;
       output[childKey] = normalizeSemanticValue(
-        value[childKey],
+        record[childKey],
         childKey,
         `${path}/${escapeJsonPointerSegment(childKey)}`,
         quantizationTrace,
@@ -1347,7 +1604,7 @@ function normalizeSemanticValue(value, key = "", path = "$", quantizationTrace =
     requireFinite(path, value);
     const rule = numericRuleForKey(key, path, value);
     if (rule.domain === "safe_integer" && !Number.isSafeInteger(value)) {
-      const error = new TypeError(`numeric semantic field ${path} must be a safe integer`);
+      const error: ErrorWithMetadata = new TypeError(`numeric semantic field ${path} must be a safe integer`);
       error.code = "INVALID_INTEGER_SEMANTIC_FIELD";
       error.details = { field: key, path, value };
       throw error;
@@ -1369,18 +1626,25 @@ function normalizeSemanticValue(value, key = "", path = "$", quantizationTrace =
   return value;
 }
 
-function canonicalValueAt(semantic, field) {
+function canonicalValueAt<T = unknown>(
+  semantic: SemanticRecord,
+  field: string
+): T | undefined {
   for (const container of [semantic, semantic.model, semantic.span]) {
     if (container && typeof container === "object" && Object.hasOwn(container, field)) {
-      return container[field];
+      return (container as SemanticRecord)[field] as T;
     }
   }
   return undefined;
 }
 
-function assertCanonicalOrder(semantic, leftField, rightField) {
-  const left = canonicalValueAt(semantic, leftField);
-  const right = canonicalValueAt(semantic, rightField);
+function assertCanonicalOrder(
+  semantic: SemanticRecord,
+  leftField: string,
+  rightField: string
+): void {
+  const left = canonicalValueAt<number>(semantic, leftField);
+  const right = canonicalValueAt<number>(semantic, rightField);
   if (left === undefined || right === undefined || left < right) return;
   throw codedRangeError(
     "CANONICAL_RELATION_INVALID",
@@ -1393,13 +1657,13 @@ function assertCanonicalOrder(semantic, leftField, rightField) {
   );
 }
 
-function validateCanonicalTechnique(semantic) {
+function validateCanonicalTechnique(semantic: SemanticRecord): void {
   assertCanonicalOrder(semantic, "startRatio", "endRatio");
   assertCanonicalOrder(semantic, "fromSeconds", "toSeconds");
   assertCanonicalOrder(semantic, "startSeconds", "endSeconds");
   assertCanonicalOrder(semantic, "peakTimeSeconds", "spanSeconds");
 
-  const phaseRad = canonicalValueAt(semantic, "phaseRad");
+  const phaseRad = canonicalValueAt<number>(semantic, "phaseRad");
   if (
     phaseRad !== undefined
     && (phaseRad < -CANONICAL_PHASE_LIMIT_RAD || phaseRad > CANONICAL_PHASE_LIMIT_RAD)
@@ -1416,9 +1680,10 @@ function validateCanonicalTechnique(semantic) {
     );
   }
 
-  const dampingRatio = canonicalValueAt(semantic, "dampingRatio");
-  const tailPolicy = semantic.tailPolicy ?? semantic.model?.tailPolicy;
-  const kind = semantic.kind ?? semantic.type;
+  const dampingRatio = canonicalValueAt<number>(semantic, "dampingRatio");
+  const tailPolicy = canonicalValueAt<string>(semantic, "tailPolicy");
+  const kind = canonicalValueAt<string>(semantic, "kind")
+    ?? canonicalValueAt<string>(semantic, "type");
   if (
     kind === "transient"
     && dampingRatio === 0
@@ -1432,21 +1697,31 @@ function validateCanonicalTechnique(semantic) {
   }
 }
 
-export function canonicalizeTechniques(techniques) {
+export function canonicalizeTechniques<T extends SemanticRecord>(
+  techniques: readonly T[]
+): CanonicalTechnique<CanonicalSemantic<T>>[];
+export function canonicalizeTechniques(
+  techniques: readonly SemanticRecord[]
+): CanonicalTechnique[] {
   // 先量化语义 IR，再计算哈希，避免“同 key、不同执行值”。
   const normalized = techniques.map((technique) => {
     const priority = technique.priority ?? 0;
-    if (!Number.isSafeInteger(priority)) {
-      const error = new TypeError("priority must be a safe integer");
+    if (typeof priority !== "number" || !Number.isSafeInteger(priority)) {
+      const error: ErrorWithMetadata = new TypeError("priority must be a safe integer");
       error.code = "INVALID_INTEGER_SEMANTIC_FIELD";
       error.details = { field: "priority", path: "$/priority", value: priority };
       throw error;
     }
-    const quantizationTrace = [];
-    const semantic = normalizeSemanticValue(technique, "", "$", quantizationTrace);
+    const quantizationTrace: QuantizationTraceEntry[] = [];
+    const semantic = normalizeSemanticValue(
+      technique,
+      "",
+      "$",
+      quantizationTrace
+    );
     validateCanonicalTechnique(semantic);
     const canonicalKey = contentHash(semantic);
-    const source = {};
+    const source: { id?: unknown; requestIndex?: unknown } = {};
     if (Object.hasOwn(technique, "id")) source.id = technique.id;
     if (Object.hasOwn(technique, "requestIndex")) source.requestIndex = technique.requestIndex;
     return { priority, canonicalKey, semantic, source, quantizationTrace };
@@ -1461,7 +1736,7 @@ export function canonicalizeTechniques(techniques) {
       previous.priority === current.priority
       && previous.canonicalKey === current.canonicalKey
     ) {
-      const error = new RangeError("techniques collide after canonical quantization");
+      const error: ErrorWithMetadata = new RangeError("techniques collide after canonical quantization");
       error.code = "DUPLICATE_TECHNIQUE";
       error.details = {
         priority: current.priority,
