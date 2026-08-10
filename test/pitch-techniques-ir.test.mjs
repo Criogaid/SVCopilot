@@ -87,7 +87,7 @@ test("automation interpolation methods have one ordered vocabulary", async () =>
   const path = await import("node:path");
   const { fileURLToPath } = await import("node:url");
   const srcDir = fileURLToPath(new URL("../server/src/", import.meta.url));
-  const owner = path.join(srcDir, "domains/pitch/techniques/automation-interpolation.js");
+  const owner = path.join(srcDir, "domains/pitch/techniques/automation-interpolation.ts");
   const duplicate = /(?:new\s+Set\(|enum\s*:)\s*\[\s*"linear",\s*"cosine",\s*"cubic"\s*\]/;
   const offenders = [];
 

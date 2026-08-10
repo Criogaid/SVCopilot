@@ -28,7 +28,7 @@ function assertClose(actual, expected, tolerance, message = "values differ") {
 
 test("second-order production module only depends on the concentrated reference model", () => {
   const sourcePath = fileURLToPath(
-    new URL("../server/src/domains/pitch/techniques/second-order.js", import.meta.url),
+    new URL("../server/src/domains/pitch/techniques/second-order.ts", import.meta.url),
   );
   const source = readFileSync(sourcePath, "utf8");
   // 模型集中在 server/src/domains/pitch/techniques/model.js（运行时代码，随 npm 包发布）。

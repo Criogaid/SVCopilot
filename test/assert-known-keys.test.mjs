@@ -113,7 +113,7 @@ test("no local copy of this helper is reintroduced", async () => {
     "domains/pitch/pitch-correction-plan.js",
     "domains/pitch/pitch-gesture-plan.js",
     "domains/pitch/pitch-technique-analysis.js",
-    "domains/pitch/techniques/known-keys.js",
+    "domains/pitch/techniques/known-keys.ts",
     "domains/pitch/techniques/pitch-delta-compiler.js",
     "domains/pitch/techniques/time-grid.js",
     "foundation/dense-codec.ts",
