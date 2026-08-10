@@ -1,14 +1,75 @@
 import { contentHash } from "../../../foundation/canonical-json.js";
 import { deepFreezeJsonValue as deepFreeze } from "../../../foundation/deep-freeze.js";
 import { PITCH_DELTA_LIMIT_CENT } from "./model.js";
-import { assertNormalizedTechniqueIr } from "./ir.js";
+import {
+  assertNormalizedTechniqueIr,
+  type NormalizedTechnique,
+  type NormalizedTechniqueIr,
+  type TechniqueSpan,
+} from "./ir.js";
 import { assertKnownKeys } from "./known-keys.js";
 import { codedError } from "../../../foundation/coded-error.js";
 import { isRecord } from "../../../contracts/value-shape.js";
 
 export const TECHNIQUE_COMPOSITION_MAX_SAMPLES = 10_000;
 
-export function composeTechniqueContributions(input) {
+type NullableSamples = Array<number | null>;
+
+interface OrderedTechnique {
+  id: string;
+  priority: number;
+  canonicalKey: string;
+  exclusive: boolean;
+  span: TechniqueSpan;
+}
+
+interface CompositionWarning {
+  code: "CONTRIBUTION_CLAMPED";
+  stage: "contribution";
+  count: number;
+  maximumAbsRawContributionCents: number;
+  maxAbsCents: number;
+}
+
+interface CompositionSummary {
+  sampleCount: number;
+  finiteSampleCount: number;
+  nullSampleCount: number;
+  techniqueCount: number;
+  clampedSampleCount: number;
+  maximumAbsRawContributionCents: number;
+  maxAbsContributionCents: number;
+}
+
+interface ComposeSamplesInput {
+  ir: NormalizedTechniqueIr;
+  seconds: number[];
+  finiteMask: boolean[];
+  techniqueOrder: OrderedTechnique[];
+  valuesByCanonicalKey: Map<string, NullableSamples>;
+  baselineCents: NullableSamples | null;
+}
+
+interface ComposeSamplesOutput {
+  techniqueOrder: Array<Omit<OrderedTechnique, "exclusive">>;
+  contributionCents: NullableSamples;
+  finalPitchDeltaCents: NullableSamples | null;
+  warnings: CompositionWarning[];
+  summary: CompositionSummary;
+}
+
+export interface TechniqueCompositionResult {
+  techniqueOrder: Array<Omit<OrderedTechnique, "exclusive">>;
+  seconds: number[];
+  finiteMask: boolean[];
+  contributionCents: NullableSamples;
+  finalPitchDeltaCents?: NullableSamples;
+  warnings: CompositionWarning[];
+  summary: CompositionSummary;
+  compositionHash: string;
+}
+
+export function composeTechniqueContributions(input: unknown): TechniqueCompositionResult {
   assertRecord(input, "$");
   assertKnownKeys(
     input,
@@ -41,15 +102,17 @@ export function composeTechniqueContributions(input) {
     contributionCents: output.contributionCents,
     warnings: output.warnings,
     summary: output.summary,
+    ...(output.finalPitchDeltaCents
+      ? { finalPitchDeltaCents: output.finalPitchDeltaCents }
+      : {}),
   };
-  if (output.finalPitchDeltaCents) result.finalPitchDeltaCents = output.finalPitchDeltaCents;
   return deepFreeze({
     ...result,
     compositionHash: contentHash(result),
   });
 }
 
-function normalizeSeconds(seconds) {
+function normalizeSeconds(seconds: unknown): number[] {
   if (!Array.isArray(seconds) || seconds.length === 0) {
     throw codedError("INVALID_ARGUMENTS", "seconds must be a non-empty array", {
       path: "$/seconds",
@@ -64,7 +127,7 @@ function normalizeSeconds(seconds) {
   }
   let previous = -Infinity;
   return seconds.map((secondsValue, index) => {
-    if (!Number.isFinite(secondsValue)) {
+    if (typeof secondsValue !== "number" || !Number.isFinite(secondsValue)) {
       throw codedError("INVALID_ARGUMENTS", "seconds must contain finite values", {
         path: `$/seconds/${index}`,
       });
@@ -81,9 +144,13 @@ function normalizeSeconds(seconds) {
   });
 }
 
-function normalizeFiniteMask(value, length) {
-  if (value === undefined) return Array(length).fill(true);
-  if (!Array.isArray(value) || value.length !== length || value.some((entry) => typeof entry !== "boolean")) {
+function normalizeFiniteMask(value: unknown, length: number): boolean[] {
+  if (value === undefined) return Array<boolean>(length).fill(true);
+  if (
+    !Array.isArray(value)
+    || value.length !== length
+    || !value.every((entry): entry is boolean => typeof entry === "boolean")
+  ) {
     throw codedError("INVALID_ARGUMENTS", "finiteMask must be a boolean array aligned with seconds", {
       path: "$/finiteMask",
     });
@@ -91,7 +158,7 @@ function normalizeFiniteMask(value, length) {
   return [...value];
 }
 
-function orderedTechniques(techniques) {
+function orderedTechniques(techniques: readonly NormalizedTechnique[]): OrderedTechnique[] {
   return [...techniques]
     .sort((left, right) => left.priority - right.priority || compareCanonicalKeys(
       left.canonicalKey,
@@ -106,12 +173,12 @@ function orderedTechniques(techniques) {
     }));
 }
 
-function compareCanonicalKeys(left, right) {
+function compareCanonicalKeys(left: string, right: string): number {
   if (left === right) return 0;
   return left < right ? -1 : 1;
 }
 
-function assertNoExclusiveOverlap(techniques) {
+function assertNoExclusiveOverlap(techniques: readonly OrderedTechnique[]): void {
   for (let leftIndex = 0; leftIndex < techniques.length; leftIndex += 1) {
     const left = techniques[leftIndex];
     for (let rightIndex = leftIndex + 1; rightIndex < techniques.length; rightIndex += 1) {
@@ -128,11 +195,11 @@ function assertNoExclusiveOverlap(techniques) {
   }
 }
 
-function spansOverlap(left, right) {
+function spansOverlap(left: TechniqueSpan, right: TechniqueSpan): boolean {
   return Math.max(left.fromSeconds, right.fromSeconds) < Math.min(left.toSeconds, right.toSeconds);
 }
 
-function techniqueReference(technique) {
+function techniqueReference(technique: OrderedTechnique) {
   return {
     id: technique.id,
     canonicalKey: technique.canonicalKey,
@@ -140,15 +207,21 @@ function techniqueReference(technique) {
   };
 }
 
-function normalizeTechniqueValues(value, techniques, length) {
+function normalizeTechniqueValues(
+  value: unknown,
+  techniques: readonly OrderedTechnique[],
+  length: number
+): Map<string, NullableSamples> {
   if (!Array.isArray(value) || value.length !== techniques.length) {
     throw codedError("TECHNIQUE_CONTRIBUTION_MISMATCH", "one contribution vector is required per technique", {
       expected: techniques.length,
       actual: Array.isArray(value) ? value.length : null,
     });
   }
-  const expectedKeys = new Set(techniques.map((technique) => technique.canonicalKey));
-  const valuesByCanonicalKey = new Map();
+  const expectedKeys = new Set<string>(
+    techniques.map((technique) => technique.canonicalKey),
+  );
+  const valuesByCanonicalKey = new Map<string, NullableSamples>();
   for (const [index, entry] of value.entries()) {
     const path = `$/techniqueValues/${index}`;
     assertRecord(entry, path);
@@ -174,7 +247,9 @@ function normalizeTechniqueValues(value, techniques, length) {
     }
     const normalizedValues = entry.values.map((sample, sampleIndex) => {
       if (sample === null) return null;
-      if (Number.isFinite(sample)) return Object.is(sample, -0) ? 0 : sample;
+      if (typeof sample === "number" && Number.isFinite(sample)) {
+        return Object.is(sample, -0) ? 0 : sample;
+      }
       throw codedError("INVALID_ARGUMENTS", "contribution values must be finite numbers or null", {
         path: `${path}/values/${sampleIndex}`,
       });
@@ -190,7 +265,7 @@ function normalizeTechniqueValues(value, techniques, length) {
   return valuesByCanonicalKey;
 }
 
-function normalizeBaseline(value, length) {
+function normalizeBaseline(value: unknown, length: number): NullableSamples | null {
   if (value === undefined) return null;
   if (!Array.isArray(value) || value.length !== length) {
     throw codedError("INVALID_ARGUMENTS", "baselineCents must align with seconds", {
@@ -200,7 +275,10 @@ function normalizeBaseline(value, length) {
     });
   }
   return value.map((sample, index) => {
-    if (sample === null || Number.isFinite(sample)) return Object.is(sample, -0) ? 0 : sample;
+    if (sample === null) return null;
+    if (typeof sample === "number" && Number.isFinite(sample)) {
+      return Object.is(sample, -0) ? 0 : sample;
+    }
     throw codedError("INVALID_ARGUMENTS", "baselineCents must contain finite numbers or null", {
       path: `$/baselineCents/${index}`,
     });
@@ -214,9 +292,11 @@ function composeSamples({
   techniqueOrder,
   valuesByCanonicalKey,
   baselineCents,
-}) {
-  const contributionCents = Array(seconds.length);
-  const finalPitchDeltaCents = baselineCents ? Array(seconds.length) : null;
+}: ComposeSamplesInput): ComposeSamplesOutput {
+  const contributionCents: NullableSamples = Array(seconds.length);
+  const finalPitchDeltaCents: NullableSamples | null = baselineCents
+    ? Array(seconds.length)
+    : null;
   let finiteSampleCount = 0;
   let clampedSampleCount = 0;
   let maximumAbsRawContributionCents = 0;
@@ -230,7 +310,8 @@ function composeSamples({
     finiteSampleCount += 1;
     let rawContributionCents = 0;
     for (const technique of techniqueOrder) {
-      const value = valuesByCanonicalKey.get(technique.canonicalKey)[index];
+      const values = requireTechniqueValues(valuesByCanonicalKey, technique.canonicalKey);
+      const value = values[index];
       if (value === null) continue;
       rawContributionCents += value;
       if (!Number.isFinite(rawContributionCents)) {
@@ -249,7 +330,7 @@ function composeSamples({
       Math.abs(rawContributionCents),
     );
     if (contribution !== rawContributionCents) clampedSampleCount += 1;
-    if (!finalPitchDeltaCents) continue;
+    if (!finalPitchDeltaCents || !baselineCents) continue;
     const baseline = baselineCents[index];
     if (baseline === null) {
       throw codedError("BASELINE_FINITE_SAMPLE_REQUIRED", "baseline is null inside a finite run", {
@@ -272,7 +353,7 @@ function composeSamples({
     }
     finalPitchDeltaCents[index] = Object.is(finalValue, -0) ? 0 : finalValue;
   }
-  const warnings = clampedSampleCount === 0 ? [] : [{
+  const warnings: CompositionWarning[] = clampedSampleCount === 0 ? [] : [{
     code: "CONTRIBUTION_CLAMPED",
     stage: "contribution",
     count: clampedSampleCount,
@@ -296,9 +377,31 @@ function composeSamples({
   };
 }
 
-function assertGapValuesAreNull({ index, seconds, techniqueOrder, valuesByCanonicalKey, baselineCents }) {
+function requireTechniqueValues(
+  valuesByCanonicalKey: ReadonlyMap<string, NullableSamples>,
+  canonicalKey: string
+): NullableSamples {
+  const values = valuesByCanonicalKey.get(canonicalKey);
+  if (values) return values;
+  throw codedError(
+    "TECHNIQUE_CONTRIBUTION_MISMATCH",
+    "contribution is missing a technique",
+    { missing: [canonicalKey] },
+  );
+}
+
+function assertGapValuesAreNull({
+  index,
+  seconds,
+  techniqueOrder,
+  valuesByCanonicalKey,
+  baselineCents,
+}: Pick<
+  ComposeSamplesInput,
+  "seconds" | "techniqueOrder" | "valuesByCanonicalKey" | "baselineCents"
+> & { index: number }): void {
   for (const technique of techniqueOrder) {
-    const value = valuesByCanonicalKey.get(technique.canonicalKey)[index];
+    const value = requireTechniqueValues(valuesByCanonicalKey, technique.canonicalKey)[index];
     if (value !== null) {
       throw codedError("CONTRIBUTION_OUTSIDE_FINITE_RUN", "contribution must be null inside a gap", {
         stage: "contribution",
@@ -317,12 +420,15 @@ function assertGapValuesAreNull({ index, seconds, techniqueOrder, valuesByCanoni
   }
 }
 
-function clampContribution(value, maximum) {
+function clampContribution(value: number, maximum: number): number {
   const clamped = Math.max(-maximum, Math.min(maximum, value));
   return Object.is(clamped, -0) ? 0 : clamped;
 }
 
-function assertRecord(value, path) {
+function assertRecord(
+  value: unknown,
+  path: string
+): asserts value is Record<string, unknown> {
   if (isRecord(value)) return;
   throw codedError("INVALID_ARGUMENTS", "value must be an object", { path });
 }

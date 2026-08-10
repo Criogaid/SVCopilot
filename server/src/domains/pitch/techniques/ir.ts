@@ -4,12 +4,16 @@ import {
   SEMANTIC_NUMERIC_QUANTA as referenceSemanticNumericQuanta,
   TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA as referenceTechniqueIrNumericFieldSchema,
 } from "./model.js";
-import { AUTOMATION_INTERPOLATION_METHODS } from "./automation-interpolation.js";
+import {
+  AUTOMATION_INTERPOLATION_METHODS,
+  type AutomationInterpolationMethod,
+} from "./automation-interpolation.js";
 import {
   captureRemediation,
   PITCH_TECHNIQUE_CAPTURE_INCLUDE,
   pitchTechniqueCaptureEvidenceRequired,
   requiredPitchTechniqueAutomationParameters,
+  type AutomationInterpolationEvidence,
 } from "./automation-baseline.js";
 import { assertKnownKeys } from "./known-keys.js";
 import { codedError } from "../../../foundation/coded-error.js";
@@ -24,6 +28,86 @@ export const TECHNIQUE_IR_MAX_TECHNIQUES = 32;
 export const TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA = referenceTechniqueIrNumericFieldSchema;
 export const SEMANTIC_NUMERIC_QUANTA = referenceSemanticNumericQuanta;
 
+export type TechniqueKind = "portamento" | "transient" | "vibrato";
+
+export interface TechniqueSpan extends Record<string, unknown> {
+  fromSeconds: number;
+  toSeconds: number;
+}
+
+export interface NormalizedTechnique extends Record<string, unknown> {
+  id: string;
+  priority: number;
+  canonicalKey: string;
+  kind: TechniqueKind;
+  exclusive: boolean;
+  span: TechniqueSpan;
+}
+
+export interface TechniqueIrScope {
+  contextId: string;
+  occurrence: number;
+  expectedTargetGroupUuid: string;
+}
+
+export interface TechniqueIrComposition {
+  rule: "sum_then_clamp";
+  maxAbsCents: number;
+  overlapPolicy: "explicit_priority_then_canonical_key";
+}
+
+export interface TechniqueIrTarget {
+  surface: "pitchDelta";
+  compositionMode: "baseline_plus_contribution";
+  mutationMode: "replace";
+  referenceFrame: "pitch_delta_contribution_cents";
+  requiredInclude: { include: unknown[]; automationParameters: unknown[] };
+  baselineGuard: Record<string, string>;
+  interpolationEvidence: Record<string, AutomationInterpolationEvidence>;
+  hostProfileHash: string;
+}
+
+export interface NormalizedTechniqueIr {
+  schemaVersion: number;
+  modelVersion: "pitch-techniques-v1";
+  scope: TechniqueIrScope;
+  timeDomain: "seconds";
+  referenceFrame: "pitch_delta_contribution_cents";
+  techniques: NormalizedTechnique[];
+  composition: TechniqueIrComposition;
+  target: TechniqueIrTarget;
+}
+
+interface TechniqueCandidate extends Record<string, unknown> {
+  kind: TechniqueKind;
+  anchors: Record<string, unknown>;
+  exclusive?: boolean;
+  model: Record<string, unknown>;
+  span: Record<string, unknown>;
+}
+
+export interface CanonicalReferenceTechnique {
+  id: string;
+  priority: number;
+  canonicalKey: string;
+  semantic: Record<string, unknown>;
+}
+
+interface CanonicalNormalizedTechnique extends CanonicalReferenceTechnique {
+  semantic: NormalizedTechnique;
+}
+
+type CanonicalizeReferenceTechniques = (
+  techniques: readonly Record<string, unknown>[]
+) => CanonicalReferenceTechnique[];
+
+type CanonicalizeNormalizedTechniques = (
+  techniques: readonly TechniqueCandidate[]
+) => CanonicalNormalizedTechnique[];
+
+const canonicalizeReference: CanonicalizeReferenceTechniques = canonicalizeReferenceTechniques;
+const canonicalizeNormalized: CanonicalizeNormalizedTechniques = canonicalizeReferenceTechniques;
+
 const PITCH_DELTA_TARGET = Object.freeze({
   surface: "pitchDelta",
   compositionMode: "baseline_plus_contribution",
@@ -36,15 +120,16 @@ const CAPTURE_EVIDENCE_FIELDS = Object.freeze([
   "capturedAtContextId",
   "resolvedParameter",
 ]);
-const INTERPOLATION_METHODS = new Set(AUTOMATION_INTERPOLATION_METHODS);
-const TECHNIQUE_KINDS = new Set(["portamento", "transient", "vibrato"]);
-const NORMALIZED_TECHNIQUE_IRS = new WeakSet();
+const TECHNIQUE_KINDS = new Set<string>(["portamento", "transient", "vibrato"]);
+const NORMALIZED_TECHNIQUE_IRS = new WeakSet<object>();
 
-export function canonicalizeTechniques(techniques) {
-  return canonicalizeReferenceTechniques(techniques);
+export function canonicalizeTechniques(
+  techniques: readonly Record<string, unknown>[]
+): CanonicalReferenceTechnique[] {
+  return canonicalizeReference(techniques);
 }
 
-export function normalizeTechniqueIr(candidate) {
+export function normalizeTechniqueIr(candidate: unknown): NormalizedTechniqueIr {
   assertRecord(candidate, "$");
   assertKnownKeys(candidate, [
     "schemaVersion",
@@ -82,7 +167,7 @@ export function normalizeTechniqueIr(candidate) {
   const composition = normalizeComposition(candidate.composition);
   const target = normalizeTarget(candidate.target, scope, techniques);
 
-  const normalized = deepFreeze({
+  const normalized: NormalizedTechniqueIr = deepFreeze({
     schemaVersion,
     modelVersion: TECHNIQUE_IR_MODEL_VERSION,
     scope,
@@ -96,14 +181,16 @@ export function normalizeTechniqueIr(candidate) {
   return normalized;
 }
 
-export function assertNormalizedTechniqueIr(value) {
-  if (NORMALIZED_TECHNIQUE_IRS.has(value)) return value;
+export function assertNormalizedTechniqueIr(value: unknown): NormalizedTechniqueIr {
+  if (typeof value === "object" && value !== null && NORMALIZED_TECHNIQUE_IRS.has(value)) {
+    return value as NormalizedTechniqueIr;
+  }
   throw codedError("UNNORMALIZED_TECHNIQUE_IR", "TechniqueIR must come from normalizeTechniqueIr", {
     path: "$/ir",
   });
 }
 
-function normalizeScope(scope) {
+function normalizeScope(scope: unknown): TechniqueIrScope {
   assertRecord(scope, "$/scope");
   assertKnownKeys(scope, ["contextId", "occurrence", "expectedTargetGroupUuid"], "$/scope");
   assertNonEmptyString(scope.contextId, "$/scope/contextId");
@@ -123,7 +210,7 @@ function normalizeScope(scope) {
   };
 }
 
-function normalizeTechniques(techniques) {
+function normalizeTechniques(techniques: unknown): NormalizedTechnique[] {
   if (!Array.isArray(techniques) || techniques.length === 0) {
     throw codedError("INVALID_ARGUMENTS", "techniques must be a non-empty array", {
       path: "$/techniques",
@@ -135,20 +222,26 @@ function normalizeTechniques(techniques) {
       maximum: TECHNIQUE_IR_MAX_TECHNIQUES,
     });
   }
-  techniques.forEach(assertTechniqueShape);
-  const canonicalInput = techniques.map((technique) => ({
+  const candidates: TechniqueCandidate[] = [];
+  techniques.forEach((technique, index) => {
+    assertTechniqueShape(technique, index);
+    candidates.push(technique);
+  });
+  const canonicalInput = candidates.map((technique) => ({
     ...technique,
     exclusive: technique.exclusive ?? false,
   }));
-  return canonicalizeReferenceTechniques(canonicalInput).map((technique) => ({
+  return canonicalizeNormalized(canonicalInput).map((technique) => Object.assign({
     id: technique.id,
     priority: technique.priority,
     canonicalKey: technique.canonicalKey,
-    ...technique.semantic,
-  }));
+  }, technique.semantic));
 }
 
-function assertTechniqueShape(technique, index) {
+function assertTechniqueShape(
+  technique: unknown,
+  index: number
+): asserts technique is TechniqueCandidate {
   const path = `$/techniques/${index}`;
   assertRecord(technique, path);
   assertKnownKeys(
@@ -194,7 +287,7 @@ function assertTechniqueShape(technique, index) {
   }
 }
 
-function normalizeComposition(composition) {
+function normalizeComposition(composition: unknown): TechniqueIrComposition {
   assertRecord(composition, "$/composition");
   assertKnownKeys(composition, ["rule", "maxAbsCents", "overlapPolicy"], "$/composition");
   assertExactString(composition.rule, "sum_then_clamp", "$/composition/rule");
@@ -218,7 +311,11 @@ function normalizeComposition(composition) {
   };
 }
 
-function normalizeTarget(target, scope, techniques) {
+function normalizeTarget(
+  target: unknown,
+  scope: TechniqueIrScope,
+  techniques: readonly NormalizedTechnique[]
+): TechniqueIrTarget {
   assertRecord(target, "$/target");
   assertKnownKeys(target, [
     "surface",
@@ -259,54 +356,69 @@ function normalizeTarget(target, scope, techniques) {
     techniques.some((technique) => technique.kind === "vibrato")
   );
   const remediation = captureRemediation(automationParameters);
-  const missing = [];
-  if (!isPlainRecord(target.requiredInclude)) missing.push("requiredInclude");
-  if (!isPlainRecord(target.baselineGuard)) missing.push("baselineGuard");
-  if (!isPlainRecord(target.interpolationEvidence)) missing.push("interpolationEvidence");
-  if (typeof target.hostProfileHash !== "string" || target.hostProfileHash.length === 0) {
-    missing.push("hostProfileHash");
-  }
+  const missing: string[] = [];
+  const requiredInclude = isPlainRecord(target.requiredInclude) ? target.requiredInclude : null;
+  const capturedBaselineGuard = isPlainRecord(target.baselineGuard) ? target.baselineGuard : null;
+  const capturedInterpolationEvidence = isPlainRecord(target.interpolationEvidence)
+    ? target.interpolationEvidence
+    : null;
+  const hostProfileHash = typeof target.hostProfileHash === "string"
+    && target.hostProfileHash.length > 0
+      ? target.hostProfileHash
+      : null;
+  if (requiredInclude === null) missing.push("requiredInclude");
+  if (capturedBaselineGuard === null) missing.push("baselineGuard");
+  if (capturedInterpolationEvidence === null) missing.push("interpolationEvidence");
+  if (hostProfileHash === null) missing.push("hostProfileHash");
   if (missing.length > 0) {
     throw pitchTechniqueCaptureEvidenceRequired(automationParameters, missing);
   }
+  if (
+    requiredInclude === null
+    || capturedBaselineGuard === null
+    || capturedInterpolationEvidence === null
+    || hostProfileHash === null
+  ) {
+    throw pitchTechniqueCaptureEvidenceRequired(automationParameters, missing);
+  }
 
-  assertKnownKeys(target.requiredInclude, ["include", "automationParameters"], "$/target/requiredInclude");
+  assertKnownKeys(requiredInclude, ["include", "automationParameters"], "$/target/requiredInclude");
   assertKnownKeys(
-    target.baselineGuard,
+    capturedBaselineGuard,
     automationParameters.map((parameter) => `${parameter}Fingerprint`),
     "$/target/baselineGuard",
   );
   assertKnownKeys(
-    target.interpolationEvidence,
+    capturedInterpolationEvidence,
     automationParameters,
     "$/target/interpolationEvidence",
   );
   if (
-    !hasExactStringArray(target.requiredInclude.include, PITCH_TECHNIQUE_CAPTURE_INCLUDE)
-    || !hasExactStringArray(target.requiredInclude.automationParameters, automationParameters)
+    !hasExactStringArray(requiredInclude.include, PITCH_TECHNIQUE_CAPTURE_INCLUDE)
+    || !hasExactStringArray(requiredInclude.automationParameters, automationParameters)
   ) {
     missing.push("requiredInclude");
   }
 
-  const baselineGuard = {};
-  const interpolationEvidence = {};
+  const baselineGuard: Record<string, string> = {};
+  const interpolationEvidence: Record<string, AutomationInterpolationEvidence> = {};
   for (const parameter of automationParameters) {
     const fingerprintField = `${parameter}Fingerprint`;
-    const fingerprint = target.baselineGuard[fingerprintField];
+    const fingerprint = capturedBaselineGuard[fingerprintField];
     if (typeof fingerprint !== "string" || fingerprint.length === 0) {
       missing.push(`baselineGuard.${fingerprintField}`);
     } else {
       baselineGuard[fingerprintField] = fingerprint;
     }
 
-    const evidence = target.interpolationEvidence[parameter];
+    const evidence = capturedInterpolationEvidence[parameter];
     if (!isPlainRecord(evidence)) {
       missing.push(`interpolationEvidence.${parameter}`);
       continue;
     }
     assertKnownKeys(evidence, CAPTURE_EVIDENCE_FIELDS, `$/target/interpolationEvidence/${parameter}`);
     const method = typeof evidence.method === "string" ? evidence.method.toLowerCase() : null;
-    if (!INTERPOLATION_METHODS.has(method)) {
+    if (!isAutomationInterpolationMethod(method)) {
       missing.push(`interpolationEvidence.${parameter}.method`);
     }
     if (evidence.source !== "host_getInterpolationMethod") {
@@ -319,7 +431,7 @@ function normalizeTarget(target, scope, techniques) {
       missing.push(`interpolationEvidence.${parameter}.resolvedParameter`);
     }
     if (
-      INTERPOLATION_METHODS.has(method)
+      isAutomationInterpolationMethod(method)
       && evidence.source === "host_getInterpolationMethod"
       && evidence.capturedAtContextId === scope.contextId
       && evidence.resolvedParameter === parameter
@@ -344,29 +456,51 @@ function normalizeTarget(target, scope, techniques) {
     requiredInclude: remediation,
     baselineGuard,
     interpolationEvidence,
-    hostProfileHash: target.hostProfileHash,
+    hostProfileHash,
   };
 }
 
-function normalizeRegisteredNumber(field, value, path) {
+function isAutomationInterpolationMethod(
+  value: unknown
+): value is AutomationInterpolationMethod {
+  return AUTOMATION_INTERPOLATION_METHODS.some((candidate) => candidate === value);
+}
+
+
+function normalizeRegisteredNumber(field: string, value: unknown, path: string): number {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw codedError("INVALID_ARGUMENTS", "value must be a finite number", { path });
   }
   try {
-    const [canonical] = canonicalizeReferenceTechniques([{
+    const [canonical] = canonicalizeReference([{
       kind: "technique_ir_root",
       [field]: value,
     }]);
-    return canonical.semantic[field];
+    const canonicalValue = canonical.semantic[field];
+    if (typeof canonicalValue !== "number") {
+      throw codedError("INVALID_ARGUMENTS", "canonical numeric value must remain a number", { path });
+    }
+    return canonicalValue;
   } catch (error) {
-    if (error?.details?.field === field && typeof error.code === "string") {
+    if (
+      error instanceof Error
+      && "details" in error
+      && isPlainRecord(error.details)
+      && error.details.field === field
+      && "code" in error
+      && typeof error.code === "string"
+    ) {
       throw codedError(error.code, error.message, { ...error.details, path });
     }
     throw error;
   }
 }
 
-function assertSafeInteger(value, path, field) {
+function assertSafeInteger(
+  value: unknown,
+  path: string,
+  field: string
+): asserts value is number {
   if (Number.isSafeInteger(value)) return;
   throw codedError("INVALID_INTEGER_SEMANTIC_FIELD", "value must be a safe integer", {
     field,
@@ -375,7 +509,12 @@ function assertSafeInteger(value, path, field) {
   });
 }
 
-function canonicalRangeError(field, value, minimum, maximum) {
+function canonicalRangeError(
+  field: string,
+  value: number,
+  minimum: number,
+  maximum: number
+) {
   return codedError("CANONICAL_VALUE_OUT_OF_RANGE", `${field} is outside the canonical range`, {
     field,
     value,
@@ -384,22 +523,30 @@ function canonicalRangeError(field, value, minimum, maximum) {
   });
 }
 
-function assertExactString(value, expected, path, code = "INVALID_ARGUMENTS") {
+function assertExactString<T extends string>(
+  value: unknown,
+  expected: T,
+  path: string,
+  code = "INVALID_ARGUMENTS"
+): asserts value is T {
   if (value === expected) return;
   throw codedError(code, `value must be ${expected}`, { path, value, expected });
 }
 
-function assertNonEmptyString(value, path) {
+function assertNonEmptyString(value: unknown, path: string): asserts value is string {
   if (typeof value === "string" && value.length > 0) return;
   throw codedError("INVALID_ARGUMENTS", "value must be a non-empty string", { path });
 }
 
-function assertRecord(value, path) {
+function assertRecord(
+  value: unknown,
+  path: string
+): asserts value is Record<string, unknown> {
   if (isPlainRecord(value)) return;
   throw codedError("INVALID_ARGUMENTS", "value must be an object", { path });
 }
 
-function hasExactStringArray(value, expected) {
+function hasExactStringArray(value: unknown, expected: readonly unknown[]): boolean {
   return Array.isArray(value)
     && value.length === expected.length
     && value.every((entry, index) => entry === expected[index]);
