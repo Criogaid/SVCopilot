@@ -7,13 +7,60 @@ import {
   projectNoteFingerprint,
   readNoteFingerprints,
 } from "../domains/notes/note-fingerprint-reader.js";
-import { createHostScope, isEditableGroupSnapshotContext } from "./snapshot.js";
-import { resolveMutationScope, resolveNoteIndex } from "./scope-source.js";
+import {
+  createHostScope,
+  isEditableGroupSnapshotContext,
+  type HostScope,
+  type HostSession,
+  type SnapshotEntry,
+} from "./snapshot.js";
+import {
+  resolveMutationScope,
+  resolveNoteIndex,
+  type NoteFingerprint,
+  type ResolvedMutationScope,
+  type ScopeSource,
+} from "./scope-source.js";
 import { codedError } from "../foundation/coded-error.js";
 
+type HostValue = Awaited<ReturnType<HostScope["call"]>>;
+
+interface TargetDiagnostics {
+  recordBulkStats(stats: HostValue): void;
+}
+
+interface ResolveContextTargetOptions {
+  verify?: boolean;
+  acceptRange?: boolean;
+  occurrence?: number;
+  noteIndicesInGroup?: number[];
+  allowEmptyGroup?: boolean;
+  diagnostics?: TargetDiagnostics | null;
+}
+
+type ContextSource =
+  | { kind: "snapshot"; stored: SnapshotEntry }
+  | Extract<ScopeSource, { kind: "plan_capsule" }>;
+
+interface SharedTargetInput {
+  allowSharedTargetMutation?: boolean;
+}
+
+interface Warning {
+  code: string;
+  message: string;
+}
+
+interface ResolvedTarget extends Record<string, HostValue> {
+  scope: HostScope;
+  roots: HostValue;
+  contextKind: string;
+  occurrence?: ResolvedMutationScope["occurrence"];
+}
+
 export async function resolveContextTarget(
-  host,
-  source,
+  host: HostSession,
+  source: ContextSource,
   {
     verify = true,
     acceptRange = false,
@@ -21,7 +68,7 @@ export async function resolveContextTarget(
     noteIndicesInGroup,
     allowEmptyGroup = false,
     diagnostics = null,
-  } = {}
+  }: ResolveContextTargetOptions = {}
 ) {
   const stored = source?.kind === "snapshot" ? source.stored : null;
   const isRangeSource =
@@ -33,7 +80,7 @@ export async function resolveContextTarget(
         "sv_set_lyrics only accepts group or selection contexts from sv_snapshot; for range contexts use sv_patch_notes for per-note lyrics or sv_edit_phrase for atomic phrase edits"
       );
     }
-    return resolveRangeContextTarget(host, source, {
+    return resolveRangeContextTarget(host, source as ScopeSource, {
       verify,
       occurrence,
       noteIndicesInGroup,
@@ -47,7 +94,7 @@ export async function resolveContextTarget(
       'source.kind must be "snapshot" or "plan_capsule"'
     );
   }
-  if (!isEditableGroupSnapshotContext(stored?.context)) {
+  if (!stored || !isEditableGroupSnapshotContext(stored.context)) {
     throw codedError("INVALID_CONTEXT", "context does not identify an editable note group");
   }
   if (occurrence !== undefined) {
@@ -59,12 +106,12 @@ export async function resolveContextTarget(
   const scope = createHostScope(host);
   const bulkStats = createBulkStats();
   try {
-    let roots;
-    let track;
-    let group;
-    let target;
-    let expectedGroupUuid = null;
-    await measureDiagnosticPhase(diagnostics, "targetResolutionMs", async () => {
+    let roots: HostValue;
+    let track: HostValue;
+    let group: HostValue;
+    let target: HostValue;
+    let expectedGroupUuid: HostValue = null;
+    await (measureDiagnosticPhase as HostValue)(diagnostics, "targetResolutionMs", async () => {
       roots = await scope.roots();
       track = await scope.call(roots.project, "getTrack", [stored.context.trackIndex + 1], {
         inferredType: "Track",
@@ -82,9 +129,9 @@ export async function resolveContextTarget(
         }
       }
     });
-    const notes = [];
-    const fingerprints = [];
-    await measureDiagnosticPhase(diagnostics, "fingerprintVerificationMs", async () => {
+    const notes: HostValue[] = [];
+    const fingerprints: HostValue[] = [];
+    await (measureDiagnosticPhase as HostValue)(diagnostics, "fingerprintVerificationMs", async () => {
       // 写入仍需要 note handle，因此 getNote 保留；被替换掉的是每音符 8 次 getter 往返。
       for (const index of stored.context.noteIndices) {
         const note = await scope.call(target, "getNote", [index + 1], { inferredType: "Note" });
@@ -93,7 +140,7 @@ export async function resolveContextTarget(
       }
       // 指纹走有界批量读取；旧桥自动回退到在上面这些 handle 上逐 getter。
       fingerprints.push(
-        ...(await readNoteFingerprints(scope, {
+        ...(await (readNoteFingerprints as HostValue)(scope, {
           host,
           notes,
           trackIndex: stored.context.trackIndex,
@@ -134,9 +181,11 @@ export async function resolveContextTarget(
 // range context 的可编辑解析：语义与 sv_edit_phrase 的 resolveTarget 一致 ——
 // 按 occurrence 定位 reference/target、比对 target UUID、逐音符校验指纹（含 detuneCents）。
 async function resolveRangeContextTarget(
-  host,
-  source,
-  { verify, occurrence: requestedOrdinal, noteIndicesInGroup, allowEmptyGroup, diagnostics }
+  host: HostSession,
+  source: ScopeSource,
+  { verify, occurrence: requestedOrdinal, noteIndicesInGroup, allowEmptyGroup, diagnostics }: Required<
+    Pick<ResolveContextTargetOptions, "verify" | "allowEmptyGroup">
+> & Pick<ResolveContextTargetOptions, "occurrence" | "noteIndicesInGroup" | "diagnostics">
 ) {
   const mutationScope = resolveMutationScope({
     source,
@@ -155,17 +204,17 @@ async function resolveRangeContextTarget(
   const scope = createHostScope(host);
   const bulkStats = createBulkStats();
   try {
-    let roots;
-    let track;
-    let group;
-    let target;
-    let targetNoteCount;
-    await measureDiagnosticPhase(diagnostics, "targetResolutionMs", async () => {
+    let roots: HostValue;
+    let track: HostValue;
+    let group: HostValue;
+    let target: HostValue;
+    let targetNoteCount: HostValue;
+    await (measureDiagnosticPhase as HostValue)(diagnostics, "targetResolutionMs", async () => {
       roots = await scope.roots();
-      track = await scope.call(roots.project, "getTrack", [occurrence.trackIndex + 1], {
+      track = await scope.call(roots.project, "getTrack", [occurrence.trackIndex! + 1], {
         inferredType: "Track",
       });
-      group = await scope.call(track, "getGroupReference", [occurrence.groupIndex + 1], {
+      group = await scope.call(track, "getGroupReference", [occurrence.groupIndex! + 1], {
         inferredType: "NoteGroupReference",
       });
       if (await scope.call(group, "isInstrumental")) {
@@ -178,14 +227,14 @@ async function resolveRangeContextTarget(
       }
       targetNoteCount = await scope.call(target, "getNumNotes");
     });
-    const notes = [];
-    const fingerprints = [];
-    const positionByIndexInGroup = new Map();
-    const contextPositionByIndexInGroup = new Map();
+    const notes: HostValue[] = [];
+    const fingerprints: HostValue[] = [];
+    const positionByIndexInGroup = new Map<number, number>();
+    const contextPositionByIndexInGroup = new Map<number, number | undefined>();
     const allContextPositions = new Map(
       (occurrence.noteFingerprints ?? []).map((fingerprint, index) => [fingerprint.indexInGroup, index])
     );
-    await measureDiagnosticPhase(diagnostics, "fingerprintVerificationMs", async () => {
+    await (measureDiagnosticPhase as HostValue)(diagnostics, "fingerprintVerificationMs", async () => {
       // 批量读取前先做范围校验：越界必须仍然报 STALE_CONTEXT，
       // 而不是让整批以宿主的索引错误失败、丢掉是哪个音符过期的信息。
       for (const expected of expectedFingerprints) {
@@ -194,7 +243,7 @@ async function resolveRangeContextTarget(
         }
       }
       // 写入仍需要 note handle；先按 occurrence 顺序解析，再一次性批量读指纹。
-      const resolvedNotes = [];
+      const resolvedNotes: HostValue[] = [];
       for (const expected of expectedFingerprints) {
         const note = await scope.call(target, "getNote", [expected.indexInGroup + 1], {
           inferredType: "Note",
@@ -204,7 +253,7 @@ async function resolveRangeContextTarget(
         }
         resolvedNotes.push(note);
       }
-      const observedFingerprints = await readNoteFingerprints(scope, {
+      const observedFingerprints: HostValue[] = await (readNoteFingerprints as HostValue)(scope, {
         host,
         notes: resolvedNotes,
         trackIndex: occurrence.trackIndex,
@@ -259,49 +308,68 @@ async function resolveRangeContextTarget(
   }
 }
 
-function selectRangeFingerprints(mutationScope, { noteIndicesInGroup }) {
+function selectRangeFingerprints(
+  mutationScope: ResolvedMutationScope,
+  { noteIndicesInGroup }: Pick<ResolveContextTargetOptions, "noteIndicesInGroup">
+): NoteFingerprint[] {
   if (!Array.isArray(noteIndicesInGroup) || noteIndicesInGroup.length === 0) {
     return [...mutationScope.noteByIndex.values()];
   }
-  return [...new Set(noteIndicesInGroup)].map((index, position) =>
+  return [...new Set<number>(noteIndicesInGroup)].map((index, position) =>
     resolveNoteIndex(mutationScope, index, `/noteIndicesInGroup/${position}`)
   );
 }
 
-export function contextGroupNoteCount(stored, fallback = null) {
+export function contextGroupNoteCount(
+  stored: SnapshotEntry,
+  fallback: number | null = null
+): number | null {
   const candidates = [
     stored?.baseData?.group?.noteCount,
     stored?.baseData?.tracks?.[0]?.groups?.[0]?.noteCount,
     fallback,
   ];
-  return candidates.find((value) => Number.isSafeInteger(value) && value >= 0) ?? null;
+  return candidates.find(
+    (value): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+  ) ?? null;
 }
 
 // range context 的共享 target 契约与 sv_edit_phrase 一致：commit 前扫描整个工程,
 // 多 occurrence 且未显式确认时拒绝。group/selection 旧路径不经过这里,行为不变。
-export async function ensureSharedTargetConfirmed(resolved, input) {
+export async function ensureSharedTargetConfirmed(
+  resolved: ResolvedTarget,
+  input: SharedTargetInput
+): Promise<void> {
   if (resolved.contextKind !== "range") return;
   const projectTargetOccurrences = await scanTargetOccurrences(
     resolved.scope,
     resolved.roots.project,
-    resolved.occurrence.targetGroupUuid
+    resolved.occurrence!.targetGroupUuid as string
   );
   const knownCount = Math.max(
     projectTargetOccurrences.length,
-    resolved.occurrence.sharedTargetOccurrences?.length ?? 0
+    resolved.occurrence!.sharedTargetOccurrences?.length ?? 0
   );
   if (knownCount > 1 && input.allowSharedTargetMutation !== true) {
     const error = codedError(
       "SHARED_TARGET_REQUIRES_CONFIRMATION",
-      "the target NoteGroup has multiple project occurrences; set allowSharedTargetMutation:true to confirm a project-wide edit"
-    );
+      "the target NoteGroup has multiple project occurrences; set allowSharedTargetMutation:true to confirm a project-wide edit",
+      { projectTargetOccurrences }
+    ) as Error & {
+      code: string;
+      details: { projectTargetOccurrences: unknown[] };
+      projectTargetOccurrences: unknown[];
+    };
     error.projectTargetOccurrences = projectTargetOccurrences;
-    error.details = { projectTargetOccurrences };
     throw error;
   }
 }
 
-export function appendSharedTargetDryRunWarnings(resolved, input, warnings) {
+export function appendSharedTargetDryRunWarnings(
+  resolved: ResolvedTarget,
+  input: SharedTargetInput,
+  warnings: Warning[]
+): void {
   if (resolved.contextKind !== "range") return;
   warnings.push({
     code: "SHARED_TARGET_CHECK_DEFERRED",
@@ -309,7 +377,7 @@ export function appendSharedTargetDryRunWarnings(resolved, input, warnings) {
       "Project-wide shared-target scanning is deferred to commit; dry-run remains side-effect free.",
   });
   if (
-    (resolved.occurrence.sharedTargetOccurrences?.length ?? 0) > 1 &&
+    (resolved.occurrence!.sharedTargetOccurrences?.length ?? 0) > 1 &&
     input.allowSharedTargetMutation !== true
   ) {
     warnings.push({
@@ -320,7 +388,7 @@ export function appendSharedTargetDryRunWarnings(resolved, input, warnings) {
   }
 }
 
-function isResolveError(error) {
+function isResolveError(error: unknown): boolean {
   return [
     "STALE_CONTEXT",
     "INVALID_CONTEXT",
@@ -328,5 +396,5 @@ function isResolveError(error) {
     "INVALID_TARGET",
     "UNKNOWN_OCCURRENCE",
     "AMBIGUOUS_CONTEXT",
-  ].includes(error?.code);
+  ].includes((error as { code?: string } | null)?.code ?? "");
 }

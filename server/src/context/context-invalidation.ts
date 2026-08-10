@@ -1,4 +1,28 @@
 import { codedError } from "../foundation/coded-error.js";
+
+export type InvalidationScope =
+  | "none"
+  | "target_group"
+  | "project_structure"
+  | "editor_state"
+  | "unknown_host_write";
+
+export interface InvalidationPolicy {
+  scope: InvalidationScope;
+  reason: string;
+}
+
+interface InvalidationStore {
+  invalidateAllForProjectStructureChange(): string[];
+  invalidateContextsForTarget(targetGroupUuid: string): string[];
+}
+
+interface InvalidationOptions {
+  store: InvalidationStore;
+  operation: string;
+  writeAttempted: boolean;
+  targetGroupUuid?: string;
+}
 // 按 operation 登记的 Context 失效策略（计划 §4.6）。
 //
 // 「mutation 成功后失效」是不安全的窄条件。正确规则是：
@@ -27,7 +51,7 @@ export const INVALIDATION_SCOPES = Object.freeze([
   // sv_raw 可以调用任意官方 setter，我们无法从 op 名推断它写了什么。
   // 这一类如实表达"发生过写入但目标未知"，并按保守方向（全量失效）处理。
   "unknown_host_write",
-]);
+] as const);
 
 export const CONTEXT_INVALIDATION_BY_OPERATION = Object.freeze({
   // ---- 音乐 mutation：任何 setter 或 Undo 边界都让目标组的 Context 过期 ----
@@ -122,14 +146,16 @@ export const CONTEXT_INVALIDATION_BY_OPERATION = Object.freeze({
     scope: "unknown_host_write",
     reason: "step graph 可包含任意 setter，同 call。",
   },
-});
+} satisfies Record<string, InvalidationPolicy>);
 
 /**
  * @param {string} operation
  * @returns {{scope: string, reason: string}}
  */
-export function invalidationPolicyFor(operation) {
-  const policy = CONTEXT_INVALIDATION_BY_OPERATION[operation];
+export function invalidationPolicyFor(operation: string): InvalidationPolicy {
+  const policy = (CONTEXT_INVALIDATION_BY_OPERATION as Record<string, InvalidationPolicy>)[
+    operation
+  ];
   if (!policy) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -149,7 +175,12 @@ export function invalidationPolicyFor(operation) {
  * @param {string} [options.targetGroupUuid] - target_group 范围必需
  * @returns {{scope: string, invalidatedContexts: string[]}}
  */
-export function invalidateContextsFor({ store, operation, writeAttempted, targetGroupUuid }) {
+export function invalidateContextsFor({
+  store,
+  operation,
+  writeAttempted,
+  targetGroupUuid,
+}: InvalidationOptions): { scope: InvalidationScope; invalidatedContexts: string[] } {
   const { scope } = invalidationPolicyFor(operation);
   if (scope === "none" || scope === "editor_state") {
     return { scope, invalidatedContexts: [] };

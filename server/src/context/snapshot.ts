@@ -10,6 +10,96 @@ import { toExternalHostIndex } from "../host/protocol/host-index.js";
 import { codedError } from "../foundation/coded-error.js";
 import { isRecord } from "../contracts/value-shape.js";
 
+// 宿主调度器按运行时方法名返回不同形状，此边界无法静态枚举。
+export type HostValue = any;
+
+type ContextUnavailableReason =
+  | "unknown"
+  | "expired"
+  | "epoch_changed"
+  | "invalidated_by_mutation"
+  | "evicted_by_quota";
+
+interface ContextQuotas {
+  maxEntries: number;
+  maxContextBytes: number;
+  maxTotalBytes: number;
+  maxTombstones: number;
+}
+
+interface SnapshotStoreOptions {
+  ttlMs?: number;
+  maxEntries?: number;
+  quotas?: Partial<ContextQuotas>;
+  now?: () => number;
+}
+
+export type SnapshotEntry = Record<string, HostValue> & {
+  contextId: string;
+  epoch: number;
+  context: Record<string, HostValue>;
+  createdAt: number;
+  expiresAt: number;
+  accountedBytes: number;
+};
+
+interface SnapshotRequest {
+  pageSize?: unknown;
+  cursor?: unknown;
+  scope?: unknown;
+  include?: unknown;
+}
+
+interface SnapshotServiceOptions {
+  store?: SnapshotStore;
+  now?: () => number;
+}
+
+export interface HostSession {
+  epoch(): number;
+  roots(): Promise<HostValue>;
+  call(input: Record<string, HostValue>): Promise<HostValue>;
+  index(input: Record<string, HostValue>): Promise<HostValue>;
+  free(handle: HostValue): Promise<unknown>;
+}
+
+export interface ExclusiveSession {
+  withExclusive<T>(callback: (host: HostSession) => Promise<T>): Promise<T>;
+}
+
+export interface HostScope {
+  roots(): Promise<HostValue>;
+  call(handle: HostValue, method: string, args?: HostValue[], options?: Record<string, HostValue>): Promise<HostValue>;
+  index(field: string, handle?: HostValue): Promise<HostValue>;
+  releaseAll(): Promise<void>;
+}
+
+interface NormalizedSnapshotScope {
+  kind: "selection" | "project" | "group";
+  trackIndex?: number;
+  groupIndex?: number;
+}
+
+interface TrackSummary extends Record<string, HostValue> {
+  index: number;
+  name: HostValue;
+  groupCount: number;
+  groups?: GroupSummary[];
+  continuedFromPreviousPage?: boolean;
+  continuesOnNextPage?: boolean;
+  fragment?: boolean;
+}
+
+interface GroupSummary extends Record<string, HostValue> {
+  index: number;
+  instrumental: boolean;
+  noteCount: number;
+  processing?: HostValue;
+  name?: HostValue;
+  uuid?: HostValue;
+  voice?: HostValue;
+}
+
 export const SNAPSHOT_PAGE_SIZE_POLICY = Object.freeze({
   minimum: 1,
   maximum: 200,
@@ -32,8 +122,11 @@ const SNAPSHOT_DEFAULT_INCLUDES = Object.freeze({
 const MAX_SNAPSHOT_NOTES = 2_000;
 export const MAX_PROJECT_PAGE_ITEMS = 16;
 
-export function isEditableGroupSnapshotContext(context) {
-  return EDITABLE_GROUP_CONTEXT_KINDS.includes(context?.kind);
+export function isEditableGroupSnapshotContext(context: unknown): boolean {
+  if (!isRecord(context)) return false;
+  return EDITABLE_GROUP_CONTEXT_KINDS.includes(
+    (context as Record<string, unknown>).kind as string
+  );
 }
 
 // TTL 从 5 分钟提高到 30 分钟，消除「读大 Artifact -> 分析 -> 生成大请求 ->
@@ -60,12 +153,21 @@ export const CONTEXT_UNAVAILABLE_REASONS = Object.freeze([
 ]);
 
 export class SnapshotStore {
+  readonly ttlMs: number;
+  readonly quotas: ContextQuotas;
+  readonly now: () => number;
+  readonly entries: Map<string, SnapshotEntry>;
+  readonly tombstones: Map<string, { reason: ContextUnavailableReason; at: number }>;
+  accountedBytes: number;
+  evictions: number;
+  readonly _pinned: Set<string>;
+
   constructor({
     ttlMs = DEFAULT_CONTEXT_TTL_MS,
     maxEntries,
     quotas = {},
     now = () => Date.now(),
-  } = {}) {
+  }: SnapshotStoreOptions = {}) {
     if (!Number.isSafeInteger(ttlMs) || ttlMs <= 0) {
       throw new TypeError("SnapshotStore ttlMs must be a positive safe integer");
     }
@@ -85,7 +187,7 @@ export class SnapshotStore {
     this._pinned = new Set();
   }
 
-  create(snapshot) {
+  create(snapshot: Record<string, HostValue>): SnapshotEntry {
     this._prune();
     const contextId = createContextId();
     const entry = {
@@ -93,13 +195,13 @@ export class SnapshotStore {
       contextId,
       createdAt: this.now(),
       expiresAt: this.now() + this.ttlMs,
-    };
+    } as SnapshotEntry;
     entry.accountedBytes = estimateRetainedBytes(entry);
     this._admit(entry);
-    return this.entries.get(contextId);
+    return this.entries.get(contextId)!;
   }
 
-  get(contextId) {
+  get(contextId: string): SnapshotEntry | null {
     this._prune();
     return this.entries.get(contextId) ?? null;
   }
@@ -111,7 +213,7 @@ export class SnapshotStore {
    * @param {string} contextId
    * @returns {"unknown"|"expired"|"epoch_changed"|"invalidated_by_mutation"|"evicted_by_quota"}
    */
-  reasonFor(contextId) {
+  reasonFor(contextId: string): ContextUnavailableReason | null {
     this._prune();
     if (this.entries.has(contextId)) return null;
     return this.tombstones.get(contextId)?.reason ?? "unknown";
@@ -123,7 +225,7 @@ export class SnapshotStore {
    * @param {string} contextId
    * @returns {() => void} 释放函数
    */
-  pin(contextId) {
+  pin(contextId: string): () => void {
     this._pinned.add(contextId);
     let released = false;
     return () => {
@@ -134,7 +236,7 @@ export class SnapshotStore {
   }
 
 
-  delete(contextId, reason = "invalidated_by_mutation") {
+  delete(contextId: string, reason: ContextUnavailableReason = "invalidated_by_mutation"): boolean {
     const entry = this.entries.get(contextId);
     if (!entry) return false;
     this.accountedBytes -= entry.accountedBytes ?? 0;
@@ -154,9 +256,12 @@ export class SnapshotStore {
    * @param {string} [reason]
    * @returns {string[]} 被失效的 contextId
    */
-  invalidateContextsForTarget(targetGroupUuid, reason = "invalidated_by_mutation") {
+  invalidateContextsForTarget(
+    targetGroupUuid: string,
+    reason: ContextUnavailableReason = "invalidated_by_mutation"
+  ): string[] {
     if (typeof targetGroupUuid !== "string" || targetGroupUuid === "") return [];
-    const affected = [];
+    const affected: string[] = [];
     for (const [contextId, entry] of this.entries) {
       if (contextTouchesTarget(entry, targetGroupUuid)) affected.push(contextId);
     }
@@ -174,7 +279,9 @@ export class SnapshotStore {
    * @param {string} [reason]
    * @returns {string[]}
    */
-  invalidateAllForProjectStructureChange(reason = "invalidated_by_mutation") {
+  invalidateAllForProjectStructureChange(
+    reason: ContextUnavailableReason = "invalidated_by_mutation"
+  ): string[] {
     const affected = [...this.entries.keys()];
     for (const contextId of affected) this.delete(contextId, reason);
     return affected;
@@ -195,11 +302,11 @@ export class SnapshotStore {
     };
   }
 
-  encodeCursor(contextId, offset, kind = "notes") {
+  encodeCursor(contextId: string, offset: number, kind = "notes"): string {
     return Buffer.from(JSON.stringify({ contextId, offset, kind }), "utf8").toString("base64url");
   }
 
-  decodeCursor(cursor) {
+  decodeCursor(cursor: string): { contextId: string; offset: number; kind?: string } | null {
     try {
       const parsed = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
       if (
@@ -215,7 +322,7 @@ export class SnapshotStore {
     }
   }
 
-  _admit(entry) {
+  _admit(entry: SnapshotEntry): void {
     if (entry.accountedBytes > this.quotas.maxContextBytes) {
       throw codedError(
         "CONTEXT_CAPACITY_EXCEEDED",
@@ -230,14 +337,14 @@ export class SnapshotStore {
 
   // LRU 只淘汰非活跃 Context：正在被 planner 解析的 Context 必须留下，
   // 否则一次并发 snapshot 会让解析中途的 contextId 突然消失。
-  _enforceQuotas(protectedId) {
+  _enforceQuotas(protectedId: string): void {
     while (
       this.entries.size > this.quotas.maxEntries ||
       this.accountedBytes > this.quotas.maxTotalBytes
     ) {
       const victim = this._oldestEvictable(protectedId);
       if (victim === null) break;
-      const entry = this.entries.get(victim);
+      const entry = this.entries.get(victim)!;
       this.accountedBytes -= entry.accountedBytes ?? 0;
       this.entries.delete(victim);
       this._tombstone(victim, "evicted_by_quota");
@@ -245,7 +352,7 @@ export class SnapshotStore {
     }
   }
 
-  _oldestEvictable(protectedId) {
+  _oldestEvictable(protectedId: string): string | null {
     for (const key of this.entries.keys()) {
       if (key === protectedId || this._pinned.has(key)) continue;
       return key;
@@ -253,10 +360,11 @@ export class SnapshotStore {
     return null;
   }
 
-  _tombstone(contextId, reason) {
+  _tombstone(contextId: string, reason: ContextUnavailableReason): void {
     this.tombstones.set(contextId, { reason, at: this.now() });
     while (this.tombstones.size > this.quotas.maxTombstones) {
-      this.tombstones.delete(this.tombstones.keys().next().value);
+      const oldest = this.tombstones.keys().next().value;
+      if (oldest !== undefined) this.tombstones.delete(oldest);
     }
   }
 
@@ -288,15 +396,17 @@ export class SnapshotStore {
  * @param {string} [label] - 多 context 请求里用于定位是哪一个
  * @returns {Error}
  */
-export function unknownContextError(store, contextId, label) {
+export function unknownContextError(
+  store: SnapshotStore,
+  contextId: string,
+  label?: string
+): Error & { code: string; details: { reason: ContextUnavailableReason } } {
   const reason = store?.reasonFor?.(contextId) ?? "unknown";
   const prefix = label ? `${label}: ` : "";
-  const error = new Error(
-    `${prefix}contextId is not available (${reason}); re-run sv_snapshot_range`
+  return Object.assign(
+    new Error(`${prefix}contextId is not available (${reason}); re-run sv_snapshot_range`),
+    { code: "UNKNOWN_CONTEXT", details: { reason } }
   );
-  error.code = "UNKNOWN_CONTEXT";
-  error.details = { reason };
-  return error;
 }
 
 // 96-bit Base64URL 随机值，不再使用 UUID 文本：短、无结构、不编码时间或宿主身份。
@@ -307,7 +417,7 @@ export function unknownContextError(store, contextId, label) {
 // 对后两者返回 true 是刻意的保守选择：宁可多失效一个仍然有效的 Context（代价是一次
 // 重新快照），也不能让一个已经过期的 Context 继续被信任（代价是基于错误 fingerprint
 // 的写入）。B2 让 group/selection 也记录 targetGroupUuid 后可以收紧。
-function contextTouchesTarget(entry, targetGroupUuid) {
+function contextTouchesTarget(entry: SnapshotEntry, targetGroupUuid: string): boolean {
   const context = entry?.context;
   if (!context) return false;
   if (context.kind === "range") {
@@ -323,7 +433,7 @@ function createContextId() {
 
 // 逻辑驻留字节：canonical payload 的 UTF-8 bytes。这不是 V8 heap 实测值，
 // 字段名（accountedBytes）必须体现这一点，避免被当成真实内存占用。
-function estimateRetainedBytes(entry) {
+function estimateRetainedBytes(entry: SnapshotEntry): number {
   try {
     return Buffer.byteLength(JSON.stringify(entry) ?? "", "utf8");
   } catch {
@@ -333,14 +443,24 @@ function estimateRetainedBytes(entry) {
 }
 
 export class SnapshotService {
-  constructor(session, { store = new SnapshotStore(), now = () => Date.now() } = {}) {
+  readonly session: ExclusiveSession;
+  readonly store: SnapshotStore;
+  readonly now: () => number;
+
+  constructor(
+    session: ExclusiveSession,
+    { store = new SnapshotStore(), now = () => Date.now() }: SnapshotServiceOptions = {}
+  ) {
     this.session = session;
     this.store = store;
     this.now = now;
   }
 
-  async snapshot(request = {}) {
-    const timer = new ServiceTiming({ now: this.now, phaseNames: ["hostReadMs", "serializationMs"] });
+  async snapshot(request: SnapshotRequest = {}) {
+    const timer = new (ServiceTiming as HostValue)({
+      now: this.now,
+      phaseNames: ["hostReadMs", "serializationMs"],
+    });
     const pageSize = normalizePageSize(request.pageSize);
     if (request.cursor !== undefined) return this._readCursor(request.cursor, pageSize, timer);
 
@@ -388,7 +508,12 @@ export class SnapshotService {
         const captured = await timer.measure("hostReadMs", () =>
           scope.kind === "selection"
             ? captureSelection(capture, roots, include)
-            : captureGroup(capture, roots, scope, include)
+            : captureGroup(
+                capture,
+                roots,
+                scope as NormalizedSnapshotScope & { trackIndex: number; groupIndex: number },
+                include
+              )
         );
         const stored = this.store.create({
           epoch: host.epoch(),
@@ -408,7 +533,7 @@ export class SnapshotService {
     });
   }
 
-  getContext(contextId, epoch) {
+  getContext(contextId: string, epoch: number): SnapshotEntry {
     const entry = this.store.get(contextId);
     if (!entry) throw codedError("UNKNOWN_CONTEXT", `snapshot context not found: ${contextId}`);
     if (entry.epoch !== epoch) {
@@ -420,7 +545,7 @@ export class SnapshotService {
     return entry;
   }
 
-  async _readCursor(cursor, pageSize, timer) {
+  async _readCursor(cursor: unknown, pageSize: number, timer: HostValue) {
     if (typeof cursor !== "string" || !cursor) {
       throw codedError("INVALID_CURSOR", "cursor must be a non-empty string");
     }
@@ -460,7 +585,7 @@ export class SnapshotService {
   }
 }
 
-async function captureSelection(capture, roots, include) {
+async function captureSelection(capture: HostScope, roots: HostValue, include: Set<string>) {
   const currentTrack = await capture.call(roots.mainEditor, "getCurrentTrack", [], {
     inferredType: "Track",
   });
@@ -503,12 +628,12 @@ async function captureSelection(capture, roots, include) {
       });
       const phonemeValues = Array.isArray(groupPhonemes) ? groupPhonemes : [];
       const observedGroupIndices = new Set(observedArrayIndices(phonemeValues));
-      const selectedObservedIndices = [];
+      const selectedObservedIndices: number[] = [];
       const selectedPhonemes = notes.map((note, selectedIndex) => {
         if (observedGroupIndices.has(note.indexInGroup)) selectedObservedIndices.push(selectedIndex);
         return phonemeValues[note.indexInGroup] ?? null;
       });
-      processing = analyzePhonemeResult(selectedPhonemes, notes.length, {
+      processing = (analyzePhonemeResult as HostValue)(selectedPhonemes, notes.length, {
         observedIndices: selectedObservedIndices,
       });
     }
@@ -536,7 +661,12 @@ async function captureSelection(capture, roots, include) {
   };
 }
 
-async function captureGroup(capture, roots, scope, include) {
+async function captureGroup(
+  capture: HostScope,
+  roots: HostValue,
+  scope: NormalizedSnapshotScope & { trackIndex: number; groupIndex: number },
+  include: Set<string>
+) {
   const project = roots.project;
   const trackCount = await capture.call(project, "getNumTracks");
   if (scope.trackIndex >= trackCount) {
@@ -597,7 +727,7 @@ async function captureGroup(capture, roots, scope, include) {
     noteIndices: notes.map((note) => note.indexInGroup),
     fingerprints: notes.map(projectNoteFingerprint),
   };
-  const processing = tracks[0]?.groups[0]?.processing;
+  const processing = tracks[0]?.groups?.[0]?.processing;
   return {
     baseData: {
       scope: "group",
@@ -614,7 +744,13 @@ async function captureGroup(capture, roots, scope, include) {
   };
 }
 
-async function captureProjectPage(capture, roots, stored, requestedPageSize, store) {
+async function captureProjectPage(
+  capture: HostScope,
+  roots: HostValue,
+  stored: SnapshotEntry,
+  requestedPageSize: number,
+  store: SnapshotStore
+) {
   const state = stored.traversal;
   // 遍历只推进影子游标；整页成功后一次性提交回 stored.traversal。
   // 否则中途宿主报错（如不改 epoch 的 HOST_TIMEOUT）会把已推进的索引留在游标里，
@@ -629,12 +765,12 @@ async function captureProjectPage(capture, roots, stored, requestedPageSize, sto
   const include = new Set(stored.include);
   const includeNotes = include.has("notes");
   const effectivePageSize = Math.min(requestedPageSize, MAX_PROJECT_PAGE_ITEMS);
-  const pageTracks = [];
+  const pageTracks: TrackSummary[] = [];
   const pageTrackMap = new Map();
   const notes = [];
   let emitted = 0;
 
-  const addTrack = (summary) => {
+  const addTrack = (summary: TrackSummary): TrackSummary => {
     let track = pageTrackMap.get(summary.index);
     if (!track) {
       track = { ...summary, groups: [] };
@@ -669,11 +805,16 @@ async function captureProjectPage(capture, roots, stored, requestedPageSize, sto
       const groupHandle = await capture.call(trackHandle, "getGroupReference", [groupIndex + 1], {
         inferredType: "NoteGroupReference",
       });
-      const group = await readGroupSummary(capture, groupHandle, groupIndex, include);
+      const group = await readGroupSummary(
+        capture,
+        groupHandle,
+        groupIndex,
+        include as Set<string>
+      );
       if (include.has("processing")) {
         group.processing = await readProcessingSummary(capture, roots, groupHandle, group);
       }
-      pageTrack.groups.push(group);
+      pageTrack.groups!.push(group);
 
       if (!includeNotes || group.noteCount === 0 || group.instrumental) {
         shadow.groupIndex += 1;
@@ -722,7 +863,10 @@ async function captureProjectPage(capture, roots, stored, requestedPageSize, sto
     if (track.continuedFromPreviousPage || track.continuesOnNextPage) track.fragment = true;
   }
   const nextCursor = complete ? null : store.encodeCursor(stored.contextId, state.page, "project");
-  const returnedGroups = pageTracks.reduce((count, track) => count + track.groups.length, 0);
+  const returnedGroups = pageTracks.reduce(
+    (count, track) => count + (track.groups?.length ?? 0),
+    0
+  );
   const warnings = [];
   if (requestedPageSize > effectivePageSize) {
     warnings.push({
@@ -766,7 +910,11 @@ async function captureProjectPage(capture, roots, stored, requestedPageSize, sto
   };
 }
 
-async function readTrackSummary(capture, track, index) {
+async function readTrackSummary(
+  capture: HostScope,
+  track: HostValue,
+  index: number
+): Promise<TrackSummary> {
   return {
     index,
     name: await capture.call(track, "getName"),
@@ -774,9 +922,14 @@ async function readTrackSummary(capture, track, index) {
   };
 }
 
-async function readGroupSummary(capture, groupReference, index, include) {
+async function readGroupSummary(
+  capture: HostScope,
+  groupReference: HostValue,
+  index: number,
+  include: Set<string>
+): Promise<GroupSummary> {
   const instrumental = await capture.call(groupReference, "isInstrumental");
-  const summary = {
+  const summary: GroupSummary = {
     index,
     instrumental,
     isMain: await capture.call(groupReference, "isMain"),
@@ -806,7 +959,12 @@ async function readGroupSummary(capture, groupReference, index, include) {
   return summary;
 }
 
-async function readProcessingSummary(capture, roots, groupReference, group) {
+async function readProcessingSummary(
+  capture: HostScope,
+  roots: HostValue,
+  groupReference: HostValue,
+  group: GroupSummary
+) {
   if (group.instrumental) {
     return {
       state: "not_applicable",
@@ -823,7 +981,7 @@ async function readProcessingSummary(capture, roots, groupReference, group) {
   return analyzePhonemeResult(phonemes, group.noteCount);
 }
 
-async function readNote(capture, note) {
+async function readNote(capture: HostScope, note: HostValue) {
   const indexInGroup = toExternalHostIndex(
     await capture.call(note, "getIndexInParent"),
     "Note.getIndexInParent"
@@ -843,21 +1001,21 @@ async function readNote(capture, note) {
   };
 }
 
-export function createHostScope(host) {
-  const handles = new Map();
-  const remember = (value) => collectHandleRefs(value, handles);
+export function createHostScope(host: HostSession): HostScope {
+  const handles = new Map<number, HostValue>();
+  const remember = (value: HostValue) => collectHandleRefs(value, handles);
   return {
     async roots() {
       const value = await host.roots();
       remember(value);
       return value;
     },
-    async call(handle, method, args = [], options = {}) {
+    async call(handle: HostValue, method: string, args: HostValue[] = [], options: Record<string, HostValue> = {}) {
       const value = await host.call({ handle, method, args, ...options });
       remember(value);
       return value;
     },
-    async index(field, handle) {
+    async index(field: string, handle?: HostValue) {
       const value = await host.index({ handle, field });
       remember(value);
       return value;
@@ -870,8 +1028,13 @@ export function createHostScope(host) {
   };
 }
 
-function formatSnapshotPage(stored, offset, pageSize, store) {
-  const notes = stored.notes.slice(offset, offset + pageSize).map((note, pageIndex) => ({
+function formatSnapshotPage(
+  stored: SnapshotEntry,
+  offset: number,
+  pageSize: number,
+  store: SnapshotStore
+) {
+  const notes = (stored.notes as HostValue[]).slice(offset, offset + pageSize).map((note: HostValue, pageIndex: number) => ({
     id: `${stored.contextId}:n:${offset + pageIndex}`,
     ...note,
   }));
@@ -901,25 +1064,31 @@ function formatSnapshotPage(stored, offset, pageSize, store) {
   };
 }
 
-function normalizeScope(scope) {
+function normalizeScope(scope: unknown): NormalizedSnapshotScope {
   if (scope === undefined) return { kind: "selection" };
-  if (!isRecord(scope) || !SNAPSHOT_SCOPE_KINDS.includes(scope.kind)) {
+  if (!isRecord(scope)) {
     throw codedError("INVALID_SCOPE", "scope.kind must be selection, project, or group");
   }
-  if (scope.kind === "group") {
-    if (!Number.isSafeInteger(scope.trackIndex) || scope.trackIndex < 0) {
+  const record = scope as Record<string, unknown>;
+  if (!SNAPSHOT_SCOPE_KINDS.includes(record.kind as string)) {
+    throw codedError("INVALID_SCOPE", "scope.kind must be selection, project, or group");
+  }
+  if (record.kind === "group") {
+    if (typeof record.trackIndex !== "number" || !Number.isSafeInteger(record.trackIndex) || record.trackIndex < 0) {
       throw codedError("INVALID_SCOPE", "group scope needs a non-negative trackIndex");
     }
-    if (!Number.isSafeInteger(scope.groupIndex) || scope.groupIndex < 0) {
+    if (typeof record.groupIndex !== "number" || !Number.isSafeInteger(record.groupIndex) || record.groupIndex < 0) {
       throw codedError("INVALID_SCOPE", "group scope needs a non-negative groupIndex");
     }
+    return { kind: "group", trackIndex: record.trackIndex, groupIndex: record.groupIndex };
   }
-  return scope;
+  return { kind: record.kind as "selection" | "project" };
 }
 
-function normalizePageSize(value) {
+function normalizePageSize(value: unknown): number {
   if (value === undefined) return SNAPSHOT_PAGE_SIZE_POLICY.default;
   if (
+    typeof value !== "number" ||
     !Number.isSafeInteger(value) ||
     value < SNAPSHOT_PAGE_SIZE_POLICY.minimum ||
     value > SNAPSHOT_PAGE_SIZE_POLICY.maximum

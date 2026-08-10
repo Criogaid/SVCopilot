@@ -4,6 +4,65 @@ import { canonicalClone, contentHash } from "../foundation/canonical-json.js";
 import { codedError } from "../foundation/coded-error.js";
 import { deepFreezeJsonValue as deepFreeze } from "../foundation/deep-freeze.js";
 
+export interface Artifact {
+  readonly id: string;
+  readonly kind: string;
+  readonly schemaVersion: string;
+  readonly contentHash: string;
+  readonly sessionId: string;
+  readonly sourceEpoch?: number;
+  readonly payload: unknown;
+  readonly metadata: unknown;
+  readonly createdAt: string;
+  readonly expiresAt: string;
+  readonly remainingLeaseSeconds: number;
+  readonly entryCount: number;
+  readonly totalBytes: number;
+}
+
+interface ArtifactQuotas {
+  defaultLeaseMs: number;
+  maxLeaseMs: number;
+  maxEntries: number;
+  maxArtifactBytes: number;
+  maxTotalBytes: number;
+}
+
+interface PlanLedger {
+  register(id: string, options: { ownerInstanceId: string | null }): void;
+}
+
+interface ArtifactStoreOptions {
+  now?: () => number;
+  quotas?: Partial<ArtifactQuotas>;
+  cursorSecret?: Buffer;
+  planLedger?: PlanLedger | null;
+}
+
+interface SealOptions {
+  kind: string;
+  schemaVersion?: string;
+  sessionId: string;
+  sourceEpoch?: number;
+  payload: unknown;
+  leaseMs?: number;
+  metadata?: unknown;
+}
+
+interface ResolveOptions {
+  artifactId: string;
+  expectedKind?: string;
+  expectedContentHash?: string;
+  sessionId: string;
+}
+
+interface CursorPayload {
+  artifactId: string;
+  contentHash: string;
+  view: string;
+  offset: number;
+}
+
 export const DEFAULT_ARTIFACT_PAGE_BYTES = 8 * 1024;
 export const MIN_ARTIFACT_PAGE_BYTES = 8 * 1024;
 export const MAX_ARTIFACT_PAGE_BYTES = 16 * 1024;
@@ -37,11 +96,11 @@ function createArtifactId() {
  * @param {object} artifact
  * @returns {string}
  */
-export function planReference(artifact) {
+export function planReference(artifact: Artifact): string {
   return artifact.id;
 }
 
-export function artifactReference(artifact) {
+export function artifactReference(artifact: Artifact) {
   const baseUri = `svcopilot://artifacts/${encodeURIComponent(artifact.id)}/${encodeURIComponent(
     artifact.contentHash
   )}`;
@@ -66,7 +125,7 @@ export function artifactReference(artifact) {
   });
 }
 
-export function artifactResourceView(artifact) {
+export function artifactResourceView(artifact: Artifact) {
   const reference = artifactReference(artifact);
   const descriptor = {
     ...reference,
@@ -89,6 +148,15 @@ export function artifactResourceView(artifact) {
 }
 
 export class ArtifactStore {
+  readonly now: () => number;
+  readonly quotas: ArtifactQuotas;
+  readonly cursorSecret: Buffer;
+  readonly planLedger: PlanLedger | null;
+  readonly entries: Map<string, Artifact>;
+  readonly expiredIds: Map<string, number>;
+  readonly payloadBytes: Map<string, Buffer>;
+  totalBytes: number;
+
   constructor({
     now = () => Date.now(),
     quotas = {},
@@ -98,7 +166,7 @@ export class ArtifactStore {
     // 而漏登记的 planRef 在 commit 时会被 UNKNOWN_PLAN_REF 拒绝——一个只在
     // 特定 planner 上出现的假故障。
     planLedger = null,
-  } = {}) {
+  }: ArtifactStoreOptions = {}) {
     this.now = now;
     this.quotas = { ...DEFAULT_ARTIFACT_QUOTAS, ...quotas };
     validateQuotas(this.quotas);
@@ -121,7 +189,7 @@ export class ArtifactStore {
   }
 
   // 分页读取的唯一字节来源：seal 时算好，release/过期时随条目一起丢弃。
-  _payloadBytes(artifact) {
+  _payloadBytes(artifact: Artifact): Buffer {
     const cached = this.payloadBytes.get(artifact.id);
     if (cached) return cached;
     const encoded = Buffer.from(JSON.stringify(artifact.payload), "utf8");
@@ -137,7 +205,7 @@ export class ArtifactStore {
     payload,
     leaseMs = this.quotas.defaultLeaseMs,
     metadata = {},
-  }) {
+  }: SealOptions): Artifact {
     if (typeof kind !== "string" || !kind) {
       throw codedError("INVALID_ARGUMENTS", "artifact.kind must be a non-empty string");
     }
@@ -203,7 +271,7 @@ export class ArtifactStore {
       remainingLeaseSeconds: Math.max(0, Math.floor((expiresAt - createdAt) / 1000)),
       entryCount: 1,
       totalBytes: bytes,
-    });
+    }) as Artifact;
 
     this.entries.set(id, artifact);
     // 缓存与 entries 同生命周期，_delete 里一并删除，避免释放后仍占住这份字节。
@@ -218,7 +286,7 @@ export class ArtifactStore {
     return artifact;
   }
 
-  resolve({ artifactId, expectedKind, expectedContentHash, sessionId }) {
+  resolve({ artifactId, expectedKind, expectedContentHash, sessionId }: ResolveOptions): Artifact {
     const artifact = this._getActive(artifactId, sessionId);
 
     if (expectedKind !== undefined && artifact.kind !== expectedKind) {
@@ -241,7 +309,7 @@ export class ArtifactStore {
     cursor = "start",
     view = "canonical-json",
     byteBudget = DEFAULT_ARTIFACT_PAGE_BYTES,
-  }) {
+  }: ResolveOptions & { cursor?: string; view?: string; byteBudget?: number }) {
     if (!Number.isSafeInteger(byteBudget) || byteBudget < 4 || byteBudget > 1024 * 1024) {
       throw codedError(
         "INVALID_ARGUMENTS",
@@ -296,7 +364,7 @@ export class ArtifactStore {
     sessionId,
     offset = 0,
     byteBudget = MAX_ARTIFACT_PAGE_BYTES,
-  }) {
+  }: Pick<ResolveOptions, "artifactId" | "sessionId"> & { offset?: number; byteBudget?: number }) {
     if (!Number.isSafeInteger(offset) || offset < 0) {
       throw codedError("INVALID_ARGUMENTS", "artifact offset must be a non-negative safe integer");
     }
@@ -336,7 +404,7 @@ export class ArtifactStore {
     };
   }
 
-  release({ artifactId, sessionId }) {
+  release({ artifactId, sessionId }: Pick<ResolveOptions, "artifactId" | "sessionId">): boolean {
     const artifact = this.entries.get(artifactId);
     if (!artifact) return false;
     if (artifact.sessionId !== sessionId) {
@@ -346,7 +414,7 @@ export class ArtifactStore {
     return true;
   }
 
-  _getActive(artifactId, sessionId) {
+  _getActive(artifactId: string, sessionId: string): Artifact {
     const artifact = this.entries.get(artifactId);
     if (!artifact) {
       if (this.expiredIds.has(artifactId)) {
@@ -377,7 +445,7 @@ export class ArtifactStore {
     }
   }
 
-  _delete(id) {
+  _delete(id: string): boolean {
     const artifact = this.entries.get(id);
     if (!artifact) return false;
     this.totalBytes -= artifact.totalBytes;
@@ -388,22 +456,23 @@ export class ArtifactStore {
     return true;
   }
 
-  _expire(id) {
+  _expire(id: string): boolean {
     if (!this._delete(id)) return false;
     this.expiredIds.set(id, this.now());
     while (this.expiredIds.size > this.quotas.maxEntries * 2) {
-      this.expiredIds.delete(this.expiredIds.keys().next().value);
+      const oldest = this.expiredIds.keys().next().value;
+      if (oldest !== undefined) this.expiredIds.delete(oldest);
     }
     return true;
   }
 
-  _encodeCursor(payload) {
+  _encodeCursor(payload: CursorPayload): string {
     const body = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
     const signature = createHmac("sha256", this.cursorSecret).update(body).digest("base64url");
     return `${body}.${signature}`;
   }
 
-  _decodeCursor(cursor, expected) {
+  _decodeCursor(cursor: string, expected: Omit<CursorPayload, "offset">): number {
     if (typeof cursor !== "string" || !cursor.includes(".")) {
       throw codedError("ARTIFACT_CURSOR_INVALID", "artifact cursor is malformed");
     }
@@ -424,25 +493,27 @@ export class ArtifactStore {
     ) {
       throw codedError("ARTIFACT_CURSOR_INVALID", "artifact cursor signature is invalid");
     }
-    let decoded;
+    let decoded: unknown;
     try {
       decoded = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
     } catch {
       throw codedError("ARTIFACT_CURSOR_INVALID", "artifact cursor payload is malformed");
     }
     if (
-      decoded?.artifactId !== expected.artifactId ||
-      decoded?.contentHash !== expected.contentHash ||
-      decoded?.view !== expected.view ||
-      !Number.isSafeInteger(decoded?.offset)
+      decoded === null ||
+      typeof decoded !== "object" ||
+      (decoded as Partial<CursorPayload>).artifactId !== expected.artifactId ||
+      (decoded as Partial<CursorPayload>).contentHash !== expected.contentHash ||
+      (decoded as Partial<CursorPayload>).view !== expected.view ||
+      !Number.isSafeInteger((decoded as Partial<CursorPayload>).offset)
     ) {
       throw codedError("ARTIFACT_CURSOR_INVALID", "artifact cursor does not match this view");
     }
-    return decoded.offset;
+    return (decoded as CursorPayload).offset;
   }
 }
 
-function validateQuotas(quotas) {
+function validateQuotas(quotas: ArtifactQuotas): void {
   for (const [name, value] of Object.entries(quotas)) {
     if (!Number.isSafeInteger(value) || value <= 0) {
       throw new TypeError(`artifact quota ${name} must be a positive safe integer`);
@@ -453,11 +524,11 @@ function validateQuotas(quotas) {
   }
 }
 
-function isUtf8ContinuationByte(value) {
+function isUtf8ContinuationByte(value: number): boolean {
   return (value & 0xc0) === 0x80;
 }
 
-function sliceUtf8Page(payloadBytes, offset, byteBudget) {
+function sliceUtf8Page(payloadBytes: Buffer, offset: number, byteBudget: number) {
   let nextOffset = Math.min(offset + byteBudget, payloadBytes.length);
   if (nextOffset < payloadBytes.length) {
     while (nextOffset > offset && isUtf8ContinuationByte(payloadBytes[nextOffset])) {

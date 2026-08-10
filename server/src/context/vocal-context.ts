@@ -18,7 +18,10 @@
 // details.tool + details.arguments —— 调用方照抄即可拿到该 section 的完整明细。
 
 import { ComputedPitchCompareService } from "../domains/pitch/computed-pitch-compare.js";
-import { artifactReference } from "../artifacts/artifact-store.js";
+import {
+  artifactReference,
+  type ArtifactStore,
+} from "../artifacts/artifact-store.js";
 import { assertKnownKeys } from "../contracts/assert-known-keys.js";
 import { LyricProsodyService } from "../domains/lyrics/lyric-prosody.js";
 import { PhraseAnalysisService } from "../domains/analysis/phrase-analysis.js";
@@ -26,8 +29,14 @@ import { normalizePhraseGapQuarter } from "../domains/analysis/phrase-segmentati
 import { project, registerProjection } from "../mcp/response-projection.js";
 import { ServiceTiming } from "../foundation/service-timing.js";
 import { StyleProfileService } from "../domains/analysis/style-profile.js";
-import { unknownContextError } from "./snapshot.js";
-import { selectOccurrenceByOrdinal } from "./scope-source.js";
+import {
+  unknownContextError,
+  type SnapshotStore,
+} from "./snapshot.js";
+import {
+  selectOccurrenceByOrdinal,
+  type RangeOccurrence,
+} from "./scope-source.js";
 import { codedError } from "../foundation/coded-error.js";
 import { isRecord } from "../contracts/value-shape.js";
 
@@ -45,6 +54,108 @@ export const VOCAL_CONTEXT_BUDGET_POLICY = Object.freeze({
   anomalySegments: Object.freeze({ minimum: 1, maximum: 200, default: 20 }),
   bytes: Object.freeze({ minimum: 8192, maximum: 200000, default: 60000 }),
 });
+
+type SectionName = "phrase" | "prosody" | "style" | "computedPitch";
+
+interface VocalWarning {
+  code: string;
+  message: string;
+}
+
+interface VocalBudgets {
+  issues: number;
+  perNote: number;
+  anomalySegments: number;
+  bytes: number;
+}
+
+interface VocalInput {
+  contextId: string;
+  occurrence?: number;
+  include: SectionName[];
+  phraseGapQuarter: number;
+  budgets: VocalBudgets;
+}
+
+interface AnalysisRecord extends Record<string, unknown> {
+  status?: string;
+  code?: string;
+  source?: string;
+  severity?: string;
+  authority?: string;
+  startBlick?: number;
+  endBlick?: number;
+  peakAbsCent?: number;
+  note?: unknown;
+  notes?: unknown[];
+  sections?: Record<string, AnalysisRecord | null>;
+}
+
+interface AnalyzerResult extends AnalysisRecord {
+  key?: AnalysisRecord & { candidates?: AnalysisRecord[] };
+  phrases?: AnalysisRecord;
+  statistics?: AnalysisRecord;
+  warnings?: AnalysisRecord[];
+  issues?: AnalysisRecord[];
+  summary?: AnalysisRecord;
+  coverage?: unknown;
+  targets?: AnalysisRecord[];
+  targetCount?: number;
+  anomalySegments?: AnalysisRecord & { items?: AnalysisRecord[] };
+  perNote?: unknown[];
+}
+
+interface SectionResult extends AnalysisRecord {
+  status: string;
+  authority: string;
+  summary?: unknown;
+  reason?: AnalysisRecord;
+  remedy?: string;
+  details: AnalysisRecord;
+  issues?: AnalysisRecord[];
+  anomalySegments?: AnalysisRecord[];
+}
+
+type SectionMap = Record<string, SectionResult>;
+
+interface VocalTarget {
+  contextId: string;
+  occurrence: number;
+  captureRange: AnalysisRecord;
+  publicOccurrence: {
+    occurrence: number;
+    trackIndex?: number;
+    groupIndex?: number;
+    targetGroupUuid?: string | null;
+  };
+}
+
+interface VocalCanonical {
+  sections: SectionMap;
+  summary: AnalysisRecord;
+  topFindings: AnalysisRecord[];
+  nextSteps: AnalysisRecord[];
+}
+
+interface VocalServiceOptions {
+  store?: SnapshotStore;
+  now?: () => number;
+  artifactStore?: ArtifactStore | null;
+  sessionId?: string | null;
+}
+
+interface AnalyzerOptions {
+  store: SnapshotStore;
+  now: () => number;
+}
+
+interface SectionRunner {
+  phase: string;
+  tool: string;
+  argumentsFor(input: VocalInput, target: VocalTarget): AnalysisRecord;
+  run(service: VocalContextAnalysisService, args: AnalysisRecord): Promise<AnalyzerResult>;
+  summarize(result: AnalyzerResult, input: VocalInput): AnalysisRecord;
+}
 
 const PROVENANCE = Object.freeze({
   composition: "reuses_existing_analyzers_adds_no_new_musical_authority",
@@ -84,7 +195,7 @@ const FATAL_CODES = new Set([
 ]);
 
 registerProjection(PROJECTION_KIND, {
-  summarize: (canonical) => ({
+  summarize: (canonical: VocalCanonical) => ({
     sectionIndex: Object.fromEntries(
       Object.entries(canonical.sections).map(([name, section]) => [
         name,
@@ -102,26 +213,46 @@ registerProjection(PROJECTION_KIND, {
     topFindings: canonical.topFindings,
     nextSteps: canonical.nextSteps,
   }),
-  chooseRepresentativeItems: (canonical) => ({ sections: canonical.sections }),
-  paginateDetail: (_canonical, options) =>
+  chooseRepresentativeItems: (canonical: VocalCanonical) => ({ sections: canonical.sections }),
+  paginateDetail: (_canonical: VocalCanonical, options: { artifactRef?: unknown }) =>
     options.artifactRef ? { detailRef: options.artifactRef } : {},
 });
 
 export class VocalContextAnalysisService {
-  constructor({ store, now = () => Date.now(), artifactStore = null, sessionId = null } = {}) {
+  readonly store: SnapshotStore;
+  readonly now: () => number;
+  readonly artifactStore: ArtifactStore | null;
+  readonly sessionId: string | null;
+  readonly phrase: InstanceType<typeof PhraseAnalysisService>;
+  readonly prosody: InstanceType<typeof LyricProsodyService>;
+  readonly style: InstanceType<typeof StyleProfileService>;
+  readonly computedPitch: InstanceType<typeof ComputedPitchCompareService>;
+
+  constructor(
+    { store, now = () => Date.now(), artifactStore = null, sessionId = null }: VocalServiceOptions = {}
+  ) {
     if (!store) throw new Error("VocalContextAnalysisService requires the shared SnapshotStore");
     this.store = store;
     this.now = now;
     this.artifactStore = artifactStore;
     this.sessionId = sessionId;
     // 复用既有分析器实例：它们本身无状态（只读 store），共享安全。
-    this.phrase = new PhraseAnalysisService({ store, now });
-    this.prosody = new LyricProsodyService({ store, now });
-    this.style = new StyleProfileService({ store, now });
-    this.computedPitch = new ComputedPitchCompareService({ store, now });
+    const analyzerOptions: AnalyzerOptions = { store, now };
+    this.phrase = new (PhraseAnalysisService as unknown as new (
+      options: AnalyzerOptions
+    ) => InstanceType<typeof PhraseAnalysisService>)(analyzerOptions);
+    this.prosody = new (LyricProsodyService as unknown as new (
+      options: AnalyzerOptions
+    ) => InstanceType<typeof LyricProsodyService>)(analyzerOptions);
+    this.style = new (StyleProfileService as unknown as new (
+      options: AnalyzerOptions
+    ) => InstanceType<typeof StyleProfileService>)(analyzerOptions);
+    this.computedPitch = new (ComputedPitchCompareService as unknown as new (
+      options: AnalyzerOptions
+    ) => InstanceType<typeof ComputedPitchCompareService>)(analyzerOptions);
   }
 
-  async analyze(request = {}) {
+  async analyze(request: unknown = {}) {
     const timer = new ServiceTiming({
       now: this.now,
       phaseNames: ["phraseMs", "prosodyMs", "styleMs", "computedPitchMs"],
@@ -129,12 +260,12 @@ export class VocalContextAnalysisService {
     const input = normalizeRequest(request);
     // 纯内存服务：不进入协调器；coordinatorQueueMs/operationMs 恒 0，如实报告。
     timer.requestCoordinator();
-    const warnings = [];
+    const warnings: VocalWarning[] = [];
 
     // 先解析目标 occurrence：请求级错误必须整体失败，而不是四个 section 各报一次。
     const target = resolveTarget(this.store, input);
 
-    const sections = {};
+    const sections: SectionMap = {};
     for (const name of input.include) {
       sections[name] = await runSection(this, name, input, target, timer, warnings);
     }
@@ -164,7 +295,7 @@ export class VocalContextAnalysisService {
       } catch (error) {
         warnings.push({
           code: "ARTIFACT_SEAL_FAILED",
-          message: `Failed to seal vocal-context detail artifact: ${error.message}`,
+          message: `Failed to seal vocal-context detail artifact: ${error instanceof Error ? error.message : String(error)}`,
         });
       }
     }
@@ -197,7 +328,7 @@ export class VocalContextAnalysisService {
 
 // ---------- 目标解析 ----------
 
-function resolveTarget(store, input) {
+function resolveTarget(store: SnapshotStore, input: VocalInput): VocalTarget {
   const stored = store.get(input.contextId);
   if (!stored) {
     throw unknownContextError(store, input.contextId);
@@ -208,8 +339,8 @@ function resolveTarget(store, input) {
       'sv_analyze_vocal_context needs a range context from sv_snapshot_range with include ["notes"]'
     );
   }
-  const { occurrence, ordinal } = selectOccurrenceByOrdinal(
-    stored.context.occurrences,
+  const { occurrence, ordinal } = selectOccurrenceByOrdinal<RangeOccurrence>(
+    stored.context.occurrences as RangeOccurrence[],
     input.occurrence,
     {
       eligible: (item) =>
@@ -226,7 +357,7 @@ function resolveTarget(store, input) {
     // 复合分析把同一个 target 转发给四个分析器，因此这里存的必须是它们如今接受的
     // 身份：ordinal。存字符串 id 会让每个 argumentsFor 各自再翻译一次。
     occurrence: ordinal,
-    captureRange: stored.context.range,
+    captureRange: (stored.context.range ?? {}) as AnalysisRecord,
     publicOccurrence: {
       occurrence: ordinal,
       trackIndex: occurrence.trackIndex,
@@ -238,7 +369,7 @@ function resolveTarget(store, input) {
 
 // ---------- section 执行 ----------
 
-const SECTION_RUNNERS = {
+const SECTION_RUNNERS: Record<SectionName, SectionRunner> = {
   phrase: {
     phase: "phraseMs",
     tool: "sv_analyze_phrase",
@@ -248,7 +379,8 @@ const SECTION_RUNNERS = {
       include: ["key", "phrases", "statistics"],
       phraseGapQuarter: input.phraseGapQuarter,
     }),
-    run: (service, args) => service.phrase.analyze(args),
+    run: async (service: VocalContextAnalysisService, args: AnalysisRecord) =>
+      service.phrase.analyze(args) as Promise<AnalyzerResult>,
     summarize: summarizePhrase,
   },
   prosody: {
@@ -258,7 +390,8 @@ const SECTION_RUNNERS = {
       contextId: target.contextId,
       occurrence: target.occurrence,
     }),
-    run: (service, args) => service.prosody.validate(args),
+    run: async (service: VocalContextAnalysisService, args: AnalysisRecord) =>
+      service.prosody.validate(args) as Promise<AnalyzerResult>,
     summarize: summarizeProsody,
   },
   style: {
@@ -268,7 +401,8 @@ const SECTION_RUNNERS = {
       targets: [{ contextId: target.contextId, occurrence: target.occurrence }],
       phraseGapQuarter: input.phraseGapQuarter,
     }),
-    run: (service, args) => service.style.profile(args),
+    run: async (service: VocalContextAnalysisService, args: AnalysisRecord) =>
+      service.style.profile(args) as Promise<AnalyzerResult>,
     summarize: summarizeStyle,
   },
   computedPitch: {
@@ -279,12 +413,20 @@ const SECTION_RUNNERS = {
       contextId: target.contextId,
       occurrence: target.occurrence,
     }),
-    run: (service, args) => service.computedPitch.compare(args),
+    run: async (service: VocalContextAnalysisService, args: AnalysisRecord) =>
+      service.computedPitch.compare(args) as Promise<AnalyzerResult>,
     summarize: summarizeComputedPitch,
   },
 };
 
-async function runSection(service, name, input, target, timer, warnings) {
+async function runSection(
+  service: VocalContextAnalysisService,
+  name: SectionName,
+  input: VocalInput,
+  target: VocalTarget,
+  timer: ServiceTiming,
+  warnings: VocalWarning[]
+): Promise<SectionResult> {
   const runner = SECTION_RUNNERS[name];
   const args = runner.argumentsFor(input, target);
   try {
@@ -297,7 +439,8 @@ async function runSection(service, name, input, target, timer, warnings) {
       details: { tool: runner.tool, arguments: args },
     };
   } catch (error) {
-    const code = typeof error?.code === "string" ? error.code : "ANALYSIS_FAILED";
+    const errorRecord = isRecord(error) ? error : null;
+    const code = typeof errorRecord?.code === "string" ? errorRecord.code : "ANALYSIS_FAILED";
     // 请求级错误（未知 context/occurrence、歧义）必须整体失败：让它伪装成
     // "某个 section 数据不足"会误导模型继续基于半份结果决策。
     if (FATAL_CODES.has(code)) throw error;
@@ -314,14 +457,14 @@ async function runSection(service, name, input, target, timer, warnings) {
       status,
       authority: runner.tool,
       reason: { code, message: error instanceof Error ? error.message : String(error) },
-      ...(error?.details !== undefined ? { detail: error.details } : {}),
+      ...(errorRecord?.details !== undefined ? { detail: errorRecord.details } : {}),
       remedy: remedyFor(name, code),
       details: { tool: runner.tool, arguments: args },
     };
   }
 }
 
-function remedyFor(section, code) {
+function remedyFor(section: SectionName, code: string): string {
   if (code === "NOTES_NOT_CAPTURED") {
     return 'Re-run sv_snapshot_range with include ["notes"].';
   }
@@ -348,7 +491,7 @@ function remedyFor(section, code) {
 
 // ---------- 各 section 摘要（只搬运原分析器结论，不重新判断） ----------
 
-function summarizePhrase(result) {
+function summarizePhrase(result: AnalyzerResult): AnalysisRecord {
   const candidates = result.key?.candidates ?? [];
   const best = candidates[0] ?? null;
   const runnerUp = candidates[1] ?? null;
@@ -376,7 +519,7 @@ function summarizePhrase(result) {
   };
 }
 
-function summarizeProsody(result, input) {
+function summarizeProsody(result: AnalyzerResult, input: VocalInput): AnalysisRecord {
   const issues = result.issues ?? [];
   return {
     summary: {
@@ -393,7 +536,7 @@ function summarizeProsody(result, input) {
   };
 }
 
-function summarizeStyle(result) {
+function summarizeStyle(result: AnalyzerResult): AnalysisRecord {
   if (
     !Array.isArray(result.targets) ||
     result.targets.length === 0 ||
@@ -425,7 +568,10 @@ function summarizeStyle(result) {
   };
 }
 
-function summarizeComputedPitch(result, input) {
+function summarizeComputedPitch(
+  result: AnalyzerResult,
+  input: VocalInput
+): AnalysisRecord {
   const anomalies = result.anomalySegments?.items ?? [];
   return {
     summary: {
@@ -455,8 +601,11 @@ function summarizeComputedPitch(result, input) {
 
 const SEVERITY_RANK = { error: 0, warning: 1, info: 2 };
 
-function collectFindings(sections, input) {
-  const findings = [];
+function collectFindings(
+  sections: SectionMap,
+  _input: VocalInput
+): AnalysisRecord[] {
+  const findings: AnalysisRecord[] = [];
   const prosody = sections.prosody;
   if (prosody?.status === "succeeded") {
     for (const issue of prosody.issues ?? []) {
@@ -487,15 +636,17 @@ function collectFindings(sections, input) {
     }
   }
   findings.sort((a, b) => {
-    const rank = (SEVERITY_RANK[a.severity] ?? 3) - (SEVERITY_RANK[b.severity] ?? 3);
+    const rank =
+      (SEVERITY_RANK[a.severity as keyof typeof SEVERITY_RANK] ?? 3) -
+      (SEVERITY_RANK[b.severity as keyof typeof SEVERITY_RANK] ?? 3);
     if (rank !== 0) return rank;
     return (a.startBlick ?? 0) - (b.startBlick ?? 0);
   });
   return findings;
 }
 
-function summarize(sections, findings) {
-  const byStatus = {};
+function summarize(sections: SectionMap, findings: AnalysisRecord[]): AnalysisRecord {
+  const byStatus: Record<string, string> = {};
   for (const [name, section] of Object.entries(sections)) {
     byStatus[name] = section.status;
   }
@@ -516,8 +667,12 @@ function summarize(sections, findings) {
   };
 }
 
-function nextSteps(sections, findings, target) {
-  const steps = [];
+function nextSteps(
+  sections: SectionMap,
+  findings: AnalysisRecord[],
+  target: VocalTarget
+): AnalysisRecord[] {
+  const steps: AnalysisRecord[] = [];
   const pitch = sections.computedPitch;
   if (pitch?.status === "not_captured") {
     const from = snapshotMusicalPoint(target.captureRange?.from);
@@ -559,6 +714,7 @@ function nextSteps(sections, findings, target) {
   const specialLyricChainFindings = findings.filter(
     (finding) =>
       finding.source === "prosody" &&
+      typeof finding.code === "string" &&
       ["ORPHAN_PLUS", "ORPHAN_PHONATION_CONTINUATION", "SYLLABLE_CHAIN_GAP", "SYLLABLE_CHAIN_OVERLAP"].includes(
         finding.code
       )
@@ -607,8 +763,13 @@ function nextSteps(sections, findings, target) {
   return steps;
 }
 
-function snapshotMusicalPoint(point) {
-  if (!isRecord(point) || !Number.isSafeInteger(point.bar) || point.bar < 1) {
+function snapshotMusicalPoint(point: unknown) {
+  if (
+    !isRecord(point) ||
+    typeof point.bar !== "number" ||
+    !Number.isSafeInteger(point.bar) ||
+    point.bar < 1
+  ) {
     throw codedError(
       "INVALID_CONTEXT",
       "range context is missing the musical boundaries needed to recapture computed pitch"
@@ -624,12 +785,20 @@ function snapshotMusicalPoint(point) {
   };
 }
 
-function snapshotBlickRange(range) {
-  const fromBlick = range?.from?.blick;
-  const toBlick = range?.to?.blick;
+function snapshotBlickRange(range: unknown) {
+  if (!isRecord(range) || !isRecord(range.from) || !isRecord(range.to)) {
+    throw codedError(
+      "INVALID_CONTEXT",
+      "range context is missing the BLICK boundaries needed for audition"
+    );
+  }
+  const fromBlick = range.from.blick;
+  const toBlick = range.to.blick;
   if (
+    typeof fromBlick !== "number" ||
     !Number.isSafeInteger(fromBlick) ||
     fromBlick < 0 ||
+    typeof toBlick !== "number" ||
     !Number.isSafeInteger(toBlick) ||
     toBlick <= fromBlick
   ) {
@@ -643,7 +812,11 @@ function snapshotBlickRange(range) {
 
 // ---------- 预算 ----------
 
-function applyByteBudget(response, input, warnings) {
+function applyByteBudget(
+  response: AnalysisRecord & { sections?: SectionMap },
+  input: VocalInput,
+  warnings: VocalWarning[]
+) {
   const size = Buffer.byteLength(JSON.stringify(response), "utf8");
   if (size <= input.budgets.bytes) return response;
   if (!response.sections) return response;
@@ -666,7 +839,7 @@ function applyByteBudget(response, input, warnings) {
 
 // ---------- 请求校验 ----------
 
-function normalizeRequest(request) {
+function normalizeRequest(request: unknown): VocalInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(
     request,
@@ -676,47 +849,58 @@ function normalizeRequest(request) {
   if (typeof request.contextId !== "string" || request.contextId.length === 0) {
     throw codedError("INVALID_ARGUMENTS", "contextId must be a non-empty string");
   }
+  const occurrence = request.occurrence;
   if (
-    request.occurrence !== undefined &&
-    (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0)
+    occurrence !== undefined &&
+    (typeof occurrence !== "number" || !Number.isSafeInteger(occurrence) || occurrence < 0)
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",
       "occurrence must be a non-negative occurrence ordinal when provided"
     );
   }
-  let include = VOCAL_CONTEXT_SECTIONS;
+  let include: SectionName[] = [...VOCAL_CONTEXT_SECTIONS] as SectionName[];
   if (request.include !== undefined) {
     if (!Array.isArray(request.include) || request.include.length === 0) {
       throw codedError("INVALID_ARGUMENTS", "include must be a non-empty array when provided");
     }
-    const seen = new Set();
+    const seen = new Set<SectionName>();
     for (const name of request.include) {
-      if (!VOCAL_CONTEXT_SECTIONS.includes(name)) {
+      if (typeof name !== "string" || !VOCAL_CONTEXT_SECTIONS.includes(name)) {
         throw codedError(
           "INVALID_ARGUMENTS",
           `include contains an unknown section: ${String(name)}; expected ${VOCAL_CONTEXT_SECTIONS.join(", ")}`
         );
       }
-      if (seen.has(name)) {
+      const sectionName = name as SectionName;
+      if (seen.has(sectionName)) {
         throw codedError("INVALID_ARGUMENTS", `include contains a duplicate section: ${name}`);
       }
-      seen.add(name);
+      seen.add(sectionName);
     }
     // 固定顺序输出，保证同一请求逐字节确定性。
-    include = VOCAL_CONTEXT_SECTIONS.filter((name) => seen.has(name));
+    include = VOCAL_CONTEXT_SECTIONS.filter((name) => seen.has(name as SectionName)) as SectionName[];
   }
   const phraseGapQuarter = normalizePhraseGapQuarter(request.phraseGapQuarter);
-  const budgets = Object.fromEntries(
-    Object.entries(VOCAL_CONTEXT_BUDGET_POLICY).map(([key, policy]) => [key, policy.default])
-  );
+  const budgets: VocalBudgets = {
+    issues: VOCAL_CONTEXT_BUDGET_POLICY.issues.default,
+    perNote: VOCAL_CONTEXT_BUDGET_POLICY.perNote.default,
+    anomalySegments: VOCAL_CONTEXT_BUDGET_POLICY.anomalySegments.default,
+    bytes: VOCAL_CONTEXT_BUDGET_POLICY.bytes.default,
+  };
   if (request.budgets !== undefined) {
     if (!isRecord(request.budgets)) throw codedError("INVALID_ARGUMENTS", "budgets must be an object");
     assertKnownKeys(request.budgets, Object.keys(VOCAL_CONTEXT_BUDGET_POLICY), "budgets");
-    for (const [key, policy] of Object.entries(VOCAL_CONTEXT_BUDGET_POLICY)) {
+    for (const key of Object.keys(VOCAL_CONTEXT_BUDGET_POLICY) as Array<keyof VocalBudgets>) {
+      const policy = VOCAL_CONTEXT_BUDGET_POLICY[key];
       const value = request.budgets[key];
       if (value === undefined) continue;
-      if (!Number.isSafeInteger(value) || value < policy.minimum || value > policy.maximum) {
+      if (
+        typeof value !== "number" ||
+        !Number.isSafeInteger(value) ||
+        value < policy.minimum ||
+        value > policy.maximum
+      ) {
         throw codedError(
           "INVALID_ARGUMENTS",
           `budgets.${key} must be an integer between ${policy.minimum} and ${policy.maximum}`
@@ -729,7 +913,7 @@ function normalizeRequest(request) {
   // 不再由调用方用 responseMode 挑档——那让同一个请求有三种返回形状，而模型得先猜一个。
   return {
     contextId: request.contextId,
-    occurrence: request.occurrence,
+    occurrence,
     include,
     phraseGapQuarter,
     budgets,

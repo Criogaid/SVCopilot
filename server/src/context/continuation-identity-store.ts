@@ -21,13 +21,23 @@
 /** 默认上限，与收敛前三处各自的 MAX_CONTINUATION_IDENTITIES 一致。 */
 export const DEFAULT_MAX_CONTINUATION_IDENTITIES = 256;
 
-export class ContinuationIdentityStore {
+interface ContinuationIdentityStoreOptions {
+  now?: () => number;
+  maxEntries?: number;
+}
+
+type ContinuationEntry<Payload extends object> = Payload & { expiresAt: number };
+
+export class ContinuationIdentityStore<Payload extends object = Record<string, unknown>> {
+  readonly now: () => number;
+  readonly maxEntries: number;
+  readonly entries: Map<string, ContinuationEntry<Payload>>;
   /**
    * @param {object} options
    * @param {() => number} options.now - 当前时间源（毫秒），便于测试注入。
    * @param {number} [options.maxEntries] - 上限项数，超出后淘汰最早写入项。
    */
-  constructor({ now, maxEntries = DEFAULT_MAX_CONTINUATION_IDENTITIES } = {}) {
+  constructor({ now, maxEntries = DEFAULT_MAX_CONTINUATION_IDENTITIES }: ContinuationIdentityStoreOptions = {}) {
     if (typeof now !== "function") {
       throw new TypeError("ContinuationIdentityStore requires a now() function");
     }
@@ -57,7 +67,7 @@ export class ContinuationIdentityStore {
    * @param {string|null|undefined} key
    * @returns {object|null}
    */
-  get(key) {
+  get(key: string | null | undefined): ContinuationEntry<Payload> | null {
     if (typeof key !== "string") return null;
     return this.entries.get(key) ?? null;
   }
@@ -71,13 +81,14 @@ export class ContinuationIdentityStore {
    * @param {number} expiresAt - 毫秒时间戳。
    * @returns {boolean} 是否真的记录了。
    */
-  remember(key, payload, expiresAt) {
+  remember(key: string, payload: Payload, expiresAt: number): boolean {
     if (typeof key !== "string") return false;
     if (!Number.isFinite(expiresAt) || expiresAt <= this.now()) return false;
     this.entries.delete(key);
     this.entries.set(key, { ...payload, expiresAt });
     while (this.entries.size > this.maxEntries) {
-      this.entries.delete(this.entries.keys().next().value);
+      const oldest = this.entries.keys().next().value;
+      if (oldest !== undefined) this.entries.delete(oldest);
     }
     return true;
   }

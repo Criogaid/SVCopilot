@@ -1,6 +1,14 @@
 import { assertKnownKeys } from "../contracts/assert-known-keys.js";
-import { createHostScope, unknownContextError } from "./snapshot.js";
-import { selectOccurrenceByOrdinal } from "./scope-source.js";
+import {
+  createHostScope,
+  unknownContextError,
+  type ExclusiveSession,
+  type HostScope,
+  type HostValue,
+  type SnapshotEntry,
+  type SnapshotStore,
+} from "./snapshot.js";
+import { selectOccurrenceByOrdinal, type RangeOccurrence } from "./scope-source.js";
 import { toExternalHostIndex } from "../host/protocol/host-index.js";
 import { codedError } from "../foundation/coded-error.js";
 import { isRecord } from "../contracts/value-shape.js";
@@ -20,6 +28,45 @@ import { isRecord } from "../contracts/value-shape.js";
 export const SELECTION_OPERATIONS = Object.freeze(["clear", "select", "add", "remove"]);
 export const MAX_SELECTION_NOTE_IDS = 200;
 
+type SelectionOperation = "clear" | "select" | "add" | "remove";
+
+interface SelectionWarning {
+  code: string;
+  message: string;
+}
+
+type SelectionRequest =
+  | { operation: "clear" }
+  | {
+      operation: Exclude<SelectionOperation, "clear">;
+      contextId: string;
+      occurrence?: number;
+      notes: number[];
+      indexInGroup?: undefined;
+    }
+  | {
+      operation: Exclude<SelectionOperation, "clear">;
+      indexInGroup: number[];
+      contextId?: undefined;
+      occurrence?: undefined;
+      notes?: undefined;
+    };
+
+interface SnapshotLookup {
+  store: SnapshotStore;
+}
+
+interface SelectionServiceOptions {
+  snapshotService?: SnapshotLookup;
+  now?: () => number;
+}
+
+interface HostResult {
+  action: string;
+  indexInGroup?: number;
+  hostReturn: HostValue;
+}
+
 const PROVENANCE = Object.freeze({
   changedBasis: "read_back_before_after_comparison_not_host_boolean",
   hostBooleanReliability: "unreliable_observed_state_change_with_false_return",
@@ -28,18 +75,25 @@ const PROVENANCE = Object.freeze({
 });
 
 export class SelectionService {
-  constructor(session, { snapshotService, now = () => Date.now() } = {}) {
+  readonly session: ExclusiveSession;
+  readonly snapshotService: SnapshotLookup;
+  readonly now: () => number;
+
+  constructor(
+    session: ExclusiveSession,
+    { snapshotService, now = () => Date.now() }: SelectionServiceOptions = {}
+  ) {
     if (!snapshotService) throw new Error("SelectionService requires the SnapshotService");
     this.session = session;
     this.snapshotService = snapshotService;
     this.now = now;
   }
 
-  async setSelection(request) {
+  async setSelection(request: unknown) {
     const input = normalizeRequest(request);
     return this.session.withExclusive(async (host) => {
       const scope = createHostScope(host);
-      const warnings = [];
+      const warnings: SelectionWarning[] = [];
       try {
         const roots = await scope.roots();
         const selection = await scope.call(roots.mainEditor, "getSelection", [], {
@@ -100,13 +154,13 @@ export class SelectionService {
 
 // ---------- 宿主读写 ----------
 
-async function readSelectedIndices(scope, selection) {
+async function readSelectedIndices(scope: HostScope, selection: HostValue): Promise<number[]> {
   const notes = await scope.call(selection, "getSelectedNotes", [], {
     resultFormat: "typed-v2",
     resultShape: "array",
     inferredType: "Note",
   });
-  const indices = [];
+  const indices: number[] = [];
   for (const note of Array.isArray(notes) ? notes : []) {
     if (!note) continue;
     const native = await scope.call(note, "getIndexInParent");
@@ -115,8 +169,14 @@ async function readSelectedIndices(scope, selection) {
   return indices.sort((left, right) => left - right);
 }
 
-async function applyOperation(scope, selection, target, input, positions) {
-  const results = [];
+async function applyOperation(
+  scope: HostScope,
+  selection: HostValue,
+  target: HostValue,
+  input: SelectionRequest,
+  positions: number[]
+): Promise<HostResult[]> {
+  const results: HostResult[] = [];
   if (input.operation === "clear") {
     const hostReturn = await scope.call(selection, "clearNotes");
     results.push({ action: "clearNotes", hostReturn });
@@ -136,8 +196,8 @@ async function applyOperation(scope, selection, target, input, positions) {
   return results;
 }
 
-async function describeNotes(scope, target, indices) {
-  const notes = [];
+async function describeNotes(scope: HostScope, target: HostValue, indices: number[]) {
+  const notes: Array<Record<string, HostValue>> = [];
   for (const position of indices) {
     const note = await scope.call(target, "getNote", [position + 1], { inferredType: "Note" });
     notes.push({
@@ -153,18 +213,24 @@ async function describeNotes(scope, target, indices) {
 
 // ---------- 目标解析 ----------
 
-async function resolvePositions(service, input, scope, target, warnings) {
-  const noteCount = await scope.call(target, "getNumNotes");
-  const positions = [];
+async function resolvePositions(
+  service: SelectionService,
+  input: Exclude<SelectionRequest, { operation: "clear" }>,
+  scope: HostScope,
+  target: HostValue,
+  warnings: SelectionWarning[]
+): Promise<number[]> {
+  const noteCount = await scope.call(target, "getNumNotes") as number;
+  const positions: number[] = [];
   if (input.contextId !== undefined) {
     const stored = service.snapshotService.store.get(input.contextId);
     if (!stored) {
       throw unknownContextError(service.snapshotService.store, input.contextId);
     }
-    let rangeOccurrence = null;
+    let rangeOccurrence: RangeOccurrence | null = null;
     if (stored.context?.kind === "range") {
-      rangeOccurrence = selectOccurrenceByOrdinal(
-        stored.context.occurrences,
+      rangeOccurrence = selectOccurrenceByOrdinal<RangeOccurrence>(
+        stored.context.occurrences as RangeOccurrence[],
         input.occurrence,
         {
           eligible: (item) =>
@@ -186,7 +252,7 @@ async function resolvePositions(service, input, scope, target, warnings) {
         "occurrence is only valid with a range snapshot context"
       );
     }
-    const expectedGroupUuids = new Set();
+    const expectedGroupUuids = new Set<string | null>();
     for (const noteIndex of input.notes) {
       const resolved = resolveContextNotePosition(stored, noteIndex, rangeOccurrence);
       positions.push(resolved.indexInGroup);
@@ -199,7 +265,7 @@ async function resolvePositions(service, input, scope, target, warnings) {
       );
     }
     const expectedGroupUuid = expectedGroupUuids.values().next().value;
-    const observedGroupUuid = await scope.call(target, "getUUID");
+    const observedGroupUuid = await scope.call(target, "getUUID") as string;
     if (observedGroupUuid !== expectedGroupUuid) {
       const error = codedError(
         "CURRENT_GROUP_MISMATCH",
@@ -232,8 +298,15 @@ async function resolvePositions(service, input, scope, target, warnings) {
 
 // context 内的引用一律是组内 index（§3.1）。本服务只作用于宿主"当前编辑组"，
 // 因此 occurrence 与当前组不一致时必须明确拒绝（组 UUID 比对在调用方完成）。
-function resolveContextNotePosition(stored, noteIndex, rangeOccurrence) {
+function resolveContextNotePosition(
+  stored: SnapshotEntry,
+  noteIndex: number,
+  rangeOccurrence: RangeOccurrence | null
+): { indexInGroup: number; targetGroupUuid: string | null } {
   if (stored.context?.kind === "range") {
+    if (!rangeOccurrence) {
+      throw codedError("INVALID_CONTEXT", "range context is missing its selected occurrence");
+    }
     const fingerprint = (rangeOccurrence?.noteFingerprints ?? []).find(
       (item) => item.indexInGroup === noteIndex
     );
@@ -255,7 +328,9 @@ function resolveContextNotePosition(stored, noteIndex, rangeOccurrence) {
   // group/selection 上下文：stored.notes 是捕获顺序，每项带自己的 indexInGroup。
   // 按 indexInGroup 查而不是按数组下标——快照可能只捕获了组内的一个子集，
   // 用下标会静默选中另一个音符。
-  const note = (stored.notes ?? []).find((item) => item.indexInGroup === noteIndex);
+  const note = (stored.notes as Array<{ indexInGroup: number }> | undefined)?.find(
+    (item) => item.indexInGroup === noteIndex
+  );
   if (!note || !Number.isSafeInteger(note.indexInGroup)) {
     throw codedError(
       "NOTE_NOT_IN_CONTEXT",
@@ -274,11 +349,11 @@ function resolveContextNotePosition(stored, noteIndex, rangeOccurrence) {
 
 // ---------- 请求校验 ----------
 
-function normalizeRequest(request) {
+function normalizeRequest(request: unknown): SelectionRequest {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(request, ["operation", "contextId", "occurrence", "notes", "indexInGroup"], "request");
   const operation = request.operation;
-  if (!SELECTION_OPERATIONS.includes(operation)) {
+  if (typeof operation !== "string" || !SELECTION_OPERATIONS.includes(operation)) {
     throw codedError("INVALID_ARGUMENTS", `operation must be one of ${SELECTION_OPERATIONS.join(", ")}`);
   }
   if (operation === "clear") {
@@ -287,7 +362,7 @@ function normalizeRequest(request) {
         throw codedError("INVALID_ARGUMENTS", `operation "clear" does not accept ${key}`);
       }
     }
-    return { operation };
+    return { operation: "clear" };
   }
   const hasNotes = request.notes !== undefined;
   const hasIndices = request.indexInGroup !== undefined;
@@ -304,7 +379,9 @@ function normalizeRequest(request) {
     assertIndexArray(request.notes, "notes");
     if (
       request.occurrence !== undefined &&
-      (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0)
+      (typeof request.occurrence !== "number" ||
+        !Number.isSafeInteger(request.occurrence) ||
+        request.occurrence < 0)
     ) {
       throw codedError(
         "INVALID_ARGUMENTS",
@@ -312,7 +389,7 @@ function normalizeRequest(request) {
       );
     }
     return {
-      operation,
+      operation: operation as Exclude<SelectionOperation, "clear">,
       contextId: request.contextId,
       occurrence: request.occurrence,
       notes: request.notes,
@@ -339,10 +416,13 @@ function normalizeRequest(request) {
       throw codedError("INVALID_ARGUMENTS", "indexInGroup entries must be non-negative integers");
     }
   }
-  return { operation, indexInGroup: request.indexInGroup };
+  return {
+    operation: operation as Exclude<SelectionOperation, "clear">,
+    indexInGroup: request.indexInGroup as number[],
+  };
 }
 
-function assertIndexArray(value, label) {
+function assertIndexArray(value: unknown, label: string): asserts value is number[] {
   if (!Array.isArray(value) || value.length === 0 || value.length > MAX_SELECTION_NOTE_IDS) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -350,12 +430,12 @@ function assertIndexArray(value, label) {
     );
   }
   for (const entry of value) {
-    if (!Number.isSafeInteger(entry) || entry < 0) {
+    if (typeof entry !== "number" || !Number.isSafeInteger(entry) || entry < 0) {
       throw codedError("INVALID_ARGUMENTS", `${label} entries must be non-negative integers`);
     }
   }
 }
 
-function sameIndices(left, right) {
+function sameIndices(left: number[], right: number[]): boolean {
   return left.length === right.length && left.every((value, index) => value === right[index]);
 }

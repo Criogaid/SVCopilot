@@ -1,4 +1,78 @@
 import { codedError } from "../foundation/coded-error.js";
+
+export interface NoteFingerprint extends Record<string, unknown> {
+  indexInGroup: number;
+}
+
+export interface RangeOccurrence extends Record<string, unknown> {
+  occurrence?: number;
+  trackIndex?: number;
+  groupIndex?: number;
+  targetGroupUuid?: string | null;
+  groupNoteCount?: number;
+  capturedNotes?: number;
+  timeOffsetBlick?: number;
+  sharedTargetOccurrences?: number[];
+  noteFingerprints?: NoteFingerprint[];
+  voiceParameters?: unknown;
+}
+
+export interface RangeContext extends Record<string, unknown> {
+  kind: "range";
+  occurrences: RangeOccurrence[];
+}
+
+export interface ScopeStoreEntry extends Record<string, unknown> {
+  contextId?: string;
+  epoch: number;
+  context: RangeContext;
+}
+
+export type ScopeSource =
+  | { kind: "snapshot"; stored: ScopeStoreEntry }
+  | { kind: "plan_capsule"; capsule: ScopeStoreEntry };
+
+export interface ResolvedMutationScope {
+  readonly sourceKind: "snapshot" | "plan_capsule";
+  readonly contextId: string | null;
+  readonly epoch: number;
+  readonly context: RangeContext;
+  readonly occurrence: RangeOccurrence;
+  readonly occurrenceOrdinal: number;
+  readonly noteByIndex: Map<number, NoteFingerprint>;
+  readonly groupNoteCount: number;
+  readonly sharedTargetOccurrences: number[];
+}
+
+interface ResolveMutationScopeOptions {
+  source?: ScopeSource;
+  occurrence?: number;
+  expectedEpoch?: number;
+  requireCapturedNotes?: boolean;
+  allowEmptyGroup?: boolean;
+}
+
+interface OccurrenceSelectionOptions<T> {
+  eligible?: (occurrence: T) => boolean;
+  noneCode?: string;
+  noneMessage?: string;
+  ambiguousMessage?: string;
+  ineligibleCode?: string;
+  ineligibleMessage?: string;
+}
+
+interface BuildScopeOptions {
+  sourceKind: "snapshot" | "plan_capsule";
+  contextId: string | null;
+  epoch: number;
+  context: RangeContext;
+  occurrence: RangeOccurrence;
+  ordinal: number;
+  requireCapturedNotes: boolean;
+  allowEmptyGroup: boolean;
+  sharedTargetOccurrences?: number[];
+  groupNoteCount?: number;
+}
 // ScopeSource：Context 与 Plan capsule 的共同解析入口（计划 §4.3.2）。
 //
 // 两种来源产出同一个值：mutation handler 从 SnapshotStore 读 Context；PlanRef 展开出
@@ -102,8 +176,11 @@ export const UNIVERSAL_CAPSULE_FIELDS = Object.freeze([
  * @param {string} operation
  * @returns {string[]} 该 operation 的 capsule 必需字段（含通用字段）
  */
-export function capsuleFieldsFor(operation) {
-  const entry = CAPSULE_REQUIREMENTS_BY_OPERATION[operation];
+export function capsuleFieldsFor(operation: string): string[] {
+  const entry = (CAPSULE_REQUIREMENTS_BY_OPERATION as Record<
+    string,
+    { fields: readonly string[]; reason: string }
+  >)[operation];
   if (!entry) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -121,12 +198,13 @@ export function capsuleFieldsFor(operation) {
  * @param {object} capsule
  * @returns {void}
  */
-export function assertCapsuleSatisfies(operation, capsule) {
+export function assertCapsuleSatisfies(operation: string, capsule: unknown): void {
   if (capsule === null || typeof capsule !== "object" || Array.isArray(capsule)) {
     throw codedError("INVALID_ARGUMENTS", "capsule must be an object");
   }
+  const record = capsule as Record<string, unknown>;
   const missing = capsuleFieldsFor(operation).filter(
-    (field) => capsule[field] === undefined || capsule[field] === null
+    (field) => record[field] === undefined || record[field] === null
   );
   if (missing.length > 0) {
     throw codedError(
@@ -154,8 +232,12 @@ export function assertCapsuleSatisfies(operation, capsule) {
  * @param {number} epoch
  * @returns {void}
  */
-export function assertSealedCapsuleSatisfies(operation, capsule, epoch) {
-  const occurrence = capsule?.context?.occurrences?.[0];
+export function assertSealedCapsuleSatisfies(
+  operation: string,
+  capsule: ScopeStoreEntry,
+  epoch: number
+): void {
+  const occurrence = capsule.context?.occurrences?.[0];
   if (!occurrence) {
     throw codedError("PLAN_CAPSULE_INCOMPLETE", "capsule must seal exactly one occurrence");
   }
@@ -215,8 +297,8 @@ export function resolveMutationScope({
   expectedEpoch,
   requireCapturedNotes = true,
   allowEmptyGroup = false,
-} = {}) {
-  let scope;
+}: ResolveMutationScopeOptions = {}): ResolvedMutationScope {
+  let scope: ResolvedMutationScope;
   if (source?.kind === "snapshot") {
     scope = fromSnapshot(source.stored, occurrence, requireCapturedNotes, allowEmptyGroup);
   } else if (source?.kind === "plan_capsule") {
@@ -236,7 +318,12 @@ export function resolveMutationScope({
   return scope;
 }
 
-function fromSnapshot(stored, requestedOrdinal, requireCapturedNotes, allowEmptyGroup) {
+function fromSnapshot(
+  stored: ScopeStoreEntry,
+  requestedOrdinal: number | undefined,
+  requireCapturedNotes: boolean,
+  allowEmptyGroup: boolean
+): ResolvedMutationScope {
   if (stored?.context?.kind !== "range") {
     throw codedError("INVALID_CONTEXT", "operation requires a range context");
   }
@@ -254,7 +341,12 @@ function fromSnapshot(stored, requestedOrdinal, requireCapturedNotes, allowEmpty
   });
 }
 
-function fromCapsule(capsule, requestedOrdinal, requireCapturedNotes, allowEmptyGroup) {
+function fromCapsule(
+  capsule: ScopeStoreEntry,
+  requestedOrdinal: number | undefined,
+  requireCapturedNotes: boolean,
+  allowEmptyGroup: boolean
+): ResolvedMutationScope {
   if (capsule === null || typeof capsule !== "object" || Array.isArray(capsule)) {
     throw codedError("INVALID_ARGUMENTS", "plan capsule must be an object");
   }
@@ -326,11 +418,11 @@ function fromCapsule(capsule, requestedOrdinal, requireCapturedNotes, allowEmpty
  * @param {string} [options.ineligibleMessage]
  * @returns {{ occurrence: object, ordinal: number }}
  */
-export function selectOccurrenceByOrdinal(
-  occurrences,
-  requestedOrdinal,
-  { eligible, noneCode, noneMessage, ambiguousMessage, ineligibleCode, ineligibleMessage } = {}
-) {
+export function selectOccurrenceByOrdinal<T>(
+  occurrences: T[],
+  requestedOrdinal: number | undefined,
+  { eligible, noneCode, noneMessage, ambiguousMessage, ineligibleCode, ineligibleMessage }: OccurrenceSelectionOptions<T> = {}
+): { occurrence: T; ordinal: number } {
   const all = Array.isArray(occurrences) ? occurrences : [];
   if (requestedOrdinal !== undefined) {
     if (!Number.isSafeInteger(requestedOrdinal) || requestedOrdinal < 0) {
@@ -349,11 +441,11 @@ export function selectOccurrenceByOrdinal(
     // 显式点名一个不合格的 occurrence 与「越界」不是一回事：前者存在但用不了，
     // 需要不同的补救动作，因此码也必须不同。
     if (eligible && !eligible(occurrence) && ineligibleCode) {
-      throw codedError(ineligibleCode, ineligibleMessage, { got: requestedOrdinal });
+      throw codedError(ineligibleCode, ineligibleMessage ?? "", { got: requestedOrdinal });
     }
     return { occurrence, ordinal: requestedOrdinal };
   }
-  const candidates = [];
+  const candidates: Array<{ occurrence: T; ordinal: number }> = [];
   for (const [ordinal, occurrence] of all.entries()) {
     if (!eligible || eligible(occurrence)) candidates.push({ occurrence, ordinal });
   }
@@ -361,17 +453,20 @@ export function selectOccurrenceByOrdinal(
   if (candidates.length === 0) {
     throw codedError(noneCode ?? "INVALID_CONTEXT", noneMessage ?? "context has no usable occurrence");
   }
+  const candidateOrdinals = candidates.map((entry) => entry.ordinal);
   const error = codedError(
     "AMBIGUOUS_CONTEXT",
-    ambiguousMessage ?? "context has multiple occurrences; pass one occurrence ordinal"
-  );
-  // 候选是 ordinal 列表：模型拿到的就是它下一步该填进 `occurrence` 的值。
-  error.details = { candidates: candidates.map((entry) => entry.ordinal) };
-  error.candidateOrdinals = error.details.candidates;
+    ambiguousMessage ?? "context has multiple occurrences; pass one occurrence ordinal",
+    { candidates: candidateOrdinals }
+  ) as Error & { code: string; details: { candidates: number[] }; candidateOrdinals: number[] };
+  error.candidateOrdinals = candidateOrdinals;
   throw error;
 }
 
-function selectOccurrence(all, requestedOrdinal) {
+function selectOccurrence(
+  all: RangeOccurrence[],
+  requestedOrdinal: number | undefined
+): { occurrence: RangeOccurrence; ordinal: number } {
   if (requestedOrdinal !== undefined) {
     if (!Number.isSafeInteger(requestedOrdinal) || requestedOrdinal < 0) {
       throw codedError("INVALID_ARGUMENTS", "occurrence must be a non-negative safe integer");
@@ -409,7 +504,7 @@ function buildScope({
   allowEmptyGroup,
   sharedTargetOccurrences,
   groupNoteCount,
-}) {
+}: BuildScopeOptions): ResolvedMutationScope {
   // Context 自己记录的 ordinal 必须与数组位置一致。不一致意味着有人过滤或重排过
   // occurrences 数组，而那会让同一个 ordinal 在不同请求里指向不同的 occurrence。
   if (Number.isSafeInteger(occurrence.occurrence) && occurrence.occurrence !== ordinal) {
@@ -464,7 +559,11 @@ function buildScope({
  * @param {string} path - JSON Pointer，用于错误定位
  * @returns {object} 冻结的 fingerprint 引用
  */
-export function resolveNoteIndex(scope, index, path) {
+export function resolveNoteIndex(
+  scope: ResolvedMutationScope,
+  index: number,
+  path: string
+): NoteFingerprint {
   if (!Number.isSafeInteger(index) || index < 0) {
     throw codedError("INVALID_ARGUMENTS", "note index must be a non-negative safe integer", {
       path,
@@ -498,9 +597,12 @@ export function resolveNoteIndex(scope, index, path) {
  * @param {number} [options.maxRuns]
  * @returns {Array<[number, number]>}
  */
-export function summarizeIndexRuns(indices, { maxRuns = 8 } = {}) {
+export function summarizeIndexRuns(
+  indices: Iterable<number>,
+  { maxRuns = 8 }: { maxRuns?: number } = {}
+): Array<[number, number]> {
   const sorted = [...indices].sort((a, b) => a - b);
-  const runs = [];
+  const runs: Array<[number, number]> = [];
   for (const index of sorted) {
     const last = runs.at(-1);
     if (last && index === last[1] + 1) {

@@ -8,7 +8,7 @@ import {
   normalizeMusicalPoint,
   publicMusicalPoint,
 } from "../foundation/musical-time.js";
-import { artifactReference } from "../artifacts/artifact-store.js";
+import { artifactReference, type ArtifactStore } from "../artifacts/artifact-store.js";
 import {
   AUTOMATION_POINT_DENSE_PROFILE,
   NOTE_DENSE_PROFILE,
@@ -22,7 +22,15 @@ import {
   readPitchControlsForGroup,
 } from "../domains/pitch/pitch-control.js";
 import { ServiceTiming } from "../foundation/service-timing.js";
-import { SnapshotStore, createHostScope } from "./snapshot.js";
+import {
+  SnapshotStore,
+  createHostScope,
+  type ExclusiveSession,
+  type HostScope,
+  type HostSession,
+  type HostValue,
+  type SnapshotEntry,
+} from "./snapshot.js";
 import { normalizeVoiceParameters } from "../domains/voice/voice-parameters.js";
 import { codedError } from "../foundation/coded-error.js";
 import { assertKnownKeys } from "../contracts/assert-known-keys.js";
@@ -104,9 +112,70 @@ const SUPPORTED_INCLUDES = new Set(
   RANGE_INCLUDE_KINDS.filter((item) => !KNOWN_UNSUPPORTED_INCLUDES.has(item))
 );
 
+type RangeRecord = Record<string, HostValue>;
+
+interface RangeWarning {
+  code: string;
+  message: string;
+}
+
+interface RangeCaptureLimits {
+  automationPoints: number;
+  computedPitchFrames: number;
+  pitchControls: number;
+}
+
+interface RangeBudgets {
+  notes: number;
+  attributes: number;
+  automationPoints: number;
+  computedPitchFrames: number;
+  pitchControls: number;
+  bytes: number;
+}
+
+interface ComputedPitchSampling {
+  frames: number;
+  startBlick?: number;
+  intervalBlick?: number;
+}
+
+interface NormalizedRangeRequest {
+  from: ReturnType<typeof normalizeMusicalPoint>;
+  to: ReturnType<typeof normalizeMusicalPoint>;
+  trackIndices: number[] | null;
+  include: Set<string>;
+  unsupportedIncludes: string[];
+  sinceToken?: string;
+  automationParameters: string[];
+  computedPitchSampling: ComputedPitchSampling;
+  budgets: RangeBudgets;
+}
+
+interface RangeSnapshotServiceOptions {
+  now?: () => number;
+  snapshotService?: { store: SnapshotStore } | null;
+  store?: SnapshotStore;
+  captureLimits?: Partial<RangeCaptureLimits>;
+  artifactStore?: ArtifactStore | null;
+  sessionId?: string | null;
+}
+
+interface RangePageOptions {
+  changedSinceToken?: boolean;
+  timings?: HostValue;
+}
+
 export class RangeSnapshotService {
+  readonly session: ExclusiveSession;
+  readonly now: () => number;
+  readonly store: SnapshotStore;
+  readonly artifactStore: ArtifactStore | null;
+  readonly sessionId: string | null;
+  readonly captureLimits: RangeCaptureLimits;
+
   constructor(
-    session,
+    session: ExclusiveSession,
     {
       now = () => Date.now(),
       snapshotService = null,
@@ -114,7 +183,7 @@ export class RangeSnapshotService {
       captureLimits = {},
       artifactStore = null,
       sessionId = null,
-    } = {}
+    }: RangeSnapshotServiceOptions = {}
   ) {
     this.session = session;
     this.now = now;
@@ -130,9 +199,9 @@ export class RangeSnapshotService {
     };
   }
 
-  async snapshot(request = {}) {
+  async snapshot(request: unknown = {}) {
     validateRangeRequestShape(request);
-    if (request?.cursor !== undefined) return this._readCursor(request);
+    if (isRecord(request) && request.cursor !== undefined) return this._readCursor(request);
     const timer = new ServiceTiming({
       now: this.now,
       phaseNames: ["hostReadMs", "serializationMs"],
@@ -143,7 +212,7 @@ export class RangeSnapshotService {
       timer.acquiredCoordinator();
       const capture = createHostScope(host);
       try {
-        const warnings = [];
+        const warnings: RangeWarning[] = [];
         for (const item of input.unsupportedIncludes) {
           warnings.push({
             code: "UNSUPPORTED_INCLUDE",
@@ -202,13 +271,17 @@ export class RangeSnapshotService {
     });
   }
 
-  async _readCursor(request) {
+  async _readCursor(request: unknown) {
     const timer = new ServiceTiming({ now: this.now, phaseNames: ["serializationMs"] });
     if (!isRecord(request) || typeof request.cursor !== "string" || !request.cursor) {
       throw codedError("INVALID_CURSOR", "cursor must be a non-empty string");
     }
     const decoded = this.store.decodeCursor(request.cursor);
-    if (!decoded || !["range", "range-detail"].includes(decoded.kind)) {
+    if (
+      !decoded ||
+      typeof decoded.kind !== "string" ||
+      !["range", "range-detail"].includes(decoded.kind)
+    ) {
       throw codedError("INVALID_CURSOR", "cursor is malformed or is not a range cursor");
     }
     const stored = this.store.get(decoded.contextId);
@@ -224,7 +297,13 @@ export class RangeSnapshotService {
   }
 }
 
-async function captureRange(capture, host, input, warnings, captureLimits) {
+async function captureRange(
+  capture: HostScope,
+  host: HostSession,
+  input: NormalizedRangeRequest,
+  warnings: RangeWarning[],
+  captureLimits: RangeCaptureLimits
+) {
   const roots = await capture.roots();
   const timeAxis = await capture.call(roots.project, "getTimeAxis", [], {
     inferredType: "TimeAxis",
@@ -258,13 +337,13 @@ async function captureRange(capture, host, input, warnings, captureLimits) {
     }
   }
 
-  const tracks = [];
-  const notes = [];
-  const attributes = [];
-  const automation = [];
-  const computedPitch = [];
-  const pitchControls = [];
-  const occurrences = [];
+  const tracks: RangeRecord[] = [];
+  const notes: RangeRecord[] = [];
+  const attributes: RangeRecord[] = [];
+  const automation: RangeRecord[] = [];
+  const computedPitch: RangeRecord[] = [];
+  const pitchControls: RangeRecord[] = [];
+  const occurrences: RangeRecord[] = [];
   let capturedAutomationPoints = 0;
   let capturedComputedPitchFrames = 0;
   let capturedPitchControls = 0;
@@ -272,7 +351,7 @@ async function captureRange(capture, host, input, warnings, captureLimits) {
     const trackHandle = await capture.call(roots.project, "getTrack", [trackIndex + 1], {
       inferredType: "Track",
     });
-    const track = {
+    const track: RangeRecord = {
       index: trackIndex,
       name: await capture.call(trackHandle, "getName"),
       groupCount: await capture.call(trackHandle, "getNumGroups"),
@@ -291,7 +370,7 @@ async function captureRange(capture, host, input, warnings, captureLimits) {
       };
     }
 
-    const groupEntries = [];
+    const groupEntries: RangeRecord[] = [];
     for (let groupIndex = 0; groupIndex < track.groupCount; groupIndex += 1) {
       const reference = await capture.call(trackHandle, "getGroupReference", [groupIndex + 1], {
         inferredType: "NoteGroupReference",
@@ -305,7 +384,7 @@ async function captureRange(capture, host, input, warnings, captureLimits) {
 
     for (const entry of groupEntries) {
       const occurrenceKey = `${trackIndex}:${entry.groupIndex}`;
-      const group = {
+      const group: RangeRecord = {
         index: entry.groupIndex,
         onsetBlick: entry.onsetBlick,
         endBlick: entry.endBlick,
@@ -315,7 +394,7 @@ async function captureRange(capture, host, input, warnings, captureLimits) {
         pitchOffsetSemitone: await capture.call(entry.reference, "getPitchOffset"),
         noteCount: 0,
       };
-      const occurrence = {
+      const occurrence: RangeRecord = {
         occurrenceKey,
         trackIndex,
         groupIndex: entry.groupIndex,
@@ -404,7 +483,7 @@ async function captureRange(capture, host, input, warnings, captureLimits) {
             automation.push({
               occurrenceKey,
               ...curve,
-              points: curve.points.map((point) => ({
+              points: curve.points.map((point: RangeRecord) => ({
                 ...point,
                 musical: blickToMusical(point.absoluteBlick, meterMarks, quarterBlick),
               })),
@@ -413,7 +492,7 @@ async function captureRange(capture, host, input, warnings, captureLimits) {
         }
         if (input.include.has("pitchControls")) {
           const remaining = captureLimits.pitchControls - capturedPitchControls;
-          const result = await readPitchControlsForGroup(
+          const result = await (readPitchControlsForGroup as HostValue)(
             capture,
             {
               group: target,
@@ -513,7 +592,15 @@ async function captureRange(capture, host, input, warnings, captureLimits) {
   };
 }
 
-function prepareStoredRange(stored, captured, input, snapshotToken, warnings, artifactStore, sessionId) {
+function prepareStoredRange(
+  stored: SnapshotEntry,
+  captured: RangeRecord,
+  input: NormalizedRangeRequest,
+  snapshotToken: string,
+  warnings: RangeWarning[],
+  artifactStore: ArtifactStore | null,
+  sessionId: string | null
+) {
   const occurrenceByKey = new Map();
   const occurrencesByTarget = new Map();
   // 身份是 ordinal（§3.1）：它索引**完整** occurrences 数组。以前这里还铸造一个
@@ -669,7 +756,7 @@ function prepareStoredRange(stored, captured, input, snapshotToken, warnings, ar
         ...(stored.warnings ?? []),
         {
           code: "ARTIFACT_SEAL_FAILED",
-          message: `Failed to seal range detail artifact: ${error.message}`,
+          message: `Failed to seal range detail artifact: ${error instanceof Error ? error.message : String(error)}`,
         },
       ];
     }
@@ -680,7 +767,7 @@ function prepareStoredRange(stored, captured, input, snapshotToken, warnings, ar
   return { initialPage: stored.rangePages[0] };
 }
 
-function artifactRangeContext(context) {
+function artifactRangeContext(context: RangeRecord) {
   const {
     computedPitchByOccurrence: _computedPitch,
     automationByOccurrence: _automation,
@@ -691,12 +778,12 @@ function artifactRangeContext(context) {
     ...identityContext,
     noteIdentitySource: "data.notes",
     occurrences: (identityContext.occurrences ?? []).map(
-      ({ noteFingerprints: _noteFingerprints, ...occurrence }) => occurrence
+      ({ noteFingerprints: _noteFingerprints, ...occurrence }: RangeRecord) => occurrence
     ),
   };
 }
 
-function denseRangeDetail(data) {
+function denseRangeDetail(data: RangeRecord) {
   return {
     ...data,
     ...(Array.isArray(data.notes)
@@ -705,11 +792,11 @@ function denseRangeDetail(data) {
           notes: encodeDense(data.notes.map(flattenRangeNote), NOTE_DENSE_PROFILE),
         }
       : {}),
-    automation: (data.automation ?? []).map((curve) => ({
+    automation: (data.automation ?? []).map((curve: RangeRecord) => ({
       ...curve,
       pointEncoding: "dense-table-v1",
       points: encodeDense(
-        curve.points.map((point) => ({
+        curve.points.map((point: RangeRecord) => ({
           localBlick: point.localBlick,
           absoluteBlick: point.absoluteBlick,
           value: point.value,
@@ -725,7 +812,7 @@ function denseRangeDetail(data) {
   };
 }
 
-function flattenRangeNote(note) {
+function flattenRangeNote(note: RangeRecord) {
   return {
     occurrence: note.occurrence,
     trackIndex: note.trackIndex,
@@ -756,13 +843,17 @@ function flattenRangeNote(note) {
 
 // sv_compare_computed_pitch 读取入口：返回某 occurrence 完整 computed-pitch 序列（含 null）。
 // 只读内存，不访问宿主；未捕获 computedPitch 或 occurrence ordinal 不存在时返回 null。
-export function getStoredComputedPitch(stored, occurrence) {
+export function getStoredComputedPitch(stored: SnapshotEntry | null, occurrence: unknown) {
   const map = stored?.context?.computedPitchByOccurrence;
-  if (!map || !Number.isSafeInteger(occurrence)) return null;
+  if (!map || typeof occurrence !== "number" || !Number.isSafeInteger(occurrence)) return null;
   return Object.hasOwn(map, occurrence) ? map[occurrence] : null;
 }
 
-function formatStoredRangePage(stored, page, { changedSinceToken = false, timings } = {}) {
+function formatStoredRangePage(
+  stored: SnapshotEntry,
+  page: RangeRecord,
+  { changedSinceToken = false, timings }: RangePageOptions = {}
+) {
   return {
     ok: true,
     status: "succeeded",
@@ -780,7 +871,7 @@ function formatStoredRangePage(stored, page, { changedSinceToken = false, timing
   };
 }
 
-function buildRangePages(data, initialBudgets, stored) {
+function buildRangePages(data: RangeRecord, initialBudgets: RangeBudgets, stored: SnapshotEntry) {
   let budgets = { ...initialBudgets };
   let pitchControlPointsPerFragment = PITCH_CONTROL_POINTS_PER_FRAGMENT;
   while (true) {
@@ -829,7 +920,11 @@ function buildRangePages(data, initialBudgets, stored) {
   }
 }
 
-function paginateRangeData(data, budgets, pitchControlPointsPerFragment) {
+function paginateRangeData(
+  data: RangeRecord,
+  budgets: RangeBudgets,
+  pitchControlPointsPerFragment: number
+) {
   const notes = data.notes ?? [];
   const attributes = data.attributes ?? [];
   const pitchControls = fragmentPitchControls(
@@ -837,11 +932,11 @@ function paginateRangeData(data, budgets, pitchControlPointsPerFragment) {
     pitchControlPointsPerFragment
   );
   const emptyAutomation = (data.automation ?? [])
-    .filter((item) => item.points.length === 0)
-    .map((item) => ({ ...item, offset: 0, points: [] }));
+    .filter((item: RangeRecord) => item.points.length === 0)
+    .map((item: RangeRecord) => ({ ...item, offset: 0, points: [] }));
   const emptyComputedPitch = (data.computedPitch ?? [])
-    .filter((item) => item.values.length === 0)
-    .map((item) => ({ ...item, offset: 0, values: [] }));
+    .filter((item: RangeRecord) => item.values.length === 0)
+    .map((item: RangeRecord) => ({ ...item, offset: 0, values: [] }));
   const automation = flattenSeries(data.automation ?? [], "points");
   const computedPitch = flattenSeries(data.computedPitch ?? [], "values");
   const pageCount = Math.max(
@@ -852,7 +947,7 @@ function paginateRangeData(data, budgets, pitchControlPointsPerFragment) {
     Math.ceil(computedPitch.length / budgets.computedPitchFrames),
     Math.ceil(pitchControls.length / budgets.pitchControls)
   );
-  const pages = [];
+  const pages: RangeRecord[] = [];
   for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
     const pageNotes = notes.slice(pageIndex * budgets.notes, (pageIndex + 1) * budgets.notes);
     const pageAttributes = attributes.slice(
@@ -906,8 +1001,8 @@ function paginateRangeData(data, budgets, pitchControlPointsPerFragment) {
   return pages;
 }
 
-function fragmentPitchControls(items, pointsPerFragment) {
-  const fragments = [];
+function fragmentPitchControls(items: RangeRecord[], pointsPerFragment: number) {
+  const fragments: RangeRecord[] = [];
   for (const item of items) {
     if (item.kind !== "curve" || !Array.isArray(item.points)) {
       fragments.push(item);
@@ -933,8 +1028,8 @@ function fragmentPitchControls(items, pointsPerFragment) {
   return fragments;
 }
 
-function markPitchControlPageContinuity(items) {
-  return items.map((item, index) => {
+function markPitchControlPageContinuity(items: RangeRecord[]) {
+  return items.map((item: RangeRecord, index: number) => {
     if (item.fragment !== true) return item;
     const previous = items[index - 1];
     const next = items[index + 1];
@@ -950,13 +1045,13 @@ function markPitchControlPageContinuity(items) {
   });
 }
 
-function rangeBaseData(data) {
+function rangeBaseData(data: RangeRecord) {
   const { notes, attributes, automation, computedPitch, pitchControls, snapshotComplete, ...base } = data;
   return base;
 }
 
-function flattenSeries(items, field) {
-  const flattened = [];
+function flattenSeries(items: RangeRecord[], field: string) {
+  const flattened: RangeRecord[] = [];
   for (let itemIndex = 0; itemIndex < items.length; itemIndex += 1) {
     const { [field]: values, ...metadata } = items[itemIndex];
     for (let valueIndex = 0; valueIndex < values.length; valueIndex += 1) {
@@ -966,8 +1061,8 @@ function flattenSeries(items, field) {
   return flattened;
 }
 
-function groupSeries(flattened, field) {
-  const groups = [];
+function groupSeries(flattened: RangeRecord[], field: string) {
+  const groups: RangeRecord[] = [];
   for (const item of flattened) {
     let group = groups.at(-1);
     if (!group || group._itemIndex !== item.itemIndex) {
@@ -977,15 +1072,15 @@ function groupSeries(flattened, field) {
         offset: item.valueIndex,
         [field]: [],
       };
-      groups.push(group);
+      groups.push(group!);
     }
-    group[field].push(item.value);
+    group![field].push(item.value);
   }
   for (const group of groups) delete group._itemIndex;
   return groups;
 }
 
-function storedCursor(stored, offset, kind) {
+function storedCursor(stored: SnapshotEntry, offset: number, kind: string) {
   return Buffer.from(
     JSON.stringify({ contextId: stored.contextId, offset, kind }),
     "utf8"
@@ -1004,12 +1099,16 @@ function storedCursor(stored, offset, kind) {
 // 必须重新抛出。把它们吞成 unavailable，就等于让一次超时在 range artifact 里
 // 留下一条「宿主不声明音阶」的永久证据——而那条证据是假的，且与真正缺方法的老宿主
 // 无法区分。
-function isOptionalCapabilityAbsent(error) {
-  return error?.code === "UNKNOWN_METHOD";
+function isOptionalCapabilityAbsent(error: unknown): boolean {
+  return isRecord(error) && error.code === "UNKNOWN_METHOD";
 }
 
-async function readHostDeclaredScale(capture, target, warnings) {
-  let raw;
+async function readHostDeclaredScale(
+  capture: HostScope,
+  target: HostValue,
+  warnings: RangeWarning[]
+) {
+  let raw: unknown;
   try {
     raw = await capture.call(target, "getScale", [], {
       resultFormat: "typed-v2",
@@ -1035,8 +1134,12 @@ async function readHostDeclaredScale(capture, target, warnings) {
   return { status: "observed", root: raw.root, type: raw.type };
 }
 
-async function readMixerFxParameters(capture, mixer, warnings) {
-  let raw;
+async function readMixerFxParameters(
+  capture: HostScope,
+  mixer: HostValue,
+  warnings: RangeWarning[]
+) {
+  let raw: unknown;
   try {
     raw = await capture.call(mixer, "getFxParams", [], {
       resultFormat: "typed-v2",
@@ -1059,7 +1162,7 @@ async function readMixerFxParameters(capture, mixer, warnings) {
   }
 }
 
-function normalizeMixerFxParameters(raw) {
+function normalizeMixerFxParameters(raw: unknown) {
   const root = requireHostRecord(raw, "TrackMixer.getFxParams");
   const compressor = requireHostRecord(root.compressor, "compressor");
   const room = requireHostRecord(root.room, "room");
@@ -1108,29 +1211,32 @@ function normalizeMixerFxParameters(raw) {
   };
 }
 
-function requireHostRecord(value, label) {
+function requireHostRecord(value: unknown, label: string): Record<string, unknown> {
   if (!isRecord(value)) throw new TypeError(`${label} must be an object`);
   return value;
 }
 
-function requireHostBoolean(value) {
+function requireHostBoolean(value: unknown): boolean {
   if (typeof value !== "boolean") throw new TypeError("host value must be boolean");
   return value;
 }
 
-function requireHostNumber(value) {
-  if (!Number.isFinite(value)) throw new TypeError("host value must be finite");
+function requireHostNumber(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) throw new TypeError("host value must be finite");
   return value;
 }
 
-function requireHostString(value) {
+function requireHostString(value: unknown): string {
   if (typeof value !== "string" || value.length === 0) {
     throw new TypeError("host value must be a non-empty string");
   }
   return value;
 }
 
-function computedPitchSampling(request, range) {
+function computedPitchSampling(
+  request: ComputedPitchSampling,
+  range: { fromBlick: number; toBlick: number }
+) {
   const frames = request.frames;
   // 官方 API 要求 blickStart 使用 occurrence 的绝对 BLICK，不能减去 reference time offset。
   const startBlick = request.startBlick ?? range.fromBlick;
@@ -1140,14 +1246,14 @@ function computedPitchSampling(request, range) {
   return { startBlick, intervalBlick, frames };
 }
 
-function normalizeComputedPitch(raw, frames) {
+function normalizeComputedPitch(raw: HostValue, frames: number): Array<number | null> {
   const source = Array.isArray(raw) ? raw : [];
   return Array.from({ length: frames }, (_, index) =>
     Number.isFinite(source[index]) ? source[index] : null
   );
 }
 
-async function readGroupNotes(capture, options) {
+async function readGroupNotes(capture: HostScope, options: RangeRecord) {
   const {
     target,
     group,
@@ -1161,7 +1267,7 @@ async function readGroupNotes(capture, options) {
     remaining,
   } = options;
   // 为了计算休止和相邻歌词需要整组音符；只有落入范围的音符会被输出。
-  const all = [];
+  const all: RangeRecord[] = [];
   for (let noteIndex = 0; noteIndex < group.noteCount; noteIndex += 1) {
     const note = await capture.call(target, "getNote", [noteIndex + 1], { inferredType: "Note" });
     const onsetBlick = await capture.call(note, "getOnset");
@@ -1178,9 +1284,9 @@ async function readGroupNotes(capture, options) {
   }
   all.sort((a, b) => a.onsetBlick - b.onsetBlick);
 
-  const emitted = [];
-  const attributes = [];
-  const fingerprints = [];
+  const emitted: RangeRecord[] = [];
+  const attributes: RangeRecord[] = [];
+  const fingerprints: RangeRecord[] = [];
   let truncated = false;
   for (let position = 0; position < all.length; position += 1) {
     const item = all[position];
@@ -1247,7 +1353,7 @@ async function readGroupNotes(capture, options) {
   return { notes: emitted, attributes, fingerprints, truncated };
 }
 
-function normalizeTempoMarks(raw) {
+function normalizeTempoMarks(raw: HostValue) {
   return (Array.isArray(raw) ? raw : [])
     .filter(isRecord)
     .map((mark) => ({
@@ -1255,22 +1361,26 @@ function normalizeTempoMarks(raw) {
       positionSeconds: mark.positionSeconds,
       bpm: mark.bpm,
     }))
+    .filter(
+      (mark): mark is { positionBlick: number; positionSeconds: unknown; bpm: number } =>
+        typeof mark.positionBlick === "number" && typeof mark.bpm === "number"
+    )
     .filter((mark) => Number.isFinite(mark.positionBlick) && Number.isFinite(mark.bpm))
     .sort((a, b) => a.positionBlick - b.positionBlick);
 }
 
-function normalizeQuarterBlick(value) {
+function normalizeQuarterBlick(value: HostValue): number {
   if (!Number.isSafeInteger(value) || value <= 0) {
     throw codedError("HOST_DATA_INVALID", "SV.QUARTER must be a positive safe integer");
   }
   return value;
 }
 
-function contentToken(data) {
+function contentToken(data: unknown): string {
   return `snap_${canonicalHashHex(data).slice(0, 32)}`;
 }
 
-function normalizeRequest(request) {
+function normalizeRequest(request: unknown): NormalizedRangeRequest {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   const scope = request.scope;
   if (!isRecord(scope) || scope.kind !== "range") {
@@ -1282,15 +1392,20 @@ function normalizeRequest(request) {
     from = normalizeMusicalPoint(scope.from, "scope.from");
     to = normalizeMusicalPoint(scope.to, "scope.to");
   } catch (error) {
-    if (error?.code === "INVALID_MUSICAL_POSITION") error.code = "INVALID_SCOPE";
+    if (isRecord(error) && error.code === "INVALID_MUSICAL_POSITION") {
+      error.code = "INVALID_SCOPE";
+    }
     throw error;
   }
-  let trackIndices = null;
+  let trackIndices: number[] | null = null;
   if (scope.trackIndices !== undefined) {
     if (
       !Array.isArray(scope.trackIndices) ||
       scope.trackIndices.length === 0 ||
-      !scope.trackIndices.every((index) => Number.isSafeInteger(index) && index >= 0)
+      !scope.trackIndices.every(
+        (index): index is number =>
+          typeof index === "number" && Number.isSafeInteger(index) && index >= 0
+      )
     ) {
       throw codedError(
         "INVALID_SCOPE",
@@ -1299,15 +1414,15 @@ function normalizeRequest(request) {
     }
     trackIndices = [...new Set(scope.trackIndices)].sort((a, b) => a - b);
   }
-  const include = new Set();
-  const unsupportedIncludes = [];
+  const include = new Set<string>();
+  const unsupportedIncludes: string[] = [];
   if (request.include !== undefined && !Array.isArray(request.include)) {
     throw codedError("INVALID_ARGUMENTS", "include must be an array");
   }
   const requested = request.include ?? ["notes", "tempoMap", "meterMap"];
   for (const item of requested) {
-    if (SUPPORTED_INCLUDES.has(item)) include.add(item);
-    else if (KNOWN_UNSUPPORTED_INCLUDES.has(item)) unsupportedIncludes.push(item);
+    if (typeof item === "string" && SUPPORTED_INCLUDES.has(item)) include.add(item);
+    else if (typeof item === "string" && KNOWN_UNSUPPORTED_INCLUDES.has(item)) unsupportedIncludes.push(item);
     else throw codedError("INVALID_ARGUMENTS", `unknown include item: ${String(item)}`);
   }
   if (request.sinceToken !== undefined && typeof request.sinceToken !== "string") {
@@ -1334,7 +1449,7 @@ function normalizeRequest(request) {
   };
 }
 
-function validateRangeRequestShape(request) {
+function validateRangeRequestShape(request: unknown): void {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(
     request,
@@ -1381,7 +1496,7 @@ function validateRangeRequestShape(request) {
   }
 }
 
-function validateMusicalPointKeys(value, label) {
+function validateMusicalPointKeys(value: unknown, label: string): void {
   if (!isRecord(value)) return;
   assertKnownKeys(value, ["bar", "beat"], label);
   if (isRecord(value.beat)) {
@@ -1389,7 +1504,7 @@ function validateMusicalPointKeys(value, label) {
   }
 }
 
-function normalizeComputedPitchSampling(value) {
+function normalizeComputedPitchSampling(value: unknown): ComputedPitchSampling {
   if (value === undefined) return { frames: COMPUTED_PITCH_SAMPLING_POLICY.frames.default };
   if (!isRecord(value)) {
     throw codedError("INVALID_ARGUMENTS", "computedPitchSampling must be an object");
@@ -1427,7 +1542,7 @@ function normalizeComputedPitchSampling(value) {
   };
 }
 
-function normalizeBudgets(value) {
+function normalizeBudgets(value: unknown): RangeBudgets {
   if (value !== undefined && !isRecord(value)) {
     throw codedError("INVALID_ARGUMENTS", "budgets must be an object");
   }
@@ -1478,7 +1593,12 @@ function normalizeBudgets(value) {
   };
 }
 
-function normalizeStringList(value, fallback, label, maximum) {
+function normalizeStringList(
+  value: unknown,
+  fallback: readonly string[],
+  label: string,
+  maximum: number
+): string[] {
   if (value === undefined) return [...fallback];
   if (
     !Array.isArray(value) ||
@@ -1494,9 +1614,15 @@ function normalizeStringList(value, fallback, label, maximum) {
   return [...new Set(value)];
 }
 
-function clampInteger(value, minimum, maximum, fallback, label) {
+function clampInteger(
+  value: unknown,
+  minimum: number,
+  maximum: number,
+  fallback: number | undefined,
+  label: string
+): number {
   if (value === undefined && fallback !== undefined) return fallback;
-  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < minimum || value > maximum) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be an integer between ${minimum} and ${maximum}`);
   }
   return value;
