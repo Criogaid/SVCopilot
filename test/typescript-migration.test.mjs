@@ -107,6 +107,13 @@ test("runtime consumers execute dist while policy checks keep reading src", () =
   );
 });
 
+test("concurrent lifecycle builds retry transient Windows dist swaps", () => {
+  const buildSource = readFileSync(path.join(ROOT, "tools", "build-server.mjs"), "utf8");
+  assert.match(buildSource, /renameWithRetry\(temporaryDist, distDir\)/);
+  assert.match(buildSource, /\["EACCES", "EBUSY", "ENOTEMPTY", "EPERM"\]/);
+  assert.match(buildSource, /Date\.now\(\) \+ 10_000/);
+});
+
 test("the mixed build emits every server module and preserves the MCP contract", async () => {
   const packageJson = readJson("server/package.json");
   const packageLock = readJson("server/package-lock.json");

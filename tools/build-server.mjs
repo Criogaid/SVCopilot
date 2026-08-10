@@ -22,9 +22,9 @@ try {
     const hadDist = await moveIfPresent(distDir, previousDist);
     try {
       // 新编译树完整后才替换 dist，避免并发命令读到半套 emit。
-      await rename(temporaryDist, distDir);
+      await renameWithRetry(temporaryDist, distDir);
     } catch (error) {
-      if (hadDist) await rename(previousDist, distDir);
+      if (hadDist) await renameWithRetry(previousDist, distDir);
       throw error;
     }
   } finally {
@@ -69,9 +69,30 @@ async function acquireSwapLock() {
   }
 }
 
+// Windows 可能在消费者刚加载 dist 时短暂拒绝目录替换；锁内做有界退避。
+async function renameWithRetry(from, to) {
+  const deadline = Date.now() + 10_000;
+  let delayMs = 25;
+  while (true) {
+    try {
+      await rename(from, to);
+      return;
+    } catch (error) {
+      if (
+        !["EACCES", "EBUSY", "ENOTEMPTY", "EPERM"].includes(error?.code)
+        || Date.now() >= deadline
+      ) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      delayMs = Math.min(delayMs * 2, 250);
+    }
+  }
+}
+
 async function moveIfPresent(from, to) {
   try {
-    await rename(from, to);
+    await renameWithRetry(from, to);
     return true;
   } catch (error) {
     if (error?.code === "ENOENT") return false;
