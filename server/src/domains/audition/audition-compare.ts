@@ -20,7 +20,7 @@ import { isRecord } from "../../contracts/value-shape.js";
 //   的两个版本（不同 track solo 配置），因此不产生任何工程内容 Undo。
 // - MCP 听不到声音：perception 恒为 human_only，只报告播放顺序与恢复证据。
 
-export const AUDITION_COMPARE_VARIANT_LABELS = Object.freeze(["a", "b"]);
+export const AUDITION_COMPARE_VARIANT_LABELS = Object.freeze(["a", "b"] as const);
 export const AUDITION_COMPARE_REQUEST_POLICY = Object.freeze({
   variantCount: 2,
   maxVariantTracks: 32,
@@ -40,14 +40,110 @@ const PROVENANCE = Object.freeze({
   temporaryEditsForVariantB: "not_supported_no_undo_api_means_no_general_recovery_token",
 });
 
+type VariantLabel = (typeof AUDITION_COMPARE_VARIANT_LABELS)[number];
+type TimerHandle = ReturnType<typeof setTimeout>;
+type Warning = { code: string; message: string; [key: string]: unknown };
+type ComparisonState =
+  | "prepared"
+  | `playing_${VariantLabel}`
+  | "gap"
+  | "stop_requested"
+  | "restoring"
+  | "restored"
+  | "restore_failed"
+  | "failed";
+
+interface CompareVariant {
+  label: VariantLabel;
+  soloTrackIndices: number[];
+}
+
+interface CompareInput {
+  fromBlick: number;
+  toBlick: number;
+  variants: CompareVariant[];
+  order: VariantLabel[];
+  repeats: number;
+  gapMs: number;
+  autoRestore: true;
+  stopToleranceMs: number;
+  estimatedDurationMs: number;
+}
+
+interface KernelResult extends Record<string, unknown> {
+  ok?: boolean;
+  status?: string;
+  data?: Record<string, unknown>;
+  warnings?: unknown[];
+  error?: unknown;
+}
+
+interface AuditionKernel {
+  start(request: Record<string, unknown>): Promise<KernelResult>;
+  get(request: { auditionId: string }): Promise<KernelResult>;
+  stop(request: { auditionId: string }): Promise<KernelResult>;
+}
+
+interface AuditionCompareOptions {
+  now?: () => number;
+  setTimeoutFn?: (callback: () => unknown, delay: number) => TimerHandle;
+  clearTimeoutFn?: (timer: TimerHandle) => void;
+}
+
+interface TransitionEntry {
+  state: ComparisonState;
+  at: number;
+}
+
+interface PlayedVariant {
+  label: VariantLabel;
+  auditionId: string;
+  startedAt: number;
+  soloTrackIndices: number[];
+}
+
+interface ComparisonResult extends Record<string, unknown> {
+  ok: boolean;
+  status: string;
+  data: Record<string, unknown>;
+  warnings: Warning[];
+  error?: unknown;
+}
+
+interface ComparisonRecord {
+  id: string;
+  createdAt: number;
+  input: CompareInput;
+  state: ComparisonState;
+  transitionHistory: TransitionEntry[];
+  order: VariantLabel[];
+  playedVariants: PlayedVariant[];
+  currentVariantIndex: number;
+  currentAuditionId: string | null;
+  currentStopPromise: Promise<KernelResult> | null;
+  transitionPromise: Promise<unknown> | null;
+  finishPromise: Promise<ComparisonResult> | null;
+  lastVariantResult: KernelResult | null;
+  timer: TimerHandle | null;
+  terminalResult: ComparisonResult | null;
+  stopRequested: boolean;
+  warnings: Warning[];
+}
+
 export class AuditionCompareService {
+  readonly audition: AuditionKernel;
+  readonly now: () => number;
+  readonly setTimeout: (callback: () => unknown, delay: number) => TimerHandle;
+  readonly clearTimeout: (timer: TimerHandle) => void;
+  readonly comparisons: Map<string, ComparisonRecord>;
+
   constructor(
-    auditionService,
+    auditionService: AuditionKernel,
     {
       now = () => Date.now(),
       setTimeoutFn = (callback, delay) => setTimeout(callback, delay),
       clearTimeoutFn = (timer) => clearTimeout(timer),
-    } = {}
+    }: AuditionCompareOptions = {}
   ) {
     if (!auditionService) {
       throw new Error("AuditionCompareService requires the AuditionService");
@@ -59,7 +155,7 @@ export class AuditionCompareService {
     this.comparisons = new Map();
   }
 
-  async compare(request) {
+  async compare(request: unknown) {
     const timer = new ServiceTiming({ now: this.now });
     const input = normalizeCompareRequest(request);
     pruneTerminal(this.comparisons, 31);
@@ -73,7 +169,7 @@ export class AuditionCompareService {
 
     const comparisonId = `cmp_${randomUUID()}`;
     const createdAt = this.now();
-    const comparison = {
+    const comparison: ComparisonRecord = {
       id: comparisonId,
       createdAt,
       input,
@@ -95,7 +191,7 @@ export class AuditionCompareService {
     this.comparisons.set(comparisonId, comparison);
 
     // 第一个 variant 同步启动，这样启动失败能直接返回给调用方，而不是藏进后台。
-    let first;
+    let first: KernelResult;
     try {
       first = await this._startVariant(comparison, 0);
     } catch (error) {
@@ -138,7 +234,7 @@ export class AuditionCompareService {
     };
   }
 
-  async get(request) {
+  async get(request: unknown) {
     const timer = new ServiceTiming({ now: this.now });
     const comparison = this._require(request);
     if (comparison.terminalResult) {
@@ -149,9 +245,9 @@ export class AuditionCompareService {
     if (comparison.currentAuditionId) {
       variantState = await this.audition
         .get({ auditionId: comparison.currentAuditionId })
-        .catch((error) => ({
+        .catch((error: unknown): KernelResult => ({
           ok: false,
-          error: { code: error?.code ?? "AUDITION_LOOKUP_FAILED", message: String(error?.message ?? error) },
+          error: { code: errorCode(error, "AUDITION_LOOKUP_FAILED"), message: errorMessage(error) },
         }));
     }
     return {
@@ -173,7 +269,7 @@ export class AuditionCompareService {
     };
   }
 
-  async stop(request) {
+  async stop(request: unknown) {
     const timer = new ServiceTiming({ now: this.now });
     const comparison = this._require(request);
     if (comparison.terminalResult) {
@@ -188,8 +284,9 @@ export class AuditionCompareService {
     // 后台切换可能正在 stop A 或 start B；先等同一条状态迁移收敛，避免漏停刚启动的 B。
     if (comparison.transitionPromise) {
       await comparison.transitionPromise;
-      if (comparison.terminalResult) {
-        return { ...comparison.terminalResult, timings: timer.finish() };
+      const terminalResult = terminalResultOf(comparison);
+      if (terminalResult) {
+        return { ...terminalResult, timings: timer.finish() };
       }
     }
     const result = await this._finish(comparison, "stopped_by_user");
@@ -198,7 +295,7 @@ export class AuditionCompareService {
 
   // ---------- 内部编排 ----------
 
-  _require(request) {
+  _require(request: unknown): ComparisonRecord {
     if (!isRecord(request) || typeof request.comparisonId !== "string" || !request.comparisonId) {
       throw codedError("INVALID_ARGUMENTS", "comparisonId must be a non-empty string");
     }
@@ -209,9 +306,12 @@ export class AuditionCompareService {
     return comparison;
   }
 
-  async _startVariant(comparison, index) {
+  async _startVariant(comparison: ComparisonRecord, index: number): Promise<KernelResult> {
     const label = comparison.input.order[index];
     const variant = comparison.input.variants.find((item) => item.label === label);
+    if (!label || !variant) {
+      throw codedError("INVALID_ARGUMENTS", `comparison variant is missing at order index ${index}`);
+    }
     comparison.currentVariantIndex = index;
     transition(comparison, `playing_${label}`, this.now());
     // 完全走既有 start：读回校验、auto-stop、restore 语义一次都不重写。
@@ -225,27 +325,35 @@ export class AuditionCompareService {
       stopToleranceMs: comparison.input.stopToleranceMs,
     });
     if (result.ok) {
-      comparison.currentAuditionId = result.data.auditionId;
+      const data = result.data;
+      if (
+        !isRecord(data)
+        || typeof data.auditionId !== "string"
+        || typeof data.playbackStartedAt !== "number"
+      ) {
+        throw codedError("AUDITION_START_FAILED", "AuditionService returned malformed start data");
+      }
+      comparison.currentAuditionId = data.auditionId;
       comparison.playedVariants.push({
         label,
-        auditionId: result.data.auditionId,
-        startedAt: result.data.playbackStartedAt,
+        auditionId: data.auditionId,
+        startedAt: data.playbackStartedAt,
         soloTrackIndices: variant.soloTrackIndices,
       });
       for (const warning of result.warnings ?? []) {
-        comparison.warnings.push({ ...warning, variant: label });
+        if (isWarning(warning)) comparison.warnings.push({ ...warning, variant: label });
       }
     }
     return result;
   }
 
-  _scheduleNext(comparison) {
+  _scheduleNext(comparison: ComparisonRecord): void {
     const durationMs = comparison.input.estimatedDurationMs;
     const delay = Math.max(0, durationMs + comparison.input.gapMs);
     comparison.timer = this.setTimeout(() => {
       comparison.timer = null;
       if (comparison.terminalResult || comparison.stopRequested) return null;
-      let tracked;
+      let tracked: Promise<unknown>;
       tracked = this._advance(comparison.id)
         .catch((error) => {
           if (!comparison.terminalResult) {
@@ -265,7 +373,7 @@ export class AuditionCompareService {
     }, delay);
   }
 
-  async _advance(comparisonId) {
+  async _advance(comparisonId: string): Promise<void> {
     const comparison = this.comparisons.get(comparisonId);
     if (!comparison || comparison.terminalResult || comparison.stopRequested) return;
     // 上一个 variant 必须完整停止并恢复，B 才能从同一基线开始。stop 幂等：
@@ -289,7 +397,7 @@ export class AuditionCompareService {
       return;
     }
     transition(comparison, "gap", this.now());
-    let started;
+    let started: KernelResult;
     try {
       started = await this._startVariant(comparison, nextIndex);
     } catch (error) {
@@ -310,11 +418,11 @@ export class AuditionCompareService {
     this._scheduleNext(comparison);
   }
 
-  async _stopCurrentVariant(comparison) {
+  async _stopCurrentVariant(comparison: ComparisonRecord): Promise<KernelResult | null> {
     if (comparison.currentStopPromise) return comparison.currentStopPromise;
     if (!comparison.currentAuditionId) return null;
     const auditionId = comparison.currentAuditionId;
-    let tracked;
+    let tracked: Promise<KernelResult>;
     tracked = Promise.resolve()
       .then(() => this.audition.stop({ auditionId }))
       .catch((error) => failureResult(error, "AUDITION_STOP_FAILED"))
@@ -330,14 +438,22 @@ export class AuditionCompareService {
     return tracked;
   }
 
-  async _finish(comparison, reason, knownStopResult = undefined) {
+  async _finish(
+    comparison: ComparisonRecord,
+    reason: string,
+    knownStopResult: KernelResult | null | undefined = undefined
+  ): Promise<ComparisonResult> {
     if (comparison.terminalResult) return comparison.terminalResult;
     if (comparison.finishPromise) return comparison.finishPromise;
     comparison.finishPromise = this._performFinish(comparison, reason, knownStopResult);
     return comparison.finishPromise;
   }
 
-  async _performFinish(comparison, reason, knownStopResult) {
+  async _performFinish(
+    comparison: ComparisonRecord,
+    reason: string,
+    knownStopResult: KernelResult | null | undefined
+  ): Promise<ComparisonResult> {
     if (comparison.timer) {
       this.clearTimeout(comparison.timer);
       comparison.timer = null;
@@ -375,7 +491,11 @@ export class AuditionCompareService {
     return comparison.terminalResult;
   }
 
-  _failVariant(comparison, index, result) {
+  _failVariant(
+    comparison: ComparisonRecord,
+    index: number,
+    result: KernelResult
+  ): ComparisonResult {
     if (comparison.terminalResult) return comparison.terminalResult;
     transition(comparison, "failed", this.now());
     comparison.terminalResult = {
@@ -403,16 +523,23 @@ export class AuditionCompareService {
 
 // ---------- 状态机 ----------
 
-function transition(comparison, state, at) {
+function transition(
+  comparison: ComparisonRecord,
+  state: ComparisonState,
+  at: number
+): void {
   comparison.state = state;
   comparison.transitionHistory.push({ state, at });
 }
 
-function isTerminal(state) {
+function isTerminal(state: ComparisonState): boolean {
   return state === "restored" || state === "restore_failed" || state === "failed";
 }
 
-function pruneTerminal(comparisons, maximumEntries) {
+function pruneTerminal(
+  comparisons: Map<string, ComparisonRecord>,
+  maximumEntries: number
+): void {
   for (const [id, comparison] of comparisons) {
     if (comparisons.size <= maximumEntries) break;
     if (isTerminal(comparison.state)) comparisons.delete(id);
@@ -421,7 +548,7 @@ function pruneTerminal(comparisons, maximumEntries) {
 
 // ---------- 请求校验 ----------
 
-function normalizeCompareRequest(request) {
+function normalizeCompareRequest(request: unknown): CompareInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(
     request,
@@ -430,10 +557,10 @@ function normalizeCompareRequest(request) {
   );
   const fromBlick = request.fromBlick;
   const toBlick = request.toBlick;
-  if (!Number.isSafeInteger(fromBlick) || fromBlick < 0) {
+  if (!isNonNegativeSafeInteger(fromBlick)) {
     throw codedError("INVALID_ARGUMENTS", "fromBlick must be a non-negative integer");
   }
-  if (!Number.isSafeInteger(toBlick) || toBlick <= fromBlick) {
+  if (!isNonNegativeSafeInteger(toBlick) || toBlick <= fromBlick) {
     throw codedError("INVALID_ARGUMENTS", "toBlick must be an integer greater than fromBlick");
   }
   if (
@@ -447,7 +574,7 @@ function normalizeCompareRequest(request) {
       throw codedError("INVALID_ARGUMENTS", `variants[${index}] must be an object`);
     }
     assertKnownKeys(variant, ["label", "soloTrackIndices"], `variants[${index}]`);
-    if (!AUDITION_COMPARE_VARIANT_LABELS.includes(variant.label)) {
+    if (!isVariantLabel(variant.label)) {
       throw codedError("INVALID_ARGUMENTS", `variants[${index}].label must be "a" or "b"`);
     }
     if (
@@ -461,7 +588,7 @@ function normalizeCompareRequest(request) {
       );
     }
     for (const trackIndex of variant.soloTrackIndices) {
-      if (!Number.isSafeInteger(trackIndex) || trackIndex < 0) {
+      if (!isNonNegativeSafeInteger(trackIndex)) {
         throw codedError(
           "INVALID_ARGUMENTS",
           `variants[${index}].soloTrackIndices entries must be non-negative integers`
@@ -486,13 +613,13 @@ function normalizeCompareRequest(request) {
   const repeatsPolicy = AUDITION_COMPARE_REQUEST_POLICY.repeats;
   const repeats = request.repeats ?? repeatsPolicy.default;
   if (
-    !Number.isSafeInteger(repeats) ||
-    repeats < repeatsPolicy.minimum ||
-    repeats > repeatsPolicy.maximum
+    !isNonNegativeSafeInteger(repeats)
+    || repeats < repeatsPolicy.minimum
+    || repeats > repeatsPolicy.maximum
   ) {
     throw codedError("INVALID_ARGUMENTS", "repeats must be an integer between 1 and 4");
   }
-  let order;
+  let order: VariantLabel[];
   if (request.order === undefined) {
     order = [];
     for (let round = 0; round < repeats; round += 1) {
@@ -507,22 +634,21 @@ function normalizeCompareRequest(request) {
     ) {
       throw codedError("INVALID_ARGUMENTS", "order must list 2-8 variant labels");
     }
-    for (const label of request.order) {
-      if (!AUDITION_COMPARE_VARIANT_LABELS.includes(label)) {
-        throw codedError("INVALID_ARGUMENTS", 'order entries must be "a" or "b"');
-      }
+    if (!request.order.every(isVariantLabel)) {
+      throw codedError("INVALID_ARGUMENTS", 'order entries must be "a" or "b"');
     }
-    if (!AUDITION_COMPARE_VARIANT_LABELS.every((label) => request.order.includes(label))) {
+    const requestedOrder = request.order;
+    if (!AUDITION_COMPARE_VARIANT_LABELS.every((label) => requestedOrder.includes(label))) {
       throw codedError("INVALID_ARGUMENTS", "order must play both variants at least once");
     }
     if (request.repeats !== undefined) {
       throw codedError("INVALID_ARGUMENTS", "order and repeats are mutually exclusive");
     }
-    order = [...request.order];
+    order = [...requestedOrder];
   }
   const gapPolicy = AUDITION_COMPARE_REQUEST_POLICY.gapMs;
   const gapMs = request.gapMs ?? gapPolicy.default;
-  if (!Number.isSafeInteger(gapMs) || gapMs < gapPolicy.minimum || gapMs > gapPolicy.maximum) {
+  if (!isNonNegativeSafeInteger(gapMs) || gapMs < gapPolicy.minimum || gapMs > gapPolicy.maximum) {
     throw codedError("INVALID_ARGUMENTS", "gapMs must be an integer between 0 and 5000");
   }
   const autoRestorePolicy = AUDITION_COMPARE_REQUEST_POLICY.autoRestore;
@@ -536,9 +662,9 @@ function normalizeCompareRequest(request) {
   const stopTolerancePolicy = AUDITION_COMPARE_REQUEST_POLICY.stopToleranceMs;
   const stopToleranceMs = request.stopToleranceMs ?? stopTolerancePolicy.default;
   if (
-    !Number.isSafeInteger(stopToleranceMs) ||
-    stopToleranceMs < stopTolerancePolicy.minimum ||
-    stopToleranceMs > stopTolerancePolicy.maximum
+    !isNonNegativeSafeInteger(stopToleranceMs)
+    || stopToleranceMs < stopTolerancePolicy.minimum
+    || stopToleranceMs > stopTolerancePolicy.maximum
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -550,9 +676,9 @@ function normalizeCompareRequest(request) {
   const durationPolicy = AUDITION_COMPARE_REQUEST_POLICY.estimatedDurationMs;
   const estimatedDurationMs = request.estimatedDurationMs ?? durationPolicy.default;
   if (
-    !Number.isSafeInteger(estimatedDurationMs) ||
-    estimatedDurationMs < durationPolicy.minimum ||
-    estimatedDurationMs > durationPolicy.maximum
+    !isNonNegativeSafeInteger(estimatedDurationMs)
+    || estimatedDurationMs < durationPolicy.minimum
+    || estimatedDurationMs > durationPolicy.maximum
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -572,13 +698,40 @@ function normalizeCompareRequest(request) {
   };
 }
 
-function failureResult(error, fallbackCode) {
+function terminalResultOf(comparison: ComparisonRecord): ComparisonResult | null {
+  return comparison.terminalResult;
+}
+
+function isNonNegativeSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isVariantLabel(value: unknown): value is VariantLabel {
+  return typeof value === "string"
+    && AUDITION_COMPARE_VARIANT_LABELS.includes(value as VariantLabel);
+}
+
+function isWarning(value: unknown): value is Warning {
+  return isRecord(value)
+    && typeof value.code === "string"
+    && typeof value.message === "string";
+}
+
+function errorCode(error: unknown, fallback: string): string {
+  return isRecord(error) && typeof error.code === "string" ? error.code : fallback;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function failureResult(error: unknown, fallbackCode: string): KernelResult {
   return {
     ok: false,
     status: "failed",
     error: {
-      code: typeof error?.code === "string" ? error.code : fallbackCode,
-      message: error instanceof Error ? error.message : String(error),
+      code: errorCode(error, fallbackCode),
+      message: errorMessage(error),
     },
   };
 }
