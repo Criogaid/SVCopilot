@@ -1,4 +1,18 @@
 type DynamicBoundaryValue = ReturnType<typeof JSON.parse>;
+type CompareAnalysisParams = {
+  minValidFramesPerNote: number;
+  edgeExclusionRatio: number;
+  centerMinFrames: number;
+  lowCoverageWarnRatio: number;
+  vibrato: { minWindowFrames: number; hzRange: number[]; minPeakCorrelation: number };
+  transition: {
+    arrivalBandCent: number;
+    settleBandCent: number;
+    holdFrames: number;
+    windowMs: number;
+  };
+  anomalyThresholdCent: number;
+};
 
 import { getStoredComputedPitch } from "../../context/musical-range.js";
 import { secondsAtBlick } from "../../foundation/musical-time.js";
@@ -1253,7 +1267,7 @@ function normalizeCompareRequest(request: DynamicBoundaryValue) {
     "request"
   );
   const mode = request.mode;
-  if (!COMPUTED_PITCH_COMPARE_MODES.includes(mode)) {
+  if (typeof mode !== "string" || !COMPUTED_PITCH_COMPARE_MODES.includes(mode)) {
     throw codedError(
       "INVALID_ARGUMENTS",
       'mode must be "compare_to_target" or "compare_contexts"'
@@ -1261,7 +1275,7 @@ function normalizeCompareRequest(request: DynamicBoundaryValue) {
   }
   const anomalySortBy =
     request.anomalySortBy ?? COMPUTED_PITCH_COMPARE_REQUEST_POLICY.anomalySortBy.default;
-  if (!ANOMALY_SORT_MODES.includes(anomalySortBy)) {
+  if (typeof anomalySortBy !== "string" || !ANOMALY_SORT_MODES.includes(anomalySortBy)) {
     throw codedError(
       "INVALID_ARGUMENTS",
       `anomalySortBy must be one of ${ANOMALY_SORT_MODES.join(", ")}`
@@ -1295,7 +1309,7 @@ function normalizeCompareRequest(request: DynamicBoundaryValue) {
   return { mode, before, after, metrics, analysis, anomalySortBy };
 }
 
-function normalizeSide(value: DynamicBoundaryValue, label: DynamicBoundaryValue) {
+function normalizeSide(value: DynamicBoundaryValue, label: string) {
   if (!isRecord(value)) throw codedError("INVALID_ARGUMENTS", `${label} must be an object`);
   assertKnownKeys(value, ["contextId", "occurrence"], label);
   requireContextId(value.contextId, `${label}.contextId`);
@@ -1472,7 +1486,7 @@ function normalizeAnalysisParams(value: DynamicBoundaryValue) {
   return merged;
 }
 
-function cloneAnalysisDefaults() {
+function cloneAnalysisDefaults(): CompareAnalysisParams {
   const defaults = COMPARE_ANALYSIS_DEFAULTS;
   return {
     minValidFramesPerNote: defaults.minValidFramesPerNote,
@@ -1485,13 +1499,13 @@ function cloneAnalysisDefaults() {
   };
 }
 
-function requireContextId(value: DynamicBoundaryValue, label: DynamicBoundaryValue) {
+function requireContextId(value: DynamicBoundaryValue, label: string) {
   if (typeof value !== "string" || value.length === 0) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be a non-empty string`);
   }
 }
 
-function requireOptionalOrdinal(value: DynamicBoundaryValue, label: DynamicBoundaryValue) {
+function requireOptionalOrdinal(value: DynamicBoundaryValue, label: string) {
   if (value !== undefined && (!Number.isSafeInteger(value) || value < 0)) {
     throw codedError(
       "INVALID_ARGUMENTS",

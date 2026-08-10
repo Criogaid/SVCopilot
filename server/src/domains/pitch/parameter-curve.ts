@@ -2194,7 +2194,7 @@ export function normalizeCurveInput(request: DynamicBoundaryValue) {
     );
   }
   const parameter = normalizeParameter(request.parameter);
-  if (!CURVE_EDIT_MODES.includes(request.mode)) {
+  if (typeof request.mode !== "string" || !CURVE_EDIT_MODES.includes(request.mode)) {
     throw codedError("INVALID_ARGUMENTS", "mode must be replace, add, or scale");
   }
   const range = normalizeRange(request.range);
@@ -2217,14 +2217,16 @@ export function normalizeCurveInput(request: DynamicBoundaryValue) {
     }
     points = decodedPoints.map((point: DynamicBoundaryValue, index: DynamicBoundaryValue) => normalizeCurvePoint(point, index));
   } else {
-    if (!Number.isFinite(request.amount)) {
+    if (typeof request.amount !== "number" || !Number.isFinite(request.amount)) {
       throw codedError("INVALID_ARGUMENTS", `${request.mode} mode requires a finite amount`);
     }
     amount = request.amount;
   }
   if (
     request.simplifyThreshold !== undefined &&
-    (!Number.isFinite(request.simplifyThreshold) || request.simplifyThreshold < 0)
+    (typeof request.simplifyThreshold !== "number" ||
+      !Number.isFinite(request.simplifyThreshold) ||
+      request.simplifyThreshold < 0)
   ) {
     throw codedError("INVALID_ARGUMENTS", "simplifyThreshold must be a non-negative number");
   }
@@ -2263,8 +2265,8 @@ function automationRemovalRange(range: DynamicBoundaryValue) {
   return { fromLocal: range.fromLocal, toExclusive: range.toLocal + 1 };
 }
 
-function normalizeCurvePoint(point: DynamicBoundaryValue, index: DynamicBoundaryValue) {
-  if (!isRecord(point) || !Number.isFinite(point.value)) {
+function normalizeCurvePoint(point: DynamicBoundaryValue, index: string | number) {
+  if (!isRecord(point) || typeof point.value !== "number" || !Number.isFinite(point.value)) {
     throw codedError("INVALID_ARGUMENTS", `points[${index}] must contain a finite value`);
   }
   const allowedFields = new Set([
@@ -2305,12 +2307,19 @@ function normalizeCurvePoint(point: DynamicBoundaryValue, index: DynamicBoundary
         `points[${index}].musicalPosition`
       );
     } catch (error) {
-      throw codedError((error as DynamicBoundaryValue)?.code ?? "INVALID_ARGUMENTS", (error as DynamicBoundaryValue).message);
+      const code = isRecord(error) && typeof error.code === "string"
+        ? error.code
+        : "INVALID_ARGUMENTS";
+      const message = error instanceof Error ? error.message : String(error);
+      throw codedError(code, message);
     }
     return { kind: "musical", musicalPosition, value: point.value };
   }
   if (positionFields[0] === "rangeBoundary") {
-    if (!CURVE_RANGE_BOUNDARIES.includes(point.rangeBoundary)) {
+    if (
+      typeof point.rangeBoundary !== "string"
+      || !CURVE_RANGE_BOUNDARIES.includes(point.rangeBoundary)
+    ) {
       throw codedError("INVALID_ARGUMENTS", `points[${index}].rangeBoundary must be start or end`);
     }
     return { kind: "rangeBoundary", rangeBoundary: point.rangeBoundary, value: point.value };
@@ -2323,9 +2332,14 @@ function normalizeCurvePoint(point: DynamicBoundaryValue, index: DynamicBoundary
 
 // Note/gap 语义位置的身份改为组内 index（§B2 步骤 7：只替换身份，不缩减坐标语义）。
 // position/offset/ratio 的含义完全不变——变的只是"指哪个音符"的写法。
-function normalizeNoteAnchor(anchor: DynamicBoundaryValue, index: DynamicBoundaryValue) {
+function normalizeNoteAnchor(anchor: DynamicBoundaryValue, index: string | number) {
   const label = `points[${index}].anchor`;
-  if (!isRecord(anchor) || !Number.isSafeInteger(anchor.note) || anchor.note < 0) {
+  if (
+    !isRecord(anchor)
+    || typeof anchor.note !== "number"
+    || !Number.isSafeInteger(anchor.note)
+    || anchor.note < 0
+  ) {
     throw codedError(
       "INVALID_ARGUMENTS",
       `${label}.note must be a non-negative note index in the group`
@@ -2340,12 +2354,14 @@ function normalizeNoteAnchor(anchor: DynamicBoundaryValue, index: DynamicBoundar
   return { note: anchor.note, position, offset };
 }
 
-function normalizeNoteGap(gap: DynamicBoundaryValue, index: DynamicBoundaryValue) {
+function normalizeNoteGap(gap: DynamicBoundaryValue, index: string | number) {
   const label = `points[${index}].gap`;
   if (
     !isRecord(gap) ||
+    typeof gap.afterNote !== "number" ||
     !Number.isSafeInteger(gap.afterNote) ||
     gap.afterNote < 0 ||
+    typeof gap.beforeNote !== "number" ||
     !Number.isSafeInteger(gap.beforeNote) ||
     gap.beforeNote < 0 ||
     gap.afterNote === gap.beforeNote
@@ -2364,10 +2380,15 @@ function normalizeNoteGap(gap: DynamicBoundaryValue, index: DynamicBoundaryValue
   };
 }
 
-function normalizeRelativePosition(position: DynamicBoundaryValue, label: DynamicBoundaryValue, names: DynamicBoundaryValue) {
+function normalizeRelativePosition(
+  position: DynamicBoundaryValue,
+  label: string,
+  names: readonly string[]
+) {
   if (names.includes(position)) return position;
   if (
     isRecord(position) &&
+    typeof position.ratio === "number" &&
     Number.isFinite(position.ratio) &&
     position.ratio >= 0 &&
     position.ratio <= 1
@@ -2380,11 +2401,13 @@ function normalizeRelativePosition(position: DynamicBoundaryValue, label: Dynami
   );
 }
 
-function normalizeAnchorOffset(offset: DynamicBoundaryValue, label: DynamicBoundaryValue) {
+function normalizeAnchorOffset(offset: DynamicBoundaryValue, label: string) {
   if (offset === undefined) return { unit: "blick", value: 0 };
   if (
     !isRecord(offset) ||
+    typeof offset.unit !== "string" ||
     !CURVE_OFFSET_UNITS.includes(offset.unit) ||
+    typeof offset.value !== "number" ||
     !Number.isFinite(offset.value)
   ) {
     throw codedError(
@@ -2415,6 +2438,7 @@ export function normalizeTarget(target: DynamicBoundaryValue) {
     if (
       typeof target.contextId !== "string" ||
       target.contextId.length === 0 ||
+      typeof target.occurrence !== "number" ||
       !Number.isSafeInteger(target.occurrence) ||
       target.occurrence < 0
     ) {
@@ -2449,8 +2473,10 @@ export function normalizeTarget(target: DynamicBoundaryValue) {
   }
   if (
     !isRecord(target) ||
+    typeof target.trackIndex !== "number" ||
     !Number.isSafeInteger(target.trackIndex) ||
     target.trackIndex < 0 ||
+    typeof target.groupIndex !== "number" ||
     !Number.isSafeInteger(target.groupIndex) ||
     target.groupIndex < 0
   ) {
@@ -2515,7 +2541,9 @@ function normalizeRange(range: DynamicBoundaryValue) {
   }
   if (
     !isRecord(range) ||
+    typeof range.fromBlick !== "number" ||
     !Number.isSafeInteger(range.fromBlick) ||
+    typeof range.toBlick !== "number" ||
     !Number.isSafeInteger(range.toBlick) ||
     range.toBlick <= range.fromBlick
   ) {
@@ -2525,7 +2553,7 @@ function normalizeRange(range: DynamicBoundaryValue) {
     );
   }
   const coordinate = range.coordinate ?? PARAMETER_CURVE_WRITE_POLICY.coordinate.default;
-  if (!CURVE_COORDINATES.includes(coordinate)) {
+  if (typeof coordinate !== "string" || !CURVE_COORDINATES.includes(coordinate)) {
     throw codedError("INVALID_ARGUMENTS", 'range.coordinate must be "local" or "absolute"');
   }
   return { kind: "blick", fromBlick: range.fromBlick, toBlick: range.toBlick, coordinate };

@@ -223,7 +223,11 @@ function normalizePlanRequest(request: DynamicBoundaryValue) {
   if (typeof request.contextId !== "string" || request.contextId.length === 0) {
     throw codedError("INVALID_ARGUMENTS", "contextId must be a non-empty string");
   }
-  if (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0) {
+  if (
+    typeof request.occurrence !== "number"
+    || !Number.isSafeInteger(request.occurrence)
+    || request.occurrence < 0
+  ) {
     throw codedError("INVALID_ARGUMENTS", "occurrence must be a non-negative safe integer");
   }
   if (
@@ -255,7 +259,11 @@ function normalizePlanRequest(request: DynamicBoundaryValue) {
 function normalizeGesture(value: DynamicBoundaryValue, index: DynamicBoundaryValue) {
   const path = `gestures[${index}]`;
   if (!isPlainRecord(value)) throw codedError("INVALID_ARGUMENTS", `${path} must be an object`);
-  if (!PITCH_GESTURE_TYPES.includes(value.type)) {
+  if (
+    value.type !== "transition"
+    && value.type !== "transient"
+    && value.type !== "vibrato"
+  ) {
     throw codedError("INVALID_ARGUMENTS", `${path}.type must be transition, transient, or vibrato`);
   }
   if (value.type === "transition") return normalizeTransition(value, path);
@@ -342,9 +350,10 @@ function normalizeTransient(value: DynamicBoundaryValue, path: DynamicBoundaryVa
     path,
   );
   requireNoteIndex(value.note, `${path}.note`);
-  if (!TRANSIENT_INTENTS.includes(value.intent)) {
+  if (value.intent !== "overshoot" && value.intent !== "preparation") {
     throw codedError("INVALID_ARGUMENTS", `${path}.intent must be overshoot or preparation`);
   }
+  const intent = value.intent === "overshoot" ? "overshoot" : "preparation";
   const policy = PITCH_GESTURE_REQUEST_POLICY.transient;
   requireNumber(value.peakSemitone, policy.peakSemitone, `${path}.peakSemitone`);
   requireNumber(value.peakTimeSeconds, policy.peakTimeSeconds, `${path}.peakTimeSeconds`);
@@ -353,10 +362,13 @@ function normalizeTransient(value: DynamicBoundaryValue, path: DynamicBoundaryVa
     value.dampingRatio,
     policy.dampingRatio,
     `${path}.dampingRatio`,
-    policy.dampingRatio.defaultsByIntent[value.intent]
+    policy.dampingRatio.defaultsByIntent[intent]
   );
   const tailPolicy = value.tailPolicy ?? policy.tailPolicy.default;
-  if (!TRANSIENT_TAIL_POLICIES.includes(tailPolicy)) {
+  if (
+    typeof tailPolicy !== "string"
+    || !TRANSIENT_TAIL_POLICIES.includes(tailPolicy)
+  ) {
     throw codedError("INVALID_ARGUMENTS", `${path}.tailPolicy must be reject or continuous_taper`);
   }
   if (dampingRatio === 0 && tailPolicy !== "continuous_taper") {
@@ -372,7 +384,7 @@ function normalizeTransient(value: DynamicBoundaryValue, path: DynamicBoundaryVa
   return {
     type: "transient",
     note: value.note,
-    intent: value.intent,
+    intent,
     priority: normalizePriority(value.priority, `${path}.priority`),
     peakSemitone: value.peakSemitone,
     peakTimeSeconds: value.peakTimeSeconds,
@@ -1189,7 +1201,12 @@ function buildTechniqueGrid({ techniques, mandatoryTimes, baseline, loaded, maxP
         loaded.quarterBlick,
         point.blick + loaded.timeOffsetBlick,
       );
-      if (Number.isFinite(seconds) && seconds >= span.fromSeconds && seconds <= span.toSeconds) {
+      if (
+        typeof seconds === "number"
+        && Number.isFinite(seconds)
+        && seconds >= span.fromSeconds
+        && seconds <= span.toSeconds
+      ) {
         samples.push({ seconds, finite: true });
       }
     }
@@ -1259,14 +1276,19 @@ function attachOneHostInterpolation({ curve, baseline, mandatoryPoints, maxFitEr
   const points = decodeDense(curve.points);
   const range = curve.range;
   const finalSupport = replaceAutomationPoints(baseline, range, points);
+  const firstPoint = points[0];
+  const lastPoint = points.at(-1);
+  if (!firstPoint || !lastPoint) {
+    throw codedError("INVALID_ARGUMENTS", "host interpolation requires at least one point");
+  }
   const mandatory = dedupePointSamples([
     ...mandatoryPoints,
-    { blick: points[0].blick, value: points[0].value },
-    { blick: points.at(-1).blick, value: points.at(-1).value },
+    { blick: firstPoint.blick, value: firstPoint.value },
+    { blick: lastPoint.blick, value: lastPoint.value },
   ], "mandatory");
   const baselineBlicks = dedupeIntegers([
-    points[0].blick,
-    points.at(-1).blick,
+    firstPoint.blick,
+    lastPoint.blick,
     ...baseline.points
       .filter((point: DynamicBoundaryValue) => point.blick >= range.fromBlick && point.blick <= range.toBlick)
       .map((point: DynamicBoundaryValue) => point.blick),
@@ -1630,19 +1652,43 @@ function noteWithSeconds(note: DynamicBoundaryValue, loaded: DynamicBoundaryValu
     loaded.quarterBlick,
     loaded.timeOffsetBlick + note.endBlick,
   );
-  if (!Number.isFinite(onsetSeconds) || !Number.isFinite(endSeconds) || endSeconds <= onsetSeconds) {
+  if (
+    typeof onsetSeconds !== "number"
+    || !Number.isFinite(onsetSeconds)
+    || typeof endSeconds !== "number"
+    || !Number.isFinite(endSeconds)
+    || endSeconds <= onsetSeconds
+  ) {
     throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", "note anchors cannot map to a strictly increasing seconds span");
   }
   return { ...note, onsetSeconds, endSeconds };
 }
 
-function assertProjectSeconds(fromSeconds: DynamicBoundaryValue, toSeconds: DynamicBoundaryValue, loaded: DynamicBoundaryValue, label: DynamicBoundaryValue) {
-  if (!Number.isFinite(fromSeconds) || !Number.isFinite(toSeconds) || toSeconds <= fromSeconds) {
+function assertProjectSeconds(
+  fromSeconds: DynamicBoundaryValue,
+  toSeconds: DynamicBoundaryValue,
+  loaded: DynamicBoundaryValue,
+  label: string
+) {
+  if (
+    typeof fromSeconds !== "number"
+    || !Number.isFinite(fromSeconds)
+    || typeof toSeconds !== "number"
+    || !Number.isFinite(toSeconds)
+    || toSeconds <= fromSeconds
+  ) {
     throw codedError("INVALID_ARGUMENTS", `${label} must have a strictly increasing seconds span`);
   }
   const fromBlick = blickAtSeconds(loaded.tempoMarks, loaded.quarterBlick, fromSeconds);
   const toBlick = blickAtSeconds(loaded.tempoMarks, loaded.quarterBlick, toSeconds);
-  if (!Number.isFinite(fromBlick) || !Number.isFinite(toBlick) || fromBlick < 0 || toBlick < 0) {
+  if (
+    typeof fromBlick !== "number"
+    || !Number.isFinite(fromBlick)
+    || typeof toBlick !== "number"
+    || !Number.isFinite(toBlick)
+    || fromBlick < 0
+    || toBlick < 0
+  ) {
     throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", `${label} cannot map into project BLICK coordinates`);
   }
 }
@@ -1653,9 +1699,12 @@ function evaluateBaselineAtSeconds(baseline: DynamicBoundaryValue, seconds: Dyna
 
 function localBlickAtSeconds(seconds: DynamicBoundaryValue, loaded: DynamicBoundaryValue) {
   const absolute = blickAtSeconds(loaded.tempoMarks, loaded.quarterBlick, seconds);
+  if (typeof absolute !== "number" || !Number.isFinite(absolute)) {
+    throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", "seconds cannot map to local BLICK", { seconds });
+  }
   const rounded = Math.round(absolute);
   const local = rounded - loaded.timeOffsetBlick;
-  if (!Number.isFinite(absolute) || !Number.isSafeInteger(local)) {
+  if (!Number.isSafeInteger(local)) {
     throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", "seconds cannot map to local BLICK", { seconds });
   }
   return local;
@@ -1761,16 +1810,21 @@ function assertKnownKeys(value: DynamicBoundaryValue, allowed: DynamicBoundaryVa
   }
 }
 
-function requireNoteIndex(value: DynamicBoundaryValue, path: DynamicBoundaryValue) {
-  if (!Number.isSafeInteger(value) || value < 0) {
+function requireNoteIndex(value: unknown, path: string): asserts value is number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
     throw codedError("INVALID_ARGUMENTS", `${path} must be a non-negative safe integer`);
   }
 }
 
-function normalizePriority(value: DynamicBoundaryValue, path: DynamicBoundaryValue) {
+function normalizePriority(value: DynamicBoundaryValue, path: string): number {
   const policy = PITCH_GESTURE_REQUEST_POLICY.priority;
   if (value === undefined) return policy.default;
-  if (!Number.isSafeInteger(value) || value < policy.minimum || value > policy.maximum) {
+  if (
+    typeof value !== "number"
+    || !Number.isSafeInteger(value)
+    || value < policy.minimum
+    || value > policy.maximum
+  ) {
     throw codedError(
       "INVALID_ARGUMENTS",
       `${path} must be an integer between ${policy.minimum} and ${policy.maximum}`
@@ -1779,15 +1833,29 @@ function normalizePriority(value: DynamicBoundaryValue, path: DynamicBoundaryVal
   return value;
 }
 
-function optionalNumber(value: DynamicBoundaryValue, policy: DynamicBoundaryValue, path: DynamicBoundaryValue, fallback: DynamicBoundaryValue = policy.default) {
+function optionalNumber(
+  value: DynamicBoundaryValue,
+  policy: DynamicBoundaryValue,
+  path: string,
+  fallback: number = policy.default
+): number {
   if (value === undefined) return fallback;
   requireNumber(value, policy, path);
   return value;
 }
 
-function optionalInteger(value: DynamicBoundaryValue, policy: DynamicBoundaryValue, path: DynamicBoundaryValue) {
+function optionalInteger(
+  value: DynamicBoundaryValue,
+  policy: DynamicBoundaryValue,
+  path: string
+): number {
   if (value === undefined) return policy.default;
-  if (!Number.isSafeInteger(value) || value < policy.minimum || value > policy.maximum) {
+  if (
+    typeof value !== "number"
+    || !Number.isSafeInteger(value)
+    || value < policy.minimum
+    || value > policy.maximum
+  ) {
     throw codedError(
       "INVALID_ARGUMENTS",
       `${path} must be an integer between ${policy.minimum} and ${policy.maximum}`
@@ -1796,8 +1864,17 @@ function optionalInteger(value: DynamicBoundaryValue, policy: DynamicBoundaryVal
   return value;
 }
 
-function requireNumber(value: DynamicBoundaryValue, policy: DynamicBoundaryValue, path: DynamicBoundaryValue) {
-  if (!Number.isFinite(value) || value < policy.minimum || value > policy.maximum) {
+function requireNumber(
+  value: unknown,
+  policy: DynamicBoundaryValue,
+  path: string
+): asserts value is number {
+  if (
+    typeof value !== "number"
+    || !Number.isFinite(value)
+    || value < policy.minimum
+    || value > policy.maximum
+  ) {
     throw codedError(
       "INVALID_ARGUMENTS",
       `${path} must be a number between ${policy.minimum} and ${policy.maximum}`

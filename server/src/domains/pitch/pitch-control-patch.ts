@@ -127,13 +127,19 @@ export class PitchControlPatchService {
   }
 
   async _execute(scope: DynamicBoundaryValue, host: DynamicBoundaryValue, input: DynamicBoundaryValue, clock: DynamicBoundaryValue) {
+    let useOuterStart = true;
     const timer = new ServiceTiming({
-      now: this.now,
+      now: () => {
+        if (useOuterStart) {
+          useOuterStart = false;
+          return clock.serviceStartedAt;
+        }
+        return this.now();
+      },
       phaseNames: (["preflightReadMs", "hostWriteMs", "verificationMs", "rollbackMs"] as DynamicBoundaryValue),
     });
     timer.values.validationMs = elapsed(clock.serviceStartedAt, clock.coordinatorRequestedAt);
     timer.values.coordinatorQueueMs = elapsed(clock.coordinatorRequestedAt, clock.acquiredAt);
-    timer.serviceStartedAt = clock.serviceStartedAt;
     timer.coordinatorRequestedAt = clock.coordinatorRequestedAt;
     timer.acquiredAt = clock.acquiredAt;
 
@@ -1148,7 +1154,11 @@ function normalizeRequest(request: DynamicBoundaryValue) {
   if (typeof request.contextId !== "string" || !request.contextId) {
     throw codedError("INVALID_ARGUMENTS", "contextId is required; take it from sv_snapshot_range");
   }
-  if (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0) {
+  if (
+    typeof request.occurrence !== "number"
+    || !Number.isSafeInteger(request.occurrence)
+    || request.occurrence < 0
+  ) {
     throw codedError(
       "INVALID_ARGUMENTS",
       "occurrence is required: the 0-based occurrence ordinal from sv_snapshot_range"
@@ -1167,7 +1177,7 @@ function normalizeRequest(request: DynamicBoundaryValue) {
     );
   }
   const waitFor = request.waitFor ?? "none";
-  if (!PITCH_CONTROL_WAIT_KINDS.includes(waitFor)) {
+  if (typeof waitFor !== "string" || !PITCH_CONTROL_WAIT_KINDS.includes(waitFor)) {
     throw codedError("INVALID_ARGUMENTS", "waitFor must be none or computedPitch");
   }
   return {
