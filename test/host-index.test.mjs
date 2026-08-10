@@ -54,7 +54,7 @@ test("host index projection has one Node owner", () => {
     "domains/notes/note-fingerprint-reader.ts",
     "domains/notes/note-structure.ts",
     "domains/pitch/parameter-curve.js",
-    "domains/notes/phrase-edit.js",
+    "domains/notes/phrase-edit.ts",
     "domains/pitch/pitch-control-patch.js",
     "context/selection.ts",
     "context/snapshot.ts",

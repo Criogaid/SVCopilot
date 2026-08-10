@@ -59,8 +59,8 @@ test("note fingerprint consumers do not redefine the projection", () => {
   for (const file of [
     "domains/notes/expected-note-fingerprint.ts",
     "context/context-target.ts",
-    "domains/notes/phrase-edit.js",
-    "domains/expression/expression-plan.js",
+    "domains/notes/phrase-edit.ts",
+    "domains/expression/expression-plan.ts",
     "domains/pitch/pitch-gesture-plan.js",
     "context/snapshot.ts",
   ]) {

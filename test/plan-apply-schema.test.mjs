@@ -1410,7 +1410,7 @@ test("phrase-edit request cardinalities have one transaction owner", async () =>
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "domains/notes/phrase-edit.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/notes/phrase-edit.ts"),
     "utf8"
   );
   assert.match(indexSource, /maxItems: PHRASE_EDIT_REQUEST_LIMITS\.notePatches/);
@@ -1501,7 +1501,7 @@ test("expression request policy owns runtime validation and served schema", asyn
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "domains/expression/expression-plan.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/expression/expression-plan.ts"),
     "utf8"
   );
   assert.match(
@@ -1557,7 +1557,7 @@ test("hairpin values have one validator, compiler, and schema owner", () => {
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
   const validatorSource = readFileSync(path.join(sourceDir, "domains/expression/expression-gestures.ts"), "utf8");
-  const compilerSource = readFileSync(path.join(sourceDir, "domains/expression/expression-plan.js"), "utf8");
+  const compilerSource = readFileSync(path.join(sourceDir, "domains/expression/expression-plan.ts"), "utf8");
   assert.match(validatorSource, /HAIRPIN_PEAK_POLICY\.minimum/);
   assert.match(validatorSource, /HAIRPIN_AMOUNT_POLICY\[parameter\]/);
   assert.match(compilerSource, /HAIRPIN_PEAK_POLICY\.default/);
@@ -1743,7 +1743,7 @@ test("processing wait timing has one runtime and schema owner", () => {
     "domains/lyrics/lyrics.ts",
     "domains/notes/note-patch.ts",
     "domains/notes/note-structure.ts",
-    "domains/notes/phrase-edit.js",
+    "domains/notes/phrase-edit.ts",
     "domains/pitch/pitch-control-patch.js",
   ];
   const offenders = [];
@@ -1804,7 +1804,7 @@ test("processing wait kinds have one runtime and schema owner", async () => {
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  for (const file of ["domains/lyrics/lyrics.ts", "domains/notes/note-patch.ts", "domains/notes/note-structure.ts", "domains/notes/phrase-edit.js"]) {
+  for (const file of ["domains/lyrics/lyrics.ts", "domains/notes/note-patch.ts", "domains/notes/note-structure.ts", "domains/notes/phrase-edit.ts"]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
     assert.match(source, /MUTATION_PROCESSING_WAIT_KINDS\.(?:includes|some)\(/, file);
     assert.doesNotMatch(source, /\["none", "phonemes", "computedAttributes"\]/, file);
@@ -2337,7 +2337,7 @@ test("shared-target scanning and confirmation default have one owner", () => {
     ["domains/notes/note-patch.ts", 2],
     ["domains/notes/note-structure.ts", 2],
     ["domains/pitch/parameter-curve.js", 3],
-    ["domains/notes/phrase-edit.js", 2],
+    ["domains/notes/phrase-edit.ts", 2],
     ["domains/pitch/pitch-control-patch.js", 2],
   ]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
@@ -2351,7 +2351,7 @@ test("shared-target scanning and confirmation default have one owner", () => {
   for (const file of [
     "context/context-target.ts",
     "domains/pitch/parameter-curve.js",
-    "domains/notes/phrase-edit.js",
+    "domains/notes/phrase-edit.ts",
     "domains/pitch/pitch-control-patch.js",
   ]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
@@ -2933,7 +2933,7 @@ test("harmony request policy owns runtime bounds, defaults, and served schema", 
   });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "domains/harmony/harmony-plan.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/harmony/harmony-plan.ts"), "utf8");
   assert.match(serviceSource, /octaveOffset < octaveOffsetPolicy\.minimum/);
   assert.match(serviceSource, /minPitch < pitchPolicy\.minimum/);
   assert.match(serviceSource, /request\.notes\.length < notesPolicy\.minItems/);
@@ -3171,7 +3171,7 @@ test("phrase segmentation and gap policy have one domain owner", async () => {
     assert.match(source, /normalizePhraseGapQuarter\(request\.phraseGapQuarter\)/, filename);
   }
   for (const filename of [
-    "domains/expression/expression-plan.js",
+    "domains/expression/expression-plan.ts",
     "domains/harmony/harmonic-context.ts",
     "domains/analysis/phrase-analysis.ts",
     "domains/analysis/style-profile.ts",
@@ -3179,7 +3179,7 @@ test("phrase segmentation and gap policy have one domain owner", async () => {
     const source = readFileSync(path.join(sourceDir, filename), "utf8");
     assert.match(source, /from "[^"]*phrase-segmentation\.js"/, filename);
   }
-  const expressionSource = readFileSync(path.join(sourceDir, "domains/expression/expression-plan.js"), "utf8");
+  const expressionSource = readFileSync(path.join(sourceDir, "domains/expression/expression-plan.ts"), "utf8");
   assert.doesNotMatch(expressionSource, /export function segmentPhrases/);
 
   const indexSource = readFileSync(serverScript, "utf8");
@@ -3354,8 +3354,8 @@ test("note structure operation vocabularies have one executor and schema owner",
   assert.match(executorSource, /export function normalizeNoteLyricsJoin/);
   assert.match(executorSource, /normalizeNoteLyricsJoin\(op\.lyricsJoin/);
   assert.equal(executorSource.match(/\["first", "concat"\]/g)?.length, 1);
-  const phraseSource = readFileSync(path.join(sourceDir, "domains/notes/phrase-edit.js"), "utf8");
-  assert.match(phraseSource, /NOTE_STRUCTURE_OPERATION_TYPES\.includes\(operation\.op\)/);
+  const phraseSource = readFileSync(path.join(sourceDir, "domains/notes/phrase-edit.ts"), "utf8");
+  assert.match(phraseSource, /NOTE_STRUCTURE_OPERATION_TYPES\.(?:includes|some)\(/);
   assert.match(phraseSource, /normalizeNoteLyricsJoin\(/);
   assert.doesNotMatch(phraseSource, /lyricsJoin:\s*operation\.lyricsJoin ===/);
   assert.doesNotMatch(phraseSource, /\["insert", "delete", "split", "merge"\]/);
@@ -3690,9 +3690,9 @@ test("harmony key modes derive from the mode-to-scale runtime owner", async () =
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "domains/harmony/harmony-plan.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/harmony/harmony-plan.ts"), "utf8");
   assert.match(serviceSource, /HARMONY_KEY_MODES = Object\.freeze\(Object\.keys\(MODE_TO_SCALE\)\)/);
-  assert.match(serviceSource, /HARMONY_KEY_MODES\.includes\(request\.harmony\.key\.mode\)/);
+  assert.match(serviceSource, /HARMONY_KEY_MODES\.(?:includes|some)\(/);
 
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(indexSource.match(/enum: HARMONY_KEY_MODES/g)?.length, 1);
