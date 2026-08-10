@@ -1,8 +1,12 @@
 import { getStoredComputedPitch } from "../../context/musical-range.js";
+import type { TempoMark } from "../../foundation/musical-time.js";
+import type { RangeOccurrence } from "../../context/scope-source.js";
+import type { SnapshotEntry, SnapshotStore } from "../../context/snapshot.js";
 import { secondsAtBlick } from "../../foundation/musical-time.js";
 import {
   buildUniformSecondsGrid,
   compareUniformSecondsGridAxes,
+  type ReadyUniformSecondsGrid,
 } from "./techniques/time-grid.js";
 import { ServiceTiming } from "../../foundation/service-timing.js";
 import { selectOccurrenceByOrdinal } from "../../context/scope-source.js";
@@ -100,14 +104,172 @@ const PROVENANCE = Object.freeze({
   perception: "human_only",
 });
 
+type Warning = { code: string; message: string; [key: string]: unknown };
+type AnomalySortMode = (typeof ANOMALY_SORT_MODES)[number];
+
+interface CompareMetrics {
+  perNote: boolean;
+  vibrato: boolean;
+  transitions: boolean;
+  maxTransitions: number;
+  anomalySegments: boolean;
+}
+
+interface VibratoParams {
+  minWindowFrames: number;
+  hzRange: [number, number];
+  minPeakCorrelation: number;
+}
+
+interface TransitionParams {
+  arrivalBandCent: number;
+  settleBandCent: number;
+  holdFrames: number;
+  windowMs: number;
+}
+
+interface AnalysisParams {
+  minValidFramesPerNote: number;
+  edgeExclusionRatio: number;
+  centerMinFrames: number;
+  lowCoverageWarnRatio: number;
+  vibrato: VibratoParams;
+  transition: TransitionParams;
+  anomalyThresholdCent: number;
+}
+
+interface CompareSideInput { contextId: string; occurrence?: number }
+interface CompareRequestBase {
+  metrics: CompareMetrics;
+  analysis: AnalysisParams;
+  anomalySortBy: AnomalySortMode;
+}
+interface TargetCompareInput extends CompareRequestBase {
+  mode: "compare_to_target";
+  contextId: string;
+  occurrence?: number;
+}
+interface ContextsCompareInput extends CompareRequestBase {
+  mode: "compare_contexts";
+  before: CompareSideInput;
+  after: CompareSideInput;
+}
+type CompareInput = TargetCompareInput | ContextsCompareInput;
+
+interface NoteFingerprint extends Record<string, unknown> {
+  indexInGroup: number;
+  onsetBlick: number;
+  durationBlick: number;
+  pitch: number;
+  detuneCents?: number;
+  lyrics: unknown;
+}
+interface CompareOccurrence extends RangeOccurrence {
+  occurrence: number;
+  noteFingerprints?: NoteFingerprint[];
+  pitchOffsetSemitone?: number;
+}
+interface ComputedPitchSeries extends Record<string, unknown> {
+  startBlick: number;
+  intervalBlick: number;
+  frames: number;
+  values: Array<number | null>;
+  evidence?: { nullFrameIndices?: number[]; observedFrames?: number };
+  source?: { finiteFrames?: number };
+}
+interface CompareContext extends Record<string, unknown> {
+  kind: "range";
+  quarterBlick: number;
+  tempoMarks: TempoMark[];
+  occurrences: CompareOccurrence[];
+  computedPitchByOccurrence: Record<number, ComputedPitchSeries>;
+}
+interface CompareStored extends SnapshotEntry {
+  observedAt?: unknown;
+  snapshotToken?: unknown;
+  context: CompareContext;
+}
+interface CompareSource {
+  stored: CompareStored;
+  occurrence: CompareOccurrence;
+  ordinal: number;
+  series: ComputedPitchSeries;
+}
+
+interface NoteSpan extends Record<string, unknown> {
+  indexInGroup: number;
+  lyrics: unknown;
+  targetSemitone: number;
+  absOnsetBlick: number;
+  absEndBlick: number;
+  onsetSeconds: number;
+  endSeconds: number;
+  durationBlick: number;
+}
+interface PitchFrame {
+  frameIndex: number;
+  blick: number;
+  seconds: number;
+  value: number | null;
+}
+type FinitePitchFrame = PitchFrame & { value: number };
+interface FrameCent { blick: number; cents: number }
+interface TargetFrameData {
+  perSpan: PitchFrame[][];
+  frameCents: Array<FrameCent | null>;
+  finiteFrames: number;
+  excludedFiniteFrameCount: number;
+  framesOutsideNotes: number;
+  excludedFrameCount: number;
+  eligibleFrameCount: number;
+}
+interface NoteSpanPartition {
+  inputNoteCount: number;
+  melodicSpans: NoteSpan[];
+  excludedSpans: NoteSpan[];
+  excludedEvents: ReturnType<typeof summarizeExcludedVocalEvents>;
+}
+interface NoteAnalysis {
+  frameCount: number;
+  validFrameCount: number;
+  coverage: number;
+  status?: "ok" | "insufficient_data";
+  framewise?: Record<string, number>;
+  center?:
+    | {
+        status: "ok";
+        stableFrameCount: number;
+        valueSemitone: number;
+        errorCent?: number;
+      }
+    | {
+        status: "insufficient_data";
+        stableFrameCount: number;
+      };
+  vibrato?: ReturnType<typeof detectVibrato>;
+}
+interface AnomalySegment {
+  startFrameIndex: number;
+  startBlick: number;
+  endFrameIndex?: number;
+  endBlick?: number;
+  peakAbsCent: number;
+  frames: number;
+}
+interface PartialFrameData { finiteFrames: number; framesOutsideNotes: number }
+interface CompareServiceOptions { store?: SnapshotStore; now?: () => number }
+
 export class ComputedPitchCompareService {
-  constructor({ store, now = () => Date.now() } = {}) {
+  declare readonly store: SnapshotStore;
+  declare readonly now: () => number;
+
+  constructor({ store, now = () => Date.now() }: CompareServiceOptions = {}) {
     if (!store) throw new Error("ComputedPitchCompareService requires the shared SnapshotStore");
     this.store = store;
     this.now = now;
   }
 
-  async compare(request = {}) {
+  async compare(request: unknown = {}) {
     const timer = new ServiceTiming({
       now: this.now,
       phaseNames: ["loadMs", "statsMs", "detectMs"],
@@ -115,16 +277,20 @@ export class ComputedPitchCompareService {
     const input = normalizeCompareRequest(request);
     // 纯内存服务：不进入协调器；coordinatorQueueMs/operationMs 恒为 0，如实报告。
     timer.requestCoordinator();
-    const warnings = [];
-    const loaded = await timer.measure("loadMs", async () =>
-      input.mode === "compare_to_target"
-        ? loadTargetSource(this.store, input)
-        : loadContextsSources(this.store, input)
-    );
-    const result =
-      input.mode === "compare_to_target"
-        ? await runTargetAnalysis(loaded, input, warnings, timer)
-        : await runContextsAnalysis(loaded, input, warnings, timer);
+    const warnings: Warning[] = [];
+    const result = input.mode === "compare_to_target"
+      ? await runTargetAnalysis(
+          await timer.measure("loadMs", async () => loadTargetSource(this.store, input)),
+          input,
+          warnings,
+          timer
+        )
+      : await runContextsAnalysis(
+          await timer.measure("loadMs", async () => loadContextsSources(this.store, input)),
+          input,
+          warnings,
+          timer
+        );
     return {
       ...result,
       warnings,
@@ -136,12 +302,12 @@ export class ComputedPitchCompareService {
 
 // ---------- 上下文与 occurrence 解析（纯数据） ----------
 
-function loadTargetSource(store, input) {
+function loadTargetSource(store: SnapshotStore, input: TargetCompareInput): CompareSource {
   const source = resolveCompareSource(store, input.contextId, input.occurrence, "request");
   return { ...source };
 }
 
-function loadContextsSources(store, input) {
+function loadContextsSources(store: SnapshotStore, input: ContextsCompareInput) {
   const before = resolveCompareSource(
     store,
     input.before.contextId,
@@ -175,17 +341,23 @@ function loadContextsSources(store, input) {
   return { before, after };
 }
 
-function resolveCompareSource(store, contextId, requestedOrdinal, label) {
-  const stored = store.get(contextId);
-  if (!stored) {
+function resolveCompareSource(
+  store: SnapshotStore,
+  contextId: string,
+  requestedOrdinal: number | undefined,
+  label: string
+): CompareSource {
+  const rawStored = store.get(contextId);
+  if (!rawStored) {
     throw unknownContextError(store, contextId, label);
   }
-  if (stored.context?.kind !== "range") {
+  if (rawStored.context?.kind !== "range") {
     throw codedError(
       "INVALID_CONTEXT",
       `${label} context must come from sv_snapshot_range with include ["computedPitch"]`
     );
   }
+  const stored = rawStored as CompareStored;
   const map = stored.context.computedPitchByOccurrence;
   const occurrences = Array.isArray(stored.context.occurrences) ? stored.context.occurrences : [];
   if (!map) {
@@ -197,15 +369,19 @@ function resolveCompareSource(store, contextId, requestedOrdinal, label) {
   // 候选判据是"该 occurrence 捕获了 computed pitch"——与其它分析器的"有音符指纹"
   // 不同，因此判据由调用方给出而不是写进选择器。显式点名一个没有 computed pitch 的
   // occurrence 与越界是两回事：前者存在但这项分析用不了。
-  const { occurrence, ordinal } = selectOccurrenceByOrdinal(occurrences, requestedOrdinal, {
+  const { occurrence, ordinal } = selectOccurrenceByOrdinal<CompareOccurrence>(
+    occurrences,
+    requestedOrdinal,
+    {
     eligible: (item) => Object.hasOwn(map, item.occurrence),
     noneCode: "COMPUTED_PITCH_NOT_CAPTURED",
     noneMessage: `${label} context captured no computed pitch for any occurrence`,
     ambiguousMessage: `${label} context has multiple occurrences with computed pitch; pass one occurrence ordinal`,
     ineligibleCode: "COMPUTED_PITCH_NOT_CAPTURED",
     ineligibleMessage: `${label} occurrence exists but captured no computed pitch; re-run sv_snapshot_range with include ["computedPitch"]`,
-  });
-  const series = getStoredComputedPitch(stored, ordinal);
+    }
+  );
+  const series = getStoredComputedPitch(stored, ordinal) as ComputedPitchSeries | null;
   if (!series) {
     throw codedError(
       "COMPUTED_PITCH_NOT_CAPTURED",
@@ -217,7 +393,12 @@ function resolveCompareSource(store, contextId, requestedOrdinal, label) {
 
 // ---------- compare_to_target ----------
 
-async function runTargetAnalysis(loaded, input, warnings, timer) {
+async function runTargetAnalysis(
+  loaded: CompareSource,
+  input: TargetCompareInput,
+  warnings: Warning[],
+  timer: ServiceTiming
+) {
   const { stored, occurrence, ordinal, series } = loaded;
   const context = stored.context;
   const grid = buildAnalysisGrid(series, context, "request");
@@ -237,7 +418,9 @@ async function runTargetAnalysis(loaded, input, warnings, timer) {
 
   const base = await timer.measure("statsMs", async () => {
     const frameData = buildTargetFrameData(grid, spans, partition.excludedSpans);
-    const cents = frameData.frameCents.filter(Boolean).map((frame) => frame.cents);
+    const cents = frameData.frameCents
+      .filter((frame): frame is FrameCent => frame !== null)
+      .map((frame) => frame.cents);
     if (cents.length === 0) {
       throw insufficientComputedPitch(grid, frameData);
     }
@@ -292,7 +475,10 @@ async function runTargetAnalysis(loaded, input, warnings, timer) {
   };
 }
 
-function buildNoteSpans(occurrence, context) {
+function buildNoteSpans(
+  occurrence: CompareOccurrence,
+  context: CompareContext
+): NoteSpan[] {
   const timeOffset = occurrence.timeOffsetBlick ?? 0;
   const pitchOffset = occurrence.pitchOffsetSemitone ?? 0;
   return (occurrence.noteFingerprints ?? [])
@@ -307,23 +493,34 @@ function buildNoteSpans(occurrence, context) {
           fingerprint.pitch + (fingerprint.detuneCents ?? 0) / 100 + pitchOffset,
         absOnsetBlick,
         absEndBlick,
-        onsetSeconds: secondsAtBlick(context.tempoMarks, context.quarterBlick, absOnsetBlick),
-        endSeconds: secondsAtBlick(context.tempoMarks, context.quarterBlick, absEndBlick),
+        onsetSeconds: secondsAtBlick(
+          context.tempoMarks,
+          context.quarterBlick,
+          absOnsetBlick
+        ) as number,
+        endSeconds: secondsAtBlick(
+          context.tempoMarks,
+          context.quarterBlick,
+          absEndBlick
+        ) as number,
         durationBlick: fingerprint.durationBlick,
       };
     })
     .sort((left, right) => left.absOnsetBlick - right.absOnsetBlick);
 }
 
-function buildNoteSpanPartition(occurrence, context) {
+function buildNoteSpanPartition(
+  occurrence: CompareOccurrence,
+  context: CompareContext
+): NoteSpanPartition {
   const inputSpans = buildNoteSpans(occurrence, context);
   const sequence = analyzeVocalEventSequence(inputSpans);
   const melodicSpans = sequence.events
     .filter((event) => event.melodicEligible)
-    .map((event) => event.note);
+    .map((event) => event.note as NoteSpan);
   const excludedSpans = sequence.events
     .filter((event) => !event.melodicEligible)
-    .map((event) => event.note);
+    .map((event) => event.note as NoteSpan);
   return {
     inputNoteCount: inputSpans.length,
     melodicSpans,
@@ -332,7 +529,7 @@ function buildNoteSpanPartition(occurrence, context) {
   };
 }
 
-function buildExcludedFrameMask(grid, spans) {
+function buildExcludedFrameMask(grid: ReadyUniformSecondsGrid, spans: NoteSpan[]) {
   const frameCount = grid.frames;
   const mask = new Uint8Array(frameCount);
   let count = 0;
@@ -361,9 +558,13 @@ function buildExcludedFrameMask(grid, spans) {
   return { mask, count };
 }
 
-function buildTargetFrameData(grid, spans, excludedSpans = []) {
-  const perSpan = spans.map(() => []);
-  const frameCents = new Array(grid.values.length).fill(null);
+function buildTargetFrameData(
+  grid: ReadyUniformSecondsGrid,
+  spans: NoteSpan[],
+  excludedSpans: NoteSpan[] = []
+): TargetFrameData {
+  const perSpan: PitchFrame[][] = spans.map(() => []);
+  const frameCents: Array<FrameCent | null> = new Array(grid.values.length).fill(null);
   let finiteFrames = 0;
   let excludedFiniteFrameCount = 0;
   let framesOutsideNotes = 0;
@@ -375,7 +576,7 @@ function buildTargetFrameData(grid, spans, excludedSpans = []) {
     const seconds = grid.timeSeconds[index];
     const blick = Math.round(grid.blicks[index]);
     const value = grid.values[index];
-    const finite = Number.isFinite(value);
+    const finite = typeof value === "number" && Number.isFinite(value);
     while (
       excludedCursor < excludedSpans.length &&
       seconds >= excludedSpans[excludedCursor].endSeconds - TIME_GRID_BOUNDARY_EPSILON_SECONDS
@@ -420,7 +621,11 @@ function buildTargetFrameData(grid, spans, excludedSpans = []) {
   };
 }
 
-function buildTargetSummary(grid, frameData, cents) {
+function buildTargetSummary(
+  grid: ReadyUniformSecondsGrid,
+  frameData: TargetFrameData,
+  cents: number[]
+) {
   return {
     frameCount: grid.values.length,
     eligibleFrameCount: frameData.eligibleFrameCount,
@@ -436,7 +641,13 @@ function buildTargetSummary(grid, frameData, cents) {
   };
 }
 
-function buildPerNoteItems(spans, perSpan, params, grid, { vibrato, warnings }) {
+function buildPerNoteItems(
+  spans: NoteSpan[],
+  perSpan: PitchFrame[][],
+  params: AnalysisParams,
+  grid: ReadyUniformSecondsGrid,
+  { vibrato, warnings }: { vibrato: boolean; warnings: Warning[] }
+) {
   const items = [];
   const total = spans.length;
   for (let index = 0; index < spans.length && items.length < MAX_PER_NOTE_ITEMS; index += 1) {
@@ -463,9 +674,18 @@ function buildPerNoteItems(spans, perSpan, params, grid, { vibrato, warnings }) 
 
 // 单音符分析：音准（稳态段中心）与颤音（去趋势 + 自相关）分族。
 // noteFrames 含该音符跨度内全部帧（含 null）；targetSemitone 为 null 时只报中心不报误差。
-function analyzeNoteSeries(noteFrames, targetSemitone, params, fs, { vibrato }) {
-  const finite = noteFrames.filter((frame) => Number.isFinite(frame.value));
-  const result = {
+function analyzeNoteSeries(
+  noteFrames: PitchFrame[],
+  targetSemitone: number | null,
+  params: AnalysisParams,
+  fs: number,
+  { vibrato }: { vibrato: boolean }
+): NoteAnalysis {
+  const finite = noteFrames.filter(
+    (frame): frame is PitchFrame & { value: number } =>
+      typeof frame.value === "number" && Number.isFinite(frame.value)
+  );
+  const result: NoteAnalysis = {
     frameCount: noteFrames.length,
     validFrameCount: finite.length,
     coverage: noteFrames.length > 0 ? finite.length / noteFrames.length : 0,
@@ -484,7 +704,10 @@ function analyzeNoteSeries(noteFrames, targetSemitone, params, fs, { vibrato }) 
   // 稳态段：按帧位置对称去掉 attack/release 边缘，再取均值作为感知音高中心。
   const cut = Math.floor(noteFrames.length * params.edgeExclusionRatio);
   const stable = noteFrames.slice(cut, noteFrames.length - cut);
-  const stableFinite = stable.filter((frame) => Number.isFinite(frame.value));
+  const stableFinite = stable.filter(
+    (frame): frame is PitchFrame & { value: number } =>
+      typeof frame.value === "number" && Number.isFinite(frame.value)
+  );
   if (stableFinite.length >= params.centerMinFrames) {
     const center =
       stableFinite.reduce((sum, frame) => sum + frame.value, 0) / stableFinite.length;
@@ -508,7 +731,12 @@ function analyzeNoteSeries(noteFrames, targetSemitone, params, fs, { vibrato }) 
   return result;
 }
 
-function buildTransitions(spans, perSpan, params, limit) {
+function buildTransitions(
+  spans: NoteSpan[],
+  perSpan: PitchFrame[][],
+  params: AnalysisParams,
+  limit: number
+) {
   const transitions = [];
   const count = Math.max(0, spans.length - 1);
   for (let index = 0; index < count && transitions.length < limit; index += 1) {
@@ -541,26 +769,34 @@ function buildTransitions(spans, perSpan, params, limit) {
 
 // 转换分析只看进入新音符后的窗口：overshoot（越过目标的最大有向偏差）、
 // arrival（首次进入到达带）与 settling（连续 holdFrames 帧维持在稳定带内）。
-function analyzeTransition(toSpan, toFrames, direction, params) {
+function analyzeTransition(
+  toSpan: NoteSpan,
+  toFrames: PitchFrame[],
+  direction: number,
+  params: TransitionParams
+) {
   const boundarySeconds = toSpan.onsetSeconds;
   if (!Number.isFinite(boundarySeconds)) {
     return { status: "insufficient_data", reason: "tempo_unavailable" };
   }
   const windowSeconds = params.windowMs / 1000;
-  const windowFrames = [];
+  const windowFrames: Array<PitchFrame & { offsetMs: number }> = [];
   for (const frame of toFrames) {
     const offsetMs = (frame.seconds - boundarySeconds) * 1000;
     if (frame.seconds - boundarySeconds > windowSeconds) break;
     windowFrames.push({ ...frame, offsetMs });
   }
-  const finite = windowFrames.filter((frame) => Number.isFinite(frame.value));
+  const finite = windowFrames.filter(
+    (frame): frame is PitchFrame & { offsetMs: number; value: number } =>
+      typeof frame.value === "number" && Number.isFinite(frame.value)
+  );
   if (finite.length === 0) return { status: "insufficient_data", reason: "no_frames_in_window" };
   let overshootCent = 0;
   let arrivalMs = null;
   let settlingMs = null;
   let holdRun = 0;
   for (const frame of windowFrames) {
-    if (!Number.isFinite(frame.value)) {
+    if (typeof frame.value !== "number" || !Number.isFinite(frame.value)) {
       holdRun = 0;
       continue;
     }
@@ -591,7 +827,12 @@ function analyzeTransition(toSpan, toFrames, direction, params) {
 
 // ---------- compare_contexts ----------
 
-async function runContextsAnalysis(loaded, input, warnings, timer) {
+async function runContextsAnalysis(
+  loaded: { before: CompareSource; after: CompareSource },
+  input: ContextsCompareInput,
+  warnings: Warning[],
+  timer: ServiceTiming
+) {
   const { before, after } = loaded;
   const beforeGrid = buildAnalysisGrid(before.series, before.stored.context, "before");
   const afterGrid = buildAnalysisGrid(after.series, after.stored.context, "after");
@@ -629,7 +870,12 @@ async function runContextsAnalysis(loaded, input, warnings, timer) {
       if (excludedFrameMask.mask[index] === 1) continue;
       const beforeValue = beforeGrid.values[index];
       const afterValue = afterGrid.values[index];
-      if (!Number.isFinite(beforeValue) || !Number.isFinite(afterValue)) continue;
+      if (
+        typeof beforeValue !== "number"
+        || !Number.isFinite(beforeValue)
+        || typeof afterValue !== "number"
+        || !Number.isFinite(afterValue)
+      ) continue;
       const delta = afterValue - beforeValue;
       deltasSemitone.push(delta);
       frameCents[index] = {
@@ -708,7 +954,7 @@ async function runContextsAnalysis(loaded, input, warnings, timer) {
 }
 
 // §13.8 兼容的半音差值统计（after - before）。
-function buildSemitoneDelta(deltas) {
+function buildSemitoneDelta(deltas: number[]) {
   const sorted = [...deltas].sort((a, b) => a - b);
   const absMax = Math.max(...deltas.map(Math.abs));
   const framesAtLeast = Object.create(null);
@@ -729,14 +975,14 @@ function buildSemitoneDelta(deltas) {
 }
 
 function buildContextsPerNote(
-  before,
-  after,
-  params,
-  wantVibrato,
-  warnings,
-  melodicSpans = null,
-  beforeGrid,
-  afterGrid
+  before: CompareSource,
+  after: CompareSource,
+  params: AnalysisParams,
+  wantVibrato: boolean,
+  warnings: Warning[],
+  melodicSpans: NoteSpan[] | null = null,
+  beforeGrid: ReadyUniformSecondsGrid,
+  afterGrid: ReadyUniformSecondsGrid
 ) {
   const spans =
     melodicSpans ?? buildNoteSpanPartition(after.occurrence, after.stored.context).melodicSpans;
@@ -815,6 +1061,7 @@ function buildContextsPerNote(
       });
       continue;
     }
+    if (!beforeFingerprint) continue;
     const beforeTarget =
       beforeFingerprint.pitch + (beforeFingerprint.detuneCents ?? 0) / 100 + beforePitchOffset;
     const beforeResult = analyzeNoteSeries(
@@ -868,7 +1115,10 @@ function buildContextsPerNote(
   };
 }
 
-function diffFingerprints(before, after) {
+function diffFingerprints(
+  before: NoteFingerprint | null,
+  after: NoteFingerprint | null
+): string[] {
   if (!after) return [];
   if (!before) return ["missing_before"];
   const changed = [];
@@ -882,7 +1132,11 @@ function diffFingerprints(before, after) {
 
 // valuesCents：稳态段内最长连续有限帧（cent 单位）；fs：该音符处的帧率（Hz）。
 // 返回值只报实测 rate/depth/regularity，不与任何“规范颤音区间”比较——那是风格判断。
-export function detectVibrato(valuesCents, fs, params) {
+export function detectVibrato(
+  valuesCents: number[],
+  fs: number,
+  params: VibratoParams
+) {
   if (!Number.isFinite(fs) || fs <= 0) {
     return { status: "insufficient_data", reason: "frame_rate_unavailable" };
   }
@@ -958,7 +1212,7 @@ export function detectVibrato(valuesCents, fs, params) {
   };
 }
 
-function detrendLinear(values) {
+function detrendLinear(values: number[]): number[] {
   const n = values.length;
   const meanX = (n - 1) / 2;
   const meanY = values.reduce((sum, value) => sum + value, 0) / n;
@@ -973,7 +1227,7 @@ function detrendLinear(values) {
   return values.map((value, index) => value - (intercept + slope * index));
 }
 
-function normalizedAutocorrelation(values, lag) {
+function normalizedAutocorrelation(values: number[], lag: number): number {
   const n = values.length - lag;
   if (n <= 1) return 0;
   let numerator = 0;
@@ -988,12 +1242,12 @@ function normalizedAutocorrelation(values, lag) {
   return denominator > 0 ? numerator / denominator : 0;
 }
 
-function longestFiniteRun(frames) {
-  let best = [];
-  let current = [];
+function longestFiniteRun(frames: PitchFrame[]): FinitePitchFrame[] {
+  let best: FinitePitchFrame[] = [];
+  let current: FinitePitchFrame[] = [];
   for (const frame of frames) {
-    if (Number.isFinite(frame.value)) {
-      current.push(frame);
+    if (typeof frame.value === "number" && Number.isFinite(frame.value)) {
+      current.push({ ...frame, value: frame.value });
       if (current.length > best.length) best = current;
     } else {
       current = [];
@@ -1004,7 +1258,7 @@ function longestFiniteRun(frames) {
 
 // ---------- 通用统计与时间换算 ----------
 
-function summarizeCents(values) {
+function summarizeCents(values: number[]): Record<string, number> {
   const n = values.length;
   if (n === 0) return {};
   const sorted = [...values].sort((a, b) => a - b);
@@ -1022,15 +1276,18 @@ function summarizeCents(values) {
   };
 }
 
-function quantileSorted(sortedAscending, quantile) {
+function quantileSorted(sortedAscending: number[], quantile: number): number {
   const n = sortedAscending.length;
   const index = Math.min(n - 1, Math.max(0, Math.ceil(quantile * n) - 1));
   return sortedAscending[index];
 }
 
-function collectAnomalySegments(frameCents, thresholdCent) {
+function collectAnomalySegments(
+  frameCents: Array<FrameCent | null>,
+  thresholdCent: number
+): AnomalySegment[] {
   const segments = [];
-  let current = null;
+  let current: AnomalySegment | null = null;
   for (let index = 0; index < frameCents.length; index += 1) {
     const frame = frameCents[index];
     const qualifies = frame !== null && Math.abs(frame.cents) >= thresholdCent;
@@ -1057,9 +1314,9 @@ function collectAnomalySegments(frameCents, thresholdCent) {
   return segments;
 }
 
-function emitAnomalies(segments, sortBy) {
+function emitAnomalies(segments: AnomalySegment[], sortBy: AnomalySortMode) {
   // top 恒为最严重段：无论 sortBy 与截断如何，最严重段绝不被时间序截断吞掉。
-  const top = segments.reduce(
+  const top = segments.reduce<AnomalySegment | null>(
     (best, segment) => (best === null || segment.peakAbsCent > best.peakAbsCent ? segment : best),
     null
   );
@@ -1080,7 +1337,11 @@ function emitAnomalies(segments, sortBy) {
 }
 
 // tempoMarks 换算已提升到 musical-time.js（secondsAtBlick），compare 与 expression-plan 共享。
-function buildAnalysisGrid(series, context, label) {
+function buildAnalysisGrid(
+  series: ComputedPitchSeries,
+  context: CompareContext,
+  label: string
+): ReadyUniformSecondsGrid {
   const grid = buildUniformSecondsGrid({
     startBlick: series.startBlick,
     intervalBlick: series.intervalBlick,
@@ -1097,7 +1358,10 @@ function buildAnalysisGrid(series, context, label) {
   throw error;
 }
 
-function assertCompatibleTimeGrids(before, after) {
+function assertCompatibleTimeGrids(
+  before: ReadyUniformSecondsGrid,
+  after: ReadyUniformSecondsGrid
+): void {
   const comparison = compareUniformSecondsGridAxes(before, after);
   if (comparison.compatible) return;
   const error = codedError(
@@ -1113,7 +1377,7 @@ function assertCompatibleTimeGrids(before, after) {
   throw error;
 }
 
-function gridAxisSummary(grid) {
+function gridAxisSummary(grid: ReadyUniformSecondsGrid) {
   return {
     timeGrid: grid.timeGrid,
     frames: grid.frames,
@@ -1123,7 +1387,12 @@ function gridAxisSummary(grid) {
   };
 }
 
-function buildSamplingBlock(sourceSeries, grid, params, warnings) {
+function buildSamplingBlock(
+  sourceSeries: ComputedPitchSeries,
+  grid: ReadyUniformSecondsGrid,
+  params: AnalysisParams,
+  warnings: Warning[]
+) {
   const fs = grid.sampleRateHz;
   const hzMax = params.vibrato.hzRange[1];
   const framesPerCycle = fs / hzMax;
@@ -1162,7 +1431,11 @@ function buildSamplingBlock(sourceSeries, grid, params, warnings) {
 // 低覆盖率显式警告：有效帧太少时汇总统计基于小样本，绝不能默默当成可靠结论。
 // 覆盖率语义按模式不同（to_target=对齐到音符的有效帧占比；contexts=两侧同帧有限的占比），
 // 阈值同一个：低于 lowCoverageWarnRatio 即警告。
-function warnLowCoverage(coverage, params, warnings) {
+function warnLowCoverage(
+  coverage: number,
+  params: AnalysisParams,
+  warnings: Warning[]
+): void {
   if (coverage >= params.lowCoverageWarnRatio) return;
   warnings.push({
     code: "LOW_COMPUTED_PITCH_COVERAGE",
@@ -1170,8 +1443,13 @@ function warnLowCoverage(coverage, params, warnings) {
   });
 }
 
-function insufficientComputedPitch(series, frameData) {
-  const observed = series.evidence?.observedFrames ?? series.source?.finiteFrames ?? frameData.finiteFrames;
+function insufficientComputedPitch(
+  series: ComputedPitchSeries | ReadyUniformSecondsGrid,
+  frameData: PartialFrameData
+) {
+  const observed = "evidence" in series
+    ? series.evidence?.observedFrames ?? series.source?.finiteFrames ?? frameData.finiteFrames
+    : frameData.finiteFrames;
   const error = codedError(
     "INSUFFICIENT_COMPUTED_PITCH",
     observed === 0
@@ -1186,7 +1464,7 @@ function insufficientComputedPitch(series, frameData) {
   return error;
 }
 
-function noMelodicEvidence(partition, side = "request") {
+function noMelodicEvidence(partition: NoteSpanPartition, side = "request") {
   const error = codedError(
     "NO_MELODIC_EVIDENCE",
     `${side} occurrence contains note fingerprints, but every event is excluded from melodic computed-pitch analysis.`
@@ -1202,7 +1480,7 @@ function noMelodicEvidence(partition, side = "request") {
 
 // ---------- 输出辅助 ----------
 
-function publicOccurrence(occurrence, ordinal) {
+function publicOccurrence(occurrence: CompareOccurrence, ordinal: number) {
   return {
     occurrence: ordinal,
     trackIndex: occurrence.trackIndex,
@@ -1213,7 +1491,7 @@ function publicOccurrence(occurrence, ordinal) {
   };
 }
 
-function publicSide(side) {
+function publicSide(side: CompareSource) {
   return {
     contextId: side.stored.contextId,
     observedAt: side.stored.observedAt,
@@ -1222,7 +1500,7 @@ function publicSide(side) {
   };
 }
 
-function publicAnalysisParams(params) {
+function publicAnalysisParams(params: AnalysisParams) {
   return {
     ...params,
     vibrato: { ...params.vibrato, hzRange: [...params.vibrato.hzRange] },
@@ -1233,7 +1511,7 @@ function publicAnalysisParams(params) {
 
 // ---------- 请求校验 ----------
 
-function normalizeCompareRequest(request) {
+function normalizeCompareRequest(request: unknown): CompareInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(
     request,
@@ -1250,7 +1528,7 @@ function normalizeCompareRequest(request) {
     "request"
   );
   const mode = request.mode;
-  if (!COMPUTED_PITCH_COMPARE_MODES.includes(mode)) {
+  if (!isCompareMode(mode)) {
     throw codedError(
       "INVALID_ARGUMENTS",
       'mode must be "compare_to_target" or "compare_contexts"'
@@ -1258,7 +1536,7 @@ function normalizeCompareRequest(request) {
   }
   const anomalySortBy =
     request.anomalySortBy ?? COMPUTED_PITCH_COMPARE_REQUEST_POLICY.anomalySortBy.default;
-  if (!ANOMALY_SORT_MODES.includes(anomalySortBy)) {
+  if (!isAnomalySortMode(anomalySortBy)) {
     throw codedError(
       "INVALID_ARGUMENTS",
       `anomalySortBy must be one of ${ANOMALY_SORT_MODES.join(", ")}`
@@ -1292,7 +1570,7 @@ function normalizeCompareRequest(request) {
   return { mode, before, after, metrics, analysis, anomalySortBy };
 }
 
-function normalizeSide(value, label) {
+function normalizeSide(value: unknown, label: string): CompareSideInput {
   if (!isRecord(value)) throw codedError("INVALID_ARGUMENTS", `${label} must be an object`);
   assertKnownKeys(value, ["contextId", "occurrence"], label);
   requireContextId(value.contextId, `${label}.contextId`);
@@ -1300,9 +1578,9 @@ function normalizeSide(value, label) {
   return { contextId: value.contextId, occurrence: value.occurrence };
 }
 
-function normalizeMetrics(value) {
+function normalizeMetrics(value: unknown): CompareMetrics {
   const policy = COMPUTED_PITCH_COMPARE_REQUEST_POLICY.metrics;
-  const defaults = {
+  const defaults: CompareMetrics = {
     perNote: policy.perNote.default,
     vibrato: policy.vibrato.default,
     transitions: policy.transitions.default,
@@ -1313,7 +1591,8 @@ function normalizeMetrics(value) {
   if (!isRecord(value)) throw codedError("INVALID_ARGUMENTS", "metrics must be an object");
   assertKnownKeys(value, Object.keys(defaults), "metrics");
   const metrics = { ...defaults };
-  for (const key of ["perNote", "vibrato", "transitions", "anomalySegments"]) {
+  const booleanKeys = ["perNote", "vibrato", "transitions", "anomalySegments"] as const;
+  for (const key of booleanKeys) {
     if (value[key] === undefined) continue;
     if (typeof value[key] !== "boolean") {
       throw codedError("INVALID_ARGUMENTS", `metrics.${key} must be a boolean`);
@@ -1330,7 +1609,7 @@ function normalizeMetrics(value) {
   return metrics;
 }
 
-function normalizeAnalysisParams(value) {
+function normalizeAnalysisParams(value: unknown): AnalysisParams {
   const defaults = COMPARE_ANALYSIS_DEFAULTS;
   const policy = COMPUTED_PITCH_COMPARE_REQUEST_POLICY.analysis;
   if (value === undefined) return cloneAnalysisDefaults();
@@ -1469,27 +1748,44 @@ function normalizeAnalysisParams(value) {
   return merged;
 }
 
-function cloneAnalysisDefaults() {
+function cloneAnalysisDefaults(): AnalysisParams {
   const defaults = COMPARE_ANALYSIS_DEFAULTS;
   return {
     minValidFramesPerNote: defaults.minValidFramesPerNote,
     edgeExclusionRatio: defaults.edgeExclusionRatio,
     centerMinFrames: defaults.centerMinFrames,
     lowCoverageWarnRatio: defaults.lowCoverageWarnRatio,
-    vibrato: { ...defaults.vibrato, hzRange: [...defaults.vibrato.hzRange] },
+    vibrato: {
+      ...defaults.vibrato,
+      hzRange: [defaults.vibrato.hzRange[0], defaults.vibrato.hzRange[1]],
+    },
     transition: { ...defaults.transition },
     anomalyThresholdCent: defaults.anomalyThresholdCent,
   };
 }
 
-function requireContextId(value, label) {
+function isCompareMode(value: unknown): value is CompareInput["mode"] {
+  return COMPUTED_PITCH_COMPARE_MODES.some((candidate) => candidate === value);
+}
+
+function isAnomalySortMode(value: unknown): value is AnomalySortMode {
+  return ANOMALY_SORT_MODES.some((candidate) => candidate === value);
+}
+
+function requireContextId(value: unknown, label: string): asserts value is string {
   if (typeof value !== "string" || value.length === 0) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be a non-empty string`);
   }
 }
 
-function requireOptionalOrdinal(value, label) {
-  if (value !== undefined && (!Number.isSafeInteger(value) || value < 0)) {
+function requireOptionalOrdinal(
+  value: unknown,
+  label: string
+): asserts value is number | undefined {
+  if (
+    value !== undefined
+    && (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
+  ) {
     throw codedError(
       "INVALID_ARGUMENTS",
       `${label} must be a non-negative occurrence ordinal when provided`
@@ -1497,7 +1793,7 @@ function requireOptionalOrdinal(value, label) {
   }
 }
 
-function pickGrid(series) {
+function pickGrid(series: ComputedPitchSeries) {
   return {
     startBlick: series.startBlick,
     intervalBlick: series.intervalBlick,
@@ -1505,6 +1801,6 @@ function pickGrid(series) {
   };
 }
 
-function clamp01(value) {
+function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
