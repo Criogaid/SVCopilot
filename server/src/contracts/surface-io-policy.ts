@@ -7,7 +7,10 @@
 // 覆盖三类边界，key 一律带 kind 前缀：operation / tool / resource / bridge 可以同名
 // （`sv_describe` 既是工具又几乎是 operation 名），不带前缀会互相吞掉。
 
-import { buildOperationCatalog } from "../mcp/operation-catalog.js";
+import {
+  buildOperationCatalog,
+  type ToolDefinition,
+} from "../mcp/operation-catalog.js";
 import { MAX_PIPE_FRAME_BYTES } from "../host/protocol/pipe-frame.js";
 import {
   COMPACT_MAX_BYTES,
@@ -239,7 +242,9 @@ const BRIDGE_POLICIES = {
  * @param {object[]} tools - index.js 的 TOOLS
  * @returns {object[]}
  */
-export function buildSurfaceIoPolicies(tools: object[]): Array<Record<string, unknown>> {
+export function buildSurfaceIoPolicies(
+  tools: ToolDefinition[]
+): Array<Record<string, unknown>> {
   const { operations } = buildOperationCatalog(tools);
   const policies: Array<Record<string, unknown>> = [];
 

@@ -37,7 +37,7 @@ type WorkflowPlan = {
 type ValidationResult =
   | { ok: true; plan: WorkflowPlan }
   | { ok: false; error: Error & { code: string; details?: object } };
-type HostRoots = { project: unknown; [key: string]: unknown };
+type HostRoots = { project?: unknown; [key: string]: unknown };
 type WorkflowHost = {
   roots: () => Promise<HostRoots>;
   call: (request: MutableRecord) => Promise<unknown>;

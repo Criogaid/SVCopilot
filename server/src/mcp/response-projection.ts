@@ -2,13 +2,16 @@
 // Phase 2 先定义接口和通用工具，各业务 kind 的投影 policy 按 kind 注册。
 
 type ProjectionMode = "compact" | "standard" | "audit";
-type ProjectionPolicy = {
-  summarize: (canonical: unknown, options: Record<string, unknown>) => Record<string, unknown>;
+type ProjectionPolicy<
+  TCanonical = unknown,
+  TOptions extends Record<string, unknown> = Record<string, unknown>,
+> = {
+  summarize: (canonical: TCanonical, options: TOptions) => Record<string, unknown>;
   chooseRepresentativeItems?: (
-    canonical: unknown,
-    options: Record<string, unknown>
+    canonical: TCanonical,
+    options: TOptions
   ) => Record<string, unknown>;
-  paginateDetail?: (canonical: unknown, options: Record<string, unknown>) => Record<string, unknown>;
+  paginateDetail?: (canonical: TCanonical, options: TOptions) => Record<string, unknown>;
 };
 type ProjectionResult = {
   mode: ProjectionMode;
@@ -28,14 +31,32 @@ const POLICIES = new Map<string, ProjectionPolicy>();
  * @param {function} [policy.chooseRepresentativeItems] - (canonical, options) => object
  * @param {function} [policy.paginateDetail] - (canonical, options) => detail object
  */
-export function registerProjection(kind: string, policy: ProjectionPolicy): void {
+export function registerProjection<
+  TCanonical,
+  TOptions extends Record<string, unknown> = Record<string, unknown>,
+>(kind: string, policy: ProjectionPolicy<TCanonical, TOptions>): void {
   if (typeof kind !== "string" || !kind) {
     throw new Error("projection kind must be a non-empty string");
   }
   if (typeof policy?.summarize !== "function") {
     throw new Error("projection policy must provide summarize()");
   }
-  POLICIES.set(kind, policy);
+  POLICIES.set(kind, {
+    summarize: (canonical, options) =>
+      policy.summarize(canonical as TCanonical, options as TOptions),
+    ...(policy.chooseRepresentativeItems
+      ? {
+          chooseRepresentativeItems: (canonical: unknown, options: Record<string, unknown>) =>
+            policy.chooseRepresentativeItems?.(canonical as TCanonical, options as TOptions) ?? {},
+        }
+      : {}),
+    ...(policy.paginateDetail
+      ? {
+          paginateDetail: (canonical: unknown, options: Record<string, unknown>) =>
+            policy.paginateDetail?.(canonical as TCanonical, options as TOptions) ?? {},
+        }
+      : {}),
+  });
 }
 
 /**

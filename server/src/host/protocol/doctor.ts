@@ -45,7 +45,7 @@ interface BridgeComparison {
 }
 
 interface DoctorHost {
-  state: string;
+  state?: unknown;
   epoch?: unknown;
   hostVersion?: unknown;
   hostProduct?: unknown;

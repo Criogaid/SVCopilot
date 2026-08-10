@@ -54,7 +54,7 @@ interface IndexRequest {
 }
 
 interface HostLease {
-  roots(): Promise<unknown>;
+  roots(): Promise<HostRecord>;
   call(request: CallRequest): Promise<unknown>;
   index(request: IndexRequest): Promise<unknown>;
   free(handle: unknown): Promise<unknown>;
@@ -126,7 +126,7 @@ export class HostSession {
     return this.coordinator.runExclusive(() => task(this._lease()));
   }
 
-  roots(): Promise<unknown> {
+  roots(): Promise<HostRecord> {
     return this.withExclusive((host) => host.roots());
   }
 
@@ -191,7 +191,7 @@ export class HostSession {
     return decodeWireValue(await this._bridgeCall(command), { epoch: this.epoch });
   }
 
-  async _roots(): Promise<unknown> {
+  async _roots(): Promise<HostRecord> {
     const result = decodeWireValue(await this._bridgeCall({ op: "root" }), {
       epoch: this.epoch,
     });
@@ -199,7 +199,7 @@ export class HostSession {
       this._rememberHandles(isHostRecord(result) ? result[name] : undefined, type);
     }
     await this._refreshHostVersion();
-    return result;
+    return result as HostRecord;
   }
 
   async _call({

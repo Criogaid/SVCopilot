@@ -3417,7 +3417,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         result = readArtifactOffsetPage({
           artifactStore,
           sessionId: serverSessionId,
-          artifactId: args.artifactId,
+          artifactId: args.artifactId as string,
           offset: typeof args.offset === "number" ? args.offset : 0,
         });
         break;
@@ -3427,7 +3427,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           status: "succeeded",
           artifactId: args.artifactId,
           released: artifactStore.release({
-            artifactId: args.artifactId,
+            artifactId: args.artifactId as string,
             sessionId: serverSessionId,
           }),
         };
@@ -3777,7 +3777,6 @@ function readArtifactResource(parsed: URL, uri: string): unknown {
   }
   const artifact = artifactStore.resolve({
     artifactId,
-    expectedKind: null,
     expectedContentHash: contentHash,
     sessionId: serverSessionId,
   });
