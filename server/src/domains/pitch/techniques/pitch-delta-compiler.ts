@@ -17,6 +17,101 @@ import {
 import { codedError } from "../../../foundation/coded-error.js";
 import { isRecord } from "../../../contracts/value-shape.js";
 
+interface TechniqueModel extends Record<string, unknown> {
+  family: string;
+  inflectionRatio?: number;
+  sharpness?: number;
+  asymmetryLogB?: number;
+}
+interface Technique {
+  id: string;
+  priority: number;
+  canonicalKey: string;
+  kind: string;
+  anchors: { fromNote: number; toNote: number };
+  span: { fromSeconds: number; toSeconds: number };
+  model: TechniqueModel;
+}
+interface TechniqueIr {
+  techniques: readonly Technique[];
+  target: { interpolationEvidence: { pitchDelta: { method: string } } };
+}
+interface NormalizedComposition {
+  source: Record<string, unknown> & { finalPitchDeltaCents?: unknown[] };
+  seconds: number[];
+  finiteMask: boolean[];
+  contributionCents: Array<number | null>;
+}
+interface PitchNote {
+  indexInGroup: number;
+  onsetBlick: number;
+  durationBlick: number;
+  endBlick: number;
+  pitchSemitone: number;
+}
+interface TimedPitchNote extends PitchNote {
+  onsetSeconds: number;
+  endSeconds: number;
+}
+interface TempoMark {
+  positionBlick: number;
+  positionSeconds: number;
+  bpm: number;
+}
+interface NormalizedEvidence {
+  notes: Map<number, PitchNote>;
+  occurrenceTimeOffsetBlick: number;
+  tempoMarks: TempoMark[];
+  quarterBlick: number;
+  baselineCents: Array<number | null>;
+  mandatoryAnchors: unknown;
+}
+interface CompiledTransition {
+  fromSeconds: number;
+  boundarySeconds: number;
+  toSeconds: number;
+  widthSeconds: number;
+  beforeBoundaryContributionCent: number;
+  atBoundaryContributionCent: number;
+}
+interface Transition {
+  technique: Technique;
+  fromNote: PitchNote;
+  toNote: PitchNote;
+  compiled: CompiledTransition;
+  localProjection: Map<string, number>;
+  inflectionSeconds: number | null;
+}
+type Transitions = Map<string, Transition>;
+interface MandatoryAnchor {
+  canonicalKey: string;
+  role: string;
+  timeSeconds: number;
+  contributionCents: number;
+  baselineCents: number;
+  transition: Transition | null;
+}
+interface CompiledPoint {
+  blick: number;
+  value: number;
+  source: "dense" | "mandatory";
+  canonicalKey?: string;
+  role?: string;
+}
+interface DenseRun {
+  startSeconds: number;
+  endSeconds: number;
+  points: Map<number, CompiledPoint>;
+  densePointCount: number;
+  overriddenDensePointCount: number;
+}
+interface DensePointInput {
+  blick: number;
+  value: number;
+  index: number;
+  seconds: number;
+}
+
 export const PITCH_DELTA_MAX_COMPILED_POINTS = 4_000;
 export const PITCH_DELTA_MAX_POINTS_PER_CURVE = 2_000;
 
@@ -38,10 +133,10 @@ const PITCH_DELTA_POINT_DENSE_PROFILE = Object.freeze({
 });
 
 // 公开 planner 尚未接入前，这里只生成可封存的 replace 请求，不执行任何宿主操作。
-export function compilePitchDeltaMutationPlan(input) {
+export function compilePitchDeltaMutationPlan(input: unknown) {
   assertRecord(input, "$");
   assertKnownKeys(input, ["ir", "composition", "evidence", "maxPoints"], "$");
-  const ir = assertNormalizedTechniqueIr(input.ir);
+  const ir = assertNormalizedTechniqueIr(input.ir) as TechniqueIr;
   const composition = normalizeComposition(input.composition, ir);
   const evidence = normalizeEvidence(input.evidence, composition);
   const maxPoints = normalizeMaxPoints(input.maxPoints);
@@ -93,7 +188,7 @@ export {
   projectTransitionMandatoryBlickAnchors,
 } from "./model.js";
 
-function normalizeComposition(composition, ir) {
+function normalizeComposition(composition: unknown, ir: TechniqueIr): NormalizedComposition {
   assertRecord(composition, "$/composition");
   assertDeepFrozen(composition, "$/composition");
   assertKnownKeys(
@@ -149,13 +244,17 @@ function normalizeComposition(composition, ir) {
       length,
     });
   }
-  const seconds = [];
-  const finiteMask = [];
-  const contributionCents = [];
+  const seconds: number[] = [];
+  const finiteMask: boolean[] = [];
+  const contributionCents: Array<number | null> = [];
   let previousSeconds = -Infinity;
   for (let index = 0; index < length; index += 1) {
     const secondsValue = composition.seconds[index];
-    if (!Number.isFinite(secondsValue) || secondsValue <= previousSeconds) {
+    if (
+      typeof secondsValue !== "number"
+      || !Number.isFinite(secondsValue)
+      || secondsValue <= previousSeconds
+    ) {
       throw codedError("COMPOSITION_EVIDENCE_INVALID", "composition seconds must strictly increase", {
         path: `$/composition/seconds/${index}`,
         previousSeconds,
@@ -164,7 +263,11 @@ function normalizeComposition(composition, ir) {
     }
     const finite = composition.finiteMask[index];
     const contribution = composition.contributionCents[index];
-    if (typeof finite !== "boolean" || (finite && !Number.isFinite(contribution)) || (!finite && contribution !== null)) {
+    if (
+      typeof finite !== "boolean"
+      || (finite && (typeof contribution !== "number" || !Number.isFinite(contribution)))
+      || (!finite && contribution !== null)
+    ) {
       throw codedError("COMPOSITION_EVIDENCE_INVALID", "finite mask and contribution values disagree", {
         path: `$/composition/${finite ? "contributionCents" : "finiteMask"}/${index}`,
       });
@@ -182,7 +285,7 @@ function normalizeComposition(composition, ir) {
   };
 }
 
-function assertCompositionTechniqueOrder(actual, ir) {
+function assertCompositionTechniqueOrder(actual: unknown, ir: TechniqueIr): void {
   if (!Array.isArray(actual) || actual.length !== ir.techniques.length) {
     throw codedError("COMPOSITION_EVIDENCE_MISMATCH", "composition technique order does not match the IR", {
       expected: ir.techniques.length,
@@ -209,7 +312,10 @@ function assertCompositionTechniqueOrder(actual, ir) {
   }
 }
 
-function normalizeEvidence(evidence, composition) {
+function normalizeEvidence(
+  evidence: unknown,
+  composition: NormalizedComposition
+): NormalizedEvidence {
   assertRecord(evidence, "$/evidence");
   assertDeepFrozen(evidence, "$/evidence");
   assertKnownKeys(
@@ -240,13 +346,13 @@ function normalizeEvidence(evidence, composition) {
   };
 }
 
-function normalizeNotes(value) {
+function normalizeNotes(value: unknown): Map<number, PitchNote> {
   if (!Array.isArray(value) || value.length === 0) {
     throw codedError("INVALID_PITCH_DELTA_EVIDENCE", "notes must be a non-empty array", {
       path: "$/evidence/notes",
     });
   }
-  const byIndex = new Map();
+  const byIndex = new Map<number, PitchNote>();
   for (const [position, note] of value.entries()) {
     const path = `$/evidence/notes/${position}`;
     assertRecord(note, path);
@@ -254,7 +360,8 @@ function normalizeNotes(value) {
     const indexInGroup = requireSafeInteger(note.indexInGroup, `${path}/indexInGroup`, 0);
     const onsetBlick = requireSafeInteger(note.onsetBlick, `${path}/onsetBlick`, 0);
     const durationBlick = requireSafeInteger(note.durationBlick, `${path}/durationBlick`, 1);
-    if (!Number.isFinite(note.pitchSemitone)) {
+    const pitchSemitone = note.pitchSemitone;
+    if (typeof pitchSemitone !== "number" || !Number.isFinite(pitchSemitone)) {
       throw codedError("INVALID_PITCH_DELTA_EVIDENCE", "pitchSemitone must be finite", {
         path: `${path}/pitchSemitone`,
       });
@@ -277,14 +384,17 @@ function normalizeNotes(value) {
       onsetBlick,
       durationBlick,
       endBlick,
-      pitchSemitone: note.pitchSemitone,
+      pitchSemitone,
     });
   }
   return byIndex;
 }
 
-function normalizeTimeAxis(tempoMarks, quarterBlick) {
-  if (!Number.isSafeInteger(quarterBlick) || quarterBlick < 1) {
+function normalizeTimeAxis(
+  tempoMarks: unknown,
+  quarterBlick: unknown
+): { tempoMarks: TempoMark[]; quarterBlick: number } {
+  if (typeof quarterBlick !== "number" || !Number.isSafeInteger(quarterBlick) || quarterBlick < 1) {
     throw codedError("INVALID_PITCH_DELTA_EVIDENCE", "quarterBlick must be a positive safe integer", {
       path: "$/evidence/quarterBlick",
     });
@@ -301,25 +411,32 @@ function normalizeTimeAxis(tempoMarks, quarterBlick) {
     assertRecord(mark, path);
     assertKnownKeys(mark, ["positionBlick", "positionSeconds", "bpm"], path);
     const positionBlick = requireSafeInteger(mark.positionBlick, `${path}/positionBlick`, 0);
+    const positionSeconds = mark.positionSeconds;
+    const bpm = mark.bpm;
     if (
-      !Number.isFinite(mark.positionSeconds)
-      || !Number.isFinite(mark.bpm)
-      || mark.bpm <= 0
+      typeof positionSeconds !== "number"
+      || typeof bpm !== "number"
+      || !Number.isFinite(positionSeconds)
+      || !Number.isFinite(bpm)
+      || bpm <= 0
       || positionBlick <= previousBlick
-      || mark.positionSeconds <= previousSeconds
+      || positionSeconds <= previousSeconds
     ) {
       throw codedError("INVALID_PITCH_DELTA_EVIDENCE", "tempoMarks must be strictly ordered finite positions", {
         path,
       });
     }
     previousBlick = positionBlick;
-    previousSeconds = mark.positionSeconds;
-    return { positionBlick, positionSeconds: mark.positionSeconds, bpm: mark.bpm };
+    previousSeconds = positionSeconds;
+    return { positionBlick, positionSeconds, bpm };
   });
   return { tempoMarks: normalized, quarterBlick };
 }
 
-function normalizeBaselineCents(value, composition) {
+function normalizeBaselineCents(
+  value: unknown,
+  composition: NormalizedComposition
+): Array<number | null> {
   if (!Array.isArray(value) || value.length !== composition.seconds.length) {
     throw codedError("INVALID_PITCH_DELTA_EVIDENCE", "baselineCents must align with composition", {
       path: "$/evidence/baselineCents",
@@ -329,30 +446,40 @@ function normalizeBaselineCents(value, composition) {
   }
   return value.map((entry, index) => {
     const finite = composition.finiteMask[index];
-    if ((finite && !Number.isFinite(entry)) || (!finite && entry !== null)) {
+    if (!finite) {
+      if (entry !== null) {
+        throw codedError("INVALID_PITCH_DELTA_EVIDENCE", "baselineCents must preserve finite-mask gaps", {
+          path: `$/evidence/baselineCents/${index}`,
+        });
+      }
+      return null;
+    }
+    const contribution = composition.contributionCents[index];
+    if (
+      typeof entry !== "number"
+      || !Number.isFinite(entry)
+      || typeof contribution !== "number"
+    ) {
       throw codedError("INVALID_PITCH_DELTA_EVIDENCE", "baselineCents must preserve finite-mask gaps", {
         path: `$/evidence/baselineCents/${index}`,
       });
     }
-    if (
-      composition.source.finalPitchDeltaCents !== undefined
-      && finite
-      && !sameCents(
-        composition.source.finalPitchDeltaCents[index],
-        entry + composition.contributionCents[index],
-      )
-    ) {
-      throw codedError("COMPOSITION_EVIDENCE_MISMATCH", "composition final values do not match baseline plus contribution", {
-        index,
-      });
+    const finalValues = composition.source.finalPitchDeltaCents;
+    if (finalValues !== undefined) {
+      const finalValue = finalValues[index];
+      if (!sameCents(Number(finalValue), entry + contribution)) {
+        throw codedError("COMPOSITION_EVIDENCE_MISMATCH", "composition final values do not match baseline plus contribution", {
+          index,
+        });
+      }
     }
-    return finite ? entry : null;
+    return entry;
   });
 }
 
-function compileTransitions(ir, evidence) {
-  const transitions = new Map();
-  const boundaries = new Map();
+function compileTransitions(ir: TechniqueIr, evidence: NormalizedEvidence): Transitions {
+  const transitions: Transitions = new Map();
+  const boundaries = new Map<number, string>();
   for (const technique of ir.techniques) {
     if (technique.kind !== "portamento") continue;
     const fromNote = evidence.notes.get(technique.anchors.fromNote);
@@ -415,7 +542,7 @@ function compileTransitions(ir, evidence) {
   return transitions;
 }
 
-function withSeconds(note, evidence) {
+function withSeconds(note: PitchNote, evidence: NormalizedEvidence): TimedPitchNote {
   return {
     ...note,
     onsetSeconds: secondsAtAbsoluteBlick(absoluteBlick(note.onsetBlick, evidence), evidence),
@@ -423,7 +550,7 @@ function withSeconds(note, evidence) {
   };
 }
 
-function transitionCurve(model) {
+function transitionCurve(model: TechniqueModel): Record<string, string | number> {
   assertRecord(model, "$/technique/model");
   if (model.family === "linear") return { family: "linear" };
   if (model.family === "richards_segment_normalized") {
@@ -439,7 +566,11 @@ function transitionCurve(model) {
   });
 }
 
-function normalizeMandatoryAnchors(value, ir, transitions) {
+function normalizeMandatoryAnchors(
+  value: unknown,
+  ir: TechniqueIr,
+  transitions: Transitions
+): MandatoryAnchor[] {
   if (!Array.isArray(value)) {
     throw codedError("INVALID_PITCH_DELTA_EVIDENCE", "mandatoryAnchors must be an array", {
       path: "$/evidence/mandatoryAnchors",
@@ -466,13 +597,13 @@ function normalizeMandatoryAnchors(value, ir, transitions) {
         path: `${path}/role`,
       });
     }
-    for (const field of ["timeSeconds", "contributionCents", "baselineCents"]) {
-      if (!Number.isFinite(anchor[field])) {
-        throw codedError("INVALID_PITCH_DELTA_EVIDENCE", `mandatory anchor ${field} must be finite`, {
-          path: `${path}/${field}`,
-        });
-      }
-    }
+    const timeSeconds = requireFiniteNumber(anchor.timeSeconds, "timeSeconds", path);
+    const contributionCents = requireFiniteNumber(
+      anchor.contributionCents,
+      "contributionCents",
+      path
+    );
+    const baselineCents = requireFiniteNumber(anchor.baselineCents, "baselineCents", path);
     const identity = `${anchor.canonicalKey}\u0000${anchor.role}`;
     if (seen.has(identity)) {
       throw codedError("MANDATORY_ANCHOR_DUPLICATE", "mandatory anchors repeat a technique role", {
@@ -484,9 +615,9 @@ function normalizeMandatoryAnchors(value, ir, transitions) {
     return {
       canonicalKey: anchor.canonicalKey,
       role: anchor.role,
-      timeSeconds: anchor.timeSeconds,
-      contributionCents: anchor.contributionCents,
-      baselineCents: anchor.baselineCents,
+      timeSeconds,
+      contributionCents,
+      baselineCents,
       transition: transitions.get(anchor.canonicalKey) ?? null,
     };
   });
@@ -497,19 +628,24 @@ function normalizeMandatoryAnchors(value, ir, transitions) {
   ));
 }
 
-function assertTransitionAnchors(transitions, anchors) {
+function assertTransitionAnchors(
+  transitions: Transitions,
+  anchors: MandatoryAnchor[]
+): void {
   for (const [canonicalKey, transition] of transitions) {
     const byRole = new Map(
       anchors
         .filter((anchor) => anchor.canonicalKey === canonicalKey)
         .map((anchor) => [anchor.role, anchor]),
     );
-    const expected = [
+    const expected: Array<readonly [string, number]> = [
       ["start", transition.compiled.fromSeconds],
       ["boundary_before", transition.compiled.boundarySeconds],
       ["boundary_at", transition.compiled.boundarySeconds],
       ["end", transition.compiled.toSeconds],
-      ...(transition.inflectionSeconds === null ? [] : [["inflection", transition.inflectionSeconds]]),
+      ...(transition.inflectionSeconds === null
+        ? []
+        : [["inflection", transition.inflectionSeconds] as const]),
     ];
     for (const [role, expectedSeconds] of expected) {
       const anchor = byRole.get(role);
@@ -530,6 +666,11 @@ function assertTransitionAnchors(transitions, anchors) {
     }
     const before = byRole.get("boundary_before");
     const at = byRole.get("boundary_at");
+    if (!before || !at) {
+      throw codedError("MANDATORY_ANCHOR_REQUIRED", "transition is missing a mandatory anchor", {
+        canonicalKey,
+      });
+    }
     const expectedJump = transition.compiled.atBoundaryContributionCent
       - transition.compiled.beforeBoundaryContributionCent;
     const actualJump = at.contributionCents - before.contributionCents;
@@ -555,7 +696,10 @@ function assertTransitionAnchors(transitions, anchors) {
   }
 }
 
-function assertTechniqueBoundaryAnchors(ir, anchors) {
+function assertTechniqueBoundaryAnchors(
+  ir: TechniqueIr,
+  anchors: MandatoryAnchor[]
+): void {
   for (const technique of ir.techniques) {
     if (technique.kind === "portamento") continue;
     const byRole = new Map(
@@ -563,10 +707,11 @@ function assertTechniqueBoundaryAnchors(ir, anchors) {
         .filter((anchor) => anchor.canonicalKey === technique.canonicalKey)
         .map((anchor) => [anchor.role, anchor]),
     );
-    for (const [role, expectedSeconds] of [
+    const expected: Array<readonly [string, number]> = [
       ["start", technique.span.fromSeconds],
       ["end", technique.span.toSeconds],
-    ]) {
+    ];
+    for (const [role, expectedSeconds] of expected) {
       const anchor = byRole.get(role);
       if (!anchor) {
         throw codedError("MANDATORY_ANCHOR_REQUIRED", "technique is missing a span boundary anchor", {
@@ -586,9 +731,17 @@ function assertTechniqueBoundaryAnchors(ir, anchors) {
   }
 }
 
-function compileDenseRuns({ composition, evidence, transitions }) {
-  const runs = [];
-  let active = null;
+function compileDenseRuns({
+  composition,
+  evidence,
+  transitions,
+}: {
+  composition: NormalizedComposition;
+  evidence: NormalizedEvidence;
+  transitions: Transitions;
+}): DenseRun[] {
+  const runs: DenseRun[] = [];
+  let active: DenseRun | null = null;
   for (let index = 0; index < composition.seconds.length; index += 1) {
     if (!composition.finiteMask[index]) {
       if (active) runs.push(active);
@@ -599,13 +752,18 @@ function compileDenseRuns({ composition, evidence, transitions }) {
       active = {
         startSeconds: composition.seconds[index],
         endSeconds: composition.seconds[index],
-        points: new Map(),
+        points: new Map<number, CompiledPoint>(),
         densePointCount: 0,
         overriddenDensePointCount: 0,
       };
     }
     const contributionCents = composition.contributionCents[index];
     const baselineCents = evidence.baselineCents[index];
+    if (typeof contributionCents !== "number" || typeof baselineCents !== "number") {
+      throw codedError("INVALID_PITCH_DELTA_EVIDENCE", "finite composition samples must be numeric", {
+        index,
+      });
+    }
     const finalCents = checkedFinalCents(
       baselineCents,
       contributionCents,
@@ -629,7 +787,7 @@ function compileDenseRuns({ composition, evidence, transitions }) {
   return runs;
 }
 
-function insertDensePoint(run, point) {
+function insertDensePoint(run: DenseRun, point: DensePointInput): void {
   const previous = run.points.get(point.blick);
   if (previous) {
     if (!sameCents(previous.value, point.value)) {
@@ -649,7 +807,17 @@ function insertDensePoint(run, point) {
   run.densePointCount += 1;
 }
 
-function attachMandatoryAnchors({ runs, anchors, evidence, transitions }) {
+function attachMandatoryAnchors({
+  runs,
+  anchors,
+  evidence,
+  transitions,
+}: {
+  runs: DenseRun[];
+  anchors: MandatoryAnchor[];
+  evidence: NormalizedEvidence;
+  transitions: Transitions;
+}): DenseRun[] {
   for (const anchor of anchors) {
     const run = runs.find((candidate) => (
       anchor.timeSeconds >= candidate.startSeconds - TECHNIQUE_SECOND_QUANTUM
@@ -691,19 +859,27 @@ function attachMandatoryAnchors({ runs, anchors, evidence, transitions }) {
   return runs;
 }
 
-function anchorLocalBlick(anchor, evidence) {
+function anchorLocalBlick(anchor: MandatoryAnchor, evidence: NormalizedEvidence): number {
   const projected = anchor.transition?.localProjection.get(anchor.role);
   if (projected !== undefined) return projected;
   return localBlick(secondsToAbsoluteBlick(anchor.timeSeconds, evidence), evidence);
 }
 
-function encodeCurves(runs, maxPoints) {
+function encodeCurves(runs: DenseRun[], maxPoints: number) {
   let totalPoints = 0;
   const curves = runs.map((run, index) => {
     const points = [...run.points.values()]
       .map(({ blick, value }) => ({ blick, value }))
       .sort((left, right) => left.blick - right.blick);
-    if (points.length < 2 || points.at(-1).blick <= points[0].blick) {
+    if (points.length < 2) {
+      throw codedError("PITCH_DELTA_RUN_TOO_SHORT", "a finite run must map to two distinct BLICK points", {
+        run: index,
+        pointCount: points.length,
+      });
+    }
+    const first = points[0];
+    const last = points[points.length - 1];
+    if (!first || !last || last.blick <= first.blick) {
       throw codedError("PITCH_DELTA_RUN_TOO_SHORT", "a finite run must map to two distinct BLICK points", {
         run: index,
         pointCount: points.length,
@@ -721,8 +897,8 @@ function encodeCurves(runs, maxPoints) {
       parameter: "pitchDelta",
       mode: "replace",
       range: {
-        fromBlick: points[0].blick,
-        toBlick: points.at(-1).blick,
+        fromBlick: first.blick,
+        toBlick: last.blick,
         coordinate: "local",
       },
       points: encodeDense(points, PITCH_DELTA_POINT_DENSE_PROFILE),
@@ -737,7 +913,12 @@ function encodeCurves(runs, maxPoints) {
   return { curves, pointCount: totalPoints };
 }
 
-function checkedFinalCents(baselineCents, contributionCents, transitions, details) {
+function checkedFinalCents(
+  baselineCents: number,
+  contributionCents: number,
+  transitions: Transitions,
+  details: Record<string, unknown>
+): number {
   const finalCents = baselineCents + contributionCents;
   if (!Number.isFinite(finalCents) || Math.abs(finalCents) > PITCH_DELTA_LIMIT_CENT) {
     const hasTransition = transitions.size > 0;
@@ -757,27 +938,33 @@ function checkedFinalCents(baselineCents, contributionCents, transitions, detail
   return quantizeCents(finalCents);
 }
 
-function secondsAtAbsoluteBlick(blick, evidence) {
+function secondsAtAbsoluteBlick(blick: number, evidence: NormalizedEvidence): number {
   const seconds = secondsAtBlick(evidence.tempoMarks, evidence.quarterBlick, blick);
-  if (!Number.isFinite(seconds)) {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds)) {
     throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", "BLICK-to-seconds mapping is unavailable", { blick });
   }
   return seconds;
 }
 
-function secondsToAbsoluteBlick(seconds, evidence) {
+function secondsToAbsoluteBlick(seconds: number, evidence: NormalizedEvidence): number {
   const rawBlick = blickAtSeconds(evidence.tempoMarks, evidence.quarterBlick, seconds);
-  const blick = Math.round(rawBlick);
-  if (!Number.isFinite(rawBlick) || !Number.isSafeInteger(blick) || blick < 0) {
+  if (typeof rawBlick !== "number" || !Number.isFinite(rawBlick)) {
     throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", "seconds-to-BLICK mapping is unavailable", {
       seconds,
-      rawBlick: Number.isFinite(rawBlick) ? rawBlick : null,
+      rawBlick: null,
+    });
+  }
+  const blick = Math.round(rawBlick);
+  if (!Number.isSafeInteger(blick) || blick < 0) {
+    throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", "seconds-to-BLICK mapping is unavailable", {
+      seconds,
+      rawBlick,
     });
   }
   return blick;
 }
 
-function absoluteBlick(local, evidence) {
+function absoluteBlick(local: number, evidence: NormalizedEvidence): number {
   const absolute = evidence.occurrenceTimeOffsetBlick + local;
   if (!Number.isSafeInteger(absolute) || absolute < 0) {
     throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", "local BLICK cannot map to a valid absolute BLICK", {
@@ -789,7 +976,7 @@ function absoluteBlick(local, evidence) {
   return absolute;
 }
 
-function localBlick(absolute, evidence) {
+function localBlick(absolute: number, evidence: NormalizedEvidence): number {
   const local = absolute - evidence.occurrenceTimeOffsetBlick;
   if (!Number.isSafeInteger(local)) {
     throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", "absolute BLICK cannot map to a local BLICK", {
@@ -801,9 +988,14 @@ function localBlick(absolute, evidence) {
   return local;
 }
 
-function normalizeMaxPoints(value) {
+function normalizeMaxPoints(value: unknown): number {
   if (value === undefined) return PITCH_DELTA_MAX_COMPILED_POINTS;
-  if (!Number.isSafeInteger(value) || value < 2 || value > PITCH_DELTA_MAX_COMPILED_POINTS) {
+  if (
+    typeof value !== "number"
+    || !Number.isSafeInteger(value)
+    || value < 2
+    || value > PITCH_DELTA_MAX_COMPILED_POINTS
+  ) {
     throw codedError("INVALID_ARGUMENTS", "maxPoints must be an integer within the compiled point budget", {
       path: "$/maxPoints",
       minimum: 2,
@@ -814,12 +1006,12 @@ function normalizeMaxPoints(value) {
   return value;
 }
 
-function quantizeCents(value) {
+function quantizeCents(value: number): number {
   const quantized = Math.round(value / TECHNIQUE_CENT_QUANTUM) * TECHNIQUE_CENT_QUANTUM;
   return Object.is(quantized, -0) ? 0 : quantized;
 }
 
-function techniqueReference(technique) {
+function techniqueReference(technique: Technique) {
   return {
     id: technique.id,
     priority: technique.priority,
@@ -827,13 +1019,26 @@ function techniqueReference(technique) {
   };
 }
 
-function compareStrings(left, right) {
+function compareStrings(left: string, right: string): number {
   if (left === right) return 0;
   return left < right ? -1 : 1;
 }
 
-function requireSafeInteger(value, path, minimum = Number.MIN_SAFE_INTEGER) {
-  if (!Number.isSafeInteger(value) || value < minimum) {
+function requireFiniteNumber(value: unknown, field: string, path: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw codedError("INVALID_PITCH_DELTA_EVIDENCE", `mandatory anchor ${field} must be finite`, {
+      path: `${path}/${field}`,
+    });
+  }
+  return value;
+}
+
+function requireSafeInteger(
+  value: unknown,
+  path: string,
+  minimum = Number.MIN_SAFE_INTEGER
+): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < minimum) {
     throw codedError("INVALID_INTEGER_SEMANTIC_FIELD", "value must be a safe integer", {
       path,
       value,
@@ -843,7 +1048,11 @@ function requireSafeInteger(value, path, minimum = Number.MIN_SAFE_INTEGER) {
   return value;
 }
 
-function assertDeepFrozen(value, path, seen = new WeakSet()) {
+function assertDeepFrozen(
+  value: unknown,
+  path: string,
+  seen: WeakSet<object> = new WeakSet()
+): void {
   if (!value || typeof value !== "object") return;
   if (seen.has(value)) return;
   if (!Object.isFrozen(value)) {
@@ -853,14 +1062,21 @@ function assertDeepFrozen(value, path, seen = new WeakSet()) {
   for (const child of Object.values(value)) assertDeepFrozen(child, path, seen);
 }
 
-function assertKnownKeys(value, allowed, path) {
+function assertKnownKeys(
+  value: Record<string, unknown>,
+  allowed: readonly string[],
+  path: string
+): void {
   const unknown = Object.keys(value).filter((key) => !allowed.includes(key));
   if (unknown.length > 0) {
     throw codedError("INVALID_ARGUMENTS", `unknown field: ${unknown.join(", ")}`, { path, unknown });
   }
 }
 
-function assertRecord(value, path) {
+function assertRecord(
+  value: unknown,
+  path: string
+): asserts value is Record<string, unknown> {
   if (isRecord(value)) return;
   throw codedError("INVALID_ARGUMENTS", "value must be an object", { path });
 }

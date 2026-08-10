@@ -2,6 +2,52 @@ import { canonicalHashHex } from "../../foundation/canonical-json.js";
 import { codedError } from "../../foundation/coded-error.js";
 import { isRecord } from "../../contracts/value-shape.js";
 
+type ErrorFactory = (message: string) => Error;
+type HostHandle = Record<string, unknown> & { __handle__?: unknown; __type__?: unknown };
+interface CaptureSession {
+  call(
+    handle: unknown,
+    method: string,
+    args?: unknown[],
+    options?: Record<string, unknown>
+  ): Promise<unknown>;
+}
+interface PitchControlGroupContext {
+  group: unknown;
+  groupUuid: unknown;
+  timeOffsetBlick: number;
+  pitchOffsetSemitone: number;
+}
+export interface CurvePoint {
+  timeFromAnchorBlick: number;
+  pitchFromAnchorSemitone: number;
+}
+type PitchControlShape =
+  | { kind: "point"; points: null }
+  | { kind: "curve"; points: CurvePoint[] };
+interface OwnedValues {
+  owner: string | null;
+  controlId: string | null;
+  generator: string | null;
+  schemaVersion: string | null;
+}
+interface FingerprintControl {
+  kind: unknown;
+  positionBlick?: unknown;
+  pitchSemitone?: unknown;
+  points?: unknown;
+  ownedValues?: unknown;
+}
+interface CapturedControlIdentity {
+  fingerprint: string;
+  ownedControlId?: unknown;
+  indexInGroup: number;
+}
+interface PitchControlReadOptions {
+  maxControls?: number;
+  maxCurvePoints?: number;
+}
+
 // PitchControlPoint / PitchControlCurve 的规范化读模型与身份模型（主计划 P1-C）。
 //
 // 两类对象都挂在 NoteGroup 上、按 anchor position 升序排列（官方文档明确：
@@ -52,7 +98,10 @@ export const PITCH_REL_EPSILON = 1e-6;
 // { timeFromAnchorBlick, pitchFromAnchorSemitone }。typed-v2 解码后应是干净的嵌套数组；
 // 任何非数组项、NaN/Inf、非整数 time、重复 time 都在此拒绝（HOST_DATA_INVALID 用于读路径，
 // 写路径由 patch 模块用 INVALID_ARGUMENTS 自行校验）。
-export function normalizeCurvePoints(raw, { errorFactory = hostDataError } = {}) {
+export function normalizeCurvePoints(
+  raw: unknown,
+  { errorFactory = hostDataError }: { errorFactory?: ErrorFactory } = {}
+): CurvePoint[] {
   if (!Array.isArray(raw)) {
     throw errorFactory("curve points must be an array");
   }
@@ -66,7 +115,12 @@ export function normalizeCurvePoints(raw, { errorFactory = hostDataError } = {})
     }
     const time = entry[0];
     const value = entry[1];
-    if (!Number.isSafeInteger(time) || !Number.isFinite(value)) {
+    if (
+      typeof time !== "number"
+      || typeof value !== "number"
+      || !Number.isSafeInteger(time)
+      || !Number.isFinite(value)
+    ) {
       throw errorFactory(
         "curve point must be [integer timeFromAnchorBlick, finite pitchFromAnchorSemitone]"
       );
@@ -82,7 +136,10 @@ export function normalizeCurvePoints(raw, { errorFactory = hostDataError } = {})
   return points;
 }
 
-export async function readPitchControlShape(capture, handle) {
+export async function readPitchControlShape(
+  capture: CaptureSession,
+  handle: HostHandle
+): Promise<PitchControlShape> {
   if (handle?.__type__ === "PitchControlPoint") {
     return { kind: "point", points: null };
   }
@@ -110,7 +167,7 @@ export async function readPitchControlShape(capture, handle) {
       ),
     };
   } catch (error) {
-    if (error?.code === "UNKNOWN_METHOD") {
+    if (isRecord(error) && error.code === "UNKNOWN_METHOD") {
       return { kind: "point", points: null };
     }
     throw error;
@@ -121,12 +178,15 @@ export async function readPitchControlShape(capture, handle) {
 // occurrence ordinal 要在 prepareStoredRange 才确定）与 group fingerprint。
 // groupCtx: { group, groupUuid, timeOffsetBlick, pitchOffsetSemitone }
 export async function readPitchControlsForGroup(
-  capture,
-  groupCtx,
-  { maxControls = PITCH_CONTROL_LIMITS.controlsPerGroup, maxCurvePoints = PITCH_CONTROL_LIMITS.curvePointsPerControl } = {}
+  capture: CaptureSession,
+  groupCtx: PitchControlGroupContext,
+  {
+    maxControls = PITCH_CONTROL_LIMITS.controlsPerGroup,
+    maxCurvePoints = PITCH_CONTROL_LIMITS.curvePointsPerControl,
+  }: PitchControlReadOptions = {}
 ) {
   const count = await capture.call(groupCtx.group, "getNumPitchControls");
-  if (!Number.isSafeInteger(count) || count < 0) {
+  if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0) {
     throw hostDataError("NoteGroup.getNumPitchControls returned a non-integer");
   }
   if (count > maxControls) {
@@ -139,7 +199,7 @@ export async function readPitchControlsForGroup(
   for (let index = 0; index < count; index += 1) {
     // getPitchControl 用 1-based 索引（Lua 约定），返回 Point 或 Curve。
     const handle = await capture.call(groupCtx.group, "getPitchControl", [index + 1]);
-    if (!handle?.__handle__) {
+    if (!isRecord(handle) || !handle.__handle__) {
       throw hostDataError(`getPitchControl(${index + 1}) returned no object`);
     }
     controls.push(await readOnePitchControl(capture, handle, groupCtx, index, { maxCurvePoints }));
@@ -150,23 +210,30 @@ export async function readPitchControlsForGroup(
   };
 }
 
-async function readOnePitchControl(capture, handle, groupCtx, indexInGroup, { maxCurvePoints }) {
+async function readOnePitchControl(
+  capture: CaptureSession,
+  handle: HostHandle,
+  groupCtx: PitchControlGroupContext,
+  indexInGroup: number,
+  { maxCurvePoints }: { maxCurvePoints: number }
+) {
   const positionBlick = await capture.call(handle, "getPosition");
   const pitchSemitone = await capture.call(handle, "getPitch");
-  if (!Number.isSafeInteger(positionBlick)) {
+  if (typeof positionBlick !== "number" || !Number.isSafeInteger(positionBlick)) {
     throw hostDataError("PitchControl.getPosition returned a non-integer blick");
   }
-  if (!Number.isFinite(pitchSemitone)) {
+  if (typeof pitchSemitone !== "number" || !Number.isFinite(pitchSemitone)) {
     throw hostDataError("PitchControl.getPitch returned a non-finite semitone");
   }
 
-  const { kind, points } = await readPitchControlShape(capture, handle);
-  if (points?.length > maxCurvePoints) {
+  const shape = await readPitchControlShape(capture, handle);
+  if (shape.kind === "curve" && shape.points.length > maxCurvePoints) {
     throw codedError(
       "SNAPSHOT_PITCH_CONTROL_LIMIT_REACHED",
-      `a pitch curve holds ${points.length} points, exceeding the ${maxCurvePoints}-point capture limit`
+      `a pitch curve holds ${shape.points.length} points, exceeding the ${maxCurvePoints}-point capture limit`
     );
   }
+  const { kind, points } = shape;
 
   const scriptDataKeys = normalizeScriptDataKeys(
     await capture.call(handle, "getScriptDataKeys", [], {
@@ -213,7 +280,10 @@ async function readOnePitchControl(capture, handle, groupCtx, indexInGroup, { ma
   };
 }
 
-async function readPointTemporaryState(capture, handle) {
+async function readPointTemporaryState(
+  capture: CaptureSession,
+  handle: HostHandle
+): Promise<boolean | null> {
   try {
     const value = await capture.call(handle, "isTemporary", [], { runtimeConfirmed: true });
     if (typeof value !== "boolean") {
@@ -221,7 +291,7 @@ async function readPointTemporaryState(capture, handle) {
     }
     return value;
   } catch (error) {
-    if (error?.code === "UNKNOWN_METHOD") return null;
+    if (isRecord(error) && error.code === "UNKNOWN_METHOD") return null;
     throw error;
   }
 }
@@ -230,43 +300,49 @@ async function readPointTemporaryState(capture, handle) {
 // （clone/rollback 需要完整保存 scriptData，那是 patch 模块的 journal 职责，不在此读取）。
 // 返回形状与 extractOwnedValues 完全一致（四键、缺省为 null、全空为 null），保证 snapshot
 // 与 patch live 读出的 fingerprint 可互相解析。
-async function readOwnedValues(capture, handle, scriptDataKeys) {
-  const present = (key) => scriptDataKeys.includes(key);
-  const read = async (key) =>
+async function readOwnedValues(
+  capture: CaptureSession,
+  handle: HostHandle,
+  scriptDataKeys: string[]
+): Promise<OwnedValues | null> {
+  const present = (key: string) => scriptDataKeys.includes(key);
+  const read = async (key: string): Promise<unknown> =>
     present(key) ? await capture.call(handle, "getScriptData", [key], { resultFormat: "typed-v2" }) : null;
-  const owned = {
-    owner: (await read(OWNERSHIP.ownerKey)) ?? null,
-    controlId: (await read(OWNERSHIP.controlIdKey)) ?? null,
-    generator: (await read(OWNERSHIP.generatorKey)) ?? null,
-    schemaVersion: (await read(OWNERSHIP.schemaVersionKey)) ?? null,
+  const owned: OwnedValues = {
+    owner: nullableString(await read(OWNERSHIP.ownerKey)),
+    controlId: nullableString(await read(OWNERSHIP.controlIdKey)),
+    generator: nullableString(await read(OWNERSHIP.generatorKey)),
+    schemaVersion: nullableString(await read(OWNERSHIP.schemaVersionKey)),
   };
-  for (const key of Object.keys(owned)) {
-    if (typeof owned[key] !== "string") owned[key] = null;
-  }
   return Object.values(owned).every((value) => value === null) ? null : owned;
 }
 
 // 从完整 scriptData map 提取 SVCopilot 命名空间值（fingerprint 的所有权分量）。
 // snapshot 读路径与 patch 的 live 读路径都用它，保证两处 fingerprint 严格一致。
-export function extractOwnedValues(scriptData) {
+export function extractOwnedValues(scriptData: unknown): OwnedValues | null {
   if (!isRecord(scriptData)) return null;
-  const owned = {
-    owner: typeof scriptData[OWNERSHIP.ownerKey] === "string" ? scriptData[OWNERSHIP.ownerKey] : null,
-    controlId:
-      typeof scriptData[OWNERSHIP.controlIdKey] === "string" ? scriptData[OWNERSHIP.controlIdKey] : null,
-    generator:
-      typeof scriptData[OWNERSHIP.generatorKey] === "string" ? scriptData[OWNERSHIP.generatorKey] : null,
-    schemaVersion:
-      typeof scriptData[OWNERSHIP.schemaVersionKey] === "string"
-        ? scriptData[OWNERSHIP.schemaVersionKey]
-        : null,
+  const owned: OwnedValues = {
+    owner: nullableString(scriptData[OWNERSHIP.ownerKey]),
+    controlId: nullableString(scriptData[OWNERSHIP.controlIdKey]),
+    generator: nullableString(scriptData[OWNERSHIP.generatorKey]),
+    schemaVersion: nullableString(scriptData[OWNERSHIP.schemaVersionKey]),
   };
   return Object.values(owned).every((value) => value === null) ? null : owned;
 }
 
-function publicOwnership(ownedValues, scriptDataKeys) {
+function nullableString(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+function publicOwnership(ownedValues: OwnedValues | null, scriptDataKeys: string[]) {
   const isSvcopilot = ownedValues?.owner === OWNERSHIP.ownerValue;
-  const ownership = {
+  const ownership: {
+    owner: string;
+    scriptDataKeys: string[];
+    controlId?: string;
+    generator?: string;
+    schemaVersion?: string;
+  } = {
     owner: isSvcopilot ? "svcopilot" : "external_or_unknown",
     scriptDataKeys,
   };
@@ -283,7 +359,7 @@ function publicOwnership(ownedValues, scriptDataKeys) {
 // 单个 PitchControl 的内容 fingerprint：kind + group-local position + group-relative pitch +
 // 完整有序 points + SVCopilot 命名空间值 + 目标 group UUID。刻意不含 indexInGroup
 // （重排不改变对象本质身份），也不含相邻摘要（那是 group 级 fingerprint 的职责）。
-export function computeControlFingerprint(control, groupUuid) {
+export function computeControlFingerprint(control: FingerprintControl, groupUuid: unknown): string {
   return `sha256:${canonicalHashHex({
     v: 1,
     kind: control.kind,
@@ -297,7 +373,10 @@ export function computeControlFingerprint(control, groupUuid) {
 
 // group 级 fingerprint：对象数量 + 有序 per-control fingerprint 序列。任何增删、重排或
 // 单对象内容变化都会改变它——这是 target.expectedPitchControlFingerprint 比对的全组守卫。
-export function computeGroupFingerprint(controls, groupUuid) {
+export function computeGroupFingerprint(
+  controls: readonly CapturedControlIdentity[],
+  groupUuid: unknown
+): string {
   return `sha256:${canonicalHashHex({
     v: 1,
     groupUuid: groupUuid ?? null,
@@ -308,20 +387,25 @@ export function computeGroupFingerprint(controls, groupUuid) {
 
 // context-scoped controlId：外部/无标签对象用 occurrence ordinal + 捕获索引。SVCopilot
 // 自有对象直接暴露其 scriptData 里的持久 controlId（跨 snapshot 稳定）。fingerprint 才是真正身份。
-export function finalizeControlId(control, occurrence) {
+export function finalizeControlId(
+  control: CapturedControlIdentity,
+  occurrence: number
+): string {
   if (typeof control.ownedControlId === "string" && control.ownedControlId) {
     return control.ownedControlId;
   }
   return makeContextControlId(occurrence, control.indexInGroup);
 }
 
-export function makeContextControlId(occurrence, indexInGroup) {
+export function makeContextControlId(occurrence: number, indexInGroup: number): string {
   return `o:${occurrence}:pc:${indexInGroup}`;
 }
 
 // 解析 context-scoped controlId，取出 occurrence ordinal 与捕获索引提示。owned controlId
 // （不 match 此格式）返回 null——它不含 occurrence/index 信息。
-export function parseContextControlId(controlId) {
+export function parseContextControlId(
+  controlId: unknown
+): { occurrence: number; indexInGroup: number } | null {
   if (typeof controlId !== "string") return null;
   const match = controlId.match(/^o:(\d+):pc:(\d+)$/);
   if (!match) return null;
@@ -330,17 +414,21 @@ export function parseContextControlId(controlId) {
 
 // pitch 浮点相等（semitone）：绝对 + 相对 epsilon。用于 read-back 验证，不用于 fingerprint
 // （fingerprint 直接哈希宿主读回的精确 double，保证同一存储值两次读取指纹一致）。
-export function pitchEquals(a, b, { abs = PITCH_ABS_EPSILON, rel = PITCH_REL_EPSILON } = {}) {
+export function pitchEquals(
+  a: number,
+  b: number,
+  { abs = PITCH_ABS_EPSILON, rel = PITCH_REL_EPSILON }: { abs?: number; rel?: number } = {}
+): boolean {
   return Math.abs(a - b) <= Math.max(abs, Math.abs(a) * rel, Math.abs(b) * rel);
 }
 
 // scriptDataKeys 必须是非 $sv 的字符串数组；typed-v2 解码后的内部信封键不得泄漏为业务数据。
-export function normalizeScriptDataKeys(raw) {
+export function normalizeScriptDataKeys(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter((key) => typeof key === "string" && !key.startsWith("$sv"));
 }
 
-function hostDataError(message) {
+function hostDataError(message: string): Error {
   return codedError("HOST_DATA_INVALID", message);
 }
 
