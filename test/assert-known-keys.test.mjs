@@ -115,7 +115,7 @@ test("no local copy of this helper is reintroduced", async () => {
     "domains/pitch/pitch-technique-analysis.js",
     "domains/pitch/techniques/known-keys.ts",
     "domains/pitch/techniques/pitch-delta-compiler.js",
-    "domains/pitch/techniques/time-grid.js",
+    "domains/pitch/techniques/time-grid.ts",
     "foundation/dense-codec.ts",
   ]);
 });

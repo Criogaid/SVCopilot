@@ -1037,7 +1037,7 @@ test("served note indexes enforce non-negative safe-integer bounds", async () =>
 test("public note-index schemas have one source owner", () => {
   const indexSource = readFileSync(serverScript, "utf8");
   const fingerprintSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "domains/notes/expected-note-fingerprint.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/notes/expected-note-fingerprint.ts"),
     "utf8"
   );
 
@@ -1135,7 +1135,7 @@ test("pitch-gesture planner and schema use the canonical technique limits", asyn
       "..",
       "server",
       "src",
-      "domains/pitch/techniques/host-interpolation.js"
+      "domains/pitch/techniques/host-interpolation.ts"
     ),
     "utf8"
   );
@@ -1353,7 +1353,7 @@ test("served request cardinalities use their service runtime owners", async () =
     ["execution/workflow.ts", /request\.steps\.length > MAX_WORKFLOW_STEPS/],
     ["domains/notes/note-patch.js", /request\.patches\.length > MAX_PATCHES/],
     ["domains/notes/note-structure.js", /request\.operations\.length > MAX_OPERATIONS/],
-    ["domains/analysis/style-profile.js", /request\.targets\.length > MAX_STYLE_PROFILE_TARGETS/],
+    ["domains/analysis/style-profile.ts", /request\.targets\.length > MAX_STYLE_PROFILE_TARGETS/],
     ["context/selection.ts", /value\.length > MAX_SELECTION_NOTE_IDS/],
   ];
   for (const [file, pattern] of runtimeOwners) {
@@ -1381,9 +1381,15 @@ test("style label length has one runtime and schema owner", () => {
   assert.deepEqual(STYLE_PROFILE_LABEL_POLICY, { minLength: 1, maxLength: 64 });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "domains/analysis/style-profile.js"), "utf8");
-  assert.match(serviceSource, /target\.label\.length < STYLE_PROFILE_LABEL_POLICY\.minLength/);
-  assert.match(serviceSource, /target\.label\.length > STYLE_PROFILE_LABEL_POLICY\.maxLength/);
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/analysis/style-profile.ts"), "utf8");
+  assert.match(
+    serviceSource,
+    /(?:target\.label|targetLabel)\.length < STYLE_PROFILE_LABEL_POLICY\.minLength/,
+  );
+  assert.match(
+    serviceSource,
+    /(?:target\.label|targetLabel)\.length > STYLE_PROFILE_LABEL_POLICY\.maxLength/,
+  );
 
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(indexSource.match(/\.\.\.STYLE_PROFILE_LABEL_POLICY/g)?.length, 1);
@@ -3058,8 +3064,8 @@ test("harmonic window sizes have one runtime and schema owner", async () => {
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "domains/analysis/phrase-analysis.js"), "utf8");
-  assert.match(serviceSource, /HARMONIC_WINDOW_SIZES\.includes\(harmonicWindow\)/);
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/analysis/phrase-analysis.ts"), "utf8");
+  assert.match(serviceSource, /HARMONIC_WINDOW_SIZES\.(?:includes|some)\(/);
   assert.equal(serviceSource.match(/\["bar", "half_bar"\]/g)?.length, 1);
 
   const indexSource = readFileSync(serverScript, "utf8");
@@ -3115,7 +3121,7 @@ test("phrase analysis options have one runtime and schema owner", () => {
   });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "domains/analysis/phrase-analysis.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/analysis/phrase-analysis.ts"), "utf8");
   for (const property of Object.keys(PHRASE_ANALYSIS_OPTION_POLICY)) {
     assert.match(
       serviceSource,
@@ -3161,15 +3167,15 @@ test("phrase segmentation and gap policy have one domain owner", async () => {
   );
   assert.match(segmentationSource, /export function segmentPhrases/);
   assert.match(segmentationSource, /export function normalizePhraseGapQuarter/);
-  for (const filename of ["domains/analysis/phrase-analysis.js", "domains/analysis/style-profile.js", "context/vocal-context.ts"]) {
+  for (const filename of ["domains/analysis/phrase-analysis.ts", "domains/analysis/style-profile.ts", "context/vocal-context.ts"]) {
     const source = readFileSync(path.join(sourceDir, filename), "utf8");
     assert.match(source, /normalizePhraseGapQuarter\(request\.phraseGapQuarter\)/, filename);
   }
   for (const filename of [
     "domains/expression/expression-plan.js",
     "domains/harmony/harmonic-context.ts",
-    "domains/analysis/phrase-analysis.js",
-    "domains/analysis/style-profile.js",
+    "domains/analysis/phrase-analysis.ts",
+    "domains/analysis/style-profile.ts",
   ]) {
     const source = readFileSync(path.join(sourceDir, filename), "utf8");
     assert.match(source, /from "[^"]*phrase-segmentation\.js"/, filename);

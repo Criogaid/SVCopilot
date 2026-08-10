@@ -57,7 +57,7 @@ test("note fingerprint projection owns the normalized eight-field shape", () => 
 
 test("note fingerprint consumers do not redefine the projection", () => {
   for (const file of [
-    "domains/notes/expected-note-fingerprint.js",
+    "domains/notes/expected-note-fingerprint.ts",
     "context/context-target.ts",
     "domains/notes/phrase-edit.js",
     "domains/expression/expression-plan.js",

@@ -222,7 +222,7 @@ test("pitch-technique numeric policy has no local shadow constants", () => {
     "domains/pitch/pitch-technique-analysis.js",
     "domains/pitch/techniques/model.js",
     "domains/pitch/techniques/pitch-delta-compiler.js",
-    "domains/pitch/techniques/time-grid.js",
+    "domains/pitch/techniques/time-grid.ts",
   ];
   const shadowDeclaration = /const\s+(?:CENT_QUANTUM|SECOND_QUANTUM|TIME_(?:EPSILON|TOLERANCE)_SECONDS)\s*=/;
   const offenders = [];
@@ -245,7 +245,7 @@ test("pitch-technique second equality has one numeric-policy owner", () => {
   const files = [
     "domains/pitch/pitch-correction-plan.js",
     "domains/pitch/techniques/pitch-delta-compiler.js",
-    "domains/pitch/techniques/time-grid.js",
+    "domains/pitch/techniques/time-grid.ts",
   ];
   const localDefinitions = [];
   const missingImports = [];
@@ -504,7 +504,7 @@ test("pitch-technique capture requirements have one owner", () => {
   const sourceFiles = [
     "domains/pitch/pitch-gesture-plan.js",
     "domains/pitch/techniques/ir.js",
-    "domains/pitch/techniques/host-interpolation.js",
+    "domains/pitch/techniques/host-interpolation.ts",
     "mcp/workflow-guide.ts",
   ];
   for (const file of sourceFiles) {
@@ -517,7 +517,7 @@ test("pitch-technique capture requirements have one owner", () => {
 
   const ownerSource = readFileSync(
     fileURLToPath(
-      new URL("../server/src/domains/pitch/techniques/automation-baseline.js", import.meta.url)
+      new URL("../server/src/domains/pitch/techniques/automation-baseline.ts", import.meta.url)
     ),
     "utf8"
   );
@@ -540,11 +540,14 @@ test("pitch-technique capture requirements have one owner", () => {
 
   const hostSource = readFileSync(
     fileURLToPath(
-      new URL("../server/src/domains/pitch/techniques/host-interpolation.js", import.meta.url)
+      new URL("../server/src/domains/pitch/techniques/host-interpolation.ts", import.meta.url)
     ),
     "utf8"
   );
-  assert.match(hostSource, /new Set\(PITCH_TECHNIQUE_AUTOMATION_PARAMETERS\)/);
+  assert.match(
+    hostSource,
+    /new Set(?:<unknown>)?\(PITCH_TECHNIQUE_AUTOMATION_PARAMETERS\)/,
+  );
 });
 
 test("vibrato TechniqueIR requires and normalizes both automation evidence records", () => {

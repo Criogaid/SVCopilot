@@ -24,9 +24,9 @@ test("representative list consumers do not reintroduce local 100-item policies",
     "domains/harmony/harmonic-context.ts",
     "domains/harmony/harmony-plan.js",
     "domains/lyrics/lyric-prosody.js",
-    "domains/analysis/phrase-analysis.js",
+    "domains/analysis/phrase-analysis.ts",
     "domains/notes/quantize-plan.js",
-    "domains/analysis/style-profile.js",
+    "domains/analysis/style-profile.ts",
   ];
   const localPolicy = /const\s+MAX_(?:LIST|ISSUE)_ITEMS\s*=\s*100\b/;
   const sharedImport =

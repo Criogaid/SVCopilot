@@ -520,7 +520,7 @@ test("host interpolation adaptive midpoint generation has one algorithm", () => 
   }
   const owner = readFileSync(
     fileURLToPath(
-      new URL("../server/src/domains/pitch/techniques/host-interpolation.js", import.meta.url)
+      new URL("../server/src/domains/pitch/techniques/host-interpolation.ts", import.meta.url)
     ),
     "utf8"
   );
