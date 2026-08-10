@@ -35,14 +35,33 @@ export interface TechniqueSpan extends Record<string, unknown> {
   toSeconds: number;
 }
 
-export interface NormalizedTechnique extends Record<string, unknown> {
+interface NormalizedTechniqueBase extends Record<string, unknown> {
   id: string;
   priority: number;
   canonicalKey: string;
-  kind: TechniqueKind;
   exclusive: boolean;
   span: TechniqueSpan;
+  model: Record<string, unknown> & {
+    family: string;
+    inflectionRatio?: number;
+    sharpness?: number;
+    asymmetryLogB?: number;
+  };
 }
+
+export interface NormalizedPortamentoTechnique extends NormalizedTechniqueBase {
+  kind: "portamento";
+  anchors: { fromNote: number; toNote: number };
+}
+
+export interface NormalizedSingleNoteTechnique extends NormalizedTechniqueBase {
+  kind: "transient" | "vibrato";
+  anchors: { note: number };
+}
+
+export type NormalizedTechnique =
+  | NormalizedPortamentoTechnique
+  | NormalizedSingleNoteTechnique;
 
 export interface TechniqueIrScope {
   contextId: string;

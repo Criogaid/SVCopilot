@@ -7,7 +7,11 @@ import {
   PITCH_DELTA_LIMIT_CENT,
   projectTransitionMandatoryBlickAnchors,
 } from "./model.js";
-import { assertNormalizedTechniqueIr } from "./ir.js";
+import {
+  assertNormalizedTechniqueIr,
+  type NormalizedTechnique,
+  type NormalizedTechniqueIr,
+} from "./ir.js";
 import {
   sameTechniqueCents as sameCents,
   sameTechniqueSeconds as sameSeconds,
@@ -17,25 +21,8 @@ import {
 import { codedError } from "../../../foundation/coded-error.js";
 import { isRecord } from "../../../contracts/value-shape.js";
 
-interface TechniqueModel extends Record<string, unknown> {
-  family: string;
-  inflectionRatio?: number;
-  sharpness?: number;
-  asymmetryLogB?: number;
-}
-interface Technique {
-  id: string;
-  priority: number;
-  canonicalKey: string;
-  kind: string;
-  anchors: { fromNote: number; toNote: number };
-  span: { fromSeconds: number; toSeconds: number };
-  model: TechniqueModel;
-}
-interface TechniqueIr {
-  techniques: readonly Technique[];
-  target: { interpolationEvidence: { pitchDelta: { method: string } } };
-}
+type Technique = NormalizedTechnique;
+type TechniqueIr = NormalizedTechniqueIr;
 interface NormalizedComposition {
   source: Record<string, unknown> & { finalPitchDeltaCents?: unknown[] };
   seconds: number[];
@@ -136,7 +123,7 @@ const PITCH_DELTA_POINT_DENSE_PROFILE = Object.freeze({
 export function compilePitchDeltaMutationPlan(input: unknown) {
   assertRecord(input, "$");
   assertKnownKeys(input, ["ir", "composition", "evidence", "maxPoints"], "$");
-  const ir = assertNormalizedTechniqueIr(input.ir) as TechniqueIr;
+  const ir = assertNormalizedTechniqueIr(input.ir);
   const composition = normalizeComposition(input.composition, ir);
   const evidence = normalizeEvidence(input.evidence, composition);
   const maxPoints = normalizeMaxPoints(input.maxPoints);
@@ -550,7 +537,9 @@ function withSeconds(note: PitchNote, evidence: NormalizedEvidence): TimedPitchN
   };
 }
 
-function transitionCurve(model: TechniqueModel): Record<string, string | number> {
+function transitionCurve(
+  model: NormalizedTechnique["model"]
+): Record<string, string | number> {
   assertRecord(model, "$/technique/model");
   if (model.family === "linear") return { family: "linear" };
   if (model.family === "richards_segment_normalized") {
