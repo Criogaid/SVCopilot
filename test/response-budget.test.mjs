@@ -23,7 +23,7 @@ test("representative list consumers do not reintroduce local 100-item policies",
   const consumers = [
     "domains/harmony/harmonic-context.ts",
     "domains/harmony/harmony-plan.js",
-    "domains/lyrics/lyric-prosody.js",
+    "domains/lyrics/lyric-prosody.ts",
     "domains/analysis/phrase-analysis.ts",
     "domains/notes/quantize-plan.ts",
     "domains/analysis/style-profile.ts",

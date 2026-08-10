@@ -737,7 +737,7 @@ test("audition-compare request policy owns runtime bounds and served schema", as
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "domains/audition/audition-compare.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/audition/audition-compare.ts"),
     "utf8"
   );
   const toolSource = indexSource.slice(
@@ -789,7 +789,7 @@ test("lyric alignment text length has one runtime and schema owner", async () =>
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "domains/lyrics/lyric-align.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/lyrics/lyric-align.ts"),
     "utf8"
   );
   const toolSource = indexSource.slice(
@@ -1351,8 +1351,8 @@ test("served request cardinalities use their service runtime owners", async () =
 
   const runtimeOwners = [
     ["execution/workflow.ts", /request\.steps\.length > MAX_WORKFLOW_STEPS/],
-    ["domains/notes/note-patch.js", /request\.patches\.length > MAX_PATCHES/],
-    ["domains/notes/note-structure.js", /request\.operations\.length > MAX_OPERATIONS/],
+    ["domains/notes/note-patch.ts", /request\.patches\.length > MAX_PATCHES/],
+    ["domains/notes/note-structure.ts", /request\.operations\.length > MAX_OPERATIONS/],
     ["domains/analysis/style-profile.ts", /request\.targets\.length > MAX_STYLE_PROFILE_TARGETS/],
     ["context/selection.ts", /value\.length > MAX_SELECTION_NOTE_IDS/],
   ];
@@ -1741,8 +1741,8 @@ test("served processing wait timings retain one public range", async () => {
 test("processing wait timing has one runtime and schema owner", () => {
   const consumerFiles = [
     "domains/lyrics/lyrics.ts",
-    "domains/notes/note-patch.js",
-    "domains/notes/note-structure.js",
+    "domains/notes/note-patch.ts",
+    "domains/notes/note-structure.ts",
     "domains/notes/phrase-edit.js",
     "domains/pitch/pitch-control-patch.js",
   ];
@@ -1804,9 +1804,9 @@ test("processing wait kinds have one runtime and schema owner", async () => {
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  for (const file of ["domains/lyrics/lyrics.ts", "domains/notes/note-patch.js", "domains/notes/note-structure.js", "domains/notes/phrase-edit.js"]) {
+  for (const file of ["domains/lyrics/lyrics.ts", "domains/notes/note-patch.ts", "domains/notes/note-structure.ts", "domains/notes/phrase-edit.js"]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
-    assert.match(source, /MUTATION_PROCESSING_WAIT_KINDS\.includes\(waitFor\)/, file);
+    assert.match(source, /MUTATION_PROCESSING_WAIT_KINDS\.(?:includes|some)\(/, file);
     assert.doesNotMatch(source, /\["none", "phonemes", "computedAttributes"\]/, file);
   }
   const processingSource = readFileSync(path.join(sourceDir, "execution/processing.ts"), "utf8");
@@ -2334,8 +2334,8 @@ test("shared-target scanning and confirmation default have one owner", () => {
   );
 
   for (const [file, expectedPolicyReferences] of [
-    ["domains/notes/note-patch.js", 2],
-    ["domains/notes/note-structure.js", 2],
+    ["domains/notes/note-patch.ts", 2],
+    ["domains/notes/note-structure.ts", 2],
     ["domains/pitch/parameter-curve.js", 3],
     ["domains/notes/phrase-edit.js", 2],
     ["domains/pitch/pitch-control-patch.js", 2],
@@ -3349,8 +3349,8 @@ test("note structure operation vocabularies have one executor and schema owner",
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const executorSource = readFileSync(path.join(sourceDir, "domains/notes/note-structure.js"), "utf8");
-  assert.match(executorSource, /NOTE_STRUCTURE_OPERATION_TYPES\.includes\(op\.op\)/);
+  const executorSource = readFileSync(path.join(sourceDir, "domains/notes/note-structure.ts"), "utf8");
+  assert.match(executorSource, /NOTE_STRUCTURE_OPERATION_TYPES\.(?:includes|some)\(/);
   assert.match(executorSource, /export function normalizeNoteLyricsJoin/);
   assert.match(executorSource, /normalizeNoteLyricsJoin\(op\.lyricsJoin/);
   assert.equal(executorSource.match(/\["first", "concat"\]/g)?.length, 1);
@@ -3662,9 +3662,9 @@ test("audition playback statuses and start options have one runtime and schema o
   }
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "domains/audition/audition.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/audition/audition.ts"), "utf8");
   assert.match(serviceSource, /new Set\(AUDITION_PLAYBACK_STATUSES\)/);
-  assert.match(serviceSource, /PLAYBACK_STATUS_SET\.has\(recovery\.savedStatus\)/);
+  assert.match(serviceSource, /PLAYBACK_STATUS_SET\.has\((?:recovery|value)\.savedStatus\)/);
   const normalizerSource = serviceSource.slice(
     serviceSource.indexOf("function normalizeStartRequest"),
     serviceSource.indexOf("function autoStopTiming")

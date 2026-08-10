@@ -52,7 +52,7 @@ test("invalid bridge-projected indices fail before entering public models", () =
 test("host index projection has one Node owner", () => {
   for (const file of [
     "domains/notes/note-fingerprint-reader.ts",
-    "domains/notes/note-structure.js",
+    "domains/notes/note-structure.ts",
     "domains/pitch/parameter-curve.js",
     "domains/notes/phrase-edit.js",
     "domains/pitch/pitch-control-patch.js",

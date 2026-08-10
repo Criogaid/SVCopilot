@@ -54,12 +54,12 @@ test("transaction evidence preserves Undo boundary and rollback error semantics"
 test("transaction evidence consumers reuse one owner", () => {
   const undoConsumers = [
     "domains/lyrics/lyrics.ts",
-    "domains/notes/note-structure.js",
-    "domains/notes/note-patch.js",
+    "domains/notes/note-structure.ts",
+    "domains/notes/note-patch.ts",
     "domains/pitch/parameter-curve.js",
     "execution/workflow.ts",
   ];
-  const rollbackConsumers = ["domains/notes/note-structure.js", "domains/pitch/parameter-curve.js", "domains/pitch/pitch-control-patch.js"];
+  const rollbackConsumers = ["domains/notes/note-structure.ts", "domains/pitch/parameter-curve.js", "domains/pitch/pitch-control-patch.js"];
   const localOwners = [];
   const missingImports = [];
   for (const file of new Set([...undoConsumers, ...rollbackConsumers])) {
