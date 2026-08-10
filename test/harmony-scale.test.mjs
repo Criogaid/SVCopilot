@@ -118,7 +118,7 @@ test("harmony-scale is the sole owner of shared pitch-class and scale catalogs",
   const path = await import("node:path");
   const { fileURLToPath } = await import("node:url");
   const srcDir = fileURLToPath(new URL("../server/src/", import.meta.url));
-  const owner = path.join(srcDir, "domains/harmony/harmony-scale.js");
+  const owner = path.join(srcDir, "domains/harmony/harmony-scale.ts");
   const duplicatedFacts = [
     /(?:const|let|var)\s+\w*PITCH_CLASS\w*\s*=\s*(?:Object\.freeze\(\s*)?\[\s*"C",\s*"C#",\s*"D",\s*"D#",\s*"E",\s*"F",\s*"F#",\s*"G",\s*"G#",\s*"A",\s*"A#",\s*"B",?\s*\]/,
     /(?:const|let|var)\s+\w+\s*=\s*(?:Object\.freeze\(\s*)?\[\s*0,\s*2,\s*4,\s*5,\s*7,\s*9,\s*11\s*\]/,

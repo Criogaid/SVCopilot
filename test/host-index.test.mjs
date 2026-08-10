@@ -58,7 +58,7 @@ test("host index projection has one Node owner", () => {
     "domains/pitch/pitch-control-patch.js",
     "context/selection.ts",
     "context/snapshot.ts",
-    "domains/voice/voice-profile.js",
+    "domains/voice/voice-profile.ts",
   ]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
     assert.match(source, /from "[^"]*host\/protocol\/host-index\.js"/);

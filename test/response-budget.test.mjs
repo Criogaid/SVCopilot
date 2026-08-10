@@ -21,7 +21,7 @@ test("representative list consumers do not reintroduce local 100-item policies",
   const { fileURLToPath } = await import("node:url");
   const srcDir = fileURLToPath(new URL("../server/src/", import.meta.url));
   const consumers = [
-    "domains/harmony/harmonic-context.js",
+    "domains/harmony/harmonic-context.ts",
     "domains/harmony/harmony-plan.js",
     "domains/lyrics/lyric-prosody.js",
     "domains/analysis/phrase-analysis.js",

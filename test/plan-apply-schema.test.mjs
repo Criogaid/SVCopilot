@@ -1550,7 +1550,7 @@ test("hairpin values have one validator, compiler, and schema owner", () => {
   });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const validatorSource = readFileSync(path.join(sourceDir, "domains/expression/expression-gestures.js"), "utf8");
+  const validatorSource = readFileSync(path.join(sourceDir, "domains/expression/expression-gestures.ts"), "utf8");
   const compilerSource = readFileSync(path.join(sourceDir, "domains/expression/expression-plan.js"), "utf8");
   assert.match(validatorSource, /HAIRPIN_PEAK_POLICY\.minimum/);
   assert.match(validatorSource, /HAIRPIN_AMOUNT_POLICY\[parameter\]/);
@@ -1734,7 +1734,7 @@ test("served processing wait timings retain one public range", async () => {
 
 test("processing wait timing has one runtime and schema owner", () => {
   const consumerFiles = [
-    "domains/lyrics/lyrics.js",
+    "domains/lyrics/lyrics.ts",
     "domains/notes/note-patch.js",
     "domains/notes/note-structure.js",
     "domains/notes/phrase-edit.js",
@@ -1798,7 +1798,7 @@ test("processing wait kinds have one runtime and schema owner", async () => {
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  for (const file of ["domains/lyrics/lyrics.js", "domains/notes/note-patch.js", "domains/notes/note-structure.js", "domains/notes/phrase-edit.js"]) {
+  for (const file of ["domains/lyrics/lyrics.ts", "domains/notes/note-patch.js", "domains/notes/note-structure.js", "domains/notes/phrase-edit.js"]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
     assert.match(source, /MUTATION_PROCESSING_WAIT_KINDS\.includes\(waitFor\)/, file);
     assert.doesNotMatch(source, /\["none", "phonemes", "computedAttributes"\]/, file);
@@ -3156,7 +3156,7 @@ test("phrase segmentation and gap policy have one domain owner", async () => {
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
   const segmentationSource = readFileSync(
-    path.join(sourceDir, "domains/analysis/phrase-segmentation.js"),
+    path.join(sourceDir, "domains/analysis/phrase-segmentation.ts"),
     "utf8"
   );
   assert.match(segmentationSource, /export function segmentPhrases/);
@@ -3167,7 +3167,7 @@ test("phrase segmentation and gap policy have one domain owner", async () => {
   }
   for (const filename of [
     "domains/expression/expression-plan.js",
-    "domains/harmony/harmonic-context.js",
+    "domains/harmony/harmonic-context.ts",
     "domains/analysis/phrase-analysis.js",
     "domains/analysis/style-profile.js",
   ]) {

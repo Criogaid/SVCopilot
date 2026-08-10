@@ -109,7 +109,7 @@ test("no local copy of this helper is reintroduced", async () => {
   // 8 份行为不同的变体刻意留在原处（details.path、自定义 code、不同消息结构等）。
   // 这份名单是白名单：新增文件不得再手写一份。
   assert.deepEqual(offenders.sort(), [
-    "domains/expression/expression-gestures.js",
+    "domains/expression/expression-gestures.ts",
     "domains/pitch/pitch-correction-plan.js",
     "domains/pitch/pitch-gesture-plan.js",
     "domains/pitch/pitch-technique-analysis.js",

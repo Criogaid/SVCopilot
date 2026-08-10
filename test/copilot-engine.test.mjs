@@ -53,7 +53,7 @@ test("transaction evidence preserves Undo boundary and rollback error semantics"
 
 test("transaction evidence consumers reuse one owner", () => {
   const undoConsumers = [
-    "domains/lyrics/lyrics.js",
+    "domains/lyrics/lyrics.ts",
     "domains/notes/note-structure.js",
     "domains/notes/note-patch.js",
     "domains/pitch/parameter-curve.js",
