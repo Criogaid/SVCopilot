@@ -262,7 +262,7 @@ test("the registry is audit-only and never imported by a handler", async () => {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) await walk(full);
-      else if (entry.name.endsWith(".js")) sourceFiles.push(full);
+      else if (entry.name.endsWith(".js") || entry.name.endsWith(".ts")) sourceFiles.push(full);
     }
   };
   await walk(srcDir);
@@ -270,7 +270,7 @@ test("the registry is audit-only and never imported by a handler", async () => {
   const importers = [];
   for (const file of sourceFiles) {
     const relative = path.relative(srcDir, file).replace(/\\/g, "/");
-    if (relative === "contracts/surface-io-policy.js") continue;
+    if (relative === "contracts/surface-io-policy.ts") continue;
     const source = await readFile(file, "utf8");
     if (source.includes("contracts/surface-io-policy.js")) importers.push(relative);
   }

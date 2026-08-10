@@ -51,7 +51,7 @@ test("deep JSON freezing retains the established recursive contract", () => {
 
 test("deep JSON freezing has one owner and one intentional host-profile variant", () => {
   const consumers = [
-    "artifacts/artifact-store.js",
+    "artifacts/artifact-store.ts",
     "domains/pitch/pitch-gesture-plan.js",
     "mcp/terminology.js",
     "domains/pitch/techniques/automation-baseline.js",
@@ -72,13 +72,15 @@ test("deep JSON freezing has one owner and one intentional host-profile variant"
   }
 
   const hostProfileSource = readFileSync(
-    fileURLToPath(new URL("../server/src/host/protocol/runtime-host-profile.js", import.meta.url)),
+    fileURLToPath(new URL("../server/src/host/protocol/runtime-host-profile.ts", import.meta.url)),
     "utf8",
   );
   assert.deepEqual(offenders, []);
-  assert.match(hostProfileSource, /^function\s+deepFreeze\s*\(/m);
+  assert.match(hostProfileSource, /^function\s+deepFreeze(?:<[^>]+>)?\s*\(/m);
   assert.doesNotMatch(hostProfileSource, /deep-freeze\.js/);
-  assert.ok(hostProfileSource.indexOf("Object.freeze(value)") < hostProfileSource.indexOf("Object.values(value)"));
+  assert.ok(
+    hostProfileSource.indexOf("Object.freeze(value)") < hostProfileSource.indexOf("Object.values(value")
+  );
 
   const toolConsumers = [
     "api-surface.mjs",

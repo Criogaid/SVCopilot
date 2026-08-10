@@ -304,7 +304,7 @@ test("computed-pitch provenance has one derivation and validation owner", () => 
   }
 
   const producer = readFileSync(
-    fileURLToPath(new URL("../server/src/context/musical-range.js", import.meta.url)),
+    fileURLToPath(new URL("../server/src/context/musical-range.ts", import.meta.url)),
     "utf8",
   );
   assert.deepEqual(localDefinitions, []);

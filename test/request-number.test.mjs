@@ -62,13 +62,13 @@ test("bounded request numbers have one production owner", () => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (entry.name.endsWith(".js")) sourceFiles.push(full);
+      else if (entry.name.endsWith(".js") || entry.name.endsWith(".ts")) sourceFiles.push(full);
     }
   };
   walk(sourceRoot);
   assert.ok(sourceFiles.length > 0);
   const duplicates = sourceFiles
-    .filter((file) => path.relative(sourceRoot, file).replace(/\\/g, "/") !== "foundation/request-number.js")
+    .filter((file) => path.relative(sourceRoot, file).replace(/\\/g, "/") !== "foundation/request-number.ts")
     .filter((file) => /function checked(?:Number|Integer)\s*\(/.test(fs.readFileSync(file, "utf8")))
     .map((file) => path.relative(sourceRoot, file).replace(/\\/g, "/"));
 

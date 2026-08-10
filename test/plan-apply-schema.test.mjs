@@ -818,7 +818,7 @@ test("snapshot page-size policy owns runtime bounds and served schema", async ()
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "context/snapshot.js"),
+    path.resolve(testDir, "..", "server", "src", "context/snapshot.ts"),
     "utf8"
   );
   const toolSource = indexSource.slice(
@@ -1354,7 +1354,7 @@ test("served request cardinalities use their service runtime owners", async () =
     ["domains/notes/note-patch.js", /request\.patches\.length > MAX_PATCHES/],
     ["domains/notes/note-structure.js", /request\.operations\.length > MAX_OPERATIONS/],
     ["domains/analysis/style-profile.js", /request\.targets\.length > MAX_STYLE_PROFILE_TARGETS/],
-    ["context/selection.js", /value\.length > MAX_SELECTION_NOTE_IDS/],
+    ["context/selection.ts", /value\.length > MAX_SELECTION_NOTE_IDS/],
   ];
   for (const [file, pattern] of runtimeOwners) {
     const source = readFileSync(
@@ -1578,20 +1578,20 @@ test("vocal-context budget policy owns defaults, bounds, and served schema", asy
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "context/vocal-context.js"),
+    path.resolve(testDir, "..", "server", "src", "context/vocal-context.ts"),
     "utf8"
   );
   assert.equal(
     indexSource.match(/\.\.\.VOCAL_CONTEXT_BUDGET_POLICY\./g)?.length,
     4
   );
-  assert.match(
-    serviceSource,
-    /Object\.entries\(VOCAL_CONTEXT_BUDGET_POLICY\)\.map/
+  assert.equal(
+    serviceSource.match(/VOCAL_CONTEXT_BUDGET_POLICY\.(?:issues|perNote|anomalySegments|bytes)\.default/g)?.length,
+    4
   );
   assert.match(
     serviceSource,
-    /for \(const \[key, policy\] of Object\.entries\(VOCAL_CONTEXT_BUDGET_POLICY\)\)/
+    /for \(const key of Object\.keys\(VOCAL_CONTEXT_BUDGET_POLICY\)/
   );
   assert.doesNotMatch(serviceSource, /\b(?:DEFAULT_BUDGETS|BUDGET_LIMITS)\b/);
 });
@@ -1883,7 +1883,7 @@ test("computed-pitch sampling fields and minimums have one runtime and schema ow
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const rangeSource = readFileSync(path.join(sourceDir, "context/musical-range.js"), "utf8");
+  const rangeSource = readFileSync(path.join(sourceDir, "context/musical-range.ts"), "utf8");
   assert.match(rangeSource, /assertKnownKeys\(\s*request\.computedPitchSampling,\s*COMPUTED_PITCH_SAMPLING_FIELDS/);
   assert.match(
     rangeSource,
@@ -2312,7 +2312,7 @@ test("shared-target scanning and confirmation default have one owner", () => {
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
   const indexSource = readFileSync(serverScript, "utf8");
-  const sharedTargetSource = readFileSync(path.join(sourceDir, "context/shared-target.js"), "utf8");
+  const sharedTargetSource = readFileSync(path.join(sourceDir, "context/shared-target.ts"), "utf8");
   const parameterCurveSource = readFileSync(path.join(sourceDir, "domains/pitch/parameter-curve.js"), "utf8");
   assert.equal(indexSource.match(/\bSHARED_TARGET_CONFIRMATION_POLICY\b/g)?.length, 8);
   assert.equal(sharedTargetSource.match(/function scanTargetOccurrences/g)?.length, 1);
@@ -2338,7 +2338,7 @@ test("shared-target scanning and confirmation default have one owner", () => {
   }
 
   for (const file of [
-    "context/context-target.js",
+    "context/context-target.ts",
     "domains/pitch/parameter-curve.js",
     "domains/notes/phrase-edit.js",
     "domains/pitch/pitch-control-patch.js",
@@ -3155,7 +3155,7 @@ test("phrase segmentation and gap policy have one domain owner", async () => {
   );
   assert.match(segmentationSource, /export function segmentPhrases/);
   assert.match(segmentationSource, /export function normalizePhraseGapQuarter/);
-  for (const filename of ["domains/analysis/phrase-analysis.js", "domains/analysis/style-profile.js", "context/vocal-context.js"]) {
+  for (const filename of ["domains/analysis/phrase-analysis.js", "domains/analysis/style-profile.js", "context/vocal-context.ts"]) {
     const source = readFileSync(path.join(sourceDir, filename), "utf8");
     assert.match(source, /normalizePhraseGapQuarter\(request\.phraseGapQuarter\)/, filename);
   }
@@ -3190,7 +3190,7 @@ test("API search result limits have one runtime and schema owner", async () => {
   });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const catalogSource = readFileSync(path.join(sourceDir, "host/protocol/api-catalog.js"), "utf8");
+  const catalogSource = readFileSync(path.join(sourceDir, "host/protocol/api-catalog.ts"), "utf8");
   for (const property of ["minimum", "maximum", "default"]) {
     assert.match(catalogSource, new RegExp(`API_SEARCH_LIMIT_POLICY\\.${property}`));
   }
@@ -3364,18 +3364,18 @@ test("snapshot scope kinds and editable-group compatibility have one owner", asy
   assert.deepEqual(schemas.sv_snapshot.properties.include.items.enum, SNAPSHOT_INCLUDE_KINDS);
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const snapshotSource = readFileSync(path.join(sourceDir, "context/snapshot.js"), "utf8");
-  assert.match(snapshotSource, /SNAPSHOT_SCOPE_KINDS\.includes\(scope\.kind\)/);
+  const snapshotSource = readFileSync(path.join(sourceDir, "context/snapshot.ts"), "utf8");
+  assert.match(snapshotSource, /SNAPSHOT_SCOPE_KINDS\.includes\((?:scope|record)\.kind/);
   assert.match(snapshotSource, /SNAPSHOT_DEFAULT_INCLUDES\.selection/);
   assert.match(
     snapshotSource,
-    /EDITABLE_GROUP_CONTEXT_KINDS\.includes\(context\?\.kind\)/
+    /EDITABLE_GROUP_CONTEXT_KINDS\.includes\([\s\S]{0,100}\.kind/
   );
   assert.equal(snapshotSource.match(/\["selection", "project", "group"\]/g)?.length, 1);
 
-  for (const file of ["context/context-target.js", "execution/processing.js"]) {
+  for (const file of ["context/context-target.ts", "execution/processing.js"]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
-    assert.match(source, /isEditableGroupSnapshotContext\(stored\?\.context\)/, file);
+    assert.match(source, /isEditableGroupSnapshotContext\(stored(?:\?\.|\.)context\)/, file);
     assert.doesNotMatch(source, /\["selection", "group"\]/, file);
   }
 
@@ -3587,7 +3587,7 @@ test("range snapshot include kinds have one runtime and schema owner", async () 
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "context/musical-range.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "context/musical-range.ts"), "utf8");
   assert.match(serviceSource, /RANGE_INCLUDE_KINDS\.filter\(/);
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(indexSource.match(/enum: RANGE_INCLUDE_KINDS/g)?.length, 1);

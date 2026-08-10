@@ -312,9 +312,9 @@ test("host-outcome.js is the only home for this judgement", async () => {
         await walk(full);
         continue;
       }
-      if (!entry.name.endsWith(".js")) continue;
+      if (!entry.name.endsWith(".js") && !entry.name.endsWith(".ts")) continue;
       const relative = path.relative(srcDir, full).replace(/\\/g, "/");
-      if (relative === "host/protocol/host-outcome.js") continue;
+      if (relative === "host/protocol/host-outcome.ts") continue;
       scanned += 1;
       const source = await readFile(full, "utf8");
       if (/function\s+isUnknown\w*OutcomeError\s*\(/.test(source)) {

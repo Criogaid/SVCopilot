@@ -26,13 +26,13 @@ test("warning-code deduplication has one production owner", () => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (entry.name.endsWith(".js")) sourceFiles.push(full);
+      else if (entry.name.endsWith(".js") || entry.name.endsWith(".ts")) sourceFiles.push(full);
     }
   };
   walk(sourceRoot);
   assert.ok(sourceFiles.length > 0);
   const duplicates = sourceFiles
-    .filter((file) => path.relative(sourceRoot, file).replace(/\\/g, "/") !== "foundation/warning-list.js")
+    .filter((file) => path.relative(sourceRoot, file).replace(/\\/g, "/") !== "foundation/warning-list.ts")
     .filter((file) => {
       const source = fs.readFileSync(file, "utf8");
       return /function (?:appendOnce|pushWarningOnce)\s*\(/.test(source)

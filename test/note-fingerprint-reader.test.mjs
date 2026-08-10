@@ -58,11 +58,11 @@ test("note fingerprint projection owns the normalized eight-field shape", () => 
 test("note fingerprint consumers do not redefine the projection", () => {
   for (const file of [
     "domains/notes/expected-note-fingerprint.js",
-    "context/context-target.js",
+    "context/context-target.ts",
     "domains/notes/phrase-edit.js",
     "domains/expression/expression-plan.js",
     "domains/pitch/pitch-gesture-plan.js",
-    "context/snapshot.js",
+    "context/snapshot.ts",
   ]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
     assert.match(source, /projectNoteFingerprint/);
