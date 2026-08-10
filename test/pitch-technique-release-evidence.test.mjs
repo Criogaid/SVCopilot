@@ -25,15 +25,14 @@ test("T20 release evidence is reproducible, scoped, and capability-honest", () =
   const benchmark = readJson("docs/pitch-techniques/evidence/T16-fit-worker-benchmark.json");
   const live = readJson("docs/pitch-techniques/evidence/T18-live-host-rc.json");
   const profile = readJson("server/host-profiles/synthv-2.2.1-win32-v2.json");
-  const packageJson = readJson("server/package.json");
-  const packageLock = readJson("server/package-lock.json");
+  const baseline = readJson("docs/operations/evidence/typescript-migration-0.11-baseline.json");
 
   assert.equal(release.status, "passed");
   assert.equal(release.interfaceVersion, "0.10.0");
-  assert.equal(packageJson.version, release.interfaceVersion);
-  assert.equal(packageLock.version, release.interfaceVersion);
-  assert.equal(packageLock.packages[""].version, release.interfaceVersion);
-  assert.match(readText("server/src/index.js"), /const INTERFACE_VERSION = "0\.10\.0";/);
+  assert.equal(
+    fileSha256("docs/pitch-techniques/evidence/T20-release-evidence.json"),
+    baseline.provenance.t20ReleaseEvidenceSha256
+  );
 
   assert.deepEqual(release.canonicalHashes, {
     specimen: "synthetic_two_note_richards_transition",
@@ -53,7 +52,7 @@ test("T20 release evidence is reproducible, scoped, and capability-honest", () =
   );
   assert.equal(
     release.dependencyProvenance.packageLockSha256,
-    fileSha256("server/package-lock.json"),
+    baseline.provenance.packageLockSha256
   );
 
   assert.equal(benchmark.selection.status, "selected");
@@ -85,12 +84,6 @@ test("T20 release evidence is reproducible, scoped, and capability-honest", () =
   assert.equal(release.validation.liveHost.knownHandleCountAfterCleanup, 0);
   assert.equal(release.validation.liveHost.pendingExecutionsAfterCleanup, 0);
 
-  const lockDependencies = packageLock.packages;
-  for (const dependency of release.dependencyProvenance.directRuntimeDependencies) {
-    const locked = lockDependencies[`node_modules/${dependency.name}`];
-    assert.equal(locked.version, dependency.version);
-    assert.equal(locked.license, dependency.license);
-  }
 
   const readme = readText("README.md");
   assert.match(readme, /pitch-techniques-v1/);

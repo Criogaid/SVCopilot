@@ -477,7 +477,7 @@ test("capabilities reports one facade surface with a derived operation count", a
   // profile 选择层已删除，不得再出现在自描述里。
   assert.equal("toolProfile" in capabilities.interfaces, false);
   assert.equal("compact" in capabilities.interfaces, false);
-  assert.equal(capabilities.interfaceVersion, "0.10.0");
+  assert.equal(capabilities.interfaceVersion, "0.11.0");
   assert.deepEqual(capabilities.pitchTechniques.model, {
     schemaVersion: 1,
     modelVersion: "pitch-techniques-v1",

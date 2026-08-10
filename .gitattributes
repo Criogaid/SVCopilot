@@ -5,3 +5,5 @@ server/host-profiles/*.json text eol=lf
 server/package-lock.json text eol=lf
 docs/pitch-techniques/evidence/*.json text eol=lf
 docs/operations/evidence/*.json text eol=lf
+server/src/**/*.ts text eol=lf
+server/tsconfig.json text eol=lf

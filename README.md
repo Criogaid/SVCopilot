@@ -39,7 +39,7 @@ MVP 只把 `pitchDelta` 作为主音高写面，并按需联动 `vibratoEnv`；`
 
 - Windows
 - Synthesizer V Studio 2
-- Node.js 18 或更高版本
+- Node.js 22 或更高版本
 - 支持 MCP 的客户端
 
 ## 安装
@@ -60,7 +60,8 @@ Set-Location (Join-Path $repo "server")
 npm install
 ```
 
-将 MCP 客户端配置为启动 `server/src/index.js`：
+`npm install` 会编译未提交的 `server/dist/`。将 MCP 客户端配置为启动
+`server/dist/index.js`：
 
 ```json
 {
@@ -68,7 +69,8 @@ npm install
     "sv-copilot": {
       "command": "node",
       "args": [
-        "C:\\Users\\<用户名>\\AppData\\Roaming\\Dreamtonics\\Synthesizer V Studio 2\\SVCopilot\\server\\src\\index.js"
+        "--enable-source-maps",
+        "C:\\Users\\<用户名>\\AppData\\Roaming\\Dreamtonics\\Synthesizer V Studio 2\\SVCopilot\\server\\dist\\index.js"
       ]
     }
   }

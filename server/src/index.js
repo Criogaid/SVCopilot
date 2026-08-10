@@ -235,7 +235,7 @@ import { loadRuntimeHostProfiles, selectRuntimeHostProfile } from "./host/protoc
 
 // 单一接口版本来源：server info、capabilities、schema 资源和指南资源都引用它，
 // 避免升级时漏改其中一处。
-export const INTERFACE_VERSION = "0.10.0";
+export const INTERFACE_VERSION = "0.11.0";
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 // 运行时 host profile 目录属于服务自身（随 npm 包一起分发），不再借用 test fixtures：
 // 能力闸门是生产数据，测试目录既不会被打包，也不该决定生产可用能力。
