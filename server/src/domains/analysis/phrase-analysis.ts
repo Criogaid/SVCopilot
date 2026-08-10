@@ -17,7 +17,11 @@ import {
   analyzeVocalEventSequence,
   summarizeExcludedVocalEvents,
 } from "../../contracts/vocal-event-semantics.js";
-import { unknownContextError } from "../../context/snapshot.js";
+import {
+  unknownContextError,
+  type SnapshotStore,
+} from "../../context/snapshot.js";
+import type { MeterMark } from "../../foundation/musical-time.js";
 import { selectOccurrenceByOrdinal } from "../../context/scope-source.js";
 import { codedError } from "../../foundation/coded-error.js";
 import { assertKnownKeys } from "../../contracts/assert-known-keys.js";
@@ -79,27 +83,73 @@ const PROVENANCE = Object.freeze({
   perception: "human_only",
 });
 
+type Warning = { code: string; message: string; [key: string]: unknown };
+type AnalysisInclude = (typeof PHRASE_ANALYSIS_INCLUDES)[number];
+type AnalysisNote = Record<string, unknown> & {
+  indexInGroup: number;
+  lyrics: unknown;
+  pitch: number;
+  targetSemitone: number;
+  absOnsetBlick: number;
+  absEndBlick: number;
+  durationBlick: number;
+};
+type AnalysisInput = {
+  contextId: string;
+  occurrence?: number;
+  include: Set<AnalysisInclude>;
+  phraseGapQuarter: number;
+  harmonicWindow: "bar" | "half_bar";
+  ambiguityThreshold: number;
+  maxChordCandidates: number;
+  maxCadenceCandidates: number;
+  suspensionMinQuarter: number;
+};
+type HostDeclaredScale =
+  | { status: "observed"; root: string; type: string }
+  | { status: "unavailable" | "invalid" | "not_captured" };
+type KeyCandidate = {
+  tonicPitchClass: number;
+  tonic: string;
+  mode: "major" | "minor";
+  correlation: number;
+};
+type KeyAnalysis = {
+  bestCandidate: KeyCandidate;
+  candidates: KeyCandidate[];
+  marginFromNext: number;
+  confidence: Record<string, unknown>;
+  enharmonicSpelling: string;
+  hostDeclaredScale?: HostDeclaredScale;
+  hostScaleComparison?: Record<string, unknown>;
+};
+type StatisticsLoaded = { notes: AnalysisNote[]; quarterBlick: number };
+type StatisticsResult = {
+  register: Record<string, number>;
+  intervals: { count: number; histogram: Record<string, number>; stepwiseRatio: number | null };
+  rhythm: Record<string, number>;
+  rests: { count: number; totalQuarter: number; longestQuarter: number | null };
+};
+type AnalysisServiceOptions = { store?: SnapshotStore; now?: () => number };
+type AnalysisLoaded = ReturnType<typeof resolveAnalysisSource>;
+
 export class PhraseAnalysisService {
-  store: any;
-  now: any;
-  constructor({ store, now = (): any  => Date.now() }: any = {}) {
+  readonly store: SnapshotStore;
+  readonly now: () => number;
+  constructor({ store, now = () => Date.now() }: AnalysisServiceOptions = {}) {
     if (!store) throw new Error("PhraseAnalysisService requires the shared SnapshotStore");
     this.store = store;
     this.now = now;
   }
 
-  async analyze(request: unknown = {}): Promise<any> {
-    const timer: any = new (ServiceTiming as any)({ now: this.now, phaseNames: [("loadMs" as any), ("analyzeMs" as any)] });
+  async analyze(request: unknown = {}) {
+    const timer = new ServiceTiming({ now: this.now, phaseNames: ["loadMs", "analyzeMs"] });
     const input = normalizeAnalyzeRequest(request);
     // 纯内存服务：不进入协调器；coordinatorQueueMs/operationMs 恒 0，如实报告。
     timer.requestCoordinator();
-    const warnings: any[] = [];
-    const loaded = await timer.measure("loadMs", async (): Promise<any>  =>
-      resolveAnalysisSource(this.store, input)
-    );
-    const analysis = await timer.measure("analyzeMs", async (): Promise<any>  =>
-      runAnalysis(loaded, input, warnings)
-    );
+    const warnings: Warning[] = [];
+    const loaded = await timer.measure("loadMs", () => resolveAnalysisSource(this.store, input));
+    const analysis = await timer.measure("analyzeMs", () => runAnalysis(loaded, input, warnings));
     warnings.push(...loaded.semanticIssues);
     return {
       ok: true,
@@ -121,7 +171,7 @@ export class PhraseAnalysisService {
       ...analysis,
       breathEvents: buildBreathEvents(loaded, warnings),
       // 请求了和声语境时，把它的证据边界（尤其 evidenceScope:"melody_only"）并入 provenance。
-      provenance: HARMONIC_INCLUDES.some((name: any): any  => input.include.has(name))
+      provenance: HARMONIC_INCLUDES.some((name) => input.include.has(name))
         ? { ...PROVENANCE, harmonicContext: HARMONIC_PROVENANCE }
         : PROVENANCE,
       warnings,
@@ -132,23 +182,28 @@ export class PhraseAnalysisService {
 
 // ---------- 上下文解析（纯数据，与 plan/compare 同模式） ----------
 
-function resolveAnalysisSource(store: any, input: any): any {
+function resolveAnalysisSource(store: SnapshotStore, input: AnalysisInput) {
   const stored = store.get(input.contextId);
   if (!stored) {
     throw unknownContextError(store, input.contextId);
   }
-  if (stored.context?.kind !== "range") {
+  if (stored.context.kind !== "range") {
     throw codedError(
       "INVALID_CONTEXT",
       'sv_analyze_phrase needs a range context from sv_snapshot_range with include ["notes"]'
     );
   }
+  const occurrences = Array.isArray(stored.context.occurrences)
+    ? stored.context.occurrences
+    : [];
   const { occurrence, ordinal } = selectOccurrenceByOrdinal(
-    stored.context.occurrences,
+    occurrences,
     input.occurrence,
     {
-      eligible: (item: any): any  =>
-        Array.isArray(item.noteFingerprints) && item.noteFingerprints.length > 0,
+      eligible: (item) =>
+        isRecord(item)
+        && Array.isArray(item.noteFingerprints)
+        && item.noteFingerprints.length > 0,
       noneCode: "NOTES_NOT_CAPTURED",
       noneMessage:
         'sv_analyze_phrase needs note fingerprints; re-run sv_snapshot_range with include ["notes"]',
@@ -156,32 +211,27 @@ function resolveAnalysisSource(store: any, input: any): any {
         "range context has multiple occurrences with notes; pass one occurrence ordinal",
     }
   );
+  if (!isRecord(occurrence)) {
+    throw codedError("INVALID_CONTEXT", "selected occurrence must be an object");
+  }
   const quarterBlick = stored.context.quarterBlick;
-  if (!Number.isSafeInteger(quarterBlick) || quarterBlick <= 0) {
+  if (typeof quarterBlick !== "number" || !Number.isSafeInteger(quarterBlick) || quarterBlick <= 0) {
     throw codedError("INVALID_CONTEXT", "context is missing a usable SV.QUARTER timebase");
   }
-  const timeOffset = (occurrence as any).timeOffsetBlick ?? 0;
-  const pitchOffset = (occurrence as any).pitchOffsetSemitone ?? 0;
+  const timeOffset = finiteNumberOr(occurrence.timeOffsetBlick, 0);
+  const pitchOffset = finiteNumberOr(occurrence.pitchOffsetSemitone, 0);
   if (!Number.isInteger(pitchOffset)) {
     throw codedError(
       "INVALID_CONTEXT",
       "occurrence pitchOffsetSemitone must be an integer for MIDI pitch analysis"
     );
   }
-  const allNotes = [...((occurrence as any).noteFingerprints ?? [])]
-    .map((fingerprint: any): any  => ({
-      indexInGroup: fingerprint.indexInGroup,
-      lyrics: fingerprint.lyrics,
-      // Reference 的 pitch offset 会改变实际发声音高；调性、音域与和声语境必须使用同一坐标。
-      pitch: fingerprint.pitch + pitchOffset,
-      // detune 是表现性微调，只并入 targetSemitone 供乐句 climax 等连续音高统计使用。
-      targetSemitone:
-        fingerprint.pitch + pitchOffset + (fingerprint.detuneCents ?? 0) / 100,
-      absOnsetBlick: timeOffset + fingerprint.onsetBlick,
-      absEndBlick: timeOffset + fingerprint.onsetBlick + fingerprint.durationBlick,
-      durationBlick: fingerprint.durationBlick,
-    }))
-    .sort((left: any, right: any): any  => left.absOnsetBlick - right.absOnsetBlick);
+  const fingerprints = Array.isArray(occurrence.noteFingerprints)
+    ? occurrence.noteFingerprints
+    : [];
+  const allNotes = fingerprints
+    .map((fingerprint) => normalizeAnalysisFingerprint(fingerprint, timeOffset, pitchOffset))
+    .sort((left, right) => left.absOnsetBlick - right.absOnsetBlick);
   if (allNotes.length === 0) {
     throw codedError(
       "NOTES_NOT_CAPTURED",
@@ -190,11 +240,11 @@ function resolveAnalysisSource(store: any, input: any): any {
   }
   const semantics = analyzeVocalEventSequence(allNotes);
   const notes = semantics.events
-    .filter((event: any): any  => event.melodicEligible)
-    .map((event: any): any  => event.note);
+    .filter((event) => event.melodicEligible)
+    .map((event) => requireAnalysisNote(event.note));
   const breathNotes = semantics.events
-    .filter((event: any): any  => event.semanticRole === "breath_event")
-    .map((event: any): any  => event.note);
+    .filter((event) => event.semanticRole === "breath_event")
+    .map((event) => requireAnalysisNote(event.note));
   const excludedEvents = summarizeExcludedVocalEvents(semantics.events);
   if (notes.length === 0) {
     const error = codedError(
@@ -206,7 +256,10 @@ function resolveAnalysisSource(store: any, input: any): any {
   }
   // meterMarks 供 metricalRoles/chordCandidates 的小节与强拍分区使用。sv_snapshot_range
   // 默认捕获它；缺失时相关 section 如实降级，而不是假设 4/4。
-  const meterMarks = Array.isArray(stored.context.meterMarks) ? stored.context.meterMarks : null;
+  const meterMarks = Array.isArray(stored.context.meterMarks)
+    && stored.context.meterMarks.every(isMeterMark)
+      ? stored.context.meterMarks
+      : null;
   return {
     stored,
     occurrence,
@@ -218,13 +271,69 @@ function resolveAnalysisSource(store: any, input: any): any {
     excludedEvents,
     quarterBlick,
     meterMarks,
-    hostDeclaredScale: normalizeStoredHostDeclaredScale((occurrence as any).hostDeclaredScale),
+    hostDeclaredScale: normalizeStoredHostDeclaredScale(occurrence.hostDeclaredScale),
   };
+}
+
+function normalizeAnalysisFingerprint(
+  value: unknown,
+  timeOffset: number,
+  pitchOffset: number
+): AnalysisNote {
+  if (!isRecord(value)) {
+    throw codedError("INVALID_CONTEXT", "captured note fingerprint must be an object");
+  }
+  const indexInGroup = requiredFiniteNumber(value.indexInGroup, "indexInGroup");
+  const pitch = requiredFiniteNumber(value.pitch, "pitch");
+  const onsetBlick = requiredFiniteNumber(value.onsetBlick, "onsetBlick");
+  const durationBlick = requiredFiniteNumber(value.durationBlick, "durationBlick");
+  const detuneCents = finiteNumberOr(value.detuneCents, 0);
+  return {
+    indexInGroup,
+    lyrics: value.lyrics,
+    pitch: pitch + pitchOffset,
+    targetSemitone: pitch + pitchOffset + detuneCents / 100,
+    absOnsetBlick: timeOffset + onsetBlick,
+    absEndBlick: timeOffset + onsetBlick + durationBlick,
+    durationBlick,
+  };
+}
+
+function requireAnalysisNote(value: Record<string, unknown>): AnalysisNote {
+  if (
+    typeof value.indexInGroup !== "number"
+    || typeof value.pitch !== "number"
+    || typeof value.targetSemitone !== "number"
+    || typeof value.absOnsetBlick !== "number"
+    || typeof value.absEndBlick !== "number"
+    || typeof value.durationBlick !== "number"
+  ) {
+    throw codedError("INVALID_CONTEXT", "normalized analysis note is incomplete");
+  }
+  return value as AnalysisNote;
+}
+
+function requiredFiniteNumber(value: unknown, field: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw codedError("INVALID_CONTEXT", `captured note fingerprint ${field} must be finite`);
+  }
+  return value;
+}
+
+function finiteNumberOr(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function isMeterMark(value: unknown): value is MeterMark {
+  return isRecord(value)
+    && typeof value.positionBlick === "number"
+    && typeof value.numerator === "number"
+    && typeof value.denominator === "number";
 }
 
 // 呼吸事件逐项返回：音高字段标 nominalPitch——宿主要求换气音符也有 pitch，
 // 但它不是可唱音高，绝不进入调性/音级/统计。三档响应与其他逐项列表共享同一预算。
-function buildBreathEvents(loaded: any, warnings: any): any {
+function buildBreathEvents(loaded: AnalysisLoaded, warnings: Warning[]) {
   const count = loaded.breathNotes.length;
   const cap = REPRESENTATIVE_LIST_MAX_ITEMS;
   if (count > cap) {
@@ -235,7 +344,7 @@ function buildBreathEvents(loaded: any, warnings: any): any {
   }
   return {
     count,
-    items: loaded.breathNotes.slice(0, cap).map((note: any): any  => ({
+    items: loaded.breathNotes.slice(0, cap).map((note) => ({
       note: note.indexInGroup,
       lyrics: note.lyrics,
       nominalPitch: note.pitch,
@@ -247,7 +356,7 @@ function buildBreathEvents(loaded: any, warnings: any): any {
   };
 }
 
-function buildExcludedEvents(loaded: any, warnings: any): any {
+function buildExcludedEvents(loaded: AnalysisLoaded, warnings: Warning[]) {
   const { count, byRole, items } = loaded.excludedEvents;
   const cap = REPRESENTATIVE_LIST_MAX_ITEMS;
   if (count > cap) {
@@ -266,10 +375,10 @@ function buildExcludedEvents(loaded: any, warnings: any): any {
 
 // ---------- 分析 ----------
 
-function runAnalysis(loaded: any, input: any, warnings: any): any {
-  const result: Record<string, any> = {};
-  let bestKey = null;
-  let keyResult = null;
+function runAnalysis(loaded: AnalysisLoaded, input: AnalysisInput, warnings: Warning[]) {
+  const result: Record<string, unknown> = {};
+  let bestKey: KeyCandidate | null = null;
+  let keyResult: KeyAnalysis | null = null;
   // 和声语境各 section 都依赖调性；用同一次 K-S 检测结果，避免重复计算或结论不一致。
   const needsKey =
     input.include.has("key") ||
@@ -303,7 +412,7 @@ function runAnalysis(loaded: any, input: any, warnings: any): any {
     result.statistics = analyzeStatistics(loaded);
   }
   // ---- P1-A：和声语境。单旋律无法确定真实和弦，各 section 自带 evidenceScope。----
-  const harmonicOptions: any = {
+  const harmonicOptions = {
     phraseGapQuarter: input.phraseGapQuarter,
     harmonicWindow: input.harmonicWindow,
     ambiguityThreshold: input.ambiguityThreshold,
@@ -329,21 +438,25 @@ function runAnalysis(loaded: any, input: any, warnings: any): any {
   return result;
 }
 
-function normalizeStoredHostDeclaredScale(value: any): any {
+function normalizeStoredHostDeclaredScale(value: unknown): HostDeclaredScale {
   if (
-    value?.status === "observed" &&
-    typeof value.root === "string" &&
-    typeof value.type === "string"
+    isRecord(value)
+    && value.status === "observed"
+    && typeof value.root === "string"
+    && typeof value.type === "string"
   ) {
     return { status: "observed", root: value.root, type: value.type };
   }
-  if (["unavailable", "invalid"].includes(value?.status)) {
+  if (isRecord(value) && (value.status === "unavailable" || value.status === "invalid")) {
     return { status: value.status };
   }
   return { status: "not_captured" };
 }
 
-function compareHostDeclaredScale(hostScale: any, inferred: any): any {
+function compareHostDeclaredScale(
+  hostScale: HostDeclaredScale,
+  inferred: KeyCandidate
+): Record<string, unknown> {
   if (hostScale.status !== "observed") {
     return { status: "not_comparable", reason: hostScale.status };
   }
@@ -379,39 +492,40 @@ function compareHostDeclaredScale(hostScale: any, inferred: any): any {
 }
 
 // K-K 调性排序器：style-profile 复用（导出）。输入音符需带 pitch/durationBlick。
-export function analyzeKey(notes: any, warnings: any): any {
+export function analyzeKey(notes: AnalysisNote[], warnings: Warning[]): KeyAnalysis | null {
   // 时值加权音级直方图：每个音级累计 blick 时长。
   const histogram = new Array(12).fill(0);
   for (const note of notes) {
     histogram[((note.pitch % 12) + 12) % 12] += note.durationBlick;
   }
   // 单一音级无法定调：Pearson 仍可计算但排序毫无意义，如实降级而不是给假候选。
-  if (histogram.filter((weight: any): any  => weight > 0).length < 2) {
+  if (histogram.filter((weight) => weight > 0).length < 2) {
     warnings.push({
       code: "INSUFFICIENT_PITCH_VARIETY",
       message: "fewer than two distinct pitch classes; key detection is not meaningful.",
     });
     return null;
   }
-  const candidates: any[] = [];
+  const candidates: KeyCandidate[] = [];
+  const profiles: ReadonlyArray<readonly ["major" | "minor", readonly number[]]> = [
+    ["major", KK_MAJOR],
+    ["minor", KK_MINOR],
+  ];
   for (let tonic = 0; tonic < 12; tonic += 1) {
-    for (const [mode, profile] of [
-      ["major", KK_MAJOR],
-      ["minor", KK_MINOR],
-    ]) {
-      const rotated: any = new Array(12);
+    for (const [mode, profile] of profiles) {
+      const rotated: number[] = new Array(12);
       for (let degree = 0; degree < 12; degree += 1) {
         rotated[(tonic + degree) % 12] = profile[degree];
       }
       candidates.push({
         tonicPitchClass: tonic,
-        tonic: SHARP_PITCH_CLASS_NAMES[tonic],
+        tonic: SHARP_PITCH_CLASS_NAMES[tonic] ?? String(tonic),
         mode,
         correlation: pearson(histogram, rotated),
       });
     }
   }
-  candidates.sort((left: any, right: any): any  => right.correlation - left.correlation);
+  candidates.sort((left, right) => right.correlation - left.correlation);
   const best = candidates[0];
   const marginFromNext = best.correlation - candidates[1].correlation;
   return {
@@ -428,10 +542,16 @@ export function analyzeKey(notes: any, warnings: any): any {
   };
 }
 
-function scaleDegreesFor(notes: any, key: any, warnings: any): any {
+function scaleDegreesFor(
+  notes: AnalysisNote[],
+  key: KeyCandidate,
+  warnings: Warning[]
+) {
   const scale = key.mode === "major" ? MAJOR_SCALE : NATURAL_MINOR_SCALE;
-  const degreeByOffset: any = new Map(scale.map((offset: any, index: any): any  => [offset, index + 1]));
-  const items = notes.map((note: any): any  => {
+  const degreeByOffset = new Map<number, number>(
+    scale.map((offset, index) => [offset, index + 1])
+  );
+  const items = notes.map((note) => {
     const pitchClass = ((note.pitch % 12) + 12) % 12;
     const offset = (pitchClass - key.tonicPitchClass + 12) % 12;
     const degree = degreeByOffset.get(offset) ?? null;
@@ -444,14 +564,14 @@ function scaleDegreesFor(notes: any, key: any, warnings: any): any {
       inScale: degree !== null,
     };
   });
-  const nonDiatonicNotes = items.filter((item: any): any  => !item.inScale).map((item: any): any  => item.note);
+  const nonDiatonicNotes = items.filter((item) => !item.inScale).map((item) => item.note);
   // 汇总各模式都返回：时值无关的音级直方图与非调内计数，便于不展开逐音符也能判断调性贴合度。
   const degreeHistogram = Object.create(null);
   for (const item of items) {
     const bucket = item.degree === null ? "chromatic" : String(item.degree);
     degreeHistogram[bucket] = (degreeHistogram[bucket] ?? 0) + 1;
   }
-  const base: any = {
+  const base = {
     relativeTo: { tonic: key.tonic, mode: key.mode },
     summary: {
       noteCount: items.length,
@@ -475,14 +595,18 @@ function scaleDegreesFor(notes: any, key: any, warnings: any): any {
   };
 }
 
-function analyzePhrases(loaded: any, phraseGapQuarter: any, warnings: any): any {
+function analyzePhrases(
+  loaded: AnalysisLoaded,
+  phraseGapQuarter: number,
+  warnings: Warning[]
+) {
   const gapBlick = Math.max(1, Math.round(phraseGapQuarter * loaded.quarterBlick));
   const phrases = segmentPhrases(loaded.notes, gapBlick);
-  const items = phrases.map((phrase: any, index: any): any  => {
+  const items = phrases.map((phrase, index) => {
     const first = phrase.notes[0];
     const last = phrase.notes[phrase.notes.length - 1];
     const next = phrases[index + 1]?.notes[0] ?? null;
-    const pitches = phrase.notes.map((note: any): any  => note.pitch);
+    const pitches = phrase.notes.map((note) => note.pitch);
     return {
       index,
       noteCount: phrase.notes.length,
@@ -501,10 +625,10 @@ function analyzePhrases(loaded: any, phraseGapQuarter: any, warnings: any): any 
     };
   });
   // 各模式共有的聚合摘要：compact 不展开逐乐句 items 时仍能判断切分结果的规模与形状。
-  const noteCounts = items.map((item: any): any  => item.noteCount);
-  const durations = items.map((item: any): any  => item.durationQuarter);
-  const summary: any = {
-    totalNotes: noteCounts.reduce((sum: any, value: any): any  => sum + value, 0),
+  const noteCounts = items.map((item) => item.noteCount);
+  const durations = items.map((item) => item.durationQuarter);
+  const summary = {
+    totalNotes: noteCounts.reduce((sum, value) => sum + value, 0),
     noteCount: { min: Math.min(...noteCounts), max: Math.max(...noteCounts) },
     durationQuarter: { min: Math.min(...durations), max: Math.max(...durations) },
   };
@@ -526,13 +650,13 @@ function analyzePhrases(loaded: any, phraseGapQuarter: any, warnings: any): any 
 
 // 音域/音程/节奏/休止统计：style-profile 复用（导出）。输入需带 pitch/durationBlick/
 // absOnsetBlick/absEndBlick 与 quarterBlick。
-export function analyzeStatistics(loaded: any): any {
-  const pitches = loaded.notes.map((note: any): any  => note.pitch).sort((left: any, right: any): any  => left - right);
+export function analyzeStatistics(loaded: StatisticsLoaded): StatisticsResult {
+  const pitches = loaded.notes.map((note) => note.pitch).sort((left, right) => left - right);
   const durationsQuarter = loaded.notes
-    .map((note: any): any  => note.durationBlick / loaded.quarterBlick)
-    .sort((left: any, right: any): any  => left - right);
-  const intervals: any[] = [];
-  const rests: any[] = [];
+    .map((note) => note.durationBlick / loaded.quarterBlick)
+    .sort((left, right) => left - right);
+  const intervals = [];
+  const rests = [];
   for (let index = 1; index < loaded.notes.length; index += 1) {
     intervals.push(loaded.notes[index].pitch - loaded.notes[index - 1].pitch);
     const gap = loaded.notes[index].absOnsetBlick - loaded.notes[index - 1].absEndBlick;
@@ -555,18 +679,18 @@ export function analyzeStatistics(loaded: any): any {
       histogram: intervalHistogram,
       stepwiseRatio:
         intervals.length > 0
-          ? intervals.filter((interval: any): any  => Math.abs(interval) <= 2).length / intervals.length
+          ? intervals.filter((interval) => Math.abs(interval) <= 2).length / intervals.length
           : null,
     },
     rhythm: {
       minDurationQuarter: durationsQuarter[0],
       maxDurationQuarter: durationsQuarter[durationsQuarter.length - 1],
       medianDurationQuarter: median(durationsQuarter),
-      sustainCount: durationsQuarter.filter((duration: any): any  => duration >= 2).length,
+      sustainCount: durationsQuarter.filter((duration) => duration >= 2).length,
     },
     rests: {
       count: rests.length,
-      totalQuarter: rests.reduce((sum: any, rest: any): any  => sum + rest, 0) / loaded.quarterBlick,
+      totalQuarter: rests.reduce((sum, rest) => sum + rest, 0) / loaded.quarterBlick,
       longestQuarter: rests.length > 0 ? Math.max(...rests) / loaded.quarterBlick : null,
     },
   };
@@ -574,10 +698,10 @@ export function analyzeStatistics(loaded: any): any {
 
 // ---------- 统计小工具 ----------
 
-function pearson(left: any, right: any): any {
+function pearson(left: readonly number[], right: readonly number[]): number {
   const n = left.length;
-  const meanLeft = left.reduce((sum: any, value: any): any  => sum + value, 0) / n;
-  const meanRight = right.reduce((sum: any, value: any): any  => sum + value, 0) / n;
+  const meanLeft = left.reduce((sum, value) => sum + value, 0) / n;
+  const meanRight = right.reduce((sum, value) => sum + value, 0) / n;
   let numerator = 0;
   let leftEnergy = 0;
   let rightEnergy = 0;
@@ -592,7 +716,7 @@ function pearson(left: any, right: any): any {
   return denominator > 0 ? numerator / denominator : 0;
 }
 
-function median(sortedAscending: any): any {
+function median(sortedAscending: readonly number[]): number {
   const n = sortedAscending.length;
   return n % 2 === 1
     ? sortedAscending[(n - 1) / 2]
@@ -601,7 +725,7 @@ function median(sortedAscending: any): any {
 
 // ---------- 请求校验 ----------
 
-function normalizeAnalyzeRequest(request: any): any {
+function normalizeAnalyzeRequest(request: unknown): AnalysisInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(
     request,
@@ -621,23 +745,24 @@ function normalizeAnalyzeRequest(request: any): any {
   if (typeof request.contextId !== "string" || request.contextId.length === 0) {
     throw codedError("INVALID_ARGUMENTS", "contextId must be a non-empty string");
   }
+  const occurrence = request.occurrence;
   if (
-    request.occurrence !== undefined &&
-    (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0)
+    occurrence !== undefined
+    && (typeof occurrence !== "number" || !Number.isSafeInteger(occurrence) || occurrence < 0)
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",
       "occurrence must be a non-negative occurrence ordinal when provided"
     );
   }
-  let include: any;
+  let include: Set<AnalysisInclude>;
   if (request.include === undefined) {
     include = new Set(DEFAULT_INCLUDES);
   } else {
     if (
-      !Array.isArray(request.include) ||
-      request.include.length === 0 ||
-      !request.include.every((item: any): any  => PHRASE_ANALYSIS_INCLUDES.includes(item))
+      !Array.isArray(request.include)
+      || request.include.length === 0
+      || !request.include.every(isAnalysisInclude)
     ) {
       throw codedError(
         "INVALID_ARGUMENTS",
@@ -647,15 +772,21 @@ function normalizeAnalyzeRequest(request: any): any {
     include = new Set(request.include);
   }
   const phraseGapQuarter = normalizePhraseGapQuarter(request.phraseGapQuarter);
-  const harmonicWindow =
-    request.harmonicWindow ?? PHRASE_ANALYSIS_OPTION_POLICY.harmonicWindow.default;
-  if (!HARMONIC_WINDOW_SIZES.includes(harmonicWindow)) {
+  const rawHarmonicWindow = request.harmonicWindow;
+  if (
+    rawHarmonicWindow !== undefined
+    && rawHarmonicWindow !== "bar"
+    && rawHarmonicWindow !== "half_bar"
+  ) {
     throw codedError("INVALID_ARGUMENTS", 'harmonicWindow must be "bar" or "half_bar"');
   }
+  const harmonicWindow =
+    rawHarmonicWindow ?? PHRASE_ANALYSIS_OPTION_POLICY.harmonicWindow.default;
   const ambiguityPolicy = PHRASE_ANALYSIS_OPTION_POLICY.ambiguityThreshold;
   const ambiguityThreshold = request.ambiguityThreshold ?? ambiguityPolicy.default;
   if (
-    !Number.isFinite(ambiguityThreshold)
+    typeof ambiguityThreshold !== "number"
+    || !Number.isFinite(ambiguityThreshold)
     || ambiguityThreshold < ambiguityPolicy.minimum
     || ambiguityThreshold > ambiguityPolicy.maximum
   ) {
@@ -667,7 +798,8 @@ function normalizeAnalyzeRequest(request: any): any {
   const chordPolicy = PHRASE_ANALYSIS_OPTION_POLICY.maxChordCandidates;
   const maxChordCandidates = request.maxChordCandidates ?? chordPolicy.default;
   if (
-    !Number.isSafeInteger(maxChordCandidates)
+    typeof maxChordCandidates !== "number"
+    || !Number.isSafeInteger(maxChordCandidates)
     || maxChordCandidates < chordPolicy.minimum
     || maxChordCandidates > chordPolicy.maximum
   ) {
@@ -680,7 +812,8 @@ function normalizeAnalyzeRequest(request: any): any {
   const cadencePolicy = PHRASE_ANALYSIS_OPTION_POLICY.maxCadenceCandidates;
   const maxCadenceCandidates = request.maxCadenceCandidates ?? cadencePolicy.default;
   if (
-    !Number.isSafeInteger(maxCadenceCandidates)
+    typeof maxCadenceCandidates !== "number"
+    || !Number.isSafeInteger(maxCadenceCandidates)
     || maxCadenceCandidates < cadencePolicy.minimum
     || maxCadenceCandidates > cadencePolicy.maximum
   ) {
@@ -692,7 +825,8 @@ function normalizeAnalyzeRequest(request: any): any {
   const suspensionPolicy = PHRASE_ANALYSIS_OPTION_POLICY.suspensionMinQuarter;
   const suspensionMinQuarter = request.suspensionMinQuarter ?? suspensionPolicy.default;
   if (
-    !Number.isFinite(suspensionMinQuarter)
+    typeof suspensionMinQuarter !== "number"
+    || !Number.isFinite(suspensionMinQuarter)
     || suspensionMinQuarter < suspensionPolicy.minimum
     || suspensionMinQuarter > suspensionPolicy.maximum
   ) {
@@ -703,7 +837,7 @@ function normalizeAnalyzeRequest(request: any): any {
   }
   return {
     contextId: request.contextId,
-    occurrence: request.occurrence,
+    occurrence,
     include,
     phraseGapQuarter,
     harmonicWindow,
@@ -712,4 +846,9 @@ function normalizeAnalyzeRequest(request: any): any {
     maxCadenceCandidates,
     suspensionMinQuarter,
   };
+}
+
+function isAnalysisInclude(value: unknown): value is AnalysisInclude {
+  return typeof value === "string"
+    && PHRASE_ANALYSIS_INCLUDES.some((candidate) => candidate === value);
 }
