@@ -53,7 +53,7 @@ test("deep JSON freezing has one owner and one intentional host-profile variant"
   const consumers = [
     "artifacts/artifact-store.ts",
     "domains/pitch/pitch-gesture-plan.js",
-    "mcp/terminology.js",
+    "mcp/terminology.ts",
     "domains/pitch/techniques/automation-baseline.js",
     "domains/pitch/techniques/compose.js",
     "domains/pitch/techniques/fit-worker.js",

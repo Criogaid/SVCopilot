@@ -505,7 +505,7 @@ test("pitch-technique capture requirements have one owner", () => {
     "domains/pitch/pitch-gesture-plan.js",
     "domains/pitch/techniques/ir.js",
     "domains/pitch/techniques/host-interpolation.js",
-    "mcp/workflow-guide.js",
+    "mcp/workflow-guide.ts",
   ];
   for (const file of sourceFiles) {
     const source = readFileSync(
