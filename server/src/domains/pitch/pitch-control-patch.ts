@@ -32,6 +32,261 @@ import { createHostScope } from "../../context/snapshot.js";
 import { dryRunFromAction } from "../../execution/mutation-action.js";
 import { rollbackError } from "../../contracts/transaction-evidence.js";
 import { normalizeExpectedNotes } from "../notes/expected-note-fingerprint.js";
+import type { PlanExecutionLedger } from "../../execution/plan-ledger.js";
+import type {
+  resolvePlanReference as resolvePlanReferenceContract,
+} from "../../execution/plan-reference.js";
+import type {
+  ExclusiveSession,
+  HostScope,
+  HostSession,
+  HostValue,
+  SnapshotEntry,
+  SnapshotService,
+} from "../../context/snapshot.js";
+import type {
+  RangeOccurrence,
+  ResolvedMutationScope,
+  ScopeSource,
+  ScopeStoreEntry,
+} from "../../context/scope-source.js";
+import type { NoteFingerprintRecord } from "../notes/note-fingerprint-reader.js";
+import type { CurvePoint } from "./pitch-control.js";
+
+type SleepFunction = (ms: number) => void | Promise<void>;
+type ProcessingWaitKind = "none" | Parameters<typeof waitForProcessing>[1]["kind"];
+type ProcessingRoots = Parameters<typeof waitForProcessing>[1]["roots"];
+type PlanArtifactStore = Parameters<
+  typeof resolvePlanReferenceContract
+>[0]["artifactStore"] & { planLedger: PlanExecutionLedger | null };
+type Warning = { code: string; message: string; [key: string]: unknown };
+type ScriptData = Record<string, unknown>;
+type ControlKind = "point" | "curve";
+type PlanStatus = "prepared" | "no_change" | "writing" | "written" | "succeeded" | "not_applied";
+
+interface PatchServiceOptions {
+  sleepFn?: SleepFunction;
+  now?: () => number;
+  idGenerator?: () => string;
+  artifactStore?: PlanArtifactStore | null;
+  sessionId?: string | null;
+}
+
+interface PatchTargetInput {
+  expectedGroupUuid?: string;
+  expectedPitchControlFingerprint?: string;
+  expectedTimeOffsetBlick?: number;
+  expectedPitchOffsetSemitone?: number;
+  expectedNotes?: NoteFingerprintRecord[];
+  allowSharedTargetMutation?: boolean;
+}
+
+interface ControlTargeting {
+  controlId: string;
+  expectedFingerprint: string;
+}
+
+interface PointDefinition {
+  kind: "point";
+  positionBlick: number;
+  pitchSemitone: number;
+  points?: null;
+}
+
+interface CurveDefinition {
+  kind: "curve";
+  positionBlick: number;
+  pitchSemitone: number;
+  points: CurvePoint[];
+}
+
+type ControlDefinition = PointDefinition | CurveDefinition;
+type AddControl = ControlDefinition & { generator: string };
+
+interface UpdateSet {
+  positionBlick?: number;
+  pitchSemitone?: number;
+  anchorPositionBlick?: number;
+  anchorPitchSemitone?: number;
+  points?: CurvePoint[];
+}
+
+interface AddOperation { index: number; op: "add"; control: AddControl }
+interface UpdateOperation extends ControlTargeting {
+  index: number;
+  op: "update";
+  set: UpdateSet;
+}
+interface DeleteOperation extends ControlTargeting { index: number; op: "delete" }
+type PatchOperation = AddOperation | UpdateOperation | DeleteOperation;
+
+interface PatchInput {
+  contextId: string;
+  occurrence: number;
+  target: PatchTargetInput;
+  operations: PatchOperation[];
+  atomic: true;
+  dryRun: boolean;
+  waitFor: ProcessingWaitKind;
+  timeoutMs: number;
+  pollIntervalMs: number;
+}
+
+interface PitchOccurrence extends RangeOccurrence {
+  trackIndex: number;
+  groupIndex: number;
+  targetGroupUuid: string;
+  sharedTargetOccurrences?: number[];
+}
+
+type LivePitchControl = ControlDefinition & {
+  handle: HostValue;
+  indexInGroup: number;
+  scriptData: ScriptData;
+  scriptDataKeys: string[];
+  ownedValues: ReturnType<typeof extractOwnedValues>;
+  ownedControlId: string | null;
+  fingerprint: string;
+};
+
+interface PitchTarget {
+  scope: HostScope;
+  roots: ProcessingRoots & Record<string, HostValue>;
+  track: HostValue;
+  reference: HostValue;
+  group: HostValue;
+  groupUuid: string;
+  occurrence: PitchOccurrence;
+  timeOffsetBlick: number;
+  pitchOffsetSemitone: number;
+  controls: LivePitchControl[];
+  controlById: Map<string, LivePitchControl>;
+  groupFingerprint: string;
+  sharedTargetOccurrences: number[];
+  mutationScope: ResolvedMutationScope;
+  observationStartBlick: number;
+  observationIntervalBlick: number;
+  observationFrames: number;
+  projectTargetOccurrences?: unknown[];
+}
+
+interface PlanBase {
+  index: number;
+  status: PlanStatus;
+  warnings: Warning[];
+  noop: boolean;
+  createdHandle?: HostValue;
+  createdControlId?: string;
+  hostIndex?: number;
+}
+interface AddPlan extends PlanBase { op: "add"; control: AddControl }
+interface UpdatePlan extends PlanBase {
+  op: "update";
+  targetControl: LivePitchControl;
+  set: UpdateSet;
+  newDefinition: ControlDefinition;
+}
+interface DeletePlan extends PlanBase { op: "delete"; targetControl: LivePitchControl }
+type OperationPlan = AddPlan | UpdatePlan | DeletePlan;
+
+interface JournalEntry {
+  fingerprint: string;
+  kind: ControlKind;
+  positionBlick: number;
+  pitchSemitone: number;
+  points: CurvePoint[] | null;
+  scriptData: ScriptData;
+  backup: HostValue;
+  liveHandle: HostValue;
+}
+type Journal = Map<string, JournalEntry>;
+type Inverse =
+  | { op: "removeAdded"; handle: HostValue }
+  | { op: "restoreInPlace"; fingerprint: string }
+  | { op: "readdBackup"; fingerprint: string };
+
+interface FailureEvidence {
+  code: string;
+  message: string;
+  phase: string;
+  opIndex: number | null;
+  controlId?: string;
+  details?: Record<string, unknown>;
+  outcome: "unknown" | "unchanged" | "partial";
+  retryable: boolean;
+}
+
+interface VerificationEvidence extends Record<string, unknown> {
+  observedCount: number;
+  expectedCount: number;
+  checks: number;
+  mismatches: Array<Record<string, unknown>>;
+}
+interface VerificationResult {
+  attempted: true;
+  passed: boolean;
+  basis: "host_read_back";
+  evidence: VerificationEvidence;
+  failedOpIndex: number | null;
+}
+
+interface ProcessingObservation {
+  ok: boolean;
+  status: string;
+  data: { state: string; evidence?: unknown; [key: string]: unknown };
+  error?: { code: string; message: string };
+  warnings?: Warning[];
+}
+
+interface ChangeSummary {
+  planned: number;
+  actuallyChanged: number;
+  added: number;
+  updated: number;
+  deleted: number;
+}
+interface RollbackState {
+  attempted: boolean;
+  verified: boolean | null;
+  operations: Array<Record<string, unknown>>;
+  error?: unknown;
+  outcomeUnknown?: boolean;
+}
+interface TransactionState {
+  ok: boolean;
+  status: string;
+  effects: string;
+  target: PitchTarget | null;
+  plans: OperationPlan[];
+  changes: ChangeSummary;
+  failure: FailureEvidence | null;
+  rollback: RollbackState;
+  boundaryCalls: number;
+  warnings: Warning[];
+  processing: ProcessingObservation | null;
+  journal?: Journal;
+  writeAttempted?: boolean;
+  verification?: VerificationResult;
+}
+
+interface ExecutionClock {
+  serviceStartedAt: number;
+  coordinatorRequestedAt: number;
+  acquiredAt: number;
+  planScopeSource: ScopeSource | null;
+}
+
+type PatchError = Error & {
+  code?: string;
+  opIndex?: number | null;
+  phase?: string;
+  controlId?: string;
+  matchCount?: number;
+  details?: Record<string, unknown>;
+  expectedFingerprint?: unknown;
+  observedFingerprint?: unknown;
+  projectTargetOccurrences?: unknown[];
+};
 
 // sv_patch_pitch_controls —— PitchControl 的原子事务写面（主计划 P1-C）。
 //
@@ -58,10 +313,24 @@ const MAX_CURVE_POINTS = PITCH_CONTROL_LIMITS.curvePointsPerControl;
 export const PITCH_CONTROL_WAIT_KINDS = COMPUTED_PITCH_WAIT_KINDS;
 
 export class PitchControlPatchService {
+  readonly session: ExclusiveSession;
+  readonly snapshotService: SnapshotService;
+  readonly sleep?: SleepFunction;
+  readonly now: () => number;
+  readonly artifactStore: PlanArtifactStore | null;
+  readonly sessionId: string | null;
+  readonly newControlId: () => string;
+
   constructor(
-    session,
-    snapshotService,
-    { sleepFn, now = () => Date.now(), idGenerator, artifactStore = null, sessionId = null } = {}
+    session: ExclusiveSession,
+    snapshotService: SnapshotService,
+    {
+      sleepFn,
+      now = () => Date.now(),
+      idGenerator,
+      artifactStore = null,
+      sessionId = null,
+    }: PatchServiceOptions = {}
   ) {
     this.session = session;
     this.snapshotService = snapshotService;
@@ -74,18 +343,19 @@ export class PitchControlPatchService {
       idGenerator ?? (() => `pc_${globalThis.crypto?.randomUUID?.() ?? `${this.now()}_${Math.random()}`}`);
   }
 
-  async patch(request) {
+  async patch(request: unknown) {
+    const requestRecord = isRecord(request) ? request : {};
     const serviceStartedAt = this.now();
-    let resolvedRequest = request;
-    let ledgerRef = null;
-    let planScopeSource = null;
+    let resolvedRequest: unknown = request;
+    let ledgerRef: string | null = null;
+    let planScopeSource: ScopeSource | null = null;
     // 如果请求携带 planRef，先从 artifact 展开为规范 mutation 请求。
-    if (request?.planRef && this.artifactStore && this.sessionId) {
+    if (requestRecord.planRef && this.artifactStore && this.sessionId) {
       const resolved = resolvePlanReference({
-        planRef: request.planRef,
-        action: request.action,
-        confirmations: request.confirmations,
-        executionOptions: request.executionOptions,
+        planRef: requestRecord.planRef,
+        action: requestRecord.action,
+        confirmations: requestRecord.confirmations,
+        executionOptions: requestRecord.executionOptions,
         expectedTargetTool: "sv_patch_pitch_controls",
         sessionId: this.sessionId,
         artifactStore: this.artifactStore,
@@ -93,9 +363,12 @@ export class PitchControlPatchService {
       });
       resolvedRequest = resolved.mutationRequest;
       ledgerRef = resolved.ledgerRef;
-      planScopeSource = resolved.scopeSource;
+      planScopeSource = {
+        kind: "plan_capsule",
+        capsule: resolved.scopeSource.capsule,
+      };
     }
-    let input;
+    let input: PatchInput;
     try {
       input = normalizeRequest(resolvedRequest);
     } catch (error) {
@@ -105,7 +378,7 @@ export class PitchControlPatchService {
       return settlePlanLedger(this.artifactStore?.planLedger ?? null, ledgerRef, failure);
     }
     const coordinatorRequestedAt = this.now();
-    const result = await this.session.withExclusive(async (host) => {
+    const result = await this.session.withExclusive(async (host: HostSession) => {
       const acquiredAt = this.now();
       const scope = createHostScope(host);
       try {
@@ -123,18 +396,23 @@ export class PitchControlPatchService {
     return settlePlanLedger(this.artifactStore?.planLedger ?? null, ledgerRef, result);
   }
 
-  async _execute(scope, host, input, clock) {
+  async _execute(
+    scope: HostScope,
+    host: HostSession,
+    input: PatchInput,
+    clock: ExecutionClock
+  ) {
     const timer = new ServiceTiming({
       now: this.now,
       phaseNames: ["preflightReadMs", "hostWriteMs", "verificationMs", "rollbackMs"],
     });
     timer.values.validationMs = elapsed(clock.serviceStartedAt, clock.coordinatorRequestedAt);
     timer.values.coordinatorQueueMs = elapsed(clock.coordinatorRequestedAt, clock.acquiredAt);
-    timer.serviceStartedAt = clock.serviceStartedAt;
+    Object.assign(timer, { serviceStartedAt: clock.serviceStartedAt });
     timer.coordinatorRequestedAt = clock.coordinatorRequestedAt;
     timer.acquiredAt = clock.acquiredAt;
 
-    const tx = {
+    const tx: TransactionState = {
       ok: false,
       status: "failed",
       effects: "none",
@@ -149,12 +427,16 @@ export class PitchControlPatchService {
     };
 
     let phase = "preflight";
-    let failedOpIndex = null;
-    const inverses = [];
+    let failedOpIndex: number | null = null;
+    const inverses: Inverse[] = [];
     try {
-      const source = clock.planScopeSource ?? {
+      const stored = clock.planScopeSource
+        ? null
+        : this.snapshotService.getContext(input.contextId, host.epoch());
+      if (stored) assertRangeScopeEntry(stored);
+      const source: ScopeSource = clock.planScopeSource ?? {
         kind: "snapshot",
-        stored: this.snapshotService.getContext(input.contextId, host.epoch()),
+        stored: stored!,
       };
       const target = await timer.measure("preflightReadMs", () =>
         resolvePitchTarget(scope, source, input, host.epoch())
@@ -251,11 +533,12 @@ export class PitchControlPatchService {
       this.snapshotService.store.delete(input.contextId);
       return finish(tx, timer, input);
     } catch (error) {
-      tx.failure = failureEvidence(error, phase, failedOpIndex);
+      const failure = failureEvidence(error, phase, failedOpIndex);
+      tx.failure = failure;
       const writeAttempted = tx.writeAttempted === true || inverses.length > 0;
       if (!writeAttempted) {
         for (const plan of tx.plans) if (plan.status !== "no_change") plan.status = "not_applied";
-        tx.status = error?.code === "TARGET_CONFLICT" ? "conflict" : "failed";
+        tx.status = isRecord(error) && error.code === "TARGET_CONFLICT" ? "conflict" : "failed";
         return finish(tx, timer, input);
       }
 
@@ -264,13 +547,16 @@ export class PitchControlPatchService {
         await closeBoundary(scope, tx.target, tx, timer);
         tx.status = unknown ? "outcome_unknown" : "partial";
         tx.effects = unknown ? "unknown" : "may_remain";
-        tx.failure.outcome = unknown ? "unknown" : "partial";
+        failure.outcome = unknown ? "unknown" : "partial";
         return finish(tx, timer, input);
       }
 
       phase = "rollback";
       tx.rollback.attempted = true;
       await timer.measure("rollbackMs", async () => {
+        if (!tx.target || !tx.journal) {
+          throw codedError("ROLLBACK_FAILED", "rollback journal or target is unavailable");
+        }
         const rollback = await rollbackTransaction(scope, tx.target, inverses, tx.journal);
         tx.rollback.verified = rollback.verified;
         tx.rollback.operations = rollback.operations;
@@ -284,7 +570,7 @@ export class PitchControlPatchService {
         : tx.rollback.outcomeUnknown
           ? "unknown"
           : "may_remain";
-      tx.failure.outcome = tx.rollback.verified
+      failure.outcome = tx.rollback.verified
         ? "unchanged"
         : tx.effects === "unknown"
           ? "unknown"
@@ -297,7 +583,12 @@ export class PitchControlPatchService {
     }
   }
 
-  async _observeProcessing(host, target, input, tx) {
+  async _observeProcessing(
+    host: HostSession,
+    target: PitchTarget,
+    input: PatchInput,
+    tx: TransactionState
+  ): Promise<ProcessingObservation | null> {
     if (input.waitFor === "none") return null;
     // 提交与读回验证完成、Undo 边界已关闭；processing 观测失败只降级为子结果 + warning，
     // 绝不把已验证成功的写入误报为 outcome_unknown/partial（对齐 note-structure）。
@@ -309,6 +600,10 @@ export class PitchControlPatchService {
         startBlick: target.observationStartBlick,
         intervalBlick: target.observationIntervalBlick,
         frames: target.observationFrames,
+        requireNonEmpty: false,
+        includeValues: false,
+        minimumObservedFrames: 1,
+        stablePolls: 1,
         timeoutMs: input.timeoutMs,
         pollIntervalMs: input.pollIntervalMs,
         sleepFn: this.sleep,
@@ -326,7 +621,9 @@ export class PitchControlPatchService {
         status: "processing_observation_failed",
         data: { state: "unknown" },
         error: {
-          code: typeof error?.code === "string" ? error.code : "HOST_CALL_FAILED",
+          code: isRecord(error) && typeof error.code === "string"
+            ? error.code
+            : "HOST_CALL_FAILED",
           message: error instanceof Error ? error.message : String(error),
         },
       };
@@ -334,9 +631,27 @@ export class PitchControlPatchService {
   }
 }
 
+function assertRangeScopeEntry(
+  stored: SnapshotEntry
+): asserts stored is SnapshotEntry & ScopeStoreEntry {
+  if (
+    typeof stored.epoch !== "number"
+    || !isRecord(stored.context)
+    || stored.context.kind !== "range"
+    || !Array.isArray(stored.context.occurrences)
+  ) {
+    throw codedError("INVALID_CONTEXT", "context is not a captured range");
+  }
+}
+
 // 解析目标：定位 range occurrence、比对 target UUID、读取 live offset、枚举全部 PitchControl
 // 并计算 live 全组 fingerprint。shared-target 的工程级扫描延迟到 commit（dry-run 保持无副作用）。
-async function resolvePitchTarget(scope, source, input, epoch) {
+async function resolvePitchTarget(
+  scope: HostScope,
+  source: ScopeSource,
+  input: PatchInput,
+  epoch: number
+): Promise<PitchTarget> {
   const mutationScope = resolveMutationScope({
     source,
     occurrence: input.occurrence,
@@ -347,6 +662,17 @@ async function resolvePitchTarget(scope, source, input, epoch) {
   if (typeof occurrence.targetGroupUuid !== "string" || occurrence.targetGroupUuid.length === 0) {
     throw codedError("INVALID_TARGET", "instrumental occurrences have no pitch controls to edit");
   }
+  if (
+    typeof occurrence.trackIndex !== "number"
+    || !Number.isSafeInteger(occurrence.trackIndex)
+    || occurrence.trackIndex < 0
+    || typeof occurrence.groupIndex !== "number"
+    || !Number.isSafeInteger(occurrence.groupIndex)
+    || occurrence.groupIndex < 0
+  ) {
+    throw codedError("INVALID_CONTEXT", "captured occurrence is missing track/group indices");
+  }
+  const pitchOccurrence = occurrence as PitchOccurrence;
 
   const roots = await scope.roots();
   const track = await scope.call(roots.project, "getTrack", [occurrence.trackIndex + 1], {
@@ -408,7 +734,7 @@ async function resolvePitchTarget(scope, source, input, epoch) {
     reference,
     group,
     groupUuid,
-    occurrence,
+    occurrence: pitchOccurrence,
     timeOffsetBlick,
     pitchOffsetSemitone,
     controls,
@@ -424,7 +750,11 @@ async function resolvePitchTarget(scope, source, input, epoch) {
 
 // 读取 group 全部 PitchControl 的完整可变状态（含完整 scriptData map）。这是 patch 的
 // live 真值来源，也是 journal/rollback 的 scriptData 来源。
-async function readLivePitchControls(scope, group, groupUuid) {
+async function readLivePitchControls(
+  scope: HostScope,
+  group: HostValue,
+  groupUuid: string
+): Promise<LivePitchControl[]> {
   const count = await scope.call(group, "getNumPitchControls");
   const controls = [];
   for (let index = 0; index < count; index += 1) {
@@ -434,7 +764,12 @@ async function readLivePitchControls(scope, group, groupUuid) {
   return controls;
 }
 
-async function readLivePitchControl(scope, handle, groupUuid, indexInGroup) {
+async function readLivePitchControl(
+  scope: HostScope,
+  handle: HostValue,
+  groupUuid: string,
+  indexInGroup: number
+): Promise<LivePitchControl> {
   const positionBlick = await scope.call(handle, "getPosition");
   const pitchSemitone = await scope.call(handle, "getPitch");
   const { kind, points } = await readPitchControlShape(scope, handle);
@@ -444,7 +779,7 @@ async function readLivePitchControl(scope, handle, groupUuid, indexInGroup) {
       resultShape: "array",
     })
   );
-  const scriptData = {};
+  const scriptData: ScriptData = {};
   for (const key of scriptDataKeys) {
     scriptData[key] = await scope.call(handle, "getScriptData", [key], { resultFormat: "typed-v2" });
   }
@@ -453,24 +788,29 @@ async function readLivePitchControl(scope, handle, groupUuid, indexInGroup) {
     { kind, positionBlick, pitchSemitone, points, ownedValues },
     groupUuid
   );
-  return {
+  const common = {
     handle,
-    kind,
     indexInGroup,
     positionBlick,
     pitchSemitone,
-    points,
     scriptData,
     scriptDataKeys,
     ownedValues,
     ownedControlId: ownedValues?.controlId ?? null,
     fingerprint,
   };
+  return kind === "curve"
+    ? { ...common, kind, points }
+    : { ...common, kind, points: null };
 }
 
 // 与 parameter-curve 的 verifyAnchoredNote 同语义：按 indexInGroup 取活音符，逐字段严格比对
 // 快照指纹；任何漂移抛 STALE_CONTEXT（写路径在任何写入之前触发，effects 保持 none）。
-async function verifyAnchoredNote(scope, group, expected) {
+async function verifyAnchoredNote(
+  scope: HostScope,
+  group: HostValue,
+  expected: NoteFingerprintRecord
+) {
   const note = await scope.call(group, "getNote", [expected.indexInGroup + 1], {
     inferredType: "Note",
   });
@@ -504,7 +844,7 @@ async function verifyAnchoredNote(scope, group, expected) {
     const error = codedError(
       "STALE_CONTEXT",
       `anchored note ${expected.indexInGroup} changed after snapshot`
-    );
+    ) as PatchError;
     error.expectedFingerprint = comparableExpected;
     error.observedFingerprint = observed;
     throw error;
@@ -515,20 +855,27 @@ async function verifyAnchoredNote(scope, group, expected) {
 // 归一化 plan：把每个 operation 解析到 live 对象（按 fingerprint + ownership 唯一匹配），
 // 计算 noop 与期望终态。add 永远是 change；delete 目标不存在即 UNKNOWN_CONTROL；
 // update 的 set 与现值全等（pitch 用 epsilon、BLICK/点数精确）即 noop。
-async function buildPlan(scope, target, input) {
-  const plans = [];
-  const claimed = new Set();
+async function buildPlan(
+  _scope: HostScope,
+  target: PitchTarget,
+  input: PatchInput
+): Promise<OperationPlan[]> {
+  const plans: OperationPlan[] = [];
+  const claimed = new Set<string>();
   for (const operation of input.operations) {
-    const plan = { index: operation.index, op: operation.op, status: "prepared", warnings: [] };
     if (operation.op === "add") {
-      plan.control = operation.control;
-      plan.noop = false;
-      plans.push(plan);
+      plans.push({
+        index: operation.index,
+        op: "add",
+        status: "prepared",
+        warnings: [],
+        control: operation.control,
+        noop: false,
+      });
       continue;
     }
     // update / delete：先解析目标对象。
     const resolved = resolveTargetControl(target, operation);
-    plan.targetControl = resolved;
     if (claimed.has(resolved.fingerprint)) {
       throw withOpFailure(
         codedError(
@@ -541,28 +888,48 @@ async function buildPlan(scope, target, input) {
     }
     claimed.add(resolved.fingerprint);
     if (operation.op === "delete") {
-      plan.noop = false;
-      plans.push(plan);
+      plans.push({
+        index: operation.index,
+        op: "delete",
+        status: "prepared",
+        warnings: [],
+        targetControl: resolved,
+        noop: false,
+      });
       continue;
     }
-    // update
     validateUpdateSetForKind(operation.set, resolved.kind, operation.index);
-    plan.set = operation.set;
-    plan.newDefinition = computeUpdatedDefinition(resolved, operation.set);
-    plan.noop = definitionMatchesControl(plan.newDefinition, resolved);
-    if (plan.noop) plan.status = "no_change";
-    plans.push(plan);
+    const newDefinition = computeUpdatedDefinition(resolved, operation.set);
+    const noop = definitionMatchesControl(newDefinition, resolved);
+    plans.push({
+      index: operation.index,
+      op: "update",
+      status: noop ? "no_change" : "prepared",
+      warnings: [],
+      targetControl: resolved,
+      set: operation.set,
+      newDefinition,
+      noop,
+    });
   }
   return plans;
 }
 
 // Point 与 Curve 的 set 字段不得混用：point 用 positionBlick/pitchSemitone，curve 用
 // anchorPositionBlick/anchorPitchSemitone/points。跨 kind 字段显式拒绝，绝不静默忽略。
-function validateUpdateSetForKind(set, kind, opIndex) {
-  const pointOnly = ["positionBlick", "pitchSemitone"].filter((field) => set[field] !== undefined);
-  const curveOnly = ["anchorPositionBlick", "anchorPitchSemitone", "points"].filter(
-    (field) => set[field] !== undefined
-  );
+function validateUpdateSetForKind(
+  set: UpdateSet,
+  kind: ControlKind,
+  opIndex: number
+): void {
+  const pointFields: Array<keyof UpdateSet> = ["positionBlick", "pitchSemitone"];
+  const curveFields: Array<keyof UpdateSet> = [
+    "anchorPositionBlick",
+    "anchorPitchSemitone",
+    "points",
+  ];
+  const pointOnly = pointFields.filter((field) => set[field] !== undefined);
+  const curveOnly = curveFields.filter((field) => set[field] !== undefined);
   if (kind === "point" && curveOnly.length > 0) {
     throw withOpFailure(
       codedError(
@@ -587,7 +954,10 @@ function validateUpdateSetForKind(set, kind, opIndex) {
 
 // 按 expectedFingerprint 在 live 集合中唯一匹配；零匹配 UNKNOWN_CONTROL，多匹配
 // AMBIGUOUS_CONTROL，绝不"取第一个"。controlId（owned / context-scoped 两种）作交叉检查。
-function resolveTargetControl(target, operation) {
+function resolveTargetControl(
+  target: PitchTarget,
+  operation: UpdateOperation | DeleteOperation
+): LivePitchControl {
   const matches = target.controls.filter(
     (control) => control.fingerprint === operation.expectedFingerprint
   );
@@ -595,7 +965,7 @@ function resolveTargetControl(target, operation) {
     const error = codedError(
       "UNKNOWN_CONTROL",
       `operations[${operation.index}]: no pitch control matches the expected fingerprint; the group changed after snapshot (re-snapshot and re-plan)`
-    );
+    ) as PatchError;
     error.controlId = operation.controlId;
     throw withOpFailure(error, operation.index, "preflight");
   }
@@ -603,7 +973,7 @@ function resolveTargetControl(target, operation) {
     const error = codedError(
       "AMBIGUOUS_CONTROL",
       `operations[${operation.index}]: ${matches.length} pitch controls match the expected fingerprint; identical duplicates cannot be addressed safely (re-snapshot and disambiguate)`
-    );
+    ) as PatchError;
     error.controlId = operation.controlId;
     error.matchCount = matches.length;
     throw withOpFailure(error, operation.index, "preflight");
@@ -616,7 +986,7 @@ function resolveTargetControl(target, operation) {
     const error = codedError(
       "CONTROL_ID_MISMATCH",
       `operations[${operation.index}]: controlId ${operation.controlId} does not match the resolved control's ownership`
-    );
+    ) as PatchError;
     error.controlId = operation.controlId;
     throw withOpFailure(error, operation.index, "preflight");
   }
@@ -624,7 +994,10 @@ function resolveTargetControl(target, operation) {
 }
 
 // 计算 update 后的完整定义（未提供的字段沿用现值；points 一旦提供即整体替换）。
-function computeUpdatedDefinition(control, set) {
+function computeUpdatedDefinition(
+  control: LivePitchControl,
+  set: UpdateSet
+): ControlDefinition {
   if (control.kind === "point") {
     return {
       kind: "point",
@@ -642,7 +1015,10 @@ function computeUpdatedDefinition(control, set) {
 }
 
 // 期望终态与 live 现值是否全等（noop 判定）。BLICK 精确、pitch epsilon、点数与逐点精确+epsilon。
-function definitionMatchesControl(definition, control) {
+function definitionMatchesControl(
+  definition: ControlDefinition,
+  control: LivePitchControl
+): boolean {
   if (definition.kind !== control.kind) return false;
   if (definition.positionBlick !== control.positionBlick) return false;
   if (!pitchEquals(definition.pitchSemitone, control.pitchSemitone)) return false;
@@ -662,7 +1038,10 @@ function definitionMatchesControl(definition, control) {
 
 // journal：为每个将被改/删的对象 clone + 抓取完整 scriptData（含外部脚本值），在第一次写之前完成。
 // liveHandle 一并保存：update 是原位 set（对象 handle 不变），回滚直接在同一 handle 上还原旧值。
-async function captureJournal(scope, plans) {
+async function captureJournal(
+  scope: HostScope,
+  plans: OperationPlan[]
+): Promise<Journal> {
   const journal = new Map();
   for (const plan of plans) {
     if (plan.op === "add" || plan.noop) continue;
@@ -683,7 +1062,13 @@ async function captureJournal(scope, plans) {
   return journal;
 }
 
-async function applyOperation(scope, target, plan, inverses, service) {
+async function applyOperation(
+  scope: HostScope,
+  target: PitchTarget,
+  plan: OperationPlan,
+  inverses: Inverse[],
+  service: PitchControlPatchService
+): Promise<void> {
   if (plan.noop) return;
   if (plan.op === "add") {
     const controlId = service.newControlId();
@@ -739,10 +1124,20 @@ async function applyOperation(scope, target, plan, inverses, service) {
 }
 
 // 读回验证：重新枚举全组，比对终态数量与每个受影响对象的字段（pitch epsilon、BLICK/点数精确）。
-async function verifyTransaction(scope, target, plans, inverses) {
+async function verifyTransaction(
+  scope: HostScope,
+  target: PitchTarget,
+  plans: OperationPlan[],
+  _inverses: Inverse[]
+): Promise<VerificationResult> {
   const observed = await readLivePitchControls(scope, target.group, target.groupUuid);
-  const evidence = { observedCount: observed.length, checks: 0, mismatches: [] };
-  let failedOpIndex = null;
+  const evidence: VerificationEvidence = {
+    observedCount: observed.length,
+    expectedCount: 0,
+    checks: 0,
+    mismatches: [],
+  };
+  let failedOpIndex: number | null = null;
   const expectedDelta = plans.reduce(
     (sum, plan) => sum + (plan.noop ? 0 : plan.op === "add" ? 1 : plan.op === "delete" ? -1 : 0),
     0
@@ -806,8 +1201,19 @@ async function verifyTransaction(scope, target, plans, inverses) {
   return { attempted: true, passed, basis: "host_read_back", evidence, failedOpIndex };
 }
 
+function requireJournalEntry(journal: Journal, fingerprint: string): JournalEntry {
+  const entry = journal.get(fingerprint);
+  if (!entry) throw codedError("ROLLBACK_FAILED", "missing pitch-control journal entry");
+  return entry;
+}
+
 // 逆序补偿：删除新增、还原修改、重加删除（重加后显式还原完整 scriptData）。全程用 live index。
-async function rollbackTransaction(scope, target, inverses, journal) {
+async function rollbackTransaction(
+  scope: HostScope,
+  target: PitchTarget,
+  inverses: Inverse[],
+  journal: Journal
+) {
   const errors = [];
   const operations = [];
   for (const inverse of [...inverses].reverse()) {
@@ -819,11 +1225,11 @@ async function rollbackTransaction(scope, target, inverses, journal) {
         }
         operations.push({ op: inverse.op, ok: true });
       } else if (inverse.op === "restoreInPlace") {
-        const entry = journal.get(inverse.fingerprint);
+        const entry = requireJournalEntry(journal, inverse.fingerprint);
         await restoreUpdatedControl(scope, entry);
         operations.push({ op: inverse.op, ok: true });
       } else if (inverse.op === "readdBackup") {
-        const entry = journal.get(inverse.fingerprint);
+        const entry = requireJournalEntry(journal, inverse.fingerprint);
         await scope.call(target.group, "addPitchControl", [entry.backup]);
         await restoreScriptData(scope, entry.backup, entry.scriptData);
         operations.push({ op: inverse.op, ok: true });
@@ -864,7 +1270,10 @@ async function rollbackTransaction(scope, target, inverses, journal) {
 
 // restoreInPlace：update 是原位 set（对象 handle 不变），直接在同一 live handle 上 set 回
 // journal 保存的旧 position/pitch/points。BLICK 精确、points 整体还原。
-async function restoreUpdatedControl(scope, journalEntry) {
+async function restoreUpdatedControl(
+  scope: HostScope,
+  journalEntry: JournalEntry
+): Promise<void> {
   const liveHandle = journalEntry.liveHandle;
   if (!liveHandle) throw codedError("ROLLBACK_FAILED", "missing live handle for in-place restore");
   await scope.call(liveHandle, "setPosition", [journalEntry.positionBlick]);
@@ -876,13 +1285,21 @@ async function restoreUpdatedControl(scope, journalEntry) {
   }
 }
 
-async function restoreScriptData(scope, handle, scriptData) {
+async function restoreScriptData(
+  scope: HostScope,
+  handle: HostValue,
+  scriptData: ScriptData
+): Promise<void> {
   for (const [key, value] of Object.entries(scriptData)) {
     await scope.call(handle, "setScriptData", [key, value]);
   }
 }
 
-async function ensureSharedTargetConfirmed(scope, target, input) {
+async function ensureSharedTargetConfirmed(
+  scope: HostScope,
+  target: PitchTarget,
+  input: PatchInput
+): Promise<void> {
   const projectTargetOccurrences = await scanTargetOccurrences(
     scope,
     target.roots.project,
@@ -896,7 +1313,7 @@ async function ensureSharedTargetConfirmed(scope, target, input) {
     const error = codedError(
       "SHARED_TARGET_REQUIRES_CONFIRMATION",
       "the target NoteGroup has multiple project occurrences; set allowSharedTargetMutation:true to confirm a project-wide edit"
-    );
+    ) as PatchError;
     error.projectTargetOccurrences = projectTargetOccurrences;
     error.details = { projectTargetOccurrences };
     throw error;
@@ -904,7 +1321,11 @@ async function ensureSharedTargetConfirmed(scope, target, input) {
   target.projectTargetOccurrences = projectTargetOccurrences;
 }
 
-function appendSharedTargetDryRunWarnings(target, input, warnings) {
+function appendSharedTargetDryRunWarnings(
+  target: PitchTarget,
+  input: PatchInput,
+  warnings: Warning[]
+): void {
   warnings.push({
     code: "SHARED_TARGET_CHECK_DEFERRED",
     message: "Project-wide shared-target scanning is deferred to commit; dry-run remains side-effect free.",
@@ -918,7 +1339,12 @@ function appendSharedTargetDryRunWarnings(target, input, warnings) {
   }
 }
 
-async function closeBoundary(scope, target, tx, timer) {
+async function closeBoundary(
+  scope: HostScope,
+  target: PitchTarget | null,
+  tx: TransactionState,
+  timer: ServiceTiming
+): Promise<void> {
   if (!target) return;
   try {
     await timer.measure("hostWriteMs", async () => {
@@ -933,7 +1359,7 @@ async function closeBoundary(scope, target, tx, timer) {
   }
 }
 
-function summarizeChanges(plans) {
+function summarizeChanges(plans: OperationPlan[]): ChangeSummary {
   const changes = { planned: plans.length, actuallyChanged: 0, added: 0, updated: 0, deleted: 0 };
   for (const plan of plans) {
     if (plan.noop) continue;
@@ -945,7 +1371,7 @@ function summarizeChanges(plans) {
   return changes;
 }
 
-function postconditionError(verification) {
+function postconditionError(verification: VerificationResult): PatchError {
   const error = codedError(
     "POSTCONDITION_FAILED",
     "the group's pitch controls did not match the planned end state after write-back verification"
@@ -954,7 +1380,7 @@ function postconditionError(verification) {
   return error;
 }
 
-function finish(tx, timer, input) {
+function finish(tx: TransactionState, timer: ServiceTiming, input: PatchInput) {
   const timings = timer.finish();
   return {
     ok: tx.ok,
@@ -1003,7 +1429,7 @@ function finish(tx, timer, input) {
   };
 }
 
-function formatTarget(target, input) {
+function formatTarget(target: PitchTarget | null, input: PatchInput) {
   if (!target) {
     return {
       contextId: input.contextId,
@@ -1022,13 +1448,13 @@ function formatTarget(target, input) {
     affectedOccurrences: target.sharedTargetOccurrences.length > 0
       ? target.sharedTargetOccurrences
       : [target.occurrence.occurrence],
-    ...(target.projectTargetOccurrences?.length > 1
+    ...((target.projectTargetOccurrences?.length ?? 0) > 1
       ? { projectTargetOccurrences: target.projectTargetOccurrences }
       : {}),
   };
 }
 
-function formatOperations(tx, input) {
+function formatOperations(tx: TransactionState, input: PatchInput) {
   const plansByIndex = new Map(tx.plans.map((plan) => [plan.index, plan]));
   return input.operations.map((operation, index) => {
     const plan = plansByIndex.get(index);
@@ -1040,9 +1466,10 @@ function formatOperations(tx, input) {
         ...(isFailure ? { error: tx.failure } : {}),
       };
     }
-    const output = { op: plan.op, status: plan.status };
-    if (plan.op !== "add" && plan.targetControl) {
-      output.controlId = plan.targetControl.ownedControlId ?? operation.controlId;
+    const output: Record<string, unknown> = { op: plan.op, status: plan.status };
+    if (plan.op !== "add") {
+      const requestedControlId = operation.op === "add" ? undefined : operation.controlId;
+      output.controlId = plan.targetControl.ownedControlId ?? requestedControlId;
       output.kind = plan.targetControl.kind;
     }
     if (plan.op === "add") {
@@ -1052,14 +1479,14 @@ function formatOperations(tx, input) {
     }
     // 单一形状（§10.6 规则 14）：planned 恒定返回。它是 dry-run 唯一的可审内容，
     // 由调用方选档会让"我看到的就是将要写入的"变成一句要先猜对参数才成立的话。
-    if (plan.op === "update" && plan.newDefinition) output.planned = publicDefinition(plan.newDefinition);
+    if (plan.op === "update") output.planned = publicDefinition(plan.newDefinition);
     if (plan.op === "add") output.planned = publicDefinition(plan.control);
     if (plan.noop) output.noChange = true;
     return output;
   });
 }
 
-function publicDefinition(definition) {
+function publicDefinition(definition: ControlDefinition) {
   if (definition.kind === "curve") {
     return {
       kind: "curve",
@@ -1075,25 +1502,32 @@ function publicDefinition(definition) {
   };
 }
 
-function formatValidationFailure(request, error, { elapsedMs }) {
-  const operations = Array.isArray(request?.operations) ? request.operations : [];
+function formatValidationFailure(
+  request: unknown,
+  error: unknown,
+  { elapsedMs }: { elapsedMs: number }
+) {
+  const requestRecord = isRecord(request) ? request : {};
+  const operations: unknown[] = Array.isArray(requestRecord.operations)
+    ? requestRecord.operations
+    : [];
   const failure = failureEvidence(error, "validate", null);
   return {
     ok: false,
     status: "failed",
     effects: "none",
-    atomicity: request?.atomic === false ? "none" : "verified_compensation",
+    atomicity: requestRecord.atomic === false ? "none" : "verified_compensation",
     indexBase: 0,
-    target: isRecord(request?.target)
+    target: isRecord(requestRecord.target)
       ? {
-          ...(typeof request.target.expectedGroupUuid === "string"
-            ? { expectedGroupUuid: request.target.expectedGroupUuid }
+          ...(typeof requestRecord.target.expectedGroupUuid === "string"
+            ? { expectedGroupUuid: requestRecord.target.expectedGroupUuid }
             : {}),
         }
       : null,
     changes: { planned: operations.length, actuallyChanged: 0, added: 0, updated: 0, deleted: 0 },
     operations: operations.map((operation, index) => ({
-      op: typeof operation?.op === "string" ? operation.op : null,
+      op: isRecord(operation) && typeof operation.op === "string" ? operation.op : null,
       status: failure.opIndex === index ? "failed" : "not_attempted",
       ...(failure.opIndex === index ? { error: failure } : {}),
     })),
@@ -1116,21 +1550,33 @@ function formatValidationFailure(request, error, { elapsedMs }) {
   };
 }
 
-function withOpFailure(error, opIndex, phase) {
-  const wrapped = error instanceof Error ? error : new Error(String(error));
+function withOpFailure(
+  error: unknown,
+  opIndex: number | null,
+  phase: string
+): PatchError {
+  const wrapped = (error instanceof Error ? error : new Error(String(error))) as PatchError;
   wrapped.opIndex = opIndex;
   wrapped.phase = phase;
   return wrapped;
 }
 
-function failureEvidence(error, fallbackPhase, fallbackOpIndex) {
+function failureEvidence(
+  error: unknown,
+  fallbackPhase: string,
+  fallbackOpIndex: number | null
+): FailureEvidence {
+  const record = isRecord(error) ? error : {};
+  const opIndex = typeof record.opIndex === "number" && Number.isSafeInteger(record.opIndex)
+    ? record.opIndex
+    : fallbackOpIndex;
   return {
-    code: typeof error?.code === "string" ? error.code : "HOST_CALL_FAILED",
+    code: typeof record.code === "string" ? record.code : "HOST_CALL_FAILED",
     message: error instanceof Error ? error.message : String(error),
-    phase: error?.phase ?? fallbackPhase,
-    opIndex: Number.isSafeInteger(error?.opIndex) ? error.opIndex : fallbackOpIndex,
-    ...(typeof error?.controlId === "string" ? { controlId: error.controlId } : {}),
-    ...(error?.details && typeof error.details === "object" ? { details: error.details } : {}),
+    phase: typeof record.phase === "string" ? record.phase : fallbackPhase,
+    opIndex,
+    ...(typeof record.controlId === "string" ? { controlId: record.controlId } : {}),
+    ...(isRecord(record.details) ? { details: record.details } : {}),
     outcome: isUnknownHostOutcomeError(error) ? "unknown" : "unchanged",
     retryable: isUnknownHostOutcomeError(error),
   };
@@ -1140,12 +1586,20 @@ function failureEvidence(error, fallbackPhase, fallbackOpIndex) {
 // 请求归一化（schema 之外的语义校验；schema 层由 MCP 的 ajv 先挡一道）。
 // --------------------------------------------------------------------------- //
 
-function normalizeRequest(request) {
+function isProcessingWaitKind(value: unknown): value is ProcessingWaitKind {
+  return PITCH_CONTROL_WAIT_KINDS.some((candidate) => candidate === value);
+}
+
+function normalizeRequest(request: unknown): PatchInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   if (typeof request.contextId !== "string" || !request.contextId) {
     throw codedError("INVALID_ARGUMENTS", "contextId is required; take it from sv_snapshot_range");
   }
-  if (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0) {
+  if (
+    typeof request.occurrence !== "number"
+    || !Number.isSafeInteger(request.occurrence)
+    || request.occurrence < 0
+  ) {
     throw codedError(
       "INVALID_ARGUMENTS",
       "occurrence is required: the 0-based occurrence ordinal from sv_snapshot_range"
@@ -1164,7 +1618,7 @@ function normalizeRequest(request) {
     );
   }
   const waitFor = request.waitFor ?? "none";
-  if (!PITCH_CONTROL_WAIT_KINDS.includes(waitFor)) {
+  if (!isProcessingWaitKind(waitFor)) {
     throw codedError("INVALID_ARGUMENTS", "waitFor must be none or computedPitch");
   }
   return {
@@ -1179,51 +1633,68 @@ function normalizeRequest(request) {
   };
 }
 
-function normalizeTarget(target) {
+function normalizeTarget(target: unknown): PatchTargetInput {
   if (target === undefined) return {};
   if (!isRecord(target)) throw codedError("INVALID_ARGUMENTS", "target must be an object");
-  for (const field of ["expectedGroupUuid", "expectedPitchControlFingerprint"]) {
-    if (target[field] !== undefined && (typeof target[field] !== "string" || !target[field])) {
-      throw codedError("INVALID_ARGUMENTS", `target.${field} must be a non-empty string`);
-    }
-  }
+  const expectedGroupUuid = target.expectedGroupUuid;
   if (
-    target.expectedTimeOffsetBlick !== undefined &&
-    !Number.isSafeInteger(target.expectedTimeOffsetBlick)
+    expectedGroupUuid !== undefined
+    && (typeof expectedGroupUuid !== "string" || !expectedGroupUuid)
+  ) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      "target.expectedGroupUuid must be a non-empty string"
+    );
+  }
+  const expectedPitchControlFingerprint = target.expectedPitchControlFingerprint;
+  if (
+    expectedPitchControlFingerprint !== undefined
+    && (typeof expectedPitchControlFingerprint !== "string"
+      || !expectedPitchControlFingerprint)
+  ) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      "target.expectedPitchControlFingerprint must be a non-empty string"
+    );
+  }
+  const expectedTimeOffsetBlick = target.expectedTimeOffsetBlick;
+  if (
+    expectedTimeOffsetBlick !== undefined
+    && (typeof expectedTimeOffsetBlick !== "number"
+      || !Number.isSafeInteger(expectedTimeOffsetBlick))
   ) {
     throw codedError("INVALID_ARGUMENTS", "target.expectedTimeOffsetBlick must be a safe integer");
   }
+  const expectedPitchOffsetSemitone = target.expectedPitchOffsetSemitone;
   if (
-    target.expectedPitchOffsetSemitone !== undefined &&
-    !Number.isFinite(target.expectedPitchOffsetSemitone)
+    expectedPitchOffsetSemitone !== undefined
+    && (typeof expectedPitchOffsetSemitone !== "number"
+      || !Number.isFinite(expectedPitchOffsetSemitone))
   ) {
     throw codedError("INVALID_ARGUMENTS", "target.expectedPitchOffsetSemitone must be a finite number");
   }
+  const allowSharedTargetMutation = target.allowSharedTargetMutation;
   if (
-    target.allowSharedTargetMutation !== undefined &&
-    typeof target.allowSharedTargetMutation !== "boolean"
+    allowSharedTargetMutation !== undefined
+    && typeof allowSharedTargetMutation !== "boolean"
   ) {
     throw codedError("INVALID_ARGUMENTS", "target.allowSharedTargetMutation must be a boolean");
   }
   const expectedNotes = normalizeExpectedNotes(target.expectedNotes);
   return {
-    ...(target.expectedGroupUuid !== undefined ? { expectedGroupUuid: target.expectedGroupUuid } : {}),
-    ...(target.expectedPitchControlFingerprint !== undefined
-      ? { expectedPitchControlFingerprint: target.expectedPitchControlFingerprint }
+    ...(expectedGroupUuid !== undefined ? { expectedGroupUuid } : {}),
+    ...(expectedPitchControlFingerprint !== undefined
+      ? { expectedPitchControlFingerprint }
       : {}),
-    ...(target.expectedTimeOffsetBlick !== undefined
-      ? { expectedTimeOffsetBlick: target.expectedTimeOffsetBlick }
-      : {}),
-    ...(target.expectedPitchOffsetSemitone !== undefined
-      ? { expectedPitchOffsetSemitone: target.expectedPitchOffsetSemitone }
-      : {}),
+    ...(expectedTimeOffsetBlick !== undefined ? { expectedTimeOffsetBlick } : {}),
+    ...(expectedPitchOffsetSemitone !== undefined ? { expectedPitchOffsetSemitone } : {}),
     ...(expectedNotes !== undefined ? { expectedNotes } : {}),
     allowSharedTargetMutation:
-      target.allowSharedTargetMutation ?? SHARED_TARGET_CONFIRMATION_POLICY.default,
+      allowSharedTargetMutation ?? SHARED_TARGET_CONFIRMATION_POLICY.default,
   };
 }
 
-function normalizeOperation(operation, index) {
+function normalizeOperation(operation: unknown, index: number): PatchOperation {
   const label = `operations[${index}]`;
   if (!isRecord(operation)) throw codedError("INVALID_ARGUMENTS", `${label} must be an object`);
   if (operation.op === "add") {
@@ -1242,7 +1713,10 @@ function normalizeOperation(operation, index) {
   throw codedError("INVALID_ARGUMENTS", `${label}.op must be add, update, or delete`);
 }
 
-function normalizeTargeting(operation, label) {
+function normalizeTargeting(
+  operation: Record<string, unknown>,
+  label: string
+): ControlTargeting {
   if (typeof operation.controlId !== "string" || !operation.controlId) {
     throw codedError("INVALID_ARGUMENTS", `${label}.controlId must be a non-empty string`);
   }
@@ -1256,7 +1730,7 @@ function normalizeTargeting(operation, label) {
 }
 
 // add 的完整对象定义。坐标一律 group-local BLICK / group-relative semitone；Curve 点相对 anchor。
-function normalizeControlSpec(control, label) {
+function normalizeControlSpec(control: unknown, label: string): AddControl {
   if (!isRecord(control)) throw codedError("INVALID_ARGUMENTS", `${label} must be an object`);
   if (control.kind === "point") {
     return {
@@ -1278,8 +1752,8 @@ function normalizeControlSpec(control, label) {
   throw codedError("INVALID_ARGUMENTS", `${label}.kind must be point or curve`);
 }
 
-function normalizeUpdateSet(set, label) {
-  const normalized = {};
+function normalizeUpdateSet(set: Record<string, unknown>, label: string): UpdateSet {
+  const normalized: UpdateSet = {};
   if (set.positionBlick !== undefined) {
     normalized.positionBlick = requireSafeInteger(set.positionBlick, `${label}.positionBlick`);
   }
@@ -1304,7 +1778,7 @@ function normalizeUpdateSet(set, label) {
   return normalized;
 }
 
-function normalizeInputPoints(points, label) {
+function normalizeInputPoints(points: unknown, label: string): CurvePoint[] {
   if (!Array.isArray(points) || points.length === 0) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be a non-empty array`);
   }
@@ -1324,7 +1798,7 @@ function normalizeInputPoints(points, label) {
   );
 }
 
-function normalizeGenerator(generator, label) {
+function normalizeGenerator(generator: unknown, label: string): string {
   if (generator === undefined) return "sv_patch_pitch_controls";
   if (typeof generator !== "string" || !generator || generator.length > 100) {
     throw codedError("INVALID_ARGUMENTS", `${label}.generator must be a non-empty string up to 100 chars`);
@@ -1332,15 +1806,15 @@ function normalizeGenerator(generator, label) {
   return generator;
 }
 
-function requireSafeInteger(value, label) {
-  if (!Number.isSafeInteger(value)) {
+function requireSafeInteger(value: unknown, label: string): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be a safe integer BLICK (group-local)`);
   }
   return value;
 }
 
-function requireFinite(value, label) {
-  if (!Number.isFinite(value)) {
+function requireFinite(value: unknown, label: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be a finite semitone (group-relative)`);
   }
   return value;
