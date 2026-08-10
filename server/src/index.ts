@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import Ajv from "ajv";
+import { Ajv, type ErrorObject } from "ajv";
 import {
   CallToolRequestSchema,
   ListResourcesRequestSchema,
@@ -227,11 +227,34 @@ import {
 import { readArtifactOffsetPage } from "./artifacts/artifact-read.js";
 import { PlanExecutionLedger } from "./execution/plan-ledger.js";
 import { DESCRIBE_OPERATION_TOOL, createCompactFacade } from "./mcp/compact-facade.js";
+import type { ToolDefinition } from "./mcp/operation-catalog.js";
 import { dedupeSchema } from "./contracts/schema-defs.js";
 import { jsonContentHash } from "./contracts/schema-identity.js";
 import { terminologyCatalog, terminologyEntry } from "./mcp/terminology.js";
 import { collectDoctorReport, summarizeHostProfiles } from "./host/protocol/doctor.js";
 import { loadRuntimeHostProfiles, selectRuntimeHostProfile } from "./host/protocol/runtime-host-profile.js";
+
+type JsonRecord = Record<string, unknown>;
+type CodedErrorRecord = { code?: unknown; details?: unknown; message?: unknown };
+type RuntimeHostProfile = { profileId: string; evidenceSha256: string; hostSelector: JsonRecord };
+type HostStatus = { state?: unknown; [key: string]: unknown };
+
+function constructJs<T>(
+  Constructor: abstract new (...args: never[]) => T,
+  ...args: unknown[]
+): T {
+  const RuntimeConstructor = Constructor as unknown as new (...values: unknown[]) => T;
+  return new RuntimeConstructor(...args);
+}
+
+function callJs<T>(callback: (...args: never[]) => T, ...args: unknown[]): T {
+  const runtimeCallback = callback as unknown as (...values: unknown[]) => T;
+  return runtimeCallback(...args);
+}
+
+function errorRecord(error: unknown): CodedErrorRecord {
+  return error !== null && typeof error === "object" ? (error as CodedErrorRecord) : {};
+}
 
 // 单一接口版本来源：server info、capabilities、schema 资源和指南资源都引用它，
 // 避免升级时漏改其中一处。
@@ -253,31 +276,33 @@ const workflowExecutor = new WorkflowExecutor(hostSession);
 // Plan 执行 ledger：同一个 planRef 至多 commit 一次（§4.3.1）。挂在 ArtifactStore 上，
 // 因为 seal 是"计划开始存在"的唯一时刻，登记放在别处就会漏掉某条封存路径。
 const planLedger = new PlanExecutionLedger();
-const artifactStore = new ArtifactStore({ planLedger });
+const artifactStore = constructJs(ArtifactStore, { planLedger });
 const processingService = new ProcessingService(hostSession, snapshotService);
 const lyricsService = new LyricsService(hostSession, snapshotService);
-const notePatchService = new NotePatchService(hostSession, snapshotService, {
+const notePatchService = constructJs(NotePatchService, hostSession, snapshotService, {
   artifactStore,
   sessionId: serverSessionId,
 });
-const rangeSnapshotService = new RangeSnapshotService(hostSession, {
+const rangeSnapshotService = constructJs(RangeSnapshotService, hostSession, {
   snapshotService,
   artifactStore,
   sessionId: serverSessionId,
 });
-const parameterCurveService = new ParameterCurveService(hostSession, {
+const parameterCurveService = constructJs(ParameterCurveService, hostSession, {
   snapshotService,
   artifactStore,
   sessionId: serverSessionId,
 });
-const noteStructureService = new NoteStructureService(hostSession, snapshotService, {
+const noteStructureService = constructJs(NoteStructureService, hostSession, snapshotService, {
   artifactStore,
   sessionId: serverSessionId,
 });
-const pitchControlPatchService = new PitchControlPatchService(hostSession, snapshotService, {
-  artifactStore,
-  sessionId: serverSessionId,
-});
+const pitchControlPatchService = constructJs(
+  PitchControlPatchService,
+  hostSession,
+  snapshotService,
+  { artifactStore, sessionId: serverSessionId }
+);
 const bakeComputedPitchService = new BakeComputedPitchService(
   hostSession,
   snapshotService,
@@ -288,54 +313,54 @@ const auditionCompareService = new AuditionCompareService(auditionService);
 const voiceProfileService = new VoiceProfileService(hostSession);
 const phraseEditService = new PhraseEditService(hostSession, snapshotService);
 // 纯内存分析服务：与 range snapshot 共享同一 SnapshotStore，不访问宿主。
-const computedPitchCompareService = new ComputedPitchCompareService({
+const computedPitchCompareService = constructJs(ComputedPitchCompareService, {
   store: snapshotService.store,
 });
-const pitchTechniqueAnalysisService = new PitchTechniqueAnalysisService({
-  store: snapshotService.store,
-  artifactStore,
-  sessionId: serverSessionId,
-});
-const pitchCorrectionPlanService = new PitchCorrectionPlanService({
+const pitchTechniqueAnalysisService = constructJs(PitchTechniqueAnalysisService, {
   store: snapshotService.store,
   artifactStore,
   sessionId: serverSessionId,
 });
-const expressionPlanService = new ExpressionPlanService({
+const pitchCorrectionPlanService = constructJs(PitchCorrectionPlanService, {
   store: snapshotService.store,
   artifactStore,
   sessionId: serverSessionId,
 });
-const lyricAlignService = new LyricAlignService({
+const expressionPlanService = constructJs(ExpressionPlanService, {
   store: snapshotService.store,
   artifactStore,
   sessionId: serverSessionId,
 });
-const phraseAnalysisService = new PhraseAnalysisService({ store: snapshotService.store });
-const styleProfileService = new StyleProfileService({ store: snapshotService.store });
-const lyricProsodyService = new LyricProsodyService({ store: snapshotService.store });
-const quantizePlanService = new QuantizePlanService({
+const lyricAlignService = constructJs(LyricAlignService, {
   store: snapshotService.store,
   artifactStore,
   sessionId: serverSessionId,
 });
-const harmonyPlanService = new HarmonyPlanService({
+const phraseAnalysisService = constructJs(PhraseAnalysisService, { store: snapshotService.store });
+const styleProfileService = constructJs(StyleProfileService, { store: snapshotService.store });
+const lyricProsodyService = constructJs(LyricProsodyService, { store: snapshotService.store });
+const quantizePlanService = constructJs(QuantizePlanService, {
   store: snapshotService.store,
   artifactStore,
   sessionId: serverSessionId,
 });
-const vocalContextService = new VocalContextAnalysisService({
+const harmonyPlanService = constructJs(HarmonyPlanService, {
   store: snapshotService.store,
   artifactStore,
   sessionId: serverSessionId,
 });
-const pitchGesturePlanService = new PitchGesturePlanService({
+const vocalContextService = constructJs(VocalContextAnalysisService, {
+  store: snapshotService.store,
+  artifactStore,
+  sessionId: serverSessionId,
+});
+const pitchGesturePlanService = constructJs(PitchGesturePlanService, {
   store: snapshotService.store,
   artifactStore,
   sessionId: serverSessionId,
   hostProfileProvider: () => selectProfileForHostStatus(hostSession.getStatus()),
 });
-const selectionService = new SelectionService(hostSession, { snapshotService });
+const selectionService = constructJs(SelectionService, hostSession, { snapshotService });
 
 const HANDLE_SCHEMA = {
   anyOf: [
@@ -790,7 +815,7 @@ const COMMON_PLAN_EXECUTION_PROPERTIES = {
     },
   },
 };
-function planExecutionPropertiesFor(targetTool) {
+function planExecutionPropertiesFor(targetTool: string) {
   return {
     ...COMMON_PLAN_EXECUTION_PROPERTIES,
     executionOptions: {
@@ -815,7 +840,7 @@ function planExecutionPropertiesFor(targetTool) {
 //     必须允许 72 个字段，那不是契约，而是把现状抄一遍。
 // 因此在 B2 把 legacy 根字段收进 data 之前不声明；届时再为已包信封的 facade 声明
 // 严格 schema，并由门禁校验它与 root-envelope/result-status 同源。
-export const TOOLS = [
+export const TOOLS: ToolDefinition[] = [
   {
     name: "sv_root",
     description:
@@ -3160,7 +3185,7 @@ export const TOOLS = [
 // 使「sv_describe 送出的 schema」与「Ajv 校验用的 schema」始终是同一个对象——若分成
 // 两份，模型看到的契约就可能与实际执行的校验不同。
 for (const tool of TOOLS) {
-  tool.inputSchema = dedupeSchema(tool.inputSchema);
+  tool.inputSchema = dedupeSchema(tool.inputSchema) as JsonRecord;
 }
 
 // facade 是唯一 MCP surface：direct tool 只作为内部组织单位，不进入 tools/list。
@@ -3306,6 +3331,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
   const facadeArguments = request.params.arguments ?? {};
   const facadeValidator = facadeArgumentValidators.get(requestedName);
+  if (!facadeValidator) return toolError("UNKNOWN_TOOL", requestedName);
 
   // sv_describe 是唯一不套 {operation, arguments} 信封的工具：它直接接受
   // operations 数组，因为 schema discovery 本身不是某个 operation。
@@ -3314,12 +3340,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       return toolError("INVALID_ARGUMENTS", formatSchemaErrors(facadeValidator.errors));
     }
     try {
-      return toolResult(compactFacade.describe(facadeArguments.operations));
+      return toolResult(compactFacade.describe(facadeArguments.operations as string[]));
     } catch (error) {
+      const caught = errorRecord(error);
       return toolError(
-        typeof error?.code === "string" ? error.code : "INTERNAL_ERROR",
+        typeof caught.code === "string" ? caught.code : "INTERNAL_ERROR",
         error instanceof Error ? error.message : String(error),
-        error?.details
+        caught.details
       );
     }
   }
@@ -3336,19 +3363,26 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     try {
       entry = compactFacade.resolveOperation(requestedName, facadeArguments.operation);
     } catch (error) {
+      const caught = errorRecord(error);
       return toolError(
-        typeof error?.code === "string" ? error.code : "INTERNAL_ERROR",
+        typeof caught.code === "string" ? caught.code : "INTERNAL_ERROR",
         error instanceof Error ? error.message : String(error),
-        error?.details
+        caught.details
       );
     }
   }
   if (!facadeValidator(facadeArguments)) {
     return toolError("INVALID_ARGUMENTS", formatSchemaErrors(facadeValidator.errors));
   }
+  if (!entry) {
+    return toolError("INVALID_ARGUMENTS", "operation must be a string");
+  }
   const name = entry.tool;
 
-  const args = normalizeToolArguments(name, facadeArguments.arguments ?? {});
+  const args = normalizeToolArguments(
+    name,
+    (facadeArguments.arguments ?? {}) as JsonRecord
+  );
   const argumentValidator = toolArgumentValidators.get(name);
   if (!argumentValidator) return toolError("UNKNOWN_TOOL", name);
   if (!argumentValidator(args)) {
@@ -3384,7 +3418,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           artifactStore,
           sessionId: serverSessionId,
           artifactId: args.artifactId,
-          offset: args.offset ?? 0,
+          offset: typeof args.offset === "number" ? args.offset : 0,
         });
         break;
       case "sv_release_artifact":
@@ -3400,7 +3434,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         break;
       case "sv_search_api":
         if (!apiManifestAvailable) return manifestUnavailableError();
-        result = searchApi(args.query, { limit: args.limit });
+        result = callJs(searchApi, args.query, { limit: args.limit });
         break;
       case "sv_describe":
         if (!apiManifestAvailable) return manifestUnavailableError();
@@ -3513,15 +3547,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
     return toolResult(result);
   } catch (error) {
+    const caught = errorRecord(error);
     return toolError(
-      typeof error?.code === "string" ? error.code : "INTERNAL_ERROR",
+      typeof caught.code === "string" ? caught.code : "INTERNAL_ERROR",
       error instanceof Error ? error.message : String(error),
-      error?.details
+      caught.details
     );
   }
 });
 
-function normalizeToolArguments(name, args) {
+function normalizeToolArguments(name: string, args: JsonRecord): JsonRecord {
   if (
     ![
       "sv_get_parameter_curve",
@@ -3531,33 +3566,35 @@ function normalizeToolArguments(name, args) {
   ) {
     return args;
   }
-  return normalizeLegacyRatioPositions(args);
+  return normalizeLegacyRatioPositions(args) as JsonRecord;
 }
 
 // v0.3 曾公开 position:{ratio};严格 schema 改用具名字段后继续接受旧请求。
-function normalizeLegacyRatioPositions(value) {
+function normalizeLegacyRatioPositions(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(normalizeLegacyRatioPositions);
   if (value === null || typeof value !== "object") return value;
-  const normalized = Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, normalizeLegacyRatioPositions(item)])
+  const record = value as JsonRecord;
+  const normalized: JsonRecord = Object.fromEntries(
+    Object.entries(record).map(([key, item]) => [key, normalizeLegacyRatioPositions(item)])
   );
-  const legacyPosition = value.position;
+  const legacyPosition = record.position;
   if (
     legacyPosition !== null &&
     typeof legacyPosition === "object" &&
     !Array.isArray(legacyPosition) &&
     Object.keys(legacyPosition).length === 1 &&
-    Number.isFinite(legacyPosition.ratio) &&
+    Number.isFinite((legacyPosition as JsonRecord).ratio) &&
     normalized.ratio === undefined
   ) {
     normalized.position = "ratio";
-    normalized.ratio = legacyPosition.ratio;
+    normalized.ratio = (legacyPosition as JsonRecord).ratio;
   }
   return normalized;
 }
 
-function formatSchemaErrors(errors = []) {
-  return errors
+function formatSchemaErrors(errors: ErrorObject[] | null | undefined = []): string {
+  const schemaErrors = errors ?? [];
+  return schemaErrors
     .map((error) => {
       const path = error.instancePath || "$";
       if (error.keyword === "additionalProperties") {
@@ -3571,11 +3608,11 @@ function formatSchemaErrors(errors = []) {
     .join("; ");
 }
 
-function toolResult(result) {
+function toolResult(result: unknown) {
   return encodeToolResult(result);
 }
 
-function toolError(code, message, details) {
+function toolError(code: string, message: string, details?: unknown) {
   return encodeToolError(code, message, details);
 }
 
@@ -3597,18 +3634,21 @@ function manifestUnavailableError() {
 // 所以只在这一条边界把 code 前缀进 message。这不是恢复旧的 `[CODE] ` 全局前缀：
 // codedError 仍然只写 error.code，前缀在此处按需合成，因此 tools/call 的响应
 // 不会因为它而把同一个 code 说两遍。
-function readResourceWithCodedMessage(uri) {
+function readResourceWithCodedMessage(uri: string): unknown {
   try {
     return readResource(uri);
   } catch (error) {
-    if (typeof error?.code === "string" && !error.message.startsWith(`[${error.code}]`)) {
-      error.message = `[${error.code}] ${error.message}`;
+    const caught = errorRecord(error);
+    if (typeof caught.code === "string" && error instanceof Error) {
+      if (!error.message.startsWith(`[${caught.code}]`)) {
+        error.message = `[${caught.code}] ${error.message}`;
+      }
     }
     throw error;
   }
 }
 
-function readResource(uri) {
+function readResource(uri: string): unknown {
   let parsed;
   try {
     parsed = new URL(uri);
@@ -3674,7 +3714,7 @@ function readResource(uri) {
   throw new Error(`Unsupported resource URI: ${uri}`);
 }
 
-function readArtifactResource(parsed, uri) {
+function readArtifactResource(parsed: URL, uri: string): unknown {
   const rawPath = parsed.pathname.replace(/^\/+|\/+$/g, "");
   if (!rawPath) {
     // 返回当前 store 元数据摘要，不暴露 payload。
@@ -3737,6 +3777,7 @@ function readArtifactResource(parsed, uri) {
   }
   const artifact = artifactStore.resolve({
     artifactId,
+    expectedKind: null,
     expectedContentHash: contentHash,
     sessionId: serverSessionId,
   });
@@ -3999,14 +4040,17 @@ function doctorReport() {
   });
 }
 
-function selectProfileForHostStatus(host) {
+function selectProfileForHostStatus(host: HostStatus): RuntimeHostProfile | null {
   return selectRuntimeHostProfile(runtimeHostProfiles, {
     ...host,
     platform: process.platform,
-  });
+  }) as RuntimeHostProfile | null;
 }
 
-function summarizeRuntimeHostProfile(profile, host) {
+function summarizeRuntimeHostProfile(
+  profile: RuntimeHostProfile | null,
+  host: HostStatus
+) {
   if (profile) {
     return {
       status: "matched",
@@ -4069,7 +4113,7 @@ function musicWorkflowSchemaIndex() {
   };
 }
 
-function toolInputSchema(name) {
+function toolInputSchema(name: string) {
   const entry = WORKFLOW_SCHEMAS.get(name);
   if (!entry) throw new Error(`Unsupported workflow schema: ${name}`);
   return {
@@ -4080,7 +4124,7 @@ function toolInputSchema(name) {
   };
 }
 
-function serializeResource(uri, payload) {
+function serializeResource(_uri: string, payload: unknown): string | undefined {
   // resource 与 tool result 一律紧凑编码，避免 pretty-print 抵消 artifact/dense 的传输收益。
   return JSON.stringify(payload);
 }
@@ -4097,7 +4141,7 @@ async function main() {
 }
 
 let shuttingDown = false;
-async function shutdown(reason) {
+async function shutdown(reason: string): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
   console.error(`[sv-copilot] shutting down: ${reason}`);

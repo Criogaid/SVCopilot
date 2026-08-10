@@ -13,8 +13,35 @@
 // 是混合 patch 的一种 op，artifact release 释放的是本进程 artifact，不触及工程）。
 // 为一个空 enum 造一个工具只会增加元数据而不增加能力。
 
-import { FACADE_ORDER, buildOperationCatalog, operationNameForTool } from "./operation-catalog.js";
+import {
+  FACADE_ORDER,
+  buildOperationCatalog,
+  operationNameForTool,
+  type FacadeGroup,
+  type OperationEntry,
+  type ToolAnnotations,
+  type ToolDefinition,
+} from "./operation-catalog.js";
 import { jsonContentHash } from "../contracts/schema-identity.js";
+
+type FacadeTool = {
+  name: string;
+  description: string;
+  inputSchema: {
+    type: string;
+    additionalProperties: boolean;
+    properties: { operation?: { enum: string[] }; arguments?: Record<string, unknown>; operations?: Record<string, unknown> };
+    required: string[];
+  };
+  annotations: ToolAnnotations;
+};
+
+type CodedError = Error & { code: string; details?: Record<string, unknown> };
+type DeferredOperation = { operation: string; bytes: number };
+
+function codedError(message: string, details?: Record<string, unknown>): CodedError {
+  return Object.assign(new Error(message), { code: "UNKNOWN_OPERATION", ...(details ? { details } : {}) });
+}
 
 export const DESCRIBE_OPERATION_TOOL = "sv_describe";
 
@@ -26,7 +53,7 @@ export const MAX_DESCRIBE_OPERATIONS = 16;
 export const MAX_DESCRIBE_BYTES = 16 * 1024;
 const DESCRIBE_ENVELOPE_RESERVE_BYTES = 1024;
 
-const FACADE_DESCRIPTIONS = {
+const FACADE_DESCRIPTIONS: Record<FacadeGroup, string> = {
   status: "Health check and official Synthesizer V API documentation lookup.",
   read: "Read project, range, curve, voice, and analysis data. Never mutates the project.",
   plan: "Compute an in-memory plan and return an apply envelope. Never mutates the project.",
@@ -48,10 +75,10 @@ const FACADE_DESCRIPTIONS = {
  *   catalog: object,
  * }}
  */
-export function createCompactFacade(tools) {
+export function createCompactFacade(tools: ToolDefinition[]) {
   const { operations, facades } = buildOperationCatalog(tools);
 
-  const facadeTools = [];
+  const facadeTools: FacadeTool[] = [];
   for (const group of FACADE_ORDER) {
     const groupOperations = facades.get(group);
     // 没有 operation 的分组不产出工具：空 enum 是死元数据。
@@ -98,43 +125,41 @@ export function createCompactFacade(tools) {
 
   const facadeByName = new Map(facadeTools.map((tool) => [tool.name, tool]));
 
-  function resolveOperation(facadeTool, operation) {
+  function resolveOperation(facadeTool: string, operation: string): OperationEntry {
     const entry = operations.get(operation);
     if (!entry) {
-      const error = new Error(
+      const error = codedError(
         `unknown operation "${operation}"; call ${DESCRIBE_OPERATION_TOOL} or read svcopilot://operations`
       );
-      error.code = "UNKNOWN_OPERATION";
       // 给出该 facade 自己接受的清单，而不是全部 operation：模型需要的是下一步能打什么。
+      const facadeOperations = [...facades.entries()].find(
+        ([group]) => `sv_${group}` === facadeTool
+      )?.[1];
       error.details = {
-        facadeOperations: (facades.get(facadeTool.replace(/^sv_/, "")) ?? [])
-          .map((candidate) => candidate.operation)
-          .sort(),
+        facadeOperations: (facadeOperations ?? []).map((candidate) => candidate.operation).sort(),
       };
       throw error;
     }
     // operation 存在但属于另一个 facade 分组时不静默转发：分组本身携带
     // read-only / destructive 语义，跨组调用会让 annotations 变成谎言。
     if (entry.facade !== facadeTool) {
-      const error = new Error(
+      const error = codedError(
         `operation "${operation}" belongs to ${entry.facade}, not ${facadeTool}`
       );
-      error.code = "UNKNOWN_OPERATION";
       throw error;
     }
     return entry;
   }
 
-  function describe(requested) {
-    const seen = new Set();
-    const resolved = [];
+  function describe(requested: string[]) {
+    const seen = new Set<string>();
+    const resolved: Array<Record<string, unknown> & { operation: string }> = [];
     for (const name of requested) {
       if (seen.has(name)) continue;
       seen.add(name);
       const entry = operations.get(name);
       if (!entry) {
-        const error = new Error(`unknown operation "${name}"`);
-        error.code = "UNKNOWN_OPERATION";
+        const error = codedError(`unknown operation "${name}"`);
         error.details = { availableOperations: [...operations.keys()].sort() };
         throw error;
       }
@@ -154,8 +179,8 @@ export function createCompactFacade(tools) {
     // 字节预算按整个 operation 取舍，绝不截断 schema：一份被截断的 schema 看起来
     // 仍然可用，模型照它构造的请求却必然被 Ajv 拒绝——那比"这次没给你"更糟。
     // 第一个 operation 无论多大都要返回，否则请求会毫无进展。
-    const described = [];
-    const deferred = [];
+    const described: Array<Record<string, unknown> & { operation: string }> = [];
+    const deferred: DeferredOperation[] = [];
     let budget = MAX_DESCRIBE_BYTES - DESCRIBE_ENVELOPE_RESERVE_BYTES;
     for (const item of resolved) {
       const size = Buffer.byteLength(JSON.stringify(item), "utf8");
@@ -175,17 +200,20 @@ export function createCompactFacade(tools) {
         MAX_DESCRIBE_BYTES - DESCRIBE_ENVELOPE_RESERVE_BYTES
     ) {
       const removed = described.pop();
+      if (!removed) break;
       deferred.push({
         operation: removed.operation,
         bytes: Buffer.byteLength(JSON.stringify(removed), "utf8"),
       });
-      deferred.sort((left, right) => order.get(left.operation) - order.get(right.operation));
+      deferred.sort(
+        (left, right) => (order.get(left.operation) ?? 0) - (order.get(right.operation) ?? 0)
+      );
       response = describeResponse(described, deferred);
     }
     return response;
   }
 
-  function catalog(interfaceVersion) {
+  function catalog(interfaceVersion: string) {
     const body = {
       schemaVersion: interfaceVersion,
       describeTool: DESCRIBE_OPERATION_TOOL,
@@ -197,8 +225,9 @@ export function createCompactFacade(tools) {
         .map((tool) => ({
           facade: tool.name,
           annotations: tool.annotations,
-          operations: tool.inputSchema.properties.operation.enum.map((name) => {
+          operations: (tool.inputSchema.properties.operation?.enum ?? []).map((name) => {
             const entry = operations.get(name);
+            if (!entry) throw new Error(`unknown catalog operation: ${name}`);
             return { operation: name, schemaHash: entry.schemaHash, summary: entry.summary };
           }),
         })),
@@ -209,7 +238,7 @@ export function createCompactFacade(tools) {
   return {
     tools: facadeTools,
     toolNames: facadeTools.map((tool) => tool.name),
-    isFacadeTool: (name) => facadeByName.has(name),
+    isFacadeTool: (name: string) => facadeByName.has(name),
     resolveOperation,
     describe,
     catalog,
@@ -219,7 +248,10 @@ export function createCompactFacade(tools) {
   };
 }
 
-function describeResponse(operations, deferredOperations) {
+function describeResponse(
+  operations: Array<Record<string, unknown> & { operation: string }>,
+  deferredOperations: DeferredOperation[]
+) {
   // 业务载荷放在 data 里（§10.2.1）：operations 与 deferred 同层，调用方可以直接
   // 求差并续取；schema 始终整项返回，绝不做字符串截断。
   return {
@@ -242,7 +274,7 @@ function describeResponse(operations, deferredOperations) {
 
 // facade 的 annotations 必须是分组内最保守的取值：
 // 只有全部 operation 只读时才敢声明 readOnlyHint，任一 destructive 即整组 destructive。
-function groupAnnotations(groupOperations) {
+function groupAnnotations(groupOperations: OperationEntry[]): ToolAnnotations {
   return {
     readOnlyHint: groupOperations.every((entry) => entry.annotations?.readOnlyHint === true),
     destructiveHint: groupOperations.some((entry) => entry.annotations?.destructiveHint === true),

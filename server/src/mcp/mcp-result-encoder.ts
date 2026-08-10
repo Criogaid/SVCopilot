@@ -13,6 +13,24 @@ import {
 import { classifyRootField } from "../contracts/root-envelope.js";
 import { isPlainRecord, isRecord } from "../contracts/value-shape.js";
 
+type JsonRecord = Record<string, unknown>;
+type TextContent = { type: "text"; text: string };
+type ToolEnvelope = {
+  content: TextContent[];
+  structuredContent: JsonRecord;
+  isError?: true;
+};
+type ToolEnvelopeInput = {
+  content?: Array<{ text?: string }>;
+  structuredContent?: unknown;
+  [key: string]: unknown;
+};
+type ErrorEnvelope = { code: string; message: string; details?: unknown };
+
+function toRecord(value: unknown): JsonRecord | null {
+  return isRecord(value) && !Array.isArray(value) ? (value as JsonRecord) : null;
+}
+
 const TEXT_SUMMARY_MAX_BYTES = 512;
 
 export { isErrorStatus };
@@ -23,10 +41,14 @@ export { isErrorStatus };
  * @param {object} result - 已封装成 { content, structuredContent, ... } 的结果
  * @returns {{ textUtf8Bytes: number, structuredUtf8Bytes: number, envelopeUtf8Bytes: number }}
  */
-export function measureToolEnvelope(result) {
+export function measureToolEnvelope(result: ToolEnvelopeInput): {
+  textUtf8Bytes: number;
+  structuredUtf8Bytes: number;
+  envelopeUtf8Bytes: number;
+} {
   const textUtf8Bytes = Buffer.byteLength(result.content?.[0]?.text ?? "", "utf8");
   const structuredUtf8Bytes = Buffer.byteLength(
-    JSON.stringify(result.structuredContent ?? null),
+    JSON.stringify(result.structuredContent ?? null) as string,
     "utf8"
   );
   const envelopeUtf8Bytes = Buffer.byteLength(JSON.stringify(result), "utf8");
@@ -40,38 +62,39 @@ export function measureToolEnvelope(result) {
  * @param {object} result
  * @returns {number}
  */
-export function fullPayloadDuplicationBytes(result) {
+export function fullPayloadDuplicationBytes(result: ToolEnvelopeInput): number {
   const text = result.content?.[0]?.text ?? "";
   if (result.structuredContent === undefined) return 0;
-  const structured = JSON.stringify(result.structuredContent);
+  const structured = JSON.stringify(result.structuredContent) as string;
   return text.includes(structured) ? Buffer.byteLength(structured, "utf8") : 0;
 }
 
-function truncateUtf8(value, maxBytes) {
+function truncateUtf8(value: unknown, maxBytes: number): string {
   const text = String(value);
   if (Buffer.byteLength(text, "utf8") <= maxBytes) return text;
   const buffer = Buffer.from(text, "utf8");
   // 截断必须落在码点边界：直接切字节会产出替换字符。
   let end = maxBytes;
-  while (end > 0 && (buffer[end] & 0xc0) === 0x80) end -= 1;
+  while (end > 0 && ((buffer[end] ?? 0) & 0xc0) === 0x80) end -= 1;
   return buffer.subarray(0, end).toString("utf8");
 }
 
-function shortReference(value) {
+function shortReference(value: unknown): string | null {
   if (typeof value !== "string" || value === "") return null;
   return value;
 }
 
-function buildStatusLine(structured) {
-  if (structured === null || typeof structured !== "object" || Array.isArray(structured)) {
-    return "succeeded";
-  }
+function buildStatusLine(structured: unknown): string {
+  const envelope = toRecord(structured);
+  if (!envelope) return "succeeded";
 
-  const data = structured.data && typeof structured.data === "object" ? structured.data : {};
-  const parts = [structured.status ?? (structured.error ? "failed" : "succeeded")];
+  const data = toRecord(envelope.data) ?? {};
+  const parts = [
+    typeof envelope.status === "string" ? envelope.status : envelope.error ? "failed" : "succeeded",
+  ];
 
-  const error = structured.error;
-  if (error && typeof error === "object") {
+  const error = toRecord(envelope.error);
+  if (error) {
     for (const key of ["code", "path", "reason"]) {
       const reference = shortReference(error[key]);
       if (reference) parts.push(reference);
@@ -79,8 +102,8 @@ function buildStatusLine(structured) {
     return parts.join(" ");
   }
 
-  const apply = structured.apply ?? data.apply;
-  if (apply && typeof apply === "object") {
+  const apply = toRecord(envelope.apply ?? data.apply);
+  if (apply) {
     const operation = shortReference(apply.operation ?? apply.tool);
     if (operation) parts.push(`apply=${operation}`);
     const planRef = shortReference(apply.planRef);
@@ -88,7 +111,7 @@ function buildStatusLine(structured) {
   }
 
   for (const key of ["contextId", "id"]) {
-    const reference = shortReference(structured[key] ?? data[key]);
+    const reference = shortReference(envelope[key] ?? data[key]);
     if (reference) parts.push(reference);
   }
 
@@ -101,7 +124,7 @@ function buildStatusLine(structured) {
  * @param {unknown} structured
  * @returns {string}
  */
-export function summarizeLine(structured) {
+export function summarizeLine(structured: unknown): string {
   const line = buildStatusLine(structured).replace(/[\r\n]+/g, " ").trim();
   return truncateUtf8(line, TEXT_SUMMARY_MAX_BYTES);
 }
@@ -123,22 +146,22 @@ export function summarizeLine(structured) {
  * 3. 服务已经在 `data` 里放了同名字段时以 `data` 为准：那是服务自己给出的规范位置，
  *    根级的那份只是旧写法的残留，覆盖它会用旧值盖掉新值。
  */
-function foldLegacyRootFields(envelope) {
+function foldLegacyRootFields(envelope: JsonRecord): JsonRecord {
   if (typeof envelope.status !== "string") return envelope;
   const legacy = Object.keys(envelope).filter(
     (field) => classifyRootField(field) === "legacy"
   );
   if (legacy.length === 0) return envelope;
 
-  const folded = {};
-  const movedData = {};
+  const folded: JsonRecord = {};
+  const movedData: JsonRecord = {};
   for (const [field, value] of Object.entries(envelope)) {
     if (classifyRootField(field) === "legacy") movedData[field] = value;
     else folded[field] = value;
   }
-  const existingData =
+  const existingData: JsonRecord | null =
     envelope.data !== null && typeof envelope.data === "object" && !Array.isArray(envelope.data)
-      ? envelope.data
+      ? (envelope.data as JsonRecord)
       : null;
   // data 原本是标量/数组（例如 range 的 no_change 返回 data:null）时不折叠：把它
   // 换成对象会改变一条已定型的读取路径，而新造一个根级字段来存放这些值同样是违规。
@@ -155,7 +178,7 @@ function foldLegacyRootFields(envelope) {
  * @param {unknown} value - 工具返回的业务结果；标量会包装成 { result: value }
  * @returns {{ content: { type: "text", text: string }[], structuredContent: object, isError?: true }}
  */
-export function encodeToolResult(value) {
+export function encodeToolResult(value: unknown): ToolEnvelope {
   const normalizedValue = value ?? null;
   if (!isRecord(normalizedValue)) {
     const structuredContent = { result: normalizedValue };
@@ -164,6 +187,7 @@ export function encodeToolResult(value) {
       structuredContent,
     };
   }
+  const normalizedRecord = normalizedValue as JsonRecord;
 
   // 四步规范化，顺序不可换：先把服务内部 status（audition 状态机、processing 观测
   // 结论）投影进冻结矩阵，再补齐可由 status 唯一推导的 effects，接着折叠迁移期的
@@ -173,19 +197,21 @@ export function encodeToolResult(value) {
   // 而省略只看最终值。反过来先省略会让「本该补上的 effects」因为暂时缺席而被跳过。
   const projected = omitDerivableFields(
     foldLegacyRootFields(
-      fillCanonicalEffects(projectStatusEnvelope(stripRedundantOk(normalizedValue)))
+      fillCanonicalEffects(
+        projectStatusEnvelope(stripRedundantOk(normalizedRecord)) as JsonRecord
+      ) as JsonRecord
     )
-  );
+  ) as JsonRecord;
   // 校验放在最后，才是在检查「模型真正看到的那一份」。省略 retryable:false 不影响
   // 相容性判定：assertStatusEnvelope 只对 retryable === true 设约束。
   if (typeof projected.status === "string") assertStatusEnvelope(projected);
 
-  const result = {
+  const result: ToolEnvelope = {
     content: [{ type: "text", text: summarizeLine(projected) }],
     structuredContent: projected,
   };
 
-  if (isErrorStatus(projected.status)) {
+  if (typeof projected.status === "string" && isErrorStatus(projected.status)) {
     result.isError = true;
   }
 
@@ -197,7 +223,7 @@ export function encodeToolResult(value) {
 //
 // 只在存在 status 时剥离：sv_doctor 的 ok 是安装健康结论
 // （!findings.some(severity === "error")），没有任何 status 承载它，剥掉就是丢信息。
-function stripRedundantOk(value) {
+function stripRedundantOk(value: JsonRecord): JsonRecord {
   if (typeof value.ok !== "boolean") return value;
   if (typeof value.status !== "string") return value;
   // 不改调用方的对象：服务可能继续持有它做后续判断。
@@ -213,13 +239,14 @@ function stripRedundantOk(value) {
  * @param {object} [details]
  * @returns {{ content: { type: "text", text: string }[], structuredContent: object, isError: true }}
  */
-export function encodeToolError(code, message, details) {
+export function encodeToolError(code: string, message: string, details?: unknown): ToolEnvelope & { isError: true } {
+  const detailFields = isPlainRecord(details) ? (details as JsonRecord) : {};
   const structuredContent = {
     status: "failed",
     error: {
       code,
       message,
-      ...(isPlainRecord(details) ? details : {}),
+      ...detailFields,
     },
   };
 
@@ -236,6 +263,8 @@ export function encodeToolError(code, message, details) {
  * @param {{ code: string, message: string, details?: object }} errorEnvelope
  * @returns {{ content: { type: "text", text: string }[], structuredContent: object, isError: true }}
  */
-export function encodeToolErrorEnvelope(errorEnvelope) {
+export function encodeToolErrorEnvelope(
+  errorEnvelope: ErrorEnvelope
+): ToolEnvelope & { isError: true } {
   return encodeToolError(errorEnvelope.code, errorEnvelope.message, errorEnvelope.details);
 }

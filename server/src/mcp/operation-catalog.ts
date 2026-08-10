@@ -9,7 +9,30 @@
 // 发现工具不可达。没有「排除」选项：facade 是唯一 surface，被排除就等于不可达。
 import { jsonContentHash } from "../contracts/schema-identity.js";
 
-export const FACADE_ORDER = [
+export type FacadeGroup = "status" | "read" | "plan" | "edit" | "audition" | "artifact" | "raw";
+export type ToolAnnotations = {
+  readOnlyHint?: boolean;
+  destructiveHint?: boolean;
+  idempotentHint?: boolean;
+};
+export type ToolDefinition = {
+  name: string;
+  description?: string;
+  inputSchema: Record<string, unknown>;
+  annotations?: ToolAnnotations;
+};
+export type OperationEntry = {
+  operation: string;
+  tool: string;
+  facade: string;
+  summary: string;
+  description?: string;
+  inputSchema: Record<string, unknown>;
+  schemaHash: string;
+  annotations?: ToolAnnotations;
+};
+
+export const FACADE_ORDER: readonly FacadeGroup[] = [
   "status",
   "read",
   "plan",
@@ -19,7 +42,7 @@ export const FACADE_ORDER = [
   "raw",
 ];
 
-const FACADE_BY_TOOL = new Map([
+const FACADE_BY_TOOL = new Map<string, FacadeGroup>([
   // raw dispatcher 与通用 workflow 执行器：高层工具尚未覆盖的官方 SV2 API 只能
   // 从这里进入，因此它必须有 facade 归属，否则 8-tool surface 会砍掉逃生通道。
   ["sv_root", "raw"],
@@ -76,11 +99,11 @@ const FACADE_BY_TOOL = new Map([
 
 // read/plan/status 分组只允许只读工具。这个约束是可从 annotations 机械判定的，
 // 因此由 buildOperationCatalog 强制，而不是靠 review 记得检查。
-const READ_ONLY_FACADES = new Set(["status", "read", "plan"]);
+const READ_ONLY_FACADES = new Set<FacadeGroup>(["status", "read", "plan"]);
 
 // operation 名默认由工具名去掉 `sv_` 机械派生。下列例外因为语义在 facade 分组里
 // 已经明确，去掉冗余动词/后缀——`sv_audition` 分组内不必再重复一遍 audition。
-const OPERATION_NAME_OVERRIDES = new Map([
+const OPERATION_NAME_OVERRIDES = new Map<string, string>([
   ["sv_wait_for_processing", "wait_processing"],
   ["sv_validate_lyrics_prosody", "check_prosody"],
   ["sv_clone_track_from_template", "clone_track"],
@@ -100,7 +123,7 @@ const OPERATION_NAME_OVERRIDES = new Map([
 /**
  * operation 名 = 工具名去掉 `sv_` 前缀，除 OPERATION_NAME_OVERRIDES 登记的例外。
  */
-export function operationNameForTool(toolName) {
+export function operationNameForTool(toolName: string): string {
   const override = OPERATION_NAME_OVERRIDES.get(toolName);
   if (override) return override;
   return toolName.startsWith("sv_") ? toolName.slice(3) : toolName;
@@ -113,7 +136,7 @@ export function operationNameForTool(toolName) {
  * @param {string} toolName
  * @returns {string}
  */
-export function facadeForTool(toolName) {
+export function facadeForTool(toolName: string): string {
   const facade = FACADE_BY_TOOL.get(toolName);
   if (facade === undefined) {
     throw new Error(`tool "${toolName}" has no facade routing label`);
@@ -122,7 +145,7 @@ export function facadeForTool(toolName) {
 }
 
 // 取描述的第一句作为 operation 摘要；catalog 资源用它做目录，tools/list 不带摘要。
-function deriveSummary(description) {
+function deriveSummary(description: string | undefined): string {
   const text = String(description ?? "").trim();
   if (!text) return "";
   const match = text.match(/^(.+?[.!?])(\s|$)/s);
@@ -136,11 +159,14 @@ function deriveSummary(description) {
  * @param {object[]} tools - index.js 的 TOOLS
  * @returns {{operations: Map<string, object>, facades: Map<string, object[]>}}
  */
-export function buildOperationCatalog(tools) {
+export function buildOperationCatalog(tools: ToolDefinition[]): {
+  operations: Map<string, OperationEntry>;
+  facades: Map<FacadeGroup, OperationEntry[]>;
+} {
   if (!Array.isArray(tools)) throw new Error("tools must be an array");
 
-  const operations = new Map();
-  const facades = new Map();
+  const operations = new Map<string, OperationEntry>();
+  const facades = new Map<FacadeGroup, OperationEntry[]>();
 
   for (const tool of tools) {
     const facade = FACADE_BY_TOOL.get(tool.name);
@@ -176,8 +202,9 @@ export function buildOperationCatalog(tools) {
       throw new Error(`duplicate operation name: ${operation.operation}`);
     }
     operations.set(operation.operation, operation);
-    if (!facades.has(facade)) facades.set(facade, []);
-    facades.get(facade).push(operation);
+    const facadeOperations = facades.get(facade) ?? [];
+    facadeOperations.push(operation);
+    facades.set(facade, facadeOperations);
   }
 
   // 登记了但 TOOLS 里不存在的工具名同样是漂移，必须报错。

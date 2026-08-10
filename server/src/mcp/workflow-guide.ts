@@ -22,6 +22,23 @@ import {
   PITCH_TECHNIQUE_CAPTURE_INCLUDE,
 } from "../domains/pitch/techniques/automation-baseline.js";
 
+type JsonRecord = Record<string, unknown>;
+type GuideCall = JsonRecord & { tool: string; arguments: JsonRecord };
+type GuideStep = GuideCall & { n: number; onInsufficientData?: GuideCall };
+type Recipe = JsonRecord & {
+  id: string;
+  title: string;
+  goal: string;
+  requiredCapabilities: string[];
+  expectedCalls: JsonRecord;
+  humanGates: string[];
+  steps: GuideStep[];
+  captureTemplate?: GuideCall | null;
+  recoveryPath?: GuideCall;
+};
+type ToolNeed = JsonRecord & { tool: string };
+type GuideExample = { recipeId: string; label: string; tool: string; arguments: JsonRecord };
+
 export const GUIDE_VERSION = "2";
 
 const GUIDE_BASE_URI = "svcopilot://guide/music-workflows";
@@ -46,7 +63,7 @@ const EXAMPLE = {
 // 因此每个 (tool, arguments) 模板在序列化时投影成真正可发送的 facade 请求：
 // tool 变成 facade 名，arguments 变成 {operation, arguments} 信封。
 // 单一来源：投影结果由 OperationCatalog 派生，指南里不手写第二套工具名。
-function projectCall(template) {
+function projectCall(template: GuideCall): GuideCall {
   if (!template || typeof template.tool !== "string") return template;
   const { tool, arguments: inner, ...rest } = template;
   return {
@@ -58,15 +75,15 @@ function projectCall(template) {
   };
 }
 
-function projectStep(step) {
-  const projected = projectCall(step);
+function projectStep(step: GuideStep): GuideStep {
+  const projected = projectCall(step) as GuideStep;
   if (step?.onInsufficientData) {
     projected.onInsufficientData = projectCall(step.onInsufficientData);
   }
   return projected;
 }
 
-function projectRecipe(recipe) {
+function projectRecipe(recipe: Recipe) {
   return {
     ...recipe,
     ...(recipe.captureTemplate ? { captureTemplate: projectCall(recipe.captureTemplate) } : {}),
@@ -77,7 +94,7 @@ function projectRecipe(recipe) {
 
 // byNeed 的 tool 字段有的是单个工具名，有的是散文（"sv_describe / sv_search_api"）。
 // 只投影能精确解析的那些，其余原样保留而不是猜。
-function projectNeed(entry) {
+function projectNeed(entry: ToolNeed): ToolNeed {
   try {
     return {
       ...entry,
@@ -184,7 +201,7 @@ const GLOBAL_RULES = {
 };
 
 // 通用 capture 模板片段：recipe 只声明必要 include，不鼓励"全都要"。
-function captureTemplate(include, extra = {}) {
+function captureTemplate(include: string[], extra: JsonRecord = {}): GuideCall {
   return {
     tool: "sv_snapshot_range",
     arguments: {
@@ -201,7 +218,7 @@ function captureTemplate(include, extra = {}) {
   };
 }
 
-const RECIPES = [
+const RECIPES: Recipe[] = [
   {
     id: "inspect_project",
     title: "See what is in the project before touching anything",
@@ -1110,7 +1127,7 @@ const TOOL_SELECTION = {
   ],
 };
 
-function recipeSummary(recipe) {
+function recipeSummary(recipe: Recipe) {
   return {
     id: recipe.id,
     title: recipe.title,
@@ -1126,7 +1143,7 @@ function recipeSummary(recipe) {
 }
 
 // 目录页：只给摘要与全局规则，单个 recipe 全文通过子 URI 读取。
-export function musicWorkflowGuideIndex(interfaceVersion) {
+export function musicWorkflowGuideIndex(interfaceVersion: string) {
   return {
     guideVersion: GUIDE_VERSION,
     interfaceVersion,
@@ -1139,7 +1156,7 @@ export function musicWorkflowGuideIndex(interfaceVersion) {
   };
 }
 
-export function musicWorkflowGuideRecipe(recipeId, interfaceVersion) {
+export function musicWorkflowGuideRecipe(recipeId: string, interfaceVersion: string) {
   const recipe = RECIPES.find((candidate) => candidate.id === recipeId);
   if (!recipe) return null;
   return {
@@ -1163,7 +1180,7 @@ export function musicWorkflowGuideRecipeIds() {
 // 这里返回的是内部 handler 名与内层 arguments——被校验的正是那份严格业务 schema；
 // facade 信封由 projectCall 在资源序列化时加上。
 export function musicWorkflowGuideExamples() {
-  const examples = [];
+  const examples: GuideExample[] = [];
   for (const recipe of RECIPES) {
     if (recipe.captureTemplate) {
       examples.push({

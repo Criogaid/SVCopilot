@@ -8,9 +8,10 @@ export const HOST_SEMANTIC_STATUSES = Object.freeze([
   "partially_observed",
   "unknown",
   "not_observable",
-]);
+] as const);
+type Term = Readonly<{ title: string; description: string }>;
 
-const TERMS = deepFreeze({
+const TERMS: Readonly<Record<string, Term>> = deepFreeze({
   constant: {
     title: "Constant tempo",
     description: "No BPM change occurs inside the measured range.",
@@ -55,14 +56,16 @@ const TERMS = deepFreeze({
   },
 });
 
-export function terminologyEntry(code) {
+export function terminologyEntry(code: string): { code: string; title: string; description: string } {
   const term = TERMS[code];
   if (!term) throw new Error(`unknown terminology code: ${code}`);
   return { code, ...term };
 }
 
-export function terminologyDictionary(codes = Object.keys(TERMS)) {
-  const dictionary = {};
+export function terminologyDictionary(
+  codes: readonly string[] = Object.keys(TERMS)
+): Record<string, Term> {
+  const dictionary: Record<string, Term> = {};
   for (const code of codes) {
     const term = TERMS[code];
     if (!term) throw new Error(`unknown terminology code: ${code}`);

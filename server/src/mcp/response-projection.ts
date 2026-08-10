@@ -1,7 +1,23 @@
 // 统一响应投影：业务模块生成规范领域结果，ProjectionEngine 决定 compact/standard/audit 的最终形态。
 // Phase 2 先定义接口和通用工具，各业务 kind 的投影 policy 按 kind 注册。
 
-const POLICIES = new Map();
+type ProjectionMode = "compact" | "standard" | "audit";
+type ProjectionPolicy = {
+  summarize: (canonical: unknown, options: Record<string, unknown>) => Record<string, unknown>;
+  chooseRepresentativeItems?: (
+    canonical: unknown,
+    options: Record<string, unknown>
+  ) => Record<string, unknown>;
+  paginateDetail?: (canonical: unknown, options: Record<string, unknown>) => Record<string, unknown>;
+};
+type ProjectionResult = {
+  mode: ProjectionMode;
+  summary: Record<string, unknown>;
+  representative?: Record<string, unknown>;
+  detail?: Record<string, unknown>;
+};
+
+const POLICIES = new Map<string, ProjectionPolicy>();
 
 /**
  * 注册一种 kind 的投影策略。
@@ -12,7 +28,7 @@ const POLICIES = new Map();
  * @param {function} [policy.chooseRepresentativeItems] - (canonical, options) => object
  * @param {function} [policy.paginateDetail] - (canonical, options) => detail object
  */
-export function registerProjection(kind, policy) {
+export function registerProjection(kind: string, policy: ProjectionPolicy): void {
   if (typeof kind !== "string" || !kind) {
     throw new Error("projection kind must be a non-empty string");
   }
@@ -32,7 +48,17 @@ export function registerProjection(kind, policy) {
  * @param {object} [options.options] - 传给 policy 的额外参数
  * @returns {{ mode: string, summary: object, representative?: object, detail?: object }}
  */
-export function project({ kind, canonical, mode = "standard", options = {} }) {
+export function project({
+  kind,
+  canonical,
+  mode = "standard",
+  options = {},
+}: {
+  kind: string;
+  canonical: unknown;
+  mode?: ProjectionMode;
+  options?: Record<string, unknown>;
+}): ProjectionResult {
   if (!["compact", "standard", "audit"].includes(mode)) {
     throw new Error(`unsupported projection mode: ${mode}`);
   }
@@ -45,7 +71,7 @@ export function project({ kind, canonical, mode = "standard", options = {} }) {
   if (!summary || typeof summary !== "object" || Array.isArray(summary)) {
     throw new Error(`projection policy ${kind}.summarize() must return an object`);
   }
-  const result = { mode, summary };
+  const result: ProjectionResult = { mode, summary };
 
   if (mode === "standard" || mode === "audit") {
     if (typeof policy.chooseRepresentativeItems === "function") {
@@ -65,6 +91,6 @@ export function project({ kind, canonical, mode = "standard", options = {} }) {
 /**
  * 获取已注册的 kind 列表（用于 capabilities/debug）。
  */
-export function registeredProjectionKinds() {
+export function registeredProjectionKinds(): string[] {
   return [...POLICIES.keys()];
 }
