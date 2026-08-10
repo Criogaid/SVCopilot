@@ -239,7 +239,7 @@ const BRIDGE_POLICIES = {
 /**
  * 构建完整 policy 列表。key 带 kind 前缀，供门禁做「恰好登记一次」的计数。
  *
- * @param {object[]} tools - index.js 的 TOOLS
+ * @param {object[]} tools - tool-registry.ts 的 TOOLS
  * @returns {object[]}
  */
 export function buildSurfaceIoPolicies(

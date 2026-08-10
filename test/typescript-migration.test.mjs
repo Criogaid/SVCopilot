@@ -128,8 +128,24 @@ test("the mixed build emits every server module and preserves the MCP contract",
     (file) => file.endsWith(".js") || file.endsWith(".ts")
   );
   const emittedModules = walk(path.join(SERVER, "dist"), (file) => file.endsWith(".js"));
-  assert.equal(sourceModules.length, BASELINE.source.fileCount);
-  assert.equal(emittedModules.length, BASELINE.source.fileCount);
+  const emittedSourceMaps = walk(path.join(SERVER, "dist"), (file) => file.endsWith(".js.map"));
+  const entrySplitModules = [
+    "mcp/dispatch.ts",
+    "mcp/resources.ts",
+    "mcp/service-container.ts",
+    "mcp/tool-registry.ts",
+  ];
+  const sourcePaths = new Set(
+    sourceModules.map((file) =>
+      path.relative(path.join(SERVER, "src"), file).replace(/\\/g, "/")
+    )
+  );
+  assert.ok(entrySplitModules.every((file) => sourcePaths.has(file)));
+  assert.equal(MIGRATION.mixedBuild.baselineMigratedModuleCount, BASELINE.source.fileCount);
+  assert.equal(MIGRATION.mixedBuild.entrySplitModuleCount, entrySplitModules.length);
+  assert.equal(sourceModules.length, MIGRATION.mixedBuild.sourceModuleCount);
+  assert.equal(emittedModules.length, MIGRATION.mixedBuild.emittedJavaScriptCount);
+  assert.equal(emittedSourceMaps.length, MIGRATION.mixedBuild.sourceMapCount);
 
   const index = await import(pathToFileURL(path.join(SERVER, "dist", "index.js")));
   const { createCompactFacade } = await import(

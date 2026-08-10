@@ -1,6 +1,6 @@
 // facade 的 operation catalog。
 //
-// 唯一的 schema 来源是 index.js 的 TOOLS：这里只维护「工具 → facade 分组」的路由标签，
+// 唯一的 schema 来源是 tool-registry.ts 的 TOOLS：这里只维护「工具 → facade 分组」的路由标签，
 // 不复制任何 inputSchema。复制会立刻产生第二份需要手工同步的契约，而 catalog 的
 // 全部价值正是消除它——facade 暴露的必须与 direct tool 校验的是同一个对象。
 //
@@ -156,7 +156,7 @@ function deriveSummary(description: string | undefined): string {
 /**
  * 从完整 TOOLS 数组构建 operation catalog。
  *
- * @param {object[]} tools - index.js 的 TOOLS
+ * @param {object[]} tools - tool-registry.ts 的 TOOLS
  * @returns {{operations: Map<string, object>, facades: Map<string, object[]>}}
  */
 export function buildOperationCatalog(tools: ToolDefinition[]): {

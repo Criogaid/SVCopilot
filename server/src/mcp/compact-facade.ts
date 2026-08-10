@@ -3,7 +3,7 @@
 //
 // 三条不可让步的规则：
 //   1. facade 不实现业务逻辑。它只做「operation 名 → direct tool 名」的解析，
-//      随后交回 index.js 的同一个 dispatch 函数。
+//      随后交回 dispatch.ts 的同一个 dispatch 函数。
 //   2. facade 不放宽校验。arguments 用 direct tool 的同一个 Ajv validator 校验，
 //      因此 planRef / context guard / shared-target confirmation / dryRun /
 //      artifact projection 全部照原样生效——facade 没有能力绕过它们。
@@ -66,7 +66,7 @@ const FACADE_DESCRIPTIONS: Record<FacadeGroup, string> = {
 /**
  * 构建 compact facade。
  *
- * @param {object[]} tools - index.js 的完整 TOOLS 数组
+ * @param {object[]} tools - tool-registry.ts 的完整 TOOLS 数组
  * @returns {{
  *   tools: object[],
  *   toolNames: string[],

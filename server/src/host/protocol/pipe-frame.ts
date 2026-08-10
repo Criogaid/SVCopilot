@@ -4,7 +4,7 @@
 //   - SurfaceIoPolicy 注册表需要同一个数字来给 bridge opcode 登记 frame 上限，但它是
 //     审计用的，一条门禁禁止任何 handler 导入它——所以常量的家不能在那边。
 //   - transport-pipe.js 也不能当家：它 import node:net 和 node:events，让审计注册表
-//     和 index.js 的 limits 表为了一个整数去拉一整套 socket 实现是不划算的。
+//     和 resources.ts 的 limits 表为了一个整数去拉一整套 socket 实现是不划算的。
 //   - 因此照 response-budget.js 已经确立的形状办：零依赖叶子模块，由 transport 实现、
 //     审计注册表、public limits 表三方各自导入同一个值。
 //

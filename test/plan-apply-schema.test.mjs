@@ -152,7 +152,7 @@ import {
 
 // 跨层契约回归：规划器产出的 planRef 请求和 Artifact 内封存的 mutationRequest
 // 都必须能通过真实 MCP 服务器对下游工具公布的 inputSchema——
-// 规划器新增字段（如 target.expectedNotes）而 index.js schema 未同步时，客户端会在
+// 规划器新增字段（如 target.expectedNotes）而 tool-registry.ts schema 未同步时，客户端会在
 // 提交阶段收到 schema 拒绝，这个测试让该漂移在 npm test 就失败。
 // 服务器不带 Lua bridge 启动：sv_describe 不需要宿主连接。
 
@@ -160,6 +160,8 @@ const Ajv = AjvModule.default ?? AjvModule;
 const Q = 705600000;
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const serverScript = path.resolve(testDir, "..", "server", "dist", "index.js");
+const toolRegistrySource = path.resolve(testDir, "..", "server", "src", "mcp", "tool-registry.ts");
+const resourceRegistrySource = path.resolve(testDir, "..", "server", "src", "mcp", "resources.ts");
 
 function createStoredContext(store, notes) {
   const stored = store.create({
@@ -496,14 +498,14 @@ test("computed-pitch compare request policy owns runtime bounds and served schem
     description: "Ascending [min, max] Hz search band for autocorrelation lags.",
   });
 
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   const serviceSource = readFileSync(
     path.resolve(testDir, "..", "server", "src", "domains/pitch/computed-pitch-compare.ts"),
     "utf8"
   );
-  const toolSource = indexSource.slice(
-    indexSource.indexOf('name: "sv_compare_computed_pitch"'),
-    indexSource.indexOf('name: "sv_analyze_pitch_techniques"')
+  const toolSource = registrySource.slice(
+    registrySource.indexOf('name: "sv_compare_computed_pitch"'),
+    registrySource.indexOf('name: "sv_analyze_pitch_techniques"')
   );
   assert.match(
     toolSource,
@@ -613,14 +615,14 @@ test("bake-computed-pitch request policy owns runtime bounds and served schema",
     expectedPolicy.pitchDeltaHandlingDefault
   );
 
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   const serviceSource = readFileSync(
     path.resolve(testDir, "..", "server", "src", "domains/notes/bake-computed-pitch.ts"),
     "utf8"
   );
-  const toolSource = indexSource.slice(
-    indexSource.indexOf('name: "sv_bake_computed_pitch"'),
-    indexSource.indexOf('name: "sv_start_audition"')
+  const toolSource = registrySource.slice(
+    registrySource.indexOf('name: "sv_bake_computed_pitch"'),
+    registrySource.indexOf('name: "sv_start_audition"')
   );
   for (const property of ["coverageThreshold", "toleranceSemitone"]) {
     assert.match(
@@ -664,14 +666,14 @@ test("pitch-technique candidate limits have one runtime and schema owner", async
       "Maximum compact candidate items. Response projection only: it never changes how much of the phrase is analyzed. The full candidate set, dense reconstruction, rejected fits, and solver traces always remain in the Artifact.",
   });
 
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   const serviceSource = readFileSync(
     path.resolve(testDir, "..", "server", "src", "domains/pitch/pitch-technique-analysis.ts"),
     "utf8"
   );
-  const toolSource = indexSource.slice(
-    indexSource.indexOf('name: "sv_analyze_pitch_techniques"'),
-    indexSource.indexOf('name: "sv_plan_expression"')
+  const toolSource = registrySource.slice(
+    registrySource.indexOf('name: "sv_analyze_pitch_techniques"'),
+    registrySource.indexOf('name: "sv_plan_expression"')
   );
   for (const property of ["minimumCandidates", "maximumCandidates", "maxCandidates"]) {
     assert.match(toolSource, new RegExp(`PITCH_TECHNIQUE_ANALYSIS_DEFAULTS\\.${property}`));
@@ -735,14 +737,14 @@ test("audition-compare request policy owns runtime bounds and served schema", as
     expectedPolicy.autoRestore
   );
 
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   const serviceSource = readFileSync(
     path.resolve(testDir, "..", "server", "src", "domains/audition/audition-compare.ts"),
     "utf8"
   );
-  const toolSource = indexSource.slice(
-    indexSource.indexOf('name: "sv_audition_compare"'),
-    indexSource.indexOf('name: "sv_get_audition_compare"')
+  const toolSource = registrySource.slice(
+    registrySource.indexOf('name: "sv_audition_compare"'),
+    registrySource.indexOf('name: "sv_get_audition_compare"')
   );
   for (const property of ["repeats", "gapMs", "estimatedDurationMs", "autoRestore", "stopToleranceMs"]) {
     assert.match(
@@ -787,14 +789,14 @@ test("lyric alignment text length has one runtime and schema owner", async () =>
   const schemas = await fetchServedSchemas(["sv_align_lyrics"]);
   assert.equal(schemas.sv_align_lyrics.properties.lyrics.maxLength, 2000);
 
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   const serviceSource = readFileSync(
     path.resolve(testDir, "..", "server", "src", "domains/lyrics/lyric-align.ts"),
     "utf8"
   );
-  const toolSource = indexSource.slice(
-    indexSource.indexOf('name: "sv_align_lyrics"'),
-    indexSource.indexOf('name: "sv_analyze_phrase"')
+  const toolSource = registrySource.slice(
+    registrySource.indexOf('name: "sv_align_lyrics"'),
+    registrySource.indexOf('name: "sv_analyze_phrase"')
   );
   assert.match(toolSource, /maxLength: MAX_LYRIC_TEXT_LENGTH/);
   assert.match(serviceSource, /request\.lyrics\.length > MAX_LYRIC_TEXT_LENGTH/);
@@ -816,14 +818,14 @@ test("snapshot page-size policy owns runtime bounds and served schema", async ()
   });
   assert.equal(Object.hasOwn(schemas.sv_snapshot.properties.pageSize, "default"), false);
 
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   const serviceSource = readFileSync(
     path.resolve(testDir, "..", "server", "src", "context/snapshot.ts"),
     "utf8"
   );
-  const toolSource = indexSource.slice(
-    indexSource.indexOf('name: "sv_snapshot"'),
-    indexSource.indexOf('name: "sv_wait_for_processing"')
+  const toolSource = registrySource.slice(
+    registrySource.indexOf('name: "sv_snapshot"'),
+    registrySource.indexOf('name: "sv_wait_for_processing"')
   );
   assert.match(toolSource, /minimum: SNAPSHOT_PAGE_SIZE_POLICY\.minimum/);
   assert.match(toolSource, /maximum: SNAPSHOT_PAGE_SIZE_POLICY\.maximum/);
@@ -856,14 +858,14 @@ test("dense codec vocabularies and limits own runtime validation and served sche
   assert.deepEqual(dense.properties.columns.items.properties.type.enum, DENSE_COLUMN_TYPES);
   assert.deepEqual(dense.properties.columns.items.properties.encoding.enum, DENSE_ENCODINGS);
 
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   const serviceSource = readFileSync(
     path.resolve(testDir, "..", "server", "src", "foundation/dense-codec.ts"),
     "utf8"
   );
-  const schemaSource = indexSource.slice(
-    indexSource.indexOf("const DENSE_TABLE_SCHEMA"),
-    indexSource.indexOf("const CURVE_POINTS_INPUT_SCHEMA")
+  const schemaSource = registrySource.slice(
+    registrySource.indexOf("const DENSE_TABLE_SCHEMA"),
+    registrySource.indexOf("const CURVE_POINTS_INPUT_SCHEMA")
   );
   assert.match(schemaSource, /maxItems: DENSE_CODEC_LIMITS\.columns/);
   assert.match(schemaSource, /type: \{ enum: DENSE_COLUMN_TYPES \}/);
@@ -1035,22 +1037,22 @@ test("served note indexes enforce non-negative safe-integer bounds", async () =>
 });
 
 test("public note-index schemas have one source owner", () => {
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   const fingerprintSource = readFileSync(
     path.resolve(testDir, "..", "server", "src", "domains/notes/expected-note-fingerprint.ts"),
     "utf8"
   );
 
-  assert.equal(indexSource.match(/\bNOTE_INDEX_SCHEMA\b/g)?.length, 19);
+  assert.equal(registrySource.match(/\bNOTE_INDEX_SCHEMA\b/g)?.length, 19);
   assert.equal(fingerprintSource.match(/\bNOTE_INDEX_SCHEMA\b/g)?.length, 2);
-  assert.doesNotMatch(indexSource, /maximum:\s*9007199254740991/);
+  assert.doesNotMatch(registrySource, /maximum:\s*9007199254740991/);
 });
 
 test("occurrence ordinal schemas have one source owner", () => {
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/\.\.\.OCCURRENCE_ORDINAL_SCHEMA/g)?.length, 19);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/\.\.\.OCCURRENCE_ORDINAL_SCHEMA/g)?.length, 19);
   assert.doesNotMatch(
-    indexSource,
+    registrySource,
     /occurrence:\s*\{\s*type:\s*"integer",\s*minimum:\s*0/
   );
 });
@@ -1085,10 +1087,10 @@ test("curve read point limits have one runtime and schema owner", () => {
   assert.match(serviceSource, /PARAMETER_CURVE_READ_POLICY\.maxPoints/);
   assert.match(serviceSource, /maxPointsPolicy\.default/);
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.match(indexSource, /minimum: PARAMETER_CURVE_READ_POLICY\.maxPoints\.minimum/);
-  assert.match(indexSource, /maximum: PARAMETER_CURVE_READ_POLICY\.maxPoints\.maximum/);
-  assert.doesNotMatch(indexSource, /\.\.\.PARAMETER_CURVE_READ_POLICY\.maxPoints/);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.match(registrySource, /minimum: PARAMETER_CURVE_READ_POLICY\.maxPoints\.minimum/);
+  assert.match(registrySource, /maximum: PARAMETER_CURVE_READ_POLICY\.maxPoints\.maximum/);
+  assert.doesNotMatch(registrySource, /\.\.\.PARAMETER_CURVE_READ_POLICY\.maxPoints/);
 });
 
 test("served pitch-control schemas use the runtime operation and point budgets", async () => {
@@ -1106,9 +1108,11 @@ test("served pitch-control schemas use the runtime operation and point budgets",
   assert.equal(PITCH_CONTROL_LIMITS.curvePointsPerControl, 2000);
 });
 
-test("pitch-control public budgets have one source owner", () => {
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/\bPITCH_CONTROL_LIMITS\b/g)?.length, 5);
+test("pitch-control public budgets use the canonical owner in schemas and capabilities", () => {
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  const resourcesSource = readFileSync(resourceRegistrySource, "utf8");
+  assert.equal(registrySource.match(/\bPITCH_CONTROL_LIMITS\b/g)?.length, 4);
+  assert.equal(resourcesSource.match(/\bPITCH_CONTROL_LIMITS\b/g)?.length, 2);
 });
 
 test("pitch-gesture planner and schema use the canonical technique limits", async () => {
@@ -1124,7 +1128,7 @@ test("pitch-gesture planner and schema use the canonical technique limits", asyn
   assert.equal(vibrato.phaseRad.minimum, -6.283185307179);
   assert.equal(vibrato.phaseRad.maximum, 6.283185307179);
 
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   const plannerSource = readFileSync(
     path.resolve(testDir, "..", "server", "src", "domains/pitch/pitch-gesture-plan.ts"),
     "utf8"
@@ -1140,11 +1144,11 @@ test("pitch-gesture planner and schema use the canonical technique limits", asyn
     "utf8"
   );
   assert.match(
-    indexSource,
+    registrySource,
     /name: "sv_plan_pitch_gesture"[\s\S]*?gestures:\s*\{[\s\S]*?maxItems: TECHNIQUE_IR_MAX_TECHNIQUES/
   );
   assert.match(
-    indexSource,
+    registrySource,
     /\.\.\.PITCH_GESTURE_REQUEST_POLICY\.vibrato\.phaseRad/
   );
   assert.match(
@@ -1311,9 +1315,9 @@ test("pitch gesture request policy owns runtime validation, defaults, and served
   }
   assert.doesNotMatch(plannerSource, /PITCH_GESTURE_DEFAULTS/);
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/PITCH_GESTURE_REQUEST_POLICY/g)?.length, 34);
-  assert.doesNotMatch(indexSource, /CANONICAL_PHASE_LIMIT_RAD/);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/PITCH_GESTURE_REQUEST_POLICY/g)?.length, 34);
+  assert.doesNotMatch(registrySource, /CANONICAL_PHASE_LIMIT_RAD/);
 });
 
 test("served request cardinalities use their service runtime owners", async () => {
@@ -1337,7 +1341,7 @@ test("served request cardinalities use their service runtime owners", async () =
   assert.equal(schemas.sv_set_selection.properties.notes.maxItems, 200);
   assert.equal(schemas.sv_set_selection.properties.indexInGroup.maxItems, 200);
 
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   for (const pattern of [
     /steps:\s*\{\s*type: "array",\s*minItems: 1,\s*maxItems: MAX_WORKFLOW_STEPS/,
     /patches:\s*\{\s*type: "array",\s*minItems: 1,\s*maxItems: MAX_PATCHES/,
@@ -1346,7 +1350,7 @@ test("served request cardinalities use their service runtime owners", async () =
     /notes:\s*\{\s*type: "array",\s*minItems: 1,\s*maxItems: MAX_SELECTION_NOTE_IDS/,
     /indexInGroup:\s*\{\s*type: "array",\s*minItems: 1,\s*maxItems: MAX_SELECTION_NOTE_IDS/,
   ]) {
-    assert.match(indexSource, pattern);
+    assert.match(registrySource, pattern);
   }
 
   const runtimeOwners = [
@@ -1391,8 +1395,8 @@ test("style label length has one runtime and schema owner", () => {
     /(?:target\.label|targetLabel)\.length > STYLE_PROFILE_LABEL_POLICY\.maxLength/,
   );
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/\.\.\.STYLE_PROFILE_LABEL_POLICY/g)?.length, 1);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/\.\.\.STYLE_PROFILE_LABEL_POLICY/g)?.length, 1);
 });
 
 test("phrase-edit request cardinalities have one transaction owner", async () => {
@@ -1408,14 +1412,14 @@ test("phrase-edit request cardinalities have one transaction owner", async () =>
   assert.equal(properties.structureOperations.maxItems, 100);
   assert.equal(properties.curves.maxItems, 16);
 
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   const serviceSource = readFileSync(
     path.resolve(testDir, "..", "server", "src", "domains/notes/phrase-edit.ts"),
     "utf8"
   );
-  assert.match(indexSource, /maxItems: PHRASE_EDIT_REQUEST_LIMITS\.notePatches/);
-  assert.match(indexSource, /maxItems: PHRASE_EDIT_REQUEST_LIMITS\.structureOperations/);
-  assert.match(indexSource, /maxItems: PHRASE_EDIT_REQUEST_LIMITS\.curves/);
+  assert.match(registrySource, /maxItems: PHRASE_EDIT_REQUEST_LIMITS\.notePatches/);
+  assert.match(registrySource, /maxItems: PHRASE_EDIT_REQUEST_LIMITS\.structureOperations/);
+  assert.match(registrySource, /maxItems: PHRASE_EDIT_REQUEST_LIMITS\.curves/);
   assert.match(serviceSource, /value\.length > PHRASE_EDIT_REQUEST_LIMITS\.notePatches/);
   assert.match(
     serviceSource,
@@ -1465,8 +1469,8 @@ test("quantize options have one runtime and schema owner", () => {
     /QUANTIZE_OPTION_POLICY\.quantizeDurations\.default/
   );
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/\.\.\.QUANTIZE_OPTION_POLICY\./g)?.length, 3);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/\.\.\.QUANTIZE_OPTION_POLICY\./g)?.length, 3);
 });
 
 test("expression request policy owns runtime validation and served schema", async () => {
@@ -1499,17 +1503,17 @@ test("expression request policy owns runtime validation and served schema", asyn
     ...expectedPolicy.sampling.pointsPerQuarter,
   });
 
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   const serviceSource = readFileSync(
     path.resolve(testDir, "..", "server", "src", "domains/expression/expression-plan.ts"),
     "utf8"
   );
   assert.match(
-    indexSource,
+    registrySource,
     /maxItems: EXPRESSION_PLAN_REQUEST_POLICY\.gestures\.maxItems/
   );
   assert.equal(
-    indexSource.match(/\.\.\.EXPRESSION_PLAN_REQUEST_POLICY\.(?:constraints|sampling)\./g)?.length,
+    registrySource.match(/\.\.\.EXPRESSION_PLAN_REQUEST_POLICY\.(?:constraints|sampling)\./g)?.length,
     5
   );
   assert.match(
@@ -1562,9 +1566,9 @@ test("hairpin values have one validator, compiler, and schema owner", () => {
   assert.match(validatorSource, /HAIRPIN_AMOUNT_POLICY\[parameter\]/);
   assert.match(compilerSource, /HAIRPIN_PEAK_POLICY\.default/);
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/\.\.\.HAIRPIN_AMOUNT_POLICY\./g)?.length, 5);
-  assert.equal(indexSource.match(/\.\.\.HAIRPIN_PEAK_POLICY/g)?.length, 1);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/\.\.\.HAIRPIN_AMOUNT_POLICY\./g)?.length, 5);
+  assert.equal(registrySource.match(/\.\.\.HAIRPIN_PEAK_POLICY/g)?.length, 1);
 });
 
 test("vocal-context budget policy owns defaults, bounds, and served schema", async () => {
@@ -1582,13 +1586,13 @@ test("vocal-context budget policy owns defaults, bounds, and served schema", asy
     assert.deepEqual(budgets[name], { type: "integer", ...policy });
   }
 
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   const serviceSource = readFileSync(
     path.resolve(testDir, "..", "server", "src", "context/vocal-context.ts"),
     "utf8"
   );
   assert.equal(
-    indexSource.match(/\.\.\.VOCAL_CONTEXT_BUDGET_POLICY\./g)?.length,
+    registrySource.match(/\.\.\.VOCAL_CONTEXT_BUDGET_POLICY\./g)?.length,
     4
   );
   assert.equal(
@@ -1631,13 +1635,13 @@ test("pitch-correction request policy owns runtime validation and served schema"
     });
   }
 
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   const serviceSource = readFileSync(
     path.resolve(testDir, "..", "server", "src", "domains/pitch/pitch-correction-plan.ts"),
     "utf8"
   );
   assert.equal(
-    indexSource.match(/\.\.\.PITCH_CORRECTION_REQUEST_POLICY\.(?:evidence|regularization)\./g)?.length,
+    registrySource.match(/\.\.\.PITCH_CORRECTION_REQUEST_POLICY\.(?:evidence|regularization)\./g)?.length,
     5
   );
   assert.match(
@@ -1753,13 +1757,13 @@ test("processing wait timing has one runtime and schema owner", () => {
     if (/function\s+clampInteger\s*\(/.test(source)) offenders.push(`${file}:local-clamp`);
   }
 
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   const timeoutLiteral = /timeoutMs:\s*\{\s*type:\s*"integer",\s*minimum:\s*0,\s*maximum:\s*30000\s*\}/;
   const pollLiteral = /pollIntervalMs:\s*\{\s*type:\s*"integer",\s*minimum:\s*20,\s*maximum:\s*2000\s*\}/;
   assert.deepEqual(offenders, []);
-  assert.doesNotMatch(indexSource, timeoutLiteral);
-  assert.doesNotMatch(indexSource, pollLiteral);
-  assert.equal(indexSource.match(/\.\.\.PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES/g)?.length, 6);
+  assert.doesNotMatch(registrySource, timeoutLiteral);
+  assert.doesNotMatch(registrySource, pollLiteral);
+  assert.equal(registrySource.match(/\.\.\.PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES/g)?.length, 6);
 });
 
 test("processing wait kinds have one runtime and schema owner", async () => {
@@ -1834,13 +1838,13 @@ test("processing wait kinds have one runtime and schema owner", async () => {
   assert.equal(pitchControlSource.match(/\["none", "computedPitch"\]/g)?.length ?? 0, 0);
   assert.equal(processingPolicySource.match(/\["none", "computedPitch"\]/g)?.length, 1);
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/enum: PROCESSING_KINDS/g)?.length, 1);
-  assert.equal(indexSource.match(/enum: PROCESSING_WAIT_KINDS/g)?.length ?? 0, 0);
-  assert.equal(indexSource.match(/enum: MUTATION_PROCESSING_WAIT_KINDS/g)?.length, 4);
-  assert.equal(indexSource.match(/enum: PITCH_CONTROL_WAIT_KINDS/g)?.length, 1);
-  assert.doesNotMatch(indexSource, /\["none", "phonemes", "computedAttributes"(?:, "computedPitch")?\]/);
-  assert.doesNotMatch(indexSource, /\["none", "computedPitch"\]/);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/enum: PROCESSING_KINDS/g)?.length, 1);
+  assert.equal(registrySource.match(/enum: PROCESSING_WAIT_KINDS/g)?.length ?? 0, 0);
+  assert.equal(registrySource.match(/enum: MUTATION_PROCESSING_WAIT_KINDS/g)?.length, 4);
+  assert.equal(registrySource.match(/enum: PITCH_CONTROL_WAIT_KINDS/g)?.length, 1);
+  assert.doesNotMatch(registrySource, /\["none", "phonemes", "computedAttributes"(?:, "computedPitch")?\]/);
+  assert.doesNotMatch(registrySource, /\["none", "computedPitch"\]/);
 });
 
 test("computed-pitch sampling fields and minimums have one runtime and schema owner", async () => {
@@ -1922,28 +1926,28 @@ test("computed-pitch sampling fields and minimums have one runtime and schema ow
     /Object\.entries\(COMPUTED_PITCH_SAMPLING_POLICY\)/
   );
 
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   for (const field of COMPUTED_PITCH_SAMPLING_FIELDS) {
     assert.equal(
-      indexSource.match(new RegExp(`COMPUTED_PITCH_SAMPLING_POLICY\\.${field}\\.minimum`, "g"))
+      registrySource.match(new RegExp(`COMPUTED_PITCH_SAMPLING_POLICY\\.${field}\\.minimum`, "g"))
         ?.length,
       3,
       field
     );
   }
-  assert.equal(indexSource.match(/required: COMPUTED_PITCH_SAMPLING_FIELDS/g)?.length, 1);
-  assert.equal(indexSource.match(/RANGE_REQUEST_LIMITS\.automationParameters/g)?.length, 1);
-  assert.equal(indexSource.match(/COMPUTED_PITCH_SAMPLING_POLICY\.frames\.default/g)?.length, 1);
+  assert.equal(registrySource.match(/required: COMPUTED_PITCH_SAMPLING_FIELDS/g)?.length, 1);
+  assert.equal(registrySource.match(/RANGE_REQUEST_LIMITS\.automationParameters/g)?.length, 1);
+  assert.equal(registrySource.match(/COMPUTED_PITCH_SAMPLING_POLICY\.frames\.default/g)?.length, 1);
   for (const field of Object.keys(RANGE_PAGE_LIMITS.minimums)) {
     assert.equal(
-      indexSource.match(new RegExp(`RANGE_PAGE_LIMITS\\.minimums\\.${field}`, "g"))?.length,
+      registrySource.match(new RegExp(`RANGE_PAGE_LIMITS\\.minimums\\.${field}`, "g"))?.length,
       1,
       field
     );
   }
-  const waitToolSource = indexSource.slice(
-    indexSource.indexOf('name: "sv_wait_for_processing"'),
-    indexSource.indexOf('name: "sv_set_lyrics"')
+  const waitToolSource = registrySource.slice(
+    registrySource.indexOf('name: "sv_wait_for_processing"'),
+    registrySource.indexOf('name: "sv_set_lyrics"')
   );
   assert.match(waitToolSource, /expectedNotes:\s*{\s*type: "integer",\s*minimum: 0,/);
   assert.match(
@@ -2322,14 +2326,14 @@ test("shared-target scanning and confirmation default have one owner", () => {
   assert.deepEqual(SHARED_TARGET_CONFIRMATION_POLICY, { default: false });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   const sharedTargetSource = readFileSync(path.join(sourceDir, "context/shared-target.ts"), "utf8");
   const parameterCurveSource = readFileSync(path.join(sourceDir, "domains/pitch/parameter-curve.ts"), "utf8");
-  assert.equal(indexSource.match(/\bSHARED_TARGET_CONFIRMATION_POLICY\b/g)?.length, 8);
+  assert.equal(registrySource.match(/\bSHARED_TARGET_CONFIRMATION_POLICY\b/g)?.length, 8);
   assert.equal(sharedTargetSource.match(/function scanTargetOccurrences/g)?.length, 1);
   assert.doesNotMatch(parameterCurveSource, /function scanTargetOccurrences/);
   assert.doesNotMatch(
-    indexSource,
+    registrySource,
     /allowSharedTargetMutation:\s*\{\s*type:\s*"boolean",\s*default:\s*false/
   );
 
@@ -2939,8 +2943,8 @@ test("harmony request policy owns runtime bounds, defaults, and served schema", 
   assert.match(serviceSource, /request\.notes\.length < notesPolicy\.minItems/);
   assert.match(serviceSource, /HARMONY_REQUEST_POLICY\.lyricsMode\.default/);
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/\.\.\.HARMONY_REQUEST_POLICY\./g)?.length, 5);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/\.\.\.HARMONY_REQUEST_POLICY\./g)?.length, 5);
 });
 
 test("served schemas preserve every ordered domain vocabulary", async () => {
@@ -3033,7 +3037,7 @@ test("served schemas preserve every ordered domain vocabulary", async () => {
 });
 
 test("served domain vocabularies have one runtime owner", () => {
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   for (const owner of [
     "ANOMALY_SORT_MODES",
     "INTENT_GENRES",
@@ -3048,9 +3052,9 @@ test("served domain vocabularies have one runtime owner", () => {
     "BAKE_STRATEGIES",
     "SELECTION_OPERATIONS",
   ]) {
-    assert.match(indexSource, new RegExp(`enum: ${owner}\\b`), owner);
+    assert.match(registrySource, new RegExp(`enum: ${owner}\\b`), owner);
   }
-  assert.match(indexSource, /enum: Object\.keys\(INTENT_PRESETS\)/);
+  assert.match(registrySource, /enum: Object\.keys\(INTENT_PRESETS\)/);
 });
 
 test("harmonic window sizes have one runtime and schema owner", async () => {
@@ -3067,9 +3071,9 @@ test("harmonic window sizes have one runtime and schema owner", async () => {
   assert.match(serviceSource, /HARMONIC_WINDOW_SIZES\.(?:includes|some)\(/);
   assert.equal(serviceSource.match(/\["bar", "half_bar"\]/g)?.length, 1);
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/enum: HARMONIC_WINDOW_SIZES/g)?.length, 1);
-  assert.doesNotMatch(indexSource, /\["bar", "half_bar"\]/);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/enum: HARMONIC_WINDOW_SIZES/g)?.length, 1);
+  assert.doesNotMatch(registrySource, /\["bar", "half_bar"\]/);
 });
 
 test("historical contract: phrase analysis option schemas keep exact defaults and bounds", async () => {
@@ -3129,9 +3133,9 @@ test("phrase analysis options have one runtime and schema owner", () => {
     );
   }
 
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   assert.equal(
-    indexSource.match(/\.\.\.PHRASE_ANALYSIS_OPTION_POLICY\./g)?.length,
+    registrySource.match(/\.\.\.PHRASE_ANALYSIS_OPTION_POLICY\./g)?.length,
     5
   );
 });
@@ -3182,8 +3186,8 @@ test("phrase segmentation and gap policy have one domain owner", async () => {
   const expressionSource = readFileSync(path.join(sourceDir, "domains/expression/expression-plan.ts"), "utf8");
   assert.doesNotMatch(expressionSource, /export function segmentPhrases/);
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/\.\.\.PHRASE_GAP_QUARTER_POLICY/g)?.length, 3);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/\.\.\.PHRASE_GAP_QUARTER_POLICY/g)?.length, 3);
 });
 
 test("API search result limits have one runtime and schema owner", async () => {
@@ -3206,9 +3210,9 @@ test("API search result limits have one runtime and schema owner", async () => {
     assert.match(catalogSource, new RegExp(`API_SEARCH_LIMIT_POLICY\\.${property}`));
   }
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/API_SEARCH_LIMIT_POLICY\.minimum/g)?.length, 1);
-  assert.equal(indexSource.match(/API_SEARCH_LIMIT_POLICY\.maximum/g)?.length, 1);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/API_SEARCH_LIMIT_POLICY\.minimum/g)?.length, 1);
+  assert.equal(registrySource.match(/API_SEARCH_LIMIT_POLICY\.maximum/g)?.length, 1);
 });
 
 test("workflow modes and Undo boundaries have one runtime and schema owner", async () => {
@@ -3278,16 +3282,16 @@ test("workflow modes and Undo boundaries have one runtime and schema owner", asy
   assert.equal(serviceSource.match(/\["read", "write"\]/g)?.length, 1);
   assert.equal(serviceSource.match(/"none",\s*"before",\s*"before-and-after"/g)?.length, 1);
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/enum: WORKFLOW_MODES/g)?.length, 1);
-  assert.equal(indexSource.match(/enum: WORKFLOW_STEP_OPERATIONS/g)?.length, 1);
-  assert.equal(indexSource.match(/enum: WORKFLOW_RESULT_FORMATS/g)?.length, 1);
-  assert.equal(indexSource.match(/WORKFLOW_TIMEOUT_POLICY\.minimum/g)?.length, 1);
-  assert.equal(indexSource.match(/WORKFLOW_TIMEOUT_POLICY\.maximum/g)?.length, 1);
-  assert.equal(indexSource.match(/enum: WORKFLOW_EXPECTATION_OPERATORS/g)?.length, 1);
-  assert.equal(indexSource.match(/enum: WORKFLOW_UNDO_BOUNDARIES/g)?.length, 1);
-  assert.doesNotMatch(indexSource, /\["read", "write"\]/);
-  assert.doesNotMatch(indexSource, /\["none", "before", "before-and-after"\]/);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/enum: WORKFLOW_MODES/g)?.length, 1);
+  assert.equal(registrySource.match(/enum: WORKFLOW_STEP_OPERATIONS/g)?.length, 1);
+  assert.equal(registrySource.match(/enum: WORKFLOW_RESULT_FORMATS/g)?.length, 1);
+  assert.equal(registrySource.match(/WORKFLOW_TIMEOUT_POLICY\.minimum/g)?.length, 1);
+  assert.equal(registrySource.match(/WORKFLOW_TIMEOUT_POLICY\.maximum/g)?.length, 1);
+  assert.equal(registrySource.match(/enum: WORKFLOW_EXPECTATION_OPERATORS/g)?.length, 1);
+  assert.equal(registrySource.match(/enum: WORKFLOW_UNDO_BOUNDARIES/g)?.length, 1);
+  assert.doesNotMatch(registrySource, /\["read", "write"\]/);
+  assert.doesNotMatch(registrySource, /\["none", "before", "before-and-after"\]/);
 });
 
 test("transient intent and tail policy vocabularies have one runtime and schema owner", async () => {
@@ -3319,11 +3323,11 @@ test("transient intent and tail policy vocabularies have one runtime and schema 
   assert.equal(serviceSource.match(/\["overshoot", "preparation"\]/g)?.length, 1);
   assert.equal(serviceSource.match(/\["reject", "continuous_taper"\]/g)?.length, 1);
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/enum: TRANSIENT_INTENTS/g)?.length, 1);
-  assert.equal(indexSource.match(/enum: TRANSIENT_TAIL_POLICIES/g)?.length, 1);
-  assert.doesNotMatch(indexSource, /\["overshoot", "preparation"\]/);
-  assert.doesNotMatch(indexSource, /\["reject", "continuous_taper"\]/);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/enum: TRANSIENT_INTENTS/g)?.length, 1);
+  assert.equal(registrySource.match(/enum: TRANSIENT_TAIL_POLICIES/g)?.length, 1);
+  assert.doesNotMatch(registrySource, /\["overshoot", "preparation"\]/);
+  assert.doesNotMatch(registrySource, /\["reject", "continuous_taper"\]/);
 });
 
 test("note structure operation vocabularies have one executor and schema owner", async () => {
@@ -3366,11 +3370,11 @@ test("note structure operation vocabularies have one executor and schema owner",
   assert.doesNotMatch(phraseSource, /lyricsJoin:\s*operation\.lyricsJoin ===/);
   assert.doesNotMatch(phraseSource, /\["insert", "delete", "split", "merge"\]/);
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/enum: NOTE_STRUCTURE_OPERATION_TYPES/g)?.length, 1);
-  assert.equal(indexSource.match(/enum: NOTE_LYRICS_JOIN_POLICIES/g)?.length, 2);
-  assert.doesNotMatch(indexSource, /\["insert", "delete", "split", "merge"\]/);
-  assert.doesNotMatch(indexSource, /\["first", "concat"\]/);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/enum: NOTE_STRUCTURE_OPERATION_TYPES/g)?.length, 1);
+  assert.equal(registrySource.match(/enum: NOTE_LYRICS_JOIN_POLICIES/g)?.length, 2);
+  assert.doesNotMatch(registrySource, /\["insert", "delete", "split", "merge"\]/);
+  assert.doesNotMatch(registrySource, /\["first", "concat"\]/);
 });
 
 test("snapshot scope kinds and editable-group compatibility have one owner", async () => {
@@ -3408,10 +3412,10 @@ test("snapshot scope kinds and editable-group compatibility have one owner", asy
     assert.doesNotMatch(source, /\["selection", "group"\]/, file);
   }
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/enum: SNAPSHOT_SCOPE_KINDS/g)?.length, 1);
-  assert.equal(indexSource.match(/enum: SNAPSHOT_INCLUDE_KINDS/g)?.length, 1);
-  assert.doesNotMatch(indexSource, /\["selection", "project", "group"\]/);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/enum: SNAPSHOT_SCOPE_KINDS/g)?.length, 1);
+  assert.equal(registrySource.match(/enum: SNAPSHOT_INCLUDE_KINDS/g)?.length, 1);
+  assert.doesNotMatch(registrySource, /\["selection", "project", "group"\]/);
 });
 
 test("parameter-curve vocabularies have one runtime and schema owner", async () => {
@@ -3539,19 +3543,19 @@ test("parameter-curve vocabularies have one runtime and schema owner", async () 
   assert.match(serviceSource, /NOTE_ANCHOR_FIXED_POSITIONS/);
   assert.match(serviceSource, /NOTE_GAP_FIXED_POSITIONS/);
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/enum: CURVE_COORDINATES/g)?.length, 1);
-  assert.equal(indexSource.match(/enum: CURVE_EDIT_MODES/g)?.length, 2);
-  assert.equal(indexSource.match(/enum: CURVE_OFFSET_UNITS/g)?.length, 2);
-  assert.equal(indexSource.match(/enum: CURVE_RANGE_BOUNDARIES/g)?.length, 1);
-  assert.equal(indexSource.match(/enum: NOTE_ANCHOR_POSITIONS/g)?.length, 1);
-  assert.equal(indexSource.match(/enum: NOTE_GAP_POSITIONS/g)?.length, 1);
-  assert.doesNotMatch(indexSource, /\["local", "absolute"\]/);
-  assert.doesNotMatch(indexSource, /\["replace", "add", "scale"\]/);
-  assert.doesNotMatch(indexSource, /\["blick", "quarter", "beat"\]/);
-  assert.doesNotMatch(indexSource, /\["start", "end"\]/);
-  assert.doesNotMatch(indexSource, /\["onset", "center", "end", "ratio"\]/);
-  assert.doesNotMatch(indexSource, /\["start", "center", "end", "ratio"\]/);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/enum: CURVE_COORDINATES/g)?.length, 1);
+  assert.equal(registrySource.match(/enum: CURVE_EDIT_MODES/g)?.length, 2);
+  assert.equal(registrySource.match(/enum: CURVE_OFFSET_UNITS/g)?.length, 2);
+  assert.equal(registrySource.match(/enum: CURVE_RANGE_BOUNDARIES/g)?.length, 1);
+  assert.equal(registrySource.match(/enum: NOTE_ANCHOR_POSITIONS/g)?.length, 1);
+  assert.equal(registrySource.match(/enum: NOTE_GAP_POSITIONS/g)?.length, 1);
+  assert.doesNotMatch(registrySource, /\["local", "absolute"\]/);
+  assert.doesNotMatch(registrySource, /\["replace", "add", "scale"\]/);
+  assert.doesNotMatch(registrySource, /\["blick", "quarter", "beat"\]/);
+  assert.doesNotMatch(registrySource, /\["start", "end"\]/);
+  assert.doesNotMatch(registrySource, /\["onset", "center", "end", "ratio"\]/);
+  assert.doesNotMatch(registrySource, /\["start", "center", "end", "ratio"\]/);
 });
 
 test("parameter-curve write policy has one runtime and schema owner", async () => {
@@ -3585,13 +3589,13 @@ test("parameter-curve write policy has one runtime and schema owner", async () =
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
   const serviceSource = readFileSync(path.join(sourceDir, "domains/pitch/parameter-curve.ts"), "utf8");
-  const indexSource = readFileSync(serverScript, "utf8");
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
   assert.equal(serviceSource.match(/\bPARAMETER_CURVE_WRITE_POLICY\b/g)?.length, 4);
-  assert.equal(indexSource.match(/\bPARAMETER_CURVE_WRITE_POLICY\b/g)?.length, 4);
+  assert.equal(registrySource.match(/\bPARAMETER_CURVE_WRITE_POLICY\b/g)?.length, 4);
   assert.doesNotMatch(serviceSource, /decodedPoints\.length > 2000/);
   assert.doesNotMatch(serviceSource, /coordinate \?\? "local"/);
-  assert.doesNotMatch(indexSource, /maxItems: 2000/);
-  assert.doesNotMatch(indexSource, /default: "local"/);
+  assert.doesNotMatch(registrySource, /maxItems: 2000/);
+  assert.doesNotMatch(registrySource, /default: "local"/);
 });
 
 test("range snapshot include kinds have one runtime and schema owner", async () => {
@@ -3618,9 +3622,9 @@ test("range snapshot include kinds have one runtime and schema owner", async () 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
   const serviceSource = readFileSync(path.join(sourceDir, "context/musical-range.ts"), "utf8");
   assert.match(serviceSource, /RANGE_INCLUDE_KINDS\.filter\(/);
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/enum: RANGE_INCLUDE_KINDS/g)?.length, 1);
-  assert.doesNotMatch(indexSource, /"retakes",\s*\]/);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/enum: RANGE_INCLUDE_KINDS/g)?.length, 1);
+  assert.doesNotMatch(registrySource, /"retakes",\s*\]/);
 });
 
 test("historical contract: audition start options keep exact defaults", async () => {
@@ -3679,11 +3683,11 @@ test("audition playback statuses and start options have one runtime and schema o
     assert.match(normalizerSource, new RegExp(`AUDITION_START_REQUEST_POLICY\\.${name}`));
   }
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/enum: AUDITION_PLAYBACK_STATUSES/g)?.length, 1);
-  assert.equal(indexSource.match(/\.\.\.AUDITION_START_REQUEST_POLICY\./g)?.length, 4);
-  assert.doesNotMatch(indexSource, /AUDITION_STOP_TOLERANCE_POLICY/);
-  assert.doesNotMatch(indexSource, /\["stopped", "playing", "looping"\]/);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/enum: AUDITION_PLAYBACK_STATUSES/g)?.length, 1);
+  assert.equal(registrySource.match(/\.\.\.AUDITION_START_REQUEST_POLICY\./g)?.length, 4);
+  assert.doesNotMatch(registrySource, /AUDITION_STOP_TOLERANCE_POLICY/);
+  assert.doesNotMatch(registrySource, /\["stopped", "playing", "looping"\]/);
 });
 
 test("harmony key modes derive from the mode-to-scale runtime owner", async () => {
@@ -3700,7 +3704,7 @@ test("harmony key modes derive from the mode-to-scale runtime owner", async () =
   assert.match(serviceSource, /HARMONY_KEY_MODES = Object\.freeze\(Object\.keys\(MODE_TO_SCALE\)\)/);
   assert.match(serviceSource, /HARMONY_KEY_MODES\.(?:includes|some)\(/);
 
-  const indexSource = readFileSync(serverScript, "utf8");
-  assert.equal(indexSource.match(/enum: HARMONY_KEY_MODES/g)?.length, 1);
-  assert.doesNotMatch(indexSource, /\["major", "minor"\]/);
+  const registrySource = readFileSync(toolRegistrySource, "utf8");
+  assert.equal(registrySource.match(/enum: HARMONY_KEY_MODES/g)?.length, 1);
+  assert.doesNotMatch(registrySource, /\["major", "minor"\]/);
 });

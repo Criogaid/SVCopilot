@@ -3,7 +3,7 @@ import { isPlainRecord } from "../contracts/value-shape.js";
 //
 // 这个工厂此前在 44 个模块里各抄一份，并且抄出了两套互不兼容的行为：
 //
-//   1. 9 份把 code 拼进 message（`[${code}] ${message}`），35 份不拼。而 index.js
+//   1. 9 份把 code 拼进 message（`[${code}] ${message}`），35 份不拼。而 dispatch.ts
 //      的错误编码同时上报 `error.code` 与 `error.message`，于是前一类在 surface 上
 //      把同一个 code 说了两遍：
 //        code: "ARTIFACT_NOT_FOUND"
