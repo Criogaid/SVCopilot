@@ -9,15 +9,22 @@ import {
   lookupMandarinReading,
   MANDARIN_READING_DATA,
 } from "./mandarin-reading-data.js";
-import { blickToMusical } from "../../foundation/musical-time.js";
+import { blickToMusical, type MeterMark } from "../../foundation/musical-time.js";
 import { REPRESENTATIVE_LIST_MAX_ITEMS } from "../../foundation/response-budget.js";
 import { ServiceTiming } from "../../foundation/service-timing.js";
 import {
   analyzeVocalEventSequence,
   isBreathEventLyrics as isBreathLyrics,
 } from "../../contracts/vocal-event-semantics.js";
-import { unknownContextError } from "../../context/snapshot.js";
-import { selectOccurrenceByOrdinal } from "../../context/scope-source.js";
+import {
+  unknownContextError,
+  type SnapshotEntry,
+  type SnapshotStore,
+} from "../../context/snapshot.js";
+import {
+  selectOccurrenceByOrdinal,
+  type RangeOccurrence,
+} from "../../context/scope-source.js";
 import { codedError } from "../../foundation/coded-error.js";
 import { assertKnownKeys } from "../../contracts/assert-known-keys.js";
 import { isRecord } from "../../contracts/value-shape.js";
@@ -43,7 +50,7 @@ export const PROSODY_CHECKS = Object.freeze([
   "stressAlignment",
   "mandarinReading",
   "phonemeCoverage",
-]);
+] as const);
 
 const LONG_BREATH_QUARTERS = 2;
 
@@ -63,19 +70,100 @@ const PROVENANCE = Object.freeze({
   perception: "human_only",
 });
 
+type ProsodyCheck = (typeof PROSODY_CHECKS)[number];
+type Severity = "error" | "warning" | "info";
+type Warning = { code: string; message: string; [key: string]: unknown };
+
+interface ProsodyFingerprint extends Record<string, unknown> {
+  indexInGroup: number;
+  lyrics: string | null;
+  phonemesOverride?: string | null;
+  languageOverride?: string | null;
+  pitch: number;
+  onsetBlick: number;
+  durationBlick: number;
+}
+
+interface ProsodyOccurrence extends RangeOccurrence {
+  noteFingerprints: ProsodyFingerprint[];
+  processing?: unknown;
+  timeOffsetBlick?: number;
+}
+
+interface ProsodyContext extends Record<string, unknown> {
+  kind: "range";
+  occurrences: unknown[];
+  quarterBlick: number;
+  meterMarks?: unknown;
+}
+
+type ProsodyStored = SnapshotEntry & { context: ProsodyContext };
+
+interface ProsodyNote extends Record<string, unknown> {
+  indexInGroup: number;
+  lyrics: string | null;
+  phonemesOverride: string;
+  languageOverride: string;
+  pitch: number;
+  absOnsetBlick: number;
+  durationBlick: number;
+}
+
+interface ProsodyLoaded {
+  stored: ProsodyStored;
+  occurrence: ProsodyOccurrence;
+  ordinal: number;
+  notes: ProsodyNote[];
+  quarterBlick: number;
+  meterMarks: MeterMark[] | null;
+}
+
+interface ValidateInput {
+  contextId: string;
+  occurrence?: number;
+  checks: Set<ProsodyCheck>;
+}
+
+interface ProsodyIssueDraft extends Record<string, unknown> {
+  kind: string;
+  severity: Severity;
+  confidence: string;
+  message: string;
+  suggestion: string;
+  notes?: Array<number | ProsodyNote>;
+  lyrics?: unknown;
+}
+
+interface ProsodyIssue extends ProsodyIssueDraft {
+  notes: number[];
+  lyrics: unknown;
+  startBlick: number;
+}
+
+type Coverage = Record<string, unknown>;
+type ProsodyTimings = ReturnType<ServiceTiming["finish"]>;
+
+interface ProsodyServiceOptions {
+  store?: SnapshotStore;
+  now?: () => number;
+}
+
 export class LyricProsodyService {
-  constructor({ store, now = () => Date.now() } = {}) {
+  readonly store: SnapshotStore;
+  readonly now: () => number;
+
+  constructor({ store, now = () => Date.now() }: ProsodyServiceOptions = {}) {
     if (!store) throw new Error("LyricProsodyService requires the shared SnapshotStore");
     this.store = store;
     this.now = now;
   }
 
-  async validate(request = {}) {
+  async validate(request: unknown = {}) {
     const timer = new ServiceTiming({ now: this.now, phaseNames: ["loadMs", "checkMs"] });
     const input = normalizeValidateRequest(request);
     // 纯内存服务：不进入协调器；coordinatorQueueMs/operationMs 恒 0，如实报告。
     timer.requestCoordinator();
-    const warnings = [];
+    const warnings: Warning[] = [];
     const loaded = await timer.measure("loadMs", async () =>
       resolveValidateSource(this.store, input)
     );
@@ -88,23 +176,74 @@ export class LyricProsodyService {
 
 // ---------- 上下文解析（与 phrase-analysis 同模式） ----------
 
-function resolveValidateSource(store, input) {
+function isProsodyFingerprint(value: unknown): value is ProsodyFingerprint {
+  return isRecord(value)
+    && typeof value.indexInGroup === "number"
+    && (typeof value.lyrics === "string" || value.lyrics === null)
+    && (
+      value.phonemesOverride === undefined
+      || value.phonemesOverride === null
+      || typeof value.phonemesOverride === "string"
+    )
+    && (
+      value.languageOverride === undefined
+      || value.languageOverride === null
+      || typeof value.languageOverride === "string"
+    )
+    && typeof value.pitch === "number"
+    && typeof value.onsetBlick === "number"
+    && typeof value.durationBlick === "number";
+}
+
+function isProsodyOccurrence(value: unknown): value is ProsodyOccurrence {
+  return isRecord(value)
+    && Array.isArray(value.noteFingerprints)
+    && value.noteFingerprints.every(isProsodyFingerprint)
+    && (value.timeOffsetBlick === undefined || typeof value.timeOffsetBlick === "number");
+}
+
+function hasCapturedFingerprints(value: unknown): boolean {
+  return isRecord(value)
+    && Array.isArray(value.noteFingerprints)
+    && value.noteFingerprints.length > 0;
+}
+
+function isProsodyContext(value: unknown): value is ProsodyContext {
+  return isRecord(value)
+    && value.kind === "range"
+    && Array.isArray(value.occurrences)
+    && typeof value.quarterBlick === "number";
+}
+
+function isMeterMark(value: unknown): value is MeterMark {
+  return isRecord(value)
+    && typeof value.position === "number"
+    && typeof value.positionBlick === "number"
+    && typeof value.numerator === "number"
+    && typeof value.denominator === "number";
+}
+
+function resolveValidateSource(
+  store: SnapshotStore,
+  input: ValidateInput
+): ProsodyLoaded {
   const stored = store.get(input.contextId);
   if (!stored) {
     throw unknownContextError(store, input.contextId);
   }
-  if (stored.context?.kind !== "range") {
+  const context: unknown = stored.context;
+  if (!isProsodyContext(context)) {
     throw codedError(
       "INVALID_CONTEXT",
       'sv_validate_lyrics_prosody needs a range context from sv_snapshot_range with include ["notes"]'
     );
   }
-  const { occurrence, ordinal } = selectOccurrenceByOrdinal(
-    stored.context.occurrences,
+  const prosodyStored: ProsodyStored = { ...stored, context };
+  const { occurrence: selectedOccurrence, ordinal } = selectOccurrenceByOrdinal(
+    context.occurrences,
     input.occurrence,
     {
-      eligible: (item) =>
-        Array.isArray(item.noteFingerprints) && item.noteFingerprints.length > 0,
+      eligible: hasCapturedFingerprints,
       noneCode: "NOTES_NOT_CAPTURED",
       noneMessage:
         'sv_validate_lyrics_prosody needs note fingerprints; re-run sv_snapshot_range with include ["notes"]',
@@ -112,7 +251,11 @@ function resolveValidateSource(store, input) {
         "range context has multiple occurrences with notes; pass one occurrence ordinal",
     }
   );
-  const quarterBlick = stored.context.quarterBlick;
+  if (!isProsodyOccurrence(selectedOccurrence)) {
+    throw codedError("INVALID_CONTEXT", "selected occurrence has malformed note fingerprints");
+  }
+  const occurrence = selectedOccurrence;
+  const quarterBlick = context.quarterBlick;
   if (!Number.isSafeInteger(quarterBlick) || quarterBlick <= 0) {
     throw codedError("INVALID_CONTEXT", "context is missing a usable SV.QUARTER timebase");
   }
@@ -135,20 +278,26 @@ function resolveValidateSource(store, input) {
     );
   }
   return {
-    stored,
+    stored: prosodyStored,
     occurrence,
     ordinal,
     notes,
     quarterBlick,
-    meterMarks: stored.context.meterMarks ?? null,
+    meterMarks: Array.isArray(context.meterMarks) && context.meterMarks.every(isMeterMark)
+      ? context.meterMarks
+      : null,
   };
 }
 
 // ---------- 检查执行 ----------
 
-function runChecks(loaded, input, warnings) {
-  const issues = [];
-  const coverage = {};
+function runChecks(
+  loaded: ProsodyLoaded,
+  input: ValidateInput,
+  warnings: Warning[]
+): { issues: ProsodyIssue[]; coverage: Coverage } {
+  const issues: ProsodyIssue[] = [];
+  const coverage: Coverage = {};
   if (input.checks.has("breath")) checkBreath(loaded, issues);
   if (input.checks.has("specialLyricChains")) checkSpecialLyricChains(loaded, issues);
   if (input.checks.has("japaneseMora")) checkJapaneseMora(loaded, issues);
@@ -164,7 +313,7 @@ function runChecks(loaded, input, warnings) {
     coverage.phonemeCoverage = checkPhonemeCoverage(loaded, issues, warnings);
   }
   // 稳定输出顺序：severity（error > warning > info）内按乐谱时间序。
-  const severityRank = { error: 0, warning: 1, info: 2 };
+  const severityRank: Record<Severity, number> = { error: 0, warning: 1, info: 2 };
   issues.sort(
     (left, right) =>
       severityRank[left.severity] - severityRank[right.severity] ||
@@ -173,26 +322,36 @@ function runChecks(loaded, input, warnings) {
   return { issues, coverage };
 }
 
-function pushIssue(issues, note, issue) {
+function pushIssue(
+  issues: ProsodyIssue[],
+  note: ProsodyNote,
+  issue: ProsodyIssueDraft
+): void {
   issues.push({
     ...issue,
     notes: (issue.notes ?? [note]).map((item) =>
-      Number.isSafeInteger(item) ? item : item.indexInGroup
+      typeof item === "number" ? item : item.indexInGroup
     ),
     lyrics: issue.lyrics ?? note.lyrics,
     startBlick: note.absOnsetBlick,
   });
 }
 
-function checkSpecialLyricChains(loaded, issues) {
+function checkSpecialLyricChains(loaded: ProsodyLoaded, issues: ProsodyIssue[]): void {
   const sequence = analyzeVocalEventSequence(
     loaded.notes.map((note) => ({ ...note, phonemes: note.phonemesOverride }))
   );
   for (const issue of sequence.issues) {
+    const severity: Severity = issue.severity === "error" || issue.severity === "info"
+      ? issue.severity
+      : "warning";
     issues.push({
       ...issue,
+      severity,
       // 共享模块回传的是本模块传入的 note 对象；对外身份是组内 index（§3.1）。
-      notes: (issue.notes ?? []).map((item) => item.indexInGroup),
+      notes: (issue.notes ?? []).flatMap((item) =>
+        typeof item.indexInGroup === "number" ? [item.indexInGroup] : []
+      ),
       kind: issue.code.toLowerCase(),
       confidence: specialLyricIssueConfidence(issue.code),
       suggestion: specialLyricIssueSuggestion(issue.code),
@@ -200,7 +359,7 @@ function checkSpecialLyricChains(loaded, issues) {
   }
 }
 
-function specialLyricIssueConfidence(code) {
+function specialLyricIssueConfidence(code: string): string {
   if (code === "SYLLABLE_CHAIN_GAP") return "host_observed";
   return code === "STANDALONE_APOSTROPHE_UNCALIBRATED" ||
     code === "SUSPICIOUS_SPECIAL_LYRIC_VARIANT" ||
@@ -209,7 +368,7 @@ function specialLyricIssueConfidence(code) {
     : "official_contract";
 }
 
-function specialLyricIssueSuggestion(code) {
+function specialLyricIssueSuggestion(code: string): string {
   if (code === "ORPHAN_PLUS" || code === "ORPHAN_PHONATION_CONTINUATION") {
     return "repair the continuation chain with sv_patch_notes or sv_restructure_notes.";
   }
@@ -221,7 +380,7 @@ function specialLyricIssueSuggestion(code) {
 
 // 1. breath：官方 br 事件不应带 language/phonemes override（override 是可疑残留）；
 //    异常长换气只提示不判错。
-function checkBreath(loaded, issues) {
+function checkBreath(loaded: ProsodyLoaded, issues: ProsodyIssue[]): void {
   for (const note of loaded.notes) {
     if (!isBreathLyrics(note.lyrics)) continue;
     if (note.languageOverride !== "" || note.phonemesOverride !== "") {
@@ -252,7 +411,7 @@ function checkBreath(loaded, issues) {
 
 // 2. japaneseMora：一个音符的歌词切出多个 mora → 需要拆分（唱歌中一 mora 一音符）；
 //    小假名起头的歌词无法独立发音。
-function checkJapaneseMora(loaded, issues) {
+function checkJapaneseMora(loaded: ProsodyLoaded, issues: ProsodyIssue[]): void {
   for (const note of loaded.notes) {
     const rawLyrics = typeof note.lyrics === "string" ? note.lyrics : "";
     const lyrics = rawLyrics.trim();
@@ -292,7 +451,7 @@ function checkJapaneseMora(loaded, issues) {
 
 // 3. englishSyllables：词的启发式音节数 n 应跟随 n-1 个 "+" 续拍音符。
 //    计数本身 ~85-90% 准确（provenance 已声明），偏差只报 warning。
-function checkEnglishSyllables(loaded, issues) {
+function checkEnglishSyllables(loaded: ProsodyLoaded, issues: ProsodyIssue[]): void {
   for (let index = 0; index < loaded.notes.length; index += 1) {
     const note = loaded.notes[index];
     const rawLyrics = typeof note.lyrics === "string" ? note.lyrics : "";
@@ -325,7 +484,7 @@ function checkEnglishSyllables(loaded, issues) {
 }
 
 // 4. languageConsistency：歌词字符类别与 languageOverride 冲突。
-function checkLanguageConsistency(loaded, issues) {
+function checkLanguageConsistency(loaded: ProsodyLoaded, issues: ProsodyIssue[]): void {
   for (const note of loaded.notes) {
     const rawLyrics = typeof note.lyrics === "string" ? note.lyrics : "";
     const lyrics = rawLyrics.trim();
@@ -361,7 +520,11 @@ function checkLanguageConsistency(loaded, issues) {
 
 // 5. stressAlignment：多音节英语词首音节假设重读（无词典），与拍强比对。
 //    强拍=每小节第 1 拍；次强=中拍（4/4 的第 3 拍、6/8 的第 4 拍）。只发 info。
-function checkStressAlignment(loaded, issues, warnings) {
+function checkStressAlignment(
+  loaded: ProsodyLoaded,
+  issues: ProsodyIssue[],
+  warnings: Warning[]
+): Record<string, unknown> {
   if (!Array.isArray(loaded.meterMarks) || loaded.meterMarks.length === 0) {
     warnings.push({
       code: "METER_NOT_CAPTURED",
@@ -394,15 +557,19 @@ function checkStressAlignment(loaded, issues, warnings) {
   return { status: "checked", checkedWords };
 }
 
-function strongBeatsFor(numerator) {
+function strongBeatsFor(numerator: number): Set<number> {
   // 每小节第 1 拍恒强；偶数拍号加中拍（4/4→3，6/8→4）。奇数拍号只认 downbeat，不猜分组。
-  const strong = new Set([1]);
+  const strong = new Set<number>([1]);
   if (numerator >= 4 && numerator % 2 === 0) strong.add(numerator / 2 + 1);
   return strong;
 }
 
 // 6. mandarinReading：读回宿主 G2P，只把精确命中的 X-SAMPA 转成无调拼音供人工确认。
-function checkMandarinReading(loaded, issues, warnings) {
+function checkMandarinReading(
+  loaded: ProsodyLoaded,
+  issues: ProsodyIssue[],
+  warnings: Warning[]
+): Record<string, unknown> {
   const candidates = loaded.notes.filter((note) => isMandarinReadingCandidate(note.lyrics));
   const baseCoverage = {
     candidateNotes: candidates.length,
@@ -510,7 +677,11 @@ function checkMandarinReading(loaded, issues, warnings) {
 
 // 7. phonemeCoverage：只报旋律词音符的空音素；br 与 "-"/"+" 的空音素合法（§5.4）。
 //    processing 是快照时状态，可能滞后于当前宿主，provenance 已声明。
-function checkPhonemeCoverage(loaded, issues, warnings) {
+function checkPhonemeCoverage(
+  loaded: ProsodyLoaded,
+  issues: ProsodyIssue[],
+  warnings: Warning[]
+): Record<string, unknown> {
   const processing = loaded.occurrence.processing;
   if (!isRecord(processing) || !isRecord(processing.phonemeCoverage)) {
     appendWarningOnce(warnings, {
@@ -520,8 +691,14 @@ function checkPhonemeCoverage(loaded, issues, warnings) {
     });
     return { status: "not_captured" };
   }
-  const emptyIndices = new Set(processing.phonemeCoverage.emptyNoteIndices ?? []);
-  const flagged = [];
+  const rawEmptyNoteIndices = processing.phonemeCoverage.emptyNoteIndices;
+  const emptyNoteIndices = Array.isArray(rawEmptyNoteIndices)
+    ? rawEmptyNoteIndices.filter(
+        (item): item is number => typeof item === "number" && Number.isSafeInteger(item)
+      )
+    : [];
+  const emptyIndices = new Set<number>(emptyNoteIndices);
+  const flagged: ProsodyNote[] = [];
   for (const note of loaded.notes) {
     if (!emptyIndices.has(note.indexInGroup)) continue;
     const rawLyrics = typeof note.lyrics === "string" ? note.lyrics : "";
@@ -543,15 +720,22 @@ function checkPhonemeCoverage(loaded, issues, warnings) {
     status: processing.state === "pending" ? "captured_pending" : "captured",
     processingState: processing.state,
     flaggedNotes: flagged.length,
-    legitimatelyEmpty: (processing.phonemeCoverage.emptyNoteIndices ?? []).length - flagged.length,
+    legitimatelyEmpty: emptyNoteIndices.length - flagged.length,
   };
 }
 
 // ---------- 响应组装 ----------
 
-function buildValidateResponse(loaded, input, issues, coverage, warnings, timings) {
-  const counts = { error: 0, warning: 0, info: 0 };
-  const byKind = Object.create(null);
+function buildValidateResponse(
+  loaded: ProsodyLoaded,
+  input: ValidateInput,
+  issues: ProsodyIssue[],
+  coverage: Coverage,
+  warnings: Warning[],
+  timings: ProsodyTimings
+) {
+  const counts: Record<Severity, number> = { error: 0, warning: 0, info: 0 };
+  const byKind: Record<string, number> = Object.create(null);
   for (const issue of issues) {
     counts[issue.severity] += 1;
     byKind[issue.kind] = (byKind[issue.kind] ?? 0) + 1;
@@ -592,29 +776,34 @@ function buildValidateResponse(loaded, input, issues, coverage, warnings, timing
 
 // ---------- 请求校验 ----------
 
-function normalizeValidateRequest(request) {
+function isProsodyCheck(value: unknown): value is ProsodyCheck {
+  return PROSODY_CHECKS.some((candidate) => candidate === value);
+}
+
+function normalizeValidateRequest(request: unknown): ValidateInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(request, ["contextId", "occurrence", "checks"], "request");
   if (typeof request.contextId !== "string" || request.contextId.length === 0) {
     throw codedError("INVALID_ARGUMENTS", "contextId must be a non-empty string");
   }
+  const occurrence = request.occurrence;
   if (
-    request.occurrence !== undefined &&
-    (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0)
+    occurrence !== undefined
+    && (typeof occurrence !== "number" || !Number.isSafeInteger(occurrence) || occurrence < 0)
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",
       "occurrence must be a non-negative occurrence ordinal when provided"
     );
   }
-  let checks;
+  let checks: Set<ProsodyCheck>;
   if (request.checks === undefined) {
     checks = new Set(PROSODY_CHECKS);
   } else {
     if (
       !Array.isArray(request.checks) ||
       request.checks.length === 0 ||
-      !request.checks.every((item) => PROSODY_CHECKS.includes(item))
+      !request.checks.every(isProsodyCheck)
     ) {
       throw codedError(
         "INVALID_ARGUMENTS",
@@ -625,7 +814,7 @@ function normalizeValidateRequest(request) {
   }
   return {
     contextId: request.contextId,
-    occurrence: request.occurrence,
+    occurrence,
     checks,
   };
 }

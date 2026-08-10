@@ -1,5 +1,9 @@
 import { canonicalHashHex } from "../../foundation/canonical-json.js";
-import { artifactReference, planReference } from "../../artifacts/artifact-store.js";
+import {
+  artifactReference,
+  planReference,
+  type ArtifactStore,
+} from "../../artifacts/artifact-store.js";
 import { buildPlanArtifact } from "../../execution/plan-reference.js";
 
 import { ServiceTiming } from "../../foundation/service-timing.js";
@@ -9,8 +13,17 @@ import {
   analyzeVocalEventSequence,
   classifyVocalEvent,
 } from "../../contracts/vocal-event-semantics.js";
-import { selectOccurrenceByOrdinal } from "../../context/scope-source.js";
-import { unknownContextError } from "../../context/snapshot.js";
+import {
+  selectOccurrenceByOrdinal,
+  type RangeContext,
+  type RangeOccurrence,
+  type ScopeStoreEntry,
+} from "../../context/scope-source.js";
+import {
+  unknownContextError,
+  type SnapshotEntry,
+  type SnapshotStore,
+} from "../../context/snapshot.js";
 import { codedError } from "../../foundation/coded-error.js";
 import { ContinuationIdentityStore } from "../../context/continuation-identity-store.js";
 import { assertKnownKeys } from "../../contracts/assert-known-keys.js";
@@ -35,7 +48,7 @@ export const ALIGN_LANGUAGES = Object.freeze([
   "english",
   "mandarin",
   "cantonese",
-]);
+] as const);
 export const MAX_LYRIC_TEXT_LENGTH = 2_000;
 
 const PROVENANCE = Object.freeze({
@@ -56,8 +69,150 @@ const SMALL_KANA = new Set([..."ぁぃぅぇぉゃゅょゎァィゥェォャュ
 const STANDALONE_KANA = new Set([..."っンんッー"]);
 const STANDARD_ALIGNMENT_ITEMS = 50;
 
+type AlignLanguage = (typeof ALIGN_LANGUAGES)[number];
+type Warning = { code: string; message: string; [key: string]: unknown };
+type AlignmentRole = "word" | "breath" | "continuation" | "mora" | "syllable" | "kanji";
+type CharacterKind = "separator" | "latin" | "kana" | "cjk" | "other";
+
+interface AlignFingerprint extends Record<string, unknown> {
+  indexInGroup: number;
+  onsetBlick: number;
+  durationBlick: number;
+  pitch: number;
+  lyrics: string | null;
+  languageOverride?: string | null;
+  detuneCents: number;
+}
+
+interface AlignOccurrence extends RangeOccurrence {
+  trackIndex?: number;
+  groupIndex?: number;
+  targetGroupUuid?: string | null;
+  groupNoteCount?: number;
+  sharedTargetOccurrences?: number[];
+  noteFingerprints: AlignFingerprint[];
+}
+
+interface AlignContext extends RangeContext {
+  occurrences: AlignOccurrence[];
+}
+
+type AlignStored = SnapshotEntry & ScopeStoreEntry & { context: AlignContext };
+
+interface AlignNote {
+  indexInGroup: number;
+  onsetBlick: number;
+  durationBlick: number;
+  lyrics: string | null;
+  languageOverride: string;
+}
+
+interface AlignInput {
+  contextId: string;
+  occurrence?: number;
+  lyrics: string;
+  language: AlignLanguage;
+  startNote?: number;
+  setLanguageOverride: boolean;
+}
+
+interface AlignLoaded {
+  stored: AlignStored;
+  occurrence: AlignOccurrence;
+  occurrenceOrdinal: number;
+  notes: AlignNote[];
+  startIndex: number;
+}
+
+interface RawAlignToken {
+  kind: AlignmentRole;
+  text: string;
+  language: string | null;
+  confidence: string;
+  syllables?: number;
+  needsReview?: boolean;
+}
+
+interface AlignToken extends RawAlignToken {
+  index: number;
+  semanticRole: string;
+  semanticEvidence: string;
+}
+
+interface LyricUnit {
+  token: AlignToken;
+  text: string;
+  role: AlignmentRole;
+  semanticRole: string;
+  semanticEvidence: string;
+}
+
+interface PerNoteUnit {
+  tokenIndex: number;
+  role: AlignmentRole;
+  semanticRole: string;
+  semanticEvidence: string;
+  word?: string;
+  syllables?: number;
+  chainHeadNote?: number | null;
+  syllableOrdinal?: number | null;
+  continuationValid?: boolean | null;
+}
+
+interface PerNoteAlignment {
+  indexInGroup: number;
+  currentLyrics: string | null;
+  plannedLyrics: string;
+  unit: PerNoteUnit;
+  languageOverride: { current: string; planned: string };
+  confidence: string;
+  needsReview?: boolean;
+  changed: boolean;
+}
+
+interface AlignmentMap {
+  units: LyricUnit[];
+  perNote: PerNoteAlignment[];
+  unassignedUnits: Array<Record<string, unknown>>;
+  unfilledNotes: Array<{ note: number; currentLyrics: string | null }>;
+  assignedCount: number;
+}
+
+interface ContinuationIdentity {
+  targetGroupUuid: string;
+  startNoteIndexInGroup: number;
+  noteStructureDigest: string;
+  contextId: string;
+}
+
+interface AlignServiceOptions {
+  store?: SnapshotStore;
+  now?: () => number;
+  artifactStore?: ArtifactStore | null;
+  sessionId?: string | null;
+}
+
+interface AlignResponseOptions {
+  artifactStore?: ArtifactStore | null;
+  sessionId?: string | null;
+}
+
+type AlignTimings = ReturnType<ServiceTiming["finish"]>;
+type AlignmentDetailRef = ReturnType<typeof artifactReference>;
+
 export class LyricAlignService {
-  constructor({ store, now = () => Date.now(), artifactStore = null, sessionId = null } = {}) {
+  readonly store: SnapshotStore;
+  readonly now: () => number;
+  readonly artifactStore: ArtifactStore | null;
+  readonly sessionId: string | null;
+  readonly continuationIdentities: ContinuationIdentityStore<ContinuationIdentity>;
+
+  constructor({
+    store,
+    now = () => Date.now(),
+    artifactStore = null,
+    sessionId = null,
+  }: AlignServiceOptions = {}) {
     if (!store) throw new Error("LyricAlignService requires the shared SnapshotStore");
     this.store = store;
     this.now = now;
@@ -66,7 +221,7 @@ export class LyricAlignService {
     this.continuationIdentities = new ContinuationIdentityStore({ now });
   }
 
-  async align(request = {}) {
+  async align(request: unknown = {}) {
     const timer = new ServiceTiming({
       now: this.now,
       phaseNames: ["loadMs", "tokenizeMs", "mapMs"],
@@ -74,7 +229,7 @@ export class LyricAlignService {
     const input = normalizeAlignRequest(request);
     // 纯内存服务：不进入协调器；coordinatorQueueMs/operationMs 恒 0，如实报告。
     timer.requestCoordinator();
-    const warnings = [];
+    const warnings: Warning[] = [];
     this.continuationIdentities.prune();
     const loaded = await timer.measure("loadMs", async () =>
       resolveAlignSource(this.store, input, warnings, this.continuationIdentities)
@@ -100,23 +255,64 @@ export class LyricAlignService {
 
 // 续跑身份使用轨道/引用位置与目标 UUID；对外 occurrence 仍是当前 Context 的 ordinal。
 // 位置后缀只负责寻找候选；必须再通过服务签发的短期记录校验 target UUID 与音符结构。
-function resolveAlignSource(store, input, warnings, continuationIdentities) {
+function isAlignFingerprint(value: unknown): value is AlignFingerprint {
+  return isRecord(value)
+    && typeof value.indexInGroup === "number"
+    && typeof value.onsetBlick === "number"
+    && typeof value.durationBlick === "number"
+    && typeof value.pitch === "number"
+    && (typeof value.lyrics === "string" || value.lyrics === null)
+    && (
+      value.languageOverride === undefined
+      || value.languageOverride === null
+      || typeof value.languageOverride === "string"
+    )
+    && typeof value.detuneCents === "number";
+}
+
+function isAlignOccurrence(value: unknown): value is AlignOccurrence {
+  return isRecord(value)
+    && Array.isArray(value.noteFingerprints)
+    && value.noteFingerprints.every(isAlignFingerprint);
+}
+
+function isAlignContext(value: unknown): value is AlignContext {
+  return isRecord(value)
+    && value.kind === "range"
+    && Array.isArray(value.occurrences)
+    && value.occurrences.every(isAlignOccurrence);
+}
+
+function hasCapturedFingerprints(value: unknown): boolean {
+  return isRecord(value)
+    && Array.isArray(value.noteFingerprints)
+    && value.noteFingerprints.length > 0;
+}
+
+function resolveAlignSource(
+  store: SnapshotStore,
+  input: AlignInput,
+  warnings: Warning[],
+  continuationIdentities: ContinuationIdentityStore<ContinuationIdentity>
+): AlignLoaded {
   const stored = store.get(input.contextId);
   if (!stored) {
     throw unknownContextError(store, input.contextId);
   }
-  if (stored.context?.kind !== "range") {
+  const context: unknown = stored.context;
+  if (!isAlignContext(context)) {
     throw codedError(
       "INVALID_CONTEXT",
       'sv_align_lyrics needs a range context from sv_snapshot_range with include ["notes"]'
     );
   }
-  const { occurrence, ordinal } = selectOccurrenceByOrdinal(
-    stored.context.occurrences,
+  const alignStored: AlignStored = { ...stored, context };
+  const occurrences: AlignOccurrence[] = context.occurrences;
+  const { occurrence: selectedOccurrence, ordinal } = selectOccurrenceByOrdinal(
+    occurrences,
     input.occurrence,
     {
-      eligible: (item) =>
-        Array.isArray(item.noteFingerprints) && item.noteFingerprints.length > 0,
+      eligible: hasCapturedFingerprints,
       noneCode: "NOTES_NOT_CAPTURED",
       noneMessage:
         'sv_align_lyrics needs note fingerprints; re-run sv_snapshot_range with include ["notes"]',
@@ -127,32 +323,42 @@ function resolveAlignSource(store, input, warnings, continuationIdentities) {
         'the selected occurrence has no note fingerprints; re-run sv_snapshot_range with include ["notes"]',
     }
   );
-  let reanchoredIdentity = null;
+  if (!isAlignOccurrence(selectedOccurrence)) {
+    throw codedError("INVALID_CONTEXT", "selected occurrence has malformed note fingerprints");
+  }
+  const occurrence = selectedOccurrence;
+  let reanchoredIdentity: ContinuationIdentity | null = null;
   const identity = continuationIdentities.get(
     continuationIdentityKey(occurrence, input.startNote)
   );
   if (identity && identity.contextId !== stored.contextId) {
     if (occurrence.targetGroupUuid !== identity.targetGroupUuid) {
-      const error = codedError(
-        "STALE_CONTEXT",
-        `continuation target changed: expected group UUID ${identity.targetGroupUuid}, observed ${occurrence.targetGroupUuid}; re-snapshot and re-plan`
+      throw Object.assign(
+        codedError(
+          "STALE_CONTEXT",
+          `continuation target changed: expected group UUID ${identity.targetGroupUuid}, observed ${occurrence.targetGroupUuid}; re-snapshot and re-plan`
+        ),
+        {
+          expectedGroupUuid: identity.targetGroupUuid,
+          observedGroupUuid: occurrence.targetGroupUuid,
+        }
       );
-      error.expectedGroupUuid = identity.targetGroupUuid;
-      error.observedGroupUuid = occurrence.targetGroupUuid;
-      throw error;
     }
     const observedStructureDigest = noteStructureDigest(
       occurrence.noteFingerprints,
       identity.startNoteIndexInGroup
     );
     if (observedStructureDigest !== identity.noteStructureDigest) {
-      const error = codedError(
-        "STALE_CONTEXT",
-        "continuation start note or following note-structure fingerprint changed; re-snapshot and re-plan"
+      throw Object.assign(
+        codedError(
+          "STALE_CONTEXT",
+          "continuation start note or following note-structure fingerprint changed; re-snapshot and re-plan"
+        ),
+        {
+          expectedStructureDigest: identity.noteStructureDigest,
+          observedStructureDigest,
+        }
       );
-      error.expectedStructureDigest = identity.noteStructureDigest;
-      error.observedStructureDigest = observedStructureDigest;
-      throw error;
     }
     reanchoredIdentity = identity;
     warnings.push({
@@ -206,10 +412,13 @@ function resolveAlignSource(store, input, warnings, continuationIdentities) {
       throw codedError("STALE_CONTEXT", "continuation start note no longer exists; re-snapshot and re-plan");
     }
   }
-  return { stored, occurrence, occurrenceOrdinal: ordinal, notes, startIndex };
+  return { stored: alignStored, occurrence, occurrenceOrdinal: ordinal, notes, startIndex };
 }
 
-function continuationIdentityKey(occurrence, startNote) {
+function continuationIdentityKey(
+  occurrence: AlignOccurrence,
+  startNote: number | undefined
+): string {
   return JSON.stringify([
     occurrence?.trackIndex ?? null,
     occurrence?.groupIndex ?? null,
@@ -220,7 +429,12 @@ function continuationIdentityKey(occurrence, startNote) {
 // payload 的构造留在本模块：铺词的续跑身份除了 group UUID，还要记住起始音符位置与
 // 其后的 note-structure 摘要，才能在新 context 上判断位置重锚是否安全。
 // 过期清理、写入顺序刷新与容量淘汰由 ContinuationIdentityStore 负责。
-function rememberContinuationIdentity(identities, loaded, input, _now) {
+function rememberContinuationIdentity(
+  identities: ContinuationIdentityStore<ContinuationIdentity>,
+  loaded: AlignLoaded,
+  input: AlignInput,
+  _now: number
+): void {
   if (typeof loaded.occurrence.targetGroupUuid !== "string") return;
   const startNote = loaded.notes[loaded.startIndex];
   if (!startNote) return;
@@ -239,7 +453,10 @@ function rememberContinuationIdentity(identities, loaded, input, _now) {
   );
 }
 
-function noteStructureDigest(noteFingerprints, startNoteIndexInGroup) {
+function noteStructureDigest(
+  noteFingerprints: AlignFingerprint[],
+  startNoteIndexInGroup: number
+): string {
   const structure = [...(noteFingerprints ?? [])]
     .filter((note) => note.indexInGroup >= startNoteIndexInGroup)
     .sort((left, right) => left.indexInGroup - right.indexInGroup)
@@ -255,10 +472,14 @@ function noteStructureDigest(noteFingerprints, startNoteIndexInGroup) {
 
 // ---------- 分词（按字符类别分段；确定性） ----------
 
-function tokenizeLyrics(text, language, warnings) {
+function tokenizeLyrics(
+  text: string,
+  language: AlignLanguage,
+  warnings: Warning[]
+): AlignToken[] {
   const runs = splitRuns(text);
   const hasKana = runs.some((run) => run.kind === "kana");
-  const tokens = [];
+  const tokens: RawAlignToken[] = [];
   let skippedCharacters = 0;
   for (let runIndex = 0; runIndex < runs.length; runIndex += 1) {
     const run = runs[runIndex];
@@ -373,7 +594,13 @@ function tokenizeLyrics(text, language, warnings) {
   });
 }
 
-function appendKanaTokens(tokens, text, language, warnings, firstMoraPrefix = "") {
+function appendKanaTokens(
+  tokens: RawAlignToken[],
+  text: string,
+  language: AlignLanguage,
+  warnings: Warning[],
+  firstMoraPrefix = ""
+): void {
   if (language !== "auto" && language !== "japanese") {
     appendWarningOnce(warnings, {
       code: "KANA_FORCED_JAPANESE",
@@ -391,8 +618,8 @@ function appendKanaTokens(tokens, text, language, warnings, firstMoraPrefix = ""
   }
 }
 
-function splitRuns(text) {
-  const runs = [];
+function splitRuns(text: string): Array<{ kind: CharacterKind; text: string }> {
+  const runs: Array<{ kind: CharacterKind; text: string }> = [];
   for (const character of [...text]) {
     const kind = classifyCharacter(character);
     const previous = runs[runs.length - 1];
@@ -403,8 +630,8 @@ function splitRuns(text) {
 }
 
 // 字符分类（kana/cjk/latin/separator/other）：lyric-prosody 复用（导出），两侧语言判定同源。
-export function classifyCharacter(character) {
-  const code = character.codePointAt(0);
+export function classifyCharacter(character: string): CharacterKind {
+  const code = character.codePointAt(0) ?? -1;
   if (/\s/.test(character)) return "separator";
   if ((code >= 0x3040 && code <= 0x309f) || (code >= 0x30a0 && code <= 0x30ff)) return "kana";
   if ((code >= 0x4e00 && code <= 0x9fff) || (code >= 0x3400 && code <= 0x4dbf)) return "cjk";
@@ -414,8 +641,8 @@ export function classifyCharacter(character) {
 }
 
 // 日语 mora 切分（确定性）：一假名一拍；小假名并入前拍；っ/ん/ー 独立成拍。
-export function splitKanaMorae(text) {
-  const morae = [];
+export function splitKanaMorae(text: string): string[] {
+  const morae: string[] = [];
   for (const character of [...text]) {
     if (
       isJapaneseSmallKana(character)
@@ -430,12 +657,12 @@ export function splitKanaMorae(text) {
   return morae;
 }
 
-export function isJapaneseSmallKana(character) {
+export function isJapaneseSmallKana(character: string): boolean {
   return SMALL_KANA.has(character);
 }
 
 // 英语音节计数（元音簇启发式，文献准确率 ~85-90%；只影响 "+" 续拍数量）。
-export function countEnglishSyllables(word) {
+export function countEnglishSyllables(word: string): number {
   const cleaned = word.toLowerCase().replace(/[^a-z]/g, "");
   if (cleaned.length === 0) return 1;
   const groups = cleaned.match(/[aeiouy]+/g);
@@ -454,9 +681,14 @@ export function countEnglishSyllables(word) {
 
 // ---------- 铺排 ----------
 
-function mapUnitsToNotes(tokens, loaded, input, warnings) {
+function mapUnitsToNotes(
+  tokens: AlignToken[],
+  loaded: AlignLoaded,
+  input: AlignInput,
+  warnings: Warning[]
+): AlignmentMap {
   // 紧随词头的显式 +/- 链代表调用方已经完成铺排，不能再叠加启发式 "+"。
-  const units = [];
+  const units: LyricUnit[] = [];
   for (let tokenIndex = 0; tokenIndex < tokens.length; tokenIndex += 1) {
     const token = tokens[tokenIndex];
     units.push(createLyricUnit(token, token.text, token.kind === "word" ? "word" : token.kind));
@@ -464,14 +696,14 @@ function mapUnitsToNotes(tokens, loaded, input, warnings) {
     const hasExplicitContinuation =
       nextRole === "syllable_continuation" || nextRole === "phonation_continuation";
     if (token.kind === "word" && !hasExplicitContinuation) {
-      for (let extra = 1; extra < token.syllables; extra += 1) {
+      for (let extra = 1; extra < (token.syllables ?? 1); extra += 1) {
         units.push(createLyricUnit(token, "+", "continuation"));
       }
     }
   }
   const available = loaded.notes.length - loaded.startIndex;
   const assignedCount = Math.min(units.length, available);
-  const perNote = [];
+  const perNote: PerNoteAlignment[] = [];
   for (let index = 0; index < assignedCount; index += 1) {
     const note = loaded.notes[loaded.startIndex + index];
     const unit = units[index];
@@ -517,19 +749,27 @@ function mapUnitsToNotes(tokens, loaded, input, warnings) {
     })
   );
   // 关联走对象身份：共享语义模块原样回传本模块传入的 note 对象。
-  const eventsByIndex = new Map(
-    sequence.events.map((event) => [event.note.indexInGroup, event])
-  );
-  const reviewNoteIndexes = new Set(
-    sequence.issues.flatMap((issue) => (issue.notes ?? []).map((note) => note.indexInGroup))
-  );
+  const eventsByIndex = new Map<number, (typeof sequence.events)[number]>();
+  for (const event of sequence.events) {
+    if (typeof event.note.indexInGroup === "number") {
+      eventsByIndex.set(event.note.indexInGroup, event);
+    }
+  }
+  const reviewNoteIndexes = new Set<number>();
+  for (const issue of sequence.issues) {
+    for (const note of issue.notes ?? []) {
+      if (typeof note.indexInGroup === "number") reviewNoteIndexes.add(note.indexInGroup);
+    }
+  }
   for (const item of perNote) {
     const event = eventsByIndex.get(item.indexInGroup);
     if (!event) continue;
     item.unit.semanticRole = event.semanticRole;
     item.unit.semanticEvidence = event.semanticEvidence;
     // 对外身份是组内 index（§3.1）。
-    item.unit.chainHeadNote = event.chainHeadNote?.indexInGroup ?? null;
+    item.unit.chainHeadNote = typeof event.chainHeadNote?.indexInGroup === "number"
+      ? event.chainHeadNote.indexInGroup
+      : null;
     item.unit.syllableOrdinal = event.syllableOrdinal;
     item.unit.continuationValid = event.continuationValid;
     if (reviewNoteIndexes.has(item.indexInGroup)) item.needsReview = true;
@@ -561,7 +801,11 @@ function mapUnitsToNotes(tokens, loaded, input, warnings) {
   return { units, perNote, unassignedUnits, unfilledNotes, assignedCount };
 }
 
-function createLyricUnit(token, text, role) {
+function createLyricUnit(
+  token: AlignToken,
+  text: string,
+  role: AlignmentRole
+): LyricUnit {
   const semantics = classifyVocalEvent({ lyrics: text });
   return {
     token,
@@ -575,13 +819,13 @@ function createLyricUnit(token, text, role) {
 // ---------- 响应组装 ----------
 
 function buildAlignResponse(
-  loaded,
-  input,
-  tokens,
-  mapped,
-  warnings,
-  timings,
-  { artifactStore, sessionId } = {}
+  loaded: AlignLoaded,
+  input: AlignInput,
+  tokens: AlignToken[],
+  mapped: AlignmentMap,
+  warnings: Warning[],
+  timings: AlignTimings,
+  { artifactStore, sessionId }: AlignResponseOptions = {}
 ) {
   const changed = mapped.perNote.filter((item) => item.changed);
   const patches = changed.map((item) => ({
@@ -642,7 +886,10 @@ function buildAlignResponse(
     perNote: mapped.perNote.map((item) => [item.indexInGroup, item.plannedLyrics]),
   }).slice(0, 16)}`;
   const needsReviewCount = mapped.perNote.filter((item) => item.needsReview).length;
-  const semanticRoles = { total: mapped.units.length, byRole: {} };
+  const semanticRoles: { total: number; byRole: Record<string, number> } = {
+    total: mapped.units.length,
+    byRole: {},
+  };
   for (const unit of mapped.units) {
     semanticRoles.byRole[unit.semanticRole] =
       (semanticRoles.byRole[unit.semanticRole] ?? 0) + 1;
@@ -677,7 +924,9 @@ function buildAlignResponse(
       const { payload } = buildPlanArtifact({
         targetTool: "sv_patch_notes",
         mutationRequest: patchRequest.arguments,
-        targetGroupUuid: loaded.occurrence.targetGroupUuid,
+        targetGroupUuid: typeof loaded.occurrence.targetGroupUuid === "string"
+          ? loaded.occurrence.targetGroupUuid
+          : undefined,
         occurrence: loaded.occurrenceOrdinal,
         capsule: {
           stored: loaded.stored,
@@ -724,7 +973,9 @@ function buildAlignResponse(
     } catch (error) {
       warnings.push({
         code: "ARTIFACT_SEAL_FAILED",
-        message: `Failed to seal lyric alignment detail artifact: ${error.message}`,
+        message: `Failed to seal lyric alignment detail artifact: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
       });
     }
   }
@@ -780,7 +1031,7 @@ function buildAlignResponse(
 
 // ---------- 请求校验 ----------
 
-function normalizeAlignRequest(request) {
+function normalizeAlignRequest(request: unknown): AlignInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(
     request,
@@ -797,9 +1048,10 @@ function normalizeAlignRequest(request) {
   if (typeof request.contextId !== "string" || request.contextId.length === 0) {
     throw codedError("INVALID_ARGUMENTS", "contextId must be a non-empty string");
   }
+  const occurrence = request.occurrence;
   if (
-    request.occurrence !== undefined &&
-    (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0)
+    occurrence !== undefined
+    && (typeof occurrence !== "number" || !Number.isSafeInteger(occurrence) || occurrence < 0)
   ) {
     throw codedError("INVALID_ARGUMENTS", "occurrence must be a non-negative safe integer");
   }
@@ -810,12 +1062,13 @@ function normalizeAlignRequest(request) {
     throw codedError("INVALID_ARGUMENTS", "lyrics must be at most 2000 characters");
   }
   const language = request.language ?? "auto";
-  if (!ALIGN_LANGUAGES.includes(language)) {
+  if (!isAlignLanguage(language)) {
     throw codedError("INVALID_ARGUMENTS", `language must be one of ${ALIGN_LANGUAGES.join(", ")}`);
   }
+  const startNote = request.startNote;
   if (
-    request.startNote !== undefined &&
-    (!Number.isSafeInteger(request.startNote) || request.startNote < 0)
+    startNote !== undefined
+    && (typeof startNote !== "number" || !Number.isSafeInteger(startNote) || startNote < 0)
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -830,15 +1083,22 @@ function normalizeAlignRequest(request) {
   }
   return {
     contextId: request.contextId,
-    occurrence: request.occurrence,
+    occurrence,
     lyrics: request.lyrics,
     language,
-    startNote: request.startNote,
+    startNote,
     setLanguageOverride: request.setLanguageOverride ?? true,
   };
 }
 
-function formatAlignment(mapped, detailRef) {
+function isAlignLanguage(value: unknown): value is AlignLanguage {
+  return ALIGN_LANGUAGES.some((candidate) => candidate === value);
+}
+
+function formatAlignment(
+  mapped: AlignmentMap,
+  detailRef: AlignmentDetailRef | null
+) {
   const unassignedCount = mapped.unassignedUnits.length;
   const unfilledCount = mapped.unfilledNotes.length;
   const summary = {
@@ -871,6 +1131,6 @@ function formatAlignment(mapped, detailRef) {
   };
 }
 
-function hasAlignmentOverflow(mapped, limit) {
+function hasAlignmentOverflow(mapped: AlignmentMap, limit: number): boolean {
   return mapped.unassignedUnits.length > limit || mapped.unfilledNotes.length > limit;
 }
