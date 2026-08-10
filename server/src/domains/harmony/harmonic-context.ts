@@ -13,7 +13,7 @@
 
 import { segmentPhrases } from "../analysis/phrase-segmentation.js";
 import { HARMONY_SCALE_TYPES, SHARP_PITCH_CLASS_NAMES } from "./harmony-scale.js";
-import { blickToMusical } from "../../foundation/musical-time.js";
+import { blickToMusical, type MeterMark } from "../../foundation/musical-time.js";
 import { REPRESENTATIVE_LIST_MAX_ITEMS } from "../../foundation/response-budget.js";
 
 export const HARMONIC_INCLUDES = Object.freeze([
@@ -64,10 +64,64 @@ export const HARMONIC_PROVENANCE = Object.freeze({
   perception: "human_only",
 });
 
+type Warning = { code: string; message: string };
+type MetricalRole = keyof typeof METRICAL_WEIGHT;
+type MusicalPosition = ReturnType<typeof blickToMusical>;
+interface LoadedNote {
+  indexInGroup: number;
+  absOnsetBlick: number;
+  absEndBlick: number;
+  durationBlick: number;
+  pitch: number;
+  targetSemitone: number;
+}
+interface HarmonicLoaded {
+  meterMarks: MeterMark[] | null;
+  notes: LoadedNote[];
+  quarterBlick: number;
+}
+interface HarmonicOptions {
+  harmonicWindow: "bar" | "half_bar";
+  maxChordCandidates: number;
+  maxCadenceCandidates: number;
+  ambiguityThreshold: number;
+  phraseGapQuarter: number;
+  suspensionMinQuarter: number;
+}
+interface HarmonicBoundary { startBlick: number; endBlick: number }
+interface HarmonicWindow extends HarmonicBoundary {
+  notes: Array<{ note: LoadedNote; overlapBlick: number }>;
+  loaded: HarmonicLoaded;
+}
+interface ChordCandidate {
+  root: number;
+  rootName: string;
+  quality: string;
+  symbol: string;
+  score: number;
+  coveredWeightRatio: number;
+  nonChordWeightRatio: number;
+  chordTonesPresent: Array<string | undefined>;
+  chordTonesAbsent: Array<string | undefined>;
+  nonChordTones: Array<string | undefined>;
+}
+interface ScoredWindow extends HarmonicBoundary {
+  status: string;
+  ambiguous?: boolean;
+  candidates?: ChordCandidate[];
+}
+interface KeyCandidate { tonic: string; mode: string }
+interface KeyResult { bestCandidate?: KeyCandidate | null }
+interface ChordSection { items?: ScoredWindow[] }
+interface Degree { degree: number | null; semitoneFromTonic: number; nonDiatonic: boolean }
+interface CadenceCandidate { type: string; score: number; rationale: string }
+interface CadenceItem { ambiguous: boolean; [key: string]: unknown }
+interface TensionEvent { kind: string; [key: string]: unknown }
+
 // ---------- metricalRoles ----------
 
 // 每个音符的小节/拍位置与强弱角色。没有 meterMarks 就没有小节线，只能如实报 not_captured。
-export function analyzeMetricalRoles(loaded, warnings) {
+export function analyzeMetricalRoles(loaded: HarmonicLoaded, warnings: Warning[]) {
   if (!loaded.meterMarks || loaded.meterMarks.length === 0) {
     warnings.push({
       code: "METER_NOT_CAPTURED",
@@ -90,10 +144,10 @@ export function analyzeMetricalRoles(loaded, warnings) {
       onBeat: position.tickInBeatBlick === 0,
     };
   });
-  const counts = {};
+  const counts: Partial<Record<MetricalRole, number>> = {};
   for (const item of items) counts[item.role] = (counts[item.role] ?? 0) + 1;
   const anacrusis = detectAnacrusis(loaded, items);
-  const summary = {
+  const summary: Record<string, unknown> = {
     noteCount: items.length,
     byRole: counts,
     downbeatCount: counts.downbeat ?? 0,
@@ -115,7 +169,7 @@ export function analyzeMetricalRoles(loaded, warnings) {
   };
 }
 
-function metricalRole(position, quarterBlick) {
+function metricalRole(position: MusicalPosition, _quarterBlick: number): MetricalRole {
   if (position.tickInBeatBlick !== 0) return "offbeat";
   if (position.beat === 1) return "downbeat";
   // 4/4 的第 3 拍、6/8 的第 4 拍等次强拍：分子偶数时的中点。
@@ -125,7 +179,10 @@ function metricalRole(position, quarterBlick) {
 }
 
 // 弱起：第一个音符不落在小节首，且第一小节被"切掉"了前面部分。
-function detectAnacrusis(loaded, items) {
+function detectAnacrusis(
+  _loaded: HarmonicLoaded,
+  items: Array<{ beat: number; tickInBeatBlick: number; bar: number; indexInGroup?: number }>
+) {
   const first = items[0];
   if (!first) return null;
   if (first.beat === 1 && first.tickInBeatBlick === 0) return null;
@@ -141,7 +198,11 @@ function detectAnacrusis(loaded, items) {
 // ---------- chordCandidates ----------
 
 // 按小节（或指定 harmonic window）聚合音级，用时值 × 节拍权重加权，再与模板匹配。
-export function analyzeChordCandidates(loaded, options, warnings) {
+export function analyzeChordCandidates(
+  loaded: HarmonicLoaded,
+  options: HarmonicOptions,
+  warnings: Warning[]
+) {
   if (!loaded.meterMarks || loaded.meterMarks.length === 0) {
     warnings.push({
       code: "METER_NOT_CAPTURED",
@@ -155,7 +216,7 @@ export function analyzeChordCandidates(loaded, options, warnings) {
     return { status: "insufficient_evidence", reason: "no_window_contains_melodic_notes" };
   }
   const items = windows.map((window) => scoreWindow(window, options));
-  const ambiguousCount = items.filter((item) => item.ambiguous).length;
+  const ambiguousCount = items.filter((item) => item.ambiguous === true).length;
   if (ambiguousCount > 0) {
     warnings.push({
       code: "CHORD_CANDIDATES_AMBIGUOUS",
@@ -169,7 +230,7 @@ export function analyzeChordCandidates(loaded, options, warnings) {
       message: `chordCandidates reports the first ${cap} of ${items.length} windows; read the sealed detail artifact for the full list.`,
     });
   }
-  const summary = {
+  const summary: Record<string, unknown> = {
     windowCount: items.length,
     windowUnit: options.harmonicWindow,
     ambiguousWindowCount: ambiguousCount,
@@ -185,9 +246,12 @@ export function analyzeChordCandidates(loaded, options, warnings) {
 }
 
 // 把音符按小节（bar）或半小节（half_bar）切分；跨窗音符按重叠时值分摊到各窗口。
-function buildHarmonicWindows(loaded, unit) {
+function buildHarmonicWindows(
+  loaded: HarmonicLoaded,
+  unit: HarmonicOptions["harmonicWindow"]
+): HarmonicWindow[] {
   const { meterMarks, quarterBlick, notes } = loaded;
-  const boundaries = [];
+  const boundaries: HarmonicBoundary[] = [];
   const firstOnset = notes[0].absOnsetBlick;
   const lastEnd = notes.reduce((max, note) => Math.max(max, note.absEndBlick), firstOnset);
   const wholeBlick = quarterBlick * 4;
@@ -202,9 +266,9 @@ function buildHarmonicWindows(loaded, unit) {
       boundaries.push({ startBlick: at, endBlick: Math.min(at + step, segmentEnd) });
     }
   }
-  const windows = [];
+  const windows: HarmonicWindow[] = [];
   for (const boundary of boundaries) {
-    const overlapping = [];
+    const overlapping: Array<{ note: LoadedNote; overlapBlick: number }> = [];
     for (const note of loaded.notes) {
       const overlap =
         Math.min(note.absEndBlick, boundary.endBlick) -
@@ -217,11 +281,11 @@ function buildHarmonicWindows(loaded, unit) {
   return windows;
 }
 
-function scoreWindow(window, options) {
+function scoreWindow(window: HarmonicWindow, options: HarmonicOptions): ScoredWindow {
   const { loaded } = window;
   // 音级权重 = 窗内时值 × 节拍权重。强拍上的长音最能代表和声。
   const weights = new Array(12).fill(0);
-  const contributors = [];
+  const contributors: Array<{ note: number; pitchClass: number; weight: number }> = [];
   for (const entry of window.notes) {
     const position = blickToMusical(
       entry.note.absOnsetBlick,
@@ -245,10 +309,10 @@ function scoreWindow(window, options) {
   const present = weights.map((value, index) => ({ pitchClass: index, weight: value }))
     .filter((entry) => entry.weight > 0);
 
-  const scored = [];
+  const scored: ChordCandidate[] = [];
   for (let root = 0; root < 12; root += 1) {
     for (const template of CHORD_TEMPLATES) {
-      const members = new Set(template.intervals.map((interval) => (root + interval) % 12));
+      const members = new Set<number>(template.intervals.map((interval) => (root + interval) % 12));
       let covered = 0;
       let nonChord = 0;
       for (const entry of present) {
@@ -302,7 +366,7 @@ function scoreWindow(window, options) {
   };
 }
 
-function qualitySuffix(quality) {
+function qualitySuffix(quality: string): string {
   switch (quality) {
     case "major":
       return "";
@@ -339,7 +403,13 @@ function qualitySuffix(quality) {
 // 单旋律无法证实终止式，confidence 只是排序分数。
 // 注意：这里自行做乐句切分，不依赖 phrases section 的输出——compact 模式不返回
 // phrases.items，但终止式在任何情况下都必须可用。
-export function analyzeCadence(loaded, keyResult, chordSection, options, warnings) {
+export function analyzeCadence(
+  loaded: HarmonicLoaded,
+  keyResult: KeyResult | null | undefined,
+  chordSection: ChordSection | null | undefined,
+  options: HarmonicOptions,
+  warnings: Warning[]
+) {
   const best = keyResult?.bestCandidate ?? null;
   if (!best) {
     return { status: "insufficient_evidence", reason: "no_key_candidate" };
@@ -350,7 +420,7 @@ export function analyzeCadence(loaded, keyResult, chordSection, options, warning
     return { status: "insufficient_evidence", reason: "no_phrase_segmentation" };
   }
   const scale = best.mode === "major" ? MAJOR_SCALE : NATURAL_MINOR_SCALE;
-  const items = [];
+  const items: CadenceItem[] = [];
   for (let index = 0; index < phrases.length; index += 1) {
     const phraseNotes = phrases[index].notes;
     if (phraseNotes.length === 0) continue;
@@ -393,7 +463,16 @@ export function analyzeCadence(loaded, keyResult, chordSection, options, warning
   };
 }
 
-function classifyCadence(loaded, key, scale, finalNote, penultimate, phrase, chordSection, options) {
+function classifyCadence(
+  loaded: HarmonicLoaded,
+  key: KeyCandidate,
+  scale: readonly number[],
+  finalNote: LoadedNote,
+  penultimate: LoadedNote | null,
+  phrase: { index: number; startBlick: number; endBlick: number },
+  chordSection: ChordSection | null | undefined,
+  options: HarmonicOptions
+): CadenceItem {
   const tonicPitchClass = SHARP_PITCH_CLASS_NAMES.indexOf(key.tonic);
   const finalDegree = degreeOf(finalNote.pitch, tonicPitchClass, scale);
   const penultimateDegree = penultimate
@@ -411,8 +490,10 @@ function classifyCadence(loaded, key, scale, finalNote, penultimate, phrase, cho
   const topChord = chordWindow?.candidates?.[0] ?? null;
 
   // 候选终止式的启发式打分。每条规则都可以被真实伴奏推翻——这正是 melody_only 的含义。
-  const candidates = [];
-  const push = (type, score, rationale) => candidates.push({ type, score, rationale });
+  const candidates: CadenceCandidate[] = [];
+  const push = (type: string, score: number, rationale: string): void => {
+    candidates.push({ type, score, rationale });
+  };
 
   if (finalDegree?.degree === 1) {
     push(
@@ -468,7 +549,7 @@ function classifyCadence(loaded, key, scale, finalNote, penultimate, phrase, cho
   };
 }
 
-function degreeOf(pitch, tonicPitchClass, scale) {
+function degreeOf(pitch: number, tonicPitchClass: number, scale: readonly number[]): Degree {
   const interval = (((pitch % 12) + 12) % 12 - tonicPitchClass + 12) % 12;
   const index = scale.indexOf(interval);
   if (index >= 0) return { degree: index + 1, semitoneFromTonic: interval, nonDiatonic: false };
@@ -478,14 +559,19 @@ function degreeOf(pitch, tonicPitchClass, scale) {
 // ---------- tensionResolution ----------
 
 // 张力—解决：必须同时指出前后音符 index 与实际半音/音级运动，而不是只说"有个悬留"。
-export function analyzeTensionResolution(loaded, keyResult, options, warnings) {
+export function analyzeTensionResolution(
+  loaded: HarmonicLoaded,
+  keyResult: KeyResult | null | undefined,
+  options: HarmonicOptions,
+  warnings: Warning[]
+) {
   const best = keyResult?.bestCandidate ?? null;
   if (!best) {
     return { status: "insufficient_evidence", reason: "no_key_candidate" };
   }
   const scale = best.mode === "major" ? MAJOR_SCALE : NATURAL_MINOR_SCALE;
   const tonicPitchClass = SHARP_PITCH_CLASS_NAMES.indexOf(best.tonic);
-  const items = [];
+  const items: TensionEvent[] = [];
   for (let index = 0; index + 1 < loaded.notes.length; index += 1) {
     const from = loaded.notes[index];
     const to = loaded.notes[index + 1];
@@ -515,9 +601,9 @@ export function analyzeTensionResolution(loaded, keyResult, options, warnings) {
       message: `tensionResolution reports the first ${cap} of ${items.length} events; read the sealed detail artifact for the full list.`,
     });
   }
-  const byKind = {};
+  const byKind: Record<string, number> = {};
   for (const item of items) byKind[item.kind] = (byKind[item.kind] ?? 0) + 1;
-  const summary = { eventCount: items.length, byKind };
+  const summary: Record<string, unknown> = { eventCount: items.length, byKind };
   return {
     status: "succeeded",
     summary,
@@ -527,13 +613,23 @@ export function analyzeTensionResolution(loaded, keyResult, options, warnings) {
   };
 }
 
-function classifyTension(loaded, motion, options) {
+function classifyTension(
+  loaded: HarmonicLoaded,
+  motion: {
+    from: LoadedNote;
+    to: LoadedNote;
+    fromDegree: Degree;
+    toDegree: Degree;
+    motionSemitone: number;
+  },
+  options: HarmonicOptions
+): TensionEvent | null {
   const { from, to, fromDegree, toDegree, motionSemitone } = motion;
   const position = loaded.meterMarks
     ? blickToMusical(from.absOnsetBlick, loaded.meterMarks, loaded.quarterBlick)
     : null;
   const fromRole = position ? metricalRole(position, loaded.quarterBlick) : null;
-  const base = {
+  const base: Record<string, unknown> = {
     fromNote: from.indexInGroup,
     toNote: to.indexInGroup,
     fromScaleDegree: fromDegree,

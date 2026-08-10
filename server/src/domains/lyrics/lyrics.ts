@@ -10,16 +10,38 @@ import {
 import { codedError } from "../../foundation/coded-error.js";
 import { isUnknownHostOutcomeError } from "../../host/protocol/host-outcome.js";
 import { undoEvidence } from "../../contracts/transaction-evidence.js";
+import { isRecord } from "../../contracts/value-shape.js";
+import type { ExclusiveSession, SnapshotService } from "../../context/snapshot.js";
+
+type ProcessingResult = Awaited<ReturnType<typeof waitForProcessing>>;
+interface ProcessingObservationFailure {
+  ok: false;
+  status: "processing_observation_failed";
+  data: { state: "unknown"; attempts: null; elapsedMs: null; evidence: null };
+  error: { code: string; message: string };
+  warnings: Array<{ code: string; message: string }>;
+}
 
 export class LyricsService {
-  constructor(session, snapshotService, { sleepFn, now = () => Date.now() } = {}) {
+  session: ExclusiveSession;
+  snapshotService: SnapshotService;
+  sleep?: (ms: number) => void | Promise<void>;
+  now: () => number;
+  constructor(
+    session: ExclusiveSession,
+    snapshotService: SnapshotService,
+    {
+      sleepFn,
+      now = () => Date.now(),
+    }: { sleepFn?: (ms: number) => void | Promise<void>; now?: () => number } = {}
+) {
     this.session = session;
     this.snapshotService = snapshotService;
     this.sleep = sleepFn;
     this.now = now;
   }
 
-  async setLyrics(request) {
+  async setLyrics(request: unknown) {
     const input = normalizeRequest(request);
     let contextId = input.contextId;
     if (!contextId) {
@@ -28,23 +50,30 @@ export class LyricsService {
         include: ["notes", "processing"],
         pageSize: 200,
       });
+      if (typeof snapshot.contextId !== "string") {
+        throw codedError("INVALID_CONTEXT", "selection snapshot did not return a contextId");
+      }
       contextId = snapshot.contextId;
       if (snapshot.status === "no_change") {
         return failed("NO_SELECTED_NOTES", "No notes are selected.", "none");
       }
     }
 
+    if (typeof contextId !== "string") {
+      throw codedError("INVALID_CONTEXT", "lyrics mutation requires a contextId");
+    }
+    const activeContextId = contextId;
     return this.session.withExclusive(async (host) => {
-      let resolved;
+      let resolved: Awaited<ReturnType<typeof resolveContextTarget>> | undefined;
       let boundaryCalls = 0;
-      const mutatedNoteIndices = new Set();
+      const mutatedNoteIndices = new Set<number>();
       let processedNotes = 0;
       let plannedChangedNotes = 0;
       let writeAttempted = false;
-      const warnings = [];
+      const warnings: Array<{ code: string; message: string }> = [];
       const startedAt = this.now();
       try {
-        const stored = this.snapshotService.getContext(contextId, host.epoch());
+        const stored = this.snapshotService.getContext(activeContextId, host.epoch());
         resolved = await resolveContextTarget(
           host,
           { kind: "snapshot", stored },
@@ -142,7 +171,7 @@ export class LyricsService {
               await host.call({
                 handle: note,
                 method: "setPhonemes",
-                args: [input.phonemes[index]],
+                args: [input.phonemes?.[index]],
               });
               mutatedNoteIndices.add(index);
             }
@@ -172,9 +201,9 @@ export class LyricsService {
           }
         }
 
-        const observedLyrics = [];
-        const observedPhonemes = [];
-        const observedLanguages = [];
+        const observedLyrics: unknown[] = [];
+        const observedPhonemes: unknown[] = [];
+        const observedLanguages: unknown[] = [];
         for (const note of resolved.notes) {
           observedLyrics.push(await host.call({ handle: note, method: "getLyrics", args: [] }));
           if (input.phonemes) {
@@ -232,7 +261,7 @@ export class LyricsService {
           };
         }
 
-        let processing = null;
+        let processing: ProcessingResult | ProcessingObservationFailure | null = null;
         if (input.waitFor !== "none") {
           // 写入与读回验证已完成、Undo 边界已关闭；处理观测失败只降级 processing 子结果，
           // 绝不把已验证成功的写入误报为 outcome_unknown/partial（对齐 phrase-edit）。
@@ -241,8 +270,11 @@ export class LyricsService {
               roots: resolved.roots,
               group: resolved.group,
               kind: input.waitFor,
-              expectedNotes: contextGroupNoteCount(stored, resolved.notes.length),
+              expectedNotes: contextGroupNoteCount(stored, resolved.notes.length) ?? undefined,
               requireNonEmpty: input.requireNonEmptyPhonemes,
+              includeValues: true,
+              minimumObservedFrames: 1,
+              stablePolls: 1,
               timeoutMs: input.timeoutMs,
               pollIntervalMs: input.pollIntervalMs,
               sleepFn: this.sleep,
@@ -252,10 +284,10 @@ export class LyricsService {
           } catch (error) {
             processing = {
               ok: false,
-              status: "processing_observation_failed",
+              status: "processing_observation_failed" as const,
               data: { state: "unknown", attempts: null, elapsedMs: null, evidence: null },
               error: {
-                code: typeof error?.code === "string" ? error.code : "HOST_CALL_FAILED",
+                code: errorCode(error) ?? "HOST_CALL_FAILED",
                 message: error instanceof Error ? error.message : String(error),
               },
               warnings: [],
@@ -266,7 +298,7 @@ export class LyricsService {
             });
           }
         }
-        this.snapshotService.store.delete(contextId);
+        this.snapshotService.store.delete(activeContextId);
 
         return {
           ok: true,
@@ -286,12 +318,12 @@ export class LyricsService {
             ...(processing
               ? {
                   processing: {
-                    status: nestedProcessingStatus(processing),
+                    status: nestedProcessingStatus({ status: processing.status }),
                     state: processing.data.state,
                     attempts: processing.data.attempts,
                     elapsedMs: processing.data.elapsedMs,
                     evidence: processing.data.evidence,
-                    ...(processing.error ? { error: processing.error } : {}),
+                    ...("error" in processing ? { error: processing.error } : {}),
                   },
                 }
               : {}),
@@ -317,7 +349,7 @@ export class LyricsService {
           : "none";
         return {
           ...failed(
-            error?.code ?? "HOST_CALL_FAILED",
+            errorCode(error) ?? "HOST_CALL_FAILED",
             error instanceof Error ? error.message : String(error),
             outcome === "none" ? "none" : outcome === "unknown" ? "unknown" : "may_remain"
           ),
@@ -332,16 +364,28 @@ export class LyricsService {
           warnings,
         };
       } finally {
-        if (writeAttempted) this.snapshotService.store.delete(contextId);
+        if (writeAttempted) this.snapshotService.store.delete(activeContextId);
         await resolved?.scope.releaseAll();
       }
     });
   }
 }
 
-function normalizeRequest(request) {
-  if (!request || typeof request !== "object" || Array.isArray(request)) {
+function normalizeRequest(request: unknown): {
+  contextId?: string;
+  lyrics: string[];
+  phonemes?: Array<string | null>;
+  languageOverride?: string;
+  waitFor: "none" | "phonemes" | "computedAttributes";
+  requireNonEmptyPhonemes: boolean;
+  timeoutMs: number;
+  pollIntervalMs: number;
+} {
+  if (!isRecord(request)) {
     throw codedError("INVALID_ARGUMENTS", "request must be an object");
+  }
+  if (request.contextId !== undefined && typeof request.contextId !== "string") {
+    throw codedError("INVALID_ARGUMENTS", "contextId must be a string");
   }
   if (!Array.isArray(request.lyrics) || !request.lyrics.every((item) => typeof item === "string")) {
     throw codedError("INVALID_ARGUMENTS", "lyrics must be an array of strings");
@@ -363,21 +407,28 @@ function normalizeRequest(request) {
     throw codedError("INVALID_ARGUMENTS", "requireNonEmptyPhonemes must be a boolean");
   }
   const waitFor = request.waitFor ?? "phonemes";
-  if (!MUTATION_PROCESSING_WAIT_KINDS.includes(waitFor)) {
+  if (
+    typeof waitFor !== "string"
+    || !MUTATION_PROCESSING_WAIT_KINDS.includes(waitFor)
+  ) {
     throw codedError("INVALID_ARGUMENTS", "waitFor must be none, phonemes, or computedAttributes");
   }
   return {
     contextId: request.contextId,
-    lyrics: request.lyrics,
-    phonemes: request.phonemes,
-    languageOverride: request.languageOverride,
-    waitFor,
+    lyrics: request.lyrics as string[],
+    phonemes: request.phonemes as Array<string | null> | undefined,
+    languageOverride: request.languageOverride as string | undefined,
+    waitFor: waitFor as "none" | "phonemes" | "computedAttributes",
     requireNonEmptyPhonemes: request.requireNonEmptyPhonemes === true,
     ...normalizeProcessingWaitTiming(request),
   };
 }
 
-function verificationEvidence(observedLyrics, observedPhonemes, observedLanguages) {
+function verificationEvidence(
+  observedLyrics: unknown[],
+  observedPhonemes: unknown[] | null,
+  observedLanguages: unknown[] | null
+) {
   return {
     observedLyrics,
     ...(observedPhonemes ? { observedPhonemes } : {}),
@@ -385,7 +436,7 @@ function verificationEvidence(observedLyrics, observedPhonemes, observedLanguage
   };
 }
 
-function failed(code, message, effects) {
+function failed(code: string, message: string, effects: "none" | "unknown" | "may_remain") {
   return {
     ok: false,
     status: "failed",
@@ -395,4 +446,8 @@ function failed(code, message, effects) {
     verification: { attempted: false, passed: null },
     warnings: [],
   };
+}
+
+function errorCode(error: unknown): string | null {
+  return isRecord(error) && typeof error.code === "string" ? error.code : null;
 }

@@ -1,4 +1,9 @@
-import { createHostScope } from "../../context/snapshot.js";
+import {
+  createHostScope,
+  type ExclusiveSession,
+  type HostScope,
+  type HostValue,
+} from "../../context/snapshot.js";
 import { getVocalModeNames, normalizeVoiceParameters } from "./voice-parameters.js";
 import { toExternalHostIndex } from "../../host/protocol/host-index.js";
 import { codedError } from "../../foundation/coded-error.js";
@@ -7,13 +12,28 @@ import { isUnknownHostOutcomeError } from "../../host/protocol/host-outcome.js";
 
 // 官方 API 无 singer 枚举/身份/分配接口；这里只暴露可观测的 voice 参数，
 // singer 身份一律报告 unobservable / host_opaque，不伪造。
+interface Warning { code: string; message: string }
+interface TrackInfo { handle: HostValue; name: HostValue; groupCount: HostValue }
+interface TargetOccurrence { trackIndex: number; groupIndex: number }
+interface SharedTargetGroup {
+  groupIndex: number;
+  targetGroupUuid: HostValue;
+  projectOccurrenceCount: number;
+  sharedOutsideClone: boolean;
+}
+
 export class VoiceProfileService {
-  constructor(session, { now = () => Date.now() } = {}) {
+  session: ExclusiveSession;
+  now: () => number;
+  constructor(
+    session: ExclusiveSession,
+    { now = () => Date.now() }: { now?: () => number } = {}
+) {
     this.session = session;
     this.now = now;
   }
 
-  async getProfile(request) {
+  async getProfile(request: unknown) {
     const input = normalizeProfileRequest(request);
     return this.session.withExclusive(async (host) => {
       const capture = createHostScope(host);
@@ -29,7 +49,7 @@ export class VoiceProfileService {
             `groupIndex ${input.groupIndex} is outside 0-${Math.max(0, groupCount - 1)} (native index ${input.groupIndex + 1})`
           );
         }
-        const groups = [];
+        const groups: Array<Record<string, unknown>> = [];
         for (const groupIndex of groupIndices) {
           const reference = await capture.call(track.handle, "getGroupReference", [groupIndex + 1], {
             inferredType: "NoteGroupReference",
@@ -79,14 +99,14 @@ export class VoiceProfileService {
     });
   }
 
-  async cloneTrackFromTemplate(request) {
+  async cloneTrackFromTemplate(request: unknown) {
     const input = normalizeCloneRequest(request);
     return this.session.withExclusive(async (host) => {
       const capture = createHostScope(host);
       let boundaryCalls = 0;
       let writeAttempted = false;
       let addedExternalIndex = null;
-      const warnings = [];
+      const warnings: Warning[] = [];
       const startedAt = this.now();
       let rootsRef = null;
       try {
@@ -127,12 +147,12 @@ export class VoiceProfileService {
         // 只读全工程扫描如实报告共享情况；真正的数据分叉（detachTargets）待宿主
         // setTarget 语义验证后再提供。扫描失败只降级为 null + 警告，绝不改动
         // 已提交且已验证的 clone 结果。
-        let sharedTargetGroups = null;
-        let isIsolatedEditableTarget = null;
+        let sharedTargetGroups: SharedTargetGroup[] | null = null;
+        let isIsolatedEditableTarget: boolean | null = null;
         if (verified) {
           try {
             const cloneTrackIndex = addedExternalIndex;
-            const occurrencesByUuid = new Map();
+            const occurrencesByUuid = new Map<HostValue, TargetOccurrence[]>();
             for (let trackIndex = 0; trackIndex < trackCountAfter; trackIndex += 1) {
               const scanTrack = await capture.call(roots.project, "getTrack", [trackIndex + 1], {
                 inferredType: "Track",
@@ -150,8 +170,9 @@ export class VoiceProfileService {
                   inferredType: "NoteGroup",
                 });
                 const uuid = await capture.call(target, "getUUID");
-                if (!occurrencesByUuid.has(uuid)) occurrencesByUuid.set(uuid, []);
-                occurrencesByUuid.get(uuid).push({ trackIndex, groupIndex });
+                const occurrences = occurrencesByUuid.get(uuid) ?? [];
+                occurrences.push({ trackIndex, groupIndex });
+                occurrencesByUuid.set(uuid, occurrences);
               }
             }
             sharedTargetGroups = [];
@@ -246,7 +267,7 @@ export class VoiceProfileService {
           status: writeAttempted ? (unknown ? "outcome_unknown" : "partial") : "failed",
           effects: writeAttempted ? (unknown ? "unknown" : "may_remain") : "none",
           error: {
-            code: typeof error?.code === "string" ? error.code : "HOST_CALL_FAILED",
+            code: errorCode(error) ?? "HOST_CALL_FAILED",
             message: error instanceof Error ? error.message : String(error),
             outcome: writeAttempted ? (unknown ? "unknown" : "partial") : "unchanged",
             retryable: false,
@@ -271,7 +292,11 @@ export class VoiceProfileService {
   }
 }
 
-async function resolveTrack(capture, roots, trackIndex) {
+async function resolveTrack(
+  capture: HostScope,
+  roots: HostValue,
+  trackIndex: number
+): Promise<TrackInfo> {
   const trackCount = await capture.call(roots.project, "getNumTracks");
   if (trackIndex >= trackCount) {
     throw codedError(
@@ -289,23 +314,33 @@ async function resolveTrack(capture, roots, trackIndex) {
   };
 }
 
-function normalizeProfileRequest(request) {
+function normalizeProfileRequest(request: unknown): { trackIndex: number; groupIndex?: number } {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
-  if (!Number.isSafeInteger(request.trackIndex) || request.trackIndex < 0) {
+  if (
+    typeof request.trackIndex !== "number"
+    || !Number.isSafeInteger(request.trackIndex)
+    || request.trackIndex < 0
+  ) {
     throw codedError("INVALID_ARGUMENTS", "trackIndex must be a non-negative integer (0-based)");
   }
   if (
     request.groupIndex !== undefined &&
-    (!Number.isSafeInteger(request.groupIndex) || request.groupIndex < 0)
+    (typeof request.groupIndex !== "number"
+      || !Number.isSafeInteger(request.groupIndex)
+      || request.groupIndex < 0)
   ) {
     throw codedError("INVALID_ARGUMENTS", "groupIndex must be a non-negative integer (0-based)");
   }
   return { trackIndex: request.trackIndex, groupIndex: request.groupIndex };
 }
 
-function normalizeCloneRequest(request) {
+function normalizeCloneRequest(request: unknown): { templateTrackIndex: number; name?: string } {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
-  if (!Number.isSafeInteger(request.templateTrackIndex) || request.templateTrackIndex < 0) {
+  if (
+    typeof request.templateTrackIndex !== "number"
+    || !Number.isSafeInteger(request.templateTrackIndex)
+    || request.templateTrackIndex < 0
+  ) {
     throw codedError(
       "INVALID_ARGUMENTS",
       "templateTrackIndex must be a non-negative integer (0-based)"
@@ -314,6 +349,13 @@ function normalizeCloneRequest(request) {
   if (request.name !== undefined && (typeof request.name !== "string" || !request.name)) {
     throw codedError("INVALID_ARGUMENTS", "name must be a non-empty string");
   }
-  return { templateTrackIndex: request.templateTrackIndex, name: request.name };
+  return {
+    templateTrackIndex: request.templateTrackIndex,
+    name: request.name as string | undefined,
+  };
+}
+
+function errorCode(error: unknown): string | null {
+  return isRecord(error) && typeof error.code === "string" ? error.code : null;
 }
 

@@ -1,15 +1,23 @@
 import { codedError } from "../../foundation/coded-error.js";
 
+interface PhraseNote {
+  absOnsetBlick: number;
+  absEndBlick: number;
+  targetSemitone: number;
+  durationBlick: number;
+}
+
 export const PHRASE_GAP_QUARTER_POLICY = Object.freeze({
   minimum: 0.25,
   maximum: 8,
   default: 1,
 });
 
-export function normalizePhraseGapQuarter(value) {
+export function normalizePhraseGapQuarter(value: unknown): number {
   const normalized = value ?? PHRASE_GAP_QUARTER_POLICY.default;
   if (
-    !Number.isFinite(normalized)
+    typeof normalized !== "number"
+    || !Number.isFinite(normalized)
     || normalized < PHRASE_GAP_QUARTER_POLICY.minimum
     || normalized > PHRASE_GAP_QUARTER_POLICY.maximum
   ) {
@@ -22,9 +30,12 @@ export function normalizePhraseGapQuarter(value) {
 }
 
 // 休止达到阈值即切分；climax 取最高目标音，并列时取更长音符。
-export function segmentPhrases(notes, phraseGapBlick) {
-  const phrases = [];
-  let current = [];
+export function segmentPhrases<T extends PhraseNote>(
+  notes: readonly T[],
+  phraseGapBlick: number
+): Array<{ notes: T[]; climax: T }> {
+  const phrases: T[][] = [];
+  let current: T[] = [];
   for (const note of notes) {
     const previous = current[current.length - 1];
     if (previous && note.absOnsetBlick - previous.absEndBlick >= phraseGapBlick) {

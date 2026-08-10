@@ -1,4 +1,4 @@
-const MANDARIN_POLYPHONIC_CHARACTERS = new Set([
+const MANDARIN_POLYPHONIC_CHARACTERS = new Set<string>([
   "落", "觉", "地", "合", "浅", "重", "弹", "颤", "扒", "数",
   "会", "劲", "吓", "伺", "得", "屏", "乐", "了", "称", "露",
   "泊", "朝", "辟", "折", "着", "和", "度", "差", "盛", "行",
@@ -14,7 +14,7 @@ const MANDARIN_POLYPHONIC_CHARACTERS = new Set([
   "谁", "夏",
 ]);
 
-const X_SAMPA_TO_TONELESS_PINYIN = new Map([
+const X_SAMPA_TO_TONELESS_PINYIN = new Map<string, string>([
   ["a :\\i", "ai"],
   ["e :\\i", "ei"],
   ["AU", "ao"],
@@ -433,11 +433,11 @@ export const MANDARIN_READING_DATA = Object.freeze({
   pinyinStyle: "toneless_ascii_v",
 });
 
-export function isMandarinReadingCandidate(lyrics) {
+export function isMandarinReadingCandidate(lyrics: unknown): lyrics is string {
   return typeof lyrics === "string" && MANDARIN_POLYPHONIC_CHARACTERS.has(lyrics);
 }
 
-export function lookupMandarinReading(phonemes) {
+export function lookupMandarinReading(phonemes: unknown): string | null {
   if (typeof phonemes !== "string") return null;
   // 精确匹配用于暴露宿主格式漂移；未知格式必须由上层报告，不能静默猜测。
   return X_SAMPA_TO_TONELESS_PINYIN.get(phonemes) ?? null;

@@ -1,5 +1,9 @@
 // 非音高 expression gesture 展开。音高技法统一由 plan_pitch_gesture 处理。
-import { resolveNoteIndex } from "../../context/scope-source.js";
+import {
+  resolveNoteIndex,
+  type NoteFingerprint,
+  type ResolvedMutationScope,
+} from "../../context/scope-source.js";
 import { codedError } from "../../foundation/coded-error.js";
 import { isRecord } from "../../contracts/value-shape.js";
 
@@ -10,7 +14,7 @@ export const HAIRPIN_PARAMETER_ORDER = Object.freeze([
   "breathiness",
   "voicing",
   "gender",
-]);
+] as const);
 
 export const HAIRPIN_AMOUNT_POLICY = Object.freeze({
   loudness: Object.freeze({ minimum: -24, maximum: 24 }),
@@ -23,8 +27,28 @@ export const HAIRPIN_PEAK_POLICY = Object.freeze({ minimum: 0.05, maximum: 0.95,
 
 const ALLOWED_HAIRPIN_FIELDS = Object.freeze(["type", "from", "to", "peak", "amounts"]);
 
+type HairpinParameter = (typeof HAIRPIN_PARAMETER_ORDER)[number];
+interface HairpinGesture extends Record<string, unknown> {
+  type: "hairpin";
+  from: number;
+  to: number;
+  peak?: number;
+  amounts: Partial<Record<HairpinParameter, number>>;
+}
+interface ExpandedExpressionGesture {
+  type: "hairpin";
+  fromNote: NoteFingerprint;
+  toNote: NoteFingerprint;
+  parameter: HairpinParameter;
+  amount: number;
+  peakPosition?: number;
+  source: { requestIndex: number; parameter: HairpinParameter };
+}
+
 // 形状校验先于 Context 查询，让调用方先得到自身请求的错误。
-export function assertExpressionGestureShapes(gestures) {
+export function assertExpressionGestureShapes(
+  gestures: unknown
+): asserts gestures is HairpinGesture[] {
   if (!Array.isArray(gestures)) {
     throw codedError("INVALID_ARGUMENTS", "gestures must be an array", { path: "/gestures" });
   }
@@ -55,7 +79,7 @@ export function assertExpressionGestureShapes(gestures) {
       });
     }
     const unknown = Object.keys(gesture.amounts).filter(
-      (parameter) => !HAIRPIN_PARAMETER_ORDER.includes(parameter),
+      (parameter) => !HAIRPIN_PARAMETER_ORDER.includes(parameter as HairpinParameter),
     );
     if (unknown.length > 0) {
       throw codedError(
@@ -86,21 +110,25 @@ export function assertExpressionGestureShapes(gestures) {
   }
 }
 
-export function expandExpressionGestures({ gestures, scope }) {
+export function expandExpressionGestures({
+  gestures,
+  scope,
+}: { gestures: unknown; scope: ResolvedMutationScope }): ExpandedExpressionGesture[] {
   assertExpressionGestureShapes(gestures);
-  const expanded = [];
+  const expanded: ExpandedExpressionGesture[] = [];
   for (const [requestIndex, gesture] of gestures.entries()) {
     const path = `/gestures/${requestIndex}`;
     const fromNote = resolveNoteIndex(scope, gesture.from, `${path}/from`);
     const toNote = resolveNoteIndex(scope, gesture.to, `${path}/to`);
     for (const parameter of HAIRPIN_PARAMETER_ORDER) {
-      if (!Object.hasOwn(gesture.amounts, parameter)) continue;
+      const amount = gesture.amounts[parameter];
+      if (amount === undefined) continue;
       expanded.push({
         type: "hairpin",
         fromNote,
         toNote,
         parameter,
-        amount: gesture.amounts[parameter],
+        amount,
         ...(gesture.peak === undefined ? {} : { peakPosition: gesture.peak }),
         source: { requestIndex, parameter },
       });
@@ -109,7 +137,11 @@ export function expandExpressionGestures({ gestures, scope }) {
   return expanded;
 }
 
-function assertKnownKeys(value, allowed, path) {
+function assertKnownKeys(
+  value: Record<string, unknown>,
+  allowed: readonly string[],
+  path: string
+): void {
   const unknown = Object.keys(value).filter((key) => !allowed.includes(key));
   if (unknown.length > 0) {
     throw codedError("INVALID_ARGUMENTS", `unknown field: ${unknown.join(", ")}`, {
@@ -119,18 +151,24 @@ function assertKnownKeys(value, allowed, path) {
   }
 }
 
-function requireIndex(value, path) {
-  if (!Number.isSafeInteger(value) || value < 0) {
+function requireIndex(value: unknown, path: string): asserts value is number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
     throw codedError("INVALID_ARGUMENTS", "note reference must be a non-negative integer index", { path });
   }
 }
 
-function checkNumber(value, minimum, maximum, path, { required = false } = {}) {
+function checkNumber(
+  value: unknown,
+  minimum: number,
+  maximum: number,
+  path: string,
+  { required = false }: { required?: boolean } = {}
+): void {
   if (value === undefined) {
     if (!required) return;
     throw codedError("INVALID_ARGUMENTS", "value is required", { path });
   }
-  if (!Number.isFinite(value) || value < minimum || value > maximum) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < minimum || value > maximum) {
     throw codedError("INVALID_ARGUMENTS", `value must be within [${minimum}, ${maximum}]`, {
       path,
       got: value,

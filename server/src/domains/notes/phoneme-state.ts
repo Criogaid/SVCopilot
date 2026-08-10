@@ -1,14 +1,17 @@
 import { getWireArrayMetadata } from "../../host/protocol/wire-codec.js";
 
 export function analyzePhonemeResult(
-  phonemes,
-  expectedNotes,
-  { observedIndices, includePhonemes = true } = {}
+  phonemes: unknown,
+  expectedNotes: number | null | undefined,
+  {
+    observedIndices,
+    includePhonemes = true,
+  }: { observedIndices?: Iterable<number>; includePhonemes?: boolean } = {}
 ) {
   const values = Array.isArray(phonemes) ? phonemes : [];
   const indices = normalizeObservedIndices(values, observedIndices);
-  const nonEmptyNoteIndices = [];
-  const emptyNoteIndices = [];
+  const nonEmptyNoteIndices: number[] = [];
+  const emptyNoteIndices: number[] = [];
 
   for (const index of indices) {
     const value = values[index];
@@ -17,7 +20,7 @@ export function analyzePhonemeResult(
     else emptyNoteIndices.push(index);
   }
 
-  const hasExpectedCount = Number.isSafeInteger(expectedNotes);
+  const hasExpectedCount = typeof expectedNotes === "number" && Number.isSafeInteger(expectedNotes);
   const observedItems = indices.length;
   const shapeComplete = hasExpectedCount ? observedItems >= expectedNotes : observedItems > 0;
   const observedIndexSet = new Set(indices);
@@ -51,7 +54,7 @@ export function analyzePhonemeResult(
   };
 }
 
-export function observedArrayIndices(value) {
+export function observedArrayIndices(value: unknown): number[] {
   if (!Array.isArray(value)) return [];
   const metadata = getWireArrayMetadata(value);
   if (metadata) return [...metadata.observedIndices];
@@ -62,13 +65,13 @@ export function observedArrayIndices(value) {
     .sort((left, right) => left - right);
 }
 
-function normalizeObservedIndices(values, override) {
+function normalizeObservedIndices(values: unknown[], override?: Iterable<number>): number[] {
   const indices = override ?? observedArrayIndices(values);
   return [...new Set(indices)].filter(
     (index) => Number.isSafeInteger(index) && index >= 0 && index < values.length
   );
 }
 
-function range(length) {
+function range(length: number): number[] {
   return Array.from({ length }, (_, index) => index);
 }
