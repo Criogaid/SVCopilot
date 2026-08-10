@@ -1181,9 +1181,8 @@ async function resolveCurvePoints(
   const resolved: ResolvedInputPoint[] = [];
   for (const point of points) {
     if (point.kind === "blick") {
-      const coordinate = "coordinate" in inputRange
-        ? inputRange.coordinate ?? PARAMETER_CURVE_WRITE_POLICY.coordinate.default
-        : PARAMETER_CURVE_WRITE_POLICY.coordinate.default;
+      const coordinate = ("coordinate" in inputRange ? inputRange.coordinate : undefined)
+        ?? PARAMETER_CURVE_WRITE_POLICY.coordinate.default;
       const localBlick =
         coordinate === "absolute"
           ? point.blick - target.groupTimeOffsetBlick
