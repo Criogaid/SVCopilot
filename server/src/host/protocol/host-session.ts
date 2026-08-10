@@ -8,6 +8,68 @@ import { decodeWireValue, stampHandleEpoch } from "./wire-codec.js";
 import { codedError } from "../../foundation/coded-error.js";
 import { isRecord } from "../../contracts/value-shape.js";
 
+type HostCommand = Record<string, unknown>;
+type HostRecord = Record<string, unknown>;
+
+interface BridgeStatus extends HostRecord {
+  state?: unknown;
+  epoch?: unknown;
+}
+
+interface HostBridge {
+  call(command: HostCommand): Promise<unknown>;
+  getStatus?: () => BridgeStatus;
+  supportsOp?: (op: string) => boolean;
+  on?: (event: string, listener: (...args: unknown[]) => void) => unknown;
+}
+
+interface Logger {
+  error(message?: unknown, ...optionalParams: unknown[]): void;
+}
+
+interface Coordinator {
+  runExclusive<T>(task: () => T | Promise<T>): Promise<T>;
+  readonly pending: number;
+}
+
+interface SessionOptions {
+  logger?: Logger;
+  coordinator?: Coordinator;
+}
+
+interface CallRequest {
+  handle?: unknown;
+  method?: unknown;
+  args?: unknown;
+  resultFormat?: unknown;
+  resultShape?: unknown;
+  resultLength?: unknown;
+  inferredType?: unknown;
+  runtimeConfirmed?: unknown;
+}
+
+interface IndexRequest {
+  handle?: unknown;
+  field?: unknown;
+}
+
+interface HostLease {
+  roots(): Promise<unknown>;
+  call(request: CallRequest): Promise<unknown>;
+  index(request: IndexRequest): Promise<unknown>;
+  free(handle: unknown): Promise<unknown>;
+  ping(): Promise<unknown>;
+  status(): HostRecord;
+  epoch(): number;
+  handleType(handle: number): string | null;
+  supportsOp(op: string): boolean;
+  bulk(command: unknown): Promise<unknown>;
+}
+
+function isHostRecord(value: unknown): value is HostRecord {
+  return isRecord(value);
+}
+
 const FATAL_VALIDATION_CODES = new Set(["INVALID_ARGUMENTS", "ARGUMENT_MISMATCH"]);
 const ROOT_HANDLE_TYPES = Object.freeze({
   sv: "SV",
@@ -19,7 +81,19 @@ const ROOT_HANDLE_TYPES = Object.freeze({
 });
 
 export class HostSession {
-  constructor(bridge, { logger = console, coordinator = new ExecutionCoordinator() } = {}) {
+  private readonly bridge: HostBridge;
+  private readonly logger: Logger;
+  private readonly coordinator: Coordinator;
+  private readonly handleTypes: Map<number, string>;
+  private hostVersion: string | null;
+  private hostProduct: string | null;
+  private epoch: number;
+  private hasReattached: boolean;
+
+  constructor(
+    bridge: HostBridge,
+    { logger = console, coordinator = new ExecutionCoordinator() }: SessionOptions = {}
+  ) {
     if (!bridge || typeof bridge.call !== "function") {
       throw new TypeError("bridge must provide call(cmd)");
     }
@@ -29,45 +103,50 @@ export class HostSession {
     this.handleTypes = new Map();
     this.hostVersion = null;
     this.hostProduct = null;
-    this.epoch = bridge.getStatus?.().epoch ?? 0;
+    const initialEpoch = bridge.getStatus?.().epoch;
+    this.epoch = typeof initialEpoch === "number" && Number.isSafeInteger(initialEpoch) ? initialEpoch : 0;
     // 桥一旦重连过，同一整数 id 可能已被新桥重新分配给另一个对象；
     // 之后不带 __epoch__ 的 handle 无法证明自己来自当前 epoch，必须整体拒绝。
     this.hasReattached = false;
 
-    bridge.on?.("attach", ({ epoch }) => this._resetForEpoch(epoch));
+    bridge.on?.("attach", (payload: unknown) => {
+      if (isHostRecord(payload) && typeof payload.epoch === "number") {
+        this._resetForEpoch(payload.epoch);
+      }
+    });
     bridge.on?.("detach", () => this._clearHostState());
   }
 
   // 能力协商的唯一入口：桥没宣告过的 opcode 一律视为不支持，调用方走逐调用回退。
-  supportsOp(op) {
+  supportsOp(op: string): boolean {
     return this.bridge.supportsOp?.(op) === true;
   }
 
-  withExclusive(task) {
+  withExclusive<T>(task: (host: HostLease) => T | Promise<T>): Promise<T> {
     return this.coordinator.runExclusive(() => task(this._lease()));
   }
 
-  roots() {
+  roots(): Promise<unknown> {
     return this.withExclusive((host) => host.roots());
   }
 
-  call(request) {
+  call(request: CallRequest): Promise<unknown> {
     return this.withExclusive((host) => host.call(request));
   }
 
-  index(request) {
+  index(request: IndexRequest): Promise<unknown> {
     return this.withExclusive((host) => host.index(request));
   }
 
-  free(handle) {
+  free(handle: unknown): Promise<unknown> {
     return this.withExclusive((host) => host.free(handle));
   }
 
-  ping() {
+  ping(): Promise<unknown> {
     return this.withExclusive((host) => host.ping());
   }
 
-  getStatus() {
+  getStatus(): HostRecord {
     const bridgeStatus = this.bridge.getStatus?.() ?? {
       state: "unknown",
       epoch: this.epoch,
@@ -82,25 +161,25 @@ export class HostSession {
     };
   }
 
-  _lease() {
+  _lease(): HostLease {
     return Object.freeze({
       roots: () => this._roots(),
-      call: (request) => this._call(request),
-      index: (request) => this._index(request),
-      free: (handle) => this._free(handle),
+      call: (request: CallRequest) => this._call(request),
+      index: (request: IndexRequest) => this._index(request),
+      free: (handle: unknown) => this._free(handle),
       ping: () => this._bridgeCall({ op: "ping" }),
       status: () => this.getStatus(),
       epoch: () => this.epoch,
-      handleType: (handle) => this.handleTypes.get(handle) ?? null,
-      supportsOp: (op) => this.supportsOp(op),
-      bulk: (command) => this._bulk(command),
+      handleType: (handle: number) => this.handleTypes.get(handle) ?? null,
+      supportsOp: (op: string) => this.supportsOp(op),
+      bulk: (command: unknown) => this._bulk(command),
     });
   }
 
   // internal op 只经此路径下发，永远不暴露给 sv_call：批量读取不返回 handle，
   // 因此也不进入 handleTypes。
-  async _bulk(command) {
-    if (!isRecord(command) || typeof command.op !== "string" || !command.op) {
+  async _bulk(command: unknown): Promise<unknown> {
+    if (!isHostRecord(command) || typeof command.op !== "string" || !command.op) {
       throw codedError("INVALID_ARGUMENTS", "bulk command requires an op");
     }
     if (!this.supportsOp(command.op)) {
@@ -112,12 +191,12 @@ export class HostSession {
     return decodeWireValue(await this._bridgeCall(command), { epoch: this.epoch });
   }
 
-  async _roots() {
+  async _roots(): Promise<unknown> {
     const result = decodeWireValue(await this._bridgeCall({ op: "root" }), {
       epoch: this.epoch,
     });
     for (const [name, type] of Object.entries(ROOT_HANDLE_TYPES)) {
-      this._rememberHandles(result?.[name], type);
+      this._rememberHandles(isHostRecord(result) ? result[name] : undefined, type);
     }
     await this._refreshHostVersion();
     return result;
@@ -132,7 +211,7 @@ export class HostSession {
     resultLength,
     inferredType,
     runtimeConfirmed = false,
-  }) {
+  }: CallRequest): Promise<unknown> {
     if (typeof method !== "string" || !method) {
       throw codedError("INVALID_METHOD", "method must be a non-empty string");
     }
@@ -160,7 +239,7 @@ export class HostSession {
       }
     }
 
-    const cmd = { op: "call", method, args };
+    const cmd: HostCommand = { op: "call", method, args };
     if (handleId !== undefined) cmd.handle = handleId;
     if (resultFormat === "typed-v2") {
       cmd.resultFormat = "typed-v2";
@@ -171,45 +250,61 @@ export class HostSession {
     const raw = await this._bridgeCall(cmd);
     const result = decodeWireValue(raw, { epoch: this.epoch });
     const returnedType =
-      inferredType ?? inferReturnedHandleType(targetType, method, args, validation.overloads);
+      typeof inferredType === "string"
+        ? inferredType
+        : inferReturnedHandleType(
+            targetType,
+            method,
+            args,
+            validation.ok ? validation.overloads ?? null : null
+          );
     this._rememberHandles(result, returnedType);
     return result;
   }
 
-  async _index({ handle, field }) {
+  async _index({ handle, field }: IndexRequest): Promise<unknown> {
     if (typeof field !== "string" || !field) {
       throw codedError("INVALID_FIELD", "field must be a non-empty string");
     }
     const handleId = this._normalizeHandle(handle);
-    const cmd = { op: "index", field };
+    const cmd: HostCommand = { op: "index", field };
     if (handleId !== undefined) cmd.handle = handleId;
     const result = decodeWireValue(await this._bridgeCall(cmd), { epoch: this.epoch });
     this._rememberHandles(result);
     return result;
   }
 
-  async _free(handle) {
+  async _free(handle: unknown): Promise<unknown> {
     const handleId = this._normalizeHandle(handle, { required: true });
     const result = await this._bridgeCall({ op: "free", handle: handleId });
     this.handleTypes.delete(handleId);
     return result;
   }
 
-  _normalizeHandle(handle, { required = false } = {}) {
+  _normalizeHandle(handle: unknown, options: { required: true }): number;
+  _normalizeHandle(handle: unknown, options?: { required?: false }): number | undefined;
+  _normalizeHandle(
+    handle: unknown,
+    { required = false }: { required?: boolean } = {}
+  ): number | undefined {
     if (handle === undefined || handle === null) {
       if (required) throw codedError("INVALID_HANDLE", "handle is required");
       return undefined;
     }
-    const handleId = typeof handle === "number" ? handle : handle?.__handle__;
-    if (!Number.isSafeInteger(handleId) || handleId < 1) {
+    const handleId = typeof handle === "number"
+      ? handle
+      : isHostRecord(handle)
+        ? handle.__handle__
+        : undefined;
+    if (typeof handleId !== "number" || !Number.isSafeInteger(handleId) || handleId < 1) {
       throw codedError("INVALID_HANDLE", "handle must be a positive safe integer");
     }
-    const carriesEpoch =
-      typeof handle === "object" && Number.isSafeInteger(handle.__epoch__);
-    if (carriesEpoch && handle.__epoch__ !== this.epoch) {
+    const handleEpoch = isHostRecord(handle) ? handle.__epoch__ : undefined;
+    const carriesEpoch = typeof handleEpoch === "number" && Number.isSafeInteger(handleEpoch);
+    if (carriesEpoch && handleEpoch !== this.epoch) {
       throw codedError(
         "STALE_HANDLE",
-        `handle ${handleId} belongs to bridge epoch ${handle.__epoch__}; current epoch is ${this.epoch}`
+        `handle ${handleId} belongs to bridge epoch ${handleEpoch}; current epoch is ${this.epoch}`
       );
     }
     // 裸整数 / 无 __epoch__ 的 handle 在重连后无法与旧 epoch 区分：
@@ -223,17 +318,17 @@ export class HostSession {
     return handleId;
   }
 
-  _rememberHandles(value, inferredType = null) {
+  _rememberHandles(value: unknown, inferredType: string | null = null): void {
     if (Array.isArray(value)) {
       for (const item of value) this._rememberHandles(item, inferredType);
       return;
     }
-    if (!value || typeof value !== "object") return;
-    if (Number.isSafeInteger(value.__handle__)) {
+    if (!isHostRecord(value)) return;
+    if (typeof value.__handle__ === "number" && Number.isSafeInteger(value.__handle__)) {
       stampHandleEpoch(value, this.epoch);
       const explicitType = typeof value.__type__ === "string" ? value.__type__ : null;
       const type = getApiClass(explicitType) ? explicitType : inferredType;
-      if (getApiClass(type)) {
+      if (type !== null && getApiClass(type)) {
         this.handleTypes.set(value.__handle__, type);
         value.__type__ = type;
       }
@@ -242,7 +337,7 @@ export class HostSession {
     for (const nested of Object.values(value)) this._rememberHandles(nested);
   }
 
-  async _bridgeCall(command) {
+  async _bridgeCall(command: HostCommand): Promise<unknown> {
     try {
       return await this.bridge.call(command);
     } catch (error) {
@@ -250,17 +345,21 @@ export class HostSession {
     }
   }
 
-  async _refreshHostVersion() {
+  async _refreshHostVersion(): Promise<void> {
     this.hostVersion = null;
     this.hostProduct = null;
     try {
       const hostInfo = await this._call({ method: "getHostInfo", args: [] });
-      if (typeof hostInfo?.hostName === "string" && hostInfo.hostName.length > 0) {
+      if (!isHostRecord(hostInfo)) return;
+      if (typeof hostInfo.hostName === "string" && hostInfo.hostName.length > 0) {
         this.hostProduct = hostInfo.hostName;
       }
-      if (typeof hostInfo?.hostVersion === "string") {
+      if (typeof hostInfo.hostVersion === "string") {
         this.hostVersion = hostInfo.hostVersion;
-      } else if (Number.isSafeInteger(hostInfo?.hostVersionNumber)) {
+      } else if (
+        typeof hostInfo.hostVersionNumber === "number" &&
+        Number.isSafeInteger(hostInfo.hostVersionNumber)
+      ) {
         const version = hostInfo.hostVersionNumber;
         this.hostVersion = `${(version >>> 16) & 0xff}.${(version >>> 8) & 0xff}.${version & 0xff}`;
       }
@@ -270,20 +369,20 @@ export class HostSession {
     }
   }
 
-  _resetForEpoch(epoch) {
+  _resetForEpoch(epoch: number): void {
     if (this.epoch > 0 && epoch !== this.epoch) this.hasReattached = true;
     this._clearHostState();
     this.epoch = epoch;
   }
 
-  _clearHostState() {
+  _clearHostState(): void {
     this.handleTypes.clear();
     this.hostVersion = null;
     this.hostProduct = null;
   }
 }
 
-export function isReadOnlyMethod(method) {
+export function isReadOnlyMethod(method: string): boolean {
   return (
     /^(get|is|has)/.test(method) ||
     /^(blick|quarter|seconds|pitch|freq)/.test(method) ||
@@ -291,10 +390,17 @@ export function isReadOnlyMethod(method) {
   );
 }
 
-function classifyHostError(error) {
-  if (typeof error?.code === "string") return error;
+function classifyHostError(error: unknown): unknown {
+  if (
+    error !== null &&
+    typeof error === "object" &&
+    "code" in error &&
+    typeof error.code === "string"
+  ) {
+    return error;
+  }
   const message = error instanceof Error ? error.message : String(error);
-  const mappings = [
+  const mappings: Array<readonly [string, RegExp]> = [
     // 批量读取的结构化拒绝先匹配：Lua 会在消息前加 "<script>:<line>: "，
     // 且 "note index out of range" 同时命中下面的通用索引规则。
     ["FRAME_TOO_LARGE", /FRAME_TOO_LARGE/],

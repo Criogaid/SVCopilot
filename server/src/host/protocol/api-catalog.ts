@@ -3,6 +3,59 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isRecord } from "../../contracts/value-shape.js";
 
+type UnknownRecord = Record<string, unknown>;
+
+interface ApiParameter {
+  name: string;
+  type: string;
+  optional?: boolean;
+  repeatable?: boolean;
+}
+
+export interface ApiOverload {
+  signature: string;
+  description?: string | null;
+  parameters: ApiParameter[];
+  returns: string[];
+  supportedSince?: string[];
+}
+
+export interface ApiClass {
+  description?: string | null;
+  methods: Record<string, ApiOverload[]>;
+  extends?: string[];
+}
+
+interface ApiManifest extends UnknownRecord {
+  classes: Record<string, ApiClass>;
+  available?: boolean;
+}
+
+type ResolveHandleType = (handle: number) => string | null;
+
+interface ValidateApiCallOptions {
+  className?: unknown;
+  method?: unknown;
+  args?: unknown;
+  hostVersion?: unknown;
+  resolveHandleType?: ResolveHandleType;
+}
+
+export type ApiValidationResult =
+  | { ok: true; skipped?: string; overloads?: ApiOverload[] }
+  | { ok: false; code: string; message: string };
+
+interface SearchMatch {
+  className: string;
+  method: string;
+  overloads: ApiOverload[];
+  score: number;
+}
+
+function isUnknownRecord(value: unknown): value is UnknownRecord {
+  return isRecord(value);
+}
+
 const sourceDir = path.dirname(fileURLToPath(import.meta.url));
 const manifestPath = path.resolve(
   sourceDir,
@@ -23,7 +76,7 @@ export const API_SEARCH_LIMIT_POLICY = Object.freeze({
 // 或结构不对(如 `null`、`{}`、`classes` 不是对象)时,优雅降级而不是在 import 期崩掉:
 // search/describe/资源报告不可用、调用预检跳过,但 dispatcher(sv_ping/sv_call/sv_root/…)
 // 照常工作。
-function unavailableStub() {
+function unavailableStub(): Readonly<ApiManifest> {
   return Object.freeze({
     schemaVersion: 0,
     generatedAt: null,
@@ -35,35 +88,71 @@ function unavailableStub() {
   });
 }
 
-function isPlausibleManifest(value) {
-  if (!isRecord(value) || !isRecord(value.classes)) return false;
-  if (!isRecord(value.classes.SV) || !isRecord(value.classes.SV.methods)) return false;
-  // 每个类条目及其 methods 都必须是对象,否则运行时访问 apiClass.methods[...] 会抛异常,
-  // 让已知 handle 的 sv_call 返回 MCP 内部错误而不是转发给宿主。
-  for (const entry of Object.values(value.classes)) {
-    if (!isRecord(entry) || !isRecord(entry.methods)) return false;
-  }
-  return true;
+function isApiParameter(value: unknown): value is ApiParameter {
+  return (
+    isUnknownRecord(value) &&
+    typeof value.name === "string" &&
+    typeof value.type === "string"
+  );
+}
+
+function isApiOverload(value: unknown): value is ApiOverload {
+  return (
+    isUnknownRecord(value) &&
+    typeof value.signature === "string" &&
+    Array.isArray(value.parameters) &&
+    value.parameters.every(isApiParameter) &&
+    Array.isArray(value.returns) &&
+    value.returns.every((item) => typeof item === "string") &&
+    (value.supportedSince === undefined ||
+      (Array.isArray(value.supportedSince) &&
+        value.supportedSince.every((item) => typeof item === "string")))
+  );
+}
+
+function isApiClass(value: unknown): value is ApiClass {
+  return (
+    isUnknownRecord(value) &&
+    isUnknownRecord(value.methods) &&
+    Object.values(value.methods).every(
+      (overloads) => Array.isArray(overloads) && overloads.every(isApiOverload)
+    ) &&
+    (value.extends === undefined ||
+      (Array.isArray(value.extends) && value.extends.every((item) => typeof item === "string")))
+  );
+}
+
+function isPlausibleManifest(value: unknown): value is ApiManifest {
+  if (!isUnknownRecord(value) || !isUnknownRecord(value.classes)) return false;
+  if (!isApiClass(value.classes.SV)) return false;
+  return Object.values(value.classes).every(isApiClass);
+
 }
 
 // 导出供测试:把解析后的 JSON 转成可用的 manifest;结构不是合法 API 目录时返回 stub。
-export function normalizeManifest(parsed) {
+export function normalizeManifest(parsed: unknown): Readonly<ApiManifest> {
   return isPlausibleManifest(parsed) ? Object.freeze(parsed) : unavailableStub();
 }
 
-function manifestWarning(reason) {
+function manifestWarning(reason: unknown): string {
   return (
-    `[sv-copilot] API manifest unavailable at ${manifestPath} (${reason}). ` +
+    `[sv-copilot] API manifest unavailable at ${manifestPath} (${String(reason)}). ` +
     "Run 'npm run parse:sv-api'. API search/describe and call pre-validation are disabled; the dispatcher still works."
   );
 }
 
-function loadManifest() {
-  let parsed;
+function loadManifest(): Readonly<ApiManifest> {
+  let parsed: unknown;
   try {
-    parsed = JSON.parse(readFileSync(manifestPath, "utf8"));
+    parsed = JSON.parse(readFileSync(manifestPath, "utf8")) as unknown;
   } catch (error) {
-    console.error(manifestWarning(error.code || error.message));
+    const reason =
+      error !== null && typeof error === "object" && "code" in error
+        ? error.code
+        : error instanceof Error
+          ? error.message
+          : error;
+    console.error(manifestWarning(reason));
     return unavailableStub();
   }
   const manifest = normalizeManifest(parsed);
@@ -79,18 +168,18 @@ export const apiManifest = loadManifest();
 // “API 里没有”和“manifest 不可用”。
 export const apiManifestAvailable = apiManifest.available !== false;
 
-export function getApiClass(className) {
+export function getApiClass(className: unknown): ApiClass | null {
   if (typeof className !== "string" || !Object.hasOwn(apiManifest.classes, className)) return null;
   return apiManifest.classes[className];
 }
 
-export function getMethodOverloads(className, method) {
+export function getMethodOverloads(className: unknown, method: unknown): ApiOverload[] | null {
   const apiClass = getApiClass(className);
   if (!apiClass || typeof method !== "string" || !Object.hasOwn(apiClass.methods, method)) return null;
   return apiClass.methods[method];
 }
 
-export function describeApi(className, method) {
+export function describeApi(className: unknown, method?: unknown): unknown {
   const apiClass = getApiClass(className);
   if (!apiClass) return null;
   if (method === undefined || method === null || method === "") return apiClass;
@@ -104,7 +193,10 @@ export function describeApi(className, method) {
   };
 }
 
-export function searchApi(query, { limit = API_SEARCH_LIMIT_POLICY.default } = {}) {
+export function searchApi(
+  query: unknown,
+  { limit = API_SEARCH_LIMIT_POLICY.default }: { limit?: unknown } = {}
+ ) {
   if (typeof query !== "string" || !query.trim()) {
     throw new Error("query must be a non-empty string");
   }
@@ -114,10 +206,12 @@ export function searchApi(query, { limit = API_SEARCH_LIMIT_POLICY.default } = {
     API_SEARCH_LIMIT_POLICY.minimum,
     Math.min(
       API_SEARCH_LIMIT_POLICY.maximum,
-      Number.isInteger(limit) ? limit : API_SEARCH_LIMIT_POLICY.default
+      typeof limit === "number" && Number.isInteger(limit)
+        ? limit
+        : API_SEARCH_LIMIT_POLICY.default
     )
   );
-  const matches = [];
+  const matches: SearchMatch[] = [];
 
   for (const [className, apiClass] of Object.entries(apiManifest.classes)) {
     const classText = `${className} ${apiClass.description ?? ""}`.toLocaleLowerCase();
@@ -168,7 +262,7 @@ export function validateApiCall({
   args = [],
   hostVersion = null,
   resolveHandleType = () => null,
-}) {
+}: ValidateApiCallOptions): ApiValidationResult {
   if (!Array.isArray(args)) {
     return invalid("INVALID_ARGUMENTS", "args must be an array");
   }
@@ -198,8 +292,8 @@ export function validateApiCall({
     );
   }
 
-  const compatible = [];
-  const failures = [];
+  const compatible: ApiOverload[] = [];
+  const failures: Array<{ signature: string; reason: string }> = [];
   for (const overload of available) {
     const failure = validateOverloadArguments(overload, args, resolveHandleType);
     if (failure) failures.push({ signature: overload.signature, reason: failure });
@@ -217,7 +311,12 @@ export function validateApiCall({
   return { ok: true, overloads: compatible };
 }
 
-export function inferReturnedHandleType(className, method, args, overloads = null) {
+export function inferReturnedHandleType(
+  className: unknown,
+  method: unknown,
+  args: unknown[],
+  overloads: ApiOverload[] | null = null
+): string | null {
   if (className === "SV" && method === "create" && typeof args[0] === "string") {
     return getApiClass(args[0]) ? args[0] : null;
   }
@@ -231,18 +330,18 @@ export function inferReturnedHandleType(className, method, args, overloads = nul
   return null;
 }
 
-function invalid(code, message) {
+function invalid(code: string, message: string): ApiValidationResult {
   return { ok: false, code, message };
 }
 
-function isSupportedByHost(overload, hostVersion) {
+function isSupportedByHost(overload: ApiOverload, hostVersion: unknown): boolean {
   if (!hostVersion || !overload.supportedSince?.length) return true;
   return overload.supportedSince.every((requiredVersion) =>
     compareVersions(hostVersion, requiredVersion) >= 0
   );
 }
 
-function compareVersions(left, right) {
+function compareVersions(left: unknown, right: unknown): number {
   const parsedLeft = parseVersion(left);
   const parsedRight = parseVersion(right);
   if (!parsedLeft || !parsedRight) return 0;
@@ -258,7 +357,7 @@ function compareVersions(left, right) {
   return parsedLeft.suffix.localeCompare(parsedRight.suffix, undefined, { numeric: true });
 }
 
-function parseVersion(value) {
+function parseVersion(value: unknown): { parts: number[]; suffix: string } | null {
   if (typeof value !== "string") return null;
   // 宿主可能上报 "2.2.1-beta" / "2.2.1 Pro" 这类带分隔符的后缀；解析失败会让最低
   // 版本预检整体 fail-open，所以后缀允许以空格/./-/_/+ 开头。
@@ -270,7 +369,11 @@ function parseVersion(value) {
   };
 }
 
-function validateOverloadArguments(overload, args, resolveHandleType) {
+function validateOverloadArguments(
+  overload: ApiOverload,
+  args: unknown[],
+  resolveHandleType: ResolveHandleType
+): string | null {
   const parameters = overload.parameters ?? [];
   const requiredCount = parameters.filter((parameter) => !parameter.optional && !parameter.repeatable).length;
   const repeatable = parameters.at(-1)?.repeatable === true;
@@ -286,14 +389,18 @@ function validateOverloadArguments(overload, args, resolveHandleType) {
   return null;
 }
 
-function formatArity(parameters) {
+function formatArity(parameters: ApiParameter[]): string {
   const requiredCount = parameters.filter((parameter) => !parameter.optional && !parameter.repeatable).length;
   if (parameters.at(-1)?.repeatable) return `at least ${requiredCount}`;
   if (requiredCount === parameters.length) return String(requiredCount);
   return `${requiredCount}-${parameters.length}`;
 }
 
-function validateValue(value, expectedType, resolveHandleType) {
+function validateValue(
+  value: unknown,
+  expectedType: string,
+  resolveHandleType: ResolveHandleType
+): string | null {
   const alternatives = expectedType.split(/\s*\|\s*/);
   const failures = alternatives
     .map((type) => validateSingleType(value, type, resolveHandleType))
@@ -301,7 +408,11 @@ function validateValue(value, expectedType, resolveHandleType) {
   return failures.length === alternatives.length ? failures.join(" or ") : null;
 }
 
-function validateSingleType(value, expectedType, resolveHandleType) {
+function validateSingleType(
+  value: unknown,
+  expectedType: string,
+  resolveHandleType: ResolveHandleType
+): string | null {
   if (expectedType === "any") return null;
   if (expectedType === "number") {
     return typeof value === "number" && Number.isFinite(value) ? null : "must be a finite number";
@@ -341,13 +452,17 @@ function validateSingleType(value, expectedType, resolveHandleType) {
 }
 
 
-function getHandleId(value) {
-  if (!isRecord(value) || !Number.isSafeInteger(value.__handle__)) return null;
+function getHandleId(value: unknown): number | null {
+  if (!isUnknownRecord(value) || typeof value.__handle__ !== "number" || !Number.isSafeInteger(value.__handle__)) return null;
   return value.__handle__;
 }
 
 // 沿 extends 链递归判断可赋值性;visited 集合防止环导致死循环。
-export function isAssignable(actualType, expectedType, visited = new Set()) {
+export function isAssignable(
+  actualType: string,
+  expectedType: string,
+  visited: Set<string> = new Set()
+): boolean {
   if (actualType === expectedType) return true;
   if (visited.has(actualType)) return false;
   visited.add(actualType);

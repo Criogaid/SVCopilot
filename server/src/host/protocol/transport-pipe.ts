@@ -2,16 +2,43 @@ import net from "node:net";
 import { EventEmitter } from "node:events";
 import { MAX_PIPE_FRAME_BYTES } from "./pipe-frame.js";
 
+export interface PipePaths {
+  toSv: string;
+  fromSv: string;
+}
+
+type PipeCommand = Record<string, unknown>;
+type PipeFrame = Record<string, unknown>;
+
+interface RelayOptions {
+  proto?: number;
+  timeoutMs?: number;
+  maxQueue?: number;
+  maxFrameBytes?: number;
+}
+
+interface QueueEntry {
+  id: number;
+  cmd: PipeCommand;
+  resolve: (value: unknown) => void;
+  reject: (reason?: unknown) => void;
+  timer: NodeJS.Timeout;
+}
+
+function isPipeFrame(value: unknown): value is PipeFrame {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 const PIPE_PREFIX = "\\\\.\\pipe\\";
 
 // 真实安装只使用固定的一对管道名。SV_COPILOT_PIPE_NAMESPACE 仅供自动测试隔离：
 // 测试会与开发机上真实运行的 Relay 抢同一个管道名（EADDRINUSE），因此需要一个
 // 前缀让每个测试进程独占一对管道。桥脚本读同一个变量。
-export function resolvePipeNamespace() {
+export function resolvePipeNamespace(): string {
   return process.env.SV_COPILOT_PIPE_NAMESPACE || "";
 }
 
-export function resolvePipePaths(namespace = resolvePipeNamespace()) {
+export function resolvePipePaths(namespace = resolvePipeNamespace()): PipePaths {
   if (namespace !== "" && !/^[A-Za-z0-9._-]{1,64}$/.test(namespace)) {
     throw new Error(
       "SV_COPILOT_PIPE_NAMESPACE must contain 1-64 ASCII letters, digits, dots, underscores, or hyphens"
@@ -25,12 +52,33 @@ export function resolvePipePaths(namespace = resolvePipeNamespace()) {
 }
 
 export class PipeRelay extends EventEmitter {
+  readonly proto: number;
+  readonly timeoutMs: number;
+  readonly maxQueue: number;
+  readonly maxFrameBytes: number;
+  readonly paths: PipePaths;
+  private counter: number;
+  private queue: QueueEntry[];
+  private inflight: Map<number, QueueEntry>;
+  private servers: net.Server[];
+  private toSvSocket: net.Socket | null;
+  private fromSvSocket: net.Socket | null;
+  private fromSvBuffer: string;
+  private discardingOversized: boolean;
+  private pendingReply: string | null;
+  private handshakeComplete: boolean;
+  private initialized: boolean;
+  private closed: boolean;
+  private detaching: boolean;
+  private connectionEpoch: number;
+  private hostOps: Set<string>;
+
   constructor({
     proto = 2,
     timeoutMs = 10000,
     maxQueue = 64,
     maxFrameBytes = MAX_PIPE_FRAME_BYTES,
-  } = {}) {
+  }: RelayOptions = {}) {
     super();
     this.proto = proto;
     this.timeoutMs = timeoutMs;
@@ -56,7 +104,7 @@ export class PipeRelay extends EventEmitter {
     this.hostOps = new Set();
   }
 
-  async init() {
+  async init(): Promise<void> {
     if (this.initialized) return;
     if (this.closed) throw new Error("PipeRelay is closed");
 
@@ -76,7 +124,7 @@ export class PipeRelay extends EventEmitter {
     }
   }
 
-  call(cmd) {
+  call(cmd: PipeCommand): Promise<unknown> {
     if (!this.initialized || this.closed) {
       return Promise.reject(new Error("PipeRelay is not running"));
     }
@@ -94,7 +142,7 @@ export class PipeRelay extends EventEmitter {
       return Promise.reject(new Error(`SynthV bridge command exceeds ${this.maxFrameBytes} bytes`));
     }
 
-    return new Promise((resolve, reject) => {
+    return new Promise<unknown>((resolve, reject) => {
       const id = ++this.counter;
       const timer = setTimeout(() => {
         this.inflight.delete(id);
@@ -109,9 +157,9 @@ export class PipeRelay extends EventEmitter {
     });
   }
 
-  _listen(server, pipePath) {
-    return new Promise((resolve, reject) => {
-      const onError = (error) => {
+  _listen(server: net.Server, pipePath: string): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      const onError = (error: Error) => {
         server.off("listening", onListening);
         reject(error);
       };
@@ -126,7 +174,7 @@ export class PipeRelay extends EventEmitter {
     });
   }
 
-  _acceptToSv(socket) {
+  _acceptToSv(socket: net.Socket): void {
     if (this.toSvSocket) this._detach("to-sv pipe replaced");
     this.toSvSocket = socket;
     socket.on("error", () => {});
@@ -142,20 +190,20 @@ export class PipeRelay extends EventEmitter {
     }
   }
 
-  _acceptFromSv(socket) {
+  _acceptFromSv(socket: net.Socket): void {
     if (this.fromSvSocket) this._detach("from-sv pipe replaced");
     this.fromSvSocket = socket;
     this.fromSvBuffer = "";
     this.discardingOversized = false;
     socket.setEncoding("utf8");
-    socket.on("data", (chunk) => this._onFromSvData(chunk));
+    socket.on("data", (chunk) => this._onFromSvData(chunk.toString()));
     socket.on("error", () => {});
     socket.on("close", () => {
       if (this.fromSvSocket === socket) this._detach("from-sv pipe closed");
     });
   }
 
-  _onFromSvData(chunk) {
+  _onFromSvData(chunk: string): void {
     this.fromSvBuffer += chunk;
     while (true) {
       const newline = this.fromSvBuffer.indexOf("\n");
@@ -194,27 +242,32 @@ export class PipeRelay extends EventEmitter {
     }
   }
 
-  _rejectInflightOversized() {
+  _rejectInflightOversized(): void {
     for (const [id, entry] of this.inflight) {
       clearTimeout(entry.timer);
-      const error = new Error(
-        `SynthV bridge result exceeds ${this.maxFrameBytes} bytes; narrow the request window`
+      const error = Object.assign(
+        new Error(`SynthV bridge result exceeds ${this.maxFrameBytes} bytes; narrow the request window`),
+        { code: "FRAME_TOO_LARGE" }
       );
-      error.code = "FRAME_TOO_LARGE";
       entry.reject(error);
       this.inflight.delete(id);
     }
   }
 
-  _onFrame(line) {
-    let frame;
+  _onFrame(line: string): void {
+    let parsed: unknown;
     try {
-      frame = JSON.parse(line);
+      parsed = JSON.parse(line) as unknown;
     } catch {
       // Lua 正阻塞等待本帧的对应回复，解析失败时也必须回包。
       this._sendReply({ type: "error", code: "INVALID_JSON" });
       return;
     }
+    if (!isPipeFrame(parsed)) {
+      this._sendReply({ type: "error", code: "INVALID_JSON" });
+      return;
+    }
+    const frame = parsed;
 
     if (frame.type === "hello") {
       if (frame.role !== "sv" || frame.proto !== this.proto) {
@@ -230,7 +283,9 @@ export class PipeRelay extends EventEmitter {
         this.connectionEpoch += 1;
         // 能力只在握手时确定；每次重连都重新协商，不继承上一个桥的 opcode 集合。
         this.hostOps = new Set(
-          Array.isArray(frame.ops) ? frame.ops.filter((op) => typeof op === "string") : []
+          Array.isArray(frame.ops)
+            ? frame.ops.filter((op): op is string => typeof op === "string")
+            : []
         );
         this.emit("attach", {
           epoch: this.connectionEpoch,
@@ -246,13 +301,16 @@ export class PipeRelay extends EventEmitter {
       return;
     }
 
-    if (frame.type === "result" && frame.id != null) {
+    if (frame.type === "result" && typeof frame.id === "number") {
       const entry = this.inflight.get(frame.id);
       if (entry) {
         this.inflight.delete(frame.id);
         clearTimeout(entry.timer);
-        if (frame.ok === false) entry.reject(new Error(frame.error || "SV bridge error"));
-        else entry.resolve(frame.result);
+        if (frame.ok === false) {
+          entry.reject(new Error(typeof frame.error === "string" && frame.error ? frame.error : "SV bridge error"));
+        } else {
+          entry.resolve(frame.result);
+        }
       }
       // resolve 只是调度了等待方的微任务；此刻同步回包必然是 noop，顺序调用的下一条
       // 命令就要再等桥的 IDLE_MS 轮询。推迟一个 macrotask 让微任务链先跑完：等待方
@@ -271,9 +329,10 @@ export class PipeRelay extends EventEmitter {
     this._reply();
   }
 
-  _reply() {
+  _reply(): void {
     if (this.inflight.size === 0 && this.queue.length > 0) {
       const next = this.queue.shift();
+      if (!next) return;
       this.inflight.set(next.id, next);
       this._sendReply({ type: "command", id: next.id, ...next.cmd });
       return;
@@ -281,7 +340,7 @@ export class PipeRelay extends EventEmitter {
     this._sendReply({ type: "noop" });
   }
 
-  _sendReply(frame) {
+  _sendReply(frame: PipeFrame): void {
     const encoded = `${JSON.stringify(frame)}\n`;
     if (!this.toSvSocket) {
       this.pendingReply = encoded;
@@ -290,12 +349,12 @@ export class PipeRelay extends EventEmitter {
     this._writeRaw(encoded);
   }
 
-  _writeRaw(encoded) {
+  _writeRaw(encoded: string): void {
     if (!this.toSvSocket || this.toSvSocket.destroyed) return;
     this.toSvSocket.write(encoded);
   }
 
-  _rejectCommands(error) {
+  _rejectCommands(error: Error): void {
     for (const entry of this.inflight.values()) {
       clearTimeout(entry.timer);
       entry.reject(error);
@@ -308,7 +367,7 @@ export class PipeRelay extends EventEmitter {
     this.queue = [];
   }
 
-  _detach(reason) {
+  _detach(reason: string): void {
     if (this.detaching) return;
     this.detaching = true;
     const wasAttached = this.handshakeComplete;
@@ -329,7 +388,7 @@ export class PipeRelay extends EventEmitter {
     this.detaching = false;
   }
 
-  supportsOp(op) {
+  supportsOp(op: string): boolean {
     return this.handshakeComplete && this.hostOps.has(op);
   }
 
@@ -341,7 +400,7 @@ export class PipeRelay extends EventEmitter {
     };
   }
 
-  async _closeServers() {
+  async _closeServers(): Promise<void> {
     const servers = this.servers;
     this.servers = [];
     // 关闭必须无条件执行：init 局部失败时其余 server 可能仍在异步绑定。
@@ -350,7 +409,7 @@ export class PipeRelay extends EventEmitter {
     await Promise.all(servers.map((server) => closeServerCompletely(server)));
   }
 
-  async close() {
+  async close(): Promise<void> {
     if (this.closed) return;
     this.closed = true;
     this._detach("relay closing");
@@ -364,8 +423,8 @@ export class PipeRelay extends EventEmitter {
 // - 绑定仍在进行：close() 会以 ERR_SERVER_NOT_RUNNING 回调；注册一次性 listening
 //   兜底，绑定一旦完成立即补一次 close，保证不留下无引用的已绑定 server。
 //   绑定最终失败则无 handle 可泄漏，直接完成。
-function closeServerCompletely(server) {
-  return new Promise((resolve) => {
+function closeServerCompletely(server: net.Server): Promise<void> {
+  return new Promise<void>((resolve) => {
     let settled = false;
     const finish = () => {
       if (!settled) {

@@ -11,6 +11,75 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { isRecord } from "../../contracts/value-shape.js";
+
+interface BridgeMarkers {
+  protoVersion: number | null;
+  declaredOps: string[];
+}
+
+interface FoundBridge extends BridgeMarkers {
+  status: "found";
+  path: string;
+  sha256: string;
+  bytes: number;
+  lines: number;
+}
+
+interface MissingBridge {
+  status: "not_found" | "unreadable";
+  path?: string;
+  searchedPaths?: string[];
+}
+
+type BridgeInspection = FoundBridge | MissingBridge;
+
+interface BridgeComparison {
+  verdict: "not_comparable" | "identical" | "differs_in_text_only" | "interface_mismatch";
+  reason?: string;
+  protoVersion?: number | null;
+  declaredOps?: string[];
+  loaded?: BridgeMarkers;
+  staging?: BridgeMarkers;
+  note?: string;
+}
+
+interface DoctorHost {
+  state: string;
+  epoch?: unknown;
+  hostVersion?: unknown;
+  hostProduct?: unknown;
+  hostOps?: unknown[];
+  knownHandleCount?: unknown;
+  pendingExecutions?: unknown;
+}
+
+interface DoctorManifest extends Record<string, unknown> {
+  available?: unknown;
+}
+
+interface DoctorDeps {
+  interfaceVersion: string;
+  moduleDir: string;
+  protoVersion: number;
+  pipePaths: unknown;
+  host: DoctorHost;
+  manifest: DoctorManifest;
+  surface: unknown;
+  stores: unknown;
+  hostProfiles?: unknown[];
+  runtimeHostProfile?: unknown;
+}
+
+interface DoctorFinding extends Record<string, unknown> {
+  severity: "error" | "warning" | "info";
+  code: string;
+  message: string;
+}
+
+function isUnknownRecord(value: unknown): value is Record<string, unknown> {
+  return isRecord(value);
+}
 
 // SynthV 递归扫描 scripts/；本地开发可把宿主目录 Junction 到仓库 staging。
 // 相对 server/src/ 的候选路径（src → server → SVCopilot → "Synthesizer V Studio 2"），
@@ -22,7 +91,7 @@ const LOADED_BRIDGE_CANDIDATES = [
 const STAGING_BRIDGE = "../../staging/StartSynthVCopilotPipe.lua";
 
 // 只提取能安全公开的标记：协议版本与声明的 opcode。不提取路径、不提取任意代码。
-function extractBridgeMarkers(source) {
+function extractBridgeMarkers(source: string): BridgeMarkers {
   const protoMatch = source.match(/^\s*PROTO_VERSION\s*=\s*(\d+)/m);
   const opsMatch = source.match(/ops\s*=\s*\{([^}]*)\}/);
   const declaredOps = opsMatch
@@ -34,12 +103,14 @@ function extractBridgeMarkers(source) {
   };
 }
 
-function inspectBridgeScript(absolutePath) {
-  let source;
+function inspectBridgeScript(absolutePath: string): BridgeInspection {
+  let source: string;
   try {
     source = fs.readFileSync(absolutePath, "utf8");
   } catch (error) {
-    return { status: error.code === "ENOENT" ? "not_found" : "unreadable", path: absolutePath };
+    const code =
+      error !== null && typeof error === "object" && "code" in error ? error.code : undefined;
+    return { status: code === "ENOENT" ? "not_found" : "unreadable", path: absolutePath };
   }
   // 行尾归一化后再哈希：loaded 与 staging 的 CRLF/LF 差异不是语义漂移，
   // 否则 Doctor 会对每个 checkout 报假不一致。
@@ -54,8 +125,8 @@ function inspectBridgeScript(absolutePath) {
   };
 }
 
-function firstExisting(baseDir, candidates) {
-  const searched = [];
+function firstExisting(baseDir: string, candidates: readonly string[]): BridgeInspection {
+  const searched: string[] = [];
   for (const candidate of candidates) {
     const absolutePath = path.resolve(baseDir, candidate);
     searched.push(absolutePath);
@@ -66,7 +137,7 @@ function firstExisting(baseDir, candidates) {
 
 // loaded 与 staging 的比较结论。Junction 布置应得到 identical；仍兼容旧的复制式安装，
 // 其注释/措辞差异只提示人工核对，不直接判定行为不一致。
-function compareBridges(loaded, staging) {
+function compareBridges(loaded: BridgeInspection, staging: BridgeInspection): BridgeComparison {
   if (loaded.status !== "found" || staging.status !== "found") {
     return {
       verdict: "not_comparable",
@@ -125,12 +196,12 @@ export function collectDoctorReport({
   stores,
   hostProfiles = [],
   runtimeHostProfile = null,
-}) {
+}: DoctorDeps): Record<string, unknown> {
   const loaded = firstExisting(moduleDir, LOADED_BRIDGE_CANDIDATES);
   const staging = inspectBridgeScript(path.resolve(moduleDir, STAGING_BRIDGE));
   const bridgeComparison = compareBridges(loaded, staging);
 
-  const findings = [];
+  const findings: DoctorFinding[] = [];
   if (loaded.status === "not_found") {
     findings.push({
       severity: "error",
@@ -151,15 +222,16 @@ export function collectDoctorReport({
     findings.push({
       severity: "error",
       code: "BRIDGE_INTERFACE_MISMATCH",
-      message: bridgeComparison.note,
+      message: bridgeComparison.note ?? "",
     });
   }
   // 协议版本要对每个找得到的脚本都检查。只查 loaded 会在 loaded 缺失时静默跳过，
   // 而那正是最需要知道"手上这份 staging 能不能用"的时候。
-  for (const [label, script] of [
+  const scripts: Array<readonly ["loaded" | "staging", BridgeInspection]> = [
     ["loaded", loaded],
     ["staging", staging],
-  ]) {
+  ];
+  for (const [label, script] of scripts) {
     if (script.status !== "found" || script.protoVersion === null) continue;
     if (script.protoVersion === protoVersion) continue;
     findings.push({
@@ -239,8 +311,8 @@ export function collectDoctorReport({
  * @param {string} profileDir 运行时 host profile 目录（服务自带，随包分发）。
  * @returns {object[]}
  */
-export function summarizeHostProfiles(profileDir) {
-  let names;
+export function summarizeHostProfiles(profileDir: string): Array<Record<string, unknown>> {
+  let names: string[];
   try {
     names = fs.readdirSync(profileDir).filter((name) => name.endsWith(".json"));
   } catch {
@@ -248,11 +320,13 @@ export function summarizeHostProfiles(profileDir) {
   }
   return names.sort().map((name) => {
     try {
-      const parsed = JSON.parse(fs.readFileSync(path.join(profileDir, name), "utf8"));
-      const semantics = parsed.semantics ?? {};
-      const statusCounts = {};
+      const parsed = JSON.parse(fs.readFileSync(path.join(profileDir, name), "utf8")) as unknown;
+      if (!isUnknownRecord(parsed)) return { file: name, status: "unreadable" };
+      const semantics = isUnknownRecord(parsed.semantics) ? parsed.semantics : {};
+      const statusCounts: Record<string, number> = {};
       for (const entry of Object.values(semantics)) {
-        const status = entry?.status ?? "unknown";
+        const status =
+          isUnknownRecord(entry) && typeof entry.status === "string" ? entry.status : "unknown";
         statusCounts[status] = (statusCounts[status] ?? 0) + 1;
       }
       return {

@@ -43,8 +43,15 @@ const LEGACY_UNKNOWN_OUTCOME_PATTERN =
  * @returns {boolean} true 表示宿主是否落盘不可知，调用方必须按 outcome_unknown 处理
  *   且绝不可自动重试。
  */
-export function isUnknownHostOutcomeError(error) {
-  if (typeof error?.code === "string") return UNKNOWN_OUTCOME_CODES.has(error.code);
+export function isUnknownHostOutcomeError(error: unknown): boolean {
+  if (
+    error !== null &&
+    typeof error === "object" &&
+    "code" in error &&
+    typeof error.code === "string"
+  ) {
+    return UNKNOWN_OUTCOME_CODES.has(error.code);
+  }
   return LEGACY_UNKNOWN_OUTCOME_PATTERN.test(
     error instanceof Error ? error.message : String(error)
   );
