@@ -3,4 +3,7 @@ export const AUTOMATION_INTERPOLATION_METHODS = Object.freeze([
   "linear",
   "cosine",
   "cubic",
-]);
+] as const);
+
+export type AutomationInterpolationMethod =
+  (typeof AUTOMATION_INTERPOLATION_METHODS)[number];
