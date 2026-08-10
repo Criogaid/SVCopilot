@@ -498,7 +498,7 @@ test("computed-pitch compare request policy owns runtime bounds and served schem
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "domains/pitch/computed-pitch-compare.ts"),
+    path.resolve(testDir, "..", "server", "src", "domains/pitch/computed-pitch-compare.js"),
     "utf8"
   );
   const toolSource = indexSource.slice(
@@ -666,7 +666,7 @@ test("pitch-technique candidate limits have one runtime and schema owner", async
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "domains/pitch/pitch-technique-analysis.ts"),
+    path.resolve(testDir, "..", "server", "src", "domains/pitch/pitch-technique-analysis.js"),
     "utf8"
   );
   const toolSource = indexSource.slice(
@@ -1081,7 +1081,7 @@ test("curve read point limits have one runtime and schema owner", () => {
   });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "domains/pitch/parameter-curve.ts"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/pitch/parameter-curve.js"), "utf8");
   assert.match(serviceSource, /PARAMETER_CURVE_READ_POLICY\.maxPoints/);
   assert.match(serviceSource, /maxPointsPolicy\.default/);
 
@@ -1126,7 +1126,7 @@ test("pitch-gesture planner and schema use the canonical technique limits", asyn
 
   const indexSource = readFileSync(serverScript, "utf8");
   const plannerSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "domains/pitch/pitch-gesture-plan.ts"),
+    path.resolve(testDir, "..", "server", "src", "domains/pitch/pitch-gesture-plan.js"),
     "utf8"
   );
   const hostInterpolationSource = readFileSync(
@@ -1135,7 +1135,7 @@ test("pitch-gesture planner and schema use the canonical technique limits", asyn
       "..",
       "server",
       "src",
-      "domains/pitch/techniques/host-interpolation.ts"
+      "domains/pitch/techniques/host-interpolation.js"
     ),
     "utf8"
   );
@@ -1297,7 +1297,7 @@ test("pitch gesture request policy owns runtime validation, defaults, and served
   });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const plannerSource = readFileSync(path.join(sourceDir, "domains/pitch/pitch-gesture-plan.ts"), "utf8");
+  const plannerSource = readFileSync(path.join(sourceDir, "domains/pitch/pitch-gesture-plan.js"), "utf8");
   for (const pattern of [
     /PITCH_GESTURE_REQUEST_POLICY\.retainCorrectionTarget\.default/,
     /PITCH_GESTURE_REQUEST_POLICY\.constraints/,
@@ -1305,7 +1305,7 @@ test("pitch gesture request policy owns runtime validation, defaults, and served
     /PITCH_GESTURE_REQUEST_POLICY\.transition\.widthSeconds/,
     /PITCH_GESTURE_REQUEST_POLICY\.transient/,
     /PITCH_GESTURE_REQUEST_POLICY\.vibrato/,
-    /function optionalNumber\(\s*value(?:\s*:\s*[^,\n]+)?,\s*policy/,
+    /function optionalNumber\(value, policy, path/,
   ]) {
     assert.match(plannerSource, pattern);
   }
@@ -1627,7 +1627,7 @@ test("pitch-correction request policy owns runtime validation and served schema"
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "domains/pitch/pitch-correction-plan.ts"),
+    path.resolve(testDir, "..", "server", "src", "domains/pitch/pitch-correction-plan.js"),
     "utf8"
   );
   assert.equal(
@@ -1697,7 +1697,7 @@ test("expectedNotes normalization rejects incomplete, duplicate, and oversized g
 });
 
 test("expectedNotes fingerprint semantics have one runtime owner", () => {
-  for (const file of ["domains/pitch/parameter-curve.ts", "domains/pitch/pitch-control-patch.ts"]) {
+  for (const file of ["domains/pitch/parameter-curve.js", "domains/pitch/pitch-control-patch.js"]) {
     const source = readFileSync(path.resolve(testDir, "..", "server", "src", file), "utf8");
     assert.match(source, /import \{ normalizeExpectedNotes \} from "[^"]*expected-note-fingerprint\.js";/);
     assert.doesNotMatch(source, /function\s+normalizeExpectedNotes\s*\(/);
@@ -1738,7 +1738,7 @@ test("processing wait timing has one runtime and schema owner", () => {
     "domains/notes/note-patch.js",
     "domains/notes/note-structure.js",
     "domains/notes/phrase-edit.js",
-    "domains/pitch/pitch-control-patch.ts",
+    "domains/pitch/pitch-control-patch.js",
   ];
   const offenders = [];
   for (const file of consumerFiles) {
@@ -1821,7 +1821,7 @@ test("processing wait kinds have one runtime and schema owner", async () => {
   assert.match(planExecutionPolicySource, /from "[^"]*contracts\/processing-policy\.js"/);
   assert.doesNotMatch(planExecutionPolicySource, /from "\.\/processing\.js"/);
   const pitchControlSource = readFileSync(
-    path.join(sourceDir, "domains/pitch/pitch-control-patch.ts"),
+    path.join(sourceDir, "domains/pitch/pitch-control-patch.js"),
     "utf8"
   );
   assert.match(pitchControlSource, /PITCH_CONTROL_WAIT_KINDS\.includes\(waitFor\)/);
@@ -2319,7 +2319,7 @@ test("shared-target scanning and confirmation default have one owner", () => {
   const sourceDir = path.resolve(testDir, "..", "server", "src");
   const indexSource = readFileSync(serverScript, "utf8");
   const sharedTargetSource = readFileSync(path.join(sourceDir, "context/shared-target.ts"), "utf8");
-  const parameterCurveSource = readFileSync(path.join(sourceDir, "domains/pitch/parameter-curve.ts"), "utf8");
+  const parameterCurveSource = readFileSync(path.join(sourceDir, "domains/pitch/parameter-curve.js"), "utf8");
   assert.equal(indexSource.match(/\bSHARED_TARGET_CONFIRMATION_POLICY\b/g)?.length, 8);
   assert.equal(sharedTargetSource.match(/function scanTargetOccurrences/g)?.length, 1);
   assert.doesNotMatch(parameterCurveSource, /function scanTargetOccurrences/);
@@ -2331,9 +2331,9 @@ test("shared-target scanning and confirmation default have one owner", () => {
   for (const [file, expectedPolicyReferences] of [
     ["domains/notes/note-patch.js", 2],
     ["domains/notes/note-structure.js", 2],
-    ["domains/pitch/parameter-curve.ts", 3],
+    ["domains/pitch/parameter-curve.js", 3],
     ["domains/notes/phrase-edit.js", 2],
-    ["domains/pitch/pitch-control-patch.ts", 2],
+    ["domains/pitch/pitch-control-patch.js", 2],
   ]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
     assert.equal(
@@ -2345,9 +2345,9 @@ test("shared-target scanning and confirmation default have one owner", () => {
 
   for (const file of [
     "context/context-target.ts",
-    "domains/pitch/parameter-curve.ts",
+    "domains/pitch/parameter-curve.js",
     "domains/notes/phrase-edit.js",
-    "domains/pitch/pitch-control-patch.ts",
+    "domains/pitch/pitch-control-patch.js",
   ]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
     assert.match(source, /from "[^"]*shared-target\.js";/, file);
@@ -3302,7 +3302,7 @@ test("transient intent and tail policy vocabularies have one runtime and schema 
   assert.deepEqual(transient.properties.tailPolicy.enum, TRANSIENT_TAIL_POLICIES);
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "domains/pitch/pitch-gesture-plan.ts"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/pitch/pitch-gesture-plan.js"), "utf8");
   assert.match(serviceSource, /TRANSIENT_INTENTS\.includes\(value\.intent\)/);
   assert.match(serviceSource, /TRANSIENT_TAIL_POLICIES\.includes\(tailPolicy\)/);
   assert.equal(serviceSource.match(/\["overshoot", "preparation"\]/g)?.length, 1);
@@ -3520,7 +3520,7 @@ test("parameter-curve vocabularies have one runtime and schema owner", async () 
   }
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "domains/pitch/parameter-curve.ts"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/pitch/parameter-curve.js"), "utf8");
   assert.match(serviceSource, /CURVE_COORDINATES\.includes\(coordinate\)/);
   assert.match(serviceSource, /CURVE_EDIT_MODES\.includes\(request\.mode\)/);
   assert.match(serviceSource, /CURVE_OFFSET_UNITS\.includes\(offset\.unit\)/);
@@ -3573,7 +3573,7 @@ test("parameter-curve write policy has one runtime and schema owner", async () =
   }
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "domains/pitch/parameter-curve.ts"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/pitch/parameter-curve.js"), "utf8");
   const indexSource = readFileSync(serverScript, "utf8");
   assert.equal(serviceSource.match(/\bPARAMETER_CURVE_WRITE_POLICY\b/g)?.length, 4);
   assert.equal(indexSource.match(/\bPARAMETER_CURVE_WRITE_POLICY\b/g)?.length, 4);

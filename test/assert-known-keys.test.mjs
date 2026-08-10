@@ -110,12 +110,12 @@ test("no local copy of this helper is reintroduced", async () => {
   // 这份名单是白名单：新增文件不得再手写一份。
   assert.deepEqual(offenders.sort(), [
     "domains/expression/expression-gestures.js",
-    "domains/pitch/pitch-correction-plan.ts",
-    "domains/pitch/pitch-gesture-plan.ts",
-    "domains/pitch/pitch-technique-analysis.ts",
-    "domains/pitch/techniques/known-keys.ts",
-    "domains/pitch/techniques/pitch-delta-compiler.ts",
-    "domains/pitch/techniques/time-grid.ts",
+    "domains/pitch/pitch-correction-plan.js",
+    "domains/pitch/pitch-gesture-plan.js",
+    "domains/pitch/pitch-technique-analysis.js",
+    "domains/pitch/techniques/known-keys.js",
+    "domains/pitch/techniques/pitch-delta-compiler.js",
+    "domains/pitch/techniques/time-grid.js",
     "foundation/dense-codec.ts",
   ]);
 });

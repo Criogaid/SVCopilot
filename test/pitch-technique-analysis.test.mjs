@@ -444,7 +444,7 @@ test("maxCandidates only projects the response and never narrows analyzed covera
 });
 
 test("T17 has no host session, setter, or Undo dependency", async () => {
-  const source = readFileSync(new URL("../server/src/domains/pitch/pitch-technique-analysis.ts", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../server/src/domains/pitch/pitch-technique-analysis.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /HostSession|withExclusive|newUndoRecord|\.set[A-Z]\w*\(/);
   const referenceCase = createTechniqueAnalysisReferenceCases()[1];
   const fixture = createFixture(referenceCase);

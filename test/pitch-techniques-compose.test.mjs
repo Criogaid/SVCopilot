@@ -104,7 +104,7 @@ function compose(ir, values, options = {}) {
 
 test("composition stays pure and refuses a frozen object that bypassed T09 normalization", () => {
   const sourcePath = fileURLToPath(
-    new URL("../server/src/domains/pitch/techniques/compose.ts", import.meta.url),
+    new URL("../server/src/domains/pitch/techniques/compose.js", import.meta.url),
   );
   const source = readFileSync(sourcePath, "utf8");
   assert.doesNotMatch(source, /artifact-store|host-|mcp|process\.env|session|store/i);

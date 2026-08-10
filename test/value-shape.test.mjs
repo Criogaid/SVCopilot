@@ -52,14 +52,14 @@ test("deep JSON freezing retains the established recursive contract", () => {
 test("deep JSON freezing has one owner and one intentional host-profile variant", () => {
   const consumers = [
     "artifacts/artifact-store.ts",
-    "domains/pitch/pitch-gesture-plan.ts",
+    "domains/pitch/pitch-gesture-plan.js",
     "mcp/terminology.js",
-    "domains/pitch/techniques/automation-baseline.ts",
-    "domains/pitch/techniques/compose.ts",
-    "domains/pitch/techniques/fit-worker.ts",
-    "domains/pitch/techniques/host-interpolation.ts",
-    "domains/pitch/techniques/ir.ts",
-    "domains/pitch/techniques/pitch-delta-compiler.ts",
+    "domains/pitch/techniques/automation-baseline.js",
+    "domains/pitch/techniques/compose.js",
+    "domains/pitch/techniques/fit-worker.js",
+    "domains/pitch/techniques/host-interpolation.js",
+    "domains/pitch/techniques/ir.js",
+    "domains/pitch/techniques/pitch-delta-compiler.js",
   ];
   const offenders = [];
   for (const file of consumers) {

@@ -511,7 +511,7 @@ test("host interpolation adaptive midpoint generation has one algorithm", () => 
     { blick: 20, leftBlick: 10, rightBlick: 30, value: 40 },
   ]);
 
-  for (const file of ["domains/pitch/pitch-gesture-plan.ts", "domains/pitch/pitch-correction-plan.ts"]) {
+  for (const file of ["domains/pitch/pitch-gesture-plan.js", "domains/pitch/pitch-correction-plan.js"]) {
     const source = readFileSync(
       fileURLToPath(new URL(`../server/src/${file}`, import.meta.url)),
       "utf8"
@@ -520,7 +520,7 @@ test("host interpolation adaptive midpoint generation has one algorithm", () => 
   }
   const owner = readFileSync(
     fileURLToPath(
-      new URL("../server/src/domains/pitch/techniques/host-interpolation.ts", import.meta.url)
+      new URL("../server/src/domains/pitch/techniques/host-interpolation.js", import.meta.url)
     ),
     "utf8"
   );
