@@ -56,10 +56,10 @@ test("transaction evidence consumers reuse one owner", () => {
     "domains/lyrics/lyrics.ts",
     "domains/notes/note-structure.ts",
     "domains/notes/note-patch.ts",
-    "domains/pitch/parameter-curve.js",
+    "domains/pitch/parameter-curve.ts",
     "execution/workflow.ts",
   ];
-  const rollbackConsumers = ["domains/notes/note-structure.ts", "domains/pitch/parameter-curve.js", "domains/pitch/pitch-control-patch.js"];
+  const rollbackConsumers = ["domains/notes/note-structure.ts", "domains/pitch/parameter-curve.ts", "domains/pitch/pitch-control-patch.ts"];
   const localOwners = [];
   const missingImports = [];
   for (const file of new Set([...undoConsumers, ...rollbackConsumers])) {

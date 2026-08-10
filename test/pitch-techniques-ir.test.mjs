@@ -217,9 +217,9 @@ test("pitch-technique second and cent fields retain their numeric precision", ()
 
 test("pitch-technique numeric policy has no local shadow constants", () => {
   const files = [
-    "domains/pitch/pitch-correction-plan.js",
-    "domains/pitch/pitch-gesture-plan.js",
-    "domains/pitch/pitch-technique-analysis.js",
+    "domains/pitch/pitch-correction-plan.ts",
+    "domains/pitch/pitch-gesture-plan.ts",
+    "domains/pitch/pitch-technique-analysis.ts",
     "domains/pitch/techniques/model.ts",
     "domains/pitch/techniques/pitch-delta-compiler.ts",
     "domains/pitch/techniques/time-grid.ts",
@@ -243,7 +243,7 @@ test("pitch-technique numeric policy has no local shadow constants", () => {
 
 test("pitch-technique second equality has one numeric-policy owner", () => {
   const files = [
-    "domains/pitch/pitch-correction-plan.js",
+    "domains/pitch/pitch-correction-plan.ts",
     "domains/pitch/techniques/pitch-delta-compiler.ts",
     "domains/pitch/techniques/time-grid.ts",
   ];
@@ -266,7 +266,7 @@ test("pitch-technique second equality has one numeric-policy owner", () => {
 
 test("pitch-technique cent equality has one numeric-policy owner", () => {
   const files = [
-    ["domains/pitch/pitch-gesture-plan.js", "sameValue"],
+    ["domains/pitch/pitch-gesture-plan.ts", "sameValue"],
     ["domains/pitch/techniques/pitch-delta-compiler.ts", "sameCents"],
   ];
   const localDefinitions = [];
@@ -286,9 +286,9 @@ test("pitch-technique cent equality has one numeric-policy owner", () => {
 
 test("computed-pitch provenance has one derivation and validation owner", () => {
   const consumers = [
-    "domains/pitch/pitch-correction-plan.js",
-    "domains/pitch/pitch-gesture-plan.js",
-    "domains/pitch/pitch-technique-analysis.js",
+    "domains/pitch/pitch-correction-plan.ts",
+    "domains/pitch/pitch-gesture-plan.ts",
+    "domains/pitch/pitch-technique-analysis.ts",
   ];
   const localDefinitions = [];
   const missingImports = [];
@@ -502,7 +502,7 @@ test("pitch-technique capture requirements have one owner", () => {
   });
 
   const sourceFiles = [
-    "domains/pitch/pitch-gesture-plan.js",
+    "domains/pitch/pitch-gesture-plan.ts",
     "domains/pitch/techniques/ir.ts",
     "domains/pitch/techniques/host-interpolation.ts",
     "mcp/workflow-guide.ts",
@@ -533,7 +533,7 @@ test("pitch-technique capture requirements have one owner", () => {
   assert.doesNotMatch(irSource, /function captureEvidenceRequired\(/);
 
   const plannerSource = readFileSync(
-    fileURLToPath(new URL("../server/src/domains/pitch/pitch-gesture-plan.js", import.meta.url)),
+    fileURLToPath(new URL("../server/src/domains/pitch/pitch-gesture-plan.ts", import.meta.url)),
     "utf8"
   );
   assert.doesNotMatch(plannerSource, /function captureEvidenceRequired\(/);

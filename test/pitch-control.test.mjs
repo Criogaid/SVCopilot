@@ -36,7 +36,7 @@ test("scriptData key normalization has one PitchControl owner", () => {
   assert.deepEqual(normalizeScriptDataKeys(null), []);
 
   const patchSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "domains/pitch/pitch-control-patch.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/pitch/pitch-control-patch.ts"),
     "utf8"
   );
   assert.match(patchSource, /normalizeScriptDataKeys/);

@@ -53,9 +53,9 @@ test("host index projection has one Node owner", () => {
   for (const file of [
     "domains/notes/note-fingerprint-reader.ts",
     "domains/notes/note-structure.ts",
-    "domains/pitch/parameter-curve.js",
+    "domains/pitch/parameter-curve.ts",
     "domains/notes/phrase-edit.ts",
-    "domains/pitch/pitch-control-patch.js",
+    "domains/pitch/pitch-control-patch.ts",
     "context/selection.ts",
     "context/snapshot.ts",
     "domains/voice/voice-profile.ts",

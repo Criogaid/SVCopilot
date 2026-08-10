@@ -52,7 +52,7 @@ test("deep JSON freezing retains the established recursive contract", () => {
 test("deep JSON freezing has one owner and one intentional host-profile variant", () => {
   const consumers = [
     "artifacts/artifact-store.ts",
-    "domains/pitch/pitch-gesture-plan.js",
+    "domains/pitch/pitch-gesture-plan.ts",
     "mcp/terminology.ts",
     "domains/pitch/techniques/automation-baseline.ts",
     "domains/pitch/techniques/compose.ts",
