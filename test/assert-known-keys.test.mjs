@@ -97,9 +97,9 @@ test("no local copy of this helper is reintroduced", async () => {
         await walk(full);
         continue;
       }
-      if (!entry.name.endsWith(".js")) continue;
+      if (!entry.name.endsWith(".js") && !entry.name.endsWith(".ts")) continue;
       const relative = path.relative(srcDir, full).replace(/\\/g, "/");
-      if (relative === "contracts/assert-known-keys.js") continue;
+      if (relative === "contracts/assert-known-keys.ts") continue;
       const source = await readFile(full, "utf8");
       if (declaration.test(source)) offenders.push(relative);
     }
@@ -116,6 +116,6 @@ test("no local copy of this helper is reintroduced", async () => {
     "domains/pitch/techniques/known-keys.js",
     "domains/pitch/techniques/pitch-delta-compiler.js",
     "domains/pitch/techniques/time-grid.js",
-    "foundation/dense-codec.js",
+    "foundation/dense-codec.ts",
   ]);
 });

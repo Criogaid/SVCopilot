@@ -858,7 +858,7 @@ test("dense codec vocabularies and limits own runtime validation and served sche
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "foundation/dense-codec.js"),
+    path.resolve(testDir, "..", "server", "src", "foundation/dense-codec.ts"),
     "utf8"
   );
   const schemaSource = indexSource.slice(
@@ -1805,7 +1805,7 @@ test("processing wait kinds have one runtime and schema owner", async () => {
   }
   const processingSource = readFileSync(path.join(sourceDir, "execution/processing.js"), "utf8");
   const processingPolicySource = readFileSync(
-    path.join(sourceDir, "contracts/processing-policy.js"),
+    path.join(sourceDir, "contracts/processing-policy.ts"),
     "utf8"
   );
   const planExecutionPolicySource = readFileSync(
