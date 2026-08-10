@@ -1,28 +1,49 @@
-import { artifactReference } from "../../artifacts/artifact-store.js";
+import {
+  artifactReference,
+  type ArtifactStore,
+} from "../../artifacts/artifact-store.js";
 import { contentHash } from "../../foundation/canonical-json.js";
-import { inspectComputedPitchSeries } from "./computed-pitch-provenance.js";
+import {
+  inspectComputedPitchSeries,
+  type ComputedPitchSeries,
+} from "./computed-pitch-provenance.js";
 import {
   COMPARE_ANALYSIS_DEFAULTS,
   detectVibrato,
 } from "./computed-pitch-compare.js";
 import { getStoredComputedPitch } from "../../context/musical-range.js";
-import { secondsAtBlick } from "../../foundation/musical-time.js";
+import {
+  secondsAtBlick,
+  type TempoMark,
+} from "../../foundation/musical-time.js";
 import { transientFromFirstPeak } from "./techniques/second-order.js";
 import {
   FIT_WORKER_LIMITS,
   fitRichardsSegment,
   revalidateFitWorkerResult,
+  type FitWorkerRequest,
+  type FitWorkerResult,
 } from "./techniques/fit-worker.js";
 import { richardsTransition } from "./techniques/richards.js";
 import { TECHNIQUE_SECOND_QUANTUM } from "./techniques/numeric-policy.js";
-import { buildUniformSecondsGrid } from "./techniques/time-grid.js";
+import {
+  buildUniformSecondsGrid,
+  type ReadyUniformSecondsGrid,
+} from "./techniques/time-grid.js";
 import { ServiceTiming } from "../../foundation/service-timing.js";
-import { selectOccurrenceByOrdinal } from "../../context/scope-source.js";
+import {
+  selectOccurrenceByOrdinal,
+  type RangeOccurrence,
+} from "../../context/scope-source.js";
 import {
   analyzeVocalEventSequence,
   summarizeExcludedVocalEvents,
 } from "../../contracts/vocal-event-semantics.js";
-import { unknownContextError } from "../../context/snapshot.js";
+import {
+  unknownContextError,
+  type SnapshotEntry,
+  type SnapshotStore,
+} from "../../context/snapshot.js";
 import { codedError } from "../../foundation/coded-error.js";
 import { checkedInteger } from "../../foundation/request-number.js";
 import { isRecord } from "../../contracts/value-shape.js";
@@ -80,12 +101,257 @@ const CANDIDATE_KIND_ORDER = new Map([
   ["vibrato", 2],
 ]);
 
+type CandidateKind = "transition" | "transient" | "vibrato";
+type Warning = { code: string; message: string; [key: string]: unknown };
+type FitRichards = typeof fitRichardsSegment;
+type RevalidateFit = typeof revalidateFitWorkerResult;
+type VerifiedFit = ReturnType<RevalidateFit>;
+
+interface AnalysisRequest {
+  contextId: string;
+  occurrence?: number;
+  maxCandidates: number;
+}
+
+interface AnalysisFingerprint extends Record<string, unknown> {
+  indexInGroup: number;
+  onsetBlick: number;
+  durationBlick: number;
+  pitch: number;
+  detuneCents?: number;
+  lyrics?: unknown;
+}
+
+interface AnalysisOccurrence extends RangeOccurrence {
+  occurrence: number;
+  trackIndex: number;
+  groupIndex: number;
+  targetGroupUuid: string;
+  timeOffsetBlick?: number;
+  pitchOffsetSemitone?: number;
+  noteFingerprints: AnalysisFingerprint[];
+}
+
+interface AnalysisContext extends Record<string, unknown> {
+  kind: "range";
+  quarterBlick: number;
+  tempoMarks: TempoMark[];
+  occurrences: AnalysisOccurrence[];
+  computedPitchByOccurrence: Record<number, unknown>;
+}
+
+interface AnalysisStored extends SnapshotEntry {
+  context: AnalysisContext;
+}
+
+interface AnalysisNote extends Record<string, unknown> {
+  indexInGroup: number;
+  lyrics: unknown;
+  absOnsetBlick: number;
+  absEndBlick: number;
+  onsetSeconds: number;
+  endSeconds: number;
+  targetSemitone: number;
+}
+
+interface AnalysisLoaded {
+  stored: AnalysisStored;
+  occurrence: AnalysisOccurrence;
+  occurrenceOrdinal: number;
+  series: ComputedPitchSeries;
+  inputNoteCount: number;
+  melodicNotes: AnalysisNote[];
+  excludedEvents: ReturnType<typeof summarizeExcludedVocalEvents>;
+  semanticIssues: ReturnType<typeof analyzeVocalEventSequence>["issues"];
+}
+
+interface ScoreBaseline {
+  frameNoteIndexes: Array<number | null>;
+  scoreCents: Array<number | null>;
+  eligibleFrameCount: number;
+}
+
+interface ContributionPoint {
+  index: number;
+  cents: number;
+}
+
+interface TechniqueSpan extends Record<string, unknown> {
+  fromSeconds: number;
+  toSeconds: number;
+  boundarySeconds?: number;
+}
+
+interface TechniqueCandidate extends Record<string, unknown> {
+  id: string;
+  kind: CandidateKind;
+  subtype?: string;
+  anchors: Record<string, number>;
+  span: TechniqueSpan;
+  parameters: Record<string, unknown>;
+  confidence: { score: number; kind: string; calibrated: boolean };
+  evidence: Record<string, unknown>;
+  contribution: ContributionPoint[];
+}
+
+interface RejectedCandidate {
+  kind: CandidateKind;
+  code: string;
+  details: Record<string, unknown>;
+}
+
+interface TransitionSample {
+  frameIndex: number;
+  timeSeconds: number;
+  cents: number | null;
+}
+
+interface FiniteTransitionSample extends TransitionSample {
+  cents: number;
+}
+
+interface TransientSample {
+  index: number;
+  seconds: number;
+  cents: number;
+}
+
+interface BestTransientFit {
+  model: ReturnType<typeof transientFromFirstPeak>;
+  dampingRatio: number;
+  peakTimeSeconds: number;
+  peakSemitone: number;
+  rmseCents: number;
+  predicted: number[];
+}
+
+interface EndpointEvidence {
+  fromCents: number;
+  toCents: number;
+  headFrames: number;
+  tailFrames: number;
+}
+
+interface Reconstruction {
+  values: Array<number | null>;
+  residualCents: Array<number | null>;
+  validMask: boolean[];
+}
+
+interface SolverTrace extends Record<string, unknown> {
+  request: FitWorkerRequest;
+  result: FitWorkerResult | null;
+}
+
+interface CanonicalAnalysis {
+  analysisStatus: string;
+  reasonCode?: string;
+  sampling: Record<string, unknown>;
+  summary: Record<string, unknown>;
+  candidates: TechniqueCandidate[];
+  rejected: RejectedCandidate[];
+  dense: Record<string, unknown> | null;
+  solver: SolverTrace[];
+}
+
+interface ServiceOptions {
+  store?: SnapshotStore;
+  artifactStore?: ArtifactStore;
+  sessionId?: string;
+  now?: () => number;
+  fitRichards?: FitRichards;
+  revalidateFit?: RevalidateFit;
+}
+
+interface AnalyzeGridOptions {
+  loaded: AnalysisLoaded;
+  grid: ReadyUniformSecondsGrid;
+  fitRichards: FitRichards;
+  revalidateFit: RevalidateFit;
+  warnings: Warning[];
+}
+
+interface VibratoOptions {
+  grid: ReadyUniformSecondsGrid;
+  baseline: ScoreBaseline;
+  notes: AnalysisNote[];
+  observedCents: Array<number | null>;
+  rejected: RejectedCandidate[];
+}
+
+interface CandidateSearchResult {
+  accepted: TechniqueCandidate[];
+  consideredBoundaries: number;
+  totalBoundaries: number;
+  truncatedBoundaries: boolean;
+}
+
+interface TransitionOptions {
+  notes: AnalysisNote[];
+  grid: ReadyUniformSecondsGrid;
+  baseline: ScoreBaseline;
+  flattenedCents: Array<number | null>;
+  boundaryLimit: number;
+  fitRichards: FitRichards;
+  revalidateFit: RevalidateFit;
+  rejected: RejectedCandidate[];
+  solver: SolverTrace[];
+}
+
+interface TransientOptions {
+  notes: AnalysisNote[];
+  grid: ReadyUniformSecondsGrid;
+  baseline: ScoreBaseline;
+  residualCents: Array<number | null>;
+  boundaryLimit: number;
+  rejected: RejectedCandidate[];
+}
+
+interface FitTransientOptions {
+  id: string;
+  subtype: string;
+  anchors: Record<string, number>;
+  direction: number;
+  onsetSeconds: number;
+  endSeconds: number;
+  grid: ReadyUniformSecondsGrid;
+  residualCents: Array<number | null>;
+}
+
+type FitTransientResult =
+  | { candidate: TechniqueCandidate; rejected: null }
+  | { candidate: null; rejected: RejectedCandidate };
+
+interface ReconstructionOptions {
+  baseline: ScoreBaseline;
+  vibratoContributions: number[];
+  transitionContributions: number[];
+  transientContributions: number[];
+  observedCents: Array<number | null>;
+}
+
+interface RichardsRequestOptions {
+  from: AnalysisNote;
+  to: AnalysisNote;
+  fromSeconds: number;
+  toSeconds: number;
+  samples: TransitionSample[];
+  endpoint: EndpointEvidence;
+}
+
 /**
  * 从已捕获的 computed pitch 中分解可解释的音高技法。
  *
  * 此服务只读取 SnapshotStore，并强制把 dense 轨迹和 solver 证据封存到 Artifact。
  */
 export class PitchTechniqueAnalysisService {
+  readonly store: SnapshotStore;
+  readonly artifactStore: ArtifactStore;
+  readonly sessionId: string;
+  readonly now: () => number;
+  readonly fitRichards: FitRichards;
+  readonly revalidateFit: RevalidateFit;
+
   constructor({
     store,
     artifactStore,
@@ -93,7 +359,7 @@ export class PitchTechniqueAnalysisService {
     now = () => Date.now(),
     fitRichards = fitRichardsSegment,
     revalidateFit = revalidateFitWorkerResult,
-  } = {}) {
+  }: ServiceOptions = {}) {
     if (!store) {
       throw new Error("PitchTechniqueAnalysisService requires the shared SnapshotStore");
     }
@@ -113,7 +379,7 @@ export class PitchTechniqueAnalysisService {
     this.revalidateFit = revalidateFit;
   }
 
-  async analyze(request = {}) {
+  async analyze(request: unknown = {}) {
     const timer = new ServiceTiming({
       now: this.now,
       phaseNames: ["loadMs", "gridMs", "fitMs", "artifactMs"],
@@ -121,12 +387,12 @@ export class PitchTechniqueAnalysisService {
     const input = normalizeRequest(request);
     // 这是纯内存读：显式登记协调器请求但永远不获取宿主锁，timing 因而可证明零宿主控制。
     timer.requestCoordinator();
-    const warnings = [];
+    const warnings: Warning[] = [];
     const loaded = await timer.measure("loadMs", async () =>
       resolveAnalysisSource(this.store, input)
     );
 
-    let canonical;
+    let canonical: CanonicalAnalysis;
     if (loaded.melodicNotes.length === 0) {
       canonical = noMelodicCanonical(loaded);
     } else {
@@ -191,7 +457,7 @@ export class PitchTechniqueAnalysisService {
 
 // ---------- Context 与采样证据 ----------
 
-function normalizeRequest(request) {
+function normalizeRequest(request: unknown): AnalysisRequest {
   if (!isRecord(request)) {
     throw codedError("INVALID_ARGUMENTS", "request must be an object");
   }
@@ -201,7 +467,9 @@ function normalizeRequest(request) {
   }
   if (
     request.occurrence !== undefined &&
-    (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0)
+    (typeof request.occurrence !== "number"
+      || !Number.isSafeInteger(request.occurrence)
+      || request.occurrence < 0)
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -222,20 +490,24 @@ function normalizeRequest(request) {
   };
 }
 
-function resolveAnalysisSource(store, input) {
-  const stored = store.get(input.contextId);
-  if (!stored) throw unknownContextError(store, input.contextId);
-  if (stored.context?.kind !== "range") {
+function resolveAnalysisSource(
+  store: SnapshotStore,
+  input: AnalysisRequest
+): AnalysisLoaded {
+  const snapshot = store.get(input.contextId);
+  if (!snapshot) throw unknownContextError(store, input.contextId);
+  if (snapshot.context?.kind !== "range") {
     throw codedError(
       "INVALID_CONTEXT",
       'sv_analyze_pitch_techniques needs a range context from sv_snapshot_range with include ["notes","computedPitch"]'
     );
   }
+  const stored = snapshot as AnalysisStored;
   const computedPitchByOccurrence = stored.context.computedPitchByOccurrence;
   if (!computedPitchByOccurrence) {
     throw captureRequiredError("COMPUTED_PITCH_NOT_CAPTURED");
   }
-  const { occurrence, ordinal } = selectOccurrenceByOrdinal(
+  const { occurrence, ordinal } = selectOccurrenceByOrdinal<AnalysisOccurrence>(
     stored.context.occurrences,
     input.occurrence,
     {
@@ -253,7 +525,7 @@ function resolveAnalysisSource(store, input) {
         'occurrence is missing notes or computed pitch; re-run sv_snapshot_range with include ["notes","computedPitch"]',
     }
   );
-  const series = getStoredComputedPitch(stored, ordinal);
+  const series: ComputedPitchSeries | null = getStoredComputedPitch(stored, ordinal);
   if (!series) throw captureRequiredError("COMPUTED_PITCH_NOT_CAPTURED");
   assertComputedPitchProvenance(series);
   if (!Number.isSafeInteger(stored.context.quarterBlick) || stored.context.quarterBlick <= 0) {
@@ -266,7 +538,7 @@ function resolveAnalysisSource(store, input) {
   const sequence = analyzeVocalEventSequence(noteData.notes);
   const melodicNotes = sequence.events
     .filter((event) => event.melodicEligible)
-    .map((event) => event.note);
+    .map((event) => requireAnalysisNote(event.note));
   return {
     stored,
     occurrence,
@@ -279,7 +551,7 @@ function resolveAnalysisSource(store, input) {
   };
 }
 
-function assertComputedPitchProvenance(series) {
+function assertComputedPitchProvenance(series: ComputedPitchSeries): void {
   const inspection = inspectComputedPitchSeries(series);
   if (inspection.status === "incomplete") {
     throw insufficientEvidenceError("sampling_provenance_incomplete", {
@@ -294,7 +566,32 @@ function assertComputedPitchProvenance(series) {
   }
 }
 
-function buildNotes(occurrence, context) {
+function requireAnalysisNote(value: Record<string, unknown>): AnalysisNote {
+  if (
+    typeof value.indexInGroup !== "number"
+    || typeof value.absOnsetBlick !== "number"
+    || typeof value.absEndBlick !== "number"
+    || typeof value.onsetSeconds !== "number"
+    || typeof value.endSeconds !== "number"
+    || typeof value.targetSemitone !== "number"
+  ) {
+    throw codedError("INVALID_CONTEXT", "normalized analysis note is incomplete");
+  }
+  return value as AnalysisNote;
+}
+
+function requiredSecondsAtBlick(context: AnalysisContext, blick: number): number {
+  const seconds = secondsAtBlick(context.tempoMarks, context.quarterBlick, blick);
+  if (seconds === null || !Number.isFinite(seconds)) {
+    throw codedError("INVALID_CONTEXT", "context tempo map cannot resolve note timing");
+  }
+  return seconds;
+}
+
+function buildNotes(
+  occurrence: AnalysisOccurrence,
+  context: AnalysisContext
+): { notes: AnalysisNote[] } {
   const timeOffsetBlick = occurrence.timeOffsetBlick ?? 0;
   const pitchOffsetSemitone = occurrence.pitchOffsetSemitone ?? 0;
   if (!Number.isSafeInteger(timeOffsetBlick) || !Number.isFinite(pitchOffsetSemitone)) {
@@ -320,16 +617,8 @@ function buildNotes(occurrence, context) {
         lyrics: fingerprint.lyrics ?? "",
         absOnsetBlick,
         absEndBlick,
-        onsetSeconds: secondsAtBlick(
-          context.tempoMarks,
-          context.quarterBlick,
-          absOnsetBlick
-        ),
-        endSeconds: secondsAtBlick(
-          context.tempoMarks,
-          context.quarterBlick,
-          absEndBlick
-        ),
+        onsetSeconds: requiredSecondsAtBlick(context, absOnsetBlick),
+        endSeconds: requiredSecondsAtBlick(context, absEndBlick),
         targetSemitone: fingerprint.pitch + detuneCents / 100 + pitchOffsetSemitone,
       };
     })
@@ -337,7 +626,7 @@ function buildNotes(occurrence, context) {
   return { notes };
 }
 
-function buildGrid(loaded) {
+function buildGrid(loaded: AnalysisLoaded): ReadyUniformSecondsGrid {
   const grid = buildUniformSecondsGrid({
     startBlick: loaded.series.startBlick,
     intervalBlick: loaded.series.intervalBlick,
@@ -354,7 +643,7 @@ function buildGrid(loaded) {
   return grid;
 }
 
-function noMelodicCanonical(loaded) {
+function noMelodicCanonical(loaded: AnalysisLoaded): CanonicalAnalysis {
   return {
     analysisStatus: "no_technique_candidate",
     reasonCode: "NO_TECHNIQUE_CANDIDATE",
@@ -386,7 +675,7 @@ async function analyzeGrid({
   fitRichards,
   revalidateFit,
   warnings,
-}) {
+}: AnalyzeGridOptions): Promise<CanonicalAnalysis> {
   const baseline = buildScoreBaseline(grid, loaded.melodicNotes);
   const finiteFrames = baseline.frameNoteIndexes.filter((noteIndex, index) => (
     noteIndex !== null && Number.isFinite(grid.values[index])
@@ -430,10 +719,10 @@ async function analyzeGrid({
   }
 
   const observedCents = grid.values.map((value) => (
-    Number.isFinite(value) ? value * 100 : null
+    typeof value === "number" && Number.isFinite(value) ? value * 100 : null
   ));
-  const rejected = [];
-  const solver = [];
+  const rejected: RejectedCandidate[] = [];
+  const solver: SolverTrace[] = [];
   const vibrato = analyzeVibratoCandidates({
     grid,
     baseline,
@@ -442,7 +731,9 @@ async function analyzeGrid({
     rejected,
   });
   const flattenedCents = observedCents.map((value, index) => (
-    Number.isFinite(value) ? value - vibrato.contributions[index] : null
+    typeof value === "number" && Number.isFinite(value)
+      ? value - vibrato.contributions[index]
+      : null
   ));
 
   // 分析范围与 maxCandidates 解耦：maxCandidates 只裁剪紧凑响应的投影条数，绝不改变
@@ -470,10 +761,11 @@ async function analyzeGrid({
     selectedTransitions
   );
   const residualAfterTransitions = observedCents.map((value, index) => {
-    if (!Number.isFinite(value) || baseline.scoreCents[index] === null) return null;
+    const score = baseline.scoreCents[index];
+    if (typeof value !== "number" || !Number.isFinite(value) || score === null) return null;
     return value
       - vibrato.contributions[index]
-      - baseline.scoreCents[index]
+      - score
       - transitionContributions[index];
   });
 
@@ -558,7 +850,10 @@ async function analyzeGrid({
   };
 }
 
-function buildScoreBaseline(grid, notes) {
+function buildScoreBaseline(
+  grid: ReadyUniformSecondsGrid,
+  notes: AnalysisNote[]
+): ScoreBaseline {
   const frameNoteIndexes = new Array(grid.frames).fill(null);
   const scoreCents = new Array(grid.frames).fill(null);
   let eligibleFrameCount = 0;
@@ -586,14 +881,21 @@ function buildScoreBaseline(grid, notes) {
   return { frameNoteIndexes, scoreCents, eligibleFrameCount };
 }
 
-function analyzeVibratoCandidates({ grid, baseline, notes, observedCents, rejected }) {
+function analyzeVibratoCandidates({
+  grid,
+  baseline,
+  notes,
+  observedCents,
+  rejected,
+}: VibratoOptions): { accepted: TechniqueCandidate[]; contributions: number[] } {
   const contributions = new Array(grid.frames).fill(0);
-  const accepted = [];
-  const noteIndexes = new Map();
+  const accepted: TechniqueCandidate[] = [];
+  const noteIndexes = new Map<number, number[]>();
   for (const [frameIndex, noteIndex] of baseline.frameNoteIndexes.entries()) {
     if (noteIndex === null) continue;
-    if (!noteIndexes.has(noteIndex)) noteIndexes.set(noteIndex, []);
-    noteIndexes.get(noteIndex).push(frameIndex);
+    const indexes = noteIndexes.get(noteIndex) ?? [];
+    indexes.push(frameIndex);
+    noteIndexes.set(noteIndex, indexes);
   }
   for (const [noteIndex, indexes] of noteIndexes.entries()) {
     const note = notes[noteIndex];
@@ -605,11 +907,22 @@ function analyzeVibratoCandidates({ grid, baseline, notes, observedCents, reject
       }));
       continue;
     }
-    const residual = run.map((index) => observedCents[index] - baseline.scoreCents[index]);
+    const residual = run.map((index) => {
+      const observed = observedCents[index];
+      const score = baseline.scoreCents[index];
+      if (observed === null || score === null) {
+        throw new Error("finite frame run contains a null value");
+      }
+      return observed - score;
+    });
+    const vibratoDefaults = PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.vibrato;
     const detection = detectVibrato(
       residual,
       grid.sampleRateHz,
-      PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.vibrato
+      {
+        ...vibratoDefaults,
+        hzRange: [vibratoDefaults.hzRange[0], vibratoDefaults.hzRange[1]],
+      }
     );
     if (detection.status !== "ok") {
       rejected.push(rejection("vibrato", "NO_TECHNIQUE_CANDIDATE", {
@@ -618,10 +931,15 @@ function analyzeVibratoCandidates({ grid, baseline, notes, observedCents, reject
       }));
       continue;
     }
+    const rateHz = detection.rateHz;
+    const runEnd = run.at(-1);
+    if (typeof rateHz !== "number" || runEnd === undefined) {
+      throw new Error("successful vibrato detection lacks rate or span evidence");
+    }
     const sine = fitLinearSine(
       run.map((index) => grid.timeSeconds[index]),
       residual,
-      detection.rateHz
+      rateHz
     );
     if (!sine || sine.depthCents < PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.vibrato.minimumDepthCents) {
       rejected.push(rejection("vibrato", "MODEL_NOT_IDENTIFIABLE", {
@@ -630,29 +948,31 @@ function analyzeVibratoCandidates({ grid, baseline, notes, observedCents, reject
       }));
       continue;
     }
+    const detectionConfidence = detection.confidence;
+    if (!detectionConfidence) throw new Error("successful vibrato detection lacks confidence");
     const vibratoCandidate = candidate({
       id: "vibrato:" + note.indexInGroup,
       kind: "vibrato",
       anchors: { note: note.indexInGroup },
       span: {
         fromSeconds: grid.timeSeconds[run[0]],
-        toSeconds: grid.timeSeconds[run.at(-1)],
+        toSeconds: grid.timeSeconds[runEnd],
       },
       parameters: {
-        rateHz: detection.rateHz,
+        rateHz,
         depthSemitone: sine.depthCents / 100,
         phaseRad: sine.phaseRad,
         centerCents: sine.centerCents,
         centerDriftCentsPerSecond: sine.slopeCentsPerSecond,
       },
       confidence: {
-        score: detection.confidence.score,
+        score: detectionConfidence.score,
         kind: "heuristic_score",
         calibrated: false,
       },
       evidence: {
         finiteFrames: run.length,
-        rateHz: detection.rateHz,
+        rateHz,
         depthCents: sine.depthCents,
         regularity: detection.regularity,
         projectionRmseCents: sine.rmseCents,
@@ -678,8 +998,8 @@ async function analyzeTransitionCandidates({
   revalidateFit,
   rejected,
   solver,
-}) {
-  const accepted = [];
+}: TransitionOptions): Promise<CandidateSearchResult> {
+  const accepted: TechniqueCandidate[] = [];
   const totalBoundaries = Math.max(0, notes.length - 1);
   let consideredBoundaries = 0;
   for (let index = 0; index < totalBoundaries && consideredBoundaries < boundaryLimit; index += 1) {
@@ -723,12 +1043,12 @@ async function analyzeTransitionCandidates({
       continue;
     }
     const sampleIndexes = frameIndexesInSpan(grid, fromSeconds, toSeconds);
-    const samples = sampleIndexes.map((frameIndex) => ({
+    const samples: TransitionSample[] = sampleIndexes.map((frameIndex) => ({
       frameIndex,
       timeSeconds: grid.timeSeconds[frameIndex],
       cents: flattenedCents[frameIndex],
     }));
-    const finite = samples.filter((item) => Number.isFinite(item.cents));
+    const finite = samples.filter(isFiniteTransitionSample);
     if (finite.length < PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.minimumFiniteFrames) {
       rejected.push(rejection("transition", "INSUFFICIENT_COMPUTED_PITCH", {
         fromNote: from.indexInGroup,
@@ -764,19 +1084,22 @@ async function analyzeTransitionCandidates({
       samples,
       endpoint,
     });
-    let rawResult;
-    let verified;
+    let rawResult: FitWorkerResult;
+    let verified: VerifiedFit;
     try {
       rawResult = await fitRichards(request);
       verified = revalidateFit(request, rawResult);
     } catch (error) {
-      const code = error?.code === "FIT_TIMEOUT" ? "FIT_TIMEOUT" : "FIT_WORKER_UNAVAILABLE";
+      const code = isRecord(error) && error.code === "FIT_TIMEOUT"
+        ? "FIT_TIMEOUT"
+        : "FIT_WORKER_UNAVAILABLE";
+      const message = error instanceof Error ? error.message : null;
       rejected.push(rejection("transition", code, {
         fromNote: from.indexInGroup,
         toNote: to.indexInGroup,
-        message: error?.message ?? "FitWorker invocation failed",
+        message: message ?? "FitWorker invocation failed",
       }));
-      solver.push({ request, result: null, failure: { code, message: error?.message ?? null } });
+      solver.push({ request, result: null, failure: { code, message } });
       continue;
     }
     solver.push({
@@ -816,20 +1139,24 @@ async function analyzeTransitionCandidates({
       continue;
     }
     const parameters = verified.result.parameters;
-    const contribution = sampleIndexes.map((frameIndex) => ({
-      index: frameIndex,
-      cents:
-        richardsTransition(
-          grid.timeSeconds[frameIndex],
-          parameters.fromSeconds,
-          parameters.toSeconds,
-          parameters.fromCents,
-          parameters.toCents,
-          parameters.inflectionSeconds,
-          parameters.growthPerSecond,
-          parameters.asymmetryB
-        ) - baseline.scoreCents[frameIndex],
-    }));
+    const contribution = sampleIndexes.map((frameIndex) => {
+      const score = baseline.scoreCents[frameIndex];
+      if (score === null) throw new Error("transition frame lacks score baseline");
+      return {
+        index: frameIndex,
+        cents:
+          richardsTransition(
+            grid.timeSeconds[frameIndex],
+            parameters.fromSeconds,
+            parameters.toSeconds,
+            parameters.fromCents,
+            parameters.toCents,
+            parameters.inflectionSeconds,
+            parameters.growthPerSecond,
+            parameters.asymmetryB
+          ) - score,
+      };
+    });
     const durationSeconds = parameters.toSeconds - parameters.fromSeconds;
     accepted.push(candidate({
       id: "transition:" + from.indexInGroup + ":" + to.indexInGroup,
@@ -886,8 +1213,8 @@ function analyzeTransientCandidates({
   residualCents,
   boundaryLimit,
   rejected,
-}) {
-  const accepted = [];
+}: TransientOptions): CandidateSearchResult {
+  const accepted: TechniqueCandidate[] = [];
   const totalBoundaries = Math.max(0, notes.length - 1);
   let consideredBoundaries = 0;
   for (let index = 0; index < totalBoundaries && consideredBoundaries < boundaryLimit; index += 1) {
@@ -940,7 +1267,7 @@ function fitTransientCandidate({
   endSeconds,
   grid,
   residualCents,
-}) {
+}: FitTransientOptions): FitTransientResult {
   const spanSeconds = Math.min(
     PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.transient.maxSpanSeconds,
     endSeconds - onsetSeconds
@@ -960,13 +1287,12 @@ function fitTransientCandidate({
     };
   }
   const sampleIndexes = frameIndexesInSpan(grid, onsetSeconds, onsetSeconds + spanSeconds);
-  const samples = sampleIndexes
-    .filter((index) => Number.isFinite(residualCents[index]))
-    .map((index) => ({
-      index,
-      seconds: grid.timeSeconds[index],
-      cents: residualCents[index],
-    }));
+  const samples: TransientSample[] = sampleIndexes.flatMap((index) => {
+    const cents = residualCents[index];
+    return typeof cents === "number" && Number.isFinite(cents)
+      ? [{ index, seconds: grid.timeSeconds[index], cents }]
+      : [];
+  });
   if (samples.length < PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.minimumFiniteFrames) {
     return {
       candidate: null,
@@ -993,7 +1319,7 @@ function fitTransientCandidate({
     };
   }
   const peakTimes = transientPeakTimes(samples, onsetSeconds, spanSeconds, directionalPeak.seconds);
-  let best = null;
+  let best: BestTransientFit | null = null;
   for (const dampingRatio of PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.transient.dampingRatios) {
     for (const peakTimeSeconds of peakTimes) {
       let model;
@@ -1120,7 +1446,11 @@ function fitTransientCandidate({
   };
 }
 
-function appendNonOverlappingStructuralCandidates(existing, candidates, rejected) {
+function appendNonOverlappingStructuralCandidates(
+  existing: TechniqueCandidate[],
+  candidates: TechniqueCandidate[],
+  rejected: RejectedCandidate[]
+): TechniqueCandidate[] {
   const selected = [...existing];
   const ranked = [...candidates].sort((left, right) => (
     right.confidence.score - left.confidence.score || compareCandidates(left, right)
@@ -1140,7 +1470,10 @@ function appendNonOverlappingStructuralCandidates(existing, candidates, rejected
   return selected.sort(compareCandidates);
 }
 
-function contributionsForCandidates(frameCount, candidates) {
+function contributionsForCandidates(
+  frameCount: number,
+  candidates: TechniqueCandidate[]
+): number[] {
   const values = new Array(frameCount).fill(0);
   for (const item of candidates) {
     for (const point of item.contribution) values[point.index] += point.cents;
@@ -1154,28 +1487,30 @@ function buildReconstruction({
   transitionContributions,
   transientContributions,
   observedCents,
-}) {
-  const values = new Array(observedCents.length).fill(null);
-  const residualCents = new Array(observedCents.length).fill(null);
-  const validMask = new Array(observedCents.length).fill(false);
+}: ReconstructionOptions): Reconstruction {
+  const values: Array<number | null> = new Array(observedCents.length).fill(null);
+  const residualCents: Array<number | null> = new Array(observedCents.length).fill(null);
+  const validMask: boolean[] = new Array(observedCents.length).fill(false);
   for (let index = 0; index < observedCents.length; index += 1) {
-    if (baseline.scoreCents[index] === null) continue;
+    const score = baseline.scoreCents[index];
+    if (score === null) continue;
     const predicted =
-      baseline.scoreCents[index] +
+      score +
       vibratoContributions[index] +
       transitionContributions[index] +
       transientContributions[index];
     values[index] = predicted;
-    if (Number.isFinite(observedCents[index])) {
-      residualCents[index] = observedCents[index] - predicted;
+    const observed = observedCents[index];
+    if (typeof observed === "number" && Number.isFinite(observed)) {
+      residualCents[index] = observed - predicted;
       validMask[index] = true;
     }
   }
   return { values, residualCents, validMask };
 }
 
-function summarizeJointModel(reconstruction) {
-  const residual = reconstruction.residualCents.filter(Number.isFinite);
+function summarizeJointModel(reconstruction: Reconstruction) {
+  const residual = reconstruction.residualCents.filter(isFiniteNumber);
   return {
     finiteFrames: residual.length,
     residualRmseCents: residual.length > 0
@@ -1186,7 +1521,14 @@ function summarizeJointModel(reconstruction) {
 
 // ---------- 数值拟合辅助 ----------
 
-function buildRichardsRequest({ from, to, fromSeconds, toSeconds, samples, endpoint }) {
+function buildRichardsRequest({
+  from,
+  to,
+  fromSeconds,
+  toSeconds,
+  samples,
+  endpoint,
+}: RichardsRequestOptions): FitWorkerRequest {
   const durationSeconds = toSeconds - fromSeconds;
   const downsampled = downsampleFitSamples(samples);
   const identity = {
@@ -1245,7 +1587,13 @@ function buildRichardsRequest({ from, to, fromSeconds, toSeconds, samples, endpo
   };
 }
 
-function downsampleFitSamples(samples) {
+function isFiniteTransitionSample(
+  sample: TransitionSample
+): sample is FiniteTransitionSample {
+  return typeof sample.cents === "number" && Number.isFinite(sample.cents);
+}
+
+function downsampleFitSamples(samples: TransitionSample[]): TransitionSample[] {
   if (samples.length <= FIT_WORKER_LIMITS.maximumSamples) return samples;
   const result = [];
   for (let index = 0; index < FIT_WORKER_LIMITS.maximumSamples; index += 1) {
@@ -1257,18 +1605,22 @@ function downsampleFitSamples(samples) {
   return result;
 }
 
-function endpointEvidence(samples, fromSeconds, toSeconds) {
+function endpointEvidence(
+  samples: TransitionSample[],
+  fromSeconds: number,
+  toSeconds: number
+): EndpointEvidence | null {
   const durationSeconds = toSeconds - fromSeconds;
   const edgeSeconds = Math.max(durationSeconds * 0.2, 1e-6);
   const head = samples
+    .filter(isFiniteTransitionSample)
     .filter((sample) => (
-      Number.isFinite(sample.cents) &&
       sample.timeSeconds <= fromSeconds + edgeSeconds + TECHNIQUE_SECOND_QUANTUM
     ))
     .map((sample) => sample.cents);
   const tail = samples
+    .filter(isFiniteTransitionSample)
     .filter((sample) => (
-      Number.isFinite(sample.cents) &&
       sample.timeSeconds >= toSeconds - edgeSeconds - TECHNIQUE_SECOND_QUANTUM
     ))
     .map((sample) => sample.cents);
@@ -1281,10 +1633,13 @@ function endpointEvidence(samples, fromSeconds, toSeconds) {
   };
 }
 
-function fitLinear(samples) {
-  const finite = samples.filter((sample) => Number.isFinite(sample.cents));
-  const fromSeconds = finite[0].timeSeconds;
-  const toSeconds = finite.at(-1).timeSeconds;
+function fitLinear(samples: TransitionSample[]) {
+  const finite = samples.filter(isFiniteTransitionSample);
+  const first = finite[0];
+  const last = finite.at(-1);
+  if (!first || !last) throw new Error("linear fit requires finite samples");
+  const fromSeconds = first.timeSeconds;
+  const toSeconds = last.timeSeconds;
   const durationSeconds = Math.max(Number.EPSILON, toSeconds - fromSeconds);
   const unit = finite.map((sample) => (sample.timeSeconds - fromSeconds) / durationSeconds);
   const values = finite.map((sample) => sample.cents);
@@ -1305,7 +1660,7 @@ function fitLinear(samples) {
   };
 }
 
-function fitLinearSine(timeSeconds, cents, rateHz) {
+function fitLinearSine(timeSeconds: number[], cents: number[], rateHz: number) {
   if (timeSeconds.length !== cents.length || timeSeconds.length < 4) return null;
   const origin = timeSeconds[0];
   const centered = timeSeconds.map((value) => value - origin);
@@ -1346,7 +1701,7 @@ function fitLinearSine(timeSeconds, cents, rateHz) {
   };
 }
 
-function solveLinearSystem(matrix, vector) {
+function solveLinearSystem(matrix: number[][], vector: number[]): number[] | null {
   const size = vector.length;
   const augmented = matrix.map((row, index) => [...row, vector[index]]);
   for (let column = 0; column < size; column += 1) {
@@ -1374,7 +1729,12 @@ function solveLinearSystem(matrix, vector) {
   return solution.every(Number.isFinite) ? solution : null;
 }
 
-function transientPeakTimes(samples, onsetSeconds, spanSeconds, observedPeakSeconds) {
+function transientPeakTimes(
+  samples: TransientSample[],
+  onsetSeconds: number,
+  spanSeconds: number,
+  observedPeakSeconds: number
+): number[] {
   const latestPeakSeconds = Math.min(spanSeconds * 0.75, 0.5);
   const candidates = [
     observedPeakSeconds - onsetSeconds,
@@ -1382,9 +1742,10 @@ function transientPeakTimes(samples, onsetSeconds, spanSeconds, observedPeakSeco
   ]
     .filter((value) => value >= 0.005 && value <= latestPeakSeconds)
     .sort((left, right) => left - right);
-  const unique = [];
+  const unique: number[] = [];
   for (const value of candidates) {
-    if (unique.length === 0 || Math.abs(value - unique.at(-1)) > 1e-9) unique.push(value);
+    const previous = unique.at(-1);
+    if (previous === undefined || Math.abs(value - previous) > 1e-9) unique.push(value);
   }
   if (unique.length <= PITCH_TECHNIQUE_ANALYSIS_DEFAULTS.transient.maximumPeakTimeCandidates) {
     return unique;
@@ -1397,7 +1758,10 @@ function transientPeakTimes(samples, onsetSeconds, spanSeconds, observedPeakSeco
   return selected;
 }
 
-function directionalPeakSample(samples, direction) {
+function directionalPeakSample(
+  samples: TransientSample[],
+  direction: number
+): TransientSample | null {
   let best = null;
   for (const sample of samples) {
     if (!best || direction * sample.cents > direction * best.cents) best = sample;
@@ -1405,7 +1769,21 @@ function directionalPeakSample(samples, direction) {
   return best;
 }
 
-function transitionConfidence({ coverage, rmseImprovementRatio, rmseCents, endpoint, from, to }) {
+function transitionConfidence({
+  coverage,
+  rmseImprovementRatio,
+  rmseCents,
+  endpoint,
+  from,
+  to,
+}: {
+  coverage: number;
+  rmseImprovementRatio: number;
+  rmseCents: number;
+  endpoint: EndpointEvidence;
+  from: AnalysisNote;
+  to: AnalysisNote;
+}): number {
   const endpointError = (
     Math.abs(endpoint.fromCents - from.targetSemitone * 100) +
     Math.abs(endpoint.toCents - to.targetSemitone * 100)
@@ -1418,7 +1796,10 @@ function transitionConfidence({ coverage, rmseImprovementRatio, rmseCents, endpo
   );
 }
 
-function fitRejectionCode(rawResult, verified) {
+function fitRejectionCode(
+  rawResult: FitWorkerResult | undefined,
+  verified: VerifiedFit | undefined
+): string {
   if (rawResult?.termination === "timeout") return "FIT_TIMEOUT";
   if (rawResult?.termination === "iteration_limit") return "FIT_DID_NOT_CONVERGE";
   if (rawResult?.termination === "rejected") return "MODEL_NOT_IDENTIFIABLE";
@@ -1426,7 +1807,7 @@ function fitRejectionCode(rawResult, verified) {
   return "FIT_DID_NOT_CONVERGE";
 }
 
-function seedFromHash(hash) {
+function seedFromHash(hash: string): number {
   let value = 0;
   for (let index = 0; index < hash.length; index += 1) {
     value = (value * 33 + hash.charCodeAt(index)) >>> 0;
@@ -1439,7 +1820,7 @@ function seedFromHash(hash) {
 // maxCandidates 只在这里生效：它裁剪紧凑响应，不参与 canonical 分析或 analysisHash。
 // candidateCount / candidateWindows 始终报告完整的分析范围，因此"响应里少了几条"
 // 与"这段乐句没有技法"在语义上不会混淆。
-function compactAnalysis(canonical, maxCandidates) {
+function compactAnalysis(canonical: CanonicalAnalysis, maxCandidates: number) {
   const candidates = canonical.candidates.slice(0, maxCandidates).map(publicCandidate);
   const rejectedSummary = summarizeRejected(canonical.rejected);
   return {
@@ -1463,7 +1844,7 @@ function compactAnalysis(canonical, maxCandidates) {
   };
 }
 
-function publicCandidate(item) {
+function publicCandidate(item: TechniqueCandidate) {
   return {
     id: item.id,
     kind: item.kind,
@@ -1476,15 +1857,19 @@ function publicCandidate(item) {
   };
 }
 
-function candidate(value) {
+function candidate(value: TechniqueCandidate): TechniqueCandidate {
   return value;
 }
 
-function rejection(kind, code, details) {
+function rejection(
+  kind: CandidateKind,
+  code: string,
+  details: Record<string, unknown>
+): RejectedCandidate {
   return { kind, code, details };
 }
 
-function summarizeRejected(rejected) {
+function summarizeRejected(rejected: RejectedCandidate[]) {
   const byCode = Object.create(null);
   for (const item of rejected) byCode[item.code] = (byCode[item.code] ?? 0) + 1;
   return {
@@ -1496,7 +1881,12 @@ function summarizeRejected(rejected) {
   };
 }
 
-function publicSampling(grid, baseline, finiteFrames, coverage) {
+function publicSampling(
+  grid: ReadyUniformSecondsGrid,
+  baseline: ScoreBaseline,
+  finiteFrames: number,
+  coverage: number
+): Record<string, unknown> {
   return {
     timeGrid: grid.timeGrid,
     frameCount: grid.frames,
@@ -1510,7 +1900,7 @@ function publicSampling(grid, baseline, finiteFrames, coverage) {
   };
 }
 
-function publicSource(loaded) {
+function publicSource(loaded: AnalysisLoaded) {
   return {
     contextId: loaded.stored.contextId,
     occurrence: publicOccurrence(loaded.occurrence, loaded.occurrenceOrdinal),
@@ -1519,7 +1909,7 @@ function publicSource(loaded) {
   };
 }
 
-function publicOccurrence(occurrence, ordinal) {
+function publicOccurrence(occurrence: AnalysisOccurrence, ordinal: number) {
   return {
     occurrence: ordinal,
     trackIndex: occurrence.trackIndex,
@@ -1529,7 +1919,11 @@ function publicOccurrence(occurrence, ordinal) {
   };
 }
 
-function frameIndexesInSpan(grid, fromSeconds, toSeconds) {
+function frameIndexesInSpan(
+  grid: ReadyUniformSecondsGrid,
+  fromSeconds: number,
+  toSeconds: number
+): number[] {
   const indexes = [];
   for (let index = 0; index < grid.frames; index += 1) {
     const seconds = grid.timeSeconds[index];
@@ -1540,10 +1934,14 @@ function frameIndexesInSpan(grid, fromSeconds, toSeconds) {
   return indexes;
 }
 
-function longestFiniteFrameRun(indexes, observedCents, scoreCents) {
-  let best = [];
-  let current = [];
-  let previous = null;
+function longestFiniteFrameRun(
+  indexes: number[],
+  observedCents: Array<number | null>,
+  scoreCents: Array<number | null>
+): number[] {
+  let best: number[] = [];
+  let current: number[] = [];
+  let previous: number | null = null;
   for (const index of indexes) {
     if (
       previous !== null &&
@@ -1562,14 +1960,14 @@ function longestFiniteFrameRun(indexes, observedCents, scoreCents) {
   return best;
 }
 
-function spansOverlap(left, right) {
+function spansOverlap(left: TechniqueSpan, right: TechniqueSpan): boolean {
   return (
     left.fromSeconds < right.toSeconds - TECHNIQUE_SECOND_QUANTUM &&
     right.fromSeconds < left.toSeconds - TECHNIQUE_SECOND_QUANTUM
   );
 }
 
-function compareCandidates(left, right) {
+function compareCandidates(left: TechniqueCandidate, right: TechniqueCandidate): number {
   return (
     left.span.fromSeconds - right.span.fromSeconds ||
     (CANDIDATE_KIND_ORDER.get(left.kind) ?? 99) -
@@ -1578,7 +1976,11 @@ function compareCandidates(left, right) {
   );
 }
 
-function rmse(actual, predicted) {
+function isFiniteNumber(value: number | null): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function rmse(actual: number[], predicted: number[]): number {
   if (actual.length === 0 || actual.length !== predicted.length) return Infinity;
   return Math.sqrt(
     actual.reduce((sum, value, index) => sum + (value - predicted[index]) ** 2, 0) /
@@ -1586,7 +1988,7 @@ function rmse(actual, predicted) {
   );
 }
 
-function median(values) {
+function median(values: number[]): number {
   const sorted = [...values].sort((left, right) => left - right);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 1
@@ -1594,11 +1996,11 @@ function median(values) {
     : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-function clamp01(value) {
+function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
-function waitForProcessingRemedy(loaded) {
+function waitForProcessingRemedy(loaded: AnalysisLoaded) {
   return {
     tool: "sv_wait_for_processing",
     arguments: {
@@ -1619,7 +2021,7 @@ function recaptureRemedy() {
   };
 }
 
-function captureRequiredError(code) {
+function captureRequiredError(code: string) {
   const error = codedError(
     code,
     'computed pitch and note fingerprints must be captured with include ["notes","computedPitch"]'
@@ -1628,7 +2030,10 @@ function captureRequiredError(code) {
   return error;
 }
 
-function insufficientEvidenceError(reason, details = {}) {
+function insufficientEvidenceError(
+  reason: string,
+  details: Record<string, unknown> & { remedy?: unknown } = {}
+) {
   const error = codedError(
     "INSUFFICIENT_COMPUTED_PITCH",
     "captured computed pitch does not meet the evidence threshold for technique decomposition"
@@ -1641,7 +2046,11 @@ function insufficientEvidenceError(reason, details = {}) {
   return error;
 }
 
-function assertKnownKeys(value, allowed, label) {
+function assertKnownKeys(
+  value: Record<string, unknown>,
+  allowed: readonly string[],
+  label: string
+): void {
   const unknown = Object.keys(value).filter((key) => !allowed.includes(key));
   if (unknown.length > 0) {
     throw codedError("INVALID_ARGUMENTS", label + " contains unknown fields", { unknown });
