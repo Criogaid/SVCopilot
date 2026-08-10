@@ -89,9 +89,12 @@ interface HarmonicOptions {
   suspensionMinQuarter: number;
 }
 interface HarmonicBoundary { startBlick: number; endBlick: number }
+interface MeteredHarmonicLoaded extends HarmonicLoaded {
+  meterMarks: MeterMark[];
+}
 interface HarmonicWindow extends HarmonicBoundary {
   notes: Array<{ note: LoadedNote; overlapBlick: number }>;
-  loaded: HarmonicLoaded;
+  loaded: MeteredHarmonicLoaded;
 }
 interface ChordCandidate {
   root: number;
@@ -107,8 +110,14 @@ interface ChordCandidate {
 }
 interface ScoredWindow extends HarmonicBoundary {
   status: string;
+  bar?: number;
+  beat?: number;
+  notes?: number[];
+  pitchClassesPresent?: Array<string | undefined>;
   ambiguous?: boolean;
   candidates?: ChordCandidate[];
+  runnerUpGap?: number | null;
+  evidenceScope?: string;
 }
 interface KeyCandidate { tonic: string; mode: string }
 interface KeyResult { bestCandidate?: KeyCandidate | null }
@@ -122,7 +131,8 @@ interface TensionEvent { kind: string; [key: string]: unknown }
 
 // 每个音符的小节/拍位置与强弱角色。没有 meterMarks 就没有小节线，只能如实报 not_captured。
 export function analyzeMetricalRoles(loaded: HarmonicLoaded, warnings: Warning[]) {
-  if (!loaded.meterMarks || loaded.meterMarks.length === 0) {
+  const meterMarks = loaded.meterMarks;
+  if (!meterMarks || meterMarks.length === 0) {
     warnings.push({
       code: "METER_NOT_CAPTURED",
       message:
@@ -131,7 +141,7 @@ export function analyzeMetricalRoles(loaded: HarmonicLoaded, warnings: Warning[]
     return { status: "not_captured" };
   }
   const items = loaded.notes.map((note) => {
-    const position = blickToMusical(note.absOnsetBlick, loaded.meterMarks, loaded.quarterBlick);
+    const position = blickToMusical(note.absOnsetBlick, meterMarks, loaded.quarterBlick);
     const role = metricalRole(position, loaded.quarterBlick);
     return {
       note: note.indexInGroup,
@@ -251,6 +261,8 @@ function buildHarmonicWindows(
   unit: HarmonicOptions["harmonicWindow"]
 ): HarmonicWindow[] {
   const { meterMarks, quarterBlick, notes } = loaded;
+  if (!meterMarks || meterMarks.length === 0) return [];
+  const meteredLoaded: MeteredHarmonicLoaded = { ...loaded, meterMarks };
   const boundaries: HarmonicBoundary[] = [];
   const firstOnset = notes[0].absOnsetBlick;
   const lastEnd = notes.reduce((max, note) => Math.max(max, note.absEndBlick), firstOnset);
@@ -276,7 +288,7 @@ function buildHarmonicWindows(
       if (overlap > 0) overlapping.push({ note, overlapBlick: overlap });
     }
     if (overlapping.length === 0) continue;
-    windows.push({ ...boundary, notes: overlapping, loaded });
+    windows.push({ ...boundary, notes: overlapping, loaded: meteredLoaded });
   }
   return windows;
 }
