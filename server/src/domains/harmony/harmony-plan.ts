@@ -1,5 +1,8 @@
 import { canonicalHashHex } from "../../foundation/canonical-json.js";
-import { artifactReference, planReference } from "../../artifacts/artifact-store.js";
+import {
+  planReference,
+  type ArtifactStore,
+} from "../../artifacts/artifact-store.js";
 import { buildPlanArtifact } from "../../execution/plan-reference.js";
 
 import {
@@ -11,10 +14,17 @@ import { MAX_OPERATIONS } from "../notes/note-structure.js";
 import { analyzeKey } from "../analysis/phrase-analysis.js";
 import { buildApplyEnvelope, planSealError, sealApplyEnvelope } from "../../execution/plan-envelope.js";
 import { REPRESENTATIVE_LIST_MAX_ITEMS } from "../../foundation/response-budget.js";
-import { selectOccurrenceByOrdinal } from "../../context/scope-source.js";
+import {
+  selectOccurrenceByOrdinal,
+  type RangeOccurrence,
+} from "../../context/scope-source.js";
 import { ServiceTiming } from "../../foundation/service-timing.js";
 import { isBreathEventLyrics } from "../../contracts/vocal-event-semantics.js";
-import { unknownContextError } from "../../context/snapshot.js";
+import {
+  unknownContextError,
+  type SnapshotEntry,
+  type SnapshotStore,
+} from "../../context/snapshot.js";
 import { codedError } from "../../foundation/coded-error.js";
 import { ContinuationIdentityStore } from "../../context/continuation-identity-store.js";
 import { assertKnownKeys } from "../../contracts/assert-known-keys.js";
@@ -38,11 +48,11 @@ export const HARMONY_INTERVALS = Object.freeze([
   "third_above",
   "sixth_below",
   "sixth_above",
-]);
-export const HARMONY_LYRICS_MODES = Object.freeze(["copy", "sustain"]);
+] as const);
+export const HARMONY_LYRICS_MODES = Object.freeze(["copy", "sustain"] as const);
 
-export const HARMONY_INTERVAL_DEGREES = Object.freeze([1, 2, 3, 4, 5, 6, 7]);
-export const HARMONY_INTERVAL_DIRECTIONS = Object.freeze(["above", "below"]);
+export const HARMONY_INTERVAL_DEGREES = Object.freeze([1, 2, 3, 4, 5, 6, 7] as const);
+export const HARMONY_INTERVAL_DIRECTIONS = Object.freeze(["above", "below"] as const);
 export const HARMONY_REQUEST_POLICY = Object.freeze({
   interval: Object.freeze({
     octaveOffset: Object.freeze({ minimum: -3, maximum: 3, default: 0 }),
@@ -60,8 +70,8 @@ const LEGACY_INTERVAL_STEPS = Object.freeze({
   third_above: { degree: 3, direction: "above" },
   sixth_below: { degree: 6, direction: "below" },
   sixth_above: { degree: 6, direction: "above" },
-});
-const MODE_TO_SCALE = Object.freeze({ major: "ionian", minor: "aeolian" });
+} as const);
+const MODE_TO_SCALE = Object.freeze({ major: "ionian", minor: "aeolian" } as const);
 export const HARMONY_KEY_MODES = Object.freeze(Object.keys(MODE_TO_SCALE));
 const MAJOR_SCALE = HARMONY_SCALE_TYPES.ionian;
 const NATURAL_MINOR_SCALE = HARMONY_SCALE_TYPES.aeolian;
@@ -81,22 +91,184 @@ const PROVENANCE = Object.freeze({
   perception: "human_only",
 });
 
+type HarmonyInterval = (typeof HARMONY_INTERVALS)[number];
+type HarmonyLyricsMode = (typeof HARMONY_LYRICS_MODES)[number];
+type HarmonyIntervalDirection = (typeof HARMONY_INTERVAL_DIRECTIONS)[number];
+type HarmonyKeyMode = keyof typeof MODE_TO_SCALE;
+type HarmonyScaleName = keyof typeof HARMONY_SCALE_TYPES;
+type HarmonyStatus = "planned" | "skipped" | "already_applied" | "conflict";
+type Warning = { code: string; message: string; [key: string]: unknown };
+type ServiceTimings = ReturnType<ServiceTiming["finish"]>;
+
+interface HarmonyFingerprint extends Record<string, unknown> {
+  indexInGroup: number;
+  onsetBlick: number;
+  durationBlick: number;
+  pitch: number;
+  lyrics: unknown;
+}
+
+interface HarmonyOccurrence extends RangeOccurrence {
+  trackIndex: number;
+  groupIndex: number;
+  targetGroupUuid: string;
+  pitchOffsetSemitone?: number;
+  noteFingerprints?: HarmonyFingerprint[];
+}
+
+interface HarmonyStored extends SnapshotEntry {
+  context: SnapshotEntry["context"] & {
+    kind: "range";
+    quarterBlick: number;
+    occurrences: HarmonyOccurrence[];
+  };
+}
+
+interface IntervalSpec {
+  degree: number;
+  direction: HarmonyIntervalDirection;
+  octaveOffset: number;
+  label: string;
+}
+
+interface HarmonyKeyInput {
+  tonic: string;
+  mode: HarmonyKeyMode;
+  scale?: HarmonyScaleName;
+}
+
+interface HarmonyInput {
+  contextId: string;
+  sourceOccurrence?: number;
+  targetOccurrence: number;
+  harmony: { interval: unknown; key?: HarmonyKeyInput };
+  intervalSpec: IntervalSpec;
+  register?: { minPitch: number; maxPitch: number };
+  lyricsMode: HarmonyLyricsMode;
+  notes?: number[];
+}
+
+interface SourceNote extends Record<string, unknown> {
+  indexInGroup: number;
+  lyrics: unknown;
+  pitch: number;
+  targetSemitone: number;
+  absOnsetBlick: number;
+  absEndBlick: number;
+  durationBlick: number;
+}
+
+interface TargetNote {
+  indexInGroup?: number;
+  localOnsetBlick: number;
+  durationBlick: number;
+  pitch: number;
+  lyrics: unknown;
+}
+
+interface HarmonyLoaded {
+  stored: HarmonyStored;
+  source: HarmonyOccurrence;
+  sourceOrdinal: number;
+  target: HarmonyOccurrence;
+  targetOrdinal: number;
+  melodicNotes: SourceNote[];
+  skippedBreathCount: number;
+  targetNotes: TargetNote[];
+  targetOffset: number;
+  sourcePitchOffset: number;
+  targetPitchOffset: number;
+  quarterBlick: number;
+}
+
+interface PlannedKey {
+  tonicPitchClass: number;
+  tonic: string;
+  mode: HarmonyKeyMode;
+  scale: HarmonyScaleName;
+  source: "explicit" | "detected";
+  marginFromNext?: number;
+  runnerUp?: { tonic: string; mode: HarmonyKeyMode; correlation: number };
+}
+
+interface HarmonyItem {
+  sourceNote: number;
+  sourceNoteId?: number;
+  sourceLyrics: unknown;
+  sourcePitch: number;
+  absOnsetBlick: number;
+  durationBlick: number;
+  status: HarmonyStatus;
+  needsReview: boolean;
+  octaveShifted: boolean;
+  outOfScale?: boolean;
+  skipReason?: string;
+  harmonyPitch?: number;
+  harmonySoundingPitch?: number;
+  harmonyLyrics?: unknown;
+  localOnsetBlick?: number;
+}
+
+interface HarmonyConflict {
+  sourceNoteId?: number;
+  plannedOnsetBlick: number;
+  plannedPitch: number;
+  plannedLyrics: unknown;
+  existingNote?: number;
+  existingPitch: number;
+  existingLyrics: unknown;
+}
+
+interface HarmonyPlan {
+  key: PlannedKey;
+  items: HarmonyItem[];
+  conflicts: HarmonyConflict[];
+}
+
+interface ContinuationIdentity {
+  contextId: string;
+  targetGroupUuid: string;
+}
+
+interface HarmonyServiceOptions {
+  store?: SnapshotStore;
+  now?: () => number;
+  artifactStore?: ArtifactStore | null;
+  sessionId?: string | null;
+}
+
+interface HarmonyResponseOptions {
+  artifactStore?: ArtifactStore | null;
+  sessionId?: string | null;
+}
+
 export class HarmonyPlanService {
-  constructor({ store, now = () => Date.now(), artifactStore = null, sessionId = null } = {}) {
+  readonly store: SnapshotStore;
+  readonly now: () => number;
+  readonly artifactStore: ArtifactStore | null;
+  readonly sessionId: string | null;
+  readonly continuationIdentities: ContinuationIdentityStore<ContinuationIdentity>;
+
+  constructor({
+    store,
+    now = () => Date.now(),
+    artifactStore = null,
+    sessionId = null,
+  }: HarmonyServiceOptions = {}) {
     if (!store) throw new Error("HarmonyPlanService requires the shared SnapshotStore");
     this.store = store;
     this.now = now;
     this.artifactStore = artifactStore;
     this.sessionId = sessionId;
-    this.continuationIdentities = new ContinuationIdentityStore({ now });
+    this.continuationIdentities = new ContinuationIdentityStore<ContinuationIdentity>({ now });
   }
 
-  async plan(request = {}) {
+  async plan(request: unknown = {}) {
     const timer = new ServiceTiming({ now: this.now, phaseNames: ["loadMs", "mapMs"] });
     const input = normalizeHarmonyRequest(request);
     // 纯内存服务：不进入协调器；coordinatorQueueMs/operationMs 恒 0，如实报告。
     timer.requestCoordinator();
-    const warnings = [];
+    const warnings: Warning[] = [];
     this.continuationIdentities.prune();
     const loaded = await timer.measure("loadMs", async () =>
       resolveHarmonySource(this.store, input, warnings, this.continuationIdentities)
@@ -117,17 +289,23 @@ export class HarmonyPlanService {
 
 // ---------- 上下文解析 ----------
 
-function resolveHarmonySource(store, input, warnings, continuationIdentities) {
-  const stored = store.get(input.contextId);
-  if (!stored) {
+function resolveHarmonySource(
+  store: SnapshotStore,
+  input: HarmonyInput,
+  warnings: Warning[],
+  continuationIdentities: ContinuationIdentityStore<ContinuationIdentity>
+): HarmonyLoaded {
+  const snapshot = store.get(input.contextId);
+  if (!snapshot) {
     throw unknownContextError(store, input.contextId);
   }
-  if (stored.context?.kind !== "range") {
+  if (snapshot.context?.kind !== "range") {
     throw codedError(
       "INVALID_CONTEXT",
       'sv_generate_harmony needs a range context from sv_snapshot_range with include ["notes"]'
     );
   }
+  const stored = snapshot as HarmonyStored;
   const occurrences = Array.isArray(stored.context.occurrences) ? stored.context.occurrences : [];
   const targetSelection = resolveOccurrenceSelector(
     occurrences,
@@ -139,8 +317,8 @@ function resolveHarmonySource(store, input, warnings, continuationIdentities) {
   );
   const target = targetSelection.occurrence;
   const targetOrdinal = targetSelection.ordinal;
-  let source;
-  let sourceOrdinal;
+  let source: HarmonyOccurrence;
+  let sourceOrdinal: number;
   if (input.sourceOccurrence !== undefined) {
     const sourceSelection = resolveOccurrenceSelector(
       occurrences,
@@ -174,9 +352,9 @@ function resolveHarmonySource(store, input, warnings, continuationIdentities) {
       const error = codedError(
         "AMBIGUOUS_CONTEXT",
         "range context has multiple candidate source occurrences; pass sourceOccurrence"
-      );
+      ) as ReturnType<typeof codedError> & { candidateOrdinals?: number[] };
       error.details = { candidates: candidates.map((item) => item.ordinal) };
-      error.candidateOrdinals = error.details.candidates;
+      error.candidateOrdinals = candidates.map((item) => item.ordinal);
       throw error;
     }
   }
@@ -193,14 +371,20 @@ function resolveHarmonySource(store, input, warnings, continuationIdentities) {
   const sourceOffset = source.timeOffsetBlick ?? 0;
   const sourcePitchOffset = occurrencePitchOffset(source, "source");
   const targetPitchOffset = occurrencePitchOffset(target, "target");
-  const allSourceNotes = [...(source.noteFingerprints ?? [])]
-    .map((fingerprint) => ({
-      indexInGroup: fingerprint.indexInGroup,
-      lyrics: fingerprint.lyrics,
-      pitch: fingerprint.pitch + sourcePitchOffset,
-      absOnsetBlick: sourceOffset + fingerprint.onsetBlick,
-      durationBlick: fingerprint.durationBlick,
-    }))
+  const allSourceNotes: SourceNote[] = [...(source.noteFingerprints ?? [])]
+    .map((fingerprint) => {
+      const pitch = fingerprint.pitch + sourcePitchOffset;
+      const absOnsetBlick = sourceOffset + fingerprint.onsetBlick;
+      return {
+        indexInGroup: fingerprint.indexInGroup,
+        lyrics: fingerprint.lyrics,
+        pitch,
+        targetSemitone: pitch,
+        absOnsetBlick,
+        absEndBlick: absOnsetBlick + fingerprint.durationBlick,
+        durationBlick: fingerprint.durationBlick,
+      };
+    })
     .sort((left, right) => left.absOnsetBlick - right.absOnsetBlick);
   if (allSourceNotes.length === 0) {
     throw codedError(
@@ -215,7 +399,7 @@ function resolveHarmonySource(store, input, warnings, continuationIdentities) {
     if (selected.length !== wanted.size) {
       const missing = input.notes.find(
         (index) => !allSourceNotes.some((note) => note.indexInGroup === index)
-      );
+      )!;
       const groupNoteCount = source.groupNoteCount ?? allSourceNotes.length;
       if (missing >= groupNoteCount) {
         throw codedError(
@@ -238,7 +422,7 @@ function resolveHarmonySource(store, input, warnings, continuationIdentities) {
       "every selected source note is a breath event (lyrics 'br'); breaths need no harmony"
     );
   }
-  const targetNotes = [...(target.noteFingerprints ?? [])].map((fingerprint) => ({
+  const targetNotes: TargetNote[] = [...(target.noteFingerprints ?? [])].map((fingerprint) => ({
     localOnsetBlick: fingerprint.onsetBlick,
     durationBlick: fingerprint.durationBlick,
     pitch: fingerprint.pitch,
@@ -260,7 +444,7 @@ function resolveHarmonySource(store, input, warnings, continuationIdentities) {
   };
 }
 
-function occurrencePitchOffset(occurrence, label) {
+function occurrencePitchOffset(occurrence: HarmonyOccurrence, label: string): number {
   const pitchOffset = occurrence.pitchOffsetSemitone ?? 0;
   if (!Number.isSafeInteger(pitchOffset)) {
     throw codedError(
@@ -273,14 +457,14 @@ function occurrencePitchOffset(occurrence, label) {
 
 // ordinal 选择先遵守完整 occurrences 数组的稳定编号，再用短期 UUID 记录保护续跑。
 function resolveOccurrenceSelector(
-  occurrences,
-  selector,
-  label,
-  warnings,
-  continuationIdentities,
-  { requireNotes, contextId }
+  occurrences: HarmonyOccurrence[],
+  selector: number | undefined,
+  label: string,
+  warnings: Warning[],
+  continuationIdentities: ContinuationIdentityStore<ContinuationIdentity>,
+  { requireNotes, contextId }: { requireNotes: boolean; contextId: string }
 ) {
-  const selection = selectOccurrenceByOrdinal(occurrences, selector, {
+  const selection = selectOccurrenceByOrdinal<HarmonyOccurrence>(occurrences, selector, {
     eligible: (occurrence) =>
       typeof occurrence?.targetGroupUuid === "string" &&
       (!requireNotes ||
@@ -302,7 +486,10 @@ function resolveOccurrenceSelector(
       const error = codedError(
         "STALE_CONTEXT",
         `${label} continuation target changed: expected group UUID ${identity.targetGroupUuid}, observed ${selection.occurrence.targetGroupUuid}; re-snapshot and re-plan`
-      );
+      ) as ReturnType<typeof codedError> & {
+        expectedGroupUuid?: string;
+        observedGroupUuid?: string;
+      };
       error.expectedGroupUuid = identity.targetGroupUuid;
       error.observedGroupUuid = selection.occurrence.targetGroupUuid;
       throw error;
@@ -315,7 +502,10 @@ function resolveOccurrenceSelector(
   return selection;
 }
 
-function continuationIdentityKey(label, occurrence) {
+function continuationIdentityKey(
+  label: string,
+  occurrence: HarmonyOccurrence
+): string | null {
   if (!Number.isSafeInteger(occurrence?.trackIndex) || !Number.isSafeInteger(occurrence?.groupIndex)) {
     return null;
   }
@@ -329,13 +519,18 @@ function continuationIdentityKey(label, occurrence) {
 // 收敛前是两次插入后统一淘汰一次，现在是每次插入各自淘汰。两者等价：淘汰只从
 // 最早写入端删除，而这两次插入都把自己放到末尾，因此无论何时收口，被删的都是
 // 同一批最早项（含 maxEntries 极小与两项同 key 的情形）。
-function rememberContinuationIdentities(identities, loaded, _input, _now) {
-  const entries = [
+function rememberContinuationIdentities(
+  identities: ContinuationIdentityStore<ContinuationIdentity>,
+  loaded: HarmonyLoaded,
+  _input: HarmonyInput,
+  _now: number
+): void {
+  const entries: Array<readonly [string | null, string]> = [
     [continuationIdentityKey("targetOccurrence", loaded.target), loaded.target.targetGroupUuid],
     [continuationIdentityKey("sourceOccurrence", loaded.source), loaded.source.targetGroupUuid],
   ];
   for (const [key, uuid] of entries) {
-    if (typeof uuid !== "string") continue;
+    if (typeof key !== "string" || typeof uuid !== "string") continue;
     identities.remember(
       key,
       { contextId: loaded.stored.contextId, targetGroupUuid: uuid },
@@ -346,8 +541,12 @@ function rememberContinuationIdentities(identities, loaded, _input, _now) {
 
 // ---------- 调性与映射 ----------
 
-function mapHarmony(loaded, input, warnings) {
-  let key;
+function mapHarmony(
+  loaded: HarmonyLoaded,
+  input: HarmonyInput,
+  warnings: Warning[]
+): HarmonyPlan {
+  let key: PlannedKey;
   if (input.harmony.key) {
     key = {
       tonicPitchClass: SHARP_PITCH_CLASS_NAMES.indexOf(input.harmony.key.tonic),
@@ -383,7 +582,7 @@ function mapHarmony(loaded, input, warnings) {
     if (detected.marginFromNext < KEY_AMBIGUITY_MARGIN) {
       warnings.push({
         code: "KEY_AMBIGUOUS",
-        message: `detected key ${key.tonic} ${key.mode} leads the runner-up ${key.runnerUp.tonic} ${key.runnerUp.mode} by only ${detected.marginFromNext.toFixed(4)} (< ${KEY_AMBIGUITY_MARGIN} engineering threshold); pass harmony.key explicitly to lock the mapping.`,
+        message: `detected key ${key.tonic} ${key.mode} leads the runner-up ${key.runnerUp!.tonic} ${key.runnerUp!.mode} by only ${detected.marginFromNext.toFixed(4)} (< ${KEY_AMBIGUITY_MARGIN} engineering threshold); pass harmony.key explicitly to lock the mapping.`,
       });
     }
   }
@@ -391,10 +590,10 @@ function mapHarmony(loaded, input, warnings) {
   const steps = intervalSteps(input.intervalSpec, scale.length);
   const below = steps < 0;
 
-  const items = [];
+  const items: HarmonyItem[] = [];
   let firstMelodicLyricsUsed = false;
   for (const note of loaded.melodicNotes) {
-    const item = {
+    const item: HarmonyItem = {
       sourceNote: note.indexInGroup,
       sourceLyrics: note.lyrics,
       sourcePitch: note.pitch,
@@ -507,7 +706,7 @@ function mapHarmony(loaded, input, warnings) {
   }
 
   // 目标既有音符对照：完全一致 → 已应用跳过（收敛）；跨度重叠但内容不同 → 冲突不覆盖。
-  const conflicts = [];
+  const conflicts: HarmonyConflict[] = [];
   for (const item of items) {
     if (item.status !== "planned") continue;
     const exact = loaded.targetNotes.find(
@@ -523,15 +722,15 @@ function mapHarmony(loaded, input, warnings) {
     }
     const overlapping = loaded.targetNotes.find(
       (note) =>
-        note.localOnsetBlick < item.localOnsetBlick + item.durationBlick &&
-        item.localOnsetBlick < note.localOnsetBlick + note.durationBlick
+        note.localOnsetBlick < item.localOnsetBlick! + item.durationBlick &&
+        item.localOnsetBlick! < note.localOnsetBlick + note.durationBlick
     );
     if (overlapping) {
       item.status = "conflict";
       conflicts.push({
         sourceNoteId: item.sourceNoteId,
-        plannedOnsetBlick: item.localOnsetBlick,
-        plannedPitch: item.harmonyPitch,
+        plannedOnsetBlick: item.localOnsetBlick!,
+        plannedPitch: item.harmonyPitch!,
         plannedLyrics: item.harmonyLyrics,
         existingNote: overlapping.indexInGroup,
         existingPitch: overlapping.pitch,
@@ -551,22 +750,22 @@ function mapHarmony(loaded, input, warnings) {
 // ---------- 响应组装 ----------
 
 function buildHarmonyResponse(
-  loaded,
-  input,
-  planned,
-  warnings,
-  timings,
-  { artifactStore, sessionId } = {}
+  loaded: HarmonyLoaded,
+  input: HarmonyInput,
+  planned: HarmonyPlan,
+  warnings: Warning[],
+  timings: ServiceTimings,
+  { artifactStore, sessionId }: HarmonyResponseOptions = {}
 ) {
   const insertable = planned.items.filter((item) => item.status === "planned");
   const operations = insertable
-    .sort((left, right) => left.localOnsetBlick - right.localOnsetBlick)
+    .sort((left, right) => left.localOnsetBlick! - right.localOnsetBlick!)
     .map((item) => ({
       op: "insert",
       note: {
-        onsetBlick: item.localOnsetBlick,
+        onsetBlick: item.localOnsetBlick!,
         durationBlick: item.durationBlick,
-        pitch: item.harmonyPitch,
+        pitch: item.harmonyPitch!,
         lyrics: item.harmonyLyrics,
       },
     }));
@@ -762,7 +961,7 @@ function buildHarmonyResponse(
 
 // ---------- 请求校验 ----------
 
-function normalizeHarmonyRequest(request) {
+function normalizeHarmonyRequest(request: unknown): HarmonyInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(
     request,
@@ -780,63 +979,68 @@ function normalizeHarmonyRequest(request) {
   if (typeof request.contextId !== "string" || request.contextId.length === 0) {
     throw codedError("INVALID_ARGUMENTS", "contextId must be a non-empty string");
   }
-  if (
-    request.sourceOccurrence !== undefined &&
-    (!Number.isSafeInteger(request.sourceOccurrence) || request.sourceOccurrence < 0)
-  ) {
-    throw codedError("INVALID_ARGUMENTS", "sourceOccurrence must be a non-negative safe integer when provided");
+  const sourceOccurrence = request.sourceOccurrence;
+  if (sourceOccurrence !== undefined && !isNonNegativeSafeInteger(sourceOccurrence)) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      "sourceOccurrence must be a non-negative safe integer when provided"
+    );
   }
-  if (!Number.isSafeInteger(request.targetOccurrence) || request.targetOccurrence < 0) {
+  const targetOccurrence = request.targetOccurrence;
+  if (!isNonNegativeSafeInteger(targetOccurrence)) {
     throw codedError(
       "INVALID_ARGUMENTS",
       "targetOccurrence is required and must be a non-negative safe integer (prepare the destination group first, then re-snapshot so source and target share one range context)"
     );
   }
-  if (!isRecord(request.harmony)) throw codedError("INVALID_ARGUMENTS", "harmony must be an object");
+  if (!isRecord(request.harmony)) {
+    throw codedError("INVALID_ARGUMENTS", "harmony must be an object");
+  }
   assertKnownKeys(request.harmony, ["interval", "key"], "harmony");
-  const intervalSpec = normalizeInterval(request.harmony.interval);
-  let key;
+  const interval = request.harmony.interval;
+  const intervalSpec = normalizeInterval(interval);
+  let key: HarmonyKeyInput | undefined;
   if (request.harmony.key !== undefined) {
     if (!isRecord(request.harmony.key)) {
       throw codedError("INVALID_ARGUMENTS", "harmony.key must be an object");
     }
     assertKnownKeys(request.harmony.key, ["tonic", "mode", "scale"], "harmony.key");
-    if (!SHARP_PITCH_CLASS_NAMES.includes(request.harmony.key.tonic)) {
+    const tonic = request.harmony.key.tonic;
+    if (!isSharpPitchClassName(tonic)) {
       throw codedError(
         "INVALID_ARGUMENTS",
         `harmony.key.tonic must be one of ${SHARP_PITCH_CLASS_NAMES.join(", ")} (sharps-only spelling)`
       );
     }
-    if (!HARMONY_KEY_MODES.includes(request.harmony.key.mode)) {
+    const mode = request.harmony.key.mode;
+    if (!isHarmonyKeyMode(mode)) {
       throw codedError("INVALID_ARGUMENTS", "harmony.key.mode must be major or minor");
     }
-    if (
-      request.harmony.key.scale !== undefined &&
-      !HARMONY_SCALE_NAMES.includes(request.harmony.key.scale)
-    ) {
+    const scale = request.harmony.key.scale;
+    if (scale !== undefined && !isHarmonyScaleName(scale)) {
       throw codedError(
         "INVALID_ARGUMENTS",
         `harmony.key.scale must be one of ${HARMONY_SCALE_NAMES.join(", ")}`
       );
     }
-    key = {
-      tonic: request.harmony.key.tonic,
-      mode: request.harmony.key.mode,
-      ...(request.harmony.key.scale ? { scale: request.harmony.key.scale } : {}),
-    };
+    key = { tonic, mode, ...(scale ? { scale } : {}) };
   }
-  let register;
+  let register: HarmonyInput["register"];
   if (request.register !== undefined) {
-    if (!isRecord(request.register)) throw codedError("INVALID_ARGUMENTS", "register must be an object");
+    if (!isRecord(request.register)) {
+      throw codedError("INVALID_ARGUMENTS", "register must be an object");
+    }
     assertKnownKeys(request.register, ["minPitch", "maxPitch"], "register");
     const { minPitch, maxPitch } = request.register;
     const pitchPolicy = HARMONY_REQUEST_POLICY.register.pitch;
     if (
-      !Number.isSafeInteger(minPitch) ||
-      !Number.isSafeInteger(maxPitch) ||
-      minPitch < pitchPolicy.minimum ||
-      maxPitch > pitchPolicy.maximum ||
-      minPitch >= maxPitch
+      typeof minPitch !== "number"
+      || typeof maxPitch !== "number"
+      || !Number.isSafeInteger(minPitch)
+      || !Number.isSafeInteger(maxPitch)
+      || minPitch < pitchPolicy.minimum
+      || maxPitch > pitchPolicy.maximum
+      || minPitch >= maxPitch
     ) {
       throw codedError(
         "INVALID_ARGUMENTS",
@@ -845,48 +1049,53 @@ function normalizeHarmonyRequest(request) {
     }
     register = { minPitch, maxPitch };
   }
-  const lyricsMode = request.lyricsMode ?? HARMONY_REQUEST_POLICY.lyricsMode.default;
-  if (!HARMONY_LYRICS_MODES.includes(lyricsMode)) {
-    throw codedError("INVALID_ARGUMENTS", `lyricsMode must be one of ${HARMONY_LYRICS_MODES.join(", ")}`);
+  const rawLyricsMode = request.lyricsMode ?? HARMONY_REQUEST_POLICY.lyricsMode.default;
+  if (!isHarmonyLyricsMode(rawLyricsMode)) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `lyricsMode must be one of ${HARMONY_LYRICS_MODES.join(", ")}`
+    );
   }
+  let notes: number[] | undefined;
   if (request.notes !== undefined) {
     const notesPolicy = HARMONY_REQUEST_POLICY.notes;
     if (
-      !Array.isArray(request.notes) ||
-      request.notes.length < notesPolicy.minItems ||
-      request.notes.length > notesPolicy.maxItems ||
-      !request.notes.every((index) => Number.isSafeInteger(index) && index >= 0) ||
-      new Set(request.notes).size !== request.notes.length
+      !Array.isArray(request.notes)
+      || request.notes.length < notesPolicy.minItems
+      || request.notes.length > notesPolicy.maxItems
+      || !request.notes.every(isNonNegativeSafeInteger)
+      || new Set(request.notes).size !== request.notes.length
     ) {
       throw codedError(
         "INVALID_ARGUMENTS",
         `notes must be ${notesPolicy.minItems}-${notesPolicy.maxItems} unique non-negative indexes`
       );
     }
+    notes = request.notes;
   }
   return {
     contextId: request.contextId,
-    sourceOccurrence: request.sourceOccurrence,
-    targetOccurrence: request.targetOccurrence,
-    harmony: { interval: request.harmony.interval, ...(key ? { key } : {}) },
+    sourceOccurrence,
+    targetOccurrence,
+    harmony: { interval, ...(key ? { key } : {}) },
     intervalSpec,
     register,
-    lyricsMode,
-    notes: request.notes,
+    lyricsMode: rawLyricsMode,
+    notes,
   };
 }
 
 // 归一化 interval：旧命名（third_below 等）映射到广义 {degree, direction}；对象形式
 // {degree, direction, octaveOffset} 直接表达 1-7 度、above/below、八度位移。
-function normalizeInterval(interval) {
+function normalizeInterval(interval: unknown): IntervalSpec {
   if (typeof interval === "string") {
-    const legacy = LEGACY_INTERVAL_STEPS[interval];
-    if (!legacy) {
+    if (!isHarmonyInterval(interval)) {
       throw codedError(
         "INVALID_ARGUMENTS",
         `harmony.interval must be one of ${HARMONY_INTERVALS.join(", ")}, or {degree,direction,octaveOffset?}`
       );
     }
+    const legacy = LEGACY_INTERVAL_STEPS[interval];
     return { degree: legacy.degree, direction: legacy.direction, octaveOffset: 0, label: interval };
   }
   if (!isRecord(interval)) {
@@ -896,13 +1105,15 @@ function normalizeInterval(interval) {
     );
   }
   assertKnownKeys(interval, ["degree", "direction", "octaveOffset"], "harmony.interval");
-  if (!HARMONY_INTERVAL_DEGREES.includes(interval.degree)) {
+  const degree = interval.degree;
+  if (!isHarmonyIntervalDegree(degree)) {
     throw codedError(
       "INVALID_ARGUMENTS",
       `harmony.interval.degree must be one of ${HARMONY_INTERVAL_DEGREES.join(", ")}`
     );
   }
-  if (!HARMONY_INTERVAL_DIRECTIONS.includes(interval.direction)) {
+  const direction = interval.direction;
+  if (!isHarmonyIntervalDirection(direction)) {
     throw codedError(
       "INVALID_ARGUMENTS",
       `harmony.interval.direction must be ${HARMONY_INTERVAL_DIRECTIONS.join(" or ")}`
@@ -911,7 +1122,8 @@ function normalizeInterval(interval) {
   const octaveOffsetPolicy = HARMONY_REQUEST_POLICY.interval.octaveOffset;
   const octaveOffset = interval.octaveOffset ?? octaveOffsetPolicy.default;
   if (
-    !Number.isSafeInteger(octaveOffset)
+    typeof octaveOffset !== "number"
+    || !Number.isSafeInteger(octaveOffset)
     || octaveOffset < octaveOffsetPolicy.minimum
     || octaveOffset > octaveOffsetPolicy.maximum
   ) {
@@ -921,16 +1133,51 @@ function normalizeInterval(interval) {
     );
   }
   return {
-    degree: interval.degree,
-    direction: interval.direction,
+    degree,
+    direction,
     octaveOffset,
-    label: `${interval.degree}_${interval.direction}${octaveOffset !== 0 ? `_oct${octaveOffset > 0 ? "+" : ""}${octaveOffset}` : ""}`,
+    label: `${degree}_${direction}${octaveOffset !== 0 ? `_oct${octaveOffset > 0 ? "+" : ""}${octaveOffset}` : ""}`,
   };
 }
 
 // 广义音程 -> 自然音阶级步数（含八度位移）。degree N 上方 = +(N-1) 级，下方 = -(N-1) 级；
 // octaveOffset 按 scale 度数回绕八度（pentatonic=5、whole-tone=6、heptatonic=7、chromatic=12）。
-function intervalSteps(spec, scaleLength) {
+function isNonNegativeSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isHarmonyInterval(value: string): value is HarmonyInterval {
+  return HARMONY_INTERVALS.some((candidate) => candidate === value);
+}
+
+function isHarmonyIntervalDegree(
+  value: unknown
+): value is (typeof HARMONY_INTERVAL_DEGREES)[number] {
+  return HARMONY_INTERVAL_DEGREES.some((candidate) => candidate === value);
+}
+
+function isHarmonyIntervalDirection(value: unknown): value is HarmonyIntervalDirection {
+  return HARMONY_INTERVAL_DIRECTIONS.some((candidate) => candidate === value);
+}
+
+function isHarmonyLyricsMode(value: unknown): value is HarmonyLyricsMode {
+  return HARMONY_LYRICS_MODES.some((candidate) => candidate === value);
+}
+
+function isHarmonyKeyMode(value: unknown): value is HarmonyKeyMode {
+  return typeof value === "string" && Object.hasOwn(MODE_TO_SCALE, value);
+}
+
+function isHarmonyScaleName(value: unknown): value is HarmonyScaleName {
+  return typeof value === "string" && Object.hasOwn(HARMONY_SCALE_TYPES, value);
+}
+
+function isSharpPitchClassName(value: unknown): value is string {
+  return typeof value === "string"
+    && SHARP_PITCH_CLASS_NAMES.some((candidate) => candidate === value);
+}
+
+function intervalSteps(spec: IntervalSpec, scaleLength: number): number {
   const signed = (spec.degree - 1) * (spec.direction === "below" ? -1 : 1);
   return signed + spec.octaveOffset * scaleLength;
 }
