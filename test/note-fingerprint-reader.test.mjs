@@ -61,7 +61,7 @@ test("note fingerprint consumers do not redefine the projection", () => {
     "context/context-target.ts",
     "domains/notes/phrase-edit.js",
     "domains/expression/expression-plan.js",
-    "domains/pitch/pitch-gesture-plan.js",
+    "domains/pitch/pitch-gesture-plan.ts",
     "context/snapshot.ts",
   ]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");

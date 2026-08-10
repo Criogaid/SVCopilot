@@ -565,7 +565,7 @@ test("pitchDelta compiler preserves null gaps as separate replace curves and bou
 
 test("pitchDelta compiler remains a pure T11 layer", () => {
   const sourcePath = fileURLToPath(
-    new URL("../server/src/domains/pitch/techniques/pitch-delta-compiler.js", import.meta.url),
+    new URL("../server/src/domains/pitch/techniques/pitch-delta-compiler.ts", import.meta.url),
   );
   const source = readFileSync(sourcePath, "utf8");
   assert.doesNotMatch(source, /from\s+["'][^"']*(?:artifact-store|snapshot|host-|session)[^"']*["']/i);
