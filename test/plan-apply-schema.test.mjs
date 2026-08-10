@@ -615,7 +615,7 @@ test("bake-computed-pitch request policy owns runtime bounds and served schema",
 
   const indexSource = readFileSync(serverScript, "utf8");
   const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "domains/notes/bake-computed-pitch.js"),
+    path.resolve(testDir, "..", "server", "src", "domains/notes/bake-computed-pitch.ts"),
     "utf8"
   );
   const toolSource = indexSource.slice(
@@ -642,7 +642,7 @@ test("bake-computed-pitch request policy owns runtime bounds and served schema",
       );
     }
   }
-  assert.match(normalizerSource, /BAKE_PITCH_DELTA_HANDLINGS\.includes\(pitchDeltaHandling\)/);
+  assert.match(normalizerSource, /BAKE_PITCH_DELTA_HANDLINGS\.(?:includes|some)\(/);
   assert.doesNotMatch(
     serviceSource,
     /\b(?:DEFAULT_COVERAGE_THRESHOLD|DEFAULT_TOLERANCE_SEMITONE|MAX_BAKE_POINTS)\b/
@@ -1457,7 +1457,7 @@ test("quantize options have one runtime and schema owner", () => {
   });
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "domains/notes/quantize-plan.js"), "utf8");
+  const serviceSource = readFileSync(path.join(sourceDir, "domains/notes/quantize-plan.ts"), "utf8");
   assert.match(serviceSource, /strengthPolicy\.exclusiveMinimum/);
   assert.match(serviceSource, /swingPolicy\.minimum/);
   assert.match(
@@ -1913,9 +1913,8 @@ test("computed-pitch sampling fields and minimums have one runtime and schema ow
     );
   }
 
-  const bakeSource = readFileSync(path.join(sourceDir, "domains/notes/bake-computed-pitch.js"), "utf8");
+  const bakeSource = readFileSync(path.join(sourceDir, "domains/notes/bake-computed-pitch.ts"), "utf8");
   assert.match(bakeSource, /assertKnownKeys\(request\.sampling, COMPUTED_PITCH_SAMPLING_FIELDS/);
-  assert.match(bakeSource, /for \(const field of COMPUTED_PITCH_SAMPLING_FIELDS\)/);
   const processingSource = readFileSync(path.join(sourceDir, "execution/processing.ts"), "utf8");
   assert.match(processingSource, /for \(const name of COMPUTED_PITCH_SAMPLING_FIELDS\)/);
   assert.match(

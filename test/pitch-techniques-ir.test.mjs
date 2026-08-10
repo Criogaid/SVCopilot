@@ -176,7 +176,7 @@ function techniqueIr(techniques = [portamento()]) {
 
 test("TechniqueIR production module stays pure and reuses the concentrated numeric registry", () => {
   const sourcePath = fileURLToPath(
-    new URL("../server/src/domains/pitch/techniques/ir.js", import.meta.url),
+    new URL("../server/src/domains/pitch/techniques/ir.ts", import.meta.url),
   );
   const source = readFileSync(sourcePath, "utf8");
   // 集中模型现在与 planner 同包（docs/ 不进 npm 包），因此这里断言的是包内相对路径。
@@ -221,7 +221,7 @@ test("pitch-technique numeric policy has no local shadow constants", () => {
     "domains/pitch/pitch-gesture-plan.js",
     "domains/pitch/pitch-technique-analysis.js",
     "domains/pitch/techniques/model.js",
-    "domains/pitch/techniques/pitch-delta-compiler.js",
+    "domains/pitch/techniques/pitch-delta-compiler.ts",
     "domains/pitch/techniques/time-grid.ts",
   ];
   const shadowDeclaration = /const\s+(?:CENT_QUANTUM|SECOND_QUANTUM|TIME_(?:EPSILON|TOLERANCE)_SECONDS)\s*=/;
@@ -244,7 +244,7 @@ test("pitch-technique numeric policy has no local shadow constants", () => {
 test("pitch-technique second equality has one numeric-policy owner", () => {
   const files = [
     "domains/pitch/pitch-correction-plan.js",
-    "domains/pitch/techniques/pitch-delta-compiler.js",
+    "domains/pitch/techniques/pitch-delta-compiler.ts",
     "domains/pitch/techniques/time-grid.ts",
   ];
   const localDefinitions = [];
@@ -267,7 +267,7 @@ test("pitch-technique second equality has one numeric-policy owner", () => {
 test("pitch-technique cent equality has one numeric-policy owner", () => {
   const files = [
     ["domains/pitch/pitch-gesture-plan.js", "sameValue"],
-    ["domains/pitch/techniques/pitch-delta-compiler.js", "sameCents"],
+    ["domains/pitch/techniques/pitch-delta-compiler.ts", "sameCents"],
   ];
   const localDefinitions = [];
   const missingImports = [];
@@ -503,7 +503,7 @@ test("pitch-technique capture requirements have one owner", () => {
 
   const sourceFiles = [
     "domains/pitch/pitch-gesture-plan.js",
-    "domains/pitch/techniques/ir.js",
+    "domains/pitch/techniques/ir.ts",
     "domains/pitch/techniques/host-interpolation.ts",
     "mcp/workflow-guide.ts",
   ];
@@ -525,7 +525,7 @@ test("pitch-technique capture requirements have one owner", () => {
   assert.equal(ownerSource.match(/"pitchDelta",\s*"vibratoEnv"/g)?.length, 1);
 
   const irSource = readFileSync(
-    fileURLToPath(new URL("../server/src/domains/pitch/techniques/ir.js", import.meta.url)),
+    fileURLToPath(new URL("../server/src/domains/pitch/techniques/ir.ts", import.meta.url)),
     "utf8"
   );
   assert.match(irSource, /requiredPitchTechniqueAutomationParameters\(/);
