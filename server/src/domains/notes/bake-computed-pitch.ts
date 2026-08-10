@@ -2,12 +2,19 @@ import {
   COMPUTED_PITCH_SAMPLING_FIELDS,
   getStoredComputedPitch,
 } from "../../context/musical-range.js";
-import { codedError, isRecord } from "../pitch/pitch-control.js";
+import { codedError, type CodedError } from "../../foundation/coded-error.js";
+import { isRecord } from "../../contracts/value-shape.js";
 import { assertKnownKeys } from "../../contracts/assert-known-keys.js";
 import { ServiceTiming } from "../../foundation/service-timing.js";
 import { resolveMutationScope } from "../../context/scope-source.js";
 import { dryRunFromAction } from "../../execution/mutation-action.js";
 import { checkedInteger, checkedNumber } from "../../foundation/request-number.js";
+import type {
+  RangeOccurrence,
+  ResolvedMutationScope,
+  ScopeStoreEntry,
+} from "../../context/scope-source.js";
+import type { SnapshotEntry } from "../../context/snapshot.js";
 
 // sv_bake_computed_pitch —— 把宿主 computed pitch 显式固化为一条 SVCopilot 自有的
 // PitchControlCurve（主计划 P1-C Phase 4）。
@@ -25,8 +32,10 @@ import { checkedInteger, checkedNumber } from "../../foundation/request-number.j
 // - 既有 pitchDelta 默认保留（preserve）。clear 需要 PitchControl + Automation 跨类型
 //   journal/Undo/rollback，本版显式拒绝（PITCH_DELTA_CLEAR_UNSUPPORTED）而不是静默忽略。
 
-export const BAKE_STRATEGIES = Object.freeze(["preserve_existing", "replace_owned", "replace_explicit"]);
-export const BAKE_PITCH_DELTA_HANDLINGS = Object.freeze(["preserve"]);
+export const BAKE_STRATEGIES = Object.freeze(
+  ["preserve_existing", "replace_owned", "replace_explicit"] as const
+);
+export const BAKE_PITCH_DELTA_HANDLINGS = Object.freeze(["preserve"] as const);
 export const BAKE_COMPUTED_PITCH_REQUEST_POLICY = Object.freeze({
   strategyDefault: BAKE_STRATEGIES[0],
   coverageThreshold: Object.freeze({ minimum: 0.01, maximum: 1, default: 0.8 }),
@@ -42,8 +51,171 @@ const PROVENANCE = Object.freeze({
   perception: "human_only",
 });
 
+type BakeStrategy = (typeof BAKE_STRATEGIES)[number];
+type PitchDeltaHandling = (typeof BAKE_PITCH_DELTA_HANDLINGS)[number];
+type ServiceTimings = ReturnType<ServiceTiming["finish"]>;
+
+interface BakeSampling {
+  startBlick: number;
+  intervalBlick: number;
+  frames: number;
+}
+
+interface ExplicitTarget {
+  controlId: string;
+  expectedFingerprint: string;
+}
+
+interface OwnedTarget {
+  controlId: string;
+  fingerprint: string;
+}
+
+interface BakeInput {
+  contextId: string;
+  occurrence?: number;
+  sampling: BakeSampling | null;
+  strategy: BakeStrategy;
+  explicitTargets: ExplicitTarget[];
+  coverageThreshold: number;
+  toleranceSemitone: number;
+  maxPoints: number;
+  pitchDeltaHandling: PitchDeltaHandling;
+  allowSharedTargetMutation: boolean;
+  dryRun: boolean;
+}
+
+interface ComputedPitchSeries {
+  startBlick: number;
+  intervalBlick: number;
+  frames: number;
+  values: Array<number | null>;
+}
+
+interface BakeOccurrence extends RangeOccurrence {
+  trackIndex: number;
+  groupIndex: number;
+  targetGroupUuid: string;
+  pitchOffsetSemitone?: number;
+  pitchControlGroupFingerprint?: string;
+}
+
+type BakeStored = SnapshotEntry & ScopeStoreEntry & {
+  contextId: string;
+  context: SnapshotEntry["context"] & ScopeStoreEntry["context"] & {
+    pitchControlsByOccurrence?: Record<number, unknown>;
+  };
+};
+
+interface BakeLoaded {
+  stored: BakeStored;
+  occurrence: BakeOccurrence;
+  occurrenceOrdinal: number;
+  series: ComputedPitchSeries;
+  samplingSource: "live" | "snapshot";
+  groupFingerprint: string | null;
+}
+
+interface BakeHostCall {
+  handle?: unknown;
+  method?: unknown;
+  args?: unknown;
+  resultFormat?: unknown;
+  resultShape?: unknown;
+  resultLength?: unknown;
+}
+
+interface BakeHost {
+  epoch(): number;
+  roots(): Promise<Record<string, unknown>>;
+  call(request: BakeHostCall): Promise<unknown>;
+}
+
+interface BakeSession {
+  withExclusive<T>(callback: (host: BakeHost) => T | Promise<T>): Promise<T>;
+  getStatus?: () => Record<string, unknown>;
+}
+
+interface BakeSnapshotService {
+  getContext(contextId: string, epoch: number): SnapshotEntry;
+}
+
+interface PatchResult extends Record<string, unknown> {
+  ok: boolean;
+  status: string;
+  effects: unknown;
+  operations: unknown;
+  undo: unknown;
+  verification: unknown;
+  rollback: unknown;
+  error?: unknown;
+  warnings?: unknown[];
+}
+
+interface BakePatchService {
+  patch(request: Record<string, unknown>): Promise<PatchResult>;
+}
+
+interface BakeServiceOptions {
+  now?: () => number;
+  sleepFn?: unknown;
+}
+
+interface BakeFrame {
+  localBlick: number;
+  groupRelativeSemitone: number;
+}
+
+interface CurvePoint {
+  timeFromAnchorBlick: number;
+  pitchFromAnchorSemitone: number;
+}
+
+interface BakeCurve {
+  kind: "curve";
+  anchorPositionBlick: number;
+  anchorPitchSemitone: number;
+  points: CurvePoint[];
+  generator: "sv_bake_computed_pitch";
+}
+
+type BakeOperation =
+  | { op: "delete"; controlId: string; expectedFingerprint: string }
+  | { op: "add"; control: BakeCurve };
+
+interface BakePlan {
+  operations: BakeOperation[];
+  curve: BakeCurve;
+  evidence: {
+    totalFrames: number;
+    finiteFrames: number;
+    nullFrames: number;
+    coverage: number;
+    threshold: number;
+  };
+  fitError: { maxSemitone: number; toleranceSemitone: number };
+  pointCount: number;
+  modifiedRange: {
+    localFromBlick: number;
+    localToBlick: number;
+    absoluteFromBlick: number;
+    absoluteToBlick: number;
+  };
+}
+
 export class BakeComputedPitchService {
-  constructor(session, snapshotService, patchService, { now = () => Date.now(), sleepFn } = {}) {
+  readonly session: BakeSession;
+  readonly snapshotService: BakeSnapshotService;
+  readonly patchService: BakePatchService;
+  readonly now: () => number;
+  readonly sleep: unknown;
+
+  constructor(
+    session: BakeSession,
+    snapshotService: BakeSnapshotService,
+    patchService: BakePatchService,
+    { now = () => Date.now(), sleepFn }: BakeServiceOptions = {}
+  ) {
     this.session = session;
     this.snapshotService = snapshotService;
     this.patchService = patchService;
@@ -51,7 +223,7 @@ export class BakeComputedPitchService {
     this.sleep = sleepFn;
   }
 
-  async bake(request = {}) {
+  async bake(request: unknown = {}) {
     const timer = new ServiceTiming({ now: this.now, phaseNames: ["loadMs", "simplifyMs"] });
     const input = normalizeBakeRequest(request);
     timer.requestCoordinator();
@@ -81,14 +253,17 @@ export class BakeComputedPitchService {
     return formatBakeResponse(loaded, input, plan, patchResult, timer.finish());
   }
 
-  async _load(input) {
+  async _load(input: BakeInput): Promise<BakeLoaded> {
     // 采样来源：显式 sampling → 现场读；否则继承 snapshot 捕获的 computed pitch。
-    if (input.sampling) {
+    const liveSampling = input.sampling;
+    if (liveSampling) {
       return this.session.withExclusive(async (host) => {
-        const stored = this.snapshotService.getContext(input.contextId, host.epoch());
+        const stored = asBakeStored(
+          this.snapshotService.getContext(input.contextId, host.epoch())
+        );
         const mutationScope = resolveBakeScope(stored, input.occurrence, host.epoch());
         const occurrence = mutationScope.occurrence;
-        const series = await readLiveComputedPitch(host, occurrence, input.sampling);
+        const series = await readLiveComputedPitch(host, occurrence, liveSampling);
         return {
           stored,
           occurrence,
@@ -100,11 +275,15 @@ export class BakeComputedPitchService {
       });
     }
     // 继承路径不需要持锁：stored context 已有 computed pitch 与 occurrence 指纹。
-    const epoch = this.session.getStatus?.().epoch ?? 0;
-    const stored = this.snapshotService.getContext(input.contextId, epoch);
+    const statusEpoch = this.session.getStatus?.().epoch;
+    const epoch = typeof statusEpoch === "number" ? statusEpoch : 0;
+    const stored = asBakeStored(this.snapshotService.getContext(input.contextId, epoch));
     const mutationScope = resolveBakeScope(stored, input.occurrence, epoch);
     const occurrence = mutationScope.occurrence;
-    const series = getStoredComputedPitch(stored, mutationScope.occurrenceOrdinal);
+    const series: ComputedPitchSeries | null = getStoredComputedPitch(
+      stored,
+      mutationScope.occurrenceOrdinal
+    );
     if (!series) {
       throw codedError(
         "COMPUTED_PITCH_NOT_CAPTURED",
@@ -122,7 +301,11 @@ export class BakeComputedPitchService {
   }
 }
 
-function resolveBakeScope(stored, requestedOrdinal, epoch) {
+function resolveBakeScope(
+  stored: BakeStored,
+  requestedOrdinal: number | undefined,
+  epoch: number
+): ResolvedMutationScope & { occurrence: BakeOccurrence } {
   const mutationScope = resolveMutationScope({
     source: { kind: "snapshot", stored },
     occurrence: requestedOrdinal,
@@ -135,10 +318,14 @@ function resolveBakeScope(stored, requestedOrdinal, epoch) {
   ) {
     throw codedError("INVALID_TARGET", "instrumental occurrences cannot be baked");
   }
-  return mutationScope;
+  return mutationScope as ResolvedMutationScope & { occurrence: BakeOccurrence };
 }
 
-async function readLiveComputedPitch(host, occurrence, sampling) {
+async function readLiveComputedPitch(
+  host: BakeHost,
+  occurrence: BakeOccurrence,
+  sampling: BakeSampling
+): Promise<ComputedPitchSeries> {
   const roots = await host.roots();
   // 需要 reference handle：computed pitch 是对 occurrence reference 采样的。
   const track = await host.call({
@@ -159,8 +346,8 @@ async function readLiveComputedPitch(host, occurrence, sampling) {
     resultShape: "array",
     resultLength: sampling.frames,
   });
-  const values = (Array.isArray(raw) ? raw : []).map((value) =>
-    Number.isFinite(value) ? value : null
+  const values = (Array.isArray(raw) ? raw : []).map((value): number | null =>
+    typeof value === "number" && Number.isFinite(value) ? value : null
   );
   return {
     startBlick: sampling.startBlick,
@@ -172,13 +359,15 @@ async function readLiveComputedPitch(host, occurrence, sampling) {
 
 // ---------- 计划：覆盖校验 + 坐标换算 + RDP 简化 ----------
 
-function buildBakePlan(loaded, input) {
+function buildBakePlan(loaded: BakeLoaded, input: BakeInput): BakePlan {
   const { occurrence, series } = loaded;
-  const values = Array.isArray(series?.values) ? series.values : [];
+  const values = Array.isArray(series.values) ? series.values : [];
   const totalFrames = values.length;
-  const finiteIndices = [];
+  const finiteIndices: number[] = [];
   for (let index = 0; index < totalFrames; index += 1) {
-    if (Number.isFinite(values[index])) finiteIndices.push(index);
+    if (typeof values[index] === "number" && Number.isFinite(values[index])) {
+      finiteIndices.push(index);
+    }
   }
   const finiteFrames = finiteIndices.length;
   const nullFrames = totalFrames - finiteFrames;
@@ -196,7 +385,7 @@ function buildBakePlan(loaded, input) {
       `computed pitch coverage ${(coverage * 100).toFixed(1)}% is below the ${(input.coverageThreshold * 100).toFixed(0)}% threshold (finite ${finiteFrames}/${totalFrames}); wait for processing and re-snapshot, or widen sampling — nothing was written`
     );
     error.details = evidence;
-    error.insufficientData = true;
+    (error as CodedError & { insufficientData: boolean }).insufficientData = true;
     throw error;
   }
 
@@ -207,7 +396,7 @@ function buildBakePlan(loaded, input) {
   const lastIndex = finiteIndices[finiteIndices.length - 1];
   const frames = finiteIndices.map((index) => ({
     localBlick: series.startBlick + index * series.intervalBlick - timeOffset,
-    groupRelativeSemitone: values[index] - pitchOffset,
+    groupRelativeSemitone: requireFiniteSeriesValue(values[index]) - pitchOffset,
   }));
   const anchorLocalBlick = frames[0].localBlick;
   const anchorSemitone = frames[0].groupRelativeSemitone;
@@ -221,14 +410,14 @@ function buildBakePlan(loaded, input) {
   // 拟合误差：简化曲线在每个有效帧处的最大偏差（semitone）。
   const maxFitError = computeMaxFitError(frames, anchorLocalBlick, anchorSemitone, points);
 
-  const curve = {
+  const curve: BakeCurve = {
     kind: "curve",
     anchorPositionBlick: anchorLocalBlick,
     anchorPitchSemitone: anchorSemitone,
     points,
     generator: "sv_bake_computed_pitch",
   };
-  const operations = [];
+  const operations: BakeOperation[] = [];
   // 策略决定删除面；add 永远在最后。
   if (input.strategy === "replace_owned") {
     for (const target of resolveOwnedTargets(loaded, anchorLocalBlick, frames)) {
@@ -258,7 +447,11 @@ function buildBakePlan(loaded, input) {
 
 // replace_owned：删除 bake 范围内（anchor 落在有效区间）的 SVCopilot 自有 control。
 // 依据 stored context 的 ownership；事务核对每个 expectedFingerprint 对活宿主重新校验。
-function resolveOwnedTargets(loaded, fromBlick, toBlickFrames) {
+function resolveOwnedTargets(
+  loaded: BakeLoaded,
+  fromBlick: number,
+  toBlickFrames: BakeFrame[]
+): OwnedTarget[] {
   const toBlick = toBlickFrames[toBlickFrames.length - 1].localBlick;
   const stored = loaded.stored;
   const byOccurrence = stored?.context?.pitchControlsByOccurrence;
@@ -268,18 +461,24 @@ function resolveOwnedTargets(loaded, fromBlick, toBlickFrames) {
       'replace_owned needs the snapshot to capture pitch controls; re-run sv_snapshot_range with include ["pitchControls","computedPitch"]'
     );
   }
-  const list = byOccurrence[loaded.occurrenceOrdinal] ?? [];
+  const rawList = byOccurrence[loaded.occurrenceOrdinal];
+  const list = Array.isArray(rawList) ? rawList : [];
   return list
-    .filter((control) => control.ownership?.owner === "svcopilot")
+    .filter(isOwnedPitchControl)
     .filter((control) => {
-      const position = control.kind === "curve" ? control.anchor?.groupLocalBlick : control.position?.groupLocalBlick;
-      return Number.isSafeInteger(position) && position >= fromBlick && position <= toBlick;
+      const position = control.kind === "curve"
+        ? control.anchor?.groupLocalBlick
+        : control.position?.groupLocalBlick;
+      return typeof position === "number"
+        && Number.isSafeInteger(position)
+        && position >= fromBlick
+        && position <= toBlick;
     })
     .map((control) => ({ controlId: control.controlId, fingerprint: control.fingerprint }));
 }
 
 // Ramer-Douglas-Peucker（迭代实现，避免深递归）。点数预算不能改变调用者要求的容差。
-function rdpSimplify(frames, tolerance, maxPoints) {
+function rdpSimplify(frames: BakeFrame[], tolerance: number, maxPoints: number): BakeFrame[] {
   const kept = rdp(frames, tolerance);
   if (kept.length > maxPoints) {
     const error = codedError(
@@ -296,13 +495,15 @@ function rdpSimplify(frames, tolerance, maxPoints) {
   return kept;
 }
 
-function rdp(points, epsilon) {
+function rdp(points: BakeFrame[], epsilon: number): BakeFrame[] {
   if (points.length <= 2) return [...points];
   const keep = new Array(points.length).fill(false);
   keep[0] = keep[points.length - 1] = true;
-  const stack = [[0, points.length - 1]];
+  const stack: Array<[number, number]> = [[0, points.length - 1]];
   while (stack.length > 0) {
-    const [start, end] = stack.pop();
+    const range = stack.pop();
+    if (!range) continue;
+    const [start, end] = range;
     if (end <= start + 1) continue;
     const a = points[start];
     const b = points[end];
@@ -326,7 +527,7 @@ function rdp(points, epsilon) {
 
 // 点到直线（anchor 时间-音高平面）的垂直距离；时间量纲大，用参数化投影而非欧氏距离，
 // 只比较音高偏差（semitone），与 tolerance 同量纲。
-function perpendicularDistance(point, a, b) {
+function perpendicularDistance(point: BakeFrame, a: BakeFrame, b: BakeFrame): number {
   const spanTime = b.localBlick - a.localBlick;
   if (spanTime === 0) return Math.abs(point.groupRelativeSemitone - a.groupRelativeSemitone);
   const t = (point.localBlick - a.localBlick) / spanTime;
@@ -334,7 +535,12 @@ function perpendicularDistance(point, a, b) {
   return Math.abs(point.groupRelativeSemitone - interpolated);
 }
 
-function computeMaxFitError(frames, anchorLocalBlick, anchorSemitone, points) {
+function computeMaxFitError(
+  frames: BakeFrame[],
+  anchorLocalBlick: number,
+  anchorSemitone: number,
+  points: CurvePoint[]
+): number {
   let maxError = 0;
   for (const frame of frames) {
     const fitted = evaluateCurve(points, frame.localBlick - anchorLocalBlick) + anchorSemitone;
@@ -344,7 +550,7 @@ function computeMaxFitError(frames, anchorLocalBlick, anchorSemitone, points) {
 }
 
 // 线性插值求 anchor 相对时间 t 处的曲线值（相对 anchor 音高）。读模型端只用于拟合误差报告。
-function evaluateCurve(points, timeFromAnchor) {
+function evaluateCurve(points: CurvePoint[], timeFromAnchor: number): number {
   if (points.length === 0) return 0;
   if (timeFromAnchor <= points[0].timeFromAnchorBlick) return points[0].pitchFromAnchorSemitone;
   const last = points[points.length - 1];
@@ -364,7 +570,13 @@ function evaluateCurve(points, timeFromAnchor) {
 
 // ---------- 响应组装 ----------
 
-function formatBakeResponse(loaded, input, plan, patchResult, timings) {
+function formatBakeResponse(
+  loaded: BakeLoaded,
+  input: BakeInput,
+  plan: BakePlan,
+  patchResult: PatchResult | null,
+  timings: ServiceTimings
+) {
   const sharedTargetOccurrences = loaded.occurrence.sharedTargetOccurrences ?? [];
   const base = {
     contextId: loaded.stored.contextId,
@@ -440,7 +652,7 @@ function formatBakeResponse(loaded, input, plan, patchResult, timings) {
 
 // ---------- 请求校验 ----------
 
-function normalizeBakeRequest(request) {
+function normalizeBakeRequest(request: unknown): BakeInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(
     request,
@@ -462,20 +674,23 @@ function normalizeBakeRequest(request) {
   if (typeof request.contextId !== "string" || !request.contextId) {
     throw codedError("INVALID_ARGUMENTS", "contextId is required; take it from sv_snapshot_range");
   }
-  if (
-    request.occurrence !== undefined &&
-    (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0)
-  ) {
+  const occurrence = request.occurrence;
+  if (occurrence !== undefined && !isNonNegativeSafeInteger(occurrence)) {
     throw codedError(
       "INVALID_ARGUMENTS",
       "occurrence must be a non-negative occurrence ordinal when provided"
     );
   }
-  const strategy = request.strategy ?? BAKE_COMPUTED_PITCH_REQUEST_POLICY.strategyDefault;
-  if (!BAKE_STRATEGIES.includes(strategy)) {
-    throw codedError("INVALID_ARGUMENTS", `strategy must be one of ${BAKE_STRATEGIES.join(", ")}`);
+  const rawStrategy =
+    request.strategy ?? BAKE_COMPUTED_PITCH_REQUEST_POLICY.strategyDefault;
+  if (!isBakeStrategy(rawStrategy)) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `strategy must be one of ${BAKE_STRATEGIES.join(", ")}`
+    );
   }
-  let explicitTargets = [];
+  const strategy = rawStrategy;
+  let explicitTargets: ExplicitTarget[] = [];
   if (strategy === "replace_explicit") {
     if (!Array.isArray(request.explicitTargets) || request.explicitTargets.length === 0) {
       throw codedError(
@@ -494,34 +709,47 @@ function normalizeBakeRequest(request) {
       return { controlId: target.controlId, expectedFingerprint: target.expectedFingerprint };
     });
   }
-  const pitchDeltaHandling =
+  const rawPitchDeltaHandling =
     request.pitchDeltaHandling ?? BAKE_COMPUTED_PITCH_REQUEST_POLICY.pitchDeltaHandlingDefault;
-  if (pitchDeltaHandling === "clear") {
+  if (rawPitchDeltaHandling === "clear") {
     throw codedError(
       "PITCH_DELTA_CLEAR_UNSUPPORTED",
       "clearing pitchDelta requires a cross-type (PitchControl + Automation) journal/Undo/rollback, which this version does not implement; use pitchDeltaHandling:\"preserve\" (the default)"
     );
   }
-  if (!BAKE_PITCH_DELTA_HANDLINGS.includes(pitchDeltaHandling)) {
+  if (!isPitchDeltaHandling(rawPitchDeltaHandling)) {
     throw codedError("INVALID_ARGUMENTS", "pitchDeltaHandling must be preserve");
   }
-  let sampling = null;
+  const pitchDeltaHandling = rawPitchDeltaHandling;
+  let sampling: BakeSampling | null = null;
   if (request.sampling !== undefined) {
-    if (!isRecord(request.sampling)) throw codedError("INVALID_ARGUMENTS", "sampling must be an object");
+    if (!isRecord(request.sampling)) {
+      throw codedError("INVALID_ARGUMENTS", "sampling must be an object");
+    }
     assertKnownKeys(request.sampling, COMPUTED_PITCH_SAMPLING_FIELDS, "sampling");
-    for (const field of COMPUTED_PITCH_SAMPLING_FIELDS) {
-      if (!Number.isSafeInteger(request.sampling[field]) || request.sampling[field] < 0) {
-        throw codedError("INVALID_ARGUMENTS", `sampling.${field} must be a non-negative safe integer`);
-      }
+    const startBlick = requireNonNegativeSafeInteger(
+      request.sampling.startBlick,
+      "sampling.startBlick"
+    );
+    const intervalBlick = requireNonNegativeSafeInteger(
+      request.sampling.intervalBlick,
+      "sampling.intervalBlick"
+    );
+    const frames = requireNonNegativeSafeInteger(
+      request.sampling.frames,
+      "sampling.frames"
+    );
+    if (frames < 1 || intervalBlick < 1) {
+      throw codedError(
+        "INVALID_ARGUMENTS",
+        "sampling.frames and sampling.intervalBlick must be >= 1"
+      );
     }
-    if (request.sampling.frames < 1 || request.sampling.intervalBlick < 1) {
-      throw codedError("INVALID_ARGUMENTS", "sampling.frames and sampling.intervalBlick must be >= 1");
-    }
-    sampling = request.sampling;
+    sampling = { startBlick, intervalBlick, frames };
   }
   return {
     contextId: request.contextId,
-    occurrence: request.occurrence,
+    occurrence,
     sampling,
     strategy,
     explicitTargets,
@@ -550,4 +778,50 @@ function normalizeBakeRequest(request) {
     allowSharedTargetMutation: request.allowSharedTargetMutation === true,
     dryRun: dryRunFromAction(request.action),
   };
+}
+
+function asBakeStored(stored: SnapshotEntry): BakeStored {
+  return stored as BakeStored;
+}
+
+function isBakeStrategy(value: unknown): value is BakeStrategy {
+  return BAKE_STRATEGIES.some((candidate) => candidate === value);
+}
+
+function isPitchDeltaHandling(value: unknown): value is PitchDeltaHandling {
+  return BAKE_PITCH_DELTA_HANDLINGS.some((candidate) => candidate === value);
+}
+
+function isNonNegativeSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function requireNonNegativeSafeInteger(value: unknown, label: string): number {
+  if (!isNonNegativeSafeInteger(value)) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `${label} must be a non-negative safe integer`
+    );
+  }
+  return value;
+}
+
+function requireFiniteSeriesValue(value: number | null): number {
+  if (value === null) {
+    throw codedError("INSUFFICIENT_COMPUTED_PITCH", "computed pitch frame is not finite");
+  }
+  return value;
+}
+
+function isOwnedPitchControl(value: unknown): value is {
+  kind: string;
+  anchor?: { groupLocalBlick?: number };
+  position?: { groupLocalBlick?: number };
+  ownership?: { owner?: string };
+  controlId: string;
+  fingerprint: string;
+} {
+  if (!isRecord(value) || !isRecord(value.ownership)) return false;
+  if (value.ownership.owner !== "svcopilot") return false;
+  return typeof value.controlId === "string" && typeof value.fingerprint === "string";
 }

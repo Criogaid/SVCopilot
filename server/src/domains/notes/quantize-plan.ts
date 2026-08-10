@@ -1,18 +1,31 @@
 import { canonicalHashHex } from "../../foundation/canonical-json.js";
-import { artifactReference, planReference } from "../../artifacts/artifact-store.js";
+import {
+  artifactReference,
+  planReference,
+  type ArtifactStore,
+} from "../../artifacts/artifact-store.js";
 import { buildPlanArtifact } from "../../execution/plan-reference.js";
 
 import { MAX_PATCHES } from "./note-patch.js";
 import { buildApplyEnvelope, planSealError, sealApplyEnvelope } from "../../execution/plan-envelope.js";
 import { REPRESENTATIVE_LIST_MAX_ITEMS } from "../../foundation/response-budget.js";
-import { selectOccurrenceByOrdinal } from "../../context/scope-source.js";
+import {
+  selectOccurrenceByOrdinal,
+  type RangeOccurrence,
+  type ScopeStoreEntry,
+} from "../../context/scope-source.js";
 import { ServiceTiming } from "../../foundation/service-timing.js";
-import { unknownContextError } from "../../context/snapshot.js";
-import { codedError } from "../../foundation/coded-error.js";
+import {
+  unknownContextError,
+  type SnapshotEntry,
+  type SnapshotStore,
+} from "../../context/snapshot.js";
+import { codedError, type CodedError } from "../../foundation/coded-error.js";
 import { ContinuationIdentityStore } from "../../context/continuation-identity-store.js";
 import { assertKnownKeys } from "../../contracts/assert-known-keys.js";
 import { isRecord } from "../../contracts/value-shape.js";
 import { appendWarningOnce } from "../../foundation/warning-list.js";
+import type { MeterMark } from "../../foundation/musical-time.js";
 
 // sv_quantize_notes：无副作用量化规划器（HANDOFF §8.16 "仍未实现"清单项）。
 //
@@ -25,7 +38,9 @@ import { appendWarningOnce } from "../../foundation/warning-list.js";
 // - 不做 humanize：随机微时移与确定性规划器契约冲突，明确不提供。
 // - 网格以小节边界为原点（拍号变化处重锚），swing 只对直分网格有意义（三连音 + swing
 //   直接拒绝）。"br" 换气音符照常量化——它有时值位置，不属于"无音高"排除范畴。
-export const QUANTIZE_DIVISIONS = Object.freeze(["1/4", "1/8", "1/16", "1/32", "1/8T", "1/16T"]);
+export const QUANTIZE_DIVISIONS = Object.freeze(
+  ["1/4", "1/8", "1/16", "1/32", "1/8T", "1/16T"] as const
+);
 export const QUANTIZE_OPTION_POLICY = Object.freeze({
   strength: Object.freeze({ exclusiveMinimum: 0, maximum: 1, default: 1 }),
   swing: Object.freeze({ minimum: 0, maximum: 1, default: 0 }),
@@ -42,7 +57,7 @@ const DIVISION_STEPS_PER_QUARTER = Object.freeze({
   "1/8T": 3,
   "1/16T": 6,
 });
-const TRIPLET_DIVISIONS = new Set(["1/8T", "1/16T"]);
+const TRIPLET_DIVISIONS = new Set<QuantizeDivision>(["1/8T", "1/16T"]);
 
 const PROVENANCE = Object.freeze({
   planner: "deterministic_grid_quantizer",
@@ -53,22 +68,112 @@ const PROVENANCE = Object.freeze({
   perception: "human_only",
 });
 
+type QuantizeDivision = (typeof QUANTIZE_DIVISIONS)[number];
+type ServiceTimings = ReturnType<ServiceTiming["finish"]>;
+type Warning = { code: string; message: string; [key: string]: unknown };
+
+interface ContinuationIdentity {
+  targetGroupUuid: string;
+  contextId: string;
+}
+
+interface QuantizeFingerprint extends Record<string, unknown> {
+  indexInGroup: number;
+  lyrics: unknown;
+  onsetBlick: number;
+  durationBlick: number;
+}
+
+interface QuantizeOccurrence extends RangeOccurrence {
+  trackIndex: number;
+  groupIndex: number;
+  targetGroupUuid?: string;
+  groupNoteCount?: number;
+  noteFingerprints: QuantizeFingerprint[];
+}
+
+interface QuantizeInput {
+  contextId: string;
+  occurrence?: number;
+  notes?: number[];
+  grid: { division: QuantizeDivision };
+  strength: number;
+  swing: number;
+  quantizeDurations: boolean;
+}
+
+interface QuantizeNote {
+  indexInGroup: number;
+  lyrics: unknown;
+  localOnsetBlick: number;
+  absOnsetBlick: number;
+  durationBlick: number;
+}
+
+interface QuantizeLoaded {
+  stored: SnapshotEntry;
+  occurrence: QuantizeOccurrence;
+  occurrenceOrdinal: number;
+  notes: QuantizeNote[];
+  quarterBlick: number;
+  meterMarks: MeterMark[];
+  timeOffsetBlick: number;
+}
+
+interface QuantizePlanned {
+  note: QuantizeNote;
+  gridIndex: number;
+  stepBlick: number;
+  plannedAbsOnsetBlick: number;
+  plannedDurationBlick: number;
+  onsetReverted: boolean;
+  revertReason: "collision" | "overlap" | null;
+  changedOnset: boolean;
+  changedDuration: boolean;
+  changed: boolean;
+  deltaBlick: number;
+}
+
+interface QuantizeServiceOptions {
+  store?: SnapshotStore;
+  now?: () => number;
+  artifactStore?: ArtifactStore | null;
+  sessionId?: string | null;
+}
+
+interface GridContext {
+  barStartBlick: number;
+  barLengthBlick: number;
+  stepsPerBar(stepsPerQuarter: number): number;
+}
+
 export class QuantizePlanService {
-  constructor({ store, now = () => Date.now(), artifactStore = null, sessionId = null } = {}) {
+  readonly store: SnapshotStore;
+  readonly now: () => number;
+  readonly artifactStore: ArtifactStore | null;
+  readonly sessionId: string | null;
+  readonly continuationIdentities: ContinuationIdentityStore<ContinuationIdentity>;
+
+  constructor({
+    store,
+    now = () => Date.now(),
+    artifactStore = null,
+    sessionId = null,
+  }: QuantizeServiceOptions = {}) {
     if (!store) throw new Error("QuantizePlanService requires the shared SnapshotStore");
     this.store = store;
     this.now = now;
     this.artifactStore = artifactStore;
     this.sessionId = sessionId;
-    this.continuationIdentities = new ContinuationIdentityStore({ now });
+    this.continuationIdentities = new ContinuationIdentityStore<ContinuationIdentity>({ now });
   }
 
-  async plan(request = {}) {
+  async plan(request: unknown = {}) {
     const timer = new ServiceTiming({ now: this.now, phaseNames: ["loadMs", "quantizeMs"] });
     const input = normalizeQuantizeRequest(request);
     // 纯内存服务：不进入协调器；coordinatorQueueMs/operationMs 恒 0，如实报告。
     timer.requestCoordinator();
-    const warnings = [];
+    const warnings: Warning[] = [];
     this.continuationIdentities.prune();
     const loaded = await timer.measure("loadMs", async () =>
       resolveQuantizeSource(this.store, input, warnings, this.continuationIdentities)
@@ -94,7 +199,12 @@ export class QuantizePlanService {
 
 // ---------- 上下文解析 ----------
 
-function resolveQuantizeSource(store, input, warnings, continuationIdentities) {
+function resolveQuantizeSource(
+  store: SnapshotStore,
+  input: QuantizeInput,
+  warnings: Warning[],
+  continuationIdentities: ContinuationIdentityStore<ContinuationIdentity>
+): QuantizeLoaded {
   const stored = store.get(input.contextId);
   if (!stored) {
     throw unknownContextError(store, input.contextId);
@@ -105,8 +215,9 @@ function resolveQuantizeSource(store, input, warnings, continuationIdentities) {
       'sv_quantize_notes needs a range context from sv_snapshot_range with include ["notes"]'
     );
   }
-  const { occurrence, ordinal } = selectOccurrenceByOrdinal(
-    stored.context.occurrences,
+  const occurrences = stored.context.occurrences as QuantizeOccurrence[];
+  const { occurrence, ordinal } = selectOccurrenceByOrdinal<QuantizeOccurrence>(
+    occurrences,
     input.occurrence,
     {
       eligible: (item) =>
@@ -124,7 +235,10 @@ function resolveQuantizeSource(store, input, warnings, continuationIdentities) {
   const identity = continuationIdentities.get(continuationIdentityKey(occurrence));
   if (identity && identity.contextId !== stored.contextId) {
     if (occurrence.targetGroupUuid !== identity.targetGroupUuid) {
-      const error = codedError(
+      const error: CodedError & {
+        expectedGroupUuid?: string;
+        observedGroupUuid?: string;
+      } = codedError(
         "STALE_CONTEXT",
         `continuation target changed: expected group UUID ${identity.targetGroupUuid}, observed ${occurrence.targetGroupUuid}; re-snapshot and re-plan`
       );
@@ -138,16 +252,25 @@ function resolveQuantizeSource(store, input, warnings, continuationIdentities) {
     });
   }
   const quarterBlick = stored.context.quarterBlick;
-  if (!Number.isSafeInteger(quarterBlick) || quarterBlick <= 0) {
+  if (
+    typeof quarterBlick !== "number"
+    || !Number.isSafeInteger(quarterBlick)
+    || quarterBlick <= 0
+  ) {
     throw codedError("INVALID_CONTEXT", "context is missing a usable SV.QUARTER timebase");
   }
-  const meterMarks = stored.context.meterMarks;
-  if (!Array.isArray(meterMarks) || meterMarks.length === 0) {
+  const rawMeterMarks = stored.context.meterMarks;
+  if (
+    !Array.isArray(rawMeterMarks)
+    || rawMeterMarks.length === 0
+    || !rawMeterMarks.every(isMeterMark)
+  ) {
     throw codedError(
       "INVALID_CONTEXT",
       'sv_quantize_notes needs meter marks; re-run sv_snapshot_range (they are captured automatically)'
     );
   }
+  const meterMarks = rawMeterMarks;
   const timeOffset = occurrence.timeOffsetBlick ?? 0;
   const allNotes = [...(occurrence.noteFingerprints ?? [])]
     .map((fingerprint) => ({
@@ -173,6 +296,9 @@ function resolveQuantizeSource(store, input, warnings, continuationIdentities) {
       const missing = input.notes.find(
         (index) => !allNotes.some((note) => note.indexInGroup === index)
       );
+      if (missing === undefined) {
+        throw codedError("INVALID_CONTEXT", "captured note indexes are inconsistent");
+      }
       if (missing >= groupNoteCount) {
         throw codedError("NOTE_INDEX_OUT_OF_RANGE", `note index ${missing} is outside the note group`, {
           got: missing,
@@ -197,13 +323,18 @@ function resolveQuantizeSource(store, input, warnings, continuationIdentities) {
   };
 }
 
-function continuationIdentityKey(occurrence) {
+function continuationIdentityKey(occurrence: QuantizeOccurrence): string {
   return JSON.stringify([occurrence?.trackIndex ?? null, occurrence?.groupIndex ?? null]);
 }
 
 // payload 的构造留在本模块：quantize 的续跑身份只需要目标 group UUID。
 // 过期清理、写入顺序刷新与容量淘汰由 ContinuationIdentityStore 负责。
-function rememberContinuationIdentity(identities, loaded, _input, _now) {
+function rememberContinuationIdentity(
+  identities: ContinuationIdentityStore<ContinuationIdentity>,
+  loaded: QuantizeLoaded,
+  _input: QuantizeInput,
+  _now: number
+): void {
   if (typeof loaded.occurrence.targetGroupUuid !== "string") return;
   identities.remember(
     continuationIdentityKey(loaded.occurrence),
@@ -217,9 +348,13 @@ function rememberContinuationIdentity(identities, loaded, _input, _now) {
 
 // ---------- 量化 ----------
 
-function quantizeNotes(loaded, input, warnings) {
+function quantizeNotes(
+  loaded: QuantizeLoaded,
+  input: QuantizeInput,
+  warnings: Warning[]
+): QuantizePlanned[] {
   const stepsPerQuarter = DIVISION_STEPS_PER_QUARTER[input.grid.division];
-  const perNote = loaded.notes.map((note) => {
+  const perNote: QuantizePlanned[] = loaded.notes.map((note) => {
     const grid = gridContextAt(note.absOnsetBlick, loaded.meterMarks, loaded.quarterBlick);
     const step = grid.barLengthBlick / grid.stepsPerBar(stepsPerQuarter);
     const offset = note.absOnsetBlick - grid.barStartBlick;
@@ -243,6 +378,10 @@ function quantizeNotes(loaded, input, warnings) {
       plannedDurationBlick: plannedDuration,
       onsetReverted: false,
       revertReason: null,
+      changedOnset: false,
+      changedDuration: false,
+      changed: false,
+      deltaBlick: 0,
     };
   });
 
@@ -324,7 +463,11 @@ function quantizeNotes(loaded, input, warnings) {
 }
 
 // 定位包含 absBlick 的小节：拍号变化处网格重锚。
-function gridContextAt(absBlick, meterMarks, quarterBlick) {
+function gridContextAt(
+  absBlick: number,
+  meterMarks: MeterMark[],
+  quarterBlick: number
+): GridContext {
   let active = meterMarks[0];
   for (const mark of meterMarks) {
     if (mark.positionBlick <= absBlick) active = mark;
@@ -343,7 +486,15 @@ function gridContextAt(absBlick, meterMarks, quarterBlick) {
 
 // ---------- 响应组装 ----------
 
-function buildQuantizeResponse(loaded, input, planned, warnings, timings, artifactStore, sessionId) {
+function buildQuantizeResponse(
+  loaded: QuantizeLoaded,
+  input: QuantizeInput,
+  planned: QuantizePlanned[],
+  warnings: Warning[],
+  timings: ServiceTimings,
+  artifactStore: ArtifactStore | null,
+  sessionId: string | null
+) {
   const changed = planned.filter((item) => item.changed);
   const patches = changed.map((item) => ({
     // sv_patch_notes 的身份是组内 index（§3.1）。
@@ -447,7 +598,7 @@ function buildQuantizeResponse(loaded, input, planned, warnings, timings, artifa
           occurrence: loaded.occurrenceOrdinal,
           fingerprints: {},
           capsule: {
-            stored: loaded.stored,
+            stored: loaded.stored as SnapshotEntry & ScopeStoreEntry,
             occurrence: loaded.occurrence,
             noteIndexes: submittable.map((patch) => patch.note),
           },
@@ -531,7 +682,7 @@ function buildQuantizeResponse(loaded, input, planned, warnings, timings, artifa
 
 // ---------- 请求校验 ----------
 
-function normalizeQuantizeRequest(request) {
+function normalizeQuantizeRequest(request: unknown): QuantizeInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(
     request,
@@ -541,35 +692,42 @@ function normalizeQuantizeRequest(request) {
   if (typeof request.contextId !== "string" || request.contextId.length === 0) {
     throw codedError("INVALID_ARGUMENTS", "contextId must be a non-empty string");
   }
-  if (
-    request.occurrence !== undefined &&
-    (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0)
-  ) {
+  const occurrence = request.occurrence;
+  if (occurrence !== undefined && !isNonNegativeSafeInteger(occurrence)) {
     throw codedError("INVALID_ARGUMENTS", "occurrence must be a non-negative safe integer");
   }
+  let notes: number[] | undefined;
   if (request.notes !== undefined) {
     if (
-      !Array.isArray(request.notes) ||
-      request.notes.length === 0 ||
-      request.notes.length > MAX_PATCHES ||
-      !request.notes.every((index) => Number.isSafeInteger(index) && index >= 0) ||
-      new Set(request.notes).size !== request.notes.length
+      !Array.isArray(request.notes)
+      || request.notes.length === 0
+      || request.notes.length > MAX_PATCHES
+      || !request.notes.every(isNonNegativeSafeInteger)
+      || new Set(request.notes).size !== request.notes.length
     ) {
       throw codedError(
         "INVALID_ARGUMENTS",
         `notes must be 1-${MAX_PATCHES} unique non-negative indexes (a subset within the patch cap never needs continuation)`
       );
     }
+    notes = request.notes;
   }
-  if (!isRecord(request.grid)) throw codedError("INVALID_ARGUMENTS", "grid must be an object");
+  if (!isRecord(request.grid)) {
+    throw codedError("INVALID_ARGUMENTS", "grid must be an object");
+  }
   assertKnownKeys(request.grid, ["division"], "grid");
-  if (!QUANTIZE_DIVISIONS.includes(request.grid.division)) {
-    throw codedError("INVALID_ARGUMENTS", `grid.division must be one of ${QUANTIZE_DIVISIONS.join(", ")}`);
+  if (!isQuantizeDivision(request.grid.division)) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      `grid.division must be one of ${QUANTIZE_DIVISIONS.join(", ")}`
+    );
   }
+  const division = request.grid.division;
   const strengthPolicy = QUANTIZE_OPTION_POLICY.strength;
   const strength = request.strength ?? strengthPolicy.default;
   if (
-    !Number.isFinite(strength)
+    typeof strength !== "number"
+    || !Number.isFinite(strength)
     || strength <= strengthPolicy.exclusiveMinimum
     || strength > strengthPolicy.maximum
   ) {
@@ -578,13 +736,14 @@ function normalizeQuantizeRequest(request) {
   const swingPolicy = QUANTIZE_OPTION_POLICY.swing;
   const swing = request.swing ?? swingPolicy.default;
   if (
-    !Number.isFinite(swing)
+    typeof swing !== "number"
+    || !Number.isFinite(swing)
     || swing < swingPolicy.minimum
     || swing > swingPolicy.maximum
   ) {
     throw codedError("INVALID_ARGUMENTS", "swing must be a number in [0, 1]");
   }
-  if (swing > 0 && TRIPLET_DIVISIONS.has(request.grid.division)) {
+  if (swing > 0 && TRIPLET_DIVISIONS.has(division)) {
     throw codedError(
       "INVALID_ARGUMENTS",
       "swing only applies to straight divisions; triplet grids already imply the swung feel"
@@ -595,12 +754,27 @@ function normalizeQuantizeRequest(request) {
   }
   return {
     contextId: request.contextId,
-    occurrence: request.occurrence,
-    notes: request.notes,
-    grid: { division: request.grid.division },
+    occurrence,
+    notes,
+    grid: { division },
     strength,
     swing,
     quantizeDurations:
       request.quantizeDurations ?? QUANTIZE_OPTION_POLICY.quantizeDurations.default,
   };
+}
+
+function isQuantizeDivision(value: unknown): value is QuantizeDivision {
+  return QUANTIZE_DIVISIONS.some((candidate) => candidate === value);
+}
+
+function isNonNegativeSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isMeterMark(value: unknown): value is MeterMark {
+  return isRecord(value)
+    && typeof value.positionBlick === "number"
+    && typeof value.numerator === "number"
+    && typeof value.denominator === "number";
 }
