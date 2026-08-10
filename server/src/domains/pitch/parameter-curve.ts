@@ -1,6 +1,16 @@
-import { createHostScope } from "../../context/snapshot.js";
-import { artifactReference } from "../../artifacts/artifact-store.js";
+import {
+  createHostScope,
+  type ExclusiveSession,
+  type HostScope,
+  type HostValue,
+  type SnapshotService,
+} from "../../context/snapshot.js";
+import { artifactReference, type ArtifactStore } from "../../artifacts/artifact-store.js";
 import { settlePlanLedger } from "../../execution/plan-reference.js";
+import type {
+  resolvePlanReference as resolvePlanReferenceContract,
+} from "../../execution/plan-reference.js";
+import type { PlanExecutionLedger } from "../../execution/plan-ledger.js";
 import { getVocalModeNames, normalizeVoiceParameters } from "../voice/voice-parameters.js";
 import {
   musicalToBlick,
@@ -20,16 +30,303 @@ import {
   preflightHostInterpolationPostcondition,
   verifyHostInterpolationPostcondition,
 } from "./techniques/host-interpolation.js";
-import { resolveMutationScope } from "../../context/scope-source.js";
+import {
+  resolveMutationScope,
+  type RangeContext,
+  type RangeOccurrence,
+  type ResolvedMutationScope,
+  type ScopeSource,
+  type ScopeStoreEntry,
+} from "../../context/scope-source.js";
 import { dryRunFromAction } from "../../execution/mutation-action.js";
 import { rollbackError, undoEvidence } from "../../contracts/transaction-evidence.js";
 import { normalizeExpectedNotes } from "../notes/expected-note-fingerprint.js";
+import type { NoteFingerprintRecord } from "../notes/note-fingerprint-reader.js";
 import { codedError } from "../../foundation/coded-error.js";
+import type { MeterMark } from "../../foundation/musical-time.js";
+import type { HostInterpolationPostcondition } from "./techniques/host-interpolation.js";
 import {
   scanTargetOccurrences,
   SHARED_TARGET_CONFIRMATION_POLICY,
 } from "../../context/shared-target.js";
 import { isRecord } from "../../contracts/value-shape.js";
+
+type MusicalPoint = ReturnType<typeof normalizeMusicalPoint>;
+type PlanArtifactStore = Parameters<
+  typeof resolvePlanReferenceContract
+>[0]["artifactStore"] & Pick<ArtifactStore, "seal"> & {
+  planLedger: PlanExecutionLedger | null;
+};
+type Warning = { code: string; message: string; [key: string]: unknown };
+type CurveCoordinate = (typeof CURVE_COORDINATES)[number];
+type CurveMode = (typeof CURVE_EDIT_MODES)[number];
+type CurveOffsetUnit = (typeof CURVE_OFFSET_UNITS)[number];
+type CurveRangeBoundary = (typeof CURVE_RANGE_BOUNDARIES)[number];
+type FixedPosition = "onset" | "start" | "center" | "end";
+type RelativePosition = FixedPosition | { ratio: number };
+
+interface CurvePoint { blick: number; value: number }
+interface CurveDefinition extends Record<string, unknown> {
+  range: [number, number];
+  typeName: string;
+}
+interface BlickRange {
+  kind?: "blick";
+  fromBlick: number;
+  toBlick: number;
+  coordinate: CurveCoordinate;
+}
+interface SemanticPositionBase { value?: number }
+type SemanticPosition =
+  | (SemanticPositionBase & { kind: "blick"; blick: number })
+  | (SemanticPositionBase & { kind: "musical"; musicalPosition: MusicalPoint })
+  | (SemanticPositionBase & { kind: "rangeBoundary"; rangeBoundary: CurveRangeBoundary })
+  | (SemanticPositionBase & { kind: "gap"; gap: NoteGap })
+  | (SemanticPositionBase & { kind: "anchor"; anchor: NoteAnchor });
+interface SemanticRange { kind: "semantic"; from: SemanticPosition; to: SemanticPosition }
+type CurveRange = BlickRange | SemanticRange;
+interface LocalRange {
+  fromLocal: number;
+  toLocal: number;
+  resolvedFrom?: ResolvedInputPoint;
+  resolvedTo?: ResolvedInputPoint;
+}
+interface RemovalRange { fromLocal: number; toExclusive: number }
+interface AnchorOffset { unit: CurveOffsetUnit; value: number }
+interface NoteAnchor { note: number; position: RelativePosition; offset: AnchorOffset }
+interface NoteGap {
+  afterNote: number;
+  beforeNote: number;
+  position: RelativePosition;
+  offset: AnchorOffset;
+}
+type CurveInputPoint =
+  | { kind: "blick"; blick: number; value: number }
+  | { kind: "musical"; musicalPosition: MusicalPoint; value: number }
+  | { kind: "rangeBoundary"; rangeBoundary: CurveRangeBoundary; value: number }
+  | { kind: "gap"; gap: NoteGap; value: number }
+  | { kind: "anchor"; anchor: NoteAnchor; value: number };
+interface ResolvedInputPoint {
+  source: string;
+  input: unknown;
+  localBlick: number;
+  absoluteBlick: number;
+  value: number;
+}
+interface CurveTarget {
+  contextId?: string;
+  occurrence?: number;
+  trackIndex?: number;
+  groupIndex?: number;
+  expectedGroupUuid?: string;
+  expectedTimeOffsetBlick?: number;
+  expectedNotes?: NoteFingerprintRecord[];
+  allowSharedTargetMutation: boolean;
+}
+interface CurveOccurrence extends RangeOccurrence {
+  trackIndex: number;
+  groupIndex: number;
+  targetGroupUuid: string;
+  noteFingerprints?: NoteFingerprintRecord[];
+  sharedTargetOccurrences?: number[];
+}
+interface CurveContext extends RangeContext {
+  meterMarks?: MeterMark[];
+  quarterBlick?: number;
+  range?: { from?: { blick?: number }; to?: { blick?: number } };
+}
+interface AutomationTarget {
+  roots: HostValue;
+  reference: HostValue;
+  group: HostValue;
+  groupTimeOffsetBlick: number;
+  vocalModeParameterByLowercase?: Map<string, string>;
+}
+interface CurvePlanningTarget extends AutomationTarget {
+  groupOnsetBlick: number;
+  groupUuid: string;
+  contextOccurrence: CurveOccurrence | null;
+  contextData: CurveContext | null;
+  liveMusicalContextVerified?: boolean;
+  anchorObservedByIndex?: Map<number, NoteFingerprintRecord>;
+}
+interface ResolvedCurveTarget extends CurvePlanningTarget {
+  trackIndex: number;
+  groupIndex: number;
+  mutationScope: ResolvedMutationScope | null;
+  sharedTargetOccurrences: number[];
+  projectTargetOccurrences: unknown[];
+}
+interface ResolveTargetContext {
+  scopeSource?: ScopeSource | null;
+  snapshotService?: Pick<SnapshotService, "getContext"> | null;
+  epoch?: number;
+  readOnly?: boolean;
+  scanSharedTargets?: boolean;
+}
+interface AutomationResolution {
+  automation: HostValue;
+  definition: CurveDefinition;
+  typeName: string;
+  interpolationMethod: HostValue;
+}
+type ReplaceCurveInput = {
+  parameter: string;
+  requestedParameter?: string;
+  mode: "replace";
+  range: CurveRange;
+  points: CurveInputPoint[];
+  amount: null;
+  simplifyThreshold?: number;
+  hostInterpolation?: HostInterpolationPostcondition;
+};
+type TransformCurveInput = {
+  parameter: string;
+  requestedParameter?: string;
+  mode: "add" | "scale";
+  range: CurveRange;
+  points: null;
+  amount: number;
+  simplifyThreshold?: number;
+};
+type CurveInput = ReplaceCurveInput | TransformCurveInput;
+interface BatchPatchInput {
+  target: CurveTarget;
+  curves: CurveInput[];
+  dryRun: boolean;
+  atomic: boolean;
+  undoLabel: string | null;
+}
+interface GetCurveInput {
+  target: CurveTarget;
+  parameter: string;
+  range: CurveRange;
+  maxPoints: number;
+}
+interface ServiceOptions {
+  now?: () => number;
+  snapshotService?: Pick<SnapshotService, "getContext"> | null;
+  artifactStore?: PlanArtifactStore | null;
+  sessionId?: string | null;
+}
+interface TimingOrigin {
+  serviceStartedAt?: number;
+  coordinatorRequestedAt?: number;
+  planScopeSource?: ScopeSource | null;
+}
+interface TransactionClock {
+  now: () => number;
+  serviceStartedAt: number;
+  coordinatorRequestedAt: number;
+  acquiredAt: number;
+  snapshotService: Pick<SnapshotService, "getContext"> | null;
+  epoch: number;
+  scopeSource: ScopeSource | null;
+}
+interface TransactionTimings {
+  dispatcherQueueMs: null;
+  validationMs: number;
+  coordinatorQueueMs: number;
+  preflightReadMs: number;
+  hostWriteMs: number;
+  verificationMs: number;
+  rollbackMs: number;
+  operationMs: number;
+  serviceTotalMs: number;
+}
+interface CurveVerification {
+  attempted: boolean;
+  passed: boolean | null;
+  mode?: string;
+  evidence?: Record<string, unknown>;
+}
+interface CompletedCurveVerification extends CurveVerification {
+  passed: boolean;
+}
+interface CurveRollback {
+  verified: boolean;
+  outcomeUnknown: boolean;
+  error?: { code: string; message: string };
+  errors?: Array<{ code: string; message: string }>;
+}
+interface CurvePlan {
+  index: number;
+  status: string;
+  requestedParameter: string;
+  resolvedParameter: string;
+  automation: HostValue;
+  definition: CurveDefinition;
+  typeName: string;
+  interpolationMethod: HostValue;
+  mode: CurveMode;
+  inputRange: CurveRange;
+  range: LocalRange;
+  removalRange: RemovalRange;
+  journal: CurvePoint[];
+  planned: CurvePoint[];
+  resolvedInputPoints: ResolvedInputPoint[];
+  observed: CurvePoint[] | null;
+  simplifyThreshold?: number;
+  clampedCount: number;
+  hostInterpolation: HostInterpolationPostcondition | null;
+  hostInterpolationPreflight: Record<string, unknown> | null;
+  verification: CurveVerification | null;
+  rollback: CurveRollback | null;
+  warnings: Warning[];
+  timings: { preflightReadMs: number; hostWriteMs: number; verificationMs: number; rollbackMs: number };
+}
+interface CurveMutationPlan {
+  automation: HostValue;
+  removalRange: RemovalRange;
+  planned: CurvePoint[];
+  simplifyThreshold?: number;
+  range: LocalRange;
+}
+interface FailureEvidence extends Record<string, unknown> {
+  code: string;
+  message: string;
+  phase: string;
+  curveIndex: number | null;
+  outcome: string;
+  retryable: boolean;
+}
+interface RollbackSummary {
+  attempted: boolean;
+  verified: boolean | null;
+  curves: Array<{ parameter: string; verified: boolean; error?: { code: string; message: string } }>;
+  failures?: unknown[];
+}
+interface CurveTransaction {
+  ok: boolean;
+  status: string;
+  effects: string;
+  atomicity: string;
+  target: ResolvedCurveTarget | null;
+  resolvedParameters: string[];
+  plans: CurvePlan[];
+  failure: FailureEvidence | null;
+  rollback: RollbackSummary;
+  boundaryCalls: number;
+  warnings: Warning[];
+  timings: TransactionTimings;
+}
+type CurveError = Error & {
+  code?: string;
+  phase?: string;
+  curveIndex?: number;
+  parameter?: string;
+  requestedParameter?: string;
+  availableParameters?: string[];
+  observedTypeName?: string;
+  observedDefinitionTypeName?: string;
+  resolvedParameter?: string;
+  details?: Record<string, unknown>;
+  expectedFingerprint?: NoteFingerprintRecord;
+  observedFingerprint?: NoteFingerprintRecord;
+  sharedTargetOccurrences?: number[];
+  projectTargetOccurrences?: unknown[];
+  resolvedPosition?: { localBlick: number; absoluteBlick: number };
+};
 
 // Automation 位于 NoteGroup 本地坐标；对外同时报告 local 与 absolute blick。
 // local → absolute 的偏移是 getTimeOffset()；getOnset() 已含首音符 onset，不能用作偏移。
@@ -48,10 +345,10 @@ export const PARAMETER_CURVE_WRITE_POLICY = Object.freeze({
   coordinate: Object.freeze({ default: "local" }),
   points: Object.freeze({ maxItems: 2000 }),
 });
-export const CURVE_COORDINATES = Object.freeze(["local", "absolute"]);
-export const CURVE_EDIT_MODES = Object.freeze(["replace", "add", "scale"]);
-export const CURVE_OFFSET_UNITS = Object.freeze(["blick", "quarter", "beat"]);
-export const CURVE_RANGE_BOUNDARIES = Object.freeze(["start", "end"]);
+export const CURVE_COORDINATES = Object.freeze(["local", "absolute"] as const);
+export const CURVE_EDIT_MODES = Object.freeze(["replace", "add", "scale"] as const);
+export const CURVE_OFFSET_UNITS = Object.freeze(["blick", "quarter", "beat"] as const);
+export const CURVE_RANGE_BOUNDARIES = Object.freeze(["start", "end"] as const);
 export const NOTE_ANCHOR_POSITIONS = Object.freeze(["onset", "center", "end", "ratio"]);
 export const NOTE_GAP_POSITIONS = Object.freeze(["start", "center", "end", "ratio"]);
 const NOTE_ANCHOR_FIXED_POSITIONS = NOTE_ANCHOR_POSITIONS.filter((value) => value !== "ratio");
@@ -70,11 +367,11 @@ const BUILTIN_PARAMETER_BY_LOWERCASE = new Map(
 );
 
 export async function readAutomationSnapshot(
-  capture,
-  target,
-  requestedParameter,
-  range,
-  { maxPoints = MAX_SNAPSHOT_POINTS } = {}
+  capture: HostScope,
+  target: AutomationTarget,
+  requestedParameter: string,
+  range: BlickRange,
+  { maxPoints = MAX_SNAPSHOT_POINTS }: { maxPoints?: number } = {}
 ) {
   const resolvedParameter = await resolveParameterName(capture, target, requestedParameter);
   const resolved = await resolveAutomationForTarget(capture, target, resolvedParameter);
@@ -111,14 +408,20 @@ export async function readAutomationSnapshot(
 }
 
 export class ParameterCurveService {
+  readonly session: ExclusiveSession;
+  readonly now: () => number;
+  readonly snapshotService: Pick<SnapshotService, "getContext"> | null;
+  readonly artifactStore: PlanArtifactStore | null;
+  readonly sessionId: string | null;
+
   constructor(
-    session,
+    session: ExclusiveSession,
     {
       now = () => Date.now(),
       snapshotService = null,
       artifactStore = null,
       sessionId = null,
-    } = {}
+    }: ServiceOptions = {}
   ) {
     this.session = session;
     this.now = now;
@@ -127,7 +430,7 @@ export class ParameterCurveService {
     this.sessionId = sessionId;
   }
 
-  async getCurve(request) {
+  async getCurve(request: unknown) {
     const input = normalizeGetRequest(request);
     return this.session.withExclusive(async (host) => {
       const capture = createHostScope(host);
@@ -184,19 +487,20 @@ export class ParameterCurveService {
     });
   }
 
-  async patchCurves(request) {
+  async patchCurves(request: unknown) {
     const serviceStartedAt = this.now();
+    const requestRecord = isRecord(request) ? request : {};
     let resolvedRequest = request;
-    let ledgerRef = null;
-    let planScopeSource = null;
+    let ledgerRef: string | null = null;
+    let planScopeSource: ScopeSource | null = null;
     // 如果请求携带 planRef，先从 artifact 展开为规范 mutation 请求。
-    if (request?.planRef && this.artifactStore && this.sessionId) {
+    if (requestRecord.planRef && this.artifactStore && this.sessionId) {
       const { resolvePlanReference } = await import("../../execution/plan-reference.js");
       const resolved = resolvePlanReference({
-        planRef: request.planRef,
-        action: request.action,
-        confirmations: request.confirmations,
-        executionOptions: request.executionOptions,
+        planRef: requestRecord.planRef,
+        action: requestRecord.action,
+        confirmations: requestRecord.confirmations,
+        executionOptions: requestRecord.executionOptions,
         expectedTargetTool: "sv_patch_parameter_curves",
         sessionId: this.sessionId,
         artifactStore: this.artifactStore,
@@ -204,7 +508,10 @@ export class ParameterCurveService {
       });
       resolvedRequest = resolved.mutationRequest;
       ledgerRef = resolved.ledgerRef;
-      planScopeSource = resolved.scopeSource;
+      planScopeSource = {
+        kind: "plan_capsule",
+        capsule: resolved.scopeSource.capsule,
+      };
     }
     let input;
     try {
@@ -229,7 +536,7 @@ export class ParameterCurveService {
     return settlePlanLedger(this.artifactStore?.planLedger ?? null, ledgerRef, response);
   }
 
-  async _runTransaction(input, timingOrigin = {}) {
+  async _runTransaction(input: BatchPatchInput, timingOrigin: TimingOrigin = {}) {
     const serviceStartedAt = timingOrigin.serviceStartedAt ?? this.now();
     const coordinatorRequestedAt = timingOrigin.coordinatorRequestedAt ?? serviceStartedAt;
     const planScopeSource = timingOrigin.planScopeSource ?? null;
@@ -253,7 +560,11 @@ export class ParameterCurveService {
   }
 }
 
-async function executeCurveTransaction(capture, input, clock) {
+async function executeCurveTransaction(
+  capture: HostScope,
+  input: BatchPatchInput,
+  clock: TransactionClock
+): Promise<CurveTransaction> {
   const timings = {
     dispatcherQueueMs: null,
     validationMs: elapsed(clock.serviceStartedAt, clock.coordinatorRequestedAt),
@@ -265,7 +576,7 @@ async function executeCurveTransaction(capture, input, clock) {
     operationMs: 0,
     serviceTotalMs: 0,
   };
-  const transaction = {
+  const transaction: CurveTransaction = {
     ok: false,
     status: "failed",
     effects: "none",
@@ -287,8 +598,8 @@ async function executeCurveTransaction(capture, input, clock) {
   };
 
   let phase = "preflight";
-  let failedCurveIndex = null;
-  const touched = [];
+  let failedCurveIndex: number | null = null;
+  const touched: CurvePlan[] = [];
   try {
     await timed(timings, "preflightReadMs", clock.now, async () => {
       transaction.target = await resolveCurveTarget(capture, input.target, {
@@ -325,7 +636,7 @@ async function executeCurveTransaction(capture, input, clock) {
           await verifyAnchoredNote(capture, transaction.target, expected);
         }
       }
-      const resolvedCurves = [];
+      const resolvedCurves: CurveInput[] = [];
       for (let index = 0; index < input.curves.length; index += 1) {
         failedCurveIndex = index;
         try {
@@ -374,7 +685,7 @@ async function executeCurveTransaction(capture, input, clock) {
           "OVERLAPPING_CURVE_RANGES",
           `curves[${overlap.previous.index}] and curves[${overlap.current.index}] resolve to ${overlap.current.typeName} with overlapping local ranges [${overlap.previous.range.fromLocal}, ${overlap.previous.range.toLocal}] and [${overlap.current.range.fromLocal}, ${overlap.current.range.toLocal}]`
         );
-        overlapError.resolvedParameter = overlap.current.typeName;
+        (overlapError as CurveError).resolvedParameter = overlap.current.typeName;
         overlapError.details = {
           previousCurveIndex: overlap.previous.index,
           curveIndex: overlap.current.index,
@@ -394,6 +705,7 @@ async function executeCurveTransaction(capture, input, clock) {
       failedCurveIndex = null;
     });
 
+    const transactionTarget = requireResolvedCurveTarget(transaction.target);
     if (input.dryRun) {
       transaction.ok = true;
       transaction.status = "dry_run";
@@ -407,8 +719,8 @@ async function executeCurveTransaction(capture, input, clock) {
       }
       if (
         Math.max(
-          transaction.target.sharedTargetOccurrences.length,
-          transaction.target.projectTargetOccurrences.length
+          transactionTarget.sharedTargetOccurrences.length,
+          transactionTarget.projectTargetOccurrences.length
         ) > 1 &&
         input.target.allowSharedTargetMutation !== true
       ) {
@@ -448,7 +760,7 @@ async function executeCurveTransaction(capture, input, clock) {
     }
 
     await timed(timings, "preflightReadMs", clock.now, () =>
-      assertSharedTargetMutationConfirmed(capture, transaction.target, input.target)
+      assertSharedTargetMutationConfirmed(capture, transactionTarget, input.target)
     );
     // 封存基线与插值证据必须在首个 setter 前重新读取，不能拿较早的 journal 读回冒充。
     await timed(timings, "preflightReadMs", clock.now, () =>
@@ -456,7 +768,7 @@ async function executeCurveTransaction(capture, input, clock) {
     );
     phase = "execute";
     await timed(timings, "hostWriteMs", clock.now, async () => {
-      await capture.call(transaction.target.roots.project, "newUndoRecord", []);
+      await capture.call(transactionTarget.roots.project, "newUndoRecord", []);
       transaction.boundaryCalls += 1;
     });
     const chunkResult = await runChunkedMutation({
@@ -495,7 +807,7 @@ async function executeCurveTransaction(capture, input, clock) {
                 maxPoints: MAX_JOURNAL_POINTS,
               });
               plan.observed = observedRead.points;
-              plan.verification = await verifyCurve(
+              const verification = await verifyCurve(
                 capture,
                 plan.automation,
                 plan.planned,
@@ -506,15 +818,15 @@ async function executeCurveTransaction(capture, input, clock) {
                 plan.hostInterpolation,
                 plan.hostInterpolationPreflight
               );
-            });
-            plan.timings.verificationMs = elapsed(curveStartedAt, clock.now());
-            if (!plan.verification.passed) {
+              plan.verification = verification;
+              if (!verification.passed) {
               throw codedError(
                 "POSTCONDITION_FAILED",
                 `curve ${plan.typeName} did not match the requested points after write-back verification`
               );
             }
             plan.status = "succeeded";
+            });
           } catch (error) {
             plan.timings.verificationMs = elapsed(curveStartedAt, clock.now());
             const failure = withCurveFailure(error, plan.index, plan.typeName, "verify");
@@ -560,21 +872,30 @@ async function executeCurveTransaction(capture, input, clock) {
     });
 
     if (!chunkResult.ok) {
+      const runnerFailure = chunkResult.error ?? {
+        code: "CHUNK_APPLY_FAILED",
+        message: "curve transaction chunk failed",
+      };
       const runnerError = Object.assign(
-        codedError(chunkResult.error.code, chunkResult.error.message),
-        chunkResult.error
+        codedError(runnerFailure.code, runnerFailure.message),
+        runnerFailure
       );
       transaction.failure = failureEvidence(
         runnerError,
         chunkResult.status === "outcome_unknown" ? "execute" : phase,
         failedCurveIndex
       );
+      const runnerRollback = chunkResult.rollback ?? {
+        attempted: false,
+        verified: null,
+        failures: [],
+      };
       transaction.rollback = {
-        attempted: chunkResult.rollback.attempted,
-        verified: chunkResult.rollback.verified,
+        attempted: runnerRollback.attempted,
+        verified: runnerRollback.verified,
         curves: transaction.rollback.curves,
-        ...(chunkResult.rollback.failures.length > 0
-          ? { failures: chunkResult.rollback.failures }
+        ...(runnerRollback.failures.length > 0
+          ? { failures: runnerRollback.failures }
           : {}),
       };
       transaction.status = chunkResult.status;
@@ -593,7 +914,7 @@ async function executeCurveTransaction(capture, input, clock) {
       await timed(timings, "hostWriteMs", clock.now, () =>
         closeBoundary(
           capture,
-          transaction.target,
+          transactionTarget,
           transaction.warnings,
           () => (transaction.boundaryCalls += 1)
         )
@@ -605,7 +926,7 @@ async function executeCurveTransaction(capture, input, clock) {
     await timed(timings, "hostWriteMs", clock.now, () =>
       closeBoundary(
         capture,
-        transaction.target,
+        transactionTarget,
         transaction.warnings,
         () => (transaction.boundaryCalls += 1)
       )
@@ -621,7 +942,8 @@ async function executeCurveTransaction(capture, input, clock) {
       for (const plan of transaction.plans) {
         plan.status = plan.index === transaction.failure.curveIndex ? "failed" : "not_applied";
       }
-      transaction.status = error?.code === "TARGET_CONFLICT" ? "conflict" : "failed";
+      transaction.status =
+        isRecord(error) && error.code === "TARGET_CONFLICT" ? "conflict" : "failed";
       return finish();
     }
 
@@ -636,7 +958,7 @@ async function executeCurveTransaction(capture, input, clock) {
       await timed(timings, "hostWriteMs", clock.now, () =>
         closeBoundary(
           capture,
-          transaction.target,
+          requireResolvedCurveTarget(transaction.target),
           transaction.warnings,
           () => (transaction.boundaryCalls += 1)
         )
@@ -673,7 +995,7 @@ async function executeCurveTransaction(capture, input, clock) {
     await timed(timings, "hostWriteMs", clock.now, () =>
       closeBoundary(
         capture,
-        transaction.target,
+        requireResolvedCurveTarget(transaction.target),
         transaction.warnings,
         () => (transaction.boundaryCalls += 1)
       )
@@ -693,9 +1015,16 @@ async function executeCurveTransaction(capture, input, clock) {
   }
 }
 
-export async function prepareCurvePlan(capture, target, input, index) {
-  const resolved = await resolveAutomationForTarget(capture, target, input.parameter);
-  const range = await resolveCurveRange(capture, target, input.range);
+export async function prepareCurvePlan(
+  capture: HostScope,
+  target: unknown,
+  input: unknown,
+  index: number
+): Promise<CurvePlan> {
+  const resolvedTarget = requireCurvePlanningTarget(target);
+  const curveInput = requireCurveInput(input);
+  const resolved = await resolveAutomationForTarget(capture, resolvedTarget, curveInput.parameter);
+  const range = await resolveCurveRange(capture, resolvedTarget, curveInput.range);
   const journalRead = await readPointsInRange(capture, resolved.automation, range, {
     maxPoints: MAX_JOURNAL_POINTS,
   });
@@ -709,10 +1038,15 @@ export async function prepareCurvePlan(capture, target, input, index) {
   const journal = journalRead.points;
   const [minValue, maxValue] = resolved.definition.range;
   let clampedCount = 0;
-  let planned;
-  let resolvedInputPoints = [];
-  if (input.mode === "replace") {
-    resolvedInputPoints = await resolveCurvePoints(capture, target, input.points, input.range);
+  let planned: CurvePoint[];
+  let resolvedInputPoints: ResolvedInputPoint[] = [];
+  if (curveInput.mode === "replace") {
+    resolvedInputPoints = await resolveCurvePoints(
+      capture,
+      resolvedTarget,
+      curveInput.points,
+      curveInput.range
+    );
     planned = resolvedInputPoints.map((point) => {
       const local = point.localBlick;
       if (local < range.fromLocal || local > range.toLocal) {
@@ -733,7 +1067,9 @@ export async function prepareCurvePlan(capture, target, input, index) {
     // add/scale 只变换范围内现有控制点，不对连续曲线重新采样。
     planned = journal.map((point) => {
       const rawValue =
-        input.mode === "add" ? point.value + input.amount : point.value * input.amount;
+        curveInput.mode === "add"
+          ? point.value + curveInput.amount
+          : point.value * curveInput.amount;
       const value = Math.min(maxValue, Math.max(minValue, rawValue));
       if (value !== rawValue) clampedCount += 1;
       return { blick: point.blick, value };
@@ -753,32 +1089,33 @@ export async function prepareCurvePlan(capture, target, input, index) {
       message: `${clampedCount} computed value(s) were clamped to the official range [${minValue}, ${maxValue}].`,
     });
   }
-  const hostInterpolation = input.hostInterpolation ?? null;
+  const hostInterpolation = curveInput.mode === "replace"
+    ? curveInput.hostInterpolation ?? null
+    : null;
   const removalRange = automationRemovalRange(range);
   assertHostInterpolationPostconditionFitsCurve(hostInterpolation, {
     parameter: resolved.typeName,
     range,
-    removalRange,
   });
   assertHostInterpolationPostconditionMatchesPlanned(hostInterpolation, planned);
   return {
     index,
     status: "prepared",
-    requestedParameter: input.requestedParameter,
+    requestedParameter: curveInput.requestedParameter ?? curveInput.parameter,
     resolvedParameter: resolved.typeName,
     automation: resolved.automation,
     definition: resolved.definition,
     typeName: resolved.typeName,
     interpolationMethod: resolved.interpolationMethod,
-    mode: input.mode,
-    inputRange: input.range,
+    mode: curveInput.mode,
+    inputRange: curveInput.range,
     range,
     removalRange,
     journal,
     planned,
     resolvedInputPoints,
     observed: null,
-    simplifyThreshold: input.simplifyThreshold,
+    simplifyThreshold: curveInput.simplifyThreshold,
     clampedCount,
     hostInterpolation,
     hostInterpolationPreflight: null,
@@ -789,7 +1126,10 @@ export async function prepareCurvePlan(capture, target, input, index) {
   };
 }
 
-async function verifyHostInterpolationPreconditions(capture, plans) {
+async function verifyHostInterpolationPreconditions(
+  capture: HostScope,
+  plans: CurvePlan[]
+): Promise<void> {
   for (const plan of plans) {
     if (plan.hostInterpolation === null) continue;
     try {
@@ -798,15 +1138,20 @@ async function verifyHostInterpolationPreconditions(capture, plans) {
         readInterpolationMethod: () => capture.call(plan.automation, "getInterpolationMethod"),
         readValue: (blick) => capture.call(plan.automation, "get", [blick]),
       });
-      plan.interpolationMethod = plan.hostInterpolationPreflight.interpolationMethod;
+      const preflight = plan.hostInterpolationPreflight;
+      if (preflight && typeof preflight.interpolationMethod === "string") {
+        plan.interpolationMethod = preflight.interpolationMethod;
+      }
     } catch (error) {
       throw withCurveFailure(error, plan.index, plan.typeName, "preflight");
     }
   }
 }
 
-function findOverlappingCurveRanges(plans) {
-  const byParameter = new Map();
+function findOverlappingCurveRanges(
+  plans: CurvePlan[]
+): { previous: CurvePlan; current: CurvePlan } | null {
+  const byParameter = new Map<string, CurvePlan[]>();
   for (const plan of plans) {
     const key = plan.typeName.toLowerCase();
     const ranges = byParameter.get(key) ?? [];
@@ -827,11 +1172,18 @@ function findOverlappingCurveRanges(plans) {
   return null;
 }
 
-async function resolveCurvePoints(capture, target, points, inputRange) {
-  const resolved = [];
+async function resolveCurvePoints(
+  capture: HostScope,
+  target: CurvePlanningTarget,
+  points: CurveInputPoint[],
+  inputRange: CurveRange | Pick<BlickRange, "coordinate">
+): Promise<ResolvedInputPoint[]> {
+  const resolved: ResolvedInputPoint[] = [];
   for (const point of points) {
     if (point.kind === "blick") {
-      const coordinate = inputRange.coordinate ?? PARAMETER_CURVE_WRITE_POLICY.coordinate.default;
+      const coordinate = "coordinate" in inputRange
+        ? inputRange.coordinate ?? PARAMETER_CURVE_WRITE_POLICY.coordinate.default
+        : PARAMETER_CURVE_WRITE_POLICY.coordinate.default;
       const localBlick =
         coordinate === "absolute"
           ? point.blick - target.groupTimeOffsetBlick
@@ -853,10 +1205,11 @@ async function resolveCurvePoints(capture, target, points, inputRange) {
     }
     if (point.kind === "musical") {
       await ensureLiveMusicalContext(capture, target);
+      const musicalContext = requireMusicalContext(target.contextData);
       const absoluteBlick = musicalToBlick(
         point.musicalPosition,
-        target.contextData.meterMarks,
-        target.contextData.quarterBlick
+        musicalContext.meterMarks,
+        musicalContext.quarterBlick
       );
       resolved.push({
         source: "musicalPosition",
@@ -871,7 +1224,7 @@ async function resolveCurvePoints(capture, target, points, inputRange) {
       await ensureLiveMusicalContext(capture, target);
       const boundaryKey = point.rangeBoundary === "start" ? "from" : "to";
       const absoluteBlick = target.contextData.range?.[boundaryKey]?.blick;
-      if (!Number.isSafeInteger(absoluteBlick)) {
+      if (!isSafeInteger(absoluteBlick)) {
         throw codedError("INVALID_CONTEXT", "range context has no usable boundary BLICK");
       }
       resolved.push({
@@ -899,11 +1252,14 @@ async function resolveCurvePoints(capture, target, points, inputRange) {
       const localBase = resolveIntervalPosition(gapStart, gapEnd, point.gap.position, "gap");
       const absoluteBase = localBase + target.groupTimeOffsetBlick;
       if (point.gap.offset.unit !== "blick") await ensureLiveMusicalContext(capture, target);
+      const musicalContext = point.gap.offset.unit === "blick"
+        ? { meterMarks: [], quarterBlick: 0 }
+        : requireMusicalContext(target.contextData);
       const offsetBlick = resolveAnchorOffset(
         point.gap.offset,
         absoluteBase,
-        target.contextData.meterMarks,
-        target.contextData.quarterBlick
+        musicalContext.meterMarks,
+        musicalContext.quarterBlick
       );
       const localBlick = localBase + offsetBlick;
       resolved.push({
@@ -925,11 +1281,14 @@ async function resolveCurvePoints(capture, target, points, inputRange) {
     );
     const absoluteBase = localBase + target.groupTimeOffsetBlick;
     if (point.anchor.offset.unit !== "blick") await ensureLiveMusicalContext(capture, target);
+    const musicalContext = point.anchor.offset.unit === "blick"
+      ? { meterMarks: [], quarterBlick: 0 }
+      : requireMusicalContext(target.contextData);
     const offsetBlick = resolveAnchorOffset(
       point.anchor.offset,
       absoluteBase,
-      target.contextData.meterMarks,
-      target.contextData.quarterBlick
+      musicalContext.meterMarks,
+      musicalContext.quarterBlick
     );
     const localBlick = localBase + offsetBlick;
     resolved.push({
@@ -947,7 +1306,7 @@ async function resolveCurvePoints(capture, target, points, inputRange) {
         "DUPLICATE_RESOLVED_POSITION",
         `multiple points resolve to local blick ${resolved[index].localBlick}`
       );
-      error.resolvedPosition = {
+      (error as CurveError).resolvedPosition = {
         localBlick: resolved[index].localBlick,
         absoluteBlick: resolved[index].absoluteBlick,
       };
@@ -959,11 +1318,15 @@ async function resolveCurvePoints(capture, target, points, inputRange) {
 
 // 锚点解析按组内 index。两种失败必须分开（§3.2 规则 5）：越界靠重试永远不会成功，
 // 未捕获则需要重新捕获更宽的范围——合并成一个码会让模型分不清该怎么办。
-function findAnchorFingerprint(target, noteIndex) {
-  const fingerprints = target.contextOccurrence.noteFingerprints;
+function findAnchorFingerprint(
+  target: CurvePlanningTarget,
+  noteIndex: number
+): NoteFingerprintRecord {
+  const occurrence = target.contextOccurrence;
+  const fingerprints = occurrence?.noteFingerprints ?? [];
   const fingerprint = fingerprints.find((item) => item.indexInGroup === noteIndex);
   if (!fingerprint) {
-    const groupNoteCount = target.contextOccurrence.groupNoteCount ?? fingerprints.length;
+    const groupNoteCount = occurrence?.groupNoteCount ?? fingerprints.length;
     if (noteIndex >= groupNoteCount) {
       throw codedError(
         "NOTE_INDEX_OUT_OF_RANGE",
@@ -980,7 +1343,10 @@ function findAnchorFingerprint(target, noteIndex) {
   return fingerprint;
 }
 
-async function ensureLiveMusicalContext(capture, target) {
+async function ensureLiveMusicalContext(
+  capture: HostScope,
+  target: CurvePlanningTarget
+): Promise<void> {
   if (target.liveMusicalContextVerified) return;
   const timeAxis = await capture.call(target.roots.project, "getTimeAxis", [], {
     inferredType: "TimeAxis",
@@ -992,8 +1358,10 @@ async function ensureLiveMusicalContext(capture, target) {
     })
   );
   const quarterBlick = await capture.index("QUARTER");
-  const expectedMarks = target.contextData.meterMarks;
-  const expectedQuarter = target.contextData.quarterBlick;
+  const contextData = target.contextData;
+  if (!contextData) throw codedError("INVALID_CONTEXT", "musical context is unavailable");
+  const expectedMarks = contextData.meterMarks;
+  const expectedQuarter = contextData.quarterBlick;
   if (
     quarterBlick !== expectedQuarter ||
     JSON.stringify(meterMarks) !== JSON.stringify(expectedMarks)
@@ -1003,7 +1371,11 @@ async function ensureLiveMusicalContext(capture, target) {
   target.liveMusicalContextVerified = true;
 }
 
-async function verifyAnchoredNote(capture, target, expected) {
+async function verifyAnchoredNote(
+  capture: HostScope,
+  target: CurvePlanningTarget,
+  expected: NoteFingerprintRecord
+): Promise<NoteFingerprintRecord> {
   // 缓存只省略对同一音符的重复宿主读取（按 indexInGroup 键），指纹比对每次调用都必须执行：
   // 若命中缓存即返回，同一 index 的第二份不同指纹会搭首份验证的车绕过比对（复审 R-P2）。
   target.anchorObservedByIndex ??= new Map();
@@ -1045,14 +1417,19 @@ async function verifyAnchoredNote(capture, target, expected) {
       "STALE_CONTEXT",
       `anchored note ${expected.indexInGroup} changed after snapshot`
     );
-    error.expectedFingerprint = comparableExpected;
-    error.observedFingerprint = observed;
+    (error as CurveError).expectedFingerprint = comparableExpected;
+    (error as CurveError).observedFingerprint = observed;
     throw error;
   }
   return observed;
 }
 
-function resolveIntervalPosition(startBlick, endBlick, position, label) {
+function resolveIntervalPosition(
+  startBlick: number,
+  endBlick: number,
+  position: RelativePosition,
+  label: string
+): number {
   if (position === "onset" || position === "start") return startBlick;
   if (position === "end") return endBlick;
   const ratio = position === "center" ? 0.5 : position.ratio;
@@ -1068,7 +1445,12 @@ function resolveIntervalPosition(startBlick, endBlick, position, label) {
   return startBlick + numerator / fraction.denominator;
 }
 
-function resolveAnchorOffset(offset, absoluteBase, meterMarks, quarterBlick) {
+function resolveAnchorOffset(
+  offset: AnchorOffset,
+  absoluteBase: number,
+  meterMarks: MeterMark[],
+  quarterBlick: number
+): number {
   if (offset.unit === "blick") {
     if (!Number.isSafeInteger(offset.value)) {
       throw codedError("LOSSY_NOTE_ANCHOR", "blick offsets must be integers");
@@ -1097,7 +1479,7 @@ function resolveAnchorOffset(offset, absoluteBase, meterMarks, quarterBlick) {
 
 // 空操作判定必须精确：planned 与 journal 逐点 blick/value 全等（二者均按 blick 升序），
 // 且未请求 simplify——simplify 即使在等值计划下也可能合法地删除控制点。
-function curvePlanIsNoOp(plan) {
+function curvePlanIsNoOp(plan: CurvePlan): boolean {
   if (plan.simplifyThreshold !== undefined) return false;
   if (plan.planned.length !== plan.journal.length) return false;
   return plan.planned.every(
@@ -1106,14 +1488,18 @@ function curvePlanIsNoOp(plan) {
   );
 }
 
-async function assertSharedTargetMutationConfirmed(capture, resolved, requested) {
+async function assertSharedTargetMutationConfirmed(
+  capture: HostScope,
+  resolved: ResolvedCurveTarget,
+  requested: CurveTarget
+): Promise<void> {
   const confirmed = requested.allowSharedTargetMutation === true;
   if (!confirmed && resolved.sharedTargetOccurrences.length > 1) {
     const error = codedError(
       "SHARED_TARGET_REQUIRES_CONFIRMATION",
       "the target NoteGroup is referenced by multiple occurrences; set allowSharedTargetMutation:true to confirm that every reference may change"
     );
-    error.sharedTargetOccurrences = resolved.sharedTargetOccurrences;
+    (error as CurveError).sharedTargetOccurrences = resolved.sharedTargetOccurrences;
     throw error;
   }
   resolved.projectTargetOccurrences = await scanTargetOccurrences(
@@ -1126,29 +1512,35 @@ async function assertSharedTargetMutationConfirmed(capture, resolved, requested)
       "SHARED_TARGET_REQUIRES_CONFIRMATION",
       "the target NoteGroup has multiple project occurrences; set allowSharedTargetMutation:true to confirm a project-wide edit"
     );
-    error.projectTargetOccurrences = resolved.projectTargetOccurrences;
+    (error as CurveError).projectTargetOccurrences = resolved.projectTargetOccurrences;
     throw error;
   }
 }
 
-export async function applyCurvePlan(capture, plan) {
-  await capture.call(plan.automation, "remove", [
-    plan.removalRange.fromLocal,
-    plan.removalRange.toExclusive,
+export async function applyCurvePlan(capture: HostScope, plan: unknown): Promise<void> {
+  const mutation = requireCurveMutationPlan(plan);
+  await capture.call(mutation.automation, "remove", [
+    mutation.removalRange.fromLocal,
+    mutation.removalRange.toExclusive,
   ]);
-  for (const point of plan.planned) {
-    await capture.call(plan.automation, "add", [point.blick, point.value]);
+  for (const point of mutation.planned) {
+    await capture.call(mutation.automation, "add", [point.blick, point.value]);
   }
-  if (plan.simplifyThreshold !== undefined) {
-    await capture.call(plan.automation, "simplify", [
-      plan.range.fromLocal,
-      plan.range.toLocal,
-      plan.simplifyThreshold,
+  if (mutation.simplifyThreshold !== undefined) {
+    await capture.call(mutation.automation, "simplify", [
+      mutation.range.fromLocal,
+      mutation.range.toLocal,
+      mutation.simplifyThreshold,
     ]);
   }
 }
 
-async function resolveAutomation(capture, target, parameter, context = {}) {
+async function resolveAutomation(
+  capture: HostScope,
+  target: CurveTarget,
+  parameter: string,
+  context: ResolveTargetContext = {}
+) {
   const resolvedTarget = await resolveCurveTarget(capture, target, context);
   // expectedGroupUuid 是读写共用的目标身份守卫：直连 target（无 contextId）在读取路径
   // 也必须校验，否则读端接受错误 UUID、写端 TARGET_CONFLICT，语义不一致（黑盒审计 F-02）。
@@ -1188,106 +1580,130 @@ async function resolveAutomation(capture, target, parameter, context = {}) {
   };
 }
 
-export async function resolveParameterName(capture, target, requestedParameter) {
+export async function resolveParameterName(
+  capture: HostScope,
+  target: unknown,
+  requestedParameter: string
+): Promise<string> {
+  const automationTarget = requireAutomationTarget(target);
   const builtin = BUILTIN_PARAMETER_BY_LOWERCASE.get(requestedParameter.toLowerCase());
   if (builtin) return builtin;
   if (!requestedParameter.toLowerCase().startsWith("vocalmode_")) {
     throw unknownParameterError(requestedParameter, []);
   }
 
-  if (!target.vocalModeParameterByLowercase) {
+  if (!automationTarget.vocalModeParameterByLowercase) {
     const voice = normalizeVoiceParameters(
-      await capture.call(target.reference, "getVoice", [], { resultFormat: "typed-v2" })
+      await capture.call(automationTarget.reference, "getVoice", [], { resultFormat: "typed-v2" })
     );
-    target.vocalModeParameterByLowercase = new Map(
+    automationTarget.vocalModeParameterByLowercase = new Map(
       getVocalModeNames(voice).map((name) => {
         const parameter = `vocalMode_${name}`;
         return [parameter.toLowerCase(), parameter];
       })
     );
   }
-  const resolved = target.vocalModeParameterByLowercase.get(requestedParameter.toLowerCase());
+  const resolved = automationTarget.vocalModeParameterByLowercase.get(
+    requestedParameter.toLowerCase()
+  );
   if (resolved) return resolved;
   throw unknownParameterError(requestedParameter, [
-    ...target.vocalModeParameterByLowercase.values(),
+    ...automationTarget.vocalModeParameterByLowercase.values(),
   ]);
 }
 
-function unknownParameterError(requestedParameter, vocalModeParameters) {
+function unknownParameterError(
+  requestedParameter: string,
+  vocalModeParameters: string[]
+): CurveError {
   const available = [...BUILTIN_PARAMETER_BY_LOWERCASE.values(), ...vocalModeParameters];
   const error = codedError(
     "UNKNOWN_PARAMETER",
     `unknown Automation parameter "${requestedParameter}"; available parameters: ${available.join(", ")}`
   );
-  error.requestedParameter = requestedParameter;
-  error.availableParameters = available;
+  (error as CurveError).requestedParameter = requestedParameter;
+  (error as CurveError).availableParameters = available;
   return error;
 }
 
-async function resolveCurveTarget(capture, target, context = {}) {
-  let requestedTarget = target;
-  let contextOccurrence = null;
-  let mutationScope = null;
-  let contextData = null;
+async function resolveCurveTarget(
+  capture: HostScope,
+  target: CurveTarget,
+  context: ResolveTargetContext = {}
+): Promise<ResolvedCurveTarget> {
+  let contextOccurrence: CurveOccurrence | null = null;
+  let mutationScope: ResolvedMutationScope | null = null;
+  let contextData: CurveContext | null = null;
+  let trackIndex: number;
+  let groupIndex: number;
+  let expectedGroupUuid = target.expectedGroupUuid;
   if (target.contextId) {
     if (!context.scopeSource && !context.snapshotService) {
       throw codedError("CONTEXT_UNAVAILABLE", "range context resolution is not configured");
     }
-    const source = context.scopeSource ?? {
-      kind: "snapshot",
-      stored: context.snapshotService.getContext(target.contextId, context.epoch),
-    };
+    let source: ScopeSource;
+    if (context.scopeSource) {
+      source = context.scopeSource;
+    } else {
+      if (!context.snapshotService || !isSafeInteger(context.epoch)) {
+        throw codedError("CONTEXT_UNAVAILABLE", "range context resolution is not configured");
+      }
+      source = {
+        kind: "snapshot",
+        stored: requireScopeStoreEntry(
+          context.snapshotService.getContext(target.contextId, context.epoch)
+        ),
+      };
+    }
     mutationScope = resolveMutationScope({
       source,
       occurrence: target.occurrence,
       expectedEpoch: context.epoch,
       requireCapturedNotes: false,
     });
-    contextOccurrence = mutationScope.occurrence;
-    contextData = mutationScope.context;
+    contextOccurrence = requireCurveOccurrence(mutationScope.occurrence);
+    contextData = mutationScope.context as CurveContext;
+    trackIndex = contextOccurrence.trackIndex;
+    groupIndex = contextOccurrence.groupIndex;
+    expectedGroupUuid ??= contextOccurrence.targetGroupUuid;
     if (
-      typeof contextOccurrence.targetGroupUuid !== "string" ||
-      contextOccurrence.targetGroupUuid.length === 0
-    ) {
-      throw codedError("INVALID_TARGET", "instrumental occurrences have no automation to edit");
-    }
-    if (
-      contextOccurrence.sharedTargetOccurrences.length > 1 &&
-      context.readOnly !== true &&
-      target.allowSharedTargetMutation !== true
+      mutationScope.sharedTargetOccurrences.length > 1
+      && context.readOnly !== true
+      && target.allowSharedTargetMutation !== true
     ) {
       const error = codedError(
         "SHARED_TARGET_REQUIRES_CONFIRMATION",
         "the target NoteGroup is referenced by multiple occurrences; set allowSharedTargetMutation:true to confirm that every reference may change"
       );
-      error.sharedTargetOccurrences = contextOccurrence.sharedTargetOccurrences;
+      (error as CurveError).sharedTargetOccurrences = mutationScope.sharedTargetOccurrences;
       throw error;
     }
-    requestedTarget = {
-      trackIndex: contextOccurrence.trackIndex,
-      groupIndex: contextOccurrence.groupIndex,
-      expectedGroupUuid: target.expectedGroupUuid ?? contextOccurrence.targetGroupUuid,
-    };
+  } else {
+    if (!isNonNegativeSafeInteger(target.trackIndex) || !isNonNegativeSafeInteger(target.groupIndex)) {
+      throw codedError("INVALID_TARGET", "direct curve target is incomplete");
+    }
+    trackIndex = target.trackIndex;
+    groupIndex = target.groupIndex;
   }
   const roots = await capture.roots();
   const trackCount = await capture.call(roots.project, "getNumTracks");
-  if (requestedTarget.trackIndex >= trackCount) {
+  if (trackIndex >= trackCount) {
     throw codedError(
       "TRACK_INDEX_OUT_OF_RANGE",
-      `trackIndex ${requestedTarget.trackIndex} is outside 0-${Math.max(0, trackCount - 1)} (native index ${requestedTarget.trackIndex + 1})`
+      `trackIndex ${trackIndex} is outside 0-${Math.max(0, trackCount - 1)} (native index ${trackIndex + 1})`
     );
   }
-  const track = await capture.call(roots.project, "getTrack", [requestedTarget.trackIndex + 1], {
+  const track = await capture.call(roots.project, "getTrack", [trackIndex + 1], {
     inferredType: "Track",
   });
   const groupCount = await capture.call(track, "getNumGroups");
-  if (requestedTarget.groupIndex >= groupCount) {
+  if (groupIndex >= groupCount) {
     throw codedError(
       "GROUP_INDEX_OUT_OF_RANGE",
-      `groupIndex ${requestedTarget.groupIndex} is outside 0-${Math.max(0, groupCount - 1)} (native index ${requestedTarget.groupIndex + 1})`
+      `groupIndex ${groupIndex} is outside 0-${Math.max(0, groupCount - 1)} (native index ${groupIndex + 1})`
     );
   }
-  const reference = await capture.call(track, "getGroupReference", [requestedTarget.groupIndex + 1], {
+  const reference = await capture.call(track, "getGroupReference", [groupIndex + 1], {
     inferredType: "NoteGroupReference",
   });
   if (await capture.call(reference, "isInstrumental")) {
@@ -1295,34 +1711,31 @@ async function resolveCurveTarget(capture, target, context = {}) {
   }
   const group = await capture.call(reference, "getTarget", [], { inferredType: "NoteGroup" });
   const groupUuid = await capture.call(group, "getUUID");
-  if (
-    target.contextId &&
-    requestedTarget.expectedGroupUuid !== undefined &&
-    requestedTarget.expectedGroupUuid !== groupUuid
-  ) {
+  if (target.contextId && expectedGroupUuid !== undefined && expectedGroupUuid !== groupUuid) {
     throw codedError(
       target.contextId ? "STALE_CONTEXT" : "TARGET_CONFLICT",
-      `expected group UUID ${requestedTarget.expectedGroupUuid}, observed ${groupUuid}`
+      `expected group UUID ${expectedGroupUuid}, observed ${groupUuid}`
     );
   }
   const projectTargetOccurrences =
     context.readOnly === true && context.scanSharedTargets !== true
       ? []
       : await scanTargetOccurrences(capture, roots.project, groupUuid);
+  const sharedTargetOccurrences = mutationScope?.sharedTargetOccurrences ?? [];
   const knownOccurrenceCount = Math.max(
     projectTargetOccurrences.length,
-    contextOccurrence?.sharedTargetOccurrences?.length ?? 0
+    sharedTargetOccurrences.length
   );
   if (
-    knownOccurrenceCount > 1 &&
-    context.readOnly !== true &&
-    target.allowSharedTargetMutation !== true
+    knownOccurrenceCount > 1
+    && context.readOnly !== true
+    && target.allowSharedTargetMutation !== true
   ) {
     const error = codedError(
       "SHARED_TARGET_REQUIRES_CONFIRMATION",
       "the target NoteGroup has multiple project occurrences; set allowSharedTargetMutation:true to confirm a project-wide edit"
     );
-    error.projectTargetOccurrences = projectTargetOccurrences;
+    (error as CurveError).projectTargetOccurrences = projectTargetOccurrences;
     throw error;
   }
   return {
@@ -1333,17 +1746,21 @@ async function resolveCurveTarget(capture, target, context = {}) {
     // local → absolute 的真正偏移；getOnset 含首音符 onset，不能用。
     groupTimeOffsetBlick: await capture.call(reference, "getTimeOffset"),
     groupUuid,
-    trackIndex: requestedTarget.trackIndex,
-    groupIndex: requestedTarget.groupIndex,
+    trackIndex,
+    groupIndex,
     contextOccurrence,
     mutationScope,
     contextData,
-    sharedTargetOccurrences: contextOccurrence?.sharedTargetOccurrences ?? [],
+    sharedTargetOccurrences,
     projectTargetOccurrences,
   };
 }
 
-async function resolveAutomationForTarget(capture, target, parameter) {
+async function resolveAutomationForTarget(
+  capture: HostScope,
+  target: AutomationTarget,
+  parameter: string
+): Promise<AutomationResolution> {
   const group = target.group;
   const automation = await capture.call(group, "getParameter", [parameter], {
     inferredType: "Automation",
@@ -1376,9 +1793,9 @@ async function resolveAutomationForTarget(capture, target, parameter) {
       "PARAMETER_RESOLUTION_MISMATCH",
       `requested Automation ${parameter}, but the host resolved getType=${String(typeName)} and definition.typeName=${definition.typeName}`
     );
-    error.requestedParameter = parameter;
-    error.observedTypeName = typeName;
-    error.observedDefinitionTypeName = definition.typeName;
+    (error as CurveError).requestedParameter = parameter;
+    (error as CurveError).observedTypeName = typeName;
+    (error as CurveError).observedDefinitionTypeName = definition.typeName;
     throw error;
   }
   return {
@@ -1390,7 +1807,13 @@ async function resolveAutomationForTarget(capture, target, parameter) {
 }
 
 // 常见曲线一次 getAllPoints 后本地过滤，使耗时只与点数相关；超帧才按请求范围二分。
-export async function readPointsInRange(capture, automation, range, { maxPoints }) {
+export async function readPointsInRange(
+  capture: HostScope,
+  automation: HostValue,
+  range: unknown,
+  { maxPoints }: { maxPoints: number }
+) {
+  const localRange = requireLocalRange(range);
   try {
     const raw = await capture.call(automation, "getAllPoints", [], {
       resultFormat: "typed-v2",
@@ -1398,21 +1821,30 @@ export async function readPointsInRange(capture, automation, range, { maxPoints 
     });
     return limitPoints(
       normalizePoints(raw).filter(
-        (point) => point.blick >= range.fromLocal && point.blick <= range.toLocal
+        (point) => point.blick >= localRange.fromLocal && point.blick <= localRange.toLocal
       ),
       maxPoints
     );
   } catch (error) {
-    if (error?.code !== "FRAME_TOO_LARGE") throw error;
-    return readPointsChunked(capture, automation, range, { maxPoints });
+    if (!isRecord(error) || error.code !== "FRAME_TOO_LARGE") throw error;
+    return readPointsChunked(capture, automation, localRange, { maxPoints });
   }
 }
 
-async function readPointsChunked(capture, automation, range, { maxPoints }) {
-  const points = [];
-  const windows = [{ from: range.fromLocal, to: range.toLocal }];
+async function readPointsChunked(
+  capture: HostScope,
+  automation: HostValue,
+  range: LocalRange,
+  { maxPoints }: { maxPoints: number }
+) {
+  const points: CurvePoint[] = [];
+  const windows: Array<{ from: number; to: number }> = [
+    { from: range.fromLocal, to: range.toLocal },
+  ];
   while (windows.length > 0) {
-    const { from: windowStart, to: windowEnd } = windows.pop();
+    const window = windows.pop();
+    if (!window) continue;
+    const { from: windowStart, to: windowEnd } = window;
     let raw;
     try {
       raw = await capture.call(automation, "getPoints", [windowStart, windowEnd], {
@@ -1420,7 +1852,7 @@ async function readPointsChunked(capture, automation, range, { maxPoints }) {
         resultShape: "array",
       });
     } catch (error) {
-      if (error?.code === "FRAME_TOO_LARGE") {
+      if (isRecord(error) && error.code === "FRAME_TOO_LARGE") {
         if (windowEnd - windowStart + 1 <= MIN_READ_WINDOW_BLICK) {
           throw codedError(
             "CURVE_TOO_DENSE",
@@ -1445,7 +1877,7 @@ async function readPointsChunked(capture, automation, range, { maxPoints }) {
   return { points, truncated: false, nextFromBlick: null };
 }
 
-function limitPoints(points, maxPoints) {
+function limitPoints(points: CurvePoint[], maxPoints: number) {
   if (points.length <= maxPoints) {
     return { points, truncated: false, nextFromBlick: null };
   }
@@ -1457,17 +1889,20 @@ function limitPoints(points, maxPoints) {
 }
 
 export async function verifyCurve(
-  capture,
-  automation,
-  planned,
-  observed,
-  definition,
-  simplifyThreshold,
-  observedTruncated,
-  hostInterpolation = null,
-  hostInterpolationPreflight = null
-) {
-  const valueTolerance = curveValueTolerance(definition);
+  capture: HostScope,
+  automation: HostValue,
+  planned: unknown,
+  observed: unknown,
+  definition: unknown,
+  simplifyThreshold: number | undefined,
+  observedTruncated: boolean,
+  hostInterpolation: HostInterpolationPostcondition | null = null,
+  hostInterpolationPreflight: Record<string, unknown> | null = null
+): Promise<CompletedCurveVerification> {
+  const plannedPoints = requireCurvePoints(planned);
+  const observedPoints = requireCurvePoints(observed);
+  const curveDefinition = requireCurveDefinition(definition);
+  const valueTolerance = curveValueTolerance(curveDefinition);
   // 读回被截断说明范围内点数远超计划，本身就是后置条件失败。
   if (observedTruncated) {
     return {
@@ -1475,21 +1910,21 @@ export async function verifyCurve(
       passed: false,
       mode: simplifyThreshold === undefined ? "exact" : "tolerance_sampled",
       evidence: {
-        observedPointCount: observed.length,
-        plannedPointCount: planned.length,
+        observedPointCount: observedPoints.length,
+        plannedPointCount: plannedPoints.length,
         observationTruncated: true,
       },
     };
   }
   if (simplifyThreshold === undefined) {
-    const comparison = compareExactPoints(planned, observed, valueTolerance);
-    const verification = {
+    const comparison = compareExactPoints(plannedPoints, observedPoints, valueTolerance);
+    const verification: CompletedCurveVerification = {
       attempted: true,
       passed: comparison.firstMismatch === null,
       mode: "exact",
       evidence: {
-        observedPointCount: observed.length,
-        plannedPointCount: planned.length,
+        observedPointCount: observedPoints.length,
+        plannedPointCount: plannedPoints.length,
         valueTolerance,
         maxValueDelta: comparison.maxValueDelta,
         ...(comparison.firstMismatch ? { firstMismatch: comparison.firstMismatch } : {}),
@@ -1507,14 +1942,14 @@ export async function verifyCurve(
   // 官方契约保证 simplify 只删除点，因此读回点必须是计划点的子集；这也避免自行模拟
   // Linear/Cosine/Cubic 插值而产生错误的“已验证”结论。
   let maxDeviation = 0;
-  for (const point of planned) {
+  for (const point of plannedPoints) {
     const value = await capture.call(automation, "get", [point.blick]);
     maxDeviation = Math.max(maxDeviation, Math.abs(value - point.value));
   }
-  const plannedByBlick = new Map(planned.map((point) => [point.blick, point]));
+  const plannedByBlick = new Map(plannedPoints.map((point) => [point.blick, point]));
   let maxObservedPointDeviation = 0;
   let unexpectedObservedPointCount = 0;
-  for (const point of observed) {
+  for (const point of observedPoints) {
     const expected = plannedByBlick.get(point.blick);
     if (!expected) {
       unexpectedObservedPointCount += 1;
@@ -1526,16 +1961,16 @@ export async function verifyCurve(
     );
   }
   const effectiveTolerance = simplifyThreshold + valueTolerance;
-  const verification = {
+  const verification: CompletedCurveVerification = {
     attempted: true,
     passed:
-      maxDeviation <= effectiveTolerance &&
-      maxObservedPointDeviation <= valueTolerance &&
-      unexpectedObservedPointCount === 0,
+      maxDeviation <= effectiveTolerance
+      && maxObservedPointDeviation <= valueTolerance
+      && unexpectedObservedPointCount === 0,
     mode: "tolerance_sampled",
     evidence: {
-      observedPointCount: observed.length,
-      plannedPointCount: planned.length,
+      observedPointCount: observedPoints.length,
+      plannedPointCount: plannedPoints.length,
       maxDeviation,
       maxObservedPointDeviation,
       unexpectedObservedPointCount,
@@ -1553,7 +1988,12 @@ export async function verifyCurve(
   );
 }
 
-async function readAutomationSupportPoints(capture, automation, range, interpolationMethod) {
+async function readAutomationSupportPoints(
+  capture: HostScope,
+  automation: HostValue,
+  range: LocalRange,
+  interpolationMethod: HostValue
+): Promise<CurvePoint[]> {
   const supportCount = String(interpolationMethod).toLowerCase() === "cubic" ? 2 : 1;
   try {
     const raw = await capture.call(automation, "getAllPoints", [], {
@@ -1568,23 +2008,24 @@ async function readAutomationSupportPoints(capture, automation, range, interpola
   } catch (error) {
     // 大曲线的主区间读取已有分块回退；支撑点缺失由 planner 的 baseline 证据门禁如实拒绝，
     // 不能在这里猜测范围外插值值。
-    if (error?.code === "FRAME_TOO_LARGE") return [];
+    if (isRecord(error) && error.code === "FRAME_TOO_LARGE") return [];
     throw error;
   }
 }
 
 async function verifyHostInterpolationAfterWrite(
-  verification,
-  hostInterpolation,
-  hostInterpolationPreflight,
-  capture,
-  automation
-) {
+  verification: CompletedCurveVerification,
+  hostInterpolation: HostInterpolationPostcondition | null,
+  hostInterpolationPreflight: Record<string, unknown> | null,
+  capture: HostScope,
+  automation: HostValue
+): Promise<CompletedCurveVerification> {
   if (!verification.passed || hostInterpolation === null) return verification;
   const hostEvidence = await verifyHostInterpolationPostcondition({
     postcondition: hostInterpolation,
     readValue: (blick) => capture.call(automation, "get", [blick]),
   });
+  if (!hostEvidence) return verification;
   return {
     ...verification,
     passed: hostEvidence.passed,
@@ -1598,7 +2039,11 @@ async function verifyHostInterpolationAfterWrite(
   };
 }
 
-function compareExactPoints(planned, observed, valueTolerance) {
+function compareExactPoints(
+  planned: CurvePoint[],
+  observed: CurvePoint[],
+  valueTolerance: number
+) {
   let firstMismatch = null;
   let maxValueDelta = 0;
   const sharedLength = Math.min(planned.length, observed.length);
@@ -1639,7 +2084,7 @@ function compareExactPoints(planned, observed, valueTolerance) {
   return { firstMismatch, maxValueDelta };
 }
 
-function curveValueTolerance(definition) {
+function curveValueTolerance(definition: CurveDefinition): number {
   const [minimum, maximum] = definition.range;
   return Math.max(
     MIN_VALUE_TOLERANCE,
@@ -1647,10 +2092,19 @@ function curveValueTolerance(definition) {
   );
 }
 
-export async function rollbackCurve(capture, automation, range, journal, definition) {
-  const errors = [];
+export async function rollbackCurve(
+  capture: HostScope,
+  automation: HostValue,
+  range: unknown,
+  journal: unknown,
+  definition: unknown
+): Promise<CurveRollback> {
+  const localRange = requireLocalRange(range);
+  const journalPoints = requireCurvePoints(journal);
+  const curveDefinition = requireCurveDefinition(definition);
+  const errors: Array<{ code: string; message: string }> = [];
   try {
-    const removalRange = automationRemovalRange(range);
+    const removalRange = automationRemovalRange(localRange);
     await capture.call(automation, "remove", [removalRange.fromLocal, removalRange.toExclusive]);
   } catch (error) {
     if (isUnknownHostOutcomeError(error)) {
@@ -1659,7 +2113,7 @@ export async function rollbackCurve(capture, automation, range, journal, definit
     errors.push(rollbackError(error));
   }
   // 单点补偿写失败不终止其余补偿；宿主超时/断开才放弃。
-  for (const point of journal) {
+  for (const point of journalPoints) {
     try {
       await capture.call(automation, "add", [point.blick, point.value]);
     } catch (error) {
@@ -1670,19 +2124,19 @@ export async function rollbackCurve(capture, automation, range, journal, definit
     }
   }
   try {
-    const observedRead = await readPointsInRange(capture, automation, range, {
+    const observedRead = await readPointsInRange(capture, automation, localRange, {
       maxPoints: MAX_JOURNAL_POINTS,
     });
     const observed = observedRead.points;
-    const valueTolerance = curveValueTolerance(definition);
+    const valueTolerance = curveValueTolerance(curveDefinition);
     const verified =
-      errors.length === 0 &&
-      !observedRead.truncated &&
-      observed.length === journal.length &&
-      journal.every(
+      errors.length === 0
+      && !observedRead.truncated
+      && observed.length === journalPoints.length
+      && journalPoints.every(
         (point, index) =>
-          observed[index].blick === point.blick &&
-          Math.abs(observed[index].value - point.value) <= valueTolerance
+          observed[index].blick === point.blick
+          && Math.abs(observed[index].value - point.value) <= valueTolerance
       );
     return {
       verified,
@@ -1699,7 +2153,12 @@ export async function rollbackCurve(capture, automation, range, journal, definit
   }
 }
 
-async function closeBoundary(capture, resolved, warnings, onSuccess) {
+async function closeBoundary(
+  capture: HostScope,
+  resolved: ResolvedCurveTarget,
+  warnings: Warning[],
+  onSuccess: () => void
+): Promise<void> {
   try {
     await capture.call(resolved.roots.project, "newUndoRecord", []);
     onSuccess();
@@ -1711,12 +2170,16 @@ async function closeBoundary(capture, resolved, warnings, onSuccess) {
   }
 }
 
-function toLocalRange(range, groupOnsetBlick) {
+function toLocalRange(range: BlickRange, groupOnsetBlick: number): LocalRange {
   const offset = range.coordinate === "absolute" ? groupOnsetBlick : 0;
   return { fromLocal: range.fromBlick - offset, toLocal: range.toBlick - offset };
 }
 
-async function resolveCurveRange(capture, target, range) {
+async function resolveCurveRange(
+  capture: HostScope,
+  target: CurvePlanningTarget,
+  range: CurveRange
+): Promise<LocalRange> {
   if (range.kind !== "semantic") return toLocalRange(range, target.groupTimeOffsetBlick);
   if (!target.contextOccurrence || !target.contextData) {
     throw codedError("CONTEXT_REQUIRED", "semantic ranges require a target from sv_snapshot_range");
@@ -1741,21 +2204,26 @@ async function resolveCurveRange(capture, target, range) {
   };
 }
 
-function formatResolvedRange(inputRange, resolvedRange) {
+function formatResolvedRange(inputRange: CurveRange, resolvedRange: LocalRange) {
   if (inputRange.kind === "semantic") {
+    const resolvedFrom = resolvedRange.resolvedFrom;
+    const resolvedTo = resolvedRange.resolvedTo;
+    if (!resolvedFrom || !resolvedTo) {
+      throw codedError("INVALID_CONTEXT", "semantic range resolution is incomplete");
+    }
     return {
       coordinate: "semantic",
       from: {
-        source: resolvedRange.resolvedFrom.source,
-        input: resolvedRange.resolvedFrom.input,
-        localBlick: resolvedRange.resolvedFrom.localBlick,
-        absoluteBlick: resolvedRange.resolvedFrom.absoluteBlick,
+        source: resolvedFrom.source,
+        input: resolvedFrom.input,
+        localBlick: resolvedFrom.localBlick,
+        absoluteBlick: resolvedFrom.absoluteBlick,
       },
       to: {
-        source: resolvedRange.resolvedTo.source,
-        input: resolvedRange.resolvedTo.input,
-        localBlick: resolvedRange.resolvedTo.localBlick,
-        absoluteBlick: resolvedRange.resolvedTo.absoluteBlick,
+        source: resolvedTo.source,
+        input: resolvedTo.input,
+        localBlick: resolvedTo.localBlick,
+        absoluteBlick: resolvedTo.absoluteBlick,
       },
       localFromBlick: resolvedRange.fromLocal,
       localToBlick: resolvedRange.toLocal,
@@ -1770,7 +2238,7 @@ function formatResolvedRange(inputRange, resolvedRange) {
   };
 }
 
-function normalizePoints(raw) {
+function normalizePoints(raw: unknown): CurvePoint[] {
   return (Array.isArray(raw) ? raw : [])
     .filter((entry) => Array.isArray(entry) && entry.length >= 2)
     .map((entry) => ({ blick: entry[0], value: entry[1] }))
@@ -1778,7 +2246,11 @@ function normalizePoints(raw) {
     .sort((a, b) => a.blick - b.blick);
 }
 
-function inlinePoints(points, groupOnsetBlick, maximum = MAX_INLINE_POINTS) {
+function inlinePoints(
+  points: CurvePoint[],
+  groupOnsetBlick: number,
+  maximum = MAX_INLINE_POINTS
+) {
   return points.slice(0, maximum).map((point) => ({
     localBlick: point.blick,
     absoluteBlick: point.blick + groupOnsetBlick,
@@ -1786,7 +2258,7 @@ function inlinePoints(points, groupOnsetBlick, maximum = MAX_INLINE_POINTS) {
   }));
 }
 
-function pointStats(points) {
+function pointStats(points: CurvePoint[]) {
   if (points.length === 0) return { count: 0, min: null, max: null, mean: null };
   const values = points.map((point) => point.value);
   return {
@@ -1797,25 +2269,31 @@ function pointStats(points) {
   };
 }
 
-function formatBatchValidationFailure(request, error, { elapsedMs }) {
-  const rawCurves = Array.isArray(request?.curves) ? request.curves : [];
+function formatBatchValidationFailure(
+  request: unknown,
+  error: unknown,
+  { elapsedMs }: { elapsedMs: number }
+) {
+  const requestRecord = isRecord(request) ? request : {};
+  const rawCurves = Array.isArray(requestRecord.curves) ? requestRecord.curves : [];
   const failure = failureEvidence(error, "validate", null);
-  const target = isRecord(request?.target)
+  const targetRecord = isRecord(requestRecord.target) ? requestRecord.target : null;
+  const target = targetRecord
     ? {
-        ...(typeof request.target.contextId === "string"
-          ? { contextId: request.target.contextId }
+        ...(typeof targetRecord.contextId === "string"
+          ? { contextId: targetRecord.contextId }
           : {}),
-        ...(Number.isSafeInteger(request.target.occurrence)
-          ? { occurrence: request.target.occurrence }
+        ...(isSafeInteger(targetRecord.occurrence)
+          ? { occurrence: targetRecord.occurrence }
           : {}),
-        ...(Number.isSafeInteger(request.target.trackIndex)
-          ? { trackIndex: request.target.trackIndex }
+        ...(isSafeInteger(targetRecord.trackIndex)
+          ? { trackIndex: targetRecord.trackIndex }
           : {}),
-        ...(Number.isSafeInteger(request.target.groupIndex)
-          ? { groupIndex: request.target.groupIndex }
+        ...(isSafeInteger(targetRecord.groupIndex)
+          ? { groupIndex: targetRecord.groupIndex }
           : {}),
-        ...(typeof request.target.expectedGroupUuid === "string"
-          ? { expectedGroupUuid: request.target.expectedGroupUuid }
+        ...(typeof targetRecord.expectedGroupUuid === "string"
+          ? { expectedGroupUuid: targetRecord.expectedGroupUuid }
           : {}),
       }
     : null;
@@ -1823,12 +2301,13 @@ function formatBatchValidationFailure(request, error, { elapsedMs }) {
     ok: false,
     status: "failed",
     effects: "none",
-    atomicity: request?.atomic === false ? "none" : "verified_compensation",
+    atomicity: requestRecord.atomic === false ? "none" : "verified_compensation",
     indexBase: 0,
     target,
     curves: rawCurves.map((curve, index) => {
+      const curveRecord = isRecord(curve) ? curve : {};
       const requestedParameter =
-        typeof curve?.parameter === "string" ? curve.parameter : null;
+        typeof curveRecord.parameter === "string" ? curveRecord.parameter : null;
       return {
         parameter: requestedParameter,
         requestedParameter,
@@ -1841,7 +2320,7 @@ function formatBatchValidationFailure(request, error, { elapsedMs }) {
     rollback: { attempted: false, verified: null, curves: [] },
     undo: undoEvidence(0),
     undoRecords: 0,
-    undoLabel: typeof request?.undoLabel === "string" ? request.undoLabel : null,
+    undoLabel: typeof requestRecord.undoLabel === "string" ? requestRecord.undoLabel : null,
     undoLabelApplied: false,
     verification: {
       attempted: false,
@@ -1865,12 +2344,17 @@ function formatBatchValidationFailure(request, error, { elapsedMs }) {
   };
 }
 
-function formatBatchTransaction(transaction, input) {
+function formatBatchTransaction(
+  transaction: CurveTransaction,
+  input: BatchPatchInput
+) {
   const plansByIndex = new Map(transaction.plans.map((plan) => [plan.index, plan]));
   const curves = input.curves.map((curve, index) =>
     formatBatchCurve(plansByIndex.get(index) ?? null, curve, index, transaction)
   );
-  const verifiedPlans = transaction.plans.filter((plan) => plan.verification?.attempted);
+  const verifiedPlans = transaction.plans.flatMap((plan) =>
+    plan.verification?.attempted ? [{ plan, verification: plan.verification }] : []
+  );
   const noChange = transaction.status === "no_change";
   const undo = noChange
     ? { boundaryCallsCompleted: 0, expectedUserUndoSteps: 0, automaticRollback: false }
@@ -1919,8 +2403,8 @@ function formatBatchTransaction(transaction, input) {
         verifiedPlans.length === 0
           ? null
           : verifiedPlans.length === transaction.plans.length &&
-            verifiedPlans.every((plan) => plan.verification.passed),
-      verifiedCurves: verifiedPlans.filter((plan) => plan.verification.passed).length,
+            verifiedPlans.every((entry) => entry.verification.passed),
+      verifiedCurves: verifiedPlans.filter((entry) => entry.verification.passed).length,
       totalCurves: input.curves.length,
     },
     ...(transaction.failure ? { error: transaction.failure } : {}),
@@ -1929,7 +2413,13 @@ function formatBatchTransaction(transaction, input) {
   };
 }
 
-function externalizeBatchCurveDetails(response, { artifactStore, sessionId }) {
+function externalizeBatchCurveDetails(
+  response: ReturnType<typeof formatBatchTransaction>,
+  {
+    artifactStore,
+    sessionId,
+  }: { artifactStore: PlanArtifactStore | null; sessionId: string | null }
+) {
   if (
     !response.ok ||
     !artifactStore ||
@@ -1950,7 +2440,7 @@ function externalizeBatchCurveDetails(response, { artifactStore, sessionId }) {
         curves: response.curves,
       },
     });
-    const statuses = {};
+      const statuses: Record<string, number> = {};
     let pointCount = 0;
     let verifiedCurves = 0;
     for (const curve of response.curves) {
@@ -1993,7 +2483,12 @@ function externalizeBatchCurveDetails(response, { artifactStore, sessionId }) {
   }
 }
 
-function formatBatchCurve(plan, input, index, transaction) {
+function formatBatchCurve(
+  plan: CurvePlan | null,
+  input: CurveInput,
+  index: number,
+  transaction: CurveTransaction
+) {
   if (!plan) {
     const isFailure = transaction.failure?.curveIndex === index;
     return {
@@ -2004,7 +2499,7 @@ function formatBatchCurve(plan, input, index, transaction) {
       ...(isFailure ? { error: transaction.failure } : {}),
     };
   }
-  const output = {
+  const output: Record<string, HostValue> = {
     parameter: plan.typeName,
     requestedParameter: plan.requestedParameter,
     resolvedParameter: plan.resolvedParameter,
@@ -2040,11 +2535,11 @@ function formatBatchCurve(plan, input, index, transaction) {
   return output;
 }
 
-function formatRange(plan) {
+function formatRange(plan: CurvePlan) {
   return formatResolvedRange(plan.inputRange, plan.range);
 }
 
-function formatResolvedInputPositions(plan) {
+function formatResolvedInputPositions(plan: CurvePlan) {
   if (!plan.resolvedInputPoints.some((point) => point.source !== "blick")) return {};
   return {
     resolvedPositions: plan.resolvedInputPoints.map((point) => ({
@@ -2057,12 +2552,17 @@ function formatResolvedInputPositions(plan) {
   };
 }
 
-function pointStatsCompact(points) {
+function pointStatsCompact(points: CurvePoint[]) {
   const stats = pointStats(points);
   return { min: stats.min, max: stats.max, mean: stats.mean };
 }
 
-async function timed(timings, key, now, task) {
+async function timed<T>(
+  timings: TransactionTimings,
+  key: keyof Pick<TransactionTimings, "preflightReadMs" | "hostWriteMs" | "verificationMs" | "rollbackMs">,
+  now: () => number,
+  task: () => T | Promise<T>
+): Promise<T> {
   const startedAt = now();
   try {
     return await task();
@@ -2071,44 +2571,58 @@ async function timed(timings, key, now, task) {
   }
 }
 
-function withCurveFailure(error, curveIndex, parameter, phase) {
-  const wrapped = error instanceof Error ? error : new Error(String(error));
+function withCurveFailure(
+  error: unknown,
+  curveIndex: number,
+  parameter: unknown,
+  phase: string
+): CurveError {
+  const wrapped = (error instanceof Error ? error : new Error(String(error))) as CurveError;
   wrapped.curveIndex = curveIndex;
-  wrapped.parameter = parameter;
-  if (typeof parameter === "string") wrapped.requestedParameter = parameter;
+  if (typeof parameter === "string") {
+    wrapped.parameter = parameter;
+    wrapped.requestedParameter = parameter;
+  }
   wrapped.phase = phase;
   return wrapped;
 }
 
-function failureEvidence(error, fallbackPhase, fallbackCurveIndex) {
+function failureEvidence(
+  error: unknown,
+  fallbackPhase: string,
+  fallbackCurveIndex: number | null
+): FailureEvidence {
+  const detail = isRecord(error) ? error : {};
   return {
-    code: typeof error?.code === "string" ? error.code : "HOST_CALL_FAILED",
+    code: typeof detail.code === "string" ? detail.code : "HOST_CALL_FAILED",
     message: error instanceof Error ? error.message : String(error),
-    phase: error?.phase ?? fallbackPhase,
-    curveIndex: Number.isSafeInteger(error?.curveIndex) ? error.curveIndex : fallbackCurveIndex,
-    ...(typeof error?.parameter === "string" ? { parameter: error.parameter } : {}),
-    ...(typeof error?.requestedParameter === "string"
-      ? { requestedParameter: error.requestedParameter }
+    phase: typeof detail.phase === "string" ? detail.phase : fallbackPhase,
+    curveIndex: Number.isSafeInteger(detail.curveIndex)
+      ? detail.curveIndex as number
+      : fallbackCurveIndex,
+    ...(typeof detail.parameter === "string" ? { parameter: detail.parameter } : {}),
+    ...(typeof detail.requestedParameter === "string"
+      ? { requestedParameter: detail.requestedParameter }
       : {}),
-    ...(Array.isArray(error?.availableParameters)
-      ? { availableParameters: error.availableParameters }
+    ...(Array.isArray(detail.availableParameters)
+      ? { availableParameters: detail.availableParameters }
       : {}),
-    ...(typeof error?.observedTypeName === "string"
-      ? { observedTypeName: error.observedTypeName }
+    ...(typeof detail.observedTypeName === "string"
+      ? { observedTypeName: detail.observedTypeName }
       : {}),
-    ...(typeof error?.observedDefinitionTypeName === "string"
-      ? { observedDefinitionTypeName: error.observedDefinitionTypeName }
+    ...(typeof detail.observedDefinitionTypeName === "string"
+      ? { observedDefinitionTypeName: detail.observedDefinitionTypeName }
       : {}),
-    ...(typeof error?.resolvedParameter === "string"
-      ? { resolvedParameter: error.resolvedParameter }
+    ...(typeof detail.resolvedParameter === "string"
+      ? { resolvedParameter: detail.resolvedParameter }
       : {}),
-    ...(isRecord(error?.details) ? { details: error.details } : {}),
+    ...(isRecord(detail.details) ? { details: detail.details } : {}),
     outcome: isUnknownHostOutcomeError(error) ? "unknown" : "unchanged",
     retryable: isUnknownHostOutcomeError(error),
   };
 }
 
-function normalizeGetRequest(request) {
+function normalizeGetRequest(request: unknown): GetCurveInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   const target = normalizeTarget(request.target);
   const parameter = normalizeParameter(request.parameter);
@@ -2129,7 +2643,7 @@ function normalizeGetRequest(request) {
   return { target, parameter, range, maxPoints };
 }
 
-function normalizeBatchPatchRequest(request) {
+function normalizeBatchPatchRequest(request: unknown): BatchPatchInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   const target = normalizeTarget(request.target);
   if (
@@ -2167,7 +2681,7 @@ function normalizeBatchPatchRequest(request) {
   };
 }
 
-export function normalizeCurveInput(request) {
+export function normalizeCurveInput(request: unknown): CurveInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "curve must be an object");
   const allowedFields = new Set([
     "parameter",
@@ -2186,13 +2700,14 @@ export function normalizeCurveInput(request) {
     );
   }
   const parameter = normalizeParameter(request.parameter);
-  if (!CURVE_EDIT_MODES.includes(request.mode)) {
+  if (!isCurveMode(request.mode)) {
     throw codedError("INVALID_ARGUMENTS", "mode must be replace, add, or scale");
   }
+  const mode = request.mode;
   const range = normalizeRange(request.range);
-  let points = null;
-  let amount = null;
-  if (request.mode === "replace") {
+  let points: CurveInputPoint[] | null = null;
+  let amount: number | null = null;
+  if (mode === "replace") {
     const decodedPoints =
       isRecord(request.points) && request.points.encoding === "dense-table-v1"
         ? decodeDense(request.points)
@@ -2209,14 +2724,15 @@ export function normalizeCurveInput(request) {
     }
     points = decodedPoints.map((point, index) => normalizeCurvePoint(point, index));
   } else {
-    if (!Number.isFinite(request.amount)) {
-      throw codedError("INVALID_ARGUMENTS", `${request.mode} mode requires a finite amount`);
+    if (!isFiniteNumber(request.amount)) {
+      throw codedError("INVALID_ARGUMENTS", `${mode} mode requires a finite amount`);
     }
     amount = request.amount;
   }
+  const simplifyThreshold = request.simplifyThreshold;
   if (
-    request.simplifyThreshold !== undefined &&
-    (!Number.isFinite(request.simplifyThreshold) || request.simplifyThreshold < 0)
+    simplifyThreshold !== undefined
+    && (!isFiniteNumber(simplifyThreshold) || simplifyThreshold < 0)
   ) {
     throw codedError("INVALID_ARGUMENTS", "simplifyThreshold must be a non-negative number");
   }
@@ -2224,24 +2740,36 @@ export function normalizeCurveInput(request) {
     request.hostInterpolation === undefined
       ? null
       : normalizeHostInterpolationPostcondition(request.hostInterpolation);
-  if (hostInterpolation !== null && request.mode !== "replace") {
+  if (hostInterpolation !== null && mode !== "replace") {
     throw codedError(
       "INVALID_ARGUMENTS",
       "hostInterpolation is only valid for a sealed pitchDelta replace curve"
     );
   }
+  if (mode === "replace") {
+    if (points === null) throw new Error("normalized replace curve has no points");
+    return {
+      parameter,
+      mode,
+      range,
+      points,
+      amount: null,
+      simplifyThreshold,
+      ...(hostInterpolation === null ? {} : { hostInterpolation }),
+    };
+  }
+  if (amount === null) throw new Error("normalized curve transform has no amount");
   return {
     parameter,
-    mode: request.mode,
+    mode,
     range,
-    points,
+    points: null,
     amount,
-    simplifyThreshold: request.simplifyThreshold,
-    ...(hostInterpolation === null ? {} : { hostInterpolation }),
+    simplifyThreshold,
   };
 }
 
-function automationRemovalRange(range) {
+function automationRemovalRange(range: LocalRange): RemovalRange {
   // Automation.remove 的上界是宿主右开区间；公共曲线范围保持闭区间。
   if (!Number.isSafeInteger(range.fromLocal) || !Number.isSafeInteger(range.toLocal)) {
     throw codedError("INVALID_ARGUMENTS", "Automation removal bounds must be safe integers");
@@ -2255,10 +2783,11 @@ function automationRemovalRange(range) {
   return { fromLocal: range.fromLocal, toExclusive: range.toLocal + 1 };
 }
 
-function normalizeCurvePoint(point, index) {
-  if (!isRecord(point) || !Number.isFinite(point.value)) {
+function normalizeCurvePoint(point: unknown, index: number | string): CurveInputPoint {
+  if (!isRecord(point) || !isFiniteNumber(point.value)) {
     throw codedError("INVALID_ARGUMENTS", `points[${index}] must contain a finite value`);
   }
+  const value = point.value;
   const allowedFields = new Set([
     "value",
     "blick",
@@ -2274,9 +2803,8 @@ function normalizeCurvePoint(point, index) {
       `points[${index}] contains unknown field: ${unknownFields.join(", ")}`
     );
   }
-  const positionFields = ["blick", "anchor", "musicalPosition", "rangeBoundary", "gap"].filter(
-    (field) => point[field] !== undefined
-  );
+  const positionFields = ["blick", "anchor", "musicalPosition", "rangeBoundary", "gap"]
+    .filter((field) => point[field] !== undefined);
   if (positionFields.length !== 1) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -2284,40 +2812,44 @@ function normalizeCurvePoint(point, index) {
     );
   }
   if (positionFields[0] === "blick") {
-    if (!Number.isSafeInteger(point.blick)) {
+    if (!isSafeInteger(point.blick)) {
       throw codedError("INVALID_ARGUMENTS", `points[${index}].blick must be an integer`);
     }
-    return { kind: "blick", blick: point.blick, value: point.value };
+    return { kind: "blick", blick: point.blick, value };
   }
   if (positionFields[0] === "musicalPosition") {
-    let musicalPosition;
+    let musicalPosition: MusicalPoint;
     try {
       musicalPosition = normalizeMusicalPoint(
         point.musicalPosition,
         `points[${index}].musicalPosition`
       );
     } catch (error) {
-      throw codedError(error?.code ?? "INVALID_ARGUMENTS", error.message);
+      const detail = isRecord(error) ? error : {};
+      throw codedError(
+        typeof detail.code === "string" ? detail.code : "INVALID_ARGUMENTS",
+        error instanceof Error ? error.message : String(error)
+      );
     }
-    return { kind: "musical", musicalPosition, value: point.value };
+    return { kind: "musical", musicalPosition, value };
   }
   if (positionFields[0] === "rangeBoundary") {
-    if (!CURVE_RANGE_BOUNDARIES.includes(point.rangeBoundary)) {
+    if (!isCurveRangeBoundary(point.rangeBoundary)) {
       throw codedError("INVALID_ARGUMENTS", `points[${index}].rangeBoundary must be start or end`);
     }
-    return { kind: "rangeBoundary", rangeBoundary: point.rangeBoundary, value: point.value };
+    return { kind: "rangeBoundary", rangeBoundary: point.rangeBoundary, value };
   }
   if (positionFields[0] === "gap") {
-    return { kind: "gap", gap: normalizeNoteGap(point.gap, index), value: point.value };
+    return { kind: "gap", gap: normalizeNoteGap(point.gap, index), value };
   }
-  return { kind: "anchor", anchor: normalizeNoteAnchor(point.anchor, index), value: point.value };
+  return { kind: "anchor", anchor: normalizeNoteAnchor(point.anchor, index), value };
 }
 
 // Note/gap 语义位置的身份改为组内 index（§B2 步骤 7：只替换身份，不缩减坐标语义）。
 // position/offset/ratio 的含义完全不变——变的只是"指哪个音符"的写法。
-function normalizeNoteAnchor(anchor, index) {
+function normalizeNoteAnchor(anchor: unknown, index: number | string): NoteAnchor {
   const label = `points[${index}].anchor`;
-  if (!isRecord(anchor) || !Number.isSafeInteger(anchor.note) || anchor.note < 0) {
+  if (!isRecord(anchor) || !isNonNegativeSafeInteger(anchor.note)) {
     throw codedError(
       "INVALID_ARGUMENTS",
       `${label}.note must be a non-negative note index in the group`
@@ -2332,15 +2864,13 @@ function normalizeNoteAnchor(anchor, index) {
   return { note: anchor.note, position, offset };
 }
 
-function normalizeNoteGap(gap, index) {
+function normalizeNoteGap(gap: unknown, index: number | string): NoteGap {
   const label = `points[${index}].gap`;
   if (
-    !isRecord(gap) ||
-    !Number.isSafeInteger(gap.afterNote) ||
-    gap.afterNote < 0 ||
-    !Number.isSafeInteger(gap.beforeNote) ||
-    gap.beforeNote < 0 ||
-    gap.afterNote === gap.beforeNote
+    !isRecord(gap)
+    || !isNonNegativeSafeInteger(gap.afterNote)
+    || !isNonNegativeSafeInteger(gap.beforeNote)
+    || gap.afterNote === gap.beforeNote
   ) {
     throw codedError("INVALID_ARGUMENTS", `${label} requires two distinct note indexes`);
   }
@@ -2356,13 +2886,19 @@ function normalizeNoteGap(gap, index) {
   };
 }
 
-function normalizeRelativePosition(position, label, names) {
-  if (names.includes(position)) return position;
+function normalizeRelativePosition(
+  position: unknown,
+  label: string,
+  names: readonly string[]
+): RelativePosition {
+  if (typeof position === "string" && names.includes(position)) {
+    return position as FixedPosition;
+  }
   if (
-    isRecord(position) &&
-    Number.isFinite(position.ratio) &&
-    position.ratio >= 0 &&
-    position.ratio <= 1
+    isRecord(position)
+    && isFiniteNumber(position.ratio)
+    && position.ratio >= 0
+    && position.ratio <= 1
   ) {
     return { ratio: position.ratio };
   }
@@ -2372,12 +2908,12 @@ function normalizeRelativePosition(position, label, names) {
   );
 }
 
-function normalizeAnchorOffset(offset, label) {
+function normalizeAnchorOffset(offset: unknown, label: string): AnchorOffset {
   if (offset === undefined) return { unit: "blick", value: 0 };
   if (
-    !isRecord(offset) ||
-    !CURVE_OFFSET_UNITS.includes(offset.unit) ||
-    !Number.isFinite(offset.value)
+    !isRecord(offset)
+    || !isCurveOffsetUnit(offset.unit)
+    || !isFiniteNumber(offset.value)
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -2387,28 +2923,27 @@ function normalizeAnchorOffset(offset, label) {
   return { unit: offset.unit, value: offset.value };
 }
 
-export function normalizeTarget(target) {
-  const expectedNotes = isRecord(target) ? normalizeExpectedNotes(target.expectedNotes) : undefined;
+export function normalizeTarget(target: unknown): CurveTarget {
+  const record = isRecord(target) ? target : null;
+  const expectedNotes = record ? normalizeExpectedNotes(record.expectedNotes) : undefined;
   if (
-    isRecord(target) &&
-    target.expectedTimeOffsetBlick !== undefined &&
-    !Number.isSafeInteger(target.expectedTimeOffsetBlick)
+    record
+    && record.expectedTimeOffsetBlick !== undefined
+    && !isSafeInteger(record.expectedTimeOffsetBlick)
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",
       "target.expectedTimeOffsetBlick must be a safe integer (the occurrence timeOffsetBlick observed at snapshot time)"
     );
   }
-  const expectedTimeOffsetBlick = isRecord(target) ? target.expectedTimeOffsetBlick : undefined;
-  if (
-    isRecord(target) &&
-    (target.contextId !== undefined || target.occurrence !== undefined)
-  ) {
+  const expectedTimeOffsetBlick = record && isSafeInteger(record.expectedTimeOffsetBlick)
+    ? record.expectedTimeOffsetBlick
+    : undefined;
+  if (record && (record.contextId !== undefined || record.occurrence !== undefined)) {
     if (
-      typeof target.contextId !== "string" ||
-      target.contextId.length === 0 ||
-      !Number.isSafeInteger(target.occurrence) ||
-      target.occurrence < 0
+      typeof record.contextId !== "string"
+      || record.contextId.length === 0
+      || !isNonNegativeSafeInteger(record.occurrence)
     ) {
       throw codedError(
         "INVALID_ARGUMENTS",
@@ -2416,35 +2951,33 @@ export function normalizeTarget(target) {
       );
     }
     if (
-      target.expectedGroupUuid !== undefined &&
-      (typeof target.expectedGroupUuid !== "string" || target.expectedGroupUuid.length === 0)
+      record.expectedGroupUuid !== undefined
+      && (typeof record.expectedGroupUuid !== "string" || record.expectedGroupUuid.length === 0)
     ) {
       throw codedError("INVALID_ARGUMENTS", "target.expectedGroupUuid must be a non-empty string");
     }
     if (
-      target.allowSharedTargetMutation !== undefined &&
-      typeof target.allowSharedTargetMutation !== "boolean"
+      record.allowSharedTargetMutation !== undefined
+      && typeof record.allowSharedTargetMutation !== "boolean"
     ) {
       throw codedError("INVALID_ARGUMENTS", "allowSharedTargetMutation must be a boolean");
     }
     return {
-      contextId: target.contextId,
-      occurrence: target.occurrence,
+      contextId: record.contextId,
+      occurrence: record.occurrence,
       allowSharedTargetMutation:
-        target.allowSharedTargetMutation ?? SHARED_TARGET_CONFIRMATION_POLICY.default,
-      ...(target.expectedGroupUuid !== undefined
-        ? { expectedGroupUuid: target.expectedGroupUuid }
+        record.allowSharedTargetMutation ?? SHARED_TARGET_CONFIRMATION_POLICY.default,
+      ...(typeof record.expectedGroupUuid === "string"
+        ? { expectedGroupUuid: record.expectedGroupUuid }
         : {}),
       ...(expectedTimeOffsetBlick !== undefined ? { expectedTimeOffsetBlick } : {}),
       ...(expectedNotes ? { expectedNotes } : {}),
     };
   }
   if (
-    !isRecord(target) ||
-    !Number.isSafeInteger(target.trackIndex) ||
-    target.trackIndex < 0 ||
-    !Number.isSafeInteger(target.groupIndex) ||
-    target.groupIndex < 0
+    !record
+    || !isNonNegativeSafeInteger(record.trackIndex)
+    || !isNonNegativeSafeInteger(record.groupIndex)
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -2452,31 +2985,31 @@ export function normalizeTarget(target) {
     );
   }
   if (
-    target.expectedGroupUuid !== undefined &&
-    (typeof target.expectedGroupUuid !== "string" || target.expectedGroupUuid.length === 0)
+    record.expectedGroupUuid !== undefined
+    && (typeof record.expectedGroupUuid !== "string" || record.expectedGroupUuid.length === 0)
   ) {
     throw codedError("INVALID_ARGUMENTS", "target.expectedGroupUuid must be a non-empty string");
   }
   if (
-    target.allowSharedTargetMutation !== undefined &&
-    typeof target.allowSharedTargetMutation !== "boolean"
+    record.allowSharedTargetMutation !== undefined
+    && typeof record.allowSharedTargetMutation !== "boolean"
   ) {
     throw codedError("INVALID_ARGUMENTS", "allowSharedTargetMutation must be a boolean");
   }
   return {
-    trackIndex: target.trackIndex,
-    groupIndex: target.groupIndex,
+    trackIndex: record.trackIndex,
+    groupIndex: record.groupIndex,
     allowSharedTargetMutation:
-      target.allowSharedTargetMutation ?? SHARED_TARGET_CONFIRMATION_POLICY.default,
-    ...(target.expectedGroupUuid !== undefined
-      ? { expectedGroupUuid: target.expectedGroupUuid }
+      record.allowSharedTargetMutation ?? SHARED_TARGET_CONFIRMATION_POLICY.default,
+    ...(typeof record.expectedGroupUuid === "string"
+      ? { expectedGroupUuid: record.expectedGroupUuid }
       : {}),
     ...(expectedTimeOffsetBlick !== undefined ? { expectedTimeOffsetBlick } : {}),
     ...(expectedNotes ? { expectedNotes } : {}),
   };
 }
 
-function normalizeParameter(parameter) {
+function normalizeParameter(parameter: unknown): string {
   if (
     typeof parameter !== "string" ||
     parameter.length < 1 ||
@@ -2492,7 +3025,7 @@ function normalizeParameter(parameter) {
   return parameter;
 }
 
-function normalizeRange(range) {
+function normalizeRange(range: unknown): CurveRange {
   if (isRecord(range) && (range.from !== undefined || range.to !== undefined)) {
     if (!isRecord(range.from) || !isRecord(range.to)) {
       throw codedError("INVALID_ARGUMENTS", "semantic range requires from and to position objects");
@@ -2506,10 +3039,10 @@ function normalizeRange(range) {
     };
   }
   if (
-    !isRecord(range) ||
-    !Number.isSafeInteger(range.fromBlick) ||
-    !Number.isSafeInteger(range.toBlick) ||
-    range.toBlick <= range.fromBlick
+    !isRecord(range)
+    || !isSafeInteger(range.fromBlick)
+    || !isSafeInteger(range.toBlick)
+    || range.toBlick <= range.fromBlick
   ) {
     throw codedError(
       "INVALID_ARGUMENTS",
@@ -2517,20 +3050,209 @@ function normalizeRange(range) {
     );
   }
   const coordinate = range.coordinate ?? PARAMETER_CURVE_WRITE_POLICY.coordinate.default;
-  if (!CURVE_COORDINATES.includes(coordinate)) {
+  if (!isCurveCoordinate(coordinate)) {
     throw codedError("INVALID_ARGUMENTS", 'range.coordinate must be "local" or "absolute"');
   }
   return { kind: "blick", fromBlick: range.fromBlick, toBlick: range.toBlick, coordinate };
 }
 
-function stripSyntheticValue(point) {
+function stripSyntheticValue(point: CurveInputPoint): SemanticPosition {
   const { value, ...position } = point;
   return position;
 }
 
-function clampInteger(value, minimum, maximum, fallback) {
+function requireScopeStoreEntry(value: unknown): ScopeStoreEntry {
+  if (
+    !isRecord(value)
+    || !isSafeInteger(value.epoch)
+    || !isRecord(value.context)
+    || value.context.kind !== "range"
+    || !Array.isArray(value.context.occurrences)
+  ) {
+    throw codedError("INVALID_CONTEXT", "range context is incomplete");
+  }
+  return value as ScopeStoreEntry;
+}
+
+function requireCurveOccurrence(value: RangeOccurrence): CurveOccurrence {
+  if (
+    !isNonNegativeSafeInteger(value.trackIndex)
+    || !isNonNegativeSafeInteger(value.groupIndex)
+    || typeof value.targetGroupUuid !== "string"
+    || value.targetGroupUuid.length === 0
+  ) {
+    throw codedError("INVALID_TARGET", "captured occurrence target is incomplete");
+  }
+  return value as CurveOccurrence;
+}
+
+function requireMusicalContext(
+  value: CurveContext | null
+): { meterMarks: MeterMark[]; quarterBlick: number } {
+  if (
+    !value
+    || !Array.isArray(value.meterMarks)
+    || !isSafeInteger(value.quarterBlick)
+    || value.quarterBlick <= 0
+  ) {
+    throw codedError("INVALID_CONTEXT", "musical context is incomplete");
+  }
+  return { meterMarks: value.meterMarks, quarterBlick: value.quarterBlick };
+}
+
+function requireCurveInput(value: unknown): CurveInput {
+  if (
+    !isRecord(value)
+    || typeof value.parameter !== "string"
+    || (value.mode !== "replace" && value.mode !== "add" && value.mode !== "scale")
+    || !isRecord(value.range)
+  ) {
+    throw codedError("INVALID_ARGUMENTS", "normalized curve input is incomplete");
+  }
+  if (value.mode === "replace" && !Array.isArray(value.points)) {
+    throw codedError("INVALID_ARGUMENTS", "replace curve input has no points");
+  }
+  if (value.mode !== "replace" && typeof value.amount !== "number") {
+    throw codedError("INVALID_ARGUMENTS", "curve transform input has no amount");
+  }
+  return value as CurveInput;
+}
+
+function requireAutomationTarget(value: unknown): AutomationTarget {
+  if (!isAutomationTarget(value)) {
+    throw codedError("INVALID_TARGET", "automation target is incomplete");
+  }
+  return value;
+}
+
+function requireCurvePlanningTarget(value: unknown): CurvePlanningTarget {
+  if (!isCurvePlanningTarget(value)) {
+    throw codedError("INVALID_TARGET", "resolved curve target is incomplete");
+  }
+  return value;
+}
+
+function requireResolvedCurveTarget(value: unknown): ResolvedCurveTarget {
+  if (!isResolvedCurveTarget(value)) {
+    throw codedError("INVALID_TARGET", "resolved curve target is incomplete");
+  }
+  return value;
+}
+
+function requireLocalRange(value: unknown): LocalRange {
+  if (!isLocalRange(value)) {
+    throw codedError("INVALID_ARGUMENTS", "resolved curve range is incomplete");
+  }
+  return value;
+}
+
+function requireCurvePoints(value: unknown): CurvePoint[] {
+  if (
+    !Array.isArray(value)
+    || !value.every((point) =>
+      isRecord(point)
+      && typeof point.blick === "number"
+      && typeof point.value === "number")
+  ) {
+    throw codedError("INVALID_ARGUMENTS", "curve points are incomplete");
+  }
+  return value as CurvePoint[];
+}
+
+function requireCurveDefinition(value: unknown): CurveDefinition {
+  if (
+    !isRecord(value)
+    || typeof value.typeName !== "string"
+    || !Array.isArray(value.range)
+    || value.range.length !== 2
+    || !value.range.every((entry) => typeof entry === "number")
+  ) {
+    throw codedError("HOST_DATA_INVALID", "curve definition is incomplete");
+  }
+  return value as CurveDefinition;
+}
+
+function requireCurveMutationPlan(value: unknown): CurveMutationPlan {
+  if (!isRecord(value)) {
+    throw codedError("INVALID_ARGUMENTS", "curve plan is incomplete");
+  }
+  return {
+    automation: value.automation,
+    removalRange: automationRemovalRange(requireLocalRange(value.range)),
+    planned: requireCurvePoints(value.planned),
+    range: requireLocalRange(value.range),
+    ...(typeof value.simplifyThreshold === "number"
+      ? { simplifyThreshold: value.simplifyThreshold }
+      : {}),
+  };
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value);
+}
+
+function isNonNegativeSafeInteger(value: unknown): value is number {
+  return isSafeInteger(value) && value >= 0;
+}
+
+function isCurveMode(value: unknown): value is CurveMode {
+  return CURVE_EDIT_MODES.some((candidate) => candidate === value);
+}
+
+function isCurveCoordinate(value: unknown): value is CurveCoordinate {
+  return CURVE_COORDINATES.some((candidate) => candidate === value);
+}
+
+function isCurveRangeBoundary(value: unknown): value is CurveRangeBoundary {
+  return CURVE_RANGE_BOUNDARIES.some((candidate) => candidate === value);
+}
+
+function isCurveOffsetUnit(value: unknown): value is CurveOffsetUnit {
+  return CURVE_OFFSET_UNITS.some((candidate) => candidate === value);
+}
+
+function isAutomationTarget(value: unknown): value is AutomationTarget {
+  return isRecord(value)
+    && "roots" in value
+    && "reference" in value
+    && "group" in value
+    && typeof value.groupTimeOffsetBlick === "number";
+}
+
+function isCurvePlanningTarget(value: unknown): value is CurvePlanningTarget {
+  return isRecord(value)
+    && isAutomationTarget(value)
+    && typeof value.groupOnsetBlick === "number"
+    && typeof value.groupUuid === "string";
+}
+
+function isResolvedCurveTarget(value: unknown): value is ResolvedCurveTarget {
+  return isRecord(value)
+    && isCurvePlanningTarget(value)
+    && typeof value.trackIndex === "number"
+    && typeof value.groupIndex === "number"
+    && Array.isArray(value.sharedTargetOccurrences)
+    && Array.isArray(value.projectTargetOccurrences);
+}
+
+function isLocalRange(value: unknown): value is LocalRange {
+  return isRecord(value)
+    && typeof value.fromLocal === "number"
+    && typeof value.toLocal === "number";
+}
+
+function clampInteger(
+  value: unknown,
+  minimum: number,
+  maximum: number,
+  fallback: number
+): number {
   if (value === undefined) return fallback;
-  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
+  if (!isSafeInteger(value) || value < minimum || value > maximum) {
     throw codedError("INVALID_ARGUMENTS", `integer must be between ${minimum} and ${maximum}`);
   }
   return value;
