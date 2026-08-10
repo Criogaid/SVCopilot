@@ -1,12 +1,19 @@
 import { canonicalHashHex } from "../../foundation/canonical-json.js";
-import { artifactReference, planReference } from "../../artifacts/artifact-store.js";
+import {
+  artifactReference,
+  planReference,
+  type ArtifactStore,
+} from "../../artifacts/artifact-store.js";
 import { buildPlanArtifact } from "../../execution/plan-reference.js";
 
 import { buildApplyEnvelope, planSealError, sealApplyEnvelope } from "../../execution/plan-envelope.js";
 import { COMPACT_MAX_BYTES } from "../../foundation/response-budget.js";
 import { MAX_CURVE_OPERATIONS_PER_TRANSACTION } from "../pitch/parameter-curve.js";
 import { MAX_EXPECTED_NOTES_PER_TRANSACTION } from "../notes/expected-note-fingerprint.js";
-import { projectNoteFingerprint } from "../notes/note-fingerprint-reader.js";
+import {
+  projectNoteFingerprint,
+  type NoteFingerprintRecord,
+} from "../notes/note-fingerprint-reader.js";
 import {
   PHRASE_GAP_QUARTER_POLICY,
   segmentPhrases,
@@ -16,8 +23,18 @@ import {
   analyzeVocalEventSequence,
   isBreathEventLyrics,
 } from "../../contracts/vocal-event-semantics.js";
-import { unknownContextError } from "../../context/snapshot.js";
-import { resolveMutationScope } from "../../context/scope-source.js";
+import {
+  unknownContextError,
+  type SnapshotEntry,
+  type SnapshotStore,
+} from "../../context/snapshot.js";
+import {
+  resolveMutationScope,
+  type NoteFingerprint,
+  type RangeOccurrence,
+  type ResolvedMutationScope,
+  type ScopeStoreEntry,
+} from "../../context/scope-source.js";
 import {
   assertExpressionGestureShapes,
   expandExpressionGestures,
@@ -82,10 +99,14 @@ const PARAMETER_INFO = Object.freeze({
   voicing: Object.freeze({ unit: "normalized", range: Object.freeze([-1, 1]), baseline: 0 }),
   gender: Object.freeze({ unit: "normalized", range: Object.freeze([-1, 1]), baseline: 0 }),
 });
-export const INTENT_GENRES = Object.freeze(["jpop"]);
-export const INTENT_SECTIONS = Object.freeze(["verse", "prechorus", "chorus", "bridge"]);
-export const INTENT_EMOTIONS = Object.freeze(["cool_anger", "tender"]);
-export const INTENT_TECHNIQUES = Object.freeze(["controlled_belt", "soft_airy", "light_rasp"]);
+export const INTENT_GENRES = Object.freeze(["jpop"] as const);
+export const INTENT_SECTIONS = Object.freeze(["verse", "prechorus", "chorus", "bridge"] as const);
+export const INTENT_EMOTIONS = Object.freeze(["cool_anger", "tender"] as const);
+export const INTENT_TECHNIQUES = Object.freeze([
+  "controlled_belt",
+  "soft_airy",
+  "light_rasp",
+] as const);
 // section-aware presets（M-04）：可审阅的常量展开，不是黑箱按钮。音高意图只给出
 // sv_plan_pitch_gesture 指引，不在这里生成第二套音高操作。
 export const INTENT_PRESETS = Object.freeze({
@@ -130,8 +151,227 @@ const PROVENANCE = Object.freeze({
   perception: "human_only",
 });
 
+type ExpressionParameter = keyof typeof PARAMETER_INFO;
+type IntentGenre = (typeof INTENT_GENRES)[number];
+type IntentSection = (typeof INTENT_SECTIONS)[number];
+type IntentEmotion = (typeof INTENT_EMOTIONS)[number];
+type IntentTechnique = (typeof INTENT_TECHNIQUES)[number];
+type IntentPresetName = keyof typeof INTENT_PRESETS;
+type ServiceTimings = ReturnType<ServiceTiming["finish"]>;
+type ParameterInfo = (typeof PARAMETER_INFO)[ExpressionParameter];
+
+interface Warning extends Record<string, unknown> {
+  code: string;
+  message: string;
+}
+
+interface ExpressionFingerprint extends NoteFingerprintRecord {}
+
+interface ExpressionOccurrence extends RangeOccurrence {
+  trackIndex: number;
+  groupIndex: number;
+  noteFingerprints: ExpressionFingerprint[];
+  targetGroupUuid?: string;
+}
+
+type ExpressionStored = SnapshotEntry & ScopeStoreEntry & {
+  context: ScopeStoreEntry["context"] & {
+    quarterBlick: number;
+    tempoMarks?: unknown[];
+  };
+};
+
+interface ExpressionNote extends Record<string, unknown> {
+  fingerprint: ExpressionFingerprint;
+  indexInGroup: number;
+  lyrics: string | null;
+  targetSemitone: number;
+  absOnsetBlick: number;
+  absEndBlick: number;
+  durationBlick: number;
+}
+
+type VocalAnalysis = ReturnType<typeof analyzeVocalEventSequence>;
+
+interface ExpressionPhrase {
+  notes: ExpressionNote[];
+  climax: ExpressionNote;
+}
+
+interface PlanLoaded {
+  stored: ExpressionStored;
+  scope: ResolvedMutationScope;
+  occurrence: ExpressionOccurrence;
+  notes: ExpressionNote[];
+  noteByFingerprint: Map<NoteFingerprint, ExpressionNote>;
+  semanticEvents: VocalAnalysis["events"];
+  semanticIssues: VocalAnalysis["issues"];
+  quarterBlick: number;
+  tempoMarks: unknown[];
+  timeOffsetBlick: number;
+}
+
+interface IntentFields {
+  genre?: IntentGenre;
+  section?: IntentSection;
+  emotion?: IntentEmotion;
+  technique?: IntentTechnique[];
+}
+
+interface ExpressionIntent extends IntentFields {
+  pitchTechniqueGuidance?: boolean;
+  presetName?: IntentPresetName;
+}
+
+interface PlanConstraints {
+  maxAbsLoudnessDeltaDb: number;
+  maxAbsTensionDelta: number;
+  maxAbsBreathinessDelta: number;
+  maxTotalPoints: number;
+}
+
+interface PlanSampling {
+  pointsPerQuarter: number;
+}
+
+interface PresetExpansion {
+  preset: IntentPresetName;
+  expandedFields: Partial<IntentFields>;
+  overriddenFields: Array<{ field: keyof IntentFields; presetValue: unknown; userValue: unknown }>;
+  constraintDefaults: Partial<PlanConstraints>;
+  pitchTechniqueGuidance?: true;
+  notes: string;
+}
+
+interface IntentPreset {
+  intent: {
+    readonly genre?: IntentGenre;
+    readonly section?: IntentSection;
+    readonly emotion?: IntentEmotion;
+    readonly technique?: readonly IntentTechnique[];
+  };
+  constraintDefaults: Partial<PlanConstraints>;
+  pitchTechniqueGuidance?: boolean;
+  notes: string;
+}
+
+interface PlanInput {
+  contextId: string;
+  occurrence?: number;
+  gestures: unknown[];
+  intent: ExpressionIntent | null;
+  presetExpansion: PresetExpansion | null;
+  constraints: PlanConstraints;
+  sampling: PlanSampling;
+  intentDefaults: { phraseGapQuarter: number };
+}
+
+interface GestureSpec {
+  type: "hairpin";
+  fromNote: NoteFingerprint;
+  toNote: NoteFingerprint;
+  parameter: ExpressionParameter;
+  amount: number;
+  peakPosition?: number;
+}
+
+interface GestureMeta {
+  source: string;
+  gestureId: string;
+  reasons: string[];
+  confidence?: { score: number; kind: "heuristic_score"; calibrated: false };
+}
+
+interface InstantiatedGesture extends GestureMeta {
+  type: "hairpin";
+  parameter: ExpressionParameter;
+  merge: "delta";
+  notes: ExpressionFingerprint[];
+  spanFromBlick: number;
+  spanToBlick: number;
+  params: { amount: number; peakPosition: number; unit: string };
+  evaluate(blick: number): number;
+  samplePositions(): number[];
+  surfaceWarning?: Warning;
+}
+
+interface IntentCandidate {
+  source: string;
+  confidenceScore: number;
+  reasons: string[];
+  spec: GestureSpec;
+  sequence: number;
+}
+
+type CandidatePush = (
+  source: string,
+  confidenceScore: number,
+  reasons: string[],
+  spec: GestureSpec
+) => void;
+
+interface CurvePoint {
+  blick: number;
+  value: number;
+}
+
+interface CompiledOperation {
+  parameter: ExpressionParameter;
+  writeSurface: "automation";
+  unit: string;
+  baselineValue: number;
+  mode: "replace";
+  range: {
+    coordinate: "absolute";
+    fromBlick: number;
+    toBlick: number;
+    localFromBlick: number;
+    localToBlick: number;
+  };
+  points: CurvePoint[];
+  stats: { min: number; max: number; meanAbsDelta: number };
+  clampedCount: number;
+  fromGestures: string[];
+}
+
+interface CompiledPlan {
+  operations: CompiledOperation[];
+  totalPoints: number;
+}
+
+interface PlannerResponse extends Record<string, unknown> {
+  gestures?: unknown;
+  operations?: unknown;
+}
+
+interface PlanDetail {
+  artifactStore: ArtifactStore | null;
+  sessionId: string | null;
+  sourceEpoch: number;
+  planId: string;
+  gestures: unknown[];
+  operations: unknown[];
+}
+
+interface ExpressionPlanServiceOptions {
+  store?: SnapshotStore;
+  now?: () => number;
+  artifactStore?: ArtifactStore | null;
+  sessionId?: string | null;
+}
+
 export class ExpressionPlanService {
-  constructor({ store, now = () => Date.now(), artifactStore = null, sessionId = null } = {}) {
+  readonly store: SnapshotStore;
+  readonly now: () => number;
+  readonly artifactStore: ArtifactStore | null;
+  readonly sessionId: string | null;
+
+  constructor({
+    store,
+    now = () => Date.now(),
+    artifactStore = null,
+    sessionId = null,
+  }: ExpressionPlanServiceOptions = {}) {
     if (!store) throw new Error("ExpressionPlanService requires the shared SnapshotStore");
     this.store = store;
     this.now = now;
@@ -139,7 +379,7 @@ export class ExpressionPlanService {
     this.sessionId = sessionId;
   }
 
-  async plan(request = {}) {
+  async plan(request: unknown = {}) {
     const timer = new ServiceTiming({
       now: this.now,
       phaseNames: ["loadMs", "buildMs", "compileMs"],
@@ -147,7 +387,7 @@ export class ExpressionPlanService {
     const input = normalizePlanRequest(request);
     // 纯内存服务：不进入协调器；coordinatorQueueMs/operationMs 恒 0，如实报告。
     timer.requestCoordinator();
-    const warnings = [];
+    const warnings: Warning[] = [];
     const loaded = await timer.measure("loadMs", async () =>
       resolvePlanSource(this.store, input)
     );
@@ -166,7 +406,7 @@ export class ExpressionPlanService {
 // 身份解析统一走 scope-source（§3.5）：Context/Occurrence/Note index 的校验与错误形状
 // 只有一处实现。本函数余下的部分是 planner **自己的派生层**——absOnsetBlick、
 // targetSemitone、乐句语义都不属于身份，因此留在这里。
-function resolvePlanSource(store, input) {
+function resolvePlanSource(store: SnapshotStore, input: PlanInput): PlanLoaded {
   const stored = store.get(input.contextId);
   if (!stored) {
     throw unknownContextError(store, input.contextId);
@@ -177,12 +417,13 @@ function resolvePlanSource(store, input) {
       'sv_plan_expression needs a range context from sv_snapshot_range with include ["notes"]'
     );
   }
+  const rangeStored = stored as ExpressionStored;
   const scope = resolveMutationScope({
-    source: { kind: "snapshot", stored },
+    source: { kind: "snapshot", stored: rangeStored },
     occurrence: input.occurrence,
   });
-  const occurrence = scope.occurrence;
-  const quarterBlick = stored.context.quarterBlick;
+  const occurrence = scope.occurrence as ExpressionOccurrence;
+  const quarterBlick = rangeStored.context.quarterBlick;
   if (!Number.isSafeInteger(quarterBlick) || quarterBlick <= 0) {
     throw codedError("INVALID_CONTEXT", "context is missing a usable SV.QUARTER timebase");
   }
@@ -205,7 +446,7 @@ function resolvePlanSource(store, input) {
   const noteByFingerprint = new Map(notes.map((note) => [note.fingerprint, note]));
   const semantics = analyzeVocalEventSequence(notes);
   return {
-    stored,
+    stored: rangeStored,
     scope,
     occurrence,
     notes,
@@ -213,14 +454,18 @@ function resolvePlanSource(store, input) {
     semanticEvents: semantics.events,
     semanticIssues: semantics.issues,
     quarterBlick,
-    tempoMarks: stored.context.tempoMarks ?? [],
+    tempoMarks: rangeStored.context.tempoMarks ?? [],
     timeOffsetBlick: timeOffset,
   };
 }
 
 // 展开层已经保证 fingerprint 来自本 Context，因此这里查不到只可能是内部布线错误
 // （派生视图与 scope 不同源），不是调用方的输入问题。
-function requireNote(loaded, fingerprint, label) {
+function requireNote(
+  loaded: PlanLoaded,
+  fingerprint: NoteFingerprint,
+  label: string
+): ExpressionNote {
   const note = loaded.noteByFingerprint.get(fingerprint);
   if (!note) {
     throw codedError(
@@ -231,9 +476,27 @@ function requireNote(loaded, fingerprint, label) {
   return note;
 }
 
+function requireSemanticNote(
+  loaded: PlanLoaded,
+  value: Record<string, unknown>
+): ExpressionNote {
+  const note = loaded.notes.find((candidate) => candidate === value);
+  if (!note) {
+    throw codedError(
+      "INTERNAL_ERROR",
+      "vocal event semantics returned a note outside the planner's derived view"
+    );
+  }
+  return note;
+}
+
 // ---------- 表现手法构建 ----------
 
-function buildGestures(loaded, input, warnings) {
+function buildGestures(
+  loaded: PlanLoaded,
+  input: PlanInput,
+  warnings: Warning[]
+): InstantiatedGesture[] {
   // 先展开 grouped 请求：展开层把紧凑引用解析成 Context 内被冻结的 fingerprint 引用，
   // 并固定展开顺序（请求顺序 → Note 顺序 → 参数白名单顺序）。planner 从这里开始
   // 只见 canonical gesture，不再关心外部写法（§3.4 / §3.5）。
@@ -250,12 +513,13 @@ function buildGestures(loaded, input, warnings) {
       reasons: [],
     })
   );
-  if ((input.presetExpansion?.overriddenFields?.length ?? 0) > 0) {
+  const presetExpansion = input.presetExpansion;
+  if ((presetExpansion?.overriddenFields.length ?? 0) > 0) {
     appendWarningOnce(warnings, {
       code: "PRESET_FIELD_OVERRIDDEN",
-      message: `explicit intent field(s) ${input.presetExpansion.overriddenFields
+      message: `explicit intent field(s) ${presetExpansion?.overriddenFields
         .map((item) => item.field)
-        .join(", ")} override the ${input.presetExpansion.preset} preset's values; see presetExpansion.overriddenFields.`,
+        .join(", ")} override the ${presetExpansion?.preset} preset's values; see presetExpansion.overriddenFields.`,
     });
   }
   const derived = input.intent
@@ -285,14 +549,24 @@ function buildGestures(loaded, input, warnings) {
 }
 
 // 把一个显式或由意图派生的表现手法请求绑定到音符跨度，生成连续求值函数与采样位置。
-function instantiateGesture(gesture, loaded, input, meta) {
+function instantiateGesture(
+  gesture: GestureSpec,
+  loaded: PlanLoaded,
+  input: PlanInput,
+  meta: GestureMeta
+): InstantiatedGesture {
   if (gesture.type !== "hairpin") {
     throw codedError("INVALID_ARGUMENTS", "plan_expression supports hairpin only");
   }
   return instantiateHairpin(gesture, loaded, input, meta);
 }
 
-function instantiateHairpin(gesture, loaded, input, meta) {
+function instantiateHairpin(
+  gesture: GestureSpec,
+  loaded: PlanLoaded,
+  input: PlanInput,
+  meta: GestureMeta
+): InstantiatedGesture {
   const fromNote = requireNote(loaded, gesture.fromNote, `${meta.gestureId}.fromNote`);
   const toNote = requireNote(loaded, gesture.toNote, `${meta.gestureId}.toNote`);
   if (toNote.absEndBlick <= fromNote.absOnsetBlick) {
@@ -335,13 +609,19 @@ function instantiateHairpin(gesture, loaded, input, meta) {
 
 // ---------- 意图薄映射（全部 heuristic） ----------
 
-function deriveIntentGestures(loaded, input, explicitGestures, warnings) {
+function deriveIntentGestures(
+  loaded: PlanLoaded,
+  input: PlanInput,
+  explicitGestures: InstantiatedGesture[],
+  warnings: Warning[]
+): InstantiatedGesture[] {
   const intent = input.intent;
+  if (!intent) return [];
   const quarter = loaded.quarterBlick;
   // 意图派生只使用状态机认可的旋律事件；显式 gesture 仍尊重调用者点名，不受此处过滤。
   const melodicNotes = loaded.semanticEvents
     .filter((event) => event.melodicEligible)
-    .map((event) => event.note);
+    .map((event) => requireSemanticNote(loaded, event.note));
   for (const issue of loaded.semanticIssues) {
     warnings.push({ ...issue });
   }
@@ -366,9 +646,9 @@ function deriveIntentGestures(loaded, input, explicitGestures, warnings) {
     });
   }
   const phrases = segmentPhrases(melodicNotes, quartersToBlick(input.intentDefaults.phraseGapQuarter, quarter));
-  const candidates = [];
+  const candidates: IntentCandidate[] = [];
   let sequence = 0;
-  const push = (source, confidenceScore, reasons, spec) => {
+  const push: CandidatePush = (source, confidenceScore, reasons, spec) => {
     candidates.push({ source, confidenceScore, reasons, spec, sequence: sequence++ });
   };
 
@@ -519,7 +799,7 @@ function deriveIntentGestures(loaded, input, explicitGestures, warnings) {
       // 意图候选只是建议：放不下（太短/不相邻/tempo 缺失）就静默跳过，不让整个计划失败。
       if (
         !["VIBRATO_SPAN_TOO_SHORT", "CONSTRAINT_VIOLATION", "PORTAMENTO_NOT_ADJACENT", "TEMPO_MAP_MISSING"].includes(
-          error?.code
+          isRecord(error) && typeof error.code === "string" ? error.code : ""
         )
       ) {
         throw error;
@@ -537,7 +817,10 @@ function deriveIntentGestures(loaded, input, explicitGestures, warnings) {
 }
 
 // 情绪/段落修饰只作用于意图派生的候选，显式表现手法保持用户原话。
-function applyIntentModifiers(candidates, intent) {
+function applyIntentModifiers(
+  candidates: IntentCandidate[],
+  intent: ExpressionIntent
+): void {
   for (const candidate of candidates) {
     const spec = candidate.spec;
     if (intent.emotion === "cool_anger") {
@@ -559,7 +842,11 @@ function applyIntentModifiers(candidates, intent) {
         candidate.reasons.push("tender: more breath");
       }
     }
-    if (["chorus", "prechorus"].includes(intent.section) && spec.type === "hairpin" && spec.parameter === "loudness") {
+    if (
+      (intent.section === "chorus" || intent.section === "prechorus")
+      && spec.type === "hairpin"
+      && spec.parameter === "loudness"
+    ) {
       spec.amount += 1;
       candidate.reasons.push(`${intent.section}: stronger dynamic arc`);
     }
@@ -573,8 +860,18 @@ function applyIntentModifiers(candidates, intent) {
 // section/emotion 单独出现（无 genre/technique 候选）时的基线表现方案。均为低置信启发式演唱表现曲线：
 // section 负责逐乐句的动态弧（loudness），emotion 负责其特征色（cool_anger→tension，tender→breathiness）；
 // 仅当没有 section 提供 loudness 时，emotion 才另补一条柔和的 loudness 弧，避免同一乐句叠两条 loudness。
-function seedIntentBaselines(intent, phrases, push) {
-  const hairpin = (from, to, parameter, amount, peakPosition) => ({
+function seedIntentBaselines(
+  intent: ExpressionIntent,
+  phrases: ExpressionPhrase[],
+  push: CandidatePush
+): void {
+  const hairpin = (
+    from: ExpressionNote,
+    to: ExpressionNote,
+    parameter: ExpressionParameter,
+    amount: number,
+    peakPosition: number
+  ): GestureSpec => ({
     type: "hairpin",
     fromNote: from.fingerprint,
     toNote: to.fingerprint,
@@ -582,7 +879,9 @@ function seedIntentBaselines(intent, phrases, push) {
     amount,
     peakPosition,
   });
-  const sectionLoudness = {
+  const sectionLoudness: Partial<
+    Record<IntentSection, { amount: number; peak: number }>
+  > = {
     chorus: { amount: 3, peak: 0.65 },
     prechorus: { amount: 2, peak: 0.7 },
     verse: { amount: 0.8, peak: 0.5 },
@@ -591,7 +890,7 @@ function seedIntentBaselines(intent, phrases, push) {
   for (const phrase of phrases) {
     const first = phrase.notes[0];
     const last = phrase.notes[phrase.notes.length - 1];
-    const section = sectionLoudness[intent.section];
+    const section = intent.section === undefined ? undefined : sectionLoudness[intent.section];
     if (section) {
       push(
         `intent:section:${intent.section}`,
@@ -634,9 +933,12 @@ function seedIntentBaselines(intent, phrases, push) {
   }
 }
 
-function candidateSpanBounds(spec, loaded) {
+function candidateSpanBounds(
+  spec: GestureSpec,
+  loaded: PlanLoaded
+): { from: number; to: number } {
   // intent 派生的 spec 与展开层输出同形：身份是 fingerprint 引用。
-  const references = [spec.note, spec.fromNote, spec.toNote].filter(Boolean);
+  const references = [spec.fromNote, spec.toNote];
   const notes = references.map((reference) =>
     requireNote(loaded, reference, "intent candidate")
   );
@@ -647,24 +949,30 @@ function candidateSpanBounds(spec, loaded) {
 }
 
 // 兼容既有内部导入；实际语义由共享分类器按 V2 官方精确写法判定。
-export function isBreathLyrics(lyrics) {
+export function isBreathLyrics(lyrics: unknown): boolean {
   return isBreathEventLyrics(lyrics);
 }
 
 // ---------- 编译：采样、合并、clamp、预算 ----------
 
-function compileOperations(gestures, loaded, input, warnings) {
-  const byParameter = new Map();
+function compileOperations(
+  gestures: InstantiatedGesture[],
+  loaded: PlanLoaded,
+  input: PlanInput,
+  warnings: Warning[]
+): CompiledPlan {
+  const byParameter = new Map<ExpressionParameter, InstantiatedGesture[]>();
   for (const gesture of gestures) {
     const list = byParameter.get(gesture.parameter) ?? [];
     list.push(gesture);
     byParameter.set(gesture.parameter, list);
     if (gesture.surfaceWarning) appendWarningOnce(warnings, gesture.surfaceWarning);
   }
-  const operations = [];
+  const operations: CompiledOperation[] = [];
   const guardBlick = Math.max(1, Math.floor(loaded.quarterBlick / 32));
   for (const parameter of [...byParameter.keys()].sort()) {
     const parameterGestures = byParameter.get(parameter);
+    if (!parameterGestures) continue;
     const info = PARAMETER_INFO[parameter];
     for (const cluster of clusterBySpanOverlap(parameterGestures)) {
       operations.push(
@@ -695,8 +1003,8 @@ function compileOperations(gestures, loaded, input, warnings) {
   return { operations, totalPoints };
 }
 
-function assertDisjointCompiledRanges(operations) {
-  const previousByParameter = new Map();
+function assertDisjointCompiledRanges(operations: CompiledOperation[]): void {
+  const previousByParameter = new Map<ExpressionParameter, CompiledOperation>();
   for (const operation of operations) {
     const previous = previousByParameter.get(operation.parameter);
     if (previous && operation.range.fromBlick <= previous.range.toBlick) {
@@ -715,10 +1023,12 @@ function assertDisjointCompiledRanges(operations) {
   }
 }
 
-function clusterBySpanOverlap(gestures) {
+function clusterBySpanOverlap(
+  gestures: InstantiatedGesture[]
+): InstantiatedGesture[][] {
   const sorted = [...gestures].sort((left, right) => left.spanFromBlick - right.spanFromBlick);
-  const clusters = [];
-  let current = null;
+  const clusters: InstantiatedGesture[][] = [];
+  let current: InstantiatedGesture[] | null = null;
   let currentEnd = -Infinity;
   for (const gesture of sorted) {
     if (!current || gesture.spanFromBlick > currentEnd) {
@@ -733,8 +1043,16 @@ function clusterBySpanOverlap(gestures) {
   return clusters;
 }
 
-function compileCluster(cluster, parameter, info, loaded, input, guardBlick, warnings) {
-  const positions = new Set();
+function compileCluster(
+  cluster: InstantiatedGesture[],
+  parameter: ExpressionParameter,
+  info: ParameterInfo,
+  loaded: PlanLoaded,
+  input: PlanInput,
+  guardBlick: number,
+  warnings: Warning[]
+): CompiledOperation {
+  const positions = new Set<number>();
   for (const gesture of cluster) {
     for (const position of gesture.samplePositions()) positions.add(position);
   }
@@ -803,7 +1121,10 @@ function compileCluster(cluster, parameter, info, loaded, input, guardBlick, war
   };
 }
 
-function constraintLimitFor(parameter, constraints) {
+function constraintLimitFor(
+  parameter: ExpressionParameter,
+  constraints: PlanConstraints
+): number | null {
   switch (parameter) {
     case "loudness":
       return constraints.maxAbsLoudnessDeltaDb;
@@ -816,7 +1137,11 @@ function constraintLimitFor(parameter, constraints) {
   }
 }
 
-function clampValue(value, info, deltaLimit) {
+function clampValue(
+  value: number,
+  info: ParameterInfo,
+  deltaLimit: number | null
+): number {
   let result = value;
   if (deltaLimit !== null) {
     result = Math.max(-deltaLimit, Math.min(deltaLimit, result));
@@ -826,7 +1151,16 @@ function clampValue(value, info, deltaLimit) {
 
 // ---------- 响应组装 ----------
 
-function buildPlanResponse(loaded, input, gestures, compiled, warnings, timings, artifactStore, sessionId) {
+function buildPlanResponse(
+  loaded: PlanLoaded,
+  input: PlanInput,
+  gestures: InstantiatedGesture[],
+  compiled: CompiledPlan,
+  warnings: Warning[],
+  timings: ServiceTimings,
+  artifactStore: ArtifactStore | null,
+  sessionId: string | null
+): PlannerResponse {
   const sharedTargetOccurrences = loaded.occurrence.sharedTargetOccurrences ?? [];
   const requiresSharedTargetConfirmation = sharedTargetOccurrences.length > 1;
   const target = {
@@ -847,8 +1181,8 @@ function buildPlanResponse(loaded, input, gestures, compiled, warnings, timings,
   // gesture 持有的就是 Context 里那份被冻结的 fingerprint 引用，因此这里不再需要
   // 「先拼字符串 ID、再查回 fingerprint」那一圈——去重直接用对象身份（§3.2 结尾）。
   const gestureById = new Map(gestures.map((gesture) => [gesture.gestureId, gesture]));
-  const expectedNotesFor = (operations) => {
-    const referenced = new Set();
+  const expectedNotesFor = (operations: CompiledOperation[]): NoteFingerprintRecord[] => {
+    const referenced = new Set<ExpressionFingerprint>();
     for (const operation of operations) {
       for (const gestureId of operation.fromGestures) {
         for (const fingerprint of gestureById.get(gestureId)?.notes ?? []) {
@@ -856,7 +1190,7 @@ function buildPlanResponse(loaded, input, gestures, compiled, warnings, timings,
         }
       }
     }
-    const notes = [];
+    const notes: NoteFingerprintRecord[] = [];
     for (const fingerprint of referenced) {
       notes.push(projectNoteFingerprint(fingerprint));
     }
@@ -864,7 +1198,7 @@ function buildPlanResponse(loaded, input, gestures, compiled, warnings, timings,
     notes.sort((left, right) => left.indexInGroup - right.indexInGroup);
     return notes;
   };
-  const curveOf = (operation) => ({
+  const curveOf = (operation: CompiledOperation) => ({
     parameter: operation.parameter,
     mode: operation.mode,
     range: {
@@ -1059,7 +1393,11 @@ function buildPlanResponse(loaded, input, gestures, compiled, warnings, timings,
 //
 // Artifact 是**按需**封存的：小计划继续内联，一个 artifact 都不占。无条件预封存会白白
 // 消耗 ArtifactStore 配额（并可能挤掉真正需要的 plan artifact）。
-function applyPlanByteBudget(response, warnings, detail) {
+function applyPlanByteBudget(
+  response: PlannerResponse,
+  warnings: Warning[],
+  detail: PlanDetail
+): PlannerResponse {
   const size = Buffer.byteLength(JSON.stringify(response), "utf8");
   if (size <= INLINE_PLAN_DETAIL_MAX_BYTES) return response;
   const { artifactStore, sessionId, sourceEpoch, planId, gestures, operations } = detail;
@@ -1078,7 +1416,9 @@ function applyPlanByteBudget(response, warnings, detail) {
   } catch (error) {
     warnings.push({
       code: "ARTIFACT_SEAL_FAILED",
-      message: `Failed to seal expression plan detail artifact: ${error.message}`,
+      message: `Failed to seal expression plan detail artifact: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
     });
   }
   // 封存失败时不裁剪：那会把明细**删掉**而不是移走，调用方再也拿不到它。
@@ -1096,7 +1436,7 @@ function applyPlanByteBudget(response, warnings, detail) {
 
 // ---------- 请求校验 ----------
 
-function normalizePlanRequest(request) {
+function normalizePlanRequest(request: unknown): PlanInput {
   if (!isRecord(request)) throw codedError("INVALID_ARGUMENTS", "request must be an object");
   assertKnownKeys(
     request,
@@ -1108,9 +1448,10 @@ function normalizePlanRequest(request) {
   }
   // occurrence 是 Context 内的 0-based ordinal（§3.1）。校验留给 scope-source，
   // 这里只拦非整数——那是形状错误而不是范围错误。
+  const occurrence = request.occurrence;
   if (
-    request.occurrence !== undefined &&
-    (!Number.isSafeInteger(request.occurrence) || request.occurrence < 0)
+    occurrence !== undefined &&
+    (typeof occurrence !== "number" || !Number.isSafeInteger(occurrence) || occurrence < 0)
   ) {
     throw codedError("INVALID_ARGUMENTS", "occurrence must be a non-negative safe integer");
   }
@@ -1141,7 +1482,7 @@ function normalizePlanRequest(request) {
   const sampling = normalizeSampling(request.sampling);
   return {
     contextId: request.contextId,
-    occurrence: request.occurrence,
+    occurrence,
     gestures,
     intent,
     presetExpansion,
@@ -1151,32 +1492,37 @@ function normalizePlanRequest(request) {
   };
 }
 
-function normalizeIntent(value) {
+function normalizeIntent(value: unknown): {
+  intent: ExpressionIntent | null;
+  presetExpansion: PresetExpansion | null;
+} {
   if (value === undefined) return { intent: null, presetExpansion: null };
   if (!isRecord(value)) throw codedError("INVALID_ARGUMENTS", "intent must be an object");
   assertKnownKeys(value, ["preset", "genre", "section", "emotion", "technique"], "intent");
   // preset 展开为普通 intent 字段的常量默认值：用户显式传的同名字段覆盖 preset 值
   //（覆盖情况在 presetExpansion.overriddenFields 中回显，deriveIntentGestures 发警告）。
-  let preset = null;
+  let presetName: IntentPresetName | null = null;
+  let preset: IntentPreset | null = null;
   if (value.preset !== undefined) {
-    if (!Object.hasOwn(INTENT_PRESETS, value.preset)) {
+    if (!isIntentPresetName(value.preset)) {
       throw codedError(
         "INVALID_ARGUMENTS",
         `intent.preset must be one of ${Object.keys(INTENT_PRESETS).join(", ")}`
       );
     }
-    preset = INTENT_PRESETS[value.preset];
+    presetName = value.preset;
+    preset = INTENT_PRESETS[presetName] as IntentPreset;
   }
   checkEnum(value.genre, INTENT_GENRES, "intent.genre");
   checkEnum(value.section, INTENT_SECTIONS, "intent.section");
   checkEnum(value.emotion, INTENT_EMOTIONS, "intent.emotion");
-  let technique;
+  let technique: IntentTechnique[] | undefined;
   if (value.technique !== undefined) {
     if (
-      !Array.isArray(value.technique) ||
-      value.technique.length > INTENT_TECHNIQUES.length ||
-      !value.technique.every((item) => INTENT_TECHNIQUES.includes(item)) ||
-      new Set(value.technique).size !== value.technique.length
+      !Array.isArray(value.technique)
+      || value.technique.length > INTENT_TECHNIQUES.length
+      || !value.technique.every(isIntentTechnique)
+      || new Set(value.technique).size !== value.technique.length
     ) {
       throw codedError(
         "INVALID_ARGUMENTS",
@@ -1186,39 +1532,66 @@ function normalizeIntent(value) {
     technique = [...value.technique];
   }
   if (
-    preset === null &&
-    value.genre === undefined &&
-    value.section === undefined &&
-    value.emotion === undefined &&
-    (technique === undefined || technique.length === 0)
+    preset === null
+    && value.genre === undefined
+    && value.section === undefined
+    && value.emotion === undefined
+    && (technique === undefined || technique.length === 0)
   ) {
     throw codedError("INVALID_ARGUMENTS", "intent must contain at least one field");
   }
-  if (preset === null) {
-    return {
-      intent: { genre: value.genre, section: value.section, emotion: value.emotion, technique },
-      presetExpansion: null,
-    };
+  const merged: IntentFields = {
+    genre: value.genre,
+    section: value.section,
+    emotion: value.emotion,
+    technique,
+  };
+  if (preset === null || presetName === null) {
+    return { intent: merged, presetExpansion: null };
   }
-  const expandedFields = {};
-  const overriddenFields = [];
-  const merged = { genre: value.genre, section: value.section, emotion: value.emotion, technique };
-  for (const [field, presetValue] of Object.entries(preset.intent)) {
-    if (merged[field] === undefined) {
-      merged[field] = Array.isArray(presetValue) ? [...presetValue] : presetValue;
-      expandedFields[field] = presetValue;
+  const expandedFields: Partial<IntentFields> = {};
+  const overriddenFields: PresetExpansion["overriddenFields"] = [];
+  if (preset.intent.genre !== undefined) {
+    if (merged.genre === undefined) {
+      merged.genre = preset.intent.genre;
+      expandedFields.genre = preset.intent.genre;
     } else {
-      overriddenFields.push({ field, presetValue, userValue: merged[field] });
+      overriddenFields.push({ field: "genre", presetValue: preset.intent.genre, userValue: merged.genre });
+    }
+  }
+  if (preset.intent.section !== undefined) {
+    if (merged.section === undefined) {
+      merged.section = preset.intent.section;
+      expandedFields.section = preset.intent.section;
+    } else {
+      overriddenFields.push({ field: "section", presetValue: preset.intent.section, userValue: merged.section });
+    }
+  }
+  if (preset.intent.emotion !== undefined) {
+    if (merged.emotion === undefined) {
+      merged.emotion = preset.intent.emotion;
+      expandedFields.emotion = preset.intent.emotion;
+    } else {
+      overriddenFields.push({ field: "emotion", presetValue: preset.intent.emotion, userValue: merged.emotion });
+    }
+  }
+  if (preset.intent.technique !== undefined) {
+    const presetTechnique = [...preset.intent.technique];
+    if (merged.technique === undefined) {
+      merged.technique = presetTechnique;
+      expandedFields.technique = presetTechnique;
+    } else {
+      overriddenFields.push({ field: "technique", presetValue: preset.intent.technique, userValue: merged.technique });
     }
   }
   return {
     intent: {
       ...merged,
       pitchTechniqueGuidance: preset.pitchTechniqueGuidance === true,
-      presetName: value.preset,
+      presetName,
     },
     presetExpansion: {
-      preset: value.preset,
+      preset: presetName,
       expandedFields,
       overriddenFields,
       constraintDefaults: preset.constraintDefaults,
@@ -1228,7 +1601,10 @@ function normalizeIntent(value) {
   };
 }
 
-function normalizeConstraints(value, presetDefaults = null) {
+function normalizeConstraints(
+  value: unknown,
+  presetDefaults: Partial<PlanConstraints> | null = null
+): PlanConstraints {
   // preset 只调低默认值；用户显式传的 constraints 永远优先。
   const defaults = { ...EXPRESSION_PLAN_DEFAULTS.constraints, ...(presetDefaults ?? {}) };
   if (value === undefined) return { ...defaults };
@@ -1275,7 +1651,7 @@ function normalizeConstraints(value, presetDefaults = null) {
   };
 }
 
-function normalizeSampling(value) {
+function normalizeSampling(value: unknown): PlanSampling {
   const defaults = EXPRESSION_PLAN_DEFAULTS.sampling;
   if (value === undefined) return { ...defaults };
   if (!isRecord(value)) throw codedError("INVALID_ARGUMENTS", "sampling must be an object");
@@ -1293,21 +1669,25 @@ function normalizeSampling(value) {
 
 // ---------- 小工具 ----------
 
-function quartersToBlick(quarters, quarterBlick) {
+function quartersToBlick(quarters: number, quarterBlick: number): number {
   return Math.max(1, Math.round(quarters * quarterBlick));
 }
 
-function blickToQuarters(blick, quarterBlick) {
+function blickToQuarters(blick: number, quarterBlick: number): number {
   return blick / quarterBlick;
 }
 
-function sampleCount(lengthBlick, quarterBlick, sampling) {
+function sampleCount(
+  lengthBlick: number,
+  quarterBlick: number,
+  sampling: PlanSampling
+): number {
   return Math.max(4, Math.ceil((lengthBlick / quarterBlick) * sampling.pointsPerQuarter) + 1);
 }
 
-function linearPositions(fromBlick, toBlick, count) {
+function linearPositions(fromBlick: number, toBlick: number, count: number): number[] {
   if (toBlick <= fromBlick) return [fromBlick];
-  const positions = [];
+  const positions: number[] = [];
   const steps = Math.max(1, count - 1);
   for (let index = 0; index <= steps; index += 1) {
     positions.push(Math.round(fromBlick + ((toBlick - fromBlick) * index) / steps));
@@ -1315,24 +1695,42 @@ function linearPositions(fromBlick, toBlick, count) {
   return positions;
 }
 
-function smoothstep(u) {
+function smoothstep(u: number): number {
   return u * u * (3 - 2 * u);
 }
 
-function clamp01(value) {
+function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
-function checkNumber(value, minimum, maximum, label) {
+function checkNumber(
+  value: unknown,
+  minimum: number,
+  maximum: number,
+  label: string
+): void {
   if (value === undefined) return;
-  if (!Number.isFinite(value) || value < minimum || value > maximum) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < minimum || value > maximum) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be a number between ${minimum} and ${maximum}`);
   }
 }
 
-function checkEnum(value, allowed, label) {
+function isIntentPresetName(value: unknown): value is IntentPresetName {
+  return typeof value === "string" && Object.hasOwn(INTENT_PRESETS, value);
+}
+
+function isIntentTechnique(value: unknown): value is IntentTechnique {
+  return typeof value === "string"
+    && INTENT_TECHNIQUES.some((candidate) => candidate === value);
+}
+
+function checkEnum<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  label: string
+): asserts value is T | undefined {
   if (value === undefined) return;
-  if (!allowed.includes(value)) {
+  if (typeof value !== "string" || !allowed.some((candidate) => candidate === value)) {
     throw codedError("INVALID_ARGUMENTS", `${label} must be one of ${allowed.join(", ")}`);
   }
 }
