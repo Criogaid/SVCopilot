@@ -21,7 +21,7 @@
  * @param {unknown} value
  * @returns {boolean}
  */
-export function isRecord(value) {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
@@ -32,7 +32,7 @@ export function isRecord(value) {
  * @param {unknown} value
  * @returns {boolean}
  */
-export function isPlainRecord(value) {
+export function isPlainRecord(value: unknown): value is Record<string, unknown> {
   if (!isRecord(value)) return false;
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;

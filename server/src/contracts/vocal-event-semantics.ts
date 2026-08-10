@@ -1,4 +1,49 @@
-const OFFICIAL_SPECIAL_EVIDENCE = Object.freeze({
+type SpecialVocalRole =
+  | "syllable_continuation"
+  | "phonation_continuation"
+  | "breath_event"
+  | "glottal_onset";
+type VocalRole = SpecialVocalRole | "lexical_head" | "unknown_special";
+type VocalNote = Record<string, unknown>;
+
+type VocalEventClassification = {
+  rawLyrics: string;
+  role: VocalRole;
+  confidence: "official" | "heuristic";
+  melodicEligibleByDefault: boolean;
+  consumesLyricUnit: boolean;
+  closesLexicalChain: boolean;
+  phonemeFeatures: string[];
+  evidenceCode: string;
+  warnings: Array<{ code: string; message: string }>;
+};
+
+type VocalEvent = {
+  note: VocalNote;
+  onsetBlick: number;
+  endBlick: number;
+  semanticRole: VocalRole;
+  semanticEvidence: string;
+  classification: VocalEventClassification;
+  melodicEligible: boolean;
+  continuationValid: boolean | null;
+  chainHeadNote: VocalNote | null;
+  syllableOrdinal: number | null;
+};
+
+type VocalSequenceIssue = {
+  code: string;
+  severity: string;
+  notes: VocalNote[];
+  semanticRole: VocalRole;
+  lyrics: string;
+  startBlick: number;
+  message: string;
+  gapBlick?: number;
+  overlapBlick?: number;
+};
+
+const OFFICIAL_SPECIAL_EVIDENCE: Readonly<Record<SpecialVocalRole, string>> = Object.freeze({
   syllable_continuation: "official_documented_special_lyric_plus",
   phonation_continuation: "official_documented_special_lyric_minus",
   breath_event: "official_documented_special_lyric_br",
@@ -7,13 +52,15 @@ const OFFICIAL_SPECIAL_EVIDENCE = Object.freeze({
 
 const SUSPICIOUS_VARIANTS = new Set(["＋", "－", "’", "‘"]);
 
-export function classifyVocalEvent(input = {}) {
+export function classifyVocalEvent(
+  input: { lyrics?: unknown; phonemes?: unknown } = {}
+): VocalEventClassification {
   const rawLyrics = typeof input.lyrics === "string" ? input.lyrics : "";
   const phonemeFeatures = classifyPhonemeFeatures(input.phonemes);
-  const warnings = [];
+  const warnings: Array<{ code: string; message: string }> = [];
 
-  let role = "lexical_head";
-  let confidence = "official";
+  let role: VocalRole = "lexical_head";
+  let confidence: "official" | "heuristic" = "official";
   let melodicEligibleByDefault = true;
   let consumesLyricUnit = true;
   let closesLexicalChain = false;
@@ -71,7 +118,10 @@ export function classifyVocalEvent(input = {}) {
   };
 }
 
-export function analyzeVocalEventSequence(notes = []) {
+export function analyzeVocalEventSequence(notes: VocalNote[] = []): {
+  events: VocalEvent[];
+  issues: VocalSequenceIssue[];
+} {
   const ordered = notes
     .map((note, originalIndex) => ({
       note,
@@ -84,19 +134,19 @@ export function analyzeVocalEventSequence(notes = []) {
         left.onsetBlick - right.onsetBlick || left.originalIndex - right.originalIndex
     );
 
-  const events = [];
-  const issues = [];
-  let activeLexicalHead = null;
+  const events: VocalEvent[] = [];
+  const issues: VocalSequenceIssue[] = [];
+  let activeLexicalHead: VocalEvent | null = null;
   let activePronunciation = false;
   let activeSyllableOrdinal = 0;
-  let previousChainEvent = null;
+  let previousChainEvent: VocalEvent | null = null;
 
   for (const item of ordered) {
     const classification = classifyVocalEvent({
       lyrics: item.note.lyrics,
       phonemes: item.note.phonemes,
     });
-    const event = {
+    const event: VocalEvent = {
       note: item.note,
       onsetBlick: item.onsetBlick,
       endBlick: item.onsetBlick + item.durationBlick,
@@ -179,9 +229,9 @@ export function analyzeVocalEventSequence(notes = []) {
   return { events, issues };
 }
 
-export function summarizeExcludedVocalEvents(events = []) {
+export function summarizeExcludedVocalEvents(events: VocalEvent[] = []) {
   const excluded = events.filter((event) => !event.melodicEligible);
-  const byRole = Object.create(null);
+  const byRole: Record<string, number> = Object.create(null);
   for (const event of excluded) {
     byRole[event.semanticRole] = (byRole[event.semanticRole] ?? 0) + 1;
   }
@@ -196,11 +246,15 @@ export function summarizeExcludedVocalEvents(events = []) {
   };
 }
 
-export function isBreathEventLyrics(lyrics) {
+export function isBreathEventLyrics(lyrics: unknown): boolean {
   return classifyVocalEvent({ lyrics }).role === "breath_event";
 }
 
-function appendChainSpacingIssue(issues, previous, current) {
+function appendChainSpacingIssue(
+  issues: VocalSequenceIssue[],
+  previous: VocalEvent | null,
+  current: VocalEvent
+): void {
   if (!previous) return;
   const gapBlick = current.onsetBlick - previous.endBlick;
   if (gapBlick > 0) {
@@ -233,7 +287,12 @@ function appendChainSpacingIssue(issues, previous, current) {
 // 本模块被 6 个 planner 共用，因此它刻意**不知道**身份长什么样——由调用方决定对外
 // 怎么表达（现在统一是组内 index）。曾经并存的 `noteIds` 字符串字段随最后一个
 // planner 迁移完成而删除。
-function sequenceIssue(code, severity, event, message) {
+function sequenceIssue(
+  code: string,
+  severity: string,
+  event: VocalEvent,
+  message: string
+): VocalSequenceIssue {
   return {
     code,
     severity,
@@ -245,7 +304,7 @@ function sequenceIssue(code, severity, event, message) {
   };
 }
 
-function classifyPhonemeFeatures(phonemes) {
+function classifyPhonemeFeatures(phonemes: unknown): string[] {
   const tokens = Array.isArray(phonemes)
     ? phonemes.flatMap((item) => (typeof item === "string" ? item.split(/\s+/) : []))
     : typeof phonemes === "string"
@@ -254,27 +313,31 @@ function classifyPhonemeFeatures(phonemes) {
   return tokens.includes("cl") ? ["glottal_phoneme"] : [];
 }
 
-function isSuspiciousVariant(rawLyrics) {
+function isSuspiciousVariant(rawLyrics: string): boolean {
   if (SUSPICIOUS_VARIANTS.has(rawLyrics)) return true;
   return rawLyrics !== "br" && rawLyrics.trim().toLowerCase() === "br";
 }
 
-function noteOnset(note, fallback) {
+function noteOnset(note: VocalNote, fallback: number): number {
   for (const value of [note.absOnsetBlick, note.localOnsetBlick, note.onsetBlick]) {
-    if (Number.isSafeInteger(value)) return value;
+    if (isSafeInteger(value)) return value;
   }
   return fallback;
 }
 
-function noteDuration(note) {
-  if (Number.isSafeInteger(note.durationBlick) && note.durationBlick >= 0) {
+function noteDuration(note: VocalNote): number {
+  if (isSafeInteger(note.durationBlick) && note.durationBlick >= 0) {
     return note.durationBlick;
   }
-  if (Number.isSafeInteger(note.absEndBlick) && Number.isSafeInteger(note.absOnsetBlick)) {
+  if (isSafeInteger(note.absEndBlick) && isSafeInteger(note.absOnsetBlick)) {
     return Math.max(0, note.absEndBlick - note.absOnsetBlick);
   }
-  if (Number.isSafeInteger(note.localEndBlick) && Number.isSafeInteger(note.localOnsetBlick)) {
+  if (isSafeInteger(note.localEndBlick) && isSafeInteger(note.localOnsetBlick)) {
     return Math.max(0, note.localEndBlick - note.localOnsetBlick);
   }
   return 0;
+}
+
+function isSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value);
 }

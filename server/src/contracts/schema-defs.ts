@@ -51,10 +51,10 @@ const SCHEMA_MAP_KEYS = new Set([
  * @param {object} schema
  * @returns {object}
  */
-export function dedupeSchema(schema) {
+export function dedupeSchema(schema: unknown): unknown {
   if (!isRecord(schema)) return schema;
 
-  const counts = new Map();
+  const counts = new Map<Record<string, unknown>, number>();
   countSchemaPositions(schema, counts);
   // 出现多次、够大、且不是根本身的 schema 节点才提取。
   const shared = [...counts.entries()]
@@ -63,21 +63,24 @@ export function dedupeSchema(schema) {
   if (shared.length === 0) return schema;
 
   // 名字按首次出现顺序稳定分配，保证同一份 schema 每次产出逐字节相同的结果。
-  const names = new Map();
+  const names = new Map<Record<string, unknown>, string>();
   for (const node of shared) names.set(node, `s${names.size}`);
 
-  const $defs = {};
+  const $defs: Record<string, unknown> = {};
   for (const [node, name] of names) {
     // $defs 条目自身是 schema 根：它内部的共享片段继续按 $ref 引用（支持嵌套共享），
     // 但不能把条目自己换成指向自己的 $ref。
     $defs[name] = rewriteSchema(node, names, true);
   }
-  return { ...rewriteSchema(schema, names, true), $defs };
+  return { ...(rewriteSchema(schema, names, true) as Record<string, unknown>), $defs };
 }
 
 // 只在 schema 位置计数。非 schema 位置（default/const/enum 等）整棵跳过，
 // 因为那里的对象是数据而不是约束。
-function countSchemaPositions(node, counts) {
+function countSchemaPositions(
+  node: unknown,
+  counts: Map<Record<string, unknown>, number>
+): void {
   if (!isRecord(node)) return;
   counts.set(node, (counts.get(node) ?? 0) + 1);
   for (const [key, value] of Object.entries(node)) {
@@ -93,10 +96,14 @@ function countSchemaPositions(node, counts) {
   }
 }
 
-function rewriteSchema(node, names, isRoot = false) {
+function rewriteSchema(
+  node: unknown,
+  names: Map<Record<string, unknown>, string>,
+  isRoot = false
+): unknown {
   if (!isRecord(node)) return node;
   if (!isRoot && names.has(node)) return { $ref: `#/$defs/${names.get(node)}` };
-  const out = {};
+  const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(node)) {
     if (SCHEMA_KEYS.has(key)) {
       out[key] = Array.isArray(value)
@@ -116,6 +123,6 @@ function rewriteSchema(node, names, isRoot = false) {
   return out;
 }
 
-function byteLength(value) {
+function byteLength(value: unknown): number {
   return Buffer.byteLength(JSON.stringify(value), "utf8");
 }

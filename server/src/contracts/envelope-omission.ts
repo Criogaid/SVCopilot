@@ -37,14 +37,14 @@ const ATTEMPT_GATED_FIELDS = Object.freeze(["verification", "rollback"]);
  * 空 `detail` 是「没有明细」，与「有明细但没读」不同：后者由 detail 引用本身表达
  * （artifact + expiresAt + totalBytes），前者应当整个消失。
  */
-function isEmptyDetail(value) {
+function isEmptyDetail(value: unknown): boolean {
   if (value === null || value === undefined) return true;
   if (Array.isArray(value)) return value.length === 0;
   if (isRecord(value)) return Object.keys(value).length === 0;
   return false;
 }
 
-function pruneDetailContainer(container) {
+function pruneDetailContainer(container: unknown): unknown {
   if (!isRecord(container)) return container;
   if (!Object.hasOwn(container, "detail")) return container;
   if (!isEmptyDetail(container.detail)) return container;
@@ -56,7 +56,7 @@ function pruneDetailContainer(container) {
  * 去掉一个 attempt-gated 容器里的 `attempted` 键。容器出现本身就是 attempted 的证据，
  * 因此键内再写一遍 true 是同义重复。
  */
-function stripAttemptedKey(container) {
+function stripAttemptedKey(container: unknown): unknown {
   if (!isRecord(container)) return container;
   if (container.attempted !== true) return container;
   const { attempted: _attempted, ...rest } = container;
@@ -69,13 +69,15 @@ function stripAttemptedKey(container) {
  * @param {object} envelope - 已完成 status 投影与 effects 补齐的根信封
  * @returns {object} 新对象；不修改入参（服务可能仍持有它做后续判断）
  */
-export function omitDerivableFields(envelope) {
+export function omitDerivableFields(
+  envelope: Record<string, unknown>
+): Record<string, unknown> {
   if (!isRecord(envelope)) return envelope;
   // 没有信封的 operation（sv_raw 的 handle 图、官方文档查询）直接透出宿主值：
   // 在那些形状上套用根信封的出现条件会删掉宿主自己的字段。
   if (typeof envelope.status !== "string") return envelope;
 
-  const pruned = {};
+  const pruned: Record<string, unknown> = {};
   for (const [field, value] of Object.entries(envelope)) {
     // 空 warnings：§10.2.1「非空时」。空数组与「没有警告」是同一件事。
     if (field === "warnings" && Array.isArray(value) && value.length === 0) continue;

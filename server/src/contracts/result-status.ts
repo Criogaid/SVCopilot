@@ -17,7 +17,27 @@ import { isRecord } from "./value-shape.js";
  *   by_code     —— 由 error.code 决定（如 HOST_TIMEOUT 可重放，INVALID_ARGUMENTS 不可）。
  *   forbidden   —— 绝不自动重试：宿主可能已有残留写入，重放会二次叠加。
  */
-export const RESULT_STATUS_MATRIX = Object.freeze({
+type ResultEffect = "verified" | "none" | "reverted" | "may_remain" | "unknown";
+type RetryPolicy = "never" | "recapture" | "by_code" | "forbidden";
+type ResultStatus =
+  | "succeeded"
+  | "no_change"
+  | "planned"
+  | "dry_run"
+  | "conflict"
+  | "failed"
+  | "rolled_back"
+  | "rollback_failed"
+  | "partial"
+  | "outcome_unknown";
+type ResultStatusEntry = {
+  effects: ResultEffect[];
+  isError: boolean;
+  retry: RetryPolicy;
+};
+type ResultEnvelope = Record<string, unknown>;
+
+export const RESULT_STATUS_MATRIX: Readonly<Record<ResultStatus, ResultStatusEntry>> = Object.freeze({
   succeeded: { effects: ["verified"], isError: false, retry: "never" },
   no_change: { effects: ["none"], isError: false, retry: "never" },
   planned: { effects: ["none"], isError: false, retry: "never" },
@@ -36,7 +56,12 @@ export const RESULT_STATUSES = Object.freeze(Object.keys(RESULT_STATUS_MATRIX));
 
 // 这四个 status 的 effects 由 status 唯一确定，且计划 §10.2.1 规定线上可省略。
 // 其余六个必须出现在响应里：模型需要知道"宿主里还剩什么"。
-const IMPLIED_EFFECTS = new Set(["succeeded", "no_change", "planned", "dry_run"]);
+const IMPLIED_EFFECTS = new Set<string>(["succeeded", "no_change", "planned", "dry_run"]);
+
+function statusEntry(status: unknown): ResultStatusEntry | undefined {
+  if (typeof status !== "string" || !Object.hasOwn(RESULT_STATUS_MATRIX, status)) return undefined;
+  return RESULT_STATUS_MATRIX[status as ResultStatus];
+}
 
 /**
  * 补齐省略的 effects。只有当 status 的允许集合恰好一个取值时才能推导——
@@ -46,11 +71,11 @@ const IMPLIED_EFFECTS = new Set(["succeeded", "no_change", "planned", "dry_run"]
  * @param {object} envelope
  * @returns {object} 新对象；不修改入参
  */
-export function fillCanonicalEffects(envelope) {
-  const entry = RESULT_STATUS_MATRIX[envelope.status];
+export function fillCanonicalEffects(envelope: ResultEnvelope): ResultEnvelope {
+  const entry = statusEntry(envelope.status);
   if (!entry) return envelope;
   if (envelope.effects !== undefined) return envelope;
-  if (IMPLIED_EFFECTS.has(envelope.status)) return envelope;
+  if (typeof envelope.status === "string" && IMPLIED_EFFECTS.has(envelope.status)) return envelope;
   if (entry.effects.length !== 1) return envelope;
   return { ...envelope, effects: entry.effects[0] };
 }
@@ -59,16 +84,16 @@ export function fillCanonicalEffects(envelope) {
  * @param {string} status
  * @returns {boolean}
  */
-export function isErrorStatus(status) {
-  return RESULT_STATUS_MATRIX[status]?.isError === true;
+export function isErrorStatus(status: string): boolean {
+  return statusEntry(status)?.isError === true;
 }
 
 /**
  * @param {string} status
  * @returns {boolean} 该 status 是否绝不允许客户端原样重放
  */
-export function forbidsAutomaticRetry(status) {
-  const entry = RESULT_STATUS_MATRIX[status];
+export function forbidsAutomaticRetry(status: string): boolean {
+  const entry = statusEntry(status);
   return entry ? entry.retry === "forbidden" : false;
 }
 
@@ -79,9 +104,9 @@ export function forbidsAutomaticRetry(status) {
  * @param {object} envelope
  * @returns {void}
  */
-export function assertStatusEnvelope(envelope) {
+export function assertStatusEnvelope(envelope: ResultEnvelope): void {
   const { status, effects, retryable } = envelope;
-  const entry = RESULT_STATUS_MATRIX[status];
+  const entry = statusEntry(status);
   if (!entry) {
     throw new Error(
       `status "${status}" is not in the frozen matrix; allowed: ${RESULT_STATUSES.join(", ")}`
@@ -89,10 +114,10 @@ export function assertStatusEnvelope(envelope) {
   }
 
   if (effects === undefined) {
-    if (!IMPLIED_EFFECTS.has(status)) {
+    if (typeof status !== "string" || !IMPLIED_EFFECTS.has(status)) {
       throw new Error(`status "${status}" must carry effects (one of ${entry.effects.join(", ")})`);
     }
-  } else if (!entry.effects.includes(effects)) {
+  } else if (!entry.effects.some((allowedEffect) => allowedEffect === effects)) {
     throw new Error(
       `status "${status}" cannot pair with effects "${effects}"; allowed: ${entry.effects.join(", ")}`
     );
@@ -123,7 +148,13 @@ export function assertStatusEnvelope(envelope) {
 //
 // 因此在编码边界一次性投影。状态机取值不丢失——它继续留在 `data.state` 里，那才是
 // 它的归属（计划 §10.7 的 audition `data` 示例正是这样）。
-const STATUS_PROJECTION = new Map([
+type StatusProjection = {
+  status: string;
+  effects: ResultEffect;
+  retryable?: boolean;
+};
+
+const STATUS_PROJECTION = new Map<string, StatusProjection>([
   // audition 状态机：这些都表示"这次调用要求的动作做到了"。
   ["playing", { status: "succeeded", effects: "verified" }],
   ["stopped", { status: "succeeded", effects: "verified" }],
@@ -160,10 +191,10 @@ const STATUS_PROJECTION = new Map([
  * @param {object} envelope
  * @returns {object} 新对象；不修改入参
  */
-export function projectStatusEnvelope(envelope) {
+export function projectStatusEnvelope(envelope: ResultEnvelope): ResultEnvelope {
   const { status } = envelope;
   if (typeof status !== "string") return envelope;
-  if (RESULT_STATUS_MATRIX[status]) return envelope;
+  if (statusEntry(status)) return envelope;
 
   const projected = STATUS_PROJECTION.get(status);
   if (!projected) {

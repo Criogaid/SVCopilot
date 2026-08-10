@@ -49,11 +49,12 @@ const ALLOWED_ECHOES = Object.freeze({
     "conflict 类失败：定位冲突到具体 Note。同上。",
 });
 
-export function allowedEchoReason(field) {
-  return ALLOWED_ECHOES[field] ?? null;
+export function allowedEchoReason(field: string): string | null {
+  if (!Object.hasOwn(ALLOWED_ECHOES, field)) return null;
+  return ALLOWED_ECHOES[field as keyof typeof ALLOWED_ECHOES];
 }
 
-export function isAllowedEcho(field) {
+export function isAllowedEcho(field: string): boolean {
   return Object.hasOwn(ALLOWED_ECHOES, field);
 }
 
@@ -238,9 +239,9 @@ const BRIDGE_POLICIES = {
  * @param {object[]} tools - index.js 的 TOOLS
  * @returns {object[]}
  */
-export function buildSurfaceIoPolicies(tools) {
+export function buildSurfaceIoPolicies(tools: object[]): Array<Record<string, unknown>> {
   const { operations } = buildOperationCatalog(tools);
-  const policies = [];
+  const policies: Array<Record<string, unknown>> = [];
 
   for (const [operation, shape] of Object.entries(OPERATION_POLICIES)) {
     const entry = operations.get(operation);
@@ -249,11 +250,12 @@ export function buildSurfaceIoPolicies(tools) {
         `SurfaceIoPolicy registers unknown operation "${operation}"; remove it or fix the name`
       );
     }
+    const catalogEntry = entry as { facade?: unknown };
     policies.push({
       key: `operation:${operation}`,
       kind: "operation",
       operation,
-      tool: entry.facade,
+      tool: catalogEntry.facade,
       requestShape: shape.request,
       responseShape: shape.response,
       hostTraffic: shape.hostTraffic,

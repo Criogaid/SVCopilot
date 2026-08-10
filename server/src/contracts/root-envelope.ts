@@ -127,7 +127,7 @@ export const LEGACY_ROOT_FIELDS = Object.freeze({
  * @param {string} field
  * @returns {"contract"|"legacy"|"violation"}
  */
-export function classifyRootField(field) {
+export function classifyRootField(field: string): "contract" | "legacy" | "violation" {
   if (Object.hasOwn(ROOT_ENVELOPE_FIELDS, field)) return "contract";
   if (Object.hasOwn(LEGACY_ROOT_FIELDS, field)) return "legacy";
   return "violation";
@@ -154,7 +154,7 @@ export const STATUSLESS_OPERATIONS = Object.freeze({
  * @param {string} operation
  * @returns {boolean} 该 operation 是否已登记为「暂无信封」
  */
-export function isStatuslessOperation(operation) {
+export function isStatuslessOperation(operation: string): boolean {
   return Object.hasOwn(STATUSLESS_OPERATIONS, operation);
 }
 
@@ -164,7 +164,7 @@ export function isStatuslessOperation(operation) {
  * @param {object} envelope
  * @returns {string[]}
  */
-export function unregisteredRootFields(envelope) {
+export function unregisteredRootFields(envelope: unknown): string[] {
   if (envelope === null || typeof envelope !== "object" || Array.isArray(envelope)) return [];
   return Object.keys(envelope)
     .filter((field) => classifyRootField(field) === "violation")

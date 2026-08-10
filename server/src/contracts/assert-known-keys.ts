@@ -22,7 +22,11 @@ import { codedError } from "../foundation/coded-error.js";
  * @throws {Error} INVALID_ARGUMENTS，消息为
  *   `${label} contains unknown field: ${unknown.join(", ")}`。
  */
-export function assertKnownKeys(value, allowed, label) {
+export function assertKnownKeys(
+  value: Record<string, unknown>,
+  allowed: Iterable<string>,
+  label: string
+): void {
   const allowedSet = new Set(allowed);
   const unknown = Object.keys(value).filter((key) => !allowedSet.has(key));
   if (unknown.length > 0) {

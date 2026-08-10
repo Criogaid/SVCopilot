@@ -1,4 +1,26 @@
 import { codedError } from "../foundation/coded-error.js";
+import { isRecord } from "./value-shape.js";
+
+type InsertOperation = Record<string, unknown> & { op: "insert"; before: number };
+type DeleteOperation = Record<string, unknown> & { op: "delete"; notes: number[] };
+type SplitOperation = Record<string, unknown> & { op: "split"; note: number };
+type MergeOperation = Record<string, unknown> & { op: "merge"; from: number; to: number };
+type StructuralOperation =
+  | InsertOperation
+  | DeleteOperation
+  | SplitOperation
+  | MergeOperation;
+type ResolvedOperation = StructuralOperation & {
+  requestIndex: number;
+  consumed: number[];
+  anchor: number;
+};
+type SequenceItem = {
+  kind: string;
+  requestIndex: number | null;
+  snapshotIndex: number | null;
+  part?: number;
+};
 // 结构编辑的快照基准解析与执行顺序（计划 §9.4 / §3.3）。
 //
 // 契约：请求里出现的每个 index 都相对**同一份快照**解析，绝不相对同一请求内的中间
@@ -21,20 +43,24 @@ import { codedError } from "../foundation/coded-error.js";
  * @param {object[]} operations - 外部请求里的结构操作，index 全部相对快照
  * @returns {{ordered: object[], conflicts: number}}
  */
-export function planRestructure(scope, operations) {
+export function planRestructure(
+  scope: unknown,
+  operations: unknown
+): { ordered: ResolvedOperation[]; conflicts: number } {
   if (!Array.isArray(operations) || operations.length === 0) {
     throw codedError("INVALID_ARGUMENTS", "operations must be a non-empty array");
   }
-  const groupNoteCount = scope?.groupNoteCount;
-  if (!Number.isSafeInteger(groupNoteCount) || groupNoteCount < 0) {
+  const groupNoteCount = isRecord(scope) ? scope.groupNoteCount : undefined;
+  if (!isSafeInteger(groupNoteCount) || groupNoteCount < 0) {
     throw codedError("INVALID_ARGUMENTS", "scope.groupNoteCount is required to resolve indices");
   }
 
   // 第一遍：解析每个操作消费的快照 index，并检测同一 Note 被两个操作争用。
-  const claimedBy = new Map();
+  const claimedBy = new Map<number, number>();
   const resolved = operations.map((operation, requestIndex) => {
     const path = `/operations/${requestIndex}`;
     const consumed = snapshotIndicesConsumedBy(operation, groupNoteCount, path);
+    const validatedOperation = operation as StructuralOperation;
     for (const index of consumed) {
       if (claimedBy.has(index)) {
         // 两个操作指向同一个快照 Note（例如对同一 Note 同时 split 和 delete）。
@@ -49,11 +75,14 @@ export function planRestructure(scope, operations) {
       claimedBy.set(index, requestIndex);
     }
     return {
-      ...operation,
+      ...validatedOperation,
       requestIndex,
       consumed,
       // insert 靠 before 定位；其余靠它消费的最高 index。
-      anchor: operation.op === "insert" ? operation.before : Math.max(...consumed),
+      anchor:
+        validatedOperation.op === "insert"
+          ? validatedOperation.before
+          : Math.max(...consumed),
     };
   });
 
@@ -68,13 +97,11 @@ export function planRestructure(scope, operations) {
   // 唯一确定，split 只是把一个音符换成两个，边界不动。
   for (const operation of resolved) {
     if (operation.op !== "insert") continue;
-    const enclosing = resolved.find(
-      (candidate) =>
-        candidate.op === "merge" &&
-        operation.before > candidate.from &&
-        operation.before <= candidate.to
-    );
-    if (enclosing) {
+    const enclosing = resolved.find((candidate) => {
+      if (candidate.op !== "merge") return false;
+      return operation.before > candidate.from && operation.before <= candidate.to;
+    });
+    if (enclosing?.op === "merge") {
       throw codedError(
         "INVALID_INSERT_POSITION",
         "insert anchor falls inside a merge span, where its neighbouring notes cease to exist",
@@ -110,8 +137,17 @@ export function planRestructure(scope, operations) {
  * @param {string} path
  * @returns {number[]}
  */
-export function snapshotIndicesConsumedBy(operation, groupNoteCount, path) {
-  const op = operation?.op;
+export function snapshotIndicesConsumedBy(
+  operation: unknown,
+  groupNoteCount: number,
+  path: string
+): number[] {
+  const op = isRecord(operation) ? operation.op : undefined;
+  if (!isRecord(operation)) {
+    throw codedError("INVALID_ARGUMENTS", `unsupported structural operation: ${String(op)}`, {
+      path: `${path}/op`,
+    });
+  }
   if (op === "insert") {
     // before === groupNoteCount 表示追加到末尾，因此上界是"含"。
     assertIndex(operation.before, groupNoteCount, `${path}/before`, { inclusive: true });
@@ -121,10 +157,12 @@ export function snapshotIndicesConsumedBy(operation, groupNoteCount, path) {
     if (!Array.isArray(operation.notes) || operation.notes.length === 0) {
       throw codedError("INVALID_ARGUMENTS", "delete requires a non-empty notes array", { path });
     }
+    const notes: number[] = [];
     for (const [position, note] of operation.notes.entries()) {
       assertIndex(note, groupNoteCount, `${path}/notes/${position}`);
+      notes.push(note);
     }
-    const unique = new Set(operation.notes);
+    const unique = new Set(notes);
     if (unique.size !== operation.notes.length) {
       // 同一次 delete 内重复列出同一个 Note：第二次删除会落到别的音符上。
       throw codedError("INVALID_ARGUMENTS", "delete lists the same note twice", { path });
@@ -155,8 +193,8 @@ export function snapshotIndicesConsumedBy(operation, groupNoteCount, path) {
 }
 
 // 冲突总数：用于错误证据里的 conflicts 计数。这里不抛错，只统计。
-function countConflicts(operations, groupNoteCount) {
-  const seen = new Set();
+function countConflicts(operations: unknown[], groupNoteCount: number): number {
+  const seen = new Set<number>();
   let conflicts = 0;
   for (const [requestIndex, operation] of operations.entries()) {
     let consumed;
@@ -184,13 +222,17 @@ function countConflicts(operations, groupNoteCount) {
  * @param {object[]} operations
  * @returns {Array<{kind: string, requestIndex: number|null, snapshotIndex: number|null, part?: number}>}
  */
-export function expectedSequence(groupNoteCount, operations) {
-  const insertsBefore = new Map();
-  const consumers = new Map();
+export function expectedSequence(
+  groupNoteCount: number,
+  operations: StructuralOperation[]
+): SequenceItem[] {
+  const insertsBefore = new Map<number, number[]>();
+  const consumers = new Map<number, { requestIndex: number; operation: StructuralOperation }>();
   for (const [requestIndex, operation] of operations.entries()) {
     if (operation.op === "insert") {
-      if (!insertsBefore.has(operation.before)) insertsBefore.set(operation.before, []);
-      insertsBefore.get(operation.before).push(requestIndex);
+      const requestIndices = insertsBefore.get(operation.before) ?? [];
+      requestIndices.push(requestIndex);
+      insertsBefore.set(operation.before, requestIndices);
       continue;
     }
     for (const index of snapshotIndicesConsumedBy(operation, groupNoteCount, "/x")) {
@@ -198,8 +240,8 @@ export function expectedSequence(groupNoteCount, operations) {
     }
   }
 
-  const out = [];
-  const emitInserts = (position) => {
+  const out: SequenceItem[] = [];
+  const emitInserts = (position: number): void => {
     // 同一位置的多个 insert 按请求顺序出现（§9.4 补充规则 2）。
     for (const requestIndex of insertsBefore.get(position) ?? []) {
       out.push({ kind: "inserted", requestIndex, snapshotIndex: null });
@@ -237,8 +279,11 @@ export function expectedSequence(groupNoteCount, operations) {
  * @param {object[]} operations
  * @returns {Array<object>}
  */
-export function applyInPlannedOrder(groupNoteCount, operations) {
-  const live = Array.from({ length: groupNoteCount }, (_, index) => ({
+export function applyInPlannedOrder(
+  groupNoteCount: number,
+  operations: StructuralOperation[]
+): SequenceItem[] {
+  const live: SequenceItem[] = Array.from({ length: groupNoteCount }, (_, index) => ({
     kind: "kept",
     requestIndex: null,
     snapshotIndex: index,
@@ -287,7 +332,7 @@ export function applyInPlannedOrder(groupNoteCount, operations) {
 }
 
 // 找到某个快照 index 当前所在的位置。降序执行保证它一定还在（未被更低位操作移动）。
-function livePositionOf(live, snapshotIndex) {
+function livePositionOf(live: SequenceItem[], snapshotIndex: number): number {
   const position = live.findIndex(
     (item) => item.kind === "kept" && item.snapshotIndex === snapshotIndex
   );
@@ -300,8 +345,13 @@ function livePositionOf(live, snapshotIndex) {
   return position;
 }
 
-function assertIndex(value, groupNoteCount, path, { inclusive = false } = {}) {
-  if (!Number.isSafeInteger(value) || value < 0) {
+function assertIndex(
+  value: unknown,
+  groupNoteCount: number,
+  path: string,
+  { inclusive = false }: { inclusive?: boolean } = {}
+): asserts value is number {
+  if (!isSafeInteger(value) || value < 0) {
     throw codedError("INVALID_ARGUMENTS", "index must be a non-negative safe integer", {
       path,
       rule: "non-negative integer",
@@ -315,4 +365,8 @@ function assertIndex(value, groupNoteCount, path, { inclusive = false } = {}) {
       max,
     });
   }
+}
+
+function isSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value);
 }
