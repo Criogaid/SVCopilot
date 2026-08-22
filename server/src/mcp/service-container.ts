@@ -37,14 +37,6 @@ type JsonRecord = Record<string, unknown>;
 type RuntimeHostProfile = { profileId: string; evidenceSha256: string; hostSelector: JsonRecord };
 type HostStatus = { state?: unknown; [key: string]: unknown };
 
-function constructJs<T>(
-  Constructor: abstract new (...args: never[]) => T,
-  ...args: unknown[]
-): T {
-  const RuntimeConstructor = Constructor as unknown as new (...values: unknown[]) => T;
-  return new RuntimeConstructor(...args);
-}
-
 export function createServiceContainer(hostProfileDir: string) {
   const bridge = new PipeRelay();
   const hostSession = new HostSession(bridge);
@@ -58,29 +50,28 @@ export function createServiceContainer(hostProfileDir: string) {
   // Plan 执行 ledger：同一个 planRef 至多 commit 一次（§4.3.1）。挂在 ArtifactStore 上，
   // 因为 seal 是"计划开始存在"的唯一时刻，登记放在别处就会漏掉某条封存路径。
   const planLedger = new PlanExecutionLedger();
-  const artifactStore = constructJs(ArtifactStore, { planLedger });
+  const artifactStore = new ArtifactStore({ planLedger });
   const processingService = new ProcessingService(hostSession, snapshotService);
   const lyricsService = new LyricsService(hostSession, snapshotService);
-  const notePatchService = constructJs(NotePatchService, hostSession, snapshotService, {
+  const notePatchService = new NotePatchService(hostSession, snapshotService, {
     artifactStore,
     sessionId: serverSessionId,
   });
-  const rangeSnapshotService = constructJs(RangeSnapshotService, hostSession, {
+  const rangeSnapshotService = new RangeSnapshotService(hostSession, {
     snapshotService,
     artifactStore,
     sessionId: serverSessionId,
   });
-  const parameterCurveService = constructJs(ParameterCurveService, hostSession, {
+  const parameterCurveService = new ParameterCurveService(hostSession, {
     snapshotService,
     artifactStore,
     sessionId: serverSessionId,
   });
-  const noteStructureService = constructJs(NoteStructureService, hostSession, snapshotService, {
+  const noteStructureService = new NoteStructureService(hostSession, snapshotService, {
     artifactStore,
     sessionId: serverSessionId,
   });
-  const pitchControlPatchService = constructJs(
-    PitchControlPatchService,
+  const pitchControlPatchService = new PitchControlPatchService(
     hostSession,
     snapshotService,
     { artifactStore, sessionId: serverSessionId }
@@ -95,54 +86,54 @@ export function createServiceContainer(hostProfileDir: string) {
   const voiceProfileService = new VoiceProfileService(hostSession);
   const phraseEditService = new PhraseEditService(hostSession, snapshotService);
   // 纯内存分析服务：与 range snapshot 共享同一 SnapshotStore，不访问宿主。
-  const computedPitchCompareService = constructJs(ComputedPitchCompareService, {
+  const computedPitchCompareService = new ComputedPitchCompareService({
     store: snapshotService.store,
   });
-  const pitchTechniqueAnalysisService = constructJs(PitchTechniqueAnalysisService, {
-    store: snapshotService.store,
-    artifactStore,
-    sessionId: serverSessionId,
-  });
-  const pitchCorrectionPlanService = constructJs(PitchCorrectionPlanService, {
+  const pitchTechniqueAnalysisService = new PitchTechniqueAnalysisService({
     store: snapshotService.store,
     artifactStore,
     sessionId: serverSessionId,
   });
-  const expressionPlanService = constructJs(ExpressionPlanService, {
+  const pitchCorrectionPlanService = new PitchCorrectionPlanService({
     store: snapshotService.store,
     artifactStore,
     sessionId: serverSessionId,
   });
-  const lyricAlignService = constructJs(LyricAlignService, {
+  const expressionPlanService = new ExpressionPlanService({
     store: snapshotService.store,
     artifactStore,
     sessionId: serverSessionId,
   });
-  const phraseAnalysisService = constructJs(PhraseAnalysisService, { store: snapshotService.store });
-  const styleProfileService = constructJs(StyleProfileService, { store: snapshotService.store });
-  const lyricProsodyService = constructJs(LyricProsodyService, { store: snapshotService.store });
-  const quantizePlanService = constructJs(QuantizePlanService, {
+  const lyricAlignService = new LyricAlignService({
     store: snapshotService.store,
     artifactStore,
     sessionId: serverSessionId,
   });
-  const harmonyPlanService = constructJs(HarmonyPlanService, {
+  const phraseAnalysisService = new PhraseAnalysisService({ store: snapshotService.store });
+  const styleProfileService = new StyleProfileService({ store: snapshotService.store });
+  const lyricProsodyService = new LyricProsodyService({ store: snapshotService.store });
+  const quantizePlanService = new QuantizePlanService({
     store: snapshotService.store,
     artifactStore,
     sessionId: serverSessionId,
   });
-  const vocalContextService = constructJs(VocalContextAnalysisService, {
+  const harmonyPlanService = new HarmonyPlanService({
     store: snapshotService.store,
     artifactStore,
     sessionId: serverSessionId,
   });
-  const pitchGesturePlanService = constructJs(PitchGesturePlanService, {
+  const vocalContextService = new VocalContextAnalysisService({
+    store: snapshotService.store,
+    artifactStore,
+    sessionId: serverSessionId,
+  });
+  const pitchGesturePlanService = new PitchGesturePlanService({
     store: snapshotService.store,
     artifactStore,
     sessionId: serverSessionId,
     hostProfileProvider: () => selectProfileForHostStatus(hostSession.getStatus()),
   });
-  const selectionService = constructJs(SelectionService, hostSession, { snapshotService });
+  const selectionService = new SelectionService(hostSession, { snapshotService });
 
   function selectProfileForHostStatus(host: HostStatus): RuntimeHostProfile | null {
     return selectRuntimeHostProfile(runtimeHostProfiles, {

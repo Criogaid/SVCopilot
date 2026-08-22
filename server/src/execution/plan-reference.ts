@@ -10,6 +10,8 @@ import {
   type ScopeStoreEntry,
 } from "../context/scope-source.js";
 import { codedError } from "../foundation/coded-error.js";
+import { isRecord } from "../contracts/value-shape.js";
+import type { ArtifactStore } from "../artifacts/artifact-store.js";
 import type { PlanExecutionLedger } from "./plan-ledger.js";
 
 type MutableRecord = Record<string, unknown>;
@@ -19,10 +21,23 @@ type PlanPayload = {
   mutationRequest: MutableRecord;
   capsule: PlanCapsule;
 };
-type ArtifactStore = {
-  resolve: (options: { artifactId: string; expectedKind: string; sessionId: string }) => {
-    payload: PlanPayload;
-  };
+type PlanScopeSource = { kind: "plan_capsule"; capsule: PlanCapsule };
+/**
+ * PlanRef 执行句柄。`run` 是唯一的 commit 窗口：它自己开、自己关。
+ */
+export type PreparedPlanExecution = {
+  /** planRef 展开后的规范 mutation 请求；直接请求时原样透传。 */
+  request: unknown;
+  /** 计划自带的只读 capsule；直接请求时为 null，调用方改用 SnapshotStore。 */
+  scopeSource: PlanScopeSource | null;
+  /** 在 ledger 的 commit 窗口内执行宿主工作，并用其结果结清窗口。 */
+  run: <T>(work: () => Promise<T>) => Promise<T>;
+};
+type PreparePlanExecutionOptions = {
+  request: unknown;
+  expectedTargetTool: string;
+  sessionId?: string | null;
+  artifactStore?: ArtifactStore | null;
 };
 type ResolvePlanReferenceOptions = {
   planRef: unknown;
@@ -32,7 +47,6 @@ type ResolvePlanReferenceOptions = {
   expectedTargetTool: string;
   sessionId: string;
   artifactStore: ArtifactStore;
-  planLedger?: PlanExecutionLedger | null;
 };
 type CapsuleSource = {
   stored: ScopeStoreEntry;
@@ -52,12 +66,14 @@ type BuildPlanArtifactOptions = {
 /**
  * 解析 planRef，返回目标 mutation 工具的规范请求。
  *
+ * **不推进 ledger 状态**，只在 commit 时校验此刻是否可提交。sealed→committing 的推进
+ * 归 preparePlanExecution().run() 所有，因为它必须紧贴宿主写入并由同一处结清。
+ *
  * @param {object} options
  * @param {string} options.planRef - 裸 artifactId 字符串（§4.3）
  * @param {string} options.expectedTargetTool - 调用方期望的目标工具名
  * @param {string} options.sessionId
- * @param {ArtifactStore} options.artifactStore
- * @param {PlanExecutionLedger} [options.planLedger] - 防重放；缺省时不做执行态检查
+ * @param {ArtifactStore} options.artifactStore - 其 planLedger 缺省时不做执行态检查
  * @returns {{ targetTool: string, mutationRequest: object, ledgerRef: string|null }}
  */
 export function resolvePlanReference({
@@ -68,7 +84,6 @@ export function resolvePlanReference({
   expectedTargetTool,
   sessionId,
   artifactStore,
-  planLedger = null,
 }: ResolvePlanReferenceOptions) {
   if (typeof planRef !== "string" || planRef.length === 0) {
     throw codedError("INVALID_ARGUMENTS", "planRef must be the artifactId string from apply.planRef");
@@ -83,7 +98,7 @@ export function resolvePlanReference({
     sessionId,
   });
 
-  const plan = artifact.payload;
+  const plan = asPlanPayload(artifact.payload);
   if (plan.targetTool !== expectedTargetTool) {
     throw codedError(
       "PLAN_TARGET_MISMATCH",
@@ -103,7 +118,7 @@ export function resolvePlanReference({
     plan.capsule,
     plan.capsule.epoch
   );
-  const scopeSource = { kind: "plan_capsule", capsule: cloneValue(plan.capsule) };
+  const scopeSource = { kind: "plan_capsule" as const, capsule: cloneValue(plan.capsule) };
 
   const mutationRequest = cloneValue(plan.mutationRequest);
   // Plan capsule 只封存目标 occurrence，因此它在 capsule 内的 ordinal 恒为 0。
@@ -118,18 +133,18 @@ export function resolvePlanReference({
   applyConfirmations(mutationRequest, expectedTargetTool, confirmations);
   applyExecutionOptions(mutationRequest, expectedTargetTool, executionOptions);
 
-  // ledger 推进必须排在**全部纯参数校验之后**，且仍在返回调用方之前。
+  // ledger 检查必须排在**全部纯参数校验之后**：一个连参数都没通过校验的请求根本没碰
+  // 宿主，不该在 ledger 上留下任何痕迹。而它又必须排在返回调用方之前——否则调用方会
+  // 先把一个早已提交的计划规范化一遍，才在动手时才发现它不能提交。
   //
-  // 两个约束同时成立：一个已提交的计划不该走到 live preflight（preflight 会通过——
-  // 工程状态确实满足计划的前提，计划只是已经生效过了，§4.3.1），但一个连参数都没
-  // 通过校验的请求根本没碰宿主，不该消耗掉 PlanRef 的唯一一次 commit 机会。
-  //
-  // 先前的顺序把两者搞混了：`executionOptions: {waitFor}` 这种纯参数错误会把条目
-  // 推进到 committing 并永久卡死，此后任何 commit 都拿到 PLAN_ALREADY_EXECUTED，
-  // 而宿主从未被触碰。上面的展开与校验全是纯内存操作，因此把 ledger 挪到它们之后
-  // 不会放宽任何防重放保证。
+  // 这里只**检查**不推进。推进（beginCommit）归 run() 所有：先前 resolve 里就推进的
+  // 写法让「窗口何时打开」与「谁负责关闭」分处两个模块，于是每个调用方都得自己记得在
+  // 每条返回路径上 settle，而 note-patch / note-structure 的 normalizeRequest 抛错路径
+  // 就漏掉了这一步——条目停在 committing，后续 commit 一律 PLAN_ALREADY_EXECUTED，
+  // 而宿主从未被触碰。
+  const planLedger = artifactStore.planLedger ?? null;
   if (planLedger) {
-    if (action === "commit") planLedger.beginCommit(planRef);
+    if (action === "commit") planLedger.assertCommittable(planRef);
     else planLedger.noteDryRun(planRef);
   }
 
@@ -143,24 +158,73 @@ export function resolvePlanReference({
 }
 
 /**
+ * PlanRef 执行适配器：把「展开 planRef」与「持有 ledger 的 commit 窗口」收敛到一处。
+ *
+ * 直接请求（无 planRef）原样透传，`run` 退化为直接调用——调用方因此不需要分支。
+ *
+ * 关键契约由 `run` 自己持有，而不是交给调用方记住：
+ *
+ *   1. `beginCommit` 只在 `run` 内部、紧贴宿主工作之前发生。调用方在 `run` 之前做的
+ *      一切（normalizeRequest 等纯校验）抛错都不会在 ledger 上留痕。
+ *   2. 正常返回的窗口必定被结清：`run` 拿到结果后立刻 settle，调用方无从跳过。
+ *      抛错则**刻意不**结清，停在 `committing`——那正是「已开始提交、结局未知」的诚实
+ *      状态，重放会在未知之上再写一次。恢复路径是重新 dry-run（`noteDryRun` 会把条目
+ *      带回 `dry_run_seen`），这也正是未知结局之后应有的流程。
+ *
+ * 曾经这两条都是调用方的义务，四个 executor 里有两个漏了第一条。
+ */
+export function preparePlanExecution({
+  request,
+  expectedTargetTool,
+  sessionId,
+  artifactStore,
+}: PreparePlanExecutionOptions): PreparedPlanExecution {
+  const requestRecord = isRecord(request) ? request : {};
+  if (!requestRecord.planRef || !artifactStore || !sessionId) {
+    return {
+      request,
+      scopeSource: null,
+      run: async (work) => work(),
+    };
+  }
+  const resolved = resolvePlanReference({
+    planRef: requestRecord.planRef,
+    action: requestRecord.action,
+    confirmations: requestRecord.confirmations,
+    executionOptions: requestRecord.executionOptions,
+    expectedTargetTool,
+    sessionId,
+    artifactStore,
+  });
+  const planLedger = artifactStore.planLedger ?? null;
+  const ledgerRef = resolved.ledgerRef;
+  return {
+    request: resolved.mutationRequest,
+    scopeSource: resolved.scopeSource,
+    run: async (work) => {
+      if (!planLedger || !ledgerRef) return work();
+      planLedger.beginCommit(ledgerRef);
+      const result = await work();
+      return settlePlanLedger(planLedger, ledgerRef, result);
+    },
+  };
+}
+
+/**
  * 用写入结果推进 ledger 终态。
  *
- * 必须在**每条**返回路径上调用，包括失败路径：beginCommit 已经把条目推进到
- * committing，不 settle 就会永久停在那里并拒绝一切后续 commit。零写入的失败
- * （failed/conflict）由 ledger 自己退回 dry_run_seen，因此这里无须区分。
- *
- * @param {PlanExecutionLedger|null} planLedger
- * @param {string|null} ledgerRef - resolvePlanReference 返回的 ledgerRef
- * @param {object} result - 目标工具的返回值（读取 status）
- * @returns {object} 原样返回 result，便于 `return settlePlanLedger(...)`
+ * **不导出**：调用时机是 preparePlanExecution().run() 的内部不变量。以前它是导出的，
+ * 于是「窗口谁来关」变成四个 executor 各自的义务，而 JSDoc 里写着「必须在每条返回
+ * 路径上调用」的那句话拦不住任何人漏掉一条。零写入的失败（failed/conflict）由 ledger
+ * 自己退回 dry_run_seen，因此这里无须区分。
  */
-export function settlePlanLedger<T extends MutableRecord>(
+function settlePlanLedger<T>(
   planLedger: PlanExecutionLedger | null | undefined,
   ledgerRef: string | null,
   result: T
 ): T {
   if (!planLedger || !ledgerRef) return result;
-  const status = typeof result.status === "string" ? result.status : null;
+  const status = isRecord(result) && typeof result.status === "string" ? result.status : null;
   // status 不在写入结论矩阵里（例如 dry_run）说明调用方把非 commit 结果传了进来；
   // 静默忽略比抛错更危险，但这里也不能让一次记账失败掩盖真实的写入结果。
   try {
@@ -363,6 +427,20 @@ function cloneValue<T>(value: T): T {
   return canonicalClone(value) as T;
 }
 
-function isRecord(value: unknown): value is MutableRecord {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
+// ArtifactStore 的 payload 是 `unknown`：它存任何 kind，无从静态知道自己装的是什么。
+// 因此收窄发生在**读取处**，而不是靠让 store 假装自己只存 plan。以前 plan-reference
+// 自己声明了一个「payload 是 PlanPayload」的 ArtifactStore 结构类型，与真实类型并不
+// 兼容，于是 5 个服务的接线只能靠 constructJs 抹掉类型才编得过——参数顺序写错、
+// option 键名拼错都不会报错，只在对着真实宿主跑时才炸。
+function asPlanPayload(payload: unknown): PlanPayload {
+  if (!isRecord(payload) || typeof payload.targetTool !== "string") {
+    throw codedError("PLAN_PAYLOAD_MALFORMED", "plan artifact payload does not declare a targetTool");
+  }
+  if (!isRecord(payload.mutationRequest)) {
+    throw codedError(
+      "PLAN_PAYLOAD_MALFORMED",
+      "plan artifact payload does not contain a mutationRequest object"
+    );
+  }
+  return payload as unknown as PlanPayload;
 }

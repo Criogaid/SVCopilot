@@ -22,6 +22,7 @@ import {
   PROCESSING_WAIT_KINDS,
   PROCESSING_WAIT_TIMING_POLICY,
 } from "../contracts/processing-policy.js";
+import { isRecord } from "../contracts/value-shape.js";
 
 type MutableRecord = Record<string, unknown>;
 type ProcessingKind = "phonemes" | "computedAttributes" | "computedPitch";
@@ -677,10 +678,6 @@ function isHandle(value: unknown): boolean {
 
 function hostScope(host: ProcessingHost): ProcessingScope {
   return createHostScope(host) as ProcessingScope;
-}
-
-function isRecord(value: unknown): value is MutableRecord {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 function errorCode(error: unknown): string | null {

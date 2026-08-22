@@ -40,7 +40,7 @@ export class VoiceProfileService {
       try {
         const roots = await capture.roots();
         const track = await resolveTrack(capture, roots, input.trackIndex);
-        const groupCount = await capture.call(track.handle, "getNumGroups");
+        const groupCount = track.groupCount;
         const groupIndices =
           input.groupIndex !== undefined ? [input.groupIndex] : [...Array(groupCount).keys()];
         if (input.groupIndex !== undefined && input.groupIndex >= groupCount) {

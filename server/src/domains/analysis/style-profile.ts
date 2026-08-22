@@ -362,7 +362,7 @@ function buildTargetProfile(
     profile.sections.languages = buildLanguageSection(loaded, profile.pools);
   }
   if (input.include.has("parameters")) {
-    profile.sections.parameters = buildParameterSection(loaded, input, warnings, targetLabel, profile);
+    profile.sections.parameters = buildParameterSection(loaded, warnings, targetLabel, profile);
   }
   if (input.include.has("vocalModes")) {
     profile.sections.vocalModes = buildVocalModeSection(loaded, warnings, targetLabel);
@@ -420,7 +420,6 @@ function buildLanguageSection(loaded: ProfileLoaded, pools: ProfilePools) {
 
 function buildParameterSection(
   loaded: ProfileLoaded,
-  input: ProfileInput,
   warnings: Warning[],
   targetLabel: string,
   profile: TargetProfile

@@ -3,6 +3,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { canonicalClone, contentHash } from "../foundation/canonical-json.js";
 import { codedError } from "../foundation/coded-error.js";
 import { deepFreezeJsonValue as deepFreeze } from "../foundation/deep-freeze.js";
+import type { PlanExecutionLedger } from "../execution/plan-ledger.js";
 
 export interface Artifact {
   readonly id: string;
@@ -28,15 +29,11 @@ interface ArtifactQuotas {
   maxTotalBytes: number;
 }
 
-interface PlanLedger {
-  register(id: string, options: { ownerInstanceId: string | null }): void;
-}
-
 interface ArtifactStoreOptions {
   now?: () => number;
   quotas?: Partial<ArtifactQuotas>;
   cursorSecret?: Buffer;
-  planLedger?: PlanLedger | null;
+  planLedger?: PlanExecutionLedger | null;
 }
 
 interface SealOptions {
@@ -151,7 +148,7 @@ export class ArtifactStore {
   readonly now: () => number;
   readonly quotas: ArtifactQuotas;
   readonly cursorSecret: Buffer;
-  readonly planLedger: PlanLedger | null;
+  readonly planLedger: PlanExecutionLedger | null;
   readonly entries: Map<string, Artifact>;
   readonly expiredIds: Map<string, number>;
   readonly payloadBytes: Map<string, Buffer>;

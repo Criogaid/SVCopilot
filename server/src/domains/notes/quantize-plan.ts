@@ -1,6 +1,5 @@
 import { canonicalHashHex } from "../../foundation/canonical-json.js";
 import {
-  artifactReference,
   planReference,
   type ArtifactStore,
 } from "../../artifacts/artifact-store.js";

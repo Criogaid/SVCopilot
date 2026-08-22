@@ -5,7 +5,7 @@ import { collectHandleRefs as collectRuntimeHandleRefs } from "../host/protocol/
 import { codedError } from "../foundation/coded-error.js";
 import { isUnknownHostOutcomeError } from "../host/protocol/host-outcome.js";
 import { undoEvidence } from "../contracts/transaction-evidence.js";
-import { isRecord as isRuntimeRecord } from "../contracts/value-shape.js";
+import { isRecord } from "../contracts/value-shape.js";
 
 type MutableRecord = Record<string, unknown>;
 type HandleRef = { __handle__: number; __type__?: string; __epoch__?: number; [key: string]: unknown };
@@ -761,10 +761,6 @@ function summarizeObserved(value: unknown): unknown {
 
 function escapePointerSegment(value: string): string {
   return value.replace(/~/g, "~0").replace(/\//g, "~1");
-}
-
-function isRecord(value: unknown): value is MutableRecord {
-  return isRuntimeRecord(value);
 }
 
 function collectHandleRefs(value: unknown, output?: HandleMap): HandleMap {

@@ -6,11 +6,7 @@ import {
   type SnapshotService,
 } from "../../context/snapshot.js";
 import { artifactReference, type ArtifactStore } from "../../artifacts/artifact-store.js";
-import { settlePlanLedger } from "../../execution/plan-reference.js";
-import type {
-  resolvePlanReference as resolvePlanReferenceContract,
-} from "../../execution/plan-reference.js";
-import type { PlanExecutionLedger } from "../../execution/plan-ledger.js";
+import { preparePlanExecution } from "../../execution/plan-reference.js";
 import { getVocalModeNames, normalizeVoiceParameters } from "../voice/voice-parameters.js";
 import {
   musicalToBlick,
@@ -52,11 +48,6 @@ import {
 import { isRecord } from "../../contracts/value-shape.js";
 
 type MusicalPoint = ReturnType<typeof normalizeMusicalPoint>;
-type PlanArtifactStore = Parameters<
-  typeof resolvePlanReferenceContract
->[0]["artifactStore"] & Pick<ArtifactStore, "seal"> & {
-  planLedger: PlanExecutionLedger | null;
-};
 type Warning = { code: string; message: string; [key: string]: unknown };
 type CurveCoordinate = (typeof CURVE_COORDINATES)[number];
 type CurveMode = (typeof CURVE_EDIT_MODES)[number];
@@ -206,7 +197,7 @@ interface GetCurveInput {
 interface ServiceOptions {
   now?: () => number;
   snapshotService?: Pick<SnapshotService, "getContext"> | null;
-  artifactStore?: PlanArtifactStore | null;
+  artifactStore?: ArtifactStore | null;
   sessionId?: string | null;
 }
 interface TimingOrigin {
@@ -411,7 +402,7 @@ export class ParameterCurveService {
   readonly session: ExclusiveSession;
   readonly now: () => number;
   readonly snapshotService: Pick<SnapshotService, "getContext"> | null;
-  readonly artifactStore: PlanArtifactStore | null;
+  readonly artifactStore: ArtifactStore | null;
   readonly sessionId: string | null;
 
   constructor(
@@ -489,51 +480,40 @@ export class ParameterCurveService {
 
   async patchCurves(request: unknown) {
     const serviceStartedAt = this.now();
-    const requestRecord = isRecord(request) ? request : {};
-    let resolvedRequest = request;
-    let ledgerRef: string | null = null;
-    let planScopeSource: ScopeSource | null = null;
-    // 如果请求携带 planRef，先从 artifact 展开为规范 mutation 请求。
-    if (requestRecord.planRef && this.artifactStore && this.sessionId) {
-      const { resolvePlanReference } = await import("../../execution/plan-reference.js");
-      const resolved = resolvePlanReference({
-        planRef: requestRecord.planRef,
-        action: requestRecord.action,
-        confirmations: requestRecord.confirmations,
-        executionOptions: requestRecord.executionOptions,
-        expectedTargetTool: "sv_patch_parameter_curves",
-        sessionId: this.sessionId,
-        artifactStore: this.artifactStore,
-        planLedger: this.artifactStore.planLedger ?? null,
-      });
-      resolvedRequest = resolved.mutationRequest;
-      ledgerRef = resolved.ledgerRef;
-      planScopeSource = {
-        kind: "plan_capsule",
-        capsule: resolved.scopeSource.capsule,
-      };
-    }
+    const planExecution = preparePlanExecution({
+      request,
+      expectedTargetTool: "sv_patch_parameter_curves",
+      sessionId: this.sessionId,
+      artifactStore: this.artifactStore,
+    });
+    const resolvedRequest = planExecution.request;
+    const planScopeSource = planExecution.scopeSource;
     let input;
     try {
       input = normalizeBatchPatchRequest(resolvedRequest);
     } catch (error) {
-      const failure = formatBatchValidationFailure(resolvedRequest, error, {
+      // 规范化失败发生在 commit 窗口之前，因此 ledger 上没有任何痕迹要结清：
+      // 条目仍停在 dry_run_seen，修正参数后可以再次提交。
+      return formatBatchValidationFailure(resolvedRequest, error, {
         elapsedMs: elapsed(serviceStartedAt, this.now()),
       });
-      return settlePlanLedger(this.artifactStore?.planLedger ?? null, ledgerRef, failure);
     }
     const coordinatorRequestedAt = this.now();
-    const transaction = await this._runTransaction(input, {
-      serviceStartedAt,
-      coordinatorRequestedAt,
-      planScopeSource,
+    const batchInput = input;
+    // 窗口覆盖到 externalize 为止：结清 ledger 用的 status 出自这里返回的那个响应，
+    // 而 detail 外置也是这次提交的一部分。
+    return planExecution.run(async () => {
+      const transaction = await this._runTransaction(batchInput, {
+        serviceStartedAt,
+        coordinatorRequestedAt,
+        planScopeSource,
+      });
+      const formatted = formatBatchTransaction(transaction, batchInput);
+      return externalizeBatchCurveDetails(formatted, {
+        artifactStore: this.artifactStore,
+        sessionId: this.sessionId,
+      });
     });
-    const formatted = formatBatchTransaction(transaction, input);
-    const response = externalizeBatchCurveDetails(formatted, {
-      artifactStore: this.artifactStore,
-      sessionId: this.sessionId,
-    });
-    return settlePlanLedger(this.artifactStore?.planLedger ?? null, ledgerRef, response);
   }
 
   async _runTransaction(input: BatchPatchInput, timingOrigin: TimingOrigin = {}) {
@@ -2245,18 +2225,6 @@ function normalizePoints(raw: unknown): CurvePoint[] {
     .sort((a, b) => a.blick - b.blick);
 }
 
-function inlinePoints(
-  points: CurvePoint[],
-  groupOnsetBlick: number,
-  maximum = MAX_INLINE_POINTS
-) {
-  return points.slice(0, maximum).map((point) => ({
-    localBlick: point.blick,
-    absoluteBlick: point.blick + groupOnsetBlick,
-    value: point.value,
-  }));
-}
-
 function pointStats(points: CurvePoint[]) {
   if (points.length === 0) return { count: 0, min: null, max: null, mean: null };
   const values = points.map((point) => point.value);
@@ -2417,7 +2385,7 @@ function externalizeBatchCurveDetails(
   {
     artifactStore,
     sessionId,
-  }: { artifactStore: PlanArtifactStore | null; sessionId: string | null }
+  }: { artifactStore: ArtifactStore | null; sessionId: string | null }
 ) {
   if (
     !response.ok ||

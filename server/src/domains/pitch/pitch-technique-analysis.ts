@@ -301,7 +301,6 @@ interface TransitionOptions {
 interface TransientOptions {
   notes: AnalysisNote[];
   grid: ReadyUniformSecondsGrid;
-  baseline: ScoreBaseline;
   residualCents: Array<number | null>;
   boundaryLimit: number;
   rejected: RejectedCandidate[];
@@ -772,7 +771,6 @@ async function analyzeGrid({
   const transientResult = analyzeTransientCandidates({
     notes: loaded.melodicNotes,
     grid,
-    baseline,
     residualCents: residualAfterTransitions,
     boundaryLimit,
     rejected,
@@ -1209,7 +1207,6 @@ async function analyzeTransitionCandidates({
 function analyzeTransientCandidates({
   notes,
   grid,
-  baseline,
   residualCents,
   boundaryLimit,
   rejected,
@@ -1612,18 +1609,15 @@ function endpointEvidence(
 ): EndpointEvidence | null {
   const durationSeconds = toSeconds - fromSeconds;
   const edgeSeconds = Math.max(durationSeconds * 0.2, 1e-6);
-  const head = samples
-    .filter(isFiniteTransitionSample)
-    .filter((sample) => (
-      sample.timeSeconds <= fromSeconds + edgeSeconds + TECHNIQUE_SECOND_QUANTUM
-    ))
-    .map((sample) => sample.cents);
-  const tail = samples
-    .filter(isFiniteTransitionSample)
-    .filter((sample) => (
-      sample.timeSeconds >= toSeconds - edgeSeconds - TECHNIQUE_SECOND_QUANTUM
-    ))
-    .map((sample) => sample.cents);
+  const headLimit = fromSeconds + edgeSeconds + TECHNIQUE_SECOND_QUANTUM;
+  const tailLimit = toSeconds - edgeSeconds - TECHNIQUE_SECOND_QUANTUM;
+  const head: number[] = [];
+  const tail: number[] = [];
+  for (const sample of samples) {
+    if (!isFiniteTransitionSample(sample)) continue;
+    if (sample.timeSeconds <= headLimit) head.push(sample.cents);
+    if (sample.timeSeconds >= tailLimit) tail.push(sample.cents);
+  }
   if (head.length === 0 || tail.length === 0) return null;
   return {
     fromCents: median(head),

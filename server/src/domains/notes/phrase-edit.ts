@@ -41,7 +41,6 @@ import type {
   SnapshotService,
 } from "../../context/snapshot.js";
 import type { RangeOccurrence, ScopeStoreEntry } from "../../context/scope-source.js";
-import type { CodedError } from "../../foundation/coded-error.js";
 
 export const PHRASE_EDIT_REQUEST_LIMITS = Object.freeze({
   curves: 16,

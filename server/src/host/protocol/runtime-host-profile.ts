@@ -76,7 +76,7 @@ function normalizeRuntimeProfile(value: unknown): RuntimeHostProfile | null {
   if (typeof value.evidenceSha256 !== "string" || !/^sha256:[0-9a-f]{64}$/.test(value.evidenceSha256)) {
     return null;
   }
-  return deepFreeze(structuredClone(value)) as RuntimeHostProfile;
+  return deepFreeze(value) as RuntimeHostProfile;
 }
 
 function deepFreeze<T>(value: T): T {

@@ -73,8 +73,6 @@ const LEGACY_INTERVAL_STEPS = Object.freeze({
 } as const);
 const MODE_TO_SCALE = Object.freeze({ major: "ionian", minor: "aeolian" } as const);
 export const HARMONY_KEY_MODES = Object.freeze(Object.keys(MODE_TO_SCALE));
-const MAJOR_SCALE = HARMONY_SCALE_TYPES.ionian;
-const NATURAL_MINOR_SCALE = HARMONY_SCALE_TYPES.aeolian;
 // K-S margin 低于此值时调性歧义警告（工程默认，未经真机校准）。
 const KEY_AMBIGUITY_MARGIN = 0.05;
 

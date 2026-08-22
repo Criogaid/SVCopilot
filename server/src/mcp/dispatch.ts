@@ -3,6 +3,7 @@ import { Ajv, type ErrorObject } from "ajv";
 import { CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 
 import { apiManifestAvailable, describeApi, getApiClass, searchApi } from "../host/protocol/api-catalog.js";
+import { codedError } from "../foundation/coded-error.js";
 import { encodeToolError, encodeToolResult } from "./mcp-result-encoder.js";
 import { readArtifactOffsetPage } from "../artifacts/artifact-read.js";
 import { DESCRIBE_OPERATION_TOOL } from "./compact-facade.js";
@@ -11,21 +12,25 @@ import { TOOLS, compactFacade } from "./tool-registry.js";
 
 type JsonRecord = Record<string, unknown>;
 type CodedErrorRecord = { code?: unknown; details?: unknown; message?: unknown };
-
-function callJs<T>(callback: (...args: never[]) => T, ...args: unknown[]): T {
-  const runtimeCallback = callback as unknown as (...values: unknown[]) => T;
-  return runtimeCallback(...args);
-}
+type ToolHandler = (args: JsonRecord) => unknown | Promise<unknown>;
 
 function errorRecord(error: unknown): CodedErrorRecord {
   return error !== null && typeof error === "object" ? (error as CodedErrorRecord) : {};
 }
 
-export function registerMcpDispatch(
-  server: Server,
+function caughtToolError(error: unknown) {
+  const caught = errorRecord(error);
+  return toolError(
+    typeof caught.code === "string" ? caught.code : "INTERNAL_ERROR",
+    error instanceof Error ? error.message : String(error),
+    caught.details
+  );
+}
+
+export function createToolHandlers(
   container: ServiceContainer,
   doctorReport: () => unknown
-): void {
+): ReadonlyMap<string, ToolHandler> {
   const {
     hostSession,
     artifactStore,
@@ -58,6 +63,79 @@ export function registerMcpDispatch(
     auditionService,
     voiceProfileService,
   } = container;
+  const toolHandlers = new Map<string, ToolHandler>([
+    ["sv_root", () => hostSession.roots()],
+    ["sv_call", (args) => hostSession.call({
+      handle: args.handle,
+      method: args.method,
+      args: args.args ?? [],
+    })],
+    ["sv_index", (args) => hostSession.index({ handle: args.handle, field: args.field })],
+    ["sv_free", (args) => hostSession.free(args.handle)],
+    ["sv_ping", () => hostSession.ping()],
+    ["sv_doctor", () => doctorReport()],
+    ["sv_read_artifact", (args) => readArtifactOffsetPage({
+      artifactStore,
+      sessionId: serverSessionId,
+      artifactId: args.artifactId as string,
+      offset: typeof args.offset === "number" ? args.offset : 0,
+    })],
+    ["sv_release_artifact", (args) => ({
+      ok: true,
+      status: "succeeded",
+      artifactId: args.artifactId,
+      released: artifactStore.release({
+        artifactId: args.artifactId as string,
+        sessionId: serverSessionId,
+      }),
+    })],
+    ["sv_search_api", (args) => searchApi(args.query, { limit: args.limit })],
+    ["sv_describe", (args) => describeApi(args.class, args.method)],
+    ["sv_snapshot", (args) => snapshotService.snapshot(args)],
+    ["sv_run", (args) => workflowExecutor.run(args)],
+    ["sv_wait_for_processing", (args) => processingService.wait(args)],
+    ["sv_set_lyrics", (args) => lyricsService.setLyrics(args)],
+    ["sv_patch_notes", (args) => notePatchService.patchNotes(args)],
+    ["sv_snapshot_range", (args) => rangeSnapshotService.snapshot(args)],
+    ["sv_compare_computed_pitch", (args) => computedPitchCompareService.compare(args)],
+    ["sv_analyze_pitch_techniques", (args) => pitchTechniqueAnalysisService.analyze(args)],
+    ["sv_plan_expression", (args) => expressionPlanService.plan(args)],
+    ["sv_plan_pitch_correction", (args) => pitchCorrectionPlanService.plan(args)],
+    ["sv_align_lyrics", (args) => lyricAlignService.align(args)],
+    ["sv_analyze_phrase", (args) => phraseAnalysisService.analyze(args)],
+    ["sv_style_profile", (args) => styleProfileService.profile(args)],
+    ["sv_validate_lyrics_prosody", (args) => lyricProsodyService.validate(args)],
+    ["sv_quantize_notes", (args) => quantizePlanService.plan(args)],
+    ["sv_generate_harmony", (args) => harmonyPlanService.plan(args)],
+    ["sv_analyze_vocal_context", (args) => vocalContextService.analyze(args)],
+    ["sv_set_selection", (args) => selectionService.setSelection(args)],
+    ["sv_audition_compare", (args) => auditionCompareService.compare(args)],
+    ["sv_get_audition_compare", (args) => auditionCompareService.get(args)],
+    ["sv_stop_audition_compare", (args) => auditionCompareService.stop(args)],
+    ["sv_get_parameter_curve", (args) => parameterCurveService.getCurve(args)],
+    ["sv_patch_parameter_curves", (args) => parameterCurveService.patchCurves(args)],
+    ["sv_edit_phrase", (args) => phraseEditService.edit(args)],
+    ["sv_restructure_notes", (args) => noteStructureService.restructureNotes(args)],
+    ["sv_patch_pitch_controls", (args) => pitchControlPatchService.patch(args)],
+    ["sv_plan_pitch_gesture", (args) => pitchGesturePlanService.plan(args)],
+    ["sv_bake_computed_pitch", (args) => bakeComputedPitchService.bake(args)],
+    ["sv_start_audition", (args) => auditionService.start(args)],
+    ["sv_get_audition", (args) => auditionService.get(args)],
+    ["sv_stop_audition", (args) => auditionService.stop(args)],
+    ["sv_restore_audition", (args) => auditionService.restore(args)],
+    ["sv_get_voice_profile", (args) => voiceProfileService.getProfile(args)],
+    ["sv_clone_track_from_template", (args) => voiceProfileService.cloneTrackFromTemplate(args)],
+  ]);
+  assertToolHandlerCoverage(toolHandlers);
+  return toolHandlers;
+}
+
+export function registerMcpDispatch(
+  server: Server,
+  container: ServiceContainer,
+  doctorReport: () => unknown
+): void {
+  const toolHandlers = createToolHandlers(container, doctorReport);
 
   const schemaValidator = new Ajv({ allErrors: true, strict: false, discriminator: true });
   const toolArgumentValidators = new Map(
@@ -93,12 +171,7 @@ export function registerMcpDispatch(
       try {
         return toolResult(compactFacade.describe(facadeArguments.operations as string[]));
       } catch (error) {
-        const caught = errorRecord(error);
-        return toolError(
-          typeof caught.code === "string" ? caught.code : "INTERNAL_ERROR",
-          error instanceof Error ? error.message : String(error),
-          caught.details
-        );
+        return caughtToolError(error);
       }
     }
 
@@ -114,12 +187,7 @@ export function registerMcpDispatch(
       try {
         entry = compactFacade.resolveOperation(requestedName, facadeArguments.operation);
       } catch (error) {
-        const caught = errorRecord(error);
-        return toolError(
-          typeof caught.code === "string" ? caught.code : "INTERNAL_ERROR",
-          error instanceof Error ? error.message : String(error),
-          caught.details
-        );
+        return caughtToolError(error);
       }
     }
     if (!facadeValidator(facadeArguments)) {
@@ -140,174 +208,43 @@ export function registerMcpDispatch(
       return toolError("INVALID_ARGUMENTS", formatSchemaErrors(argumentValidator.errors));
     }
     try {
-      let result;
-      switch (name) {
-        case "sv_root":
-          result = await hostSession.roots();
-          break;
-        case "sv_call":
-          result = await hostSession.call({
-            handle: args.handle,
-            method: args.method,
-            args: args.args ?? [],
-          });
-          break;
-        case "sv_index":
-          result = await hostSession.index({ handle: args.handle, field: args.field });
-          break;
-        case "sv_free":
-          result = await hostSession.free(args.handle);
-          break;
-        case "sv_ping":
-          result = await hostSession.ping();
-          break;
-        case "sv_doctor":
-          result = doctorReport();
-          break;
-        case "sv_read_artifact":
-          result = readArtifactOffsetPage({
-            artifactStore,
-            sessionId: serverSessionId,
-            artifactId: args.artifactId as string,
-            offset: typeof args.offset === "number" ? args.offset : 0,
-          });
-          break;
-        case "sv_release_artifact":
-          result = {
-            ok: true,
-            status: "succeeded",
-            artifactId: args.artifactId,
-            released: artifactStore.release({
-              artifactId: args.artifactId as string,
-              sessionId: serverSessionId,
-            }),
-          };
-          break;
-        case "sv_search_api":
-          if (!apiManifestAvailable) return manifestUnavailableError();
-          result = callJs(searchApi, args.query, { limit: args.limit });
-          break;
-        case "sv_describe":
-          if (!apiManifestAvailable) return manifestUnavailableError();
-          if (!getApiClass(args.class)) return toolError("UNKNOWN_CLASS", String(args.class));
-          result = describeApi(args.class, args.method);
-          if (!result) return toolError("UNKNOWN_METHOD", `${args.class}.${String(args.method)}`);
-          break;
-        case "sv_snapshot":
-          result = await snapshotService.snapshot(args);
-          break;
-        case "sv_run":
-          result = await workflowExecutor.run(args);
-          break;
-        case "sv_wait_for_processing":
-          result = await processingService.wait(args);
-          break;
-        case "sv_set_lyrics":
-          result = await lyricsService.setLyrics(args);
-          break;
-        case "sv_patch_notes":
-          result = await notePatchService.patchNotes(args);
-          break;
-        case "sv_snapshot_range":
-          result = await rangeSnapshotService.snapshot(args);
-          break;
-        case "sv_compare_computed_pitch":
-          result = await computedPitchCompareService.compare(args);
-          break;
-        case "sv_analyze_pitch_techniques":
-          result = await pitchTechniqueAnalysisService.analyze(args);
-          break;
-        case "sv_plan_expression":
-          result = await expressionPlanService.plan(args);
-          break;
-        case "sv_plan_pitch_correction":
-          result = await pitchCorrectionPlanService.plan(args);
-          break;
-        case "sv_align_lyrics":
-          result = await lyricAlignService.align(args);
-          break;
-        case "sv_analyze_phrase":
-          result = await phraseAnalysisService.analyze(args);
-          break;
-        case "sv_style_profile":
-          result = await styleProfileService.profile(args);
-          break;
-        case "sv_validate_lyrics_prosody":
-          result = await lyricProsodyService.validate(args);
-          break;
-        case "sv_quantize_notes":
-          result = await quantizePlanService.plan(args);
-          break;
-        case "sv_generate_harmony":
-          result = await harmonyPlanService.plan(args);
-          break;
-        case "sv_analyze_vocal_context":
-          result = await vocalContextService.analyze(args);
-          break;
-        case "sv_set_selection":
-          result = await selectionService.setSelection(args);
-          break;
-        case "sv_audition_compare":
-          result = await auditionCompareService.compare(args);
-          break;
-        case "sv_get_audition_compare":
-          result = await auditionCompareService.get(args);
-          break;
-        case "sv_stop_audition_compare":
-          result = await auditionCompareService.stop(args);
-          break;
-        case "sv_get_parameter_curve":
-          result = await parameterCurveService.getCurve(args);
-          break;
-        case "sv_patch_parameter_curves":
-          result = await parameterCurveService.patchCurves(args);
-          break;
-        case "sv_edit_phrase":
-          result = await phraseEditService.edit(args);
-          break;
-        case "sv_restructure_notes":
-          result = await noteStructureService.restructureNotes(args);
-          break;
-        case "sv_patch_pitch_controls":
-          result = await pitchControlPatchService.patch(args);
-          break;
-        case "sv_plan_pitch_gesture":
-          result = await pitchGesturePlanService.plan(args);
-          break;
-        case "sv_bake_computed_pitch":
-          result = await bakeComputedPitchService.bake(args);
-          break;
-        case "sv_start_audition":
-          result = await auditionService.start(args);
-          break;
-        case "sv_get_audition":
-          result = await auditionService.get(args);
-          break;
-        case "sv_stop_audition":
-          result = await auditionService.stop(args);
-          break;
-        case "sv_restore_audition":
-          result = await auditionService.restore(args);
-          break;
-        case "sv_get_voice_profile":
-          result = await voiceProfileService.getProfile(args);
-          break;
-        case "sv_clone_track_from_template":
-          result = await voiceProfileService.cloneTrackFromTemplate(args);
-          break;
+      if (
+        (name === "sv_search_api" || name === "sv_describe") &&
+        !apiManifestAvailable
+      ) {
+        return manifestUnavailableError();
+      }
+      if (name === "sv_describe" && !getApiClass(args.class)) {
+        return toolError("UNKNOWN_CLASS", String(args.class));
+      }
+      const result = await toolHandlers.get(name)!(args);
+      if (name === "sv_describe" && !result) {
+        return toolError("UNKNOWN_METHOD", `${args.class}.${String(args.method)}`);
       }
       return toolResult(result);
     } catch (error) {
-      const caught = errorRecord(error);
-      return toolError(
-        typeof caught.code === "string" ? caught.code : "INTERNAL_ERROR",
-        error instanceof Error ? error.message : String(error),
-        caught.details
-      );
+      return caughtToolError(error);
     }
   });
 
+}
 
+function assertToolHandlerCoverage(handlers: ReadonlyMap<string, ToolHandler>): void {
+  const tools = new Set(TOOLS.map((tool) => tool.name));
+  const missing = [...tools].filter((name) => !handlers.has(name));
+  const stale = [...handlers.keys()].filter((name) => !tools.has(name));
+  if (missing.length > 0 || stale.length > 0) {
+    // codedError 而非裸 Error：这条不变量在 registerMcpDispatch 里检查，而后者在
+    // stdio transport 连上之前就跑完了。真炸的时候进程直接退出，客户端只看到握手
+    // 中途断开——把 code 带上，至少 stderr 与任何包装它的调用方拿到的是同一套
+    // 结构化归属，和这条路径上其他所有错误一致。
+    throw codedError(
+      "MCP_DISPATCH_HANDLER_MISMATCH",
+      `MCP dispatch handler mismatch; missing: ${missing.join(", ") || "none"}; ` +
+        `stale: ${stale.join(", ") || "none"}`,
+      { missing, stale }
+    );
+  }
 }
 
 function normalizeToolArguments(name: string, args: JsonRecord): JsonRecord {

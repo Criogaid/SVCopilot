@@ -28,7 +28,6 @@ import {
 import type { TempoMark } from "../../foundation/musical-time.js";
 import {
   CANONICAL_PHASE_LIMIT_RAD,
-  PITCH_DELTA_LIMIT_CENT,
   TRANSIENT_TAPER_RATIO,
   compileFirstPeakTransient,
   compilePitchDeltaTransition,
@@ -166,10 +165,8 @@ const PROVENANCE = Object.freeze({
 type DomainWarning = { code: string; message?: string; [key: string]: unknown };
 type CompositionWarning = TechniqueCompositionResult["warnings"][number];
 type Warning = DomainWarning | CompositionWarning;
-type GestureType = (typeof PITCH_GESTURE_TYPES)[number];
 type TransientIntent = (typeof TRANSIENT_INTENTS)[number];
 type TransientTailPolicy = (typeof TRANSIENT_TAIL_POLICIES)[number];
-type ServiceTimings = ReturnType<typeof Date.now>;
 type CompiledTransition = ReturnType<typeof compilePitchDeltaTransition>;
 type CompiledTransient = ReturnType<typeof compileFirstPeakTransient>;
 type DenseTable = ReturnType<typeof encodeDense>;
@@ -556,7 +553,7 @@ export class PitchGesturePlanService {
       : this.hostProfileHash;
     const selected = resolveAndSelectGestures(input.gestures, loaded, warnings);
     if (selected.length === 0) {
-      return noChangeResponse(input, warnings);
+      return noChangeResponse(warnings);
     }
 
     const requiresVibratoEnvelope = selected.some(({ gesture }) => gesture.type === "vibrato");
@@ -582,7 +579,7 @@ export class PitchGesturePlanService {
     });
     warnings.push(...compiled.warnings);
     if (compiled.curves.length === 0) {
-      return noChangeResponse(input, warnings, { techniques: ir.techniques.length });
+      return noChangeResponse(warnings, { techniques: ir.techniques.length });
     }
     return sealPlanResponse({
       input,
@@ -2088,7 +2085,6 @@ function interpolateComposition(
 }
 
 function noChangeResponse(
-  input: PlanInput,
   warnings: Warning[],
   { techniques = 0 }: { techniques?: number } = {}
 ) {

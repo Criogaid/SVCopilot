@@ -2,7 +2,7 @@ import "./helpers/pipe-namespace.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { Client } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js";
 import { StdioClientTransport } from "../server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
@@ -162,6 +162,141 @@ test("audition operations drop the redundant verb suffix", () => {
   ]);
   // sv_describe 这个工具名让位给 schema discovery；官方 API 描述改叫 describe_api。
   assert.equal(facade.resolveOperation("sv_status", "describe_api").tool, "sv_describe");
+});
+
+test("API description routing preserves class and method errors", async () => {
+  const results = await withClient(async (client) => ({
+    unknownClass: await client.callTool({
+      name: "sv_status",
+      arguments: {
+        operation: "describe_api",
+        arguments: { class: "MissingApiClass" },
+      },
+    }),
+    unknownMethod: await client.callTool({
+      name: "sv_status",
+      arguments: {
+        operation: "describe_api",
+        arguments: { class: "Note", method: "missingApiMethod" },
+      },
+    }),
+  }));
+  assert.equal(results.unknownClass.isError, true);
+  assert.equal(results.unknownClass.structuredContent.error.code, "UNKNOWN_CLASS");
+  assert.equal(results.unknownClass.structuredContent.error.message, "MissingApiClass");
+  assert.equal(results.unknownMethod.isError, true);
+  assert.equal(results.unknownMethod.structuredContent.error.code, "UNKNOWN_METHOD");
+  assert.equal(results.unknownMethod.structuredContent.error.message, "Note.missingApiMethod");
+});
+
+test("every direct tool invokes its canonical handler binding", async () => {
+  const dispatchUrl = pathToFileURL(path.join(path.dirname(serverScript), "mcp", "dispatch.js"));
+  const { createToolHandlers } = await import(dispatchUrl.href);
+  const expectedBindings = new Map([
+    ["sv_root", ["hostSession", "roots"]],
+    ["sv_call", ["hostSession", "call"]],
+    ["sv_index", ["hostSession", "index"]],
+    ["sv_free", ["hostSession", "free"]],
+    ["sv_ping", ["hostSession", "ping"]],
+    ["sv_doctor", ["doctorReport", "call"]],
+    ["sv_read_artifact", ["artifactStore", "readOffsetPage"]],
+    ["sv_release_artifact", ["artifactStore", "release"]],
+    ["sv_search_api", null],
+    ["sv_describe", null],
+    ["sv_snapshot", ["snapshotService", "snapshot"]],
+    ["sv_run", ["workflowExecutor", "run"]],
+    ["sv_wait_for_processing", ["processingService", "wait"]],
+    ["sv_set_lyrics", ["lyricsService", "setLyrics"]],
+    ["sv_patch_notes", ["notePatchService", "patchNotes"]],
+    ["sv_snapshot_range", ["rangeSnapshotService", "snapshot"]],
+    ["sv_compare_computed_pitch", ["computedPitchCompareService", "compare"]],
+    ["sv_analyze_pitch_techniques", ["pitchTechniqueAnalysisService", "analyze"]],
+    ["sv_plan_expression", ["expressionPlanService", "plan"]],
+    ["sv_plan_pitch_correction", ["pitchCorrectionPlanService", "plan"]],
+    ["sv_align_lyrics", ["lyricAlignService", "align"]],
+    ["sv_analyze_phrase", ["phraseAnalysisService", "analyze"]],
+    ["sv_style_profile", ["styleProfileService", "profile"]],
+    ["sv_validate_lyrics_prosody", ["lyricProsodyService", "validate"]],
+    ["sv_quantize_notes", ["quantizePlanService", "plan"]],
+    ["sv_generate_harmony", ["harmonyPlanService", "plan"]],
+    ["sv_analyze_vocal_context", ["vocalContextService", "analyze"]],
+    ["sv_set_selection", ["selectionService", "setSelection"]],
+    ["sv_audition_compare", ["auditionCompareService", "compare"]],
+    ["sv_get_audition_compare", ["auditionCompareService", "get"]],
+    ["sv_stop_audition_compare", ["auditionCompareService", "stop"]],
+    ["sv_get_parameter_curve", ["parameterCurveService", "getCurve"]],
+    ["sv_patch_parameter_curves", ["parameterCurveService", "patchCurves"]],
+    ["sv_edit_phrase", ["phraseEditService", "edit"]],
+    ["sv_restructure_notes", ["noteStructureService", "restructureNotes"]],
+    ["sv_patch_pitch_controls", ["pitchControlPatchService", "patch"]],
+    ["sv_plan_pitch_gesture", ["pitchGesturePlanService", "plan"]],
+    ["sv_bake_computed_pitch", ["bakeComputedPitchService", "bake"]],
+    ["sv_start_audition", ["auditionService", "start"]],
+    ["sv_get_audition", ["auditionService", "get"]],
+    ["sv_stop_audition", ["auditionService", "stop"]],
+    ["sv_restore_audition", ["auditionService", "restore"]],
+    ["sv_get_voice_profile", ["voiceProfileService", "getProfile"]],
+    ["sv_clone_track_from_template", ["voiceProfileService", "cloneTrackFromTemplate"]],
+  ]);
+  const calls = [];
+  const services = new Map();
+  const service = (owner) => {
+    if (!services.has(owner)) {
+      services.set(owner, new Proxy({}, {
+        get: (_target, method) => (...args) => {
+          calls.push([owner, String(method), args]);
+          return { owner, method: String(method) };
+        },
+      }));
+    }
+    return services.get(owner);
+  };
+  const container = new Proxy({
+    serverSessionId: "sess_dispatch",
+    artifactStore: service("artifactStore"),
+  }, {
+    get(target, property) {
+      if (Reflect.has(target, property)) return Reflect.get(target, property);
+      return service(String(property));
+    },
+  });
+  const handlers = createToolHandlers(container, () => {
+    calls.push(["doctorReport", "call", []]);
+    return {};
+  });
+  assert.deepEqual([...handlers.keys()], [...expectedBindings.keys()]);
+
+  const args = {
+    handle: { __handle__: 1 },
+    method: "getName",
+    field: "name",
+    args: [],
+    artifactId: "a_dispatch_fixture",
+    offset: 0,
+    query: "Note",
+    limit: 1,
+    class: "Note",
+  };
+  for (const [name, expected] of expectedBindings) {
+    calls.length = 0;
+    const invoke = async () => handlers.get(name)(args);
+    // 抛错的期望必须逐个工具写明，不能用一个 `catch {}` 兜住。
+    //
+    // artifact 读取是唯一预期抛错的：它真的去解析一个不存在的 artifactId，而这一步
+    // 已经证明它到达了哪个 store 适配器。此前这里用 `try/catch {}` 吞掉一切异常，
+    // 于是 expected === null 的两个工具（sv_search_api / sv_describe）变成同义反复：
+    // 一个立刻抛错的绑定会让 calls 保持为空，断言照样通过。
+    if (name === "sv_read_artifact") {
+      await assert.rejects(invoke);
+    } else {
+      await invoke();
+    }
+    if (expected === null) {
+      assert.deepEqual(calls, [], `${name} must use the local API catalog`);
+    } else {
+      assert.deepEqual(calls.map((call) => call.slice(0, 2)), [expected], name);
+    }
+  }
 });
 
 test("artifact facade exposes short read and compatible release operations", () => {

@@ -2747,6 +2747,12 @@ test("one expression transaction consumes one plan artifact", async () => {
     now: () => 2000,
     quotas: { maxEntries: 1 },
   });
+  const sealCalls = [];
+  const seal = artifactStore.seal.bind(artifactStore);
+  artifactStore.seal = (options) => {
+    sealCalls.push(options);
+    return seal(options);
+  };
   const service = new ExpressionPlanService({
     store,
     now: () => 2000,
@@ -2762,6 +2768,22 @@ test("one expression transaction consumes one plan artifact", async () => {
   });
   assert.equal(plan.summary.applyCallCount, 1);
   assert.equal(artifactStore.entries.size, 1);
+  assert.deepEqual(
+    sealCalls.map(({ kind, schemaVersion, sessionId, sourceEpoch, payload }) => ({
+      kind,
+      schemaVersion,
+      sessionId,
+      sourceEpoch,
+      targetTool: payload.targetTool,
+    })),
+    [{
+      kind: "plan",
+      schemaVersion: "1",
+      sessionId: "sess_partial_seal",
+      sourceEpoch: 1,
+      targetTool: "sv_patch_parameter_curves",
+    }]
+  );
   const artifact = artifactStore.resolve({
     artifactId: plan.apply.arguments.planRef,
     expectedKind: "plan",

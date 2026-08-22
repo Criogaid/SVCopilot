@@ -125,12 +125,39 @@ export class PlanExecutionLedger {
     return entry;
   }
 
+  /**
+   * 检查 planRef 此刻是否可以 commit，**不**推进状态。
+   *
+   * 与 beginCommit 拆开是因为两件事必须发生在不同的时刻：可否提交的判定要尽早
+   * （调用方还没做任何工作就该拿到 PLAN_ALREADY_EXECUTED / PLAN_DRY_RUN_REQUIRED），
+   * 而 sealed→committing 的状态推进必须紧贴宿主写入，并由同一处结清。
+   * 早推进会让一次纯参数错误永久卡死 planRef；晚判定会让调用方白做一遍规范化。
+   *
+   * 这不是 TOCTOU 漏洞：beginCommit 仍是唯一的权威闸门，它会对同一条目重复检查。
+   * 本方法只是把同一判定提前给出，好让调用方尽早失败。
+   */
+  assertCommittable(
+    planRef: string,
+    { ownerInstanceId = null }: { ownerInstanceId?: OwnerInstanceId } = {}
+  ): LedgerEntry {
+    const entry = this._require(planRef, ownerInstanceId);
+    this._assertCommittable(entry);
+    return entry;
+  }
+
   /** 进入 commit；返回值必须在写入后交给 settle。 */
   beginCommit(
     planRef: string,
     { ownerInstanceId = null }: { ownerInstanceId?: OwnerInstanceId } = {}
   ): LedgerEntry {
     const entry = this._require(planRef, ownerInstanceId);
+    this._assertCommittable(entry);
+    entry.state = "committing";
+    entry.commitAttempts += 1;
+    return entry;
+  }
+
+  private _assertCommittable(entry: LedgerEntry): void {
     if (TERMINAL_STATES.has(entry.state) || entry.state === "committing") {
       throw codedError(
         "PLAN_ALREADY_EXECUTED",
@@ -143,9 +170,6 @@ export class PlanExecutionLedger {
         "submit the same planRef with action:\"dry_run\" and read plannedDiff before committing"
       );
     }
-    entry.state = "committing";
-    entry.commitAttempts += 1;
-    return entry;
   }
 
   /** 用写入结果推进终态。 */

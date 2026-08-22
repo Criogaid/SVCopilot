@@ -11,6 +11,7 @@ function createVoiceModel() {
   const model = {
     handles: h,
     undoCount: 0,
+    groupCountReads: 0,
     tracks: [],
     failOnAddTrack: false,
     addTrackHostIndexOverride: null,
@@ -71,7 +72,10 @@ function createVoiceModel() {
           track.name = args[0];
           return null;
         }
-        if (method === "getNumGroups") return track.groups.length;
+        if (method === "getNumGroups") {
+          model.groupCountReads += 1;
+          return track.groups.length;
+        }
         if (method === "getGroupReference") return track.groups[args[0] - 1].handle;
         if (method === "clone") {
           model.pendingClones = model.pendingClones ?? new Map();
@@ -125,6 +129,7 @@ test("sv_get_voice_profile reports parameters and explicit unobservability", asy
   assert.equal(vocal.voice.parameters.paramTension, 0.3);
   assert.equal(result.data.groups[1].instrumental, true);
   assert.equal(result.data.capabilities.singerIdentity, "unobservable");
+  assert.equal(model.groupCountReads, 1);
 });
 
 test("sv_get_voice_profile normalizes an empty typed Lua table as no vocal modes", async () => {

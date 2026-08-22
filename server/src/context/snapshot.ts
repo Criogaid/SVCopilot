@@ -1,5 +1,4 @@
 import { randomBytes } from "node:crypto";
-import { canonicalClone } from "../foundation/canonical-json.js";
 
 import { analyzePhonemeResult, observedArrayIndices } from "../domains/notes/phoneme-state.js";
 import { collectHandleRefs } from "../host/protocol/wire-codec.js";

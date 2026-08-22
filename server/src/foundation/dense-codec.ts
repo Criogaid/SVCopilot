@@ -100,12 +100,12 @@ export function encodeDense(rows: unknown, profile: unknown) {
   assertAllocation(rows.length, normalized.columns.length, normalized.maxRows);
 
   const accumulators: Accumulators = Object.create(null);
+  const allowed = new Set(normalized.columns.map((column) => column.name));
   const points = rows.map((row, rowIndex) => {
     if (!isRecord(row)) {
       throw codedError("INVALID_DENSE_ROWS", `rows[${rowIndex}] must be an object`);
     }
     const record = row as UnknownRecord;
-    const allowed = new Set(normalized.columns.map((column) => column.name));
     const unknown = Object.keys(record).filter((name) => !allowed.has(name));
     if (unknown.length > 0) {
       throw codedError(

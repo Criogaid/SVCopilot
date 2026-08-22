@@ -240,7 +240,7 @@ export class LyricAlignService {
     const mapped = await timer.measure("mapMs", async () =>
       mapUnitsToNotes(tokens, loaded, input, warnings)
     );
-    const response = buildAlignResponse(loaded, input, tokens, mapped, warnings, timer.finish(), {
+    const response = buildAlignResponse(loaded, tokens, mapped, warnings, timer.finish(), {
       artifactStore: this.artifactStore,
       sessionId: this.sessionId,
     });
@@ -820,7 +820,6 @@ function createLyricUnit(
 
 function buildAlignResponse(
   loaded: AlignLoaded,
-  input: AlignInput,
   tokens: AlignToken[],
   mapped: AlignmentMap,
   warnings: Warning[],

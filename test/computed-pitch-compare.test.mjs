@@ -630,9 +630,11 @@ test("GF-SYN-003: semitone delta statistics match the §13.8 shape", async () =>
   assert.equal(result.mode, "compare_contexts");
   assert.equal(result.summary.orientation, "after_minus_before");
   assert.equal(result.semitoneDelta.comparedFrames, 3);
+  approx(result.semitoneDelta.meanDeltaSemitone, -0.09, 1e-9);
   approx(result.semitoneDelta.meanAbsoluteDeltaSemitone, 0.09, 1e-9);
   approx(result.semitoneDelta.minDeltaSemitone, -0.18, 1e-9);
   approx(result.semitoneDelta.maxDeltaSemitone, 0, 1e-9);
+  approx(result.semitoneDelta.maxAbsoluteDeltaSemitone, 0.18, 1e-9);
   assert.equal(result.semitoneDelta.framesAtLeast["0.01"], 2);
   assert.equal(result.semitoneDelta.framesAtLeast["0.05"], 2);
   assert.equal(result.semitoneDelta.framesAtLeast["0.10"], 1);

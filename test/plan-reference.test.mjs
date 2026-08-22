@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { ArtifactStore } from "../server/dist/artifacts/artifact-store.js";
 import {
   buildPlanArtifact as buildPlanArtifactRaw,
+  preparePlanExecution,
   resolvePlanReference,
 } from "../server/dist/execution/plan-reference.js";
 import { planExecutionOptionsFor } from "../server/dist/execution/plan-execution-policy.js";
@@ -504,7 +505,7 @@ function buildPlanArtifact(options) {
 // ledger 接线：一个 planRef 至多 commit 一次。
 //
 // 这里测的不是 ledger 的状态机（plan-ledger.test.mjs 已覆盖），而是**接线**：
-// seal 是否登记、resolve 是否在展开请求前检查、settle 是否推进终态。没有接线时
+// seal 是否登记、resolve 是否在展开请求前检查、run 是否推进并结清终态。没有接线时
 // 三者各自正确也挡不住重放。
 {
   const ledger = new PlanExecutionLedger();
@@ -525,7 +526,6 @@ function buildPlanArtifact(options) {
     expectedTargetTool: "sv_patch_notes",
     sessionId,
     artifactStore: store,
-    planLedger: ledger,
   };
 
   // seal 即登记。
@@ -543,12 +543,16 @@ function buildPlanArtifact(options) {
   assert.strictEqual(ledger.get(artifact.id).state, "dry_run_seen");
   assert.strictEqual(ledger.get(artifact.id).dryRunCount, 2);
 
-  // 首次 commit 放行，并交回 ledgerRef 供 settle 使用。
-  const committed = resolvePlanReference({ ...base, action: "commit" });
-  assert.strictEqual(committed.ledgerRef, artifact.id);
-  assert.strictEqual(ledger.get(artifact.id).state, "committing");
+  // resolve 只**检查**可提交性并交回 ledgerRef，不推进状态——commit 窗口归 run 所有，
+  // 因为它必须紧贴宿主写入并由同一个 finally 结清。
+  const committable = resolvePlanReference({ ...base, action: "commit" });
+  assert.strictEqual(committable.ledgerRef, artifact.id);
+  assert.strictEqual(ledger.get(artifact.id).state, "dry_run_seen");
 
-  // 停在 committing 时不得重放：宿主状态未知，重放会在未知之上再写一次。
+  // 推进由 ledger 自己完成后，停在 committing 时不得重放：宿主状态未知，
+  // 重放会在未知之上再写一次。
+  ledger.beginCommit(artifact.id);
+  assert.strictEqual(ledger.get(artifact.id).state, "committing");
   assert.throws(
     () => resolvePlanReference({ ...base, action: "commit" }),
     (error) => error.code === "PLAN_ALREADY_EXECUTED"
@@ -562,6 +566,113 @@ function buildPlanArtifact(options) {
     () => resolvePlanReference({ ...base, action: "dry_run" }),
     (error) => error.code === "PLAN_ALREADY_EXECUTED"
   );
+}
+
+// 高层适配器持有整个 commit 窗口：run 之前抛错不留痕，run 之内抛错诚实地停在 committing。
+{
+  const directRequest = { contextId: "ctx_direct", patches: [] };
+  const direct = preparePlanExecution({
+    request: directRequest,
+    expectedTargetTool: "sv_patch_notes",
+  });
+  assert.strictEqual(direct.request, directRequest);
+  assert.strictEqual(direct.scopeSource, null);
+  const directResult = { status: "failed" };
+  assert.strictEqual(await direct.run(async () => directResult), directResult);
+
+  const sealPlan = (store) => store.seal({
+    kind: "plan",
+    schemaVersion: "1",
+    sessionId,
+    payload: buildPlanArtifact({
+      targetTool: "sv_patch_notes",
+      mutationRequest: { contextId: "ctx_plan", patches: [] },
+    }).payload,
+  });
+
+  // 正常路径：run 打开窗口并用结果结清。
+  {
+    const ledger = new PlanExecutionLedger();
+    const store = new ArtifactStore({ planLedger: ledger });
+    const artifact = sealPlan(store);
+    const base = { expectedTargetTool: "sv_patch_notes", sessionId, artifactStore: store };
+    preparePlanExecution({ ...base, request: { planRef: artifact.id, action: "dry_run" } });
+    const commit = preparePlanExecution({
+      ...base,
+      request: { planRef: artifact.id, action: "commit" },
+    });
+    assert.strictEqual(commit.scopeSource.kind, "plan_capsule");
+    // resolve 之后窗口尚未打开：调用方还要做规范化，此刻卡死条目毫无道理。
+    assert.strictEqual(ledger.get(artifact.id).state, "dry_run_seen");
+    const failed = { status: "failed" };
+    assert.strictEqual(await commit.run(async () => {
+      assert.strictEqual(ledger.get(artifact.id).state, "committing");
+      return failed;
+    }), failed);
+    assert.strictEqual(ledger.get(artifact.id).state, "dry_run_seen");
+  }
+
+  // run **之前**抛错不得消耗 PlanRef：这是 note-patch / note-structure 的真实缺陷回归。
+  //
+  // 两者的 normalizeRequest 在 resolve 之后、宿主工作之前抛 INVALID_ARGUMENTS
+  // （`patches must be a non-empty array`）。旧接线在 resolve 里就把条目推到了
+  // committing，而 settle 只挂在正常返回路径上，于是一个连宿主都没碰的参数错误
+  // 让 planRef 永久卡死，此后任何 commit 都拿到 PLAN_ALREADY_EXECUTED。
+  {
+    const ledger = new PlanExecutionLedger();
+    const store = new ArtifactStore({ planLedger: ledger });
+    const artifact = sealPlan(store);
+    const base = { expectedTargetTool: "sv_patch_notes", sessionId, artifactStore: store };
+    preparePlanExecution({ ...base, request: { planRef: artifact.id, action: "dry_run" } });
+    const commit = preparePlanExecution({
+      ...base,
+      request: { planRef: artifact.id, action: "commit" },
+    });
+    assert.strictEqual(ledger.get(artifact.id).state, "dry_run_seen");
+    // 调用方在 run 之前就放弃（规范化失败），窗口从未打开。
+    assert.strictEqual(ledger.get(artifact.id).commitAttempts, 0);
+    // 因此同一个 planRef 仍然可以提交。
+    const retry = preparePlanExecution({
+      ...base,
+      request: { planRef: artifact.id, action: "commit" },
+    });
+    const ok = { status: "succeeded" };
+    assert.strictEqual(await retry.run(async () => ok), ok);
+    assert.strictEqual(ledger.get(artifact.id).state, "committed");
+    void commit;
+  }
+
+  // run **之内**抛错必须停在 committing：宿主可能已经写了一半，结局未知。
+  //
+  // 这是 withExclusive 拒绝（租约获取失败、releaseAll 抛错）的路径。旧接线同样
+  // 会跳过 settle——但那时它已经处在 committing 且没人负责关窗；现在停在 committing
+  // 是刻意的诚实状态，重放会在未知之上再写一次。
+  {
+    const ledger = new PlanExecutionLedger();
+    const store = new ArtifactStore({ planLedger: ledger });
+    const artifact = sealPlan(store);
+    const base = { expectedTargetTool: "sv_patch_notes", sessionId, artifactStore: store };
+    preparePlanExecution({ ...base, request: { planRef: artifact.id, action: "dry_run" } });
+    const commit = preparePlanExecution({
+      ...base,
+      request: { planRef: artifact.id, action: "commit" },
+    });
+    await assert.rejects(
+      () => commit.run(async () => {
+        throw new Error("lease acquisition failed");
+      }),
+      /lease acquisition failed/
+    );
+    assert.strictEqual(ledger.get(artifact.id).state, "committing");
+    // 未知结局之后唯一的出路是重新 dry-run，而不是直接重放。
+    assert.throws(
+      () => preparePlanExecution({
+        ...base,
+        request: { planRef: artifact.id, action: "commit" },
+      }),
+      (error) => error.code === "PLAN_ALREADY_EXECUTED"
+    );
+  }
 }
 
 // 零写入的失败让计划回到可提交状态：mode:"add" 的重复叠加风险只存在于真的写过之后。
@@ -582,10 +693,10 @@ function buildPlanArtifact(options) {
     expectedTargetTool: "sv_patch_notes",
     sessionId,
     artifactStore: store,
-    planLedger: ledger,
   };
   resolvePlanReference({ ...base, action: "dry_run" });
   resolvePlanReference({ ...base, action: "commit" });
+  ledger.beginCommit(artifact.id);
   ledger.settle(artifact.id, "failed");
   assert.strictEqual(ledger.get(artifact.id).state, "dry_run_seen");
   // 因此可以再次提交。
@@ -607,7 +718,7 @@ function buildPlanArtifact(options) {
 
 // 纯参数错误不得消耗 PlanRef 的唯一一次 commit 机会。
 //
-// 这是一个真实 bug 的回归：ledger 推进曾排在 applyConfirmations /
+// 这是一个真实 bug 的回归：ledger 检查曾排在 applyConfirmations /
 // applyExecutionOptions **之前**，于是 `executionOptions:{waitFor}` 这种目标工具
 // 不支持的选项会把条目推到 committing 并永久卡死——宿主从未被触碰，PlanRef 却
 // 再也无法提交。顺序本身就是契约，因此这里逐条钉住。
@@ -628,7 +739,6 @@ function buildPlanArtifact(options) {
     expectedTargetTool: "sv_patch_parameter_curves",
     sessionId,
     artifactStore: store,
-    planLedger: ledger,
   };
   resolvePlanReference({ ...base, action: "dry_run" });
 
@@ -656,10 +766,11 @@ function buildPlanArtifact(options) {
     );
   }
 
-  // 参数正确时才进入 committing——防重放保证没有被放宽。
+  // 参数正确时交回 ledgerRef，且此刻仍未推进——防重放保证没有被放宽，
+  // 只是把窗口的开合都交给了 preparePlanExecution().run()。
   const accepted = resolvePlanReference({ ...base, action: "commit" });
   assert.strictEqual(accepted.ledgerRef, artifact.id);
-  assert.strictEqual(ledger.get(artifact.id).state, "committing");
+  assert.strictEqual(ledger.get(artifact.id).state, "dry_run_seen");
 }
 
 // 目标工具不匹配同样不得消耗 PlanRef：它连 artifact 都没认对。
@@ -683,13 +794,11 @@ function buildPlanArtifact(options) {
         expectedTargetTool: "sv_restructure_notes",
         sessionId,
         artifactStore: store,
-        planLedger: ledger,
       }),
     (error) => error.code === "PLAN_TARGET_MISMATCH"
   );
   assert.strictEqual(ledger.get(artifact.id).state, "sealed");
 }
-
 
 // capsule 必须独立封存 groupNoteCount，不能让消费者退化到用指纹条数推断。
 //

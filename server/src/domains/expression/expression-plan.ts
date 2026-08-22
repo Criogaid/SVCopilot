@@ -1677,14 +1677,6 @@ function blickToQuarters(blick: number, quarterBlick: number): number {
   return blick / quarterBlick;
 }
 
-function sampleCount(
-  lengthBlick: number,
-  quarterBlick: number,
-  sampling: PlanSampling
-): number {
-  return Math.max(4, Math.ceil((lengthBlick / quarterBlick) * sampling.pointsPerQuarter) + 1);
-}
-
 function linearPositions(fromBlick: number, toBlick: number, count: number): number[] {
   if (toBlick <= fromBlick) return [fromBlick];
   const positions: number[] = [];
@@ -1701,18 +1693,6 @@ function smoothstep(u: number): number {
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
-}
-
-function checkNumber(
-  value: unknown,
-  minimum: number,
-  maximum: number,
-  label: string
-): void {
-  if (value === undefined) return;
-  if (typeof value !== "number" || !Number.isFinite(value) || value < minimum || value > maximum) {
-    throw codedError("INVALID_ARGUMENTS", `${label} must be a number between ${minimum} and ${maximum}`);
-  }
 }
 
 function isIntentPresetName(value: unknown): value is IntentPresetName {

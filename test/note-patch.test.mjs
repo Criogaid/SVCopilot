@@ -4,6 +4,7 @@ import test from "node:test";
 import { ArtifactStore, planReference } from "../server/dist/artifacts/artifact-store.js";
 import { NotePatchService } from "../server/dist/domains/notes/note-patch.js";
 import { buildPlanArtifact } from "../server/dist/execution/plan-reference.js";
+import { PlanExecutionLedger } from "../server/dist/execution/plan-ledger.js";
 import { SnapshotService, SnapshotStore } from "../server/dist/context/snapshot.js";
 
 // 独立的宿主模型：支持全部可 patch 字段、按 (方法, 调用序号) 注入失败，用于补偿回滚测试。
@@ -29,6 +30,7 @@ function createPatchModel() {
     undoCount: 0,
     failures: [],
     ignoreSetters: new Set(),
+    calls: [],
     host: null,
   };
   model.host = {
@@ -41,6 +43,10 @@ function createPatchModel() {
     free: async () => {},
     index: async () => null,
     call: async ({ handle: target, method, args = [] }) => {
+      // args 深拷贝后入账：宿主收到的对象常常直接来自规范化后的请求（例如
+      // setAttributes 的 writeValue），记录引用会让断言观察到写入**之后**被改动过的
+      // 值，于是一次原地修改的回归依然"通过"。
+      model.calls.push({ handle: target?.__handle__ ?? null, method, args: structuredClone(args) });
       const failure = model.failures.find((item) => item.method === method && item.remainingSkips-- <= 0);
       if (failure) {
         model.failures.splice(model.failures.indexOf(failure), 1);
@@ -211,6 +217,7 @@ test("sv_patch_notes dryRun plans a diff without any host side effect", async ()
 
 test("sv_patch_notes applies multi-field patches deterministically and verifies read-back", async () => {
   const { model, service, snapshot } = await createFixture();
+  model.calls.length = 0;
   const result = await service.patchNotes({
     action: "commit",
     contextId: snapshot.contextId,
@@ -256,6 +263,27 @@ test("sv_patch_notes applies multi-field patches deterministically and verifies 
     expectedUserUndoSteps: 1,
     automaticRollback: false,
   });
+  const boundaryIndexes = model.calls
+    .map((call, index) => call.method === "newUndoRecord" ? index : -1)
+    .filter((index) => index >= 0);
+  assert.deepEqual(boundaryIndexes.length, 2);
+  assert.deepEqual(
+    model.calls.slice(boundaryIndexes[0], boundaryIndexes[1] + 1),
+    [
+      { handle: 1, method: "newUndoRecord", args: [] },
+      { handle: 8, method: "setDuration", args: [352800] },
+      { handle: 8, method: "setPitch", args: [63] },
+      { handle: 9, method: "setLyrics", args: ["mi"] },
+      { handle: 9, method: "setDetune", args: [-8] },
+      { handle: 9, method: "setAttributes", args: [{ tF0Offset: 0.5 }] },
+      { handle: 8, method: "getDuration", args: [] },
+      { handle: 8, method: "getPitch", args: [] },
+      { handle: 9, method: "getLyrics", args: [] },
+      { handle: 9, method: "getDetune", args: [] },
+      { handle: 9, method: "getAttributes", args: [] },
+      { handle: 1, method: "newUndoRecord", args: [] },
+    ]
+  );
   assert.equal(result.data.processing.state, "ready");
   assert.equal(
     result.verification.evidence.observed[nid(snapshot, 1)].lyrics,
@@ -779,6 +807,72 @@ test("sv_patch_notes expands a planRef through its capsule without touching the 
       error.message === "waitFor must be none, phonemes, or computedAttributes"
   );
   assert.equal(model.undoCount, 0);
+});
+
+// 规范化失败不得卡死 planRef：commit 窗口必须在 normalizeRequest 之后才打开。
+//
+// 真实缺陷回归：ledger 推进曾发生在 planRef 展开时，而结清只挂在正常返回路径上。
+// 于是一个空 patches 数组（纯参数错误、宿主从未被触碰）把条目永久留在 committing，
+// 此后每一次 commit 都拿到 PLAN_ALREADY_EXECUTED。
+test("a normalization failure leaves the planRef committable", async () => {
+  const sessionId = "sess_note_wedge";
+  const ledger = new PlanExecutionLedger({ now: () => 1000 });
+  const artifactStore = new ArtifactStore({ now: () => 1000, planLedger: ledger });
+  const { model, snapshots, service, entry, contextId } = createRangeFixture({
+    artifactStore,
+    sessionId,
+  });
+  const occurrence = entry.context.occurrences[0];
+  const sealPlan = (mutationRequest, noteIndexes) => planReference(
+    artifactStore.seal({
+      kind: "plan",
+      schemaVersion: "1",
+      sessionId,
+      sourceEpoch: 1,
+      payload: buildPlanArtifact({
+        targetTool: "sv_patch_notes",
+        mutationRequest,
+        targetGroupUuid: occurrence.targetGroupUuid,
+        occurrence: 0,
+        capsule: { stored: entry, occurrence, noteIndexes },
+      }).payload,
+    })
+  );
+  // 空 patches 通不过 normalizeRequest；planner 不会封存这种计划，但一个被改坏的
+  // artifact 或未来的 normalization 变化都能走到这条路径。
+  const wedge = sealPlan({ contextId, occurrence: 0, patches: [] }, [1]);
+  // dry-run 同样在 normalizeRequest 上失败，但它已经把条目带到 dry_run_seen——
+  // noteDryRun 排在展开阶段，且 dry-run 可重复，因此这一步本身没有代价。
+  await assert.rejects(
+    service.patchNotes({ planRef: wedge, action: "dry_run" }),
+    (error) => error.code === "INVALID_ARGUMENTS"
+  );
+  assert.equal(ledger.get(wedge).state, "dry_run_seen");
+  await assert.rejects(
+    service.patchNotes({ planRef: wedge, action: "commit" }),
+    (error) => error.code === "INVALID_ARGUMENTS"
+  );
+  // 宿主从未被触碰，因此条目必须仍然可提交。
+  assert.equal(model.undoCount, 0);
+  assert.equal(ledger.get(wedge).state, "dry_run_seen");
+  assert.equal(ledger.get(wedge).commitAttempts, 0);
+
+  // 而一次真正的写入才消耗掉这个 planRef。
+  const valid = sealPlan(
+    {
+      contextId,
+      occurrence: 0,
+      patches: [{ note: 1, set: { lyrics: "changed" } }],
+      atomic: true,
+      waitFor: "none",
+    },
+    [1]
+  );
+  await service.patchNotes({ planRef: valid, action: "dry_run" });
+  const committed = await service.patchNotes({ planRef: valid, action: "commit" });
+  assert.equal(committed.status, "succeeded");
+  assert.equal(ledger.get(valid).state, "committed");
+  snapshots.store.delete(contextId);
 });
 
 test("sv_patch_notes accepts a range context and resolves notes by group index", async () => {

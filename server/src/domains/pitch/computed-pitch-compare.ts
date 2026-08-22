@@ -90,6 +90,10 @@ export const COMPUTED_PITCH_COMPARE_REQUEST_POLICY = Object.freeze({
 const MAX_ANOMALY_SEGMENTS = 10;
 const MAX_PER_NOTE_ITEMS = 200;
 const SEMITONE_DELTA_THRESHOLDS = Object.freeze(["0.01", "0.05", "0.10"]);
+// 阈值的数值形式紧挨着它的字符串来源：解析结果恒定，没有理由每次统计都重建一遍。
+const SEMITONE_DELTA_THRESHOLD_PAIRS = Object.freeze(
+  SEMITONE_DELTA_THRESHOLDS.map((key) => [key, Number(key)] as const)
+);
 export const ANOMALY_SORT_MODES = Object.freeze(["startBlick", "severity"]);
 const TIME_GRID_BOUNDARY_EPSILON_SECONDS = 1e-9;
 
@@ -954,21 +958,35 @@ async function runContextsAnalysis(
 }
 
 // §13.8 兼容的半音差值统计（after - before）。
+//
+// 单遍完成：调用方传进来的是每个被比较帧一个条目，整曲 compare 可达数十万条。
+// min/max 曾经靠 `[...deltas].sort()` 取首尾两个值——一次 O(N) 复制加一次
+// O(N log N) 排序，只为了读两个数；循环里顺手记录即可。
 function buildSemitoneDelta(deltas: number[]) {
-  const sorted = [...deltas].sort((a, b) => a - b);
-  const absMax = Math.max(...deltas.map(Math.abs));
-  const framesAtLeast = Object.create(null);
-  for (const key of SEMITONE_DELTA_THRESHOLDS) {
-    const threshold = Number(key);
-    framesAtLeast[key] = deltas.filter((delta) => Math.abs(delta) >= threshold).length;
+  const framesAtLeast: Record<string, number> = Object.create(null);
+  for (const [key] of SEMITONE_DELTA_THRESHOLD_PAIRS) framesAtLeast[key] = 0;
+  let sum = 0;
+  let absoluteSum = 0;
+  let absMax = -Infinity;
+  let minDelta = Infinity;
+  let maxDelta = -Infinity;
+  for (const delta of deltas) {
+    const absolute = Math.abs(delta);
+    sum += delta;
+    absoluteSum += absolute;
+    if (absolute > absMax) absMax = absolute;
+    if (delta < minDelta) minDelta = delta;
+    if (delta > maxDelta) maxDelta = delta;
+    for (const [key, threshold] of SEMITONE_DELTA_THRESHOLD_PAIRS) {
+      if (absolute >= threshold) framesAtLeast[key] += 1;
+    }
   }
   return {
     comparedFrames: deltas.length,
-    meanDeltaSemitone: deltas.reduce((sum, delta) => sum + delta, 0) / deltas.length,
-    meanAbsoluteDeltaSemitone:
-      deltas.reduce((sum, delta) => sum + Math.abs(delta), 0) / deltas.length,
-    minDeltaSemitone: sorted[0],
-    maxDeltaSemitone: sorted[sorted.length - 1],
+    meanDeltaSemitone: sum / deltas.length,
+    meanAbsoluteDeltaSemitone: absoluteSum / deltas.length,
+    minDeltaSemitone: minDelta,
+    maxDeltaSemitone: maxDelta,
     maxAbsoluteDeltaSemitone: absMax,
     framesAtLeast,
   };
@@ -1018,7 +1036,7 @@ function buildContextsPerNote(
     afterOnsets.some((onset) => !beforeByOnset.has(onset));
   const beforePitchOffset = before.occurrence.pitchOffsetSemitone ?? 0;
   const afterFrames = buildTargetFrameData(afterGrid, spans).perSpan;
-  const beforeFrames = spans.map((span, index) =>
+  const beforeFrames = spans.map((_, index) =>
     afterFrames[index].map((frame) => ({
       ...frame,
       blick: Math.round(beforeGrid.blicks[frame.frameIndex]),

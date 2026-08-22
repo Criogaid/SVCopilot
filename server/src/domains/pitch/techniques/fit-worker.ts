@@ -64,7 +64,6 @@ const TERMINATIONS = new Set<unknown>([
 ]);
 
 type FitParameterName = (typeof FIT_RICHARDS_PARAMETER_NAMES)[number];
-type FitInitialName = (typeof INITIAL_KEYS)[number];
 type FitTermination = "converged" | "iteration_limit" | "timeout" | "rejected";
 type FitSuccessTermination = "converged" | "iteration_limit";
 type FitTerminalTermination = "timeout" | "rejected";
@@ -657,7 +656,7 @@ function parametersFor(state: FitState, normalized: number[]): FitParameters {
   const parameters: FitParameters = {
     fromSeconds: state.request.initial.fromSeconds,
     toSeconds: state.request.initial.toSeconds,
-    ...mapFitParameterRecord((name, index) => normalizeNegativeZero(
+    ...mapFitParameterRecord((_, index) => normalizeNegativeZero(
       state.lower[index] + normalized[index] * (state.upper[index] - state.lower[index]),
     )),
   };

@@ -15,6 +15,8 @@
 //
 // actionable plan 只通过 planRef 交接，响应不再内联 mutation 请求。
 
+import { isRecord } from "../contracts/value-shape.js";
+
 export const PLAN_ATOMICITY = "verified_compensation";
 
 type ApplyArguments = Record<string, unknown>;
@@ -172,8 +174,4 @@ export function planSealError(cause?: unknown): Error & { code: string; details?
     error.details = { cause: cause.message };
   }
   return error;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }

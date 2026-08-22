@@ -23,7 +23,7 @@ import {
   normalizeProcessingWaitTiming,
   waitForProcessing,
 } from "../../execution/processing.js";
-import { resolvePlanReference, settlePlanLedger } from "../../execution/plan-reference.js";
+import { preparePlanExecution } from "../../execution/plan-reference.js";
 import { resolveMutationScope } from "../../context/scope-source.js";
 import { isUnknownHostOutcomeError } from "../../host/protocol/host-outcome.js";
 import { toExternalHostIndex } from "../../host/protocol/host-index.js";
@@ -32,10 +32,6 @@ import { createHostScope } from "../../context/snapshot.js";
 import { dryRunFromAction } from "../../execution/mutation-action.js";
 import { rollbackError } from "../../contracts/transaction-evidence.js";
 import { normalizeExpectedNotes } from "../notes/expected-note-fingerprint.js";
-import type { PlanExecutionLedger } from "../../execution/plan-ledger.js";
-import type {
-  resolvePlanReference as resolvePlanReferenceContract,
-} from "../../execution/plan-reference.js";
 import type {
   ExclusiveSession,
   HostScope,
@@ -52,13 +48,11 @@ import type {
 } from "../../context/scope-source.js";
 import type { NoteFingerprintRecord } from "../notes/note-fingerprint-reader.js";
 import type { CurvePoint } from "./pitch-control.js";
+import type { ArtifactStore } from "../../artifacts/artifact-store.js";
 
 type SleepFunction = (ms: number) => void | Promise<void>;
 type ProcessingWaitKind = "none" | Parameters<typeof waitForProcessing>[1]["kind"];
 type ProcessingRoots = Parameters<typeof waitForProcessing>[1]["roots"];
-type PlanArtifactStore = Parameters<
-  typeof resolvePlanReferenceContract
->[0]["artifactStore"] & { planLedger: PlanExecutionLedger | null };
 type Warning = { code: string; message: string; [key: string]: unknown };
 type ScriptData = Record<string, unknown>;
 type ControlKind = "point" | "curve";
@@ -68,7 +62,7 @@ interface PatchServiceOptions {
   sleepFn?: SleepFunction;
   now?: () => number;
   idGenerator?: () => string;
-  artifactStore?: PlanArtifactStore | null;
+  artifactStore?: ArtifactStore | null;
   sessionId?: string | null;
 }
 
@@ -317,7 +311,7 @@ export class PitchControlPatchService {
   readonly snapshotService: SnapshotService;
   readonly sleep?: SleepFunction;
   readonly now: () => number;
-  readonly artifactStore: PlanArtifactStore | null;
+  readonly artifactStore: ArtifactStore | null;
   readonly sessionId: string | null;
   readonly newControlId: () => string;
 
@@ -344,41 +338,27 @@ export class PitchControlPatchService {
   }
 
   async patch(request: unknown) {
-    const requestRecord = isRecord(request) ? request : {};
     const serviceStartedAt = this.now();
-    let resolvedRequest: unknown = request;
-    let ledgerRef: string | null = null;
-    let planScopeSource: ScopeSource | null = null;
-    // 如果请求携带 planRef，先从 artifact 展开为规范 mutation 请求。
-    if (requestRecord.planRef && this.artifactStore && this.sessionId) {
-      const resolved = resolvePlanReference({
-        planRef: requestRecord.planRef,
-        action: requestRecord.action,
-        confirmations: requestRecord.confirmations,
-        executionOptions: requestRecord.executionOptions,
-        expectedTargetTool: "sv_patch_pitch_controls",
-        sessionId: this.sessionId,
-        artifactStore: this.artifactStore,
-        planLedger: this.artifactStore.planLedger ?? null,
-      });
-      resolvedRequest = resolved.mutationRequest;
-      ledgerRef = resolved.ledgerRef;
-      planScopeSource = {
-        kind: "plan_capsule",
-        capsule: resolved.scopeSource.capsule,
-      };
-    }
+    const planExecution = preparePlanExecution({
+      request,
+      expectedTargetTool: "sv_patch_pitch_controls",
+      sessionId: this.sessionId,
+      artifactStore: this.artifactStore,
+    });
+    const resolvedRequest = planExecution.request;
+    const planScopeSource = planExecution.scopeSource;
     let input: PatchInput;
     try {
       input = normalizeRequest(resolvedRequest);
     } catch (error) {
-      const failure = formatValidationFailure(resolvedRequest, error, {
+      // 规范化失败发生在 commit 窗口之前，因此 ledger 上没有任何痕迹要结清：
+      // 条目仍停在 dry_run_seen，修正参数后可以再次提交。
+      return formatValidationFailure(resolvedRequest, error, {
         elapsedMs: elapsed(serviceStartedAt, this.now()),
       });
-      return settlePlanLedger(this.artifactStore?.planLedger ?? null, ledgerRef, failure);
     }
     const coordinatorRequestedAt = this.now();
-    const result = await this.session.withExclusive(async (host: HostSession) => {
+    return planExecution.run(() => this.session.withExclusive(async (host: HostSession) => {
       const acquiredAt = this.now();
       const scope = createHostScope(host);
       try {
@@ -392,8 +372,7 @@ export class PitchControlPatchService {
       } finally {
         await scope.releaseAll();
       }
-    });
-    return settlePlanLedger(this.artifactStore?.planLedger ?? null, ledgerRef, result);
+    }));
   }
 
   async _execute(

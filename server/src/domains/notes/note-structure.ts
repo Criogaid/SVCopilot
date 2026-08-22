@@ -9,7 +9,7 @@ import {
   normalizeProcessingWaitTiming,
   waitForProcessing,
 } from "../../execution/processing.js";
-import { resolvePlanReference, settlePlanLedger } from "../../execution/plan-reference.js";
+import { preparePlanExecution } from "../../execution/plan-reference.js";
 import { dryRunFromAction } from "../../execution/mutation-action.js";
 import { codedError } from "../../foundation/coded-error.js";
 import { SHARED_TARGET_CONFIRMATION_POLICY } from "../../context/shared-target.js";
@@ -17,15 +17,12 @@ import { isRecord } from "../../contracts/value-shape.js";
 import { isUnknownHostOutcomeError } from "../../host/protocol/host-outcome.js";
 import { toExternalHostIndex } from "../../host/protocol/host-index.js";
 import { rollbackError, undoEvidence } from "../../contracts/transaction-evidence.js";
-import type { PlanExecutionLedger } from "../../execution/plan-ledger.js";
 import type { ExclusiveSession, SnapshotService } from "../../context/snapshot.js";
 import type { RangeOccurrence } from "../../context/scope-source.js";
 import type { NoteFingerprintRecord } from "./note-fingerprint-reader.js";
+import type { ArtifactStore } from "../../artifacts/artifact-store.js";
 
 type Warning = { code: string; message: string };
-type PlanArtifactStore = Parameters<typeof resolvePlanReference>[0]["artifactStore"] & {
-  planLedger: PlanExecutionLedger | null;
-};
 type LyricsJoin = (typeof NOTE_LYRICS_JOIN_POLICIES)[number];
 type ProcessingWaitKind = "none" | Parameters<typeof waitForProcessing>[1]["kind"];
 type SleepFunction = (ms: number) => void | Promise<void>;
@@ -43,7 +40,7 @@ interface StructureScope {
 interface StructureServiceOptions {
   sleepFn?: SleepFunction;
   now?: () => number;
-  artifactStore?: PlanArtifactStore | null;
+  artifactStore?: ArtifactStore | null;
   sessionId?: string | null;
 }
 
@@ -183,7 +180,7 @@ export class NoteStructureService {
   readonly snapshotService: SnapshotService;
   readonly sleep?: SleepFunction;
   readonly now: () => number;
-  readonly artifactStore: PlanArtifactStore | null;
+  readonly artifactStore: ArtifactStore | null;
   readonly sessionId: string | null;
 
   constructor(
@@ -200,27 +197,16 @@ export class NoteStructureService {
   }
 
   async restructureNotes(request: unknown) {
-    let resolvedRequest = request;
-    let ledgerRef = null;
-    let planScopeSource = null;
-    const requestRecord = isRecord(request) ? request : {};
-    if (requestRecord.planRef && this.artifactStore && this.sessionId) {
-      const resolvedPlan = resolvePlanReference({
-        planRef: requestRecord.planRef,
-        action: requestRecord.action,
-        confirmations: requestRecord.confirmations,
-        executionOptions: requestRecord.executionOptions,
-        expectedTargetTool: "sv_restructure_notes",
-        sessionId: this.sessionId,
-        artifactStore: this.artifactStore,
-        planLedger: this.artifactStore.planLedger ?? null,
-      });
-      resolvedRequest = resolvedPlan.mutationRequest;
-      ledgerRef = resolvedPlan.ledgerRef;
-      planScopeSource = resolvedPlan.scopeSource;
-    }
+    const planExecution = preparePlanExecution({
+      request,
+      expectedTargetTool: "sv_restructure_notes",
+      sessionId: this.sessionId,
+      artifactStore: this.artifactStore,
+    });
+    const resolvedRequest = planExecution.request;
+    const planScopeSource = planExecution.scopeSource;
     const input = normalizeRequest(resolvedRequest);
-    const result = await this.session.withExclusive(async (host) => {
+    const result = await planExecution.run(() => this.session.withExclusive(async (host) => {
       let resolved: StructureResolved | undefined;
       let boundaryCalls = 0;
       let writeAttempted = false;
@@ -473,8 +459,8 @@ export class NoteStructureService {
         if (writeAttempted) this.snapshotService.store.delete(input.contextId);
         await resolved?.scope.releaseAll();
       }
-    });
-    return settlePlanLedger(this.artifactStore?.planLedger ?? null, ledgerRef, result);
+    }));
+    return result;
   }
 
   async _closeBoundary(

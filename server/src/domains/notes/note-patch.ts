@@ -3,7 +3,7 @@ import {
   ensureSharedTargetConfirmed,
   resolveContextTarget,
 } from "../../context/context-target.js";
-import { settlePlanLedger } from "../../execution/plan-reference.js";
+import { preparePlanExecution } from "../../execution/plan-reference.js";
 import { createOperationDiagnostics } from "../../execution/operation-diagnostics.js";
 import {
   MUTATION_PROCESSING_WAIT_KINDS,
@@ -17,11 +17,8 @@ import { SHARED_TARGET_CONFIRMATION_POLICY } from "../../context/shared-target.j
 import { isUnknownHostOutcomeError } from "../../host/protocol/host-outcome.js";
 import { undoEvidence } from "../../contracts/transaction-evidence.js";
 import { isRecord } from "../../contracts/value-shape.js";
-import type { PlanExecutionLedger } from "../../execution/plan-ledger.js";
-import type {
-  resolvePlanReference as resolvePlanReferenceContract,
-} from "../../execution/plan-reference.js";
 import type { ExclusiveSession, HostSession, SnapshotService } from "../../context/snapshot.js";
+import type { ArtifactStore } from "../../artifacts/artifact-store.js";
 import type { RangeOccurrence } from "../../context/scope-source.js";
 import type { NoteFingerprintRecord } from "./note-fingerprint-reader.js";
 import type { OperationDiagnostics } from "../../execution/operation-diagnostics.js";
@@ -42,14 +39,10 @@ interface FieldSpec {
 type Warning = { code: string; message: string };
 type SleepFunction = (ms: number) => void | Promise<void>;
 type ProcessingWaitKind = "none" | Parameters<typeof waitForProcessing>[1]["kind"];
-type PlanArtifactStore = Parameters<
-  typeof resolvePlanReferenceContract
->[0]["artifactStore"] & { planLedger: PlanExecutionLedger | null };
-
 interface PatchServiceOptions {
   sleepFn?: SleepFunction;
   now?: () => number;
-  artifactStore?: PlanArtifactStore | null;
+  artifactStore?: ArtifactStore | null;
   sessionId?: string | null;
 }
 
@@ -137,6 +130,9 @@ const FIELD_SPECS = [
 const FIELD_BY_NAME: ReadonlyMap<string, FieldSpec> = new Map(
   FIELD_SPECS.map((spec) => [spec.field, spec])
 );
+const FIELD_ORDER: ReadonlyMap<string, number> = new Map(
+  FIELD_SPECS.map((spec, index) => [spec.field, index])
+);
 const PROCESSING_FIELDS = new Set<string>([
   "lyrics",
   "phonemesOverride",
@@ -149,7 +145,7 @@ export class NotePatchService {
   readonly snapshotService: SnapshotService;
   readonly sleep?: SleepFunction;
   readonly now: () => number;
-  readonly artifactStore: PlanArtifactStore | null;
+  readonly artifactStore: ArtifactStore | null;
   readonly sessionId: string | null;
 
   constructor(
@@ -171,26 +167,14 @@ export class NotePatchService {
       enabled: requestRecord.diagnostics === true,
       now: this.now,
     });
-    let resolvedRequest = request;
-    let ledgerRef = null;
-    let planScopeSource = null;
-    // 如果请求携带 planRef，先从 artifact 展开为规范 mutation 请求。
-    if (requestRecord.planRef && this.artifactStore && this.sessionId) {
-      const { resolvePlanReference } = await import("../../execution/plan-reference.js");
-      const resolved = resolvePlanReference({
-        planRef: requestRecord.planRef,
-        action: requestRecord.action,
-        confirmations: requestRecord.confirmations,
-        executionOptions: requestRecord.executionOptions,
-        expectedTargetTool: "sv_patch_notes",
-        sessionId: this.sessionId,
-        artifactStore: this.artifactStore,
-        planLedger: this.artifactStore.planLedger ?? null,
-      });
-      resolvedRequest = resolved.mutationRequest;
-      ledgerRef = resolved.ledgerRef;
-      planScopeSource = resolved.scopeSource;
-    }
+    const planExecution = preparePlanExecution({
+      request,
+      expectedTargetTool: "sv_patch_notes",
+      sessionId: this.sessionId,
+      artifactStore: this.artifactStore,
+    });
+    let resolvedRequest = planExecution.request;
+    const planScopeSource = planExecution.scopeSource;
     if (diagnostics && resolvedRequest !== request) {
       resolvedRequest = {
         ...(isRecord(resolvedRequest) ? resolvedRequest : {}),
@@ -200,7 +184,7 @@ export class NotePatchService {
     const input = normalizeRequest(resolvedRequest);
     diagnostics?.markValidationComplete();
     diagnostics?.markCoordinatorRequested();
-    const result = await this.session.withExclusive(async (hostLease) => {
+    const result = await planExecution.run(() => this.session.withExclusive(async (hostLease) => {
       diagnostics?.markCoordinatorAcquired();
       const host: HostSession = diagnostics
         ? diagnostics.instrumentHost(
@@ -599,8 +583,7 @@ export class NotePatchService {
         if (writeAttempted) this.snapshotService.store.delete(input.contextId);
         await resolved?.scope.releaseAll();
       }
-    });
-    settlePlanLedger(this.artifactStore?.planLedger ?? null, ledgerRef, result);
+    }));
     return diagnostics ? { ...result, diagnostics: diagnostics.finish() } : result;
   }
 
@@ -864,13 +847,10 @@ function buildPlannedDiff(targets: PatchTarget[]): PatchDiff[] {
     }
   }
   // 按 (note 位置, 字段表顺序) 排序，得到确定性的逐音符写入序列。
-  const fieldOrder = new Map<string, number>(
-    FIELD_SPECS.map((spec, index) => [spec.field, index])
-);
   diff.sort(
     (a, b) =>
       a.position - b.position
-      || (fieldOrder.get(a.field) ?? 0) - (fieldOrder.get(b.field) ?? 0)
+      || (FIELD_ORDER.get(a.field) ?? 0) - (FIELD_ORDER.get(b.field) ?? 0)
   );
   return diff;
 }
