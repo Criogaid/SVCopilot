@@ -427,7 +427,7 @@ export function createSyntheticPitchTechniqueCorpus() {
   return {
     kind: "svcopilot-pitch-techniques-synthetic-corpus",
     schemaVersion: 1,
-    truthSource: "docs/pitch-techniques/reference/model.mjs",
+    truthSource: "server/src/domains/pitch/techniques/model.ts",
     seed: CORPUS_SEED,
     cases: [
       ...buildRichardsCases(),

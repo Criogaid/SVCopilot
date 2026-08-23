@@ -1,6 +1,5 @@
 // 音高技法的集中闭式模型：Richards/二阶瞬态/时变颤音、canonical IR 量化与开环修正
-// 的唯一定义处。它是运行时代码，被 planner、compiler 与分析器直接引用；
-// docs/pitch-techniques/reference/model.mjs 只是再导出本文件，不持有第二份实现。
+// 的唯一定义处。运行时、planner、compiler、分析器和 reference 测试都复用这里。
 import { contentHash } from "../../../foundation/canonical-json.js";
 import {
   TECHNIQUE_CENT_QUANTUM,

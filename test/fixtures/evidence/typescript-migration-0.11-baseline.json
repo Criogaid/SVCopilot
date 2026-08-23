@@ -1,0 +1,112 @@
+{
+  "schemaVersion": "typescript-migration-baseline-v1",
+  "recordedAt": "2026-08-10",
+  "baseline": {
+    "commit": "fb595338483d53e66132c77d325ebb9015f99eb8",
+    "packageVersion": "0.10.0",
+    "interfaceVersion": "0.10.0",
+    "nodeEngine": ">=18.19.0"
+  },
+  "source": {
+    "scope": "server/src/**/*.js",
+    "fileCount": 106,
+    "aggregateSha256": "sha256:aa7c1aab1927737946d06ce7d3c521862790c869a779182a7fcdd77017db990a"
+  },
+  "surface": {
+    "facadeCount": 8,
+    "operationCount": 44,
+    "catalogHash": "sha256_123812c8fcb2821bf33cceb342fc7cd9ed27995049ac065788eb8e6ec49bfd63",
+    "expectedCatalogHashAt011": "sha256_c0fbf5cd200d66cd51e3702bcfd4a8ec04931b800f71ff1ad08fdbe179910f4d",
+    "catalogChangeReason": "schemaVersion_only",
+    "operationSchemaHashesMustRemainEqual": true,
+    "operationSchemaHashes": {
+      "align_lyrics": "sha256_95ca630270fc7718607e7d42365f9ebe051623fd660cd9086c2ebdd2f2494228",
+      "analyze_phrase": "sha256_82e01085ca665945183bfc66ce04ff5e41b2872b4df002d85903237d095ddbd9",
+      "analyze_pitch_techniques": "sha256_3814fcee91803ac095f1cb224096ce98a4455d035229bc0653e0d6ee65219540",
+      "analyze_vocal_context": "sha256_57ea3dba00ed40e807a0ab05dc301c8efb515c19be71f2907d84197ffbf39d41",
+      "bake_computed_pitch": "sha256_849f9c74fd6d487d32dd78d325b655d88fbcb679ed5a44940e23ae9383a41db0",
+      "call": "sha256_6438d5d384a94b3fd58152b57f1b43a3447716e3f5e25a65cb3f6ff59f969338",
+      "check_prosody": "sha256_0372b7124c72e546b4888379f60567efa9716ecd6c3c51d418b528f51de06c22",
+      "clone_track": "sha256_01bef7b32554b512ef41ad76721b256a82c80c6dec7ffee2bd721292f043bfef",
+      "compare": "sha256_a699f77fabb5d73fb1dcf6626b804a94113e7c13dfd5b612d9ee1eee5c131d45",
+      "compare_computed_pitch": "sha256_3e515570a28508e5fb9fa63a866faa6087719695a11f17599045ece2c4aed5e7",
+      "describe_api": "sha256_fcf11e6ff2830d91c04004ae5676e78a2eab0ea04c177243104d2c052b33621c",
+      "doctor": "sha256_7b1a95d4626922e791a7e0d09fe6f478a123b3f291176945d4dbf64646fd1cfd",
+      "edit_phrase": "sha256_e6bd91eac68393866c2a9586a858fde3feeaef09c26eae102e40070210b86ed6",
+      "free": "sha256_2b8fbcc049f318decd641feafa9b13f799f2f536271540f73c79a720bd347b21",
+      "generate_harmony": "sha256_3b7052a280cd412f225fd4a1834e58b304409cc672fcc1f6f08d1983edefcc5b",
+      "get": "sha256_d8d7822baa9540f136cf7c2db4a77e45f3f3e669bf767ec452eda87122cdb7d3",
+      "get_compare": "sha256_36d740fb63f87f560f8dbe58d2a795e820a37222788eae5e1d5e1a209ae8af60",
+      "get_parameter_curve": "sha256_f19ab45325a93a3fe613fbaf5c61be53a53d09edde3cb2013c5f0a9ef7353ba2",
+      "get_voice_profile": "sha256_11e3aaf7f56ed10c0b727baadde147289c4dfe1b145c084963c9b29943811fce",
+      "index": "sha256_57ed0e33a280a0a9c1b9365cc63e6370cf7b0ea2f34f5a579b4160428b5bf3da",
+      "patch_notes": "sha256_33e51d3d3760f93a34f300a01b27c92370110d47ef2a3bba7cb99599d4e54718",
+      "patch_parameter_curves": "sha256_2a027a46cb0d0c80f48e8bd7b2f319109cb9712fa45fdffdf41d6a8707c79f80",
+      "patch_pitch_controls": "sha256_1d62e1b838b604bf9e9a7b19447382f62da148af4d1c33f88d206a9d7c4f92f4",
+      "ping": "sha256_ab7bd4d62ff6dceead46c152b2ebb362c3ff9bd30b5e7894f5d8835830218dcb",
+      "plan_expression": "sha256_77598e11aa388c2a6e2be5b1e196c490842d5a0fd13bffca885522ec25025ec4",
+      "plan_pitch_correction": "sha256_7950d9aac10f8077ac2d47df5b5b59e39a0589aa0a0706defaedb92a8d05148b",
+      "plan_pitch_gesture": "sha256_5ce601ca103a27584630fb57067f9bdc0a78a06b3698bfdfafcdf8abfcd1c549",
+      "quantize_notes": "sha256_1bc3169270d8f31d3ce36b2463edd68609b9c5e62280c6dfafed3e9026779963",
+      "read": "sha256_dd31c9c6775126e113046169ea2a25f4cec5e678489505dea384db542f09da43",
+      "release": "sha256_14eddcec9f1671bb35ebd7fdcac16399dd75338e75f916f1650aacf60523b11d",
+      "restore": "sha256_9f0c56f287c032b79351d215a3f2ee8fac71f6af1dc6854975286d520e79a820",
+      "restructure_notes": "sha256_983446e93afcb978319c912b5b751d2dea11b2b5fe293af8b69ccb3b8bbb044e",
+      "root": "sha256_ab7bd4d62ff6dceead46c152b2ebb362c3ff9bd30b5e7894f5d8835830218dcb",
+      "run": "sha256_6ae56d82a22daeab3a4cf8c990950d04d92731e6d25b01d4db45937b4f375455",
+      "search_api": "sha256_af1ddd796114a2ec8261b4f6daddfd579ffac34fca01c54f905a1d89123696cc",
+      "set_lyrics": "sha256_d4077a204db8a200cc5c22d171cc61fd927335e7691329dfbf476aa7693b6586",
+      "set_selection": "sha256_c1404484eb6d18d4148eae80f27e0fd4d95e946b12ad5523b66a48c5ef99ab1e",
+      "snapshot": "sha256_0f4f3a5dcb083929a0d83958ba4b5a7be21c1ca23d7bc46d6166874f3d871cfc",
+      "snapshot_range": "sha256_2fd8c26de548171197c8fea8904c1310057e6b51e44c826790d4cf534570c188",
+      "start": "sha256_0238c1c83676b6e62e7019d9a6f2f692818f35a0ee660510d45444f2d46d04f9",
+      "stop": "sha256_d8d7822baa9540f136cf7c2db4a77e45f3f3e669bf767ec452eda87122cdb7d3",
+      "stop_compare": "sha256_36d740fb63f87f560f8dbe58d2a795e820a37222788eae5e1d5e1a209ae8af60",
+      "style_profile": "sha256_c08b8344d9329a2a762afa98cc653077c0b1e9eabfa9be0eae9fccd5cae18669",
+      "wait_processing": "sha256_438594bf23151f331194ae72b67b74953eed4982682070d27cbce28371712321"
+    }
+  },
+  "tests": {
+    "explicitPathCount": 94,
+    "assertionCount": 1180,
+    "passed": 1180,
+    "failed": 0,
+    "skipped": 0
+  },
+  "consumers": {
+    "runtimeAndSourcePathLiterals": {
+      "countPattern": "server/src|server\\\\src|src/index\\.js",
+      "test": {
+        "fileCount": 88,
+        "occurrences": 297
+      },
+      "tools": {
+        "fileCount": 14,
+        "occurrences": 32
+      },
+      "reference": {
+        "fileCount": 2,
+        "occurrences": 3
+      }
+    },
+    "sourcePolicyTestCount": 16
+  },
+  "provenance": {
+    "packageLockSha256": "sha256:704726b9765f7220157d19a1d1baad43dd7f270bc38888dafd7370abea4c998b",
+    "t20PreRelocationSha256": "sha256:e75668696a1f976058091dae2cce7747240c169424df3faa2554006feac6db24",
+    "t20ReleaseEvidenceSha256": "sha256:f84c29f16b669a1aed7007b102d2831355285b2e71dae0bda73a1c13717f8c86",
+    "t20Policy": "relocated_fixture_with_frozen_release_semantics",
+    "t20RelocationReason": "remove_root_docs_history_without_changing_release_behavior",
+    "t20IntroducedBy": "8b2491d",
+    "t20CorrectedBy": [
+      "c796eeb",
+      "7ff5c90"
+    ]
+  },
+  "safety": {
+    "luaBridgeChangesAllowed": false,
+    "hostTransactionSemanticChangesAllowed": false,
+    "runtimeSchemaAuthority": "AJV_JSON_Schema",
+    "distTracked": false
+  }
+}

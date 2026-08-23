@@ -7,9 +7,7 @@ import { fileURLToPath } from "node:url";
 const testDirectory = path.dirname(fileURLToPath(import.meta.url));
 const evidencePath = path.resolve(
   testDirectory,
-  "..",
-  "docs",
-  "pitch-techniques",
+  "fixtures",
   "evidence",
   "T18-live-host-rc.json",
 );

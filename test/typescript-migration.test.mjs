@@ -7,8 +7,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SERVER = path.join(ROOT, "server");
-const BASELINE = readJson("docs/operations/evidence/typescript-migration-0.11-baseline.json");
-const MIGRATION = readJson("docs/operations/evidence/typescript-migration-0.11.json");
+const BASELINE = readJson("test/fixtures/evidence/typescript-migration-0.11-baseline.json");
+const MIGRATION = readJson("test/fixtures/evidence/typescript-migration-0.11.json");
 
 function readJson(relativePath) {
   return JSON.parse(readFileSync(path.join(ROOT, relativePath), "utf8"));
@@ -38,19 +38,39 @@ function relativeToServer(file) {
 
 test("the package test manifest exactly covers every test file", () => {
   const packageJson = readJson("server/package.json");
-  const onDisk = [
-    ...walk(path.join(ROOT, "test"), (file) => file.endsWith(".test.mjs")),
-    ...walk(
-      path.join(ROOT, "docs", "pitch-techniques", "reference"),
-      (file) => file.endsWith(".test.mjs")
-    ),
-  ].map(relativeToServer).sort();
+  const onDisk = walk(
+    path.join(ROOT, "test"),
+    (file) => file.endsWith(".test.mjs")
+  ).map(relativeToServer).sort();
   const declared = [...packageJson.scripts.test.matchAll(/\.\.\/[^ ]+\.test\.mjs/g)]
     .map((match) => match[0])
     .sort();
 
   assert.ok(onDisk.length >= BASELINE.tests.explicitPathCount);
   assert.deepEqual(declared, onDisk);
+});
+
+test("tracked sources do not reference the removed document directory", () => {
+  const removedDirectory = ["do", "cs"].join("");
+  const forbiddenPath = new RegExp(`(^|[^A-Za-z0-9_-])${removedDirectory}[\\\\/]`);
+  const sourceFiles = [
+    path.join(ROOT, "README.md"),
+    path.join(ROOT, "THIRD_PARTY_NOTICES.md"),
+    path.join(ROOT, ".gitattributes"),
+    path.join(ROOT, "server", "package.json"),
+    ...walk(path.join(ROOT, "server", "src"), () => true),
+    ...walk(path.join(ROOT, "test"), () => true),
+    ...walk(path.join(ROOT, "tools"), () => true)
+      .filter((file) => !file.startsWith(path.join(ROOT, "tools", "out"))),
+    ...walk(path.join(ROOT, "staging"), () => true),
+  ];
+  for (const file of sourceFiles) {
+    assert.doesNotMatch(
+      readFileSync(file, "utf8"),
+      forbiddenPath,
+      path.relative(ROOT, file).replace(/\\/g, "/"),
+    );
+  }
 });
 
 function collectPathReferences(files, segment) {
@@ -74,10 +94,6 @@ test("runtime consumers execute dist while policy checks keep reading src", () =
   const consumerFiles = [
     ...walk(path.join(ROOT, "test"), (file) => file.endsWith(".mjs")),
     ...walk(path.join(ROOT, "tools"), (file) => file.endsWith(".mjs")),
-    ...walk(
-      path.join(ROOT, "docs", "pitch-techniques", "reference"),
-      (file) => file.endsWith(".mjs")
-    ),
   ].filter((file) => file !== fileURLToPath(import.meta.url));
   const expected = MIGRATION.validation.consumerCutover;
   const runtimeReferences = collectPathReferences(consumerFiles, "dist");
@@ -168,12 +184,19 @@ test("the mixed build emits every server module and preserves the MCP contract",
   assert.deepEqual(hashes, BASELINE.surface.operationSchemaHashes);
 });
 
-test("the corrected 0.10 T20 release record remains byte-for-byte frozen", () => {
+test("the relocated 0.10 T20 release record remains hash-pinned", () => {
+  const currentHash = sha256("test/fixtures/evidence/T20-release-evidence.json");
+  assert.equal(currentHash, BASELINE.provenance.t20ReleaseEvidenceSha256);
   assert.equal(
-    sha256("docs/pitch-techniques/evidence/T20-release-evidence.json"),
-    BASELINE.provenance.t20ReleaseEvidenceSha256
+    BASELINE.provenance.t20PreRelocationSha256,
+    "sha256:e75668696a1f976058091dae2cce7747240c169424df3faa2554006feac6db24",
   );
-  const release = readJson("docs/pitch-techniques/evidence/T20-release-evidence.json");
+  assert.notEqual(currentHash, BASELINE.provenance.t20PreRelocationSha256);
+  assert.equal(
+    BASELINE.provenance.t20Policy,
+    "relocated_fixture_with_frozen_release_semantics",
+  );
+  const release = readJson("test/fixtures/evidence/T20-release-evidence.json");
   assert.equal(release.interfaceVersion, "0.10.0");
   assert.equal(
     release.dependencyProvenance.packageLockSha256,

@@ -28,7 +28,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "..");
 const OUT_DIR = path.join(HERE, "out");
 const DEFAULT_MANIFEST = path.join(REPO_ROOT, "api-docs", "api-manifest.json");
-const EVIDENCE_DIR = path.join(REPO_ROOT, "docs", "operations", "evidence");
+const EVIDENCE_DIR = path.join(OUT_DIR, "evidence");
 
 function main(argv = process.argv.slice(2)) {
   const options = parseArgs(argv);

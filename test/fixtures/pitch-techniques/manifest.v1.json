@@ -2,7 +2,7 @@
   "kind": "svcopilot-pitch-techniques-corpus-manifest",
   "schemaVersion": 1,
   "corpusFile": "synthetic-corpus.v1.json",
-  "corpusHash": "sha256_8a214e57d33bac9ed6e94235880ca857258a2944b92990160387efdeb70bc484",
+  "corpusHash": "sha256_d48c54fc313a1061c13ecd4a9d896b230ef14e8298a515dc70b009a2fb53886a",
   "caseCount": 20,
   "caseIds": [
     "richards-upward-symmetric",

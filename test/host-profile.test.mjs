@@ -22,11 +22,11 @@ const FIXTURE_URL = new URL(
   import.meta.url
 );
 const T04_EVIDENCE_URL = new URL(
-  "../docs/pitch-techniques/evidence/T04-host-pitch-live.json",
+  "./fixtures/evidence/T04-host-pitch-live.json",
   import.meta.url
 );
 const T04_H2_EVIDENCE_URL = new URL(
-  "../docs/pitch-techniques/evidence/T04-h2-vibrato-finite-live.json",
+  "./fixtures/evidence/T04-h2-vibrato-finite-live.json",
   import.meta.url
 );
 

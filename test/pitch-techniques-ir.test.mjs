@@ -179,9 +179,8 @@ test("TechniqueIR production module stays pure and reuses the concentrated numer
     new URL("../server/src/domains/pitch/techniques/ir.ts", import.meta.url),
   );
   const source = readFileSync(sourcePath, "utf8");
-  // 集中模型现在与 planner 同包（docs/ 不进 npm 包），因此这里断言的是包内相对路径。
+  // 集中模型与 planner 同包，reference 测试只复用该运行时实现。
   assert.match(source, /from "\.\/model\.js"/);
-  assert.doesNotMatch(source, /\.\.\/\.\.\/\.\.\/docs\//);
   assert.doesNotMatch(source, /artifact-store|host-|mcp|process\.env|session|store/i);
   assert.strictEqual(TECHNIQUE_IR_NUMERIC_FIELD_SCHEMA, referenceTechniqueIrNumericFieldSchema);
   assert.strictEqual(SEMANTIC_NUMERIC_QUANTA, referenceSemanticNumericQuanta);

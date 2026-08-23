@@ -12,7 +12,7 @@ import {
   ANALYSIS_REFERENCE_TIMEBASE,
   createTechniqueAnalysisReferenceCases,
   secondsToBlick,
-} from "../docs/pitch-techniques/reference/analysis.mjs";
+} from "./reference/pitch-techniques/analysis.mjs";
 
 const SESSION_ID = "pitch-technique-analysis-test";
 

@@ -1,50 +1,38 @@
 # SV Copilot
 
-SV Copilot 让支持 MCP 的 AI 助手直接读取和编辑 Synthesizer V Studio 2 工程。
-它通过 SynthV 官方 Lua API 工作，适合歌词处理、音符编辑、参数调校、演唱分析和试听确认。
+SV Copilot 让 AI 助手帮你操作 Synthesizer V Studio 2。你可以直接说“先检查这段主唱，再给我一个更自然的修改方案”，不用记工具名，也不用先学调声。
 
-## 主要能力
+它可以读取音符、歌词和参数，提出修改方案，先预演，再由你确认是否写入工程。AI 听不到声音，最终好不好听仍由你判断。
 
-- 读取工程、轨道、音符、歌词、声线参数、参数曲线和计算音高。
-- 按小节、拍号、轨道或乐句范围获取音乐语义快照。
-- 局部修改歌词、音素、音高、时值、语言、演唱属性和 Automation 曲线。
-- 插入、删除、拆分、合并音符，并支持整段乐句事务。
-- 分析音域、节奏、调性倾向、呼吸、歌词韵律、音高偏差和演唱风格。
-- 读回宿主 G2P，为常见普通话多音字报告实际声母/韵母对应的无调拼音。
-- 规划量化、和声、歌词对齐、表情处理、音高过渡、颤音和其他音高控制。
-- 控制指定范围试听，并进行 A/B 试听编排。
-- 通过底层调用入口访问 SynthV 已公开但尚未封装的官方 API。
+## 准备
 
-高层写入工具支持 dry-run、陈旧上下文检测、目标身份校验、单次 Undo、回读验证和失败补偿。
-
-### 音高技法 MVP
-
-`sv_plan_pitch_gesture` 可规划线性或 Richards transition、overshoot、preparation、
-显式 `pitchDelta` 颤音和宿主 `vibratoEnv` 包络。规划操作只生成封存计划，不写工程；
-用 `sv_patch_parameter_curves` 先执行 `dry_run`，确认后再以 `commit` 提交。同一计划中的
-全部曲线占一个用户 Undo。
-
-当前模型为 `pitch-techniques-v1`，非线性拟合器为 `node-bounded-richards/1`。技法时间用秒、
-颤音速率用 Hz、公开音高幅度用 semitone，`pitchDelta` Automation 用 cent，宿主位置用 BLICK。
-MVP 只把 `pitchDelta` 作为主音高写面，并按需联动 `vibratoEnv`；`PitchControlCurve` 因宿主坐标
-证据不足而保持 capability-gated。有界闭环校准也未启用，请使用一次可独立验证的开环修正。
-
-已验收宿主为 Windows 上的 Synthesizer V Studio 2 Pro `2.2.1`、Lua PIPE protocol `2`。
-其他版本和平台的宿主语义视为 unknown，涉及宿主语义的技法会关闭失败。基准、真机矩阵和
-可恢复性证据见 [专项证据](docs/pitch-techniques/evidence/)；依赖与参考来源见
-[THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)。计算音高、曲线回读和误差指标是客观证据，
-不等于听感结论；自然度、音色和情绪始终需要人耳试听。
-
-## 使用条件
+需要：
 
 - Windows
-- Synthesizer V Studio 2
+- Synthesizer V Studio 2 Pro
+- 支持 MCP 的 AI 客户端
 - Node.js 22 或更高版本
-- 支持 MCP 的客户端
+- Git
 
-## 安装
+不知道有没有安装 Node.js 和 Git，可以在 PowerShell 运行：
 
-在 PowerShell 中运行：
+```powershell
+node --version
+git --version
+```
+
+命令不存在时，用 Windows 自带的 `winget` 安装：
+
+```powershell
+winget install --id OpenJS.NodeJS.LTS -e
+winget install --id Git.Git -e
+```
+
+安装后关闭 PowerShell，再重新打开。`node --version` 显示的第一个数字必须不小于 `22`。
+
+## 安装 SV Copilot
+
+打开 PowerShell，整段复制执行：
 
 ```powershell
 $svBase = Join-Path $env:APPDATA "Dreamtonics\Synthesizer V Studio 2"
@@ -60,8 +48,25 @@ Set-Location (Join-Path $repo "server")
 npm install
 ```
 
-`npm install` 会编译未提交的 `server/dist/`。将 MCP 客户端配置为启动
-`server/dist/index.js`：
+安装完成后，运行下面这行，记下显示的完整路径：
+
+```powershell
+(Resolve-Path (Join-Path $repo "server\dist\index.js")).Path
+```
+
+## 配置 AI 客户端
+
+不同客户端的菜单名字不完全一样，但操作都是：
+
+1. 打开 AI 客户端的 **Settings**。
+2. 找到 **MCP**、**Tools** 或 **Extensions**。
+3. 选择 **Add server** 或 **Add custom MCP server**。
+4. 名称填写 `sv-copilot`。
+5. Command 填写 `node`。
+6. Arguments 依次填写 `--enable-source-maps` 和上一节得到的完整路径。
+7. 保存并重启 AI 客户端。
+
+如果客户端要求直接填写 JSON，使用：
 
 ```json
 {
@@ -70,40 +75,98 @@ npm install
       "command": "node",
       "args": [
         "--enable-source-maps",
-        "C:\\Users\\<用户名>\\AppData\\Roaming\\Dreamtonics\\Synthesizer V Studio 2\\SVCopilot\\server\\dist\\index.js"
+        "C:\\Users\\你的用户名\\AppData\\Roaming\\Dreamtonics\\Synthesizer V Studio 2\\SVCopilot\\server\\dist\\index.js"
       ]
     }
   }
 }
 ```
 
-## 启动
+把 `你的用户名` 换成自己的 Windows 用户名。JSON 中的反斜杠必须写成 `\\`。
 
-1. 先启动 MCP 客户端，让 SV Copilot server 建立通信管道。
-2. 在 SynthV 中执行 **Scripts → Rescan**。
-3. 执行 **Scripts → SV Copilot → Start SV Copilot (pipe)**。
-4. 让 MCP 客户端调用 `sv_ping`；返回 `pong` 即连接成功。
+如果设置里完全找不到 MCP、Tools 或自定义服务器入口，说明这个客户端不能直接使用 SV Copilot，需要换一个支持 MCP 的客户端。
 
-关闭 MCP 客户端或 server 后，SynthV 端的桥接脚本会随通信连接结束。
+## 每次使用
 
-## 推荐工作流
+1. 打开 Synthesizer V Studio 2 和要编辑的工程。
+2. 先保存工程，重要工程建议另存一个副本。
+3. 启动配置好 SV Copilot 的 AI 客户端。
+4. 在 SynthV 中点击 **Scripts → Rescan**。
+5. 点击 **Scripts → SV Copilot → Start SV Copilot (pipe)**。
+6. 对 AI 说：“检查 SV Copilot 连接。”连接正常时会得到 `pong`。
 
-1. 用范围快照读取目标乐句和上下文。
-2. 先让分析或规划工具给出证据、警告和 dry-run 方案。
-3. 确认目标身份与预期差异后再提交。
-4. 等待音素或计算音高处理完成。
-5. 重新读取结果，并由人完成最终试听判断。
+## 可以直接这样说
 
-## 安全提示
+- “只分析当前选中的主唱，不要修改。”
+- “检查歌词、节奏和音高，告诉我最明显的问题。”
+- “让这段演唱自然一点，幅度保守，先给 dry-run。”
+- “给长音加轻微颤音，短音不要加，先预演。”
+- “比较修改前后两条轨道，让我自己听 A/B。”
+- “我确认方案，提交修改。”
 
-- 正式编辑前请保存工程或建立副本。
-- 优先使用高层事务工具；底层调用不会自动提供通用回滚。
-- 不要自动重试 `outcome_unknown`、`partial` 或恢复失败的写入。
-- 遇到 `outcome_unknown` 时先停止写入，重新快照并比较宿主状态；只有确认实际状态后才能重新规划。
-- 同一 NoteGroup 被多个引用共享时，修改可能同时影响多个位置；工具会要求显式确认。
-- AI 无法从试听控制本身听见声音，最终音色、咬字和情绪判断仍需要人耳确认。
+不确定怎么描述时，只要说清楚三件事：改哪一段、想要什么感觉、是否允许写入。
 
-## 已知限制
+## 修改工程时要记住
 
-SynthV 当前公开 API 不提供已安装声库枚举、可用 Singer 枚举、Singer 身份查询或音频渲染接口。
-SV Copilot 会明确报告这些能力不可观察，不会通过 UI 自动化伪装成官方能力。
+- 先让 AI 做 `dry-run`。它只展示计划，不写工程。
+- 看清目标范围和修改摘要后，再确认提交。
+- 一次高层修改通常只占一个用户 Undo，发现不满意可以撤销。
+- 不要自动重试 `outcome_unknown`、`partial` 或恢复失败。出现这些状态时先停止，让 AI 重新读取工程并确认实际结果。
+- AI 可以控制试听，但听不到声音。自然度、咬字、音色和情绪必须由你自己听。
+
+## 常见问题
+
+### 找不到 SV Copilot 脚本
+
+重新执行安装命令中的 `Copy-Item`，然后在 SynthV 点击 **Scripts → Rescan**。
+
+### 连接检查没有返回 pong
+
+确认：
+
+1. AI 客户端已经重启并加载 MCP 配置。
+2. SynthV 中已经运行 **Start SV Copilot (pipe)**。
+3. MCP 配置里的 `server\dist\index.js` 路径真实存在。
+
+也可以在仓库的 `server` 目录运行：
+
+```powershell
+npm run doctor
+```
+
+### npm install 或启动时报 Node 错误
+
+再次运行 `node --version`，确认是 Node.js 22 或更高版本，然后在 `server` 目录重新运行 `npm install`。
+
+### AI 找不到声库或不能导出音频
+
+SynthV 官方脚本接口不提供完整声库列表，也不提供音频渲染。请在 SynthV 界面中选择声库并手动导出音频。
+
+### 有些高级音高修改不能使用
+
+SV Copilot 会在证据不足时拒绝修改，不会猜测宿主行为。让 AI 换用它明确支持的 `pitchDelta` 方案，并先做 dry-run。
+
+## 更新
+
+在 PowerShell 中运行：
+
+```powershell
+Set-Location "$env:APPDATA\Dreamtonics\Synthesizer V Studio 2\SVCopilot"
+git pull
+Set-Location server
+npm install
+```
+
+如果桥接脚本有更新，再执行一次安装部分的 `Copy-Item`，然后在 SynthV 中 Rescan。
+
+## 开发者命令
+
+以下命令都从 `server` 目录运行：
+
+```powershell
+npm test
+npm run smoke:mcp
+npm run doctor
+```
+
+第三方依赖和许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

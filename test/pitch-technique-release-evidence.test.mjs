@@ -21,16 +21,16 @@ function fileSha256(relativePath) {
 }
 
 test("T20 release evidence is reproducible, scoped, and capability-honest", () => {
-  const release = readJson("docs/pitch-techniques/evidence/T20-release-evidence.json");
-  const benchmark = readJson("docs/pitch-techniques/evidence/T16-fit-worker-benchmark.json");
-  const live = readJson("docs/pitch-techniques/evidence/T18-live-host-rc.json");
+  const release = readJson("test/fixtures/evidence/T20-release-evidence.json");
+  const benchmark = readJson("test/fixtures/evidence/T16-fit-worker-benchmark.json");
+  const live = readJson("test/fixtures/evidence/T18-live-host-rc.json");
   const profile = readJson("server/host-profiles/synthv-2.2.1-win32-v2.json");
-  const baseline = readJson("docs/operations/evidence/typescript-migration-0.11-baseline.json");
+  const baseline = readJson("test/fixtures/evidence/typescript-migration-0.11-baseline.json");
 
   assert.equal(release.status, "passed");
   assert.equal(release.interfaceVersion, "0.10.0");
   assert.equal(
-    fileSha256("docs/pitch-techniques/evidence/T20-release-evidence.json"),
+    fileSha256("test/fixtures/evidence/T20-release-evidence.json"),
     baseline.provenance.t20ReleaseEvidenceSha256
   );
 
@@ -40,11 +40,11 @@ test("T20 release evidence is reproducible, scoped, and capability-honest", () =
   });
   assert.equal(
     release.reproducibleArtifacts.fitWorkerBenchmark.fileSha256,
-    fileSha256("docs/pitch-techniques/evidence/T16-fit-worker-benchmark.json"),
+    fileSha256("test/fixtures/evidence/T16-fit-worker-benchmark.json"),
   );
   assert.equal(
     release.reproducibleArtifacts.liveHostAcceptance.fileSha256,
-    fileSha256("docs/pitch-techniques/evidence/T18-live-host-rc.json"),
+    fileSha256("test/fixtures/evidence/T18-live-host-rc.json"),
   );
   assert.equal(
     release.reproducibleArtifacts.hostProfile.fileSha256,
@@ -76,23 +76,16 @@ test("T20 release evidence is reproducible, scoped, and capability-honest", () =
   assert.equal(release.capabilityGates.boundedClosedLoop.status, "disabled");
   assert.equal(release.humanAudition.perception, "human_only");
   assert.equal(release.humanAudition.automatedQualityClaim, false);
-  const capabilityReadme = readText("docs/pitch-techniques/README.md");
-  assert.match(capabilityReadme, /MVP 已完成/);
-  assert.match(capabilityReadme, /T03[^\n]+`not_required`/);
-  assert.match(capabilityReadme, /T14[^\n]+`not_enabled`/);
-  assert.match(capabilityReadme, /T19[^\n]+`not_enabled`/);
   assert.equal(release.validation.liveHost.artifactEntriesAfterCleanup, 0);
   assert.equal(release.validation.liveHost.knownHandleCountAfterCleanup, 0);
   assert.equal(release.validation.liveHost.pendingExecutionsAfterCleanup, 0);
 
 
   const readme = readText("README.md");
-  assert.match(readme, /pitch-techniques-v1/);
-  assert.match(readme, /node-bounded-richards\/1/);
-  assert.match(readme, /dry_run/);
-  assert.match(readme, /commit/);
-  assert.match(readme, /一个用户 Undo/);
-  assert.match(readme, /PitchControlCurve/);
+  assert.match(readme, /npm install/);
+  assert.match(readme, /sv_ping|pong/);
+  assert.match(readme, /dry-run/);
+  assert.match(readme, /Undo/);
   assert.match(readme, /outcome_unknown/);
   const notices = readText("THIRD_PARTY_NOTICES.md");
   assert.match(notices, /@modelcontextprotocol\/sdk/);

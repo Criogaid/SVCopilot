@@ -31,9 +31,8 @@ test("second-order production module only depends on the concentrated reference 
     new URL("../server/src/domains/pitch/techniques/second-order.ts", import.meta.url),
   );
   const source = readFileSync(sourcePath, "utf8");
-  // 模型集中在 server/src/domains/pitch/techniques/model.ts（运行时代码，随 npm 包发布）。
+  // 模型集中在运行时模块，reference 测试与 planner 共用这一实现。
   assert.match(source, /from "\.\/model\.js"/);
-  assert.doesNotMatch(source, /docs\//);
   assert.doesNotMatch(source, /artifact-store|host-|mcp|process\.env|session|store/i);
   assert.doesNotMatch(source, /naturalHz|\bgain\b/);
   assert.equal(TRANSIENT_TAPER_RATIO, referenceTransientTaperRatio);
