@@ -76,10 +76,11 @@ test("T20 release evidence is reproducible, scoped, and capability-honest", () =
   assert.equal(release.capabilityGates.boundedClosedLoop.status, "disabled");
   assert.equal(release.humanAudition.perception, "human_only");
   assert.equal(release.humanAudition.automatedQualityClaim, false);
-  assert.match(readText("docs/pitch-techniques/tasks/T20-release-evidence.md"), /状态：`done`/);
-  assert.match(readText("docs/pitch-techniques/tasks/T03-time-axis-bulk-op.md"), /状态：`conditional`/);
-  assert.match(readText("docs/pitch-techniques/tasks/T14-pitch-control-compiler.md"), /状态：`conditional`/);
-  assert.match(readText("docs/pitch-techniques/tasks/T19-bounded-closed-loop.md"), /状态：`conditional`/);
+  const capabilityReadme = readText("docs/pitch-techniques/README.md");
+  assert.match(capabilityReadme, /MVP 已完成/);
+  assert.match(capabilityReadme, /T03[^\n]+`not_required`/);
+  assert.match(capabilityReadme, /T14[^\n]+`not_enabled`/);
+  assert.match(capabilityReadme, /T19[^\n]+`not_enabled`/);
   assert.equal(release.validation.liveHost.artifactEntriesAfterCleanup, 0);
   assert.equal(release.validation.liveHost.knownHandleCountAfterCleanup, 0);
   assert.equal(release.validation.liveHost.pendingExecutionsAfterCleanup, 0);
