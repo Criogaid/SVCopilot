@@ -218,6 +218,7 @@ export class HostSession {
     if (!Array.isArray(args)) throw codedError("INVALID_ARGUMENTS", "args must be an array");
 
     const handleId = this._normalizeHandle(handle);
+    this._validateArgumentHandles(args);
     const targetType = handleId === undefined ? "SV" : this.handleTypes.get(handleId) ?? null;
     const validation = validateApiCall({
       className: targetType,
@@ -316,6 +317,15 @@ export class HostSession {
       );
     }
     return handleId;
+  }
+
+  private _validateArgumentHandles(value: unknown): void {
+    if (Array.isArray(value)) {
+      for (const item of value) this._validateArgumentHandles(item);
+    } else if (isHostRecord(value)) {
+      if (Object.hasOwn(value, "__handle__")) this._normalizeHandle(value, { required: true });
+      else for (const item of Object.values(value)) this._validateArgumentHandles(item);
+    }
   }
 
   _rememberHandles(value: unknown, inferredType: string | null = null): void {

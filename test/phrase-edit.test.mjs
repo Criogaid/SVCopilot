@@ -1,7 +1,10 @@
+import { SnapshotService, SnapshotStore } from "../server/dist/context/snapshot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 
 import { PhraseEditService } from "../server/dist/domains/notes/phrase-edit.js";
+import { NotePatchService } from "../server/dist/domains/notes/note-patch.js";
+import { NoteStructureService } from "../server/dist/domains/notes/note-structure.js";
 
 const Q = 705600000;
 
@@ -25,6 +28,7 @@ function createPhraseModel({
     sv: make("SV"),
     track: make("Track"),
     reference: make("NoteGroupReference"),
+    otherReference: make("NoteGroupReference"),
   };
   const definitions = {
     loudness: { typeName: "loudness", displayName: "Loudness", range: [-24, 24], defaultValue: 0 },
@@ -94,6 +98,7 @@ function createPhraseModel({
     paramBreathiness: 0,
     vocalModeParams: { Clear: 0.1 },
   };
+  let otherVoice = structuredClone(voice);
   const model = {
     h,
     states,
@@ -109,6 +114,9 @@ function createPhraseModel({
     },
     get voice() {
       return voice;
+    },
+    get otherVoice() {
+      return otherVoice;
     },
     get cloneCount() {
       return cloneCount;
@@ -146,7 +154,7 @@ function createPhraseModel({
     index: async () => null,
     free: async () => {},
     call: async ({ handle: target, method, args = [] }) => {
-      const state = states.get(target?.__handle__);
+      const state = states.get((target ?? h.sv).__handle__);
       if (!state) throw new Error(`unknown phrase handle ${target?.__handle__}`);
       if (state.type === "Project") {
         if (method === "getNumTracks") return 1;
@@ -158,7 +166,7 @@ function createPhraseModel({
       }
       if (state.type === "Track") {
         if (method === "getNumGroups") return model.shared ? 2 : 1;
-        if (method === "getGroupReference") return h.reference;
+        if (method === "getGroupReference") return args[0] === 2 ? h.otherReference : h.reference;
       }
       if (state.type === "NoteGroupReference") {
         if (method === "isInstrumental") return false;
@@ -167,7 +175,7 @@ function createPhraseModel({
           model.setTargetCalls += 1;
           throw new Error("target is immutable once assigned");
         }
-        if (method === "getVoice") return structuredClone(voice);
+        if (method === "getVoice") return structuredClone(target === h.otherReference ? otherVoice : voice);
         if (method === "setVoice") {
           if (model.failSetVoiceOnce) {
             model.failSetVoiceOnce = false;
@@ -175,8 +183,10 @@ function createPhraseModel({
             error.code = "ARGUMENT_MISMATCH";
             throw error;
           }
-          voice = structuredClone(args[0]);
-          if (quantizeVoice) voice.paramTension = Math.fround(voice.paramTension);
+          const updated = structuredClone(args[0]);
+          if (quantizeVoice) updated.paramTension = Math.fround(updated.paramTension);
+          if (target === h.otherReference) otherVoice = updated;
+          else voice = updated;
           return null;
         }
         if (method === "getTimeOffset" || method === "getOnset") return 4 * Q;
@@ -298,7 +308,7 @@ function createPhraseModel({
     },
   };
 
-  const contextId = "ctx_phrase";
+  const store = new SnapshotStore({ now: () => 1000 });
   const originalState = states.get(originalGroup.__handle__);
   const fingerprints = originalState.notes.map((note, index) => {
     const data = states.get(note.__handle__).data;
@@ -311,9 +321,8 @@ function createPhraseModel({
   for (const fingerprint of fingerprints) delete fingerprint.attributes;
   const capturedFingerprints =
     capturedNoteCount === null ? fingerprints : fingerprints.slice(0, capturedNoteCount);
-  const stored = {
+  const stored = store.create({
     epoch: 1,
-    contextId,
     context: {
       kind: "range",
       quarterBlick: Q,
@@ -330,20 +339,11 @@ function createPhraseModel({
         },
       ],
     },
-  };
-  const snapshotService = {
-    deleted: [],
-    getContext(id, epoch) {
-      assert.equal(id, contextId);
-      assert.equal(epoch, 1);
-      return stored;
-    },
-    store: {
-      delete(id) {
-        snapshotService.deleted.push(id);
-      },
-    },
-  };
+  });
+  const contextId = stored.contextId;
+  const snapshotService = new SnapshotService(
+    { withExclusive: (task) => task(model.host) }, { store, now: () => 1000 }
+  );
   const service = new PhraseEditService(
     { withExclusive: (task) => task(model.host) },
     snapshotService,
@@ -574,7 +574,7 @@ test("sv_edit_phrase commits note, structure, curve, and voice changes in one Un
   assert.equal(result.target.targetSemantics, "shared_target_mutated_with_confirmation");
   assert.equal(result.preflightMode, "detached_note_group");
   assert.equal(model.cloneCount, 2);
-  assert.deepEqual(snapshotService.deleted, [contextId]);
+  assert.equal(snapshotService.store.reasonFor(contextId), "invalidated_by_mutation");
 });
 
 test("sv_edit_phrase keeps note bindings stable when an onset patch reorders notes", async () => {
@@ -681,6 +681,9 @@ test("sv_edit_phrase accepts float32 voice read-back and rejects scalar type mis
 
 test("sv_edit_phrase voice-only commit skips shared-target scanning and detached clones", async () => {
   const shared = createPhraseModel({ shared: true });
+  const otherReference = shared.snapshotService.store.create({ epoch: 1, context: {
+    kind: "range", occurrences: [{ targetGroupUuid: "phrase-original", trackIndex: 0, groupIndex: 1 }],
+  } });
   const result = await shared.service.edit({
     action: "commit",
     target: { contextId: shared.contextId, occurrence: 0 },
@@ -693,6 +696,8 @@ test("sv_edit_phrase voice-only commit skips shared-target scanning and detached
   assert.deepEqual(result.target.projectTargetOccurrences, []);
   assert.equal(shared.model.cloneCount, 0);
   assert.equal(shared.model.undoCount, 2);
+  assert.equal(shared.snapshotService.store.reasonFor(shared.contextId), "invalidated_by_mutation");
+  assert.ok(shared.snapshotService.store.get(otherReference.contextId));
 });
 
 test("sv_edit_phrase fast curve and voice path rolls journals back without a clone", async () => {
@@ -876,4 +881,219 @@ test("sv_edit_phrase plans attributes without replaying typed sentinels through 
   assert.equal(result.ok, true, JSON.stringify(result));
   assert.deepEqual(writes, []);
   assert.equal(result.changes.notePatches.changedNotes, 1);
+});
+
+function groupNoteData(model) {
+  return model.states.get(model.originalGroup.__handle__).notes.map(
+    (note) => structuredClone(model.states.get(note.__handle__).data)
+  );
+}
+
+function directNoteService(fixture, Service) {
+  return new Service({ withExclusive: (task) => task(fixture.model.host) }, fixture.snapshotService);
+}
+
+test("direct and mixed note edits share all field semantics without changing reference voice scope", async () => {
+  const direct = createPhraseModel({ shared: true });
+  const mixed = createPhraseModel({ shared: true });
+  const voiceOnly = createPhraseModel({ shared: true });
+  const patches = [{ note: 0, set: {
+    lyrics: "new", phonemesOverride: "", languageOverride: "japanese", pitch: 67,
+    onsetBlick: 2 * Q, durationBlick: Q / 2, detuneCents: 3.25, attributes: { rapAccent: 0.6 },
+  } }];
+  const voicePatch = { paramTension: 0.4, vocalModeParams: { Clear: 0.5 } };
+  for (const fixture of [direct, mixed]) {
+    const note = fixture.model.states.get(fixture.model.originalGroup.__handle__).notes[0];
+    fixture.model.states.get(note.__handle__).data.attributes.tF0Offset = { $sv: "number", value: "nan" };
+  }
+  const directResult = await directNoteService(direct, NotePatchService).patchNotes({
+    contextId: direct.contextId, occurrence: 0, action: "commit", waitFor: "none",
+    allowSharedTargetMutation: true, patches,
+  });
+  const mixedResult = await mixed.service.edit({
+    target: { contextId: mixed.contextId, occurrence: 0, allowSharedTargetMutation: true },
+    action: "commit", notePatches: patches, voicePatch,
+  });
+  const voiceResult = await voiceOnly.service.edit({
+    target: { contextId: voiceOnly.contextId, occurrence: 0 }, action: "commit", voicePatch,
+  });
+  for (const result of [directResult, mixedResult, voiceResult]) {
+    assert.equal(result.status, "succeeded", JSON.stringify(result));
+    assert.equal(result.verification.passed, true);
+    assert.equal(result.undo.expectedUserUndoSteps, 1);
+  }
+  assert.deepEqual(groupNoteData(mixed.model), groupNoteData(direct.model));
+  assert.equal(groupNoteData(mixed.model)[1].lyrics, "new");
+  assert.deepEqual(groupNoteData(mixed.model)[1].attributes, {
+    rapAccent: 0.6, tF0Offset: { $sv: "number", value: "nan" },
+  });
+  assert.deepEqual(mixed.model.voice, voiceOnly.model.voice);
+  assert.deepEqual(mixed.model.otherVoice, direct.model.otherVoice);
+  assert.deepEqual(voiceOnly.model.otherVoice, direct.model.otherVoice);
+  assert.equal(direct.model.voice.paramTension, 0.2);
+  assert.equal(mixed.model.setTargetCalls, 0);
+});
+
+for (const optionalFields of [{}, { lyrics: "new", phonemesOverride: "n uw", languageOverride: "english" }]) {
+  test(`direct and mixed structure preserve insert defaults, split cloning, deletion and merge (${Object.keys(optionalFields).length} optional fields)`, async () => {
+    const direct = createPhraseModel({ noteCount: 6 });
+    const mixed = createPhraseModel({ noteCount: 6 });
+    const operations = [
+      { op: "insert", note: { onsetBlick: Q / 2, durationBlick: Q / 4, pitch: 67, ...optionalFields } },
+      { op: "delete", noteIndex: 5 },
+      { op: "split", noteIndex: 1, atBlick: Q + Q / 2 },
+      { op: "merge", notes: [3, 2], lyricsJoin: "concat" },
+    ];
+    const directResult = await directNoteService(direct, NoteStructureService).restructureNotes({
+      contextId: direct.contextId, occurrence: 0, action: "commit", waitFor: "none", operations,
+    });
+    const mixedResult = await mixed.service.edit({
+      target: { contextId: mixed.contextId, occurrence: 0 }, action: "commit",
+      structureOperations: operations, voicePatch: { paramTension: 0.4 },
+    });
+    for (const result of [directResult, mixedResult]) {
+      assert.equal(result.status, "succeeded", JSON.stringify(result));
+      assert.equal(result.verification.passed, true);
+      assert.equal(result.undo.expectedUserUndoSteps, 1);
+    }
+    assert.deepEqual(groupNoteData(mixed.model), groupNoteData(direct.model));
+    const notes = groupNoteData(mixed.model);
+    assert.equal(notes.length, 6);
+    assert.equal(notes[3].lyrics, "-");
+    assert.equal(notes[3].phonemesOverride, "ay");
+    assert.deepEqual(notes[3].attributes, { rapAccent: 0 });
+    assert.equal(notes[4].lyrics, "note-2note-3");
+    assert.equal(notes[4].durationBlick, 2 * Q);
+    assert.equal(mixed.model.voice.paramTension, 0.4);
+    assert.equal(direct.model.voice.paramTension, 0.2);
+  });
+}
+
+test("mixed insert retains phrase-only detune and attributes fields", async () => {
+  const fixture = createPhraseModel();
+  const result = await fixture.service.edit({
+    target: { contextId: fixture.contextId, occurrence: 0 }, action: "commit",
+    structureOperations: [{ op: "insert", note: {
+      onsetBlick: 2 * Q, durationBlick: Q, pitch: 65, detuneCents: 2.5, attributes: { rapAccent: 0.7 },
+    } }],
+  });
+  assert.equal(result.status, "succeeded", JSON.stringify(result));
+  assert.equal(result.undo.expectedUserUndoSteps, 1);
+  assert.equal(groupNoteData(fixture.model)[2].detuneCents, 2.5);
+  assert.deepEqual(groupNoteData(fixture.model)[2].attributes, { rapAccent: 0.7 });
+});
+
+test("direct and mixed field validators reject invalid values before host access", async () => {
+  const invalidSets = [
+    { lyrics: null }, { phonemesOverride: false }, { languageOverride: 2 },
+    { pitch: 128 }, { pitch: 60.5 }, { onsetBlick: -1 }, { durationBlick: 0 },
+    { detuneCents: Infinity }, { attributes: {} }, { unsupported: 1 },
+  ];
+  for (const set of invalidSets) {
+    const direct = createPhraseModel();
+    const mixed = createPhraseModel();
+    let calls = 0;
+    for (const fixture of [direct, mixed]) {
+      fixture.model.host.call = async () => { calls += 1; throw new Error("validation must precede host access"); };
+    }
+    const code = Object.hasOwn(set, "unsupported") ? "UNKNOWN_FIELD" : "INVALID_ARGUMENTS";
+    await assert.rejects(directNoteService(direct, NotePatchService).patchNotes({
+      contextId: direct.contextId, action: "commit", patches: [{ note: 0, set }],
+    }), { code });
+    const result = await mixed.service.edit({
+      target: { contextId: mixed.contextId, occurrence: 0 }, action: "commit", notePatches: [{ note: 0, set }],
+    });
+    assert.equal(result.error.code, code);
+    assert.equal(result.effects, "none");
+    assert.equal(calls, 0);
+  }
+});
+
+test("direct and mixed edits preserve their distinct attribute expected matching", async () => {
+  const direct = createPhraseModel();
+  const mixed = createPhraseModel();
+  const patches = [{ note: 0, expected: { attributes: {} }, set: { lyrics: "new" } }];
+  const directResult = await directNoteService(direct, NotePatchService).patchNotes({
+    contextId: direct.contextId, occurrence: 0, action: "dry_run", patches,
+  });
+  const mixedResult = await mixed.service.edit({
+    target: { contextId: mixed.contextId, occurrence: 0 }, action: "dry_run", notePatches: patches,
+  });
+  assert.equal(directResult.status, "dry_run");
+  assert.equal(mixedResult.error.code, "EXPECTED_MISMATCH");
+  assert.equal(direct.model.undoCount, 0);
+  assert.equal(mixed.model.undoCount, 0);
+});
+
+for (const failureCode of ["ARGUMENT_MISMATCH", "HOST_TIMEOUT"]) {
+  test(`direct and mixed split preserve rollback and unknown outcomes after addNote (${failureCode})`, async () => {
+    for (const mode of ["direct", "mixed"]) {
+      const fixture = createPhraseModel();
+      const before = groupNoteData(fixture.model);
+      const sibling = fixture.snapshotService.store.create({ epoch: 1, context: {
+        kind: "range", occurrences: [{ targetGroupUuid: "phrase-original", trackIndex: 0, groupIndex: 1 }],
+      } });
+      const originalCall = fixture.model.host.call;
+      let adds = 0;
+      fixture.model.host.call = async (request) => {
+        if (request.method === "addNote" && request.handle === fixture.model.originalGroup) {
+          adds += 1;
+          if (adds === 1) {
+            assert.equal(fixture.snapshotService.store.reasonFor(sibling.contextId), "invalidated_by_mutation");
+            if (failureCode === "HOST_TIMEOUT") await originalCall(request);
+            throw Object.assign(new Error("injected add failure"), { code: failureCode });
+          }
+        }
+        return originalCall(request);
+      };
+      const operations = [{ op: "split", noteIndex: 1, atBlick: Q + Q / 2 }];
+      const result = mode === "direct"
+        ? await directNoteService(fixture, NoteStructureService).restructureNotes({
+          contextId: fixture.contextId, occurrence: 0, action: "commit", waitFor: "none", operations,
+        })
+        : await fixture.service.edit({
+          target: { contextId: fixture.contextId, occurrence: 0 }, action: "commit", structureOperations: operations,
+        });
+      assert.equal(result.status, failureCode === "HOST_TIMEOUT" ? "outcome_unknown" : "rolled_back", JSON.stringify(result));
+      assert.equal(result.effects, failureCode === "HOST_TIMEOUT" ? "unknown" : "reverted");
+      assert.equal(result.rollback.attempted, failureCode !== "HOST_TIMEOUT");
+      assert.equal(result.undo.expectedUserUndoSteps, 1);
+      assert.equal(fixture.snapshotService.store.reasonFor(fixture.contextId), "invalidated_by_mutation");
+      assert.equal(fixture.snapshotService.store.reasonFor(sibling.contextId), "invalidated_by_mutation");
+      if (failureCode === "HOST_TIMEOUT") {
+        assert.equal(adds, 1);
+        assert.equal(groupNoteData(fixture.model).length, 3);
+      } else {
+        assert.equal(result.rollback.verified, true);
+        assert.deepEqual(groupNoteData(fixture.model), before);
+      }
+    }
+  });
+}
+
+test("detached insert failure never attaches an incompletely configured note", async () => {
+  for (const mode of ["direct", "mixed"]) {
+    const fixture = createPhraseModel();
+    const before = groupNoteData(fixture.model);
+    const originalCall = fixture.model.host.call;
+    let adds = 0;
+    fixture.model.host.call = async (request) => {
+      if (request.method === "addNote") adds += 1;
+      if (request.method === "setPitch") throw Object.assign(new Error("detached setter failed"), { code: "ARGUMENT_MISMATCH" });
+      return originalCall(request);
+    };
+    const operations = [{ op: "insert", note: { onsetBlick: 2 * Q, durationBlick: Q, pitch: 65 } }];
+    const result = mode === "direct"
+      ? await directNoteService(fixture, NoteStructureService).restructureNotes({
+        contextId: fixture.contextId, occurrence: 0, action: "commit", waitFor: "none", operations,
+      })
+      : await fixture.service.edit({
+        target: { contextId: fixture.contextId, occurrence: 0 }, action: "commit", structureOperations: operations,
+      });
+    assert.equal(result.ok, false);
+    assert.equal(result.status, mode === "direct" ? "rolled_back" : "failed");
+    assert.equal(fixture.model.undoCount, mode === "direct" ? 2 : 0);
+    assert.equal(adds, 0);
+    assert.deepEqual(groupNoteData(fixture.model), before);
+  }
 });

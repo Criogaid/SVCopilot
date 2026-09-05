@@ -862,3 +862,33 @@ test("historical contract: omitted pitch gesture options materialize in sealed I
     { priority: 0, startRatio: 0, endRatio: 1, envelopeScale: 1 }
   );
 });
+
+test("seconds-based pitch plans reject tempo drift before dry-run or commit writes", async () => {
+  const { model, stored, planner, patch, sealed } = createFixture();
+  const plan = await planner.plan({ contextId: stored.contextId, occurrence: 0, gestures: [transition()] });
+  assert.deepEqual(sealed(plan).capsule.context.tempoMarks, stored.context.tempoMarks);
+  const before = structuredClone(model.automationPoints);
+  const call = model.host.call;
+  let tempoReads = 0;
+  let setters = 0;
+  model.host.call = async (request) => {
+    if (request.method === "getAllTempoMarks") {
+      tempoReads += 1;
+      return [{ position: 0, positionSeconds: 0, bpm: 60 }];
+    }
+    if (["newUndoRecord", "add", "remove", "removeAll", "simplify"].includes(request.method)) setters += 1;
+    return call(request);
+  };
+  for (const action of ["dry_run", "commit"]) {
+    const result = await patch.patchCurves({ ...plan.apply.arguments, action });
+    assert.equal(result.status, "failed");
+    assert.equal(result.error.code, "STALE_CONTEXT");
+    assert.equal(result.effects, "none");
+  }
+  assert.equal(tempoReads, 2);
+  assert.equal(setters, 0);
+  assert.equal(model.undoCount, 0);
+  assert.deepEqual(model.automationPoints, before);
+  model.host.call = call;
+  assert.equal((await patch.patchCurves(plan.apply.arguments)).status, "dry_run");
+});

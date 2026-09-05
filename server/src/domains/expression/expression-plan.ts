@@ -1162,9 +1162,7 @@ function buildPlanResponse(
     ...(loaded.occurrence.targetGroupUuid
       ? { expectedGroupUuid: loaded.occurrence.targetGroupUuid }
       : {}),
-    // 计划以绝对 BLICK 表达，apply 用提交时的 live getTimeOffset() 换算回本地；音符指纹是组内
-    // 本地坐标，整个 reference 被 setTimeOffset 移动时指纹全部不变——必须把快照时的偏移一并交给
-    // 事务核锁住，reference 移动即 STALE_CONTEXT，而不是把曲线写到相对音符错误的本地位置。
+    // 本地曲线仍绑定捕获时的 reference 位置；移动 reference 必须重新规划。
     expectedTimeOffsetBlick: loaded.timeOffsetBlick,
   };
   // 表现手法锚点音符的原始指纹：随 applyRequest 交给事务核，在写入前逐条 verifyAnchoredNote。
@@ -1195,11 +1193,14 @@ function buildPlanResponse(
     parameter: operation.parameter,
     mode: operation.mode,
     range: {
-      coordinate: operation.range.coordinate,
-      fromBlick: operation.range.fromBlick,
-      toBlick: operation.range.toBlick,
+      coordinate: "local",
+      fromBlick: operation.range.localFromBlick,
+      toBlick: operation.range.localToBlick,
     },
-    points: operation.points.map((point) => ({ blick: point.blick, value: point.value })),
+    points: operation.points.map((point) => ({
+      blick: point.blick - loaded.timeOffsetBlick,
+      value: point.value,
+    })),
   });
   const planId = `plan_${canonicalHashHex({
     occurrence: loaded.scope.occurrenceOrdinal,

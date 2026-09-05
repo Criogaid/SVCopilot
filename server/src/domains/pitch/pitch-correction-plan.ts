@@ -1410,6 +1410,7 @@ function sealCorrectionPlan({
       capsule: {
         stored: observed.stored,
         occurrence: observed.occurrence,
+        tempoDependent: true,
         ...(expectedNotes.length > 0
           ? { noteIndexes: expectedNotes.map(requireExpectedNoteIndex) }
           : {}),

@@ -1,3 +1,4 @@
+import { SnapshotService, SnapshotStore } from "../server/dist/context/snapshot.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -10,6 +11,7 @@ import {
   ParameterCurveService,
 } from "../server/dist/domains/pitch/parameter-curve.js";
 import { buildPlanArtifact } from "../server/dist/execution/plan-reference.js";
+import { PlanExecutionLedger } from "../server/dist/execution/plan-ledger.js";
 import {
   buildHostInterpolationAdaptiveMidpoints,
   buildHostInterpolationPostcondition,
@@ -274,11 +276,10 @@ function createRangeContextService(
     }
     return originalCall(request);
   };
-  const contextId = "ctx_range";
+  const store = new SnapshotStore({ now: () => 1000 });
   const sharedTargetOccurrences = shared ? [0, 1] : [0];
-  const stored = {
+  const stored = store.create({
     epoch: 1,
-    contextId,
     context: {
       kind: "range",
       quarterBlick: Q,
@@ -296,14 +297,11 @@ function createRangeContextService(
         },
       ],
     },
-  };
-  const snapshotService = {
-    getContext(requestedContextId, epoch) {
-      if (requestedContextId !== contextId) throw new Error("unknown context");
-      if (epoch !== stored.epoch) throw new Error("stale context");
-      return stored;
-    },
-  };
+  });
+  const contextId = stored.contextId;
+  const snapshotService = new SnapshotService(
+    { withExclusive: (task) => task(model.host) }, { store, now: () => 1000 }
+  );
   const service = new ParameterCurveService(
     { withExclusive: (task) => task(model.host) },
     { now: () => 1000, snapshotService, artifactStore, sessionId }
@@ -2041,14 +2039,7 @@ test("expectedTimeOffsetBlick catches a reference move that note fingerprints ca
       ],
     },
   ];
-  // 只带 expectedNotes（本地指纹）：守卫看不到移动，提交"成功"——这正是被审计指出的漏洞形态。
-  const fingerprintsOnly = await service.patchCurves({
-    target: { contextId, occurrence: 0, expectedNotes: [expectedNoteN0()] },
-    action: "commit",
-    curves: absoluteCurves,
-  });
-  assert.equal(fingerprintsOnly.ok, true);
-  // 加上 expectedTimeOffsetBlick：移动被判定为 STALE_CONTEXT，effects none、零 Undo。
+  // 先验证偏移守卫，避免成功提交后的 Context 失效遮蔽此检查。
   const guarded = await service.patchCurves({
     target: {
       contextId,
@@ -2063,6 +2054,13 @@ test("expectedTimeOffsetBlick catches a reference move that note fingerprints ca
   assert.equal(guarded.error.code, "STALE_CONTEXT");
   assert.match(guarded.error.message, /timeOffsetBlick/);
   assert.equal(guarded.effects, "none");
+  assert.equal(model.undoCount, 0);
+  const fingerprintsOnly = await service.patchCurves({
+    target: { contextId, occurrence: 0, expectedNotes: [expectedNoteN0()] },
+    action: "commit",
+    curves: absoluteCurves,
+  });
+  assert.equal(fingerprintsOnly.ok, true);
 });
 
 test("target.expectedNotes fails STALE_CONTEXT and writes nothing when the anchor note drifts", async () => {
@@ -2269,4 +2267,303 @@ test("a no-op plan with simplifyThreshold still writes because simplify may remo
   assert.equal(result.status, "succeeded");
   assert.equal(model.points.length, 2);
   assert.equal(model.undoCount, 2);
+});
+
+test("concurrent dry-run cannot reopen a committing replace plan", async () => {
+  const ledger = new PlanExecutionLedger();
+  const artifactStore = new ArtifactStore({ planLedger: ledger });
+  const model = createCurveModel();
+  const fixture = createRangeContextService(model);
+  const coordinator = new ExecutionCoordinator();
+  const service = new ParameterCurveService(
+    { withExclusive: (task) => coordinator.runExclusive(() => task(model.host)) },
+    { snapshotService: fixture.snapshotService, artifactStore, sessionId: "s" }
+  );
+  const curve = (value) => ({
+    parameter: "loudness", mode: "replace",
+    range: { fromBlick: 0, toBlick: Q }, points: [{ blick: 0, value }],
+  });
+  const payload = buildPlanArtifact({
+    targetTool: "sv_patch_parameter_curves",
+    mutationRequest: {
+      target: { contextId: fixture.contextId, occurrence: 0, expectedGroupUuid: "curve-group" },
+      curves: [curve(0.25)], action: "dry_run",
+    },
+    capsule: { stored: fixture.stored, occurrence: fixture.stored.context.occurrences[0], noteIndexes: [] },
+  }).payload;
+  const planRef = artifactStore.seal({ kind: "plan", sessionId: "s", payload }).id;
+  assert.equal((await service.patchCurves({ planRef, action: "dry_run" })).status, "dry_run");
+  assert.equal(model.undoCount, 0);
+  const results = await Promise.allSettled([
+    service.patchCurves({ planRef, action: "commit" }),
+    service.patchCurves({ planRef, action: "dry_run" }),
+    service.patchCurves({
+      target: { trackIndex: 0, groupIndex: 0 }, curves: [curve(0.75)], action: "commit",
+    }),
+    service.patchCurves({ planRef, action: "commit" }),
+  ]);
+  assert.deepEqual(results.map((result) => result.status), ["fulfilled", "rejected", "fulfilled", "rejected"]);
+  for (const index of [0, 2]) assert.equal(results[index].value.status, "succeeded");
+  for (const index of [1, 3]) assert.equal(results[index].reason.code, "PLAN_ALREADY_EXECUTED");
+  assert.equal(model.points[0][1], 0.75);
+  assert.equal(ledger.get(planRef).commitAttempts, 1);
+});
+
+test("direct curve writes invalidate related automation snapshots only when a write is attempted", async () => {
+  for (const outcome of ["dry_run", "succeeded", "outcome_unknown", "rolled_back"]) {
+    const model = createCurveModel();
+    const session = { withExclusive: (task) => task(model.host) };
+    const store = new SnapshotStore();
+    const snapshotService = new SnapshotService(session, { store });
+    const related = store.create({ epoch: 1, context: { kind: "range", occurrences: [
+      { targetGroupUuid: "curve-group", trackIndex: 0, groupIndex: 0 },
+    ] } });
+    const unrelated = store.create({ epoch: 1, context: { kind: "range", occurrences: [
+      { targetGroupUuid: "other", trackIndex: 2, groupIndex: 0 },
+    ] } });
+    const call = model.host.call;
+    let injected = false;
+    model.host.call = async (request) => {
+      if (["remove", "add"].includes(request.method)) {
+        assert.equal(store.reasonFor(related.contextId), "invalidated_by_mutation");
+      }
+      const result = await call(request);
+      if (!injected && request.method === "add" && ["outcome_unknown", "rolled_back"].includes(outcome)) {
+        injected = true;
+        throw Object.assign(new Error("applied setter failure"), { code: outcome === "outcome_unknown" ? "HOST_TIMEOUT" : "HOST_CALL_FAILED" });
+      }
+      return result;
+    };
+    const service = new ParameterCurveService(session, { snapshotService });
+    const result = await service.patchCurves({
+      target: { trackIndex: 0, groupIndex: 0 }, action: outcome === "dry_run" ? "dry_run" : "commit",
+      curves: [{ parameter: "loudness", mode: "replace", range: { fromBlick: 0, toBlick: Q }, points: [{ blick: 0, value: 0.25 }] }],
+    });
+    assert.equal(result.status, outcome);
+    assert.ok(store.get(unrelated.contextId));
+    if (outcome === "dry_run") {
+      assert.ok(store.get(related.contextId));
+      assert.equal(model.undoCount, 0);
+    } else {
+      assert.equal(store.reasonFor(related.contextId), "invalidated_by_mutation");
+    }
+  }
+});
+
+test("curve consolidation fixed direct musical workflow trace", async (t) => {
+  const { TOOLS } = await import("../server/dist/mcp/tool-registry.js");
+  const { createCompactFacade } = await import("../server/dist/mcp/compact-facade.js");
+  const { encodeToolResult } = await import("../server/dist/mcp/mcp-result-encoder.js");
+  const facade = createCompactFacade(TOOLS);
+  const bytes = (value) => Buffer.byteLength(JSON.stringify(value), "utf8");
+  const model = createCurveModel();
+  let hostCommands = 0;
+  for (const method of ["call", "index", "roots", "free"]) {
+    const invoke = model.host[method];
+    model.host[method] = (...args) => { hostCommands += 1; return invoke(...args); };
+  }
+  const { service, contextId } = createRangeContextService(model);
+  const target = { contextId, occurrence: 0 };
+  const range = {
+    from: { musicalPosition: { bar: 2, beat: 1 } },
+    to: { anchor: { note: 0, position: "end" } },
+  };
+  const steps = [];
+  for (const operation of ["get_parameter_curve", "patch_parameter_curves"]) {
+    steps.push({ operation: `describe:${operation}`, requestBytes: bytes({ operations: [operation] }),
+      responseBytes: bytes(encodeToolResult(facade.describe([operation]))), hostCommands: 0 });
+  }
+  const read = { target, parameter: "loudness", range };
+  let before = hostCommands;
+  const observed = await service.getCurve(read);
+  assert.equal(observed.ok, true);
+  assert.equal(observed.data.range.localFromBlick, 0);
+  assert.equal(observed.data.range.localToBlick, 2 * Q);
+  steps.push({ operation: "get_parameter_curve", requestBytes: bytes({ operation: "get_parameter_curve", arguments: read }),
+    responseBytes: bytes(encodeToolResult(observed)), hostCommands: hostCommands - before });
+  const request = { target, curves: [{ parameter: "loudness", mode: "replace", range,
+    points: [{ anchor: { note: 0, position: "center" }, value: 1.5 }] }], action: "dry_run" };
+  for (const action of ["dry_run", "commit"]) {
+    before = hostCommands;
+    const arguments_ = { ...request, action };
+    const result = await service.patchCurves(arguments_);
+    assert.equal(result.status, action === "dry_run" ? "dry_run" : "succeeded");
+    assert.equal(model.undoCount, action === "dry_run" ? 0 : 2);
+    assert.equal(result.undo.expectedUserUndoSteps, action === "dry_run" ? null : 1);
+    steps.push({ operation: `patch_parameter_curves:${action}`,
+      requestBytes: bytes({ operation: "patch_parameter_curves", arguments: arguments_ }),
+      responseBytes: bytes(encodeToolResult(result)), hostCommands: hostCommands - before });
+  }
+  assert.deepEqual(model.points, [[Q, 1.5]]);
+  t.diagnostic(JSON.stringify({ workflow: "direct-musical", steps, contexts: 1, planRefs: 0, userUndoSteps: 1, hostBoundaryCalls: model.undoCount }));
+});
+
+test("curve consolidation fixed expression PlanRef workflow trace", async (t) => {
+  const { ExpressionPlanService } = await import("../server/dist/domains/expression/expression-plan.js");
+  const { TOOLS } = await import("../server/dist/mcp/tool-registry.js");
+  const { createCompactFacade } = await import("../server/dist/mcp/compact-facade.js");
+  const { encodeToolResult } = await import("../server/dist/mcp/mcp-result-encoder.js");
+  const bytes = (value) => Buffer.byteLength(JSON.stringify(value), "utf8");
+  const facade = createCompactFacade(TOOLS);
+  const model = createCurveModel();
+  model.points.push([-Q, -2], [5 * Q, 3]);
+  let hostCommands = 0;
+  for (const method of ["call", "index", "roots", "free"]) {
+    const invoke = model.host[method];
+    model.host[method] = (...args) => { hostCommands += 1; return invoke(...args); };
+  }
+  const artifactStore = new ArtifactStore({ now: () => 1000 });
+  const sessionId = "curve-expression-trace";
+  const { service, contextId, snapshotService } = createRangeContextService(model, { artifactStore, sessionId });
+  const planner = new ExpressionPlanService({ store: snapshotService.store, artifactStore, sessionId, now: () => 1000 });
+  const request = { contextId, occurrence: 0, gestures: [
+    { type: "hairpin", from: 0, to: 1, amounts: { loudness: 2 } },
+  ] };
+  const steps = ["plan_expression", "patch_parameter_curves"].map((operation) => ({
+    operation: `describe:${operation}`, requestBytes: bytes({ operations: [operation] }),
+    responseBytes: bytes(encodeToolResult(facade.describe([operation]))), hostCommands: 0,
+  }));
+  const plan = await planner.plan(request);
+  assert.equal(plan.status, "planned");
+  assert.equal(hostCommands, 0);
+  const artifact = artifactStore.resolve({ artifactId: plan.apply.arguments.planRef, expectedKind: "plan", sessionId });
+  const mutation = artifact.payload.mutationRequest;
+  assert.equal(mutation.target.expectedTimeOffsetBlick, model.groupOnset);
+  assert.equal(mutation.target.expectedNotes.length, 2);
+  const curve = mutation.curves[0];
+  assert.equal(curve.range.coordinate, "local");
+  assert.equal(curve.range.fromBlick, 0);
+  assert.equal(curve.range.toBlick, 4 * Q + 1);
+  assert.equal(plan.operations[0].range.coordinate, "absolute");
+  assert.equal(plan.operations[0].range.fromBlick, model.groupOnset);
+  const localPoints = curve.points.map(({ blick, value }) => [blick, value]);
+  steps.push({ operation: "plan_expression", requestBytes: bytes({ operation: "plan_expression", arguments: request }),
+    responseBytes: bytes(encodeToolResult(plan)), hostCommands: 0, sealedMutationBytes: bytes(mutation) });
+  for (const action of ["dry_run", "commit"]) {
+    const before = hostCommands;
+    const arguments_ = { ...plan.apply.arguments, action };
+    const result = await service.patchCurves(arguments_);
+    assert.equal(result.status, action === "dry_run" ? "dry_run" : "succeeded");
+    assert.equal(model.undoCount, action === "dry_run" ? 0 : 2);
+    assert.equal(result.undo.expectedUserUndoSteps, action === "dry_run" ? null : 1);
+    steps.push({ operation: `patch_parameter_curves:${action}`,
+      requestBytes: bytes({ operation: "patch_parameter_curves", arguments: arguments_ }),
+      responseBytes: bytes(encodeToolResult(result)), hostCommands: hostCommands - before });
+  }
+  assert.deepEqual(model.points, [[-Q, -2], ...localPoints, [5 * Q, 3]]);
+  t.diagnostic(JSON.stringify({ workflow: "expression-plan", steps, contexts: 1, planRefs: 1, userUndoSteps: 1, hostBoundaryCalls: model.undoCount }));
+});
+
+test("curve targets reject mixed identities and unknown fields before host access", async () => {
+  const service = new ParameterCurveService({ withExclusive: () => assert.fail("host access") });
+  for (const target of [
+    { contextId: "ctx", occurrence: 0, trackIndex: 0 },
+    { contextId: "ctx", occurrence: 0, groupIndex: 0 },
+    { trackIndex: 0, groupIndex: 0, contextId: "ctx" },
+    { trackIndex: 0, groupIndex: 0, occurrence: 0 },
+    { trackIndex: 0, groupIndex: 0, typo: true },
+  ]) {
+    const read = { target, parameter: "loudness", range: { fromBlick: 0, toBlick: Q } };
+    await assert.rejects(service.getCurve(read), { code: "INVALID_ARGUMENTS" });
+    const result = await service.patchCurves({ target, action: "commit", curves: [
+      { parameter: read.parameter, mode: "add", range: read.range, amount: 1 },
+    ] });
+    assert.equal(result.status, "failed");
+    assert.equal(result.error.code, "INVALID_ARGUMENTS");
+    assert.equal(result.undo.boundaryCallsCompleted, 0);
+    assert.equal(result.effects, "none");
+  }
+});
+
+test("curve and phrase reject ambiguous ranges and positions before host access", async () => {
+  const { PhraseEditService } = await import("../server/dist/domains/notes/phrase-edit.js");
+  const session = { withExclusive: () => assert.fail("host access") };
+  const service = new ParameterCurveService(session);
+  const phrase = new PhraseEditService(session, null);
+  const target = { contextId: "ctx", occurrence: 0 };
+  const semantic = { from: { rangeBoundary: "start" }, to: { rangeBoundary: "end" } };
+  const ranges = [
+    { ...semantic, fromBlick: 0 }, { ...semantic, toBlick: Q }, { ...semantic, coordinate: "local" },
+    { fromBlick: 0, toBlick: Q, typo: true },
+    { from: { blick: 0, value: 1 }, to: { blick: Q } },
+    { from: { blick: 0, rangeBoundary: "start" }, to: { blick: Q } },
+  ];
+  const points = [
+    { value: 1 }, { blick: 0, rangeBoundary: "start", value: 1 },
+    { anchor: { note: 0, position: "center", ratio: 0.5 }, value: 1 },
+    { anchor: { note: 0, position: "ratio" }, value: 1 },
+    { anchor: { note: 0, position: "onset", offset: { unit: "quarter", value: 1, seconds: 1 } }, value: 1 },
+    { gap: { afterNote: 0, beforeNote: 1, position: "center", ratio: 0.5 }, value: 1 },
+    { musicalPosition: { bar: 1, seconds: 0 }, value: 1 },
+    { musicalPosition: { bar: 1, beat: { numerator: 1, denominator: 2, typo: 1 } }, value: 1 },
+  ];
+  for (const range of ranges) {
+    await assert.rejects(service.getCurve({ target, parameter: "loudness", range }), { code: "INVALID_ARGUMENTS" });
+  }
+  const curves = [
+    ...ranges.map((range) => ({ parameter: "loudness", mode: "add", range, amount: 1 })),
+    ...points.map((point) => ({ parameter: "loudness", mode: "replace", range: semantic, points: [point] })),
+  ];
+  for (const curve of curves) {
+    assert.throws(() => normalizeCurveInput(curve), { code: "INVALID_ARGUMENTS" });
+    for (const result of [
+      await service.patchCurves({ target, curves: [curve], action: "commit" }),
+      await phrase.edit({ target, curves: [curve], action: "commit" }),
+    ]) {
+      assert.equal(result.status, "failed");
+      assert.equal(result.error.code, "INVALID_ARGUMENTS");
+      assert.equal(result.effects, "none");
+      assert.equal(result.undo.boundaryCallsCompleted, 0);
+    }
+  }
+});
+
+test("local expression PlanRefs retain drift guards and verified failure settlement", async () => {
+  const { ExpressionPlanService } = await import("../server/dist/domains/expression/expression-plan.js");
+  for (const outcome of ["reference-drift", "note-drift", "known-failure", "unknown-outcome"]) {
+    const model = createCurveModel();
+    const initial = structuredClone(model.points);
+    const artifactStore = new ArtifactStore({ now: () => 1000 });
+    const sessionId = `expression-${outcome}`;
+    const { service, contextId, snapshotService, noteState } = createRangeContextService(model, { artifactStore, sessionId });
+    const planner = new ExpressionPlanService({ store: snapshotService.store, artifactStore, sessionId, now: () => 1000 });
+    const plan = await planner.plan({ contextId, occurrence: 0, gestures: [
+      { type: "hairpin", from: 0, to: 1, amounts: { loudness: 2 } },
+    ] });
+    assert.equal((await service.patchCurves(plan.apply.arguments)).status, "dry_run");
+    assert.equal(model.undoCount, 0);
+    if (outcome === "reference-drift") model.groupOnset += Q;
+    if (outcome === "note-drift") noteState.onsetBlick += Q;
+    if (outcome === "known-failure") model.failures.push({ method: "add", remainingSkips: 0, code: "ARGUMENT_MISMATCH" });
+    let adds = 0;
+    if (outcome === "unknown-outcome") {
+      const call = model.host.call;
+      model.host.call = async (request) => {
+        const result = await call(request);
+        if (request.method === "add") {
+          adds += 1;
+          throw Object.assign(new Error("timed out after write"), { code: "HOST_TIMEOUT" });
+        }
+        return result;
+      };
+    }
+    const result = await service.patchCurves({ ...plan.apply.arguments, action: "commit" });
+    if (outcome.endsWith("drift")) {
+      assert.equal(result.status, "failed");
+      assert.equal(result.error.code, "STALE_CONTEXT");
+      assert.equal(model.undoCount, 0);
+      assert.deepEqual(model.points, initial);
+    } else if (outcome === "known-failure") {
+      assert.equal(result.status, "rolled_back");
+      assert.equal(result.rollback.verified, true);
+      assert.deepEqual(model.points, initial);
+      assert.throws(() => snapshotService.getContext(contextId, 1), { code: "UNKNOWN_CONTEXT" });
+    } else {
+      assert.equal(result.status, "outcome_unknown");
+      assert.equal(result.rollback.attempted, false);
+      assert.equal(adds, 1);
+      assert.notDeepEqual(model.points, initial);
+      assert.throws(() => snapshotService.getContext(contextId, 1), { code: "UNKNOWN_CONTEXT" });
+    }
+  }
 });

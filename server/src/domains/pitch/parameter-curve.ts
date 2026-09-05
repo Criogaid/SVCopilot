@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import {
   createHostScope,
   type ExclusiveSession,
@@ -11,6 +12,7 @@ import { getVocalModeNames, normalizeVoiceParameters } from "../voice/voice-para
 import {
   musicalToBlick,
   normalizeMeterMarks,
+  normalizeTempoMarks,
   normalizeMusicalPoint,
   numberToFraction,
 } from "../../foundation/musical-time.js";
@@ -46,6 +48,7 @@ import {
   SHARED_TARGET_CONFIRMATION_POLICY,
 } from "../../context/shared-target.js";
 import { isRecord } from "../../contracts/value-shape.js";
+import { assertKnownKeys } from "../../contracts/assert-known-keys.js";
 
 type MusicalPoint = ReturnType<typeof normalizeMusicalPoint>;
 type Warning = { code: string; message: string; [key: string]: unknown };
@@ -123,6 +126,7 @@ interface CurveOccurrence extends RangeOccurrence {
 }
 interface CurveContext extends RangeContext {
   meterMarks?: MeterMark[];
+  tempoMarks?: ReturnType<typeof normalizeTempoMarks>;
   quarterBlick?: number;
   range?: { from?: { blick?: number }; to?: { blick?: number } };
 }
@@ -150,7 +154,7 @@ interface ResolvedCurveTarget extends CurvePlanningTarget {
 }
 interface ResolveTargetContext {
   scopeSource?: ScopeSource | null;
-  snapshotService?: Pick<SnapshotService, "getContext"> | null;
+  snapshotService?: Pick<SnapshotService, "getContext" | "store"> | null;
   epoch?: number;
   readOnly?: boolean;
   scanSharedTargets?: boolean;
@@ -196,7 +200,7 @@ interface GetCurveInput {
 }
 interface ServiceOptions {
   now?: () => number;
-  snapshotService?: Pick<SnapshotService, "getContext"> | null;
+  snapshotService?: Pick<SnapshotService, "getContext" | "store"> | null;
   artifactStore?: ArtifactStore | null;
   sessionId?: string | null;
 }
@@ -210,7 +214,7 @@ interface TransactionClock {
   serviceStartedAt: number;
   coordinatorRequestedAt: number;
   acquiredAt: number;
-  snapshotService: Pick<SnapshotService, "getContext"> | null;
+  snapshotService: Pick<SnapshotService, "getContext" | "store"> | null;
   epoch: number;
   scopeSource: ScopeSource | null;
 }
@@ -401,7 +405,7 @@ export async function readAutomationSnapshot(
 export class ParameterCurveService {
   readonly session: ExclusiveSession;
   readonly now: () => number;
-  readonly snapshotService: Pick<SnapshotService, "getContext"> | null;
+  readonly snapshotService: Pick<SnapshotService, "getContext" | "store"> | null;
   readonly artifactStore: ArtifactStore | null;
   readonly sessionId: string | null;
 
@@ -616,6 +620,9 @@ async function executeCurveTransaction(
           await verifyAnchoredNote(capture, transaction.target, expected);
         }
       }
+      if (clock.scopeSource?.kind === "plan_capsule" && clock.scopeSource.capsule.context.tempoMarks) {
+        await ensureLiveMusicalContext(capture, transaction.target);
+      }
       const resolvedCurves: CurveInput[] = [];
       for (let index = 0; index < input.curves.length; index += 1) {
         failedCurveIndex = index;
@@ -762,6 +769,13 @@ async function executeCurveTransaction(
       applyChunk: async (plan) => {
         failedCurveIndex = plan.index;
         const curveStartedAt = clock.now();
+        if (touched.length === 0) {
+          clock.snapshotService?.store.invalidateGroup(clock.epoch, {
+            targetGroupUuid: transactionTarget.groupUuid,
+            trackIndex: transactionTarget.trackIndex,
+            groupIndex: transactionTarget.groupIndex,
+          }, input.target.contextId);
+        }
         touched.push(plan);
         plan.status = "writing";
         try {
@@ -1330,22 +1344,24 @@ async function ensureLiveMusicalContext(
   const timeAxis = await capture.call(target.roots.project, "getTimeAxis", [], {
     inferredType: "TimeAxis",
   });
-  const meterMarks = normalizeMeterMarks(
-    await capture.call(timeAxis, "getAllMeasureMarks", [], {
-      resultFormat: "typed-v2",
-      resultShape: "array",
-    })
-  );
-  const quarterBlick = await capture.index("QUARTER");
   const contextData = target.contextData;
   if (!contextData) throw codedError("INVALID_CONTEXT", "musical context is unavailable");
-  const expectedMarks = contextData.meterMarks;
-  const expectedQuarter = contextData.quarterBlick;
-  if (
-    quarterBlick !== expectedQuarter ||
-    JSON.stringify(meterMarks) !== JSON.stringify(expectedMarks)
-  ) {
-    throw codedError("STALE_CONTEXT", "the musical timebase or meter map changed after snapshot");
+  const quarterBlick = await capture.index("QUARTER");
+  if (quarterBlick !== contextData.quarterBlick) {
+    throw codedError("STALE_CONTEXT", "the musical timebase changed after snapshot");
+  }
+  // Capsule 仅封存实际依赖的时间映射；秒制曲线即使已编译成 BLICK 仍须校验 tempo。
+  for (const [field, method, normalize] of [
+    ["meterMarks", "getAllMeasureMarks", normalizeMeterMarks],
+    ["tempoMarks", "getAllTempoMarks", normalizeTempoMarks],
+  ] as const) {
+    if (!contextData[field]) continue;
+    const observed = normalize(await capture.call(timeAxis, method, [], {
+      resultFormat: "typed-v2", resultShape: "array",
+    }));
+    if (!isDeepStrictEqual(observed, contextData[field])) {
+      throw codedError("STALE_CONTEXT", `the ${field} map changed after snapshot`);
+    }
   }
   target.liveMusicalContextVerified = true;
 }
@@ -2782,6 +2798,12 @@ function normalizeCurvePoint(point: unknown, index: number | string): CurveInput
     return { kind: "blick", blick: point.blick, value };
   }
   if (positionFields[0] === "musicalPosition") {
+    if (isRecord(point.musicalPosition)) {
+      assertKnownKeys(point.musicalPosition, ["bar", "beat"], `points[${index}].musicalPosition`);
+      if (isRecord(point.musicalPosition.beat)) {
+        assertKnownKeys(point.musicalPosition.beat, ["numerator", "denominator"], `points[${index}].musicalPosition.beat`);
+      }
+    }
     let musicalPosition: MusicalPoint;
     try {
       musicalPosition = normalizeMusicalPoint(
@@ -2819,6 +2841,7 @@ function normalizeNoteAnchor(anchor: unknown, index: number | string): NoteAncho
       `${label}.note must be a non-negative note index in the group`
     );
   }
+  assertKnownKeys(anchor, ["note", "position", "offset", ...(anchor.position === "ratio" ? ["ratio"] : [])], label);
   const position = normalizeRelativePosition(
     anchor.position === "ratio" ? { ratio: anchor.ratio } : anchor.position,
     label,
@@ -2838,6 +2861,7 @@ function normalizeNoteGap(gap: unknown, index: number | string): NoteGap {
   ) {
     throw codedError("INVALID_ARGUMENTS", `${label} requires two distinct note indexes`);
   }
+  assertKnownKeys(gap, ["afterNote", "beforeNote", "position", "offset", ...(gap.position === "ratio" ? ["ratio"] : [])], label);
   return {
     afterNote: gap.afterNote,
     beforeNote: gap.beforeNote,
@@ -2884,11 +2908,20 @@ function normalizeAnchorOffset(offset: unknown, label: string): AnchorOffset {
       `${label}.offset must be {unit:blick|quarter|beat,value:finite number}`
     );
   }
+  assertKnownKeys(offset, ["unit", "value"], `${label}.offset`);
   return { unit: offset.unit, value: offset.value };
 }
 
 export function normalizeTarget(target: unknown): CurveTarget {
   const record = isRecord(target) ? target : null;
+  if (record) {
+    const identityFields = record.contextId !== undefined || record.occurrence !== undefined
+      ? ["contextId", "occurrence"]
+      : ["trackIndex", "groupIndex"];
+    assertKnownKeys(record, [
+      ...identityFields, "expectedGroupUuid", "expectedTimeOffsetBlick", "expectedNotes", "allowSharedTargetMutation",
+    ], "target");
+  }
   const expectedNotes = record ? normalizeExpectedNotes(record.expectedNotes) : undefined;
   if (
     record
@@ -2990,9 +3023,16 @@ function normalizeParameter(parameter: unknown): string {
 }
 
 function normalizeRange(range: unknown): CurveRange {
+  if (isRecord(range)) {
+    const semantic = range.from !== undefined || range.to !== undefined;
+    assertKnownKeys(range, semantic ? ["from", "to"] : ["fromBlick", "toBlick", "coordinate"], "range");
+  }
   if (isRecord(range) && (range.from !== undefined || range.to !== undefined)) {
     if (!isRecord(range.from) || !isRecord(range.to)) {
       throw codedError("INVALID_ARGUMENTS", "semantic range requires from and to position objects");
+    }
+    for (const [label, position] of [["from", range.from], ["to", range.to]] as const) {
+      assertKnownKeys(position, ["blick", "anchor", "musicalPosition", "rangeBoundary", "gap"], `range.${label}`);
     }
     const from = normalizeCurvePoint({ ...range.from, value: 0 }, "range.from");
     const to = normalizeCurvePoint({ ...range.to, value: 0 }, "range.to");

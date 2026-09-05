@@ -477,7 +477,10 @@ export class PitchControlPatchService {
         plan.status = "writing";
         // 一旦为某个写 op 发出宿主调用即置位：此后任何 HOST_TIMEOUT/DETACHED 都无法证明
         // 宿主最终状态，必须诚实报 outcome_unknown，绝不按"未写入"误报为 failed。
-        if (!plan.noop) tx.writeAttempted = true;
+        if (!plan.noop) {
+          if (!tx.writeAttempted) this.snapshotService.store.invalidateGroup(host.epoch(), target.occurrence, input.contextId);
+          tx.writeAttempted = true;
+        }
         await timer.measure("hostWriteMs", () =>
           applyOperation(scope, target, plan, inverses, this)
         );
@@ -509,7 +512,6 @@ export class PitchControlPatchService {
       // 嵌套 processing.status（§4.5 / §10.6 规则 4）。
       tx.status = "succeeded";
       tx.effects = "verified";
-      this.snapshotService.store.delete(input.contextId);
       return finish(tx, timer, input);
     } catch (error) {
       const failure = failureEvidence(error, phase, failedOpIndex);
@@ -555,10 +557,6 @@ export class PitchControlPatchService {
           ? "unknown"
           : "partial";
       return finish(tx, timer, input);
-    } finally {
-      if (tx.writeAttempted === true || inverses.length > 0) {
-        this.snapshotService.store.delete(input.contextId);
-      }
     }
   }
 

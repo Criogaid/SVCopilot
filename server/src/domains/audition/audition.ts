@@ -220,15 +220,16 @@ export class AuditionService {
             }
           }
           for (const target of mixerTargets) {
-            if (target.previousSolo !== true) {
-              await capture.call(target.mixer, "setSolo", [true]);
-            }
+            // setter 超时也可能已生效，先记录显式恢复所需的原值。
             mixerChanges.push({
               trackIndex: target.trackIndex,
               field: "solo",
               previousValue: target.previousSolo,
               setValue: true,
             });
+            if (target.previousSolo !== true) {
+              await capture.call(target.mixer, "setSolo", [true]);
+            }
             const observedSolo = await capture.call(target.mixer, "isSolo");
             if (observedSolo !== true) {
               throw codedError(
@@ -922,7 +923,7 @@ export class AuditionService {
           });
         }
         return {
-          ok: true,
+          ok: allRestored,
           status: allRestored
             ? skippedUserChanges.length > 0
               ? "partially_restored"

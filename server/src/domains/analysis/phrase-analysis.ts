@@ -1,3 +1,4 @@
+import { artifactReference, type ArtifactStore } from "../../artifacts/artifact-store.js";
 import {
   normalizePhraseGapQuarter,
   segmentPhrases,
@@ -131,16 +132,20 @@ type StatisticsResult = {
   rhythm: Record<string, number>;
   rests: { count: number; totalQuarter: number; longestQuarter: number | null };
 };
-type AnalysisServiceOptions = { store?: SnapshotStore; now?: () => number };
+type AnalysisServiceOptions = { store?: SnapshotStore; now?: () => number; artifactStore?: ArtifactStore | null; sessionId?: string | null };
 type AnalysisLoaded = ReturnType<typeof resolveAnalysisSource>;
 
 export class PhraseAnalysisService {
   readonly store: SnapshotStore;
   readonly now: () => number;
-  constructor({ store, now = () => Date.now() }: AnalysisServiceOptions = {}) {
+  readonly artifactStore: ArtifactStore | null;
+  readonly sessionId: string | null;
+  constructor({ store, now = () => Date.now(), artifactStore = null, sessionId = null }: AnalysisServiceOptions = {}) {
     if (!store) throw new Error("PhraseAnalysisService requires the shared SnapshotStore");
     this.store = store;
     this.now = now;
+    this.artifactStore = artifactStore;
+    this.sessionId = sessionId;
   }
 
   async analyze(request: unknown = {}) {
@@ -152,7 +157,7 @@ export class PhraseAnalysisService {
     const loaded = await timer.measure("loadMs", () => resolveAnalysisSource(this.store, input));
     const analysis = await timer.measure("analyzeMs", () => runAnalysis(loaded, input, warnings));
     warnings.push(...loaded.semanticIssues);
-    return {
+    const response = {
       ok: true,
       status: "succeeded",
       contextId: loaded.stored.contextId,
@@ -178,6 +183,26 @@ export class PhraseAnalysisService {
       warnings,
       timings: timer.finish(),
     };
+    const compact: Record<string, unknown> = { ...response };
+    let truncated = false;
+    for (const name of ["breathEvents", "excludedEvents", "scaleDegrees", "phrases"]) {
+      const section = compact[name];
+      if (!isRecord(section) || !Array.isArray(section.items) || section.items.length <= REPRESENTATIVE_LIST_MAX_ITEMS) continue;
+      truncated = true;
+      compact[name] = { ...section, items: section.items.slice(0, REPRESENTATIVE_LIST_MAX_ITEMS), itemsTruncated: true };
+    }
+    if (truncated) {
+      try {
+        if (!this.artifactStore || !this.sessionId) throw new Error("Analysis detail storage is not configured");
+        compact.artifactRef = artifactReference(this.artifactStore.seal({
+          kind: "phrase-analysis", schemaVersion: "1", sessionId: this.sessionId,
+          payload: { ...response, warnings: warnings.filter((warning) => !["BREATH_EVENTS_TRUNCATED", "EXCLUDED_EVENTS_TRUNCATED", "SCALE_DEGREES_TRUNCATED", "PHRASES_TRUNCATED"].includes(warning.code)) },
+        }));
+      } catch {
+        warnings.push({ code: "ANALYSIS_DETAIL_UNAVAILABLE", message: "Full phrase item lists could not be retained; only representative items are available. Narrow the captured range for complete evidence." });
+      }
+    }
+    return compact;
   }
 }
 
@@ -340,12 +365,12 @@ function buildBreathEvents(loaded: AnalysisLoaded, warnings: Warning[]) {
   if (count > cap) {
     warnings.push({
       code: "BREATH_EVENTS_TRUNCATED",
-      message: `breathEvents.items reports the first ${cap} of ${count} breath events; read the sealed detail artifact for the full list.`,
+      message: `breathEvents.items reports the first ${cap} of ${count} breath events; full items require artifactRef.`,
     });
   }
   return {
     count,
-    items: loaded.breathNotes.slice(0, cap).map((note) => ({
+    items: loaded.breathNotes.map((note) => ({
       note: note.indexInGroup,
       lyrics: note.lyrics,
       nominalPitch: note.pitch,
@@ -353,7 +378,7 @@ function buildBreathEvents(loaded: AnalysisLoaded, warnings: Warning[]) {
       endBlick: note.absEndBlick,
       durationQuarter: note.durationBlick / loaded.quarterBlick,
     })),
-    itemsTruncated: count > cap,
+    itemsTruncated: false,
   };
 }
 
@@ -363,14 +388,14 @@ function buildExcludedEvents(loaded: AnalysisLoaded, warnings: Warning[]) {
   if (count > cap) {
     warnings.push({
       code: "EXCLUDED_EVENTS_TRUNCATED",
-      message: `excludedEvents.items reports the first ${cap} of ${count} excluded events; read the sealed detail artifact for the full list.`,
+      message: `excludedEvents.items reports the first ${cap} of ${count} excluded events; full items require artifactRef.`,
     });
   }
   return {
     count,
     byRole: { ...byRole },
-    items: items.slice(0, cap),
-    itemsTruncated: count > cap,
+    items,
+    itemsTruncated: false,
   };
 }
 
@@ -584,13 +609,13 @@ function scaleDegreesFor(
   if (items.length > cap) {
     warnings.push({
       code: "SCALE_DEGREES_TRUNCATED",
-      message: `scaleDegrees.items reports the first ${cap} of ${items.length} notes; read the sealed detail artifact for the full per-note list.`,
+      message: `scaleDegrees.items reports the first ${cap} of ${items.length} notes; full items require artifactRef.`,
     });
   }
   return {
     ...base,
-    items: items.slice(0, cap),
-    itemsTruncated: items.length > cap,
+    items,
+    itemsTruncated: false,
     nonDiatonicNotes,
   };
 }
@@ -636,15 +661,15 @@ function analyzePhrases(
   if (items.length > cap) {
     warnings.push({
       code: "PHRASES_TRUNCATED",
-      message: `phrases.items reports the first ${cap} of ${items.length} phrases; read the sealed detail artifact for the full list.`,
+      message: `phrases.items reports the first ${cap} of ${items.length} phrases; full items require artifactRef.`,
     });
   }
   return {
     phraseGapQuarter,
     count: items.length,
     summary,
-    items: items.slice(0, cap),
-    itemsTruncated: items.length > cap,
+    items,
+    itemsTruncated: false,
   };
 }
 

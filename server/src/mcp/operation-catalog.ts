@@ -9,7 +9,7 @@
 // 发现工具不可达。没有「排除」选项：facade 是唯一 surface，被排除就等于不可达。
 import { jsonContentHash } from "../contracts/schema-identity.js";
 
-export type FacadeGroup = "status" | "read" | "plan" | "edit" | "audition" | "artifact" | "raw";
+export type FacadeGroup = "status" | "read" | "plan" | "edit" | "audition" | "artifact" | "maintenance";
 export type ToolAnnotations = {
   readOnlyHint?: boolean;
   destructiveHint?: boolean;
@@ -39,22 +39,20 @@ export const FACADE_ORDER: readonly FacadeGroup[] = [
   "edit",
   "audition",
   "artifact",
-  "raw",
+  "maintenance",
 ];
 
 const FACADE_BY_TOOL = new Map<string, FacadeGroup>([
-  // raw dispatcher 与通用 workflow 执行器：高层工具尚未覆盖的官方 SV2 API 只能
-  // 从这里进入，因此它必须有 facade 归属，否则 8-tool surface 会砍掉逃生通道。
-  ["sv_root", "raw"],
-  ["sv_call", "raw"],
-  ["sv_index", "raw"],
-  ["sv_free", "raw"],
-  ["sv_run", "raw"],
+  // 官方 API 维护复用原有 HostSession 与目录，不属于已验证音乐事务。
+  ["sv_root", "maintenance"],
+  ["sv_call", "maintenance"],
+  ["sv_index", "maintenance"],
+  ["sv_free", "maintenance"],
+  ["sv_search_api", "maintenance"],
+  ["sv_describe", "maintenance"],
 
   ["sv_ping", "status"],
   ["sv_doctor", "status"],
-  ["sv_search_api", "status"],
-  ["sv_describe", "status"],
 
   ["sv_snapshot", "read"],
   ["sv_snapshot_range", "read"],
@@ -75,7 +73,6 @@ const FACADE_BY_TOOL = new Map<string, FacadeGroup>([
   ["sv_quantize_notes", "plan"],
   ["sv_generate_harmony", "plan"],
 
-  ["sv_set_lyrics", "edit"],
   ["sv_patch_notes", "edit"],
   ["sv_restructure_notes", "edit"],
   ["sv_patch_parameter_curves", "edit"],
@@ -89,9 +86,6 @@ const FACADE_BY_TOOL = new Map<string, FacadeGroup>([
   ["sv_get_audition", "audition"],
   ["sv_stop_audition", "audition"],
   ["sv_restore_audition", "audition"],
-  ["sv_audition_compare", "audition"],
-  ["sv_get_audition_compare", "audition"],
-  ["sv_stop_audition_compare", "audition"],
 
   ["sv_read_artifact", "artifact"],
   ["sv_release_artifact", "artifact"],
@@ -111,9 +105,6 @@ const OPERATION_NAME_OVERRIDES = new Map<string, string>([
   ["sv_get_audition", "get"],
   ["sv_stop_audition", "stop"],
   ["sv_restore_audition", "restore"],
-  ["sv_audition_compare", "compare"],
-  ["sv_get_audition_compare", "get_compare"],
-  ["sv_stop_audition_compare", "stop_compare"],
   // sv_describe 这个工具名让位给 schema discovery 工具，官方 API 描述改叫 describe_api。
   ["sv_describe", "describe_api"],
   ["sv_read_artifact", "read"],

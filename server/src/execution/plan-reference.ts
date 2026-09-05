@@ -52,6 +52,7 @@ type CapsuleSource = {
   stored: ScopeStoreEntry;
   occurrence: RangeOccurrence;
   noteIndexes?: number[];
+  tempoDependent?: boolean;
 };
 type BuildPlanArtifactOptions = {
   targetTool: string;
@@ -168,8 +169,7 @@ export function resolvePlanReference({
  *      一切（normalizeRequest 等纯校验）抛错都不会在 ledger 上留痕。
  *   2. 正常返回的窗口必定被结清：`run` 拿到结果后立刻 settle，调用方无从跳过。
  *      抛错则**刻意不**结清，停在 `committing`——那正是「已开始提交、结局未知」的诚实
- *      状态，重放会在未知之上再写一次。恢复路径是重新 dry-run（`noteDryRun` 会把条目
- *      带回 `dry_run_seen`），这也正是未知结局之后应有的流程。
+ *      状态。dry-run 也不得重开提交窗口；必须重新快照并生成新计划。
  *
  * 曾经这两条都是调用方的义务，四个 executor 里有两个漏了第一条。
  */
@@ -266,6 +266,7 @@ export function buildPlanArtifact({
   }
   const sealedCapsule = buildPlanCapsule(capsule.stored, capsule.occurrence, {
     noteIndexes: capsule.noteIndexes,
+    tempoDependent: capsule.tempoDependent,
   });
   // capsule 完整性在**封存时**校验，而不是等 apply 走到一半。
   //
@@ -303,10 +304,21 @@ export function buildPlanArtifact({
 function buildPlanCapsule(
   stored: ScopeStoreEntry,
   occurrence: RangeOccurrence,
-  { noteIndexes }: { noteIndexes?: number[] } = {}
+  { noteIndexes, tempoDependent = false }: Pick<CapsuleSource, "noteIndexes" | "tempoDependent"> = {}
 ): ScopeStoreEntry {
   if (!stored || typeof stored.contextId !== "string" || !occurrence) {
     throw codedError("INVALID_ARGUMENTS", "plan context snapshot requires a stored context and occurrence");
+  }
+  if (tempoDependent && (
+    typeof stored.context.quarterBlick !== "number" || stored.context.quarterBlick <= 0 ||
+    !Number.isSafeInteger(stored.context.quarterBlick) ||
+    !Array.isArray(stored.context.tempoMarks) || stored.context.tempoMarks.length === 0 ||
+    !stored.context.tempoMarks.every((mark) => isRecord(mark) &&
+      typeof mark.positionBlick === "number" && Number.isFinite(mark.positionBlick) &&
+      typeof mark.positionSeconds === "number" && Number.isFinite(mark.positionSeconds) &&
+      typeof mark.bpm === "number" && Number.isFinite(mark.bpm) && mark.bpm > 0)
+  )) {
+    throw codedError("PLAN_CAPSULE_INCOMPLETE", "seconds-based plans require a usable tempo map and quarter timebase");
   }
   const fingerprints = Array.isArray(occurrence.noteFingerprints)
     ? occurrence.noteFingerprints
@@ -369,6 +381,10 @@ function buildPlanCapsule(
     context: {
       kind: ((isRecord(stored.context) ? stored.context.kind : undefined) ?? "range") as "range",
       occurrences: [minimalOccurrence],
+      ...(tempoDependent ? {
+        quarterBlick: stored.context.quarterBlick,
+        tempoMarks: cloneValue(stored.context.tempoMarks),
+      } : {}),
     },
   };
 }

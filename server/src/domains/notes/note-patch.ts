@@ -1,5 +1,6 @@
 import {
   appendSharedTargetDryRunWarnings,
+  contextGroupNoteCount,
   ensureSharedTargetConfirmed,
   resolveContextTarget,
 } from "../../context/context-target.js";
@@ -17,8 +18,11 @@ import { SHARED_TARGET_CONFIRMATION_POLICY } from "../../context/shared-target.j
 import { isUnknownHostOutcomeError } from "../../host/protocol/host-outcome.js";
 import { undoEvidence } from "../../contracts/transaction-evidence.js";
 import { isRecord } from "../../contracts/value-shape.js";
+import { assertKnownKeys } from "../../contracts/assert-known-keys.js";
+import { MAX_SNAPSHOT_NOTES } from "../../context/snapshot.js";
 import type { ExclusiveSession, HostSession, SnapshotService } from "../../context/snapshot.js";
-import type { ArtifactStore } from "../../artifacts/artifact-store.js";
+import { artifactReference, type ArtifactStore } from "../../artifacts/artifact-store.js";
+import { COMPACT_MAX_BYTES, ERROR_MAX_BYTES } from "../../foundation/response-budget.js";
 import type { RangeOccurrence } from "../../context/scope-source.js";
 import type { NoteFingerprintRecord } from "./note-fingerprint-reader.js";
 import type { OperationDiagnostics } from "../../execution/operation-diagnostics.js";
@@ -54,12 +58,14 @@ interface PatchRequestItem {
 interface PatchInput {
   contextId: string;
   patches: PatchRequestItem[];
+  lyrics?: { lyrics: string[]; phonemes?: Array<string | null>; languageOverride?: string };
   occurrence?: number;
   allowSharedTargetMutation: boolean;
   dryRun: boolean;
   atomic: boolean;
   diagnostics: boolean;
   waitFor: ProcessingWaitKind;
+  requireNonEmptyPhonemes: boolean;
   timeoutMs: number;
   pollIntervalMs: number;
 }
@@ -112,7 +118,7 @@ interface ProcessingObservation {
 }
 
 // 字段表同时决定确定性写入顺序：先时间/音高结构，再文本，再表达属性。
-const FIELD_SPECS = [
+export const NOTE_FIELD_SPECS = [
   { field: "onsetBlick", getter: "getOnset", setter: "setOnset", kind: "nonNegativeInteger" },
   { field: "durationBlick", getter: "getDuration", setter: "setDuration", kind: "positiveInteger" },
   { field: "pitch", getter: "getPitch", setter: "setPitch", kind: "midiPitch" },
@@ -128,10 +134,10 @@ const FIELD_SPECS = [
   { field: "attributes", getter: "getAttributes", setter: "setAttributes", kind: "attributes" },
 ] as const satisfies readonly FieldSpec[];
 const FIELD_BY_NAME: ReadonlyMap<string, FieldSpec> = new Map(
-  FIELD_SPECS.map((spec) => [spec.field, spec])
+  NOTE_FIELD_SPECS.map((spec) => [spec.field, spec])
 );
 const FIELD_ORDER: ReadonlyMap<string, number> = new Map(
-  FIELD_SPECS.map((spec, index) => [spec.field, index])
+  NOTE_FIELD_SPECS.map((spec, index) => [spec.field, index])
 );
 const PROCESSING_FIELDS = new Set<string>([
   "lyrics",
@@ -214,9 +220,37 @@ export class NotePatchService {
           // index 身份不含 occurrence 前缀，因此不能从引用里推导 occurrence。
           // 单 occurrence 自动选择与 AMBIGUOUS_CONTEXT 由 resolveContextTarget 负责。
           occurrence: input.occurrence,
-          noteIndicesInGroup: input.patches.map((patch) => patch.note),
+          noteIndicesInGroup: input.lyrics ? undefined : input.patches.map((patch) => patch.note),
           diagnostics,
         }) as PatchResolved;
+        if (input.lyrics) {
+          // 分配只覆盖完整捕获的目标，绝不把截断组或分页正文当成整个选区。
+          if (source.kind === "snapshot" && source.stored.context.kind === "group"
+              && contextGroupNoteCount(source.stored) !== resolved.notes.length) {
+            throw codedError("INVALID_CONTEXT", "group notes were not fully captured; capture a narrower range");
+          }
+          if (resolved.contextKind === "range" && resolved.occurrence?.noteFingerprints?.length !== resolved.notes.length) {
+            throw codedError("INVALID_CONTEXT", "range note fingerprints are incomplete or duplicated");
+          }
+          if (resolved.notes.length !== input.lyrics.lyrics.length) {
+            throw codedError("LYRIC_COUNT_MISMATCH", `Captured ${resolved.notes.length} note(s), but received ${input.lyrics.lyrics.length} lyric item(s).`);
+          }
+          if (resolved.notes.length === 0) {
+            throw codedError("NO_SELECTED_NOTES", "The snapshot context contains no notes.");
+          }
+          if (input.lyrics.phonemes && input.lyrics.phonemes.length !== resolved.notes.length) {
+            throw codedError("PHONEME_COUNT_MISMATCH", `Captured ${resolved.notes.length} note(s), but received ${input.lyrics.phonemes.length} phoneme item(s).`);
+          }
+          const assignment = input.lyrics;
+          input.patches = resolved.fingerprints.map((fingerprint, index) => ({
+            note: fingerprint.indexInGroup,
+            set: {
+              lyrics: assignment.lyrics[index],
+              ...(assignment.phonemes?.[index] != null ? { phonemesOverride: assignment.phonemes[index] } : {}),
+              ...(assignment.languageOverride !== undefined ? { languageOverride: assignment.languageOverride } : {}),
+            },
+          }));
+        }
         const targets = resolveNoteTargets(input, resolved);
         const targetByPosition = new Map(targets.map((target) => [target.position, target]));
 
@@ -339,6 +373,7 @@ export class NotePatchService {
             for (const entry of plannedDiff) {
               const spec = requireFieldSpec(entry.field);
               const target = requirePatchTarget(targetByPosition, entry.targetPosition);
+              if (!writeAttempted) this.snapshotService.store.invalidateGroup(host.epoch(), resolved!, input.contextId);
               writeAttempted = true;
               await host.call({
                 handle: target.note,
@@ -366,11 +401,17 @@ export class NotePatchService {
           try {
             const verified = diagnostics
               ? await diagnostics.measure("verificationMs", () =>
-                  this._verifyReadBack(host, targetByPosition, plannedDiff)
+                  this._verifyReadBack(host, targets)
                 )
-              : await this._verifyReadBack(host, targetByPosition, plannedDiff);
+              : await this._verifyReadBack(host, targets);
             verificationEvidence = verified.evidence;
             verificationPassed = verified.passed;
+            if (verified.unwrittenFieldMismatches > 0) {
+              warnings.push({
+                code: "UNWRITTEN_FIELDS_CHANGED",
+                message: "Explicitly requested fields drifted without a setter in this transaction; compensation restores only journaled writes, not those external changes.",
+              });
+            }
           } catch (error) {
             verifyError = error;
           }
@@ -484,7 +525,7 @@ export class NotePatchService {
                   processingResolved.groupNoteCount
                   ?? processingResolved.targetNoteCount
                   ?? processingResolved.notes.length,
-                requireNonEmpty: false,
+                requireNonEmpty: input.requireNonEmptyPhonemes,
                 includeValues: true,
                 minimumObservedFrames: 1,
                 stablePolls: 1,
@@ -514,12 +555,9 @@ export class NotePatchService {
             });
           }
         }
-        this.snapshotService.store.delete(input.contextId);
 
         return {
           ok: true,
-          // 写入已通过逐字段读回验证，因此根级恒为 succeeded：processing 观察是提交之后
-          // 的附加信息，它的结论降级为 processing.status（§4.5 / §10.6 规则 4）。
           // 写入已通过逐字段读回验证，因此根级恒为 succeeded：processing 观察是提交之后
           // 的附加信息，它的结论降级为 processing.status（§4.5 / §10.6 规则 4）。
           status: "succeeded",
@@ -580,29 +618,36 @@ export class NotePatchService {
           warnings,
         };
       } finally {
-        if (writeAttempted) this.snapshotService.store.delete(input.contextId);
         await resolved?.scope.releaseAll();
       }
     }));
-    return diagnostics ? { ...result, diagnostics: diagnostics.finish() } : result;
+    const response = externalizeNotePatchDetails(result, this.artifactStore, this.sessionId);
+    return diagnostics ? { ...response, diagnostics: diagnostics.finish() } : response;
   }
 
-  async _verifyReadBack(
-    host: HostSession,
-    targetByPosition: Map<number, PatchTarget>,
-    plannedDiff: PatchDiff[]
-  ) {
+  async _verifyReadBack(host: HostSession, targets: PatchTarget[]) {
     const observed: Record<number, Record<string, unknown>> = {};
-    let passed = true;
-    for (const entry of plannedDiff) {
-      const target = requirePatchTarget(targetByPosition, entry.targetPosition);
-      const spec = requireFieldSpec(entry.field);
-      const value = await readField(host, target.note, spec);
-      observed[entry.indexInGroup] = observed[entry.indexInGroup] ?? {};
-      observed[entry.indexInGroup][entry.field] = value;
-      if (!fieldMatches(spec, entry.to, value)) passed = false;
+    const mismatches: Array<Record<string, unknown>> = [];
+    let unwrittenFieldMismatches = 0;
+    // preflight 不锁住宿主 UI；即使请求值当时未变，提交后仍须验证明确承诺的字段。
+    for (const target of targets) {
+      for (const spec of NOTE_FIELD_SPECS) {
+        if (!Object.hasOwn(target.set, spec.field)) continue;
+        const expected = patchedNoteFieldValue(spec.field, target.current[spec.field], target.set[spec.field]);
+        const value = await readField(host, target.note, spec);
+        observed[target.indexInGroup] = observed[target.indexInGroup] ?? {};
+        observed[target.indexInGroup][spec.field] = value;
+        if (!fieldMatches(spec, expected, value)) {
+          mismatches.push({ note: target.indexInGroup, field: spec.field, expected, observed: value });
+          if (fieldMatches(spec, expected, target.current[spec.field])) unwrittenFieldMismatches += 1;
+        }
+      }
     }
-    return { passed, evidence: { observed } };
+    return {
+      passed: mismatches.length === 0,
+      unwrittenFieldMismatches,
+      evidence: { observed, ...(mismatches.length > 0 ? { mismatches } : {}) },
+    };
   }
 
   // 补偿回滚只恢复已确认写出的字段，逆序执行并逐项读回确认。
@@ -815,21 +860,22 @@ function collectExpectedMismatches(
   return mismatches;
 }
 
+export function patchedNoteFieldValue(field: string, current: unknown, requested: unknown): unknown {
+  return field === "attributes"
+    ? { ...(isRecord(current) ? current : {}), ...(isRecord(requested) ? requested : {}) }
+    : requested;
+}
+
 function buildPlannedDiff(targets: PatchTarget[]): PatchDiff[] {
   const diff: PatchDiff[] = [];
-  for (const spec of FIELD_SPECS) {
+  for (const spec of NOTE_FIELD_SPECS) {
     for (const target of targets) {
       if (!Object.hasOwn(target.set, spec.field)) continue;
       const from = target.current[spec.field];
       // 官方 setAttributes 是部分更新；只把请求字段送回宿主，避免把 typed-v2 的
       // NaN/Inf 信封或空 table 形状标记误当作 Note 属性写入。
       const writeValue = target.set[spec.field];
-      const to = spec.kind === "attributes"
-        ? {
-            ...(isRecord(from) ? from : {}),
-            ...(isRecord(writeValue) ? writeValue : {}),
-          }
-        : target.set[spec.field];
+      const to = patchedNoteFieldValue(spec.field, from, writeValue);
       if (fieldMatches(spec, to, from)) continue;
       diff.push({
         targetPosition: target.position,
@@ -1017,13 +1063,39 @@ function normalizeRequest(request: unknown): PatchInput {
   if (typeof request.contextId !== "string" || !request.contextId) {
     throw codedError("INVALID_ARGUMENTS", "contextId is required; take it from sv_snapshot");
   }
-  if (!Array.isArray(request.patches) || request.patches.length === 0) {
+  let lyrics: PatchInput["lyrics"];
+  if (request.lyrics !== undefined) {
+    if (request.patches !== undefined || !isRecord(request.lyrics)) {
+      throw codedError("INVALID_ARGUMENTS", "provide either patches or a lyrics assignment object");
+    }
+    const assignment = request.lyrics;
+    assertKnownKeys(assignment, ["lyrics", "phonemes", "languageOverride"], "lyrics");
+    if (!Array.isArray(assignment.lyrics) || assignment.lyrics.length > MAX_SNAPSHOT_NOTES
+        || !assignment.lyrics.every((item) => typeof item === "string")) {
+      throw codedError("INVALID_ARGUMENTS", `lyrics.lyrics must contain at most ${MAX_SNAPSHOT_NOTES} strings`);
+    }
+    if (assignment.phonemes !== undefined && (!Array.isArray(assignment.phonemes)
+        || assignment.phonemes.length > MAX_SNAPSHOT_NOTES
+        || !assignment.phonemes.every((item) => item === null || typeof item === "string"))) {
+      throw codedError("INVALID_ARGUMENTS", `lyrics.phonemes must contain at most ${MAX_SNAPSHOT_NOTES} strings or null values`);
+    }
+    if (assignment.languageOverride !== undefined && typeof assignment.languageOverride !== "string") {
+      throw codedError("INVALID_ARGUMENTS", "lyrics.languageOverride must be a string");
+    }
+    lyrics = {
+      lyrics: assignment.lyrics as string[],
+      phonemes: assignment.phonemes as Array<string | null> | undefined,
+      languageOverride: assignment.languageOverride as string | undefined,
+    };
+  }
+  if (!lyrics && (!Array.isArray(request.patches) || request.patches.length === 0)) {
     throw codedError("INVALID_ARGUMENTS", "patches must be a non-empty array");
   }
-  if (request.patches.length > MAX_PATCHES) {
+  const requestedPatches = lyrics ? [] : request.patches as unknown[];
+  if (requestedPatches.length > MAX_PATCHES) {
     throw codedError("INVALID_ARGUMENTS", `patches must contain at most ${MAX_PATCHES} items`);
   }
-  const patches = request.patches.map((patch, index) => {
+  const patches = requestedPatches.map((patch, index) => {
     if (!isRecord(patch)) throw codedError("INVALID_ARGUMENTS", `patches[${index}] must be an object`);
     // 身份只有一种写法：组内 index（§3.1）。三种上下文（range/group/selection）的
     // 指纹都带 indexInGroup，且 selection/group 都锁定单个 group，因此 index 在
@@ -1054,6 +1126,9 @@ function normalizeRequest(request: unknown): PatchInput {
   if (!isProcessingWaitKind(waitFor)) {
     throw codedError("INVALID_ARGUMENTS", "waitFor must be none, phonemes, or computedAttributes");
   }
+  if (request.requireNonEmptyPhonemes !== undefined && typeof request.requireNonEmptyPhonemes !== "boolean") {
+    throw codedError("INVALID_ARGUMENTS", "requireNonEmptyPhonemes must be a boolean");
+  }
   if (request.atomic !== undefined && typeof request.atomic !== "boolean") {
     throw codedError("INVALID_ARGUMENTS", "atomic must be a boolean");
   }
@@ -1076,6 +1151,7 @@ function normalizeRequest(request: unknown): PatchInput {
   return {
     contextId: request.contextId,
     patches,
+    lyrics,
     occurrence,
     allowSharedTargetMutation:
       request.allowSharedTargetMutation ?? SHARED_TARGET_CONFIRMATION_POLICY.default,
@@ -1083,6 +1159,7 @@ function normalizeRequest(request: unknown): PatchInput {
     atomic: request.atomic !== false,
     diagnostics: request.diagnostics === true,
     waitFor,
+    requireNonEmptyPhonemes: request.requireNonEmptyPhonemes === true,
     ...normalizeProcessingWaitTiming(request),
   };
 }
@@ -1100,11 +1177,11 @@ function validateFieldObject(
         `${label}.${field} is not a patchable note field; supported: ${[...FIELD_BY_NAME.keys()].join(", ")}`
       );
     }
-    if (validateValues) validateFieldValue(spec, value, `${label}.${field}`);
+    if (validateValues) validateNoteFieldValue(spec, value, `${label}.${field}`);
   }
 }
 
-function validateFieldValue(spec: FieldSpec, value: unknown, label: string): void {
+export function validateNoteFieldValue(spec: FieldSpec, value: unknown, label: string): void {
   switch (spec.kind) {
     case "string":
       if (typeof value !== "string") throw codedError("INVALID_ARGUMENTS", `${label} must be a string`);
@@ -1160,4 +1237,48 @@ function failed(code: string, message: string, effects: string, details?: unknow
     verification: { attempted: false, passed: null },
     warnings: [],
   };
+}
+
+function externalizeNotePatchDetails(
+  response: Record<string, unknown>,
+  artifactStore: ArtifactStore | null,
+  sessionId: string | null
+): Record<string, unknown> {
+  const budget = response.ok === false ? ERROR_MAX_BYTES : COMPACT_MAX_BYTES;
+  if (!artifactStore || !sessionId || Buffer.byteLength(JSON.stringify(response), "utf8") <= budget / 2) {
+    return response;
+  }
+  const warnings = Array.isArray(response.warnings) ? response.warnings : [];
+  try {
+    const detailRef = artifactReference(artifactStore.seal({
+      kind: "note-patch-detail",
+      schemaVersion: "1",
+      sessionId,
+      payload: response,
+    }));
+    const { plannedDiff, appliedDiff, mismatches, processing, ...counts } = isRecord(response.data) ? response.data : {};
+    const { evidence: verificationEvidence, ...verification } = isRecord(response.verification) ? response.verification : {};
+    const { evidence: rollbackEvidence, ...rollback } = isRecord(response.rollback) ? response.rollback : {};
+    const { evidence: processingEvidence, ...processingSummary } = isRecord(processing) ? processing : {};
+    return {
+      ...response,
+      data: { ...counts, ...(processing ? { processing: processingSummary } : {}) },
+      verification,
+      rollback,
+      detailRef,
+      warnings: [...warnings, {
+        code: "NOTE_PATCH_DETAILS_EXTERNALIZED",
+        message: "Per-note diffs and verification, rollback, and processing evidence moved to detailRef; transaction status and counts remain inline.",
+      }],
+    };
+  } catch (error) {
+    // 封存失败不能改变写入结论，也不能删掉唯一的恢复证据。
+    return {
+      ...response,
+      warnings: [...warnings, {
+        code: "NOTE_PATCH_DETAIL_ARTIFACT_UNAVAILABLE",
+        message: error instanceof Error ? error.message : String(error),
+      }],
+    };
+  }
 }

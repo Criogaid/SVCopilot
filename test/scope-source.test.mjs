@@ -306,6 +306,7 @@ test("captured runs are bounded to eight segments", () => {
 });
 
 test("every mutation operation declares what its capsule must carry", () => {
+  assert.equal(CAPSULE_REQUIREMENTS_BY_OPERATION.set_lyrics, undefined);
   // 笼统只存「被引用的 fingerprints」对结构编辑和 add 模式曲线是不够的，
   // 这张表存在就是为了让"存少了"可机械判定。
   for (const [operation, entry] of Object.entries(CAPSULE_REQUIREMENTS_BY_OPERATION)) {

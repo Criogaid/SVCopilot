@@ -45,6 +45,7 @@ function createStoredContext(store, options = {}) {
       { onsetBlick: 2 * Q, durationBlick: Q, pitch: 64, lyrics: "u" },
     ],
     sharedTargetOccurrences = [0],
+    timeOffsetBlick = 0,
   } = options;
   const stored = store.create({
     epoch: 1,
@@ -61,7 +62,7 @@ function createStoredContext(store, options = {}) {
           trackIndex: 0,
           groupIndex: 0,
           targetGroupUuid: "uuid-expression",
-          timeOffsetBlick: 0,
+          timeOffsetBlick,
           groupNoteCount: notes.length,
           sharedTargetOccurrences,
           noteFingerprints: notes.map((note, index) => ({
@@ -250,4 +251,27 @@ test("non-pitch plans remain deterministic and retain shared-target review", asy
     maxAbsBreathinessDelta: 0.5,
     maxTotalPoints: 400,
   });
+});
+
+test("expression seals local BLICK independently of reference offset and retains absolute review evidence", async () => {
+  const store = createStore();
+  const gestures = [{ type: "hairpin", from: 0, to: 2, amounts: { loudness: 3, tension: 0.2 } }];
+  const baseline = createStoredContext(store);
+  const service = createService(store);
+  const base = await service.plan({ contextId: baseline.contextId, occurrence: 0, gestures });
+  for (const timeOffsetBlick of [4 * Q, 20 * Q + 12345]) {
+    const stored = createStoredContext(store, { timeOffsetBlick });
+    const plan = await service.plan({ contextId: stored.contextId, occurrence: 0, gestures });
+    const request = sealedRequest(plan);
+    assert.deepEqual(request.curves, sealedRequest(base).curves);
+    assert.equal(request.target.expectedTimeOffsetBlick, timeOffsetBlick);
+    assert.deepEqual(request.target.expectedNotes, sealedRequest(base).target.expectedNotes);
+    for (const [index, operation] of plan.operations.entries()) {
+      assert.equal(request.curves[index].range.coordinate, "local");
+      assert.equal(operation.range.coordinate, "absolute");
+      assert.equal(operation.range.fromBlick, base.operations[index].range.fromBlick + timeOffsetBlick);
+      assert.equal(operation.range.toBlick, base.operations[index].range.toBlick + timeOffsetBlick);
+      assert.equal(operation.pointCount, base.operations[index].pointCount);
+    }
+  }
 });

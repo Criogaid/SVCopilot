@@ -221,6 +221,9 @@ function createFixture({
 } = {}) {
   const notes = [{ onset: 0, duration: Q, pitch: 60, lyrics: "a" }];
   const model = createPitchHostModel({ notes });
+  const call = model.host.call;
+  model.host.call = async (request) => request.method === "getAllTempoMarks"
+    ? [{ position: 0, positionSeconds: 0, bpm: 60 }] : call(request);
   const store = new SnapshotStore({ now: () => 1000 });
   const ledger = new PlanExecutionLedger({ now: () => 1000 });
   const artifactStore = new ArtifactStore({ now: () => 1000, planLedger: ledger });
@@ -331,6 +334,8 @@ test("committed source plan produces a sealed one-step correction that dry-runs 
   });
   assert.equal(artifact.payload.pitchCorrection.iterationBasis, "single_open_loop_step");
   assert.equal(artifact.payload.pitchCorrection.policy.maxTotalPoints, 4000);
+  assert.deepEqual(artifact.payload.capsule.context.tempoMarks, stored.context.tempoMarks);
+  assert.equal(artifact.payload.capsule.context.quarterBlick, Q);
   assert.equal(
     decodeDense(artifact.payload.pitchCorrection.dense.correctionCent).length,
     observedValues.length,

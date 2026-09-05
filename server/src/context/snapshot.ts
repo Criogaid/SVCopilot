@@ -118,7 +118,7 @@ const SNAPSHOT_DEFAULT_INCLUDES = Object.freeze({
   selection: Object.freeze(["notes", "voiceParameters", "processing"]),
   traversal: Object.freeze(["structure"]),
 });
-const MAX_SNAPSHOT_NOTES = 2_000;
+export const MAX_SNAPSHOT_NOTES = 2_000;
 export const MAX_PROJECT_PAGE_ITEMS = 16;
 
 export function isEditableGroupSnapshotContext(context: unknown): boolean {
@@ -244,6 +244,27 @@ export class SnapshotStore {
     return true;
   }
 
+  /** 首次写入前失效相关快照；回滚或结局未知也不重新启用旧证据。 */
+  invalidateGroup(
+    epoch: number,
+    target: { targetGroupUuid?: string | null; trackIndex?: number; groupIndex?: number },
+    contextId?: string
+  ): void {
+    for (const [id, entry] of this.entries) {
+      if (entry.epoch !== epoch) continue;
+      const context = entry.context;
+      const occurrences = context.kind === "range" ? context.occurrences : [context];
+      const related = Array.isArray(occurrences) && occurrences.some((occurrence) => {
+        const uuid = occurrence.targetGroupUuid ?? entry.baseData?.group?.uuid
+          ?? entry.baseData?.tracks?.[0]?.groups?.[0]?.uuid;
+        return (typeof target.targetGroupUuid === "string" && target.targetGroupUuid === uuid) ||
+          (typeof target.trackIndex === "number" && typeof target.groupIndex === "number" &&
+            occurrence.trackIndex === target.trackIndex && occurrence.groupIndex === target.groupIndex);
+      });
+      if (id === contextId || context.kind === "project" || related) this.delete(id);
+    }
+  }
+
 
   /**
    * 存储可观测面，供 doctor 报告。accountedBytes 是逻辑驻留字节
@@ -346,7 +367,7 @@ export class SnapshotStore {
 /**
  * 统一的 UNKNOWN_CONTEXT 错误。Context 失效有五种原因，调用方的正确动作各不相同：
  * expired / evicted_by_quota 重新快照即可；epoch_changed 说明桥重连过；
- * invalidated_by_mutation 说明写入已生效；unknown 则可能根本是伪造的 ID。
+ * invalidated_by_mutation 说明写入已尝试，旧快照不可复用；unknown 则可能根本是伪造的 ID。
  * 只报一个笼统的"not found or expired"会让模型猜。
  *
  * @param {SnapshotStore} store

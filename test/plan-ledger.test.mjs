@@ -133,6 +133,9 @@ test("an in-flight commit blocks further commits until it settles", () => {
   instance.beginCommit("a_plan6");
   assert.equal(instance.get("a_plan6").state, "committing");
   assert.equal(codeOf(() => instance.beginCommit("a_plan6")), "PLAN_ALREADY_EXECUTED");
+  assert.equal(codeOf(() => instance.noteDryRun("a_plan6")), "PLAN_ALREADY_EXECUTED");
+  assert.equal(instance.get("a_plan6").state, "committing");
+  assert.equal(instance.get("a_plan6").dryRunCount, 1);
 });
 
 test("a commit that never settles stays blocked rather than becoming replayable", () => {
@@ -144,7 +147,7 @@ test("a commit that never settles stays blocked rather than becoming replayable"
   instance.beginCommit("a_plan7");
   // 没有 settle。
   assert.equal(codeOf(() => instance.beginCommit("a_plan7")), "PLAN_ALREADY_EXECUTED");
-  assert.equal(codeOf(() => instance.noteDryRun("a_plan7")), null, "dry-run 仍可用于查看计划");
+  assert.equal(codeOf(() => instance.noteDryRun("a_plan7")), "PLAN_ALREADY_EXECUTED");
 });
 
 test("settle rejects statuses that are not write conclusions", () => {

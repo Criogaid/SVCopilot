@@ -8,7 +8,8 @@ import { PITCH_CONTROL_LIMITS } from "../domains/pitch/pitch-control.js";
 import { FIT_WORKER_NODE_ENGINE } from "../domains/pitch/techniques/fit-worker.js";
 import { TECHNIQUE_IR_MODEL_VERSION, TECHNIQUE_IR_SCHEMA_VERSION, TECHNIQUE_IR_TIME_DOMAIN } from "../domains/pitch/techniques/ir.js";
 import { musicWorkflowGuideIndex, musicWorkflowGuideRecipe, musicWorkflowGuideRecipeIds } from "./workflow-guide.js";
-import { MAX_PROJECT_PAGE_ITEMS } from "../context/snapshot.js";
+import { MAX_PROJECT_PAGE_ITEMS, MAX_SNAPSHOT_NOTES } from "../context/snapshot.js";
+import { MAX_PATCHES } from "../domains/notes/note-patch.js";
 import { resolvePipePaths } from "../host/protocol/transport-pipe.js";
 import { MAX_PIPE_FRAME_BYTES } from "../host/protocol/pipe-frame.js";
 import { DEFAULT_ARTIFACT_PAGE_BYTES, MAX_ARTIFACT_DIRECT_READ_BYTES, MAX_ARTIFACT_PAGE_BYTES, MIN_ARTIFACT_PAGE_BYTES, artifactReference, artifactResourceView } from "../artifacts/artifact-store.js";
@@ -75,8 +76,7 @@ export function registerMcpResources(
       {
         uri: "svcopilot://guide/music-workflows",
         name: "SV Copilot music workflow guide",
-        description:
-          "Recipe index for combining the tools into safe musical workflows: what to capture, which planner to call, how to commit, which errors are retryable, and where a human must judge. Read svcopilot://guide/music-workflows/{recipe} for full steps.",
+        description: "Recipe index. Read svcopilot://guide/music-workflows/{recipe} for steps and safety gates.",
         mimeType: "application/json",
       },
       {
@@ -89,22 +89,13 @@ export function registerMcpResources(
       {
         uri: "svcopilot://schemas/music-workflow",
         name: "SV Copilot music workflow schema index",
-        description:
-          "Small index of per-tool schemas for composite music tools whose nested fields may be collapsed by MCP clients.",
+        description: "Exact schema URIs and schemaHash values for svcopilot://schemas/{tool}; sv_describe is the primary discovery path.",
         mimeType: "application/json",
       },
-      // 从 WORKFLOW_SCHEMA_TOOL_NAMES 派生，不手抄工具名（见该常量的注释）。
-      ...[...WORKFLOW_SCHEMAS.keys()].map((name) => ({
-        uri: `svcopilot://schemas/${name}`,
-        name: `${name} input schema`,
-        description: `Exact JSON input schema used to validate ${name}.`,
-        mimeType: "application/json",
-      })),
       {
         uri: "svcopilot://artifacts",
         name: "SV Copilot immutable artifact store",
-        description:
-          "Read-only container for large results and sealed plans. Detail descriptors provide an exact short sv_artifact(read) handoff; hash-bound resource URIs remain available for compatibility.",
+        description: "Immutable results and sealed plans. Detail references provide sv_artifact(read) calls and compatibility URIs.",
         mimeType: "application/json",
       },
     ],
@@ -398,6 +389,7 @@ export function registerMcpResources(
         rangeRequest: RANGE_REQUEST_LIMITS,
         rangePage: RANGE_PAGE_LIMITS,
         pitchControl: PITCH_CONTROL_LIMITS,
+        notePatch: { patches: MAX_PATCHES, lyricAssignment: MAX_SNAPSHOT_NOTES },
         snapshotContextTtlMs: snapshotService.store.ttlMs,
         artifacts: {
           ...artifactStore.quotas,
@@ -409,10 +401,9 @@ export function registerMcpResources(
         singleInFlight: true,
       },
       interfaces: {
-        raw: ["sv_root", "sv_call", "sv_index", "sv_free"],
-        workflow: ["sv_snapshot", "sv_snapshot_range", "sv_run", "sv_wait_for_processing"],
+        maintenance: ["sv_root", "sv_call", "sv_index", "sv_free", "sv_search_api", "sv_describe"],
+        workflow: ["sv_snapshot", "sv_snapshot_range", "sv_wait_for_processing"],
         music: [
-          "sv_set_lyrics",
           "sv_patch_notes",
           "sv_restructure_notes",
           "sv_get_parameter_curve",
@@ -438,9 +429,6 @@ export function registerMcpResources(
           "sv_get_audition",
           "sv_stop_audition",
           "sv_restore_audition",
-          "sv_audition_compare",
-          "sv_get_audition_compare",
-          "sv_stop_audition_compare",
         ],
         voice: ["sv_get_voice_profile", "sv_clone_track_from_template"],
         editorState: ["sv_set_selection"],
@@ -485,7 +473,6 @@ export function registerMcpResources(
           sv_snapshot_range: ["range"],
         },
         consumers: {
-          sv_set_lyrics: ["selection", "group"],
           sv_patch_notes: ["selection", "group", "range"],
           sv_restructure_notes: ["selection", "group", "range"],
           sv_wait_for_processing: ["selection", "group", "range"],
@@ -593,14 +580,8 @@ export function registerMcpResources(
     };
   }
 
-  // 逐 tool schema resource 的可达集合，三处消费者的唯一来源：ListResources 的公布
-  // 清单、svcopilot://schemas/music-workflow 索引、以及单 tool 资源的可达白名单。
-  // 抄成多份后，往其中一份加名字就会公布一个另两份不认识、一读就报错的 URI。
-  //
-  // 数组顺序即 surface 顺序（索引资源按它逐项返回），因此这里是有序的清单而不是 Set。
-  //
-  // schemaHash 在启动时算一次并留着：inputSchema 在 dedupeSchema 之后不再变，
-  // 而每次 readResource 重新 stringify + sha256 整份 schema（最大约 18 KiB）是纯浪费。
+  // 索引与模板读取白名单共用同一集合；resources/list 不重复列出单项。
+  // schema 在 registry 定型后不再改变，启动时计算一次 hash。
   const WORKFLOW_SCHEMA_TOOL_NAMES = [
     "sv_align_lyrics",
     "sv_analyze_phrase",
@@ -631,8 +612,8 @@ export function registerMcpResources(
   function musicWorkflowSchemaIndex() {
     return {
       schemaVersion: INTERFACE_VERSION,
-      description:
-        "Read one per-tool resource to avoid client truncation of a combined schema payload.",
+      description: "Prefer sv_describe; read one exact schema URI when client schema rendering is incomplete.",
+      uriTemplate: "svcopilot://schemas/{tool}",
       tools: [...WORKFLOW_SCHEMAS.entries()].map(([name, { schemaHash }]) => ({
         name,
         uri: `svcopilot://schemas/${name}`,

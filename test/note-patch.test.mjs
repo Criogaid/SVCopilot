@@ -6,9 +6,11 @@ import { NotePatchService } from "../server/dist/domains/notes/note-patch.js";
 import { buildPlanArtifact } from "../server/dist/execution/plan-reference.js";
 import { PlanExecutionLedger } from "../server/dist/execution/plan-ledger.js";
 import { SnapshotService, SnapshotStore } from "../server/dist/context/snapshot.js";
+import { encodeToolResult } from "../server/dist/mcp/mcp-result-encoder.js";
+import { compactFacade } from "../server/dist/mcp/tool-registry.js";
 
 // 独立的宿主模型：支持全部可 patch 字段、按 (方法, 调用序号) 注入失败，用于补偿回滚测试。
-function createPatchModel() {
+function createPatchModel(noteCount = 3) {
   const handles = {
     project: handle(1, "Project"),
     sv: handle(2, "SV"),
@@ -17,13 +19,11 @@ function createPatchModel() {
     groupReference: handle(5, "NoteGroupReference"),
     group: handle(6, "NoteGroup"),
     selection: handle(7, "TrackInnerSelectionState"),
-    notes: [handle(8, "Note"), handle(9, "Note"), handle(10, "Note")],
+    notes: Array.from({ length: noteCount }, (_, index) => handle(8 + index, "Note")),
   };
-  const notes = [
-    noteState(0, 0, 705600, 60, "a"),
-    noteState(1, 705600, 705600, 62, "i"),
-    noteState(2, 1411200, 705600, 64, "u"),
-  ];
+  const notes = Array.from({ length: noteCount }, (_, index) =>
+    noteState(index, index * 705600, 705600, 60 + (index * 2) % 12, ["a", "i", "u"][index % 3])
+  );
   const model = {
     handles,
     notes,
@@ -167,8 +167,14 @@ function injectFailure(model, method, { skip = 0, code, message } = {}) {
   model.failures.push({ method, remainingSkips: skip, code, message });
 }
 
-async function createFixture() {
-  const model = createPatchModel();
+async function createFixture({ noteCount = 3, selectedIndices, artifactStore = null } = {}) {
+  const model = createPatchModel(noteCount);
+  if (selectedIndices) {
+    const call = model.host.call;
+    model.host.call = (request) => request.method === "getSelectedNotes"
+      ? Promise.resolve(selectedIndices.map((index) => model.handles.notes[index]))
+      : call(request);
+  }
   const session = { withExclusive: (task) => task(model.host) };
   const snapshots = new SnapshotService(session, {
     store: new SnapshotStore({ now: () => 1000 }),
@@ -177,6 +183,8 @@ async function createFixture() {
   const service = new NotePatchService(session, snapshots, {
     sleepFn: async () => {},
     now: () => 1000,
+    artifactStore,
+    sessionId: artifactStore ? "sess_note_assignment" : null,
   });
   const snapshot = await snapshots.snapshot({ scope: { kind: "selection" } });
   return { model, snapshots, service, snapshot };
@@ -1346,4 +1354,375 @@ test("sv_patch_notes tolerates float32 quantization on detune and attribute floa
   assert.equal(model.notes[0].detune, Math.fround(-7.3));
   assert.equal(model.notes[0].attributes.tF0Offset, Math.fround(0.1));
   assert.equal(model.notes[0].attributes.dur, 1);
+});
+
+test("note writes invalidate sibling contexts before setters but preserve dry-run and no-change snapshots", async () => {
+  for (const action of ["dry_run", "commit"]) {
+    const { model, snapshots, service, snapshot } = await createFixture();
+    const sibling = await snapshots.snapshot({ scope: { kind: "selection" } });
+    const range = snapshots.store.create({ epoch: 1, context: { kind: "range", occurrences: [
+      { occurrence: 0, targetGroupUuid: "group-1", trackIndex: 5, groupIndex: 0 },
+    ] } });
+    const request = { contextId: snapshot.contextId, action, patches: [{ note: 0, set: { pitch: 72 } }] };
+    const call = model.host.call;
+    model.host.call = async (input) => {
+      if (input.method === "setPitch") {
+        for (const entry of [snapshot, sibling, range]) {
+          assert.equal(snapshots.store.reasonFor(entry.contextId), "invalidated_by_mutation");
+        }
+      }
+      return call(input);
+    };
+    const result = await service.patchNotes(request);
+    assert.equal(result.status, action === "dry_run" ? "dry_run" : "succeeded");
+    if (action === "dry_run") {
+      assert.equal(model.undoCount, 0);
+      assert.equal(model.calls.some((entry) => entry.method.startsWith("set")), false);
+      for (const entry of [snapshot, sibling, range]) assert.ok(snapshots.store.get(entry.contextId));
+      const unchanged = await service.patchNotes({ ...request, action: "commit", patches: [{ note: 0, set: { pitch: 60 } }] });
+      assert.equal(unchanged.status, "no_change");
+      for (const entry of [snapshot, sibling, range]) assert.ok(snapshots.store.get(entry.contextId));
+    }
+  }
+});
+
+test("unknown and rolled-back note writes do not revive sibling contexts", async () => {
+  for (const status of ["outcome_unknown", "rolled_back"]) {
+    const { model, snapshots, service, snapshot } = await createFixture();
+    const sibling = await snapshots.snapshot({ scope: { kind: "selection" } });
+    if (status === "rolled_back") {
+      injectFailure(model, "setPitch", { skip: 1 });
+    } else {
+      const call = model.host.call;
+      model.host.call = async (request) => {
+        const result = await call(request);
+        if (request.method === "setPitch") throw Object.assign(new Error("applied then timeout"), { code: "HOST_TIMEOUT" });
+        return result;
+      };
+    }
+    const result = await service.patchNotes({
+      contextId: snapshot.contextId, action: "commit",
+      patches: [{ note: 0, set: { pitch: 72 } }, { note: 1, set: { pitch: 74 } }],
+    });
+    assert.equal(result.status, status);
+    assert.equal(snapshots.store.reasonFor(sibling.contextId), "invalidated_by_mutation");
+    assert.equal(snapshots.store.reasonFor(snapshot.contextId), "invalidated_by_mutation");
+  }
+});
+
+test("lyric assignment preserves sparse selection order, null phonemes, language and one Undo", async () => {
+  const { model, snapshots, service, snapshot } = await createFixture({ selectedIndices: [2, 0] });
+  assert.deepEqual(snapshot.data.notes.map((note) => note.indexInGroup), [2, 0]);
+  model.notes[2].phonemes = "keep";
+  const current = await snapshots.snapshot({ scope: { kind: "selection" } });
+  const result = await service.patchNotes({
+    contextId: current.contextId, action: "commit", waitFor: "phonemes",
+    lyrics: { lyrics: ["third", "first"], phonemes: [null, ""], languageOverride: "english" },
+  });
+  assert.equal(result.status, "succeeded");
+  assert.equal(result.verification.passed, true);
+  assert.deepEqual(model.notes.map((note) => note.lyrics), ["first", "i", "third"]);
+  assert.deepEqual(model.notes.map((note) => note.phonemes), ["", "", "keep"]);
+  assert.deepEqual(model.notes.map((note) => note.language), ["english", "", "english"]);
+  assert.equal(result.data.processing.evidence.expectedNotes, 3);
+  assert.deepEqual(model.calls.filter((call) => call.method === "setLyrics").map((call) => call.handle), [10, 8]);
+  assert.equal(result.undo.expectedUserUndoSteps, 1);
+  assert.equal(model.undoCount, 2);
+});
+
+test("lyric assignment validates count, phoneme count and explicit context before any Undo or setter", async () => {
+  const { model, snapshots, service, snapshot } = await createFixture();
+  for (const [lyrics, code] of [
+    [{ lyrics: ["la"] }, "LYRIC_COUNT_MISMATCH"],
+    [{ lyrics: ["la", "mi", "do"], phonemes: [null] }, "PHONEME_COUNT_MISMATCH"],
+  ]) {
+    const result = await service.patchNotes({ contextId: snapshot.contextId, action: "commit", lyrics });
+    assert.equal(result.error.code, code);
+    assert.equal(result.effects, "none");
+    assert.ok(snapshots.store.get(snapshot.contextId));
+  }
+  for (const invalid of [
+    { lyrics: { lyrics: ["la"] }, action: "commit" },
+    { contextId: "", lyrics: { lyrics: ["la"] }, action: "commit" },
+    { contextId: snapshot.contextId, lyrics: { lyrics: ["la"], extra: true }, action: "commit" },
+    { contextId: snapshot.contextId, lyrics: { lyrics: Array(2001).fill("la") }, action: "commit" },
+    { contextId: snapshot.contextId, lyrics: { lyrics: ["la"] }, patches: [], action: "commit" },
+    { contextId: snapshot.contextId, lyrics: { lyrics: ["la"] }, requireNonEmptyPhonemes: 1, action: "commit" },
+  ]) await assert.rejects(service.patchNotes(invalid), { code: "INVALID_ARGUMENTS" });
+  assert.equal(model.undoCount, 0);
+  assert.equal(model.calls.some((call) => call.method.startsWith("set")), false);
+});
+
+test("lyric assignment dry-run and no-change retain sibling contexts without waiting or writing", async () => {
+  const { model, snapshots, service, snapshot } = await createFixture();
+  const sibling = await snapshots.snapshot({ scope: { kind: "selection" } });
+  model.calls.length = 0;
+  const request = { contextId: snapshot.contextId, action: "dry_run", lyrics: { lyrics: ["la", "mi", "do"] } };
+  const dryRun = await service.patchNotes(request);
+  assert.equal(dryRun.status, "dry_run");
+  assert.equal(dryRun.data.plannedChangedNotes, 3);
+  const unchanged = await service.patchNotes({ ...request, action: "commit", lyrics: { lyrics: ["a", "i", "u"] } });
+  assert.equal(unchanged.status, "no_change");
+  assert.equal(unchanged.data.actuallyChangedNotes, 0);
+  assert.equal(unchanged.verification.passed, true);
+  assert.equal(unchanged.data.processing, undefined);
+  assert.equal(model.undoCount, 0);
+  assert.equal(model.calls.some((call) => call.method.startsWith("set") || call.method === "getPhonemesForGroup"), false);
+  for (const context of [snapshot, sibling]) assert.ok(snapshots.store.get(context.contextId));
+});
+
+test("lyric assignment keeps canonical rollback, partial, unknown-outcome and invalidation guarantees", async () => {
+  for (const status of ["succeeded", "rolled_back", "partial", "outcome_unknown", "rollback_failed"]) {
+    const { model, snapshots, service, snapshot } = await createFixture();
+    const sibling = await snapshots.snapshot({ scope: { kind: "selection" } });
+    if (["rolled_back", "partial", "rollback_failed"].includes(status)) injectFailure(model, "setLyrics", { skip: 1 });
+    if (status === "rollback_failed") injectFailure(model, "setLyrics", { skip: 1 });
+    const call = model.host.call;
+    model.host.call = async (request) => {
+      if (request.method === "setLyrics") {
+        for (const context of [snapshot, sibling]) assert.equal(snapshots.store.reasonFor(context.contextId), "invalidated_by_mutation");
+      }
+      const result = await call(request);
+      if (request.method === "setLyrics" && status === "outcome_unknown") {
+        throw Object.assign(new Error("applied then timeout"), { code: "HOST_TIMEOUT" });
+      }
+      return result;
+    };
+    const result = await service.patchNotes({
+      contextId: snapshot.contextId, action: "commit", atomic: status !== "partial", waitFor: "none",
+      lyrics: { lyrics: ["la", "mi", "do"] },
+    });
+    assert.equal(result.status, status);
+    assert.equal(result.undo.expectedUserUndoSteps, 1);
+    assert.equal(model.undoCount, 2);
+    for (const context of [snapshot, sibling]) assert.equal(snapshots.store.reasonFor(context.contextId), "invalidated_by_mutation");
+    if (status === "rolled_back") {
+      assert.deepEqual(model.notes.map((note) => note.lyrics), ["a", "i", "u"]);
+      assert.equal(result.rollback.verified, true);
+      assert.equal(result.data.remainingChangedNotes, 0);
+    } else if (status === "outcome_unknown") {
+      assert.equal(result.effects, "unknown");
+      assert.equal(result.rollback.attempted, false);
+      assert.equal(model.calls.filter((call) => call.method === "setLyrics").length, 1);
+    } else if (status !== "succeeded") {
+      assert.equal(result.effects, "may_remain");
+      assert.deepEqual(model.notes.map((note) => note.lyrics), ["la", "i", "u"]);
+    }
+  }
+});
+
+test("lyric assignment verifies setters and compensates a read-back mismatch", async () => {
+  const { model, service, snapshot } = await createFixture();
+  model.ignoreSetters.add("setLyrics");
+  const result = await service.patchNotes({ contextId: snapshot.contextId, action: "commit", lyrics: { lyrics: ["la", "mi", "do"] } });
+  assert.equal(result.status, "rolled_back");
+  assert.equal(result.error.code, "POSTCONDITION_FAILED");
+  assert.equal(result.verification.passed, false);
+  assert.equal(result.rollback.verified, true);
+  assert.deepEqual(model.notes.map((note) => note.lyrics), ["a", "i", "u"]);
+});
+
+test("lyric assignment preserves post-commit nonempty phoneme and timing options", async () => {
+  for (const requireNonEmptyPhonemes of [false, true]) {
+    const { model, service, snapshot } = await createFixture();
+    const result = await service.patchNotes({
+      contextId: snapshot.contextId, action: "commit", lyrics: { lyrics: ["", "", ""] },
+      requireNonEmptyPhonemes, waitFor: "phonemes", timeoutMs: 0, pollIntervalMs: 20,
+    });
+    assert.equal(result.status, "succeeded");
+    assert.equal(result.effects, "verified");
+    assert.equal(result.data.processing.state, "ready");
+    assert.equal(result.data.processing.status, requireNonEmptyPhonemes ? "not_ready" : "observed");
+    assert.equal(result.data.processing.evidence.readinessPolicy, requireNonEmptyPhonemes ? "all_non_empty" : "allow_empty");
+    assert.equal(result.warnings.some((warning) => warning.code === "PHONEME_COVERAGE_UNSATISFIED"), requireNonEmptyPhonemes);
+    assert.equal(result.data.processing.attempts, 1);
+    assert.equal(result.data.processing.evidence.expectedNotes, 3);
+    assert.equal(model.undoCount, 2);
+  }
+});
+
+test("lyric assignment rejects stale, empty, ambiguous and truncated target evidence", async () => {
+  const selection = await createFixture({ selectedIndices: [] });
+  const empty = await selection.service.patchNotes({ contextId: selection.snapshot.contextId, action: "commit", lyrics: { lyrics: [] } });
+  assert.equal(empty.error.code, "NO_SELECTED_NOTES");
+  assert.equal(selection.model.undoCount, 0);
+  const ambiguous = createRangeFixture({ extraOccurrence: true });
+  const unresolved = await ambiguous.service.patchNotes({ contextId: ambiguous.contextId, action: "commit", lyrics: { lyrics: ["a", "i", "u"] } });
+  assert.equal(unresolved.error.code, "AMBIGUOUS_CONTEXT");
+  assert.equal(ambiguous.model.undoCount, 0);
+  const { model, snapshots, service, snapshot } = await createFixture();
+  model.notes[1].lyrics = "drift";
+  const stale = await service.patchNotes({ contextId: snapshot.contextId, action: "commit", lyrics: { lyrics: ["la", "mi", "do"] } });
+  assert.equal(stale.error.code, "STALE_CONTEXT");
+  const group = await snapshots.snapshot({ scope: { kind: "group", trackIndex: 0, groupIndex: 0 }, include: ["notes"] });
+  const stored = snapshots.store.get(group.contextId);
+  const count = stored.baseData.tracks[0].groups[0].noteCount;
+  delete stored.baseData.tracks[0].groups[0].noteCount;
+  const incomplete = await service.patchNotes({ contextId: group.contextId, action: "commit", lyrics: { lyrics: ["la", "mi", "do"] } });
+  assert.equal(incomplete.error.code, "INVALID_CONTEXT");
+  stored.baseData.tracks[0].groups[0].noteCount = count;
+  stored.context.noteIndices.pop();
+  stored.context.fingerprints.pop();
+  const partial = await service.patchNotes({ contextId: group.contextId, action: "commit", lyrics: { lyrics: ["la", "mi"] } });
+  assert.equal(partial.error.code, "INVALID_CONTEXT");
+  assert.equal(model.undoCount, 0);
+  assert.equal(model.calls.some((call) => call.method.startsWith("set")), false);
+  const duplicate = createRangeFixture();
+  const fingerprints = duplicate.entry.context.occurrences[0].noteFingerprints;
+  fingerprints.push(fingerprints[0]);
+  const invalidRange = await duplicate.service.patchNotes({ contextId: duplicate.contextId, action: "commit", lyrics: { lyrics: ["la", "mi", "do"] } });
+  assert.equal(invalidRange.error.code, "INVALID_CONTEXT");
+  assert.equal(duplicate.model.undoCount, 0);
+  assert.equal(duplicate.model.calls.some((call) => call.method.startsWith("set")), false);
+});
+
+test("lyric assignment maps a sparse range and retains shared-target confirmation", async () => {
+  for (const allowSharedTargetMutation of [false, true]) {
+    const { model, service, entry, contextId } = createRangeFixture({ shared: true });
+    const occurrence = entry.context.occurrences[0];
+    occurrence.groupNoteCount = 3;
+    occurrence.noteFingerprints = [occurrence.noteFingerprints[2], occurrence.noteFingerprints[0]];
+    const result = await service.patchNotes({
+      contextId, action: "commit", allowSharedTargetMutation, waitFor: "none",
+      lyrics: { lyrics: ["third", "first"] },
+    });
+    assert.equal(result.status, allowSharedTargetMutation ? "succeeded" : "failed");
+    if (allowSharedTargetMutation) assert.deepEqual(model.notes.map((note) => note.lyrics), ["first", "i", "third"]);
+    else assert.equal(result.error.code, "SHARED_TARGET_REQUIRES_CONFIRMATION");
+    assert.equal(model.undoCount, allowSharedTargetMutation ? 2 : 0);
+  }
+});
+
+test("201 and 2000 lyric assignments commit in one Undo with complete bounded detail artifacts", async () => {
+  for (const noteCount of [201, 2000]) {
+    const artifacts = new ArtifactStore({ now: () => 1000 });
+    const { model, snapshots, service, snapshot } = await createFixture({ noteCount, artifactStore: artifacts });
+    const result = await service.patchNotes({
+      contextId: snapshot.contextId, action: "commit", waitFor: "none",
+      lyrics: { lyrics: Array.from({ length: noteCount }, (_, index) => `la-${index}`) },
+    });
+    assert.equal(result.status, "succeeded");
+    assert.equal(result.effects, "verified");
+    assert.equal(result.data.actuallyChangedNotes, noteCount);
+    assert.equal(result.undo.expectedUserUndoSteps, 1);
+    assert.equal(model.undoCount, 2);
+    assert.equal(model.calls.filter((call) => call.method === "setLyrics").length, noteCount);
+    assert.equal(result.verification.passed, true);
+    assert.ok(Buffer.byteLength(JSON.stringify(result)) < 4096);
+    assert.ok(result.detailRef);
+    const detail = [...artifacts.entries.values()].find((entry) => entry.kind === "note-patch-detail").payload;
+    assert.equal(detail.data.plannedDiff.length, noteCount);
+    assert.equal(detail.data.appliedDiff.length, noteCount);
+    assert.equal(Object.keys(detail.verification.evidence.observed).length, noteCount);
+    assert.equal(snapshots.store.reasonFor(snapshot.contextId), "invalidated_by_mutation");
+  }
+});
+
+test("lyric assignment detail quota failure preserves verified status and all inline evidence", async () => {
+  const artifacts = new ArtifactStore({ now: () => 1000 });
+  artifacts.seal = () => { throw new Error("quota exhausted"); };
+  const { service, snapshot } = await createFixture({ noteCount: 201, artifactStore: artifacts });
+  const result = await service.patchNotes({ contextId: snapshot.contextId, action: "commit", waitFor: "none", lyrics: { lyrics: Array(201).fill("la") } });
+  assert.equal(result.status, "succeeded");
+  assert.equal(result.verification.passed, true);
+  assert.equal(result.data.appliedDiff.length, 201);
+  assert.equal(Object.keys(result.verification.evidence.observed).length, 201);
+  assert.ok(result.warnings.some((warning) => warning.code === "NOTE_PATCH_DETAIL_ARTIFACT_UNAVAILABLE"));
+});
+
+test("mixed note and lyric patch retains one canonical transaction and reports its offline trace", async (t) => {
+  const { model, snapshots, service, snapshot } = await createFixture({ noteCount: 2 });
+  const request = {
+    contextId: snapshot.contextId, action: "commit", waitFor: "none",
+    patches: [{ note: 0, set: { pitch: 65, lyrics: "la" } }, { note: 1, set: { lyrics: "mi" } }],
+  };
+  model.calls.length = 0;
+  const result = await service.patchNotes(request);
+  const editHostCalls = model.calls.length;
+  const verified = await snapshots.snapshot({ scope: { kind: "selection" }, include: ["notes"] });
+  assert.equal(result.status, "succeeded");
+  assert.equal(result.verification.passed, true);
+  assert.equal(result.undo.expectedUserUndoSteps, 1);
+  assert.deepEqual(verified.data.notes.map((note) => [note.pitch, note.lyrics]), [[65, "la"], [62, "mi"]]);
+  const bytes = (value) => Buffer.byteLength(JSON.stringify(value), "utf8");
+  t.diagnostic(JSON.stringify({
+    scenario: "mixed-two-note-pitch-and-lyrics",
+    describeCalls: 1, describeRequestBytes: bytes({ operations: ["patch_notes"] }),
+    describeResponseBytes: bytes(encodeToolResult(compactFacade.describe(["patch_notes"]))),
+    editRequestBytes: bytes({ name: "sv_edit", arguments: { operation: "patch_notes", arguments: request } }),
+    editResponseBytes: bytes(encodeToolResult(result)),
+    contextCaptures: 1, verificationRecaptures: 1, planRefs: 0, detailArtifacts: 0,
+    editHostCalls, userUndoSteps: result.undo.expectedUserUndoSteps,
+  }));
+});
+
+test("lyric assignment preserves the epoch fence and computed-attribute processing mode", async () => {
+  const { model, snapshots, service, snapshot } = await createFixture();
+  model.host.epoch = () => 2;
+  const request = { contextId: snapshot.contextId, action: "commit", lyrics: { lyrics: ["la", "mi", "do"] } };
+  const stale = await service.patchNotes(request);
+  assert.equal(stale.error.code, "STALE_CONTEXT");
+  assert.equal(model.undoCount, 0);
+  model.host.epoch = () => 1;
+  const fresh = await snapshots.snapshot({ scope: { kind: "selection" } });
+  const call = model.host.call;
+  model.host.call = (request) => request.method === "getComputedAttributesForGroup"
+    ? Promise.resolve([{}, {}, {}]) : call(request);
+  const result = await service.patchNotes({ ...request, contextId: fresh.contextId, waitFor: "computedAttributes", timeoutMs: 0 });
+  assert.equal(result.status, "succeeded");
+  assert.equal(result.data.processing.status, "observed");
+  assert.equal(result.data.processing.evidence.computedItems, 3);
+});
+
+test("large partial lyric assignment retains failure and Undo evidence with complete detail", async () => {
+  const artifacts = new ArtifactStore({ now: () => 1000 });
+  const { model, service, snapshot } = await createFixture({ noteCount: 201, artifactStore: artifacts });
+  injectFailure(model, "setLyrics", { skip: 200, code: "HOST_CALL_FAILED" });
+  const result = await service.patchNotes({
+    contextId: snapshot.contextId, action: "commit", atomic: false, waitFor: "none",
+    lyrics: { lyrics: Array(201).fill("la") },
+  });
+  assert.equal(result.status, "partial");
+  assert.equal(result.effects, "may_remain");
+  assert.equal(result.error.code, "HOST_CALL_FAILED");
+  assert.equal(result.error.retryable, false);
+  assert.equal(result.data.remainingChangedNotes, 200);
+  assert.equal(result.undo.expectedUserUndoSteps, 1);
+  assert.ok(Buffer.byteLength(JSON.stringify(encodeToolResult(result))) < 8192);
+  const detail = [...artifacts.entries.values()].find((entry) => entry.kind === "note-patch-detail").payload;
+  assert.equal(detail.data.plannedDiff.length, 201);
+  assert.equal(detail.data.appliedDiff.length, 200);
+});
+
+test("post-write verification detects an explicitly requested unchanged field drifting without overwriting external edits", async () => {
+  for (const assignment of [true, false]) {
+    const { model, snapshots, service, snapshot } = await createFixture();
+    const call = model.host.call;
+    model.host.call = async (request) => {
+      const result = await call(request);
+      if (request.method === "setLyrics" && request.args[0] === "la") model.notes[1].lyrics = "external";
+      return result;
+    };
+    const result = await service.patchNotes({
+      contextId: snapshot.contextId, action: "commit", waitFor: "none",
+      ...(assignment ? { lyrics: { lyrics: ["la", "i", "u"] } } : { patches: [
+        { note: 0, set: { lyrics: "la" } }, { note: 1, set: { lyrics: "i" } },
+      ] }),
+    });
+    assert.equal(result.status, "rolled_back");
+    assert.equal(result.effects, "reverted");
+    assert.equal(result.error.code, "POSTCONDITION_FAILED");
+    assert.equal(result.verification.passed, false);
+    assert.deepEqual(result.verification.evidence.mismatches, [
+      { note: 1, field: "lyrics", expected: "i", observed: "external" },
+    ]);
+    assert.equal(result.rollback.verified, true);
+    assert.deepEqual(result.rollback.evidence.restored, { 0: { lyrics: "a" } });
+    assert.deepEqual(model.notes.map((note) => note.lyrics), ["a", "external", "u"]);
+    assert.deepEqual(model.calls.filter((call) => call.method === "setLyrics").map((call) => call.handle), [8, 8]);
+    assert.ok(result.warnings.some((warning) => warning.code === "UNWRITTEN_FIELDS_CHANGED"));
+    assert.equal(result.data.plannedChangedNotes, 1);
+    assert.equal(result.data.remainingChangedNotes, 0);
+    assert.equal(snapshots.store.reasonFor(snapshot.contextId), "invalidated_by_mutation");
+  }
 });

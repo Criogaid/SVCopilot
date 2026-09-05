@@ -95,17 +95,16 @@ function analyzer(store) {
   };
 }
 
-test("the single response shape carries decisions, an index, and detail pointers", async () => {
+test("the single response shape carries decisions and detail pointers without a duplicate index", async () => {
   const store = createStore();
   const { stored } = createContext(store, { notes: MELODY });
   const result = await analyzer(store).analyze({ contextId: stored.contextId });
-  // sectionIndex 是决策面：每段的 status/authority/summary 恒在，无需先猜一个模式。
-  assert.equal(result.sectionIndex.style.status, "succeeded");
-  assert.ok(result.sectionIndex.style.summary);
+  assert.equal(result.sectionIndex, undefined);
+  assert.equal(result.sections.style.status, "succeeded");
+  assert.ok(result.sections.style.summary);
   assert.ok(Array.isArray(result.topFindings));
   assert.ok(Array.isArray(result.nextSteps));
-  // 完整明细的两条出路都必须在响应里指明，否则"被裁掉的东西怎么拿"就没有答案。
-  assert.ok(result.sectionIndex.style.details.tool);
+  assert.ok(result.sections.style.details.tool);
   assert.ok(result.artifactRef === undefined || typeof result.artifactRef === "object");
 });
 
@@ -232,14 +231,16 @@ test("every section carries a stateless detail pointer instead of a cursor", asy
 
   for (const [name, section] of Object.entries(result.sections)) {
     assert.ok(section.details, `${name} must expose a detail pointer`);
-    assert.equal(section.details.tool, section.authority);
-    assert.equal(section.details.arguments.responseMode, undefined);
+    const { operationNameForTool } = await import("../server/dist/mcp/operation-catalog.js");
+    assert.equal(section.details.tool, "sv_read");
+    assert.equal(section.details.arguments.operation, operationNameForTool(section.authority));
+    assert.equal(section.details.arguments.arguments.responseMode, undefined);
     // 明细通过重跑分析器获得，因此没有可过期的 cursor。
     assert.equal(section.detailCursor, undefined);
   }
-  assert.equal(result.sections.phrase.details.arguments.contextId, stored.contextId);
-  assert.equal(result.sections.phrase.details.arguments.occurrence, 0);
-  assert.equal(result.sections.style.details.arguments.targets[0].occurrence, 0);
+  assert.equal(result.sections.phrase.details.arguments.arguments.contextId, stored.contextId);
+  assert.equal(result.sections.phrase.details.arguments.arguments.occurrence, 0);
+  assert.equal(result.sections.style.details.arguments.arguments.targets[0].occurrence, 0);
 });
 
 test("include selects sections and keeps a deterministic order", async () => {
@@ -552,4 +553,215 @@ test("all-null computed pitch reports insufficient evidence, never perfect inton
   assert.equal(result.summary.evidence, "no_section_produced_evidence");
   // 必须引导到处理等待，而不是宣布音准完美。
   assert.ok(result.nextSteps.some((entry) => entry.tool === "sv_wait_for_processing"));
+});
+
+test("discovery consolidation fixed diagnosis trace", async (t) => {
+  const { ArtifactStore } = await import("../server/dist/artifacts/artifact-store.js");
+  const { createCompactFacade } = await import("../server/dist/mcp/compact-facade.js");
+  const { TOOLS } = await import("../server/dist/mcp/tool-registry.js");
+  const { encodeToolResult } = await import("../server/dist/mcp/mcp-result-encoder.js");
+  const store = createStore();
+  const { stored } = createContext(store, { notes: MELODY });
+  const service = new VocalContextAnalysisService({ store, now: () => 2000,
+    artifactStore: new ArtifactStore({ now: () => 2000 }), sessionId: "sess_discovery" });
+  const facade = createCompactFacade(TOOLS);
+  const bytes = (value) => Buffer.byteLength(JSON.stringify(value), "utf8");
+  const request = { operation: "analyze_vocal_context", arguments: {
+    contextId: stored.contextId, occurrence: 0, include: ["phrase", "prosody"],
+  } };
+  const describe = { operations: [request.operation] };
+  const result = await service.analyze(request.arguments);
+  const encoded = encodeToolResult(result);
+  assert.ok(bytes(encoded) < 4096, String(bytes(encoded)));
+  assert.ok(bytes({ tools: facade.tools }) <= 5025);
+  assert.equal(result.summary.evidence, "all_requested_sections_analyzed");
+  assert.deepEqual(Object.keys(result.sections), ["phrase", "prosody"]);
+  assert.equal(result.timings.operationMs, 0);
+  const warm = { calls: 1, requestBytes: bytes(request), responseBytes: bytes(encoded) };
+  const repeated = await service.analyze(request.arguments);
+  assert.deepEqual(repeated.sections, result.sections);
+  assert.equal(bytes(encodeToolResult(repeated)), warm.responseBytes);
+  const allSections = await service.analyze({ contextId: stored.contextId });
+  t.diagnostic(JSON.stringify({ warm, cold: { calls: 2,
+    requestBytes: warm.requestBytes + bytes(describe),
+    responseBytes: warm.responseBytes + bytes(encodeToolResult(facade.describe(describe.operations))),
+  }, allSectionsResponseBytes: bytes(encodeToolResult(allSections)), toolsListBytes: bytes({ tools: facade.tools }), catalogBytes: bytes(facade.catalog("0.11.0")) }));
+});
+
+test("large specialist evidence is retrievable before the representative cap", async () => {
+  const { ArtifactStore } = await import("../server/dist/artifacts/artifact-store.js");
+  const { PhraseAnalysisService } = await import("../server/dist/domains/analysis/phrase-analysis.js");
+  const { LyricProsodyService } = await import("../server/dist/domains/lyrics/lyric-prosody.js");
+  const { encodeToolResult } = await import("../server/dist/mcp/mcp-result-encoder.js");
+  const store = createStore();
+  const { REPRESENTATIVE_LIST_MAX_ITEMS: cap } = await import("../server/dist/foundation/response-budget.js");
+  const count = cap + 11;
+  const notes = Array.from({ length: count }, (_, index) => ({
+    onsetBlick: index * 3 * Q, durationBlick: Q, pitch: 60 + index % 12, lyrics: "きら",
+  }));
+  const { stored } = createContext(store, { notes });
+  const artifactStore = new ArtifactStore({ now: () => 2000 });
+  const options = { store, now: () => 2000, artifactStore, sessionId: "sess_details" };
+  const phrase = await new PhraseAnalysisService(options).analyze({ contextId: stored.contextId });
+  const prosody = await new LyricProsodyService(options).validate({ contextId: stored.contextId, checks: ["japaneseMora"] });
+  for (const result of [phrase, prosody]) {
+    const data = encodeToolResult(result).structuredContent.data;
+    assert.ok(data.artifactRef, "capped evidence must expose an existing full-detail artifact");
+    const full = artifactStore.resolve({ artifactId: data.artifactRef.artifactId, sessionId: options.sessionId }).payload;
+    assert.ok(full.warnings.every((warning) => !warning.code.endsWith("_TRUNCATED")));
+    if (result === phrase) {
+      assert.equal(result.scaleDegrees.items.length, cap);
+      assert.equal(full.scaleDegrees.items.length, count);
+      assert.equal(full.phrases.items.length, count);
+      assert.deepEqual(full.scaleDegrees.items.slice(0, cap), result.scaleDegrees.items);
+    } else {
+      assert.equal(result.issues.length, cap);
+      assert.equal(full.issues.length, count);
+      assert.deepEqual(full.issues.slice(0, cap), result.issues);
+    }
+  }
+});
+
+test("wired analysis facade retrieves all escaped multibyte specialist evidence through artifact pages", async (t) => {
+  const { createServiceContainer } = await import("../server/dist/mcp/service-container.js");
+  const { registerMcpDispatch } = await import("../server/dist/mcp/dispatch.js");
+  const { REPRESENTATIVE_LIST_MAX_ITEMS: cap, COMPACT_MAX_BYTES } = await import("../server/dist/foundation/response-budget.js");
+  const { contentHash } = await import("../server/dist/foundation/canonical-json.js");
+  const { fileURLToPath } = await import("node:url");
+  const container = createServiceContainer(fileURLToPath(new URL("../server/host-profiles", import.meta.url)));
+  let hostCalls = 0;
+  for (const method of ["call", "index", "roots", "free"]) {
+    container.hostSession[method] = async () => { hostCalls += 1; throw new Error("analysis must not access host"); };
+  }
+  const count = cap + 11;
+  const notes = Array.from({ length: count }, (_, index) => ({
+    onsetBlick: index * 3 * Q, durationBlick: Q, pitch: 60 + index % 12, lyrics: "きら",
+  }));
+  for (let index = 0; index < count; index += 1) {
+    notes.push({ onsetBlick: (count * 3 + index * 3) * Q, durationBlick: Q, pitch: 60, lyrics: "br" });
+    notes.push({ onsetBlick: (count * 3 + index * 3 + 1) * Q, durationBlick: Q, pitch: 60, lyrics: "+" });
+  }
+  const { stored } = createContext(container.snapshotService.store, { notes });
+  let dispatch;
+  registerMcpDispatch({ setRequestHandler: (_schema, handler) => { dispatch = handler; } }, container, () => ({}));
+  const call = (name, args) => dispatch({ params: { name, arguments: args } });
+  const readFull = async (reference) => {
+    let text = "";
+    let offset = 0;
+    let pages = 0;
+    while (true) {
+      const result = await call(reference.read.tool, { ...reference.read.arguments,
+        arguments: { ...reference.read.arguments.arguments, offset } });
+      assert.notEqual(result.isError, true);
+      assert.ok(Buffer.byteLength(JSON.stringify(result), "utf8") <= COMPACT_MAX_BYTES);
+      const page = result.structuredContent.data;
+      assert.doesNotMatch(page.text, /\ufffd/);
+      text += page.text;
+      pages += 1;
+      if (page.done) {
+        assert.equal(page.contentHash, reference.contentHash);
+        break;
+      }
+      assert.ok(page.nextOffset > offset);
+      offset = page.nextOffset;
+    }
+    const payload = JSON.parse(text);
+    assert.equal(contentHash(payload), reference.contentHash);
+    assert.deepEqual(payload, container.artifactStore.resolve({ artifactId: reference.artifactId, sessionId: container.serverSessionId }).payload);
+    t.diagnostic(JSON.stringify({ kind: reference.kind, pages, detailBytes: Buffer.byteLength(text, "utf8") }));
+    return payload;
+  };
+  const phraseResult = await call("sv_read", { operation: "analyze_phrase", arguments: { contextId: stored.contextId } });
+  assert.notEqual(phraseResult.isError, true);
+  const phrase = phraseResult.structuredContent;
+  const fullPhrase = await readFull(phrase.data.artifactRef);
+  for (const name of ["scaleDegrees", "phrases", "breathEvents"]) {
+    assert.equal(phrase[name].items.length, cap);
+    assert.equal(fullPhrase[name].items.length, count);
+    assert.equal(fullPhrase[name].itemsTruncated, false);
+    assert.deepEqual(fullPhrase[name].items.slice(0, cap), phrase[name].items);
+  }
+  assert.ok(fullPhrase.excludedEvents.items.length >= count);
+  assert.equal(fullPhrase.excludedEvents.items.length, fullPhrase.excludedEvents.count);
+  assert.deepEqual(fullPhrase.scaleDegrees.items.map((item) => item.note), Array.from({ length: count }, (_, index) => index));
+  assert.equal(fullPhrase.scaleDegrees.items.at(-1).lyrics, notes[count - 1].lyrics);
+  const prosodyResult = await call("sv_read", { operation: "check_prosody", arguments: { contextId: stored.contextId, checks: ["japaneseMora"] } });
+  const prosody = prosodyResult.structuredContent;
+  const fullProsody = await readFull(prosody.data.artifactRef);
+  assert.equal(prosody.issues.length, cap);
+  assert.equal(fullProsody.issues.length, count);
+  assert.deepEqual(fullProsody.issues.slice(0, cap), prosody.issues);
+  assert.deepEqual(fullProsody.issues.map((issue) => issue.notes), Array.from({ length: count }, (_, index) => [index]));
+  const compositeResult = await call("sv_read", { operation: "analyze_vocal_context", arguments: { contextId: stored.contextId, include: ["phrase", "prosody"] } });
+  const composite = compositeResult.structuredContent.data;
+  assert.equal(composite.sectionIndex, undefined);
+  const compositePhrase = await readFull(composite.sections.phrase.details.artifactRef);
+  const compositeProsody = await readFull(composite.sections.prosody.details.artifactRef);
+  assert.equal(compositePhrase.phrases.items.length, count);
+  assert.equal(compositeProsody.issues.length, compositeProsody.summary.issueCount);
+  assert.ok(compositeProsody.issues.length > cap);
+  const { stored: small } = createContext(container.snapshotService.store, { notes: MELODY });
+  const diagnosis = await call("sv_read", { operation: "analyze_vocal_context", arguments: { contextId: small.contextId } });
+  const sections = diagnosis.structuredContent.data.sections;
+  for (const [name, section] of Object.entries(sections)) {
+    const result = await call(section.details.tool, section.details.arguments);
+    if (name === "computedPitch") {
+      assert.equal(section.status, "not_captured");
+      assert.equal(result.isError, true);
+      assert.equal(result.structuredContent.error.code, section.reason.code);
+    } else {
+      assert.notEqual(result.isError, true);
+      assert.equal(result.structuredContent.status, "succeeded");
+      if (name === "phrase") assert.equal(result.structuredContent.phrases.count, section.summary.phraseCount);
+      if (name === "prosody") assert.equal(result.structuredContent.data.summary.issueCount, section.summary.issueCount);
+      if (name === "style") assert.deepEqual(result.structuredContent.targets[0].sections.rhythm, section.summary.rhythm);
+    }
+  }
+  assert.equal(hostCalls, 0);
+});
+
+test("analysis detail storage failures keep bounded evidence and explicit availability warnings", async () => {
+  const { ArtifactStore } = await import("../server/dist/artifacts/artifact-store.js");
+  const { PhraseAnalysisService } = await import("../server/dist/domains/analysis/phrase-analysis.js");
+  const { LyricProsodyService } = await import("../server/dist/domains/lyrics/lyric-prosody.js");
+  const { REPRESENTATIVE_LIST_MAX_ITEMS: cap } = await import("../server/dist/foundation/response-budget.js");
+  const store = createStore();
+  const { stored } = createContext(store, { notes: Array.from({ length: cap + 1 }, (_, index) => ({
+    onsetBlick: index * 3 * Q, durationBlick: Q, pitch: 60 + index % 12, lyrics: "きら",
+  })) });
+  for (const artifactStore of [null, new ArtifactStore({ quotas: { maxArtifactBytes: 1024 } })]) {
+    const options = { store, now: () => 2000, artifactStore, sessionId: artifactStore ? "sess_quota" : null };
+    const phrase = await new PhraseAnalysisService(options).analyze({ contextId: stored.contextId });
+    const prosody = await new LyricProsodyService(options).validate({ contextId: stored.contextId, checks: ["japaneseMora"] });
+    for (const result of [phrase, prosody]) {
+      assert.equal(result.status, "succeeded");
+      assert.equal(result.artifactRef, undefined);
+      assert.ok(result.warnings.some((warning) => warning.code === "ANALYSIS_DETAIL_UNAVAILABLE"));
+      assert.doesNotMatch(JSON.stringify(result.warnings), /read the (full list from the )?sealed detail artifact/);
+    }
+    assert.equal(phrase.scaleDegrees.items.length, cap);
+    assert.equal(prosody.issues.length, cap);
+    const composite = await new VocalContextAnalysisService(options).analyze({ contextId: stored.contextId, include: ["phrase", "prosody"], budgets: { issues: 500 } });
+    assert.equal(composite.sections.prosody.issuesTruncated, true);
+    assert.ok(composite.warnings.some((warning) => warning.code === "ANALYSIS_DETAIL_UNAVAILABLE"));
+    assert.equal(composite.sections.phrase.details.artifactRef, undefined);
+    assert.equal(composite.sections.prosody.details.artifactRef, undefined);
+    assert.equal(composite.summary.evidence, "all_requested_sections_analyzed");
+  }
+});
+
+test("requested diagnosis sections invoke only their canonical analyzers", async () => {
+  const store = createStore();
+  const { stored } = createContext(store, { notes: MELODY });
+  const service = new VocalContextAnalysisService({ store, now: () => 2000 });
+  const calls = [];
+  for (const [name, method] of [["phrase", "analyze"], ["prosody", "validate"], ["style", "profile"], ["computedPitch", "compare"]]) {
+    const run = service[name][method].bind(service[name]);
+    service[name][method] = async (args) => { calls.push(name); return run(args); };
+  }
+  const first = await service.analyze({ contextId: stored.contextId, include: ["phrase"] });
+  const second = await service.analyze({ contextId: stored.contextId, include: ["phrase"] });
+  assert.deepEqual(calls, ["phrase", "phrase"]);
+  assert.deepEqual(first.sections, second.sections);
+  assert.deepEqual(first.summary, second.summary);
 });

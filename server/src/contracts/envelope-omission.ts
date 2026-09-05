@@ -73,7 +73,7 @@ export function omitDerivableFields(
   envelope: Record<string, unknown>
 ): Record<string, unknown> {
   if (!isRecord(envelope)) return envelope;
-  // 没有信封的 operation（sv_raw 的 handle 图、官方文档查询）直接透出宿主值：
+  // 没有信封的 operation（维护 handle 图、官方文档查询）直接透出宿主值：
   // 在那些形状上套用根信封的出现条件会删掉宿主自己的字段。
   if (typeof envelope.status !== "string") return envelope;
 

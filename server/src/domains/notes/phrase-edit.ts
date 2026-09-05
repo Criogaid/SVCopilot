@@ -23,8 +23,11 @@ import { createHostScope } from "../../context/snapshot.js";
 import { resolveMutationScope } from "../../context/scope-source.js";
 import { normalizeVoiceParameters } from "../voice/voice-parameters.js";
 import { dryRunFromAction } from "../../execution/mutation-action.js";
+import { NOTE_FIELD_SPECS, patchedNoteFieldValue, validateNoteFieldValue } from "./note-patch.js";
 import {
   NOTE_STRUCTURE_OPERATION_TYPES,
+  cloneSplitNote,
+  createDetachedNote,
   normalizeNoteLyricsJoin,
 } from "./note-structure.js";
 import { codedError } from "../../foundation/coded-error.js";
@@ -48,27 +51,12 @@ export const PHRASE_EDIT_REQUEST_LIMITS = Object.freeze({
   structureOperations: 100,
 });
 const MAX_CURVE_VERIFY_POINTS = 4_000;
-const NOTE_FIELDS = Object.freeze({
-  lyrics: { getter: "getLyrics", setter: "setLyrics", kind: "string" },
-  phonemesOverride: { getter: "getPhonemes", setter: "setPhonemes", kind: "string" },
-  languageOverride: {
-    getter: "getLanguageOverride",
-    setter: "setLanguageOverride",
-    kind: "string",
-  },
-  pitch: { getter: "getPitch", setter: "setPitch", kind: "midi" },
-  onsetBlick: { getter: "getOnset", setter: "setOnset", kind: "nonNegativeInteger" },
-  durationBlick: { getter: "getDuration", setter: "setDuration", kind: "positiveInteger" },
-  detuneCents: { getter: "getDetune", setter: "setDetune", kind: "number" },
-  attributes: { getter: "getAttributes", setter: "setAttributes", kind: "object" },
-});
 
 type Warning = { code: string; message: string; [key: string]: unknown };
 type SleepFunction = (ms: number) => void | Promise<void>;
 type ProcessingWaitKind = "none" | "phonemes" | "computedAttributes";
 type CurveInput = ReturnType<typeof normalizeCurveInput>;
 type FingerprintProjection = ReturnType<typeof projectNoteFingerprint>;
-type NoteField = keyof typeof NOTE_FIELDS;
 
 interface CurveVerification {
   attempted: boolean;
@@ -445,6 +433,9 @@ export class PhraseEditService {
           }),
           chunks,
           applyChunk: async (chunk) => {
+            this.snapshotService.store.invalidateGroup(host.epoch(), chunk.kind === "voice" ? {
+              trackIndex: resolved.occurrence.trackIndex, groupIndex: resolved.occurrence.groupIndex,
+            } : resolved.occurrence, input.target.contextId);
             try {
               if (chunk.kind === "curve") {
                 mutationState.touchedCurves.push(chunk.plan);
@@ -570,7 +561,6 @@ export class PhraseEditService {
             verified: null,
             failures: [],
           };
-          this.snapshotService.store.delete(input.target.contextId);
           await tryCloseBoundary(capture, resolved.roots.project, warnings, () => {
             boundaryCalls += 1;
           });
@@ -640,7 +630,6 @@ export class PhraseEditService {
             });
           }
         }
-        this.snapshotService.store.delete(input.target.contextId);
         return phraseSuccess({
           input,
           resolved,
@@ -674,7 +663,6 @@ export class PhraseEditService {
             timings: timer.finish(),
           });
         }
-        this.snapshotService.store.delete(input.target.contextId);
         if (unknown || !input.atomic) {
           await tryCloseBoundary(
             capture,
@@ -1391,12 +1379,7 @@ async function applyNotePatches(
     }
     for (const [field, requested] of Object.entries(patch.set)) {
       const before = await readCurrent(field);
-      const planned = field === "attributes"
-        ? {
-            ...(isRecord(before) ? before : {}),
-            ...(isRecord(requested) ? requested : {}),
-          }
-        : requested;
+      const planned = patchedNoteFieldValue(field, before, requested);
       if (noteFieldEqual(field, before, planned)) continue;
       let observed = planned;
       if (write) {
@@ -1422,8 +1405,8 @@ async function applyNotePatches(
   };
 }
 
-function noteFieldSpec(field: string): (typeof NOTE_FIELDS)[NoteField] | undefined {
-  return Object.hasOwn(NOTE_FIELDS, field) ? NOTE_FIELDS[field as NoteField] : undefined;
+function noteFieldSpec(field: string) {
+  return NOTE_FIELD_SPECS.find((spec) => spec.field === field);
 }
 
 // 宿主可能以 float32 存储 detune/attributes 浮点值，读回带量化误差；
@@ -1463,13 +1446,7 @@ async function applyStructureOperations(
       claimed.add(noteIndex);
     }
     if (operation.op === "insert") {
-      const note = await capture.call(roots.sv, "create", ["Note"], { inferredType: "Note" });
-      await capture.call(note, "setTimeRange", [operation.note.onsetBlick, operation.note.durationBlick]);
-      await capture.call(note, "setPitch", [operation.note.pitch]);
-      for (const [field, value] of Object.entries(operation.note)) {
-        if (["onsetBlick", "durationBlick", "pitch"].includes(field)) continue;
-        await writeNoteField(capture, note, field, value);
-      }
+      const note = await createDetachedNote(capture, roots.sv, operation.note);
       const hostIndex = await capture.call(clone, "addNote", [note]);
       results.push({
         op: "insert",
@@ -1492,9 +1469,7 @@ async function applyStructureOperations(
       if (operation.atBlick <= onset || operation.atBlick >= end) {
         throw codedError("INVALID_ARGUMENTS", "split atBlick must be strictly inside the note");
       }
-      const second = await capture.call(note, "clone", [], { inferredType: "Note" });
-      await capture.call(second, "setTimeRange", [operation.atBlick, end - operation.atBlick]);
-      await capture.call(second, "setLyrics", [operation.secondLyrics]);
+      const second = await cloneSplitNote(capture, note, operation.atBlick, end, operation.secondLyrics);
       await capture.call(note, "setDuration", [operation.atBlick - onset]);
       toExternalHostIndex(
         await capture.call(clone, "addNote", [second]),
@@ -2127,40 +2102,7 @@ function validateNoteFields(
   for (const [field, fieldValue] of Object.entries(value)) {
     const spec = noteFieldSpec(field);
     if (!spec) throw codedError("UNKNOWN_FIELD", `${label}.${field} is not patchable`);
-    if (!validateValues) continue;
-    if (spec.kind === "string" && typeof fieldValue !== "string") {
-      throw codedError("INVALID_ARGUMENTS", `${label}.${field} must be a string`);
-    }
-    if (
-      spec.kind === "midi"
-      && (typeof fieldValue !== "number"
-        || !Number.isSafeInteger(fieldValue)
-        || fieldValue < 0
-        || fieldValue > 127)
-    ) {
-      throw codedError("INVALID_ARGUMENTS", `${label}.${field} must be MIDI 0-127`);
-    }
-    if (
-      spec.kind === "nonNegativeInteger"
-      && (typeof fieldValue !== "number" || !Number.isSafeInteger(fieldValue) || fieldValue < 0)
-    ) {
-      throw codedError("INVALID_ARGUMENTS", `${label}.${field} must be a non-negative integer`);
-    }
-    if (
-      spec.kind === "positiveInteger"
-      && (typeof fieldValue !== "number" || !Number.isSafeInteger(fieldValue) || fieldValue < 1)
-    ) {
-      throw codedError("INVALID_ARGUMENTS", `${label}.${field} must be a positive integer`);
-    }
-    if (
-      spec.kind === "number"
-      && (typeof fieldValue !== "number" || !Number.isFinite(fieldValue))
-    ) {
-      throw codedError("INVALID_ARGUMENTS", `${label}.${field} must be finite`);
-    }
-    if (spec.kind === "object" && (!isRecord(fieldValue) || Object.keys(fieldValue).length === 0)) {
-      throw codedError("INVALID_ARGUMENTS", `${label}.${field} must be a non-empty object`);
-    }
+    if (validateValues) validateNoteFieldValue(spec, fieldValue, `${label}.${field}`);
   }
 }
 

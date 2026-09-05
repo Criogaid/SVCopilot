@@ -6,6 +6,7 @@ import {
   musicalToBlick,
   normalizeMeterMarks,
   normalizeMusicalPoint,
+  normalizeTempoMarks,
   publicMusicalPoint,
 } from "../foundation/musical-time.js";
 import { artifactReference, type ArtifactStore } from "../artifacts/artifact-store.js";
@@ -1353,21 +1354,6 @@ async function readGroupNotes(capture: HostScope, options: RangeRecord) {
   return { notes: emitted, attributes, fingerprints, truncated };
 }
 
-function normalizeTempoMarks(raw: HostValue) {
-  return (Array.isArray(raw) ? raw : [])
-    .filter(isRecord)
-    .map((mark) => ({
-      positionBlick: mark.position,
-      positionSeconds: mark.positionSeconds,
-      bpm: mark.bpm,
-    }))
-    .filter(
-      (mark): mark is { positionBlick: number; positionSeconds: unknown; bpm: number } =>
-        typeof mark.positionBlick === "number" && typeof mark.bpm === "number"
-    )
-    .filter((mark) => Number.isFinite(mark.positionBlick) && Number.isFinite(mark.bpm))
-    .sort((a, b) => a.positionBlick - b.positionBlick);
-}
 
 function normalizeQuarterBlick(value: HostValue): number {
   if (!Number.isSafeInteger(value) || value <= 0) {

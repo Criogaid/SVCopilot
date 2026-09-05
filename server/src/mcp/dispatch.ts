@@ -3,6 +3,7 @@ import { Ajv, type ErrorObject } from "ajv";
 import { CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 
 import { apiManifestAvailable, describeApi, getApiClass, searchApi } from "../host/protocol/api-catalog.js";
+import { isUnknownHostOutcomeError } from "../host/protocol/host-outcome.js";
 import { codedError } from "../foundation/coded-error.js";
 import { encodeToolError as toolError, encodeToolResult as toolResult } from "./mcp-result-encoder.js";
 import { readArtifactOffsetPage } from "../artifacts/artifact-read.js";
@@ -18,12 +19,13 @@ function errorRecord(error: unknown): CodedErrorRecord {
   return error !== null && typeof error === "object" ? (error as CodedErrorRecord) : {};
 }
 
-function caughtToolError(error: unknown) {
+function caughtToolError(error: unknown, status: "failed" | "outcome_unknown" = "failed") {
   const caught = errorRecord(error);
   return toolError(
     typeof caught.code === "string" ? caught.code : "INTERNAL_ERROR",
     error instanceof Error ? error.message : String(error),
-    caught.details
+    caught.details,
+    status
   );
 }
 
@@ -36,9 +38,7 @@ export function createToolHandlers(
     artifactStore,
     serverSessionId,
     snapshotService,
-    workflowExecutor,
     processingService,
-    lyricsService,
     notePatchService,
     rangeSnapshotService,
     computedPitchCompareService,
@@ -53,7 +53,6 @@ export function createToolHandlers(
     harmonyPlanService,
     vocalContextService,
     selectionService,
-    auditionCompareService,
     parameterCurveService,
     phraseEditService,
     noteStructureService,
@@ -92,9 +91,7 @@ export function createToolHandlers(
     ["sv_search_api", (args) => searchApi(args.query, { limit: args.limit })],
     ["sv_describe", (args) => describeApi(args.class, args.method)],
     ["sv_snapshot", (args) => snapshotService.snapshot(args)],
-    ["sv_run", (args) => workflowExecutor.run(args)],
     ["sv_wait_for_processing", (args) => processingService.wait(args)],
-    ["sv_set_lyrics", (args) => lyricsService.setLyrics(args)],
     ["sv_patch_notes", (args) => notePatchService.patchNotes(args)],
     ["sv_snapshot_range", (args) => rangeSnapshotService.snapshot(args)],
     ["sv_compare_computed_pitch", (args) => computedPitchCompareService.compare(args)],
@@ -109,9 +106,6 @@ export function createToolHandlers(
     ["sv_generate_harmony", (args) => harmonyPlanService.plan(args)],
     ["sv_analyze_vocal_context", (args) => vocalContextService.analyze(args)],
     ["sv_set_selection", (args) => selectionService.setSelection(args)],
-    ["sv_audition_compare", (args) => auditionCompareService.compare(args)],
-    ["sv_get_audition_compare", (args) => auditionCompareService.get(args)],
-    ["sv_stop_audition_compare", (args) => auditionCompareService.stop(args)],
     ["sv_get_parameter_curve", (args) => parameterCurveService.getCurve(args)],
     ["sv_patch_parameter_curves", (args) => parameterCurveService.patchCurves(args)],
     ["sv_edit_phrase", (args) => phraseEditService.edit(args)],
@@ -198,10 +192,7 @@ export function registerMcpDispatch(
     }
     const name = entry.tool;
 
-    const args = normalizeToolArguments(
-      name,
-      (facadeArguments.arguments ?? {}) as JsonRecord
-    );
+    const args = (facadeArguments.arguments ?? {}) as JsonRecord;
     const argumentValidator = toolArgumentValidators.get(name);
     if (!argumentValidator) return toolError("UNKNOWN_TOOL", name);
     if (!argumentValidator(args)) {
@@ -223,7 +214,8 @@ export function registerMcpDispatch(
       }
       return toolResult(result);
     } catch (error) {
-      return caughtToolError(error);
+      return caughtToolError(error,
+        name === "sv_call" && isUnknownHostOutcomeError(error) ? "outcome_unknown" : "failed");
     }
   });
 
@@ -245,42 +237,6 @@ function assertToolHandlerCoverage(handlers: ReadonlyMap<string, ToolHandler>): 
       { missing, stale }
     );
   }
-}
-
-function normalizeToolArguments(name: string, args: JsonRecord): JsonRecord {
-  if (
-    ![
-      "sv_get_parameter_curve",
-      "sv_patch_parameter_curves",
-      "sv_edit_phrase",
-    ].includes(name)
-  ) {
-    return args;
-  }
-  return normalizeLegacyRatioPositions(args) as JsonRecord;
-}
-
-// v0.3 曾公开 position:{ratio};严格 schema 改用具名字段后继续接受旧请求。
-function normalizeLegacyRatioPositions(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(normalizeLegacyRatioPositions);
-  if (value === null || typeof value !== "object") return value;
-  const record = value as JsonRecord;
-  const normalized: JsonRecord = Object.fromEntries(
-    Object.entries(record).map(([key, item]) => [key, normalizeLegacyRatioPositions(item)])
-  );
-  const legacyPosition = record.position;
-  if (
-    legacyPosition !== null &&
-    typeof legacyPosition === "object" &&
-    !Array.isArray(legacyPosition) &&
-    Object.keys(legacyPosition).length === 1 &&
-    Number.isFinite((legacyPosition as JsonRecord).ratio) &&
-    normalized.ratio === undefined
-  ) {
-    normalized.position = "ratio";
-    normalized.ratio = (legacyPosition as JsonRecord).ratio;
-  }
-  return normalized;
 }
 
 function formatSchemaErrors(errors: ErrorObject[] | null | undefined = []): string {

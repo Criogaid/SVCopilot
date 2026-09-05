@@ -21,6 +21,7 @@ import type { ExclusiveSession, SnapshotService } from "../../context/snapshot.j
 import type { RangeOccurrence } from "../../context/scope-source.js";
 import type { NoteFingerprintRecord } from "./note-fingerprint-reader.js";
 import type { ArtifactStore } from "../../artifacts/artifact-store.js";
+import { NOTE_FIELD_SPECS } from "./note-patch.js";
 
 type Warning = { code: string; message: string };
 type LyricsJoin = (typeof NOTE_LYRICS_JOIN_POLICIES)[number];
@@ -276,6 +277,7 @@ export class NoteStructureService {
         const checks: StructureCheck[] = [];
         try {
           for (const operation of plan.operations) {
+            if (!writeAttempted) this.snapshotService.store.invalidateGroup(host.epoch(), resolved, input.contextId);
             writeAttempted = true;
             // inverse 条目在每个宿主 mutation 生效后立即入账，op 中途失败也有完整补偿。
             // checks 收集每个 op 的字段级后置条件，统一在写后读回验证。
@@ -398,7 +400,6 @@ export class NoteStructureService {
             });
           }
         }
-        this.snapshotService.store.delete(input.contextId);
 
         if (!verification) {
           throw codedError("INTERNAL_ERROR", "structure verification did not produce a result");
@@ -456,7 +457,6 @@ export class NoteStructureService {
           warnings,
         };
       } finally {
-        if (writeAttempted) this.snapshotService.store.delete(input.contextId);
         await resolved?.scope.releaseAll();
       }
     }));
@@ -588,6 +588,38 @@ function buildPlan(
   return { operations, summaries, mismatches, noteCountDelta };
 }
 
+// 只配置 detached Note；入组、写入日志和 Undo 仍由各事务负责。
+export async function createDetachedNote(
+  scope: Pick<StructureScope, "call">,
+  sv: unknown,
+  data: InsertNote
+): Promise<unknown> {
+  const note = await scope.call(sv, "create", ["Note"], { inferredType: "Note" });
+  await scope.call(note, "setTimeRange", [data.onsetBlick, data.durationBlick]);
+  await scope.call(note, "setPitch", [data.pitch]);
+  for (const [field, value] of Object.entries(data)) {
+    if (["onsetBlick", "durationBlick", "pitch"].includes(field) || value === undefined) continue;
+    const spec = NOTE_FIELD_SPECS.find((candidate) => candidate.field === field);
+    if (!spec) throw codedError("UNKNOWN_FIELD", `unsupported note field: ${field}`);
+    await scope.call(note, spec.setter, [value]);
+  }
+  return note;
+}
+
+// 克隆保留未公开的宿主属性；原音符时长与入组顺序由事务的补偿策略决定。
+export async function cloneSplitNote(
+  scope: Pick<StructureScope, "call">,
+  original: unknown,
+  atBlick: number,
+  endBlick: number,
+  secondLyrics: string
+): Promise<unknown> {
+  const second = await scope.call(original, "clone", [], { inferredType: "Note" });
+  await scope.call(second, "setTimeRange", [atBlick, endBlick - atBlick]);
+  await scope.call(second, "setLyrics", [secondLyrics]);
+  return second;
+}
+
 async function applyOperation(
   scope: StructureScope,
   resolved: StructureResolved,
@@ -596,22 +628,7 @@ async function applyOperation(
   checks: StructureCheck[]
 ): Promise<Record<string, unknown>> {
   if (operation.op === "insert") {
-    // 未入组的 Note 是 detached 对象；配置阶段失败不需要补偿。
-    const note = await scope.call(undefined, "create", ["Note"], { inferredType: "Note" });
-    await scope.call(note, "setTimeRange", [
-      operation.note.onsetBlick,
-      operation.note.durationBlick,
-    ]);
-    await scope.call(note, "setPitch", [operation.note.pitch]);
-    if (operation.note.lyrics !== undefined) {
-      await scope.call(note, "setLyrics", [operation.note.lyrics]);
-    }
-    if (operation.note.phonemesOverride !== undefined) {
-      await scope.call(note, "setPhonemes", [operation.note.phonemesOverride]);
-    }
-    if (operation.note.languageOverride !== undefined) {
-      await scope.call(note, "setLanguageOverride", [operation.note.languageOverride]);
-    }
+    const note = await createDetachedNote(scope, undefined, operation.note);
     const hostIndex = await scope.call(resolved.target, "addNote", [note]);
     inverses.push({ op: "removeByHandle", note });
     checks.push(
@@ -656,9 +673,7 @@ async function applyOperation(
     const original = operation.note;
     const onset = operation.fingerprint.onsetBlick;
     const end = onset + operation.fingerprint.durationBlick;
-    const second = await scope.call(original, "clone", [], { inferredType: "Note" });
-    await scope.call(second, "setTimeRange", [operation.atBlick, end - operation.atBlick]);
-    await scope.call(second, "setLyrics", [operation.secondLyrics]);
+    const second = await cloneSplitNote(scope, original, operation.atBlick, end, operation.secondLyrics);
     const hostIndex = await scope.call(resolved.target, "addNote", [second]);
     inverses.push({ op: "removeByHandle", note: second });
     await scope.call(original, "setDuration", [operation.atBlick - onset]);

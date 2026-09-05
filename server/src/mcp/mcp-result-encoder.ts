@@ -1,3 +1,4 @@
+import { ERROR_MAX_BYTES } from "../foundation/response-budget.js";
 // 统一 MCP 工具结果编码。
 //
 // structuredContent 是唯一完整的机器结果；content[0].text 只是一行状态摘要。
@@ -137,7 +138,7 @@ export function summarizeLine(structured: unknown): string {
  * 在这里折叠一次，契约就对整个 surface 成立。
  *
  * 三条边界：
- * 1. 只在存在 `status` 时折叠。没有信封的 operation（sv_raw 的 handle 图、官方文档
+ * 1. 只在存在 `status` 时折叠。没有信封的 operation（维护 handle 图、官方文档
  *    查询）直接透出宿主值，把它们塞进 `data` 会改变一个尚未定义信封的形状——那属于
  *    STATUSLESS_OPERATIONS 登记的欠迁移项，不是这里能顺手解决的。
  * 2. `detail` 有固定层级（DETAIL_PATHS）：根级的它必须落到 `data.detail`，而不是与
@@ -238,20 +239,36 @@ function stripRedundantOk(value: JsonRecord): JsonRecord {
  * @param {object} [details]
  * @returns {{ content: { type: "text", text: string }[], structuredContent: object, isError: true }}
  */
-export function encodeToolError(code: string, message: string, details?: unknown): ToolEnvelope & { isError: true } {
+export function encodeToolError(
+  code: string,
+  message: string,
+  details?: unknown,
+  status: "failed" | "outcome_unknown" = "failed"
+): ToolEnvelope & { isError: true } {
   const detailFields = isPlainRecord(details) ? (details as JsonRecord) : {};
-  const structuredContent = {
-    status: "failed",
-    error: {
-      code,
-      message,
-      ...detailFields,
+  // 不确定性与恢复指引由可信调用方决定，截断诊断时也必须保留。
+  const failure = status === "outcome_unknown" ? {
+    status,
+    effects: "unknown",
+    recovery: {
+      retryAllowed: false,
+      message: "Do not retry this call. Inspect host state and recapture before a new edit. If detached, reconnect and reacquire epoch-bound handles.",
     },
-  };
-
-  return {
-    content: [{ type: "text", text: summarizeLine(structuredContent) }],
-    structuredContent,
-    isError: true,
-  };
+  } : { status };
+  let result = encodeToolResult({
+    ...failure,
+    error: { ...detailFields, code, message },
+  });
+  if (measureToolEnvelope(result).envelopeUtf8Bytes > ERROR_MAX_BYTES) {
+    // JSON 转义最多将一个字节扩为六字节；保留错误身份，为信封和摘要留出余量。
+    result = encodeToolResult({
+      ...failure,
+      error: {
+        code: truncateUtf8(code, 256),
+        message: truncateUtf8(message, Math.floor(ERROR_MAX_BYTES / 12)),
+        truncated: true,
+      },
+    });
+  }
+  return { ...result, isError: true };
 }

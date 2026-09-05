@@ -70,17 +70,17 @@ export const LEGACY_ROOT_FIELDS = Object.freeze({
   hostProfiles: "sv_status(doctor) -> data",
   runtimeHostProfile: "sv_status(doctor)：当前宿主的精确 profile 匹配结论 -> data",
 
-  // sv_status(search_api / describe_api)：官方 API 文档查询，纯读取。
-  query: "sv_status(search_api)：回显查询串 -> data",
-  results: "sv_status(search_api) -> data",
-  total: "sv_status(search_api) -> data",
-  name: "sv_status(describe_api) -> data",
-  description: "sv_status(describe_api) -> data",
-  extends: "sv_status(describe_api) -> data",
-  members: "sv_status(describe_api) -> data",
-  methods: "sv_status(describe_api) -> data",
-  creatableTypes: "sv_status(describe_api) -> data",
-  source: "sv_status(describe_api) -> data",
+  // sv_maintenance：官方 API 文档查询，纯读取。
+  query: "sv_maintenance(search_api)：回显查询串 -> data",
+  results: "sv_maintenance(search_api) -> data",
+  total: "sv_maintenance(search_api) -> data",
+  name: "sv_maintenance(describe_api) -> data",
+  description: "sv_maintenance(describe_api) -> data",
+  extends: "sv_maintenance(describe_api) -> data",
+  members: "sv_maintenance(describe_api) -> data",
+  methods: "sv_maintenance(describe_api) -> data",
+  creatableTypes: "sv_maintenance(describe_api) -> data",
+  source: "sv_maintenance(describe_api) -> data",
 
   // sv_artifact(release)：幂等释放结果。计划 §10.8 的 data 是 {released}。
   released: "sv_artifact(release) -> data.released",
@@ -111,10 +111,6 @@ export const LEGACY_ROOT_FIELDS = Object.freeze({
   targetUuid: "mutation：与 target.groupUuid 重复",
   resolvedParameters: "mutation -> data",
   preflightMode: "mutation -> data",
-  steps: "sv_raw(run) -> data.steps",
-  exports: "sv_raw(run) -> data.exports",
-  completedSteps: "sv_raw(run) -> data",
-  handleOwnership: "sv_raw(run) -> data",
   timings: "全部服务：应当统一为契约字段 `timing`（单数）并只在 diagnostics 时返回",
   apply: "plan：交接信封 -> data.apply（§10.5 已如此规定）",
   detail: "根级 detail 违反 §10.2.1 的固定层级；移入 data.detail 或 error.detail",
@@ -133,20 +129,19 @@ export function classifyRootField(field: string): "contract" | "legacy" | "viola
 }
 
 /**
- * `status` 按契约恒存在，但下列 operation 目前直接透出宿主值或文档对象，根本没有
- * 信封。它们全部是纯读取，因此"缺 status"不会让模型误判写入结果——这也是为什么
- * 这些是最后迁移的一批。
+ * 下列 operation 直接透出宿主值或文档对象，没有事务信封。
+ * 维护 call 可以写入，不能从缺少 status 推断写入成功或已验证。
  *
  * 登记而不是忽略：这张表让「还欠几个」可数，B2 的信封迁移每完成一个就删一行。
  */
 export const STATUSLESS_OPERATIONS = Object.freeze({
   ping: "宿主 pong 标量；B2 包成 {status, data:{pong:true}}",
-  root: "sv_raw：宿主 root handle 图，直接透出；B2 按 §10.9 包成 data.handle/data.result",
-  call: "sv_raw：宿主返回值直接透出；同上",
-  index: "sv_raw：宿主字段值直接透出；同上",
-  free: "sv_raw：宿主释放计数直接透出；同上",
-  search_api: "sv_status：官方文档搜索结果 -> {status, data:{matches}}（§10.3）",
-  describe_api: "sv_status：官方 API 类描述 -> {status, data}（§10.3）",
+  root: "sv_maintenance：宿主 root handle 图，直接透出",
+  call: "sv_maintenance：宿主返回值直接透出，不是已验证事务",
+  index: "sv_maintenance：宿主字段值直接透出",
+  free: "sv_maintenance：宿主释放计数直接透出",
+  search_api: "sv_maintenance：官方文档搜索结果",
+  describe_api: "sv_maintenance：官方 API 类描述",
 });
 
 /**

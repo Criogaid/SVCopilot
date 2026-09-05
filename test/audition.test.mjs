@@ -891,3 +891,28 @@ test("sv_get_audition returns a well-formed response when the record is released
   assert.equal(observed.data.playbackStatus, "stopped");
   assert.ok(observed.warnings.some((warning) => warning.code === "AUDITION_RECORD_RELEASED"));
 });
+
+test("uncertain solo setter retains write-ahead recovery for explicit restore", async () => {
+  const model = createAuditionModel();
+  const service = createService(model);
+  const call = model.host.call;
+  let injected = false;
+  model.host.call = async (request) => {
+    const result = await call(request);
+    if (!injected && request.method === "setSolo" && request.args[0] === true) {
+      injected = true;
+      throw Object.assign(new Error("applied then timed out"), { code: "HOST_TIMEOUT" });
+    }
+    return result;
+  };
+  const started = await service.start({ fromBlick: 0, toBlick: Q, soloTrackIndices: [0] });
+  assert.equal(started.status, "outcome_unknown");
+  assert.deepEqual(model.solo, [true, true, false], "unknown write must not auto-compensate");
+  assert.deepEqual(started.data.recovery.mixerChanges, [
+    { trackIndex: 0, field: "solo", previousValue: false, setValue: true },
+  ]);
+  const restored = await service.restore({ recovery: started.data.recovery });
+  assert.equal(restored.status, "succeeded");
+  assert.equal(restored.ok, true);
+  assert.deepEqual(model.solo, [false, true, false]);
+});

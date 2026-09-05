@@ -50,7 +50,7 @@ const FACADES = [
   "sv_edit",
   "sv_audition",
   "sv_artifact",
-  "sv_raw",
+  "sv_maintenance",
   DESCRIBE_OPERATION_TOOL,
 ];
 
@@ -467,10 +467,9 @@ async function runWalkthrough(client) {
       pollIntervalMs: 100,
     })
   );
-  // audition 未启动，因此"没有进行中的对比"是正确答案而不是错误。这一步验的是
-  // 只读状态查询可达且不写宿主。
-  readOnly.get_audition_compare = structured(
-    await facadeCall(client, "sv_get_audition_compare", { id: "aud_none" })
+  // 未启动试听时，查询只验证可达性并返回 UNKNOWN_AUDITION。
+  readOnly.get_audition = structured(
+    await facadeCall(client, "sv_get_audition", { auditionId: "aud_none" })
   );
   step(11, "analyze / wait / audition-state read-only paths are reachable", {
     paths: Object.fromEntries(
@@ -546,7 +545,7 @@ async function runWalkthrough(client) {
 
   // ---- §15.15 one bounded error per facade ----
   const errorProbes = {
-    sv_status: ["sv_search_api", {}],
+    sv_status: ["sv_doctor", { bogusField: true }],
     sv_read: ["sv_snapshot_range", { scope: { kind: "range" }, bogusField: true }],
     sv_plan: ["sv_plan_expression", { contextId: "c_missing", gestures: [] }],
     sv_edit: [
@@ -559,7 +558,7 @@ async function runWalkthrough(client) {
     ],
     sv_audition: ["sv_stop_audition", { id: "aud_missing" }],
     sv_artifact: ["sv_release_artifact", { artifactId: "a_missing" }],
-    sv_raw: ["sv_call", { handle: 999999, method: "getFileName", args: [] }],
+    sv_maintenance: ["sv_call", { handle: 999999, method: "getFileName", args: [] }],
   };
   const facadeErrors = {};
   for (const [facade, [tool, args]] of Object.entries(errorProbes)) {
@@ -632,7 +631,7 @@ async function runWalkthrough(client) {
 }
 
 // 定位 fixture：第一个 ≥REQUIRED_NOTES 的人声组，并记录是否存在第二个人声组
-// （harmony 需要一个独立目标）。全程只用 sv_raw 读取，不写宿主。
+// （harmony 需要一个独立目标）。全程只用 sv_maintenance 读取，不写宿主。
 async function locateFixture(client) {
   const roots = structured(await facadeCall(client, "sv_root", {}));
   const project = roots.project?.__handle__ ?? roots.data?.project?.__handle__;

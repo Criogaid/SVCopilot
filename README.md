@@ -101,7 +101,7 @@ npm install
 - “检查歌词、节奏和音高，告诉我最明显的问题。”
 - “让这段演唱自然一点，幅度保守，先给 dry-run。”
 - “给长音加轻微颤音，短音不要加，先预演。”
-- “比较修改前后两条轨道，让我自己听 A/B。”
+- “播放这段让我试听，结束后恢复播放位置和临时独奏。”
 - “我确认方案，提交修改。”
 
 不确定怎么描述时，只要说清楚三件事：改哪一段、想要什么感觉、是否允许写入。
@@ -113,6 +113,18 @@ npm install
 - 一次高层修改通常只占一个用户 Undo，发现不满意可以撤销。
 - 不要自动重试 `outcome_unknown`、`partial` 或恢复失败。出现这些状态时先停止，让 AI 重新读取工程并确认实际结果。
 - AI 可以控制试听，但听不到声音。自然度、咬字、音色和情绪必须由你自己听。
+
+## 开发与维护
+
+日常音乐编辑使用 `sv_read`、`sv_plan`、`sv_edit`；和声目标可用 `sv_edit` 的 `clone_track` 从现有模板准备。基本试听保留 `sv_audition` 的 `start/get/stop/restore`，自动 A/B 编排已移除。
+
+`sv_maintenance` 集中官方 API 的 `search_api/describe_api/root/call/index/free`，参数仍由 `sv_describe` 发现。它在工具目录中可见，是明确的开发维护边界，不是权限隔离或另一套运行模式。原 `sv_raw` 与 `run` 工作流已移除，没有兼容别名。
+
+例如先以 `sv_maintenance` 调用 `{"operation":"search_api","arguments":{"query":"getFileName"}}`，再查 `describe_api` 的 `{"class":"Project","method":"getFileName"}`；`root` 返回的完整带 epoch 句柄可传给 `call`，用完通过 `free` 释放。保持宿主原生索引和参数类型，重连后重新获取句柄。
+
+原始 `call` 可以写入，但不提供音乐事务的 dry-run、Undo 分组、读回验证、回滚或 Context 自动失效保证。不要自动重试不确定的写入；任何原始写入或不确定结果后重新捕获 Context，不能继续使用旧快照。
+
+MCP 曲线请求的比例定位统一写为 `{"position":"ratio","ratio":0.5}`；旧 `{"position":{"ratio":0.5}}` 写法不再自动转换，会在调用编辑器前返回 `INVALID_ARGUMENTS`。以 `sv_describe` 返回的完整 schema 为准。
 
 ## 常见问题
 

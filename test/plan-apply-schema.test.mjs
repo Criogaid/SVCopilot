@@ -16,10 +16,6 @@ import {
   AUDITION_START_REQUEST_POLICY,
 } from "../server/dist/domains/audition/audition.js";
 import {
-  AUDITION_COMPARE_REQUEST_POLICY,
-  AUDITION_COMPARE_VARIANT_LABELS,
-} from "../server/dist/domains/audition/audition-compare.js";
-import {
   BAKE_COMPUTED_PITCH_REQUEST_POLICY,
   BAKE_PITCH_DELTA_HANDLINGS,
   BAKE_STRATEGIES,
@@ -140,15 +136,6 @@ import {
   STYLE_PROFILE_LABEL_POLICY,
 } from "../server/dist/domains/analysis/style-profile.js";
 import { VOCAL_CONTEXT_BUDGET_POLICY } from "../server/dist/context/vocal-context.js";
-import {
-  MAX_WORKFLOW_STEPS,
-  WORKFLOW_EXPECTATION_OPERATORS,
-  WORKFLOW_MODES,
-  WORKFLOW_RESULT_FORMATS,
-  WORKFLOW_STEP_OPERATIONS,
-  WORKFLOW_TIMEOUT_POLICY,
-  WORKFLOW_UNDO_BOUNDARIES,
-} from "../server/dist/execution/workflow.js";
 
 // 跨层契约回归：规划器产出的 planRef 请求和 Artifact 内封存的 mutationRequest
 // 都必须能通过真实 MCP 服务器对下游工具公布的 inputSchema——
@@ -690,99 +677,6 @@ test("pitch-technique candidate limits have one runtime and schema owner", async
   }
 });
 
-test("audition-compare request policy owns runtime bounds and served schema", async () => {
-  const expectedPolicy = {
-    variantCount: 2,
-    maxVariantTracks: 32,
-    order: { minimumItems: 2, maximumItems: 8 },
-    repeats: { minimum: 1, maximum: 4, default: 1 },
-    gapMs: { minimum: 0, maximum: 5000, default: 400 },
-    estimatedDurationMs: { minimum: 100, maximum: 600000, default: 8000 },
-    autoRestore: { const: true, default: true },
-    stopToleranceMs: { minimum: 0, maximum: 2000, default: 100 },
-  };
-  assert.deepEqual(AUDITION_COMPARE_REQUEST_POLICY, expectedPolicy);
-  assert.equal(
-    AUDITION_COMPARE_REQUEST_POLICY.stopToleranceMs,
-    AUDITION_START_REQUEST_POLICY.stopToleranceMs
-  );
-  assert.deepEqual(AUDITION_COMPARE_VARIANT_LABELS, ["a", "b"]);
-
-  const schemas = await fetchServedSchemas(["sv_audition_compare"]);
-  const properties = schemas.sv_audition_compare.properties;
-  assert.equal(properties.variants.minItems, expectedPolicy.variantCount);
-  assert.equal(properties.variants.maxItems, expectedPolicy.variantCount);
-  assert.deepEqual(properties.variants.items.properties.label.enum, ["a", "b"]);
-  assert.equal(
-    properties.variants.items.properties.soloTrackIndices.maxItems,
-    expectedPolicy.maxVariantTracks
-  );
-  assert.equal(properties.order.minItems, expectedPolicy.order.minimumItems);
-  assert.equal(properties.order.maxItems, expectedPolicy.order.maximumItems);
-  assert.deepEqual(properties.order.items.enum, ["a", "b"]);
-  for (const [name, policy] of Object.entries({
-    repeats: expectedPolicy.repeats,
-    gapMs: expectedPolicy.gapMs,
-    estimatedDurationMs: expectedPolicy.estimatedDurationMs,
-    stopToleranceMs: expectedPolicy.stopToleranceMs,
-  })) {
-    assert.deepEqual(properties[name], {
-      type: "integer",
-      ...policy,
-      description: properties[name].description,
-    });
-  }
-  assert.deepEqual(
-    { const: properties.autoRestore.const, default: properties.autoRestore.default },
-    expectedPolicy.autoRestore
-  );
-
-  const registrySource = readFileSync(toolRegistrySource, "utf8");
-  const serviceSource = readFileSync(
-    path.resolve(testDir, "..", "server", "src", "domains/audition/audition-compare.ts"),
-    "utf8"
-  );
-  const toolSource = registrySource.slice(
-    registrySource.indexOf('name: "sv_audition_compare"'),
-    registrySource.indexOf('name: "sv_get_audition_compare"')
-  );
-  for (const property of ["repeats", "gapMs", "estimatedDurationMs", "autoRestore", "stopToleranceMs"]) {
-    assert.match(
-      toolSource,
-      new RegExp(`\\.\\.\\.AUDITION_COMPARE_REQUEST_POLICY\\.${property}`)
-    );
-  }
-  assert.match(toolSource, /enum: AUDITION_COMPARE_VARIANT_LABELS/);
-
-  const normalizerSource = serviceSource.slice(
-    serviceSource.indexOf("function normalizeCompareRequest"),
-    serviceSource.indexOf("function failureResult")
-  );
-  for (const property of [
-    "variantCount",
-    "order",
-    "repeats",
-    "gapMs",
-    "estimatedDurationMs",
-    "autoRestore",
-    "stopToleranceMs",
-  ]) {
-    assert.match(
-      normalizerSource,
-      new RegExp(`AUDITION_COMPARE_REQUEST_POLICY\\.${property}`)
-    );
-  }
-  assert.equal(
-    normalizerSource.match(/AUDITION_COMPARE_REQUEST_POLICY\.maxVariantTracks/g)?.length,
-    2
-  );
-  assert.match(
-    serviceSource,
-    /stopToleranceMs: AUDITION_START_REQUEST_POLICY\.stopToleranceMs/
-  );
-  assert.match(normalizerSource, /AUDITION_COMPARE_VARIANT_LABELS\.includes/);
-  assert.doesNotMatch(serviceSource, /\b(?:MAX_VARIANT_TRACKS|DEFAULT_GAP_MS)\b/);
-});
 
 test("lyric alignment text length has one runtime and schema owner", async () => {
   assert.equal(MAX_LYRIC_TEXT_LENGTH, 2000);
@@ -878,16 +772,16 @@ test("dense codec vocabularies and limits own runtime validation and served sche
   assert.doesNotMatch(serviceSource, /\b(?:MAX_COLUMNS|MAX_ROWS|MAX_CELLS)\b/);
 });
 
-test("served optional context IDs distinguish processing targets from legacy lyric fallback", async () => {
+test("served lyric assignment requires explicit context while processing permits a direct group", async () => {
   const schemas = await fetchServedSchemas([
     "sv_wait_for_processing",
-    "sv_set_lyrics",
+    "sv_patch_notes",
   ]);
   assert.deepEqual(schemas.sv_wait_for_processing.properties.contextId, {
     type: "string",
     minLength: 1,
   });
-  assert.deepEqual(schemas.sv_set_lyrics.properties.contextId, { type: "string" });
+  assert.deepEqual(schemas.sv_patch_notes.properties.contextId, { type: "string", minLength: 1 });
 
   const validateWait = compile(schemas.sv_wait_for_processing);
   assert.equal(validateWait({ contextId: "" }), false);
@@ -897,12 +791,11 @@ test("served optional context IDs distinguish processing targets from legacy lyr
     true,
     JSON.stringify(validateWait.errors)
   );
-  const validateLyrics = compile(schemas.sv_set_lyrics);
-  assert.equal(
-    validateLyrics({ contextId: "", lyrics: ["la"] }),
-    true,
-    JSON.stringify(validateLyrics.errors)
-  );
+  const validateLyrics = compile(schemas.sv_patch_notes);
+  const request = { action: "commit", lyrics: { lyrics: ["la"] } };
+  assert.equal(validateLyrics(request), false);
+  assert.equal(validateLyrics({ ...request, contextId: "" }), false);
+  assert.equal(validateLyrics({ ...request, contextId: "ctx_test" }), true, JSON.stringify(validateLyrics.errors));
 });
 
 test("served occurrence ordinals enforce non-negative safe-integer bounds", async () => {
@@ -1322,19 +1215,16 @@ test("pitch gesture request policy owns runtime validation, defaults, and served
 
 test("served request cardinalities use their service runtime owners", async () => {
   const schemas = await fetchServedSchemas([
-    "sv_run",
     "sv_patch_notes",
     "sv_restructure_notes",
     "sv_style_profile",
     "sv_set_selection",
   ]);
 
-  assert.equal(MAX_WORKFLOW_STEPS, 128);
   assert.equal(MAX_PATCHES, 200);
   assert.equal(MAX_OPERATIONS, 64);
   assert.equal(MAX_STYLE_PROFILE_TARGETS, 8);
   assert.equal(MAX_SELECTION_NOTE_IDS, 200);
-  assert.equal(schemas.sv_run.properties.steps.maxItems, 128);
   assert.equal(schemas.sv_patch_notes.properties.patches.maxItems, 200);
   assert.equal(schemas.sv_restructure_notes.properties.operations.maxItems, 64);
   assert.equal(schemas.sv_style_profile.properties.targets.maxItems, 8);
@@ -1343,7 +1233,6 @@ test("served request cardinalities use their service runtime owners", async () =
 
   const registrySource = readFileSync(toolRegistrySource, "utf8");
   for (const pattern of [
-    /steps:\s*\{\s*type: "array",\s*minItems: 1,\s*maxItems: MAX_WORKFLOW_STEPS/,
     /patches:\s*\{\s*type: "array",\s*minItems: 1,\s*maxItems: MAX_PATCHES/,
     /targets:\s*\{\s*type: "array",\s*minItems: 1,\s*maxItems: MAX_STYLE_PROFILE_TARGETS/,
     /operations:\s*\{\s*type: "array",\s*minItems: 1,\s*maxItems: MAX_OPERATIONS/,
@@ -1354,8 +1243,7 @@ test("served request cardinalities use their service runtime owners", async () =
   }
 
   const runtimeOwners = [
-    ["execution/workflow.ts", /request\.steps\.length > MAX_WORKFLOW_STEPS/],
-    ["domains/notes/note-patch.ts", /request\.patches\.length > MAX_PATCHES/],
+    ["domains/notes/note-patch.ts", /requestedPatches\.length > MAX_PATCHES/],
     ["domains/notes/note-structure.ts", /request\.operations\.length > MAX_OPERATIONS/],
     ["domains/analysis/style-profile.ts", /request\.targets\.length > MAX_STYLE_PROFILE_TARGETS/],
     ["context/selection.ts", /value\.length > MAX_SELECTION_NOTE_IDS/],
@@ -1717,7 +1605,6 @@ test("expectedNotes fingerprint semantics have one runtime owner", () => {
 test("served processing wait timings retain one public range", async () => {
   const schemas = await fetchServedSchemas([
     "sv_wait_for_processing",
-    "sv_set_lyrics",
     "sv_patch_notes",
     "sv_patch_pitch_controls",
     "sv_edit_phrase",
@@ -1744,7 +1631,6 @@ test("served processing wait timings retain one public range", async () => {
 
 test("processing wait timing has one runtime and schema owner", () => {
   const consumerFiles = [
-    "domains/lyrics/lyrics.ts",
     "domains/notes/note-patch.ts",
     "domains/notes/note-structure.ts",
     "domains/notes/phrase-edit.ts",
@@ -1763,7 +1649,7 @@ test("processing wait timing has one runtime and schema owner", () => {
   assert.deepEqual(offenders, []);
   assert.doesNotMatch(registrySource, timeoutLiteral);
   assert.doesNotMatch(registrySource, pollLiteral);
-  assert.equal(registrySource.match(/\.\.\.PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES/g)?.length, 6);
+  assert.equal(registrySource.match(/\.\.\.PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES/g)?.length, 5);
 });
 
 test("processing wait kinds have one runtime and schema owner", async () => {
@@ -1784,14 +1670,13 @@ test("processing wait kinds have one runtime and schema owner", async () => {
 
   const schemas = await fetchServedSchemas([
     "sv_wait_for_processing",
-    "sv_set_lyrics",
     "sv_patch_notes",
     "sv_patch_pitch_controls",
     "sv_edit_phrase",
     "sv_restructure_notes",
   ]);
   assert.deepEqual(schemas.sv_wait_for_processing.properties.kind.enum, PROCESSING_KINDS);
-  for (const name of ["sv_set_lyrics", "sv_patch_notes", "sv_edit_phrase", "sv_restructure_notes"]) {
+  for (const name of ["sv_patch_notes", "sv_edit_phrase", "sv_restructure_notes"]) {
     assert.deepEqual(schemas[name].properties.waitFor.enum, MUTATION_PROCESSING_WAIT_KINDS, name);
   }
   assert.deepEqual(
@@ -1808,7 +1693,7 @@ test("processing wait kinds have one runtime and schema owner", async () => {
   );
 
   const sourceDir = path.resolve(testDir, "..", "server", "src");
-  for (const file of ["domains/lyrics/lyrics.ts", "domains/notes/note-patch.ts", "domains/notes/note-structure.ts", "domains/notes/phrase-edit.ts"]) {
+  for (const file of ["domains/notes/note-patch.ts", "domains/notes/note-structure.ts", "domains/notes/phrase-edit.ts"]) {
     const source = readFileSync(path.join(sourceDir, file), "utf8");
     assert.match(source, /MUTATION_PROCESSING_WAIT_KINDS\.(?:includes|some)\(/, file);
     assert.doesNotMatch(source, /\["none", "phonemes", "computedAttributes"\]/, file);
@@ -1841,7 +1726,7 @@ test("processing wait kinds have one runtime and schema owner", async () => {
   const registrySource = readFileSync(toolRegistrySource, "utf8");
   assert.equal(registrySource.match(/enum: PROCESSING_KINDS/g)?.length, 1);
   assert.equal(registrySource.match(/enum: PROCESSING_WAIT_KINDS/g)?.length ?? 0, 0);
-  assert.equal(registrySource.match(/enum: MUTATION_PROCESSING_WAIT_KINDS/g)?.length, 4);
+  assert.equal(registrySource.match(/enum: MUTATION_PROCESSING_WAIT_KINDS/g)?.length, 3);
   assert.equal(registrySource.match(/enum: PITCH_CONTROL_WAIT_KINDS/g)?.length, 1);
   assert.doesNotMatch(registrySource, /\["none", "phonemes", "computedAttributes"(?:, "computedPitch")?\]/);
   assert.doesNotMatch(registrySource, /\["none", "computedPitch"\]/);
@@ -1947,7 +1832,7 @@ test("computed-pitch sampling fields and minimums have one runtime and schema ow
   }
   const waitToolSource = registrySource.slice(
     registrySource.indexOf('name: "sv_wait_for_processing"'),
-    registrySource.indexOf('name: "sv_set_lyrics"')
+    registrySource.indexOf('name: "sv_patch_notes"')
   );
   assert.match(waitToolSource, /expectedNotes:\s*{\s*type: "integer",\s*minimum: 0,/);
   assert.match(
@@ -1965,9 +1850,6 @@ test("served audition descriptions expose the terminal polling contract", async 
     "sv_get_audition",
     "sv_stop_audition",
     "sv_restore_audition",
-    "sv_audition_compare",
-    "sv_get_audition_compare",
-    "sv_stop_audition_compare",
   ]);
   for (const [toolName, operation] of Object.entries(served)) {
     assert.match(
@@ -1977,7 +1859,6 @@ test("served audition descriptions expose the terminal polling contract", async 
     );
   }
   assert.match(served.sv_get_audition.description, /stop polling/i);
-  assert.match(served.sv_get_audition_compare.description, /stop polling/i);
 });
 
 test("all nine occurrence-facing tools expose ordinal-only public schemas", async () => {
@@ -3237,84 +3118,6 @@ test("API search result limits have one runtime and schema owner", async () => {
   assert.equal(registrySource.match(/API_SEARCH_LIMIT_POLICY\.maximum/g)?.length, 1);
 });
 
-test("workflow modes and Undo boundaries have one runtime and schema owner", async () => {
-  assert.deepEqual(WORKFLOW_MODES, ["read", "write"]);
-  assert.deepEqual(WORKFLOW_STEP_OPERATIONS, ["call", "index"]);
-  assert.deepEqual(WORKFLOW_RESULT_FORMATS, ["legacy", "typed-v2"]);
-  assert.deepEqual(WORKFLOW_TIMEOUT_POLICY, {
-    minimum: 100,
-    maximum: 60_000,
-    default: 30_000,
-  });
-  assert.deepEqual(WORKFLOW_EXPECTATION_OPERATORS, [
-    "equals",
-    "notEquals",
-    "exists",
-    "nonEmpty",
-    "lengthEquals",
-    "everyNonEmptyString",
-    "coverageAtLeast",
-  ]);
-  assert.deepEqual(WORKFLOW_UNDO_BOUNDARIES, ["none", "before", "before-and-after"]);
-
-  const schemas = await fetchServedSchemas(["sv_run"]);
-  assert.deepEqual(schemas.sv_run.properties.mode.enum, WORKFLOW_MODES);
-  const stepSchema = schemas.sv_run.properties.steps.items;
-  assert.deepEqual(stepSchema.properties.op.enum, WORKFLOW_STEP_OPERATIONS);
-  assert.deepEqual(stepSchema.properties.resultFormat.enum, WORKFLOW_RESULT_FORMATS);
-  assert.deepEqual(schemas.sv_run.properties.timeoutMs, {
-    type: "integer",
-    minimum: WORKFLOW_TIMEOUT_POLICY.minimum,
-    maximum: WORKFLOW_TIMEOUT_POLICY.maximum,
-  });
-  assert.deepEqual(
-    stepSchema.properties.expect.properties.operator.enum,
-    WORKFLOW_EXPECTATION_OPERATORS
-  );
-  assert.deepEqual(
-    schemas.sv_run.properties.undoBoundary.enum,
-    WORKFLOW_UNDO_BOUNDARIES
-  );
-
-  const sourceDir = path.resolve(testDir, "..", "server", "src");
-  const serviceSource = readFileSync(path.join(sourceDir, "execution/workflow.ts"), "utf8");
-  assert.match(
-    serviceSource,
-    /WORKFLOW_MODES\.some\(\(candidate\) => candidate === rawMode\)/
-  );
-  assert.match(
-    serviceSource,
-    /WORKFLOW_STEP_OPERATIONS\.some\(\(candidate\) => candidate === rawStep\.op\)/
-  );
-  assert.match(
-    serviceSource,
-    /WORKFLOW_RESULT_FORMATS\.some\(\s*\(candidate\) => candidate === rawStep\.resultFormat/
-  );
-  assert.match(serviceSource, /WORKFLOW_TIMEOUT_POLICY\.minimum/);
-  assert.match(serviceSource, /WORKFLOW_TIMEOUT_POLICY\.maximum/);
-  assert.match(serviceSource, /WORKFLOW_TIMEOUT_POLICY\.default/);
-  assert.match(
-    serviceSource,
-    /WORKFLOW_EXPECTATION_OPERATORS\.some\(\(candidate\) => candidate === expectation\.operator\)/
-  );
-  assert.match(
-    serviceSource,
-    /WORKFLOW_UNDO_BOUNDARIES\.some\(\(candidate\) => candidate === request\.undoBoundary\)/
-  );
-  assert.equal(serviceSource.match(/\["read", "write"\]/g)?.length, 1);
-  assert.equal(serviceSource.match(/"none",\s*"before",\s*"before-and-after"/g)?.length, 1);
-
-  const registrySource = readFileSync(toolRegistrySource, "utf8");
-  assert.equal(registrySource.match(/enum: WORKFLOW_MODES/g)?.length, 1);
-  assert.equal(registrySource.match(/enum: WORKFLOW_STEP_OPERATIONS/g)?.length, 1);
-  assert.equal(registrySource.match(/enum: WORKFLOW_RESULT_FORMATS/g)?.length, 1);
-  assert.equal(registrySource.match(/WORKFLOW_TIMEOUT_POLICY\.minimum/g)?.length, 1);
-  assert.equal(registrySource.match(/WORKFLOW_TIMEOUT_POLICY\.maximum/g)?.length, 1);
-  assert.equal(registrySource.match(/enum: WORKFLOW_EXPECTATION_OPERATORS/g)?.length, 1);
-  assert.equal(registrySource.match(/enum: WORKFLOW_UNDO_BOUNDARIES/g)?.length, 1);
-  assert.doesNotMatch(registrySource, /\["read", "write"\]/);
-  assert.doesNotMatch(registrySource, /\["none", "before", "before-and-after"\]/);
-});
 
 test("transient intent and tail policy vocabularies have one runtime and schema owner", async () => {
   assert.deepEqual(TRANSIENT_INTENTS, ["overshoot", "preparation"]);
@@ -3568,7 +3371,7 @@ test("parameter-curve vocabularies have one runtime and schema owner", async () 
   const registrySource = readFileSync(toolRegistrySource, "utf8");
   assert.equal(registrySource.match(/enum: CURVE_COORDINATES/g)?.length, 1);
   assert.equal(registrySource.match(/enum: CURVE_EDIT_MODES/g)?.length, 2);
-  assert.equal(registrySource.match(/enum: CURVE_OFFSET_UNITS/g)?.length, 2);
+  assert.equal(registrySource.match(/enum: CURVE_OFFSET_UNITS/g)?.length, 1);
   assert.equal(registrySource.match(/enum: CURVE_RANGE_BOUNDARIES/g)?.length, 1);
   assert.equal(registrySource.match(/enum: NOTE_ANCHOR_POSITIONS/g)?.length, 1);
   assert.equal(registrySource.match(/enum: NOTE_GAP_POSITIONS/g)?.length, 1);
@@ -3729,4 +3532,87 @@ test("harmony key modes derive from the mode-to-scale runtime owner", async () =
   const registrySource = readFileSync(toolRegistrySource, "utf8");
   assert.equal(registrySource.match(/enum: HARMONY_KEY_MODES/g)?.length, 1);
   assert.doesNotMatch(registrySource, /\["major", "minor"\]/);
+});
+
+test("served lyric assignment is strict, bounded, and exclusive with patches and PlanRef", async () => {
+  const schemas = await fetchServedSchemas(["sv_patch_notes"]);
+  const schema = schemas.sv_patch_notes;
+  const validate = compile(schema);
+  const request = { contextId: "ctx_test", action: "commit", lyrics: { lyrics: ["la"], phonemes: [null], languageOverride: "english" }, requireNonEmptyPhonemes: true };
+  assert.equal(validate(request), true, JSON.stringify(validate.errors));
+  assert.equal(schema.properties.lyrics.properties.lyrics.maxItems, 2000);
+  assert.equal(schema.properties.lyrics.properties.phonemes.maxItems, 2000);
+  assert.equal(schema.properties.patches.maxItems, 200);
+  for (const invalid of [
+    { ...request, lyrics: ["la"] },
+    { ...request, lyrics: { lyrics: ["la"], extra: true } },
+    { ...request, lyrics: { lyrics: [1] } },
+    { ...request, lyrics: { lyrics: ["la"], phonemes: [1] } },
+    { ...request, lyrics: { lyrics: ["la"], languageOverride: null } },
+    { ...request, lyrics: { lyrics: Array(2001).fill("la") } },
+    { ...request, lyrics: { lyrics: ["la"], phonemes: Array(2001).fill(null) } },
+    { ...request, patches: [{ note: 0, set: { lyrics: "la" } }] },
+    { ...request, planRef: "a_EXAMPLEplanRef01" },
+    { ...request, requireNonEmptyPhonemes: 1 },
+    { ...request, action: undefined },
+    { ...request, extra: true },
+  ]) assert.equal(validate(invalid), false, JSON.stringify(invalid));
+  assert.equal(validate({ ...request, lyrics: { lyrics: Array(2000).fill("la") } }), true);
+});
+
+test("served curve contracts reject ambiguous identities, ranges and positions without removing musical forms", async () => {
+  const schemas = await fetchServedSchemas(["sv_get_parameter_curve", "sv_patch_parameter_curves", "sv_edit_phrase"]);
+  const target = { contextId: "ctx_curve", occurrence: 0 };
+  const range = { from: { rangeBoundary: "start" }, to: { rangeBoundary: "end" } };
+  const positions = [
+    { blick: 0 }, { musicalPosition: { bar: 2, beat: { numerator: 3, denominator: 2 } } },
+    { rangeBoundary: "start" }, { anchor: { note: 0, position: "center", offset: { unit: "beat", value: 0.25 } } },
+    { anchor: { note: 0, position: "ratio", ratio: 0.5 } },
+    { gap: { afterNote: 0, beforeNote: 1, position: "ratio", ratio: 0.25, offset: { unit: "quarter", value: 0.5 } } },
+  ];
+  for (const [name, schema] of Object.entries(schemas)) {
+    const validate = compile(schema);
+    const read = name === "sv_get_parameter_curve";
+    const requestFor = (position) => read
+      ? { target, parameter: "vocalMode_Powerful", range: { from: position, to: { rangeBoundary: "end" } } }
+      : { target, action: "dry_run", curves: [{ parameter: "vocalMode_Powerful", mode: "replace", range, points: [{ ...position, value: 1 }] }] };
+    for (const position of positions) assertValid(validate, requestFor(position), `${name}: ${JSON.stringify(position)}`);
+    for (const position of [
+      {}, { blick: 0, rangeBoundary: "start" }, { blick: 0, value: 0 },
+      { anchor: { note: 0, position: "center", ratio: 0.5 } },
+      { anchor: { note: 0, position: "ratio" } },
+      { gap: { afterNote: 0, beforeNote: 1, position: "start", ratio: 0 } },
+      { musicalPosition: { bar: 1, seconds: 0 } },
+    ]) {
+      if (!read && Object.hasOwn(position, "value")) continue;
+      assert.equal(validate(requestFor(position)), false, `${name}: ${JSON.stringify(position)}`);
+    }
+    for (const invalidRange of [
+      { ...range, coordinate: "local" }, { ...range, fromBlick: 0 }, { ...range, toBlick: Q },
+      { fromBlick: 0 }, { from: { blick: 0 } },
+    ]) {
+      const request = requestFor({ blick: 0 });
+      if (read) request.range = invalidRange;
+      else request.curves[0].range = invalidRange;
+      assert.equal(validate(request), false, `${name}: ${JSON.stringify(invalidRange)}`);
+    }
+    if (!read) {
+      for (const mode of ["add", "scale"]) {
+        assertValid(validate, { target, action: "commit", curves: [
+          { parameter: "vocalMode_Powerful", mode, range: { fromBlick: 0, toBlick: Q, coordinate: "absolute" }, amount: 1 },
+        ] }, `${name}: ${mode}`);
+      }
+    }
+    if (name !== "sv_edit_phrase") {
+      const request = requestFor({ blick: 0 });
+      assertValid(validate, { ...request, target: { trackIndex: 0, groupIndex: 0 } }, `${name}: native target`);
+      for (const invalidTarget of [
+        { ...target, trackIndex: 0 }, { ...target, groupIndex: 0 },
+        { trackIndex: 0, groupIndex: 0, contextId: "ctx" },
+        { trackIndex: 0, groupIndex: 0, occurrence: 0 }, { contextId: "ctx" }, { trackIndex: 0 },
+      ]) {
+        assert.equal(validate({ ...request, target: invalidTarget }), false, `${name}: ${JSON.stringify(invalidTarget)}`);
+      }
+    }
+  }
 });

@@ -1909,6 +1909,7 @@ function sealPlanResponse({ input, loaded, ir, compiled, warnings, artifactStore
         stored: loaded.stored,
         occurrence: loaded.occurrence,
         noteIndexes: expectedNotes.map((note) => note.indexInGroup),
+        tempoDependent: true,
       },
     });
     Object.assign(sealed.payload, {

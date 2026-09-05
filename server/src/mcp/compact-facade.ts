@@ -54,13 +54,13 @@ export const MAX_DESCRIBE_BYTES = 16 * 1024;
 const DESCRIBE_ENVELOPE_RESERVE_BYTES = 1024;
 
 const FACADE_DESCRIPTIONS: Record<FacadeGroup, string> = {
-  status: "Health check and official Synthesizer V API documentation lookup.",
-  read: "Read project, range, curve, voice, and analysis data. Never mutates the project.",
+  status: "Connection health and installation diagnostics.",
+  read: "Read project, range, curve or voice. Diagnose with analyze_vocal_context and requested include sections; specialists are on demand. Never mutates the project.",
   plan: "Compute an in-memory plan and return an apply envelope. Never mutates the project.",
   edit: "Commit a verified mutation to the project or editor state.",
-  audition: "Non-blocking human playback control and A/B comparison.",
+  audition: "Non-blocking human playback with stop and recovery.",
   artifact: "Read or release an immutable artifact lease.",
-  raw: "Escape hatch for official SV2 API surface the high-level tools do not cover yet. Host-native indexing and semantics; integer handles.",
+  maintenance: "Development/maintenance only: official API lookup and raw host calls, not verified music transactions. Never retry uncertain writes; recapture after raw writes. Free returned handles.",
 };
 
 /**
@@ -86,7 +86,7 @@ export function createCompactFacade(tools: ToolDefinition[]) {
     const names = groupOperations.map((operation) => operation.operation).sort();
     facadeTools.push({
       name: `sv_${group}`,
-      description: `${FACADE_DESCRIPTIONS[group]} Read ${DESCRIBE_OPERATION_TOOL} for one operation's exact arguments schema before calling it.`,
+      description: `${FACADE_DESCRIPTIONS[group]} Discover unknown schemas with ${DESCRIBE_OPERATION_TOOL}; reuse unchanged schemaHash.`,
       inputSchema: {
         type: "object",
         additionalProperties: false,
@@ -94,7 +94,7 @@ export function createCompactFacade(tools: ToolDefinition[]) {
           operation: { enum: names },
           arguments: {
             type: "object",
-            description: `Arguments for the chosen operation, validated against the same schema the direct tool uses. Get it from ${DESCRIBE_OPERATION_TOOL}.`,
+            description: `Exact operation arguments from ${DESCRIBE_OPERATION_TOOL}.`,
           },
         },
         required: ["operation"],
@@ -128,17 +128,7 @@ export function createCompactFacade(tools: ToolDefinition[]) {
   function resolveOperation(facadeTool: string, operation: string): OperationEntry {
     const entry = operations.get(operation);
     if (!entry) {
-      const error = codedError(
-        `unknown operation "${operation}"; call ${DESCRIBE_OPERATION_TOOL} or read svcopilot://operations`
-      );
-      // 给出该 facade 自己接受的清单，而不是全部 operation：模型需要的是下一步能打什么。
-      const facadeOperations = [...facades.entries()].find(
-        ([group]) => `sv_${group}` === facadeTool
-      )?.[1];
-      error.details = {
-        facadeOperations: (facadeOperations ?? []).map((candidate) => candidate.operation).sort(),
-      };
-      throw error;
+      throw codedError("unknown operation", { remedy: "Read svcopilot://operations and use an operation from the requested facade." });
     }
     // operation 存在但属于另一个 facade 分组时不静默转发：分组本身携带
     // read-only / destructive 语义，跨组调用会让 annotations 变成谎言。
@@ -159,9 +149,7 @@ export function createCompactFacade(tools: ToolDefinition[]) {
       seen.add(name);
       const entry = operations.get(name);
       if (!entry) {
-        const error = codedError(`unknown operation "${name}"`);
-        error.details = { availableOperations: [...operations.keys()].sort() };
-        throw error;
+        throw codedError("unknown operation", { remedy: "Read svcopilot://operations, then call sv_describe with an exact operation name." });
       }
       resolved.push({
         operation: entry.operation,

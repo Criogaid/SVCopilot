@@ -114,7 +114,7 @@ export class PlanExecutionLedger {
     { ownerInstanceId = null }: { ownerInstanceId?: OwnerInstanceId } = {}
   ): LedgerEntry {
     const entry = this._require(planRef, ownerInstanceId);
-    if (TERMINAL_STATES.has(entry.state)) {
+    if (TERMINAL_STATES.has(entry.state) || entry.state === "committing") {
       throw codedError(
         "PLAN_ALREADY_EXECUTED",
         `planRef is ${entry.state}; re-snapshot and re-plan instead of reusing it`

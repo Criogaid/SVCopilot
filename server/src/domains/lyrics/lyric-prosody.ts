@@ -1,3 +1,4 @@
+import { artifactReference, type ArtifactStore } from "../../artifacts/artifact-store.js";
 import {
   classifyCharacter,
   countEnglishSyllables,
@@ -146,16 +147,22 @@ type ProsodyTimings = ReturnType<ServiceTiming["finish"]>;
 interface ProsodyServiceOptions {
   store?: SnapshotStore;
   now?: () => number;
+  artifactStore?: ArtifactStore | null;
+  sessionId?: string | null;
 }
 
 export class LyricProsodyService {
   readonly store: SnapshotStore;
   readonly now: () => number;
 
-  constructor({ store, now = () => Date.now() }: ProsodyServiceOptions = {}) {
+  readonly artifactStore: ArtifactStore | null;
+  readonly sessionId: string | null;
+  constructor({ store, now = () => Date.now(), artifactStore = null, sessionId = null }: ProsodyServiceOptions = {}) {
     if (!store) throw new Error("LyricProsodyService requires the shared SnapshotStore");
     this.store = store;
     this.now = now;
+    this.artifactStore = artifactStore;
+    this.sessionId = sessionId;
   }
 
   async validate(request: unknown = {}) {
@@ -170,7 +177,20 @@ export class LyricProsodyService {
     const { issues, coverage } = await timer.measure("checkMs", async () =>
       runChecks(loaded, input, warnings)
     );
-    return buildValidateResponse(loaded, input, issues, coverage, warnings, timer.finish());
+    const response = buildValidateResponse(loaded, input, issues, coverage, warnings, timer.finish());
+    let artifactRef;
+    if (issues.length > REPRESENTATIVE_LIST_MAX_ITEMS) {
+      try {
+        if (!this.artifactStore || !this.sessionId) throw new Error("Analysis detail storage is not configured");
+        artifactRef = artifactReference(this.artifactStore.seal({
+          kind: "lyric-prosody", schemaVersion: "1", sessionId: this.sessionId,
+          payload: { ...response, issues, issuesTruncated: false, warnings: warnings.filter((warning) => warning.code !== "ISSUES_TRUNCATED") },
+        }));
+      } catch {
+        warnings.push({ code: "ANALYSIS_DETAIL_UNAVAILABLE", message: "Full prosody issues could not be retained; only representative items are available. Narrow the captured range for complete evidence." });
+      }
+    }
+    return { ...response, ...(artifactRef ? { artifactRef } : {}) };
   }
 }
 
@@ -744,7 +764,7 @@ function buildValidateResponse(
   if (issues.length > cap) {
     warnings.push({
       code: "ISSUES_TRUNCATED",
-      message: `issues reports the first ${cap} of ${issues.length} findings (sorted by severity, then start time); read the full list from the sealed detail artifact.`,
+      message: `issues reports the first ${cap} of ${issues.length} findings (sorted by severity, then start time); full items require artifactRef.`,
     });
   }
   return {

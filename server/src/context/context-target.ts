@@ -77,7 +77,7 @@ export async function resolveContextTarget(
     if (!acceptRange) {
       throw codedError(
         "INVALID_CONTEXT",
-        "sv_set_lyrics only accepts group or selection contexts from sv_snapshot; for range contexts use sv_patch_notes for per-note lyrics or sv_edit_phrase for atomic phrase edits"
+        "this operation requires a group or selection context; range contexts are not accepted"
       );
     }
     return resolveRangeContextTarget(host, source as ScopeSource, {
@@ -165,6 +165,9 @@ export async function resolveContextTarget(
       notes,
       fingerprints,
       contextKind: stored.context.kind,
+      targetGroupUuid: expectedGroupUuid as string | null,
+      trackIndex: stored.context.trackIndex as number,
+      groupIndex: stored.context.groupIndex as number,
       groupNoteCount: contextGroupNoteCount(stored, fingerprints.length),
       bulkStats,
     };
@@ -291,6 +294,9 @@ async function resolveRangeContextTarget(
       fingerprints,
       contextKind: "range",
       occurrence,
+      targetGroupUuid: occurrence.targetGroupUuid,
+      trackIndex: occurrence.trackIndex,
+      groupIndex: occurrence.groupIndex,
       mutationScope,
       positionByIndexInGroup,
       contextPositionByIndexInGroup,

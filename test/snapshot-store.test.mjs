@@ -1,3 +1,4 @@
+import test from "node:test";
 // SnapshotStore 生命周期与配额回归（计划 §13.7）。
 // TTL 延长到 30 分钟必须与字节配额同一提交落地，否则 64 个 373-note Context
 // 可以长期共存，把 TTL 收益换成无界驻留内存。
@@ -230,3 +231,26 @@ function rangeContext(noteCount) {
 }
 
 console.log("snapshot-store.test.mjs passed");
+
+test("group invalidation matches shared UUIDs and reference positions without evicting unrelated epochs or groups", () => {
+  const store = new SnapshotStore();
+  const target = { targetGroupUuid: "g1", trackIndex: 0, groupIndex: 0 };
+  const createRange = (occurrences, epoch = 1) => store.create({ epoch, context: { kind: "range", occurrences } });
+  const related = [
+    createRange([target]),
+    createRange([{ ...target, trackIndex: 9 }]),
+    createRange([{ ...target, targetGroupUuid: "old-target" }]),
+    createRange([{ targetGroupUuid: "g2", trackIndex: 2, groupIndex: 0 }, target]),
+    store.create({ epoch: 1, context: { kind: "selection", trackIndex: 8, groupIndex: 0 }, baseData: { group: { uuid: "g1" } } }),
+    store.create({ epoch: 1, context: { kind: "group", trackIndex: 7, groupIndex: 0 }, baseData: { tracks: [{ groups: [{ uuid: "g1" }] }] } }),
+    store.create({ epoch: 1, context: { kind: "project" } }),
+  ];
+  const unrelated = [
+    createRange([{ targetGroupUuid: "g2", trackIndex: 2, groupIndex: 0 }]),
+    createRange([target], 2),
+  ];
+  store.invalidateGroup(1, target);
+  for (const entry of related) assert.strictEqual(store.reasonFor(entry.contextId), "invalidated_by_mutation");
+  for (const entry of unrelated) assert.strictEqual(store.get(entry.contextId), entry);
+  assert.strictEqual(store.accountedBytes, unrelated.reduce((sum, entry) => sum + entry.accountedBytes, 0));
+});

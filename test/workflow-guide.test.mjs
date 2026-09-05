@@ -34,6 +34,7 @@ const serverScript = path.resolve(testDir, "..", "server", "dist", "index.js");
 const REQUIRED_RECIPES = [
   "inspect_project",
   "analyze_vocal_phrase",
+  "assign_captured_lyrics",
   "align_and_commit_lyrics",
   "plan_and_commit_expression",
   "plan_and_commit_pitch",
@@ -224,24 +225,16 @@ test("the guide covers the required recipes and never invents host capabilities"
   assert.doesNotMatch(handoffRules, /applyRequests|patchRequest|restructureRequest|deprecated/i);
 });
 
-test("the audition recipe offers A/B without promising an undoable temporary edit", () => {
+test("audition guide keeps the basic playback and recovery lifecycle without A/B", () => {
   const { recipe } = musicWorkflowGuideRecipe("audition_for_human", "0.8.0");
-  const compare = recipe.steps.find((step) => step.operation === "compare");
-  assert.ok(compare, "the guide must show the A/B comparison");
-  const rules = compare.readingRules.join(" ");
-  assert.match(rules, /fully stopped and restored BEFORE variant B starts/i);
-  assert.match(rules, /NEVER applies a temporary edit/i);
-  assert.match(rules, /no Undo call/i);
-  assert.match(rules, /creates no project-content Undo record/i);
-  assert.match(rules, /Never state a preference yourself/i);
-
-  // 全局人类门也必须写明这条边界，而不是只藏在一个 recipe 里。
+  assert.deepEqual(recipe.steps.map((step) => step.operation), ["start", "get", "stop"]);
+  assert.equal(recipe.recoveryPath.operation, "restore");
+  assert.match(recipe.steps[0].readingRules.join(" "), /recovery payload/);
+  assert.match(recipe.steps[2].readingRules.join(" "), /user changes are left alone/);
+  assert.match(recipe.reportingRules.join(" "), /NEVER write or imply/);
   const index = musicWorkflowGuideIndex("0.8.0");
-  assert.ok(
-    index.globalRules.humanGates.some(
-      (line) => /sv_audition_compare/.test(line) && /cannot apply a temporary edit/i.test(line)
-    )
-  );
+  assert.doesNotMatch(JSON.stringify(index), /sv_run|sv_audition_compare/);
+  assert.match(index.toolSelection.preferHighLevel, /sv_maintenance/);
 });
 
 test("recipes that consume range data declare what the capture must include", () => {
@@ -297,9 +290,11 @@ test("the diagnosis recipe leads with the composite analyzer, not four separate 
     ["snapshot_range", "analyze_vocal_context"]
   );
   assert.equal(recipe.expectedCalls.min, 2);
-  assert.equal(recipe.expectedCalls.max, 6);
+  assert.equal(recipe.expectedCalls.max, 5);
 
   const composite = required[1];
+  assert.deepEqual(composite.arguments.arguments.include, ["phrase", "prosody", "computedPitch"]);
+  assert.ok(recipe.steps.every((step) => step.operation !== "compare_computed_pitch"));
   const rules = composite.readingRules.join(" ");
   assert.match(rules, /summary\.sectionStatus/);
   assert.match(rules, /one weak section does NOT invalidate the others/i);
@@ -428,29 +423,59 @@ test("the guide is served over MCP, stays under 60 KiB, and pages by recipe id",
   });
 });
 
-test("workflow schema resources share one sorted, readable registry", async () => {
+test("workflow schemas are discoverable through the SDK index and template without duplicate list entries", async (t) => {
   await withServer(async (client) => {
+    const bytes = (value) => Buffer.byteLength(JSON.stringify(value), "utf8");
     const listed = await client.listResources();
-    const listedTools = listed.resources
-      .map((resource) => resource.uri)
-      .filter((uri) => uri.startsWith("svcopilot://schemas/sv_"))
-      .map((uri) => uri.slice("svcopilot://schemas/".length));
-    assert.deepEqual(listedTools, WORKFLOW_SCHEMA_TOOLS);
-    assert.deepEqual(listedTools, [...listedTools].sort());
-    assert.equal(new Set(listedTools).size, listedTools.length);
-
-    const schemaIndex = parseResource(
-      await client.readResource({ uri: "svcopilot://schemas/music-workflow" })
-    );
-    assert.deepEqual(
-      schemaIndex.tools.map((entry) => entry.name),
-      WORKFLOW_SCHEMA_TOOLS
-    );
-
+    assert.equal(listed.resources.length, 7);
+    assert.ok(bytes(listed) < 2048, String(bytes(listed)));
+    assert.deepEqual(listed.resources.filter((resource) => resource.uri.startsWith("svcopilot://schemas/sv_")), []);
+    const templates = await client.listResourceTemplates();
+    const schemaTemplate = templates.resourceTemplates.find((entry) => entry.uriTemplate === "svcopilot://schemas/{tool}");
+    assert.ok(schemaTemplate);
+    const indexResponse = await client.readResource({ uri: "svcopilot://schemas/music-workflow" });
+    const schemaIndex = parseResource(indexResponse);
+    assert.equal(schemaIndex.uriTemplate, schemaTemplate.uriTemplate);
+    assert.deepEqual(schemaIndex.tools.map((entry) => entry.name), WORKFLOW_SCHEMA_TOOLS);
+    assert.equal(new Set(schemaIndex.tools.map((entry) => entry.name)).size, WORKFLOW_SCHEMA_TOOLS.length);
+    const catalog = parseResource(await client.readResource({ uri: "svcopilot://operations" }));
     for (const entry of schemaIndex.tools) {
-      const resource = parseResource(await client.readResource({ uri: entry.uri }));
+      const uri = schemaTemplate.uriTemplate.replace("{tool}", encodeURIComponent(entry.name));
+      assert.equal(uri, entry.uri);
+      const resource = parseResource(await client.readResource({ uri }));
+      const described = await client.callTool({ name: "sv_describe", arguments: { operations: [operationNameForTool(entry.name)] } });
+      const operation = described.structuredContent.data.operations[0];
+      const catalogEntry = catalog.facades.flatMap((facade) => facade.operations).find((item) => item.operation === operation.operation);
       assert.equal(resource.tool, entry.name);
       assert.equal(resource.schemaHash, entry.schemaHash);
+      assert.equal(resource.schemaHash, operation.schemaHash);
+      assert.equal(resource.schemaHash, catalogEntry.schemaHash);
+      assert.deepEqual(resource.inputSchema, operation.inputSchema);
     }
+    await assert.rejects(() => client.readResource({ uri: schemaTemplate.uriTemplate.replace("{tool}", "sv_not_a_tool") }), /Unsupported workflow schema/);
+    t.diagnostic(JSON.stringify({ resources: listed.resources.length, resourceListBytes: bytes(listed),
+      templateListBytes: bytes(templates), schemaIndexContentBytes: bytes(schemaIndex), schemaIndexEnvelopeBytes: bytes(indexResponse) }));
   });
+});
+
+test("direct lyric recipe uses the canonical writer and names intentional migration semantics", () => {
+  const { recipe } = musicWorkflowGuideRecipe("assign_captured_lyrics", "0.11.0");
+  const edit = recipe.steps[1];
+  assert.equal(edit.tool, "sv_edit");
+  assert.equal(edit.arguments.operation, "patch_notes");
+  assert.equal(edit.arguments.arguments.action, "commit");
+  assert.deepEqual(edit.arguments.arguments.lyrics.phonemes, [null, "m i"]);
+  const text = JSON.stringify(recipe);
+  for (const contract of [/2000/, /one Undo/, /explicit context/, /atomic:false/, /verified compensation/, /never retried/, /recapture/, /Truncated group/]) {
+    assert.match(text, contract);
+  }
+});
+
+test("curve guide separates sealed local transactions from retained direct musical intent", () => {
+  const { recipe } = musicWorkflowGuideRecipe("plan_and_commit_expression", "0.11.0");
+  const text = JSON.stringify(recipe);
+  for (const contract of [/local-BLICK/, /absolute planning evidence/, /expectedNotes/, /expectedTimeOffsetBlick/,
+    /note\/gap\/musical/, /replace\/add\/scale/, /vocalMode/, /exactly one target pair/, /INVALID_ARGUMENTS/]) {
+    assert.match(text, contract);
+  }
 });

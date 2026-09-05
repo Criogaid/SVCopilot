@@ -1,3 +1,7 @@
+import test from "node:test";
+import { registerMcpDispatch } from "../server/dist/mcp/dispatch.js";
+import { assertStatusEnvelope } from "../server/dist/contracts/result-status.js";
+import { ERROR_MAX_BYTES, REQUEST_MAX_BYTES } from "../server/dist/foundation/response-budget.js";
 import assert from "node:assert";
 import {
   encodeToolResult,
@@ -191,7 +195,7 @@ for (const details of [null, [], new Date(0), new Map([["a", 1]]), new Error("ne
   assert.deepStrictEqual(structured.data.detail, { artifact: "a_x", totalBytes: 9 });
 }
 
-// 没有信封的 operation（sv_raw 的 handle 图、官方文档查询）直接透出宿主值：
+// 没有信封的 operation（维护 handle 图、官方文档查询）直接透出宿主值：
 // 在那些形状上套用根信封的出现条件会删掉宿主自己的字段。
 {
   const structured = encodeToolResult({
@@ -203,3 +207,66 @@ for (const details of [null, [], new Date(0), new Map([["a", 1]]), new Error("ne
 }
 
 console.log("mcp-result-encoder.test.mjs passed");
+
+test("dispatch validation errors carry canonical effects within the error envelope budget", async () => {
+  let handler;
+  registerMcpDispatch({ setRequestHandler(_schema, callback) { handler = callback; } }, {}, () => ({}));
+  for (const key of [null, "x".repeat(9000), "\u0001".repeat(2000), "甲".repeat(3000)]) {
+    const request = { method: "tools/call", params: { name: "sv_artifact", arguments: {
+      operation: "read", arguments: {}, ...(key === null ? {} : { [key]: true }),
+    } } };
+    assert.ok(Buffer.byteLength(JSON.stringify(request)) <= REQUEST_MAX_BYTES);
+    const result = await handler(request);
+    assertStatusEnvelope(result.structuredContent);
+    assert.strictEqual(result.structuredContent.effects, "none");
+    assert.strictEqual(result.structuredContent.error.code, "INVALID_ARGUMENTS");
+    assert.ok(measureToolEnvelope(result).envelopeUtf8Bytes <= ERROR_MAX_BYTES);
+  }
+});
+
+test("error details cannot override identity and oversized diagnostics stay bounded", () => {
+  for (const text of ["x".repeat(10000), "\u0001".repeat(10000), "甲".repeat(10000)]) {
+    const result = encodeToolError("INVALID_ARGUMENTS", text, {
+      code: "FORGED", message: "forged", detail: text.repeat(3), path: text,
+    });
+    assertStatusEnvelope(result.structuredContent);
+    assert.strictEqual(result.structuredContent.error.code, "INVALID_ARGUMENTS");
+    assert.ok(result.structuredContent.error.message.startsWith(text.slice(0, 30)));
+    assert.ok(!result.structuredContent.error.message.includes("\ufffd"));
+    assert.ok(measureToolEnvelope(result).envelopeUtf8Bytes <= ERROR_MAX_BYTES);
+  }
+});
+
+test("maintenance uncertainty preserves identity and recovery within the final error budget", async () => {
+  for (const code of ["HOST_TIMEOUT", "HOST_DETACHED"]) {
+    for (const text of ["acknowledgement lost", "x".repeat(10000), "\u0001".repeat(10000), "甲".repeat(10000)]) {
+      let dispatch;
+      let attempts = 0;
+      registerMcpDispatch({ setRequestHandler(_schema, callback) { dispatch = callback; } }, {
+        hostSession: { call: async () => {
+          attempts += 1;
+          throw Object.assign(new Error(text), { code, details: {
+            code: "FORGED", message: "forged", status: "succeeded", effects: "none",
+            recovery: { retryAllowed: true }, detail: text,
+          } });
+        } },
+      }, () => ({}));
+      const result = await dispatch({ params: { name: "sv_maintenance", arguments: {
+        operation: "call", arguments: { method: "setLyrics", args: ["after"] },
+      } } });
+      assert.equal(attempts, 1);
+      assert.equal(result.isError, true);
+      assertStatusEnvelope(result.structuredContent);
+      const envelope = result.structuredContent;
+      assert.equal(envelope.status, "outcome_unknown");
+      assert.equal(envelope.effects, "unknown");
+      assert.equal(envelope.error.code, code);
+      assert.ok(envelope.error.message.startsWith(text.slice(0, 20)));
+      assert.equal(envelope.recovery.retryAllowed, false);
+      assert.match(envelope.recovery.message, /Do not retry.*Inspect host state.*recapture/);
+      assert.equal(envelope.error.truncated, text.length > 100 ? true : undefined);
+      assert.ok(!JSON.stringify(envelope).includes("\ufffd"));
+      assert.ok(measureToolEnvelope(result).envelopeUtf8Bytes <= ERROR_MAX_BYTES);
+    }
+  }
+});

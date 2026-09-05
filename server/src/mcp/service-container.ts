@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { HostSession } from "../host/protocol/host-session.js";
-import { AuditionCompareService } from "../domains/audition/audition-compare.js";
 import { AuditionService } from "../domains/audition/audition.js";
 import { BakeComputedPitchService } from "../domains/notes/bake-computed-pitch.js";
 import { ComputedPitchCompareService } from "../domains/pitch/computed-pitch-compare.js";
@@ -9,7 +8,6 @@ import { ExpressionPlanService } from "../domains/expression/expression-plan.js"
 import { HarmonyPlanService } from "../domains/harmony/harmony-plan.js";
 import { LyricAlignService } from "../domains/lyrics/lyric-align.js";
 import { LyricProsodyService } from "../domains/lyrics/lyric-prosody.js";
-import { LyricsService } from "../domains/lyrics/lyrics.js";
 import { RangeSnapshotService } from "../context/musical-range.js";
 import { NotePatchService } from "../domains/notes/note-patch.js";
 import { NoteStructureService } from "../domains/notes/note-structure.js";
@@ -27,7 +25,6 @@ import { SnapshotService } from "../context/snapshot.js";
 import { StyleProfileService } from "../domains/analysis/style-profile.js";
 import { PipeRelay } from "../host/protocol/transport-pipe.js";
 import { VoiceProfileService } from "../domains/voice/voice-profile.js";
-import { WorkflowExecutor } from "../execution/workflow.js";
 import { ArtifactStore } from "../artifacts/artifact-store.js";
 import { PlanExecutionLedger } from "../execution/plan-ledger.js";
 import { loadRuntimeHostProfiles, selectRuntimeHostProfile } from "../host/protocol/runtime-host-profile.js";
@@ -46,13 +43,11 @@ export function createServiceContainer(hostProfileDir: string) {
   const serverSessionId = `sess_${randomUUID()}`;
 
   const snapshotService = new SnapshotService(hostSession);
-  const workflowExecutor = new WorkflowExecutor(hostSession);
   // Plan 执行 ledger：同一个 planRef 至多 commit 一次（§4.3.1）。挂在 ArtifactStore 上，
   // 因为 seal 是"计划开始存在"的唯一时刻，登记放在别处就会漏掉某条封存路径。
   const planLedger = new PlanExecutionLedger();
   const artifactStore = new ArtifactStore({ planLedger });
   const processingService = new ProcessingService(hostSession, snapshotService);
-  const lyricsService = new LyricsService(hostSession, snapshotService);
   const notePatchService = new NotePatchService(hostSession, snapshotService, {
     artifactStore,
     sessionId: serverSessionId,
@@ -82,7 +77,6 @@ export function createServiceContainer(hostProfileDir: string) {
     pitchControlPatchService
   );
   const auditionService = new AuditionService(hostSession);
-  const auditionCompareService = new AuditionCompareService(auditionService);
   const voiceProfileService = new VoiceProfileService(hostSession);
   const phraseEditService = new PhraseEditService(hostSession, snapshotService);
   // 纯内存分析服务：与 range snapshot 共享同一 SnapshotStore，不访问宿主。
@@ -109,9 +103,9 @@ export function createServiceContainer(hostProfileDir: string) {
     artifactStore,
     sessionId: serverSessionId,
   });
-  const phraseAnalysisService = new PhraseAnalysisService({ store: snapshotService.store });
+  const phraseAnalysisService = new PhraseAnalysisService({ store: snapshotService.store, artifactStore, sessionId: serverSessionId });
   const styleProfileService = new StyleProfileService({ store: snapshotService.store });
-  const lyricProsodyService = new LyricProsodyService({ store: snapshotService.store });
+  const lyricProsodyService = new LyricProsodyService({ store: snapshotService.store, artifactStore, sessionId: serverSessionId });
   const quantizePlanService = new QuantizePlanService({
     store: snapshotService.store,
     artifactStore,
@@ -148,10 +142,8 @@ export function createServiceContainer(hostProfileDir: string) {
     runtimeHostProfiles,
     serverSessionId,
     snapshotService,
-    workflowExecutor,
     artifactStore,
     processingService,
-    lyricsService,
     notePatchService,
     rangeSnapshotService,
     parameterCurveService,
@@ -159,7 +151,6 @@ export function createServiceContainer(hostProfileDir: string) {
     pitchControlPatchService,
     bakeComputedPitchService,
     auditionService,
-    auditionCompareService,
     voiceProfileService,
     phraseEditService,
     computedPitchCompareService,

@@ -113,8 +113,8 @@ const GLOBAL_RULES = {
     "snapshotToken is a content hash, not a host revision. sinceToken still reads the host before answering no_change.",
   ],
   contextLifecycle: [
-    "A successful note, structure, lyric, or sv_edit_phrase write DELETES its contextId. Re-run sv_snapshot_range before any further edit or analysis.",
-    "A successful sv_patch_parameter_curves write does NOT delete the contextId, but positions may have drifted if a human edited notes; re-snapshot before analysis that must reflect the new state.",
+    "Note, structure, lyric, pitch-control, parameter-curve, and phrase writes invalidate related group/reference Contexts before the first setter, including sibling Contexts and project traversal Contexts. Voice-only phrase writes invalidate only the affected reference and project traversal Contexts.",
+    "Dry-run and no-change preserve Contexts. A write attempt invalidates them even after rollback or outcome_unknown; re-snapshot before further edits or analysis.",
     "Contexts also expire on their own TTL (see limits.snapshotContextTtlMs in svcopilot://capabilities) and on host reconnection (epoch change).",
     "On STALE_CONTEXT or UNKNOWN_CONTEXT: re-run sv_snapshot_range and re-run the planner with the same options. Never retry the old request and never reuse note indexes from the old context.",
   ],
@@ -148,7 +148,6 @@ const GLOBAL_RULES = {
   humanGates: [
     "Whether anything sounds good, better, or in tune to the ear is human_only. MCP has no audio input.",
     "Audition tools only organize playback for a person. Never claim an audition sounded correct.",
-    "sv_audition_compare plays two EXISTING versions (different track solos) back to back. It cannot apply a temporary edit for variant B, because the official API has no Undo call and such a write could not be taken back. To compare an edit, commit it to a duplicate track first.",
   ],
   capabilityBlocked: [
     "No audio render, export, or audio bytes exist in the official API. Track.setBounced only flags the Render Panel. Ask the human to render in the UI.",
@@ -268,10 +267,10 @@ const RECIPES: Recipe[] = [
     goal:
       "Establish key, phrasing, prosody problems, and objective pitch evidence for a phrase before proposing any edit.",
     requiredCapabilities: ["computedPitch"],
-    expectedCalls: { min: 2, max: 6 },
+    expectedCalls: { min: 2, max: 5 },
     humanGates: [],
     captureTemplate: captureTemplate(
-      ["notes", "tempoMap", "meterMap", "computedPitch", "processing", "automation"],
+      ["notes", "tempoMap", "meterMap", "computedPitch", "processing"],
       { computedPitchSampling: { frames: 320 } }
     ),
     steps: [
@@ -292,9 +291,8 @@ const RECIPES: Recipe[] = [
       {
         n: 2,
         tool: "sv_analyze_vocal_context",
-        purpose:
-          "One call returning phrase, prosody, style, and computed-pitch evidence together. Prefer this over calling the four analyzers separately — it is the same analysis cores, fewer calls, and nothing is silently skipped.",
-        arguments: { contextId: EXAMPLE.contextId, occurrence: EXAMPLE.occurrence },
+        purpose: "Default diagnosis: run only the requested sections using the existing specialist algorithms.",
+        arguments: { contextId: EXAMPLE.contextId, occurrence: EXAMPLE.occurrence, include: ["phrase", "prosody", "computedPitch"] },
         acceptable: ["succeeded (read summary.evidence for how complete it is)"],
         nonRetryable: [
           "AMBIGUOUS_CONTEXT — pass the returned 0-based occurrence candidate; do not guess which occurrence was meant",
@@ -305,15 +303,15 @@ const RECIPES: Recipe[] = [
           "summary.evidence says how much you actually have: all_requested_sections_analyzed, partial_evidence, or no_section_produced_evidence. Never report the last one as 'no problems found'.",
           "Each section's authority field names the analyzer that owns the conclusion; this tool adds no musical authority of its own.",
           "topFindings merges prosody issues (heuristic) and computed-pitch anomaly segments (objective measurement) — the confidence field distinguishes them. An anomaly is a deviation measurement, not proof the singing is wrong.",
-          "nextSteps names the concrete follow-up tool and arguments. Follow it rather than inventing a next call.",
-          "For a section's full item list, re-call the tool named in that section's details.tool with details.arguments. There is no cursor to expire.",
+          "nextSteps recommends internal tools and may contain incomplete arguments. Resolve the operation through the catalog and sv_describe before completing a request; it is not an executable handoff.",
+          "For full retained items read sections[name].details.artifactRef. details.tool + details.arguments is an executable facade call; discover details.arguments.operation for specialist options. Follow the specialist artifactRef for full lists. ANALYSIS_DETAIL_UNAVAILABLE means omitted evidence was not retained, not that the range is clean. The composite artifact holds bounded summaries only.",
         ],
       },
       {
         n: 3,
         tool: "sv_wait_for_processing",
         purpose:
-          "Only when the computedPitch section reported not_captured or insufficient_evidence: let the host finish computing, then re-snapshot and re-analyze.",
+          "Only for captured but unusable computed pitch: wait, then re-snapshot and re-analyze. not_captured requires the returned recapture request directly, not a waiter.",
         arguments: {
           contextId: EXAMPLE.contextId,
           occurrence: EXAMPLE.occurrence,
@@ -357,24 +355,6 @@ const RECIPES: Recipe[] = [
       },
       {
         n: 5,
-        tool: "sv_compare_computed_pitch",
-        purpose:
-          "Optional drill-down for full per-note intonation, vibrato, and transition detail beyond the composite summary.",
-        arguments: {
-          mode: "compare_to_target",
-          contextId: EXAMPLE.contextId,
-          occurrence: EXAMPLE.occurrence,
-        },
-        optional: true,
-        acceptable: ["ok", "insufficient_data"],
-        readingRules: [
-          "LOW_COMPUTED_PITCH_COVERAGE means the sample is too small to conclude from. Say so.",
-          "All-null frames mean not enough data to analyze — never report zero error or perfect intonation.",
-          "If processing is still running, call sv_wait_for_processing (kind computedPitch) and RE-SNAPSHOT before comparing again; the comparer cannot read the host.",
-        ],
-      },
-      {
-        n: 6,
         tool: "sv_analyze_pitch_techniques",
         purpose:
           "Optional pitch-technique drill-down: identify bounded transition, transient, and vibrato candidates from the same captured computed-pitch evidence.",
@@ -401,6 +381,44 @@ const RECIPES: Recipe[] = [
     capabilityBlockedBranches: [
       "Asked whether it sounds in tune to the ear → human_only; offer objective centerErrorCent evidence plus an audition.",
     ],
+  },
+  {
+    id: "assign_captured_lyrics",
+    title: "Assign lyrics to captured notes",
+    goal: "Replace an already allocated lyric sequence without a planner or PlanRef.",
+    requiredCapabilities: [],
+    expectedCalls: { min: 2, max: 3 },
+    humanGates: ["Confirm the intended captured note order and lyric count before commit."],
+    captureTemplate: captureTemplate(["notes"]),
+    steps: [
+      {
+        n: 1,
+        tool: "sv_snapshot",
+        purpose: "Capture the selected notes; read all cached pages before assigning lyrics.",
+        arguments: { scope: { kind: "selection" }, include: ["notes"] },
+      },
+      {
+        n: 2,
+        tool: "sv_patch_notes",
+        purpose: "Assign one item per captured note in snapshot order, preserving null phoneme overrides.",
+        arguments: {
+          contextId: EXAMPLE.contextId,
+          action: "commit",
+          lyrics: { lyrics: ["la", "mi"], phonemes: [null, "m i"], languageOverride: "english" },
+          waitFor: "phonemes",
+          requireNonEmptyPhonemes: false,
+        },
+      },
+    ],
+    verification: ["Require effects:verified and verification.passed; processing is a separate post-commit observation."],
+    failureHandling: [
+      "Assignment requires explicit context and an exact captured-note count. Omitted/null phonemes preserve overrides; an empty string clears one.",
+      "At most 2000 captured notes can be assigned in one Undo; individual patches remain capped at 200. Truncated group capture is rejected. Never split a commit automatically.",
+      "Unlike the removed set_lyrics writer, atomic:true defaults to verified compensation on known failure; atomic:false explicitly permits partial writes. Unknown outcomes are never retried.",
+      "After a write, every explicitly assigned field is verified, even if unchanged at preflight. UNWRITTEN_FIELDS_CHANGED marks external drift: rollback restores only journaled writes, not external edits; inspect verification mismatches.",
+      "After any write attempt, recapture before further editing; dry_run and no_change preserve Context. Assignment accepts selection/group/range; ambiguous range targets require occurrence.",
+    ],
+    capabilityBlockedBranches: [],
   },
   {
     id: "align_and_commit_lyrics",
@@ -539,7 +557,9 @@ const RECIPES: Recipe[] = [
         readingRules: [
           "This planner owns only loudness (dB), tension/breathiness/voicing/gender (normalized); plan every transition, transient, or vibrato with sv_plan_pitch_gesture.",
           "intent.preset expands into reviewable fields via presetExpansion — show that expansion, never treat it as an opaque button.",
-          "apply.arguments.target carries expectedNotes and expectedTimeOffsetBlick drift guards. Submit them; do not strip them.",
+          "The sealed PlanRef carries local-BLICK curves, expectedNotes and expectedTimeOffsetBlick guards; submit apply.arguments unchanged. Public operation ranges remain absolute planning evidence.",
+          "For direct curves, prefer Context+occurrence with note/gap/musical positions; never hand-calculate BLICK for these intents. Arbitrary replace/add/scale and vocalMode curves still accept native target pairs and local/absolute BLICK.",
+          "Choose exactly one target pair, one range form and one source per position. Do not mix Context with native indexes or semantic from/to with BLICK bounds or coordinate; ratio belongs only to position:ratio. Removed mixed forms fail INVALID_ARGUMENTS.",
           "Intent-derived gestures never anchor on breath notes. Explicit gestures may, deliberately.",
         ],
       },
@@ -565,11 +585,11 @@ const RECIPES: Recipe[] = [
         acceptable: ["succeeded", "no_change"],
         needsHumanDecision: ["SHARED_TARGET_REQUIRES_CONFIRMATION"],
         nonRetryable: [
-          "STALE_CONTEXT — a note or the reference moved after the snapshot; re-snapshot and RE-PLAN, do not resubmit",
+          "STALE_CONTEXT - a note, reference, or seconds-based plan's tempo map changed after snapshot; re-snapshot and RE-PLAN, do not resubmit",
           "outcome_unknown — re-snapshot and compare before any further action",
         ],
         afterSuccess:
-          "Curve writes do NOT delete the contextId, but re-snapshot before analysis that must reflect the new curves.",
+          "Related Contexts are invalidated by curve writes; re-snapshot before further edits or analysis.",
       },
     ],
     nextRecipes: ["verify_after_edit", "audition_for_human"],
@@ -661,11 +681,11 @@ const RECIPES: Recipe[] = [
         acceptable: ["succeeded", "no_change"],
         needsHumanDecision: ["SHARED_TARGET_REQUIRES_CONFIRMATION"],
         nonRetryable: [
-          "STALE_CONTEXT / CAPTURE_EVIDENCE_REQUIRED — the target or captured baseline no longer supports this plan; re-snapshot and RE-PLAN, do not resubmit",
+          "STALE_CONTEXT / CAPTURE_EVIDENCE_REQUIRED - the target, tempo map, or captured baseline no longer supports this plan; re-snapshot and RE-PLAN, do not resubmit",
           "outcome_unknown — re-snapshot and compare before any further action",
         ],
         afterSuccess:
-          "Curve writes do NOT delete the contextId, but re-snapshot before an analysis that must reflect the new Automation values.",
+          "Related Contexts are invalidated by curve writes; re-snapshot before further edits or analysis.",
       },
     ],
     nextRecipes: ["verify_after_edit", "audition_for_human"],
@@ -1003,30 +1023,6 @@ const RECIPES: Recipe[] = [
           "With autoStop:true this step is unnecessary unless the human wants to stop early.",
         ],
       },
-      {
-        n: 4,
-        tool: "sv_audition_compare",
-        purpose:
-          "A/B two EXISTING versions back to back (e.g. an original track against an edited duplicate) so a person can choose between them.",
-        arguments: {
-          fromBlick: 0,
-          toBlick: 2822400000,
-          variants: [
-            { label: "a", soloTrackIndices: [0] },
-            { label: "b", soloTrackIndices: [1] },
-          ],
-          estimatedDurationMs: 8000,
-        },
-        optional: true,
-        acceptable: ["succeeded (playing_a, then gap, then playing_b, then restored)"],
-        readingRules: [
-          "Non-blocking: it returns a comparisonId immediately. Poll sv_get_audition_compare or stop early with sv_stop_audition_compare (both idempotent).",
-          "Variant A is fully stopped and restored BEFORE variant B starts, which is what gives both variants the same playhead, range, and mixer baseline.",
-          "It NEVER applies a temporary edit for variant B: the official API has no Undo call, so an audition-only write could not be taken back. To compare an edit, commit it to a duplicate track first, then A/B the two tracks.",
-          "It creates no project-content Undo record — only mixer solo and playhead are touched, and both are restored.",
-          "Ask the person which variant they preferred. Never state a preference yourself.",
-        ],
-      },
     ],
     recoveryPath: {
       tool: "sv_restore_audition",
@@ -1053,38 +1049,37 @@ const RECIPES: Recipe[] = [
 ];
 
 const DEFAULT_WORKFLOW = [
-  "svcopilot://capabilities and this guide",
-  "sv_snapshot_range (capture what the later steps need — analyzers cannot read the host)",
-  "analysis — prefer sv_analyze_vocal_context (one call composing phrase/prosody/style/computedPitch); drill into a single analyzer only when you need its full detail",
-  "planner (sv_plan_expression / sv_align_lyrics / sv_quantize_notes / sv_generate_harmony)",
-  "hardened editor action:\"dry_run\" and read plannedDiff",
-  "hardened editor commit and read status/effects",
-  "sv_wait_for_processing + re-snapshot + sv_compare_computed_pitch",
-  "sv_start_audition for the human verdict",
+  "sv_snapshot_range (capture only evidence needed for the task; analyzers cannot read the host)",
+  "When diagnosis is needed: sv_analyze_vocal_context with requested include sections; specialist options/details are on demand",
+  "Direct edits need no PlanRef; use a musical planner when the task needs one",
+  "Review the intended change, dry_run, then explicit commit; inspect status/effects and recovery evidence",
+  "After a write attempt recapture; request computed-pitch analysis only when relevant and wait only for pending captured data",
+  "Human judgment is required for audible quality; playback is optional",
 ];
 
 const TOOL_SELECTION = {
   preferHighLevel:
-    "Prefer the high-level tools. Fall back to sv_run, and only then to sv_call/sv_index, when a high-level tool explicitly does not cover the need.",
+    "Use verified music operations for editing. Official API exploration belongs to the explicit sv_maintenance boundary, not a daily editing fallback.",
+  maintenanceSafety: "Raw calls have no verified transaction or automatic Context invalidation. Uncertain calls return outcome_unknown/unknown with recovery; do not retry, inspect host state and recapture. After detach, reacquire epoch-bound handles. This facade remains tools/list-visible, not access-isolated.",
   byNeed: [
     { need: "See project structure", tool: "sv_snapshot", scope: "kind:\"project\"" },
     { need: "Capture an editable phrase", tool: "sv_snapshot_range" },
-    { need: "Diagnose a phrase (start here)", tool: "sv_analyze_vocal_context" },
-    { need: "Key / phrases / scale degrees", tool: "sv_analyze_phrase" },
+    { need: "Diagnose a phrase (start here)", tool: "sv_analyze_vocal_context", include: ["phrase", "prosody", "style", "computedPitch"] },
+    { need: "On-demand scale degrees or full phrase evidence", tool: "sv_analyze_phrase" },
     {
       need: "Chord candidates / cadence / strong beats",
       tool: "sv_analyze_phrase",
       scope: "melody_only",
       note: "Opt-in include sections. A single melody cannot determine the real harmony — report candidates, never a chord progression as fact.",
     },
-    { need: "Lyric and prosody problems", tool: "sv_validate_lyrics_prosody" },
-    { need: "Objective intonation evidence", tool: "sv_compare_computed_pitch" },
+    { need: "On-demand selective lyric/prosody checks or full issue lists", tool: "sv_validate_lyrics_prosody" },
+    { need: "On-demand computed-pitch modes or detailed metrics", tool: "sv_compare_computed_pitch" },
     {
       need: "Explain transition / transient / vibrato evidence",
       tool: "sv_analyze_pitch_techniques",
       note: "Read-only decomposition over captured computed pitch; confidence is heuristic and dense evidence is in an Artifact.",
     },
-    { need: "Cross-section style statistics", tool: "sv_style_profile" },
+    { need: "On-demand multi-target labeled style comparison", tool: "sv_style_profile" },
     { need: "Expression / dynamics / color plan", tool: "sv_plan_expression" },
     { need: "Fill lyrics onto notes", tool: "sv_align_lyrics" },
     { need: "Tighten timing to a grid", tool: "sv_quantize_notes" },
@@ -1108,16 +1103,12 @@ const TOOL_SELECTION = {
     { need: "Read observable voice parameters", tool: "sv_get_voice_profile" },
     { need: "Let a human listen", tool: "sv_start_audition" },
     {
-      need: "Let a human A/B two existing versions",
-      tool: "sv_audition_compare",
-      note: "Compares two solo configurations over the same range. It never applies a temporary edit for variant B — there is no Undo API, so an audition-only write could not be taken back.",
-    },
-    {
       need: "Change the editor note selection",
       tool: "sv_set_selection",
       note: "Reads the selection back to decide `changed`; the host boolean is not trustworthy. Creates no Undo record.",
     },
-    { need: "Official API details", tool: "sv_describe / sv_search_api" },
+    { need: "Prepare a harmony destination from an existing template", tool: "sv_clone_track_from_template" },
+    { need: "Development/maintenance API details", tool: "sv_describe / sv_search_api" },
   ],
   doNotAsk: [
     "There is no render/export/bounce tool — audio rendering is capability-blocked.",

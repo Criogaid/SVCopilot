@@ -22,9 +22,6 @@
 // 正则沿用 phrase-edit.js 的收紧版本而非宽松版：它要求 "SynthV bridge detached" 或
 // "host detached" 这样的桥接主语，并用 \bEOF\b 词边界，因此不会被业务文案里的
 // "detached" / "EOFMARKER" 劫持。真值表逐格记录了这些差异。
-//
-// 不属于这里的：workflow 的 RUN_TIMEOUT。它是本地 deadline，在宿主调用发出**之前**
-// 抛出，宿主状态完全确定，因此由 workflow.js 自己判断，不进本模块。
 
 /** 通信中断类的结构化 code —— 唯一让宿主结果变得不可知的两种。 */
 const UNKNOWN_OUTCOME_CODES = new Set(["HOST_TIMEOUT", "HOST_DETACHED"]);

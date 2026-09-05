@@ -118,7 +118,7 @@ let bridge;
 // 负责"一目了然），由这里统一投影成 facade 信封——与真实模型走同一条路。
 //
 // 注意内部 handler `sv_describe`（官方 API 描述）与公开的 schema discovery 工具
-// `sv_describe` 同名但不同物：前者投影成 sv_status(describe_api)，后者只由
+// `sv_describe` 同名但不同物：前者投影成 sv_maintenance(describe_api)，后者只由
 // describeTools() 直接调用。
 function facadeCall(request) {
   return client.callTool({
@@ -195,7 +195,7 @@ try {
       "sv_audition",
       "sv_edit",
       "sv_plan",
-      "sv_raw",
+      "sv_maintenance",
       "sv_read",
       "sv_status",
     ].sort()
@@ -225,8 +225,8 @@ try {
     "sv_quantize_notes",
     "sv_generate_harmony",
     "sv_analyze_vocal_context",
-    "sv_get_audition_compare",
-    "sv_stop_audition_compare",
+    "sv_get_audition",
+    "sv_stop_audition",
   ]) {
     assert.ok(reachable.has(operationNameForTool(name)), `${name} must stay reachable`);
   }
@@ -234,12 +234,10 @@ try {
   const served = await describeTools([
     "sv_read_artifact",
     "sv_release_artifact",
-    "sv_audition_compare",
     "sv_set_selection",
     "sv_call",
-    "sv_run",
     "sv_wait_for_processing",
-    "sv_set_lyrics",
+
     "sv_clone_track_from_template",
     "sv_patch_parameter_curves",
     "sv_plan_pitch_correction",
@@ -256,12 +254,6 @@ try {
   const releaseArtifactTool = served.get("sv_release_artifact");
   assert.equal(releaseArtifactTool.inputSchema.additionalProperties, false);
   assert.deepEqual(releaseArtifactTool.inputSchema.required, ["artifactId"]);
-  const compareTool = served.get("sv_audition_compare");
-  // A/B 只比较既有版本：不做"临时编辑 -> B -> 还原"，因为官方无 Undo 调用。
-  // 完整 description 必须经 sv_describe 完整送达，而不是被截成首句摘要。
-  assert.match(compareTool.description, /NEVER applies a temporary musical edit/);
-  assert.match(compareTool.description, /no project-content Undo record/);
-  assert.match(compareTool.description, /human_only/);
   const selectionTool = served.get("sv_set_selection");
   // 高层 selection 的存在理由：宿主 boolean 不可信，必须以读回为准。
   assert.match(selectionTool.description, /never treats a host boolean as evidence/);
@@ -275,24 +267,8 @@ try {
   const callSchema = served.get("sv_call").inputSchema;
   assert.ok(callSchema.properties.args.items.anyOf.some((item) => item.type === "number"));
   assert.ok(callSchema.properties.args.items.anyOf.some((item) => item.type === "object"));
-  const runTool = served.get("sv_run");
-  assert.match(runTool.description, /#\/steps\/track\/result/);
-  assert.match(runTool.description, /caller-owned/);
-  assert.match(runTool.inputSchema.properties.steps.items.properties.target.description, /#\/roots\/project/);
-  assert.ok(runTool.inputSchema.properties.steps.items.properties.verifiesStep);
-  assert.equal(runTool.inputSchema.properties.steps.items.additionalProperties, false);
-  assert.equal(
-    runTool.inputSchema.properties.steps.items.properties.retainResult.default,
-    false
-  );
-  assert.equal(runTool.inputSchema.properties.steps.items.properties.return, undefined);
-  assert.match(
-    runTool.inputSchema.properties.steps.items.properties.retainResult.description,
-    /sv_free/
-  );
-  assert.match(runTool.inputSchema.properties.exports.description, /sv_free/);
   const waitTool = served.get("sv_wait_for_processing");
-  const setLyricsTool = served.get("sv_set_lyrics");
+  const notePatchTool = served.get("sv_patch_notes");
   const cloneTrackTool = served.get("sv_clone_track_from_template");
   const batchCurveTool = served.get("sv_patch_parameter_curves");
   const phraseTool = served.get("sv_edit_phrase");
@@ -307,7 +283,7 @@ try {
   assert.equal(waitTool.inputSchema.properties.frames.maximum, 2_000);
   assert.equal(waitTool.inputSchema.properties.minimumObservedFrames.minimum, 1);
   assert.equal(waitTool.inputSchema.properties.minimumObservedFrames.maximum, 2_000);
-  assert.equal(setLyricsTool.inputSchema.properties.requireNonEmptyPhonemes.default, false);
+  assert.equal(notePatchTool.inputSchema.properties.requireNonEmptyPhonemes.default, false);
   assert.match(cloneTrackTool.description, /not an isolated musical-data fork/);
   assert.match(cloneTrackTool.description, /sharedTargetGroups/);
   assert.equal(
@@ -380,36 +356,9 @@ try {
       (resource) => resource.uri === "svcopilot://schemas/music-workflow"
     )
   );
-  assert.ok(
-    resources.resources.some(
-      (resource) => resource.uri === "svcopilot://schemas/sv_edit_phrase"
-    )
-  );
-  assert.ok(
-    resources.resources.some(
-      (resource) => resource.uri === "svcopilot://schemas/sv_patch_parameter_curves"
-    )
-  );
-  assert.ok(
-    resources.resources.some(
-      (resource) => resource.uri === "svcopilot://schemas/sv_compare_computed_pitch"
-    )
-  );
-  assert.ok(
-    resources.resources.some(
-      (resource) => resource.uri === "svcopilot://schemas/sv_analyze_pitch_techniques"
-    )
-  );
-  assert.ok(
-    resources.resources.some(
-      (resource) => resource.uri === "svcopilot://schemas/sv_plan_expression"
-    )
-  );
-  assert.ok(
-    resources.resources.some(
-      (resource) => resource.uri === "svcopilot://schemas/sv_plan_pitch_correction"
-    )
-  );
+  assert.equal(resources.resources.length, 7);
+  assert.ok(Buffer.byteLength(JSON.stringify(resources), "utf8") < 2048);
+  assert.ok(resources.resources.every((resource) => !resource.uri.startsWith("svcopilot://schemas/sv_")));
   assert.ok(
     resources.resources.some(
       (resource) => resource.uri === "svcopilot://guide/music-workflows"
@@ -447,8 +396,9 @@ try {
   assert.ok(capabilities.interfaces.music.includes("sv_generate_harmony"));
   assert.ok(capabilities.interfaces.music.includes("sv_analyze_vocal_context"));
   assert.deepEqual(capabilities.interfaces.editorState, ["sv_set_selection"]);
-  assert.ok(capabilities.interfaces.audition.includes("sv_audition_compare"));
-  assert.ok(capabilities.interfaces.audition.includes("sv_stop_audition_compare"));
+  assert.deepEqual(capabilities.interfaces.audition, ["sv_start_audition", "sv_get_audition", "sv_stop_audition", "sv_restore_audition"]);
+  assert.deepEqual(capabilities.interfaces.maintenance, ["sv_root", "sv_call", "sv_index", "sv_free", "sv_search_api", "sv_describe"]);
+  assert.equal(capabilities.interfaces.raw, undefined);
   assert.equal(capabilities.interfaces.typedResultFormat, "typed-v2");
   assert.equal(capabilities.interfaces.artifact.releaseTool, "sv_release_artifact");
   assert.deepEqual(capabilities.interfaces.artifact.pageBytes, {
@@ -894,91 +844,32 @@ try {
   console.log("[client] sv_root.project ->", roots.project);
   assert.equal(roots.project.__type__, "Project");
 
-  const workflow = parseToolResult(
-    await facadeCall({
-      name: "sv_run",
-      arguments: {
-        mode: "read",
-        steps: [
-          {
-            id: "track",
-            op: "call",
-            target: { $ref: "#/roots/project" },
-            method: "getTrack",
-            args: [1],
-          },
-          {
-            id: "name",
-            op: "call",
-            target: { $ref: "#/steps/track/result" },
-            method: "getName",
-            expect: { operator: "equals", value: "Pipe Vocal" },
-            retainResult: true,
-          },
-        ],
-        exports: { name: { $ref: "#/steps/name/result" } },
-      },
-    })
-  );
-  assert.equal(okOf(workflow), true);
-  assert.equal(workflow.exports.name, "Pipe Vocal");
-  assert.deepEqual(workflow.handleOwnership.returnedHandles, []);
-  assert.equal(workflow.handleOwnership.callerMustFree, false);
-
-  const legacyReturn = parseToolError(
-    await facadeCall({
-      name: "sv_run",
-      arguments: {
-        mode: "read",
-        steps: [
-          {
-            id: "host",
-            op: "call",
-            method: "getHostInfo",
-            return: true,
-          },
-        ],
-      },
-    })
-  );
-  assert.equal(legacyReturn.error.code, "INVALID_ARGUMENTS");
-  assert.match(legacyReturn.error.message, /unknown field return/);
+  const maintenanceTrack = parseToolResult(await facadeCall({
+    name: "sv_call", arguments: { handle: roots.project, method: "getTrack", args: [1] },
+  }));
+  assert.equal(parseToolResult(await facadeCall({
+    name: "sv_call", arguments: { handle: maintenanceTrack, method: "getName", args: [] },
+  })).result, "Pipe Vocal");
+  parseToolResult(await facadeCall({ name: "sv_free", arguments: { handle: maintenanceTrack } }));
 
   const handlesBeforeRetain = parseResource(
     await client.readResource({ uri: "svcopilot://capabilities" })
   ).connection.knownHandleCount;
-  const retainedWorkflow = parseToolResult(
-    await facadeCall({
-      name: "sv_run",
-      arguments: {
-        mode: "write",
-        undoBoundary: "none",
-        steps: [
-          {
-            id: "note",
-            op: "call",
-            method: "create",
-            args: ["Note"],
-            retainResult: true,
-          },
-        ],
-      },
-    })
-  );
-  const retainedNote = retainedWorkflow.steps[0].result;
+  const retainedNote = parseToolResult(await facadeCall({
+    name: "sv_call", arguments: { method: "create", args: ["Note"] },
+  }));
   assert.equal(retainedNote.__type__, "Note");
-  assert.equal(retainedWorkflow.handleOwnership.callerMustFree, true);
-  assert.deepEqual(retainedWorkflow.handleOwnership.returnedHandles, [retainedNote]);
+  parseToolResult(await facadeCall({
+    name: "sv_call", arguments: { handle: retainedNote, method: "setLyrics", args: ["maintenance"] },
+  }));
+  assert.equal(parseToolResult(await facadeCall({
+    name: "sv_call", arguments: { handle: retainedNote, method: "getLyrics", args: [] },
+  })).result, "maintenance");
   const handlesAfterRetain = parseResource(
     await client.readResource({ uri: "svcopilot://capabilities" })
   ).connection.knownHandleCount;
   assert.equal(handlesAfterRetain, handlesBeforeRetain + 1);
-  parseToolResult(
-    await facadeCall({
-      name: "sv_free",
-      arguments: { handle: retainedNote },
-    })
-  );
+  parseToolResult(await facadeCall({ name: "sv_free", arguments: { handle: retainedNote } }));
   const handlesAfterFree = parseResource(
     await client.readResource({ uri: "svcopilot://capabilities" })
   ).connection.knownHandleCount;
@@ -1031,10 +922,11 @@ try {
 
   const lyricEdit = parseToolResult(
     await facadeCall({
-      name: "sv_set_lyrics",
+      name: "sv_patch_notes",
       arguments: {
         contextId: selectionSnapshot.contextId,
-        lyrics: ["さ", "よ"],
+        action: "commit",
+        lyrics: { lyrics: ["さ", "よ"] },
         waitFor: "phonemes",
         timeoutMs: 1000,
       },
@@ -1046,7 +938,9 @@ try {
   assert.equal(lyricEdit.data.actuallyChangedNotes, 2);
   assert.equal(lyricEdit.data.processing.state, "ready");
   assert.equal(lyricEdit.data.processing.evidence.expectedNotes, 2);
-  assert.deepEqual(lyricEdit.verification.evidence.observedLyrics, ["さ", "よ"]);
+  assert.deepEqual(lyricEdit.verification.evidence.observed, {
+    0: { lyrics: "さ" }, 1: { lyrics: "よ" },
+  });
   assert.equal(lyricEdit.undo.boundaryCallsCompleted, 2);
 
   const editedSnapshot = parseToolResult(
@@ -1060,29 +954,6 @@ try {
     ["さ", "よ"]
   );
 
-  const verifiedWrite = parseToolResult(
-    await facadeCall({
-      name: "sv_run",
-      arguments: {
-        mode: "write",
-        steps: [
-          { id: "track", op: "call", target: { $ref: "#/roots/project" }, method: "getTrack", args: [1] },
-          { id: "group", op: "call", target: { $ref: "#/steps/track/result" }, method: "getGroupReference", args: [1] },
-          { id: "target", op: "call", target: { $ref: "#/steps/group/result" }, method: "getTarget" },
-          { id: "note", op: "call", target: { $ref: "#/steps/target/result" }, method: "getNote", args: [1] },
-          { id: "write", op: "call", target: { $ref: "#/steps/note/result" }, method: "setLyrics", args: ["verified"] },
-          { id: "verify", op: "call", target: { $ref: "#/steps/note/result" }, method: "getLyrics", expect: { operator: "equals", value: "verified" }, verifiesStep: "write" },
-          { id: "restore", op: "call", target: { $ref: "#/steps/note/result" }, method: "setLyrics", args: ["さ"] },
-          { id: "verifyRestore", op: "call", target: { $ref: "#/steps/note/result" }, method: "getLyrics", expect: { operator: "equals", value: "さ" }, verifiesStep: "restore" },
-        ],
-      },
-    })
-  );
-  assert.equal(okOf(verifiedWrite), true);
-  assert.equal(verifiedWrite.effects, "verified");
-  // 空 warnings 在 surface 上被省略（§11 删除项 17），因此「不含某个 code」必须
-  // 容忍字段整个缺失——那正是「一个警告都没有」的表达方式。
-  assert.ok(!(verifiedWrite.warnings ?? []).some((warning) => warning.code === "UNVERIFIED_WRITE"));
 
   // sv_patch_notes 公开契约：dry-run 无副作用，真实写入带补偿语义与逐项读回。
   const patchTool = served.get("sv_patch_notes");
@@ -1379,7 +1250,8 @@ try {
               {
                 anchor: {
                   note: 1,
-                  position: { ratio: 0.5 },
+                  position: "ratio",
+                  ratio: 0.5,
                 },
                 value: 2,
               },

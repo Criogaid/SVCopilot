@@ -309,3 +309,19 @@ function formatBeat(point: Pick<NormalizedMusicalPoint, "beatNumerator" | "beatD
     ? String(point.beatNumerator)
     : `${point.beatNumerator}/${point.beatDenominator}`;
 }
+
+export function normalizeTempoMarks(raw: unknown) {
+  return (Array.isArray(raw) ? raw : [])
+    .filter(isRecord)
+    .map((mark) => ({
+      positionBlick: mark.position,
+      positionSeconds: mark.positionSeconds,
+      bpm: mark.bpm,
+    }))
+    .filter(
+      (mark): mark is { positionBlick: number; positionSeconds: unknown; bpm: number } =>
+        typeof mark.positionBlick === "number" && typeof mark.bpm === "number"
+    )
+    .filter((mark) => Number.isFinite(mark.positionBlick) && Number.isFinite(mark.bpm))
+    .sort((a, b) => a.positionBlick - b.positionBlick);
+}

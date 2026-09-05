@@ -33,8 +33,8 @@ const MISSING_CONTEXT = "c_missing000000000";
 const CALLS = [
   ["sv_status", "ping", {}],
   ["sv_status", "doctor", {}],
-  ["sv_status", "search_api", { query: "setLyrics" }],
-  ["sv_status", "describe_api", { class: "Note" }],
+  ["sv_maintenance", "search_api", { query: "setLyrics" }],
+  ["sv_maintenance", "describe_api", { class: "Note" }],
   ["sv_read", "analyze_phrase", { contextId: MISSING_CONTEXT }],
   ["sv_read", "style_profile", { targets: [{ contextId: MISSING_CONTEXT }] }],
   ["sv_read", "check_prosody", { contextId: MISSING_CONTEXT }],
@@ -90,7 +90,7 @@ const CALLS = [
   ],
   ["sv_artifact", "read", { artifactId: "a_missing0000000" }],
   ["sv_artifact", "release", { artifactId: "a_missing0000000" }],
-  // 刻意不包含需要活宿主的调用（sv_raw、ping、set_selection）：没有宿主时它们只能
+  // 刻意不包含需要活宿主的调用（maintenance、ping、set_selection）：没有宿主时它们只能
   // 等满 10 秒调用超时，而它们贡献的是同一个 encodeToolError 错误信封（已由
   // patch_notes 覆盖）。它们的成功形状属于 STATUSLESS_OPERATIONS 登记的欠迁移项，
   // 由 smoke 测试在真实桥上覆盖。
@@ -212,7 +212,7 @@ test("the statusless registry has no stale entries", async () => {
   //
   // 只检查成功路径：错误一律经 encodeToolError 产出，必然带 status，因此
   // 一个失败的 envelope 说明不了它的成功路径有没有信封。没有真实宿主时
-  // ping / sv_raw 只能走错误路径，故这里观察不到它们——登记表仍如实记着它们欠迁移。
+  // ping / maintenance 只能走错误路径，故这里观察不到它们——登记表仍如实记着它们欠迁移。
   for (const { operation, isError, payload } of await collectEnvelopes()) {
     if (isError || !isStatuslessOperation(operation)) continue;
     assert.equal(

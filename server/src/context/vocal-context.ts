@@ -1,22 +1,8 @@
-// sv_analyze_vocal_context：一次性声乐上下文分析（主计划 P0-C）。
-//
-// 目的：把已有的 phrase / prosody / style / computedPitch 分析器组合成一次调用，
-// 让 LLM 在一个响应里拿到乐句、韵律、风格和客观音高证据。
-//
-// 关键契约（"只减少调用和遗漏，不新增算法权威"）：
-// - 只读 SnapshotStore：不访问宿主、不进 ExecutionCoordinator、宿主调用数恒为 0。
-// - 复用现有分析核：直接调用四个既有 service，不复制一套调性/韵律/音高算法。
-//   因此本模块没有任何音乐学判断，所有结论的 provenance 归属原分析器。
-// - 分区隔离：每个 section 独立返回 succeeded / not_captured / processing_pending /
-//   insufficient_evidence / failed，一个 section 数据不足绝不吞掉其余结果。
-// - 确定性：相同 context + 相同 request → 相同输出（各分析器本身即确定性）。
-// - 不伪造数据：缺 automation / processing / computedPitch 时返回局部状态，绝不用 0 冒充实测。
-// - 不输出机器听感评分：suggestions 只引用 issue/note/anomaly ID 和下一步工具。
-//
-// compact 明细策略：这些分析器都是纯内存且可无代价重跑，因此 compact 不引入
-// cursor 存储（那会带来 TTL、淘汰和 EXPIRED_CURSOR 失败模式），而是给出
-// details.tool + details.arguments —— 调用方照抄即可拿到该 section 的完整明细。
+// 仅组合请求的既有分析器，不新增音乐算法或宿主访问。
+// sections 是唯一分区结果；顶层 Artifact 保留有界复合证据，
+// 专项全量列表由 details.artifactRef 指向，缺失时不得宣称已保留。
 
+import { facadeForTool, operationNameForTool } from "../mcp/operation-catalog.js";
 import { ComputedPitchCompareService } from "../domains/pitch/computed-pitch-compare.js";
 import {
   artifactReference,
@@ -200,8 +186,8 @@ export class VocalContextAnalysisService {
     this.now = now;
     this.artifactStore = artifactStore;
     this.sessionId = sessionId;
-    // 复用既有分析器实例：它们本身无状态（只读 store），共享安全。
-    const analyzerOptions = { store, now };
+    // 大明细与独立分析共享同一 ArtifactStore，不触及宿主。
+    const analyzerOptions = { store, now, artifactStore, sessionId };
     this.phrase = new PhraseAnalysisService(analyzerOptions);
     this.prosody = new LyricProsodyService(analyzerOptions);
     this.style = new StyleProfileService(analyzerOptions);
@@ -255,19 +241,6 @@ export class VocalContextAnalysisService {
         });
       }
     }
-    const sectionIndex = Object.fromEntries(
-      Object.entries(canonical.sections).map(([name, section]) => [
-        name,
-        {
-          status: section.status,
-          authority: section.authority,
-          ...(section.summary !== undefined ? { summary: section.summary } : {}),
-          ...(section.reason !== undefined ? { reason: section.reason } : {}),
-          ...(section.remedy !== undefined ? { remedy: section.remedy } : {}),
-          details: section.details,
-        },
-      ])
-    );
     return applyByteBudget(
       {
         ok: true,
@@ -275,7 +248,6 @@ export class VocalContextAnalysisService {
         contextId: target.contextId,
         occurrence: target.publicOccurrence,
         requested: [...input.include],
-        sectionIndex,
         summary: canonical.summary,
         topFindings: canonical.topFindings,
         nextSteps: canonical.nextSteps,
@@ -394,14 +366,23 @@ async function runSection(
 ): Promise<SectionResult> {
   const runner = SECTION_RUNNERS[name];
   const args = runner.argumentsFor(input, target);
+  const details = {
+    tool: facadeForTool(runner.tool),
+    arguments: { operation: operationNameForTool(runner.tool), arguments: args },
+  };
   try {
     const result = await timer.measure(runner.phase, async () => runner.run(service, args));
+    for (const warning of result.warnings ?? []) {
+      if (warning.code === "ANALYSIS_DETAIL_UNAVAILABLE") {
+        warnings.push({ code: "ANALYSIS_DETAIL_UNAVAILABLE", message: `${name}: ${warning.message}` });
+      }
+    }
     return {
       status: "succeeded",
       authority: runner.tool,
       ...runner.summarize(result, input),
-      // compact 明细指针：分析器可无代价重跑，因此不引入 cursor 存储。
-      details: { tool: runner.tool, arguments: args },
+      // 优先读取已封存的全量证据；重跑入口保留专项选项。
+      details: { ...details, ...(result.artifactRef ? { artifactRef: result.artifactRef } : {}) },
     };
   } catch (error) {
     const errorRecord = isRecord(error) ? error : null;
@@ -424,7 +405,7 @@ async function runSection(
       reason: { code, message: error instanceof Error ? error.message : String(error) },
       ...(errorRecord?.details !== undefined ? { detail: errorRecord.details } : {}),
       remedy: remedyFor(name, code),
-      details: { tool: runner.tool, arguments: args },
+      details,
     };
   }
 }
@@ -496,7 +477,7 @@ function summarizeProsody(result: AnalyzerResult, input: VocalInput): AnalysisRe
     },
     // 明细项在 topFindings 中统一按严重度排序展示，这里只留预算内的原始条目。
     issues: issues.slice(0, input.budgets.issues),
-    issuesTruncated: issues.length > input.budgets.issues,
+    issuesTruncated: result.issuesTruncated === true || issues.length > input.budgets.issues,
     sectionWarnings: (result.warnings ?? []).map((warning) => warning.code),
   };
 }
@@ -797,7 +778,7 @@ function applyByteBudget(
   }
   warnings.push({
     code: "RESPONSE_BUDGET_APPLIED",
-    message: `The full response was ${size} bytes over the ${input.budgets.bytes}-byte budget; per-section item lists were dropped. Summaries, topFindings, and nextSteps are complete — read each section's details.tool/arguments for the full lists.`,
+    message: `The ${size}-byte response exceeded the ${input.budgets.bytes}-byte budget; per-section items were omitted. Summaries, topFindings and nextSteps remain. Use section details.artifactRef for retained full lists, or details.tool/arguments for specialist results and availability warnings.`,
   });
   return trimmed;
 }
@@ -874,8 +855,7 @@ function normalizeRequest(request: unknown): VocalInput {
       budgets[key] = value;
     }
   }
-  // 唯一形状：摘要 + 按 budgets 截断的代表性 items。完整未截断明细只在 artifactRef 里，
-  // 不再由调用方用 responseMode 挑档——那让同一个请求有三种返回形状，而模型得先猜一个。
+  // 代表性列表受预算约束；专项全量证据由对应 section 的明细引用提供。
   return {
     contextId: request.contextId,
     occurrence,

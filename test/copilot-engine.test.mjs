@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { ExecutionCoordinator } from "../server/dist/execution/execution-coordinator.js";
 import { HostSession } from "../server/dist/host/protocol/host-session.js";
-import { LyricsService } from "../server/dist/domains/lyrics/lyrics.js";
+import { NotePatchService } from "../server/dist/domains/notes/note-patch.js";
 import {
   normalizeProcessingWaitTiming,
   PROCESSING_WAIT_TIMING_POLICY,
@@ -16,7 +16,8 @@ import {
 import { SnapshotService, SnapshotStore, createHostScope } from "../server/dist/context/snapshot.js";
 import { rollbackError, undoEvidence } from "../server/dist/contracts/transaction-evidence.js";
 import { decodeWireValue, getWireArrayMetadata } from "../server/dist/host/protocol/wire-codec.js";
-import { WorkflowExecutor, validatePlan } from "../server/dist/execution/workflow.js";
+import { encodeToolResult } from "../server/dist/mcp/mcp-result-encoder.js";
+import { compactFacade } from "../server/dist/mcp/tool-registry.js";
 
 test("transaction evidence preserves Undo boundary and rollback error semantics", () => {
   assert.deepEqual(undoEvidence(0), {
@@ -53,11 +54,9 @@ test("transaction evidence preserves Undo boundary and rollback error semantics"
 
 test("transaction evidence consumers reuse one owner", () => {
   const undoConsumers = [
-    "domains/lyrics/lyrics.ts",
     "domains/notes/note-structure.ts",
     "domains/notes/note-patch.ts",
     "domains/pitch/parameter-curve.ts",
-    "execution/workflow.ts",
   ];
   const rollbackConsumers = ["domains/notes/note-structure.ts", "domains/pitch/parameter-curve.ts", "domains/pitch/pitch-control-patch.ts"];
   const localOwners = [];
@@ -215,342 +214,6 @@ test("HostSession rejects epoch-bound handles after the bridge reconnects", asyn
   );
 });
 
-test("sv_run groups undo, resolves references, verifies read-back, and cleans temporary handles", async () => {
-  const state = { name: "before", undo: 0, freed: [] };
-  const project = handle(1, "Project");
-  const note = handle(2, "Note");
-  const host = {
-    epoch: () => 1,
-    roots: async () => ({ project, sv: handle(3, "SV") }),
-    call: async ({ handle: target, method, args }) => {
-      if (method === "newUndoRecord") return ++state.undo;
-      if (target?.__handle__ === note.__handle__ && method === "setLyrics") {
-        state.name = args[0];
-        return false;
-      }
-      if (target?.__handle__ === note.__handle__ && method === "getLyrics") return state.name;
-      if (method === "getHostInfo") return { hostVersion: "2.2.1" };
-      throw new Error(`unsupported call: ${method}`);
-    },
-    index: async () => null,
-    free: async (value) => state.freed.push(value?.__handle__ ?? value),
-  };
-  const session = { withExclusive: (task) => task(host) };
-  const executor = new WorkflowExecutor(session);
-  const result = await executor.run({
-    mode: "write",
-    inputs: { note, expectedLyrics: "after" },
-    steps: [
-      {
-        id: "set",
-        op: "call",
-        target: { $ref: "#/inputs/note" },
-        method: "setLyrics",
-        args: ["after"],
-      },
-      {
-        id: "verify",
-        op: "call",
-        target: { $ref: "#/inputs/note" },
-        method: "getLyrics",
-        verifiesStep: "set",
-        expect: {
-          operator: "equals",
-          value: { $ref: "#/inputs/expectedLyrics" },
-        },
-        retainResult: true,
-      },
-    ],
-    exports: { lyrics: { $ref: "#/steps/verify/result" } },
-  });
-
-  assert.equal(result.ok, true);
-  assert.equal(result.exports.lyrics, "after");
-  assert.equal(result.steps[1].verified, true);
-  assert.equal(result.steps[1].verifiesStep, "set");
-  assert.equal(result.steps[1].resultRef, "#/exports/lyrics");
-  assert.equal(result.steps[1].result, undefined);
-  assert.equal(result.effects, "verified");
-  assert.ok(!result.warnings.some((warning) => warning.code === "UNVERIFIED_WRITE"));
-  assert.equal(state.undo, 2);
-  assert.equal(result.undo.automaticRollback, false);
-  assert.ok(state.freed.includes(project.__handle__));
-  assert.ok(!state.freed.includes(note.__handle__), "input handles belong to the caller");
-  assert.deepEqual(result.handleOwnership, {
-    policy: "caller_frees_returned_handles",
-    inputHandleCount: 1,
-    observedHandleCount: 2,
-    autoFreedHandleCount: 2,
-    returnedHandles: [],
-    cleanupFailedHandles: [],
-    callerMustFree: false,
-  });
-});
-
-test("sv_run retains only explicit step results and exports", async () => {
-  const state = { freed: [] };
-  const project = handle(10, "Project");
-  const track = handle(11, "Track");
-  const group = handle(12, "NoteGroupReference");
-  const target = handle(13, "NoteGroup");
-  const host = {
-    epoch: () => 1,
-    roots: async () => ({ project }),
-    call: async ({ handle: owner, method }) => {
-      if (owner?.__handle__ === project.__handle__ && method === "getTrack") return track;
-      if (owner?.__handle__ === track.__handle__ && method === "getGroupReference") return group;
-      if (owner?.__handle__ === group.__handle__ && method === "getTarget") return target;
-      throw new Error(`unsupported call: ${method}`);
-    },
-    index: async () => null,
-    free: async (value) => state.freed.push(value?.__handle__ ?? value),
-  };
-  const executor = new WorkflowExecutor({ withExclusive: (task) => task(host) });
-
-  const result = await executor.run({
-    mode: "read",
-    steps: [
-      {
-        id: "track",
-        op: "call",
-        target: { $ref: "#/roots/project" },
-        method: "getTrack",
-        args: [1],
-      },
-      {
-        id: "group",
-        op: "call",
-        target: { $ref: "#/steps/track/result" },
-        method: "getGroupReference",
-        args: [1],
-      },
-      {
-        id: "target",
-        op: "call",
-        target: { $ref: "#/steps/group/result" },
-        method: "getTarget",
-        retainResult: true,
-      },
-    ],
-    exports: { group: { $ref: "#/steps/group/result" } },
-  });
-
-  assert.equal(result.ok, true);
-  assert.equal(result.steps[0].result, undefined);
-  assert.equal(result.steps[1].result, undefined);
-  assert.deepEqual(result.steps[2].result, target);
-  assert.deepEqual(result.exports.group, group);
-  assert.deepEqual(result.handleOwnership, {
-    policy: "caller_frees_returned_handles",
-    inputHandleCount: 0,
-    observedHandleCount: 4,
-    autoFreedHandleCount: 2,
-    returnedHandles: [group, target],
-    cleanupFailedHandles: [],
-    callerMustFree: true,
-  });
-  assert.deepEqual(state.freed, [project.__handle__, track.__handle__]);
-
-  await host.free(group);
-  await host.free(target);
-  assert.deepEqual(state.freed, [
-    project.__handle__,
-    track.__handle__,
-    group.__handle__,
-    target.__handle__,
-  ]);
-});
-
-test("sv_run exposes handles whose automatic cleanup failed", async () => {
-  const project = handle(14, "Project");
-  const host = {
-    epoch: () => 1,
-    roots: async () => ({ project }),
-    call: async ({ method }) => {
-      if (method === "getFileName") return "Example";
-      throw new Error(`unsupported call: ${method}`);
-    },
-    index: async () => null,
-    free: async () => {
-      throw new Error("temporary failure");
-    },
-  };
-  const executor = new WorkflowExecutor({ withExclusive: (task) => task(host) });
-
-  const result = await executor.run({
-    mode: "read",
-    steps: [
-      {
-        id: "name",
-        op: "call",
-        target: { $ref: "#/roots/project" },
-        method: "getFileName",
-      },
-    ],
-  });
-
-  assert.equal(result.ok, true);
-  assert.equal(result.handleOwnership.autoFreedHandleCount, 0);
-  assert.deepEqual(result.handleOwnership.cleanupFailedHandles, [project]);
-  assert.equal(result.handleOwnership.callerMustFree, true);
-  assert.ok(result.warnings.some((warning) => warning.code === "HANDLE_CLEANUP_FAILED"));
-});
-
-test("sv_run rejects missing input references before calling the host", async () => {
-  let hostCalls = 0;
-  const executor = new WorkflowExecutor({
-    withExclusive: async (task) => {
-      hostCalls += 1;
-      return task({});
-    },
-  });
-  const result = await executor.run({
-    mode: "write",
-    inputs: { owned: handle(99, "Note") },
-    steps: [
-      {
-        id: "write",
-        op: "call",
-        target: { $ref: "#/inputs/missing" },
-        method: "setLyrics",
-        args: ["la"],
-      },
-    ],
-  });
-
-  assert.equal(result.ok, false);
-  assert.equal(result.error.phase, "validate");
-  assert.equal(hostCalls, 0);
-  assert.match(result.error.message, /input reference does not exist/);
-  assert.equal(result.handleOwnership.inputHandleCount, 1);
-  assert.equal(result.handleOwnership.observedHandleCount, 0);
-  assert.equal(result.handleOwnership.callerMustFree, false);
-  assert.equal(
-    validatePlan({
-      mode: "read",
-      inputs: { expected: "ok" },
-      steps: [
-        {
-          id: "read",
-          op: "call",
-          method: "getFileName",
-          expect: { operator: "equals", value: { $ref: "#/inputs/expected" } },
-        },
-      ],
-    }).ok,
-    true
-  );
-  const legacyReturn = validatePlan({
-    mode: "read",
-    steps: [{ id: "legacy", op: "call", method: "getFileName", return: true }],
-  });
-  assert.equal(legacyReturn.ok, false);
-  assert.match(legacyReturn.error.message, /return was removed; use retainResult/);
-});
-
-test("sv_run still closes its undo boundary after the workflow deadline", async () => {
-  let clock = 0;
-  let undoCount = 0;
-  const project = handle(20, "Project");
-  const note = handle(21, "Note");
-  const host = {
-    epoch: () => 1,
-    roots: async () => ({ project }),
-    call: async ({ method }) => {
-      if (method === "newUndoRecord") return ++undoCount;
-      if (method === "setLyrics") {
-        clock = 101;
-        return null;
-      }
-      throw new Error(`unsupported call: ${method}`);
-    },
-    index: async () => null,
-    free: async () => {},
-  };
-  const executor = new WorkflowExecutor(
-    { withExclusive: (task) => task(host) },
-    { now: () => clock }
-  );
-  const result = await executor.run({
-    mode: "write",
-    timeoutMs: 100,
-    inputs: { note },
-    steps: [
-      {
-        id: "write",
-        op: "call",
-        target: { $ref: "#/inputs/note" },
-        method: "setLyrics",
-        args: ["la"],
-      },
-    ],
-  });
-
-  assert.equal(result.ok, true);
-  assert.equal(undoCount, 2);
-  assert.deepEqual(result.undo, {
-    boundaryCallsCompleted: 2,
-    expectedUserUndoSteps: 1,
-    automaticRollback: false,
-  });
-});
-
-test("sv_run reports coverage details and deduplicates exported large arrays", async () => {
-  const values = [...Array(90).fill(60), ...Array(10).fill(null)];
-  const host = {
-    epoch: () => 1,
-    roots: async () => ({ sv: handle(30, "SV") }),
-    call: async ({ method }) => {
-      if (method === "getComputedPitchForGroup") return values;
-      throw new Error(`unsupported call: ${method}`);
-    },
-    index: async () => null,
-    free: async () => {},
-  };
-  const executor = new WorkflowExecutor({ withExclusive: (task) => task(host) });
-  const succeeded = await executor.run({
-    mode: "read",
-    steps: [
-      {
-        id: "pitch",
-        op: "call",
-        method: "getComputedPitchForGroup",
-        expect: { operator: "coverageAtLeast", value: 0.9 },
-        retainResult: true,
-      },
-    ],
-    exports: { pitch: { $ref: "#/steps/pitch/result" } },
-  });
-
-  assert.equal(succeeded.ok, true);
-  assert.equal(succeeded.exports.pitch.length, 100);
-  assert.equal(succeeded.steps[0].result, undefined);
-  assert.equal(succeeded.steps[0].resultRef, "#/exports/pitch");
-  assert.deepEqual(succeeded.steps[0].observed, {
-    valueShape: "array",
-    count: 100,
-    populatedCount: 90,
-    numericCount: 90,
-    min: 60,
-    max: 60,
-  });
-  assert.equal(succeeded.steps[0].assertion.observedCoverage, 0.9);
-
-  const failed = await executor.run({
-    mode: "read",
-    steps: [
-      {
-        id: "pitch",
-        op: "call",
-        method: "getComputedPitchForGroup",
-        expect: { operator: "coverageAtLeast", value: 0.91 },
-      },
-    ],
-  });
-  assert.equal(failed.ok, false);
-  assert.equal(failed.error.details.observedCoverage, 0.9);
-  assert.equal(failed.error.details.requiredCoverage, 0.91);
-});
 
 test("phoneme readiness distinguishes legal empty values from unfinished shape", async () => {
   const phonemes = [
@@ -721,12 +384,12 @@ test("historical contract: snapshot runtime ignores an unknown include item", as
   assert.equal(snapshot.data.group.voice, undefined);
 });
 
-test("selection snapshot and sv_set_lyrics form a verified high-level workflow", async () => {
+test("selection snapshot and sv_patch_notes lyric assignment form a verified high-level workflow", async (t) => {
   const model = createSynthModel();
   const session = { withExclusive: (task) => task(model.host) };
   const store = new SnapshotStore({ now: () => 1000 });
   const snapshots = new SnapshotService(session, { store, now: () => 1000 });
-  const lyrics = new LyricsService(session, snapshots, {
+  const lyrics = new NotePatchService(session, snapshots, {
     sleepFn: async () => {},
     now: (() => {
       let value = 1000;
@@ -741,13 +404,27 @@ test("selection snapshot and sv_set_lyrics form a verified high-level workflow",
   assert.equal(snapshot.data.group.voice.identityStatus, "unobservable");
   assert.equal(snapshot.data.capabilities.singerIdentity, "unobservable");
 
-  const result = await lyrics.setLyrics({
+  const request = {
     contextId: snapshot.contextId,
-    lyrics: ["さ", "よ"],
+    action: "commit",
+    lyrics: { lyrics: ["さ", "よ"] },
     waitFor: "phonemes",
     timeoutMs: 100,
     pollIntervalMs: 20,
-  });
+  };
+  const result = await lyrics.patchNotes(request);
+  const jsonBytes = (value) => Buffer.byteLength(JSON.stringify(value), "utf8");
+  t.diagnostic(JSON.stringify({
+    scenario: "two-note-lyric-assignment",
+    describeCalls: 1,
+    describeRequestBytes: jsonBytes({ operations: ["patch_notes"] }),
+    describeResponseBytes: jsonBytes(encodeToolResult(compactFacade.describe(["patch_notes"]))),
+    editRequestBytes: jsonBytes({ name: "sv_edit", arguments: { operation: "patch_notes", arguments: request } }),
+    editResponseBytes: jsonBytes(encodeToolResult(result)),
+    contextCaptures: 1,
+    planRefs: 0,
+    userUndoSteps: result.undo.expectedUserUndoSteps,
+  }));
   assert.equal(result.ok, true);
   assert.equal(result.status, "succeeded");
   assert.equal(result.effects, "verified");
@@ -758,7 +435,7 @@ test("selection snapshot and sv_set_lyrics form a verified high-level workflow",
   assert.equal(result.undo.expectedUserUndoSteps, 1);
 });
 
-test("sv_set_lyrics directs range contexts to range-capable editors", async () => {
+test("sv_patch_notes lyric assignment rejects range contexts without target evidence", async () => {
   const model = createSynthModel();
   const session = { withExclusive: (task) => task(model.host) };
   const store = new SnapshotStore({ now: () => 1000 });
@@ -769,42 +446,45 @@ test("sv_set_lyrics directs range contexts to range-capable editors", async () =
     observedAt: new Date(1000).toISOString(),
     context: { kind: "range", occurrences: [] },
   });
-  const lyrics = new LyricsService(session, snapshots, { now: () => 1000 });
+  const lyrics = new NotePatchService(session, snapshots, { now: () => 1000 });
 
-  const result = await lyrics.setLyrics({
+  const result = await lyrics.patchNotes({
     contextId: entry.contextId,
-    lyrics: ["where"],
+    action: "commit",
+    lyrics: { lyrics: ["where"] },
   });
 
   assert.equal(result.ok, false);
   assert.equal(result.error.code, "INVALID_CONTEXT");
-  assert.match(result.error.message, /sv_patch_notes/);
-  assert.match(result.error.message, /sv_edit_phrase/);
+  assert.match(result.error.message, /no occurrence/);
   assert.equal(model.undoCount, 0);
 });
 
-test("sv_set_lyrics reports processed and actually changed notes with full evidence", async () => {
+test("sv_patch_notes lyric assignment reports processed and changed notes with field evidence", async () => {
   const model = createSynthModel();
   const session = { withExclusive: (task) => task(model.host) };
   const snapshots = new SnapshotService(session, {
     store: new SnapshotStore({ now: () => 1000 }),
     now: () => 1000,
   });
-  const lyrics = new LyricsService(session, snapshots, { now: () => 1000 });
+  const lyrics = new NotePatchService(session, snapshots, { now: () => 1000 });
   const snapshot = await snapshots.snapshot({ scope: { kind: "selection" } });
-  const result = await lyrics.setLyrics({
+  const result = await lyrics.patchNotes({
     contextId: snapshot.contextId,
-    lyrics: ["a", "changed"],
-    phonemes: [null, "x"],
+    action: "commit",
+    lyrics: { lyrics: ["a", "changed"], phonemes: [null, "x"] },
     waitFor: "none",
   });
 
   assert.equal(result.ok, true);
   assert.equal(result.data.processedNotes, 2);
   assert.equal(result.data.actuallyChangedNotes, 1);
-  assert.equal(result.data.changedNotes, 1);
-  assert.deepEqual(result.verification.evidence.observedLyrics, ["a", "changed"]);
-  assert.deepEqual(result.verification.evidence.observedPhonemes, ["", "x"]);
+  assert.equal(result.data.remainingChangedNotes, 1);
+  assert.deepEqual(result.verification.evidence.observed, {
+    0: { lyrics: "a" },
+    1: { lyrics: "changed", phonemesOverride: "x" },
+  });
+  assert.deepEqual(model.notes.map((note) => note.phonemes), ["", "x"]);
   assert.equal(model.notes[0].lyrics, "a");
   assert.equal(model.notes[1].lyrics, "changed");
   assert.equal(model.undoCount, 2);
@@ -1638,14 +1318,14 @@ test("project pagination retries the same page without losing items after a tran
   assert.deepEqual(groupIndices, Array.from({ length: 30 }, (_, index) => index));
 });
 
-test("sv_set_lyrics keeps verified success when post-commit processing observation fails", async () => {
+test("sv_patch_notes lyric assignment keeps verified success when post-commit processing observation fails", async () => {
   const model = createSynthModel();
   const session = { withExclusive: (task) => task(model.host) };
   const snapshots = new SnapshotService(session, {
     store: new SnapshotStore({ now: () => 1000 }),
     now: () => 1000,
   });
-  const lyrics = new LyricsService(session, snapshots, { sleepFn: async () => {}, now: () => 1000 });
+  const lyrics = new NotePatchService(session, snapshots, { sleepFn: async () => {}, now: () => 1000 });
   const snapshot = await snapshots.snapshot({ scope: { kind: "selection" } });
 
   const originalCall = model.host.call;
@@ -1657,9 +1337,10 @@ test("sv_set_lyrics keeps verified success when post-commit processing observati
     }
     return originalCall(request);
   };
-  const result = await lyrics.setLyrics({
+  const result = await lyrics.patchNotes({
     contextId: snapshot.contextId,
-    lyrics: ["さ", "よ"],
+    action: "commit",
+    lyrics: { lyrics: ["さ", "よ"] },
     waitFor: "phonemes",
     timeoutMs: 100,
     pollIntervalMs: 20,
@@ -1730,4 +1411,26 @@ test("sv_wait_for_processing validates expectedNotes, frames, and observation bo
     }),
     (error) => error.code === "INVALID_ARGUMENTS"
   );
+});
+
+test("HostSession validates nested argument handle epochs without rewriting numeric data", async () => {
+  class FakeBridge extends EventEmitter {
+    commands = [];
+    getStatus() { return { epoch: 1 }; }
+    async call(command) { this.commands.push(command); return null; }
+  }
+  const bridge = new FakeBridge();
+  const session = new HostSession(bridge, { logger: { error() {} } });
+  bridge.emit("attach", { epoch: 2 });
+  for (const value of [
+    { __handle__: 7, __epoch__: 1, __type__: "NoteGroupReference" },
+    { nested: [{ __handle__: 7, __epoch__: 1 }] },
+    { nested: { __handle__: 7 } },
+  ]) {
+    await assert.rejects(session.call({ method: "runtimeProbe", args: [value] }), { code: "STALE_HANDLE" });
+  }
+  assert.equal(bridge.commands.length, 0);
+  const args = [{ nested: [{ __handle__: 7, __epoch__: 2 }] }, 7, { value: 7 }];
+  await session.call({ method: "runtimeProbe", args });
+  assert.deepEqual(bridge.commands[0].args, args);
 });

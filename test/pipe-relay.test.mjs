@@ -5,6 +5,7 @@ import { once } from "node:events";
 
 import "./helpers/pipe-namespace.mjs";
 import { PipeRelay, resolvePipePaths } from "../server/dist/host/protocol/transport-pipe.js";
+import { HostSession } from "../server/dist/host/protocol/host-session.js";
 
 test("transport uses one fixed data-pipe pair without a session namespace", () => {
   // 正式安装不设置 SV_COPILOT_PIPE_NAMESPACE，管道名必须恰好是这一对。
@@ -318,4 +319,36 @@ test("_closeServers tears down servers unconditionally, including ones still bin
   assert.equal(events.length, 2);
   assert.equal(stillBinding.listening, false);
   await relay.close();
+});
+
+test("detached calls never queue old target or argument handles for the next bridge", async () => {
+  const relay = new PipeRelay();
+  relay.initialized = true;
+  const hello = JSON.stringify({ type: "hello", role: "sv", proto: 2 });
+  relay._onFrame(hello);
+  const session = new HostSession(relay, { logger: { error() {} } });
+  relay._detach("test reconnect");
+  try {
+    for (const request of [
+      { handle: { __handle__: 7, __epoch__: 1 }, method: "getPitch" },
+      { method: "runtimeProbe", args: [{ __handle__: 7, __epoch__: 1 }] },
+    ]) {
+      await assert.rejects(session.call(request), { code: "HOST_DETACHED" });
+    }
+    assert.equal(relay.queue.length, 0);
+    const frames = [];
+    relay.toSvSocket = { destroyed: false, write: (line) => frames.push(JSON.parse(line)), destroy() {} };
+    relay._onFrame(hello);
+    relay._onFrame(JSON.stringify({ type: "poll" }));
+    assert.equal(frames.some((frame) => frame.type === "command"), false);
+    const current = session.call({ handle: { __handle__: 7, __epoch__: 2 }, method: "getPitch" });
+    await new Promise((resolve) => setImmediate(resolve));
+    relay._onFrame(JSON.stringify({ type: "poll" }));
+    const command = frames.find((frame) => frame.type === "command");
+    assert.equal(command.handle, 7);
+    relay._onFrame(JSON.stringify({ type: "result", id: command.id, ok: true, result: 72 }));
+    assert.equal(await current, 72);
+  } finally {
+    await relay.close();
+  }
 });

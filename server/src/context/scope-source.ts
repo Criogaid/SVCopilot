@@ -99,10 +99,6 @@ export const CAPSULE_REQUIREMENTS_BY_OPERATION = Object.freeze({
     fields: Object.freeze(["target", "referencedNotes"]),
     reason: "逐 Note 改字段：只需目标身份与被引用 Note 的指纹。",
   }),
-  set_lyrics: Object.freeze({
-    fields: Object.freeze(["target", "referencedNotes"]),
-    reason: "同 patch_notes；音素观察在写入后进行，不需要额外快照数据。",
-  }),
   restructure_notes: Object.freeze({
     // insert 需要 anchor 两侧邻居来验证 onset 落在正确位置；merge 需要区间内全部
     // Note；delete/split 会改变编号，因此必须知道 group 的总数才能判断越界。

@@ -126,6 +126,10 @@ export class PipeRelay extends EventEmitter {
     if (!this.initialized || this.closed) {
       return Promise.reject(new Error("PipeRelay is not running"));
     }
+    // 断线后的命令不能带着旧对象 ID 等待下一代桥执行。首次连接前仍允许排队。
+    if (this.connectionEpoch > 0 && !this.handshakeComplete) {
+      return Promise.reject(new Error("SynthV bridge detached; wait for reconnection before issuing commands"));
+    }
     if (this.queue.length + this.inflight.size >= this.maxQueue) {
       return Promise.reject(new Error(`SynthV bridge queue is full (${this.maxQueue})`));
     }

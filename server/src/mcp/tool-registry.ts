@@ -1,6 +1,5 @@
 import { API_SEARCH_LIMIT_POLICY } from "../host/protocol/api-catalog.js";
 import { DENSE_CODEC_LIMITS, DENSE_COLUMN_TYPES, DENSE_ENCODINGS } from "../foundation/dense-codec.js";
-import { AUDITION_COMPARE_REQUEST_POLICY, AUDITION_COMPARE_VARIANT_LABELS } from "../domains/audition/audition-compare.js";
 import { AUDITION_PLAYBACK_STATUSES, AUDITION_START_REQUEST_POLICY } from "../domains/audition/audition.js";
 import { BAKE_COMPUTED_PITCH_REQUEST_POLICY, BAKE_PITCH_DELTA_HANDLINGS, BAKE_STRATEGIES } from "../domains/notes/bake-computed-pitch.js";
 import { ANOMALY_SORT_MODES, COMPARE_ANALYSIS_DEFAULTS, COMPUTED_PITCH_COMPARE_MODES, COMPUTED_PITCH_COMPARE_REQUEST_POLICY } from "../domains/pitch/computed-pitch-compare.js";
@@ -34,9 +33,8 @@ import { QUANTIZE_DIVISIONS, QUANTIZE_OPTION_POLICY } from "../domains/notes/qua
 import { MUTATION_ACTIONS } from "../execution/mutation-action.js";
 import { MAX_SELECTION_NOTE_IDS, SELECTION_OPERATIONS } from "../context/selection.js";
 import { VOCAL_CONTEXT_BUDGET_POLICY, VOCAL_CONTEXT_SECTIONS } from "../context/vocal-context.js";
-import { MAX_PROJECT_PAGE_ITEMS, SNAPSHOT_INCLUDE_KINDS, SNAPSHOT_PAGE_SIZE_POLICY, SNAPSHOT_SCOPE_KINDS } from "../context/snapshot.js";
+import { MAX_PROJECT_PAGE_ITEMS, MAX_SNAPSHOT_NOTES, SNAPSHOT_INCLUDE_KINDS, SNAPSHOT_PAGE_SIZE_POLICY, SNAPSHOT_SCOPE_KINDS } from "../context/snapshot.js";
 import { MAX_STYLE_PROFILE_TARGETS, STYLE_PROFILE_LABEL_POLICY, STYLE_PROFILE_INCLUDES } from "../domains/analysis/style-profile.js";
-import { MAX_WORKFLOW_STEPS, WORKFLOW_EXPECTATION_OPERATORS, WORKFLOW_MODES, WORKFLOW_RESULT_FORMATS, WORKFLOW_STEP_OPERATIONS, WORKFLOW_TIMEOUT_POLICY, WORKFLOW_UNDO_BOUNDARIES } from "../execution/workflow.js";
 import { createCompactFacade } from "./compact-facade.js";
 import type { ToolDefinition } from "./operation-catalog.js";
 import { dedupeSchema } from "../contracts/schema-defs.js";
@@ -66,19 +64,6 @@ const JSON_ARGUMENT_SCHEMA = {
     { type: "array" },
     { type: "object" },
   ],
-};
-const LOCAL_REFERENCE_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    $ref: {
-      type: "string",
-      pattern: "^#/(roots|inputs|steps)/",
-      description:
-        "JSON Pointer to a root, input, or previous step result, for example #/steps/track/result.",
-    },
-  },
-  required: ["$ref"],
 };
 const MUSICAL_BEAT_SCHEMA = {
   anyOf: [
@@ -116,7 +101,7 @@ const CURVE_TARGET_SCHEMA = {
   type: "object",
   additionalProperties: false,
   description:
-    "Use either trackIndex+groupIndex, or contextId+occurrence from sv_snapshot_range.",
+    "Prefer contextId+occurrence from snapshot_range; native trackIndex+groupIndex is also supported. Choose exactly one pair.",
   properties: {
     trackIndex: { type: "integer", minimum: 0 },
     groupIndex: { type: "integer", minimum: 0 },
@@ -130,10 +115,14 @@ const CURVE_TARGET_SCHEMA = {
     expectedTimeOffsetBlick: {
       type: "integer",
       description:
-        "Optional drift guard for the whole reference: the occurrence timeOffsetBlick observed at snapshot time. Absolute-coordinate points are converted to group-local positions with the live getTimeOffset() at apply time, and note fingerprints are group-local, so moving the reference via setTimeOffset changes neither — this field fails such a move with STALE_CONTEXT instead of writing curves at wrong local positions. sv_plan_expression emits it automatically.",
+        "Reference timeOffsetBlick drift guard. Planners emit it with expectedNotes; a moved reference fails STALE_CONTEXT before writing.",
     },
     expectedNotes: EXPECTED_NOTES_SCHEMA,
   },
+  oneOf: [
+    { required: ["contextId", "occurrence"], properties: { trackIndex: false, groupIndex: false } },
+    { required: ["trackIndex", "groupIndex"], properties: { contextId: false, occurrence: false } },
+  ],
 };
 // sv_patch_pitch_controls 的共享子 schema。单位纪律（GOAL §5.4）：position 是 group-local
 // 整数 BLICK，pitch 是 group-relative semitone，Curve 点相对 curve anchor，三者字段名都带
@@ -217,6 +206,17 @@ const PITCH_CONTROL_SET_SCHEMA = {
     },
   },
 };
+const CURVE_OFFSET_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  properties: { unit: { enum: CURVE_OFFSET_UNITS }, value: { type: "number" } },
+  required: ["unit", "value"],
+};
+const CURVE_RATIO_SCHEMA = {
+  if: { properties: { position: { const: "ratio" } } },
+  then: { required: ["ratio"] },
+  else: { not: { required: ["ratio"] } },
+};
 const NOTE_ANCHOR_SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -230,17 +230,10 @@ const NOTE_ANCHOR_SCHEMA = {
       description: 'Use "ratio" together with the sibling ratio field.',
     },
     ratio: { type: "number", minimum: 0, maximum: 1 },
-    offset: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        unit: { enum: CURVE_OFFSET_UNITS },
-        value: { type: "number" },
-      },
-      required: ["unit", "value"],
-    },
+    offset: CURVE_OFFSET_SCHEMA,
   },
   required: ["note", "position"],
+  allOf: [CURVE_RATIO_SCHEMA],
 };
 const NOTE_GAP_SCHEMA = {
   type: "object",
@@ -253,17 +246,10 @@ const NOTE_GAP_SCHEMA = {
       description: 'Use "ratio" together with the sibling ratio field.',
     },
     ratio: { type: "number", minimum: 0, maximum: 1 },
-    offset: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        unit: { enum: CURVE_OFFSET_UNITS },
-        value: { type: "number" },
-      },
-      required: ["unit", "value"],
-    },
+    offset: CURVE_OFFSET_SCHEMA,
   },
   required: ["afterNote", "beforeNote", "position"],
+  allOf: [CURVE_RATIO_SCHEMA],
 };
 const MUSICAL_POSITION_SCHEMA = {
   type: "object",
@@ -282,8 +268,8 @@ const CURVE_POSITION_SCHEMA = {
   type: "object",
   additionalProperties: false,
   properties: CURVE_POSITION_PROPERTIES,
-  description:
-    "Exactly one position field is required: blick, anchor, musicalPosition, rangeBoundary, or gap.",
+  minProperties: 1,
+  maxProperties: 1,
 };
 const CURVE_POINT_SCHEMA = {
   type: "object",
@@ -293,14 +279,14 @@ const CURVE_POINT_SCHEMA = {
     value: { type: "number" },
   },
   required: ["value"],
-  description:
-    "A value plus exactly one position field: blick, anchor, musicalPosition, rangeBoundary, or gap.",
+  minProperties: 2,
+  maxProperties: 2,
 };
 const CURVE_RANGE_SCHEMA = {
   type: "object",
   additionalProperties: false,
   description:
-    "Use either fromBlick+toBlick, or semantic from+to positions. coordinate applies only to BLICK ranges.",
+    "Choose BLICK bounds (coordinate defaults to local) or semantic from+to. Semantic positions resolve from Context before the local Automation transaction.",
   properties: {
     fromBlick: { type: "integer" },
     toBlick: { type: "integer" },
@@ -308,6 +294,10 @@ const CURVE_RANGE_SCHEMA = {
     from: CURVE_POSITION_SCHEMA,
     to: CURVE_POSITION_SCHEMA,
   },
+  oneOf: [
+    { required: ["fromBlick", "toBlick"], properties: { from: false, to: false } },
+    { required: ["from", "to"], maxProperties: 2 },
+  ],
 };
 const DENSE_TABLE_SCHEMA = {
   type: "object",
@@ -524,14 +514,14 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "sv_root",
     description:
-      "Get handles to the root SynthV objects. Call this first when using the raw dispatcher tools.",
+      "Get handles to the root SynthV objects for explicit API maintenance.",
     inputSchema: { type: "object", properties: {}, required: [] },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
   },
   {
     name: "sv_call",
     description:
-      'Call one official SynthV method. Omit handle for global SV; pass handle arguments as {"__handle__":N}. This raw escape hatch preserves host-native indexing and semantics.',
+      'Call one official SynthV method for maintenance. Omit handle for global SV; pass returned epoch-bound handle objects unchanged. Preserves host-native indexing and semantics. Uncertain host errors return outcome_unknown with recovery, not proof of zero effects.',
     inputSchema: {
       type: "object",
       properties: {
@@ -567,7 +557,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "sv_free",
     description:
-      "Release a raw dispatcher handle that is no longer needed, including handles retained by sv_run through retainResult or exports.",
+      "Release a maintenance handle that is no longer needed; returned handles remain caller-owned until freed or the host epoch ends.",
     inputSchema: {
       type: "object",
       properties: { handle: HANDLE_SCHEMA },
@@ -686,87 +676,6 @@ export const TOOLS: ToolDefinition[] = [
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
   },
   {
-    name: "sv_run",
-    description:
-      'Run an ordered, fail-fast workflow of raw call/index steps with local JSON Pointer references, read-back assertions, undo boundaries, structured partial failure, and explicit handle ownership. Step results remain available to later references without being returned. Set retainResult:true or place a value in exports to return it; every returned handle becomes caller-owned and must be released with sv_free. Unreturned temporary handles are freed automatically, with counts and retained handles reported in handleOwnership. Exact two-step example: {"mode":"read","steps":[{"id":"track","op":"call","target":{"$ref":"#/roots/project"},"method":"getTrack","args":[1]},{"id":"name","op":"call","target":{"$ref":"#/steps/track/result"},"method":"getName","retainResult":true}]}. It is not atomic and never auto-rolls back.',
-    inputSchema: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        mode: { enum: WORKFLOW_MODES },
-        inputs: {
-          type: "object",
-          description: "Caller values addressable as #/inputs/<name>.",
-        },
-        undoBoundary: { enum: WORKFLOW_UNDO_BOUNDARIES },
-        timeoutMs: {
-          type: "integer",
-          minimum: WORKFLOW_TIMEOUT_POLICY.minimum,
-          maximum: WORKFLOW_TIMEOUT_POLICY.maximum,
-        },
-        steps: {
-          type: "array",
-          minItems: 1,
-          maxItems: MAX_WORKFLOW_STEPS,
-          items: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              id: { type: "string", pattern: "^[A-Za-z][A-Za-z0-9_-]{0,63}$" },
-              op: { enum: WORKFLOW_STEP_OPERATIONS },
-              target: {
-                anyOf: [{ const: "SV" }, HANDLE_SCHEMA, LOCAL_REFERENCE_SCHEMA],
-                description:
-                  'Use "SV", a handle, {"$ref":"#/roots/project"}, or {"$ref":"#/steps/<earlier-id>/result"}.',
-              },
-              method: { type: "string" },
-              field: { type: "string" },
-              args: {
-                type: "array",
-                items: JSON_ARGUMENT_SCHEMA,
-                description:
-                  "Ordered JSON arguments. A single-key {$ref: ...} object may reference roots, inputs, or an earlier step result.",
-              },
-              resultFormat: { enum: WORKFLOW_RESULT_FORMATS },
-              resultShape: { enum: ["array"] },
-              resultLength: { type: "integer", minimum: 0 },
-              expect: {
-                type: "object",
-                properties: {
-                  operator: {
-                    enum: WORKFLOW_EXPECTATION_OPERATORS,
-                  },
-                  value: {},
-                  select: { type: "string" },
-                },
-                required: ["operator"],
-              },
-              verifiesStep: {
-                type: "string",
-                pattern: "^[A-Za-z][A-Za-z0-9_-]{0,63}$",
-                description:
-                  "Previous mutation step whose postcondition is established by this step's successful expect assertion.",
-              },
-              retainResult: {
-                type: "boolean",
-                default: false,
-                description:
-                  "Include this step result in the response. Any reachable handle remains live, transfers to the caller, and must later be released with sv_free. When false or omitted, the result is still available to later $ref steps but is not returned.",
-              },
-            },
-            required: ["id", "op"],
-          },
-        },
-        exports: {
-          type: "object",
-          description:
-            'Named output values, typically {"name":{"$ref":"#/steps/name/result"}}. Any handle reachable from exports remains live, transfers to the caller, and must later be released with sv_free.',
-        },
-      },
-      required: ["mode", "steps"],
-    },
-  },
-  {
     name: "sv_wait_for_processing",
     description:
       'Poll read-only computed data until phonemes, computed attributes, or computed pitch complete and remain stable. Accepts group/selection snapshot contexts and range snapshot contexts. For a range context, provide the 0-based occurrence ordinal; it may be omitted only when exactly one vocal occurrence exists. Multiple candidates return AMBIGUOUS_CONTEXT with ordinal candidates. For computedPitch, omitted startBlick/intervalBlick/frames inherit that occurrence\'s sampling when the range context was captured with include:["computedPitch"]; otherwise all three are required. Explicit values override captured sampling. Computed pitch returns coverage/count/hash evidence by default; set includeValues:true only when raw frames are needed. Phoneme and computed-attribute values remain included by default. Legal empty phonemes do not make processing pending. An explicit all-non-empty quality condition may return phoneme_coverage_unsatisfied while processing state remains ready.',
@@ -837,34 +746,9 @@ export const TOOLS: ToolDefinition[] = [
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
   },
   {
-    name: "sv_set_lyrics",
-    description:
-      "Legacy lyrics writer for group/selection snapshot contexts only (range contexts are rejected by design). Prefer sv_patch_notes for simple per-note lyric edits on a range context, and sv_edit_phrase for atomic phrase edits; this tool remains for whole-selection lyric replacement. Validates cardinality and staleness before writing, creates undo boundaries, reads every value back, and optionally waits for computed processing.",
-    inputSchema: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        contextId: { type: "string" },
-        lyrics: { type: "array", items: { type: "string" } },
-        phonemes: { type: "array", items: { type: ["string", "null"] } },
-        languageOverride: { type: "string" },
-        requireNonEmptyPhonemes: {
-          type: "boolean",
-          default: false,
-          description:
-            "Optional post-write phoneme coverage condition, default false. Legal empty phonemes never make processing pending.",
-        },
-        waitFor: { enum: MUTATION_PROCESSING_WAIT_KINDS },
-        ...PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES,
-      },
-      required: ["lyrics"],
-    },
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
-  },
-  {
     name: "sv_patch_notes",
     description:
-      'Patch fields of existing notes identified by 0-based note index within the resolved NoteGroup. Provide occurrence when a range context has multiple vocal occurrences. For range contexts a shared target NoteGroup is scanned project-wide at commit and requires allowSharedTargetMutation:true. Validates everything before writing, produces a plannedDiff (action dry_run returns it without side effects), writes inside undo boundaries, reads every value back, and with atomic:true compensates verified failures by restoring journaled previous values. diagnostics:true adds phase timings and aggregate host method counts without logging musical values. atomicity is "verified_compensation", not ACID: status distinguishes succeeded, rolled_back, rollback_failed, partial, and outcome_unknown.',
+      'Patch existing note fields by 0-based group index, or assign lyrics to every captured note in context order. Explicit contextId is required; lyrics and patches are mutually exclusive. Assignment supports up to 2000 captured notes in one Undo; patches supports 200. For range contexts provide occurrence when ambiguous; shared NoteGroups require allowSharedTargetMutation:true at commit. Validates before writing; dry_run returns plannedDiff without side effects. Writes and verifies inside one Undo boundary. atomic:true (default) compensates known failures and verifies restoration; atomic:false leaves partial writes. Unknown outcomes are never retried or compensated. diagnostics:true adds timings and host method counts. atomicity is "verified_compensation", not ACID.',
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -881,6 +765,17 @@ export const TOOLS: ToolDefinition[] = [
           ...SHARED_TARGET_CONFIRMATION_POLICY,
           description:
             "Range contexts: required true when the target NoteGroup has multiple project occurrences (the edit applies to all of them).",
+        },
+        lyrics: {
+          type: "object",
+          additionalProperties: false,
+          description: "Assign to every captured note of the selected occurrence in captured order, not to every note in the full group. Truncated group capture is rejected. Null or omitted phonemes preserve overrides; empty strings clear them.",
+          properties: {
+            lyrics: { type: "array", maxItems: MAX_SNAPSHOT_NOTES, items: { type: "string" } },
+            phonemes: { type: "array", maxItems: MAX_SNAPSHOT_NOTES, items: { type: ["string", "null"] } },
+            languageOverride: { type: "string" },
+          },
+          required: ["lyrics"],
         },
         patches: {
           type: "array",
@@ -947,12 +842,18 @@ export const TOOLS: ToolDefinition[] = [
           description:
             "Add phase timings and aggregate host method counts. Does not log arguments or musical values and does not change write/Undo behavior.",
         },
+        requireNonEmptyPhonemes: {
+          type: "boolean",
+          default: false,
+          description: "Optional post-write phoneme coverage condition; legal empty phonemes are ready by default.",
+        },
         waitFor: { enum: MUTATION_PROCESSING_WAIT_KINDS },
         ...PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES,
       },
       oneOf: [
-        { required: ["contextId", "patches", "action"] },
-        { required: ["planRef", "action"] },
+        { required: ["contextId", "patches", "action"], not: { anyOf: [{ required: ["lyrics"] }, { required: ["planRef"] }] } },
+        { required: ["contextId", "lyrics", "action"], not: { anyOf: [{ required: ["patches"] }, { required: ["planRef"] }] } },
+        { required: ["planRef", "action"], not: { anyOf: [{ required: ["contextId"] }, { required: ["patches"] }, { required: ["lyrics"] }] } },
       ],
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
@@ -1413,7 +1314,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "sv_analyze_phrase",
     description:
-      'Read-only music-theory analysis over a range context (include ["notes"]): duration-weighted pitch-class histogram correlated against all 24 Krumhansl-Kessler key profiles returns RANKED key candidates with Pearson correlations and the margin to the runner-up (relative major/minor ambiguity on short melodies is expected and exposed, not hidden), then compares the top inference with captured NoteGroup.getScale metadata without allowing host metadata to override the inference; per-note scale degrees with non-diatonic flags (sharps-only spelling, natural-minor degrees); rest-threshold phrase segmentation with climax/ambitus/rests; register, interval, and rhythm statistics. Four OPT-IN harmonic-context sections extend it: metricalRoles (bar/beat position and downbeat/strong/weak/offbeat weight per note, plus anacrusis detection), chordCandidates (pitch classes aggregated per bar or half-bar weighted by duration AND metric position, matched against triad/seventh templates into a ranked list with root, quality, covered chord tones, ABSENT chord tones, non-chord tones, score, and runner-up gap), cadence (phrase endings ranked heuristically from key candidates, final and penultimate scale degrees, and metric position), and tensionResolution (leading-tone resolution or escape, chromatic resolution, and suspension-like descents, each naming BOTH note indexes plus the actual semitone motion and scale degrees). CRITICAL HONESTY BOUND: only one melodic line is observable, so every harmonic section declares evidenceScope:"melody_only" — chord candidates are pitch sets COMPATIBLE with the melody, never an observation of the real accompaniment, which may differ entirely. Ambiguous windows and phrase endings return multiple ranked candidates and are flagged ambiguous; confidence is a heuristic ranking margin, never a probability. Without meter marks, metricalRoles and chordCandidates report not_captured instead of assuming 4/4. Exact lowercase "br" is the officially documented breath special lyric: its nominal pitch and any orphan +/- or uncalibrated standalone apostrophe are excluded from melodic inference and reported through excludedEvents; valid continuation chains remain melodic. inputNoteCount and melodicNoteCount make every exclusion explicit. Everything is derived/heuristic, never claimed as host fact; musical judgment stays human-only.',
+      'On-demand key, scale-degree, phrase and harmonic evidence. Read-only over captured notes: duration-weighted pitch classes correlate with all 24 Krumhansl-Kessler profiles. RANKED candidates expose Pearson correlations and runner-up margins, including relative major/minor ambiguity; captured NoteGroup.getScale metadata never overrides inference. Scale degrees flag non-diatonic notes with sharps-only spelling and natural-minor degrees; rest-threshold phrases expose climax/ambitus/rests and register/interval/rhythm statistics. Representative lists retain full items in artifactRef; ANALYSIS_DETAIL_UNAVAILABLE explicitly marks storage failure. Four OPT-IN harmonic-context sections extend it: metricalRoles (bar/beat position and downbeat/strong/weak/offbeat weight per note, plus anacrusis detection), chordCandidates (pitch classes aggregated per bar or half-bar weighted by duration AND metric position, matched against triad/seventh templates into a ranked list with root, quality, covered chord tones, ABSENT chord tones, non-chord tones, score, and runner-up gap), cadence (phrase endings ranked heuristically from key candidates, final and penultimate scale degrees, and metric position), and tensionResolution (leading-tone resolution or escape, chromatic resolution, and suspension-like descents, each naming BOTH note indexes plus the actual semitone motion and scale degrees). CRITICAL HONESTY BOUND: only one melodic line is observable, so every harmonic section declares evidenceScope:"melody_only" — chord candidates are pitch sets COMPATIBLE with the melody, never an observation of the real accompaniment, which may differ entirely. Ambiguous windows and phrase endings return multiple ranked candidates and are flagged ambiguous; confidence is a heuristic ranking margin, never a probability. Without meter marks, metricalRoles and chordCandidates report not_captured instead of assuming 4/4. Exact lowercase "br" is the officially documented breath special lyric: its nominal pitch and any orphan +/- or uncalibrated standalone apostrophe are excluded from melodic inference and reported through excludedEvents; valid continuation chains remain melodic. inputNoteCount and melodicNoteCount make every exclusion explicit. Everything is derived/heuristic, never claimed as host fact; musical judgment stays human-only.',
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -1536,7 +1437,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "sv_validate_lyrics_prosody",
     description:
-      'Read-only lyric/prosody validator over a range context (include ["notes"]; in-memory only, never touches the host, never generates patches — fixes go through sv_patch_notes / sv_align_lyrics / sv_restructure_notes). Checks: breath (official exact "br" notes carrying language/phonemes overrides, unusually long breaths), specialLyricChains (ORPHAN_PLUS, ORPHAN_PHONATION_CONTINUATION, SYLLABLE_CHAIN_GAP/OVERLAP, standalone-apostrophe and suspicious-variant evidence from the shared special-lyric state machine), japaneseMora (multiple morae on one note via deterministic mora rules, isolated small kana), englishSyllables (heuristic vowel-group syllable count ~85-90% accurate vs. following "+" continuation notes), languageConsistency (script class vs. languageOverride conflicts), stressAlignment (first-syllable-stress heuristic with NO dictionary vs. meter strong beats — info-level and confidence:"low" only, never an error), mandarinReading (maps snapshot-time host G2P X-SAMPA for 122 common polyphonic characters to toneless pinyin for human confirmation; include ["processing"] is required, tone-only differences are not distinguishable, unknown formats are reported without guessing, and a zero hit rate raises an explicit health warning), and phonemeCoverage (melodic notes with empty phonemes at snapshot time; empty phonemes on br/"-"/"+" are legitimate per the processing-state contract, and the check reports not_captured when the context lacks include ["processing"]). Issues preserve stable code, note indexes, semanticRole, and gapBlick/overlapBlick evidence and are sorted by severity then score-time order. Musical conclusions remain derived/heuristic; the exact special-lyric roles themselves come from the official V2 manual.',
+      'On-demand selective prosody checks and full issue evidence. Read-only over captured notes, never touches the host or generates patches; fixes use sv_patch_notes / sv_align_lyrics / sv_restructure_notes. Representative issues retain full items in artifactRef; ANALYSIS_DETAIL_UNAVAILABLE explicitly marks storage failure. Checks: breath (official exact "br" notes carrying language/phonemes overrides, unusually long breaths), specialLyricChains (ORPHAN_PLUS, ORPHAN_PHONATION_CONTINUATION, SYLLABLE_CHAIN_GAP/OVERLAP, standalone-apostrophe and suspicious-variant evidence from the shared special-lyric state machine), japaneseMora (multiple morae on one note via deterministic mora rules, isolated small kana), englishSyllables (heuristic vowel-group syllable count ~85-90% accurate vs. following "+" continuation notes), languageConsistency (script class vs. languageOverride conflicts), stressAlignment (first-syllable-stress heuristic with NO dictionary vs. meter strong beats — info-level and confidence:"low" only, never an error), mandarinReading (maps snapshot-time host G2P X-SAMPA for 122 common polyphonic characters to toneless pinyin for human confirmation; include ["processing"] is required, tone-only differences are not distinguishable, unknown formats are reported without guessing, and a zero hit rate raises an explicit health warning), and phonemeCoverage (melodic notes with empty phonemes at snapshot time; empty phonemes on br/"-"/"+" are legitimate per the processing-state contract, and the check reports not_captured when the context lacks include ["processing"]). Issues preserve stable code, note indexes, semanticRole, and gapBlick/overlapBlick evidence and are sorted by severity then score-time order. Musical conclusions remain derived/heuristic; the exact special-lyric roles themselves come from the official V2 manual.',
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -1714,7 +1615,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "sv_analyze_vocal_context",
     description:
-      'One-shot vocal context analysis: composes sv_analyze_phrase, sv_validate_lyrics_prosody, sv_style_profile, and sv_compare_computed_pitch over ONE range context in a single call (in-memory only, never touches the host, makes zero host calls). It adds NO new musical authority — every conclusion belongs to the analyzer named in the section\'s authority field and in provenance.sectionAuthority. Each section independently reports succeeded, not_captured, insufficient_evidence, or failed with a remedy, so one weak section never swallows the rest; only request-level problems (unknown/invalid context, unknown or ambiguous occurrence, bad arguments) fail the whole call. Computed pitch that was not captured points to an executable sv_snapshot_range recapture request; captured but unusable/all-null frames point to sv_wait_for_processing. Neither case is zero error. topFindings preserves prosody note indexes and score time while merging heuristic prosody issues with objective computed-pitch anomaly measurements, sorted by severity then score time. nextSteps names the concrete follow-up tool and arguments. compact (default) returns summaries, the top findings, and next steps; every section also carries details.tool/details.arguments for re-running that analyzer verbatim to get its full lists — there is no cursor to expire because these analyzers are free to re-run. Deterministic: identical context and request produce identical output. Whether the singing sounds good remains human_only.',
+      'Default vocal diagnosis with requested include sections. Reuses existing analyzers over one range Context, with zero host calls. sections carries authority, status, summary, reason/remedy and details; invalid requests fail the call, while unavailable sections do not hide usable ones. Missing computed pitch requires recapture; captured unusable/all-null pitch requires wait then recapture, never a zero-error conclusion. topFindings retains note indexes and score time, ranked by severity then time; pitch deviations are measurements, not listening verdicts. details.tool + details.arguments is a public facade call; discover details.arguments.operation with sv_describe for specialist options. Read details.artifactRef for full retained specialist lists; ANALYSIS_DETAIL_UNAVAILABLE means omitted evidence was not retained. The top-level artifactRef holds bounded composite evidence only. nextSteps are internal-tool recommendations requiring operation discovery and argument completion, not executable calls. Summaries are deterministic; artifact leases/timings are not musical evidence. Harmonic phrase options, selective prosody checks, multi-target labeled style, computed-pitch modes and technique fitting remain on demand. Musical judgment is human_only.',
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -1792,7 +1693,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "sv_patch_parameter_curves",
     description:
-      `Atomically edit 1-${MAX_CURVE_OPERATIONS_PER_TRANSACTION} Automation ranges on one note group. Built-in names and observable vocalMode_<Name> values are resolved before any getParameter call; the returned Automation typeName is checked again and aliases report requestedParameter/resolvedParameter. One parameter may appear more than once only when its resolved group-local ranges are disjoint; overlapping or touching ranges fail before any write. The service validates every range, opens one host Undo interval, writes and verifies every curve, and compensates every touched range in reverse order on failure (verified compensation, not ACID). target.expectedNotes and target.expectedTimeOffsetBlick (emitted by sv_plan_expression) are verified against the live host in preflight so curves are never written at positions the notes or the whole reference have drifted away from. Large successful batches keep aggregate status, verification, Undo, and timings inline while moving per-curve evidence to detailRef. undoLabel is audit-only. timings exposes coordinatorQueueMs and service-internal phases; dispatcherQueueMs is null because MCP SDK waiting before handler entry is not observable. If a client collapses nested range/point types to unknown, read svcopilot://schemas/sv_patch_parameter_curves for the exact validated input schema.`,
+      `Edit 1-${MAX_CURVE_OPERATIONS_PER_TRANSACTION} Automation ranges on one NoteGroup, directly or via a sealed PlanRef. Prefer Context+occurrence and note/gap/musical positions; expression and pitch planners compile musical intent to local BLICK. Arbitrary replace/add/scale and vocalMode_<Name> editing remain available without a plan. Parameter names resolve before getParameter and the host type is checked; requestedParameter/resolvedParameter report name normalization. Repeated parameters require disjoint ranges (touching also fails). Preflight checks target drift and all ranges before one Undo interval. Writes use group-local BLICK, journal each touched range, verify host read-back, and compensate known failures in reverse order when atomic:true (verified compensation, not ACID). Unknown outcomes are never retried or compensated. Large successful results retain status, verification and Undo evidence inline with per-curve detailRef.`,
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -1819,7 +1720,7 @@ export const TOOLS: ToolDefinition[] = [
               points: {
                 ...CURVE_POINTS_INPUT_SCHEMA,
                 description:
-                  "replace mode only; use blick, a musicalPosition, or a note anchor from the target range context.",
+                  "replace only: value plus one BLICK, note, gap, range-boundary or musical position; dense-table-v1 is also supported.",
               },
               amount: { type: "number", description: "add/scale mode only." },
               simplifyThreshold: { type: "number", minimum: 0 },
@@ -2730,100 +2631,6 @@ export const TOOLS: ToolDefinition[] = [
       required: ["operation"],
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
-  },
-  {
-    name: "sv_audition_compare",
-    description:
-      'Organize a non-blocking human A/B audition of two EXISTING versions over the same range — different track solo configurations, e.g. an original take against an edited duplicate track. Returns a comparisonId immediately with data.terminal:false; stop polling once any response reports data.terminal:true. The variants play in sequence with a gap between them. Every variant runs through the same hardened sv_start_audition kernel (verified startup, auto-stop timing, restore-only-if-the-user-has-not-changed-it mixer semantics, per-variant recovery payload), so playback recovery is never reimplemented here. Variant A must fully stop and restore BEFORE variant B starts; restore failure terminates the comparison, and concurrent get/stop/timer transitions share one lifecycle completion. autoRestore is therefore always true. This tool NEVER applies a temporary musical edit for variant B: the official API has no Undo call, so there is no general recovery token after a successful commit, and an un-undoable "audition-only write" would be dishonest. It therefore creates no project-content Undo record; only mixer solo and playhead are touched, and both are restored. MCP cannot hear audio: the response reports playback order and restore evidence only, and perception stays human_only — ask the person which variant they preferred and never state a preference yourself.',
-    inputSchema: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        fromBlick: { type: "integer", minimum: 0 },
-        toBlick: { type: "integer", minimum: 1 },
-        variants: {
-          type: "array",
-          minItems: AUDITION_COMPARE_REQUEST_POLICY.variantCount,
-          maxItems: AUDITION_COMPARE_REQUEST_POLICY.variantCount,
-          description: 'Exactly two variants labelled "a" and "b" with different solo configurations.',
-          items: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              label: { enum: AUDITION_COMPARE_VARIANT_LABELS },
-              soloTrackIndices: {
-                type: "array",
-                minItems: 1,
-                maxItems: AUDITION_COMPARE_REQUEST_POLICY.maxVariantTracks,
-                items: { type: "integer", minimum: 0 },
-                description: "0-based tracks soloed while this variant plays.",
-              },
-            },
-            required: ["label", "soloTrackIndices"],
-          },
-        },
-        order: {
-          type: "array",
-          minItems: AUDITION_COMPARE_REQUEST_POLICY.order.minimumItems,
-          maxItems: AUDITION_COMPARE_REQUEST_POLICY.order.maximumItems,
-          items: { enum: AUDITION_COMPARE_VARIANT_LABELS },
-          description:
-            'Explicit playback order, e.g. ["a","b","a","b"]. Mutually exclusive with repeats; must include both labels.',
-        },
-        repeats: {
-          type: "integer",
-          ...AUDITION_COMPARE_REQUEST_POLICY.repeats,
-          description: 'Number of a-then-b rounds when order is omitted. Mutually exclusive with order.',
-        },
-        gapMs: {
-          type: "integer",
-          ...AUDITION_COMPARE_REQUEST_POLICY.gapMs,
-          description: "Silence between variants so the listener can reset.",
-        },
-        estimatedDurationMs: {
-          type: "integer",
-          ...AUDITION_COMPARE_REQUEST_POLICY.estimatedDurationMs,
-          description:
-            "How long the range takes to play, used only to schedule the switch between variants. The authoritative stop is still the underlying audition's own auto-stop. Compute it from the range's seconds when you know the tempo.",
-        },
-        autoRestore: {
-          ...AUDITION_COMPARE_REQUEST_POLICY.autoRestore,
-          description:
-            "Must remain true: restoring each variant is the safety invariant that gives A and B one baseline.",
-        },
-        stopToleranceMs: {
-          type: "integer",
-          ...AUDITION_COMPARE_REQUEST_POLICY.stopToleranceMs,
-          description: "Passed through to each variant's audition for overrun reporting.",
-        },
-      },
-      required: ["fromBlick", "toBlick", "variants"],
-    },
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
-  },
-  {
-    name: "sv_get_audition_compare",
-    description:
-      "Read the current state of an A/B comparison, including which variant is playing, the transition history, and the live playback state of the underlying audition. Stop polling when data.terminal is true. Idempotent; once the comparison is restored, restore_failed, or failed it returns the remembered terminal result.",
-    inputSchema: {
-      type: "object",
-      additionalProperties: false,
-      properties: { comparisonId: { type: "string", minLength: 1 } },
-      required: ["comparisonId"],
-    },
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
-  },
-  {
-    name: "sv_stop_audition_compare",
-    description:
-      "Stop an A/B comparison early and restore the saved playhead and temporary solo state through the underlying audition kernel. The completed response has data.terminal:true. Idempotent: repeat calls return the same remembered terminal result. Mixer fields the user changed themselves are left alone and reported.",
-    inputSchema: {
-      type: "object",
-      additionalProperties: false,
-      properties: { comparisonId: { type: "string", minLength: 1 } },
-      required: ["comparisonId"],
-    },
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
   },
   {
     name: "sv_get_voice_profile",
