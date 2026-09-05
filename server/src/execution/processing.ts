@@ -80,16 +80,6 @@ type SelectedOccurrence = {
   groupIndex: number;
   expectedGroupUuid: string | null;
 };
-type ServiceTimer = {
-  requestCoordinator: () => void;
-  acquiredCoordinator: () => void;
-  measure: <T>(name: string, action: () => T | Promise<T>) => Promise<T>;
-  finish: () => MutableRecord;
-};
-const ProcessingTimer = ServiceTiming as unknown as new (options: {
-  now: () => number;
-  phaseNames: string[];
-}) => ServiceTimer;
 
 export {
   COMPUTED_PITCH_WAIT_KINDS,
@@ -137,7 +127,7 @@ export class ProcessingService {
   }
 
   async wait(request: unknown) {
-    const timer = new ProcessingTimer({
+    const timer = new ServiceTiming({
       now: this.now,
       phaseNames: ["preflightReadMs", "processingWaitMs"],
     });

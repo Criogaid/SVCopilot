@@ -19,10 +19,7 @@ import {
   segmentPhrases,
 } from "../analysis/phrase-segmentation.js";
 import { ServiceTiming } from "../../foundation/service-timing.js";
-import {
-  analyzeVocalEventSequence,
-  isBreathEventLyrics,
-} from "../../contracts/vocal-event-semantics.js";
+import { analyzeVocalEventSequence } from "../../contracts/vocal-event-semantics.js";
 import {
   unknownContextError,
   type SnapshotEntry,
@@ -948,10 +945,6 @@ function candidateSpanBounds(
   };
 }
 
-// 兼容既有内部导入；实际语义由共享分类器按 V2 官方精确写法判定。
-export function isBreathLyrics(lyrics: unknown): boolean {
-  return isBreathEventLyrics(lyrics);
-}
 
 // ---------- 编译：采样、合并、clamp、预算 ----------
 

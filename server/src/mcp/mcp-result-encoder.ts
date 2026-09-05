@@ -25,7 +25,6 @@ type ToolEnvelopeInput = {
   structuredContent?: unknown;
   [key: string]: unknown;
 };
-type ErrorEnvelope = { code: string; message: string; details?: unknown };
 
 function toRecord(value: unknown): JsonRecord | null {
   return isRecord(value) && !Array.isArray(value) ? (value as JsonRecord) : null;
@@ -255,16 +254,4 @@ export function encodeToolError(code: string, message: string, details?: unknown
     structuredContent,
     isError: true,
   };
-}
-
-/**
- * 按对象形式编码错误（与 toolError 相同的调用签名）。
- *
- * @param {{ code: string, message: string, details?: object }} errorEnvelope
- * @returns {{ content: { type: "text", text: string }[], structuredContent: object, isError: true }}
- */
-export function encodeToolErrorEnvelope(
-  errorEnvelope: ErrorEnvelope
-): ToolEnvelope & { isError: true } {
-  return encodeToolError(errorEnvelope.code, errorEnvelope.message, errorEnvelope.details);
 }

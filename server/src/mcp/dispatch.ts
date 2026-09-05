@@ -4,7 +4,7 @@ import { CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 
 import { apiManifestAvailable, describeApi, getApiClass, searchApi } from "../host/protocol/api-catalog.js";
 import { codedError } from "../foundation/coded-error.js";
-import { encodeToolError, encodeToolResult } from "./mcp-result-encoder.js";
+import { encodeToolError as toolError, encodeToolResult as toolResult } from "./mcp-result-encoder.js";
 import { readArtifactOffsetPage } from "../artifacts/artifact-read.js";
 import { DESCRIBE_OPERATION_TOOL } from "./compact-facade.js";
 import type { ServiceContainer } from "./service-container.js";
@@ -299,13 +299,6 @@ function formatSchemaErrors(errors: ErrorObject[] | null | undefined = []): stri
     .join("; ");
 }
 
-function toolResult(result: unknown) {
-  return encodeToolResult(result);
-}
-
-function toolError(code: string, message: string, details?: unknown) {
-  return encodeToolError(code, message, details);
-}
 
 function manifestUnavailableError() {
   return toolError(

@@ -1275,7 +1275,9 @@ function compilePitchDeltaCurves({ input, loaded, ir, baseline }: {
     vibratoRateHz: maximumVibratoRate(ir.techniques),
   });
   const baselineCents = grid.seconds.map((seconds, index) => (
-    grid.finiteMask[index] ? evaluateBaselineAtSeconds(baseline, seconds, loaded) : null
+    grid.finiteMask[index]
+      ? evaluateCapturedAutomation(baseline, localBlickAtSeconds(seconds, loaded))
+      : null
   ));
   const techniqueValues = ir.techniques.map((technique) => ({
     canonicalKey: technique.canonicalKey,
@@ -2238,14 +2240,6 @@ function assertProjectSeconds(
   ) {
     throw codedError("TIME_AXIS_MAPPING_UNAVAILABLE", `${label} cannot map into project BLICK coordinates`);
   }
-}
-
-function evaluateBaselineAtSeconds(
-  baseline: CapturedAutomationBaseline,
-  seconds: number,
-  loaded: PlannerLoaded
-): number {
-  return evaluateCapturedAutomation(baseline, localBlickAtSeconds(seconds, loaded));
 }
 
 function localBlickAtSeconds(seconds: number, loaded: PlannerLoaded): number {

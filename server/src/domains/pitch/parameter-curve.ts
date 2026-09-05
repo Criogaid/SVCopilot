@@ -2484,7 +2484,7 @@ function formatBatchCurve(
   // 逐点明细不内联——它是唯一会随曲线长度无界增长的部分，按规则 10 归 Artifact。
   output.definition = plan.definition;
   output.interpolationMethod = plan.interpolationMethod;
-  output.range = formatRange(plan);
+  output.range = formatResolvedRange(plan.inputRange, plan.range);
   output.before = { pointCount: plan.journal.length, stats: pointStats(plan.journal) };
   output.planned = { pointCount: plan.planned.length, stats: pointStats(plan.planned) };
   output.after = plan.observed
@@ -2502,9 +2502,6 @@ function formatBatchCurve(
   return output;
 }
 
-function formatRange(plan: CurvePlan) {
-  return formatResolvedRange(plan.inputRange, plan.range);
-}
 
 function formatResolvedInputPositions(plan: CurvePlan) {
   if (!plan.resolvedInputPoints.some((point) => point.source !== "blick")) return {};

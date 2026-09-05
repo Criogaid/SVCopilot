@@ -22,9 +22,6 @@ interface WireArrayMetadata {
   sparse: boolean;
 }
 
-function isUnknownRecord(value: unknown): value is UnknownRecord {
-  return isRecord(value);
-}
 
 export function decodeWireValue(
   value: unknown,
@@ -41,7 +38,7 @@ function decodeValue(value: unknown, context: DecodeContext): unknown {
   context.depth += 1;
   try {
     if (Array.isArray(value)) return value.map((item) => decodeValue(item, context));
-    if (!isUnknownRecord(value)) return value;
+    if (!isRecord(value)) return value;
 
     switch (value.$sv) {
       case "nil":
@@ -99,7 +96,7 @@ export function getWireArrayMetadata(value: unknown): WireArrayMetadata | null {
 }
 
 export function stampHandleEpoch<T>(value: T, epoch: number): T {
-  if (!isUnknownRecord(value) || !Number.isSafeInteger(value.__handle__)) return value;
+  if (!isRecord(value) || !Number.isSafeInteger(value.__handle__)) return value;
   const record: UnknownRecord = value;
   if (Number.isSafeInteger(epoch) && epoch >= 0) record.__epoch__ = epoch;
   return value;
@@ -113,7 +110,7 @@ export function collectHandleRefs(
     for (const item of value) collectHandleRefs(item, output);
     return output;
   }
-  if (!isUnknownRecord(value)) return output;
+  if (!isRecord(value)) return output;
   if (Number.isSafeInteger(value.__handle__)) {
     output.set(value.__handle__ as number, value);
     return output;
@@ -172,7 +169,7 @@ function decodeEntry(entry: unknown, context: DecodeContext): [unknown, unknown]
 
 function readSequence(value: unknown): unknown[] {
   if (Array.isArray(value)) return value;
-  if (!isUnknownRecord(value)) return [];
+  if (!isRecord(value)) return [];
   return Object.keys(value)
     .filter((key) => /^\d+$/.test(key))
     .sort((left, right) => Number(left) - Number(right))

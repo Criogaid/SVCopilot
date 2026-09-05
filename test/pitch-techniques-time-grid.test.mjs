@@ -169,6 +169,18 @@ test("finite-run splitting preserves null gaps and reports only runs that meet t
     { start: 5, endExclusive: 8 },
   ]);
   assert.throws(() => splitFiniteRuns([1]), (error) => error.code === "INVALID_TIME_GRID_INPUT");
+  for (const empty of [[], [false, false]]) assert.deepEqual(splitFiniteRuns(empty), []);
+  assert.deepEqual(splitFiniteRuns([true]), [{ start: 0, endExclusive: 1 }]);
+  assert.deepEqual(splitFiniteRuns([true, , true]), [
+    { start: 0, endExclusive: 1 },
+    { start: 2, endExclusive: 3 },
+  ]);
+  for (const minimum of [0, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => splitFiniteRuns(mask, minimum), {
+      code: "INVALID_TIME_GRID_INPUT",
+      message: "minimumRunFrames must be a positive safe integer",
+    });
+  }
 });
 
 test("unknown input fields are rejected with the shared coded-error shape", () => {

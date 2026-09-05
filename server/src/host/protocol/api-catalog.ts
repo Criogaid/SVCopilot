@@ -52,9 +52,6 @@ interface SearchMatch {
   score: number;
 }
 
-function isUnknownRecord(value: unknown): value is UnknownRecord {
-  return isRecord(value);
-}
 
 const sourceDir = path.dirname(fileURLToPath(import.meta.url));
 const manifestPath = path.resolve(
@@ -90,7 +87,7 @@ function unavailableStub(): Readonly<ApiManifest> {
 
 function isApiParameter(value: unknown): value is ApiParameter {
   return (
-    isUnknownRecord(value) &&
+    isRecord(value) &&
     typeof value.name === "string" &&
     typeof value.type === "string"
   );
@@ -98,7 +95,7 @@ function isApiParameter(value: unknown): value is ApiParameter {
 
 function isApiOverload(value: unknown): value is ApiOverload {
   return (
-    isUnknownRecord(value) &&
+    isRecord(value) &&
     typeof value.signature === "string" &&
     Array.isArray(value.parameters) &&
     value.parameters.every(isApiParameter) &&
@@ -112,8 +109,8 @@ function isApiOverload(value: unknown): value is ApiOverload {
 
 function isApiClass(value: unknown): value is ApiClass {
   return (
-    isUnknownRecord(value) &&
-    isUnknownRecord(value.methods) &&
+    isRecord(value) &&
+    isRecord(value.methods) &&
     Object.values(value.methods).every(
       (overloads) => Array.isArray(overloads) && overloads.every(isApiOverload)
     ) &&
@@ -123,7 +120,7 @@ function isApiClass(value: unknown): value is ApiClass {
 }
 
 function isPlausibleManifest(value: unknown): value is ApiManifest {
-  if (!isUnknownRecord(value) || !isUnknownRecord(value.classes)) return false;
+  if (!isRecord(value) || !isRecord(value.classes)) return false;
   if (!isApiClass(value.classes.SV)) return false;
   return Object.values(value.classes).every(isApiClass);
 
@@ -453,7 +450,7 @@ function validateSingleType(
 
 
 function getHandleId(value: unknown): number | null {
-  if (!isUnknownRecord(value) || typeof value.__handle__ !== "number" || !Number.isSafeInteger(value.__handle__)) return null;
+  if (!isRecord(value) || typeof value.__handle__ !== "number" || !Number.isSafeInteger(value.__handle__)) return null;
   return value.__handle__;
 }
 

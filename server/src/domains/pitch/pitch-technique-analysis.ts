@@ -16,7 +16,7 @@ import {
   secondsAtBlick,
   type TempoMark,
 } from "../../foundation/musical-time.js";
-import { transientFromFirstPeak } from "./techniques/second-order.js";
+import { compileFirstPeakTransient as transientFromFirstPeak } from "./techniques/model.js";
 import {
   FIT_WORKER_LIMITS,
   fitRichardsSegment,

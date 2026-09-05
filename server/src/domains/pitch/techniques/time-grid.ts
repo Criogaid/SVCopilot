@@ -1,3 +1,4 @@
+import { splitFiniteRuns as splitModelFiniteRuns } from "./model.js";
 import { codedError } from "../../../foundation/coded-error.js";
 import {
   blickAtSeconds,
@@ -168,20 +169,7 @@ export function splitFiniteRuns(mask: unknown, minimumRunFrames = 1): FiniteRun[
   if (!Number.isSafeInteger(minimumRunFrames) || minimumRunFrames < 1) {
     throw codedError("INVALID_TIME_GRID_INPUT", "minimumRunFrames must be a positive safe integer");
   }
-  const booleanMask: boolean[] = mask;
-  const runs: FiniteRun[] = [];
-  let start: number | null = null;
-  for (let index = 0; index <= booleanMask.length; index += 1) {
-    if (index < booleanMask.length && booleanMask[index]) {
-      if (start === null) start = index;
-      continue;
-    }
-    if (start !== null && index - start >= minimumRunFrames) {
-      runs.push({ start, endExclusive: index });
-    }
-    start = null;
-  }
-  return runs;
+  return splitModelFiniteRuns(mask, minimumRunFrames);
 }
 
 function normalizeSource(input: unknown): NormalizedSource {

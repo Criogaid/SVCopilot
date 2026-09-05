@@ -101,7 +101,6 @@ test("deep JSON freezing has one owner and one intentional host-profile variant"
 
   const testConsumers = [
     "helpers/pitch-technique-corpus.mjs",
-    "helpers/pitch-technique-release-specimen.mjs",
     "pitch-techniques-pitch-delta-compiler.test.mjs",
   ];
   const testOffenders = [];

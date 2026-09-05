@@ -26,7 +26,6 @@ import { assertKnownKeys } from "../contracts/assert-known-keys.js";
 import { LyricProsodyService } from "../domains/lyrics/lyric-prosody.js";
 import { PhraseAnalysisService } from "../domains/analysis/phrase-analysis.js";
 import { normalizePhraseGapQuarter } from "../domains/analysis/phrase-segmentation.js";
-import { project, registerProjection } from "../mcp/response-projection.js";
 import { ServiceTiming } from "../foundation/service-timing.js";
 import { StyleProfileService } from "../domains/analysis/style-profile.js";
 import {
@@ -46,7 +45,6 @@ export const VOCAL_CONTEXT_SECTIONS = Object.freeze([
   "style",
   "computedPitch",
 ]);
-const PROJECTION_KIND = "vocal-context-analysis";
 
 export const VOCAL_CONTEXT_BUDGET_POLICY = Object.freeze({
   issues: Object.freeze({ minimum: 1, maximum: 500, default: 50 }),
@@ -130,23 +128,12 @@ interface VocalTarget {
   };
 }
 
-interface VocalCanonical {
-  sections: SectionMap;
-  summary: AnalysisRecord;
-  topFindings: AnalysisRecord[];
-  nextSteps: AnalysisRecord[];
-}
 
 interface VocalServiceOptions {
   store?: SnapshotStore;
   now?: () => number;
   artifactStore?: ArtifactStore | null;
   sessionId?: string | null;
-}
-
-interface AnalyzerOptions {
-  store: SnapshotStore;
-  now: () => number;
 }
 
 interface SectionRunner {
@@ -194,29 +181,6 @@ const FATAL_CODES = new Set([
   "INVALID_ARGUMENTS",
 ]);
 
-registerProjection(PROJECTION_KIND, {
-  summarize: (canonical: VocalCanonical) => ({
-    sectionIndex: Object.fromEntries(
-      Object.entries(canonical.sections).map(([name, section]) => [
-        name,
-        {
-          status: section.status,
-          authority: section.authority,
-          ...(section.summary !== undefined ? { summary: section.summary } : {}),
-          ...(section.reason !== undefined ? { reason: section.reason } : {}),
-          ...(section.remedy !== undefined ? { remedy: section.remedy } : {}),
-          details: section.details,
-        },
-      ])
-    ),
-    summary: canonical.summary,
-    topFindings: canonical.topFindings,
-    nextSteps: canonical.nextSteps,
-  }),
-  chooseRepresentativeItems: (canonical: VocalCanonical) => ({ sections: canonical.sections }),
-  paginateDetail: (_canonical: VocalCanonical, options: { artifactRef?: unknown }) =>
-    options.artifactRef ? { detailRef: options.artifactRef } : {},
-});
 
 export class VocalContextAnalysisService {
   readonly store: SnapshotStore;
@@ -237,19 +201,11 @@ export class VocalContextAnalysisService {
     this.artifactStore = artifactStore;
     this.sessionId = sessionId;
     // 复用既有分析器实例：它们本身无状态（只读 store），共享安全。
-    const analyzerOptions: AnalyzerOptions = { store, now };
-    this.phrase = new (PhraseAnalysisService as unknown as new (
-      options: AnalyzerOptions
-    ) => InstanceType<typeof PhraseAnalysisService>)(analyzerOptions);
-    this.prosody = new (LyricProsodyService as unknown as new (
-      options: AnalyzerOptions
-    ) => InstanceType<typeof LyricProsodyService>)(analyzerOptions);
-    this.style = new (StyleProfileService as unknown as new (
-      options: AnalyzerOptions
-    ) => InstanceType<typeof StyleProfileService>)(analyzerOptions);
-    this.computedPitch = new (ComputedPitchCompareService as unknown as new (
-      options: AnalyzerOptions
-    ) => InstanceType<typeof ComputedPitchCompareService>)(analyzerOptions);
+    const analyzerOptions = { store, now };
+    this.phrase = new PhraseAnalysisService(analyzerOptions);
+    this.prosody = new LyricProsodyService(analyzerOptions);
+    this.style = new StyleProfileService(analyzerOptions);
+    this.computedPitch = new ComputedPitchCompareService(analyzerOptions);
   }
 
   async analyze(request: unknown = {}) {
@@ -299,12 +255,19 @@ export class VocalContextAnalysisService {
         });
       }
     }
-    const projection = project({
-      kind: PROJECTION_KIND,
-      canonical,
-      mode: "standard",
-      options: { artifactRef },
-    });
+    const sectionIndex = Object.fromEntries(
+      Object.entries(canonical.sections).map(([name, section]) => [
+        name,
+        {
+          status: section.status,
+          authority: section.authority,
+          ...(section.summary !== undefined ? { summary: section.summary } : {}),
+          ...(section.reason !== undefined ? { reason: section.reason } : {}),
+          ...(section.remedy !== undefined ? { remedy: section.remedy } : {}),
+          details: section.details,
+        },
+      ])
+    );
     return applyByteBudget(
       {
         ok: true,
@@ -312,9 +275,11 @@ export class VocalContextAnalysisService {
         contextId: target.contextId,
         occurrence: target.publicOccurrence,
         requested: [...input.include],
-        ...projection.summary,
-        ...(projection.representative ?? {}),
-        ...(projection.detail ?? {}),
+        sectionIndex,
+        summary: canonical.summary,
+        topFindings: canonical.topFindings,
+        nextSteps: canonical.nextSteps,
+        sections: canonical.sections,
         provenance: PROVENANCE,
         warnings,
         timings: timer.finish(),

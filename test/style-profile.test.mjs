@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { StyleProfileService } from "../server/dist/domains/analysis/style-profile.js";
 import { SnapshotStore } from "../server/dist/context/snapshot.js";
+import { createStoredRange } from "./helpers/stored-range-fixture.mjs";
 
 const Q = 705600000;
 
@@ -10,8 +11,6 @@ function createStore() {
   return new SnapshotStore({ now: () => 1000 });
 }
 
-// 与 phrase-analysis 测试同模式的 range context 装配；style-profile 额外可挂
-// automation/voiceParameters（v0.7.0 基础层留存的纯数据剖面）。
 function createStoredContext(store, options = {}) {
   const {
     notes = [],
@@ -20,12 +19,6 @@ function createStoredContext(store, options = {}) {
     extraOccurrenceWithNotes = false,
     uuid = "uuid-style-test",
   } = options;
-  const stored = store.create({
-    epoch: 1,
-    scope: { kind: "range" },
-    observedAt: new Date(1000).toISOString(),
-    context: { kind: "range", occurrences: [] },
-  });
   const noteFingerprints = notes.map((note, index) => ({
     indexInGroup: index,
     onsetBlick: note.onsetBlick,
@@ -36,32 +29,10 @@ function createStoredContext(store, options = {}) {
     languageOverride: note.languageOverride ?? "",
     detuneCents: note.detuneCents ?? 0,
   }));
-  stored.context.occurrences.push({
-    occurrence: 0,
-    trackIndex: 0,
-    groupIndex: 0,
-    targetGroupUuid: uuid,
-    timeOffsetBlick: 0,
-    pitchOffsetSemitone: 0,
-    sharedTargetOccurrences: [0],
-    noteFingerprints,
-    ...(voiceParameters !== undefined ? { voiceParameters } : {}),
+  const stored = createStoredRange(store, {
+    noteFingerprints, uuid, quarterBlick: Q, extraOccurrenceWithNotes,
   });
-  if (extraOccurrenceWithNotes) {
-    stored.context.occurrences.push({
-      occurrence: 1,
-      trackIndex: 0,
-      groupIndex: 1,
-      targetGroupUuid: uuid,
-      timeOffsetBlick: 0,
-      pitchOffsetSemitone: 0,
-      sharedTargetOccurrences: [0, 1],
-      noteFingerprints: noteFingerprints.map((fingerprint) => ({ ...fingerprint })),
-    });
-  }
-  stored.context.quarterBlick = Q;
-  stored.context.meterMarks = [{ position: 0, positionBlick: 0, numerator: 4, denominator: 4 }];
-  stored.context.tempoMarks = [{ positionBlick: 0, positionSeconds: 0, bpm: 120 }];
+  if (voiceParameters !== undefined) stored.context.occurrences[0].voiceParameters = voiceParameters;
   stored.context.automationCaptured = automation !== null;
   stored.context.automationByOccurrence = Object.create(null);
   if (automation !== null) {

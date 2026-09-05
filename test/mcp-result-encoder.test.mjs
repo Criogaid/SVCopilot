@@ -2,7 +2,6 @@ import assert from "node:assert";
 import {
   encodeToolResult,
   encodeToolError,
-  encodeToolErrorEnvelope,
   fullPayloadDuplicationBytes,
   isErrorStatus,
   measureToolEnvelope,
@@ -102,14 +101,6 @@ for (const [status, effects] of [
   assert.strictEqual("ok" in result.structuredContent, false);
   assert.strictEqual(result.content[0].text, "failed INVALID_ARGUMENTS /x");
   assert.strictEqual(fullPayloadDuplicationBytes(result), 0);
-}
-
-// 错误 envelope 形式。
-{
-  const result = encodeToolErrorEnvelope({ code: "X", message: "Y", details: { a: 1 } });
-  assert.strictEqual(result.isError, true);
-  assert.strictEqual(result.structuredContent.error.code, "X");
-  assert.strictEqual(result.structuredContent.error.a, 1);
 }
 
 // 错误证据必须是 plain record；实例和数组不能把隐式序列化行为带进 MCP surface。

@@ -105,20 +105,6 @@ interface TechniqueCandidate extends Record<string, unknown> {
   span: Record<string, unknown>;
 }
 
-export interface CanonicalReferenceTechnique {
-  id: string;
-  priority: number;
-  canonicalKey: string;
-  semantic: Record<string, unknown>;
-}
-
-type CanonicalizeReferenceTechniques = (
-  techniques: readonly Record<string, unknown>[]
-) => CanonicalReferenceTechnique[];
-
-const canonicalizeReference: CanonicalizeReferenceTechniques = canonicalizeReferenceTechniques;
-const canonicalizeNormalized = canonicalizeReferenceTechniques;
-
 const PITCH_DELTA_TARGET = Object.freeze({
   surface: "pitchDelta",
   compositionMode: "baseline_plus_contribution",
@@ -134,11 +120,7 @@ const CAPTURE_EVIDENCE_FIELDS = Object.freeze([
 const TECHNIQUE_KINDS = new Set<string>(["portamento", "transient", "vibrato"]);
 const NORMALIZED_TECHNIQUE_IRS = new WeakSet<object>();
 
-export function canonicalizeTechniques(
-  techniques: readonly Record<string, unknown>[]
-): CanonicalReferenceTechnique[] {
-  return canonicalizeReference(techniques);
-}
+export { canonicalizeReferenceTechniques as canonicalizeTechniques };
 
 export function normalizeTechniqueIr(candidate: unknown): NormalizedTechniqueIr {
   assertRecord(candidate, "$");
@@ -242,7 +224,7 @@ function normalizeTechniques(techniques: unknown): NormalizedTechnique[] {
     ...technique,
     exclusive: technique.exclusive ?? false,
   }));
-  return canonicalizeNormalized(canonicalInput).map((technique) => {
+  return canonicalizeReferenceTechniques(canonicalInput).map((technique) => {
     const normalized = Object.assign({
       id: technique.id,
       priority: technique.priority,
@@ -526,7 +508,7 @@ function normalizeRegisteredNumber(field: string, value: unknown, path: string):
     throw codedError("INVALID_ARGUMENTS", "value must be a finite number", { path });
   }
   try {
-    const [canonical] = canonicalizeReference([{
+    const [canonical] = canonicalizeReferenceTechniques([{
       kind: "technique_ir_root",
       [field]: value,
     }]);

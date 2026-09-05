@@ -15,7 +15,7 @@ import test from "node:test";
 import { TOOLS } from "../server/dist/index.js";
 import { createCompactFacade, MAX_DESCRIBE_BYTES } from "../server/dist/mcp/compact-facade.js";
 import { buildOperationCatalog } from "../server/dist/mcp/operation-catalog.js";
-import { COMPACT_MAX_BYTES, ERROR_MAX_BYTES } from "../server/dist/contracts/surface-io-policy.js";
+import { COMPACT_MAX_BYTES, ERROR_MAX_BYTES } from "../server/dist/foundation/response-budget.js";
 import { ArtifactStore } from "../server/dist/artifacts/artifact-store.js";
 import { ExpressionPlanService } from "../server/dist/domains/expression/expression-plan.js";
 import { SnapshotStore } from "../server/dist/context/snapshot.js";
@@ -325,9 +325,8 @@ test("every mutation requires an explicit action and no schema takes dryRun", ()
 });
 
 test("no response echoes a context-prefixed occurrence identity", async () => {
-  // 请求侧的门禁（surface-io-policy 的 BANNED_REQUEST_FIELDS）只看 input schema，
-  // 因此挡不住"请求收 ordinal、响应仍回字符串"这种半迁移状态——而那恰恰是最坏的
-  // 形态：模型从响应里读到一个它无法回传的身份，只能自己拆字符串。
+  // 输入 schema 的门禁挡不住“请求收 ordinal、响应仍回字符串”这种半迁移状态：
+  // 模型会从响应读到无法回传的身份，只能自行拆字符串。
   //
   // 本轮没有 outputSchema，所以响应形状唯一可机械检查的方式就是真跑一次并扫描
   // 序列化结果。`:t:<n>:r:<n>` 是被删掉的那个形状，它内嵌一个已经失效的 contextId。

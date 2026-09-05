@@ -34,11 +34,9 @@ const PIPE_PREFIX = "\\\\.\\pipe\\";
 // 真实安装只使用固定的一对管道名。SV_COPILOT_PIPE_NAMESPACE 仅供自动测试隔离：
 // 测试会与开发机上真实运行的 Relay 抢同一个管道名（EADDRINUSE），因此需要一个
 // 前缀让每个测试进程独占一对管道。桥脚本读同一个变量。
-export function resolvePipeNamespace(): string {
-  return process.env.SV_COPILOT_PIPE_NAMESPACE || "";
-}
-
-export function resolvePipePaths(namespace = resolvePipeNamespace()): PipePaths {
+export function resolvePipePaths(
+  namespace = process.env.SV_COPILOT_PIPE_NAMESPACE || ""
+): PipePaths {
   if (namespace !== "" && !/^[A-Za-z0-9._-]{1,64}$/.test(namespace)) {
     throw new Error(
       "SV_COPILOT_PIPE_NAMESPACE must contain 1-64 ASCII letters, digits, dots, underscores, or hyphens"

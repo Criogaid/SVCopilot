@@ -1,14 +1,7 @@
 import {
-  avaInflectionSeconds,
-  avaRichardsUnitAtInflection,
   normalizedRichardsSegment,
   normalizedRichardsTransition,
 } from "./model.js";
-
-export const RICHARDS_MODEL_FAMILY = Object.freeze({
-  asymptotic: "richards_asymptotic",
-  segment: "richards_segment_normalized",
-} as const);
 
 interface RichardsSegmentParameters {
   spanSeconds: number;
@@ -30,33 +23,6 @@ function segmentParameters(
     growthPerSecond: steepnessPerSecond,
     asymmetryB,
   };
-}
-
-export function richardsInflectionSeconds(
-  asymmetryA: number,
-  asymmetryB: number,
-  steepnessPerSecond: number,
-  midpointSeconds: number
-): number {
-  return avaInflectionSeconds({
-    A: asymmetryA,
-    B: asymmetryB,
-    growthPerSecond: steepnessPerSecond,
-    midpointSeconds,
-  });
-}
-
-export function rawRichards(
-  timeSeconds: number,
-  inflectionSeconds: number,
-  steepnessPerSecond: number,
-  asymmetryB: number
-): number {
-  return avaRichardsUnitAtInflection(timeSeconds, {
-    inflectionSeconds,
-    growthPerSecond: steepnessPerSecond,
-    asymmetryB,
-  });
 }
 
 export function richardsSegment(

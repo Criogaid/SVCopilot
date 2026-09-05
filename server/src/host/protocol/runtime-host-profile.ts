@@ -25,9 +25,6 @@ interface RuntimeHostIdentity {
   platform?: unknown;
 }
 
-function isUnknownRecord(value: unknown): value is Record<string, unknown> {
-  return isRecord(value);
-}
 
 export function loadRuntimeHostProfiles(directory: string): readonly RuntimeHostProfile[] {
   let names: string[];
@@ -53,10 +50,10 @@ export function selectRuntimeHostProfile(
   profiles: readonly RuntimeHostProfile[] | unknown,
   host: RuntimeHostIdentity | unknown
 ): RuntimeHostProfile | null {
-  if (!Array.isArray(profiles) || !isUnknownRecord(host)) return null;
+  if (!Array.isArray(profiles) || !isRecord(host)) return null;
   const matches = profiles.filter((profile: unknown): profile is RuntimeHostProfile => (
-    isUnknownRecord(profile) &&
-    isUnknownRecord(profile.hostSelector) &&
+    isRecord(profile) &&
+    isRecord(profile.hostSelector) &&
     profile.hostSelector.product === host.hostProduct &&
     profile.hostSelector.version === host.hostVersion &&
     profile.hostSelector.platform === host.platform
@@ -65,10 +62,10 @@ export function selectRuntimeHostProfile(
 }
 
 function normalizeRuntimeProfile(value: unknown): RuntimeHostProfile | null {
-  if (!isUnknownRecord(value) || value.kind !== PROFILE_KIND || value.schemaVersion !== PROFILE_SCHEMA_VERSION) {
+  if (!isRecord(value) || value.kind !== PROFILE_KIND || value.schemaVersion !== PROFILE_SCHEMA_VERSION) {
     return null;
   }
-  if (!isUnknownRecord(value.hostSelector) || !isUnknownRecord(value.semantics)) return null;
+  if (!isRecord(value.hostSelector) || !isRecord(value.semantics)) return null;
   const { product, version, platform } = value.hostSelector;
   if (![product, version, platform].every((item) => typeof item === "string" && item.length > 0)) {
     return null;

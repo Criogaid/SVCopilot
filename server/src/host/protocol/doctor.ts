@@ -77,9 +77,6 @@ interface DoctorFinding extends Record<string, unknown> {
   message: string;
 }
 
-function isUnknownRecord(value: unknown): value is Record<string, unknown> {
-  return isRecord(value);
-}
 
 // SynthV 递归扫描 scripts/；本地开发可把宿主目录 Junction 到仓库 staging。
 // 相对 server/src/ 的候选路径（src → server → SVCopilot → "Synthesizer V Studio 2"），
@@ -321,12 +318,12 @@ export function summarizeHostProfiles(profileDir: string): Array<Record<string, 
   return names.sort().map((name) => {
     try {
       const parsed = JSON.parse(fs.readFileSync(path.join(profileDir, name), "utf8")) as unknown;
-      if (!isUnknownRecord(parsed)) return { file: name, status: "unreadable" };
-      const semantics = isUnknownRecord(parsed.semantics) ? parsed.semantics : {};
+      if (!isRecord(parsed)) return { file: name, status: "unreadable" };
+      const semantics = isRecord(parsed.semantics) ? parsed.semantics : {};
       const statusCounts: Record<string, number> = {};
       for (const entry of Object.values(semantics)) {
         const status =
-          isUnknownRecord(entry) && typeof entry.status === "string" ? entry.status : "unknown";
+          isRecord(entry) && typeof entry.status === "string" ? entry.status : "unknown";
         statusCounts[status] = (statusCounts[status] ?? 0) + 1;
       }
       return {

@@ -4,11 +4,8 @@ import { performance } from "node:perf_hooks";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { avaRichardsUnitAtInflection } from "../server/dist/domains/pitch/techniques/model.js";
+import { avaInflectionSeconds, avaRichardsUnitAtInflection } from "../server/dist/domains/pitch/techniques/model.js";
 import {
-  RICHARDS_MODEL_FAMILY,
-  rawRichards,
-  richardsInflectionSeconds,
   richardsSegment,
   richardsTransition,
 } from "../server/dist/domains/pitch/techniques/richards.js";
@@ -37,34 +34,16 @@ test("Richards production module only depends on the concentrated reference mode
   // 模型集中在运行时模块，reference 测试与 planner 共用这一实现。
   assert.match(source, /from "\.\/model\.js"/);
   assert.doesNotMatch(source, /artifact-store|host-|mcp|process\.env|session|store/i);
-  assert.deepEqual(RICHARDS_MODEL_FAMILY, {
-    asymptotic: "richards_asymptotic",
-    segment: "richards_segment_normalized",
-  });
 });
 
-test("raw Richards uses the reference inflection parameterization", () => {
-  const inflectionSeconds = 0.41;
-  const steepnessPerSecond = 8.2;
-  const asymmetryB = 1.7;
-  for (const timeSeconds of [-0.2, 0, inflectionSeconds, 0.9]) {
-    assertClose(
-      rawRichards(timeSeconds, inflectionSeconds, steepnessPerSecond, asymmetryB),
-      avaRichardsUnitAtInflection(timeSeconds, {
-        inflectionSeconds,
-        growthPerSecond: steepnessPerSecond,
-        asymmetryB,
-      }),
-      2e-15,
-    );
-  }
+test("Richards inflection rejects numeric overflow", () => {
   assert.throws(
-    () => richardsInflectionSeconds(
-      Number.MAX_VALUE,
-      Number.MIN_VALUE,
-      Number.MIN_VALUE,
-      0,
-    ),
+    () => avaInflectionSeconds({
+      A: Number.MAX_VALUE,
+      B: Number.MIN_VALUE,
+      growthPerSecond: Number.MIN_VALUE,
+      midpointSeconds: 0,
+    }),
     (error) => error.code === "RICHARDS_INFLECTION_OVERFLOW",
   );
 });
@@ -253,12 +232,7 @@ test("Richards production model replays the concentrated corpus cases", () => {
   for (const current of corpus.cases.filter((entry) => entry.family.startsWith("richards_"))) {
     if (current.family === "richards_asymptotic") {
       assert.throws(
-        () => richardsInflectionSeconds(
-          current.input.A,
-          current.input.B,
-          current.input.growthPerSecond,
-          current.input.midpointSeconds,
-        ),
+        () => avaInflectionSeconds(current.input),
         (error) => error.code === current.expectedError.code,
         current.id,
       );
@@ -300,7 +274,10 @@ test("Richards production model replays the concentrated corpus cases", () => {
 });
 
 test("Richards rejects invalid and degenerate inputs without non-finite output", () => {
-  assert.throws(() => rawRichards(Number.NaN, 0, 1, 1), TypeError);
+  assert.throws(
+    () => avaRichardsUnitAtInflection(Number.NaN, { inflectionSeconds: 0, growthPerSecond: 1, asymmetryB: 1 }),
+    TypeError,
+  );
   assert.throws(() => richardsSegment(-0.1, 0, 1, 0.5, 8, 1), RangeError);
   assert.throws(
     () => richardsSegment(0.5, 0, 1, 0.5, Number.MIN_VALUE, 1),

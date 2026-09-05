@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { LyricProsodyService } from "../server/dist/domains/lyrics/lyric-prosody.js";
 import { SnapshotStore } from "../server/dist/context/snapshot.js";
+import { createStoredRange } from "./helpers/stored-range-fixture.mjs";
 
 const Q = 705600000;
 
@@ -17,12 +18,6 @@ function createStoredContext(store, options = {}) {
     meterMarks = [{ position: 0, positionBlick: 0, numerator: 4, denominator: 4 }],
     extraOccurrenceWithNotes = false,
   } = options;
-  const stored = store.create({
-    epoch: 1,
-    scope: { kind: "range" },
-    observedAt: new Date(1000).toISOString(),
-    context: { kind: "range", occurrences: [] },
-  });
   const noteFingerprints = notes.map((note, index) => ({
     indexInGroup: note.indexInGroup ?? index,
     onsetBlick: note.onsetBlick,
@@ -33,32 +28,10 @@ function createStoredContext(store, options = {}) {
     languageOverride: note.languageOverride ?? "",
     detuneCents: 0,
   }));
-  stored.context.occurrences.push({
-    occurrence: 0,
-    trackIndex: 0,
-    groupIndex: 0,
-    targetGroupUuid: "uuid-prosody-test",
-    timeOffsetBlick: 0,
-    pitchOffsetSemitone: 0,
-    sharedTargetOccurrences: [0],
-    noteFingerprints,
-    ...(processing !== undefined ? { processing } : {}),
+  const stored = createStoredRange(store, {
+    noteFingerprints, uuid: "uuid-prosody-test", quarterBlick: Q, meterMarks, extraOccurrenceWithNotes,
   });
-  if (extraOccurrenceWithNotes) {
-    stored.context.occurrences.push({
-      occurrence: 1,
-      trackIndex: 0,
-      groupIndex: 1,
-      targetGroupUuid: "uuid-prosody-test",
-      timeOffsetBlick: 0,
-      pitchOffsetSemitone: 0,
-      sharedTargetOccurrences: [0, 1],
-      noteFingerprints: noteFingerprints.map((fingerprint) => ({ ...fingerprint })),
-    });
-  }
-  stored.context.quarterBlick = Q;
-  stored.context.meterMarks = meterMarks;
-  stored.context.tempoMarks = [{ positionBlick: 0, positionSeconds: 0, bpm: 120 }];
+  if (processing !== undefined) stored.context.occurrences[0].processing = processing;
   return { stored };
 }
 

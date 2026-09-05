@@ -153,7 +153,7 @@ export function registerMcpResources(
         {
           uri: request.params.uri,
           mimeType: "application/json",
-          text: serializeResource(request.params.uri, payload),
+          text: JSON.stringify(payload),
         },
       ],
     };
@@ -650,11 +650,6 @@ export function registerMcpResources(
       schemaHash: entry.schemaHash,
       inputSchema: entry.inputSchema,
     };
-  }
-
-  function serializeResource(_uri: string, payload: unknown): string | undefined {
-    // resource 与 tool result 一律紧凑编码，避免 pretty-print 抵消 artifact/dense 的传输收益。
-    return JSON.stringify(payload);
   }
 
   return { doctorReport };

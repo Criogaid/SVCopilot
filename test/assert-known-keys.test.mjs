@@ -78,8 +78,7 @@ test("keys whose value is undefined still count as present", () => {
 });
 
 test("no local copy of this helper is reintroduced", async () => {
-  // 只匹配函数声明与赋值，不匹配注释或调用——避免 surface-io-policy 那条门禁
-  // 因注释提到文件名而误报的老问题。
+  // 只匹配函数声明与赋值，避免注释或调用造成误报。
   const { readFile, readdir } = await import("node:fs/promises");
   const path = await import("node:path");
   const { fileURLToPath } = await import("node:url");

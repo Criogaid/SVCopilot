@@ -28,6 +28,7 @@ const luaBin =
 const probeScript = path.join(testDir, "..", "staging", "SVApiSurfaceProbe.lua");
 const harnessScript = path.join(testDir, "probe_json_harness.lua");
 const repoRoot = path.resolve(testDir, "..");
+const luaOptions = { skip: !existsSync(luaBin) && `Lua interpreter not found: ${luaBin}` };
 
 function runHarness() {
   const result = spawnSync(luaBin, [harnessScript, probeScript], {
@@ -50,11 +51,7 @@ function runHarness() {
   return { captures: decode(raw.captures), scalars: decode(raw.scalars) };
 }
 
-test("probe encoding is byte-identical across different insertion orders", (t) => {
-  if (!existsSync(luaBin)) {
-    t.skip(`Lua interpreter not found: ${luaBin}`);
-    return;
-  }
+test("probe encoding is byte-identical across different insertion orders", luaOptions, () => {
   const { captures } = runHarness();
 
   // A / B 键插入顺序完全相反；C 先插入再删除 40 个临时键以扰乱哈希布局。
@@ -72,11 +69,7 @@ test("probe encoding is byte-identical across different insertion orders", (t) =
   );
 });
 
-test("probe output parses as valid JSON and preserves the capture shape", (t) => {
-  if (!existsSync(luaBin)) {
-    t.skip(`Lua interpreter not found: ${luaBin}`);
-    return;
-  }
+test("probe output parses as valid JSON and preserves the capture shape", luaOptions, () => {
   const { captures } = runHarness();
 
   const parsed = JSON.parse(captures.A);
@@ -95,11 +88,7 @@ test("probe output parses as valid JSON and preserves the capture shape", (t) =>
   assert.equal(parsed.classes[1].name, "Project");
 });
 
-test("every value the probe declares as safe encodes to valid JSON", (t) => {
-  if (!existsSync(luaBin)) {
-    t.skip(`Lua interpreter not found: ${luaBin}`);
-    return;
-  }
+test("every value the probe declares as safe encodes to valid JSON", luaOptions, () => {
   const { scalars } = runHarness();
 
   // 声明的安全值域：标识符、点分名、短状态码、数字、布尔、空串。
@@ -130,11 +119,7 @@ test("every value the probe declares as safe encodes to valid JSON", (t) => {
   assert.equal(JSON.parse(scalars.namedEscape), 'line\nbreak\ttab\\slash"quote');
 });
 
-test("GATE: raw control characters would break the probe's output, so they must never enter a capture", (t) => {
-  if (!existsSync(luaBin)) {
-    t.skip(`Lua interpreter not found: ${luaBin}`);
-    return;
-  }
+test("GATE: raw control characters would break the probe's output, so they must never enter a capture", luaOptions, () => {
   const { scalars } = runHarness();
 
   // 这两项证明前提是真的未被代码保证：探针把裸 C0 控制字符原样写出，结果不是合法
