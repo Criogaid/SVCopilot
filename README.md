@@ -130,6 +130,8 @@ MCP 曲线请求的比例定位统一写为 `{"position":"ratio","ratio":0.5}`�
 
 Quantization keeps captured, unselected neighbours unchanged. A batch that would overlap a deferred neighbour is rejected before sealing; select a smaller set that keeps dependent adjacent changes in one transaction.
 
+Plans with partial strength or maximum swing reject automatic continuation above the [note patch limit](server/src/domains/notes/note-patch.ts). Select smaller note sets and apply each selection once; repeating these settings can move already-processed notes again.
+
 ## 常见问题
 
 ### 找不到 SV Copilot 脚本

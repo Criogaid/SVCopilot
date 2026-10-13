@@ -733,6 +733,7 @@ const RECIPES: Recipe[] = [
         nonRetryable: [
           "INVALID_CONTEXT when meter marks are missing — re-snapshot with meterMap, do not retry the same context",
           "QUANTIZE_BATCH_OVERLAP — select a smaller set that keeps dependent adjacent changes together; the rejected plan has no effects",
+          "QUANTIZE_NON_IDEMPOTENT_BATCH — partial strength or maximum swing exceeded the patch cap; select smaller note sets and apply each selection once",
         ],
         readingRules: [
           "QUANTIZE_COLLISION: two notes landed on one slot; the later note keeps its original onset. This is intended, not a failure.",

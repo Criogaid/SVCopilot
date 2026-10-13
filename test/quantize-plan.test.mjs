@@ -546,3 +546,20 @@ test("quantization rejects a batch that would overlap a deferred neighbour", asy
     { code: "QUANTIZE_BATCH_OVERLAP" },
   );
 });
+
+test("non-idempotent quantization requires explicit selection before exceeding the patch cap", async () => {
+  const store = createStore();
+  const notes = Array.from({ length: 201 }, (_, index) => ({
+    onsetBlick: index * Q + Q / 8, durationBlick: Q / 8,
+  }));
+  const { stored } = createStoredContext(store, { notes });
+  const service = createService(store);
+  for (const options of [{ strength: 0.5 }, { swing: 1 }]) {
+    const request = { contextId: stored.contextId, grid: { division: "1/4" }, ...options };
+    await assert.rejects(service.plan(request), { code: "QUANTIZE_NON_IDEMPOTENT_BATCH" });
+    const selected = await service.plan({ ...request, notes: [0, 1] });
+    assert.equal(selected.status, "planned");
+    assert.equal(selected.continuation, undefined);
+    assert.deepEqual(sealedRequest(selected).arguments.patches.map((patch) => patch.note), [0, 1]);
+  }
+});

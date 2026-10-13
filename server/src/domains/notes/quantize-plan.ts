@@ -502,6 +502,12 @@ function buildQuantizeResponse(
   sessionId: string | null
 ) {
   const changed = planned.filter((item) => item.changed);
+  if (changed.length > MAX_PATCHES && (input.strength < 1 || input.swing === 1)) {
+    throw codedError(
+      "QUANTIZE_NON_IDEMPOTENT_BATCH",
+      `quantization with partial strength or maximum swing cannot auto-continue beyond ${MAX_PATCHES} patches; select a smaller note set and apply each selection once`
+    );
+  }
   const patches = changed.map((item) => ({
     // sv_patch_notes 的身份是组内 index（§3.1）。
     note: item.note.indexInGroup,
@@ -517,9 +523,7 @@ function buildQuantizeResponse(
       ...(item.changedDuration ? { durationBlick: item.plannedDurationBlick } : {}),
     },
   }));
-  // 与 sv_align_lyrics 相同的 continuation 契约：提交成功使 contextId 失效，因此后续批次
-  // contextId，后续批次无法预生成——只交出第一批，其余通过"commit → 重拍快照 → 同参重跑"
-  // 收敛（已量化音符自动 no-change）。
+  // 提交会使 Context 失效；只对可安全重复的参数提供重新快照后的续跑。
   const submittable = patches.slice(0, MAX_PATCHES);
   const submitted = new Map(submittable.map((patch) => [patch.note, patch.set]));
   for (let index = 0; index + 1 < loaded.allNotes.length; index += 1) {
@@ -561,7 +565,7 @@ function buildQuantizeResponse(
           workflow: [
             "Submit apply.arguments with action dry_run first, then the identical PlanRef with action commit.",
             "A successful commit invalidates this contextId, so re-run sv_snapshot_range over the same range for a fresh context.",
-            "Re-run sv_quantize_notes with the same grid/strength/swing options against the fresh contextId and its current occurrence ordinal: already-quantized notes come back unchanged, so the next round plans exactly the remaining patches. The short-lived continuation identity verifies the target UUID before planning the next slice.",
+            "Re-run sv_quantize_notes with the same options against the fresh contextId and its current occurrence ordinal. Review the new plan: changed neighbours may unblock previously reverted notes. The short-lived continuation identity verifies the target UUID before planning the next slice.",
             "Repeat until the response carries no continuation (or reports status no_change).",
           ],
         }
@@ -607,7 +611,7 @@ function buildQuantizeResponse(
   }
   if (continuation) {
     checklist.push(
-      `${remainingChangedCount} change(s) do not fit this call (${MAX_PATCHES}-patch cap): after committing, re-snapshot the same range and re-run sv_quantize_notes with identical options — the loop converges to no_change.`
+      `${remainingChangedCount} change(s) do not fit this call (${MAX_PATCHES}-patch cap): after committing, re-snapshot the same range, re-run sv_quantize_notes with identical options, and review the remaining changes.`
     );
   }
   let planArtifactRef = null;
