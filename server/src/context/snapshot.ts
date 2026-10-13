@@ -159,7 +159,6 @@ export class SnapshotStore {
   readonly tombstones: Map<string, { reason: ContextUnavailableReason; at: number }>;
   accountedBytes: number;
   evictions: number;
-  readonly _pinned: Set<string>;
 
   constructor({
     ttlMs = DEFAULT_CONTEXT_TTL_MS,
@@ -183,7 +182,6 @@ export class SnapshotStore {
     this.tombstones = new Map();
     this.accountedBytes = 0;
     this.evictions = 0;
-    this._pinned = new Set();
   }
 
   create(snapshot: Record<string, HostValue>): SnapshotEntry {
@@ -217,23 +215,6 @@ export class SnapshotStore {
     if (this.entries.has(contextId)) return null;
     return this.tombstones.get(contextId)?.reason ?? "unknown";
   }
-
-  /**
-   * 在解析期固定 Context，避免另一个 snapshot 请求把它按 LRU 淘汰。
-   *
-   * @param {string} contextId
-   * @returns {() => void} 释放函数
-   */
-  pin(contextId: string): () => void {
-    this._pinned.add(contextId);
-    let released = false;
-    return () => {
-      if (released) return;
-      released = true;
-      this._pinned.delete(contextId);
-    };
-  }
-
 
   delete(contextId: string, reason: ContextUnavailableReason = "invalidated_by_mutation"): boolean {
     const entry = this.entries.get(contextId);
@@ -314,8 +295,7 @@ export class SnapshotStore {
     this._enforceQuotas(entry.contextId);
   }
 
-  // LRU 只淘汰非活跃 Context：正在被 planner 解析的 Context 必须留下，
-  // 否则一次并发 snapshot 会让解析中途的 contextId 突然消失。
+  // 当前新建 Context 必须返回给调用方，淘汰时仅保护它。
   _enforceQuotas(protectedId: string): void {
     while (
       this.entries.size > this.quotas.maxEntries ||
@@ -333,7 +313,7 @@ export class SnapshotStore {
 
   _oldestEvictable(protectedId: string): string | null {
     for (const key of this.entries.keys()) {
-      if (key === protectedId || this._pinned.has(key)) continue;
+      if (key === protectedId) continue;
       return key;
     }
     return null;

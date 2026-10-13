@@ -168,21 +168,6 @@ function rangeContext(noteCount) {
   assert.strictEqual(store.reasonFor(ids[0]), "evicted_by_quota");
 }
 
-// LRU 只淘汰非活跃 Context：planner 解析期间的 pin 不得被并发 snapshot 挤掉。
-{
-  const store = new SnapshotStore({ now: clock().now, quotas: { maxEntries: 2 } });
-  const pinnedId = store.create(rangeContext(2)).contextId;
-  const release = store.pin(pinnedId);
-
-  for (let i = 0; i < 6; i += 1) store.create(rangeContext(2));
-  assert.ok(store.get(pinnedId), "pinned Context 不得被淘汰");
-
-  release();
-  for (let i = 0; i < 6; i += 1) store.create(rangeContext(2));
-  assert.strictEqual(store.get(pinnedId), null, "解除 pin 后应可淘汰");
-  assert.strictEqual(store.reasonFor(pinnedId), "evicted_by_quota");
-}
-
 // 失效立即释放 accountedBytes，而不是等到下一次 prune。
 {
   const store = new SnapshotStore({ now: clock().now });
