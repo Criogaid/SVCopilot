@@ -432,7 +432,7 @@ test("a host timeout during write reports outcome_unknown and never auto-retries
   assert.equal(result.status, "outcome_unknown");
   assert.equal(result.effects, "unknown");
   assert.equal(result.error.outcome, "unknown");
-  assert.equal(result.error.retryable, true);
+  assert.notEqual(result.error.retryable, true);
 });
 
 test("a curve round-trips its anchor and points through an update", async () => {

@@ -5,6 +5,7 @@ import test from "node:test";
 import { PhraseEditService } from "../server/dist/domains/notes/phrase-edit.js";
 import { NotePatchService } from "../server/dist/domains/notes/note-patch.js";
 import { NoteStructureService } from "../server/dist/domains/notes/note-structure.js";
+import { encodeToolResult } from "../server/dist/mcp/mcp-result-encoder.js";
 
 const Q = 705600000;
 
@@ -1063,6 +1064,9 @@ for (const failureCode of ["ARGUMENT_MISMATCH", "HOST_TIMEOUT"]) {
       if (failureCode === "HOST_TIMEOUT") {
         assert.equal(adds, 1);
         assert.equal(groupNoteData(fixture.model).length, 3);
+        const encoded = encodeToolResult(result).structuredContent;
+        assert.notEqual(encoded.retryable, true);
+        assert.notEqual(encoded.error.retryable, true);
       } else {
         assert.equal(result.rollback.verified, true);
         assert.deepEqual(groupNoteData(fixture.model), before);

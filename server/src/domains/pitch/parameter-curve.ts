@@ -283,7 +283,6 @@ interface FailureEvidence extends Record<string, unknown> {
   phase: string;
   curveIndex: number | null;
   outcome: string;
-  retryable: boolean;
 }
 interface RollbackSummary {
   attempted: boolean;
@@ -2598,7 +2597,6 @@ function failureEvidence(
       : {}),
     ...(isRecord(detail.details) ? { details: detail.details } : {}),
     outcome: isUnknownHostOutcomeError(error) ? "unknown" : "unchanged",
-    retryable: isUnknownHostOutcomeError(error),
   };
 }
 

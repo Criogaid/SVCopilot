@@ -124,6 +124,8 @@ npm install
 
 原始 `call` 可以写入，但不提供音乐事务的 dry-run、Undo 分组、读回验证、回滚或 Context 自动失效保证。不要自动重试不确定的写入；任何原始写入或不确定结果后重新捕获 Context，不能继续使用旧快照。
 
+Retry eligibility follows the transaction status. Error details for phrase, curve, and pitch-control edits do not carry a separate retry flag; an uncertain write must be inspected before further edits.
+
 MCP 曲线请求的比例定位统一写为 `{"position":"ratio","ratio":0.5}`；旧 `{"position":{"ratio":0.5}}` 写法不再自动转换，会在调用编辑器前返回 `INVALID_ARGUMENTS`。以 `sv_describe` 返回的完整 schema 为准。
 
 ## 常见问题

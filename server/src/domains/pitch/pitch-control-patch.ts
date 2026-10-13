@@ -207,7 +207,6 @@ interface FailureEvidence {
   controlId?: string;
   details?: Record<string, unknown>;
   outcome: "unknown" | "unchanged" | "partial";
-  retryable: boolean;
 }
 
 interface VerificationEvidence extends Record<string, unknown> {
@@ -1555,7 +1554,6 @@ function failureEvidence(
     ...(typeof record.controlId === "string" ? { controlId: record.controlId } : {}),
     ...(isRecord(record.details) ? { details: record.details } : {}),
     outcome: isUnknownHostOutcomeError(error) ? "unknown" : "unchanged",
-    retryable: isUnknownHostOutcomeError(error),
   };
 }
 

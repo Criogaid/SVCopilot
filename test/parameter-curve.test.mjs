@@ -783,6 +783,7 @@ test("sealed pitchDelta interpolation disconnect remains outcome_unknown without
   assert.equal(result.ok, false);
   assert.equal(result.status, "outcome_unknown");
   assert.equal(result.error.code, "HOST_TIMEOUT");
+  assert.notEqual(result.error.retryable, true);
   assert.equal(result.rollback.attempted, false);
   assert.equal(result.effects, "unknown");
 });

@@ -2229,7 +2229,6 @@ function failureEvidence(error: unknown) {
     code: typeof record.code === "string" ? record.code : "HOST_CALL_FAILED",
     message: error instanceof Error ? error.message : String(error),
     outcome: isUnknownHostOutcomeError(error) ? "unknown" : "unchanged",
-    retryable: isUnknownHostOutcomeError(error),
     ...(record.verification ? { verification: record.verification } : {}),
   };
 }
