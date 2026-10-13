@@ -28,7 +28,6 @@ interface ContextQuotas {
 
 interface SnapshotStoreOptions {
   ttlMs?: number;
-  maxEntries?: number;
   quotas?: Partial<ContextQuotas>;
   now?: () => number;
 }
@@ -162,7 +161,6 @@ export class SnapshotStore {
 
   constructor({
     ttlMs = DEFAULT_CONTEXT_TTL_MS,
-    maxEntries,
     quotas = {},
     now = () => Date.now(),
   }: SnapshotStoreOptions = {}) {
@@ -173,8 +171,6 @@ export class SnapshotStore {
     this.quotas = {
       ...DEFAULT_CONTEXT_QUOTAS,
       ...quotas,
-      // maxEntries 是旧构造参数，保留为配额的别名而不是第二套限制。
-      ...(maxEntries === undefined ? {} : { maxEntries }),
     };
     this.now = now;
     this.entries = new Map();
