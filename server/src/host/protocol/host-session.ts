@@ -27,14 +27,8 @@ interface Logger {
   error(message?: unknown, ...optionalParams: unknown[]): void;
 }
 
-interface Coordinator {
-  runExclusive<T>(task: () => T | Promise<T>): Promise<T>;
-  readonly pending: number;
-}
-
 interface SessionOptions {
   logger?: Logger;
-  coordinator?: Coordinator;
 }
 
 interface CallRequest {
@@ -83,7 +77,7 @@ const ROOT_HANDLE_TYPES = Object.freeze({
 export class HostSession {
   private readonly bridge: HostBridge;
   private readonly logger: Logger;
-  private readonly coordinator: Coordinator;
+  private readonly coordinator: ExecutionCoordinator;
   private readonly handleTypes: Map<number, string>;
   private hostVersion: string | null;
   private hostProduct: string | null;
@@ -92,14 +86,14 @@ export class HostSession {
 
   constructor(
     bridge: HostBridge,
-    { logger = console, coordinator = new ExecutionCoordinator() }: SessionOptions = {}
+    { logger = console }: SessionOptions = {}
   ) {
     if (!bridge || typeof bridge.call !== "function") {
       throw new TypeError("bridge must provide call(cmd)");
     }
     this.bridge = bridge;
     this.logger = logger;
-    this.coordinator = coordinator;
+    this.coordinator = new ExecutionCoordinator();
     this.handleTypes = new Map();
     this.hostVersion = null;
     this.hostProduct = null;
