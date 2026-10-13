@@ -114,6 +114,7 @@ interface QuantizeLoaded {
   occurrence: QuantizeOccurrence;
   occurrenceOrdinal: number;
   notes: QuantizeNote[];
+  allNotes: QuantizeNote[];
   quarterBlick: number;
   meterMarks: MeterMark[];
   timeOffsetBlick: number;
@@ -316,6 +317,7 @@ function resolveQuantizeSource(
     occurrence,
     occurrenceOrdinal: ordinal,
     notes,
+    allNotes,
     quarterBlick,
     meterMarks,
     timeOffsetBlick: timeOffset,
@@ -353,7 +355,9 @@ function quantizeNotes(
   warnings: Warning[]
 ): QuantizePlanned[] {
   const stepsPerQuarter = DIVISION_STEPS_PER_QUARTER[input.grid.division];
-  const perNote: QuantizePlanned[] = loaded.notes.map((note) => {
+  const selected = new Set(loaded.notes.map((note) => note.indexInGroup));
+  const perNote: QuantizePlanned[] = loaded.allNotes.map((note) => {
+    const shouldQuantize = selected.has(note.indexInGroup);
     const grid = gridContextAt(note.absOnsetBlick, loaded.meterMarks, loaded.quarterBlick);
     const step = grid.barLengthBlick / grid.stepsPerBar(stepsPerQuarter);
     const offset = note.absOnsetBlick - grid.barStartBlick;
@@ -364,9 +368,11 @@ function quantizeNotes(
       target += (input.swing * step) / 2;
     }
     // strength：原位置向网格目标线性插值（1 = 完全吸附）。
-    const plannedAbs = Math.max(0, Math.round(note.absOnsetBlick + input.strength * (target - note.absOnsetBlick)));
+    const plannedAbs = shouldQuantize
+      ? Math.max(0, Math.round(note.absOnsetBlick + input.strength * (target - note.absOnsetBlick)))
+      : note.absOnsetBlick;
     let plannedDuration = note.durationBlick;
-    if (input.quantizeDurations) {
+    if (shouldQuantize && input.quantizeDurations) {
       plannedDuration = Math.max(Math.round(step), Math.round(note.durationBlick / step) * Math.round(step));
     }
     return {
@@ -416,11 +422,12 @@ function quantizeNotes(
       const originalEnd = current.note.absOnsetBlick + current.note.durationBlick;
       const preExisting = originalEnd > next.note.absOnsetBlick;
       if (preExisting) continue;
-      if (input.quantizeDurations) {
-        const trimmedDuration = Math.max(
-          1,
-          next.plannedAbsOnsetBlick - current.plannedAbsOnsetBlick
-        );
+      if (
+        input.quantizeDurations &&
+        selected.has(current.note.indexInGroup) &&
+        next.plannedAbsOnsetBlick > current.plannedAbsOnsetBlick
+      ) {
+        const trimmedDuration = next.plannedAbsOnsetBlick - current.plannedAbsOnsetBlick;
         if (trimmedDuration !== current.plannedDurationBlick) {
           current.plannedDurationBlick = trimmedDuration;
           overlapAdjusted = true;
@@ -447,7 +454,7 @@ function quantizeNotes(
       appendWarningOnce(warnings, {
         code: "OVERLAP_AFTER_QUANTIZE",
         message:
-          "quantizing would overlap adjacent notes; every onset change contributing to the overlap was reverted (set quantizeDurations:true to trim durations instead).",
+          "quantizing would overlap adjacent notes; contributing onset changes were reverted when selected durations could not be trimmed.",
       });
     }
   } while (overlapAdjusted);
@@ -458,7 +465,7 @@ function quantizeNotes(
     item.changed = item.changedOnset || item.changedDuration;
     item.deltaBlick = item.plannedAbsOnsetBlick - item.note.absOnsetBlick;
   }
-  return perNote;
+  return perNote.filter((item) => selected.has(item.note.indexInGroup));
 }
 
 // 定位包含 absBlick 的小节：拍号变化处网格重锚。
@@ -514,6 +521,23 @@ function buildQuantizeResponse(
   // contextId，后续批次无法预生成——只交出第一批，其余通过"commit → 重拍快照 → 同参重跑"
   // 收敛（已量化音符自动 no-change）。
   const submittable = patches.slice(0, MAX_PATCHES);
+  const submitted = new Map(submittable.map((patch) => [patch.note, patch.set]));
+  for (let index = 0; index + 1 < loaded.allNotes.length; index += 1) {
+    const current = loaded.allNotes[index];
+    const next = loaded.allNotes[index + 1];
+    if (current.absOnsetBlick + current.durationBlick > next.absOnsetBlick) continue;
+    const currentSet = submitted.get(current.indexInGroup);
+    const nextSet = submitted.get(next.indexInGroup);
+    const submittedEnd =
+      (currentSet?.onsetBlick ?? current.localOnsetBlick) +
+      (currentSet?.durationBlick ?? current.durationBlick);
+    if (submittedEnd > (nextSet?.onsetBlick ?? next.localOnsetBlick)) {
+      throw codedError(
+        "QUANTIZE_BATCH_OVERLAP",
+        "the quantize batch would overlap a deferred neighbour; select a smaller set that keeps dependent adjacent changes in the same transaction"
+      );
+    }
+  }
   const remainingChangedCount = patches.length - submittable.length;
   const patchRequest =
     submittable.length > 0

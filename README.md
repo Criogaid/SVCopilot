@@ -128,6 +128,8 @@ Retry eligibility follows the transaction status. Error details for phrase, curv
 
 MCP 曲线请求的比例定位统一写为 `{"position":"ratio","ratio":0.5}`；旧 `{"position":{"ratio":0.5}}` 写法不再自动转换，会在调用编辑器前返回 `INVALID_ARGUMENTS`。以 `sv_describe` 返回的完整 schema 为准。
 
+Quantization keeps captured, unselected neighbours unchanged. A batch that would overlap a deferred neighbour is rejected before sealing; select a smaller set that keeps dependent adjacent changes in one transaction.
+
 ## 常见问题
 
 ### 找不到 SV Copilot 脚本

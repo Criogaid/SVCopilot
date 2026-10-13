@@ -732,10 +732,11 @@ const RECIPES: Recipe[] = [
         acceptable: ["ok", "no_change (already quantized)"],
         nonRetryable: [
           "INVALID_CONTEXT when meter marks are missing — re-snapshot with meterMap, do not retry the same context",
+          "QUANTIZE_BATCH_OVERLAP — select a smaller set that keeps dependent adjacent changes together; the rejected plan has no effects",
         ],
         readingRules: [
           "QUANTIZE_COLLISION: two notes landed on one slot; the later note keeps its original onset. This is intended, not a failure.",
-          "OVERLAP_AFTER_QUANTIZE: onset changes that would overlap neighbours were reverted. Set quantizeDurations:true to trim the earlier note instead.",
+          "OVERLAP_AFTER_QUANTIZE: contributing onset changes were reverted. quantizeDurations:true can trim selected notes; unselected neighbours stay unchanged.",
           "Triplet grids (1/8T, 1/16T) reject swing.",
           "There is NO humanize option; random micro-timing conflicts with the deterministic-planner contract.",
           "Breath notes are quantized like any timed note.",

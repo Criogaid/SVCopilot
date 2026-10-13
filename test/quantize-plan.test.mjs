@@ -506,3 +506,43 @@ test("quantize rejects malformed requests before touching the store", async () =
     await assert.rejects(service.plan(request), (error) => error.code === "INVALID_ARGUMENTS");
   }
 });
+
+test("subset quantization preserves unselected neighbours even when durations are quantized", async () => {
+  for (const quantizeDurations of [false, true]) {
+    for (const selected of [0, 1]) {
+      const store = createStore();
+      const notes = [
+        { onsetBlick: 0.3 * Q, durationBlick: 0.15 * Q },
+        { onsetBlick: 0.45 * Q, durationBlick: 0.2 * Q },
+      ];
+      const { stored } = createStoredContext(store, { notes });
+      const result = await createService(store).plan({
+        contextId: stored.contextId, notes: [selected], grid: { division: "1/8" }, quantizeDurations,
+      });
+      const patches = result.apply ? sealedRequest(result).arguments.patches : [];
+      const actual = notes.map((note) => ({ ...note }));
+      for (const patch of patches) {
+        assert.equal(patch.note, selected);
+        Object.assign(actual[patch.note], patch.set);
+      }
+      assert.deepEqual(actual[1 - selected], notes[1 - selected]);
+      assert.ok(actual[0].onsetBlick + actual[0].durationBlick <= actual[1].onsetBlick);
+    }
+  }
+});
+
+test("quantization rejects a batch that would overlap a deferred neighbour", async () => {
+  const store = createStore();
+  const notes = Array.from({ length: 199 }, (_, index) => ({
+    onsetBlick: index * Q + Q / 8, durationBlick: Q / 8,
+  }));
+  notes.push(
+    { onsetBlick: 199.3 * Q, durationBlick: 0.4 * Q },
+    { onsetBlick: 199.8 * Q, durationBlick: 0.1 * Q },
+  );
+  const { stored } = createStoredContext(store, { notes });
+  await assert.rejects(
+    createService(store).plan({ contextId: stored.contextId, grid: { division: "1/8" } }),
+    { code: "QUANTIZE_BATCH_OVERLAP" },
+  );
+});
