@@ -759,11 +759,6 @@ async function executeCurveTransaction(
     });
     const chunkResult = await runChunkedMutation({
       // 所有曲线 journal 已在第一条写入前完成，这里只负责有序执行与逆序补偿。
-      prepareJournal: async () =>
-        transaction.plans.map((plan) => ({
-          parameter: plan.typeName,
-          points: plan.journal,
-        })),
       chunks: transaction.plans,
       applyChunk: async (plan) => {
         failedCurveIndex = plan.index;
@@ -878,11 +873,7 @@ async function executeCurveTransaction(
         chunkResult.status === "outcome_unknown" ? "execute" : phase,
         failedCurveIndex
       );
-      const runnerRollback = chunkResult.rollback ?? {
-        attempted: false,
-        verified: null,
-        failures: [],
-      };
+      const runnerRollback = chunkResult.rollback;
       transaction.rollback = {
         attempted: runnerRollback.attempted,
         verified: runnerRollback.verified,

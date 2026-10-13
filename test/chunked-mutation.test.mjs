@@ -4,15 +4,15 @@ import { runChunkedMutation } from "../server/dist/execution/chunked-mutation.js
 // 所有 chunk 成功。
 {
   const applied = [];
+  const state = { value: 0 };
   const result = await runChunkedMutation({
-    prepareJournal: async () => ({ value: 0 }),
     chunks: [1, 2, 3],
-    applyChunk: async (chunk, journal) => {
-      journal.value += chunk;
+    applyChunk: async (chunk) => {
+      state.value += chunk;
       applied.push(chunk);
       return { ok: true };
     },
-    verifyAll: async (journal) => ({ ok: true, value: journal.value }),
+    verifyAll: async () => ({ ok: state.value === 6 }),
     rollbackChunk: async () => {},
     verifyRollback: async () => ({ ok: true }),
   });
@@ -25,10 +25,10 @@ import { runChunkedMutation } from "../server/dist/execution/chunked-mutation.js
 // 当前 chunk 写后返回失败时也必须参与逆序补偿。
 {
   const state = { value: 0 };
+  const before = state.value;
   const applied = [];
   const rolledBack = [];
   const result = await runChunkedMutation({
-    prepareJournal: async () => ({ before: state.value }),
     chunks: [1, 2, 3],
     applyChunk: async (chunk) => {
       state.value += chunk;
@@ -37,11 +37,11 @@ import { runChunkedMutation } from "../server/dist/execution/chunked-mutation.js
       return { ok: true };
     },
     verifyAll: async () => ({ ok: true }),
-    rollbackChunk: async (chunk, _journal, index) => {
+    rollbackChunk: async (chunk, index) => {
       state.value -= chunk;
       rolledBack.push({ chunk, index });
     },
-    verifyRollback: async (journal) => ({ ok: state.value === journal.before }),
+    verifyRollback: async () => ({ ok: state.value === before }),
   });
   assert.strictEqual(result.ok, false);
   assert.strictEqual(result.status, "rolled_back");
@@ -58,11 +58,10 @@ import { runChunkedMutation } from "../server/dist/execution/chunked-mutation.js
 {
   const rolledBack = [];
   const result = await runChunkedMutation({
-    prepareJournal: async () => ({}),
     chunks: [1, 2, 3],
     applyChunk: async () => ({ ok: true }),
     verifyAll: async () => ({ ok: false, error: "verification failed" }),
-    rollbackChunk: async (chunk, journal, index) => {
+    rollbackChunk: async (_chunk, index) => {
       rolledBack.push(index);
     },
     verifyRollback: async () => ({ ok: true }),
@@ -75,7 +74,6 @@ import { runChunkedMutation } from "../server/dist/execution/chunked-mutation.js
 // 回滚异常必须进入结构化证据，不能谎报 rolled_back。
 {
   const result = await runChunkedMutation({
-    prepareJournal: async () => ({}),
     chunks: [1],
     applyChunk: async () => {
       throw new Error("transport lost after write");
@@ -97,7 +95,6 @@ import { runChunkedMutation } from "../server/dist/execution/chunked-mutation.js
 {
   const rollbackOrder = [];
   const result = await runChunkedMutation({
-    prepareJournal: async () => ["old"],
     chunks: ["a"],
     applyChunk: async () => {
       const error = new Error("bridge detached");
@@ -105,7 +102,7 @@ import { runChunkedMutation } from "../server/dist/execution/chunked-mutation.js
       throw error;
     },
     verifyAll: async () => ({ ok: true }),
-    rollbackChunk: async (_chunk, _journal, index) => {
+    rollbackChunk: async (_chunk, index) => {
       rollbackOrder.push(index);
       return { ok: true };
     },

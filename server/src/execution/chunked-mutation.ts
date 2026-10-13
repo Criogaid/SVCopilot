@@ -11,19 +11,17 @@ type Failure = {
   classifiedStatus?: string;
 };
 
-type ChunkedMutationOptions<Chunk, Journal> = {
-  prepareJournal: () => Journal | Promise<Journal>;
+type ChunkedMutationOptions<Chunk> = {
   chunks: Chunk[];
-  applyChunk: (chunk: Chunk, journal: Journal, index: number) => CallbackResult | Promise<CallbackResult>;
-  verifyAll: (journal: Journal) => VerificationResult | Promise<VerificationResult>;
-  rollbackChunk: (chunk: Chunk, journal: Journal, index: number) => CallbackResult | Promise<CallbackResult>;
-  verifyRollback?: (journal: Journal) => VerificationResult | Promise<VerificationResult>;
+  applyChunk: (chunk: Chunk, index: number) => CallbackResult | Promise<CallbackResult>;
+  verifyAll: () => VerificationResult | Promise<VerificationResult>;
+  rollbackChunk: (chunk: Chunk, index: number) => CallbackResult | Promise<CallbackResult>;
+  verifyRollback?: () => VerificationResult | Promise<VerificationResult>;
   classifyUnknownOutcome?: (error: unknown) => string;
   shouldRollback?: (error: unknown, failure: Failure) => boolean;
 };
 
-export async function runChunkedMutation<Chunk, Journal>({
-  prepareJournal,
+export async function runChunkedMutation<Chunk>({
   chunks,
   applyChunk,
   verifyAll,
@@ -31,9 +29,8 @@ export async function runChunkedMutation<Chunk, Journal>({
   verifyRollback,
   classifyUnknownOutcome = (_error: unknown) => "outcome_unknown",
   shouldRollback = (_error: unknown, _failure: Failure) => true,
-}: ChunkedMutationOptions<Chunk, Journal>) {
+}: ChunkedMutationOptions<Chunk>) {
   validateCallbacks({
-    prepareJournal,
     chunks,
     applyChunk,
     verifyAll,
@@ -42,20 +39,6 @@ export async function runChunkedMutation<Chunk, Journal>({
     shouldRollback,
   });
 
-  let journal: Journal;
-  try {
-    journal = await prepareJournal();
-  } catch (error) {
-    return {
-      ok: false,
-      status: "failed",
-      effects: "none",
-      chunksAttempted: 0,
-      chunksApplied: 0,
-      error: serializeError(error),
-    };
-  }
-
   const attempted: number[] = [];
   const applied: number[] = [];
   let failure: Failure | null = null;
@@ -63,7 +46,7 @@ export async function runChunkedMutation<Chunk, Journal>({
     for (let index = 0; index < chunks.length; index += 1) {
       // 宿主调用抛错也可能已产生副作用，因此调用前就纳入补偿集合。
       attempted.push(index);
-      const result = await applyChunk(chunks[index], journal, index);
+      const result = await applyChunk(chunks[index], index);
       if (!result?.ok) {
         failure = {
           phase: "apply",
@@ -76,7 +59,7 @@ export async function runChunkedMutation<Chunk, Journal>({
     }
 
     if (!failure) {
-      const verification = await verifyAll(journal);
+      const verification = await verifyAll();
       if (!verification?.ok) {
         failure = {
           phase: "verify",
@@ -121,7 +104,7 @@ export async function runChunkedMutation<Chunk, Journal>({
   const rollbackFailures: Array<{ index: number; error: SerializedError }> = [];
   for (const index of [...attempted].reverse()) {
     try {
-      const result = await rollbackChunk(chunks[index], journal, index);
+      const result = await rollbackChunk(chunks[index], index);
       if (result?.ok === false) {
         rollbackFailures.push({ index, error: serializeError(result.error ?? "rollback rejected") });
       }
@@ -133,7 +116,7 @@ export async function runChunkedMutation<Chunk, Journal>({
   let rollbackVerification: VerificationResult = null;
   if (rollbackFailures.length === 0 && verifyRollback) {
     try {
-      rollbackVerification = await verifyRollback(journal);
+      rollbackVerification = await verifyRollback();
     } catch (error) {
       rollbackVerification = { ok: false, error: serializeError(error) };
     }
@@ -170,7 +153,6 @@ export async function runChunkedMutation<Chunk, Journal>({
 }
 
 function validateCallbacks({
-  prepareJournal,
   chunks,
   applyChunk,
   verifyAll,
@@ -178,7 +160,6 @@ function validateCallbacks({
   verifyRollback,
   shouldRollback,
 }: {
-  prepareJournal: unknown;
   chunks: unknown;
   applyChunk: unknown;
   verifyAll: unknown;
@@ -188,7 +169,6 @@ function validateCallbacks({
 }): void {
   if (!Array.isArray(chunks)) throw codedError("INVALID_ARGUMENTS", "chunks must be an array");
   for (const [name, value] of Object.entries({
-    prepareJournal,
     applyChunk,
     verifyAll,
     rollbackChunk,

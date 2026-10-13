@@ -426,11 +426,6 @@ export class PhraseEditService {
         let notesRolledBack = false;
         const chunkResult = await runChunkedMutation({
           // detached/live preflight 已在 Undo 之前建立曲线、音符和 voice 的完整 journal。
-          prepareJournal: async () => ({
-            curves: prepared.liveCurvePlans.map((plan) => plan.journal),
-            notes: prepared.backupNotes,
-            voice: resolved.originalVoice,
-          }),
           chunks,
           applyChunk: async (chunk) => {
             this.snapshotService.store.invalidateGroup(host.epoch(), chunk.kind === "voice" ? {
@@ -556,11 +551,7 @@ export class PhraseEditService {
             code: "CHUNK_APPLY_FAILED",
             message: "phrase mutation chunk failed",
           };
-          const chunkRollback = chunkResult.rollback ?? {
-            attempted: false,
-            verified: null,
-            failures: [],
-          };
+          const chunkRollback = chunkResult.rollback;
           await tryCloseBoundary(capture, resolved.roots.project, warnings, () => {
             boundaryCalls += 1;
           });
