@@ -191,7 +191,6 @@ interface PlannedKey {
 
 interface HarmonyItem {
   sourceNote: number;
-  sourceNoteId?: number;
   sourceLyrics: unknown;
   sourcePitch: number;
   absOnsetBlick: number;
@@ -208,7 +207,7 @@ interface HarmonyItem {
 }
 
 interface HarmonyConflict {
-  sourceNoteId?: number;
+  sourceNoteId: number;
   plannedOnsetBlick: number;
   plannedPitch: number;
   plannedLyrics: unknown;
@@ -726,7 +725,7 @@ function mapHarmony(
     if (overlapping) {
       item.status = "conflict";
       conflicts.push({
-        sourceNoteId: item.sourceNoteId,
+        sourceNoteId: item.sourceNote,
         plannedOnsetBlick: item.localOnsetBlick!,
         plannedPitch: item.harmonyPitch!,
         plannedLyrics: item.harmonyLyrics,
@@ -926,7 +925,7 @@ function buildHarmonyResponse(
     },
     summary: counts,
     perNote: planned.items.slice(0, cap).map((item) => ({
-      sourceNoteId: item.sourceNoteId,
+      sourceNoteId: item.sourceNote,
       sourceLyrics: item.sourceLyrics,
       sourcePitch: item.sourcePitch,
       status: item.status,

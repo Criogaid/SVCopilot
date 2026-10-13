@@ -739,3 +739,18 @@ test("sustain starts with the first lyric that can reach the target offset", asy
     ["re", "-", "-", "-"],
   );
 });
+
+test("harmony preserves source indexes through selection, skips, conflicts and serialization", async () => {
+  const store = createStore();
+  const { stored } = createStoredContext(store, {
+    sourceNotes: cMajorNotes(), targetOffsetBlick: Q,
+    targetNotes: [{ onsetBlick: 3 * Q, durationBlick: Q, pitch: 70, lyrics: "occupied" }],
+  });
+  const result = JSON.parse(JSON.stringify(await createService(store).plan({
+    contextId: stored.contextId, targetOccurrence: 1, notes: [0, 2, 4],
+    harmony: { interval: "third_below", key: { tonic: "C", mode: "major" } },
+  })));
+  assert.deepEqual(result.perNote.map((item) => item.sourceNoteId), [0, 2, 4]);
+  assert.deepEqual(result.perNote.map((item) => item.status), ["skipped", "planned", "conflict"]);
+  assert.equal(result.conflicts[0].sourceNoteId, 4);
+});
