@@ -723,3 +723,19 @@ test("historical contract: harmony request bounds are accepted or rejected exact
     await assert.rejects(service.plan(invalid), { code: "INVALID_ARGUMENTS", message });
   }
 });
+
+test("sustain starts with the first lyric that can reach the target offset", async () => {
+  const store = createStore();
+  const { stored } = createStoredContext(store, {
+    sourceNotes: cMajorNotes(), targetOffsetBlick: Q,
+  });
+  const result = await createService(store).plan({
+    contextId: stored.contextId, targetOccurrence: 1, lyricsMode: "sustain",
+    harmony: { interval: "third_below", key: { tonic: "C", mode: "major" } },
+  });
+  assert.equal(result.perNote[0].skipReason, "before_target_offset");
+  assert.deepEqual(
+    sealedRequest(result).arguments.operations.map((operation) => operation.note.lyrics),
+    ["re", "-", "-", "-"],
+  );
+});

@@ -679,15 +679,6 @@ function mapHarmony(
     }
     item.harmonyPitch = targetLocalPitch;
     item.harmonySoundingPitch = harmonyPitch;
-    // 歌词：copy 原样复制；sustain 首个旋律词用源词、其余 "-" 延音。
-    if (input.lyricsMode === "copy") {
-      item.harmonyLyrics = note.lyrics;
-    } else if (!firstMelodicLyricsUsed && note.lyrics !== "-" && note.lyrics !== "+") {
-      item.harmonyLyrics = note.lyrics;
-      firstMelodicLyricsUsed = true;
-    } else {
-      item.harmonyLyrics = "-";
-    }
     // 目标本地坐标：负 onset 无法插入（音符在目标组时间偏移之前）。
     const localOnset = note.absOnsetBlick - loaded.targetOffset;
     if (localOnset < 0) {
@@ -701,6 +692,15 @@ function mapHarmony(
       continue;
     }
     item.localOnsetBlick = localOnset;
+    // 歌词：copy 原样复制；sustain 首个旋律词用源词、其余 "-" 延音。
+    if (input.lyricsMode === "copy") {
+      item.harmonyLyrics = note.lyrics;
+    } else if (!firstMelodicLyricsUsed && note.lyrics !== "-" && note.lyrics !== "+") {
+      item.harmonyLyrics = note.lyrics;
+      firstMelodicLyricsUsed = true;
+    } else {
+      item.harmonyLyrics = "-";
+    }
   }
 
   // 目标既有音符对照：完全一致 → 已应用跳过（收敛）；跨度重叠但内容不同 → 冲突不覆盖。

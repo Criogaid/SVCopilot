@@ -134,6 +134,8 @@ Plans with partial strength or maximum swing reject automatic continuation above
 
 Range snapshots enforce context and total byte quotas after assembling captured data and cached pages. `CONTEXT_CAPACITY_EXCEEDED` means the capture cannot fit; request a smaller range or fewer data categories.
 
+Harmony `sustain` uses the first eligible source lyric after the target offset. Source notes skipped before that offset do not consume the lyric.
+
 ## 常见问题
 
 ### 找不到 SV Copilot 脚本
