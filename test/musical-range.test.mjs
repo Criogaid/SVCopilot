@@ -15,6 +15,7 @@ import {
 } from "../server/dist/context/musical-range.js";
 import { StyleProfileService } from "../server/dist/domains/analysis/style-profile.js";
 import { blickToMusical, musicalToBlick, normalizeMusicalPoint } from "../server/dist/foundation/musical-time.js";
+import { SnapshotStore } from "../server/dist/context/snapshot.js";
 
 const Q = 705600000;
 const BAR_4_4 = 4 * Q;
@@ -963,4 +964,39 @@ test("range snapshot stores automation/voice/processing profiles for sv_style_pr
   assert.equal(result.targets[0].sections.vocalModes.status, "captured");
   assert.equal(result.aggregate.byLabel.verse.noteCount, result.targets[0].noteCount);
   assert.equal(model.hostCalls.length, hostCallsBefore);
+});
+
+test("range snapshots account for complete capture data before enforcing quotas", async () => {
+  const request = {
+    scope: { kind: "range", from: { bar: 1 }, to: { bar: 20 } },
+    include: ["notes", "automation", "computedPitch"],
+  };
+  const store = new SnapshotStore({ now: () => 1000 });
+  const service = createService(createRangeModel(), { store });
+  const captured = await service.snapshot(request);
+  const entry = store.get(captured.contextId);
+  const { accountedBytes, ...payload } = entry;
+  assert.ok(accountedBytes >= Buffer.byteLength(JSON.stringify(payload), "utf8"));
+  assert.equal(store.stats().accountedBytes, accountedBytes);
+
+  for (const quotas of [
+    { maxContextBytes: accountedBytes - 1 },
+    { maxTotalBytes: accountedBytes - 1 },
+  ]) {
+    const constrained = new SnapshotStore({ now: () => 1000, quotas });
+    await assert.rejects(
+      createService(createRangeModel(), { store: constrained }).snapshot(request),
+      { code: "CONTEXT_CAPACITY_EXCEEDED" },
+    );
+    assert.equal(constrained.stats().entries, 0);
+    assert.equal(constrained.stats().accountedBytes, 0);
+  }
+
+  const evicting = new SnapshotStore({ now: () => 1000, quotas: { maxTotalBytes: accountedBytes } });
+  const bounded = createService(createRangeModel(), { store: evicting });
+  const first = await bounded.snapshot(request);
+  const second = await bounded.snapshot(request);
+  assert.equal(evicting.reasonFor(first.contextId), "evicted_by_quota");
+  assert.ok(evicting.get(second.contextId));
+  assert.ok(evicting.stats().accountedBytes <= accountedBytes);
 });

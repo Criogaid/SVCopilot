@@ -132,6 +132,8 @@ Quantization keeps captured, unselected neighbours unchanged. A batch that would
 
 Plans with partial strength or maximum swing reject automatic continuation above the [note patch limit](server/src/domains/notes/note-patch.ts). Select smaller note sets and apply each selection once; repeating these settings can move already-processed notes again.
 
+Range snapshots enforce context and total byte quotas after assembling captured data and cached pages. `CONTEXT_CAPACITY_EXCEEDED` means the capture cannot fit; request a smaller range or fewer data categories.
+
 ## 常见问题
 
 ### 找不到 SV Copilot 脚本

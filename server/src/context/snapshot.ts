@@ -180,7 +180,10 @@ export class SnapshotStore {
     this.evictions = 0;
   }
 
-  create(snapshot: Record<string, HostValue>): SnapshotEntry {
+  create(
+    snapshot: Record<string, HostValue>,
+    prepare?: (entry: SnapshotEntry) => undefined
+  ): SnapshotEntry {
     this._prune();
     const contextId = createContextId();
     const entry = {
@@ -189,6 +192,7 @@ export class SnapshotStore {
       createdAt: this.now(),
       expiresAt: this.now() + this.ttlMs,
     } as SnapshotEntry;
+    prepare?.(entry);
     entry.accountedBytes = estimateRetainedBytes(entry);
     this._admit(entry);
     return this.entries.get(contextId)!;
@@ -279,10 +283,11 @@ export class SnapshotStore {
   }
 
   _admit(entry: SnapshotEntry): void {
-    if (entry.accountedBytes > this.quotas.maxContextBytes) {
+    const maxBytes = Math.min(this.quotas.maxContextBytes, this.quotas.maxTotalBytes);
+    if (entry.accountedBytes > maxBytes) {
       throw codedError(
         "CONTEXT_CAPACITY_EXCEEDED",
-        `snapshot context ${entry.accountedBytes} bytes exceeds max ${this.quotas.maxContextBytes}`
+        `snapshot context ${entry.accountedBytes} bytes exceeds max ${maxBytes}`
       );
     }
     this.entries.set(entry.contextId, entry);

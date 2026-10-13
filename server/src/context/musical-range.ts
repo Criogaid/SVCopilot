@@ -225,14 +225,15 @@ export class RangeSnapshotService {
         );
         // token 是内容 hash，不是宿主 revision：相同 token 只说明两次读取内容一致。
         const snapshotToken = contentToken(captured.data);
-        const stored = this.store.create({
-          epoch: host.epoch(),
-          scope: { kind: "range" },
-          observedAt: new Date(this.now()).toISOString(),
-          context: { kind: "range", occurrences: [] },
-        });
-        const prepared = await timer.measure("serializationMs", async () =>
-          prepareStoredRange(stored, captured, input, snapshotToken, warnings, this.artifactStore, this.sessionId)
+        const stored = await timer.measure("serializationMs", async () =>
+          this.store.create({
+            epoch: host.epoch(),
+            scope: { kind: "range" },
+            observedAt: new Date(this.now()).toISOString(),
+            context: { kind: "range", occurrences: [] },
+          }, (entry) => {
+            prepareStoredRange(entry, captured, input, snapshotToken, warnings, this.artifactStore, this.sessionId);
+          })
         );
         if (input.sinceToken && input.sinceToken === snapshotToken) {
           return {
@@ -262,7 +263,7 @@ export class RangeSnapshotService {
             timings: timer.finish(),
           };
         }
-        return formatStoredRangePage(stored, prepared.initialPage, {
+        return formatStoredRangePage(stored, stored.rangePages[0], {
           changedSinceToken: input.sinceToken !== undefined,
           timings: timer.finish(),
         });
@@ -762,10 +763,6 @@ function prepareStoredRange(
       ];
     }
   }
-
-  // 唯一形状：预算驱动的分页 + artifactRef（§10.6 规则 10/14）。以前的 compact 变体
-  // 是同一份数据的第二种契约，调用方必须先选模式才知道自己能读到什么。
-  return { initialPage: stored.rangePages[0] };
 }
 
 function artifactRangeContext(context: RangeRecord) {
