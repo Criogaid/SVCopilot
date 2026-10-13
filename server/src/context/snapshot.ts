@@ -614,49 +614,40 @@ async function captureGroup(
       `trackIndex ${scope.trackIndex} is outside 0-${Math.max(0, trackCount - 1)} (native index ${scope.trackIndex + 1})`
     );
   }
-  const tracks = [];
   const notes = [];
-  const targetTrackIndices = [scope.trackIndex];
-
-  for (const trackIndex of targetTrackIndices) {
-    const trackHandle = await capture.call(project, "getTrack", [trackIndex + 1], {
-      inferredType: "Track",
-    });
-    const track = await readTrackSummary(capture, trackHandle, trackIndex);
-    if (scope.groupIndex >= track.groupCount) {
-      throw codedError(
-        "GROUP_INDEX_OUT_OF_RANGE",
-        `groupIndex ${scope.groupIndex} is outside 0-${Math.max(0, track.groupCount - 1)} for trackIndex ${trackIndex} (native index ${scope.groupIndex + 1})`
-      );
-    }
-    track.groups = [];
-    const groupIndices = [scope.groupIndex];
-    for (const groupIndex of groupIndices) {
-      const groupHandle = await capture.call(trackHandle, "getGroupReference", [groupIndex + 1], {
-        inferredType: "NoteGroupReference",
+  const { trackIndex, groupIndex } = scope;
+  const trackHandle = await capture.call(project, "getTrack", [trackIndex + 1], {
+    inferredType: "Track",
+  });
+  const track = await readTrackSummary(capture, trackHandle, trackIndex);
+  if (groupIndex >= track.groupCount) {
+    throw codedError(
+      "GROUP_INDEX_OUT_OF_RANGE",
+      `groupIndex ${groupIndex} is outside 0-${Math.max(0, track.groupCount - 1)} for trackIndex ${trackIndex} (native index ${groupIndex + 1})`
+    );
+  }
+  const groupHandle = await capture.call(trackHandle, "getGroupReference", [groupIndex + 1], {
+    inferredType: "NoteGroupReference",
+  });
+  const group = await readGroupSummary(capture, groupHandle, groupIndex, include);
+  if (include.has("processing")) {
+    group.processing = await readProcessingSummary(capture, roots, groupHandle, group);
+  }
+  track.groups = [group];
+  if (include.has("notes") && !group.instrumental) {
+    const target = await capture.call(groupHandle, "getTarget", [], { inferredType: "NoteGroup" });
+    const noteCount = await capture.call(target, "getNumNotes");
+    for (let noteIndex = 0; noteIndex < noteCount; noteIndex += 1) {
+      if (notes.length >= MAX_SNAPSHOT_NOTES) break;
+      const noteHandle = await capture.call(target, "getNote", [noteIndex + 1], {
+        inferredType: "Note",
       });
-      const group = await readGroupSummary(capture, groupHandle, groupIndex, include);
-      if (include.has("processing")) {
-        group.processing = await readProcessingSummary(capture, roots, groupHandle, group);
-      }
-      track.groups.push(group);
-      if (include.has("notes") && !group.instrumental) {
-        const target = await capture.call(groupHandle, "getTarget", [], { inferredType: "NoteGroup" });
-        const noteCount = await capture.call(target, "getNumNotes");
-        for (let noteIndex = 0; noteIndex < noteCount; noteIndex += 1) {
-          if (notes.length >= MAX_SNAPSHOT_NOTES) break;
-          const noteHandle = await capture.call(target, "getNote", [noteIndex + 1], {
-            inferredType: "Note",
-          });
-          notes.push({
-            trackIndex,
-            groupIndex,
-            ...(await readNote(capture, noteHandle)),
-          });
-        }
-      }
+      notes.push({
+        trackIndex,
+        groupIndex,
+        ...(await readNote(capture, noteHandle)),
+      });
     }
-    tracks.push(track);
   }
 
   const groupContext = {
@@ -666,14 +657,14 @@ async function captureGroup(
     noteIndices: notes.map((note) => note.indexInGroup),
     fingerprints: notes.map(projectNoteFingerprint),
   };
-  const processing = tracks[0]?.groups?.[0]?.processing;
+  const processing = group.processing;
   return {
     baseData: {
       scope: "group",
       indexBase: 0,
       units: { time: "blick", pitch: "midi", detune: "cent" },
       trackCount,
-      tracks,
+      tracks: [track],
       ...(processing ? { processing } : {}),
       capabilities: { singerIdentity: "unobservable" },
       snapshotNoteLimitReached: notes.length >= MAX_SNAPSHOT_NOTES,

@@ -718,6 +718,13 @@ test("group snapshot reports caller and native indices for out-of-range targets"
       /trackIndex 99/.test(error.message) &&
       /native index 100/.test(error.message)
   );
+  await assert.rejects(
+    snapshots.snapshot({ scope: { kind: "group", trackIndex: 0, groupIndex: 99 } }),
+    (error) =>
+      error.code === "GROUP_INDEX_OUT_OF_RANGE" &&
+      /groupIndex 99/.test(error.message) &&
+      /native index 100/.test(error.message)
+  );
 });
 
 test("project snapshots stop host traversal at the page boundary", async () => {
