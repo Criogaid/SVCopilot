@@ -134,6 +134,8 @@ Plans with partial strength or maximum swing reject automatic continuation above
 
 Range snapshots enforce context and total byte quotas after assembling captured data and cached pages. `CONTEXT_CAPACITY_EXCEEDED` means the capture cannot fit; request a smaller range or fewer data categories.
 
+Quantize and harmony `perNote` responses are capped; summaries cover all selected notes. Sealed plans contain the current executable batch, without a full per-note review. Select a smaller note set to inspect omitted notes.
+
 Harmony `sustain` uses the first eligible source lyric after the target offset. Source notes skipped before that offset do not consume the lyric. Harmony `perNote` and conflict entries identify the source note with its zero-based group index in `sourceNoteId`.
 
 ## 常见问题

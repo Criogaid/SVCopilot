@@ -826,7 +826,7 @@ function buildHarmonyResponse(
   if (planned.items.length > cap) {
     warnings.push({
       code: "PER_NOTE_TRUNCATED",
-      message: `perNote reports the first ${cap} of ${planned.items.length} source notes; read the sealed plan artifact for the full list. Summary counts always cover all notes.`,
+      message: `perNote reports the first ${cap} of ${planned.items.length} source notes; summary counts cover all selected notes. The sealed plan contains only this batch's executable operations, not the full per-note review. Select a smaller note set to review omitted notes.`,
     });
   }
   const checklist = [
