@@ -579,7 +579,7 @@ async function captureSelection(capture: HostScope, roots: HostValue, include: S
         if (observedGroupIndices.has(note.indexInGroup)) selectedObservedIndices.push(selectedIndex);
         return phonemeValues[note.indexInGroup] ?? null;
       });
-      processing = (analyzePhonemeResult as HostValue)(selectedPhonemes, notes.length, {
+      processing = analyzePhonemeResult(selectedPhonemes, notes.length, {
         observedIndices: selectedObservedIndices,
       });
     }

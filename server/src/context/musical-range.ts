@@ -494,7 +494,7 @@ async function captureRange(
         }
         if (input.include.has("pitchControls")) {
           const remaining = captureLimits.pitchControls - capturedPitchControls;
-          const result = await (readPitchControlsForGroup as HostValue)(
+          const result = await readPitchControlsForGroup(
             capture,
             {
               group: target,
