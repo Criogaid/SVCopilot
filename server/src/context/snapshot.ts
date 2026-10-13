@@ -59,6 +59,8 @@ export interface HostSession {
   call(input: Record<string, HostValue>): Promise<HostValue>;
   index(input: Record<string, HostValue>): Promise<HostValue>;
   free(handle: HostValue): Promise<unknown>;
+  supportsOp?(operation: string): boolean;
+  bulk?(command: Record<string, unknown>): Promise<unknown>;
 }
 
 export interface ExclusiveSession {
@@ -401,7 +403,7 @@ export class SnapshotService {
   }
 
   async snapshot(request: SnapshotRequest = {}) {
-    const timer = new (ServiceTiming as HostValue)({
+    const timer = new ServiceTiming({
       now: this.now,
       phaseNames: ["hostReadMs", "serializationMs"],
     });
@@ -449,7 +451,7 @@ export class SnapshotService {
           );
           return { ...result, timings: timer.finish() };
         }
-        const captured = await timer.measure("hostReadMs", () =>
+        const captured = await timer.measure("hostReadMs", async () =>
           scope.kind === "selection"
             ? captureSelection(capture, roots, include)
             : captureGroup(
@@ -489,7 +491,7 @@ export class SnapshotService {
     return entry;
   }
 
-  async _readCursor(cursor: unknown, pageSize: number, timer: HostValue) {
+  async _readCursor(cursor: unknown, pageSize: number, timer: ServiceTiming) {
     if (typeof cursor !== "string" || !cursor) {
       throw codedError("INVALID_CURSOR", "cursor must be a non-empty string");
     }

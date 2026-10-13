@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 
 import { scanTargetOccurrences } from "./shared-target.js";
-import { measureDiagnosticPhase } from "../execution/operation-diagnostics.js";
+import { measureDiagnosticPhase, type OperationDiagnostics } from "../execution/operation-diagnostics.js";
 import {
   createBulkStats,
   projectNoteFingerprint,
@@ -25,17 +25,13 @@ import { codedError } from "../foundation/coded-error.js";
 
 type HostValue = Awaited<ReturnType<HostScope["call"]>>;
 
-interface TargetDiagnostics {
-  recordBulkStats(stats: HostValue): void;
-}
-
 interface ResolveContextTargetOptions {
   verify?: boolean;
   acceptRange?: boolean;
   occurrence?: number;
   noteIndicesInGroup?: number[];
   allowEmptyGroup?: boolean;
-  diagnostics?: TargetDiagnostics | null;
+  diagnostics?: OperationDiagnostics | null;
 }
 
 type ContextSource =
@@ -111,7 +107,7 @@ export async function resolveContextTarget(
     let group: HostValue;
     let target: HostValue;
     let expectedGroupUuid: HostValue = null;
-    await (measureDiagnosticPhase as HostValue)(diagnostics, "targetResolutionMs", async () => {
+    await measureDiagnosticPhase(diagnostics, "targetResolutionMs", async () => {
       roots = await scope.roots();
       track = await scope.call(roots.project, "getTrack", [stored.context.trackIndex + 1], {
         inferredType: "Track",
@@ -131,7 +127,7 @@ export async function resolveContextTarget(
     });
     const notes: HostValue[] = [];
     const fingerprints: HostValue[] = [];
-    await (measureDiagnosticPhase as HostValue)(diagnostics, "fingerprintVerificationMs", async () => {
+    await measureDiagnosticPhase(diagnostics, "fingerprintVerificationMs", async () => {
       // 写入仍需要 note handle，因此 getNote 保留；被替换掉的是每音符 8 次 getter 往返。
       for (const index of stored.context.noteIndices) {
         const note = await scope.call(target, "getNote", [index + 1], { inferredType: "Note" });
@@ -140,7 +136,7 @@ export async function resolveContextTarget(
       }
       // 指纹走有界批量读取；旧桥自动回退到在上面这些 handle 上逐 getter。
       fingerprints.push(
-        ...(await (readNoteFingerprints as HostValue)(scope, {
+        ...(await readNoteFingerprints(scope, {
           host,
           notes,
           trackIndex: stored.context.trackIndex,
@@ -212,7 +208,7 @@ async function resolveRangeContextTarget(
     let group: HostValue;
     let target: HostValue;
     let targetNoteCount: HostValue;
-    await (measureDiagnosticPhase as HostValue)(diagnostics, "targetResolutionMs", async () => {
+    await measureDiagnosticPhase(diagnostics, "targetResolutionMs", async () => {
       roots = await scope.roots();
       track = await scope.call(roots.project, "getTrack", [occurrence.trackIndex! + 1], {
         inferredType: "Track",
@@ -237,7 +233,7 @@ async function resolveRangeContextTarget(
     const allContextPositions = new Map(
       (occurrence.noteFingerprints ?? []).map((fingerprint, index) => [fingerprint.indexInGroup, index])
     );
-    await (measureDiagnosticPhase as HostValue)(diagnostics, "fingerprintVerificationMs", async () => {
+    await measureDiagnosticPhase(diagnostics, "fingerprintVerificationMs", async () => {
       // 批量读取前先做范围校验：越界必须仍然报 STALE_CONTEXT，
       // 而不是让整批以宿主的索引错误失败、丢掉是哪个音符过期的信息。
       for (const expected of expectedFingerprints) {
@@ -256,7 +252,7 @@ async function resolveRangeContextTarget(
         }
         resolvedNotes.push(note);
       }
-      const observedFingerprints: HostValue[] = await (readNoteFingerprints as HostValue)(scope, {
+      const observedFingerprints = await readNoteFingerprints(scope, {
         host,
         notes: resolvedNotes,
         trackIndex: occurrence.trackIndex,
