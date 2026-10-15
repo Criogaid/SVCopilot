@@ -87,7 +87,75 @@ def get_class_name(vtable_va):
     end = data.find(b'\0', name_off)
     return data[name_off:end].decode(errors='ignore')
 ```
+## Complete Runnable Examples
 
+### Example A: Live Full Document Tree Walk (Doc -> Project -> Track -> Group -> Note)
+```bash
+python -X utf8 - <<'EOF'
+import frida, time, json
+pid = [p.pid for p in frida.enumerate_devices()[0].enumerate_processes() if p.name == "synthv-studio.exe"][0]
+s = frida.attach(pid)
+sc = s.create_script(r"""
+function rp(p){try{return p.readPointer();}catch(e){return null;}}
+const hdr = rp(ptr('0x14191CB80'));
+const node = hdr ? rp(hdr.add(8)) : null;
+const doc = node ? rp(node.add(0x28)) : null;
+const proj = doc ? rp(doc.add(0x2718)) : null;
+let info = {doc: doc?doc.toString():null, proj: proj?proj.toString():null};
+if (proj) {
+  info.trackCount = proj.add(0xCC).readS32();
+  const arr = rp(proj.add(0xC0));
+  const t0 = arr ? rp(arr) : null;
+  info.t0 = t0 ? t0.toString() : null;
+  if (t0) {
+    info.refCount = t0.add(0x614).readS32();
+    const refArr = rp(t0.add(0x608));
+    const r0 = refArr ? rp(refArr) : null;
+    info.r0 = r0 ? r0.toString() : null;
+    if (r0) {
+      const grp = rp(r0.add(0x200));
+      info.grp = grp ? grp.toString() : null;
+      if (grp) {
+        info.noteCount = grp.add(0x94).readS32();
+        const notesArr = rp(grp.add(0x88));
+        const n0 = notesArr ? rp(notesArr) : null;
+        info.n0 = n0 ? n0.toString() : null;
+        if (n0) {
+          info.n0_pitch = n0.add(0x64).readS32();
+          info.n0_onset = n0.add(0x70).readS64().toString();
+          info.n0_duration = n0.add(0x78).readS64().toString();
+        }
+      }
+    }
+  }
+}
+send(info);
+""")
+res = []
+sc.on('message', lambda m,d: res.append(m.get('payload')))
+sc.load(); time.sleep(1); s.detach()
+print(json.dumps(res[0], indent=2))
+EOF
+```
+
+### Example B: Recover Demangled C++ Class Name from Vtable in One Shot
+```bash
+python -X utf8 - <<'EOF'
+import struct
+data = open('captures/synthv-unpacked-fixed.exe', 'rb').read()
+BASE = 0x140000000
+for vt in [0x14158d768, 0x14159d918, 0x14159dcc0, 0x141592e80]:
+    off = vt - BASE
+    col_va = struct.unpack('<Q', data[off-8:off])[0]
+    col_off = col_va - BASE
+    typedesc_rva = struct.unpack('<I', data[col_off+12:col_off+16])[0]
+    name_off = typedesc_rva + 16
+    end = data.find(b'\0', name_off)
+    print(f"Vtable {hex(vt)} -> Class: {data[name_off:end].decode(errors='ignore')}")
+EOF
+```
+
+## 5. Raw Object vs. Wrapper Distinction
 ## 5. Raw Object vs. Wrapper Distinction
 - **Raw Object**: Internal C++ engine model without Lua binding metadata (e.g. `Track`, `Note`, `NoteGroup`).
 - **Handle / Userdata**: 64-byte wrapper created by `0x140f360e0` containing closure vtables.

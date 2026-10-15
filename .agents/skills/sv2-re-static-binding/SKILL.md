@@ -95,6 +95,59 @@ The invoker thunk always executes three distinct phases:
    - The business routine is executed via virtual call (`payload->vtable[slot]`) or direct call.
    - Returns a `Result` struct at `[rdx]` (`0x1415c0cc0` for void, or type descriptor + value).
 
+## Complete Runnable Examples
+
+### Example A: Locate Method Registration from Method Name in One Command
+```bash
+python -X utf8 - <<'EOF'
+import struct
+data = open('captures/synthv-unpacked-fixed.exe', 'rb').read()
+BASE = 0x140000000
+name = b"setPitch\x00"
+off = data.find(name)
+str_va = BASE + off
+print(f"[*] Found string at VA: {hex(str_va)}")
+
+# Find all 'lea rdx, [rip + disp]' referencing str_va
+for i in range(len(data) - 7):
+    if data[i] == 0x48 and data[i+1] == 0x8D:
+        disp = struct.unpack('<i', data[i+3:i+7])[0]
+        va = BASE + i
+        if va + 7 + disp == str_va:
+            print(f"[*] Referenced by instruction at VA: {hex(va)}")
+EOF
+```
+
+### Example B: Disassemble and Extract Calls/Strings in One Shot
+```bash
+# 1. Linear disassembly with Capstone to JSON
+python -X utf8 tools/disas_function.py captures/synthv-unpacked-fixed.exe --at 0x140bbc310=note_setPitch --out captures/f-demo.json
+
+# 2. Inspect extracted call targets and string literals immediately
+python -X utf8 - <<'EOF'
+import json
+d = json.load(open('captures/f-demo.json', encoding='utf-8'))['note_setPitch']
+print(f"Total instructions: {d['insn_count']}")
+print("Top Calls:", d.get('call_target_counts', {}))
+print("String Literals:")
+for item in d.get('leas', []):
+    if item.get('str'):
+        print(f"  {item['site']} -> {item['str']}")
+EOF
+```
+
+### Example C: Inspect Closure Vtable and Read Invoker (Slot 2) Directly
+```bash
+python -X utf8 - <<'EOF'
+import struct
+data = open('captures/synthv-unpacked-fixed.exe', 'rb').read()
+BASE = 0x140000000
+closure_vt = 0x141599d78 # Example closure vtable
+slot2_va = struct.unpack('<Q', data[closure_vt - BASE + 16 : closure_vt - BASE + 24])[0]
+print(f"[*] Closure vtable: {hex(closure_vt)} -> Slot 2 (Invoker): {hex(slot2_va)}")
+EOF
+```
+
 ## Deliverable Checklist
 - [ ] Method name and interned symbol VA confirmed.
 - [ ] Exact expected arity (argument count) extracted.

@@ -101,3 +101,103 @@ send({total: matches.length, matches: matches.slice(0, 20)});
 Many host operations (e.g. `UndoManager`, GUI updates, `DocumentModel` sync) **will fault or throw if called from background worker threads**:
 - Route calls through `sv_run_on_main_thread` in `dwmapi.dll`.
 - Or hook an existing function that executes regularly on the host's UI thread (e.g. `sv_get_current_project` or JUCE message pump) to trigger one-shot probes safely inside the main thread's message loop.
+
+## Complete Runnable Examples
+
+### Example A: Capture CallContext & Intercept Method Invocations in One Command
+```bash
+python -X utf8 - <<'EOF'
+import frida, time, json
+pid = [p.pid for p in frida.enumerate_devices()[0].enumerate_processes() if p.name == "synthv-studio.exe"][0]
+s = frida.attach(pid)
+sc = s.create_script(r"""
+function rp(p){try{return p.readPointer();}catch(e){return null;}}
+var log = [];
+Interceptor.attach(ptr('0x140bbc310'), { // Note.setPitch entry
+  onEnter: function(args) {
+    if (log.length > 5) return;
+    const selfObj = args[0];
+    const resultOut = args[1];
+    const ctx = args[2];
+    log.push({
+      rcx: selfObj.toString(),
+      selfWrapper: rp(ctx) ? rp(ctx).toString() : null,
+      nargs: ctx.add(0x10).readS32()
+    });
+  }
+});
+rpc.exports = { pull: function(){ var l = log; log = []; return l; } };
+""")
+sc.load()
+time.sleep(1)
+print("[*] Hook armed. Perform action or trigger RPC...")
+time.sleep(2)
+print("[*] Captured events:", sc.exports_sync.pull())
+s.detach()
+EOF
+```
+
+### Example B: Scan Live Heap for All Allocated Note Objects
+```bash
+python -X utf8 - <<'EOF'
+import frida, time, json
+pid = [p.pid for p in frida.enumerate_devices()[0].enumerate_processes() if p.name == "synthv-studio.exe"][0]
+s = frida.attach(pid)
+sc = s.create_script(r"""
+const noteVt = ptr('0x14159ccd0'); // Note closure table vtable
+let matches = [];
+Process.enumerateRanges('rw-').forEach(function(r) {
+  if (r.size > 0x10000000) return;
+  if (r.base.compare(ptr('0x140000000')) >= 0 && r.base.compare(ptr('0x142000000')) < 0) return;
+  try {
+    Memory.scanSync(r.base, r.size, noteVt.toMatchPattern()).forEach(function(m) {
+      const obj = m.address;
+      try {
+        const pitch = obj.add(0x64).readS32();
+        if (pitch >= 0 && pitch <= 127) {
+          matches.push({addr: obj.toString(), pitch: pitch});
+        }
+      } catch(e){}
+    });
+  } catch(e){}
+});
+send({count: matches.length, sample: matches.slice(0, 5)});
+""")
+res = []
+sc.on('message', lambda m,d: res.append(m.get('payload')))
+sc.load(); time.sleep(1); s.detach()
+print(json.dumps(res[0], indent=2))
+EOF
+```
+
+### Example C: Execute One-Shot Probe on Host UI Thread via Hook Piggyback
+```bash
+python -X utf8 - <<'EOF'
+import frida, time, json, socket
+pid = [p.pid for p in frida.enumerate_devices()[0].enumerate_processes() if p.name == "synthv-studio.exe"][0]
+s = frida.attach(pid)
+sc = s.create_script(r"""
+let armed = false; const results = [];
+const hookTarget = Process.findModuleByName('dwmapi.dll').getExportByName('sv_get_current_project');
+Interceptor.attach(hookTarget, {
+  onEnter: function() {
+    if (!armed) return;
+    armed = false;
+    // Runs on Host UI Thread: safe to access GUI hierarchy and UndoManager
+    results.push({uiThreadId: Process.getCurrentThreadId()});
+  }
+});
+rpc.exports = { arm: function(){ armed = true; }, out: function(){ return results; } };
+""")
+sc.load()
+sc.exports_sync.arm()
+# Trigger RPC which calls sv_get_current_project on UI thread
+soc = socket.create_connection(('127.0.0.1', 28765), timeout=5)
+soc.sendall(json.dumps({'jsonrpc':'2.0','id':1,'method':'sv_get_project_info','params':{}}).encode())
+soc.recv(65536)
+soc.close()
+time.sleep(0.5)
+print("[*] Executed on UI thread:", sc.exports_sync.out())
+s.detach()
+EOF
+```

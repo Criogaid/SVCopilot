@@ -104,4 +104,93 @@ Once the call stack addresses are logged:
 - **Thread Affinity Violations**:
   Calling methods that access the JUCE GUI hierarchy or the document `UndoManager` from a worker thread results in unhandled C++ exceptions.
 - **Unwrapped Type Key Mismatches**:
+- **Unwrapped Type Key Mismatches**:
   Passing an unwrapped raw object to an invoker expecting a handle (or vice versa) triggers the throwing unwrap helper `0x140a0b710`.
+
+## Complete Runnable Examples
+
+### Example A: Capture Exception Code, Thrown Object, and RTTI Name in One Command
+```bash
+python -X utf8 - <<'EOF'
+import frida, time, json
+pid = [p.pid for p in frida.enumerate_devices()[0].enumerate_processes() if p.name == "synthv-studio.exe"][0]
+s = frida.attach(pid)
+sc = s.create_script(r"""
+function rp(p){ try { return p.readPointer(); } catch(e){ return null; } }
+const captured = [];
+const VEH = new NativeCallback(function (info) {
+  try {
+    const er = rp(info);
+    const code = er ? er.readU32() : 0;
+    if (code === 0xE06D7363) {
+      const throwInfo = rp(er.add(0x20).add(8));
+      const ctaRVA = throwInfo.add(0x0C).readU32();
+      const ctaPtr = ptr('0x140000000').add(ctaRVA);
+      const firstTypeRVA = ctaPtr.add(4).readU32();
+      const typePtr = ptr('0x140000000').add(firstTypeRVA);
+      const descRVA = typePtr.add(4).readU32();
+      const typeDesc = ptr('0x140000000').add(descRVA);
+      const typeName = typeDesc.add(0x10).readCString();
+      captured.push({code: '0x' + code.toString(16), type: typeName});
+    }
+  } catch (e) { captured.push({err: '' + e}); }
+  return 0;
+}, 'uint', ['pointer']);
+const AddVEH = new NativeFunction(
+  Process.findModuleByName('kernel32.dll').getExportByName('AddVectoredExceptionHandler'),
+  'pointer', ['uint', 'pointer']
+);
+AddVEH(1, VEH);
+rpc.exports = { getCaptured: function() { return captured; } };
+""")
+sc.load()
+time.sleep(2)
+print("[*] Captured exceptions:", sc.exports_sync.get_captured())
+s.detach()
+EOF
+```
+
+### Example B: Unwind Engine Call Stack on Exception
+```bash
+python -X utf8 - <<'EOF'
+import frida, time, json
+pid = [p.pid for p in frida.enumerate_devices()[0].enumerate_processes() if p.name == "synthv-studio.exe"][0]
+s = frida.attach(pid)
+sc = s.create_script(r"""
+function rp(p){ try { return p.readPointer(); } catch(e){ return null; } }
+let stackFrames = [];
+const VEH = new NativeCallback(function (info) {
+  try {
+    const ctx = rp(info.add(8));
+    const rsp = ctx ? rp(ctx.add(0x98)) : null; // x64 RSP
+    if (rsp) {
+      for (let i = 0; i < 150; i++) {
+        const v = rp(rsp.add(i * 8));
+        // Filter for return addresses landing inside the engine executable image
+        if (v && v.compare(ptr('0x140000000')) >= 0 && v.compare(ptr('0x142000000')) < 0) {
+          stackFrames.push(v.toString(16));
+        }
+      }
+    }
+  } catch(e) {}
+  return 0;
+}, 'uint', ['pointer']);
+const AddVEH = new NativeFunction(
+  Process.findModuleByName('kernel32.dll').getExportByName('AddVectoredExceptionHandler'),
+  'pointer', ['uint', 'pointer']
+);
+AddVEH(1, VEH);
+rpc.exports = { getFrames: function() { return stackFrames; } };
+""")
+sc.load()
+time.sleep(2)
+frames = sc.exports_sync.get_frames()
+# Deduplicate preserving order
+seen = set()
+clean_frames = [f for f in frames if not (f in seen or seen.add(f))]
+print("[*] Unwound Engine Call Stack Frames:")
+for idx, f in enumerate(clean_frames):
+    print(f"  [{idx:02d}] 0x{f}")
+s.detach()
+EOF
+```
