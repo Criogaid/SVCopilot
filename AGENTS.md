@@ -36,7 +36,9 @@ Static and dynamic engineering workspace for **Synthesizer V Studio 2 Pro** (2.2
    - All voice queries, validity checks, and dynamic singer switching must be performed via native host functions (`0x140d7ca30`, `0x140badc30`, `0x140bab510`), never by manual `.svp` disk patching.
 
 5. **Skill Reproducibility**:
-   - All verified workflows must be maintained in `.agents/skills/` (`sv2-reverse-engineering`, `sv2-adapter-lifecycle`, `sv2-native-api-parity`, `sv2-voice-management`, `sv2-engine-lua-exec`).
+   - All verified workflows must be maintained in `.agents/skills/`:
+     * **RE Methodologies**: `sv2-re-static-binding`, `sv2-re-memory-layout`, `sv2-re-dynamic-probing`, `sv2-re-transaction-pipeline`, `sv2-re-fault-localization`.
+     * **Domain Workflows**: `sv2-adapter-lifecycle`, `sv2-native-api-parity`, `sv2-voice-management`, `sv2-engine-lua-exec`, `sv2-reverse-engineering`.
 
 ## STRUCTURE
 - `sdk/`: Unified Synthesizer V Native C SDK.
