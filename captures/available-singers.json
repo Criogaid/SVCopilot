@@ -1,0 +1,1600 @@
+[
+  {
+    "name": "Amara",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "E3 - F#4",
+    "genres": [
+      "Pop",
+      "Soul",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "d4cea271-4fea-448c-8113-b852800b7615"
+  },
+  {
+    "name": "An Xiao 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "C#3 - D#4",
+    "genres": [
+      "Pop",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "f383bde9-d792-45fa-a879-4a0c9ae92269"
+  },
+  {
+    "name": "ANDI Vesper",
+    "vendor": "AUDIOLOGIE",
+    "languages": [
+      "english",
+      "japanese"
+    ],
+    "pitchRange": "A2 - A4",
+    "genres": [
+      "Pop",
+      "Electronic",
+      "Indie"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "e27233a3-b3ab-4f97-ad91-a720d3187366"
+  },
+  {
+    "name": "ANRI Arcane RDX",
+    "vendor": "AUDIOLOGIE",
+    "languages": [
+      "english",
+      "japanese"
+    ],
+    "pitchRange": "B3 - D5",
+    "genres": [
+      "Pop",
+      "Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "ed938df7-9471-4ff4-876d-f66a6497d0de"
+  },
+  {
+    "name": "ANRI Requiem",
+    "vendor": "AUDIOLOGIE",
+    "languages": [
+      "english",
+      "japanese"
+    ],
+    "pitchRange": "G3 - E5",
+    "genres": [
+      "Pop",
+      "Electronic",
+      "Hip-Hop"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "1b373844-e759-47b8-9c7b-ff410b210119"
+  },
+  {
+    "name": "Archie",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "E3 - G4",
+    "genres": [
+      "Rock",
+      "Country",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "9195bacf-3ab8-4288-8ff8-5e3263bdf6c3"
+  },
+  {
+    "name": "ASTERIAN II",
+    "vendor": "Eclipsed Sounds",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "F2 - G#3",
+    "genres": [
+      "Pop",
+      "Jazz",
+      "Classical"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "d482d6e9-328f-4dda-b08d-3a82ba7fe9c4"
+  },
+  {
+    "name": "Asumi Ririse AI 2",
+    "vendor": "AHS Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "Electronic",
+      "Opera"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "97c859f4-45ad-4a43-9402-a74a9f686059"
+  },
+  {
+    "name": "Asumi Shuo AI 2",
+    "vendor": "AHS Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "Electronic",
+      "Children's Music"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "256cc206-7691-4202-9e10-c16fd622c56e"
+  },
+  {
+    "name": "Aurielle",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "A#3 - B4",
+    "genres": [
+      "Pop",
+      "R&B",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "028d41c2-9e67-4ccf-a6bb-fada8c7e5874"
+  },
+  {
+    "name": "AVER AI 2",
+    "vendor": "Bushiroad Music Inc.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "e8db1dd3-31bc-4077-95ea-3c52517f4e2f"
+  },
+  {
+    "name": "Ayame 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "B3 - A#4",
+    "genres": [
+      "Pop",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "86080492-ad55-4cd0-9e4d-32ded0f9d03b"
+  },
+  {
+    "name": "Chen Li",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "E3 - D#4",
+    "genres": [
+      "C-Pop",
+      "C-Rock",
+      "Folk"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "03b54888-d268-42a5-9da2-78d259171a97"
+  },
+  {
+    "name": "Cheng Xiao 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "D4 - D5",
+    "genres": [
+      "Electronic",
+      "Opera"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "232554ad-273a-4c93-a883-efb697a7bdcb"
+  },
+  {
+    "name": "Choir Voices #1",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "Pop",
+      "Gospel",
+      "R&B"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "f21ee5fa-491c-4c62-a513-e052d2e4a6a5"
+  },
+  {
+    "name": "Choir Voices #2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "Cinematic",
+      "Classical"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "0c053f29-d2e8-43fd-9b41-dbca3da20ccb"
+  },
+  {
+    "name": "Choir Voices #3",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "Folk",
+      "Classical"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "2facb73b-5882-4d8e-b709-bee538df21a7"
+  },
+  {
+    "name": "Cong Zheng 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "A#3 - A#4",
+    "genres": [
+      "Pop",
+      "Rock",
+      "Soul"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "fc3c5b85-a025-4366-8b60-52ba9815b2ce"
+  },
+  {
+    "name": "D-Lin 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "C3 - B3",
+    "genres": [
+      "Pop",
+      "Electronic",
+      "Hip-Hop"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "1f5360a6-dd22-4696-8f45-a4d0b97b45ca"
+  },
+  {
+    "name": "Danny",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "G3 - B4",
+    "genres": [
+      "Pop",
+      "R&B",
+      "Soul"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "f2abdfe0-8e07-446c-a80d-b289dfff4cd0"
+  },
+  {
+    "name": "Eri 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "G#3 - E4",
+    "genres": [
+      "Pop",
+      "Electronic",
+      "Hip-Hop"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "63392fc6-b01f-48ab-89ba-749cf1f2bfbd"
+  },
+  {
+    "name": "Etta",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "C4 - G#4",
+    "genres": [
+      "Pop",
+      "R&B",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "cd29ab5e-ff65-4986-9232-149868e3e96f"
+  },
+  {
+    "name": "Felicia 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "A#3 - B4",
+    "genres": [
+      "Pop",
+      "Soul",
+      "Electronic",
+      "Opera"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "13c060d8-342b-4350-94cc-8766eff442c1"
+  },
+  {
+    "name": "Feng Yi 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "A#3 - B4",
+    "genres": [
+      "Pop",
+      "Electronic",
+      "Opera"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "c55db177-045c-44a7-9938-d1fc88a710c4"
+  },
+  {
+    "name": "Frimomen AI 2",
+    "vendor": "AHS Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Rock",
+      "Soul",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "476eaab8-f26a-402b-ac23-c4e6a7f5f263"
+  },
+  {
+    "name": "GALENAIA",
+    "vendor": "Eclipsed Sounds",
+    "languages": [
+      "spanish"
+    ],
+    "pitchRange": "G#4 - E5",
+    "genres": [
+      "Pop",
+      "Classical",
+      "Opera"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "2dea2aac-a96d-4f7a-9a57-397c4d59cc4f"
+  },
+  {
+    "name": "GUMI AI 2",
+    "vendor": "INTERNET Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "23d12031-8c89-4fed-ad0a-3777f4255859"
+  },
+  {
+    "name": "HALO AI 2",
+    "vendor": "Bushiroad Music Inc.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "7b807636-8e27-405b-a70a-2ca4ee3f44fe"
+  },
+  {
+    "name": "Hanakuma Chifuyu AI 2",
+    "vendor": "AHS Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "79fceded-7af2-4080-afa8-23077d30ea34"
+  },
+  {
+    "name": "Haruno Sora AI 2",
+    "vendor": "AHS Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "Pop",
+      "J-R&B"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "231e1cf9-df84-4f58-b669-75c1fa425948"
+  },
+  {
+    "name": "Hayden 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "G3 - F#4",
+    "genres": [
+      "Pop",
+      "Soul",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "84fa007e-2b1f-47dd-b6d0-0ea1c9058aff"
+  },
+  {
+    "name": "Hibiki Koto AI 2",
+    "vendor": "INTERNET Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Soul"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "46e3be57-817b-4f49-8cbd-5c62fba0041c"
+  },
+  {
+    "name": "Hiyama Kiyoteru AI 2",
+    "vendor": "AHS Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "Pop",
+      "J-R&B"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "b3b1c472-788a-43de-85b8-10316cbd608d"
+  },
+  {
+    "name": "Huan Zhang",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "E3 - E4",
+    "genres": [
+      "Cinematic",
+      "Classical",
+      "Opera"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "ef20607c-7a95-49c7-8859-ce9742a0d5c9"
+  },
+  {
+    "name": "HXVOC",
+    "vendor": "Eclipsed Sounds",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "D3 - D#4",
+    "genres": [
+      "Pop",
+      "Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "1e43c1d3-5e71-432f-818e-9f94c356a5f7"
+  },
+  {
+    "name": "Jin 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "F3 - F#4",
+    "genres": [
+      "Pop",
+      "Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "45b9304d-66ef-40e2-843d-8b05a2e7be10"
+  },
+  {
+    "name": "JOVIE",
+    "vendor": "Eclipsed Sounds",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "G#3 - G#4",
+    "genres": [
+      "Rock",
+      "Country",
+      "Folk"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "c8eafdf6-ba43-49b4-9301-564ba335f4d1"
+  },
+  {
+    "name": "JUN Nocturne",
+    "vendor": "AUDIOLOGIE",
+    "languages": [
+      "english",
+      "japanese"
+    ],
+    "pitchRange": "B2 - A4",
+    "genres": [
+      "Pop",
+      "Rock",
+      "R&B"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "7f46572c-166a-45d0-998f-f927e902ef10"
+  },
+  {
+    "name": "Kasane Teto AI 2",
+    "vendor": "AHS Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "7618226c-3784-43f1-a36e-2c522359a75b"
+  },
+  {
+    "name": "Kevin 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "E3 - F4",
+    "genres": [
+      "Pop",
+      "Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "b53743b2-ed10-42a5-a7ed-00f4df8a2b27"
+  },
+  {
+    "name": "Koharu Rikka AI 2",
+    "vendor": "AHS Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "Pop",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "102b7631-454c-44fa-b21b-aad72d1a4694"
+  },
+  {
+    "name": "Kohki",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "G#3 - G4",
+    "genres": [
+      "J-Pop",
+      "R&B",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "5fdf6d23-5c3a-4e51-b4fe-682a83a5b75c"
+  },
+  {
+    "name": "Kotonoha Akane & Aoi",
+    "vendor": "AHS Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "23a8d52b-1f94-464c-9f33-38a230cc5fbe"
+  },
+  {
+    "name": "Kyomachi Seika AI 2",
+    "vendor": "AHS Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Opera"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "06971705-410c-4daf-aea5-20b9a13e37c3"
+  },
+  {
+    "name": "Lang Chuan",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "D#3 - D#4",
+    "genres": [
+      "Classical",
+      "Opera"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "62f8a4ad-8f0e-4c9c-ab44-0eaee83796ee"
+  },
+  {
+    "name": "Liam",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "D3 - E4",
+    "genres": [
+      "Rock",
+      "Country",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "a80d24d6-c848-4728-9f99-28e9c93ca358"
+  },
+  {
+    "name": "Lin Lai 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "A3 - G4",
+    "genres": [
+      "Electronic",
+      "Children's Music"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "91d8fee0-ea41-4197-b92e-58271d21c4ba"
+  },
+  {
+    "name": "Lina",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "C#4 - C#5",
+    "genres": [
+      "J-Pop",
+      "Cinematic",
+      "Children's Music"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "c0939d83-bf8e-4d10-9451-46b8033fd9eb"
+  },
+  {
+    "name": "Ling Wan 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "cantonese",
+      "mandarin"
+    ],
+    "pitchRange": "A3 - A4",
+    "genres": [
+      "Pop",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "4e2d3521-7389-44b4-afb2-9d5ca6b84ef9"
+  },
+  {
+    "name": "Mai 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "B3 - B4",
+    "genres": [
+      "Pop",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "55ef9a37-efa5-4fcf-98d6-834903e20937"
+  },
+  {
+    "name": "Marvin",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "G#3 - G4",
+    "genres": [
+      "Gospel",
+      "R&B",
+      "Soul"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "5589082d-c102-4422-af33-68f64f7dc6fb"
+  },
+  {
+    "name": "miki AI 2",
+    "vendor": "AHS Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "7bc1964b-f946-4c57-a7ba-c53be72b267a"
+  },
+  {
+    "name": "Miyamai Moca AI 2",
+    "vendor": "AHS Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Soul"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "614a5fcc-4bed-4d90-969e-21c46d1373bc"
+  },
+  {
+    "name": "Mo Chen 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "D#3 - D#4",
+    "genres": [
+      "Pop",
+      "Soul",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "7e266a9d-3056-4778-8c98-aeb2c7a94828"
+  },
+  {
+    "name": "Mo Xu",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "A#3 - G#4",
+    "genres": [
+      "Pop",
+      "Soul",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "1cef72f9-66e5-4d7c-99d5-09fca3ae1865"
+  },
+  {
+    "name": "Mo Yi",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "C4 - A#4",
+    "genres": [
+      "C-Pop",
+      "Folk",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "f4532d68-9124-4cef-8e2c-bd9cca688461"
+  },
+  {
+    "name": "Nakuru AI 2",
+    "vendor": "Hifumi,inc.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "26c14d3e-aac4-46ef-b7fb-1aab9154e72f"
+  },
+  {
+    "name": "Nanami",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "C#4 - B4",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "eaf8177f-7e44-4589-a46f-f2c75e096989"
+  },
+  {
+    "name": "Natalie 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "G3 - A4",
+    "genres": [
+      "Pop",
+      "Rock",
+      "Soul",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "05099dc6-8d4e-4ea1-8ecd-d201240c0646"
+  },
+  {
+    "name": "Natsuki Karin AI 2",
+    "vendor": "AHS Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "4abf95f8-8c46-4046-92fa-b1c87c99f0c2"
+  },
+  {
+    "name": "Natsumeitsuki AI 2",
+    "vendor": "Hifumi,inc.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "cbb070fc-dd17-4d05-b239-4a250615a595"
+  },
+  {
+    "name": "Nea",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "korean"
+    ],
+    "pitchRange": "A#3 - F#4",
+    "genres": [
+      "K-Pop",
+      "Pop",
+      "R&B"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "e00929a3-4a59-49ac-9f2a-596ac9dd1ba8"
+  },
+  {
+    "name": "Nekomura Iroha AI 2",
+    "vendor": "AHS Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Jazz"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "bf1b0138-cd0a-43c9-b443-12e8fa2b0d06"
+  },
+  {
+    "name": "Ninezero 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "G#3 - G#4",
+    "genres": [
+      "Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "a0668f1c-f0fe-4f37-b7e6-9078cb413249"
+  },
+  {
+    "name": "NOA Hex RDX",
+    "vendor": "AUDIOLOGIE",
+    "languages": [
+      "english",
+      "japanese"
+    ],
+    "pitchRange": "E2 - G4",
+    "genres": [
+      "Pop",
+      "Jazz",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "ff07610a-fe09-4651-befe-5c55cf6017eb"
+  },
+  {
+    "name": "NYL II",
+    "vendor": "Eclipsed Sounds",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "F#3 - F#4",
+    "genres": [
+      "Pop",
+      "R&B",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "62f2c565-d7ec-4de9-a2a5-392f7c17baaf"
+  },
+  {
+    "name": "Oscar 2",
+    "vendor": "E-CAPSULE Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "E3 - A#3",
+    "genres": [
+      "C-Pop",
+      "Pop",
+      "C-Rock"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "82df1370-99be-45cb-b1b0-d2e4318cc080"
+  },
+  {
+    "name": "Otomachi Una AI 2",
+    "vendor": "INTERNET Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "ab336ce4-bb34-44b8-95ab-7c34a53b6b43"
+  },
+  {
+    "name": "PASTEL AI 2",
+    "vendor": "Bushiroad Music Inc.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "25daef62-d177-449d-907c-871787e7bcff"
+  },
+  {
+    "name": "POPY AI 2",
+    "vendor": "Bushiroad Music Inc.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "92a5eeb3-6d0c-4572-9ce8-6e741cde6e6f"
+  },
+  {
+    "name": "Qing Su 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "G#3 - G4",
+    "genres": [
+      "Pop",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "04baf6ee-dea2-4f13-b494-0a9491f46e69"
+  },
+  {
+    "name": "REMMANT",
+    "vendor": "Eclipsed Sounds",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "A2 - A4",
+    "genres": [
+      "Pop",
+      "Rock",
+      "Jazz"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "017b5273-4379-40b2-9001-64adcb98eae2"
+  },
+  {
+    "name": "Riku 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "F#3 - F#4",
+    "genres": [
+      "Pop",
+      "Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "ab87e728-a0f8-494e-99b5-68b648ef647e"
+  },
+  {
+    "name": "Ritchy 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "G#2 - A#3",
+    "genres": [
+      "Soul",
+      "Hip-Hop"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "6e9a9939-3c36-4ba5-9fa5-c19add462103"
+  },
+  {
+    "name": "Rochelle",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "C4 - G#4",
+    "genres": [
+      "Pop",
+      "R&B",
+      "Soul"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "d82568bf-c7da-44a8-9024-e4ae0f5eaae7"
+  },
+  {
+    "name": "ROSA AI",
+    "vendor": "INTERNET Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "6e76f089-75d3-4b72-a337-48026c158fc6"
+  },
+  {
+    "name": "ROSE AI 2",
+    "vendor": "Bushiroad Music Inc.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "156ed086-80fa-45a4-a756-d21c45b77696"
+  },
+  {
+    "name": "Ryo 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "G3 - F#4",
+    "genres": [
+      "Pop",
+      "Rock"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "9b0d2134-264c-4fd8-8f3a-11a2f2653223"
+  },
+  {
+    "name": "Saki 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "B3 - A#4",
+    "genres": [
+      "Pop",
+      "Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "6c5609fa-544b-4430-8e21-2df0d72d6379"
+  },
+  {
+    "name": "SAROS II",
+    "vendor": "Eclipsed Sounds",
+    "languages": [
+      "english",
+      "spanish"
+    ],
+    "pitchRange": "F3 - G#4",
+    "genres": [
+      "Pop",
+      "Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "a7ff0005-645f-4743-a0d6-94bd690b786b"
+  },
+  {
+    "name": "Shao Ling",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "F#4 - D#5",
+    "genres": [
+      "Cinematic",
+      "Classical",
+      "Opera"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "bf3fac74-b6d0-48e7-9df3-9d00187aefe1"
+  },
+  {
+    "name": "Sheena 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english",
+      "japanese"
+    ],
+    "pitchRange": "A#3 - A#4",
+    "genres": [
+      "Pop",
+      "Soul"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "02b93eea-3947-4dae-bf62-3d4c9813f1a5"
+  },
+  {
+    "name": "Shimon Topaz AI",
+    "vendor": "Studio ENTRE Inc.",
+    "languages": [
+      "english",
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "Pop",
+      "Rock"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "e4c05297-f71f-4503-935f-c5d80e9f2dba"
+  },
+  {
+    "name": "Shimon Topaz AI 2",
+    "vendor": "Studio ENTRE Inc.",
+    "languages": [
+      "english",
+      "japanese",
+      "korean"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "K-Pop",
+      "Pop"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "68da5633-e631-47d1-a4e6-8267556ec483"
+  },
+  {
+    "name": "Shun",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "D3 - C#4",
+    "genres": [
+      "J-Pop",
+      "Cinematic",
+      "Children's Music"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "8df97eee-5e4d-43a2-b1e1-1d1e402d6802"
+  },
+  {
+    "name": "SOLARIA II",
+    "vendor": "Eclipsed Sounds",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "A#3 - A4",
+    "genres": [
+      "Pop",
+      "Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "75f9348c-26e5-4de5-9984-7fca92bca30a"
+  },
+  {
+    "name": "Sylva",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english"
+    ],
+    "pitchRange": "A#3 - G#4",
+    "genres": [
+      "Pop",
+      "Electronic",
+      "Indie"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "378f97f8-f906-49ad-a2dc-586e748435c8"
+  },
+  {
+    "name": "Takumi",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "E3 - D#4",
+    "genres": [
+      "J-Pop",
+      "J-R&B",
+      "J-Rock"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "f4d489db-4b49-4ded-860b-6b3941db1079"
+  },
+  {
+    "name": "Toi",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "korean"
+    ],
+    "pitchRange": "D3 - F4",
+    "genres": [
+      "K-Pop",
+      "Pop",
+      "Rock"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "92ee457c-0fa8-45f0-bc98-0912049fa2e4"
+  },
+  {
+    "name": "Tsuina-Chan AI 2",
+    "vendor": "AHS Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "7deada3d-d0ff-4bc1-9fb0-0ecbe242382f"
+  },
+  {
+    "name": "Tsurumaki Maki AI 2",
+    "vendor": "AHS Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "",
+    "genres": [
+      "J-Pop",
+      "J-Rock",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "7569d42d-14d6-48e9-a600-b20d8f119a18"
+  },
+  {
+    "name": "Wei Shu 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "cantonese",
+      "mandarin"
+    ],
+    "pitchRange": "D3 - D4",
+    "genres": [
+      "Pop",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "b29f6c7b-52bd-44f4-8d9d-272edbad632f"
+  },
+  {
+    "name": "Weina 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "english",
+      "mandarin"
+    ],
+    "pitchRange": "G#3 - G4",
+    "genres": [
+      "Pop",
+      "Soul",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "e7fcb14b-553c-46d1-ad72-32f48dcd6141"
+  },
+  {
+    "name": "Xia Yu Yao 2",
+    "vendor": "E-CAPSULE Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "G3 - G#4",
+    "genres": [
+      "C-Pop",
+      "C-R&B",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "fafa1270-a0db-4baa-9050-8a18354c92dd"
+  },
+  {
+    "name": "Xuan Yu 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "D#3 - D4",
+    "genres": [
+      "Pop",
+      "Rock",
+      "Soul"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "4ed4db1f-edb4-4d6d-9171-5bfb4c5d0955"
+  },
+  {
+    "name": "Yi Wei",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "G#3 - G4",
+    "genres": [
+      "Pop",
+      "Electronic"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "98034026-7d1f-487f-b939-f6471bd4c360"
+  },
+  {
+    "name": "Yi Xi 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "A3 - F4",
+    "genres": [
+      "Pop",
+      "Electronic",
+      "Hip-Hop"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "b0ebc346-9edb-4ebe-9bf3-788c38d0267c"
+  },
+  {
+    "name": "Yuma 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "japanese"
+    ],
+    "pitchRange": "G3 - F#4",
+    "genres": [
+      "Pop",
+      "Rock",
+      "Electronic",
+      "Hip-Hop"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "24c0e78e-d5f9-4fd9-9d9b-664a16eff2e8"
+  },
+  {
+    "name": "Yun Hua",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "B3 - C5",
+    "genres": [
+      "Classical",
+      "Opera"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "b71c5639-e769-478a-8f57-6baaf08a1015"
+  },
+  {
+    "name": "Yun Quan 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "languages": [
+      "mandarin"
+    ],
+    "pitchRange": "B3 - A4",
+    "genres": [
+      "Electronic",
+      "Children's Music"
+    ],
+    "isTrialable": true,
+    "isDownloadAvailable": true,
+    "meta_uuid": "ba7d0a0a-3cd2-4903-ab65-72a9fcc8a87a"
+  }
+]

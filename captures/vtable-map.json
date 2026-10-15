@@ -1,0 +1,928 @@
+{
+ "MainEditorView": {
+  "getSelection": {
+   "class": "MainEditorView",
+   "name": "getSelection",
+   "vtable": "0x14159c260",
+   "thunks": [
+    "0x140b91780",
+    "0x140b917a0",
+    "0x140b917c0",
+    "0x140b917f0",
+    "0x140b91810",
+    "0x140b91800"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getCurrentTrack": {
+   "class": "MainEditorView",
+   "name": "getCurrentTrack",
+   "vtable": "0x14159c1f0",
+   "thunks": [
+    "0x140b91830",
+    "0x140b91850",
+    "0x140b91870",
+    "0x140b918a0",
+    "0x140b918c0",
+    "0x140b918b0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getCurrentGroup": {
+   "class": "MainEditorView",
+   "name": "getCurrentGroup",
+   "vtable": "0x14159b338",
+   "thunks": [
+    "0x140b918e0",
+    "0x140b91900",
+    "0x140b91920",
+    "0x140b91950",
+    "0x140b91970",
+    "0x140b91960"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getNavigation": {
+   "class": "MainEditorView",
+   "name": "getNavigation",
+   "vtable": "0x14159aac0",
+   "thunks": [
+    "0x140b91990",
+    "0x140b919b0",
+    "0x140b919d0",
+    "0x140b91a00",
+    "0x140b91a20",
+    "0x140b91a10"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "setCurrentTrack": {
+   "class": "MainEditorView",
+   "name": "setCurrentTrack",
+   "vtable": "0x14159bb60",
+   "thunks": [
+    "0x140b91a40",
+    "0x140b91a60",
+    "0x140b91a80",
+    "0x140b91ab0",
+    "0x140b91ad0",
+    "0x140b91ac0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "setCurrentGroup": {
+   "class": "MainEditorView",
+   "name": "setCurrentGroup",
+   "vtable": "0x14159a650",
+   "thunks": [
+    "0x140b91af0",
+    "0x140b91b10",
+    "0x140b91b30",
+    "0x140b91b60",
+    "0x140b91b80",
+    "0x140b91b70"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  }
+ },
+ "TrackMixer": {
+  "getPan": {
+   "class": "TrackMixer",
+   "name": "getPan",
+   "vtable": "0x14159b700",
+   "thunks": [
+    "0x140b8e760",
+    "0x140b8e780",
+    "0x140b8e7a0",
+    "0x140b8e7d0",
+    "0x140b8e7f0",
+    "0x140b8e7e0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getFxParams": {
+   "class": "TrackMixer",
+   "name": "getFxParams",
+   "vtable": "0x141599090",
+   "thunks": [
+    "0x140b8e810",
+    "0x140b8e830",
+    "0x140b8e850",
+    "0x140b8e880",
+    "0x140b8e8a0",
+    "0x140b8e890"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "isMuted": {
+   "class": "TrackMixer",
+   "name": "isMuted",
+   "vtable": "0x14159c298",
+   "thunks": [
+    "0x140b8e8c0",
+    "0x140b8e8e0",
+    "0x140b8e900",
+    "0x140b8e930",
+    "0x140b8e950",
+    "0x140b8e940"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getMixer": {
+   "class": "TrackMixer",
+   "name": "getMixer",
+   "vtable": "0x14159b5d8",
+   "thunks": [
+    "0x140b8ece0",
+    "0x140b8ed00",
+    "0x140b8ed20",
+    "0x140b8ed50",
+    "0x140b8ed70",
+    "0x140b8ed60"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  }
+ },
+ "PitchControlCurve": {
+  "clone": {
+   "class": "PitchControlCurve",
+   "name": "clone",
+   "vtable": "0x1415998c8",
+   "thunks": [
+    "0x140b8c660",
+    "0x140b8c680",
+    "0x140b8c6a0",
+    "0x140b8c6d0",
+    "0x140b8c6f0",
+    "0x140b8c6e0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getName": {
+   "class": "PitchControlCurve",
+   "name": "getName",
+   "vtable": "0x141599468",
+   "thunks": [
+    "0x140b8c710",
+    "0x140b8c730",
+    "0x140b8c750",
+    "0x140b8c780",
+    "0x140b8c7a0",
+    "0x140b8c790"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getUUID": {
+   "class": "PitchControlCurve",
+   "name": "getUUID",
+   "vtable": "0x141599c48",
+   "thunks": [
+    "0x140b8c7c0",
+    "0x140b8c7e0",
+    "0x140b8c800",
+    "0x140b8c830",
+    "0x140b8c850",
+    "0x140b8c840"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getNote": {
+   "class": "PitchControlCurve",
+   "name": "getNote",
+   "vtable": "0x141599228",
+   "thunks": [
+    "0x140b8c870",
+    "0x140b8c890",
+    "0x140b8c8b0",
+    "0x140b8c8e0",
+    "0x140b8c900",
+    "0x140b8c8f0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getNumNotes": {
+   "class": "PitchControlCurve",
+   "name": "getNumNotes",
+   "vtable": "0x14159b058",
+   "thunks": [
+    "0x140b8c920",
+    "0x140b8c940",
+    "0x140b8c960",
+    "0x140b8c990",
+    "0x140b8c9b0",
+    "0x140b8c9a0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getParameter": {
+   "class": "PitchControlCurve",
+   "name": "getParameter",
+   "vtable": "0x14159bf18",
+   "thunks": [
+    "0x140b8c9d0",
+    "0x140b8c9f0",
+    "0x140b8ca10",
+    "0x140b8ca40",
+    "0x140b8ca60",
+    "0x140b8ca50"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getScale": {
+   "class": "PitchControlCurve",
+   "name": "getScale",
+   "vtable": "0x14159bc40",
+   "thunks": [
+    "0x140b8ca80",
+    "0x140b8caa0",
+    "0x140b8cac0",
+    "0x140b8caf0",
+    "0x140b8cb10",
+    "0x140b8cb00"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "setScale": {
+   "class": "PitchControlCurve",
+   "name": "setScale",
+   "vtable": "0x141599628",
+   "thunks": [
+    "0x140b8cb30",
+    "0x140b8cb50",
+    "0x140b8cb70",
+    "0x140b8cba0",
+    "0x140b8cbc0",
+    "0x140b8cbb0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "setName": {
+   "class": "PitchControlCurve",
+   "name": "setName",
+   "vtable": "0x14159b108",
+   "thunks": [
+    "0x140b8cbe0",
+    "0x140b8cc00",
+    "0x140b8cc20",
+    "0x140b8cc50",
+    "0x140b8cc70",
+    "0x140b8cc60"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "addNote": {
+   "class": "PitchControlCurve",
+   "name": "addNote",
+   "vtable": "0x14159c0a0",
+   "thunks": [
+    "0x140b8cc90",
+    "0x140b8ccb0",
+    "0x140b8ccd0",
+    "0x140b8cd00",
+    "0x140b8cd20",
+    "0x140b8cd10"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "removeNote": {
+   "class": "PitchControlCurve",
+   "name": "removeNote",
+   "vtable": "0x14159a7a0",
+   "thunks": [
+    "0x140b8cd40",
+    "0x140b8cd60",
+    "0x140b8cd80",
+    "0x140b8cdb0",
+    "0x140b8cdd0",
+    "0x140b8cdc0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getPitchControl": {
+   "class": "PitchControlCurve",
+   "name": "getPitchControl",
+   "vtable": "0x14159aa18",
+   "thunks": [
+    "0x140b8cdf0",
+    "0x140b8ce10",
+    "0x140b8ce30",
+    "0x140b8ce60",
+    "0x140b8ce80",
+    "0x140b8ce70"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "removePitchControl": {
+   "class": "PitchControlCurve",
+   "name": "removePitchControl",
+   "vtable": "0x141599708",
+   "thunks": [
+    "0x140b8d000",
+    "0x140b8d020",
+    "0x140b8d040",
+    "0x140b8d070",
+    "0x140b8d090",
+    "0x140b8d080"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getValueAt": {
+   "class": "PitchControlCurve",
+   "name": "getValueAt",
+   "vtable": "0x14159be38",
+   "thunks": [
+    "0x140b8c5b0",
+    "0x140b8c5d0",
+    "0x140b8c5f0",
+    "0x140b8c620",
+    "0x140b8c640",
+    "0x140b8c630"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "isTemporary": {
+   "class": "PitchControlCurve",
+   "name": "isTemporary",
+   "vtable": "0x141599858",
+   "thunks": [
+    "0x140b8c2f0",
+    "0x140b8c310",
+    "0x140b8c330",
+    "0x140b8c360",
+    "0x140b8c380",
+    "0x140b8c370"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  }
+ },
+ "SV": {
+  "create": {
+   "class": "SV",
+   "name": "create",
+   "vtable": "0x14159a9a8",
+   "thunks": [
+    "0x140b86570",
+    "0x140b86590",
+    "0x140b865b0",
+    "0x140b865e0",
+    "0x140b86600",
+    "0x140b865f0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "finish": {
+   "class": "SV",
+   "name": "finish",
+   "vtable": "0x14159b9d8",
+   "thunks": [
+    "0x140b86620",
+    "0x140b86640",
+    "0x140b86660",
+    "0x140b86760",
+    "0x140b86780",
+    "0x140b86770"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getProject": {
+   "class": "SV",
+   "name": "getProject",
+   "vtable": "0x141599d78",
+   "thunks": [
+    "0x140b867a0",
+    "0x140b867c0",
+    "0x140b867e0",
+    "0x140b868f0",
+    "0x140b86910",
+    "0x140b86900"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getMainEditor": {
+   "class": "SV",
+   "name": "getMainEditor",
+   "vtable": "0x14159a8c8",
+   "thunks": [
+    "0x140b86930",
+    "0x140b86950",
+    "0x140b86970",
+    "0x140b86a90",
+    "0x140b86ab0",
+    "0x140b86aa0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getArrangement": {
+   "class": "SV",
+   "name": "getArrangement",
+   "vtable": "0x14159a500",
+   "thunks": [
+    "0x140b86ad0",
+    "0x140b86af0",
+    "0x140b86b10",
+    "0x140b86c30",
+    "0x140b86c50",
+    "0x140b86c40"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getPlayback": {
+   "class": "SV",
+   "name": "getPlayback",
+   "vtable": "0x14159a360",
+   "thunks": [
+    "0x140b86c70",
+    "0x140b86c90",
+    "0x140b86cb0",
+    "0x140b86dc0",
+    "0x140b86de0",
+    "0x140b86dd0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "setTimeout": {
+   "class": "SV",
+   "name": "setTimeout",
+   "vtable": "0x14159a458",
+   "thunks": [
+    "0x140b86fe0",
+    "0x140b87000",
+    "0x140b87020",
+    "0x140b87050",
+    "0x140b87070",
+    "0x140b87060"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getHostClipboard": {
+   "class": "SV",
+   "name": "getHostClipboard",
+   "vtable": "0x14159bce8",
+   "thunks": [
+    "0x140b87140",
+    "0x140b87160",
+    "0x140b87180",
+    "0x140b87290",
+    "0x140b872b0",
+    "0x140b872a0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getComputedAttributesForGroup": {
+   "class": "SV",
+   "name": "getComputedAttributesForGroup",
+   "vtable": "0x14159ad00",
+   "thunks": [
+    "0x140b87510",
+    "0x140b87530",
+    "0x140b87550",
+    "0x140b87580",
+    "0x140b875a0",
+    "0x140b87590"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "getComputedPitchForGroup": {
+   "class": "SV",
+   "name": "getComputedPitchForGroup",
+   "vtable": "0x14159bfc0",
+   "thunks": [
+    "0x140b875c0",
+    "0x140b875e0",
+    "0x140b87600",
+    "0x140b87630",
+    "0x140b87650",
+    "0x140b87640"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "showMessageBoxAsync": {
+   "class": "SV",
+   "name": "showMessageBoxAsync",
+   "vtable": "0x14159b610",
+   "thunks": [
+    "0x140b87670",
+    "0x140b87690",
+    "0x140b876b0",
+    "0x140b876e0",
+    "0x140b87700",
+    "0x140b876f0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "showMessageBox": {
+   "class": "SV",
+   "name": "showMessageBox",
+   "vtable": "0x141598c58",
+   "thunks": [
+    "0x140b87720",
+    "0x140b87740",
+    "0x140b87760",
+    "0x140b87790",
+    "0x140b877b0",
+    "0x140b877a0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "showOkCancelBox": {
+   "class": "SV",
+   "name": "showOkCancelBox",
+   "vtable": "0x14159b178",
+   "thunks": [
+    "0x140b87880",
+    "0x140b878a0",
+    "0x140b878c0",
+    "0x140b878f0",
+    "0x140b87910",
+    "0x140b87900"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "showYesNoCancelBoxAsync": {
+   "class": "SV",
+   "name": "showYesNoCancelBoxAsync",
+   "vtable": "0x141599cb8",
+   "thunks": [
+    "0x140b87930",
+    "0x140b87950",
+    "0x140b87970",
+    "0x140b879a0",
+    "0x140b879c0",
+    "0x140b879b0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "showYesNoCancelBox": {
+   "class": "SV",
+   "name": "showYesNoCancelBox",
+   "vtable": "0x14159b968",
+   "thunks": [
+    "0x140b879e0",
+    "0x140b87a00",
+    "0x140b87a20",
+    "0x140b87a50",
+    "0x140b87a70",
+    "0x140b87a60"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "showCustomDialogAsync": {
+   "class": "SV",
+   "name": "showCustomDialogAsync",
+   "vtable": "0x14159a050",
+   "thunks": [
+    "0x140b882b0",
+    "0x140b882d0",
+    "0x140b882f0",
+    "0x140b88320",
+    "0x140b88340",
+    "0x140b88330"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "showCustomDialog": {
+   "class": "SV",
+   "name": "showCustomDialog",
+   "vtable": "0x14159b370",
+   "thunks": [
+    "0x140b884e0",
+    "0x140b88500",
+    "0x140b88520",
+    "0x140b88550",
+    "0x140b88570",
+    "0x140b88560"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "quarter2Blick": {
+   "class": "SV",
+   "name": "quarter2Blick",
+   "vtable": "0x141599020",
+   "thunks": [
+    "0x140b887e0",
+    "0x140b88800",
+    "0x140b88820",
+    "0x140b88970",
+    "0x140b88990",
+    "0x140b88980"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "blick2Seconds": {
+   "class": "SV",
+   "name": "blick2Seconds",
+   "vtable": "0x14159a5e0",
+   "thunks": [
+    "0x140b889b0",
+    "0x140b889d0",
+    "0x140b889f0",
+    "0x140b88b30",
+    "0x140b88b50",
+    "0x140b88b40"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "seconds2Blick": {
+   "class": "SV",
+   "name": "seconds2Blick",
+   "vtable": "0x14159ae98",
+   "thunks": [
+    "0x140b88b70",
+    "0x140b88b90",
+    "0x140b88bb0",
+    "0x140b88cf0",
+    "0x140b88d10",
+    "0x140b88d00"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "blickRoundDiv": {
+   "class": "SV",
+   "name": "blickRoundDiv",
+   "vtable": "0x14159aa50",
+   "thunks": [
+    "0x140b88d30",
+    "0x140b88d50",
+    "0x140b88d70",
+    "0x140b88ec0",
+    "0x140b88ee0",
+    "0x140b88ed0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "blickRoundTo": {
+   "class": "SV",
+   "name": "blickRoundTo",
+   "vtable": "0x141599a50",
+   "thunks": [
+    "0x140b88f00",
+    "0x140b88f20",
+    "0x140b88f40",
+    "0x140b89090",
+    "0x140b890b0",
+    "0x140b890a0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "freq2Pitch": {
+   "class": "SV",
+   "name": "freq2Pitch",
+   "vtable": "0x14159bd90",
+   "thunks": [
+    "0x140b890d0",
+    "0x140b890f0",
+    "0x140b89110",
+    "0x140b89250",
+    "0x140b89270",
+    "0x140b89260"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "pitch2Freq": {
+   "class": "SV",
+   "name": "pitch2Freq",
+   "vtable": "0x141599f00",
+   "thunks": [
+    "0x140b89290",
+    "0x140b892b0",
+    "0x140b892d0",
+    "0x140b89420",
+    "0x140b89440",
+    "0x140b89430"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "blackKey": {
+   "class": "SV",
+   "name": "blackKey",
+   "vtable": "0x14159c110",
+   "thunks": [
+    "0x140b89460",
+    "0x140b89480",
+    "0x140b894a0",
+    "0x140b895d0",
+    "0x140b895f0",
+    "0x140b895e0"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "scaleTypes": {
+   "class": "SV",
+   "name": "scaleTypes",
+   "vtable": "0x14159c180",
+   "thunks": [
+    "0x140b89610",
+    "0x140b89630",
+    "0x140b89650",
+    "0x140b89680",
+    "0x140b896a0",
+    "0x140b89690"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "scaleNotes": {
+   "class": "SV",
+   "name": "scaleNotes",
+   "vtable": "0x141599bd8",
+   "thunks": [
+    "0x140b896c0",
+    "0x140b896e0",
+    "0x140b89700",
+    "0x140b89730",
+    "0x140b89750",
+    "0x140b89740"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "print": {
+   "class": "SV",
+   "name": "print",
+   "vtable": "0x141599fe0",
+   "thunks": [
+    "0x140b89770",
+    "0x140b89790",
+    "0x140b897b0",
+    "0x140b89970",
+    "0x140b89990",
+    "0x140b89980"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  },
+  "refreshSidePanel": {
+   "class": "SV",
+   "name": "refreshSidePanel",
+   "vtable": "0x141599ba0",
+   "thunks": [
+    "0x140b899b0",
+    "0x140b899d0",
+    "0x140b899f0",
+    "0x140b89a20",
+    "0x140b89a40",
+    "0x140b89a30"
+   ],
+   "slot5_disasm": [
+    "lea rax, [rcx + 8]",
+    "ret"
+   ]
+  }
+ }
+}

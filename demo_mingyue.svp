@@ -1,0 +1,235 @@
+{
+  "version": 196,
+  "uuid": "f7806b5d-dbc9-44f9-8678-1b073c3b314f",
+  "time": {
+    "meter": [
+      {
+        "index": 0,
+        "numerator": 4,
+        "denominator": 4
+      }
+    ],
+    "tempo": [
+      {
+        "position": 0,
+        "bpm": 120.0
+      }
+    ],
+    "startTimeSeconds": 0.0
+  },
+  "library": [],
+  "tracks": [
+    {
+      "name": "AI 主唱音轨",
+      "dispColor": "ff7db235",
+      "dispOrder": 0,
+      "renderEnabled": false,
+      "mixer": {
+        "gainDecibel": 0.0,
+        "pan": 0.0,
+        "mute": false,
+        "solo": false,
+        "display": true,
+        "fxPresetName": "",
+        "fxParams": {
+          "room": {
+            "enabled": false,
+            "positionX": 0.0,
+            "positionY": 0.0,
+            "size": 15.0,
+            "reflectionGain": 0.0
+          },
+          "postRoomEq": {
+            "enabled": false,
+            "filters": [
+              {
+                "freq": 117.69999694824219,
+                "gain": 0.0,
+                "q": 0.709999978542328
+              },
+              {
+                "freq": 692.7999877929688,
+                "gain": 0.0,
+                "q": 0.709999978542328
+              },
+              {
+                "freq": 4077.699951171875,
+                "gain": 0.0,
+                "q": 0.709999978542328
+              }
+            ],
+            "lowShelf": {
+              "freq": 25.0,
+              "gain": 0.0
+            }
+          },
+          "compressor": {
+            "enabled": false,
+            "attack": 0.0,
+            "ratio": 4.0,
+            "threshold": -10.0
+          },
+          "reverb": {
+            "enabled": false,
+            "type": "clean",
+            "preDelay": 0.050000000745058,
+            "decay": 1.0,
+            "dryWetRatio": 0.5
+          }
+        }
+      },
+      "mainGroup": {
+        "name": "main",
+        "uuid": "0cad1e55-6744-4d3e-abfa-29c4a3191141",
+        "parameters": {
+          "pitchDelta": {
+            "mode": "cubic",
+            "points": []
+          },
+          "vibratoEnv": {
+            "mode": "cubic",
+            "points": [
+              0,
+              0.0,
+              2822400,
+              0.0,
+              3175200,
+              0.8,
+              4233600,
+              0.9
+            ]
+          },
+          "loudness": {
+            "mode": "cubic",
+            "points": []
+          },
+          "tension": {
+            "mode": "cubic",
+            "points": []
+          },
+          "breathiness": {
+            "mode": "cubic",
+            "points": []
+          },
+          "voicing": {
+            "mode": "cubic",
+            "points": []
+          },
+          "gender": {
+            "mode": "cubic",
+            "points": []
+          },
+          "toneShift": {
+            "mode": "cubic",
+            "points": []
+          },
+          "mouthOpening": {
+            "mode": "cubic",
+            "points": []
+          }
+        },
+        "vocalModes": {},
+        "pitchControls": [],
+        "notes": [
+          {
+            "onset": 0,
+            "duration": 705600,
+            "pitch": 60,
+            "lyrics": "明",
+            "phonemes": "m ing"
+          },
+          {
+            "onset": 705600,
+            "duration": 705600,
+            "pitch": 62,
+            "lyrics": "月",
+            "phonemes": "y ueh"
+          },
+          {
+            "onset": 1411200,
+            "duration": 705600,
+            "pitch": 64,
+            "lyrics": "几",
+            "phonemes": "j i"
+          },
+          {
+            "onset": 2116800,
+            "duration": 705600,
+            "pitch": 67,
+            "lyrics": "时",
+            "phonemes": "sh ii"
+          },
+          {
+            "onset": 2822400,
+            "duration": 1411200,
+            "pitch": 69,
+            "lyrics": "有",
+            "phonemes": "y ou"
+          }
+        ],
+        "musicalScale": {
+          "type": "Major",
+          "root": "C"
+        }
+      },
+      "mainRef": {
+        "uuid": "8d8ac576-cd2d-4835-8546-2d79e51b8ef0",
+        "groupID": "0cad1e55-6744-4d3e-abfa-29c4a3191141",
+        "blickAbsoluteBegin": 0,
+        "blickAbsoluteEnd": -1,
+        "blickOffset": 0,
+        "pitchOffset": 0,
+        "mute": false,
+        "isInstrumental": false,
+        "database": {
+          "name": "SOLARIA",
+          "language": "english",
+          "phoneset": "arpabet",
+          "languageOverride": "",
+          "phonesetOverride": "",
+          "backendType": "",
+          "version": "-2"
+        },
+        "dictionary": "",
+        "voice": {
+          "vocalModeInherited": true,
+          "vocalModePreset": "",
+          "vocalModeParams": {},
+          "choirSeatingSeparation": 0.699999988079071
+        },
+        "voicePresetName": "",
+        "takes": {
+          "activeTakeId": 0,
+          "takes": [
+            {
+              "id": 0,
+              "seedDuration": 0,
+              "seedPitch": 0,
+              "seedTimbre": 0,
+              "liked": false
+            }
+          ]
+        },
+        "timestampLMR": 0,
+        "timestampLRSR": 0
+      },
+      "groups": []
+    }
+  ],
+  "renderConfig": {
+    "destination": "",
+    "filename": "未命名",
+    "numChannels": 1,
+    "aspirationFormat": "noAspiration",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "exportMixDown": true,
+    "exportPitch": false,
+    "bypassPan": false,
+    "bypassGain": false,
+    "bypassEffects": false
+  },
+  "projectMixer": {
+    "linkRoomSettings": true
+  }
+}

@@ -1,0 +1,48 @@
+{
+ "scg_slot0": {
+  "func_va": "0x140b91af0",
+  "insn_count": 6,
+  "calls": [],
+  "call_target_counts": {},
+  "leas": [
+   {
+    "site": "0x140b91af0",
+    "target": "0x14159a650",
+    "str": null
+   }
+  ],
+  "insns": [
+   {
+    "va": "0x140b91af0",
+    "bytes": "488d05598ba000",
+    "text": "lea rax, [rip + 0xa08b59]",
+    "lea_target": "0x14159a650"
+   },
+   {
+    "va": "0x140b91af7",
+    "bytes": "488902",
+    "text": "mov qword ptr [rdx], rax"
+   },
+   {
+    "va": "0x140b91afa",
+    "bytes": "488b4108",
+    "text": "mov rax, qword ptr [rcx + 8]"
+   },
+   {
+    "va": "0x140b91afe",
+    "bytes": "48894208",
+    "text": "mov qword ptr [rdx + 8], rax"
+   },
+   {
+    "va": "0x140b91b02",
+    "bytes": "488bc2",
+    "text": "mov rax, rdx"
+   },
+   {
+    "va": "0x140b91b05",
+    "bytes": "c3",
+    "text": "ret"
+   }
+  ]
+ }
+}

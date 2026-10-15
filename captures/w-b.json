@@ -1,0 +1,12 @@
+{
+ "b": [
+  {
+   "va": "0x140b859e1",
+   "text": "and byte ptr [r14 - 0x7d], spl"
+  },
+  {
+   "va": "0x140b859e5",
+   "text": "js 0x140b85a23"
+  }
+ ]
+}

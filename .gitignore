@@ -1,0 +1,27 @@
+# Binaries & build artifacts
+*.exe
+*.dll
+*.o
+*.a
+*.obj
+sdk/lib/*.a
+sdk/lib/*.dll
+sdk/tests/*.exe
+adapter/*.dll
+adapter/dwmapi.dll*
+adapter/version.dll*
+
+# Heavy capture dumps and raw targets (>50MB)
+captures/*.exe
+captures/memdump/
+*.dmp
+*.bin
+
+# Python runtime
+__pycache__/
+*.py[cod]
+
+# Editor and agent harness artifacts
+.pi/
+.vscode/
+.idea/

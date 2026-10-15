@@ -1,0 +1,56 @@
+{
+ "message_callback": {
+  "func_va": "0x140bd16e0",
+  "insn_count": 9,
+  "calls": [],
+  "call_target_counts": {},
+  "leas": [],
+  "insns": [
+   {
+    "va": "0x140bd16e0",
+    "bytes": "488b4110",
+    "text": "mov rax, qword ptr [rcx + 0x10]"
+   },
+   {
+    "va": "0x140bd16e4",
+    "bytes": "488b4828",
+    "text": "mov rcx, qword ptr [rax + 0x28]"
+   },
+   {
+    "va": "0x140bd16e8",
+    "bytes": "48c7402800000000",
+    "text": "mov qword ptr [rax + 0x28], 0"
+   },
+   {
+    "va": "0x140bd16f0",
+    "bytes": "4885c9",
+    "text": "test rcx, rcx"
+   },
+   {
+    "va": "0x140bd16f3",
+    "bytes": "740b",
+    "text": "je 0x140bd1700"
+   },
+   {
+    "va": "0x140bd16f5",
+    "bytes": "488b01",
+    "text": "mov rax, qword ptr [rcx]"
+   },
+   {
+    "va": "0x140bd16f8",
+    "bytes": "ba01000000",
+    "text": "mov edx, 1"
+   },
+   {
+    "va": "0x140bd16fd",
+    "bytes": "48ff20",
+    "text": "jmp qword ptr [rax]"
+   },
+   {
+    "va": "0x140bd1700",
+    "bytes": "c3",
+    "text": "ret"
+   }
+  ]
+ }
+}

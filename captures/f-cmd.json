@@ -1,0 +1,36 @@
+{
+ "cmd_execute": {
+  "func_va": "0x140bd13f0",
+  "insn_count": 5,
+  "calls": [],
+  "call_target_counts": {},
+  "leas": [],
+  "insns": [
+   {
+    "va": "0x140bd13f0",
+    "bytes": "84d2",
+    "text": "test dl, dl"
+   },
+   {
+    "va": "0x140bd13f2",
+    "bytes": "740a",
+    "text": "je 0x140bd13fe"
+   },
+   {
+    "va": "0x140bd13f4",
+    "bytes": "ba10000000",
+    "text": "mov edx, 0x10"
+   },
+   {
+    "va": "0x140bd13f9",
+    "bytes": "e98e45e1ff",
+    "text": "jmp 0x1409e598c"
+   },
+   {
+    "va": "0x140bd13fe",
+    "bytes": "c3",
+    "text": "ret"
+   }
+  ]
+ }
+}

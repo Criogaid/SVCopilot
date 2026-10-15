@@ -1,0 +1,83 @@
+{
+ "hidden": {
+  "arrangement": [
+   "getNavigation",
+   "getParent",
+   "getSelection",
+   "isMemoryManaged"
+  ],
+  "playback": [
+   "getParent",
+   "getPlayhead",
+   "getStatus",
+   "isMemoryManaged",
+   "loop",
+   "pause",
+   "play",
+   "seek",
+   "stop"
+  ],
+  "project": [
+   "addNoteGroup",
+   "addTrack",
+   "clearScriptData",
+   "getDuration",
+   "getFileName",
+   "getNoteGroup",
+   "getNumNoteGroupsInLibrary",
+   "getNumTracks",
+   "getParent",
+   "getScriptData",
+   "getScriptDataKeys",
+   "getTimeAxis",
+   "getTrack",
+   "hasScriptData",
+   "isMemoryManaged",
+   "newUndoRecord",
+   "removeNoteGroup",
+   "removeScriptData",
+   "removeTrack",
+   "setScriptData"
+  ],
+  "mainEditor": [
+   "getCurrentGroup",
+   "getCurrentTrack",
+   "getNavigation",
+   "getParent",
+   "getSelection",
+   "isMemoryManaged",
+   "setCurrentGroup",
+   "setCurrentTrack"
+  ],
+  "PitchControlCurve": [
+   "type"
+  ],
+  "NoteGroup": [
+   "getScale",
+   "setScale"
+  ],
+  "PitchControlPoint": [
+   "isTemporary",
+   "type"
+  ],
+  "SV": [
+   "pitch2Freq",
+   "scaleNotes",
+   "scaleTypes"
+  ]
+ },
+ "docsOnly": {},
+ "docsClassesAbsent": [
+  "ArrangementSelectionState",
+  "ArrangementView",
+  "Automation",
+  "CoordinateSystem",
+  "MainEditorView",
+  "NoteGroupReference",
+  "PlaybackControl",
+  "Project",
+  "TrackInnerSelectionState",
+  "TrackMixer",
+  "WidgetValue"
+ ]
+}

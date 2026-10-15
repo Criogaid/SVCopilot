@@ -1,0 +1,120 @@
+{
+ "session_on_finish": {
+  "func_va": "0x140bd3010",
+  "insn_count": 19,
+  "calls": [
+   {
+    "site": "0x140bd3024",
+    "target": "0x1409e5710"
+   }
+  ],
+  "call_target_counts": {
+   "0x1409e5710": 1
+  },
+  "leas": [
+   {
+    "site": "0x140bd3029",
+    "target": "0x14159c538",
+    "str": null
+   }
+  ],
+  "insns": [
+   {
+    "va": "0x140bd3010",
+    "bytes": "4053",
+    "text": "push rbx"
+   },
+   {
+    "va": "0x140bd3012",
+    "bytes": "4883ec20",
+    "text": "sub rsp, 0x20"
+   },
+   {
+    "va": "0x140bd3016",
+    "bytes": "80792000",
+    "text": "cmp byte ptr [rcx + 0x20], 0"
+   },
+   {
+    "va": "0x140bd301a",
+    "bytes": "488bd9",
+    "text": "mov rbx, rcx"
+   },
+   {
+    "va": "0x140bd301d",
+    "bytes": "7431",
+    "text": "je 0x140bd3050"
+   },
+   {
+    "va": "0x140bd301f",
+    "bytes": "b918000000",
+    "text": "mov ecx, 0x18"
+   },
+   {
+    "va": "0x140bd3024",
+    "bytes": "e8e726e1ff",
+    "text": "call 0x1409e5710"
+   },
+   {
+    "va": "0x140bd3029",
+    "bytes": "488d0d08959c00",
+    "text": "lea rcx, [rip + 0x9c9508]",
+    "lea_target": "0x14159c538"
+   },
+   {
+    "va": "0x140bd3030",
+    "bytes": "4889442430",
+    "text": "mov qword ptr [rsp + 0x30], rax"
+   },
+   {
+    "va": "0x140bd3035",
+    "bytes": "c7400800000000",
+    "text": "mov dword ptr [rax + 8], 0"
+   },
+   {
+    "va": "0x140bd303c",
+    "bytes": "488908",
+    "text": "mov qword ptr [rax], rcx"
+   },
+   {
+    "va": "0x140bd303f",
+    "bytes": "488bc8",
+    "text": "mov rcx, rax"
+   },
+   {
+    "va": "0x140bd3042",
+    "bytes": "48895810",
+    "text": "mov qword ptr [rax + 0x10], rbx"
+   },
+   {
+    "va": "0x140bd3046",
+    "bytes": "4883c420",
+    "text": "add rsp, 0x20"
+   },
+   {
+    "va": "0x140bd304a",
+    "bytes": "5b",
+    "text": "pop rbx"
+   },
+   {
+    "va": "0x140bd304b",
+    "bytes": "e9d0d83700",
+    "text": "jmp 0x140f50920"
+   },
+   {
+    "va": "0x140bd3050",
+    "bytes": "4883c420",
+    "text": "add rsp, 0x20"
+   },
+   {
+    "va": "0x140bd3054",
+    "bytes": "5b",
+    "text": "pop rbx"
+   },
+   {
+    "va": "0x140bd3055",
+    "bytes": "c3",
+    "text": "ret"
+   }
+  ]
+ }
+}

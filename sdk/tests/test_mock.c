@@ -1,0 +1,143 @@
+/**
+ * @file test_mock.c
+ * @brief Standalone Offline Mock Pipeline Test
+ *
+ * Verifies the full feature surface of the SDK using the standalone in-memory
+ * mock engine without requiring the Synthesizer V host process.
+ */
+
+#include "../include/sv_sdk.h"
+#include "../include/sv_mock.h"
+#include <stdio.h>
+#include <math.h>
+#include <assert.h>
+#include <string.h>
+
+int main(void) {
+    printf("============================================================\n");
+    printf("Synthesizer V Studio 2 Standalone Offline Mock Test\n");
+    printf("(100%% Independent of synthv-studio.exe host process)\n");
+    printf("============================================================\n");
+
+    /* 1. Initialize offline mock environment */
+    sv_mock_reset();
+    sv_project_t* proj = sv_get_current_project();
+    assert(proj != NULL);
+    printf("[1] Offline Mock Environment Initialized: Project '%s'\n", sv_project_get_file_name(proj));
+
+    /* 2. In-memory track creation and attachment */
+    sv_track_t* track = sv_mock_create_track("Lead Vocal AI");
+    sv_project_add_track(proj, track);
+    assert(sv_project_get_track_count(proj) == 1);
+    printf("[2] Added Track: '%s' (Total Tracks: %d)\n", sv_track_get_name(track), sv_project_get_track_count(proj));
+
+    /* 3. In-memory NoteGroup and Note sequence creation (Do Re Mi) */
+    sv_note_group_t* group = sv_mock_create_group("Verse Main");
+    sv_note_t* n1 = sv_mock_create_note(60.0, 0, 705600, "Do", "d ow");
+    sv_note_t* n2 = sv_mock_create_note(62.0, 705600, 705600, "Re", "r ey");
+    sv_note_t* n3 = sv_mock_create_note(64.0, 1411200, 705600, "Mi", "m iy");
+
+    sv_note_group_add_note(group, n1);
+    sv_note_group_add_note(group, n2);
+    sv_note_group_add_note(group, n3);
+    assert(sv_note_group_get_num_notes(group) == 3);
+    printf("[3] Created NoteGroup '%s' with %d notes:\n", sv_note_group_get_name(group), sv_note_group_get_num_notes(group));
+    for (int i = 0; i < 3; i++) {
+        sv_note_t* n = sv_note_group_get_note(group, i);
+        printf("    - Note %d: Pitch=%.1f, Onset=%lld, Duration=%lld, Lyrics='%s', Phonemes='%s'\n",
+               i + 1, sv_note_get_pitch(n), (long long)sv_note_get_onset(n),
+               (long long)sv_note_get_duration(n), sv_note_get_lyrics(n), sv_note_get_phonemes(n));
+    }
+
+    /* 4. Track solo, mute and DSP mixer parameters */
+    sv_track_set_solo(track, true);
+    sv_track_set_muted(track, false);
+    assert(sv_track_is_solo(track) == true);
+    assert(sv_track_is_muted(track) == false);
+
+    sv_mixer_t* mixer = sv_track_get_mixer(track);
+    sv_mixer_set_gain_db(mixer, -2.5);
+    sv_mixer_set_pan(mixer, 0.15);
+    assert(fabs(sv_mixer_get_gain_db(mixer) - (-2.5)) < 0.001);
+    assert(fabs(sv_mixer_get_pan(mixer) - 0.15) < 0.001);
+
+    sv_fx_params_t fx;
+    sv_fx_params_init_defaults(&fx);
+    fx.reverb.enabled = true;
+    fx.reverb.mix = 0.35f;
+    fx.compressor.enabled = true;
+    fx.compressor.ratio = 4.5f;
+    sv_mixer_set_fx_params(mixer, &fx);
+
+    sv_fx_params_t read_fx;
+    sv_mixer_get_fx_params(mixer, &read_fx);
+    assert(read_fx.reverb.enabled == true);
+    assert(fabs(read_fx.reverb.mix - 0.35f) < 0.001);
+    assert(read_fx.compressor.enabled == true);
+    printf("[4] Track Mixer & FX: Solo=%d, Gain=%.1f dB, Reverb Mix=%.2f, Comp Ratio=%.1f\n",
+           sv_track_is_solo(track), sv_mixer_get_gain_db(mixer), read_fx.reverb.mix, read_fx.compressor.ratio);
+
+    /* 5. TimeAxis tempo and meter simulation */
+    sv_timeaxis_t* ta = sv_project_get_time_axis(proj);
+    sv_timeaxis_add_tempo_mark(ta, 0, 128.0);
+    sv_timeaxis_add_meter_mark(ta, 0, 3, 4);
+    assert(sv_timeaxis_get_tempo_count(ta) == 2);
+    assert(sv_timeaxis_get_meter_count(ta) == 2);
+    printf("[5] TimeAxis: Configured Tempos (%d marks), Meters (%d marks)\n",
+           sv_timeaxis_get_tempo_count(ta), sv_timeaxis_get_meter_count(ta));
+
+    /* 6. Virtual transport state machine and clock advancement */
+    sv_playback_t* pb = sv_get_playback_control();
+    assert(sv_playback_get_status(pb) == SV_PLAYBACK_STOPPED);
+    sv_playback_play(pb);
+    assert(sv_playback_get_status(pb) == SV_PLAYBACK_PLAYING);
+
+    sv_mock_playback_tick(1.25);
+    double cur_head = sv_playback_get_playhead(pb);
+    printf("[6] Virtual Playback Engine: Status=PLAYING, Ticked 1.25s -> Playhead = %.2f s\n", cur_head);
+    assert(fabs(cur_head - 1.25) < 0.001);
+
+    sv_playback_pause(pb);
+    assert(sv_playback_get_status(pb) == SV_PLAYBACK_PAUSED);
+
+    /* 7. Musical Blick unit conversions */
+    int64_t blick_1s = sv_seconds_to_blick(1.0, 120.0);
+    double sec_back = sv_blick_to_seconds(blick_1s, 120.0);
+    printf("[7] Blick Unit Conversions: 1.0s @ 120BPM = %lld Blick (Roundtrip: %.3fs)\n",
+           (long long)blick_1s, sec_back);
+    assert(fabs(sec_back - 1.0) < 0.0001);
+
+    /* 8. Continuous acoustic F0 trajectory sampling simulation */
+    sv_f0_sample_t f0_samples[16];
+    size_t sample_count = 0;
+    sv_acoustics_sample_f0(proj, NULL, 0, 705600, 70560, f0_samples, 16, &sample_count);
+    printf("[8] Acoustics Simulation: Sampled %u F0 points in [0, 705600] Blick:\n", (unsigned int)sample_count);
+    for (size_t i = 0; i < sample_count && i < 3; i++) {
+        printf("    - Point %u: Blick=%lld, Pitch=%.2f, HasVoice=%d\n",
+               (unsigned int)i, (long long)f0_samples[i].blick, (double)f0_samples[i].pitch, (int)f0_samples[i].hasVoice);
+    }
+    assert(sample_count > 0);
+
+    /* 9. History and Undo record management */
+    sv_error_t undo_err = sv_project_new_undo_record(proj);
+    assert(undo_err == SV_OK);
+    printf("[9] Undo Manager: Pushed undo record successfully.\n");
+
+    /* 10. Script session lifecycle (host parity) */
+    assert(!sv_session_is_active());
+    assert(sv_session_begin() == SV_OK);
+    assert(sv_session_is_active());
+    assert(sv_session_begin() == SV_OK);          /* nested begin keeps bracket */
+    assert(sv_session_finish() == SV_OK);
+    assert(!sv_session_is_active());
+    assert(sv_session_finish() == SV_ERR_NOT_INITIALIZED); /* finish outside bracket */
+    assert(sv_session_commit_count() == 1);
+    printf("[10] Script Session: begin/finish bracket verified (commits=%d).\n",
+           sv_session_commit_count());
+
+    printf("\n============================================================\n");
+    printf("100%% SUCCESS! Offline Mock Library is complete and verified.\n");
+    printf("No host process needed; any tool can be developed against it.\n");
+    printf("============================================================\n");
+    return 0;
+}

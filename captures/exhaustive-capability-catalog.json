@@ -1,0 +1,1907 @@
+{
+  "metadata": {
+    "target": "Synthesizer V Studio 2 Pro",
+    "version": "2.2.1 (build 131585)",
+    "base_address": "0x140000000",
+    "total_classes_cataloged": 5
+  },
+  "object_model_classes": {
+    "MainEditorView": {
+      "helper": "0x140805450",
+      "member_count": 29,
+      "members": {
+        "getSelection": {
+          "name_va": "0x1413627e0",
+          "reg_sites": [
+            "0x140b97363"
+          ],
+          "type": "method"
+        },
+        "getCurrentTrack": {
+          "name_va": "0x1413627d0",
+          "reg_sites": [
+            "0x140b973da"
+          ],
+          "type": "method"
+        },
+        "getCurrentGroup": {
+          "name_va": "0x1413627c0",
+          "reg_sites": [
+            "0x140b97451"
+          ],
+          "type": "method"
+        },
+        "getNavigation": {
+          "name_va": "0x1413627b0",
+          "reg_sites": [
+            "0x140b974c8"
+          ],
+          "type": "method"
+        },
+        "setCurrentTrack": {
+          "name_va": "0x1413627a0",
+          "reg_sites": [
+            "0x140b9753f"
+          ],
+          "type": "method"
+        },
+        "setCurrentGroup": {
+          "name_va": "0x141362790",
+          "reg_sites": [
+            "0x140b975b6"
+          ],
+          "type": "method"
+        },
+        "setValueCenter": {
+          "name_va": "0x141598b68",
+          "reg_sites": [
+            "0x140b9763b",
+            "0x140b97773",
+            "0x140b99b47"
+          ],
+          "type": "method"
+        },
+        "CoordinateSystem": {
+          "name_va": "0x1415988a8",
+          "reg_sites": [
+            "0x140b9775e",
+            "0x140b979be",
+            "0x140b97c1e",
+            "0x140b97e7e",
+            "0x140b980d8",
+            "0x140b9835f",
+            "0x140b985a8",
+            "0x140b9883e",
+            "0x140b98a88",
+            "0x140b98cb8",
+            "0x140b98ee8",
+            "0x140b991bd",
+            "0x140b9946d"
+          ],
+          "type": "method"
+        },
+        "setTimeScale": {
+          "name_va": "0x141598b30",
+          "reg_sites": [
+            "0x140b9789b",
+            "0x140b979d3",
+            "0x140b99ad0"
+          ],
+          "type": "method"
+        },
+        "setTimeRight": {
+          "name_va": "0x141598b40",
+          "reg_sites": [
+            "0x140b97afb",
+            "0x140b97c33",
+            "0x140b99a59"
+          ],
+          "type": "method"
+        },
+        "setTimeLeft": {
+          "name_va": "0x141598b50",
+          "reg_sites": [
+            "0x140b97d5b",
+            "0x140b97e93",
+            "0x140b999e2"
+          ],
+          "type": "method"
+        },
+        "snap": {
+          "name_va": "0x141598b5c",
+          "reg_sites": [
+            "0x140b97fb5",
+            "0x140b980ed",
+            "0x140b9996b"
+          ],
+          "type": "method"
+        },
+        "v2y": {
+          "name_va": "0x1415988bc",
+          "reg_sites": [
+            "0x140b98205",
+            "0x140b98374",
+            "0x140b998f4"
+          ],
+          "type": "method"
+        },
+        "t2x": {
+          "name_va": "0x1415988c0",
+          "reg_sites": [
+            "0x140b98485",
+            "0x140b985bd",
+            "0x140b9987d"
+          ],
+          "type": "method"
+        },
+        "y2v": {
+          "name_va": "0x1415988c4",
+          "reg_sites": [
+            "0x140b986d5",
+            "0x140b98853",
+            "0x140b99806"
+          ],
+          "type": "method"
+        },
+        "x2t": {
+          "name_va": "0x1415988c8",
+          "reg_sites": [
+            "0x140b98965",
+            "0x140b98a9d",
+            "0x140b9978f"
+          ],
+          "type": "method"
+        },
+        "getValuePxPerUnit": {
+          "name_va": "0x141598860",
+          "reg_sites": [
+            "0x140b98bb3",
+            "0x140b98ccd",
+            "0x140b99718"
+          ],
+          "type": "method"
+        },
+        "getTimePxPerUnit": {
+          "name_va": "0x141598878",
+          "reg_sites": [
+            "0x140b98de3",
+            "0x140b98efd",
+            "0x140b996a1"
+          ],
+          "type": "method"
+        },
+        "getValueViewRange": {
+          "name_va": "0x141598890",
+          "reg_sites": [
+            "0x140b99015",
+            "0x140b991ce",
+            "0x140b9962a"
+          ],
+          "type": "method"
+        },
+        "getTimeViewRange": {
+          "name_va": "0x141598848",
+          "reg_sites": [
+            "0x140b992d5",
+            "0x140b9947e",
+            "0x140b995b3"
+          ],
+          "type": "method"
+        },
+        "clearPitchControls": {
+          "name_va": "0x1415989e0",
+          "reg_sites": [
+            "0x140b99c03",
+            "0x140b99d20"
+          ],
+          "type": "method"
+        },
+        "TrackInnerSelectionState": {
+          "name_va": "0x1415988e8",
+          "reg_sites": [
+            "0x140b99d0b",
+            "0x140b9a083",
+            "0x140b9a3f0",
+            "0x140b9a766",
+            "0x140b9a99f",
+            "0x140b9ad70",
+            "0x140b9b140"
+          ],
+          "type": "method"
+        },
+        "unselectPitchControls": {
+          "name_va": "0x1415989f8",
+          "reg_sites": [
+            "0x140b99e3b",
+            "0x140b9a094"
+          ],
+          "type": "method"
+        },
+        "selectPitchControls": {
+          "name_va": "0x141598a10",
+          "reg_sites": [
+            "0x140b9a1ab",
+            "0x140b9a401"
+          ],
+          "type": "method"
+        },
+        "getSelectedPitchControls": {
+          "name_va": "0x141598a28",
+          "reg_sites": [
+            "0x140b9a52d",
+            "0x140b9a777"
+          ],
+          "type": "method"
+        },
+        "hasSelectedPitchControls": {
+          "name_va": "0x141598988",
+          "reg_sites": [
+            "0x140b9a893",
+            "0x140b9a9b4"
+          ],
+          "type": "method"
+        },
+        "unselectPoints": {
+          "name_va": "0x1415989a8",
+          "reg_sites": [
+            "0x140b9aae4",
+            "0x140b9ad82"
+          ],
+          "type": "method"
+        },
+        "selectPoints": {
+          "name_va": "0x1415989b8",
+          "reg_sites": [
+            "0x140b9aeb4",
+            "0x140b9b152"
+          ],
+          "type": "method"
+        },
+        "getSelectedPoints": {
+          "name_va": "0x1415989c8",
+          "reg_sites": [
+            "0x140b9b285"
+          ],
+          "type": "method"
+        }
+      }
+    },
+    "TrackMixer": {
+      "helper": "0x140805450",
+      "member_count": 34,
+      "members": {
+        "TrackMixer": {
+          "name_va": "0x141362460",
+          "reg_sites": [
+            "0x140ba7e1c"
+          ],
+          "type": "method"
+        },
+        "type": {
+          "name_va": "0x141362458",
+          "reg_sites": [
+            "0x140ba7e5a"
+          ],
+          "type": "method"
+        },
+        "getGainDecibel": {
+          "name_va": "0x141362448",
+          "reg_sites": [
+            "0x140ba7f65"
+          ],
+          "type": "method"
+        },
+        "getPan": {
+          "name_va": "0x14136243c",
+          "reg_sites": [
+            "0x140ba7fdc"
+          ],
+          "type": "method"
+        },
+        "getFxParams": {
+          "name_va": "0x141362430",
+          "reg_sites": [
+            "0x140ba8053"
+          ],
+          "type": "method"
+        },
+        "isMuted": {
+          "name_va": "0x141362428",
+          "reg_sites": [
+            "0x140ba80ca",
+            "0x140bab313",
+            "0x140bab42a"
+          ],
+          "type": "method"
+        },
+        "isSolo": {
+          "name_va": "0x1413624b0",
+          "reg_sites": [
+            "0x140ba8141"
+          ],
+          "type": "method"
+        },
+        "setGainDecibel": {
+          "name_va": "0x1413624a0",
+          "reg_sites": [
+            "0x140ba81b8"
+          ],
+          "type": "method"
+        },
+        "setPan": {
+          "name_va": "0x141362494",
+          "reg_sites": [
+            "0x140ba822f"
+          ],
+          "type": "method"
+        },
+        "setMuted": {
+          "name_va": "0x141362488",
+          "reg_sites": [
+            "0x140ba82a6",
+            "0x140bab01b",
+            "0x140bab14c",
+            "0x140bab203"
+          ],
+          "type": "method"
+        },
+        "setSolo": {
+          "name_va": "0x141362480",
+          "reg_sites": [
+            "0x140ba831d"
+          ],
+          "type": "method"
+        },
+        "setFxParams": {
+          "name_va": "0x141362470",
+          "reg_sites": [
+            "0x140ba8394"
+          ],
+          "type": "method"
+        },
+        "getMixer": {
+          "name_va": "0x1415982b8",
+          "reg_sites": [
+            "0x140ba8423",
+            "0x140ba8551",
+            "0x140baaf9e"
+          ],
+          "type": "method"
+        },
+        "Track": {
+          "name_va": "0x141597538",
+          "reg_sites": [
+            "0x140ba853c",
+            "0x140ba87eb",
+            "0x140ba8e3f",
+            "0x140ba9127",
+            "0x140ba938a",
+            "0x140ba960a",
+            "0x140ba983b",
+            "0x140ba9a5a",
+            "0x140ba9c89",
+            "0x140ba9eb5",
+            "0x140baa0f2",
+            "0x140baa39f",
+            "0x140baa5dd",
+            "0x140baa839"
+          ],
+          "type": "method"
+        },
+        "removeGroupReference": {
+          "name_va": "0x1415981e0",
+          "reg_sites": [
+            "0x140ba866e",
+            "0x140ba87a8",
+            "0x140ba87fc",
+            "0x140baaf27"
+          ],
+          "type": "method"
+        },
+        "addGroupReference": {
+          "name_va": "0x1415982a0",
+          "reg_sites": [
+            "0x140ba890f",
+            "0x140ba8a38",
+            "0x140ba8af2",
+            "0x140ba8be3",
+            "0x140ba8ca0",
+            "0x140ba8d3c",
+            "0x140ba8dcc",
+            "0x140ba8e50",
+            "0x140baaeb0"
+          ],
+          "type": "method"
+        },
+        "NoteGroupReference": {
+          "name_va": "0x141597848",
+          "reg_sites": [
+            "0x140ba8a27",
+            "0x140ba8ae1",
+            "0x140ba8bd2",
+            "0x140ba8dbb",
+            "0x140bab1f2",
+            "0x140bab415"
+          ],
+          "type": "method"
+        },
+        "getGroupReference": {
+          "name_va": "0x141598198",
+          "reg_sites": [
+            "0x140ba8f6b",
+            "0x140ba90e5",
+            "0x140ba9138",
+            "0x140baae39"
+          ],
+          "type": "method"
+        },
+        "setBounced": {
+          "name_va": "0x1415981b0",
+          "reg_sites": [
+            "0x140ba924c",
+            "0x140ba939f",
+            "0x140baadc2"
+          ],
+          "type": "method"
+        },
+        "setDisplayColor": {
+          "name_va": "0x1415981c0",
+          "reg_sites": [
+            "0x140ba94b7",
+            "0x140ba961b",
+            "0x140baad4b"
+          ],
+          "type": "method"
+        },
+        "setName": {
+          "name_va": "0x141598108",
+          "reg_sites": [
+            "0x140ba9727",
+            "0x140ba984c",
+            "0x140baacd4"
+          ],
+          "type": "method"
+        },
+        "getDuration": {
+          "name_va": "0x141597a28",
+          "reg_sites": [
+            "0x140ba9953",
+            "0x140ba9a6f",
+            "0x140baac5d"
+          ],
+          "type": "method"
+        },
+        "getNumGroups": {
+          "name_va": "0x1415981d0",
+          "reg_sites": [
+            "0x140ba9b83",
+            "0x140ba9c9e",
+            "0x140baabe6"
+          ],
+          "type": "method"
+        },
+        "isBounced": {
+          "name_va": "0x141598168",
+          "reg_sites": [
+            "0x140ba9db3",
+            "0x140ba9eca",
+            "0x140baab6f"
+          ],
+          "type": "method"
+        },
+        "getDisplayOrder": {
+          "name_va": "0x141598178",
+          "reg_sites": [
+            "0x140ba9fe3",
+            "0x140baa107",
+            "0x140baaaf8"
+          ],
+          "type": "method"
+        },
+        "getDisplayColor": {
+          "name_va": "0x141598188",
+          "reg_sites": [
+            "0x140baa236",
+            "0x140baa3b0",
+            "0x140baaa81"
+          ],
+          "type": "method"
+        },
+        "getName": {
+          "name_va": "0x141597ec0",
+          "reg_sites": [
+            "0x140baa4c3",
+            "0x140baa5f2",
+            "0x140baaa0a"
+          ],
+          "type": "method"
+        },
+        "clone": {
+          "name_va": "0x141597974",
+          "reg_sites": [
+            "0x140baa702",
+            "0x140baa84e",
+            "0x140baa993"
+          ],
+          "type": "method"
+        },
+        "setVoice": {
+          "name_va": "0x141598050",
+          "reg_sites": [
+            "0x140bab571",
+            "0x140bab70a"
+          ],
+          "type": "method"
+        },
+        "paramLoudness": {
+          "name_va": "0x141598040",
+          "reg_sites": [
+            "0x140bab797",
+            "0x140bab83b"
+          ],
+          "type": "method"
+        },
+        "paramTension": {
+          "name_va": "0x1415980d0",
+          "reg_sites": [
+            "0x140bab91a",
+            "0x140bab9b7"
+          ],
+          "type": "method"
+        },
+        "paramBreathiness": {
+          "name_va": "0x1415980b8",
+          "reg_sites": [
+            "0x140baba96",
+            "0x140babb34"
+          ],
+          "type": "method"
+        },
+        "paramGender": {
+          "name_va": "0x1415980a8",
+          "reg_sites": [
+            "0x140babc16",
+            "0x140babcb4"
+          ],
+          "type": "method"
+        },
+        "paramToneShift": {
+          "name_va": "0x141598098",
+          "reg_sites": [
+            "0x140babd96"
+          ],
+          "type": "method"
+        }
+      }
+    },
+    "PitchControlCurve": {
+      "helper": "0x140805450",
+      "member_count": 31,
+      "members": {
+        "clone": {
+          "name_va": "0x1413620b8",
+          "reg_sites": [
+            "0x140bb2bb3",
+            "0x140bb56d7",
+            "0x140bb587a",
+            "0x140bb5ad5"
+          ],
+          "type": "method"
+        },
+        "getName": {
+          "name_va": "0x1413620b0",
+          "reg_sites": [
+            "0x140bb2c2a"
+          ],
+          "type": "method"
+        },
+        "getUUID": {
+          "name_va": "0x1413620a8",
+          "reg_sites": [
+            "0x140bb2ca1"
+          ],
+          "type": "method"
+        },
+        "getNote": {
+          "name_va": "0x1413620a0",
+          "reg_sites": [
+            "0x140bb2d18"
+          ],
+          "type": "method"
+        },
+        "getNumNotes": {
+          "name_va": "0x141362090",
+          "reg_sites": [
+            "0x140bb2d8f"
+          ],
+          "type": "method"
+        },
+        "getParameter": {
+          "name_va": "0x141362080",
+          "reg_sites": [
+            "0x140bb2e06"
+          ],
+          "type": "method"
+        },
+        "getScale": {
+          "name_va": "0x141362070",
+          "reg_sites": [
+            "0x140bb2e7d"
+          ],
+          "type": "method"
+        },
+        "setScale": {
+          "name_va": "0x141362130",
+          "reg_sites": [
+            "0x140bb2ef4"
+          ],
+          "type": "method"
+        },
+        "setName": {
+          "name_va": "0x141362128",
+          "reg_sites": [
+            "0x140bb2f6b"
+          ],
+          "type": "method"
+        },
+        "addNote": {
+          "name_va": "0x141362120",
+          "reg_sites": [
+            "0x140bb2fe2"
+          ],
+          "type": "method"
+        },
+        "removeNote": {
+          "name_va": "0x141362110",
+          "reg_sites": [
+            "0x140bb3059"
+          ],
+          "type": "method"
+        },
+        "getPitchControl": {
+          "name_va": "0x141362100",
+          "reg_sites": [
+            "0x140bb30d0"
+          ],
+          "type": "method"
+        },
+        "getNumPitchControls": {
+          "name_va": "0x1413620e8",
+          "reg_sites": [
+            "0x140bb3147"
+          ],
+          "type": "method"
+        },
+        "addPitchControl": {
+          "name_va": "0x1413620d8",
+          "reg_sites": [
+            "0x140bb31be"
+          ],
+          "type": "method"
+        },
+        "removePitchControl": {
+          "name_va": "0x1413620c0",
+          "reg_sites": [
+            "0x140bb3235"
+          ],
+          "type": "method"
+        },
+        "setActiveTake": {
+          "name_va": "0x141597e50",
+          "reg_sites": [
+            "0x140bb32b5",
+            "0x140bb33eb",
+            "0x140bb3eca"
+          ],
+          "type": "method"
+        },
+        "RetakeList": {
+          "name_va": "0x141597e80",
+          "reg_sites": [
+            "0x140bb33d6",
+            "0x140bb3626",
+            "0x140bb38ad",
+            "0x140bb3ae4",
+            "0x140bb3c1c"
+          ],
+          "type": "method"
+        },
+        "deleteTake": {
+          "name_va": "0x141597e60",
+          "reg_sites": [
+            "0x140bb3505",
+            "0x140bb363b",
+            "0x140bb3e53"
+          ],
+          "type": "method"
+        },
+        "generateTake": {
+          "name_va": "0x141597e70",
+          "reg_sites": [
+            "0x140bb375c",
+            "0x140bb38c2",
+            "0x140bb3ddc"
+          ],
+          "type": "method"
+        },
+        "getNumTakes": {
+          "name_va": "0x141597f98",
+          "reg_sites": [
+            "0x140bb39e3",
+            "0x140bb3af9",
+            "0x140bb3d65"
+          ],
+          "type": "method"
+        },
+        "type": {
+          "name_va": "0x141361f44",
+          "reg_sites": [
+            "0x140bb3c5a",
+            "0x140bb59ca"
+          ],
+          "type": "method"
+        },
+        "getValueAt": {
+          "name_va": "0x141597f58",
+          "reg_sites": [
+            "0x140bb3f65",
+            "0x140bb40a5",
+            "0x140bb5e16"
+          ],
+          "type": "method"
+        },
+        "PitchControlCurve": {
+          "name_va": "0x141597f40",
+          "reg_sites": [
+            "0x140bb4090",
+            "0x140bb4693",
+            "0x140bb4ad1",
+            "0x140bb4e15",
+            "0x140bb514e",
+            "0x140bb537b",
+            "0x140bb55a6",
+            "0x140bb5869",
+            "0x140bb598c"
+          ],
+          "type": "method"
+        },
+        "setPoints": {
+          "name_va": "0x141597f30",
+          "reg_sites": [
+            "0x140bb41dc",
+            "0x140bb431b",
+            "0x140bb43dd",
+            "0x140bb45f3",
+            "0x140bb46a5",
+            "0x140bb5d9f"
+          ],
+          "type": "method"
+        },
+        "getPoints": {
+          "name_va": "0x141597d60",
+          "reg_sites": [
+            "0x140bb47dd",
+            "0x140bb4ae2",
+            "0x140bb5d28"
+          ],
+          "type": "method"
+        },
+        "setPitch": {
+          "name_va": "0x141597cc8",
+          "reg_sites": [
+            "0x140bb4bfb",
+            "0x140bb4d35",
+            "0x140bb4e26",
+            "0x140bb5cb1",
+            "0x140bb60db",
+            "0x140bb6215",
+            "0x140bb6306"
+          ],
+          "type": "method"
+        },
+        "setPosition": {
+          "name_va": "0x141597d98",
+          "reg_sites": [
+            "0x140bb4f3b",
+            "0x140bb5075",
+            "0x140bb515f",
+            "0x140bb5c3a",
+            "0x140bb641b",
+            "0x140bb6555",
+            "0x140bb663f"
+          ],
+          "type": "method"
+        },
+        "getPitch": {
+          "name_va": "0x1415979e0",
+          "reg_sites": [
+            "0x140bb5273",
+            "0x140bb5390",
+            "0x140bb5bc3",
+            "0x140bb6753",
+            "0x140bb6870"
+          ],
+          "type": "method"
+        },
+        "getPosition": {
+          "name_va": "0x141597da8",
+          "reg_sites": [
+            "0x140bb54a3",
+            "0x140bb55bb",
+            "0x140bb5b4c",
+            "0x140bb6983",
+            "0x140bb6a9b"
+          ],
+          "type": "method"
+        },
+        "isTemporary": {
+          "name_va": "0x141597f00",
+          "reg_sites": [
+            "0x140bb5ea3",
+            "0x140bb5fba"
+          ],
+          "type": "method"
+        },
+        "PitchControlPoint": {
+          "name_va": "0x141597db8",
+          "reg_sites": [
+            "0x140bb5fa5",
+            "0x140bb62f5",
+            "0x140bb662e",
+            "0x140bb685b",
+            "0x140bb6a86"
+          ],
+          "type": "method"
+        }
+      }
+    },
+    "ObjectFactory": {
+      "helper": "0x140eee270",
+      "member_count": 49,
+      "members": {
+        "Note": {
+          "name_va": "0x14136181c",
+          "reg_sites": [
+            "0x140bca8dc"
+          ],
+          "type": "method"
+        },
+        "Automation": {
+          "name_va": "0x141361810",
+          "reg_sites": [
+            "0x140bca919"
+          ],
+          "type": "method"
+        },
+        "__create__": {
+          "name_va": "0x141361910",
+          "reg_sites": [
+            "0x140bca979",
+            "0x140bcac2a",
+            "0x140bcb041"
+          ],
+          "type": "method"
+        },
+        "NoteGroup": {
+          "name_va": "0x141361900",
+          "reg_sites": [
+            "0x140bcaaaf"
+          ],
+          "type": "method"
+        },
+        "Group": {
+          "name_va": "0x1413618f4",
+          "reg_sites": [
+            "0x140bcaad6"
+          ],
+          "type": "method"
+        },
+        "NoteGroupReference": {
+          "name_va": "0x1413618e0",
+          "reg_sites": [
+            "0x140bcab05"
+          ],
+          "type": "method"
+        },
+        "VoiceInfo": {
+          "name_va": "0x1413618a0",
+          "reg_sites": [
+            "0x140bcac99"
+          ],
+          "type": "method"
+        },
+        "TrackMixer": {
+          "name_va": "0x141361890",
+          "reg_sites": [
+            "0x140bcacd6"
+          ],
+          "type": "method"
+        },
+        "Track": {
+          "name_va": "0x141361704",
+          "reg_sites": [
+            "0x140bcad13"
+          ],
+          "type": "method"
+        },
+        "TimeAxis": {
+          "name_va": "0x1413616f8",
+          "reg_sites": [
+            "0x140bcad50"
+          ],
+          "type": "method"
+        },
+        "Project": {
+          "name_va": "0x1413616f0",
+          "reg_sites": [
+            "0x140bcadb3"
+          ],
+          "type": "method"
+        },
+        "PitchControlPoint": {
+          "name_va": "0x1413616d8",
+          "reg_sites": [
+            "0x140bcadf4"
+          ],
+          "type": "method"
+        },
+        "PitchControlCurve": {
+          "name_va": "0x1413616c0",
+          "reg_sites": [
+            "0x140bcae76"
+          ],
+          "type": "method"
+        },
+        "WidgetValue": {
+          "name_va": "0x1413616b0",
+          "reg_sites": [
+            "0x140bcaeb4"
+          ],
+          "type": "method"
+        },
+        "__interrupt__": {
+          "name_va": "0x141361828",
+          "reg_sites": [
+            "0x140bcb1ad"
+          ],
+          "type": "method"
+        },
+        "type": {
+          "name_va": "0x141361748",
+          "reg_sites": [
+            "0x140bcbcb9"
+          ],
+          "type": "method"
+        },
+        "root": {
+          "name_va": "0x141361740",
+          "reg_sites": [
+            "0x140bcbe38"
+          ],
+          "type": "method"
+        },
+        "paramLoudness": {
+          "name_va": "0x141361668",
+          "reg_sites": [
+            "0x140bcbff6"
+          ],
+          "type": "method"
+        },
+        "paramTension": {
+          "name_va": "0x141361658",
+          "reg_sites": [
+            "0x140bcc0ee"
+          ],
+          "type": "method"
+        },
+        "paramBreathiness": {
+          "name_va": "0x141361640",
+          "reg_sites": [
+            "0x140bcc1ac"
+          ],
+          "type": "method"
+        },
+        "paramGender": {
+          "name_va": "0x141361630",
+          "reg_sites": [
+            "0x140bcc2b0"
+          ],
+          "type": "method"
+        },
+        "paramToneShift": {
+          "name_va": "0x141361620",
+          "reg_sites": [
+            "0x140bcc3b4"
+          ],
+          "type": "method"
+        },
+        "consonantStrength": {
+          "name_va": "0x141361608",
+          "reg_sites": [
+            "0x140bcc4b8"
+          ],
+          "type": "method"
+        },
+        "pronunciation": {
+          "name_va": "0x141361770",
+          "reg_sites": [
+            "0x140bcc5c7"
+          ],
+          "type": "method"
+        },
+        "vocalModeParams": {
+          "name_va": "0x141361760",
+          "reg_sites": [
+            "0x140bcca0b"
+          ],
+          "type": "method"
+        },
+        "singers": {
+          "name_va": "0x141361758",
+          "reg_sites": [
+            "0x140bccaf6"
+          ],
+          "type": "method"
+        },
+        "spacing": {
+          "name_va": "0x141361750",
+          "reg_sites": [
+            "0x140bccbf4"
+          ],
+          "type": "method"
+        },
+        "rTone": {
+          "name_va": "0x14136156c",
+          "reg_sites": [
+            "0x140bccdae"
+          ],
+          "type": "method"
+        },
+        "rIntonation": {
+          "name_va": "0x141361560",
+          "reg_sites": [
+            "0x140bcce62"
+          ],
+          "type": "method"
+        },
+        "dF0VbrMod": {
+          "name_va": "0x141361550",
+          "reg_sites": [
+            "0x140bccf65"
+          ],
+          "type": "method"
+        },
+        "expValueX": {
+          "name_va": "0x141361540",
+          "reg_sites": [
+            "0x140bcd025"
+          ],
+          "type": "method"
+        },
+        "expValueY": {
+          "name_va": "0x141361530",
+          "reg_sites": [
+            "0x140bcd0d9"
+          ],
+          "type": "method"
+        },
+        "cTimeDispersion": {
+          "name_va": "0x141361520",
+          "reg_sites": [
+            "0x140bcd18d"
+          ],
+          "type": "method"
+        },
+        "cPhraseTailDispersion": {
+          "name_va": "0x141361508",
+          "reg_sites": [
+            "0x140bcd241"
+          ],
+          "type": "method"
+        },
+        "cPitchDispersion": {
+          "name_va": "0x1413614f0",
+          "reg_sites": [
+            "0x140bcd2f6"
+          ],
+          "type": "method"
+        },
+        "strength": {
+          "name_va": "0x1413615c0",
+          "reg_sites": [
+            "0x140bcd3d5"
+          ],
+          "type": "method"
+        },
+        "leftOffset": {
+          "name_va": "0x1413615f0",
+          "reg_sites": [
+            "0x140bcd45a"
+          ],
+          "type": "method"
+        },
+        "position": {
+          "name_va": "0x1413615e0",
+          "reg_sites": [
+            "0x140bcd569",
+            "0x140bcdea3",
+            "0x140bce202"
+          ],
+          "type": "method"
+        },
+        "activity": {
+          "name_va": "0x1413615d0",
+          "reg_sites": [
+            "0x140bcd677"
+          ],
+          "type": "method"
+        },
+        "phonemes": {
+          "name_va": "0x1413615b0",
+          "reg_sites": [
+            "0x140bcd927"
+          ],
+          "type": "method"
+        },
+        "muted": {
+          "name_va": "0x1413615a8",
+          "reg_sites": [
+            "0x140bcda37"
+          ],
+          "type": "method"
+        },
+        "evenSyllableDuration": {
+          "name_va": "0x141361590",
+          "reg_sites": [
+            "0x140bcdb24"
+          ],
+          "type": "method"
+        },
+        "languageOverride": {
+          "name_va": "0x141361578",
+          "reg_sites": [
+            "0x140bcdc1d"
+          ],
+          "type": "method"
+        },
+        "phonesetOverride": {
+          "name_va": "0x141361678",
+          "reg_sites": [
+            "0x140bcdd16"
+          ],
+          "type": "method"
+        },
+        "positionSeconds": {
+          "name_va": "0x141361490",
+          "reg_sites": [
+            "0x140bcdf9e"
+          ],
+          "type": "method"
+        },
+        "bpm": {
+          "name_va": "0x141361488",
+          "reg_sites": [
+            "0x140bce08e"
+          ],
+          "type": "method"
+        },
+        "positionBlick": {
+          "name_va": "0x1413614d0",
+          "reg_sites": [
+            "0x140bce2fa"
+          ],
+          "type": "method"
+        },
+        "numerator": {
+          "name_va": "0x1413614c0",
+          "reg_sites": [
+            "0x140bce3e6"
+          ],
+          "type": "method"
+        },
+        "denominator": {
+          "name_va": "0x1413614b0",
+          "reg_sites": [
+            "0x140bce4d2"
+          ],
+          "type": "method"
+        }
+      }
+    },
+    "SV": {
+      "helper": "0x140eee270",
+      "member_count": 41,
+      "members": {
+        "create": {
+          "name_va": "0x141361b6c",
+          "reg_sites": [
+            "0x140bcf164"
+          ],
+          "type": "method"
+        },
+        "finish": {
+          "name_va": "0x141361b64",
+          "reg_sites": [
+            "0x140bcf1db"
+          ],
+          "type": "method"
+        },
+        "getProject": {
+          "name_va": "0x141361b58",
+          "reg_sites": [
+            "0x140bcf252"
+          ],
+          "type": "method"
+        },
+        "getMainEditor": {
+          "name_va": "0x141361b48",
+          "reg_sites": [
+            "0x140bcf2c9"
+          ],
+          "type": "method"
+        },
+        "getArrangement": {
+          "name_va": "0x141361b38",
+          "reg_sites": [
+            "0x140bcf340"
+          ],
+          "type": "method"
+        },
+        "getPlayback": {
+          "name_va": "0x141361b28",
+          "reg_sites": [
+            "0x140bcf3b7"
+          ],
+          "type": "method"
+        },
+        "setTimeout": {
+          "name_va": "0x141361b18",
+          "reg_sites": [
+            "0x140bcf42e"
+          ],
+          "type": "method"
+        },
+        "getHostInfo": {
+          "name_va": "0x141361c28",
+          "reg_sites": [
+            "0x140bcf4a5"
+          ],
+          "type": "method"
+        },
+        "getHostClipboard": {
+          "name_va": "0x141361c10",
+          "reg_sites": [
+            "0x140bcf51c"
+          ],
+          "type": "method"
+        },
+        "setHostClipboard": {
+          "name_va": "0x141361bf8",
+          "reg_sites": [
+            "0x140bcf593"
+          ],
+          "type": "method"
+        },
+        "getPhonemesForGroup": {
+          "name_va": "0x141361be0",
+          "reg_sites": [
+            "0x140bcf60a"
+          ],
+          "type": "method"
+        },
+        "getComputedAttributesForGroup": {
+          "name_va": "0x141361bc0",
+          "reg_sites": [
+            "0x140bcf681"
+          ],
+          "type": "method"
+        },
+        "getComputedPitchForGroup": {
+          "name_va": "0x141361ba0",
+          "reg_sites": [
+            "0x140bcf6f8"
+          ],
+          "type": "method"
+        },
+        "showMessageBoxAsync": {
+          "name_va": "0x141361b88",
+          "reg_sites": [
+            "0x140bcf76f"
+          ],
+          "type": "method"
+        },
+        "showMessageBox": {
+          "name_va": "0x141361b78",
+          "reg_sites": [
+            "0x140bcf7f3"
+          ],
+          "type": "method"
+        },
+        "showOkCancelBoxAsync": {
+          "name_va": "0x1413619b8",
+          "reg_sites": [
+            "0x140bcf86a"
+          ],
+          "type": "method"
+        },
+        "showOkCancelBox": {
+          "name_va": "0x1413619a8",
+          "reg_sites": [
+            "0x140bcf8ee"
+          ],
+          "type": "method"
+        },
+        "showYesNoCancelBoxAsync": {
+          "name_va": "0x141361990",
+          "reg_sites": [
+            "0x140bcf965"
+          ],
+          "type": "method"
+        },
+        "showYesNoCancelBox": {
+          "name_va": "0x141361978",
+          "reg_sites": [
+            "0x140bcf9e9"
+          ],
+          "type": "method"
+        },
+        "showInputBoxAsync": {
+          "name_va": "0x141361960",
+          "reg_sites": [
+            "0x140bcfa60"
+          ],
+          "type": "method"
+        },
+        "showInputBox": {
+          "name_va": "0x141361950",
+          "reg_sites": [
+            "0x140bcfae4"
+          ],
+          "type": "method"
+        },
+        "showCustomDialogAsync": {
+          "name_va": "0x141361938",
+          "reg_sites": [
+            "0x140bcfb5b"
+          ],
+          "type": "method"
+        },
+        "showCustomDialog": {
+          "name_va": "0x141361920",
+          "reg_sites": [
+            "0x140bcfbdf"
+          ],
+          "type": "method"
+        },
+        "QUARTER": {
+          "name_va": "0x141361a38",
+          "reg_sites": [
+            "0x140bcfc4a"
+          ],
+          "type": "method"
+        },
+        "blick2Quarter": {
+          "name_va": "0x141361a20",
+          "reg_sites": [
+            "0x140bcfdc3"
+          ],
+          "type": "method"
+        },
+        "quarter2Blick": {
+          "name_va": "0x141361a10",
+          "reg_sites": [
+            "0x140bcfe3a"
+          ],
+          "type": "method"
+        },
+        "blick2Seconds": {
+          "name_va": "0x141361a00",
+          "reg_sites": [
+            "0x140bcfeb1"
+          ],
+          "type": "method"
+        },
+        "seconds2Blick": {
+          "name_va": "0x1413619f0",
+          "reg_sites": [
+            "0x140bcff28"
+          ],
+          "type": "method"
+        },
+        "blickRoundDiv": {
+          "name_va": "0x1413619e0",
+          "reg_sites": [
+            "0x140bcff9f"
+          ],
+          "type": "method"
+        },
+        "blickRoundTo": {
+          "name_va": "0x1413619d0",
+          "reg_sites": [
+            "0x140bd0016"
+          ],
+          "type": "method"
+        },
+        "freq2Pitch": {
+          "name_va": "0x141361aa8",
+          "reg_sites": [
+            "0x140bd008d"
+          ],
+          "type": "method"
+        },
+        "pitch2Freq": {
+          "name_va": "0x141361a98",
+          "reg_sites": [
+            "0x140bd0104"
+          ],
+          "type": "method"
+        },
+        "blackKey": {
+          "name_va": "0x141361a88",
+          "reg_sites": [
+            "0x140bd017b"
+          ],
+          "type": "method"
+        },
+        "scaleTypes": {
+          "name_va": "0x141361a78",
+          "reg_sites": [
+            "0x140bd01f2"
+          ],
+          "type": "method"
+        },
+        "scaleNotes": {
+          "name_va": "0x141361a68",
+          "reg_sites": [
+            "0x140bd0269"
+          ],
+          "type": "method"
+        },
+        "print": {
+          "name_va": "0x141361a5c",
+          "reg_sites": [
+            "0x140bd02e0"
+          ],
+          "type": "method"
+        },
+        "refreshSidePanel": {
+          "name_va": "0x141361a48",
+          "reg_sites": [
+            "0x140bd0357"
+          ],
+          "type": "method"
+        },
+        "_tmp_func": {
+          "name_va": "0x1413632c0",
+          "reg_sites": [
+            "0x140bd0606",
+            "0x140bd06ba"
+          ],
+          "type": "method"
+        },
+        "__interrupt__": {
+          "name_va": "0x141361828",
+          "reg_sites": [
+            "0x140bd1254"
+          ],
+          "type": "method"
+        },
+        "Scripts": {
+          "name_va": "0x1413640b0",
+          "reg_sites": [
+            "0x140bd1dbf"
+          ],
+          "type": "method"
+        },
+        "unknown": {
+          "name_va": "0x141363ff0",
+          "reg_sites": [
+            "0x140bd27c5",
+            "0x140bd2dbd"
+          ],
+          "type": "method"
+        }
+      }
+    },
+    "NoteGroupReference": {
+      "member_count": 17,
+      "members": {
+        "getVoice": {
+          "type": "method/property"
+        },
+        "setVoice": {
+          "type": "method/property"
+        },
+        "getTarget": {
+          "type": "method/property"
+        },
+        "setTarget": {
+          "type": "method/property"
+        },
+        "isMain": {
+          "type": "method/property"
+        },
+        "isInstrumental": {
+          "type": "method/property"
+        },
+        "getTimeOffset": {
+          "type": "method/property"
+        },
+        "setTimeOffset": {
+          "type": "method/property"
+        },
+        "getPitchOffset": {
+          "type": "method/property"
+        },
+        "setPitchOffset": {
+          "type": "method/property"
+        },
+        "getDuration": {
+          "type": "method/property"
+        },
+        "getOnset": {
+          "type": "method/property"
+        },
+        "getEnd": {
+          "type": "method/property"
+        },
+        "isMuted": {
+          "type": "method/property"
+        },
+        "setMuted": {
+          "type": "method/property"
+        },
+        "getIndexInParent": {
+          "type": "method/property"
+        },
+        "clone": {
+          "type": "method/property"
+        }
+      }
+    },
+    "PlaybackControl": {
+      "member_count": 7,
+      "members": {
+        "play": {
+          "type": "method/property"
+        },
+        "pause": {
+          "type": "method/property"
+        },
+        "stop": {
+          "type": "method/property"
+        },
+        "seek": {
+          "type": "method/property"
+        },
+        "loop": {
+          "type": "method/property"
+        },
+        "getStatus": {
+          "type": "method/property"
+        },
+        "getPlayhead": {
+          "type": "method/property"
+        }
+      }
+    },
+    "RetakeList": {
+      "member_count": 4,
+      "members": {
+        "getNumTakes": {
+          "type": "method/property"
+        },
+        "generateTake": {
+          "type": "method/property"
+        },
+        "setActiveTake": {
+          "type": "method/property"
+        },
+        "deleteTake": {
+          "type": "method/property"
+        }
+      }
+    },
+    "VoiceInfo": {
+      "member_count": 5,
+      "members": {
+        "singers": {
+          "type": "method/property"
+        },
+        "spacing": {
+          "type": "method/property"
+        },
+        "vocalModeParams": {
+          "type": "method/property"
+        },
+        "languageOverride": {
+          "type": "method/property"
+        },
+        "phonesetOverride": {
+          "type": "method/property"
+        }
+      }
+    },
+    "Group": {
+      "member_count": 5,
+      "members": {
+        "getUUID": {
+          "type": "method/property"
+        },
+        "getName": {
+          "type": "method/property"
+        },
+        "setName": {
+          "type": "method/property"
+        },
+        "getNumNotes": {
+          "type": "method/property"
+        },
+        "getNote": {
+          "type": "method/property"
+        }
+      }
+    },
+    "WidgetValue": {
+      "member_count": 4,
+      "members": {
+        "expValueX": {
+          "type": "method/property"
+        },
+        "expValueY": {
+          "type": "method/property"
+        },
+        "strength": {
+          "type": "method/property"
+        },
+        "leftOffset": {
+          "type": "method/property"
+        }
+      }
+    }
+  },
+  "internal_subsystems": {
+    "Audio2Score": {
+      "rtti": "Audio2ScoreAnalysisTask @ 0x1418c7e00",
+      "capabilities": [
+        {
+          "name": "audioTranscriptionOnsetSensitivity",
+          "type": "float",
+          "desc": "起音切分灵敏度"
+        },
+        {
+          "name": "audioTranscriptionLanguage",
+          "type": "enum",
+          "desc": "语种识别 (Chinese/Japanese/English)"
+        },
+        {
+          "name": "audioTranscriptionTransferPitch",
+          "type": "boolean",
+          "desc": "原始音频音高曲线提取"
+        },
+        {
+          "name": "audioTranscriptionEnableLyrics",
+          "type": "boolean",
+          "desc": "ASR歌词转写填词"
+        },
+        {
+          "name": "audioTranscriptionPitchCorrection",
+          "type": "boolean",
+          "desc": "音高半音校准"
+        }
+      ]
+    },
+    "ProjectStreamingMixer": {
+      "rtti": "ProjectStreamingMixer @ 0x1418d7334",
+      "capabilities": [
+        {
+          "name": "exportMixDown",
+          "type": "boolean",
+          "desc": "立体声混缩母带导出"
+        },
+        {
+          "name": "sampleRate",
+          "type": "enum",
+          "desc": "采样率 (44100/48000/96000/192000)"
+        },
+        {
+          "name": "bitDepth",
+          "type": "enum",
+          "desc": "位深 (16/24/32bit)"
+        },
+        {
+          "name": "aspirationFormat",
+          "type": "string",
+          "desc": "气音独立分轨格式"
+        },
+        {
+          "name": "exportPitch",
+          "type": "boolean",
+          "desc": "伴随导出音高数据"
+        },
+        {
+          "name": "bypassEffects",
+          "type": "boolean",
+          "desc": "Bypass效果器干声导出"
+        },
+        {
+          "name": "bypassGain",
+          "type": "boolean",
+          "desc": "Bypass推子"
+        },
+        {
+          "name": "bypassPan",
+          "type": "boolean",
+          "desc": "Bypass声像"
+        },
+        {
+          "name": "blickAbsoluteBegin",
+          "type": "int64",
+          "desc": "导出起始选区 (Blick)"
+        },
+        {
+          "name": "blickAbsoluteEnd",
+          "type": "int64",
+          "desc": "导出终止选区 (Blick)"
+        }
+      ]
+    },
+    "DatabaseManager": {
+      "rtti": "DatabaseManager @ 0x1418c91b9",
+      "capabilities": [
+        {
+          "name": "getDatabases",
+          "desc": "内存已装载 VoiceDatabase 数组"
+        },
+        {
+          "name": "setVoiceDatabase",
+          "desc": "音轨声库模型热切"
+        },
+        {
+          "name": "voicePresetName",
+          "desc": "音色预设加载与存储"
+        }
+      ]
+    },
+    "FormatConverters": {
+      "supported_formats": [
+        {
+          "ext": ".mid / .midi",
+          "format": "Standard MIDI",
+          "desc": "标准MIDI多轨双向转换"
+        },
+        {
+          "ext": ".musicxml / .xml",
+          "format": "MusicXML",
+          "desc": "标准乐谱XML导入"
+        },
+        {
+          "ext": ".vsqx",
+          "format": "VOCALOID 3/4",
+          "desc": "VOCALOID工程导入"
+        },
+        {
+          "ext": ".ust",
+          "format": "UTAU",
+          "desc": "UTAU工程导入"
+        },
+        {
+          "ext": ".ccs",
+          "format": "CeVIO",
+          "desc": "CeVIO工程导入"
+        },
+        {
+          "ext": ".s5p",
+          "format": "Synthesizer V R1",
+          "desc": "一代旧工程导入"
+        }
+      ]
+    },
+    "DictionaryManager": {
+      "rtti": "DictionaryPanel @ 0x1413890f0",
+      "capabilities": [
+        {
+          "name": "dicts",
+          "desc": "字音词典动态挂载"
+        },
+        {
+          "name": "usingPhonemeTimings",
+          "desc": "音素开始与持续时长微调"
+        },
+        {
+          "name": "usingPhonemePosition",
+          "desc": "音素相对音符头偏移"
+        },
+        {
+          "name": "usingPhonemeActivity",
+          "desc": "音素强度与清晰度权重"
+        }
+      ]
+    },
+    "AutoTempo": {
+      "symbol": "autoTempoDetection @ 0x14134a768",
+      "capabilities": [
+        {
+          "name": "autoTempoDetection",
+          "desc": "伴奏瞬态打击点自动测速与生成BPM标记"
+        }
+      ]
+    }
+  },
+  "command_bus_actions": {},
+  "parameter_definitions": {
+    "automation_curves": [
+      {
+        "id": "pitchDelta",
+        "unit": "cents",
+        "range": "[-1200, 1200]",
+        "desc": "音高微调偏差"
+      },
+      {
+        "id": "vibratoEnv",
+        "unit": "scalar",
+        "range": "[0.0, 2.0]",
+        "desc": "颤音包络深度"
+      },
+      {
+        "id": "loudness",
+        "unit": "dB",
+        "range": "[-48.0, 12.0]",
+        "desc": "响度"
+      },
+      {
+        "id": "tension",
+        "unit": "scalar",
+        "range": "[-1.0, 1.0]",
+        "desc": "发音张力/收紧度"
+      },
+      {
+        "id": "breathiness",
+        "unit": "scalar",
+        "range": "[-1.0, 1.0]",
+        "desc": "气声分量"
+      },
+      {
+        "id": "voicing",
+        "unit": "scalar",
+        "range": "[0.0, 1.0]",
+        "desc": "清浊音比例 (发声度)"
+      },
+      {
+        "id": "gender",
+        "unit": "scalar",
+        "range": "[-1.0, 1.0]",
+        "desc": "性别参数 (共振峰偏移)"
+      },
+      {
+        "id": "toneShift",
+        "unit": "semitones",
+        "range": "[-12.0, 12.0]",
+        "desc": "音色基频移调"
+      },
+      {
+        "id": "mouthOpening",
+        "unit": "scalar",
+        "range": "[-1.0, 1.0]",
+        "desc": "张嘴度 (元音共鸣开阔度)"
+      }
+    ],
+    "scale_types": [
+      "major",
+      "natural_minor",
+      "harmonic_minor",
+      "melodic_minor",
+      "dorian",
+      "phrygian",
+      "lydian",
+      "mixolydian",
+      "locrian"
+    ],
+    "fx_modules": [
+      "room (空间声像模拟)",
+      "postRoomEq / eq (均衡器)",
+      "compressor (动态压缩器)",
+      "reverb (算法混响)"
+    ]
+  }
+}

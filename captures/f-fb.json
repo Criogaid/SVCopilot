@@ -1,0 +1,56 @@
+{
+ "finish_body": {
+  "func_va": "0x140b82010",
+  "insn_count": 9,
+  "calls": [],
+  "call_target_counts": {},
+  "leas": [],
+  "insns": [
+   {
+    "va": "0x140b82010",
+    "bytes": "4c8b4178",
+    "text": "mov r8, qword ptr [rcx + 0x78]"
+   },
+   {
+    "va": "0x140b82014",
+    "bytes": "c6819000000001",
+    "text": "mov byte ptr [rcx + 0x90], 1"
+   },
+   {
+    "va": "0x140b8201b",
+    "bytes": "4d85c0",
+    "text": "test r8, r8"
+   },
+   {
+    "va": "0x140b8201e",
+    "bytes": "740d",
+    "text": "je 0x140b8202d"
+   },
+   {
+    "va": "0x140b82020",
+    "bytes": "498b00",
+    "text": "mov rax, qword ptr [r8]"
+   },
+   {
+    "va": "0x140b82023",
+    "bytes": "488bd1",
+    "text": "mov rdx, rcx"
+   },
+   {
+    "va": "0x140b82026",
+    "bytes": "498bc8",
+    "text": "mov rcx, r8"
+   },
+   {
+    "va": "0x140b82029",
+    "bytes": "48ff6008",
+    "text": "jmp qword ptr [rax + 8]"
+   },
+   {
+    "va": "0x140b8202d",
+    "bytes": "c3",
+    "text": "ret"
+   }
+  ]
+ }
+}

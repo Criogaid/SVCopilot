@@ -1,0 +1,161 @@
+{
+ "track_getGroupRef": {
+  "func_va": "0x140c0dac0",
+  "insn_count": 30,
+  "calls": [],
+  "call_target_counts": {},
+  "leas": [],
+  "insns": [
+   {
+    "va": "0x140c0dac0",
+    "bytes": "48895c2408",
+    "text": "mov qword ptr [rsp + 8], rbx"
+   },
+   {
+    "va": "0x140c0dac5",
+    "bytes": "4889742410",
+    "text": "mov qword ptr [rsp + 0x10], rsi"
+   },
+   {
+    "va": "0x140c0daca",
+    "bytes": "57",
+    "text": "push rdi"
+   },
+   {
+    "va": "0x140c0dacb",
+    "bytes": "4883ec20",
+    "text": "sub rsp, 0x20"
+   },
+   {
+    "va": "0x140c0dacf",
+    "bytes": "488bf9",
+    "text": "mov rdi, rcx"
+   },
+   {
+    "va": "0x140c0dad2",
+    "bytes": "4881c128040000",
+    "text": "add rcx, 0x428"
+   },
+   {
+    "va": "0x140c0dad9",
+    "bytes": "488b01",
+    "text": "mov rax, qword ptr [rcx]"
+   },
+   {
+    "va": "0x140c0dadc",
+    "bytes": "ff5018",
+    "text": "call qword ptr [rax + 0x18]"
+   },
+   {
+    "va": "0x140c0dadf",
+    "bytes": "488bb708060000",
+    "text": "mov rsi, qword ptr [rdi + 0x608]"
+   },
+   {
+    "va": "0x140c0dae6",
+    "bytes": "488bd8",
+    "text": "mov rbx, rax"
+   },
+   {
+    "va": "0x140c0dae9",
+    "bytes": "48638714060000",
+    "text": "movsxd rax, dword ptr [rdi + 0x614]"
+   },
+   {
+    "va": "0x140c0daf0",
+    "bytes": "488d3cc6",
+    "text": "lea rdi, [rsi + rax*8]"
+   },
+   {
+    "va": "0x140c0daf4",
+    "bytes": "483bf7",
+    "text": "cmp rsi, rdi"
+   },
+   {
+    "va": "0x140c0daf7",
+    "bytes": "7424",
+    "text": "je 0x140c0db1d"
+   },
+   {
+    "va": "0x140c0daf9",
+    "bytes": "0f1f8000000000",
+    "text": "nop dword ptr [rax]"
+   },
+   {
+    "va": "0x140c0db00",
+    "bytes": "488b0e",
+    "text": "mov rcx, qword ptr [rsi]"
+   },
+   {
+    "va": "0x140c0db03",
+    "bytes": "4883c138",
+    "text": "add rcx, 0x38"
+   },
+   {
+    "va": "0x140c0db07",
+    "bytes": "488b01",
+    "text": "mov rax, qword ptr [rcx]"
+   },
+   {
+    "va": "0x140c0db0a",
+    "bytes": "ff5018",
+    "text": "call qword ptr [rax + 0x18]"
+   },
+   {
+    "va": "0x140c0db0d",
+    "bytes": "483bd8",
+    "text": "cmp rbx, rax"
+   },
+   {
+    "va": "0x140c0db10",
+    "bytes": "480f4cd8",
+    "text": "cmovl rbx, rax"
+   },
+   {
+    "va": "0x140c0db14",
+    "bytes": "4883c608",
+    "text": "add rsi, 8"
+   },
+   {
+    "va": "0x140c0db18",
+    "bytes": "483bf7",
+    "text": "cmp rsi, rdi"
+   },
+   {
+    "va": "0x140c0db1b",
+    "bytes": "75e3",
+    "text": "jne 0x140c0db00"
+   },
+   {
+    "va": "0x140c0db1d",
+    "bytes": "488b742438",
+    "text": "mov rsi, qword ptr [rsp + 0x38]"
+   },
+   {
+    "va": "0x140c0db22",
+    "bytes": "488bc3",
+    "text": "mov rax, rbx"
+   },
+   {
+    "va": "0x140c0db25",
+    "bytes": "488b5c2430",
+    "text": "mov rbx, qword ptr [rsp + 0x30]"
+   },
+   {
+    "va": "0x140c0db2a",
+    "bytes": "4883c420",
+    "text": "add rsp, 0x20"
+   },
+   {
+    "va": "0x140c0db2e",
+    "bytes": "5f",
+    "text": "pop rdi"
+   },
+   {
+    "va": "0x140c0db2f",
+    "bytes": "c3",
+    "text": "ret"
+   }
+  ]
+ }
+}

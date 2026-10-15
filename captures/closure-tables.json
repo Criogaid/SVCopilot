@@ -1,0 +1,5909 @@
+{
+ "MainEditorView": {
+  "getSelection": {
+   "class": "MainEditorView",
+   "name": "getSelection",
+   "reg_site": "0x140b97363",
+   "name_va": "0x1413627e0",
+   "closure_table": "0x14159c260",
+   "table_store_site": "0x140b9731b",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b91780",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b917a0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b917c0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b917f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b91810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b91800",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getCurrentTrack": {
+   "class": "MainEditorView",
+   "name": "getCurrentTrack",
+   "reg_site": "0x140b973da",
+   "name_va": "0x1413627d0",
+   "closure_table": "0x14159c1f0",
+   "table_store_site": "0x140b97392",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b91830",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b91850",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b91870",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b918a0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b918c0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b918b0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getCurrentGroup": {
+   "class": "MainEditorView",
+   "name": "getCurrentGroup",
+   "reg_site": "0x140b97451",
+   "name_va": "0x1413627c0",
+   "closure_table": "0x14159b338",
+   "table_store_site": "0x140b97409",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b918e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b91900",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b91920",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b91950",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b91970",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b91960",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getNavigation": {
+   "class": "MainEditorView",
+   "name": "getNavigation",
+   "reg_site": "0x140b974c8",
+   "name_va": "0x1413627b0",
+   "closure_table": "0x14159aac0",
+   "table_store_site": "0x140b97480",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b91990",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b919b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b919d0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b91a00",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b91a20",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b91a10",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "setCurrentTrack": {
+   "class": "MainEditorView",
+   "name": "setCurrentTrack",
+   "reg_site": "0x140b9753f",
+   "name_va": "0x1413627a0",
+   "closure_table": "0x14159bb60",
+   "table_store_site": "0x140b974f7",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b91a40",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b91a60",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b91a80",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b91ab0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b91ad0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b91ac0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "setCurrentGroup": {
+   "class": "MainEditorView",
+   "name": "setCurrentGroup",
+   "reg_site": "0x140b975b6",
+   "name_va": "0x141362790",
+   "closure_table": "0x14159a650",
+   "table_store_site": "0x140b9756e",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b91af0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b91b10",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b91b30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b91b60",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b91b80",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b91b70",
+     "kind": "text_ptr"
+    }
+   ],
+   "thunk_disasm": [
+    "lea rax, [rip + 0xa08b59]",
+    "mov qword ptr [rdx], rax",
+    "mov rax, qword ptr [rcx + 8]",
+    "mov qword ptr [rdx + 8], rax",
+    "mov rax, rdx",
+    "ret"
+   ]
+  },
+  "setValueCenter": {
+   "class": "MainEditorView",
+   "name": "setValueCenter",
+   "reg_site": "0x140b9763b",
+   "name_va": "0x141598b68",
+   "closure_table": "0x14159a650",
+   "table_store_site": "0x140b9756e",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b91af0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b91b10",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b91b30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b91b60",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b91b80",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b91b70",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "CoordinateSystem": {
+   "class": "MainEditorView",
+   "name": "CoordinateSystem",
+   "reg_site": "0x140b9775e",
+   "name_va": "0x1415988a8",
+   "closure_table": "0x1415c0cc0",
+   "table_store_site": "0x140b9774a",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407880e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd480",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "setTimeScale": {
+   "class": "MainEditorView",
+   "name": "setTimeScale",
+   "reg_site": "0x140b9789b",
+   "name_va": "0x141598b30",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b977de",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "setTimeRight": {
+   "class": "MainEditorView",
+   "name": "setTimeRight",
+   "reg_site": "0x140b97afb",
+   "name_va": "0x141598b40",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b97a3e",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "setTimeLeft": {
+   "class": "MainEditorView",
+   "name": "setTimeLeft",
+   "reg_site": "0x140b97d5b",
+   "name_va": "0x141598b50",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b97c9e",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "snap": {
+   "class": "MainEditorView",
+   "name": "snap",
+   "reg_site": "0x140b97fb5",
+   "name_va": "0x141598b5c",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b97efe",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "v2y": {
+   "class": "MainEditorView",
+   "name": "v2y",
+   "reg_site": "0x140b98205",
+   "name_va": "0x1415988bc",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b98158",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "t2x": {
+   "class": "MainEditorView",
+   "name": "t2x",
+   "reg_site": "0x140b98485",
+   "name_va": "0x1415988c0",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b983df",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "y2v": {
+   "class": "MainEditorView",
+   "name": "y2v",
+   "reg_site": "0x140b986d5",
+   "name_va": "0x1415988c4",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b98628",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "x2t": {
+   "class": "MainEditorView",
+   "name": "x2t",
+   "reg_site": "0x140b98965",
+   "name_va": "0x1415988c8",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b988be",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "getValuePxPerUnit": {
+   "class": "MainEditorView",
+   "name": "getValuePxPerUnit",
+   "reg_site": "0x140b98bb3",
+   "name_va": "0x141598860",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b98b08",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "getTimePxPerUnit": {
+   "class": "MainEditorView",
+   "name": "getTimePxPerUnit",
+   "reg_site": "0x140b98de3",
+   "name_va": "0x141598878",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b98d38",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "getValueViewRange": {
+   "class": "MainEditorView",
+   "name": "getValueViewRange",
+   "reg_site": "0x140b99015",
+   "name_va": "0x141598890",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b98f68",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "getTimeViewRange": {
+   "class": "MainEditorView",
+   "name": "getTimeViewRange",
+   "reg_site": "0x140b992d5",
+   "name_va": "0x141598848"
+  },
+  "clearPitchControls": {
+   "class": "MainEditorView",
+   "name": "clearPitchControls",
+   "reg_site": "0x140b99c03",
+   "name_va": "0x1415989e0"
+  },
+  "TrackInnerSelectionState": {
+   "class": "MainEditorView",
+   "name": "TrackInnerSelectionState",
+   "reg_site": "0x140b99d0b",
+   "name_va": "0x1415988e8",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b99c3a",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "unselectPitchControls": {
+   "class": "MainEditorView",
+   "name": "unselectPitchControls",
+   "reg_site": "0x140b99e3b",
+   "name_va": "0x1415989f8",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b99d8b",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "selectPitchControls": {
+   "class": "MainEditorView",
+   "name": "selectPitchControls",
+   "reg_site": "0x140b9a1ab",
+   "name_va": "0x141598a10",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b9a0f1",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "getSelectedPitchControls": {
+   "class": "MainEditorView",
+   "name": "getSelectedPitchControls",
+   "reg_site": "0x140b9a52d",
+   "name_va": "0x141598a28"
+  },
+  "hasSelectedPitchControls": {
+   "class": "MainEditorView",
+   "name": "hasSelectedPitchControls",
+   "reg_site": "0x140b9a893",
+   "name_va": "0x141598988",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b9a7d5",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "unselectPoints": {
+   "class": "MainEditorView",
+   "name": "unselectPoints",
+   "reg_site": "0x140b9aae4",
+   "name_va": "0x1415989a8",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b9aa1f",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "selectPoints": {
+   "class": "MainEditorView",
+   "name": "selectPoints",
+   "reg_site": "0x140b9aeb4",
+   "name_va": "0x1415989b8",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b9ade0",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "getSelectedPoints": {
+   "class": "MainEditorView",
+   "name": "getSelectedPoints",
+   "reg_site": "0x140b9b285",
+   "name_va": "0x1415989c8",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140b9b1b0",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  }
+ },
+ "TrackMixer": {
+  "TrackMixer": {
+   "class": "TrackMixer",
+   "name": "TrackMixer",
+   "reg_site": "0x140ba7e1c",
+   "name_va": "0x141362460",
+   "closure_table": "0x1415c3a50",
+   "table_store_site": "0x140ba7e0d",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1000000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd9c0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd9d0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd9e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fda00",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "type": {
+   "class": "TrackMixer",
+   "name": "type",
+   "reg_site": "0x140ba7e5a",
+   "name_va": "0x141362458",
+   "closure_table": "0x1415c3a50",
+   "table_store_site": "0x140ba7e0d",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1000000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd9c0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd9d0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd9e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fda00",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getGainDecibel": {
+   "class": "TrackMixer",
+   "name": "getGainDecibel",
+   "reg_site": "0x140ba7f65",
+   "name_va": "0x141362448"
+  },
+  "getPan": {
+   "class": "TrackMixer",
+   "name": "getPan",
+   "reg_site": "0x140ba7fdc",
+   "name_va": "0x14136243c",
+   "closure_table": "0x14159b700",
+   "table_store_site": "0x140ba7f94",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8e760",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8e780",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8e7a0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8e7d0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8e7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8e7e0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getFxParams": {
+   "class": "TrackMixer",
+   "name": "getFxParams",
+   "reg_site": "0x140ba8053",
+   "name_va": "0x141362430",
+   "closure_table": "0x141599090",
+   "table_store_site": "0x140ba800b",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8e810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8e830",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8e850",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8e880",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8e8a0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8e890",
+     "kind": "text_ptr"
+    }
+   ],
+   "thunk_disasm": [
+    "lea rax, [rip + 0xa0a879]",
+    "mov qword ptr [rdx], rax",
+    "mov rax, qword ptr [rcx + 8]",
+    "mov qword ptr [rdx + 8], rax",
+    "mov rax, rdx",
+    "ret"
+   ]
+  },
+  "isMuted": {
+   "class": "TrackMixer",
+   "name": "isMuted",
+   "reg_site": "0x140ba80ca",
+   "name_va": "0x141362428",
+   "closure_table": "0x14159c298",
+   "table_store_site": "0x140ba8082",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8e8c0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8e8e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8e900",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8e930",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8e950",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8e940",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "isSolo": {
+   "class": "TrackMixer",
+   "name": "isSolo",
+   "reg_site": "0x140ba8141",
+   "name_va": "0x1413624b0"
+  },
+  "setGainDecibel": {
+   "class": "TrackMixer",
+   "name": "setGainDecibel",
+   "reg_site": "0x140ba81b8",
+   "name_va": "0x1413624a0"
+  },
+  "setPan": {
+   "class": "TrackMixer",
+   "name": "setPan",
+   "reg_site": "0x140ba822f",
+   "name_va": "0x141362494"
+  },
+  "setMuted": {
+   "class": "TrackMixer",
+   "name": "setMuted",
+   "reg_site": "0x140ba82a6",
+   "name_va": "0x141362488"
+  },
+  "setSolo": {
+   "class": "TrackMixer",
+   "name": "setSolo",
+   "reg_site": "0x140ba831d",
+   "name_va": "0x141362480"
+  },
+  "setFxParams": {
+   "class": "TrackMixer",
+   "name": "setFxParams",
+   "reg_site": "0x140ba8394",
+   "name_va": "0x141362470"
+  },
+  "getMixer": {
+   "class": "TrackMixer",
+   "name": "getMixer",
+   "reg_site": "0x140ba8423",
+   "name_va": "0x1415982b8",
+   "closure_table": "0x14159b5d8",
+   "table_store_site": "0x140ba834c",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8ece0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8ed00",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8ed20",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8ed50",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8ed70",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8ed60",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "Track": {
+   "class": "TrackMixer",
+   "name": "Track",
+   "reg_site": "0x140ba853c",
+   "name_va": "0x141597538",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140ba845a",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "removeGroupReference": {
+   "class": "TrackMixer",
+   "name": "removeGroupReference",
+   "reg_site": "0x140ba866e",
+   "name_va": "0x1415981e0",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140ba85bc",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "addGroupReference": {
+   "class": "TrackMixer",
+   "name": "addGroupReference",
+   "reg_site": "0x140ba890f",
+   "name_va": "0x1415982a0",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140ba885a",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "NoteGroupReference": {
+   "class": "TrackMixer",
+   "name": "NoteGroupReference",
+   "reg_site": "0x140ba8a27",
+   "name_va": "0x141597848",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140ba8957",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "getGroupReference": {
+   "class": "TrackMixer",
+   "name": "getGroupReference",
+   "reg_site": "0x140ba8f6b",
+   "name_va": "0x141598198",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140ba8ead",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "setBounced": {
+   "class": "TrackMixer",
+   "name": "setBounced",
+   "reg_site": "0x140ba924c",
+   "name_va": "0x1415981b0",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140ba9195",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "setDisplayColor": {
+   "class": "TrackMixer",
+   "name": "setDisplayColor",
+   "reg_site": "0x140ba94b7",
+   "name_va": "0x1415981c0",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140ba940a",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "setName": {
+   "class": "TrackMixer",
+   "name": "setName",
+   "reg_site": "0x140ba9727",
+   "name_va": "0x141598108",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140ba9678",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "getDuration": {
+   "class": "TrackMixer",
+   "name": "getDuration",
+   "reg_site": "0x140ba9953",
+   "name_va": "0x141597a28"
+  },
+  "getNumGroups": {
+   "class": "TrackMixer",
+   "name": "getNumGroups",
+   "reg_site": "0x140ba9b83",
+   "name_va": "0x1415981d0",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140ba9ada",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "isBounced": {
+   "class": "TrackMixer",
+   "name": "isBounced",
+   "reg_site": "0x140ba9db3",
+   "name_va": "0x141598168",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140ba9d09",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "getDisplayOrder": {
+   "class": "TrackMixer",
+   "name": "getDisplayOrder",
+   "reg_site": "0x140ba9fe3",
+   "name_va": "0x141598178",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140ba9f35",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "getDisplayColor": {
+   "class": "TrackMixer",
+   "name": "getDisplayColor",
+   "reg_site": "0x140baa236",
+   "name_va": "0x141598188",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140baa172",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "getName": {
+   "class": "TrackMixer",
+   "name": "getName",
+   "reg_site": "0x140baa4c3",
+   "name_va": "0x141597ec0",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140baa40d",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "clone": {
+   "class": "TrackMixer",
+   "name": "clone",
+   "reg_site": "0x140baa702",
+   "name_va": "0x141597974",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140baa65d",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "setVoice": {
+   "class": "TrackMixer",
+   "name": "setVoice",
+   "reg_site": "0x140bab571",
+   "name_va": "0x141598050",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140bab495",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "paramLoudness": {
+   "class": "TrackMixer",
+   "name": "paramLoudness",
+   "reg_site": "0x140bab797",
+   "name_va": "0x141598040",
+   "closure_table": "0x1418ae1d8",
+   "table_store_site": "0x140bab6b6",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x14132ef90",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x0",
+     "kind": "null"
+    },
+    {
+     "slot": 2,
+     "value": "0x67566e4456413f2e",
+     "kind": "other"
+    },
+    {
+     "slot": 3,
+     "value": "0x37737665624d4b6a",
+     "kind": "other"
+    },
+    {
+     "slot": 4,
+     "value": "0x4040",
+     "kind": "other"
+    },
+    {
+     "slot": 5,
+     "value": "0x14132ef90",
+     "kind": "other"
+    }
+   ]
+  },
+  "paramTension": {
+   "class": "TrackMixer",
+   "name": "paramTension",
+   "reg_site": "0x140bab91a",
+   "name_va": "0x1415980d0"
+  },
+  "paramBreathiness": {
+   "class": "TrackMixer",
+   "name": "paramBreathiness",
+   "reg_site": "0x140baba96",
+   "name_va": "0x1415980b8"
+  },
+  "paramGender": {
+   "class": "TrackMixer",
+   "name": "paramGender",
+   "reg_site": "0x140babc16",
+   "name_va": "0x1415980a8"
+  },
+  "paramToneShift": {
+   "class": "TrackMixer",
+   "name": "paramToneShift",
+   "reg_site": "0x140babd96",
+   "name_va": "0x141598098"
+  }
+ },
+ "PitchControlCurve": {
+  "clone": {
+   "class": "PitchControlCurve",
+   "name": "clone",
+   "reg_site": "0x140bb2bb3",
+   "name_va": "0x1413620b8",
+   "closure_table": "0x1415998c8",
+   "table_store_site": "0x140bb2b6b",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8c660",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8c680",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8c6a0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8c6d0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8c6f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8c6e0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getName": {
+   "class": "PitchControlCurve",
+   "name": "getName",
+   "reg_site": "0x140bb2c2a",
+   "name_va": "0x1413620b0",
+   "closure_table": "0x141599468",
+   "table_store_site": "0x140bb2be2",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8c710",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8c730",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8c750",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8c780",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8c7a0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8c790",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getUUID": {
+   "class": "PitchControlCurve",
+   "name": "getUUID",
+   "reg_site": "0x140bb2ca1",
+   "name_va": "0x1413620a8",
+   "closure_table": "0x141599c48",
+   "table_store_site": "0x140bb2c59",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8c7c0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8c7e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8c800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8c830",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8c850",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8c840",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getNote": {
+   "class": "PitchControlCurve",
+   "name": "getNote",
+   "reg_site": "0x140bb2d18",
+   "name_va": "0x1413620a0",
+   "closure_table": "0x141599228",
+   "table_store_site": "0x140bb2cd0",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8c870",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8c890",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8c8b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8c8e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8c900",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8c8f0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getNumNotes": {
+   "class": "PitchControlCurve",
+   "name": "getNumNotes",
+   "reg_site": "0x140bb2d8f",
+   "name_va": "0x141362090",
+   "closure_table": "0x14159b058",
+   "table_store_site": "0x140bb2d47",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8c920",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8c940",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8c960",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8c990",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8c9b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8c9a0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getParameter": {
+   "class": "PitchControlCurve",
+   "name": "getParameter",
+   "reg_site": "0x140bb2e06",
+   "name_va": "0x141362080",
+   "closure_table": "0x14159bf18",
+   "table_store_site": "0x140bb2dbe",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8c9d0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8c9f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8ca10",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8ca40",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8ca60",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8ca50",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getScale": {
+   "class": "PitchControlCurve",
+   "name": "getScale",
+   "reg_site": "0x140bb2e7d",
+   "name_va": "0x141362070",
+   "closure_table": "0x14159bc40",
+   "table_store_site": "0x140bb2e35",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8ca80",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8caa0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8cac0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8caf0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8cb10",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8cb00",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "setScale": {
+   "class": "PitchControlCurve",
+   "name": "setScale",
+   "reg_site": "0x140bb2ef4",
+   "name_va": "0x141362130",
+   "closure_table": "0x141599628",
+   "table_store_site": "0x140bb2eac",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8cb30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8cb50",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8cb70",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8cba0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8cbc0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8cbb0",
+     "kind": "text_ptr"
+    }
+   ],
+   "thunk_disasm": [
+    "lea rax, [rip + 0xa0caf1]",
+    "mov qword ptr [rdx], rax",
+    "mov rax, qword ptr [rcx + 8]",
+    "mov qword ptr [rdx + 8], rax",
+    "mov rax, rdx",
+    "ret"
+   ]
+  },
+  "setName": {
+   "class": "PitchControlCurve",
+   "name": "setName",
+   "reg_site": "0x140bb2f6b",
+   "name_va": "0x141362128",
+   "closure_table": "0x14159b108",
+   "table_store_site": "0x140bb2f23",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8cbe0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8cc00",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8cc20",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8cc50",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8cc70",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8cc60",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "addNote": {
+   "class": "PitchControlCurve",
+   "name": "addNote",
+   "reg_site": "0x140bb2fe2",
+   "name_va": "0x141362120",
+   "closure_table": "0x14159c0a0",
+   "table_store_site": "0x140bb2f9a",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8cc90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8ccb0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8ccd0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8cd00",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8cd20",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8cd10",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "removeNote": {
+   "class": "PitchControlCurve",
+   "name": "removeNote",
+   "reg_site": "0x140bb3059",
+   "name_va": "0x141362110",
+   "closure_table": "0x14159a7a0",
+   "table_store_site": "0x140bb3011",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8cd40",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8cd60",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8cd80",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8cdb0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8cdd0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8cdc0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getPitchControl": {
+   "class": "PitchControlCurve",
+   "name": "getPitchControl",
+   "reg_site": "0x140bb30d0",
+   "name_va": "0x141362100",
+   "closure_table": "0x14159aa18",
+   "table_store_site": "0x140bb3088",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8cdf0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8ce10",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8ce30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8ce60",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8ce80",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8ce70",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getNumPitchControls": {
+   "class": "PitchControlCurve",
+   "name": "getNumPitchControls",
+   "reg_site": "0x140bb3147",
+   "name_va": "0x1413620e8"
+  },
+  "addPitchControl": {
+   "class": "PitchControlCurve",
+   "name": "addPitchControl",
+   "reg_site": "0x140bb31be",
+   "name_va": "0x1413620d8"
+  },
+  "removePitchControl": {
+   "class": "PitchControlCurve",
+   "name": "removePitchControl",
+   "reg_site": "0x140bb3235",
+   "name_va": "0x1413620c0",
+   "closure_table": "0x141599708",
+   "table_store_site": "0x140bb31ed",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8d000",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8d020",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8d040",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8d070",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8d090",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8d080",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "setActiveTake": {
+   "class": "PitchControlCurve",
+   "name": "setActiveTake",
+   "reg_site": "0x140bb32b5",
+   "name_va": "0x141597e50",
+   "closure_table": "0x141599708",
+   "table_store_site": "0x140bb31ed",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8d000",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8d020",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8d040",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8d070",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8d090",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8d080",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "RetakeList": {
+   "class": "PitchControlCurve",
+   "name": "RetakeList",
+   "reg_site": "0x140bb33d6",
+   "name_va": "0x141597e80",
+   "closure_table": "0x1415c0cc0",
+   "table_store_site": "0x140bb33c2",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407880e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd480",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "deleteTake": {
+   "class": "PitchControlCurve",
+   "name": "deleteTake",
+   "reg_site": "0x140bb3505",
+   "name_va": "0x141597e60",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140bb3456",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "generateTake": {
+   "class": "PitchControlCurve",
+   "name": "generateTake",
+   "reg_site": "0x140bb375c",
+   "name_va": "0x141597e70",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140bb36a6",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "getNumTakes": {
+   "class": "PitchControlCurve",
+   "name": "getNumTakes",
+   "reg_site": "0x140bb39e3",
+   "name_va": "0x141597f98",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140bb392d",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "type": {
+   "class": "PitchControlCurve",
+   "name": "type",
+   "reg_site": "0x140bb3c5a",
+   "name_va": "0x141361f44"
+  },
+  "getValueAt": {
+   "class": "PitchControlCurve",
+   "name": "getValueAt",
+   "reg_site": "0x140bb3f65",
+   "name_va": "0x141597f58",
+   "closure_table": "0x14159be38",
+   "table_store_site": "0x140bb3e82",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8c5b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8c5d0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8c5f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8c620",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8c640",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8c630",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "PitchControlCurve": {
+   "class": "PitchControlCurve",
+   "name": "PitchControlCurve",
+   "reg_site": "0x140bb4090",
+   "name_va": "0x141597f40",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140bb3f9f",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "setPoints": {
+   "class": "PitchControlCurve",
+   "name": "setPoints",
+   "reg_site": "0x140bb41dc",
+   "name_va": "0x141597f30",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140bb4110",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "getPoints": {
+   "class": "PitchControlCurve",
+   "name": "getPoints",
+   "reg_site": "0x140bb47dd",
+   "name_va": "0x141597d60",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140bb4704",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "setPitch": {
+   "class": "PitchControlCurve",
+   "name": "setPitch",
+   "reg_site": "0x140bb4bfb",
+   "name_va": "0x141597cc8",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140bb4b3f",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "setPosition": {
+   "class": "PitchControlCurve",
+   "name": "setPosition",
+   "reg_site": "0x140bb4f3b",
+   "name_va": "0x141597d98",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140bb4e84",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "getPitch": {
+   "class": "PitchControlCurve",
+   "name": "getPitch",
+   "reg_site": "0x140bb5273",
+   "name_va": "0x1415979e0",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140bb51bd",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "getPosition": {
+   "class": "PitchControlCurve",
+   "name": "getPosition",
+   "reg_site": "0x140bb54a3",
+   "name_va": "0x141597da8",
+   "closure_table": "0x141597390",
+   "table_store_site": "0x140bb53fb",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1407613b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x14160cb00",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140761c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140bce860",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140713aa0",
+     "kind": "text_ptr"
+    }
+   ],
+   "form_b_impl": "0x140761330"
+  },
+  "isTemporary": {
+   "class": "PitchControlCurve",
+   "name": "isTemporary",
+   "reg_site": "0x140bb5ea3",
+   "name_va": "0x141597f00",
+   "closure_table": "0x141599858",
+   "table_store_site": "0x140bb5dce",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b8c2f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b8c310",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b8c330",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b8c360",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b8c380",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b8c370",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "PitchControlPoint": {
+   "class": "PitchControlCurve",
+   "name": "PitchControlPoint",
+   "reg_site": "0x140bb5fa5",
+   "name_va": "0x141597db8"
+  }
+ },
+ "ObjectFactory": {
+  "Note": {
+   "class": "ObjectFactory",
+   "name": "Note",
+   "reg_site": "0x140bca8dc",
+   "name_va": "0x14136181c"
+  },
+  "Automation": {
+   "class": "ObjectFactory",
+   "name": "Automation",
+   "reg_site": "0x140bca919",
+   "name_va": "0x141361810"
+  },
+  "__create__": {
+   "class": "ObjectFactory",
+   "name": "__create__",
+   "reg_site": "0x140bca979",
+   "name_va": "0x141361910"
+  },
+  "NoteGroup": {
+   "class": "ObjectFactory",
+   "name": "NoteGroup",
+   "reg_site": "0x140bcaaaf",
+   "name_va": "0x141361900",
+   "closure_table": "0x1418ad780",
+   "table_store_site": "0x140bcaa7b",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x0",
+     "kind": "null"
+    },
+    {
+     "slot": 1,
+     "value": "0x1418ad780",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0xff000000ffffffff",
+     "kind": "other"
+    },
+    {
+     "slot": 3,
+     "value": "0xffd3d3d3",
+     "kind": "other"
+    },
+    {
+     "slot": 4,
+     "value": "0x0",
+     "kind": "null"
+    },
+    {
+     "slot": 5,
+     "value": "0x0",
+     "kind": "null"
+    }
+   ]
+  },
+  "Group": {
+   "class": "ObjectFactory",
+   "name": "Group",
+   "reg_site": "0x140bcaad6",
+   "name_va": "0x1413618f4"
+  },
+  "NoteGroupReference": {
+   "class": "ObjectFactory",
+   "name": "NoteGroupReference",
+   "reg_site": "0x140bcab05",
+   "name_va": "0x1413618e0"
+  },
+  "VoiceInfo": {
+   "class": "ObjectFactory",
+   "name": "VoiceInfo",
+   "reg_site": "0x140bcac99",
+   "name_va": "0x1413618a0"
+  },
+  "TrackMixer": {
+   "class": "ObjectFactory",
+   "name": "TrackMixer",
+   "reg_site": "0x140bcacd6",
+   "name_va": "0x141361890"
+  },
+  "Track": {
+   "class": "ObjectFactory",
+   "name": "Track",
+   "reg_site": "0x140bcad13",
+   "name_va": "0x141361704"
+  },
+  "TimeAxis": {
+   "class": "ObjectFactory",
+   "name": "TimeAxis",
+   "reg_site": "0x140bcad50",
+   "name_va": "0x1413616f8"
+  },
+  "Project": {
+   "class": "ObjectFactory",
+   "name": "Project",
+   "reg_site": "0x140bcadb3",
+   "name_va": "0x1413616f0"
+  },
+  "PitchControlPoint": {
+   "class": "ObjectFactory",
+   "name": "PitchControlPoint",
+   "reg_site": "0x140bcadf4",
+   "name_va": "0x1413616d8"
+  },
+  "PitchControlCurve": {
+   "class": "ObjectFactory",
+   "name": "PitchControlCurve",
+   "reg_site": "0x140bcae76",
+   "name_va": "0x1413616c0"
+  },
+  "WidgetValue": {
+   "class": "ObjectFactory",
+   "name": "WidgetValue",
+   "reg_site": "0x140bcaeb4",
+   "name_va": "0x1413616b0"
+  },
+  "__interrupt__": {
+   "class": "ObjectFactory",
+   "name": "__interrupt__",
+   "reg_site": "0x140bcb1ad",
+   "name_va": "0x141361828"
+  },
+  "type": {
+   "class": "ObjectFactory",
+   "name": "type",
+   "reg_site": "0x140bcbcb9",
+   "name_va": "0x141361748",
+   "closure_table": "0x1415c3a50",
+   "table_store_site": "0x140bcbc6c",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1000000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd9c0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd9d0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd9e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fda00",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "root": {
+   "class": "ObjectFactory",
+   "name": "root",
+   "reg_site": "0x140bcbe38",
+   "name_va": "0x141361740",
+   "closure_table": "0x1418ad780",
+   "table_store_site": "0x140bcbdfc",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x0",
+     "kind": "null"
+    },
+    {
+     "slot": 1,
+     "value": "0x1418ad780",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0xff000000ffffffff",
+     "kind": "other"
+    },
+    {
+     "slot": 3,
+     "value": "0xffd3d3d3",
+     "kind": "other"
+    },
+    {
+     "slot": 4,
+     "value": "0x0",
+     "kind": "null"
+    },
+    {
+     "slot": 5,
+     "value": "0x0",
+     "kind": "null"
+    }
+   ]
+  },
+  "paramLoudness": {
+   "class": "ObjectFactory",
+   "name": "paramLoudness",
+   "reg_site": "0x140bcbff6",
+   "name_va": "0x141361668",
+   "closure_table": "0x1418ad770",
+   "table_store_site": "0x140bcbfb1",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x0",
+     "kind": "null"
+    },
+    {
+     "slot": 1,
+     "value": "0x1",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x0",
+     "kind": "null"
+    },
+    {
+     "slot": 3,
+     "value": "0x1418ad780",
+     "kind": "other"
+    },
+    {
+     "slot": 4,
+     "value": "0xff000000ffffffff",
+     "kind": "other"
+    },
+    {
+     "slot": 5,
+     "value": "0xffd3d3d3",
+     "kind": "other"
+    }
+   ]
+  },
+  "paramTension": {
+   "class": "ObjectFactory",
+   "name": "paramTension",
+   "reg_site": "0x140bcc0ee",
+   "name_va": "0x141361658"
+  },
+  "paramBreathiness": {
+   "class": "ObjectFactory",
+   "name": "paramBreathiness",
+   "reg_site": "0x140bcc1ac",
+   "name_va": "0x141361640",
+   "closure_table": "0x1415c1000",
+   "table_store_site": "0x140bcc167",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd820",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "paramGender": {
+   "class": "ObjectFactory",
+   "name": "paramGender",
+   "reg_site": "0x140bcc2b0",
+   "name_va": "0x141361630",
+   "closure_table": "0x1415c1000",
+   "table_store_site": "0x140bcc26b",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd820",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "paramToneShift": {
+   "class": "ObjectFactory",
+   "name": "paramToneShift",
+   "reg_site": "0x140bcc3b4",
+   "name_va": "0x141361620",
+   "closure_table": "0x1415c1000",
+   "table_store_site": "0x140bcc36f",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd820",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "consonantStrength": {
+   "class": "ObjectFactory",
+   "name": "consonantStrength",
+   "reg_site": "0x140bcc4b8",
+   "name_va": "0x141361608",
+   "closure_table": "0x1415c1000",
+   "table_store_site": "0x140bcc473",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd820",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "pronunciation": {
+   "class": "ObjectFactory",
+   "name": "pronunciation",
+   "reg_site": "0x140bcc5c7",
+   "name_va": "0x141361770",
+   "closure_table": "0x1415c38b0",
+   "table_store_site": "0x140bcc5a4",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x100000000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x0",
+     "kind": "null"
+    },
+    {
+     "slot": 2,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407880e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fdc20",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "vocalModeParams": {
+   "class": "ObjectFactory",
+   "name": "vocalModeParams",
+   "reg_site": "0x140bcca0b",
+   "name_va": "0x141361760",
+   "closure_table": "0x1415c38b0",
+   "table_store_site": "0x140bcc9c6",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x100000000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x0",
+     "kind": "null"
+    },
+    {
+     "slot": 2,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407880e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fdc20",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "singers": {
+   "class": "ObjectFactory",
+   "name": "singers",
+   "reg_site": "0x140bccaf6",
+   "name_va": "0x141361758",
+   "closure_table": "0x1415c0f80",
+   "table_store_site": "0x140bccab0",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd550",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd560",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd570",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd580",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "spacing": {
+   "class": "ObjectFactory",
+   "name": "spacing",
+   "reg_site": "0x140bccbf4",
+   "name_va": "0x141361750",
+   "closure_table": "0x1415c1000",
+   "table_store_site": "0x140bccba7",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd820",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "rTone": {
+   "class": "ObjectFactory",
+   "name": "rTone",
+   "reg_site": "0x140bccdae",
+   "name_va": "0x14136156c",
+   "closure_table": "0x1418ad770",
+   "table_store_site": "0x140bccd68",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x0",
+     "kind": "null"
+    },
+    {
+     "slot": 1,
+     "value": "0x1",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x0",
+     "kind": "null"
+    },
+    {
+     "slot": 3,
+     "value": "0x1418ad780",
+     "kind": "other"
+    },
+    {
+     "slot": 4,
+     "value": "0xff000000ffffffff",
+     "kind": "other"
+    },
+    {
+     "slot": 5,
+     "value": "0xffd3d3d3",
+     "kind": "other"
+    }
+   ]
+  },
+  "rIntonation": {
+   "class": "ObjectFactory",
+   "name": "rIntonation",
+   "reg_site": "0x140bcce62",
+   "name_va": "0x141361560"
+  },
+  "dF0VbrMod": {
+   "class": "ObjectFactory",
+   "name": "dF0VbrMod",
+   "reg_site": "0x140bccf65",
+   "name_va": "0x141361550",
+   "closure_table": "0x1415c1000",
+   "table_store_site": "0x140bccf1f",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd820",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "expValueX": {
+   "class": "ObjectFactory",
+   "name": "expValueX",
+   "reg_site": "0x140bcd025",
+   "name_va": "0x141361540",
+   "closure_table": "0x1415c1000",
+   "table_store_site": "0x140bccfdf",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd820",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "expValueY": {
+   "class": "ObjectFactory",
+   "name": "expValueY",
+   "reg_site": "0x140bcd0d9",
+   "name_va": "0x141361530",
+   "closure_table": "0x1415c1000",
+   "table_store_site": "0x140bcd093",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd820",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "cTimeDispersion": {
+   "class": "ObjectFactory",
+   "name": "cTimeDispersion",
+   "reg_site": "0x140bcd18d",
+   "name_va": "0x141361520",
+   "closure_table": "0x1415c1000",
+   "table_store_site": "0x140bcd147",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd820",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "cPhraseTailDispersion": {
+   "class": "ObjectFactory",
+   "name": "cPhraseTailDispersion",
+   "reg_site": "0x140bcd241",
+   "name_va": "0x141361508",
+   "closure_table": "0x1415c1000",
+   "table_store_site": "0x140bcd1fb",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd820",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "cPitchDispersion": {
+   "class": "ObjectFactory",
+   "name": "cPitchDispersion",
+   "reg_site": "0x140bcd2f6",
+   "name_va": "0x1413614f0",
+   "closure_table": "0x1415c1000",
+   "table_store_site": "0x140bcd2af",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd820",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "strength": {
+   "class": "ObjectFactory",
+   "name": "strength",
+   "reg_site": "0x140bcd3d5",
+   "name_va": "0x1413615c0"
+  },
+  "leftOffset": {
+   "class": "ObjectFactory",
+   "name": "leftOffset",
+   "reg_site": "0x140bcd45a",
+   "name_va": "0x1413615f0",
+   "closure_table": "0x1415c1000",
+   "table_store_site": "0x140bcd415",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd820",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "position": {
+   "class": "ObjectFactory",
+   "name": "position",
+   "reg_site": "0x140bcd569",
+   "name_va": "0x1413615e0",
+   "closure_table": "0x1415c1000",
+   "table_store_site": "0x140bcd524",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd820",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "activity": {
+   "class": "ObjectFactory",
+   "name": "activity",
+   "reg_site": "0x140bcd677",
+   "name_va": "0x1413615d0",
+   "closure_table": "0x1415c1000",
+   "table_store_site": "0x140bcd632",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd820",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "phonemes": {
+   "class": "ObjectFactory",
+   "name": "phonemes",
+   "reg_site": "0x140bcd927",
+   "name_va": "0x1413615b0",
+   "closure_table": "0x1415c0e50",
+   "table_store_site": "0x140bcd8b3",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x100000000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140709a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407880e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fde40",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "muted": {
+   "class": "ObjectFactory",
+   "name": "muted",
+   "reg_site": "0x140bcda37",
+   "name_va": "0x1413615a8",
+   "closure_table": "0x1415c3930",
+   "table_store_site": "0x140bcd9f0",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x100000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd8f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd8f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd900",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd920",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "evenSyllableDuration": {
+   "class": "ObjectFactory",
+   "name": "evenSyllableDuration",
+   "reg_site": "0x140bcdb24",
+   "name_va": "0x141361590",
+   "closure_table": "0x1415c3930",
+   "table_store_site": "0x140bcdadd",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x100000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd8f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd8f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd900",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd920",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "languageOverride": {
+   "class": "ObjectFactory",
+   "name": "languageOverride",
+   "reg_site": "0x140bcdc1d",
+   "name_va": "0x141361578",
+   "closure_table": "0x1415c3a50",
+   "table_store_site": "0x140bcdbca",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1000000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd9c0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd9d0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd9e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fda00",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "phonesetOverride": {
+   "class": "ObjectFactory",
+   "name": "phonesetOverride",
+   "reg_site": "0x140bcdd16",
+   "name_va": "0x141361678",
+   "closure_table": "0x1415c3a50",
+   "table_store_site": "0x140bcdcc3",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1000000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd9c0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd9d0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd9e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fda00",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "positionSeconds": {
+   "class": "ObjectFactory",
+   "name": "positionSeconds",
+   "reg_site": "0x140bcdf9e",
+   "name_va": "0x141361490",
+   "closure_table": "0x1415c1000",
+   "table_store_site": "0x140bcdf56",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd820",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "bpm": {
+   "class": "ObjectFactory",
+   "name": "bpm",
+   "reg_site": "0x140bce08e",
+   "name_va": "0x141361488",
+   "closure_table": "0x1415c1000",
+   "table_store_site": "0x140bce046",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd7f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd810",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd820",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "positionBlick": {
+   "class": "ObjectFactory",
+   "name": "positionBlick",
+   "reg_site": "0x140bce2fa",
+   "name_va": "0x1413614d0",
+   "closure_table": "0x1415c39b0",
+   "table_store_site": "0x140bce2b5",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd550",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140701470",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd6b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd6c0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "numerator": {
+   "class": "ObjectFactory",
+   "name": "numerator",
+   "reg_site": "0x140bce3e6",
+   "name_va": "0x1413614c0",
+   "closure_table": "0x1415c0f80",
+   "table_store_site": "0x140bce3a2",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd550",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd560",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd570",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd580",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "denominator": {
+   "class": "ObjectFactory",
+   "name": "denominator",
+   "reg_site": "0x140bce4d2",
+   "name_va": "0x1413614b0",
+   "closure_table": "0x1415c0f80",
+   "table_store_site": "0x140bce48e",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x10000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd550",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x1407fd560",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd570",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd580",
+     "kind": "text_ptr"
+    }
+   ]
+  }
+ },
+ "SV": {
+  "create": {
+   "class": "SV",
+   "name": "create",
+   "reg_site": "0x140bcf164",
+   "name_va": "0x141361b6c",
+   "closure_table": "0x14159a9a8",
+   "table_store_site": "0x140bcf11c",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b86570",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b86590",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b865b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b865e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b86600",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b865f0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "finish": {
+   "class": "SV",
+   "name": "finish",
+   "reg_site": "0x140bcf1db",
+   "name_va": "0x141361b64",
+   "closure_table": "0x14159b9d8",
+   "table_store_site": "0x140bcf193",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b86620",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b86640",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b86660",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b86760",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b86780",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b86770",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getProject": {
+   "class": "SV",
+   "name": "getProject",
+   "reg_site": "0x140bcf252",
+   "name_va": "0x141361b58",
+   "closure_table": "0x141599d78",
+   "table_store_site": "0x140bcf20a",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b867a0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b867c0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b867e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b868f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b86910",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b86900",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getMainEditor": {
+   "class": "SV",
+   "name": "getMainEditor",
+   "reg_site": "0x140bcf2c9",
+   "name_va": "0x141361b48",
+   "closure_table": "0x14159a8c8",
+   "table_store_site": "0x140bcf281",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b86930",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b86950",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b86970",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b86a90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b86ab0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b86aa0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getArrangement": {
+   "class": "SV",
+   "name": "getArrangement",
+   "reg_site": "0x140bcf340",
+   "name_va": "0x141361b38",
+   "closure_table": "0x14159a500",
+   "table_store_site": "0x140bcf2f8",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b86ad0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b86af0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b86b10",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b86c30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b86c50",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b86c40",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getPlayback": {
+   "class": "SV",
+   "name": "getPlayback",
+   "reg_site": "0x140bcf3b7",
+   "name_va": "0x141361b28",
+   "closure_table": "0x14159a360",
+   "table_store_site": "0x140bcf36f",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b86c70",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b86c90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b86cb0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b86dc0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b86de0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b86dd0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "setTimeout": {
+   "class": "SV",
+   "name": "setTimeout",
+   "reg_site": "0x140bcf42e",
+   "name_va": "0x141361b18",
+   "closure_table": "0x14159a458",
+   "table_store_site": "0x140bcf3e6",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b86fe0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b87000",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b87020",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b87050",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b87070",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b87060",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getHostInfo": {
+   "class": "SV",
+   "name": "getHostInfo",
+   "reg_site": "0x140bcf4a5",
+   "name_va": "0x141361c28"
+  },
+  "getHostClipboard": {
+   "class": "SV",
+   "name": "getHostClipboard",
+   "reg_site": "0x140bcf51c",
+   "name_va": "0x141361c10",
+   "closure_table": "0x14159bce8",
+   "table_store_site": "0x140bcf4d4",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b87140",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b87160",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b87180",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b87290",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b872b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b872a0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "setHostClipboard": {
+   "class": "SV",
+   "name": "setHostClipboard",
+   "reg_site": "0x140bcf593",
+   "name_va": "0x141361bf8"
+  },
+  "getPhonemesForGroup": {
+   "class": "SV",
+   "name": "getPhonemesForGroup",
+   "reg_site": "0x140bcf60a",
+   "name_va": "0x141361be0"
+  },
+  "getComputedAttributesForGroup": {
+   "class": "SV",
+   "name": "getComputedAttributesForGroup",
+   "reg_site": "0x140bcf681",
+   "name_va": "0x141361bc0",
+   "closure_table": "0x14159ad00",
+   "table_store_site": "0x140bcf639",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b87510",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b87530",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b87550",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b87580",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b875a0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b87590",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "getComputedPitchForGroup": {
+   "class": "SV",
+   "name": "getComputedPitchForGroup",
+   "reg_site": "0x140bcf6f8",
+   "name_va": "0x141361ba0",
+   "closure_table": "0x14159bfc0",
+   "table_store_site": "0x140bcf6b0",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b875c0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b875e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b87600",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b87630",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b87650",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b87640",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "showMessageBoxAsync": {
+   "class": "SV",
+   "name": "showMessageBoxAsync",
+   "reg_site": "0x140bcf76f",
+   "name_va": "0x141361b88",
+   "closure_table": "0x14159b610",
+   "table_store_site": "0x140bcf727",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b87670",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b87690",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b876b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b876e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b87700",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b876f0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "showMessageBox": {
+   "class": "SV",
+   "name": "showMessageBox",
+   "reg_site": "0x140bcf7f3",
+   "name_va": "0x141361b78",
+   "closure_table": "0x141598c58",
+   "table_store_site": "0x140bcf7ab",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b87720",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b87740",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b87760",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b87790",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b877b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b877a0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "showOkCancelBoxAsync": {
+   "class": "SV",
+   "name": "showOkCancelBoxAsync",
+   "reg_site": "0x140bcf86a",
+   "name_va": "0x1413619b8"
+  },
+  "showOkCancelBox": {
+   "class": "SV",
+   "name": "showOkCancelBox",
+   "reg_site": "0x140bcf8ee",
+   "name_va": "0x1413619a8",
+   "closure_table": "0x14159b178",
+   "table_store_site": "0x140bcf8a6",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b87880",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b878a0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b878c0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b878f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b87910",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b87900",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "showYesNoCancelBoxAsync": {
+   "class": "SV",
+   "name": "showYesNoCancelBoxAsync",
+   "reg_site": "0x140bcf965",
+   "name_va": "0x141361990",
+   "closure_table": "0x141599cb8",
+   "table_store_site": "0x140bcf91d",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b87930",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b87950",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b87970",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b879a0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b879c0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b879b0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "showYesNoCancelBox": {
+   "class": "SV",
+   "name": "showYesNoCancelBox",
+   "reg_site": "0x140bcf9e9",
+   "name_va": "0x141361978",
+   "closure_table": "0x14159b968",
+   "table_store_site": "0x140bcf9a1",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b879e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b87a00",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b87a20",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b87a50",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b87a70",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b87a60",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "showInputBoxAsync": {
+   "class": "SV",
+   "name": "showInputBoxAsync",
+   "reg_site": "0x140bcfa60",
+   "name_va": "0x141361960"
+  },
+  "showInputBox": {
+   "class": "SV",
+   "name": "showInputBox",
+   "reg_site": "0x140bcfae4",
+   "name_va": "0x141361950"
+  },
+  "showCustomDialogAsync": {
+   "class": "SV",
+   "name": "showCustomDialogAsync",
+   "reg_site": "0x140bcfb5b",
+   "name_va": "0x141361938",
+   "closure_table": "0x14159a050",
+   "table_store_site": "0x140bcfb13",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b882b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b882d0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b882f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b88320",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b88340",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b88330",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "showCustomDialog": {
+   "class": "SV",
+   "name": "showCustomDialog",
+   "reg_site": "0x140bcfbdf",
+   "name_va": "0x141361920",
+   "closure_table": "0x14159b370",
+   "table_store_site": "0x140bcfb97",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b884e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b88500",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b88520",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b88550",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b88570",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b88560",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "QUARTER": {
+   "class": "SV",
+   "name": "QUARTER",
+   "reg_site": "0x140bcfc4a",
+   "name_va": "0x141361a38",
+   "closure_table": "0x1415c39b0",
+   "table_store_site": "0x140bcfc06",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 1,
+     "value": "0x1000000",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x1407fd550",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140701470",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x1407fd6b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x1407fd6c0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "blick2Quarter": {
+   "class": "SV",
+   "name": "blick2Quarter",
+   "reg_site": "0x140bcfdc3",
+   "name_va": "0x141361a20"
+  },
+  "quarter2Blick": {
+   "class": "SV",
+   "name": "quarter2Blick",
+   "reg_site": "0x140bcfe3a",
+   "name_va": "0x141361a10",
+   "closure_table": "0x141599020",
+   "table_store_site": "0x140bcfdf2",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b887e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b88800",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b88820",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b88970",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b88990",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b88980",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "blick2Seconds": {
+   "class": "SV",
+   "name": "blick2Seconds",
+   "reg_site": "0x140bcfeb1",
+   "name_va": "0x141361a00",
+   "closure_table": "0x14159a5e0",
+   "table_store_site": "0x140bcfe69",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b889b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b889d0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b889f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b88b30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b88b50",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b88b40",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "seconds2Blick": {
+   "class": "SV",
+   "name": "seconds2Blick",
+   "reg_site": "0x140bcff28",
+   "name_va": "0x1413619f0",
+   "closure_table": "0x14159ae98",
+   "table_store_site": "0x140bcfee0",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b88b70",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b88b90",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b88bb0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b88cf0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b88d10",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b88d00",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "blickRoundDiv": {
+   "class": "SV",
+   "name": "blickRoundDiv",
+   "reg_site": "0x140bcff9f",
+   "name_va": "0x1413619e0",
+   "closure_table": "0x14159aa50",
+   "table_store_site": "0x140bcff57",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b88d30",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b88d50",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b88d70",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b88ec0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b88ee0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b88ed0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "blickRoundTo": {
+   "class": "SV",
+   "name": "blickRoundTo",
+   "reg_site": "0x140bd0016",
+   "name_va": "0x1413619d0",
+   "closure_table": "0x141599a50",
+   "table_store_site": "0x140bcffce",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b88f00",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b88f20",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b88f40",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b89090",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b890b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b890a0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "freq2Pitch": {
+   "class": "SV",
+   "name": "freq2Pitch",
+   "reg_site": "0x140bd008d",
+   "name_va": "0x141361aa8",
+   "closure_table": "0x14159bd90",
+   "table_store_site": "0x140bd0045",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b890d0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b890f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b89110",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b89250",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b89270",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b89260",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "pitch2Freq": {
+   "class": "SV",
+   "name": "pitch2Freq",
+   "reg_site": "0x140bd0104",
+   "name_va": "0x141361a98",
+   "closure_table": "0x141599f00",
+   "table_store_site": "0x140bd00bc",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b89290",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b892b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b892d0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b89420",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b89440",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b89430",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "blackKey": {
+   "class": "SV",
+   "name": "blackKey",
+   "reg_site": "0x140bd017b",
+   "name_va": "0x141361a88",
+   "closure_table": "0x14159c110",
+   "table_store_site": "0x140bd0133",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b89460",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b89480",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b894a0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b895d0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b895f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b895e0",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "scaleTypes": {
+   "class": "SV",
+   "name": "scaleTypes",
+   "reg_site": "0x140bd01f2",
+   "name_va": "0x141361a78",
+   "closure_table": "0x14159c180",
+   "table_store_site": "0x140bd01aa",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b89610",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b89630",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b89650",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b89680",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b896a0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b89690",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "scaleNotes": {
+   "class": "SV",
+   "name": "scaleNotes",
+   "reg_site": "0x140bd0269",
+   "name_va": "0x141361a68",
+   "closure_table": "0x141599bd8",
+   "table_store_site": "0x140bd0221",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b896c0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b896e0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b89700",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b89730",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b89750",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b89740",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "print": {
+   "class": "SV",
+   "name": "print",
+   "reg_site": "0x140bd02e0",
+   "name_va": "0x141361a5c",
+   "closure_table": "0x141599fe0",
+   "table_store_site": "0x140bd0298",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b89770",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b89790",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b897b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b89970",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b89990",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b89980",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "refreshSidePanel": {
+   "class": "SV",
+   "name": "refreshSidePanel",
+   "reg_site": "0x140bd0357",
+   "name_va": "0x141361a48",
+   "closure_table": "0x141599ba0",
+   "table_store_site": "0x140bd030f",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x140b899b0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 1,
+     "value": "0x140b899d0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 2,
+     "value": "0x140b899f0",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 3,
+     "value": "0x140b89a20",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 4,
+     "value": "0x140b89a40",
+     "kind": "text_ptr"
+    },
+    {
+     "slot": 5,
+     "value": "0x140b89a30",
+     "kind": "text_ptr"
+    }
+   ]
+  },
+  "_tmp_func": {
+   "class": "SV",
+   "name": "_tmp_func",
+   "reg_site": "0x140bd0606",
+   "name_va": "0x1413632c0",
+   "closure_table": "0x1418ad780",
+   "table_store_site": "0x140bd059e",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x0",
+     "kind": "null"
+    },
+    {
+     "slot": 1,
+     "value": "0x1418ad780",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0xff000000ffffffff",
+     "kind": "other"
+    },
+    {
+     "slot": 3,
+     "value": "0xffd3d3d3",
+     "kind": "other"
+    },
+    {
+     "slot": 4,
+     "value": "0x0",
+     "kind": "null"
+    },
+    {
+     "slot": 5,
+     "value": "0x0",
+     "kind": "null"
+    }
+   ]
+  },
+  "__interrupt__": {
+   "class": "SV",
+   "name": "__interrupt__",
+   "reg_site": "0x140bd1254",
+   "name_va": "0x141361828"
+  },
+  "Scripts": {
+   "class": "SV",
+   "name": "Scripts",
+   "reg_site": "0x140bd1dbf",
+   "name_va": "0x1413640b0",
+   "closure_table": "0x1418ad770",
+   "table_store_site": "0x140bd1d2a",
+   "table": [
+    {
+     "slot": 0,
+     "value": "0x0",
+     "kind": "null"
+    },
+    {
+     "slot": 1,
+     "value": "0x1",
+     "kind": "other"
+    },
+    {
+     "slot": 2,
+     "value": "0x0",
+     "kind": "null"
+    },
+    {
+     "slot": 3,
+     "value": "0x1418ad780",
+     "kind": "other"
+    },
+    {
+     "slot": 4,
+     "value": "0xff000000ffffffff",
+     "kind": "other"
+    },
+    {
+     "slot": 5,
+     "value": "0xffd3d3d3",
+     "kind": "other"
+    }
+   ]
+  },
+  "unknown": {
+   "class": "SV",
+   "name": "unknown",
+   "reg_site": "0x140bd27c5",
+   "name_va": "0x141363ff0"
+  }
+ }
+}

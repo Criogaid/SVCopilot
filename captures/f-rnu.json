@@ -1,0 +1,104 @@
+{
+ "real_newUndoRecord": {
+  "func_va": "0x140d9a9f0",
+  "insn_count": 16,
+  "calls": [],
+  "call_target_counts": {},
+  "leas": [
+   {
+    "site": "0x140d9a9f9",
+    "target": "0x1418ad780",
+    "str": null
+   },
+   {
+    "site": "0x140d9aa0f",
+    "target": "0x1418ad770",
+    "str": null
+   }
+  ],
+  "insns": [
+   {
+    "va": "0x140d9a9f0",
+    "bytes": "488b5138",
+    "text": "mov rdx, qword ptr [rcx + 0x38]"
+   },
+   {
+    "va": "0x140d9a9f4",
+    "bytes": "4885d2",
+    "text": "test rdx, rdx"
+   },
+   {
+    "va": "0x140d9a9f7",
+    "bytes": "7436",
+    "text": "je 0x140d9aa2f"
+   },
+   {
+    "va": "0x140d9a9f9",
+    "bytes": "488d0d802db100",
+    "text": "lea rcx, [rip + 0xb12d80]",
+    "lea_target": "0x1418ad780"
+   },
+   {
+    "va": "0x140d9aa00",
+    "bytes": "c6828800000001",
+    "text": "mov byte ptr [rdx + 0x88], 1"
+   },
+   {
+    "va": "0x140d9aa07",
+    "bytes": "48874a70",
+    "text": "xchg qword ptr [rdx + 0x70], rcx"
+   },
+   {
+    "va": "0x140d9aa0b",
+    "bytes": "4883c1f0",
+    "text": "add rcx, -0x10"
+   },
+   {
+    "va": "0x140d9aa0f",
+    "bytes": "488d055a2db100",
+    "text": "lea rax, [rip + 0xb12d5a]",
+    "lea_target": "0x1418ad770"
+   },
+   {
+    "va": "0x140d9aa16",
+    "bytes": "483bc8",
+    "text": "cmp rcx, rax"
+   },
+   {
+    "va": "0x140d9aa19",
+    "bytes": "7414",
+    "text": "je 0x140d9aa2f"
+   },
+   {
+    "va": "0x140d9aa1b",
+    "bytes": "b8ffffffff",
+    "text": "mov eax, 0xffffffff"
+   },
+   {
+    "va": "0x140d9aa20",
+    "bytes": "f00fc101",
+    "text": "lock xadd dword ptr [rcx], eax"
+   },
+   {
+    "va": "0x140d9aa24",
+    "bytes": "ffc8",
+    "text": "dec eax"
+   },
+   {
+    "va": "0x140d9aa26",
+    "bytes": "83f8ff",
+    "text": "cmp eax, -1"
+   },
+   {
+    "va": "0x140d9aa29",
+    "bytes": "0f845dafc4ff",
+    "text": "je 0x1409e598c"
+   },
+   {
+    "va": "0x140d9aa2f",
+    "bytes": "c3",
+    "text": "ret"
+   }
+  ]
+ }
+}
