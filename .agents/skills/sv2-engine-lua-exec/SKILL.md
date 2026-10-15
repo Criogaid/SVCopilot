@@ -31,11 +31,15 @@ env.add(8).writePointer(doc);
 env.add(0x78).writePointer(ptr(0));
 
 // 4. Compile & Run via vtable slot 9 (runScriptSource)
+// Signature: run(env, const char** srcPtr, int* statusOut) — THREE arguments.
 const src = Memory.allocAnsiString(luaSource);
 const srcPtr = Memory.alloc(8);
 srcPtr.writePointer(src);
-const fnRun = new NativeFunction(env.readPointer().add(9 * 8).readPointer(), 'void', ['pointer', 'pointer']);
-fnRun(env, srcPtr);
+const status = Memory.alloc(8); status.writeS32(0); // receives the script exit status
+const fnRun = new NativeFunction(env.readPointer().add(9 * 8).readPointer(), 'void', ['pointer', 'pointer', 'pointer']);
+fnRun(env, srcPtr, status);
+// Always read back `status` (0 == clean). Omitting the 3rd argument leaves r8 undefined
+// and crashes intermittently — see Pitfall D.
 ```
 
 ## 2. Key Pitfalls & Hard Lessons
@@ -77,6 +81,33 @@ t:addGroupReference(r)
 -- 4. Flush dirty flags & repaint
 SV:finish()
 ```
+
+### D. The run() Third-Argument Trap (intermittent crash)
+- `run` at vtable slot 9 takes `(env, srcPtr, statusOut)`. Calling it with only two arguments does
+  NOT fail immediately: the third register (`r8`) simply carries whatever garbage was left there,
+  so the call works when `r8` happens to point at writable memory and crashes the host when it
+  does not — a classic ~50% flaky failure that looks like a timing problem but is not.
+- **Rule**: always allocate an 8-byte status buffer, zero it, and pass it. Read it back: 0 means
+  the script ran to completion.
+
+### E. Startup Warm-Up Before Mutating Project Structure
+- The host builds its arrangement UI (per-track lane items) asynchronously after the RPC server is
+  already answering. Calling `t:addGroupReference(r)` before that build finishes reaches a UI-tree
+  listener that looks up the lane item past the end of its sibling array, gets NULL, and passes it
+  as `this` — access violation reading `[NULL + 0x270]` at `0x140b59cd6` (see
+  `sv2-re-fault-localization` for the full dissection).
+- Observed on this machine: crashes when run <10 s after process start, clean from 15 s on.
+  CPU% never settles during warm-up, so there is no passive readiness signal.
+- **Rule**: gate on host process age, not on RPC availability:
+```python
+def host_age_s():
+    cmd = "((Get-Date) - (Get-Process synthv-studio | Select-Object -First 1).StartTime).TotalSeconds"
+    out = subprocess.run(["powershell","-NoProfile","-Command",cmd],
+                         capture_output=True, text=True).stdout.strip()
+    return float(out) if out else 0.0
+```
+  `sdk/tests/verify_parity.py` waits `HOST_WARMUP_S = 20` this way; an already-running host passes
+  instantly because its age far exceeds the threshold.
 
 ## 3. Results Communication Channel
 

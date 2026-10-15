@@ -63,7 +63,11 @@ After the transaction is committed:
 - **Data Validation Test**: Pass negative and out-of-bounds parameters; verify the API returns `-32602` (`SV_ERR_INVALID_ARG`) and the host state remains untouched.
 - **Forward Mutation Test**: Pass a valid parameter; verify the field updates and read-back confirms the new value.
 - **UI Refresh Test**: Verify `commits` counter in `session.status` increments and observer callback fires.
-- **Ctrl+Z Rollback Test**: Trigger host undo via `Ctrl+Z` input or command invocation; re-read memory and verify the value reverts to the pre-mutation baseline.
+- **Rollback Test**: do NOT rely on synthesized `Ctrl+Z` (`keybd_event`/`SendInput`) — observed to
+  reach none of the hooked undo functions in this headless-launch context. Use the native path
+  instead: `sv_project_undo`/`sv_project_redo` (`UndoManager::undo` `0x140f4a640` / `redo`
+  `0x140f4a4b0`, dispatched on the GUI thread), then re-read and verify the value reverts to the
+  pre-mutation baseline and reapplies after redo (gate 5 of `sdk/tests/verify_parity.py`).
 
 ## Complete Runnable Examples
 

@@ -148,6 +148,146 @@ print(f"[*] Closure vtable: {hex(closure_vt)} -> Slot 2 (Invoker): {hex(slot2_va
 EOF
 ```
 
+### Example D: Correcting a Misidentified Native Entry Point (UndoManager undo/redo)
+
+Real case: `sv_project_undo` called `0x140f48970`, reported `undone: true`, but the host never
+rolled anything back. This is the full workflow that found the real functions — keep it as the
+template whenever a suspected VA "succeeds without effect".
+
+#### Step 0 — State the verification criterion first
+
+A VA that returns success without observable effect is worse than one that crashes: nothing forces
+you to look. Decide up front that the criterion is a **state change on the live host** (pitch
+reverts after undo, reapplies after redo), never a returned `al`. Leaf functions frequently never
+touch `al`, so the caller reads leftover garbage as `true` — exactly what happened here.
+
+#### Step 1 — Direct xref scan (is it called directly at all?)
+
+Scan the whole image for `E8/E9` rel32 branches targeting the VA:
+
+```python
+import struct
+import numpy as np
+data = open('captures/synthv-unpacked-fixed.exe','rb').read()
+BASE = 0x140000000
+arr = np.frombuffer(data, dtype=np.uint8)
+cand = np.where((arr[:-4] == 0xE8) | (arr[:-4] == 0xE9))[0]
+for t in (0x140f48970, 0x140f488a0):
+    hits = [hex(BASE + int(i)) for i in cand
+            if BASE + int(i) + 5 + struct.unpack_from('<i', data, int(i) + 1)[0] == t]
+    print(hex(t), hits)   # -> both empty for 0x140f48970
+```
+
+No callers means the function is reached **virtually** (vtable slot) or the VA is simply wrong.
+Either way, stop disassembling the callee — it cannot tell you which object it belongs to.
+
+#### Step 2 — Pointer scan (which vtable, if any, holds it?)
+
+Search the image for the VA as 8-byte little-endian; hits in `.rdata` are vtable slots:
+
+```python
+import struct
+data = open('captures/synthv-unpacked-fixed.exe','rb').read()
+for t in (0x140f48970, 0x140f488a0):
+    pat = struct.pack('<Q', t); i = 0; hits = []
+    while True:
+        i = data.find(pat, i)
+        if i < 0: break
+        hits.append(hex(0x140000000 + i)); i += 1
+    print(hex(t), hits)   # 0x140f48970 -> vtables 0x1415c7440 / 0x1415c7528
+```
+
+0x140f48970 did sit in two vtables — but of an **unrelated action-set class**. Dead end, and a
+*proven* dead end: cheap scans eliminating wrong guesses are progress. The thunk shape confirms
+it: `add rcx, -0x10; mov dl, 1; jmp ...` adjusts `this` to a different base subobject, which is
+never what a plain `UndoManager::undo(manager)` call looks like.
+
+#### Step 3 — Trace a producer chain you already trust
+
+Instead of guessing which object consumes undo, follow a chain that is known to *produce* undo
+records end-to-end: `NoteGroup::commitUndo (0x140c104f0)`. Its disassembly shows it building a
+0x2c0-byte note-snapshot action and handing it to `group->vtable[slot 7]`. Resolve that slot on a
+live group (`*(void**)grp` = `0x14159dcc0`, slot 7 = `0x140d9b2b0`) and disassemble:
+
+1. `0x140d9b2b0`: loads `project = [group + 0x28]`, tail-jumps to `[project_vt + 0x38]` (slot 7).
+2. Project vtable slot 7 = `0x140d9aa40` (`Project::perform`): forwards the action to `[proj + 0x38]`.
+
+That single chain proves two facts at once: **`proj + 0x38` is the juce::UndoManager**, and
+**`0x140f48f30` is `UndoManager::perform`**.
+
+#### Step 4 — Derive the object layout from perform's field accesses
+
+`0x140f48f30` reads/writes a consistent set of offsets; read them off directly:
+
+```text
+UndoManager (at project + 0x38):
+  +0x50  transactions array (ptr)
+  +0x5c  transaction count
+  +0x58  capacity
+  +0x84  nextIndex (undo/redo cursor)
+  +0x88  newTransaction flag
+  +0x89  isInsideUndoRedoCall flag
+```
+
+Cross-check against `Project::newUndoRecord (0x140d9a9f0)`: it only writes `[mgr+0x88] = 1` and
+swaps `[mgr+0x70]` — exactly a "start a new transaction on next action" flag flip. Consistent.
+
+#### Step 5 — Scan the class's translation unit for the undo/redo pair
+
+Member functions of one class cluster in one TU. Split the region around `perform` into
+functions at `int3` padding and keep the ones that read `+0x84` and write `+0x89`:
+
+```python
+import capstone
+data = open('captures/synthv-unpacked-fixed.exe','rb').read()
+cs = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
+BASE = 0x140000000
+lo, hi = 0x140f48000, 0x140f4c000
+start, txt, seen = None, [], False
+for i in cs.disasm(data[lo-BASE:hi-BASE], lo):
+    if i.mnemonic == 'int3':
+        start, seen = None, False; continue
+    if start is None:
+        start, txt = i.address, []
+    txt.append(f"{i.mnemonic} {i.op_str}")
+    if not seen and any('+ 0x84]' in t or '+ 0x89]' in t for t in txt):
+        seen = True
+        print(hex(start))
+```
+
+This prints 7 hits (perform, undo, redo, canUndo/canRedo, and two helpers). Disassemble each
+short one and keep the pair that also sets the reentrancy flag via `lea r14, [mgr + 0x89]` /
+`mov byte ptr [r14], 1` — a plain literal scan for `+0x89]` misses this, because the write goes
+through the pre-computed pointer. Survivors: `0x140f4a4b0` and `0x140f4a640`.
+
+#### Step 6 — Identify undo vs redo by control flow, not by name
+
+Both take the manager in `rcx` and return `bool` in `al`:
+
+- `0x140f4a640` = **undo**: iterates actions of transaction `[mgr+0x84]-1` **in reverse**, calls
+  action vtable slot 1 (`undo`), then **decrements** `nextIndex`.
+- `0x140f4a4b0` = **redo**: iterates **forward**, calls action vtable slot 2 (`perform`), then
+  **increments** `nextIndex`.
+
+Direction of iteration + inc/dec of the cursor is decisive; addresses carry no names.
+
+#### Step 7 — Verify against live state, on the right thread
+
+`set pitch 72 -> undo -> read back old value -> redo -> read back 72` — that roundtrip is the only
+accepted proof (implemented as gate 5 of `sdk/tests/verify_parity.py`). Both calls must be
+dispatched via `sv_run_on_main_thread`; called from the RPC thread they corrupt the transaction
+stack silently.
+
+#### Transferable lessons
+
+- No direct xrefs + present in `.rdata` => vtable slot; the *object* passed in `rcx` decides
+  whether it is your class's method. Never conclude from the VA alone.
+- A `this`-adjusting thunk (`add rcx, -0x10`) always means the VA serves a secondary base of a
+  different class.
+- Derive layout from one function you trust, then use the layout offsets as a search key over
+  the whole TU — that finds sibling methods without any symbol names.
+
+
 ## Deliverable Checklist
 - [ ] Method name and interned symbol VA confirmed.
 - [ ] Exact expected arity (argument count) extracted.

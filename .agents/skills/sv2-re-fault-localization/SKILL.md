@@ -104,7 +104,6 @@ Once the call stack addresses are logged:
 - **Thread Affinity Violations**:
   Calling methods that access the JUCE GUI hierarchy or the document `UndoManager` from a worker thread results in unhandled C++ exceptions.
 - **Unwrapped Type Key Mismatches**:
-- **Unwrapped Type Key Mismatches**:
   Passing an unwrapped raw object to an invoker expecting a handle (or vice versa) triggers the throwing unwrap helper `0x140a0b710`.
 
 ## Complete Runnable Examples
@@ -194,3 +193,114 @@ for idx, f in enumerate(clean_frames):
 s.detach()
 EOF
 ```
+
+
+## 7. Worked Case: Intermittent Startup Null-Deref (0x140b59cd6)
+
+Symptom: a Frida script adding a `NoteGroupReference` crashed the host on roughly half of the
+runs against a *freshly launched* host, always as `frida.TransportError: the connection is closed`
+at `sc.load()`. The full dissection, in the order the steps were actually taken:
+
+### Step 1 — Capture the fault before the channel dies
+
+For a plain access violation, `Process.setExceptionHandler` lives long enough to emit one message;
+no VEH needed:
+
+```javascript
+Process.setExceptionHandler(function (d) {
+  send({fault: d.type, pc: d.context.pc.toString(),
+        mem: d.memory ? [d.memory.operation, d.memory.address.toString()] : null,
+        bt: Thread.backtrace(d.context, Backtracer.FUZZY).slice(0, 10).map(String)});
+  return false; // let it die; the data is already out
+});
+```
+
+Result: `access-violation`, pc `0x140b59cd6`, memory `['read', '0x270']`.
+
+**Read the faulting address like this**: a read at a small constant like `0x270` means the base
+register itself was NULL — a large-but-wrong heap pointer would produce a 0x...7ffb-style or
+random-looking address instead. So somewhere a NULL `this` reached `mov rax, [rcx + 0x270]`.
+
+### Step 2 — Recover the function start from pc
+
+Disassembling exactly at the pc fails (it can land mid-instruction). Walk back to the `int3`
+padding boundary instead:
+
+```python
+data = open('captures/synthv-unpacked-fixed.exe','rb').read()
+off = 0x140b59cd6 - 0x140000000
+s = off
+while not (data[s-1] == 0xCC and data[s] != 0xCC):
+    s -= 1
+print(hex(0x140000000 + s))   # -> 0x140b59cb0
+```
+
+The function then reads `mov rax, [rcx + 0x270]; mov rdi, [rax + 0x200]; ...` with rcx == NULL:
+the method was **invoked on a NULL object**. The crash site is the symptom; the cause is whoever
+passed NULL — always walk one frame up.
+
+### Step 3 — Find the caller and verify it statically (never trust FUZZY backtraces)
+
+Backtrace frame #1 was `0x140a8153e`; the deeper frames were garbage (FUZZY unwinding guesses).
+Recover that function the same way and read the instructions before the call site:
+
+```asm
+cmp  r15d, dword ptr [r14 + 0x3c]   ; r15d = computed sibling index, [r14+0x3c] = count
+jae  0x140a81533                    ; index out of range ->
+mov  rsi, [rax + rcx*8]             ;   sibling = items[index]  (items at +0x30)
+jmp  ...
+0x140a81533:
+xor  r14d, r14d                     ;   fallback path sets the item pointer to NULL
+mov  rcx, rsi
+call 0x140b59cb0                    ; <-- crashes: callee gets the NULL item as this
+```
+
+Interpretation: this is a UI-tree listener reacting to the newly added group reference. It looks
+up the per-track lane UI item in a sibling array; the computed index fell past the count, the
+fallback produced NULL, and the listener method dereferenced it. Working hypothesis: the host
+has not built that lane item yet (asynchronous arrangement UI construction).
+
+### Step 4 — Falsify the cheap hypothesis first (threading)
+
+Before accepting "async UI", kill the obvious alternative: dispatch the exact same Lua call onto
+the GUI thread via `sv_run_on_main_thread`. Identical fault at the identical pc => thread
+affinity is NOT the cause. One experiment, one eliminated theory — do this before building any
+timing workaround, or you will ship a sleep for a race you never had.
+
+### Step 5 — Bracket the timing empirically
+
+Each probe needs a *fresh* host (kill, relaunch, wait N seconds, run the call once); a warm host
+carries no timing information:
+
+```bash
+for d in 15 25; do
+  powershell -NoProfile -Command "Stop-Process -Name synthv-studio -Force; Start-Sleep 3"
+  python -X utf8 probe.py $d   # waits $d s after launch, then runs addGroupReference once
+done
+```
+
+Observed: ~8–10 s after launch -> crash; 15 s, 25 s, 45 s -> clean. So the threshold lies between
+10 s and 15 s on this machine. CPU% never settles during warm-up (one core stays busy), so there
+is no passive readiness signal to poll — only process age is meaningful.
+
+### Step 6 — Turn the bracket into a deterministic gate
+
+```python
+def host_age_s():
+    cmd = "((Get-Date) - (Get-Process synthv-studio | Select-Object -First 1).StartTime).TotalSeconds"
+    out = subprocess.run(["powershell","-NoProfile","-Command",cmd],
+                         capture_output=True, text=True).stdout.strip()
+    return float(out) if out else 0.0
+```
+
+Wait until `host_age_s() >= HOST_WARMUP_S` (threshold 10–15 s + margin => 20 s). A host that was
+already running passes instantly — the gate is free on warm hosts. Implemented in
+`sdk/tests/verify_parity.py` (`ensure_host_running`).
+
+### Transferable lessons
+
+- `read of 0x270` == NULL base register; find who supplied it, one frame up.
+- FUZZY backtraces: trust frame #1, verify the rest statically before acting on them.
+- The bounds-check pattern `cmp idx, [obj+0x3c]; jae fallback; xor reg,reg` is the host's standard
+  "index out of range yields NULL" idiom — when you see it, the caller fed a stale/bad index.
+- Timing bugs need fresh-process probes; repeated probes on one warm process only measure noise.
