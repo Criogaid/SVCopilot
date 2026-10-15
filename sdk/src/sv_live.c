@@ -100,6 +100,9 @@
 #define SV_VA_NOTE_UNDO_PREPARE         0x140c109b0ULL
 #define SV_VA_NOTE_UNDO_COMMIT          0x140c104f0ULL
 #define SV_VA_PROJECT_NEW_UNDO_NATIVE   0x140d9a9f0ULL
+#define SV_VA_UNDO_MANAGER_UNDO         0x140f4a640ULL
+#define SV_VA_UNDO_MANAGER_REDO         0x140f4a4b0ULL
+#define SV_PROJECT_FIELD_UNDO_MANAGER   0x38
 #define SV_VA_MAIN_EDITOR_SET_TG        0x140aa2170ULL
 #define SV_VA_JUCE_STRING_CTOR          0x140805450ULL
 
@@ -218,10 +221,7 @@ static void host_note_mutate_with_undo(sv_note_t* note, void (*mutate_fn)(sv_not
         if (arr && count > 0 && count < 100000 && is_valid_ptr(arr)) {
             int idx = -1;
             for (int i = 0; i < count; i++) {
-                if (arr[i] == (uintptr_t)note) {
-                    idx = i;
-                    break;
-                }
+                if (arr[i] == (uintptr_t)note) { idx = i; break; }
             }
             if (idx >= 0) {
                 typedef void (*fn_prepare_t)(void* grp, int idx);
@@ -683,6 +683,21 @@ sv_error_t sv_project_new_undo_record(sv_project_t* project) {
     }
     return SV_OK;
 }
+
+/* project+0x38 is a juce::UndoManager*; undo()/redo() take it directly and return bool in al. */
+static bool undo_manager_step(sv_project_t* project, uintptr_t fn_va) {
+    if (!project || !is_valid_ptr(project)) return false;
+    void* undoMgr = *(void**)((uintptr_t)project + SV_PROJECT_FIELD_UNDO_MANAGER);
+    if (!undoMgr || !is_valid_ptr(undoMgr)) return false;
+    typedef bool (*fn_step_t)(void* mgr);
+    bool ok = ((fn_step_t)fn_va)(undoMgr);
+    if (ok) sv_session_finish();
+    return ok;
+}
+
+bool sv_project_undo(sv_project_t* project) { return undo_manager_step(project, SV_VA_UNDO_MANAGER_UNDO); }
+
+bool sv_project_redo(sv_project_t* project) { return undo_manager_step(project, SV_VA_UNDO_MANAGER_REDO); }
 
 /* ============================================================================
  * MainEditorView Implementation

@@ -53,7 +53,9 @@ static void host_note_mutate_with_undo(sv_note_t* note, void (*mutate_fn)(sv_not
 - `0x140c109b0`: `NoteGroup::prepareUndo(noteIndex)` — snapshot previous state.
 - `0x140beab20`: `Note::notifyDirty()` — marks note modified, dispatches to AI inference queue.
 - `0x140c104f0`: `NoteGroup::commitUndo(noteIndex, -1, 1)` — pushes action into `UndoManager`.
-- `0x140d9a9f0`: `Project::newUndoRecord(project)` — anchors an undo checkpoint on the Project history stack.
+- `0x140d9a9f0`: `Project::newUndoRecord(project)` — sets `UndoManager::newTransaction` (`+0x88`); the next recorded action opens a new transaction.
+- `0x140f48f30`: `juce::UndoManager::perform(action)` — reached via `Project::perform` (project vtable slot 7). Manager layout: `+0x50` transactions, `+0x5c` count, `+0x84` nextIndex, `+0x88` newTransaction, `+0x89` isInsideUndoRedoCall.
+- `0x140f4a640` / `0x140f4a4b0`: `UndoManager::undo()` / `redo()` — take the manager pointer (`*(project + 0x38)`) directly in `rcx`, return `bool` in `al`. Call on the GUI thread (`sv_run_on_main_thread`). `0x140f48970` and `0x140f488a0` are unrelated action-set helpers: they return without effect on this object and their `al` is not a result.
 
 ## 2. Input Validation Rules
 
@@ -90,3 +92,7 @@ All 6 test gates must pass:
 4. `[TEST 4]` UI Refresh & Session Commit Verification (`commits` incremented)
 5. `[TEST 5]` Undo History Tracking Verification (`UndoManager` active)
 6. `[TEST 6]` Native Voice Database & Singer Management
+
+Pitfalls when running the suite:
+- A fresh host crashes if a group reference is added before its arrangement UI finishes building (fault at `0x140b59cd6`, null lane item). The suite waits `HOST_WARMUP_S` after process start; observed failing under 10 s and passing from 15 s.
+- The engine env's `run` slot takes three arguments `(env, srcPtr, statusOut)`. Omitting `statusOut` leaves `r8` undefined.

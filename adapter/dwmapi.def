@@ -78,6 +78,8 @@ EXPORTS
     sv_project_add_track
     sv_project_remove_track
     sv_project_new_undo_record
+    sv_project_undo
+    sv_project_redo
     sv_editor_set_current_track
     sv_editor_set_current_group
     sv_editor_get_current_track

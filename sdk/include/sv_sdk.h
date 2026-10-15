@@ -250,6 +250,8 @@ sv_track_t* sv_project_get_track(sv_project_t* project, int track_index);
 sv_error_t  sv_project_add_track(sv_project_t* project, sv_track_t* track);
 sv_error_t  sv_project_remove_track(sv_project_t* project, int track_index);
 sv_error_t  sv_project_new_undo_record(sv_project_t* project);
+bool        sv_project_undo(sv_project_t* project);
+bool        sv_project_redo(sv_project_t* project);
 
 /* --- MainEditorView Navigation & Selection --- */
 sv_error_t      sv_editor_set_current_track(sv_editor_t* editor, sv_track_t* track);

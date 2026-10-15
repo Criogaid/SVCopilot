@@ -128,6 +128,20 @@ static void MainThreadSetPitchCallback(void* param) {
     p->status = (err == SV_OK) ? 0 : -6;
 }
 
+static void MainThreadNewUndoRecordCallback(void* param) {
+    (void)param;
+    sv_project_t* proj = sv_get_current_project();
+    if (proj) sv_project_new_undo_record(proj);
+}
+
+static void MainThreadUndoCallback(void* param) {
+    *(bool*)param = sv_project_undo(sv_get_current_project());
+}
+
+static void MainThreadRedoCallback(void* param) {
+    *(bool*)param = sv_project_redo(sv_get_current_project());
+}
+
 static void MainThreadAddNotesCallback(void* param) {
     RpcAddNotesParam* p = (RpcAddNotesParam*)param;
     sv_project_t* proj = sv_get_current_project();
@@ -569,9 +583,29 @@ untime\eval-out.json; we return that file. */
 
     /* 10. Method: sv_new_undo_record */
     if (strcmp(method, "sv_new_undo_record") == 0) {
-        sv_run_on_main_thread(MainThreadAddNotesCallback, NULL);
+        sv_run_on_main_thread(MainThreadNewUndoRecordCallback, NULL);
         snprintf(out_response, max_response_len,
                  "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\"}}", req_id);
+        return 0;
+    }
+
+    /* Method: sv_undo */
+    if (strcmp(method, "sv_undo") == 0) {
+        bool ok = false;
+        sv_run_on_main_thread(MainThreadUndoCallback, &ok);
+        snprintf(out_response, max_response_len,
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"undone\":%s}}",
+                 req_id, ok ? "true" : "false");
+        return 0;
+    }
+
+    /* Method: sv_redo */
+    if (strcmp(method, "sv_redo") == 0) {
+        bool ok = false;
+        sv_run_on_main_thread(MainThreadRedoCallback, &ok);
+        snprintf(out_response, max_response_len,
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"redone\":%s}}",
+                 req_id, ok ? "true" : "false");
         return 0;
     }
 

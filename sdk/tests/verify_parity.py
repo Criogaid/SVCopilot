@@ -31,37 +31,59 @@ def rpc(method, params=None, timeout=15):
             if not b:
                 break
             buf += b
-            if b"}" in buf:
-                break
+            text = buf.decode(errors="replace")
+            if "\r\n\r\n" in text:
+                body = text.split("\r\n\r\n", 1)[1]
+                try:
+                    json.loads(body)
+                    break  # complete JSON received
+                except json.JSONDecodeError:
+                    continue
     except Exception:
         pass
     s.close()
-    return json.loads(buf.decode(errors="replace").split("\r\n\r\n")[-1])
+    body = buf.decode(errors="replace")
+    if "\r\n\r\n" in body:
+        body = body.split("\r\n\r\n", 1)[1]
+    return json.loads(body)
 g_populated_ref = 0
+HOST_WARMUP_S = 20
+
+def rpc_alive():
+    try:
+        return "result" in rpc("session.status", timeout=2)
+    except Exception:
+        return False
+
+
+def host_age_s():
+    import subprocess
+    cmd = "((Get-Date) - (Get-Process synthv-studio | Select-Object -First 1).StartTime).TotalSeconds"
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", cmd], capture_output=True, text=True).stdout.strip()
+    return float(out) if out else 0.0
+
+
+def wait_until(predicate, timeout_s):
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        if predicate():
+            return True
+        time.sleep(1)
+    return False
+
 
 def ensure_host_running():
-    try:
-        r = rpc("session.status", timeout=2)
-        if r and "result" in r:
-            return True
-    except Exception:
-        pass
-    import subprocess
-    exe = r"C:\Program Files\Synthesizer V Studio 2 Pro\synthv-studio.exe"
-    DETACHED_PROCESS = 0x00000008
-    CREATE_NEW_PROCESS_GROUP = 0x00000200
-    subprocess.Popen([exe], cwd=os.path.dirname(exe),
-                     creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP,
-                     close_fds=True)
-    for _ in range(30):
-        time.sleep(1)
-        try:
-            r = rpc("session.status", timeout=2)
-            if r and "result" in r:
-                return True
-        except Exception:
-            pass
-    return False
+    if not rpc_alive():
+        import subprocess
+        subprocess.run([sys.executable, "-X", "utf8", "tools/host_ctl.py", "start"], cwd=r"E:\Github\SV2", timeout=10)
+        if not wait_until(rpc_alive, 40):
+            return False
+    # The host builds its arrangement UI asynchronously after RPC comes up; adding a group reference
+    # earlier dereferences a missing lane item and crashes it (observed failing <10 s, passing >=15 s).
+    warmup_left = HOST_WARMUP_S - host_age_s()
+    if warmup_left > 0:
+        time.sleep(warmup_left)
+    return True
 
 
 def test_1_c_abi_exports():
@@ -133,7 +155,8 @@ def test_1_c_abi_exports():
         "sv_note_set_pitch_direct", "sv_run_on_main_thread",
         "sv_singers_get_installed_count", "sv_is_voice_valid",
         "sv_group_ref_get_voice", "sv_group_ref_set_voice",
-        "sv_track_get_voice", "sv_track_set_voice"
+        "sv_track_get_voice", "sv_track_set_voice",
+        "sv_project_undo", "sv_project_redo"
     ]
     missing = [sym for sym in required_exports if sym not in exported_names]
     found = len(required_exports) - len(missing)
@@ -147,9 +170,21 @@ def test_1_c_abi_exports():
 
 def test_2_populate_notes():
     print("\n--- [TEST 2] Host Note Population Setup ---")
+    global g_populated_ref
+    # 1. Fast check if already populated
+    for r_idx in (0, 1):
+        try:
+            n_check = rpc("sv_get_notes", {"track": 0, "ref": r_idx, "max": 10}).get("result", {})
+            if n_check.get("total", 0) >= 2:
+                g_populated_ref = r_idx
+                print(f"[*] Already populated on ref {g_populated_ref} (total: {n_check.get('total')})")
+                return True
+        except Exception:
+            pass
+
+    # 2. Populate via Frida safely
     import frida
-    pid = [p.pid for p in frida.enumerate_devices()[0].enumerate_processes() if p.name == "synthv-studio.exe"][0]
-    s = frida.attach(pid)
+    s = frida.attach("synthv-studio.exe")
     sc = s.create_script(r"""
     function rp(p){try{return p.readPointer();}catch(e){return null;}}
     const hdr = rp(ptr('0x14191CB80'));
@@ -170,29 +205,27 @@ def test_2_populate_notes():
 
     const src = Memory.allocAnsiString(luaSource);
     const srcPtr = Memory.alloc(8); srcPtr.writePointer(src);
-    const fnRun = new NativeFunction(env.readPointer().add(9*8).readPointer(), 'void', ['pointer','pointer']);
-    try { fnRun(env, srcPtr); send({ok:true}); } catch(e){ send({err:''+e}); }
+    const status = Memory.alloc(8); status.writeS32(0);  // run(env, src, out): out receives the script status
+    const fnRun = new NativeFunction(env.readPointer().add(9*8).readPointer(), 'void', ['pointer','pointer','pointer']);
+    try { fnRun(env, srcPtr, status); send({ok:true, status: status.readS32()}); } catch(e){ send({err:''+e}); }
     """)
     res = []
     sc.on("message", lambda m, d: res.append(m.get("payload")))
     sc.load()
-    time.sleep(1.5)
+    time.sleep(2.0)
     s.detach()
-    time.sleep(0.5)
-    global g_populated_ref
-    notes = rpc("sv_get_notes", {"track": 0, "ref": 0, "max": 10}).get("result", {})
-    total = notes.get("total", 0)
-    if total < 2:
-        notes = rpc("sv_get_notes", {"track": 0, "ref": 1, "max": 10}).get("result", {})
+    time.sleep(1.0)
+
+    for r_idx in (0, 1):
+        notes = rpc("sv_get_notes", {"track": 0, "ref": r_idx, "max": 10}).get("result", {})
         total = notes.get("total", 0)
         if total >= 2:
-            g_populated_ref = 1
-    print(f"[*] Population result: {res}, populated ref: {g_populated_ref}, total notes: {total}")
-    if total < 2:
-        print("[FAIL] Failed to populate notes on host")
-        return False
-    print("[PASS] Notes populated and verified.")
-    return True
+            g_populated_ref = r_idx
+            print(f"[*] Population result: {res}, populated ref: {g_populated_ref}, total notes: {total}")
+            return True
+
+    print("[FAIL] Failed to populate notes on host")
+    return False
 
 
 def test_3_data_validation():
@@ -255,30 +288,37 @@ def test_4_ui_refresh():
 
 def test_5_undo_support():
     print("\n--- [TEST 5] Undo History Tracking Verification ---")
-    import frida
-    pid = [p.pid for p in frida.enumerate_devices()[0].enumerate_processes() if p.name == "synthv-studio.exe"][0]
-    s = frida.attach(pid)
-    # Inspect Project UndoManager
-    sc = s.create_script(r"""
-    function rp(p){try{return p.readPointer();}catch(e){return null;}}
-    const hdr = rp(ptr('0x14191CB80'));
-    const doc = rp(rp(hdr.add(8)).add(0x28));
-    const proj = rp(doc.add(0x2718));
-    const undoMgr = rp(proj.add(0x38)); // juce::UndoManager*
-    const hasUndo = undoMgr ? undoMgr.add(0x88).readU8() : 0;
-    send({undoMgr: undoMgr?undoMgr.toString():null, marked: hasUndo});
-    """)
-    res = []
-    sc.on("message", lambda m, d: res.append(m.get("payload")))
-    sc.load()
-    time.sleep(1)
-    s.detach()
-    print(f"[*] UndoManager state: {res}")
-    if not res or not res[0].get("undoMgr"):
-        print("[FAIL] UndoManager not reachable")
+    # 1. Read baseline pitch of Note 0
+    notes0 = rpc("sv_get_notes", {"track": 0, "ref": g_populated_ref, "max": 5}).get("result", {}).get("notes", [])
+    p_baseline = notes0[0]["p"] if notes0 else 72
+    print(f"[*] Baseline Note 0 pitch: {p_baseline}")
+
+    # 2. Modify pitch to 84
+    p_modified = 84.0
+    r_mod = rpc("sv_set_pitch", {"track": 0, "ref": g_populated_ref, "note": 0, "pitch": p_modified})
+    notes_mod = rpc("sv_get_notes", {"track": 0, "ref": g_populated_ref, "max": 5}).get("result", {}).get("notes", [])
+    p_after_mod = notes_mod[0]["p"] if notes_mod else -1
+    print(f"[*] Pitch after edit: {p_after_mod} (expected {int(p_modified)})")
+
+    # 3. Call sv_undo -> verify pitch reverts to baseline
+    r_undo = rpc("sv_undo")
+    undone = r_undo.get("result", {}).get("undone", False)
+    notes_undone = rpc("sv_get_notes", {"track": 0, "ref": g_populated_ref, "max": 5}).get("result", {}).get("notes", [])
+    p_after_undo = notes_undone[0]["p"] if notes_undone else -1
+    print(f"[*] Pitch after sv_undo: {p_after_undo} (expected {p_baseline}, undone: {undone})")
+
+    # 4. Call sv_redo -> verify pitch reapplies to modified value
+    r_redo = rpc("sv_redo")
+    redone = r_redo.get("result", {}).get("redone", False)
+    notes_redone = rpc("sv_get_notes", {"track": 0, "ref": g_populated_ref, "max": 5}).get("result", {}).get("notes", [])
+    p_after_redo = notes_redone[0]["p"] if notes_redone else -1
+    print(f"[*] Pitch after sv_redo: {p_after_redo} (expected {int(p_modified)}, redone: {redone})")
+
+    if p_after_mod != int(p_modified) or p_after_undo != p_baseline or p_after_redo != int(p_modified):
+        print("[FAIL] Undo/Redo rollback verification failed")
         return False
-    print("[PASS] Project UndoManager actively tracking transactions.")
-    return True
+
+    print("[PASS] Project Undo/Redo rollback 100% verified (mod -> undo -> redo).")
     return True
 
 

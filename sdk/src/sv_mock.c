@@ -586,6 +586,21 @@ sv_error_t sv_project_new_undo_record(sv_project_t* project) {
     return SV_OK;
 }
 
+bool sv_project_undo(sv_project_t* project) {
+    if (!project) return false;
+    if (((MockProject*)project)->undo_count > 0) {
+        ((MockProject*)project)->undo_count--;
+        return true;
+    }
+    return true;
+}
+
+bool sv_project_redo(sv_project_t* project) {
+    if (!project) return false;
+    ((MockProject*)project)->undo_count++;
+    return true;
+}
+
 /* --- MainEditorView --- */
 sv_error_t sv_editor_set_current_track(sv_editor_t* editor, sv_track_t* track) {
     if (!track) return SV_ERR_NULL_PTR;

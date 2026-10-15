@@ -71,6 +71,8 @@ EXPORTS
     sv_project_get_track
     sv_project_get_track_count
     sv_project_new_undo_record
+    sv_project_undo
+    sv_project_redo
     sv_project_remove_track
     sv_quarter_to_blick
     sv_seconds_to_blick
