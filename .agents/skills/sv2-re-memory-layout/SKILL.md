@@ -72,21 +72,48 @@ The host engine uses two primary container implementations:
 
 ## 4. Recovering Class RTTI from Vtables
 
-To identify the true C++ class name of any virtual table:
+MSVC RTTI is structurally intact in this binary. Every genuine vtable start is preceded by a
+pointer to its RTTI Complete Object Locator (COL). **Always validate the COL** before trusting a
+name, and use `vtable[-1]` to classify what you actually found:
+
+- `vtable[-1]` -> COL with `signature == 1` and `self RVA == COL RVA`: genuine primary vtable of an
+  RTTI class. Read `TypeDescriptor` at `COL+0x0C` (RVA), name at `+0x10`.
+- anything else (a **code pointer** or garbage in front): NOT a table start — you are looking at
+  an interior slice of a plain function-pointer array. Any VA found there is just one entry among
+  thunks/helpers, which instantly kills "which class owns this method" guesses. (Do NOT derive a
+  `.text` range from section flags for this test: the unpacked image has exec flags dropped on its
+  main code section, so flag-based ranges misfire.)
+
 ```python
 import struct
 data = open('captures/synthv-unpacked-fixed.exe', 'rb').read()
 BASE = 0x140000000
 
-def get_class_name(vtable_va):
+def classify_vtable(vtable_va):
     off = vtable_va - BASE
-    col_va = struct.unpack('<Q', data[off-8:off])[0] # CompleteObjectLocator
-    col_off = col_va - BASE
-    typedesc_rva = struct.unpack('<I', data[col_off+12:col_off+16])[0]
-    name_off = typedesc_rva + 16
-    end = data.find(b'\0', name_off)
-    return data[name_off:end].decode(errors='ignore')
+    prev = struct.unpack('<Q', data[off-8:off])[0]   # vtable[-1]
+    if not (BASE <= prev < BASE + len(data)):
+        return ('not-a-vtable-start', None)
+    c = prev - BASE
+    sig, off_, cd, td_rva, chd_rva, self_rva = struct.unpack_from('<IIIIII', data, c)
+    if sig == 1 and self_rva == c:                    # self-consistent COL => genuine table start
+        end = data.find(b'\x00', td_rva + 0x10)
+        return ('primary-vtable', data[td_rva + 0x10:end].decode('ascii', 'replace'))
+    return ('not-a-vtable-start', None)               # prev is a thunk/code ptr or garbage
 ```
+
+**The class names are deliberately obfuscated** (random identifiers like `.?AVPH1P4Ui@@`,
+`.?AVfGcHbSR5e@@`) — Dreamtonics stripped the readable names while keeping the RTTI graph. So
+names give you no semantics, but they still give you:
+1. **Class identity/clustering**: identical mangled name = identical class. Two objects with the
+   same name share a layout, whatever it is.
+2. **Primary vs secondary discrimination** (the `vtable[-1]` test above).
+3. **Inheritance recovery**: `COL+0x10` holds the ClassHierarchyDescriptor RVA; walking its
+   BaseClassArray recovers the full base-class tree even under obfuscated names.
+
+Verified on this binary: project vtable `0x14158d768` -> `.?AVPH1P4Ui@@`; the two
+pointer-scan hits `0x1415c7440`/`0x1415c7528` (which misled the undo investigation) are interior
+slices of a thunk array — the `vtable[-1]` test rejects them in one step.
 ## Complete Runnable Examples
 
 ### Example A: Live Full Document Tree Walk (Doc -> Project -> Track -> Group -> Note)
@@ -155,8 +182,50 @@ for vt in [0x14158d768, 0x14159d918, 0x14159dcc0, 0x141592e80]:
 EOF
 ```
 
-## 5. Raw Object vs. Wrapper Distinction
-## 5. Raw Object vs. Wrapper Distinction
+
+## 5. Cross-Validating Layouts Against Open-Source Library Source (JUCE)
+
+The host statically links JUCE. When a derived object layout belongs to a JUCE class, pull the
+real class declaration from the JUCE GitHub repo and map members to offsets instead of trusting
+guesswork — an open-source dependency converts layout inference into layout *verification*.
+
+Worked case: the UndoManager layout derived by disassembly (`sv2-re-static-binding` Example D)
+was validated member-by-member against `juce_UndoManager.h`:
+
+```cpp
+class UndoManager : public ChangeBroadcaster {
+    ...
+private:
+    struct ActionSet;
+    OwnedArray<ActionSet> transactions, stashedFutureTransactions;  // juce::Array: 16 B each
+    String newTransactionName;                                    // 1 pointer
+    int totalUnitsStored = 0, maxNumUnitsToKeep = 0, minimumTransactionsToKeep = 0, nextIndex = 0;
+    bool newTransaction = true, isInsideUndoRedoCall = false;
+};
+```
+
+Mapping, given the ChangeBroadcaster base ends at `+0x50` (two vptrs + impl pointer + listener
+state, confirmed by live dump):
+
+| Member | Declared order | Computed offset | Observed in disassembly |
+|---|---|---|---|
+| `transactions` (Array: data@0, numAllocated@8, numUsed@0xC) | 1st | `+0x50 / +0x58 / +0x5c` | `perform` indexes `[+0x50]`, compares capacity `[+0x58]`, count `[+0x5c]` |
+| `stashedFutureTransactions` | 2nd | `+0x60..+0x6f` | (between the two) |
+| `newTransactionName` (String) | 3rd | `+0x70` | `newUndoRecord` does `xchg [mgr+0x70], <static empty String>` + refcount release |
+| `totalUnitsStored` / `maxNumUnitsToKeep` / `minimumTransactionsToKeep` / `nextIndex` | 4 int pack | `+0x78 / +0x7c / +0x80 / +0x84` | `perform` subtracts dropped units from `[+0x78]`; undo/redo cursor is `[+0x84]` |
+| `newTransaction` (bool) | 1st bool | `+0x88` | `newUndoRecord` writes `1` to `[+0x88]` |
+| `isInsideUndoRedoCall` (bool) | 2nd bool | `+0x89` | undo/redo set/restore `[+0x89]` around the loop |
+
+Every derived offset matched. The compose rules used (base classes first; `juce::Array<T>` is
+{data ptr, int numAllocated, int numUsed} = 16 bytes; `juce::String` is one heap-or-static
+pointer; consecutive `int`s pack at 4-byte alignment; consecutive `bool`s pack at 1-byte
+alignment) are reusable for any other JUCE class in this binary.
+
+Rule: after deriving a layout from disassembly, search the class/member names you believe in
+against the linked open-source library (JUCE is on GitHub). A full member-by-member match is
+near-conclusive; a mismatch pinpoints exactly which assumption was wrong.
+
+## 6. Raw Object vs. Wrapper Distinction
 - **Raw Object**: Internal C++ engine model without Lua binding metadata (e.g. `Track`, `Note`, `NoteGroup`).
 - **Handle / Userdata**: 64-byte wrapper created by `0x140f360e0` containing closure vtables.
 - **Universal unwrapping**: `0x140a0b4f0(obj, 0, typekeyA, typekeyB)` unwraps a handle to its underlying raw C++ pointer. If called on an already raw pointer, it returns the pointer unchanged.

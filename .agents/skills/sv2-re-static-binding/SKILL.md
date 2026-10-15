@@ -202,6 +202,11 @@ for t in (0x140f48970, 0x140f488a0):
 it: `add rcx, -0x10; mov dl, 1; jmp ...` adjusts `this` to a different base subobject, which is
 never what a plain `UndoManager::undo(manager)` call looks like.
 
+In hindsight this dead end was avoidable in one step: run the pointer-scan hits through the RTTI
+`vtable[-1]` classifier from `sv2-re-memory-layout` §4 — `0x1415c7440`/`0x1415c7528` have a
+code pointer (not a COL) in front of them, i.e. they are interior slices of a thunk array, not
+vtable starts at all. **Always classify pointer-scan hits before reasoning about class ownership.**
+
 #### Step 3 — Trace a producer chain you already trust
 
 Instead of guessing which object consumes undo, follow a chain that is known to *produce* undo

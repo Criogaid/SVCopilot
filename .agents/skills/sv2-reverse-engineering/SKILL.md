@@ -15,6 +15,11 @@ Use this workflow to locate, disassemble, and analyze C++ virtual tables, closur
 
 ## Disassembly Toolchain
 
+Interactive alternative: the REA MCP server (Ghidra-backed) offers xrefs, decompilation, and
+persistent annotation — see `sv2-rea-mcp`. It works well on small artifacts (DLLs), but the full
+98 MB unpacked image outlasts its auto-analysis window, so for the host image keep using the
+Capstone scripts below.
+
 Disassemble any function by fixed VA:
 ```bash
 python -X utf8 tools/disas_function.py captures/synthv-unpacked-fixed.exe --at <VA>=<func_name> --out captures/f-<name>.json
