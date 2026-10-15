@@ -752,17 +752,17 @@ int64_t sv_blick_round_div(int64_t val, int64_t unit) {
  * In-Memory Mock Voice Database Pool
  * ============================================================================ */
 static const sv_singer_info_t kMockSingers[] = {
-    {"SOLARIA", "Eclipsed Sounds", "F3 - D5", "english", "2.0.0"},
-    {"Kevin", "Dreamtonics Co., Ltd.", "E2 - G4", "english", "2.0.1"},
-    {"Eleanor Forte", "VOLOR", "D3 - F5", "english", "2.0.0"},
-    {"Qing Su 2", "Dreamtonics Co., Ltd.", "G3 - C5", "mandarin", "2.1.0"},
-    {"Saki 2", "Dreamtonics Co., Ltd.", "F3 - E5", "japanese", "2.1.0"},
-    {"An Xiao 2", "Dreamtonics Co., Ltd.", "C#3 - D#4", "mandarin", "2.0.0"},
-    {"Ninezero", "Dreamtonics Co., Ltd.", "G2 - A4", "english", "2.0.0"},
-    {"Weina", "Dreamtonics Co., Ltd.", "A3 - C5", "mandarin", "2.0.0"}
+    {"AVER AI 2", "Bushiroad Music Inc.", "201", "japanese", "A3 - G5", "vdb:?name=AVER%20AI%202&vendor=Bushiroad%20Music%20Inc.&version=100"},
+    {"Kasane Teto AI 2", "AHS Co., Ltd.", "201", "japanese", "C3 - A4", "vdb:?name=Kasane%20Teto%20AI%202&vendor=AHS%20Co.%2C%20Ltd.&version=100"},
+    {"Cheng Xiao 2", "Dreamtonics Co., Ltd.", "201", "mandarin", "D4 - D5", "vdb:?name=Cheng%20Xiao%202&vendor=Dreamtonics%20Co.%2C%20Ltd.&version=100"},
+    {"An Xiao 2", "Dreamtonics Co., Ltd.", "200", "mandarin", "C#3 - D#4", "vdb:?name=An%20Xiao%202&vendor=Dreamtonics%20Co.%2C%20Ltd.&version=100"}
 };
 
 static const int kMockSingerCount = sizeof(kMockSingers) / sizeof(kMockSingers[0]);
+
+int sv_singers_get_installed_count(void) {
+    return kMockSingerCount;
+}
 
 int sv_singers_scan_installed(sv_singer_info_t* out_singers, int max_singers) {
     if (!out_singers || max_singers <= 0) return 0;
@@ -771,7 +771,48 @@ int sv_singers_scan_installed(sv_singer_info_t* out_singers, int max_singers) {
         out_singers[i] = kMockSingers[i];
     }
     return to_copy;
-    return to_copy;
+}
+
+bool sv_is_voice_valid(const char* vdb_uri) {
+    if (!vdb_uri || !vdb_uri[0]) return false;
+    for (int i = 0; i < kMockSingerCount; i++) {
+        if (strcmp(kMockSingers[i].vdbUri, vdb_uri) == 0 ||
+            strstr(vdb_uri, kMockSingers[i].name) != NULL) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static sv_voice_info_t g_mockVoice = {
+    "vdb:?name=AVER%20AI%202&vendor=Bushiroad%20Music%20Inc.&version=100",
+    "Default", 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1, 0.7f
+};
+
+sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voice) {
+    if (!ref || !out_voice) return SV_ERR_NULL_PTR;
+    *out_voice = g_mockVoice;
+    return SV_OK;
+}
+
+sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in_voice) {
+    if (!ref || !in_voice) return SV_ERR_NULL_PTR;
+    if (!sv_is_voice_valid(in_voice->vdbUri)) return SV_ERR_INVALID_ARG;
+    g_mockVoice = *in_voice;
+    return SV_OK;
+}
+
+sv_error_t sv_track_get_voice(sv_track_t* track, sv_voice_info_t* out_voice) {
+    if (!track || !out_voice) return SV_ERR_NULL_PTR;
+    *out_voice = g_mockVoice;
+    return SV_OK;
+}
+
+sv_error_t sv_track_set_voice(sv_track_t* track, const sv_voice_info_t* in_voice) {
+    if (!track || !in_voice) return SV_ERR_NULL_PTR;
+    if (!sv_is_voice_valid(in_voice->vdbUri)) return SV_ERR_INVALID_ARG;
+    g_mockVoice = *in_voice;
+    return SV_OK;
 }
 
 void sv_run_on_main_thread(void (*cb)(void*), void* param) {

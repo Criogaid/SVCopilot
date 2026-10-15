@@ -93,3 +93,9 @@ EXPORTS
     sv_track_set_muted
     sv_track_set_name
     sv_track_set_solo
+    sv_singers_get_installed_count
+    sv_is_voice_valid
+    sv_group_ref_get_voice
+    sv_group_ref_set_voice
+    sv_track_get_voice
+    sv_track_set_voice

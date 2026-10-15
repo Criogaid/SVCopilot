@@ -118,10 +118,24 @@ typedef struct {
 typedef struct {
     char name[64];
     char vendor[64];
-    char pitchRange[32];
+    char version[32];
     char language[32];
-    char version[16];
+    char pitchRange[32];
+    char vdbUri[256];
 } sv_singer_info_t;
+
+/** Track & NoteGroup Voice configuration (VDB binding, vocal mode, acoustic params) */
+typedef struct {
+    char  vdbUri[256];         /**< Primary VDB URI, e.g. "vdb:?name=AVER%%20AI%%202&vendor=Bushiroad%%20Music%%20Inc.&version=100" */
+    char  vocalMode[32];       /**< Vocal mode name, default "Default" (e.g. "Power", "Soft") */
+    float loudnessDb;          /**< Parameter Loudness in dB */
+    float tension;             /**< Parameter Tension [-1.0, 1.0] */
+    float breathiness;         /**< Parameter Breathiness [-1.0, 1.0] */
+    float gender;              /**< Parameter Gender [-1.0, 1.0] */
+    float toneShift;           /**< Parameter Tone Shift (semitones) */
+    int   numSingers;          /**< Choir voice count [1, 16], default 1 */
+    float stereoSpacing;       /**< Stereo spacing factor [0.0, 1.0] */
+} sv_voice_info_t;
 
 /** Continuous fundamental frequency (F0) trajectory sample point */
 typedef struct {
@@ -281,7 +295,15 @@ double  sv_blick_to_quarter(int64_t blick);
 int64_t sv_blick_round_div(int64_t val, int64_t unit);
 
 /* --- Voice Database Enumeration --- */
-int sv_singers_scan_installed(sv_singer_info_t* out_singers, int max_singers);
+int        sv_singers_get_installed_count(void);
+int        sv_singers_scan_installed(sv_singer_info_t* out_singers, int max_singers);
+bool       sv_is_voice_valid(const char* vdb_uri);
+
+/* --- Track & NoteGroup Voice Assignment --- */
+sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voice);
+sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in_voice);
+sv_error_t sv_track_get_voice(sv_track_t* track, sv_voice_info_t* out_voice);
+sv_error_t sv_track_set_voice(sv_track_t* track, const sv_voice_info_t* in_voice);
 
 /* --- Script Session Model (host script lifecycle parity, engine-free) ---
  * Mirrors the host's Lua script session: begin clears the session dirty flag,

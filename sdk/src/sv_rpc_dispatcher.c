@@ -486,14 +486,15 @@ untime\eval-out.json; we return that file. */
     }
 
     /* 9. Method: sv_list_singers */
-    if (strcmp(method, "sv_list_singers") == 0) {
-        sv_singer_info_t singers[32];
-        int count = sv_singers_scan_installed(singers, 32);
+    /* 9. Method: sv_list_singers / sv_list_installed_singers */
+    if (strcmp(method, "sv_list_singers") == 0 || strcmp(method, "sv_list_installed_singers") == 0) {
+        sv_singer_info_t singers[16];
+        int count = sv_singers_scan_installed(singers, 16);
         char list_buf[8192] = "[";
         for (int i = 0; i < count; i++) {
             char item[512];
-            snprintf(item, sizeof(item), "%s{\"name\":\"%.60s\",\"vendor\":\"%.60s\"}",
-                     (i > 0 ? "," : ""), singers[i].name, singers[i].vendor);
+            snprintf(item, sizeof(item), "%s{\"name\":\"%.60s\",\"vendor\":\"%.60s\",\"version\":\"%.30s\",\"lang\":\"%.30s\",\"pitchRange\":\"%.30s\",\"vdbUri\":\"%.200s\"}",
+                     (i > 0 ? "," : ""), singers[i].name, singers[i].vendor, singers[i].version, singers[i].language, singers[i].pitchRange, singers[i].vdbUri);
             strncat(list_buf, item, sizeof(list_buf) - strlen(list_buf) - 1);
         }
         strncat(list_buf, "]", sizeof(list_buf) - strlen(list_buf) - 1);
@@ -501,6 +502,68 @@ untime\eval-out.json; we return that file. */
         snprintf(out_response, max_response_len,
                  "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"count\":%d,\"singers\":%s}}",
                  req_id, count, list_buf);
+        return 0;
+    }
+
+    /* Method: sv_get_voice */
+    if (strcmp(method, "sv_get_voice") == 0) {
+        int track_idx = 0;
+        json_get_int(json_request, "trackIndex", &track_idx);
+        sv_project_t* proj = sv_get_current_project();
+        sv_track_t* trk = proj ? sv_project_get_track(proj, track_idx) : NULL;
+        if (!trk) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Track not found\"}}", req_id);
+            return 0;
+        }
+        sv_voice_info_t vi;
+        sv_error_t err = sv_track_get_voice(trk, &vi);
+        if (err != SV_OK) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Failed to get track voice\"}}", req_id);
+            return 0;
+        }
+        snprintf(out_response, max_response_len,
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"vdbUri\":\"%s\",\"vocalMode\":\"%s\",\"tension\":%.2f,\"breathiness\":%.2f,\"gender\":%.2f,\"toneShift\":%.2f,\"singers\":%d,\"spacing\":%.2f}}",
+                 req_id, vi.vdbUri, vi.vocalMode, vi.tension, vi.breathiness, vi.gender, vi.toneShift, vi.numSingers, vi.stereoSpacing);
+        return 0;
+    }
+
+    /* Method: sv_set_voice */
+    if (strcmp(method, "sv_set_voice") == 0) {
+        int track_idx = 0;
+        json_get_int(json_request, "trackIndex", &track_idx);
+        sv_project_t* proj = sv_get_current_project();
+        sv_track_t* trk = proj ? sv_project_get_track(proj, track_idx) : NULL;
+        if (!trk) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Track not found\"}}", req_id);
+            return 0;
+        }
+        sv_voice_info_t vi;
+        sv_track_get_voice(trk, &vi);
+        char uri[256] = {0};
+        if (json_get_string(json_request, "vdbUri", uri, sizeof(uri))) {
+            snprintf(vi.vdbUri, sizeof(vi.vdbUri), "%s", uri);
+        }
+        char mode[32] = {0};
+        if (json_get_string(json_request, "vocalMode", mode, sizeof(mode))) {
+            snprintf(vi.vocalMode, sizeof(vi.vocalMode), "%s", mode);
+        }
+        double tension = 0.0, breathiness = 0.0, gender = 0.0;
+        if (json_get_double(json_request, "tension", &tension)) vi.tension = (float)tension;
+        if (json_get_double(json_request, "breathiness", &breathiness)) vi.breathiness = (float)breathiness;
+        if (json_get_double(json_request, "gender", &gender)) vi.gender = (float)gender;
+
+        sv_error_t err = sv_track_set_voice(trk, &vi);
+        if (err != SV_OK) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Invalid voice parameters or unknown singer\"}}", req_id);
+            return 0;
+        }
+        snprintf(out_response, max_response_len,
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"trackIndex\":%d,\"vdbUri\":\"%s\"}}",
+                 req_id, track_idx, vi.vdbUri);
         return 0;
     }
 

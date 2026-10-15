@@ -102,3 +102,24 @@ EXPORTS
     sv_blick_to_quarter
     sv_blick_round_div
     sv_singers_scan_installed
+    sv_singers_get_installed_count
+    sv_is_voice_valid
+    sv_group_ref_get_voice
+    sv_group_ref_set_voice
+    sv_track_get_voice
+    sv_track_set_voice
+    sv_session_begin
+    sv_session_finish
+    sv_session_end
+    sv_session_is_active
+    sv_session_commit_count
+    sv_session_document
+    sv_session_env
+    sv_session_wire
+    sv_session_eval
+    sv_track_get_num_group_refs
+    sv_track_get_group_ref
+    sv_note_group_get_num_notes_direct
+    sv_note_group_get_note_direct
+    sv_note_set_pitch_direct
+    sv_run_on_main_thread

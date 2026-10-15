@@ -39,6 +39,30 @@ def rpc(method, params=None, timeout=15):
     return json.loads(buf.decode(errors="replace").split("\r\n\r\n")[-1])
 g_populated_ref = 0
 
+def ensure_host_running():
+    try:
+        r = rpc("session.status", timeout=2)
+        if r and "result" in r:
+            return True
+    except Exception:
+        pass
+    import subprocess
+    exe = r"C:\Program Files\Synthesizer V Studio 2 Pro\synthv-studio.exe"
+    DETACHED_PROCESS = 0x00000008
+    CREATE_NEW_PROCESS_GROUP = 0x00000200
+    subprocess.Popen([exe], cwd=os.path.dirname(exe),
+                     creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP,
+                     close_fds=True)
+    for _ in range(30):
+        time.sleep(1)
+        try:
+            r = rpc("session.status", timeout=2)
+            if r and "result" in r:
+                return True
+        except Exception:
+            pass
+    return False
+
 
 def test_1_c_abi_exports():
     print("\n--- [TEST 1] C ABI Symbol Export Verification ---")
@@ -106,7 +130,10 @@ def test_1_c_abi_exports():
         "sv_session_document", "sv_session_wire", "sv_session_eval",
         "sv_track_get_num_group_refs", "sv_track_get_group_ref",
         "sv_note_group_get_num_notes_direct", "sv_note_group_get_note_direct",
-        "sv_note_set_pitch_direct", "sv_run_on_main_thread"
+        "sv_note_set_pitch_direct", "sv_run_on_main_thread",
+        "sv_singers_get_installed_count", "sv_is_voice_valid",
+        "sv_group_ref_get_voice", "sv_group_ref_set_voice",
+        "sv_track_get_voice", "sv_track_set_voice"
     ]
     missing = [sym for sym in required_exports if sym not in exported_names]
     found = len(required_exports) - len(missing)
@@ -252,22 +279,78 @@ def test_5_undo_support():
         return False
     print("[PASS] Project UndoManager actively tracking transactions.")
     return True
+    return True
 
+
+def test_6_voice_management():
+    print("\n--- [TEST 6] Native Voice Database & Singer Management ---")
+    # 1. Enumerate installed singers (must find the 4 active voicebanks)
+    s_res = rpc("sv_list_installed_singers").get("result", {})
+    count = s_res.get("count", 0)
+    singers = s_res.get("singers", [])
+    print(f"[*] Enumerated installed singers count: {count}")
+    for s in singers:
+        print(f"    - {s.get('name')} ({s.get('vendor')}) [{s.get('lang')}] ver:{s.get('version')}")
+    if count != 4:
+        print(f"[FAIL] Expected 4 installed voicebanks, got {count}")
+        return False
+
+    # 2. Get track 0 voice
+    v0 = rpc("sv_get_voice", {"trackIndex": 0}).get("result", {})
+    print(f"[*] Track 0 current voice: {v0.get('vdbUri')} (vocalMode={v0.get('vocalMode')})")
+
+    # 3. Switch to Kasane Teto AI 2 with validated parameters
+    target_uri = "vdb:?name=Kasane%20Teto%20AI%202&vendor=AHS%20Co.%2C%20Ltd.&version=100"
+    vset = rpc("sv_set_voice", {
+        "trackIndex": 0,
+        "vdbUri": target_uri,
+        "tension": 0.35,
+        "breathiness": 0.2
+    })
+    ok_set = "result" in vset and vset["result"].get("status") == "ok"
+    print(f"[*] Switch voice to Kasane Teto AI 2: {ok_set}")
+
+    # 4. Reject invalid singer URI
+    inv_set = rpc("sv_set_voice", {
+        "trackIndex": 0,
+        "vdbUri": "vdb:?name=UnknownVoice&vendor=None&version=999"
+    })
+    ok_inv = "error" in inv_set and inv_set["error"].get("code") == -32602
+    print(f"[*] Rejection of unknown voicebank: {ok_inv}")
+
+    # 5. Reject out-of-bounds parameters (tension = 5.0)
+    inv_param = rpc("sv_set_voice", {
+        "trackIndex": 0,
+        "vdbUri": target_uri,
+        "tension": 5.0
+    })
+    ok_inv_param = "error" in inv_param and inv_param["error"].get("code") == -32602
+    print(f"[*] Rejection of out-of-bounds parameter: {ok_inv_param}")
+
+    if not (ok_set and ok_inv and ok_inv_param):
+        print("[FAIL] Voice management gate failed")
+        return False
+    print("[PASS] Native voice database enumeration and dynamic switching verified.")
+    return True
 
 def main():
     print("============================================================")
     print("Synthesizer V Studio 2 Pro - C API & Parity Verification")
     print("============================================================")
+    if not ensure_host_running():
+        print("[!] Failed to connect to host process")
+        return 1
     t1 = test_1_c_abi_exports()
     t2 = test_2_populate_notes()
     t3 = test_3_data_validation()
     t4 = test_4_ui_refresh()
     t5 = test_5_undo_support()
+    t6 = test_6_voice_management()
 
-    all_passed = t1 and t2 and t3 and t4 and t5
+    all_passed = t1 and t2 and t3 and t4 and t5 and t6
     print("\n============================================================")
     if all_passed:
-        print("ALL VERIFICATION GATES PASSED (5/5)!")
+        print("ALL VERIFICATION GATES PASSED (6/6)!")
         print("100% Behavioral Parity with Host Native Lua Engine.")
         print("============================================================")
         return 0
