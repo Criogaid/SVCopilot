@@ -107,6 +107,144 @@ static void session_begin_cb(void* param)  { *(int*)param = (int)sv_session_begi
 static void session_finish_cb(void* param) { *(int*)param = (int)sv_session_finish(); }
 static void session_diag_cb(void* param)    { *(int*)param = 1; }
 static void session_wire_cb(void* param)    { *(int*)param = (int)sv_session_wire(); }
+
+/* ---- invoke.chain: generic thunk invoker driver (ledger §18) ----
+ * steps format: "Class.method[:self=@sv|@prev][,i=N][,@prev]" separated by ';'.
+ * Implicit self = previous object result (first step = env+0x88 SV wrapper). */
+typedef struct { const char* name; uintptr_t tbl; } ThunkMethodEntry;
+static const ThunkMethodEntry s_thunkMethods[] = {
+    { "SV.getProject",                     SV_THUNK_TBL_SV_GET_PROJECT },
+    { "Project.getTrack",                  SV_THUNK_TBL_PROJECT_GET_TRACK },
+    { "Track.getGroupReference",           SV_THUNK_TBL_TRACK_GET_GROUP_REFERENCE },
+    { "SV.getComputedPitchForGroup",       SV_THUNK_TBL_SV_GET_COMPUTED_PITCH },
+};
+typedef struct {
+    char steps[1024];
+    char out[2048];
+    size_t len;
+    bool ok;
+    char err[96];
+} InvokeChainCtx;
+
+static const char* thunk_kind_name(SvThunkKind k) {
+    switch (k) {
+    case SV_THUNK_VOID: return "void";
+    case SV_THUNK_NUMBER: return "number";
+    case SV_THUNK_OBJECT: return "object";
+    case SV_THUNK_STRING: return "string";
+    case SV_THUNK_ARRAY: return "array";
+    default: return "unknown";
+    }
+}
+
+static void invoke_chain_main_cb(void* param) {
+    InvokeChainCtx* ic = (InvokeChainCtx*)param;
+    void* prevWrapper = sv_thunk_env_sv_wrapper();
+    if (!prevWrapper) {
+        ic->ok = false;
+        snprintf(ic->err, sizeof(ic->err), "no SV wrapper (session not begun)");
+        return;
+    }
+    ic->len = (size_t)snprintf(ic->out, sizeof(ic->out), "{\"steps\":[");
+    char* cursor = ic->steps;
+    while (cursor && *cursor) {
+        char* semi = strchr(cursor, ';');
+        if (semi) *semi = 0;
+        /* reserved step: dump prevWrapper deep chain without invoking */
+        if (strcmp(cursor, "probe") == 0) {
+            uintptr_t w = (uintptr_t)prevWrapper;
+            uintptr_t vt = *(uintptr_t*)w;
+            uintptr_t vec = *(uintptr_t*)(w + 16);          /* member-table vector begin */
+            uintptr_t e0 = 0, e1 = 0, e2 = 0, h0 = 0, h8 = 0, h16 = 0, h40 = 0;
+            if (vec > 0x10000 && vec < 0x7FFFFFFFFFFF) {
+                e0 = *(uintptr_t*)vec; e1 = *(uintptr_t*)(vec + 8); e2 = *(uintptr_t*)(vec + 16);
+                if (e2 > 0x10000 && e2 < 0x7FFFFFFFFFFF) {   /* entry = {id, tag, value=handle} */
+                    h0 = *(uintptr_t*)e2; h8 = *(uintptr_t*)(e2 + 8);
+                    h16 = *(uintptr_t*)(e2 + 16); h40 = *(uintptr_t*)(e2 + 40);
+                }
+            }
+            uintptr_t env2 = (uintptr_t)g_sessionEnv;
+            uintptr_t doc = *(uintptr_t*)(env2 + 8);
+            uintptr_t doc8 = (doc > 0x10000 && doc < 0x7FFFFFFFFFFF) ? *(uintptr_t*)doc : 0;
+            uintptr_t p2718 = (doc8 > 0x10000 && doc8 < 0x7FFFFFFFFFFF) ? *(uintptr_t*)(doc8 + 0x2718) : 0;
+            if (ic->len > 10) ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, ",");
+            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
+                                        "{\"name\":\"probe\",\"w\":\"%llx\",\"vt\":\"%llx\",\"vec\":\"%llx\",\"e0\":\"%llx\",\"e1\":\"%llx\",\"e2\":\"%llx\",\"h0\":\"%llx\",\"h8\":\"%llx\",\"h16\":\"%llx\",\"h40\":\"%llx\",\"doc\":\"%llx\",\"p2718\":\"%llx\"}",
+                                        (unsigned long long)w, (unsigned long long)vt,
+                                        (unsigned long long)vec, (unsigned long long)e0,
+                                        (unsigned long long)e1, (unsigned long long)e2,
+                                        (unsigned long long)h0, (unsigned long long)h8,
+                                        (unsigned long long)h16, (unsigned long long)h40,
+                                        (unsigned long long)doc, (unsigned long long)p2718);
+            cursor = semi ? semi + 1 : NULL;
+            continue;
+        }
+        /* token = Class.method[:arg[,arg...]] with arg in {self=@sv|@prev, i=N, @prev} */
+        char* colon = strchr(cursor, ':');
+        char* argsPart = NULL;
+        if (colon) { *colon = 0; argsPart = colon + 1; }
+        void* selfWrapper = prevWrapper;
+        SvThunkVar args[4];
+        int argc = 0;
+        bool argErr = false;
+        while (argsPart && *argsPart && !argErr) {
+            char* comma = strchr(argsPart, ',');
+            if (comma) *comma = 0;
+            if (!strncmp(argsPart, "self=", 5)) {
+                selfWrapper = (strcmp(argsPart + 5, "@sv") == 0)
+                                  ? sv_thunk_env_sv_wrapper() : prevWrapper;
+            } else if (!strcmp(argsPart, "@prev")) {
+                if (argc < 4) sv_thunk_var_object(&args[argc++], prevWrapper);
+                else argErr = true;
+            } else if (!strncmp(argsPart, "@raw=", 5)) {
+                uintptr_t raw = (uintptr_t)strtoull(argsPart + 5, NULL, 16);
+                if (argc >= 4 || sv_thunk_wrap_object(&args[argc], (void*)raw) != SV_OK) argErr = true;
+                else argc++;
+            } else if (!strncmp(argsPart, "i=", 2)) {
+                int iv = atoi(argsPart + 2);
+                if (argc < 4) sv_thunk_var_number(&args[argc++], (int32_t)iv);
+                else argErr = true;
+            } else {
+                argErr = true;
+            }
+            argsPart = comma ? comma + 1 : NULL;
+        }
+        const ThunkMethodEntry* entry = NULL;
+        for (size_t i = 0; i < sizeof(s_thunkMethods) / sizeof(s_thunkMethods[0]); i++) {
+            if (strcmp(s_thunkMethods[i].name, cursor) == 0) { entry = &s_thunkMethods[i]; break; }
+        }
+        if (argErr || !entry) {
+            ic->ok = false;
+            snprintf(ic->err, sizeof(ic->err), "bad step \"%.60s\"", cursor);
+            return;
+        }
+        SvThunkVar selfVar;
+        sv_thunk_var_object(&selfVar, selfWrapper);
+        SvThunkVar result = { 0, 0 };
+        sv_error_t rc = sv_thunk_invoke((const void*)entry->tbl, &selfVar, args, argc, &result);
+        SvThunkKind kind = sv_thunk_result_kind(&result);
+        if (rc != SV_OK || kind == SV_THUNK_UNKNOWN) {
+            ic->ok = false;
+            snprintf(ic->err, sizeof(ic->err), "step \"%.60s\" rc=%d tag=%llx",
+                     cursor, (int)rc, (unsigned long long)result.tag);
+            return;
+        }
+        if (ic->len > 10) ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, ",");
+        if (kind == SV_THUNK_NUMBER) {
+            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
+                                        "{\"name\":\"%s\",\"kind\":\"number\",\"value\":%d}",
+                                        cursor, sv_thunk_number_value(&result));
+        } else {
+            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
+                                        "{\"name\":\"%s\",\"kind\":\"%s\",\"value\":\"%llx\"}",
+                                        cursor, thunk_kind_name(kind),
+                                        (unsigned long long)result.value);
+        }
+        if (kind == SV_THUNK_OBJECT) prevWrapper = (void*)result.value;
+        cursor = semi ? semi + 1 : NULL;
+    }
+    ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, "]}");
+}
 typedef struct {
     const char* source;
     int rc;
@@ -584,6 +722,40 @@ untime\eval-out.json; we return that file. */
                  rawCnt, arr, r0, tgt, inlineRef, inlineVt, inlineTgt, inlineNotes,
                  grpPtr, arr0, p_raw, stPtr, stPitch);
         snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":%s}", req_id, buf);
+        return 0;
+    }
+
+    if (strcmp(method, "invoke.chain") == 0) {
+        static InvokeChainCtx ic;
+        if (!json_get_string(json_request, "steps", ic.steps, sizeof(ic.steps))) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"steps required\"}}", req_id);
+            return 0;
+        }
+        ic.ok = true;
+        ic.err[0] = 0;
+        if (!sv_run_on_main_thread(invoke_chain_main_cb, &ic)) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32000,\"message\":\"dispatchFailed\"}}", req_id);
+            return 0;
+        }
+        if (!ic.ok) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32001,\"message\":\"%s\"}}", req_id, ic.err);
+            return 0;
+        }
+        snprintf(out_response, max_response_len,
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":%s}", req_id, ic.out);
+        return 0;
+    }
+
+    /* self-test for the VEH crash capture: deliberately dereference NULL so
+     * crash.log must gain a code=0xC0000005 entry; kills the host by design. */
+    if (strcmp(method, "diag.fault") == 0) {
+        volatile uintptr_t* fault = (volatile uintptr_t*)0x13;
+        snprintf(out_response, max_response_len,
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"v\":%llu}}",
+                 req_id, (unsigned long long)*fault);
         return 0;
     }
 

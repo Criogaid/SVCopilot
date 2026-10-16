@@ -317,28 +317,32 @@ static void LogAdapterEvent(const char* message) {
  * ========================================================================== */
 static LONG WINAPI SvCrashVeh(PEXCEPTION_POINTERS ep) {
     static volatile LONG s_logged = 0;
-    if (InterlockedExchange(&s_logged, 1)) return EXCEPTION_CONTINUE_SEARCH;
     PEXCEPTION_RECORD er = ep ? ep->ExceptionRecord : NULL;
     CONTEXT* ctx = ep ? ep->ContextRecord : NULL;
     if (!er) return EXCEPTION_CONTINUE_SEARCH;
     DWORD code = er->ExceptionCode;
-    if (code != 0xC0000005 && code != 0xE06D7363 && code != 0xC0000409) return EXCEPTION_CONTINUE_SEARCH;
-    char dir[MAX_PATH];
-    ExpandEnvironmentStringsA("%LOCALAPPDATA%\\SVCopilot\\runtime", dir, MAX_PATH);
-    CreateDirectoryA(dir, NULL);
-    char path[MAX_PATH + 64];
-    snprintf(path, sizeof(path), "%s\\crash.log", dir);
-    FILE* f = fopen(path, "a");
-    if (!f) return EXCEPTION_CONTINUE_SEARCH;
-    fprintf(f, "=== crash code=0x%08lX rip=%016llx rsp=%016llx ",
-            (unsigned long)code,
-            ctx ? (unsigned long long)ctx->Rip : 0ULL,
-            ctx ? (unsigned long long)ctx->Rsp : 0ULL);
-    if (code == 0xC0000005 && er->NumberParameters >= 2)
-        fprintf(f, "fault=%s@%016llx ",
-                er->ExceptionInformation[0] == 0 ? "read" : "write",
-                (unsigned long long)er->ExceptionInformation[1]);
-    fprintf(f, "===\n");
+    if (code != 0xC0000005 && code != 0xE06D7363 && code != 0xC0000409
+        && code != 0xC0000374 && code != 0xC000041D && code != 0x40000015)
+        return EXCEPTION_CONTINUE_SEARCH;
+    if (InterlockedExchange(&s_logged, 1)) return EXCEPTION_CONTINUE_SEARCH;
+    /* CRT-free path: raw WinAPI file I/O with hand-rolled hex formatting so
+     * the handler cannot fault inside fopen/fprintf under loader lock. */
+    static char s_buf[4096];
+    int n = 0;
+    const char* head = "=== crash code=0x";
+    while (*head) s_buf[n++] = *head++;
+    for (int i = 7; i >= 0; i--) s_buf[n++] = "0123456789abcdef"[(code >> (i * 4)) & 0xF];
+    const char* rip = " rip=";
+    while (*rip) s_buf[n++] = *rip++;
+    unsigned long long pc = ctx ? ctx->Rip : 0;
+    for (int i = 15; i >= 0; i--) s_buf[n++] = "0123456789abcdef"[(pc >> (i * 4)) & 0xF];
+    if (code == 0xC0000005 && er->NumberParameters >= 2) {
+        const char* f = er->ExceptionInformation[0] == 0 ? " fault=read@0x" : " fault=write@0x";
+        while (*f) s_buf[n++] = *f++;
+        unsigned long long fa = er->ExceptionInformation[1];
+        for (int i = 15; i >= 0; i--) s_buf[n++] = "0123456789abcdef"[(fa >> (i * 4)) & 0xF];
+    }
+    s_buf[n++] = '\n';
     if (ctx) {
         uint64_t* rsp = (uint64_t*)ctx->Rsp;
         int printed = 0;
@@ -348,17 +352,31 @@ static LONG WINAPI SvCrashVeh(PEXCEPTION_POINTERS ep) {
             if (addr < pageOk || addr >= pageOk + 0x1000) {
                 MEMORY_BASIC_INFORMATION mbi;
                 if (!VirtualQuery((void*)addr, &mbi, sizeof(mbi)) || mbi.State != MEM_COMMIT) break;
-                pageOk = addr & ~0xFFFULL;   /* walk is linear upward through the stack */
+                pageOk = addr & ~0xFFFULL;
             }
             uint64_t v = rsp[i];
-            if (v >= 0x140000000ULL && v < 0x142000000ULL) {
-                fprintf(f, "  frame[%02d] 0x%llx\n", printed, (unsigned long long)v);
+            /* two ranges: host engine code (0x140000000+) and thunk/binding
+             * business code (0x140b80000+) -- data pages in between are noise */
+            if ((v >= 0x140000000ULL && v < 0x140100000ULL)
+                || (v >= 0x140700000ULL && v < 0x141000000ULL)) {
+                const char* fr = "  frame ";
+                while (*fr) s_buf[n++] = *fr++;
+                for (int k = 15; k >= 0; k--) s_buf[n++] = "0123456789abcdef"[(v >> (k * 4)) & 0xF];
+                s_buf[n++] = '\n';
                 printed++;
             }
         }
     }
-    fflush(f);
-    fclose(f);
+    char dir[MAX_PATH];
+    ExpandEnvironmentStringsA("%LOCALAPPDATA%\\SVCopilot\\runtime", dir, MAX_PATH);
+    CreateDirectoryA(dir, NULL);
+    lstrcatA(dir, "\\crash.log");
+    HANDLE h = CreateFileA(dir, FILE_APPEND_DATA, 0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h != INVALID_HANDLE_VALUE) {
+        DWORD written = 0;
+        WriteFile(h, s_buf, n, &written, NULL);
+        CloseHandle(h);
+    }
     return EXCEPTION_CONTINUE_SEARCH;
 }
 

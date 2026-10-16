@@ -399,3 +399,20 @@ result = { typeTable*, 8字节值 }                          // 结果槽同 var
 | Lua→var 编组器（wrap 工厂所在） | **sub_140B80760**（14K：lua_State var 栈 a2[13]/a2[14]、类型 switch dword_141461190） |
 - 方法表反查法：thunk←trampoline←.rdata qword 槽位 −0x10 = 表基（已验证 3/3）
 - SV.getProject 无 trampoline（全局函数形态）—— 链起点改用 Project.getTrack（self=project handle）或先破 SV 全局 userdata
+
+### 18.6 真机调试实录（2026-10-18，C 层调用器落地）
+**已验证（真机 RPC invoke.chain）**：
+- 调用 ABI 实锤（0xE06D7363 栈 + AV rip）：`closure={表,env}`、`ctx={self指针@+0, args数组指针@+8, argc@+0x10}`、单参/多参两态、数字 var tag=0x1415C0F80、**wrapper vt=0x1415C55F0（类 mIDUYs3s，COL 链合法）**
+- **`SV.getProject` 真机返回 project wrapper**（getProject 成功路径自足：读 `[env+8]+0x2718` → 工厂 wrap → 返回）；VEH 帧证明错误分支走 `env->vt[7]` reportError
+- **wrap 工厂（env vt[1]=0x140BCE860）在自建 env 上 = 延迟死刑**：getProject 返回后宿主后台线程 0xE06D7363（工厂挂的半吊子 userdata 被宿主 GC 踩）→ **thunk 层禁止任何走工厂的对象返回路径**
+- **VEH 修复**：CRT 调用（fopen/fprintf）在 VEH 内 = 毒（人为 AV 也无 log）；纯 WinAPI + 手写 hex 版工作正常（diag.fault 自测通过）
+
+**C 层落地物**：
+- `sdk/src/sv_thunk.c`（L2）：sv_thunk_invoke（含窗口期 VEH + setjmp/longjmp 把宿主 C++ throw 转本地错误）、sv_thunk_wrap_object（**手造 wrapper**：32B mIDUYs3s 实例 + 单条 `__ptr__` 绑定条目，intern 走 POOL_GET/ENTER/INTERN 序列 0x140F08AF0/0x140F08C80/0x140EEE270 + 锁 0x1411FB4B0/0x1411FB4F8）
+- RPC `invoke.chain`（steps DSL：`self=@sv|@prev`、`i=N`、`@prev`、`@raw=hex`、`probe` 诊断步）
+- **真机打通**：getComputedPitchForGroup 调用链完整走通 thunk → 引擎计算函数（0x140E55F00 族），崩点已推进到引擎计算内部 `movzx eax,[rdi+8]` 读 var 头（args ABI 的 var 头字段语义待解）
+
+**未解**（下一会话首任务）：
+1. args var 头（`[rdi+8]`）语义：值在 `[var]`、方法表在 `[var+8]`？方法表源 = 简单值 tag 表（0x1415C0F80 族）或 var 表自身字段
+2. VEH-throw-catch 后二次异常（残留栈值触发 reap）→ catch 后需清 s_logged / 独立缓冲区
+3. 建议实验矩阵：getComputedPitchForGroup(self=@sv, @raw=NGR, on/dur/间隔)×{真 NGR(ref0), 内嵌 NGR(track+0x3F0)}×{数字 var 双布局}

@@ -116,3 +116,18 @@ static inline bool sv_is_valid_ptr(const void* ptr) {
 }
 
 #endif /* SV_LAYOUT_H */
+
+/* ---- Generic thunk invoker (ledger SS18): host method-closure ABI ----
+ * invoke = methodTable[2](&closure, &result, &ctx); both thunk forms (direct
+ * or trampoline) read env from closure+8. ctx = { var* slots[1+argc]; int32
+ * argc } (argc trails the slots); var/result = { typeTag, 8-byte value }. */
+#define SV_THUNK_TBL_SV_GET_PROJECT            0x141599D78ULL
+#define SV_THUNK_TBL_PROJECT_GET_TRACK         0x141598CC8ULL
+#define SV_THUNK_TBL_TRACK_GET_GROUP_REFERENCE 0x14159B7E0ULL
+#define SV_THUNK_TBL_SV_GET_COMPUTED_PITCH     0x14159BFC0ULL
+#define SV_THUNK_TAG_NUMBER   0x1415C0F80ULL   /* +0x10 identity toInt: int32 value */
+#define SV_THUNK_TAG_OBJECT   0x1415C38B0ULL   /* +0x38 identity getObject: wrapper* */
+#define SV_THUNK_TAG_VOID     0x1415C0CC0ULL
+#define SV_THUNK_TAG_STRING   0x1415C3A50ULL
+#define SV_THUNK_TAG_ARRAY    0x1415C0E50ULL
+#define SV_ENV_FIELD_SV_WRAPPER 0x88           /* SV global wrapper (Register_SV_namespace) */

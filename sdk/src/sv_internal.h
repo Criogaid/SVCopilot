@@ -19,6 +19,21 @@ sv_group_ref_t* sv_track_get_main_ref(sv_track_t* track);
 sv_error_t host_note_mutate_in_group(sv_note_t* note, sv_note_group_t* grp,
                                      void (*mutate_fn)(sv_note_t*, void*), void* arg);
 void host_note_mutate_bare(sv_note_t* note, void (*mutate_fn)(sv_note_t*, void*), void* arg);
+
+/* sv_thunk.c (L2) — generic host method-closure invoker (ledger §18) */
+typedef struct { uintptr_t tag; uintptr_t value; } SvThunkVar;
+typedef enum {
+    SV_THUNK_VOID = 0, SV_THUNK_NUMBER, SV_THUNK_OBJECT, SV_THUNK_STRING,
+    SV_THUNK_ARRAY, SV_THUNK_UNKNOWN
+} SvThunkKind;
+void sv_thunk_var_number(SvThunkVar* v, int32_t n);
+void sv_thunk_var_object(SvThunkVar* v, void* wrapper);
+SvThunkKind sv_thunk_result_kind(const SvThunkVar* r);
+int32_t sv_thunk_number_value(const SvThunkVar* r);
+void* sv_thunk_env_sv_wrapper(void);
+sv_error_t sv_thunk_invoke(const void* method_table, const SvThunkVar* self,
+                           const SvThunkVar* args, int argc, SvThunkVar* out_result);
+sv_error_t sv_thunk_wrap_object(SvThunkVar* out_var, void* raw);
 extern void* g_sessionEnv;
 extern int   g_sessionCommitCount;
 extern bool  g_sessionActive;

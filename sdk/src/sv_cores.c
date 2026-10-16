@@ -3,6 +3,7 @@
 #include "sv_internal.h"
 #include "sv_layout.h"
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 #include <math.h>
 
