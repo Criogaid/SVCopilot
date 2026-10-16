@@ -38,6 +38,7 @@ typedef enum {
     SV_ERR_OUT_OF_PROJECT  = -4,
     SV_ERR_NOT_READY       = -5,
     SV_ERR_UNSUPPORTED    = -6,
+    SV_ERR_OUT_OF_RANGE    = -7,
     SV_ERR_INTERNAL        = -99
 } sv_error_t;
 
@@ -183,7 +184,12 @@ sv_playback_t* sv_get_playback_control(void);
 sv_note_t*      sv_note_create(void);
 double          sv_note_get_pitch(sv_note_t* note);
 sv_error_t      sv_note_set_pitch(sv_note_t* note, double pitch);
+int             sv_note_get_detune(sv_note_t* note);   /* detune cents */
 sv_error_t      sv_note_set_pitch_in_group(sv_note_t* note, sv_note_group_t* grp, double pitch);
+sv_error_t      sv_note_set_onset_in_group(sv_note_t* note, sv_note_group_t* grp, int64_t onset_blick);
+sv_error_t      sv_note_set_duration_in_group(sv_note_t* note, sv_note_group_t* grp, int64_t duration_blick);
+sv_error_t      sv_note_set_lyrics_in_group(sv_note_t* note, sv_note_group_t* grp, const char* lyrics);
+sv_error_t      sv_note_set_phonemes_in_group(sv_note_t* note, sv_note_group_t* grp, const char* phonemes);
 int             sv_track_add_main_group_ref(sv_track_t* track);  /* >=0 new ref index, <0 typed error */
 int64_t         sv_note_get_onset(sv_note_t* note);
 sv_error_t      sv_note_set_onset(sv_note_t* note, int64_t onset_blick);

@@ -61,6 +61,25 @@ sv_error_t sv_note_set_pitch_in_group(sv_note_t* note, sv_note_group_t* grp, dou
     return host_note_mutate_in_group(note, grp, mutate_pitch_cb, &val);
 }
 
+sv_error_t sv_note_set_onset_in_group(sv_note_t* note, sv_note_group_t* grp, int64_t onset) {
+    if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
+    if (onset < 0) return SV_ERR_INVALID_ARG;
+    return host_note_mutate_in_group(note, grp, mutate_onset_cb, &onset);
+}
+sv_error_t sv_note_set_duration_in_group(sv_note_t* note, sv_note_group_t* grp, int64_t dur) {
+    if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
+    if (dur <= 0) return SV_ERR_INVALID_ARG;
+    return host_note_mutate_in_group(note, grp, mutate_duration_cb, &dur);
+}
+sv_error_t sv_note_set_lyrics_in_group(sv_note_t* note, sv_note_group_t* grp, const char* lyrics) {
+    if (!note || !lyrics || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
+    return host_note_mutate_in_group(note, grp, mutate_lyrics_cb, (void*)lyrics);
+}
+sv_error_t sv_note_set_phonemes_in_group(sv_note_t* note, sv_note_group_t* grp, const char* ph) {
+    if (!note || !ph || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
+    return host_note_mutate_in_group(note, grp, mutate_phonemes_cb, (void*)ph);
+}
+
 sv_error_t sv_note_set_pitch(sv_note_t* note, double pitch) {
     if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
     if (pitch < 0.0 || pitch > 127.0 || isnan(pitch)) return SV_ERR_INVALID_ARG;
@@ -91,6 +110,12 @@ sv_error_t sv_note_set_duration(sv_note_t* note, int64_t duration_blick) {
     if (duration_blick <= 0) return SV_ERR_INVALID_ARG;
     host_note_mutate_bare(note, mutate_duration_cb, &duration_blick); /* grouped variant: sv_note_set_*_in_group */
     return SV_OK;
+}
+
+int sv_note_get_detune(sv_note_t* note) {
+    /* detune cents at note+0x68 (verified live, ledger SS12/WORKLOG note-layer layout) */
+    if (!note || !is_valid_ptr(note)) return 0;
+    return *(int32_t*)((uintptr_t)note + 0x68);
 }
 
 const char* sv_note_get_lyrics(sv_note_t* note) {
@@ -209,6 +234,7 @@ sv_note_group_t* sv_track_get_main_group(sv_track_t* track) {
 
 sv_error_t sv_note_group_remove_note(sv_note_group_t* group, int index) {
     if (!group || index < 0 || !is_valid_ptr(group)) return SV_ERR_INVALID_ARG;
+    if (index >= sv_note_group_get_num_notes_direct(group)) return SV_ERR_OUT_OF_RANGE;
     /* native core unwrapped from Lua thunk 0x140bb0a40: (group, idx, undoFlag) */
     typedef void (*fn_NG_removeNote_t)(void* pGroup, int idx, uint8_t undo);
     ((fn_NG_removeNote_t)SV_VA_NG_REMOVE_NOTE_NATIVE)(group, index, 1);
