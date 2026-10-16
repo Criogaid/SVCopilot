@@ -155,6 +155,7 @@ pEngineContext->trackCaches[trackIndex]->groupCaches[groupIndex]
 * **Unvoiced Aspiration Stream**: 气流湍流白噪（叹气、换气声、清辅音摩擦）。
 * **导出控制 (`aspirationFormat` @ `0x14159e400`)**:
   * 设为 `"isolated"` 时，宿主自动渲染两份单轨音频：纯干声（`vocal.wav`）与纯气声（`vocal_aspiration.wav`），供混音师独立压缩、均衡与做空间氛围包裹。
+  * 2026-10-16 修正: `aspirationFormat` 实际位置 = RenderConfig schema 构建器 `0x140C53EC0` 内注册（Identifier `0x141369760`）；原记载 `0x14159e400` 实为普通字符串 blob，见校验台账 §11.2。
 
 ### 2. 音轨 4 大 DSP 效果器双缓冲无锁原子热切 (`0x140c13103..0x140c1311b`)
 音频线程具有 2~5ms 硬实时约束。修改 DSP 参数时，宿主从来不在音频线程加互斥锁，而是通过汇编层执行**双缓冲原子指针交换 (Atomic Pointer Swap)**：

@@ -221,3 +221,18 @@ SDK 提取: 75 个函数 VA define + 14 个结构偏移 define；adapter/main.c 
 ### 10.3 ✅ 无需处理项
 - skills 11 个: 无旧文件名引用、无错位 VA 污染（grep 全零命中）
 - `tools/test_capture.wav`（wasapi_recorder 活性资产）、`tools/__pycache__/`（未被 git 跟踪）、`tools/ghidra/`（工具实体在，AGENTS.md 已有反模式警告）
+
+## 11. 第三层深挖：序列化 schema + 音频拦截点（2026-10-16 第四批）
+
+### 11.1 ✅ `captures/serializer-schema.json` 产出
+- 方法: binding_push(0x140f2dc40) 全部 143 调用方 → 排除已归属 Lua 面 → **138 个 schema 构建器**，每构建器提取 (有序键序列, 全字符串集)；312 个 push 点完成键名配对
+- 规模: **529 个不同键**（type_vocabulary 之外新发现 134 个），174 键链接到 Identifier VA
+- 域聚类识别: RenderConfig(0x140C53EC0: destination/aspirationFormat/bitDepth/sampleRate/exportMixDown...)、Note(0x140C4E5E0: uuid/onset/duration/lyrics/phonemes/pitch/detune)、NoteGroup(0x140C526F0)、F0 模型双胞胎(0x140C29670/0x140C22FA0: tF0*/dF0* 族)、声学参数(0x140C55350: paramLoudness/Tension/Breathiness/Gender/ToneShift + choirSeating*)、表现力(0x140BCCCE0/0x140C4D390: rTone/rIntonation/cTimeDispersion)、音素短码(0x140B2BAD0: po/td/sp/sn/pp/pn)、singing/rap 判别(0x140C244D0)
+- 注意: 大构建器为多域复合（NGR+Project 混编）；序列化闭包为共享虚表，键级 thunk 非静态可分
+
+### 11.2 音频拦截点验证（部分证实 + 1 处主报告修正）
+- ✅ `0x1418FAB77`: 证实为 RTTI 名串，且揭示**完整 6 参签名** `(const float* const*, int, float* const*, int, int, AudioIODeviceCallbackContext&)` —— 比主报告记载的 JUCE 5 参多一个 SynthV 扩展的 Context 引用参数
+- ✅ RTTI 链走通: TypeDescriptor@0x1418FAB00 → COL@0x14163D3B8 → **VTBL@0x1415BD6D0**（6 槽真函数；slot0=析构、slot1=设备配置构建 {4/4 声道, double 采样率, 标志 0x108|1024}，已命名 VTBL_audioDeviceWrapper）
+- ⚠ **未闭环**: 6 参 IO 回调的具体虚表槽位未定位（该 vtable 6 槽内无浮点数组签名函数；RTTI 名串属主类需更深成员描述符链）—— 挂钩音频流前必须补此步
+- 🔧 主报告 §五 "aspirationFormat @ 0x14159E400" **定位错误**: 该址实为普通字符串 blob（t/pitchOffset/blick... 连续短串）；真实位置 = RenderConfig 构建器 0x140C53EC0 + Identifier 0x141369760
+- ✅ 其余 RTTI 均证实: ProjectStreamingMixer@0x1418D7334、Audio2ScoreAnalysisTask@0x1418C7E00、dnni::component unique_ptr@0x1418D7D90、LongAudioFileAnalysisTask@0x1418D7000（长名串含 Themida 混淆前缀）

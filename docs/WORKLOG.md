@@ -430,3 +430,9 @@ adapter/dwmapi.dll（含 sv_get_notes RPC、音符直访 SDK、修正偏移）�
 - 16 文件 28 处 synthv-unpacked.exe 改名断裂修复（tools 11 脚本 + 活跃文档 9 份 + AGENTS.md），工具链冒烟验证通过
 - 46.9MB→98MB 过期事实修正 11 处；version_proxy 历史注记；AGENTS.md 补 .i64/complete.json/台账/legacy 导航
 - skills 与 pycache/wav/ghidra 复查无需处理
+
+### 7. 第三层深挖（本会话续第四批）
+- captures/serializer-schema.json: 138 个 schema 构建器 / 529 键 / 312 push 点配对 / 174 Identifier VA 链接；域聚类已命名（RenderConfig/Note/NoteGroup/F0×2/VoiceParams/Expression×2/PhonemeShortCodes/SingingRap）
+- 音频拦截点: RTTI 6 参签名证实（多 AudioIODeviceCallbackContext& 参数）；TypeDescriptor→COL→VTBL@0x1415BD6D0 走通并命名；**IO 回调具体槽位未闭环（台账 §11.2 标注）**
+- 主报告 aspirationFormat@0x14159e400 定位错误修正（真身 0x140C53EC0 构建器）
+- IDA 新增 20 命名并已存盘
