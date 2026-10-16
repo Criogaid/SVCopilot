@@ -405,7 +405,7 @@ project:getTrack(2):addGroupReference(clonedRef)
 | **混音读取** | `mixer:getFxParams()` | 无 | `table` (4 效果模块) | `0x140ba7750` |
 | **混音写入** | `mixer:setFxParams(params)` | `table` (4 效果模块) | `nil` | `0x140ba42a0` |
 | **调式设置** | `group:setScale({root="C", type="major"})` | `table {root, type}` | `nil` | `0x140bb1460` |
-| **调式读取** | `group:getScale()` | 无 | `table {root, type}` | `0x140bb1460` |
+| **调式读取** | `group:getScale()` | 无 | `table {root, type}` | `0x140bb1a60`（2026-10-16 修正） |
 | **撤销桩点** | `project:newUndoRecord()` | 无 | `nil` | `0x140ba1370` |
 | **走带状态** | `playback:getStatus()` | 无 | `"playing"\|"stopped"\|"looping"` | `0x140b95260` |
 | **走带指针** | `playback:getPlayhead()` | 无 | `number` (秒) | `0x140b954d0` |

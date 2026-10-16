@@ -3747,5 +3747,9 @@
   "BRE": "0x14136c28c",
   "GEN": "0x14136c294",
   "BRI": "0x14136c29c"
+ },
+ "_status": {
+  "date": "2026-10-16",
+  "note": "thunk column = authoritative C entries (248/251 name-string verified). CLASS ATTRIBUTION IS NOISY (registrar-order heuristic) — use native-methods-complete.json for correct class attribution. type_vocabulary (395 entries) verified 395/395."
  }
 }

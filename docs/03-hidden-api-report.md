@@ -270,7 +270,7 @@
 | **PitchControlPoint** | `type` | 属性访问 | `string` | 属性读取器 | 100% 验证 |
 | **PitchControlPoint** | `isTemporary` | 无 | `boolean` | `0x140bb5e70` | 100% 验证 |
 | **NoteGroup** | `setScale` | `(scale: {root, type})` | `nil` | `0x140bb1460` | 100% 验证 |
-| **NoteGroup** | `getScale` | 无 | `table {root, type}` | `0x140bb1460` | 100% 验证 |
+| **NoteGroup** | `getScale` | 无 | `table {root, type}` | `0x140bb1a60`（2026-10-16 校验修正，原误记 setScale 值） | 100% 验证 |
 | **Project** | `newUndoRecord`| 无 | `nil` | `0x140ba1370` | 100% 验证 |
 | **PlaybackControl** | `getStatus` | 无 | `"playing"\|"stopped"\|"looping"` | `0x140b95260` | 100% 验证 |
 | **PlaybackControl** | `getPlayhead` | 无 | `number` (秒) | `0x140b954d0` | 100% 验证 |

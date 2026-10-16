@@ -420,3 +420,8 @@ adapter/dwmapi.dll（含 sv_get_notes RPC、音符直访 SDK、修正偏移）�
 - `captures/native-methods-complete.json`: manifest 368/368 方法对 100% C 入口 + extras ~246 条（含 ObjectFactory 49 构造器），每条带证据来源（errorstring 双证/catalog 验证/闭包链）
 - 关键裁定: setTarget=0x140BAD750、print=0x140B897B0（slot2 直挂）、refreshSidePanel=0x140B899F0（Form-A 虚分发，无固定 C 入口）、Note.setPitchAutoMode 在 2.2.1 二进制中不存在
 - 方法学教训入台账 §8（.rdata 子串索引 vs 精确分割、类名/垃圾名清洗、Form-A/B 两种闭包形态的入口提取差异）
+
+### 5. 整理归纳（本会话续第二批）
+- native-methods-complete.json 清理: 复合键解散、无归属逐条裁定、类摘要入 _meta
+- captures/ 归档 129 个中间产物 → legacy/（附 README 再生成映射），根目录 150→21；删除 2 个空壳
+- superseded 标记 + 文档 getScale 勘误扩散修复（3 份）+ HANDOFF 权威基准横幅

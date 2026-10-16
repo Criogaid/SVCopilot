@@ -6,7 +6,52 @@
   "method": "catalog/session-verified base + .rdata substring xref + Hex-Rays error-string (method+class) evidence; shared-impl propagation for base-class methods",
   "verification": "docs/ARTIFACT_VERIFICATION.md",
   "resolved": 368,
-  "coverage": "368/368 (100.0%)"
+  "coverage": "368/368 (100.0%)",
+  "class_summary": {
+   "ArrangementSelectionState": 13,
+   "ArrangementView": 5,
+   "Automation": 21,
+   "CoordinateSystem": 16,
+   "GroupSelection": 5,
+   "MainEditorView": 7,
+   "NestedObject": 3,
+   "Note": 34,
+   "NoteGroup": 22,
+   "NoteGroupReference": 26,
+   "PitchControlCurve": 17,
+   "PitchControlPoint": 14,
+   "PlaybackControl": 10,
+   "Project": 21,
+   "RetakeList": 13,
+   "SV": 34,
+   "ScriptableNestedObject": 9,
+   "SelectionStateBase": 5,
+   "TimeAxis": 22,
+   "Track": 23,
+   "TrackInnerSelectionState": 26,
+   "TrackMixer": 17,
+   "WidgetValue": 5
+  },
+  "extras_summary": {
+   "Arrangement": 13,
+   "ArrangementView": 1,
+   "Group": 14,
+   "MainEditor": 1,
+   "MainEditorView": 25,
+   "Note": 17,
+   "NoteGroup": 6,
+   "NoteGroupReference": 8,
+   "ObjectFactory": 49,
+   "PitchControlCurve": 24,
+   "PitchControlPoint": 1,
+   "PlaybackControl": 5,
+   "Project": 7,
+   "SV": 11,
+   "ScriptWidgetValue": 4,
+   "TimeAxis": 4,
+   "Track": 14,
+   "TrackMixer": 26
+  }
  },
  "methods": {
   "ArrangementSelectionState": {
@@ -2980,6 +3025,11 @@
     "thunk": "0x140bca680",
     "src": "verified-non-manifest",
     "arity": 2
+   },
+   "Scripts": {
+    "thunk": "0x140a6e800",
+    "src": "errorstring-only",
+    "note": "Project scripts entry helper"
    }
   },
   "NoteGroup": {
@@ -2995,8 +3045,9 @@
    },
    "getScale": {
     "thunk": "0x140bb1a60",
-    "src": "verified-non-manifest",
-    "arity": 0
+    "src": "errorstring+class(2026-10-16 corrected)",
+    "arity": 0,
+    "note": "all-21 误记与 setScale 同值;错误串独立证实"
    },
    "__create__": {
     "thunk": "0x140bca890",
@@ -3007,6 +3058,11 @@
     "thunk": "0x140bb1460",
     "src": "verified-non-manifest",
     "arity": 1
+   },
+   "root": {
+    "thunk": "0x140c3cc80",
+    "src": "errorstring-only",
+    "note": "musical scale root internal helper, class evidence NoteGroup"
    }
   },
   "TrackMixer": {
@@ -3397,49 +3453,6 @@
     "src": "luaful-name-only"
    }
   },
-  "NoteGroup_PitchControlCurve": {
-   "setScale": {
-    "thunk": "0x140bb1460",
-    "src": "verified-non-manifest",
-    "arity": 1
-   },
-   "getScale": {
-    "thunk": "0x140bb1460",
-    "src": "verified-non-manifest",
-    "arity": 1
-   }
-  },
-  "(unattributed)": {
-   "root": {
-    "thunk": "0x140c3cc80",
-    "src": "errorstring-only",
-    "cnames": [
-     "NoteGroup"
-    ]
-   },
-   "Scripts": {
-    "thunk": "0x140a6e800",
-    "src": "errorstring-only",
-    "cnames": [
-     "Project"
-    ]
-   },
-   "__interrupt__": {
-    "thunk": "0x140bcb150",
-    "src": "errorstring-only",
-    "cnames": []
-   },
-   "bpm": {
-    "thunk": "0x140c5f7a0",
-    "src": "errorstring-only",
-    "cnames": []
-   },
-   "phonemes": {
-    "thunk": "0x140b20af0",
-    "src": "errorstring-only",
-    "cnames": []
-   }
-  },
   "ObjectFactory": {
    "Note": {
     "reg_site": "0x140bca8dc",
@@ -3661,5 +3674,21 @@
    "method": "T",
    "reason": "manifest extraction artifact, not a real method"
   }
- ]
+ ],
+ "internal_thunks": {
+  "__interrupt__": {
+   "thunk": "0x140bcb150",
+   "note": "debug interrupt thunk, not a Lua API method"
+  }
+ },
+ "serializer_keys": {
+  "bpm": {
+   "thunk": "0x140c5f7a0",
+   "note": ".svp schema attribute thunk (0x140c5xxxx serializer region)"
+  },
+  "phonemes": {
+   "thunk": "0x140b20af0",
+   "note": "schema attribute thunk"
+  }
+ }
 }

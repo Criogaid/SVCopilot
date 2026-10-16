@@ -452,5 +452,10 @@
    "invoker_va": "0x140b91df0",
    "direct_c": "0x140b954d0"
   }
+ },
+ "_status": {
+  "superseded_by": "native-methods-complete.json",
+  "date": "2026-10-16",
+  "note": "direct_c column regenerated from verified catalog (original was systematically misaligned by one); this file kept only because docs reference it — prefer native-methods-complete.json"
  }
 }

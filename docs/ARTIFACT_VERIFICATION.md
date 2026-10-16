@@ -184,3 +184,23 @@ SDK 提取: 75 个函数 VA define + 14 个结构偏移 define；adapter/main.c 
 - ScriptData 六件套（get/set/has/clear/getKeys/remove）由专用注册器 0x140BC22C0 批量挂到 12 个类，C 实现共享（sub_140BC1AA0/F10/710）
 - 选择态方法（selectGroup 等）跨 4 类共享 C 实现
 - SV 命名空间两套等价转换器（0x140b8xxxx 直挂族 + 0x140bc4xxx 分发族）
+
+## 9. 整理与归纳（2026-10-16 第二批）
+
+### 9.1 native-methods-complete.json 清理
+- extras 复合键 `NoteGroup_PitchControlCurve` 解散 → setScale/getScale 归位 NoteGroup（getScale 修正为 0x140bb1a60，并修正 all-21 原始错误）
+- 5 条无归属条目逐条裁定: root→NoteGroup 内部辅助、Scripts→Project 辅助、__interrupt__→internal_thunks、bpm/phonemes→serializer_keys（.svp schema 属性 thunk，非 Lua 方法）
+- 新增 `_meta.class_summary`（23 类 368 方法）与 `extras_summary`（18 类 ~246 条）
+
+### 9.2 captures/ 归档
+- 根目录 150 → **21 个活跃文件**；129 个中间产物（f-* ~100 个 Capstone dump、func-* 注册器 dump、w-* 栈回溯、invoker-marshalling、lua-binding-tables 旧版、hidden-api-decompiled 手稿、regsite/regwin 等）→ `captures/legacy/` + README 清单（含再生成工具映射）
+- 删除 2 个空壳文件（engine-trace-1791999075.json 空结果、env-vtable-resolve.json `{}`）
+- 归档前 Wave A 全量存在性验证通过，无数据损失
+
+### 9.3 超越标记
+- `full-native-methods-map.json` + `_status.superseded_by` → native-methods-complete.json
+- `api-surface-catalog.json` + `_status`：thunk 列权威、类归属噪音警示、指向 complete.json
+
+### 9.4 文档勘误扩散修复
+- getScale 污染值（0x140bb1460）在三份文档中同步修正: 03-hidden-api-report.md、HIDDEN_API_USAGE_GUIDE.md、HANDOFF.md
+- HANDOFF.md 头部加 2026-10-16 权威基准更新横幅（指向 complete.json / 校验台账 / IDA 库 / legacy）

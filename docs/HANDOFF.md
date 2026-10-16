@@ -3,6 +3,12 @@
 > 目的：Pi 紧急重启后，新会话凭本文档 + WORKLOG + 项目记忆即可无损续做。
 > 项目根：`E:/Github/SV2` · 宿主：Synthesizer V Studio 2 Pro 2.2.1 (131585)，可能仍在运行（PID 38692）
 
+> **⚠ 2026-10-16 更新**：本文档为 2026-10-13 会话快照，部分 VA 已被后续全库校验修正（如 getScale=0x140bb1a60）。当前权威基准：
+> 1. `captures/native-methods-complete.json` — 全量方法→C 入口（368/368 + extras，逐条验证）
+> 2. `docs/ARTIFACT_VERIFICATION.md` — 全库校验台账（含 sv_live.c 56 条错位修复记录）
+> 3. `captures/synthv-unpacked-fixed.exe.i64` — IDA 数据库（58,859 函数，已修复加载缺陷并命名）
+> 4. `docs/WORKLOG.md` 尾部 — 最新会话记录；`captures/legacy/` — 已归档中间产物（见其 README）
+
 ---
 
 ## 1. 任务状态
@@ -83,7 +89,7 @@
   2. `MainEditorView:setCurrentTrack(track)`：C 入口 `0x140b964f0`（vtable 0x14159BB60 slot 2 -> 0x140b91a80）。arity 1 且必须为 `Track`。强校验当前工程（`can't set to a track outside of the current project.`），调用 `0x140a853b0` 切轨。
   3. `TrackMixer:getFxParams()`：C 入口 `0x140ba7750`（vtable 0x141599090 slot 2 -> 0x140b8e850）。arity 0。经 `0x140c56aa0` 返回 4 大效果器完整 Map (`room`, `postRoomEq`, `compressor`, `reverb`)。
   4. `TrackMixer:setFxParams(params)`：C 入口 `0x140ba42a0`（vtable 0x14159b5d8 slot 2 -> 0x140b8ed20）。arity 1。反向解构更新 DSP 参数。
-  5. `PitchControlCurve/NoteGroup:setScale(table)` / `getScale()`：C 入口 `0x140bb1460`。解构 `{root, type}` 委托父 NoteGroup。
+  5. `PitchControlCurve/NoteGroup:setScale(table)` / `getScale()`：C 入口分别 `0x140bb1460` / `0x140bb1a60`（2026-10-16 修正）。解构 `{root, type}` 委托父 NoteGroup。
   6. `PitchControlPoint:isTemporary()`：C 入口 `0x140bb5e70`（vtable 0x14159BB28 slot 2 -> 0x140b8bdb0）。直接读 C++ 结构 offset +0x4c 标志返回 boolean。
   7. `Project:newUndoRecord()`：C 入口 `0x140ba1370`（vtable 0x141598c90 slot 2 -> 0x140b8f6c0）。Project 虚表槽 8 (+0x40) 向宿主 UndoManager 压入撤销历史点。
   8. `PlaybackControl:getStatus()`：C 入口 `0x140b95260`。读引擎 offset +0x90：0->`'playing'`, 3->`'looping'`, 其它->`'stopped'`。
