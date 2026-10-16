@@ -360,3 +360,30 @@ verify_parity.py 两连跑 6/6 PASS。本批真机修复全部先行静态/运�
 - getComputedPitchForGroup(7.6K)/getPhonemesForGroup(5.5K)/getComputedAttributesForGroup(18K 反编译) = 引擎耦合计算（动态结果数组 + 逐项虚分发 vt[11] + 引用计数管理）
 - 原生路径 = **通用 Lua thunk 调用器**子项目：CallContext 构造（+16 argc/+8 argv）、参数包装器（对象 handle/number/string 三型）、结果变体解包；一次建成 → 368 方法全通（含 ScriptData）
 - 过渡期：SVCopilot 此三功能保留旧桥
+
+## 18. 通用 Lua thunk 调用器 —— 架构全破译（2026-10-17 深夜，C 层动工）
+
+### 18.1 调用约定（指令级，setPitch 0x140BBC310 为样本）
+```
+invoke = methodTable[2](closurePtr, &result, &ctx)     // MethodClosureVtable slot2
+closurePtr = { &methodTable, env, &closurePtr }         // 16 字节自洽（thunk 读 *(closure+8)=env，仅错误路径用）
+ctx = { var* self; var** args; int32 argc@+0x10 }       // ctx[0]=self var, ctx[1]=arg1 var...
+var = { typeTable*, 8字节值 }                            // juce::var 同构
+result = { typeTable*, 8字节值 }                          // 结果槽同 var 格式
+```
+- 方法表定位：绑定注册器 sub_140BC0060（每方法 = intern(Identifier) + LuaUserdataFactory_alloc64(env, id, closure{表,payload})）；槽位: 0/1=clone、2=INVOKE
+- trampoline 层：表 slot2 = `thunk(closure+8, result, ctx)` 一行转发
+
+### 18.2 类型表家族（.rdata 0x1415C0C00-0x1415C3B00，46 张）
+- **数字表 @0x1415C0F80**：+0/+8=flags(0x10000/0x1000000)，**+0x10 起为函数**；slot2(0x1407FD550)=`return *a1`（取值）→ **数字 var 可直接合成：{&0x1415C0F80_typearea, value}**
+- 结果标签同族：数字=0x1415C0F80、串=0x1415C3A50、对象=0x1415C38B0、空=0x1415C0CC0、数组=0x1415C0E50
+
+### 18.3 对象 var = 引用计数 handle（最后一块）
+- 对象参数值不是裸 C++ 指针，是 handle 对象（+8 引用计数，unwrap 链 sub_140A0B4F0 RTTI 转 raw）
+- **handle 来源闭环**：任何返回对象的方法（getProject/getTrack/getGroupReference/getTarget）结果槽 value 即 handle → 直接作下一调用的参数 var 值 → 链式调用无需手造 handle
+- 自建对象（如 sv_note_create 的 Note）作 self 需 wrap 工厂（LuaUserdataFactory 族）—— 待定位的唯一缺口
+
+### 18.4 剩余实现清单（原型级，纯组装）
+1. ctx/var 栈构造 + closure{tbl,env} 合成（C 侧 ~60 行）
+2. 首链验证：SV::getProject → Project::getTrack(0) → Track::getGroupReference(0)（数字+对象 var 混用）
+3. C 层三件接入（getComputedPitchForGroup 等，结果=动态数组变体 → 需数组结果遍历器，标签 0x1415C0E50 家族）
