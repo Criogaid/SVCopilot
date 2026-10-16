@@ -387,3 +387,15 @@ result = { typeTable*, 8字节值 }                          // 结果槽同 var
 1. ctx/var 栈构造 + closure{tbl,env} 合成（C 侧 ~60 行）
 2. 首链验证：SV::getProject → Project::getTrack(0) → Track::getGroupReference(0)（数字+对象 var 混用）
 3. C 层三件接入（getComputedPitchForGroup 等，结果=动态数组变体 → 需数组结果遍历器，标签 0x1415C0E50 家族）
+
+### 18.5 原型链零件定位（动工实证）
+| 零件 | VA |
+|---|---|
+| Project.getTrack 方法表 | **0x141598CC8**（thunk 0x140BA0590） |
+| Track.getGroupReference 方法表 | **0x14159B7E0**（thunk 0x140BA8F30） |
+| **SV.getComputedPitchForGroup 方法表** | **0x14159BFC0**（thunk 0x140BC7670） |
+| 数字 var 类型表（可直接合成 var） | **0x1415C0F80**（+0x10 起 slot2=取值 0x1407FD550） |
+| 对象 handle 机制 | 属性表 "__ptr__" 键存 raw 指针（unwrap=sub_140BC2FA0 查键；字符串 @0x141360540×4） |
+| Lua→var 编组器（wrap 工厂所在） | **sub_140B80760**（14K：lua_State var 栈 a2[13]/a2[14]、类型 switch dword_141461190） |
+- 方法表反查法：thunk←trampoline←.rdata qword 槽位 −0x10 = 表基（已验证 3/3）
+- SV.getProject 无 trampoline（全局函数形态）—— 链起点改用 Project.getTrack（self=project handle）或先破 SV 全局 userdata
