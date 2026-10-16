@@ -11,6 +11,7 @@ SVCopilot 控制面从 Lua 管道迁移到原生直调。**真机 6 门禁已全
 - 全部证据链在台账 §12；主线程调度/内嵌主组两大根因已修复并记录
 
 ## 立即执行（下一步任务）
+0. ~~建组引用~~ ✅ 已完成（§15: NGR ctor=0x140C11930 吃 target、挂轨=0x140C11F40、组入库=0x140BF0200 勘明；refIndex 返回值是内部偏移勿当索引用）
 1. **SVCopilot 对账**：`C:\Users\Kripto\AppData\Roaming\Dreamtonics\Synthesizer V Studio 2\SVCopilot` 的 79 依赖 ↔ SDK 111 导出映射账本，标出缺口
 2. 用 `captures/native-methods-complete.json`（368+246 方法）补 SDK 缺口方法（按 SVCopilot 实际依赖优先）
 3. 管道桥逐方法替换为原生 RPC（每替换一个跑一次 verify_parity）
@@ -32,4 +33,4 @@ SVCopilot 控制面从 Lua 管道迁移到原生直调。**真机 6 门禁已全
 验明一条写一条（立即落台账）；多做笔记；调用工具前看清 schema；能用原生路径就不用 Lua/frida；批补丁必须原子脚本化（heredoc 半途 assert 失败 = 静默不落盘，已两次踩坑）。
 
 ## 未闭环（挂账）
-session.eval 已堵（fail-fast -32001，完整修复不做）；音频 IO 回调虚表槽位（台账 §11.2，无消费方暂缓）；键级序列化 thunk 非静态可分（§11.1）；真实工程端到端回归并入迁移主线（开工程三路线全堵，§13.2）；Project::addNoteGroup/Track::addGroupReference 原生核心提取已勘明（§13.3）。
+session.eval 已堵（fail-fast -32001，完整修复不做）；音频 IO 回调虚表槽位（台账 §11.2，无消费方暂缓）；键级序列化 thunk 非静态可分（§11.1）；真实工程端到端回归并入迁移主线（开工程三路线全堵，§13.2）；addNoteGroup/addGroupReference 已破译落地（§15，组入库核心 sub_140BF0200 勘明待用例）。
