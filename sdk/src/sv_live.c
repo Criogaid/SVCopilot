@@ -1129,6 +1129,35 @@ static sv_group_ref_t* sv_track_get_main_ref(sv_track_t* track) {
     return NULL;
 }
 
+/* ============================================================================
+ * Native "create group reference" pipeline (2026-10-16, ledger S15).
+ * Official creation sequence extracted from Register_ObjectFactory's
+ * "NoteGroupReference" factory (0x140BCAB97..0x140BCABB3, instruction level):
+ *   ngr = operator_new(0x218); NGR::NGR(ngr, targetGroup, 0)   [0x140C11930]
+ * Track append core extracted from Track::addGroupReference thunk (0x140BA88D0):
+ *   off = sub_140C11F40(track, &ngr, 0, undoable=1); newIndex = refCount + off
+ * ==========================================================================*/
+
+#define SV_VA_HOST_OPERATOR_NEW   0x1409e5710ULL  /* host operator new(size) */
+#define SV_VA_NGR_CTOR          0x140C11930ULL   /* NGR::NGR(this, NoteGroup* target, int 0) */
+#define SV_VA_TRACK_ADD_REF     0x140C11F40ULL   /* (track, &ngr, pos, undoable) -> index offset */
+#define SV_NGR_SIZE             0x218
+
+int sv_track_add_main_group_ref(sv_track_t* track) {
+    if (!track || !is_valid_ptr(track)) return -1;
+    sv_note_group_t* grp = sv_track_get_main_group(track);
+    if (!grp) return -2;
+
+    void* (*fnNew)(size_t) = (void* (*)(size_t))SV_VA_HOST_OPERATOR_NEW;
+    void* ngr = fnNew(SV_NGR_SIZE);
+    if (!ngr || !is_valid_ptr(ngr)) return -3;
+    ((void (*)(void*, void*, int))SV_VA_NGR_CTOR)(ngr, grp, 0);
+
+    void* holder = ngr;                      /* core takes &ngr (holder slot) */
+    int off = (int)((int (*)(void*, void*, int, uint8_t))SV_VA_TRACK_ADD_REF)(track, &holder, 0, 1);
+    return sv_track_get_num_groups(track) + off;   /* thunk computes count + offset */
+}
+
 sv_error_t sv_track_get_voice(sv_track_t* track, sv_voice_info_t* out_voice) {
     if (!track || !out_voice || !is_valid_ptr(track)) return SV_ERR_NULL_PTR;
     sv_group_ref_t* r0 = sv_track_get_main_ref(track);
@@ -1154,7 +1183,6 @@ sv_error_t sv_track_set_voice(sv_track_t* track, const sv_voice_info_t* in_voice
  * observer->vt[1](observer, env) at env+0x78, which is what repaints the UI
  * when a script calls SV:finish()). We drive the same slots directly.
  * ============================================================================ */
-#define SV_VA_HOST_OPERATOR_NEW   0x1409e5710ULL
 #define SV_VA_LUA_ENV_CTOR        0x140b85860ULL
 #define SV_LUA_ENV_SIZE           0xB8
 /* env vtable slot 9 (+0x48) is runScriptSource(env, &sourcePtr) for the Lua engine

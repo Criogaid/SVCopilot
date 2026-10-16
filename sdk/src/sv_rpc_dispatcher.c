@@ -138,6 +138,18 @@ static void MainThreadSetPitchCallback(void* param) {
     p->status = (err == SV_OK) ? 0 : -6;
 }
 
+/* single-slot param for sv_track_add_main_ref (GUI-thread only, no concurrency) */
+static int s_addRefTrackIdx;
+static void MainThreadAddMainRefCallback(void* param) {
+    sv_project_t* proj = sv_get_current_project();
+    if (!proj) { *(int*)param = -1; return; }
+    sv_track_t* trk = sv_project_get_track(proj, s_addRefTrackIdx);
+    if (!trk) { *(int*)param = -2; return; }
+    int idx = sv_track_add_main_group_ref(trk);
+    if (idx >= 0) sv_project_new_undo_record(proj);
+    *(int*)param = idx;
+}
+
 static void MainThreadNewUndoRecordCallback(void* param) {
     (void)param;
     sv_project_t* proj = sv_get_current_project();
@@ -320,6 +332,28 @@ untime\eval-out.json; we return that file. */
         snprintf(out_response, max_response_len,
                  "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"pitch\":%.1f}}",
                  req_id, param.pitch);
+        return 0;
+    }
+
+    if (strcmp(method, "sv_track_add_main_ref") == 0) {
+        int track_idx = 0, rc = -99;
+        json_get_int(json_request, "trackIndex", &track_idx);
+        /* params via closure-free static (single-slot, main-thread only) */
+        s_addRefTrackIdx = track_idx;
+        bool dispatched = sv_run_on_main_thread(MainThreadAddMainRefCallback, &rc);
+        if (!dispatched) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32000,\"message\":\"Host GUI thread busy (dispatch timeout)\"}}", req_id);
+            return 0;
+        }
+        if (rc < 0) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"add main ref failed (status %d)\"}}", req_id, rc);
+            return 0;
+        }
+        snprintf(out_response, max_response_len,
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"refIndex\":%d,\"refsCount\":%d}}",
+                 req_id, rc, sv_track_get_num_groups(sv_project_get_track(sv_get_current_project(), track_idx)));
         return 0;
     }
 

@@ -184,6 +184,7 @@ sv_note_t*      sv_note_create(void);
 double          sv_note_get_pitch(sv_note_t* note);
 sv_error_t      sv_note_set_pitch(sv_note_t* note, double pitch);
 sv_error_t      sv_note_set_pitch_in_group(sv_note_t* note, sv_note_group_t* grp, double pitch);
+int             sv_track_add_main_group_ref(sv_track_t* track);  /* >=0 new ref index, <0 typed error */
 int64_t         sv_note_get_onset(sv_note_t* note);
 sv_error_t      sv_note_set_onset(sv_note_t* note, int64_t onset_blick);
 int64_t         sv_note_get_duration(sv_note_t* note);

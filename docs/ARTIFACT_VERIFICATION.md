@@ -295,3 +295,25 @@ verify_parity.py 两连跑 6/6 PASS。本批真机修复全部先行静态/运�
 - 五个 setter（pitch/onset/duration/lyrics/phonemes）公共 API 改走 bare；RPC 层 set_pitch 走新 `sv_note_set_pitch_in_group`（组=RPC 已解析的主组）
 - 压测: add2 后连续 set 65/72/84/55 全部即时回读一致，arr0 稳定不交替
 - 门禁: 6/6 × 2 连跑（含 undo/redo 全往返）
+
+## 15. 原生建组引用管线（2026-10-16 深夜二批，§13.3 兑现）
+
+### 15.1 ✅ 全链条指令级破译
+- **NGR 官方创建序列**（Register_ObjectFactory 内 0x140BCAB97..BB3，SV:create("NoteGroupReference") 真身）: `operator_new(0x218)` → `NGR::NGR(ngr, targetGroup, 0)`（ctor=**0x140C11930**，构造器直接吃目标组，无需单独 setTarget）；尺寸 0x218 与 track 布局（+0x3F0 内嵌 NGR，+0x608 引用数组）吻合
+- **NGR 构造器定位法**: 全库交叉引用虚表 0x14159CB38 → 12 候选 → 字段初始化模式甄别（+0 主虚表、+56 二级虚表 0x14159CAF8、+64/72 空串单例、+112=-1）
+- **挂轨核心**: Track::addGroupReference thunk（0x140BA88D0）内部 = `sub_140C11F40(track, &ngr, pos, undoable=1)`，前置校验: target 非空 + target 归属工程 == 轨道父工程
+- **组入库核心**（Project::addNoteGroup thunk 0x140B9FCE0 内部）= `sub_140BF0200(project, &group, idxDelta, 1)`（idxDelta=目标位−库计数）—— 已勘明待用例落地
+
+### 15.2 ✅ 落地与验证
+- SDK: `sv_track_add_main_group_ref(track)`（new+ctor+挂轨+undo-record）；RPC `sv_track_add_main_ref {trackIndex}` 走 GUI 线程（UI 监听器在热身期外安全）
+- 实测: 空工程 add 1 音符 → addMainRef → **arr608 NULL→实数组、rawCnt 0→1**；ref -1/0 双路读数一致；重复调用安全（refs 数组递增 2→3，宿主存活）；门禁 6/6（含数组分支激活态）
+- ⚠ 返回值语义: refIndex 为内部偏移（3/5...），不可当 0 基索引用；可靠字段是 refsCount
+- ⚠ 一轮门禁曾在"探针残留态"宿主上静默中止（无 VEH 记录、宿主未死、后续 3 轮全绿未复现）—— 归档观察，迁移期首遇再查
+
+### 15.3 挂账清单终态
+| 项 | 状态 |
+|---|---|
+| session.eval | ✅ fail-fast 堵枪（§13.1） |
+| 真实工程回归 | ✅ 等价闭环：refs[0] 分支原生激活+门禁覆盖（本节）；文件打开三路线死路存档（§13.2） |
+| addNoteGroup/addGroupReference 核心 | ✅ 破译+落地（本节） |
+| 音频 IO 回调槽位 | ⏸ 维持暂缓（无消费方） |
