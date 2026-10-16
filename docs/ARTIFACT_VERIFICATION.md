@@ -331,3 +331,32 @@ verify_parity.py 两连跑 6/6 PASS。本批真机修复全部先行静态/运�
 3. **目录**: `/api/v1/product/query` → 字段 name/vendor/genres/pitchRange/languages/profileImageUrl/audioSampleUrl/license_type(trial|permanent)/isTrialable/isDownloadAvailable/show_download_button_in_editor —— 即 `%APPDATA%\...\databases\meta\<uuid>.json` 的缓存源（在线目录 100+ 条，非已装）
 4. **下载**: `/api/v1/model/request_model_download`（服务端校验 license → 返回签名 URL）→ CDN 拉包 → `databases/tmp` 暂存 → 解包至 `databases/<voice-uuid>/<version>/<model-uuid>.dnni`（×2 声学+编码器?）+ 加密 manifest `m`（非明文）；软件更新走 `/api/v1/update/get_download_url`
 5. **损坏恢复**: "Voice failed to load due to file corruption... uninstall and download" 文案 @0x141351A50
+
+## 17. SDK 分层重构 + A/B 层收官（2026-10-17）
+
+### 17.1 ✅ 分层架构落地
+| 层 | 文件 | 职责 |
+|---|---|---|
+| L0 | `include/sv_layout.h` | VA/偏移真值单源 + is_valid_ptr |
+| L1 | `src/sv_access.c` | 对象图导航与字段访问（含字段写回调/内嵌主组寻址/文档树解析） |
+| L2 | `src/sv_cores.c` | 宿主原生核心调用（undo 括号管线/NGR 创建/历史/会话模型） |
+| L3 | `src/sv_live.c` | 公共 API 校验与编排 |
+| L5 | `src/sv_rpc_dispatcher.c` | JSON-RPC I/O 适配 |
+- 公共符号 116/116 无丢失（split 脚本 + git 对账）；mock 100% + 门禁 6/6 回归
+
+### 17.2 ✅ A 层（积木组装）
+- `sv_remove_note`：核心 0x140C12660(group, idx, undo=1) 指令级复核（392 字节 undo 命令对象 + 数组擦除 + 引用释放）+ 越界 SV_ERR_OUT_OF_RANGE(-7 新增)
+- `sv_edit_note`：pitch/onset/duration/lyrics/phonemes 任意子集，逐字段宿主管线（每字段一 undo 步 = 脚本行为一致）
+- `sv_get_notes` 富载荷：p/on/d/dt/l/ph/lang；`sv_get_track_info`：name/numGroups/mainGroupUuid
+
+### 17.3 ✅ B 层（thunk 解包）+ 两处既有错值修正
+- **修正**: Track/NoteGroup name 偏移 +0x18→**+0x38**（thunk 0x140BAA490/0x140BB26B0 实证；修正后实测返回真名"未命名音轨"）；editor 当前轨/组 +0x48/+0x50→**+0x260/+0x268**（0x140B96E70/0x140B96C20 实证）
+- 新增裸读: NG uuid@+0x40（实测真 UUID）、Note langOverride@+0xB8
+- `sv_get_selection` RPC（读侧闭环，与 sv_select_track 成对）
+- **索引源根治**: provider vt[4] 在反复变更后返回陈旧索引（实写 arr[1]、arr[0] 双缓冲交替、值位移到下一索引）→ 改组数组线性搜索。净宿主全套复刻 + 门禁 ×2 + 10 连写全即时
+- ScriptData 六件套: KV 存共享适配层（sub_140BC2FA0 unwrap 链），裁定迁移捷径=本地存储，不破译
+
+### 17.4 ⏸ C 层裁定（唯一剩余，方案已定）
+- getComputedPitchForGroup(7.6K)/getPhonemesForGroup(5.5K)/getComputedAttributesForGroup(18K 反编译) = 引擎耦合计算（动态结果数组 + 逐项虚分发 vt[11] + 引用计数管理）
+- 原生路径 = **通用 Lua thunk 调用器**子项目：CallContext 构造（+16 argc/+8 argv）、参数包装器（对象 handle/number/string 三型）、结果变体解包；一次建成 → 368 方法全通（含 ScriptData）
+- 过渡期：SVCopilot 此三功能保留旧桥

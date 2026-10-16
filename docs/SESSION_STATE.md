@@ -11,6 +11,8 @@ SVCopilot 控制面从 Lua 管道迁移到原生直调。**真机 6 门禁已全
 - 全部证据链在台账 §12；主线程调度/内嵌主组两大根因已修复并记录
 
 ## 立即执行（下一步任务）
+0. ~~SDK A/B 层~~ ✅ 已收官（§17：分层 L0-L5 + 88%/95% 覆盖 + 门禁 6/6）
+0.5 **C 层 = 通用 Lua thunk 调用器子项目**（CallContext 构造/参数包装/结果解包 → 368 方法全通；方案见 §17.4）——或先做 SVCopilot 原生 transport（A/B 已够开工，computed 三件走旧桥）
 0. ~~建组引用~~ ✅ 已完成（§15: NGR ctor=0x140C11930 吃 target、挂轨=0x140C11F40、组入库=0x140BF0200 勘明；refIndex 返回值是内部偏移勿当索引用）
 1. **SVCopilot 对账**：`C:\Users\Kripto\AppData\Roaming\Dreamtonics\Synthesizer V Studio 2\SVCopilot` 的 79 依赖 ↔ SDK 111 导出映射账本，标出缺口
 2. 用 `captures/native-methods-complete.json`（368+246 方法）补 SDK 缺口方法（按 SVCopilot 实际依赖优先）
