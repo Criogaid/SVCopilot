@@ -236,3 +236,30 @@ SDK 提取: 75 个函数 VA define + 14 个结构偏移 define；adapter/main.c 
 - ⚠ **未闭环**: 6 参 IO 回调的具体虚表槽位未定位（该 vtable 6 槽内无浮点数组签名函数；RTTI 名串属主类需更深成员描述符链）—— 挂钩音频流前必须补此步
 - 🔧 主报告 §五 "aspirationFormat @ 0x14159E400" **定位错误**: 该址实为普通字符串 blob（t/pitchOffset/blick... 连续短串）；真实位置 = RenderConfig 构建器 0x140C53EC0 + Identifier 0x141369760
 - ✅ 其余 RTTI 均证实: ProjectStreamingMixer@0x1418D7334、Audio2ScoreAnalysisTask@0x1418C7E00、dnni::component unique_ptr@0x1418D7D90、LongAudioFileAnalysisTask@0x1418D7000（长名串含 Themida 混淆前缀）
+
+## 12. 真机 6 门禁回归（2026-10-16 收官，6/6 全绿）
+
+verify_parity.py 两连跑 6/6 PASS。本批真机修复全部先行静态/运行时双重验证后落库：
+
+### 12.1 🔧 主线程调度机制重建（本轮最大根因）
+- **旧缺陷链**: 子类目标是启动闪屏窗口（宿主整个生命周期仅调 dwmapi 3 次，全在闪屏期，实测计数 DwmExtendFrameIntoClientArea=3、其余全零）；闪屏销毁后子类失效 → 旧代码 SendMessageTimeout 超时后**内联执行回调**（错误线程）+ 消息仍可能在稍后投递 → **回调双重执行**（音符翻倍、undo/redo 乒乓后崩溃、回读滞后一次写的假象）
+- **修复**（adapter/src/main.c）:
+  1. WndProc/钩子侧 **claim 语义**（`InterlockedCompareExchange(done,1,0)`）保证恰好一次
+  2. `sv_run_on_main_thread` 返回 bool：子类窗口存活走原路径；否则 **EnumWindows 找本进程顶层 WS_CAPTION 主窗口 → SetWindowsHookExW(WH_CALLWNDPROC, tid) 线程钩子**（同进程免注入），RegisterWindowMessage 消息触发钩子内执行
+  3. 1s×30 重试循环等待 GUI 热身，废除内联回退；dispatchFailed 显式上报（set_pitch/add_notes → RPC error -32000）
+- ⚠ runtime-evidence: 钩子 tid 若失效会自动重挂（tid 变更检测）
+
+### 12.2 ✅ 内嵌主组引用（空工程布局事实，diag.chain 实测）
+- untitled 恢复工程: track+0x608 引用数组 = **NULL**、+0x614 裸值 0 —— 轨道主组不走数组
+- **track+0x3F0 = 内嵌 NoteGroupReference**（虚表 0x14159CB38 实测有效），其 +0x200 = target 主组（实测指向真 NoteGroup，写入后 numNotes +0x94 同步递增）
+- 与 Track.getGroupReference Lua thunk 越界回退（track+1008）静态吻合
+- 落地: `sv_track_get_main_group` / `sv_track_get_main_ref`（voice get/set）双通道解析（refs[0] 优先，内嵌兜底）
+
+### 12.3 🔧 其余真机修复
+- `sv_track_get_num_groups`/`num_group_refs`: +0x614 存储 = count-1，读出必须 +1（Track.getNumGroups thunk 证实）
+- commit 计数点迁至 `sv_project_new_undo_record` 成功路径（旧 Lua-env session.finish 为毒路径：自建 env 调 vtable[15] 崩宿主，已从门禁4移除）
+- VEH 崩溃捕获（SvCrashVeh → runtime\crash.log，代码+引擎栈帧）：sv2-re-fault-localization 的纯原生替代（弃 frida 路线）
+- Note 构造器 0x140BEACD0 **确证为真 Note ctor**（pitch 默认 60 写 +100、onset/duration 清零、表达参数 NaN=未设置、juce 空串单例、+0xC8 子对象）—— sv_note_create 无罪
+
+### 12.4 门禁覆盖声明
+1. 86/86 C ABI 导出（140 总导出） 2. 原生 sv_add_notes 落盘+回读 3. 边界校验（pitch 范围/音符索引，拒绝与接受双面） 4. UI 提交计数（原生 undo-record 提交点） 5. undo/redo 全往返（84→undo 72→redo 84） 6. 4 声库枚举 + AVER→Teto 实时切换 + 双拒绝

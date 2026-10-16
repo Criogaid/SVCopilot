@@ -436,3 +436,25 @@ adapter/dwmapi.dll（含 sv_get_notes RPC、音符直访 SDK、修正偏移）�
 - 音频拦截点: RTTI 6 参签名证实（多 AudioIODeviceCallbackContext& 参数）；TypeDescriptor→COL→VTBL@0x1415BD6D0 走通并命名；**IO 回调具体槽位未闭环（台账 §11.2 标注）**
 - 主报告 aspirationFormat@0x14159e400 定位错误修正（真身 0x140C53EC0 构建器）
 - IDA 新增 20 命名并已存盘
+
+---
+
+## 2026-10-16 · 会话：真机 6 门禁收官（6/6 全绿 ×2 连跑）
+
+### 1. 三连环根因（每环一个铁证）
+- **count-1 语义**: track+0x614 存储 = 引用数-1（Track.getNumGroups thunk 反编译 `+1`），空工程裸值 0 → 原实现误判无组
+- **内嵌主组引用**: 空工程 track+0x608 数组为 NULL；主组真身 = **track+0x3F0 内嵌 NGR**（虚表 0x14159CB38），target 在其 +0x200 —— diag.chain 实测全链有效，与 Track.getGroupReference 越界回退（track+1008）吻合。落地 `sv_track_get_main_group` + `sv_track_get_main_ref`
+- **主线程调度双杀**: 宿主全程只调 3 次 dwmapi（全在闪屏期，实测计数）→ 闪屏死后子类失效；旧内联回退 + 消息迟投 = **回调双重执行**（回读滞后一次写的假象、音符翻倍、undo/redo 乒乓崩溃）。修复 = claim 恰好一次 + WH_CALLWNDPROC 线程钩子兜底 + 1s×30 重试 + dispatchFailed 上报；`sv_run_on_main_thread` 改 bool
+
+### 2. 配套修复
+- Note ctor 0x140BEACD0 Hex-Rays 确证（pitch 60@+100/NaN 表达参数/空串单例）
+- commit 计数迁至 `sv_project_new_undo_record`（原生提交点）；门禁4 弃毒路径 session.finish（自建 env vtable[15] 崩宿主，复现两次）
+- VEH 崩溃捕获 SvCrashVeh → crash.log（原生替代 frida 故障定位）
+- 门禁4 改 `sv_new_undo_record` 显式提交；门禁2/回读遍历补 -1（此前 heredoc 半途 assert 失败从未落盘——教训：批补丁必须原子脚本化）
+
+### 3. 门禁覆盖
+86/86 ABI · 原生 add+回读 · 边界校验 · UI 提交计数 · undo/redo 全往返 · 4 声库枚举+实时切换（AVER→Teto）。证据链入台账 §12。
+
+### 4. 待办（下一步）
+- SVCopilot 79 依赖 ↔ SDK 111 导出对账，管道桥 → 原生 RPC 逐步替换
+- session.eval 毒路径修复或删除；音频 IO 回调槽位闭环（台账 §11.2）

@@ -101,6 +101,8 @@ typedef struct {
     int64_t duration[64];
     char lyrics[64][32];
     char phonemes[64][32];
+    int status;   /* 0=ok 1=noProj 2=noTrack 3=noMainGroup 99=ran-no-status */
+    int added;
 } RpcAddNotesParam;
 
 typedef struct {
@@ -117,10 +119,15 @@ static void MainThreadSetPitchCallback(void* param) {
     if (!proj) { p->status = -1; return; }
     sv_track_t* trk = sv_project_get_track(proj, p->trackIndex);
     if (!trk) { p->status = -2; return; }
-    sv_group_ref_t* ref = sv_track_get_group_ref(trk, p->refIndex);
-    if (!ref) { p->status = -3; return; }
-    sv_note_group_t* grp = sv_group_ref_get_target(ref);
-    if (!grp) { p->status = -4; return; }
+    /* refIndex < 0 addresses the track's MAIN group directly (matches sv_add_notes) */
+    sv_note_group_t* grp = NULL;
+    if (p->refIndex < 0) {
+        grp = sv_track_get_main_group(trk);
+    } else {
+        sv_group_ref_t* ref = sv_track_get_group_ref(trk, p->refIndex);
+        if (!ref) { p->status = -3; return; }
+        grp = sv_group_ref_get_target(ref);
+    }
     sv_note_t* n = sv_note_group_get_note(grp, p->noteIndex);
     if (!n) { p->status = -5; return; }
     sv_project_new_undo_record(proj);
@@ -144,31 +151,32 @@ static void MainThreadRedoCallback(void* param) {
 
 static void MainThreadAddNotesCallback(void* param) {
     RpcAddNotesParam* p = (RpcAddNotesParam*)param;
+    p->status = 99; /* proof-of-run marker */
     sv_project_t* proj = sv_get_current_project();
-    if (!proj) return;
+    if (!proj) { p->status = 1; return; }
 
     if (p && p->noteCount > 0) {
         sv_track_t* trk = sv_project_get_track(proj, p->trackIndex);
-        if (trk) {
-            sv_note_group_t* grp = sv_track_get_main_group(trk);
-            if (grp) {
-                for (int i = 0; i < p->noteCount; i++) {
-                    sv_note_t* n = sv_note_create();
-                    if (!n) continue;
-                    sv_note_set_pitch(n, (double)p->pitch[i]);
-                    sv_note_set_onset(n, p->onset[i]);
-                    sv_note_set_duration(n, p->duration[i]);
-                    sv_note_set_lyrics(n, p->lyrics[i]);
-                    if (p->phonemes[i][0] != '\0') {
-                        sv_note_set_phonemes(n, p->phonemes[i]);
-                    }
-                    sv_note_group_add_note(grp, n);
-                }
+        if (!trk) { p->status = 2; return; }
+        sv_note_group_t* grp = sv_track_get_main_group(trk);
+        if (!grp) { p->status = 3; return; }
+        for (int i = 0; i < p->noteCount; i++) {
+            sv_note_t* n = sv_note_create();
+            if (!n) continue;
+            p->added++;
+            sv_note_set_pitch(n, (double)p->pitch[i]);
+            sv_note_set_onset(n, p->onset[i]);
+            sv_note_set_duration(n, p->duration[i]);
+            sv_note_set_lyrics(n, p->lyrics[i]);
+            if (p->phonemes[i][0] != '\0') {
+                sv_note_set_phonemes(n, p->phonemes[i]);
             }
+            sv_note_group_add_note(grp, n);
         }
     }
 
     sv_project_new_undo_record(proj);
+    p->status = 0;
 }
 
 
@@ -249,8 +257,14 @@ untime\eval-out.json; we return that file. */
         if (max_n > 256) max_n = 256;
         sv_project_t* proj = sv_get_current_project();
         sv_track_t* trk = proj ? sv_project_get_track(proj, track_i) : NULL;
-        sv_group_ref_t* ref = trk ? sv_track_get_group_ref(trk, ref_i) : NULL;
-        sv_note_group_t* grp = ref ? sv_group_ref_get_target(ref) : NULL;
+        /* ref < 0 addresses the track's MAIN group directly (matches sv_add_notes) */
+        sv_note_group_t* grp = NULL;
+        if (trk && ref_i < 0) {
+            grp = sv_track_get_main_group(trk);
+        } else {
+            sv_group_ref_t* ref = trk ? sv_track_get_group_ref(trk, ref_i) : NULL;
+            grp = ref ? sv_group_ref_get_target(ref) : NULL;
+        }
         int total = grp ? sv_note_group_get_num_notes_direct(grp) : 0;
         char items[8192] = "";
         size_t used = 0;
@@ -289,7 +303,12 @@ untime\eval-out.json; we return that file. */
                      "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Invalid pitch: must be [0, 127]\"}}", req_id);
             return 0;
         }
-        sv_run_on_main_thread(MainThreadSetPitchCallback, &param);
+        bool dispatched = sv_run_on_main_thread(MainThreadSetPitchCallback, &param);
+        if (!dispatched) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32000,\"message\":\"Host GUI thread busy (dispatch timeout)\"}}", req_id);
+            return 0;
+        }
         if (param.status < 0) {
             snprintf(out_response, max_response_len,
                      "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Note or project not found (status %d)\"}}", req_id, param.status);
@@ -298,6 +317,28 @@ untime\eval-out.json; we return that file. */
         snprintf(out_response, max_response_len,
                  "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"pitch\":%.1f}}",
                  req_id, param.pitch);
+        return 0;
+    }
+
+    if (strcmp(method, "diag.chain") == 0) {
+        char buf[512];
+        sv_project_t* proj = sv_get_current_project();
+        if (!proj) { snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"proj\":null}}", req_id); return 0; }
+        sv_track_t* trk = sv_project_get_track(proj, 0);
+        unsigned long long rawCnt = trk ? *(unsigned int*)((char*)trk + 0x614) : 0;
+        unsigned long long arr = trk ? *(unsigned long long*)((char*)trk + 0x608) : 0;
+        unsigned long long r0 = (trk && arr) ? *(unsigned long long*)arr : 0;
+        unsigned long long tgt = r0 ? *(unsigned long long*)((char*)r0 + 0x200) : 0;
+        unsigned long long inlineRef = trk ? (unsigned long long)(uintptr_t)((char*)trk + 0x3F0) : 0;
+        unsigned long long inlineVt = trk ? *(unsigned long long*)((char*)trk + 0x3F0) : 0;
+        unsigned long long inlineTgt = trk ? *(unsigned long long*)((char*)trk + 0x3F0 + 0x200) : 0;
+        unsigned long long inlineNotes = 0;
+        if (inlineTgt > 0x10000) inlineNotes = *(unsigned int*)((char*)inlineTgt + 0x94);
+        snprintf(buf, sizeof(buf),
+                 "{\"proj\":\"%llx\",\"trk\":\"%llx\",\"rawCnt614\":%llu,\"arr608\":\"%llx\",\"ref0\":\"%llx\",\"tgt200\":\"%llx\",\"inlRef3F0\":\"%llx\",\"inlVt\":\"%llx\",\"inlTgt\":\"%llx\",\"inlNotes94\":%llu}",
+                 (unsigned long long)(uintptr_t)proj, (unsigned long long)(uintptr_t)trk,
+                 rawCnt, arr, r0, tgt, inlineRef, inlineVt, inlineTgt, inlineNotes);
+        snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":%s}", req_id, buf);
         return 0;
     }
 
@@ -332,9 +373,18 @@ untime\eval-out.json; we return that file. */
     if (strcmp(method, "session.diag") == 0) {
         int ran = 0;
         sv_run_on_main_thread(session_diag_cb, &ran);
-        snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"mainThreadDispatch\":%s,\"active\":%s,\"commits\":%d}}",
-                 req_id, ran ? "true" : "false", sv_session_is_active() ? "true" : "false", sv_session_commit_count());
+        {
+            const char* names[16]; long counts[16];
+            int n = sv_dwm_diag_counts(names, counts, 16);
+            char dwmbuf[512] = ""; size_t du = 0;
+            for (int i = 0; i < n; i++) {
+                if (counts[i] > 0) du += (size_t)snprintf(dwmbuf + du, sizeof(dwmbuf) - du, "%s\"%s\":%ld", du ? "," : "", names[i], counts[i]);
+            }
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"mainThreadDispatch\":%s,\"active\":%s,\"commits\":%d,\"dwmCalls\":{%s}}}",
+                     req_id, ran ? "true" : "false", sv_session_is_active() ? "true" : "false", sv_session_commit_count(), dwmbuf);
+            (void)0;
+        }
         return 0;
     }
     if (strcmp(method, "session.status") == 0) {
@@ -756,11 +806,12 @@ untime\eval-out.json; we return that file. */
         int64_t total_duration = running_onset;
 
         /* Dispatch native note insertion & undo checkpoint on Host Main Thread */
-        sv_run_on_main_thread(MainThreadAddNotesCallback, &task_param);
+        bool dispatched = sv_run_on_main_thread(MainThreadAddNotesCallback, &task_param);
+        const char* add_status = dispatched ? "ok" : "dispatchFailed";
 
         snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"trackIndex\":%d,\"notesCount\":%d,\"durationBlick\":%lld,\"refreshed\":true}}",
-                 req_id, track_idx, task_param.noteCount, (long long)total_duration);
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"%s\",\"diagStatus\":%d,\"added\":%d,\"trackIndex\":%d,\"notesCount\":%d,\"durationBlick\":%lld,\"refreshed\":true}}",
+                 req_id, add_status, task_param.status, task_param.added, track_idx, task_param.noteCount, (long long)total_duration);
         return 0;
     }
 

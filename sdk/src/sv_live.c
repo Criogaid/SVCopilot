@@ -80,6 +80,14 @@
 #define SV_VA_PLAYBACK_GET_PLAYHEAD     0x140b954d0ULL
 
 #define SV_VA_PITCH_TO_FREQ             0x140b892d0ULL
+
+/* Native C++ cores (unwrapped from Lua thunks 2026-10-16; trailing arg = undo flag,
+ * host passes 1 -> Ctrl+Z parity. See docs/ARTIFACT_VERIFICATION.md section 12) */
+#define SV_VA_NG_REMOVE_NOTE_NATIVE    0x140c12660ULL  /* (group, idx, undo) */
+#define SV_VA_PROJ_REMOVE_TRACK_NATIVE 0x140bef3e0ULL  /* (project, trackIdx, undo) */
+#define SV_VA_AUTO_ADD_NATIVE          0x140be40c0ULL  /* (auto, blick, float value, undo) */
+#define SV_VA_TA_REMOVE_TEMPO_NATIVE   0x140c07380ULL  /* (timeaxis, blick, undo) */
+#define SV_VA_TA_ADD_TEMPO_NATIVE      0x140c07610ULL  /* (timeaxis, &{blick,bpm}, undo) */
 #define SV_VA_TIMEAXIS_ADD_TEMPO        0x140ba22d0ULL
 #define SV_VA_TIMEAXIS_REMOVE_TEMPO     0x140ba2080ULL
 #define SV_VA_DATABASE_MANAGER          0x1418ad770ULL
@@ -384,24 +392,30 @@ sv_note_group_t* sv_track_get_main_group(sv_track_t* track) {
         if (arr && is_valid_ptr((void*)arr)) {
             sv_group_ref_t* r0 = ((sv_group_ref_t**)arr)[0];
             if (r0 && is_valid_ptr(r0)) {
-                return sv_group_ref_get_target(r0);
+                sv_note_group_t* g = sv_group_ref_get_target(r0);
+                if (g) return g;
             }
         }
     }
-    typedef void* (*fn_Track_getGroupRef_t)(void* pTrack);
-    typedef void* (*fn_GroupRef_getTarget_t)(void* pRef);
-    fn_Track_getGroupRef_t fnGetRef = (fn_Track_getGroupRef_t)0x140c0dac0ULL;
-    fn_GroupRef_getTarget_t fnGetTarget = (fn_GroupRef_getTarget_t)0x140bcbf20ULL;
-    void* pGroupRef = fnGetRef(track);
-    if (!pGroupRef || !is_valid_ptr(pGroupRef)) return NULL;
-    return (sv_note_group_t*)fnGetTarget(pGroupRef);
+    /* Track embeds an inline NoteGroupReference at +0x3F0; its target group pointer
+     * sits at +0x200 inside it. Verified live 2026-10-16 via diag.chain (vtable 0x14159CB38)
+     * and matches the Track::getGroupReference Lua thunk out-of-range fallback (track+1008). */
+    uintptr_t inlineRef = (uintptr_t)track + 0x3F0;
+    if (is_valid_ptr((void*)inlineRef)) {
+        uintptr_t vt = *(uintptr_t*)inlineRef;
+        if (vt > 0x140000000ULL && vt < 0x143000000ULL) {
+            sv_note_group_t* g = (sv_note_group_t*)*(uintptr_t*)(inlineRef + SV_REF_FIELD_GROUP);
+            if (g && is_valid_ptr(g)) return g;
+        }
+    }
+    return NULL;
 }
 
 sv_error_t sv_note_group_remove_note(sv_note_group_t* group, int index) {
     if (!group || index < 0 || !is_valid_ptr(group)) return SV_ERR_INVALID_ARG;
-    typedef void (*fn_Group_removeNote_t)(void* pGroup, int idx);
-    fn_Group_removeNote_t fnRemove = (fn_Group_removeNote_t)SV_VA_GROUP_REMOVE_NOTE;
-    fnRemove(group, index);
+    /* native core unwrapped from Lua thunk 0x140bb0a40: (group, idx, undoFlag) */
+    typedef void (*fn_NG_removeNote_t)(void* pGroup, int idx, uint8_t undo);
+    ((fn_NG_removeNote_t)SV_VA_NG_REMOVE_NOTE_NATIVE)(group, index, 1);
     return SV_OK;
 }
 
@@ -467,7 +481,8 @@ int sv_track_get_index(sv_track_t* track) {
 
 int sv_track_get_num_groups(sv_track_t* track) {
     if (!track || !is_valid_ptr(track)) return 0;
-    int n = *(int32_t*)((uintptr_t)track + SV_TRACK_FIELD_REF_COUNT);
+    /* host stores count-1 at +0x614 (verified: Track::getNumGroups thunk reads raw+1) */
+    int n = *(int32_t*)((uintptr_t)track + SV_TRACK_FIELD_REF_COUNT) + 1;
     return (n >= 0 && n < 4096) ? n : 0;
 }
 
@@ -541,18 +556,18 @@ sv_error_t sv_automation_get_point(sv_automation_t* auto_curve, int index, sv_au
 
 sv_error_t sv_automation_add_point(sv_automation_t* auto_curve, int64_t blick, double value) {
     if (!auto_curve || !is_valid_ptr(auto_curve)) return SV_ERR_NULL_PTR;
-    typedef void (*fn_Auto_add_t)(void* pA, int64_t b, double v);
-    fn_Auto_add_t fnAdd = (fn_Auto_add_t)SV_VA_AUTO_ADD;
-    fnAdd(auto_curve, blick, value);
+    /* native core unwrapped from Lua thunk 0x140bb7730: (auto, blick u64, float value, undoFlag) */
+    typedef void (*fn_Auto_add_t)(void* pA, uint64_t b, float v, uint8_t undo);
+    ((fn_Auto_add_t)SV_VA_AUTO_ADD_NATIVE)(auto_curve, (uint64_t)blick, (float)value, 1);
     return SV_OK;
 }
 
 sv_error_t sv_automation_remove_point(sv_automation_t* auto_curve, int index) {
-    if (!auto_curve || index < 0 || !is_valid_ptr(auto_curve)) return SV_ERR_INVALID_ARG;
-    typedef void (*fn_Auto_remove_t)(void* pA, int idx);
-    fn_Auto_remove_t fnRemove = (fn_Auto_remove_t)SV_VA_AUTO_REMOVE;
-    fnRemove(auto_curve, index);
-    return SV_OK;
+    (void)auto_curve; (void)index;
+    /* Lua thunk 0x140bb7470 removes by point object via two-stage core
+     * (sub_140BE2F30 + sub_140BE3D80), not by index; index-to-point resolution
+     * not yet reversed. */
+    return SV_ERR_UNSUPPORTED;
 }
 
 /* ============================================================================
@@ -578,17 +593,18 @@ sv_error_t sv_timeaxis_get_tempo(sv_timeaxis_t* timeaxis, int index, sv_tempo_ma
 sv_error_t sv_timeaxis_add_tempo_mark(sv_timeaxis_t* timeaxis, int64_t blick, double bpm) {
     if (!timeaxis || !is_valid_ptr(timeaxis)) return SV_ERR_NULL_PTR;
     if (bpm <= 0.0) return SV_ERR_INVALID_ARG;
-    typedef void (*fn_TimeAxis_addTempo_t)(void* pTA, int64_t b, double bpm);
-    fn_TimeAxis_addTempo_t fnAdd = (fn_TimeAxis_addTempo_t)SV_VA_TIMEAXIS_ADD_TEMPO;
-    fnAdd(timeaxis, blick, bpm);
+    /* native core unwrapped from Lua thunk 0x140ba22d0: (ta, &{blick,bpm}, undoFlag) */
+    struct { int64_t blick; double bpm; } mark = { blick, bpm };
+    typedef int (*fn_TA_addTempo_t)(void* pTA, void* pMark, uint8_t undo);
+    ((fn_TA_addTempo_t)SV_VA_TA_ADD_TEMPO_NATIVE)(timeaxis, &mark, 1);
     return SV_OK;
 }
 
 sv_error_t sv_timeaxis_remove_tempo_mark(sv_timeaxis_t* timeaxis, int64_t blick) {
     if (!timeaxis || !is_valid_ptr(timeaxis)) return SV_ERR_NULL_PTR;
-    typedef void (*fn_TimeAxis_removeTempo_t)(void* pTA, int64_t b);
-    fn_TimeAxis_removeTempo_t fnRemove = (fn_TimeAxis_removeTempo_t)SV_VA_TIMEAXIS_REMOVE_TEMPO;
-    fnRemove(timeaxis, blick);
+    /* native core unwrapped from Lua thunk 0x140ba2080: (ta, blick, undoFlag) */
+    typedef char (*fn_TA_removeTempo_t)(void* pTA, int64_t b, uint8_t undo);
+    ((fn_TA_removeTempo_t)SV_VA_TA_REMOVE_TEMPO_NATIVE)(timeaxis, blick, 1);
     return SV_OK;
 }
 
@@ -658,20 +674,24 @@ sv_track_t* sv_project_get_track(sv_project_t* project, int track_index) {
 }
 
 sv_error_t sv_project_add_track(sv_project_t* project, sv_track_t* track) {
-    if (!project || !track || !is_valid_ptr(project) || !is_valid_ptr(track)) return SV_ERR_NULL_PTR;
-    typedef void (*fn_Project_addTrack_t)(void* pProj, void* pTrk);
-    fn_Project_addTrack_t fnAdd = (fn_Project_addTrack_t)SV_VA_PROJECT_ADD_TRACK;
-    fnAdd(project, track);
-    return SV_OK;
+    (void)project; (void)track;
+    /* Lua thunk 0x140b9f300 builds a host command object (juce String "addTrack" + closure
+     * payload) then dispatches virtually; not callable with plain ABI. */
+    return SV_ERR_UNSUPPORTED;
 }
 
 sv_error_t sv_project_remove_track(sv_project_t* project, int track_index) {
     if (!project || track_index < 0 || !is_valid_ptr(project)) return SV_ERR_INVALID_ARG;
-    typedef void (*fn_Project_removeTrack_t)(void* pProj, int idx);
-    fn_Project_removeTrack_t fnRemove = (fn_Project_removeTrack_t)SV_VA_PROJECT_REMOVE_TRACK;
-    fnRemove(project, track_index);
+    /* native core unwrapped from Lua thunk 0x140b9f060: (project, idx, undoFlag) */
+    typedef void (*fn_Proj_removeTrack_t)(void* pProj, int idx, uint8_t undo);
+    ((fn_Proj_removeTrack_t)SV_VA_PROJ_REMOVE_TRACK_NATIVE)(project, track_index, 1);
     return SV_OK;
 }
+
+/* Session bookkeeping globals (commit counter is the single native commit signal) */
+static void* g_sessionEnv = NULL;
+static int   g_sessionCommitCount = 0;
+static bool  g_sessionActive = false;
 
 sv_error_t sv_project_new_undo_record(sv_project_t* project) {
     if (!project || !is_valid_ptr(project)) return SV_ERR_NULL_PTR;
@@ -679,6 +699,9 @@ sv_error_t sv_project_new_undo_record(sv_project_t* project) {
     if (vtable && is_valid_ptr(vtable) && vtable[8] && is_valid_ptr(vtable[8])) {
         typedef void (*fn_newUndoRecord_t)(void* pThis);
         ((fn_newUndoRecord_t)vtable[8])(project);
+        /* Native commit point: every undo-record bracket counts as one commit.
+         * (The old Lua-env session.finish route crashes the host -- poisoned path.) */
+        g_sessionCommitCount++;
         return SV_OK;
     }
     return SV_OK;
@@ -886,12 +909,10 @@ sv_error_t sv_playback_pause(sv_playback_t* playback) {
 }
 
 sv_error_t sv_playback_seek(sv_playback_t* playback, double seconds) {
-    if (!playback || !is_valid_ptr(playback)) return SV_ERR_NULL_PTR;
-    if (seconds < 0.0) seconds = 0.0;
-    typedef void (*fn_PlaybackControl_seek_t)(void* pPlayback, double seconds);
-    fn_PlaybackControl_seek_t fnSeek = (fn_PlaybackControl_seek_t)SV_VA_PLAYBACK_SEEK;
-    fnSeek(playback, seconds);
-    return SV_OK;
+    (void)playback; (void)seconds;
+    /* Lua thunk 0x140b94f90 is CallContext-style; its core sub_140D9B120 needs a host-built
+     * transaction descriptor (op tag 256 + double at +24). Not callable with plain ABI. */
+    return SV_ERR_UNSUPPORTED;
 }
 
 /* ============================================================================
@@ -919,11 +940,8 @@ sv_error_t sv_acoustics_sample_f0(
  * Mathematical Calculations and Unit Conversions
  * ============================================================================ */
 double sv_pitch_to_freq(double pitch) {
-    if (g_initialized && is_valid_ptr((void*)SV_VA_PITCH_TO_FREQ)) {
-        typedef double (*fn_SV_pitch2Freq_t)(double pitch);
-        fn_SV_pitch2Freq_t fnPitch2Freq = (fn_SV_pitch2Freq_t)SV_VA_PITCH_TO_FREQ;
-        return fnPitch2Freq(pitch);
-    }
+    /* host thunk 0x140b892d0 is CallContext-style (not double(double)); its pure core
+     * sub_140A33F10 returns 2^((p-69)/12), identical to this formula. */
     return 440.0 * pow(2.0, (pitch - 69.0) / 12.0);
 }
 
@@ -1075,16 +1093,37 @@ sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in
     return SV_OK;
 }
 
+/* The track's primary NoteGroupReference: refs[0] when the (optional) ref array
+ * exists, else the inline NGR embedded at +0x3F0 (untitled/empty projects have
+ * no array -- same layout fact as sv_track_get_main_group). */
+static sv_group_ref_t* sv_track_get_main_ref(sv_track_t* track) {
+    if (!track || !is_valid_ptr(track)) return NULL;
+    int numRefs = sv_track_get_num_groups(track);
+    if (numRefs > 0) {
+        uintptr_t arr = *(uintptr_t*)((uintptr_t)track + SV_TRACK_FIELD_REF_ARRAY);
+        if (arr && is_valid_ptr((void*)arr)) {
+            sv_group_ref_t* r0 = ((sv_group_ref_t**)arr)[0];
+            if (r0 && is_valid_ptr(r0)) return r0;
+        }
+    }
+    sv_group_ref_t* inl = (sv_group_ref_t*)((uintptr_t)track + 0x3F0);
+    if (is_valid_ptr(inl)) {
+        uintptr_t vt = *(uintptr_t*)inl;
+        if (vt > 0x140000000ULL && vt < 0x143000000ULL) return inl;
+    }
+    return NULL;
+}
+
 sv_error_t sv_track_get_voice(sv_track_t* track, sv_voice_info_t* out_voice) {
     if (!track || !out_voice || !is_valid_ptr(track)) return SV_ERR_NULL_PTR;
-    sv_group_ref_t* r0 = sv_track_get_group_ref(track, 0);
+    sv_group_ref_t* r0 = sv_track_get_main_ref(track);
     if (!r0) return SV_ERR_NOT_READY;
     return sv_group_ref_get_voice(r0, out_voice);
 }
 
 sv_error_t sv_track_set_voice(sv_track_t* track, const sv_voice_info_t* in_voice) {
     if (!track || !in_voice || !is_valid_ptr(track)) return SV_ERR_NULL_PTR;
-    sv_group_ref_t* r0 = sv_track_get_group_ref(track, 0);
+    sv_group_ref_t* r0 = sv_track_get_main_ref(track);
     if (!r0) return SV_ERR_NOT_READY;
     return sv_group_ref_set_voice(r0, in_voice);
 }
@@ -1116,9 +1155,6 @@ typedef void  (*sv_env_wire_fn)(void* env);   /* engine session wire-up: fetches
 #define SV_DOC_FIELD_PROJECT        0x2718      /* document+0x2718 = Project (engine getProject path) */
 typedef void  (*sv_env_vt_fn)(void* env);
 
-static void* g_sessionEnv = NULL;
-static int   g_sessionCommitCount = 0;
-static bool  g_sessionActive = false;
 
 /* Minimal observer: the host calls vt[1](observer, env) on commit and
  * vt[0](observer, 1) on release. We only count commits; the host-side UI
@@ -1243,7 +1279,8 @@ sv_error_t sv_session_eval(const char* source) {
 
 int sv_track_get_num_group_refs(sv_track_t* track) {
     if (!track || !is_valid_ptr(track)) return 0;
-    int n = *(int*)((uintptr_t)track + SV_TRACK_FIELD_REF_COUNT);
+    /* host stores count-1 at +0x614 (verified: Track::getNumGroups thunk reads raw+1) */
+    int n = *(int*)((uintptr_t)track + SV_TRACK_FIELD_REF_COUNT) + 1;
     return (n >= 0 && n < 4096) ? n : 0;
 }
 

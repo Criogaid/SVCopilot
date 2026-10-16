@@ -37,6 +37,7 @@ typedef enum {
     SV_ERR_INVALID_ARG     = -3,
     SV_ERR_OUT_OF_PROJECT  = -4,
     SV_ERR_NOT_READY       = -5,
+    SV_ERR_UNSUPPORTED    = -6,
     SV_ERR_INTERNAL        = -99
 } sv_error_t;
 
@@ -330,7 +331,8 @@ int             sv_note_group_get_num_notes_direct(sv_note_group_t* group);
 sv_note_t*      sv_note_group_get_note_direct(sv_note_group_t* group, int note_index);
 sv_error_t      sv_note_set_pitch_direct(sv_note_t* note, int pitch);
 
-void sv_run_on_main_thread(void (*cb)(void*), void* param);
+/* Returns true iff cb executed on the host GUI thread (exactly once). */
+bool sv_run_on_main_thread(void (*cb)(void*), void* param);
 
 #ifdef __cplusplus
 }

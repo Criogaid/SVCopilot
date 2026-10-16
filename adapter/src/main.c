@@ -48,6 +48,16 @@ static void LogAdapterEvent(const char* message);
  * 1. System32 dwmapi.dll Dynamic Export Forwarding Table
  * ============================================================================ */
 static HMODULE g_hRealDwmapi = NULL;
+/* per-function call counters (diagnostics: which DWM entries the host actually uses) */
+static volatile LONG g_dwmCallCounts[16] = {0};
+static const char* g_dwmCallNames[16] = {
+    "DwmExtendFrameIntoClientArea", "DwmGetWindowAttribute", "DwmSetWindowAttribute",
+    "DwmDefWindowProc", "DwmIsCompositionEnabled", "DwmFlush", "DwmEnableBlurBehindWindow",
+    "DwmEnableComposition", "DwmEnableMMCSS", "DwmGetColorizationColor",
+    "DwmGetCompositionTimingInfo", "DwmInvalidateIconicBitmaps", "DwmRegisterThumbnail",
+    "DwmUpdateThumbnailProperties", "other0", "other1",
+};
+int sv_dwm_diag_counts(const char** names, long* counts, int max);
 
 static void InitRealDwmapiDll(void) {
     if (g_hRealDwmapi) return;
@@ -72,7 +82,8 @@ static pfn_DwmExtendFrameIntoClientArea_t pfn_DwmExtendFrameIntoClientArea = NUL
 static HWND g_hMainWindow = NULL;        /* window we subclassed (host main thread only) */
 static WNDPROC g_pfnOrigWndProc = NULL;
 #define WM_SV_MAIN_THREAD_DISPATCH (WM_USER + 0x2876)
-#define SV_MT_DISPATCH_TIMEOUT_MS 3000
+#define SV_MT_DISPATCH_TIMEOUT_MS 1000
+#define SV_MT_DISPATCH_TOTAL_MS   30000
 
 typedef void (*MainThreadCallback_t)(void* param);
 
@@ -86,18 +97,62 @@ static LRESULT CALLBACK SvHostWindowProc(HWND hWnd, UINT msg, WPARAM wParam, LPA
     if (msg == WM_SV_MAIN_THREAD_DISPATCH) {
         SvMtDispatchCtx* ctx = (SvMtDispatchCtx*)wParam;
         if (ctx && ctx->cb) {
-            ctx->cb(ctx->param);
-            InterlockedExchange(&ctx->done, 1);
+            /* claim semantics: exactly-once even if the same ctx is delivered twice
+             * (SendMessageTimeoutW may time out while the message is still queued) */
+            if (InterlockedCompareExchange(&ctx->done, 1, 0) == 0) {
+                ctx->cb(ctx->param);
+            }
         }
         return 1;
     }
     return CallWindowProcW(g_pfnOrigWndProc, hWnd, msg, wParam, lParam);
 }
 
+/* ---- WH_CALLWNDPROC fallback dispatch ----
+ * The host stops calling dwmapi entirely once the splash (our original subclass
+ * target) dies, so subclassing alone cannot survive. A thread-specific
+ * WH_CALLWNDPROC hook runs our code on the UI thread inside SendMessage
+ * processing, no subclassing needed. Same-process hook: no DLL injection. */
+static UINT  g_svDispatchMsg = 0;
+static DWORD g_svHookTid = 0;
+
+struct SvEnumCtx { DWORD pid; HWND wnd; };
+
+static BOOL CALLBACK SvFindUiWndCb(HWND h, LPARAM lp) {
+    struct SvEnumCtx* c = (struct SvEnumCtx*)lp;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(h, &pid);
+    if (pid == c->pid && IsWindowVisible(h) && GetAncestor(h, GA_ROOT) == h) {
+        LONG_PTR style = GetWindowLongW(h, GWL_STYLE);
+        if ((style & WS_CAPTION) == WS_CAPTION) { c->wnd = h; return FALSE; }
+    }
+    return TRUE;
+}
+
+static HWND FindHostMainWindow(void) {
+    struct SvEnumCtx c = { GetCurrentProcessId(), NULL };
+    EnumWindows(SvFindUiWndCb, (LPARAM)&c);
+    return c.wnd;
+}
+
+static LRESULT CALLBACK SvCwpHook(int nCode, WPARAM wParam, LPARAM lParam) {
+    if (nCode == HC_ACTION) {
+        CWPSTRUCT* cwp = (CWPSTRUCT*)lParam;
+        if (cwp && cwp->message == g_svDispatchMsg) {
+            SvMtDispatchCtx* ctx = (SvMtDispatchCtx*)cwp->wParam;
+            /* claim semantics: exactly-once (see SvHostWindowProc) */
+            if (ctx && ctx->cb && InterlockedCompareExchange(&ctx->done, 1, 0) == 0)
+                ctx->cb(ctx->param);
+        }
+    }
+    return CallNextHookEx(NULL, nCode, wParam, lParam);
+}
+
 /* Only valid when called ON the window's own thread (host UI thread); the DWM
  * proxy path satisfies this. Cross-thread GWLP_WNDPROC subclassing is not allowed. */
 static void SubclassHostWindow(HWND hWnd) {
     if (!hWnd || hWnd == g_hMainWindow) return;
+    if (GetAncestor(hWnd, GA_ROOT) != hWnd) return;   /* only top-level windows pump reliably */
     if (g_hMainWindow && IsWindow(g_hMainWindow) && g_pfnOrigWndProc) {
         /* restore the previous window before latching onto the new one */
         SetWindowLongPtrW(g_hMainWindow, GWLP_WNDPROC, (LONG_PTR)g_pfnOrigWndProc);
@@ -115,24 +170,46 @@ static HWND SubclassedMainWindow(void) {
     return (g_hMainWindow && IsWindow(g_hMainWindow)) ? g_hMainWindow : NULL;
 }
 
-void sv_run_on_main_thread(void (*cb)(void*), void* param) {
-    if (!cb) return;
+bool sv_run_on_main_thread(void (*cb)(void*), void* param) {
+    if (!cb) return false;
+    if (!g_svDispatchMsg) g_svDispatchMsg = RegisterWindowMessageW(L"SVCopilotMTDispatch");
+
+    /* Primary: subclassed window dispatch. Fallback: WH_CALLWNDPROC hook on the
+     * UI thread that owns the main frame window (subclass target dies with the
+     * splash; the host makes no further dwmapi calls to revive it).
+     * The old inline fallback caused double execution (a timed-out send is still
+     * delivered later) and thread-affinity crashes -- removed. */
+    SvMtDispatchCtx ctx = { cb, param, 0 };
+    UINT msg = 0;
     HWND hWnd = SubclassedMainWindow();
     if (hWnd) {
-        SvMtDispatchCtx ctx = { cb, param, 0 };
-        DWORD_PTR res = 0;
-        /* Sentinel + timeout: if the host stops pumping or the subclass is gone,
-         * fall through and execute inline instead of silently dropping the call. */
-        if (SendMessageTimeoutW(hWnd, WM_SV_MAIN_THREAD_DISPATCH, (WPARAM)&ctx, 0,
-                                SMTO_NORMAL, SV_MT_DISPATCH_TIMEOUT_MS, &res)
-            && ctx.done) {
-            return;
+        msg = WM_SV_MAIN_THREAD_DISPATCH;
+    } else {
+        static HHOOK s_hook = NULL;
+        hWnd = FindHostMainWindow();
+        if (!hWnd) return false;
+        DWORD tid = GetWindowThreadProcessId(hWnd, NULL);
+        if (!s_hook || tid != g_svHookTid) {
+            if (s_hook) { UnhookWindowsHookEx(s_hook); s_hook = NULL; }
+            s_hook = SetWindowsHookExW(WH_CALLWNDPROC, SvCwpHook, NULL, tid);
+            if (!s_hook) return false;
+            g_svHookTid = tid;
         }
+        msg = g_svDispatchMsg;
     }
-    cb(param);   /* inline fallback (RPC thread): session/env calls are thread-safe */
+    DWORD waited = 0;
+    while (waited < SV_MT_DISPATCH_TOTAL_MS) {
+        DWORD_PTR res = 0;
+        SendMessageTimeoutW(hWnd, msg, (WPARAM)&ctx, 0,
+                            SMTO_NORMAL, SV_MT_DISPATCH_TIMEOUT_MS, &res);
+        if (ctx.done) return true;   /* claim guard makes re-sends exactly-once */
+        waited += SV_MT_DISPATCH_TIMEOUT_MS;
+    }
+    return false;
 }
 
 __declspec(dllexport) HRESULT WINAPI Proxy_DwmExtendFrameIntoClientArea(HWND hWnd, const void* pMargins) {
+    InterlockedIncrement(&g_dwmCallCounts[0]);
     /* Runs on the host UI thread: (re)subclass whenever the live window changes
      * (e.g. splash destroyed, real main window created later). */
     if (!SubclassedMainWindow() && hWnd) {
@@ -144,11 +221,41 @@ __declspec(dllexport) HRESULT WINAPI Proxy_DwmExtendFrameIntoClientArea(HWND hWn
     if (pfn_DwmExtendFrameIntoClientArea) return pfn_DwmExtendFrameIntoClientArea(hWnd, pMargins);
     return 0;
 }
+/* Self-healing subclass latch: the splash window we latched at startup dies early;
+ * any later DWM call on the real main window (JUCE fires DwmDefWindowProc on every
+ * non-client repaint) re-establishes main-thread dispatch. Runs on the UI thread. */
+static void RelatchIfDead(HWND hWnd, int counterIdx) {
+    InterlockedIncrement(&g_dwmCallCounts[counterIdx]);
+    if (!SubclassedMainWindow() && hWnd) SubclassHostWindow(hWnd);
+}
+
+int sv_dwm_diag_counts(const char** names, long* counts, int max) {
+    int n = 16 < max ? 16 : max;
+    for (int i = 0; i < n; i++) { names[i] = g_dwmCallNames[i]; counts[i] = (long)g_dwmCallCounts[i]; }
+    return n;
+}
+
 DWM_FORWARD_TYPED(HRESULT, DwmGetWindowAttribute, (HWND hWnd, DWORD dwAttribute, void* pvAttribute, DWORD cbAttribute), (hWnd, dwAttribute, pvAttribute, cbAttribute))
-DWM_FORWARD_TYPED(HRESULT, DwmSetWindowAttribute, (HWND hWnd, DWORD dwAttribute, const void* pvAttribute, DWORD cbAttribute), (hWnd, dwAttribute, pvAttribute, cbAttribute))
+/* helper: count inside the macro-generated proxy via a trampoline is overkill;
+   we accept the count in RelatchIfDead instead. */
+typedef HRESULT (WINAPI *pfn_DwmSetWindowAttribute_t)(HWND, DWORD, const void*, DWORD);
+static pfn_DwmSetWindowAttribute_t pfn_DwmSetWindowAttribute_fwd = NULL;
+__declspec(dllexport) HRESULT WINAPI Proxy_DwmSetWindowAttribute(HWND hWnd, DWORD dwAttribute, const void* pvAttribute, DWORD cbAttribute) {
+    RelatchIfDead(hWnd, 2);
+    if (!pfn_DwmSetWindowAttribute_fwd && g_hRealDwmapi) pfn_DwmSetWindowAttribute_fwd = (pfn_DwmSetWindowAttribute_t)GetProcAddress(g_hRealDwmapi, "DwmSetWindowAttribute");
+    if (pfn_DwmSetWindowAttribute_fwd) return pfn_DwmSetWindowAttribute_fwd(hWnd, dwAttribute, pvAttribute, cbAttribute);
+    return 0;
+}
 DWM_FORWARD_TYPED(HRESULT, DwmIsCompositionEnabled, (BOOL* pfEnabled), (pfEnabled))
 DWM_FORWARD_TYPED(HRESULT, DwmFlush, (void), ())
-DWM_FORWARD_TYPED(BOOL,    DwmDefWindowProc, (HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, LRESULT* plResult), (hWnd, msg, wParam, lParam, plResult))
+typedef BOOL (WINAPI *pfn_DwmDefWindowProc_t)(HWND, UINT, WPARAM, LPARAM, LRESULT*);
+static pfn_DwmDefWindowProc_t pfn_DwmDefWindowProc_fwd = NULL;
+__declspec(dllexport) BOOL WINAPI Proxy_DwmDefWindowProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, LRESULT* plResult) {
+    RelatchIfDead(hWnd, 3);
+    if (!pfn_DwmDefWindowProc_fwd && g_hRealDwmapi) pfn_DwmDefWindowProc_fwd = (pfn_DwmDefWindowProc_t)GetProcAddress(g_hRealDwmapi, "DwmDefWindowProc");
+    if (pfn_DwmDefWindowProc_fwd) return pfn_DwmDefWindowProc_fwd(hWnd, msg, wParam, lParam, plResult);
+    return FALSE;
+}
 DWM_FORWARD_TYPED(HRESULT, DwmEnableBlurBehindWindow, (HWND hWnd, const void* pBlurBehind), (hWnd, pBlurBehind))
 DWM_FORWARD_TYPED(HRESULT, DwmEnableComposition, (UINT uCompositionAction), (uCompositionAction))
 DWM_FORWARD_TYPED(HRESULT, DwmEnableMMCSS, (BOOL fEnableMMCSS), (fEnableMMCSS))
@@ -178,6 +285,58 @@ static void LogAdapterEvent(const char* message) {
         fprintf(g_logFile, "[SVCopilot MCP Adapter] %s\n", message);
         fflush(g_logFile);
     }
+}
+
+/* ============================================================================
+ * 2b. Crash Capture VEH: writes fault code/rip + engine stack frames to
+ *      runtime\crash.log before the host dies (native replacement for the
+ *      frida-based fault localization route; see sv2-re-fault-localization).
+ * ========================================================================== */
+static LONG WINAPI SvCrashVeh(PEXCEPTION_POINTERS ep) {
+    static volatile LONG s_logged = 0;
+    if (InterlockedExchange(&s_logged, 1)) return EXCEPTION_CONTINUE_SEARCH;
+    PEXCEPTION_RECORD er = ep ? ep->ExceptionRecord : NULL;
+    CONTEXT* ctx = ep ? ep->ContextRecord : NULL;
+    if (!er) return EXCEPTION_CONTINUE_SEARCH;
+    DWORD code = er->ExceptionCode;
+    if (code != 0xC0000005 && code != 0xE06D7363 && code != 0xC0000409) return EXCEPTION_CONTINUE_SEARCH;
+    char dir[MAX_PATH];
+    ExpandEnvironmentStringsA("%LOCALAPPDATA%\\SVCopilot\\runtime", dir, MAX_PATH);
+    CreateDirectoryA(dir, NULL);
+    char path[MAX_PATH + 64];
+    snprintf(path, sizeof(path), "%s\\crash.log", dir);
+    FILE* f = fopen(path, "a");
+    if (!f) return EXCEPTION_CONTINUE_SEARCH;
+    fprintf(f, "=== crash code=0x%08lX rip=%016llx rsp=%016llx ",
+            (unsigned long)code,
+            ctx ? (unsigned long long)ctx->Rip : 0ULL,
+            ctx ? (unsigned long long)ctx->Rsp : 0ULL);
+    if (code == 0xC0000005 && er->NumberParameters >= 2)
+        fprintf(f, "fault=%s@%016llx ",
+                er->ExceptionInformation[0] == 0 ? "read" : "write",
+                (unsigned long long)er->ExceptionInformation[1]);
+    fprintf(f, "===\n");
+    if (ctx) {
+        uint64_t* rsp = (uint64_t*)ctx->Rsp;
+        int printed = 0;
+        uint64_t pageOk = 0;
+        for (int i = 0; i < 384 && printed < 32; i++) {
+            uint64_t addr = (uint64_t)(rsp + i);
+            if (addr < pageOk || addr >= pageOk + 0x1000) {
+                MEMORY_BASIC_INFORMATION mbi;
+                if (!VirtualQuery((void*)addr, &mbi, sizeof(mbi)) || mbi.State != MEM_COMMIT) break;
+                pageOk = addr & ~0xFFFULL;   /* walk is linear upward through the stack */
+            }
+            uint64_t v = rsp[i];
+            if (v >= 0x140000000ULL && v < 0x142000000ULL) {
+                fprintf(f, "  frame[%02d] 0x%llx\n", printed, (unsigned long long)v);
+                printed++;
+            }
+        }
+    }
+    fflush(f);
+    fclose(f);
+    return EXCEPTION_CONTINUE_SEARCH;
 }
 
 /* ============================================================================
@@ -328,6 +487,7 @@ static DWORD WINAPI AdapterInitThread(LPVOID param) {
         }
     }
 
+    AddVectoredExceptionHandler(1, SvCrashVeh);
     sv_init();
     LogAdapterEvent("Native Audio SDK subsystem initialized.");
 

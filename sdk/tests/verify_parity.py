@@ -171,8 +171,8 @@ def test_1_c_abi_exports():
 def test_2_populate_notes():
     print("\n--- [TEST 2] Host Note Population Setup ---")
     global g_populated_ref
-    # 1. Fast check if already populated
-    for r_idx in (0, 1):
+    # 1. Fast check if already populated (-1 = main group, matches sv_add_notes write path)
+    for r_idx in (-1, 0, 1):
         try:
             n_check = rpc("sv_get_notes", {"track": 0, "ref": r_idx, "max": 10}).get("result", {})
             if n_check.get("total", 0) >= 2:
@@ -182,46 +182,22 @@ def test_2_populate_notes():
         except Exception:
             pass
 
-    # 2. Populate via Frida safely
-    import frida
-    s = frida.attach("synthv-studio.exe")
-    sc = s.create_script(r"""
-    function rp(p){try{return p.readPointer();}catch(e){return null;}}
-    const hdr = rp(ptr('0x14191CB80'));
-    const doc = rp(rp(hdr.add(8)).add(0x28));
-    const fnNew  = new NativeFunction(ptr('0x1409e5710'), 'pointer', ['uint']);
-    const fnCtor = new NativeFunction(ptr('0x140b85860'), 'pointer', ['pointer']);
-    const env = fnNew(0xB8);
-    fnCtor(env);
-    env.add(8).writePointer(doc);
-    env.add(0x78).writePointer(ptr(0));
-
-    const luaSource = "local pr=SV:getProject(); local t=pr:getTrack(1); " +
-      "local ng=SV:create('NoteGroup'); " +
-      "local n1=SV:create('Note'); n1:setPitch(60); n1:setOnset(0); n1:setDuration(705600000); n1:setLyrics('Do'); ng:addNote(n1); " +
-      "local n2=SV:create('Note'); n2:setPitch(64); n2:setOnset(705600000); n2:setDuration(705600000); n2:setLyrics('Mi'); ng:addNote(n2); " +
-      "pr:addNoteGroup(ng); " +
-      "local r=SV:create('NoteGroupReference'); r:setTarget(ng); t:addGroupReference(r); SV:finish()";
-
-    const src = Memory.allocAnsiString(luaSource);
-    const srcPtr = Memory.alloc(8); srcPtr.writePointer(src);
-    const status = Memory.alloc(8); status.writeS32(0);  // run(env, src, out): out receives the script status
-    const fnRun = new NativeFunction(env.readPointer().add(9*8).readPointer(), 'void', ['pointer','pointer','pointer']);
-    try { fnRun(env, srcPtr, status); send({ok:true, status: status.readS32()}); } catch(e){ send({err:''+e}); }
-    """)
-    res = []
-    sc.on("message", lambda m, d: res.append(m.get("payload")))
-    sc.load()
-    time.sleep(2.0)
-    s.detach()
+    # 2. Populate via in-process adapter RPC (sv_add_notes runs natively on the
+    # host UI thread through the corrected sv_live.c call chain; no out-of-process
+    # injection -- the frida/Lua-eval route was deprecated, see sv2-engine-lua-exec skill)
+    add = rpc("sv_add_notes", {"trackIndex": 0, "notes": [
+        {"pitch": 60, "onset": 0,           "duration": 705600000, "lyrics": "Do"},
+        {"pitch": 64, "onset": 705600000,   "duration": 705600000, "lyrics": "Mi"},
+    ]})
+    print(f"[*] sv_add_notes -> {add.get('result', add)}")
     time.sleep(1.0)
 
-    for r_idx in (0, 1):
+    for r_idx in (-1, 0, 1):
         notes = rpc("sv_get_notes", {"track": 0, "ref": r_idx, "max": 10}).get("result", {})
         total = notes.get("total", 0)
         if total >= 2:
             g_populated_ref = r_idx
-            print(f"[*] Population result: {res}, populated ref: {g_populated_ref}, total notes: {total}")
+            print(f"[*] Population confirmed on ref {g_populated_ref} (total: {total})")
             return True
 
     print("[FAIL] Failed to populate notes on host")
@@ -264,13 +240,14 @@ def test_3_data_validation():
 
 def test_4_ui_refresh():
     print("\n--- [TEST 4] UI Refresh & Session Commit Verification ---")
-    rpc("session.begin")
+    # session.begin/finish (Lua-env bracket) is a poisoned path that crashes the
+    # host; the native equivalent commit point is sv_new_undo_record.
     st0 = rpc("session.status").get("result", {})
     commits0 = st0.get("commits", 0)
 
     # Modify pitch (65 -> 72)
     r = rpc("sv_set_pitch", {"track": 0, "ref": g_populated_ref, "note": 0, "pitch": 72.0})
-    rpc("session.finish")
+    rpc("sv_new_undo_record")
     st1 = rpc("session.status").get("result", {})
     commits1 = st1.get("commits", 0)
 
