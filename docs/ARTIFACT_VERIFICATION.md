@@ -317,3 +317,17 @@ verify_parity.py 两连跑 6/6 PASS。本批真机修复全部先行静态/运�
 | 真实工程回归 | ✅ 等价闭环：refs[0] 分支原生激活+门禁覆盖（本节）；文件打开三路线死路存档（§13.2） |
 | addNoteGroup/addGroupReference 核心 | ✅ 破译+落地（本节） |
 | 音频 IO 回调槽位 | ⏸ 维持暂缓（无消费方） |
+
+## 16. 声库下载机制（2026-10-17，静态 RE + 磁盘证据）
+
+### 16.1 网络栈与区域路由
+- 网络层 = **Rust 模块**（rustls TLS + WS2_32；WinInet 仅辅助），客户端引导 `sub_14000A830`（region 双配置对象，vtable off_141202CF8/off_141202DA8）；API 客户端经 Rust ctor 表（0x1411Fxxxx）初始化，调用图不可直达 UI
+- **区域探测**: 启动 GET `dreamtonics.com/cdn-cgi/trace`（超时/中国 → `dreamtonics.com.cn`）→ 写 `settings/serverArea`（本机=cn）；字符串区 0x1412024B8-0x1412025D6 含 JSON 校验/request_id 配对协议串
+- API 主机**不在二进制内**（登录/配置下发；媒体前缀 authr3 → Cloudflare R2 `authr3-media.r2.dreamtonics.com.cn`，meta JSON 图标/试听 URL 直接暴露）
+
+### 16.2 完整流程（证据级）
+1. **认证**: Keycloak OIDC + PKCE（`/realms/Dreamtonics/protocol/openid-connect/{auth,token,logout}`），登录页走 WebView2，回调 `dreamtonics-svstudio2://auth/callback`，token 加密存 `license/session`（非明文 blob）
+2. **设备绑定**: `/api/v1/client/{enroll_device,my_devices,my_licenses,start_trial,activate/deactivate_offline_license}`
+3. **目录**: `/api/v1/product/query` → 字段 name/vendor/genres/pitchRange/languages/profileImageUrl/audioSampleUrl/license_type(trial|permanent)/isTrialable/isDownloadAvailable/show_download_button_in_editor —— 即 `%APPDATA%\...\databases\meta\<uuid>.json` 的缓存源（在线目录 100+ 条，非已装）
+4. **下载**: `/api/v1/model/request_model_download`（服务端校验 license → 返回签名 URL）→ CDN 拉包 → `databases/tmp` 暂存 → 解包至 `databases/<voice-uuid>/<version>/<model-uuid>.dnni`（×2 声学+编码器?）+ 加密 manifest `m`（非明文）；软件更新走 `/api/v1/update/get_download_url`
+5. **损坏恢复**: "Voice failed to load due to file corruption... uninstall and download" 文案 @0x141351A50
