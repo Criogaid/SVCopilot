@@ -281,3 +281,17 @@ verify_parity.py 两连跑 6/6 PASS。本批真机修复全部先行静态/运�
 ### 13.3 原生造引用路线已勘明（排队迁移主线第 2 项）
 - `Project::addNoteGroup` thunk=0x140B9FCE0（arity 1-2）、`Track::addGroupReference` thunk=0x140BA88D0（arity 1）
 - 均为标准 CallContext 解包模式（sub_140A0B4F0 RTTI unwrap 链），核心提取同既有 8 处先例，随"补 SDK 缺口方法"一并做
+
+## 14. Note 变更管线根治（2026-10-16 深夜，门禁回退的根因闭环）
+
+### 14.1 ❌→🔧 旧手搓管线两处致命错（数组腐败的直接根因）
+- 症状: 重复 set_pitch 后回读永远滞后一轮、arr[0] 在两个缓冲地址间交替、音符换位（[65,60,64]→[60,65,64]）、84 等旧值凭空复现
+- **错 1**: `note+0x28` 被当父组喂给 prepareUndo —— 实为**索引提供者对象**（其虚表 slot4(provider,note)→int 索引，指令级实证 @0x140BBC4D1-0x140BBC4EF）
+- **错 2**: 父组真源 = note 虚表 slot3 调用 + RTTI unwrap（宿主 0x140BBC4B2 前段）；缺 group+704（0x2C0）"未完成编辑"事务检查
+- 宿主真序列（Note::setPitch 核心 0x140BBC4C7..517 指令级）: idx=provider->vt[4](provider,note) → 检查 group+704 → prepareUndo(group,idx) → 写 → notifyDirty → commitUndo(group,idx,-1,1)
+
+### 14.2 ✅ 修复落地
+- `host_note_mutate_in_group(note, grp, fn, arg)`: 宿主精确序列（组由调用方解析传入）；`host_note_mutate_bare`: 宿主无组分支（裸写+dirty）
+- 五个 setter（pitch/onset/duration/lyrics/phonemes）公共 API 改走 bare；RPC 层 set_pitch 走新 `sv_note_set_pitch_in_group`（组=RPC 已解析的主组）
+- 压测: add2 后连续 set 65/72/84/55 全部即时回读一致，arr0 稳定不交替
+- 门禁: 6/6 × 2 连跑（含 undo/redo 全往返）

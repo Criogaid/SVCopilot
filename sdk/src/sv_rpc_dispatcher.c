@@ -134,7 +134,7 @@ static void MainThreadSetPitchCallback(void* param) {
     sv_note_t* n = sv_note_group_get_note(grp, p->noteIndex);
     if (!n) { p->status = -5; return; }
     sv_project_new_undo_record(proj);
-    sv_error_t err = sv_note_set_pitch(n, p->pitch);
+    sv_error_t err = sv_note_set_pitch_in_group(n, grp, p->pitch);
     p->status = (err == SV_OK) ? 0 : -6;
 }
 
@@ -348,15 +348,33 @@ untime\eval-out.json; we return that file. */
         unsigned long long arr = trk ? *(unsigned long long*)((char*)trk + 0x608) : 0;
         unsigned long long r0 = (trk && arr) ? *(unsigned long long*)arr : 0;
         unsigned long long tgt = r0 ? *(unsigned long long*)((char*)r0 + 0x200) : 0;
+        /* note0 identity probe: main group, arr[0], raw pitch, undo-state chain */
+        unsigned long long grpPtr = 0, arr0 = 0, p_raw = 0xdead, stPtr = 0, stPitch = 0xbeef;
+        if (trk) {
+            sv_note_group_t* g = sv_track_get_main_group(trk);
+            if (g) {
+                grpPtr = (unsigned long long)(uintptr_t)g;
+                uintptr_t* arr = *(uintptr_t**)((uintptr_t)g + 0x88);
+                int cnt = *(int*)((uintptr_t)g + 0x94);
+                if (arr && cnt > 0) {
+                    uintptr_t n0 = arr[0];
+                    arr0 = n0;
+                    p_raw = (unsigned long long)(unsigned int)*(int32_t*)((char*)n0 + 0x64);
+                    stPtr = *(unsigned long long*)((char*)n0 + 0x130);
+                    if (stPtr > 0x10000) stPitch = (unsigned long long)(unsigned int)*(int32_t*)((char*)stPtr + 0x64);
+                }
+            }
+        }
         unsigned long long inlineRef = trk ? (unsigned long long)(uintptr_t)((char*)trk + 0x3F0) : 0;
         unsigned long long inlineVt = trk ? *(unsigned long long*)((char*)trk + 0x3F0) : 0;
         unsigned long long inlineTgt = trk ? *(unsigned long long*)((char*)trk + 0x3F0 + 0x200) : 0;
         unsigned long long inlineNotes = 0;
         if (inlineTgt > 0x10000) inlineNotes = *(unsigned int*)((char*)inlineTgt + 0x94);
         snprintf(buf, sizeof(buf),
-                 "{\"proj\":\"%llx\",\"trk\":\"%llx\",\"rawCnt614\":%llu,\"arr608\":\"%llx\",\"ref0\":\"%llx\",\"tgt200\":\"%llx\",\"inlRef3F0\":\"%llx\",\"inlVt\":\"%llx\",\"inlTgt\":\"%llx\",\"inlNotes94\":%llu}",
+                 "{\"proj\":\"%llx\",\"trk\":\"%llx\",\"rawCnt614\":%llu,\"arr608\":\"%llx\",\"ref0\":\"%llx\",\"tgt200\":\"%llx\",\"inlRef3F0\":\"%llx\",\"inlVt\":\"%llx\",\"inlTgt\":\"%llx\",\"inlNotes94\":%llu,\"grp\":\"%llx\",\"arr0\":\"%llx\",\"pitchRaw\":\"%llx\",\"undoState\":\"%llx\",\"stPitch\":\"%llx\"}",
                  (unsigned long long)(uintptr_t)proj, (unsigned long long)(uintptr_t)trk,
-                 rawCnt, arr, r0, tgt, inlineRef, inlineVt, inlineTgt, inlineNotes);
+                 rawCnt, arr, r0, tgt, inlineRef, inlineVt, inlineTgt, inlineNotes,
+                 grpPtr, arr0, p_raw, stPtr, stPitch);
         snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":%s}", req_id, buf);
         return 0;
     }

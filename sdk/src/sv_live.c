@@ -220,29 +220,37 @@ double sv_note_get_pitch(sv_note_t* note) {
     return (double)(*(int32_t*)((uintptr_t)note + 0x64));
 }
 
-static void host_note_mutate_with_undo(sv_note_t* note, void (*mutate_fn)(sv_note_t*, void*), void* arg) {
-    if (!note || !is_valid_ptr(note)) return;
-    void* parentGroup = *(void**)((uintptr_t)note + 0x28);
-    if (parentGroup && is_valid_ptr(parentGroup)) {
-        int count = *(int32_t*)((uintptr_t)parentGroup + SV_GROUP_FIELD_NOTE_COUNT);
-        uintptr_t* arr = *(uintptr_t**)((uintptr_t)parentGroup + SV_GROUP_FIELD_NOTE_ARRAY);
-        if (arr && count > 0 && count < 100000 && is_valid_ptr(arr)) {
-            int idx = -1;
-            for (int i = 0; i < count; i++) {
-                if (arr[i] == (uintptr_t)note) { idx = i; break; }
-            }
-            if (idx >= 0) {
-                typedef void (*fn_prepare_t)(void* grp, int idx);
-                typedef void (*fn_dirty_t)(void* nt);
-                typedef void (*fn_commit_t)(void* grp, int idx, int a3, uint8_t a4);
-                ((fn_prepare_t)SV_VA_NOTE_UNDO_PREPARE)(parentGroup, idx);
-                mutate_fn(note, arg);
-                ((fn_dirty_t)SV_VA_NOTE_MARK_DIRTY)(note);
-                ((fn_commit_t)SV_VA_NOTE_UNDO_COMMIT)(parentGroup, idx, -1, 1);
-                return;
-            }
+/* Host-exact mutation pipeline (Note::setPitch core, 0x140BBC4C7..0x140BBC517):
+ *   idx = (note+0x28 provider)->vt[4](provider, note)   [index provider, NOT the group]
+ *   if (*(int*)(group+704)) -> "unfinished edits" error
+ *   prepareUndo(group, idx) -> mutate -> notifyDirty -> commitUndo(group, idx, -1, 1)
+ * The previous hand pipeline fed note+0x28 (the index provider) to prepareUndo as
+ * the GROUP -> array corruption (element swaps between two note buffers). */
+static sv_error_t host_note_mutate_in_group(sv_note_t* note, sv_note_group_t* grp,
+                                            void (*mutate_fn)(sv_note_t*, void*), void* arg) {
+    if (!note || !is_valid_ptr(note) || !grp || !is_valid_ptr(grp)) return SV_ERR_NULL_PTR;
+    if (*(int32_t*)((uintptr_t)grp + 704) != 0) return SV_ERR_NOT_READY;  /* unfinished edits (group+0x2C0) */
+
+    uintptr_t provider = *(uintptr_t*)((uintptr_t)note + 0x28);
+    int idx = -1;
+    if (provider && is_valid_ptr((void*)provider)) {
+        void** pvt = *(void***)provider;
+        if (pvt && is_valid_ptr(pvt) && pvt[4] && is_valid_ptr(pvt[4])) {
+            idx = (int)((intptr_t (*)(void*, void*))pvt[4])((void*)provider, (void*)note);
         }
     }
+    typedef void (*fn_prepare_t)(void* grp, int idx);
+    typedef void (*fn_dirty_t)(void* nt);
+    typedef void (*fn_commit_t)(void* grp, int idx, int a3, uint8_t a4);
+    ((fn_prepare_t)SV_VA_NOTE_UNDO_PREPARE)(grp, idx);
+    mutate_fn(note, arg);
+    ((fn_dirty_t)SV_VA_NOTE_MARK_DIRTY)(note);
+    ((fn_commit_t)SV_VA_NOTE_UNDO_COMMIT)(grp, idx, -1, 1);
+    return SV_OK;
+}
+
+/* Bare write without undo bracket (matches the host's no-group branch). */
+static void host_note_mutate_bare(sv_note_t* note, void (*mutate_fn)(sv_note_t*, void*), void* arg) {
     mutate_fn(note, arg);
     typedef void (*fn_dirty_t)(void* nt);
     ((fn_dirty_t)SV_VA_NOTE_MARK_DIRTY)(note);
@@ -251,11 +259,18 @@ static void host_note_mutate_with_undo(sv_note_t* note, void (*mutate_fn)(sv_not
 static void mutate_pitch_cb(sv_note_t* n, void* arg) {
     *(int32_t*)((uintptr_t)n + 0x64) = *(int32_t*)arg;
 }
+sv_error_t sv_note_set_pitch_in_group(sv_note_t* note, sv_note_group_t* grp, double pitch) {
+    if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
+    if (pitch < 0.0 || pitch > 127.0 || isnan(pitch)) return SV_ERR_INVALID_ARG;
+    int32_t val = (int32_t)pitch;
+    return host_note_mutate_in_group(note, grp, mutate_pitch_cb, &val);
+}
+
 sv_error_t sv_note_set_pitch(sv_note_t* note, double pitch) {
     if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
     if (pitch < 0.0 || pitch > 127.0 || isnan(pitch)) return SV_ERR_INVALID_ARG;
     int32_t val = (int32_t)pitch;
-    host_note_mutate_with_undo(note, mutate_pitch_cb, &val);
+    host_note_mutate_bare(note, mutate_pitch_cb, &val); /* grouped variant: sv_note_set_*_in_group */
     return SV_OK;
 }
 
@@ -270,7 +285,7 @@ static void mutate_onset_cb(sv_note_t* n, void* arg) {
 sv_error_t sv_note_set_onset(sv_note_t* note, int64_t onset_blick) {
     if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
     if (onset_blick < 0) return SV_ERR_INVALID_ARG;
-    host_note_mutate_with_undo(note, mutate_onset_cb, &onset_blick);
+    host_note_mutate_bare(note, mutate_onset_cb, &onset_blick); /* grouped variant: sv_note_set_*_in_group */
     return SV_OK;
 }
 
@@ -285,7 +300,7 @@ static void mutate_duration_cb(sv_note_t* n, void* arg) {
 sv_error_t sv_note_set_duration(sv_note_t* note, int64_t duration_blick) {
     if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
     if (duration_blick <= 0) return SV_ERR_INVALID_ARG;
-    host_note_mutate_with_undo(note, mutate_duration_cb, &duration_blick);
+    host_note_mutate_bare(note, mutate_duration_cb, &duration_blick); /* grouped variant: sv_note_set_*_in_group */
     return SV_OK;
 }
 
@@ -303,7 +318,7 @@ static void mutate_lyrics_cb(sv_note_t* n, void* arg) {
 sv_error_t sv_note_set_lyrics(sv_note_t* note, const char* lyrics) {
     if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
     if (!lyrics) lyrics = "";
-    host_note_mutate_with_undo(note, mutate_lyrics_cb, (void*)lyrics);
+    host_note_mutate_bare(note, mutate_lyrics_cb, (void*)lyrics);
     return SV_OK;
 }
 
@@ -321,7 +336,7 @@ static void mutate_phonemes_cb(sv_note_t* n, void* arg) {
 sv_error_t sv_note_set_phonemes(sv_note_t* note, const char* phonemes) {
     if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
     if (!phonemes) phonemes = "";
-    host_note_mutate_with_undo(note, mutate_phonemes_cb, (void*)phonemes);
+    host_note_mutate_bare(note, mutate_phonemes_cb, (void*)phonemes);
     return SV_OK;
 }
 
