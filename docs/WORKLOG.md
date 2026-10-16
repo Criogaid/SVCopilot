@@ -425,3 +425,8 @@ adapter/dwmapi.dll（含 sv_get_notes RPC、音符直访 SDK、修正偏移）�
 - native-methods-complete.json 清理: 复合键解散、无归属逐条裁定、类摘要入 _meta
 - captures/ 归档 129 个中间产物 → legacy/（附 README 再生成映射），根目录 150→21；删除 2 个空壳
 - superseded 标记 + 文档 getScale 勘误扩散修复（3 份）+ HANDOFF 权威基准横幅
+
+### 6. 全仓库失效引用清理（本会话续第三批）
+- 16 文件 28 处 synthv-unpacked.exe 改名断裂修复（tools 11 脚本 + 活跃文档 9 份 + AGENTS.md），工具链冒烟验证通过
+- 46.9MB→98MB 过期事实修正 11 处；version_proxy 历史注记；AGENTS.md 补 .i64/complete.json/台账/legacy 导航
+- skills 与 pycache/wav/ghidra 复查无需处理

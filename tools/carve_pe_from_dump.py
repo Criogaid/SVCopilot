@@ -7,7 +7,7 @@
 SizeOfRawData 对齐 VSize，即得 Ghidra 可加载的"运行时 PE"。
 
 用法:
-  python carve_pe_from_dump.py <dump.dmp> <disk.exe> --out synthv-unpacked.exe
+  python carve_pe_from_dump.py <dump.dmp> <disk.exe> --out synthv-unpacked-fixed.exe
 """
 import argparse
 import json

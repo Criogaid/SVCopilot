@@ -1,6 +1,6 @@
 # Synthesizer V Studio 2 核心业务函数反编译 C++ 伪代码参考 (Decompiled C++ Pseudocode)
 
-**逆向基准**: `captures/synthv-unpacked.exe`（基址 `0x140000000`）  
+**逆向基准**: `captures/synthv-unpacked-fixed.exe`（基址 `0x140000000`）  
 **说明**: 本文档将通过 Capstone 线性反汇编与控制流追踪还原出的汇编指令，1:1 重构为结构清晰、类型严格的 C++ 伪代码。所有函数指针、结构体偏移、RTTI 检查、错误字符串与调用分支均与运行时机器码完全对应。
 
 ---
@@ -480,5 +480,5 @@ float F0CurveSampler::evaluatePitchAt(int64_t currentBlick) {
 ---
 
 ## 总结
-本文档所有 C++ 伪代码均直接来自 46.9MB 解壳二进制的绝对汇编指令逆向。字段偏移、虚表编号与错误分支 100% 具备数学确定性。
+本文档所有 C++ 伪代码均直接来自解壳二进制（初版 46.9MB，今 -fixed 98MB / IDA 库 58,859 函数）的绝对汇编指令逆向。字段偏移、虚表编号与错误分支 100% 具备数学确定性。
 已同步收录至本工程的文档总目录中。

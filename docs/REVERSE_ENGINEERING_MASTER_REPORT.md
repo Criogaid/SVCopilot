@@ -2,7 +2,7 @@
 
 **宿主环境**: Synthesizer V Studio 2 Pro 2.2.1 (build 131585) · x86_64 PE  
 **基址事实**: 宿主运行时基址恒定为 `0x140000000`（无 ASLR 动态重定位）  
-**解壳成果**: `captures/synthv-unpacked.exe`（46.9MB，file偏移 == RVA，.text + .rdata 完整解密）  
+**解壳成果**: `captures/synthv-unpacked-fixed.exe`（98MB，file偏移 == RVA；2026-10-16 起配IDAI权威库 `.i64`，58,859 函数全量分析；注意其 PE 头 `SizeOfRawData` 字段缺陷，见校验台账）  
 **文档定位**: 本文档是全会话逆向工程的终极集大成总纲，涵盖所有静态特征、底层数据结构、C++ 闭包虚表、AI 声学推断管线、音频渲染流式管线、7 大特权子系统与外挂 Hook 驱动工程。
 
 ---
@@ -24,7 +24,7 @@
 ### 1. 宿主加壳与内存 Dump 还原
 * **加壳特性**: 磁盘上的 `synthv-studio.exe` 为加壳保护，磁盘 `.text` 节大小为 0。宿主进程启动后在内存中完成自解密与展开。
 * **基址恒定**: 宿主运行时映像未启用动态 ASLR 重定位，基址恒定为 **`0x140000000`**。所有逆向确证的虚拟地址（VA）在所有运行实例与调试会话中 100% 绝对稳定。
-* **解壳 PE 刻出**: 通过 `tools/memdump.ps1` 免管理员抓取 581MB 全内存转储，运行 `tools/carve_pe_from_dump.py`，修正 PE 节表（对齐 `file offset == RVA`），输出合规可执行镜像 `captures/synthv-unpacked.exe`（46.9MB），涵盖 18.8MB `.text`、17.5MB `.rdata` 与 `.data`。
+* **解壳 PE 刻出**: 通过 `tools/memdump.ps1` 免管理员抓取 581MB 全内存转储，运行 `tools/carve_pe_from_dump.py`，修正 PE 节表（对齐 `file offset == RVA`），输出合规可执行镜像（初版 46.9MB，后经 `tools/fix_pe_rawptrs.py` 修正为 `captures/synthv-unpacked-fixed.exe` 98MB），涵盖 18.8MB `.text`、17.5MB `.rdata` 与 `.data`。
 
 ### 2. 逆向工具链实测教训 (Ghidra vs Capstone)
 * **Ghidra 卡死根因**: 经实测排查，Ghidra 12.1.4 对 46.9MB/93.6MB 刻出 PE 进行分析时，因 dump 镜像存在节对齐间隙（`.text` 与 `.rdata` 间 0x1411fac0c 空洞），Ghidra 原生反编译器 `decompile.exe` 在控制流图（CFG）数据流化简时陷入**单核 100% CPU 无限死循环**（实测空耗 42 分钟无产出）。
@@ -203,7 +203,7 @@ mov qword ptr [rax], rdx        ; 旧指针回收
 
 ## 七、外挂 Hook 强化驱动与 Native MCP 落地工程
 
-### 1. 生产级代理 DLL 工程已编译验证 (`tools/version_proxy/`)
+### 1. 生产级代理 DLL 工程 (`tools/version_proxy/`)【2026-10-16 注：该目录已不存在，方案已演进为 `adapter/dwmapi.dll` 进程内适配器，见仓库根 adapter/；本节保留为历史记录】
 * 采用 Windows 经典白名单 DLL **`version.dll`** 劫持；
 * 源码包含动态转发 real `C:\Windows\System32\version.dll` 的全部 17 个系统 API；
 * 内置纯 C 编写的 64 位绝对跳转 Inline Hook 引擎（12 字节：`mov rax, addr; jmp rax`）；
@@ -245,7 +245,7 @@ mov qword ptr [rax], rdx        ; 旧指针回收
 * `docs/HANDOFF.md`: 会话无损交接主文档 (118行)
 
 ### 2. 机器可读数据资产 (captures/)
-* `captures/synthv-unpacked.exe`: 46.9MB 解壳 PE（file==RVA，逆向基准二进制）
+* `captures/synthv-unpacked-fixed.exe`: 98MB 解壳 PE（file==RVA，逆向基准二进制）
 * `captures/exhaustive-capability-catalog.json`: 全量类成员、特权子系统与参数字典机器可读数据
 * `captures/all-21-hidden-apis-full.json`: 全量 21 个隐藏 API C 入口全景规格 JSON
 * `captures/available-singers.json`: 本机 100 款声库规格全量结构体元数据

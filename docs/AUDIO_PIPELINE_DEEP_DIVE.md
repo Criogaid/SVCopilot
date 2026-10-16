@@ -1,6 +1,6 @@
 # Synthesizer V Studio 2 音频业务与底层音频流管线全景剖析 (Audio Pipeline Deep Dive)
 
-**逆向基准**: `captures/synthv-unpacked.exe`（46.9MB 解壳 PE，基址 `0x140000000`）  
+**逆向基准**: `captures/synthv-unpacked-fixed.exe`（98MB 解壳 PE（-fixed），基址 `0x140000000`）  
 **分析对象**: 神经声码器合成器、伴奏解码任务、4 大 DSP 通道条算法、混音总线双缓冲原子切换、实时音频 I/O 回调与离线分轨渲染导出系统
 
 ---

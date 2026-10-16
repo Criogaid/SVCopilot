@@ -16,7 +16,7 @@ import sys
 
 from capstone import Cs, CS_ARCH_X86, CS_MODE_64
 
-BIN = "captures/synthv-unpacked.exe"
+BIN = "captures/synthv-unpacked-fixed.exe"
 BASE = 0x140000000
 VALIDATOR = 0x140bcb9e0
 STR_CTOR = 0x140805450

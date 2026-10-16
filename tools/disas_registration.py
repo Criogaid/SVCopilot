@@ -9,7 +9,7 @@
 线性反汇编整个函数，抽出所有 (name 字符串, C 函数 VA) 对。
 
 用法:
-  python disas_registration.py synthv-unpacked.exe --at 0x140b975a0 0x140ba803d ...
+  python disas_registration.py synthv-unpacked-fixed.exe --at 0x140b975a0 0x140ba803d ...
 """
 import argparse
 import json

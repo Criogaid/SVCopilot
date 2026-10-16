@@ -1,6 +1,6 @@
 # Synthesizer V Studio 2 特权未公开子系统全景图谱 (Privileged Subsystems Map)
 
-**逆向基准**: `captures/synthv-unpacked.exe`（46.9MB 解壳运行时 PE，基址 `0x140000000`）  
+**逆向基准**: `captures/synthv-unpacked-fixed.exe`（98MB 解壳运行时 PE（-fixed），基址 `0x140000000`）  
 **分析范畴**: 全二进制 1162 个核心类 RTTI 符号、命令表、音频处理管线、模型加载器与底层业务拓扑
 
 官方 Lua 脚本沙箱仅暴露了极窄的浅层对象模型（音符、歌词、基础曲线读取）。通过对解壳二进制的全面排查，挖出了 **7 大被官方沙箱完全封锁或隐藏的核心特权子系统**，这正是通过外挂 Hook 和原生驱动可以彻底解锁的完整能力面：

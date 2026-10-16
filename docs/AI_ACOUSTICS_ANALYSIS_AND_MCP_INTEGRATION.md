@@ -1,6 +1,6 @@
 # Synthesizer V Studio 2 AI 声学系统底层剖析与 MCP 增强落地指南
 
-**逆向基准**: `captures/synthv-unpacked.exe`（46.9MB 解壳 PE）及 `dnni` 神经网络推断组件  
+**逆向基准**: `captures/synthv-unpacked-fixed.exe`（98MB 解壳 PE（-fixed））及 `dnni` 神经网络推断组件  
 **核心命题**: 深入拆解 Synthesizer V 的 AI 声学推断机制，汲取其声学物理与神经网络建模逻辑，将其转化为 **MCP (Model Context Protocol) 中可供大模型直接调用的 6 大高阶 AI 音乐生产工具**。
 
 ---

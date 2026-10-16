@@ -1,13 +1,13 @@
 # Synthesizer V Studio 2 深度 AI 声学推断引擎内幕与 MCP 原生声学工程 (Deep AI Acoustic Engine Architecture)
 
-**逆向基准**: `captures/synthv-unpacked.exe`（46.9MB 解壳 PE，基址 `0x140000000`）  
+**逆向基准**: `captures/synthv-unpacked-fixed.exe`（98MB 解壳 PE（-fixed），基址 `0x140000000`）  
 **核心命题**: 深入挖掘声学引擎底层的真实 C++ 实现，揭示其 **VDB 虚拟文件系统、神经网络四联体架构、特征张量构建流与深度推断机制**，并说明如何将这些深层机制做入 Native MCP，赋予大模型真正的“声学大师级控制力”。
 
 ---
 
 ## 一、声学引擎底层解密：VDB 体系与神经网络模型四联体
 
-在 `synthv-unpacked.exe` 中，声库并不是简单的音频采样包，而是挂载在专有 URI 命名空间下的**深度神经网络模型容器**。
+在 `synthv-unpacked-fixed.exe` 中，声库并不是简单的音频采样包，而是挂载在专有 URI 命名空间下的**深度神经网络模型容器**。
 
 ### 1. VDB URI 资源加载器 (`0x140719274..0x14071977e`)
 汇编层解密出的完整声库加载与命名规范：

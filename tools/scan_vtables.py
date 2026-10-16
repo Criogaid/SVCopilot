@@ -19,7 +19,7 @@
   4. slot5 thunk 前找 lea → 真正的 C 实现入口
 
 用法:
-  python -X utf8 scan_vtables.py ../captures/synthv-unpacked.exe \
+  python -X utf8 scan_vtables.py ../captures/synthv-unpacked-fixed.exe \
       --closure ../captures/closure-tables.json --out ../captures/vtable-map.json
 """
 import argparse

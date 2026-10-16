@@ -7,7 +7,7 @@ import json
 import capstone
 
 BASE = 0x140000000
-EXE_PATH = "captures/synthv-unpacked.exe"
+EXE_PATH = "captures/synthv-unpacked-fixed.exe"
 
 CLASSES_AND_METHODS = {
     "Note": [

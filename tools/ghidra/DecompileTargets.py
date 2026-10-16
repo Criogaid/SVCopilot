@@ -10,7 +10,7 @@
 # 输出：captures/ghidra-decompile/<name>_<va>.c 逐个函数伪代码 + summary.json
 #
 # Ghidra headless 运行（tools/run_ghidra_decompile.ps1 包装）：
-#   analyzeHeadless <proj> SV2 -import synthv-unpacked.exe -postScript DecompileTargets.py -deleteProject
+#   analyzeHeadless <proj> SV2 -import synthv-unpacked-fixed.exe -postScript DecompileTargets.py -deleteProject
 # @category SV2
 # @runtime Jython
 import json

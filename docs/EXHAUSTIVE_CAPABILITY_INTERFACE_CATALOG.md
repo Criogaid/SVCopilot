@@ -1,6 +1,6 @@
 # Synthesizer V Studio 2 全量功能点与底层接口图谱总账 (Exhaustive Capability & Interface Catalog)
 
-**目标**: 无死角、无遗漏地整理 `synthv-studio.exe`（46.9MB 解壳 PE）中存在的**所有业务功能、对象模型、特权子系统与控制接口**（不管目前用不用得上，全部清盘归档）。  
+**目标**: 无死角、无遗漏地整理 `synthv-studio.exe`（98MB 解壳 PE（-fixed））中存在的**所有业务功能、对象模型、特权子系统与控制接口**（不管目前用不用得上，全部清盘归档）。  
 **适用范围**: 原生 In-Process Hook 驱动开发、第三方 Native MCP Server 协议映射、逆向协议分析与完整自动化控制。
 
 ---

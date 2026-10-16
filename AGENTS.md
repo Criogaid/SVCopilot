@@ -55,7 +55,10 @@ Static and dynamic engineering workspace for **Synthesizer V Studio 2 Pro** (2.2
   - `build.bat`: One-click compile script to produce `version.dll` (links `sdk/src/sv_live.c`).
   - `deploy.bat`: One-click deployment script copying `version.dll` to Synthesizer V program files.
 - `captures/`: Read-only extracted artifacts (PE dumps, unpacked executables, JSON catalogs). Do not edit manually.
-  - `captures/synthv-unpacked.exe`: 46.9MB unpacked executable (`file offset == RVA`, base `0x140000000`).
+  - `captures/synthv-unpacked-fixed.exe`: 98MB unpacked executable (`file offset == RVA`, base `0x140000000`; known PE header quirk: section `SizeOfRawData` fields hold the raw-pointer value — IDA loads only 4KB of `.text`, see `docs/ARTIFACT_VERIFICATION.md` §0 note and repaired `.i64`).
+  - `captures/synthv-unpacked-fixed.exe.i64`: **authoritative IDA database** (58,859 functions, 2026-10-16 fully repaired & named; git-ignored due to size).
+  - `captures/native-methods-complete.json`: **complete verified native method map** (368/368 manifest pairs + ~246 extras: hidden APIs, 49 factory ctors).
+  - `captures/legacy/`: archived intermediate dumps (129 files) — see its README.
   - `captures/memdump/synthv-full.dmp`: 581MB full memory dump.
 - `docs/`: Architecture specifications and reverse engineering whitepapers.
   - `docs/REVERSE_ENGINEERING_MASTER_REPORT.md`: Master reference report.
@@ -75,11 +78,13 @@ Static and dynamic engineering workspace for **Synthesizer V Studio 2 Pro** (2.2
 | Linear function disassembly | `tools/disas_function.py` | Precise Capstone disassembly from fixed VAs |
 | Acoustic & project file inspection | `tools/inspect_dnni.py`, `tools/inspect_svp.py` | Parsers for `.dnni` models and `.svp` JSON projects |
 | Full 6-Gate End-to-End Regression | `sdk/tests/verify_parity.py` | Zero-human verification of exports, validation, UI & undo |
+| Artifact verification ledger (what is trusted & why) | `docs/ARTIFACT_VERIFICATION.md` | Per-artifact status: verified/corrected/runtime-evidence; includes the 56-entry `sv_live.c` VA misalignment fix |
+| Complete native method map | `captures/native-methods-complete.json` | Single source of truth for class.method -> C entry (thunk VA, arity, evidence) |
 | Project-Internal Skills | `.agents/skills/*/SKILL.md` | Standard Agent Skills for RE, lifecycle, parity, and voice |
 
 ## CONVENTIONS
 - **Fixed Base Address**: Host binary has NO ASLR (`IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE` disabled); runtime base is permanently `0x140000000`. All absolute VAs are constant across all instances.
-- **Unpacked Target**: Target `captures/synthv-unpacked.exe` for static analysis. The on-disk `synthv-studio.exe` is packed (empty `.text` section, high-entropy `.]lt` section).
+- **Unpacked Target**: Target `captures/synthv-unpacked-fixed.exe` for static analysis. The on-disk `synthv-studio.exe` is packed (empty `.text` section, high-entropy `.]lt` section).
 - **Execution Encoding**: Run Python CLI commands with `-X utf8` or `PYTHONUTF8=1` on Windows to prevent GBK stdout encoding errors.
 - **Capstone over Ghidra**: Use Capstone scripts in `tools/` for automated disassembly; Ghidra decompiler hangs on full unpacked dumps due to section alignment gaps.
 
@@ -103,7 +108,7 @@ cd adapter && ./build.bat && cd ..
 cd adapter && ./deploy.bat && cd ..
 
 # Linear function disassembly from known VA (Capstone)
-python -X utf8 tools/disas_function.py captures/synthv-unpacked.exe --at 0x140805450=helper_string_ctor --out captures/func-disasm.json
+python -X utf8 tools/disas_function.py captures/synthv-unpacked-fixed.exe --at 0x140805450=helper_string_ctor --out captures/func-disasm.json
 ```
 ```bash
 # Run full 6-gate automated verification suite (zero human watching)

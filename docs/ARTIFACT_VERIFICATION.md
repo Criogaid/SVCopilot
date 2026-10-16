@@ -204,3 +204,20 @@ SDK 提取: 75 个函数 VA define + 14 个结构偏移 define；adapter/main.c 
 ### 9.4 文档勘误扩散修复
 - getScale 污染值（0x140bb1460）在三份文档中同步修正: 03-hidden-api-report.md、HIDDEN_API_USAGE_GUIDE.md、HANDOFF.md
 - HANDOFF.md 头部加 2026-10-16 权威基准更新横幅（指向 complete.json / 校验台账 / IDA 库 / legacy）
+
+## 10. 全仓库失效引用清理（2026-10-16 第三批）
+
+排查范围: tools/（60 项）、.agents/skills/（11 个）、根 AGENTS.md、文件改名引用断裂。
+
+### 10.1 ❌→🔧 改名断裂（会直接跑挂的）
+- `synthv-unpacked.exe` 已不存在（磁盘仅 -fixed 版），但 **16 个文件共 28 处引用**：11 个 tools 脚本默认路径 + 9 份活跃文档 + 根 AGENTS.md → 全部替换为 `synthv-unpacked-fixed.exe`；WORKLOG/HANDOFF 属历史日志保留原名（已有权威基准横幅）
+- 冒烟验证: `disas_function.py` 对 -fixed 解析 prepareUndo 90 指令正常输出 ✅
+
+### 10.2 🔧 过期事实陈述
+- "46.9MB" 尺寸与 -fixed 文件名绑定的 11 处活跃文档陈述 → 修正为 98MB/-fixed 表述（Ghidra 46.9MB/93.6MB 实验记录等历史事实保留）
+- 主报告 §七 `tools/version_proxy/` 段: 目录已不存在（被 adapter/dwmapi.dll 取代）→ 加历史注记
+- AGENTS.md STRUCTURE/WHERE-TO-LOOK 补入三大新权威资产（.i64、native-methods-complete.json、ARTIFACT_VERIFICATION.md、legacy/）与 -fixed PE 头缺陷警示
+
+### 10.3 ✅ 无需处理项
+- skills 11 个: 无旧文件名引用、无错位 VA 污染（grep 全零命中）
+- `tools/test_capture.wav`（wasapi_recorder 活性资产）、`tools/__pycache__/`（未被 git 跟踪）、`tools/ghidra/`（工具实体在，AGENTS.md 已有反模式警告）

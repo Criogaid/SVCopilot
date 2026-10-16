@@ -4,7 +4,7 @@
 用于查看注册点前后文（闭包构造 + 名字 lea + 注册 call 的完整序列）。
 
 用法:
-  python -X utf8 disas_window.py synthv-unpacked.exe --at 0x140b975b6 --before 0x140 --after 0x60 --label setCurrentGroup
+  python -X utf8 disas_window.py synthv-unpacked-fixed.exe --at 0x140b975b6 --before 0x140 --after 0x60 --label setCurrentGroup
 """
 import argparse
 import json

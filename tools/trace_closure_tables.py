@@ -17,7 +17,7 @@
   4. 对候选入口反汇编前 0x60 字节确认 thunk 形态
 
 用法:
-  python -X utf8 trace_closure_tables.py ../captures/synthv-unpacked.exe \
+  python -X utf8 trace_closure_tables.py ../captures/synthv-unpacked-fixed.exe \
       --bindings ../captures/lua-bindings-full.json --out ../captures/closure-tables.json
 """
 import argparse

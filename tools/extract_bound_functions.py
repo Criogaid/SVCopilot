@@ -12,7 +12,7 @@
 静态无法直接拿到 C 入口，但 (名字, 注册点 VA) 已可锚定；配合运行时可再取 fn 地址。
 
 用法:
-  python extract_bound_functions.py synthv-unpacked.exe \
+  python extract_bound_functions.py synthv-unpacked-fixed.exe \
       --func 0x140b972f0=MainEditorView 0x140ba7dd0=TrackMixer ...
 输出 ../captures/lua-bindings-full.json:
   {class: {register_fn, helper, members: {name: {name_va, reg_site}}}}

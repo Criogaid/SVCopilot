@@ -8,7 +8,7 @@
 终止条件：连续 3 条 int3/边界，或 `ret` 后紧跟 int3/nop 填充，或达 max_bytes。
 
 用法:
-  python -X utf8 disas_function.py synthv-unpacked.exe \
+  python -X utf8 disas_function.py synthv-unpacked-fixed.exe \
       --at 0x140eee270=helper_objfactory 0x140805450=helper_view --out ../captures/func-disasm.json
 """
 import argparse

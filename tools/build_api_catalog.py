@@ -10,7 +10,7 @@ Output: captures/api-surface-catalog.json
 import json
 import re
 
-BIN = "captures/synthv-unpacked.exe"
+BIN = "captures/synthv-unpacked-fixed.exe"
 BASE = 0x140000000
 INV = "captures/invoker-marshalling-full.json"
 OUT = "captures/api-surface-catalog.json"

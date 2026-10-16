@@ -311,7 +311,7 @@
   * 核心 4 大 API 反编译数据: `captures/hidden-api-decompiled.json`
   * 绑定底层架构与 5 大原语数据: `captures/core-architecture.json`
   * 699 张闭包虚表映射表: `captures/vtable-map.json`
-  * 46.9MB 解壳运行时 PE: `captures/synthv-unpacked.exe`
+  * 98MB 解壳运行时 PE（-fixed）: `captures/synthv-unpacked-fixed.exe`
 * **自动化验证脚本 (tools/)**:
   * 全量提取脚本: `tools/extract_all_21_hidden_apis.py`
   * 核心原语反编译检验器: `tools/analyze_core_helpers.py`

@@ -5,7 +5,7 @@ rem Output: captures\ghidra-decompile\*.c + summary.json; project dir %TEMP%\sv2
 setlocal
 set GHIDRA=C:\Users\Kripto\tools\ghidra_12.1.4_PUBLIC\support\analyzeHeadless.bat
 set REPO=%~dp0..\..
-set BIN=%REPO%\captures\synthv-unpacked.exe
+set BIN=%REPO%\captures\synthv-unpacked-fixed.exe
 set PROJDIR=%TEMP%\sv2-ghidra
 set LOG=%REPO%\captures\ghidra-decompile-run.log
 

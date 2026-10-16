@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 BASE = 0x140000000
-BIN_PATH = Path("../captures/synthv-unpacked.exe")
+BIN_PATH = Path("../captures/synthv-unpacked-fixed.exe")
 
 
 def load_binary():

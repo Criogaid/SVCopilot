@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """fix_pe_rawptrs.py — 把 carve 出的 PE 段表 PointerToRawData 修正为 file==RVA 布局。
 
-背景：carve_pe_from_dump.py 生成的 synthv-unpacked.exe 段表里 PointerToRawData
+背景：carve_pe_from_dump.py 生成的 synthv-unpacked-fixed.exe 段表里 PointerToRawData
 是原始磁盘值（指向错位数据），导致 Ghidra/REA 按错误偏移加载 .text，函数全丢
 （"No procedure exists at 0x140eee270"）。本脚本：
   1. 每段 PointerToRawData := VirtualAddress（file 偏移==RVA）
@@ -9,7 +9,7 @@
 产物：captures/synthv-unpacked-fixed.exe（原文件不动）
 
 用法:
-  python -X utf8 fix_pe_rawptrs.py ../captures/synthv-unpacked.exe --out ../captures/synthv-unpacked-fixed.exe
+  python -X utf8 fix_pe_rawptrs.py ../captures/synthv-unpacked-fixed.exe --out ../captures/synthv-unpacked-fixed.exe
 """
 import argparse
 import struct
