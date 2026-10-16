@@ -168,3 +168,19 @@ SDK 提取: 75 个函数 VA define + 14 个结构偏移 define；adapter/main.c 
 4. ✅ IDA 数据库: 修正后 56 个 C 入口 + 4 个澄清命名（SV_set/getHostClipboard、SV_blick2Quarter、Arrangement_memberDispatch）已固化并存盘
 5. ⚠ 运行时证据类产物（不可静态复核，维持原状）: available-singers.json、deep-lua/js-probe、ui-*-trace、live-project-discovery、engine-trace、runtime-vs-docs、getnote-throw-stack、env-vtable-resolve
 6. ♻ 派生反汇编类产物（f-*.json、func-*.json、w-*.json 等）: 其函数 VA 与调用目标经 Wave A 全量存在性验证通过；原始反汇编文本可由 tools/disas_function.py 重生成
+
+## 8. 全量原生方法产出（native-methods-complete.json）— 2026-10-16
+
+**368/368 manifest 方法对 100% 解析出 C 入口**（另排除 2 条 manifest 伪条目）+ extras ~246 条（隐藏 API、ObjectFactory 49 构造器、非文档方法）。
+
+证据来源分布: errorstring 双重证据 206 / catalog·会话已验证 159 / 别名 1 / 闭包直挂 2。
+
+方法学（三波）:
+1. `.rdata` 子串索引（教训: 精确 \x00 分割会漏非空左边界字符串，首波因此漏 115 条）+ DataRefsTo 定位 385 候选函数
+2. Hex-Rays 全量反编译，按错误串双重证据（方法名+类名）归类；噪音清洗 = 剔除类名/垃圾名（unknown/_tmp_func/T/position）混入 refnames
+3. 残余 8 条逐条人工裁定: setTarget=0x140BAD750（错误串 6 引用）、print=0x140B897B0（Form-B slot2 直挂 71 行实现）、refreshSidePanel=0x140B899F0（Form-A invoker 虚分发 payload vtbl+0x40，无固定 C 入口）、setVoice/getComputedAttributesForGroup/pitch2freq=类键重挂、SV.T=manifest 伪条目、Note.setPitchAutoMode=二进制中不存在（文档超前于 2.2.1 build 131585）
+
+结构发现:
+- ScriptData 六件套（get/set/has/clear/getKeys/remove）由专用注册器 0x140BC22C0 批量挂到 12 个类，C 实现共享（sub_140BC1AA0/F10/710）
+- 选择态方法（selectGroup 等）跨 4 类共享 C 实现
+- SV 命名空间两套等价转换器（0x140b8xxxx 直挂族 + 0x140bc4xxx 分发族）

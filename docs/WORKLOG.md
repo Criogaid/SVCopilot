@@ -415,3 +415,8 @@ adapter/dwmapi.dll（含 sv_get_notes RPC、音符直访 SDK、修正偏移）�
 - api-surface-catalog: setHostClipboard 0x140b87180→**0x140B87310**（原值是 getHostClipboard），补录 getHostClipboard
 - 主报告: NoteGroup.getScale=0x140bb1a60（原与 setScale 混记）；六大注册器标签注明为近似划分
 - 验证通过项: 21 隐藏 API 14 C 入口、6 注册器、quarterBlick=705600000、Note 偏移族（pitch+0x64/detune+0x68）、事务管线 4 入口语义
+
+### 4. 全量原生方法产出（本会话续）
+- `captures/native-methods-complete.json`: manifest 368/368 方法对 100% C 入口 + extras ~246 条（含 ObjectFactory 49 构造器），每条带证据来源（errorstring 双证/catalog 验证/闭包链）
+- 关键裁定: setTarget=0x140BAD750、print=0x140B897B0（slot2 直挂）、refreshSidePanel=0x140B899F0（Form-A 虚分发，无固定 C 入口）、Note.setPitchAutoMode 在 2.2.1 二进制中不存在
+- 方法学教训入台账 §8（.rdata 子串索引 vs 精确分割、类名/垃圾名清洗、Form-A/B 两种闭包形态的入口提取差异）
