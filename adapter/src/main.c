@@ -135,6 +135,10 @@ static HWND FindHostMainWindow(void) {
     return c.wnd;
 }
 
+/* Zero-human file open: in-process WM_DROPFILES with a same-process HGLOBAL
+ * (DragQueryFile cannot marshal a foreign process's handle, which is why the
+ * out-of-process tools/open_project.py route never worked). */
+
 static LRESULT CALLBACK SvCwpHook(int nCode, WPARAM wParam, LPARAM lParam) {
     if (nCode == HC_ACTION) {
         CWPSTRUCT* cwp = (CWPSTRUCT*)lParam;
@@ -168,6 +172,25 @@ static void SubclassHostWindow(HWND hWnd) {
 /* Returns the subclassed window if still alive, else NULL (never subclasses here). */
 static HWND SubclassedMainWindow(void) {
     return (g_hMainWindow && IsWindow(g_hMainWindow)) ? g_hMainWindow : NULL;
+}
+
+bool sv_send_drop_file(const wchar_t* wpath) {
+    HWND hWnd = SubclassedMainWindow();
+    if (!hWnd) hWnd = FindHostMainWindow();
+    if (!hWnd) return false;
+    size_t chars = wcslen(wpath) + 2;          /* path NUL + list NUL */
+    HGLOBAL hg = GlobalAlloc(GMEM_MOVEABLE, 20 + chars * 2);
+    BYTE* ptr = hg ? (BYTE*)GlobalLock(hg) : NULL;
+    if (!ptr) { if (hg) GlobalFree(hg); return false; }
+    memset(ptr, 0, 20);
+    *(DWORD*)(ptr + 0)  = 20;                  /* pFiles: offset of path list */
+    *(DWORD*)(ptr + 16) = 1;                   /* fWide */
+    wcscpy((wchar_t*)(ptr + 20), wpath);
+    GlobalUnlock(hg);
+    DragAcceptFiles(hWnd, TRUE);
+    LRESULT res = SendMessageW(hWnd, WM_DROPFILES, (WPARAM)hg, 0);
+    GlobalFree(hg);
+    return res == 0;
 }
 
 bool sv_run_on_main_thread(void (*cb)(void*), void* param) {

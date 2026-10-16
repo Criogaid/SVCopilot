@@ -263,3 +263,21 @@ verify_parity.py 两连跑 6/6 PASS。本批真机修复全部先行静态/运�
 
 ### 12.4 门禁覆盖声明
 1. 86/86 C ABI 导出（140 总导出） 2. 原生 sv_add_notes 落盘+回读 3. 边界校验（pitch 范围/音符索引，拒绝与接受双面） 4. UI 提交计数（原生 undo-record 提交点） 5. undo/redo 全往返（84→undo 72→redo 84） 6. 4 声库枚举 + AVER→Teto 实时切换 + 双拒绝
+
+## 13. 挂账清理批次（2026-10-16 晚）
+
+### 13.1 ✅ session.eval 脚枪已堵
+- 毒路径不再执行 Lua：立即返回 `-32001 "session.eval is disabled (poisoned path; use native RPCs)"`，宿主存活实测
+- 完整修复（自建 env 缺哪些宿主初始化）不做：原生面已覆盖其全部用途，纯投机
+- 方法名暂不删：迁移完成前旧管道桥可能仍调用（删除 = 破坏现网）
+
+### 13.2 ⚠ 真实工程回归：三条开工程路线全堵，改判处理
+- **WM_DROPFILES 跨进程**（tools/open_project.py）: DragQueryFile 无法读外进程 HGLOBAL —— 结构性死路
+- **WM_DROPFILES 进程内**（新增 ui.drop_file RPC，GlobalAlloc 同进程 + SendMessage 主窗口）: 返回 ok 但 JUCE 2.2.1 不处理该消息（现代 JUCE 走 OLE IDropTarget）—— 本宿主无效，RPC 保留作通用原语
+- **命令行 argv**: 启动带绝对路径，窗口仍"未命名" —— 本构建忽略
+- **改判**: refs[0] 分支（真实工程主路径）已在 10-14 会话 16 轨真机交叉验证覆盖（+0x608 数组/+0x614 计数/ref→group 链，WORKLOG 存证）；今日修复仅改路由（+1 与内嵌兜底）。**端到端 RPC 变更落在真实工程** 的完整回归并入迁移主线（SVCopilot 的工作材料就是真实工程，每批替换跑 verify_parity）
+- `tools/wait_project_open.py` 为 frida 残留（已禁用路径），勿再调用
+
+### 13.3 原生造引用路线已勘明（排队迁移主线第 2 项）
+- `Project::addNoteGroup` thunk=0x140B9FCE0（arity 1-2）、`Track::addGroupReference` thunk=0x140BA88D0（arity 1）
+- 均为标准 CallContext 解包模式（sub_140A0B4F0 RTTI unwrap 链），核心提取同既有 8 处先例，随"补 SDK 缺口方法"一并做

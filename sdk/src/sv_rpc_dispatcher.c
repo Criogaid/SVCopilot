@@ -11,6 +11,9 @@
 #include <string.h>
 #include <math.h>
 
+/* implemented in adapter/src/main.c */
+bool sv_send_drop_file(const wchar_t* wpath);
+
 /* Lightweight JSON string helper to extract a string parameter */
 static bool json_get_string(const char* json, const char* key, char* out_val, size_t max_len) {
     char pattern[128];
@@ -320,6 +323,22 @@ untime\eval-out.json; we return that file. */
         return 0;
     }
 
+    if (strcmp(method, "ui.drop_file") == 0) {
+        char path[512] = {0};
+        wchar_t wpath[512];
+        if (!json_get_string(json_request, "path", path, sizeof(path)) || !path[0] ||
+            !MultiByteToWideChar(CP_UTF8, 0, path, -1, wpath, 512)) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"path required\"}}", req_id);
+            return 0;
+        }
+        bool dropped = sv_send_drop_file(wpath);
+        snprintf(out_response, max_response_len,
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"%s\"}}",
+                 req_id, dropped ? "ok" : "dropFailed");
+        return 0;
+    }
+
     if (strcmp(method, "diag.chain") == 0) {
         char buf[512];
         sv_project_t* proj = sv_get_current_project();
@@ -349,25 +368,13 @@ untime\eval-out.json; we return that file. */
                      "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"source required\"}}", req_id);
             return 0;
         }
-        RpcEvalParam ep;
-        ep.source = evalSource;
-        ep.rc = 0;
-        sv_run_on_main_thread(session_eval_cb, &ep);
-        char evalDir[MAX_PATH];
-        char evalPath[MAX_PATH + 64];
-        ExpandEnvironmentStringsA("%LOCALAPPDATA%\\SVCopilot\\runtime", evalDir, sizeof(evalDir));
-        snprintf(evalPath, sizeof(evalPath), "%s\\eval-out.json", evalDir);
-        char result[8192] = "";
-        FILE* f = fopen(evalPath, "rb");
-        if (f) {
-            size_t n = fread(result, 1, sizeof(result) - 1, f);
-            fclose(f);
-            result[n] = 0;
-        }
-        if (!result[0]) snprintf(result, sizeof(result), "{\"ok\":false,\"note\":\"no eval-out.json written\"}");
+        /* Poisoned path (ledger SS12.3): executing Lua in a self-made env crashes
+         * the host (reproduced). Fail fast instead of killing the process; the
+         * native RPC surface covers everything eval was used for. Do NOT remove
+         * the method name yet -- the legacy pipe bridge may still call it. */
         snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":%s}",
-                 req_id, result);
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32001,\"message\":\"session.eval is disabled (poisoned path; use native RPCs)\"}}",
+                 req_id);
         return 0;
     }
     if (strcmp(method, "session.diag") == 0) {
