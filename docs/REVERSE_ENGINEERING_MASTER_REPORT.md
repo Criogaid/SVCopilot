@@ -39,7 +39,7 @@ Synthesizer V Studio 2 内置了 154 对标准 `luaL_Reg` 注册表（Lua 5.4 st
 ### 1. 六大注册器函数
 * `0x140b972f0`: `MainEditorView` + `CoordinateSystem` + `TrackInnerSelectionState`
 * `0x140ba7dd0`: `TrackMixer` + `Track` + `NoteGroupReference`
-* `0x140bb2b40`: `PitchControlCurve` + `PitchControlPoint` + `RetakeList`
+* `0x140bb2b40`: 批量注册器（实测含 NoteGroup 家族 getName/getUUID/getNote/getNumNotes 等；原标签 PitchControlCurve+Point+RetakeList 为近似划分，见 docs/ARTIFACT_VERIFICATION.md §6.2）
 * `0x140bca890`: `ObjectFactory`（原生支持 13 个类实例构造，含未公开类）
 * `0x140bcf0b0`: `SV` 全局命名空间（41 个方法与常量）
 * `0x140ba0500`: `Project` 核心工程类
@@ -83,7 +83,7 @@ Synthesizer V Studio 2 内置了 154 对标准 `luaL_Reg` 注册表（Lua 5.4 st
 | **TrackMixer** | `setFxParams` | `(params: table)` | `nil` | **`0x140ba42a0`** | 逐字段解包 4 大模块参数，双缓冲无锁原子切换 (`0x140c13103`) 同步至 DSP 引擎 |
 | **TrackMixer** | `type` | 属性访问 | `string` | 属性读取器 | 返回 `"TrackMixer"` |
 | **NoteGroup** | `setScale` | `(scale: {root, type})` | `nil` | **`0x140bb1460`** | 解构 `root` 与 `type` 键，委托宿主设置 9 大乐理调式 |
-| **NoteGroup** | `getScale` | 无 | `table` | **`0x140bb1460`** | 返回当前调式 `{root = string, type = string}` |
+| **NoteGroup** | `getScale` | 无 | `table` | **`0x140bb1a60`**（2026-10-16 校验修正，原误记 0x140bb1460=setScale） | 返回当前调式 `{root = string, type = string}` |
 | **NoteGroupReference**| `getVoice` | 无 | `table` | **`0x140badc30`** | 经 `0x140bcbf20` 返回张力、气声、合唱人数 `singers`、离散度 `spacing` |
 | **NoteGroupReference**| `setVoice` | `(voiceTable: table)` | `nil` | **`0x140bab510`** | 写入声音参数表，汇编对 `singers` 强制截断夹紧在 `[1, 16]` |
 | **PitchControlPoint** | `isTemporary` | 无 | `boolean` | **`0x140bb5e70`** | 直接读取结构体 offset `+0x4c` uint8 标志，判断是否为鼠标拖拽中的瞬态点 |

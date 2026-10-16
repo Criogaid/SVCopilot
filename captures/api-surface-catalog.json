@@ -60,7 +60,7 @@
     ]
    },
    "setHostClipboard": {
-    "thunk": "0x140b87180",
+    "thunk": "0x140b87310",
     "arity": 1,
     "dispatches": [
      "qword ptr [rax + 0x38]",
@@ -166,6 +166,17 @@
     "strings": [
      "blackKey",
      "blackKey"
+    ]
+   },
+   "getHostClipboard": {
+    "thunk": "0x140b87180",
+    "arity": 0,
+    "dispatches": [
+     "qword ptr [rax + 0x38]",
+     "qword ptr [rax + 8]"
+    ],
+    "strings": [
+     "getHostClipboard"
     ]
    }
   },

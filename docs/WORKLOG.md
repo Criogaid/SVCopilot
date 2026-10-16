@@ -377,3 +377,41 @@ onset 链式验证：note_k.onset + note_k.duration == note_{k+1}.onset（连续
 
 ### 5. 待部署
 adapter/dwmapi.dll（含 sv_get_notes RPC、音符直访 SDK、修正偏移）——等宿主自然关闭时替换。
+
+---
+
+## 2026-10-16 · 会话：IDA MCP 激活 + synthv-unpacked-fixed.exe.i64 全面修复与分析
+
+### 1. 发现并修复 .i64 致命缺陷（此前数据库实际不可用）
+- `synthv-unpacked-fixed.exe` PE 节表缺陷：所有节的 `SizeOfRawData` 被误填为 `PointerToRawData` 值。其余节"碰巧够大"不影响，但 `.text` RAW=0x1000 → RAWSize=0x1000，**IDA 仅加载 .text 前 4KB，其余 18MB 全为 0xFF**，全库仅 11 个 .text 函数
+- 修复：`idaapi.mem2base` 整文件线性重灌（file offset == RVA，天然落在正确 VA）；`ida_bytes.del_items` 清除首分析（0xFF 时代）残留的 5.6MB 巨型垃圾数据项（0x140A57490 起，挡住一切代码创建）
+- `.pdata` 在 dump 文件中为 Themida 污染的高熵垃圾，不可用于函数发现
+
+### 2. 函数发现：CC-padding 扫描
+- MSVC x64 函数间 `cc` 填充扫描得 55,903 候选起点；`create_insn + add_func` 建 52,424 个，IDA 追踪至 **58,042 个函数**（1.2ms/函数，全自动分析约 1 分钟）
+- `.text` 函数覆盖 82.2% (0xEC56FD/0x11FA000 字节)；`.gTs`/`.]lt` Themida 段保持原样未深挖
+
+### 3. Hex-Rays 验证与知识固化
+- 反编译 `NoteGroup_prepareUndo (0x140C109B0)` 与既有文档完全吻合：this+136=note*[]、this+148=numNotes、note+280=dirty、note+288/296=onset/dur 备份、this+704=undo 计数、note+304=undo state 链表（vtbl off_14159CCD0）
+- 应用 46 个已验证命名（事务管线 4 入口 + 6 注册器 + 11 核心原语 + 21 隐藏 API C 入口 + g_Application/g_DatabaseManager 全局）+ 关键偏移可重复注释，已存盘 `captures/synthv-unpacked-fixed.exe.i64`
+- 教训：Ghidra 死循环问题在 IDA + CC-scan 种子方案下彻底绕开；后续反编译需求应直接走 ida MCP（instance 保持 GUI 后端打开）
+
+---
+
+## 2026-10-16 · 会话：全库工作成果校验（IDA 逐条复核）+ SDK VA 表重大错位修复
+
+### 1. 校验台账建立
+- 新建 `docs/ARTIFACT_VERIFICATION.md`：以修复后的 .i64 为权威基准，全库 20,263 个唯一 VA + 795 条字符串映射 + 193 条虚表 slot + 251 条 thunk 逐条复核，验一条记一条
+- Wave A: VA 存在性 100% 有效（18 个异常逐条裁定：17 个 padding/空洞、1 个漏识别函数已补建，顺带二遍补扫 +816 函数 → 总数 58,859）
+
+### 2. ❌→🔧 重大发现：SDK Lua 面 VA 表系统性错位（交付物 bug）
+- `full-native-methods-map.json` 的 `direct_c` 列整体偏移一位（str_va/reg_site/invoker 列无误），`sdk/src/sv_live.c` 照抄
+- 例: SET_PITCH 实为 setDetune、ADD_NOTE 实为 removeNote、PLAY 实为 pause、GET_PLAYHEAD 实为 getStatus（全部 56 条错位明细见台账 §5.2）
+- 根因闭环: thunk 错误串双重证据（方法名+类名）裁定 api-surface-catalog thunk 列为唯一权威；adapter 从未部署真机故未暴露
+- 修复: sv_live.c 56 define 重写 + SDK 重建 mock 100% + direct_c 列重生成（抽样 7/7 一致）+ IDA 56 命名固化
+- **待办: 修正后 adapter 需真机回归（verify_parity.py）后才能部署**
+
+### 3. 其他修正
+- api-surface-catalog: setHostClipboard 0x140b87180→**0x140B87310**（原值是 getHostClipboard），补录 getHostClipboard
+- 主报告: NoteGroup.getScale=0x140bb1a60（原与 setScale 混记）；六大注册器标签注明为近似划分
+- 验证通过项: 21 隐藏 API 14 C 入口、6 注册器、quarterBlick=705600000、Note 偏移族（pitch+0x64/detune+0x68）、事务管线 4 入口语义

@@ -25,3 +25,10 @@ __pycache__/
 .pi/
 .vscode/
 .idea/
+
+# IDA databases (too large for git)
+*.i64
+*.id0
+*.id1
+*.nam
+*.til

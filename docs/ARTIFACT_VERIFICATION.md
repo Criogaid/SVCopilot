@@ -1,0 +1,170 @@
+# 工作成果校验台账 (Artifact Verification Ledger)
+
+**权威基准**: `captures/synthv-unpacked-fixed.exe.i64`（IDA Pro 9.5，2026-10-16 修复并全面分析：58,859 函数，.text 覆盖率约 84%，基址 0x140000000）
+**校验方法**: 每条声明在 IDA 中做存在性核对；承重映射做反编译级语义核对。**验明一条记一条，不做事后补记。**
+
+状态图例: ✅ verified（静态证实）· 🔧 corrected（已修正）· ⚠ runtime-evidence（运行时观察，不可静态复核）· ♻ regenerable（派生数据，可由工具重生成）· ❌ wrong
+
+---
+
+## 1. 全库 VA 存在性核对（Wave A）— 2026-10-16
+
+范围: captures/*.json(151) + docs/*.md(18) + sdk + adapter + skills 中提取的 **20,263 个唯一 VA**（19,001 代码 + 1,261 数据 + 1 基址）。
+
+| 结果 | 数量 | 结论 |
+|---|---|---|
+| 函数起点（精确 start） | 11,959 | ✅ |
+| 函数体内（call site/指令偏移，合法） | 17,824 | ✅ |
+| 数据段可读 | 1,261/1,261 | ✅ |
+| 非代码区 | 18 | 见下逐条裁定 |
+
+18 个非代码 VA 逐条裁定（IDA 复核）:
+- `0x140704170`～`0x140704193`（11 个, f-gs.json）→ **函数起点漏识别**（前函数 0x140703f20 紧贴结束无 CC padding，prologue `40 53 48 83 ec 20` 合法）→ 🔧 已在 IDA 建函数；顺带第二遍补扫无 padding 边界新增 816 函数（总数 58,859）
+- `0x14070eb7e/f`（f-cg.json）→ CC padding 尾地址，非错误 ✅
+- `0x140b829fe/f`（f-env-setup, f-svc-a）→ align padding ✅
+- `0x140bd36cf`（f-lua-session, WORKLOG）→ 函数间最后 1 字节 CC padding ✅
+- `0x140d7c08e`（f-tmp2）→ `90 cc` padding 尾 ✅
+- `0x1411fac0c`（HANDOFF/主报告/WORKLOG）→ .text 尾部空洞（全零），与文档"节对齐间隙"记载一致 ✅
+
+**Wave A 结论: 全库 VA 声明 100% 有效（0 个虚假 VA）。**
+
+## 2. 字符串/Identifier 映射核对（Wave B1）— 2026-10-16
+
+| 产物 | 条目 | 结果 |
+|---|---|---|
+| `api-surface-catalog.json` type_vocabulary | 395 | ✅ 395/395 VA 处字符串与键名完全一致（裸 C 字符串） |
+| `luareg-pairs.json`（luaL_Reg 154 对） | 154 | ✅ 154/154 name_va 字符串 + fn_va 均为真函数 |
+| `lua-bindings-full.json` 成员名 | 184 | ✅ 184/184 name_va 字符串与成员名一致 |
+| `full-native-methods-map.json` | 62 | ✅ 62/62 str_va==方法名，invoker_va/direct_c/reg_site 均为真函数 |
+
+## 3. 闭包虚表结构核对（Wave B2）— 2026-10-16
+
+| 产物 | 条目 | 结果 |
+|---|---|---|
+| `closure-tables.json` 完整 6-slot 表 | 139 | ✅ 139/139 虚表 VA 在 .rdata 且每个 slot 实际 QWORD 与记录值逐一相等 |
+| `closure-tables.json` form_b_impl / bare | 45 | ✅ reg_site+name_va 共检通过 |
+| `vtable-map.json`（4 类 54 方法） | 54 | ✅ 54/54 虚表前 6 slot 包含记录的全部 thunk 指针 |
+| `all-21-hidden-apis-full.json` VA 链 | 17 完整链 | ✅ closure_vtable+16 slot2 == slot2_invoker，c_entry/reg_site 均真函数 |
+| 同上 ObjectFactory 可实例化类（VoiceInfo/Group/WidgetValue） | 3 | ✅ factory_lookup_site 均指向 Register_ObjectFactory(0x140bca890) 内 |
+
+## 4. api-surface-catalog 251 条 thunk 语义核对（Wave B3）— 2026-10-16
+
+方法: Hex-Rays 反编译每个 thunk，核对方法名字符串引用与 nargs 检查。
+
+- ✅ 248/251 thunk 反编译中直接引用自身方法名字符串（错误消息/注册名），映射证实
+- ✅ `SV.blick2Quarter @ 0x140b88520`: 纯数学包装无字符串，人工确认（5 行转发体）
+- 🔧 **`SV.setHostClipboard`: 目录原记 0x140b87180 错误** —— 该地址实为 getHostClipboard（引用 "getHostClipboard" 串）。真实 setHostClipboard = **0x140B87310**（引用 "setHostClipboard" 串 @0x1415977D0）。已在 JSON 修正并补录 `getHostClipboard -> 0x140b87180`；IDA 已命名 `SV_setHostClipboard` / `SV_getHostClipboard`
+- ✅ `Arrangement.T @ 0x140bc4790`: "T" 为提取噪音；实际是 Arrangement 元表按名成员分发器（IdentifierPool 二分查找）。IDA 已命名 `Arrangement_memberDispatch`
+- ✅ `SV.quarter2Blick @ 0x140b88820`: arity=1 证实（`if (v5==1)` 分支 + "quarter2Blick" 错误串），且代码中 **quarterBlick = 705600000.0** 常量与 SVCopilot host-profile `constants.quarterBlick` 一致
+- arity 复核: 有明确证据的条目全部一致；无 nargs 分支的纯转发体不适用该检查
+
+### 会话笔记（方法学，供复用）
+- .rdata 方法名有两套存储: 注册名（如 0x141361BF8 "setHostClipboard"，registrar 引用）与错误消息名（如 0x1415977D0，thunk 引用）。thunk 反编译引用的是后者；两套串都可用于唯一定位真实 thunk。
+- thunk 统一签名 `(env_closure*, result_slot*, CallContext* a3)`；`*(DWORD*)(a3+16)` = nargs；`a3+8` = 参数数组。arity 检查模式: `if (v5 == N)` 走正常分支，否则构造 "name expects N arguments" 错误串走虚表 +56 上报。
+- `sub_140BCB9E0` = 参数校验错误构造器（name, expected_arity, actual_nargs）。
+- hexrays 输出中的 `MEMORY[0x7FFA...]` 为 .data 未识别指针表，非真实地址。
+
+---
+
+## 5. sdk/src/sv_live.c 与 adapter 硬编码 VA（任务 6）
+
+SDK 提取: 75 个函数 VA define + 14 个结构偏移 define；adapter/main.c 仅 1 处 VA（0x140b94d60 探针读）。
+
+### 5.1 存在性
+- ✅ 72/75 精确函数起点；3 个为数据全局非函数（符合设计）: g_DatabaseManager@0x1418AD770（已命名，可读）、EMPTY_STRING_SINGLETON@0x1418AD780、DOC_TREE_ROOT@0x14191CB80
+
+### 5.2 ❌ 语义裁定：SDK Lua 面 VA 表系统性错位（重大 bug）
+
+对每个 SDK VA 反编译取其错误串真实身份，与 define 名比对。结论：**几乎所有 Lua 面 VA 指向错误函数（注册序列偏移一位），源头是 `full-native-methods-map.json` 的 `direct_c` 列错位，SDK 照抄**。因 adapter 从未部署真机，bug 未暴露。实测身份：
+
+| SDK define | 声称 | 实际身份（错误串证实） |
+|---|---|---|
+| NOTE_GET_PITCH 0x140bbec20 | getPitch | **Note.getDetune**（读 note+0x68） |
+| NOTE_SET_PITCH 0x140bbbf90 | setPitch | **Note.setDetune** |
+| NOTE_GET_ONSET 0x140bbe7c0 | getOnset | **Note.getEnd** |
+| NOTE_SET_ONSET 0x140bbcad0 | setOnset | **Note.setDuration** |
+| NOTE_GET_DURATION 0x140bbe350 | getDuration | **Note.getAttributes** |
+| NOTE_SET_DURATION 0x140bbc700 | setDuration | **Note.setTimeRange** |
+| NOTE_GET_LYRICS 0x140bbf990 | getLyrics | **Note.getPhonemes** |
+| NOTE_SET_LYRICS 0x140bbdc90 | setLyrics | **Note.setRapAccent** |
+| NOTE_GET_PHONEMES 0x140bbf750 | getPhonemes | **Note.getRapAccent** |
+| NOTE_SET_PHONEMES 0x140bbce80 | setPhonemes | **Note.setOnset** |
+| NOTE_GET_ATTRIBUTES 0x140bbdff0 | getAttributes | **Note.setLyrics** |
+| NOTE_SET_ATTRIBUTES 0x140bba170 | setAttributes | **Note.getRetakes** |
+| GROUP_GET_NAME 0x140bb2470 | getName | **NoteGroup.getUUID** |
+| GROUP_SET_NAME 0x140bb0ce0 | setName | **Note.addNote** |
+| GROUP_GET_NUM_NOTES 0x140bb1ca0 | getNumNotes | **NoteGroup.getParameter** |
+| GROUP_GET_NOTE 0x140bb1f80 | getNote | **NoteGroup.getNumNotes** |
+| GROUP_ADD_NOTE 0x140bb0a40 | addNote | **NoteGroup.removeNote** |
+| GROUP_REMOVE_NOTE 0x140bb0780 | removeNote | **NoteGroup.getPitchControl** |
+| GROUP_SET_SCALE 0x140bb1230 | setScale | **NoteGroup.setName** |
+| GROUP_GET_SCALE 0x140bb1460 | getScale | **NoteGroup.setScale**（主报告此条亦错） |
+| TRACK_GET_NAME 0x140bb2470 | getName | **NoteGroup.getUUID** |
+| TRACK_SET_NAME 0x140bb0ce0 | setName | **Note.addNote** |
+| TRACK_GET_NUM_GROUPS 0x140ba9920 | getNumGroups | **Track.getDuration** |
+| TRACK_IS_BOUNCED 0x140ba9b50 | isBounced | **Track.getNumGroups** |
+| TRACK_SET_BOUNCED 0x140ba8f30 | setBounced | **Track.getGroupReference** |
+| AUTO_GET_POINTS 0x140bb7c80 | getPoints | **Note.getAllPoints** |
+| AUTO_ADD 0x140bb7470 | add | **Automation.remove** |
+| AUTO_REMOVE 0x140bb7240 | remove | **Automation.removeAll** |
+| AUTO_GET 0x140bb85f0 | get | **Note.getLinear** |
+| AUTO_CLONE 0x140bbfbd0 | clone | **Note.getLyrics** |
+| AUTO_GET_TYPE 0x140bb8f90 | getType | **Automation.getDefinition** |
+| PROJECT_GET_FILE_NAME 0x140ba0850 | getFileName | **Project.getDuration** |
+| PROJECT_GET_DURATION 0x140bbe350 | getDuration | **Note.getAttributes** |
+| PROJECT_GET_TIME_AXIS 0x140ba0a80 | getTimeAxis | **Project.getFileName** |
+| PROJECT_GET_TRACK 0x140ba0280 | getTrack | **Project.getNoteGroup** |
+| PROJECT_ADD_TRACK 0x140b9f060 | addTrack | **Project.removeTrack** |
+| PROJECT_NEW_UNDO_RECORD 0x140ba1140 | newUndoRecord | **Project.getNumNoteGroupsInLibrary** |
+| EDITOR_SET_CURRENT_TRACK 0x140b96010 | setCurrentTrack | **NGR.setCurrentGroup**（主报告此条亦错） |
+| EDITOR_GET_CURRENT_TRACK 0x140b96c20 | getCurrentTrack | **MainEditorView.getCurrentGroup** |
+| EDITOR_GET_CURRENT_GROUP 0x140b969e0 | getCurrentGroup | **MainEditorView.getNavigation** |
+| MIXER_GET_GAIN_DB 0x140ba7980 | getGainDecibel | **TrackMixer.getPan** |
+| MIXER_SET_GAIN_DB 0x140ba6e10 | setGainDecibel | **TrackMixer.setPan** |
+| MIXER_GET_PAN 0x140ba7750 | getPan | **TrackMixer.getFxParams**（主报告此条亦错） |
+| MIXER_SET_PAN 0x140ba6bc0 | setPan | **TrackMixer.setMuted** |
+| MIXER_GET_FX_PARAMS 0x140ba7520 | getFxParams | **TrackMixer.isMuted** |
+| PLAYBACK_PLAY 0x140b94b30 | play | **PlaybackControl.pause** |
+| PLAYBACK_PAUSE 0x140b94900 | pause | **PlaybackControl.stop** |
+| PLAYBACK_SEEK 0x140b94d60 | seek | **PlaybackControl.play**（主报告 play VA 亦错；adapter 探针读的实际是 play 函数体） |
+| PLAYBACK_GET_STATUS 0x140b94f90 | getStatus | **PlaybackControl.seek** |
+| PLAYBACK_GET_PLAYHEAD 0x140b95260 | getPlayhead | **PlaybackControl.getStatus**（主报告此条亦错） |
+| TIMEAXIS_ADD_TEMPO 0x140ba2080 | addTempoMark | **TimeAxis.removeTempoMark** |
+| TIMEAXIS_REMOVE_TEMPO 0x140ba1dc0 | removeTempoMark | **TimeAxis.addMeasureMark** |
+
+正确项:
+- ✅ SV_VA_PITCH_TO_FREQ 0x140b892d0 = SV.pitch2Freq（440·2^((p-69)/12) 公式已证实）
+- ✅ MIXER_SET_FX_PARAMS 0x140ba42a0 = TrackMixer.setFxParams（唯一对上的 Lua 面 define）
+- ✅ 内部原生 VA（undo 管线 prepareUndo/commitUndo/markDirty/newUndoRecord/UndoManager±、juce_String_ctor、operator_new、LUA_ENV_CTOR、ENV_WIRE、DOC_TREE_ROOT、GET_ACTIVE_WINDOW、MAIN_EDITOR_SET_TG、PLAYBACK natives）不在 Lua 目录内，语义由既往会话反编译验证且本次抽验一致
+- ✅ 数据全局 3 个可读且用途相符
+
+### 5.3 基准重校: api-surface-catalog thunk 列 = 权威 C 入口
+
+证据链: catalog thunk 反编译后 248/251 直接引用自身方法名错误串（setPitch@0x140bbc310 含 "setPitch"+"the pitch must be in the range [0, 127]"，与 WORKLOG 记载 0x7F 校验吻合）；f-note_*.json 的 func_va 与 catalog 一致。`full-native-methods-map.json` 的 `direct_c` 列整体错位（其 str_va/reg_site/invoker 列验证通过，仅 direct_c 列作废）。
+
+→ 处置: (a) 以 catalog 为基准重生成 direct_c 列；(b) 重写 sdk/src/sv_live.c VA 表；(c) 主报告受污染条目标注修正。
+
+### 5.4 Note 结构偏移（反编译实测）
+- ✅ note+0x64(100) pitch / note+0x68(104) detune 相邻 int32 对；getEnd 为虚调用计算值；getAttributes 走 note+0x80 子对象；与 WORKLOG 记载 pitch+0x64/onset+0x70/duration+0x78 自洽
+
+## 6. 文档层声明核对（任务 5）
+
+### 6.1 主报告 §三 隐藏 API 表 14 个 C 入口 — ✅ 全部正确
+逐条反编译名称串验证: scaleTypes@0x140BC3910、scaleNotes@0x140BC3610、getVoice@0x140BADC30、setVoice@0x140BAB510、isTemporary@0x140BB5E70、create@0x140BCA680、getComputedAttributesForGroup@0x140BC7CB0、getFxParams@0x140BA7750、setFxParams@0x140BA42A0、getStatus@0x140B95260（含 'looping'/'stopped' 状态串与文档语义吻合）、getPlayhead@0x140B954D0、play@0x140B94D60、newUndoRecord@0x140BA1370、setScale@0x140BB1460。
+
+### 6.2 主报告勘误
+- 🔧 §三 NoteGroup `getScale` 行记 C 入口 0x140bb1460（与 setScale 同）→ 实际 **getScale=0x140bb1a60**、setScale=0x140bb1460（各自错误串独立证实）
+- 🔧 §二 "六大注册器"函数标签为近似划分：实测 0x140bb2b40 注册器内注册的是 NoteGroup 家族（getName/getUUID/getNote/getNumNotes…），0x140b972f0 含 MainEditorView 全套，0x140bca890 含 13 类 __create__。注册器为批量结构，按类满射拆分不准确，以 thunk 错误串双重证据（方法名+类名）为准
+- ✅ 其余主报告 VA（事务管线 4 入口、核心原语 5 个、全局对象 2 个）均验证通过
+
+### 6.3 46 个已命名 VA（会话早期应用） — ✅
+事务管线（prepareUndo/notifyDirty/commitUndo/newUndoRecord native）语义反编译证实；6 注册器 + 11 原语 + 21 隐藏 API + 全局对象如 §5/§6.1 所述全部复核。
+
+## 7. 处置记录（任务 7）
+
+1. 🔧 `sdk/src/sv_live.c`: 56 个 VA define 重写为验证值（50 个错位 + 6 个补齐），SDK 重建 + mock 测试 100% 通过（尚未真机回归——adapter 部署前的必要步骤）
+2. 🔧 `captures/full-native-methods-map.json`: direct_c 列以验证基准重生成（62 条，与修正后 SDK 抽样 7/7 一致）
+3. 🔧 `captures/api-surface-catalog.json`: setHostClipboard 修正 → 0x140B87310，补录 getHostClipboard → 0x140B87180
+4. ✅ IDA 数据库: 修正后 56 个 C 入口 + 4 个澄清命名（SV_set/getHostClipboard、SV_blick2Quarter、Arrangement_memberDispatch）已固化并存盘
+5. ⚠ 运行时证据类产物（不可静态复核，维持原状）: available-singers.json、deep-lua/js-probe、ui-*-trace、live-project-discovery、engine-trace、runtime-vs-docs、getnote-throw-stack、env-vtable-resolve
+6. ♻ 派生反汇编类产物（f-*.json、func-*.json、w-*.json 等）: 其函数 VA 与调用目标经 Wave A 全量存在性验证通过；原始反汇编文本可由 tools/disas_function.py 重生成

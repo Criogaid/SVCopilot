@@ -16,72 +16,72 @@
 /* ============================================================================
  * Virtual Address Constants (Fixed Base 0x140000000, Non-ASLR)
  * ============================================================================ */
-#define SV_VA_NOTE_GET_PITCH            0x140bbec20ULL
-#define SV_VA_NOTE_SET_PITCH            0x140bbbf90ULL
-#define SV_VA_NOTE_GET_ONSET            0x140bbe7c0ULL
-#define SV_VA_NOTE_SET_ONSET            0x140bbcad0ULL
-#define SV_VA_NOTE_GET_DURATION         0x140bbe350ULL
-#define SV_VA_NOTE_SET_DURATION         0x140bbc700ULL
-#define SV_VA_NOTE_GET_LYRICS           0x140bbf990ULL
-#define SV_VA_NOTE_SET_LYRICS           0x140bbdc90ULL
-#define SV_VA_NOTE_GET_PHONEMES         0x140bbf750ULL
-#define SV_VA_NOTE_SET_PHONEMES         0x140bbce80ULL
-#define SV_VA_NOTE_GET_ATTRIBUTES       0x140bbdff0ULL
-#define SV_VA_NOTE_SET_ATTRIBUTES       0x140bba170ULL
+#define SV_VA_NOTE_GET_PITCH            0x140bbee50ULL
+#define SV_VA_NOTE_SET_PITCH            0x140bbc310ULL
+#define SV_VA_NOTE_GET_ONSET            0x140bbe9f0ULL
+#define SV_VA_NOTE_SET_ONSET            0x140bbce80ULL
+#define SV_VA_NOTE_GET_DURATION         0x140bbe590ULL
+#define SV_VA_NOTE_SET_DURATION         0x140bbcad0ULL
+#define SV_VA_NOTE_GET_LYRICS           0x140bbfbd0ULL
+#define SV_VA_NOTE_SET_LYRICS           0x140bbdff0ULL
+#define SV_VA_NOTE_GET_PHONEMES         0x140bbf990ULL
+#define SV_VA_NOTE_SET_PHONEMES         0x140bbd1b0ULL
+#define SV_VA_NOTE_GET_ATTRIBUTES       0x140bbe350ULL
+#define SV_VA_NOTE_SET_ATTRIBUTES       0x140bba3b0ULL
 
-#define SV_VA_GROUP_GET_NAME            0x140bb2470ULL
-#define SV_VA_GROUP_SET_NAME            0x140bb0ce0ULL
-#define SV_VA_GROUP_GET_NUM_NOTES       0x140bb1ca0ULL
-#define SV_VA_GROUP_GET_NOTE            0x140bb1f80ULL
-#define SV_VA_GROUP_ADD_NOTE            0x140bb0a40ULL
-#define SV_VA_GROUP_REMOVE_NOTE         0x140bb0780ULL
-#define SV_VA_GROUP_SET_SCALE           0x140bb1230ULL
-#define SV_VA_GROUP_GET_SCALE           0x140bb1460ULL
+#define SV_VA_GROUP_GET_NAME            0x140bb26b0ULL
+#define SV_VA_GROUP_SET_NAME            0x140bb1230ULL
+#define SV_VA_GROUP_GET_NUM_NOTES       0x140bb1f80ULL
+#define SV_VA_GROUP_GET_NOTE            0x140bb21b0ULL
+#define SV_VA_GROUP_ADD_NOTE            0x140bb0ce0ULL
+#define SV_VA_GROUP_REMOVE_NOTE         0x140bb0a40ULL
+#define SV_VA_GROUP_SET_SCALE           0x140bb1460ULL
+#define SV_VA_GROUP_GET_SCALE           0x140bb1a60ULL
 
-#define SV_VA_TRACK_GET_NAME            0x140bb2470ULL
-#define SV_VA_TRACK_SET_NAME            0x140bb0ce0ULL
-#define SV_VA_TRACK_GET_NUM_GROUPS      0x140ba9920ULL
-#define SV_VA_TRACK_IS_BOUNCED          0x140ba9b50ULL
-#define SV_VA_TRACK_SET_BOUNCED         0x140ba8f30ULL
+#define SV_VA_TRACK_GET_NAME            0x140baa490ULL
+#define SV_VA_TRACK_SET_NAME            0x140ba96f0ULL
+#define SV_VA_TRACK_GET_NUM_GROUPS      0x140ba9b50ULL
+#define SV_VA_TRACK_IS_BOUNCED          0x140ba9d80ULL
+#define SV_VA_TRACK_SET_BOUNCED         0x140ba9210ULL
 
-#define SV_VA_AUTO_GET_POINTS           0x140bb7c80ULL
-#define SV_VA_AUTO_ADD                  0x140bb7470ULL
-#define SV_VA_AUTO_REMOVE               0x140bb7240ULL
-#define SV_VA_AUTO_GET                  0x140bb85f0ULL
-#define SV_VA_AUTO_CLONE                0x140bbfbd0ULL
-#define SV_VA_AUTO_GET_TYPE             0x140bb8f90ULL
+#define SV_VA_AUTO_GET_POINTS           0x140bb8110ULL
+#define SV_VA_AUTO_ADD                  0x140bb7730ULL
+#define SV_VA_AUTO_REMOVE               0x140bb7470ULL
+#define SV_VA_AUTO_GET                  0x140bb89a0ULL
+#define SV_VA_AUTO_CLONE                0x140bb9940ULL
+#define SV_VA_AUTO_GET_TYPE             0x140bb9700ULL
 
-#define SV_VA_PROJECT_GET_FILE_NAME     0x140ba0850ULL
-#define SV_VA_PROJECT_GET_DURATION      0x140bbe350ULL
-#define SV_VA_PROJECT_GET_TIME_AXIS     0x140ba0a80ULL
-#define SV_VA_PROJECT_GET_TRACK         0x140ba0280ULL
-#define SV_VA_PROJECT_ADD_TRACK         0x140b9f060ULL
-#define SV_VA_PROJECT_REMOVE_TRACK      0x140b824f0ULL
-#define SV_VA_PROJECT_NEW_UNDO_RECORD   0x140ba1140ULL
+#define SV_VA_PROJECT_GET_FILE_NAME     0x140ba0a80ULL
+#define SV_VA_PROJECT_GET_DURATION      0x140ba0850ULL
+#define SV_VA_PROJECT_GET_TIME_AXIS     0x140ba0cd0ULL
+#define SV_VA_PROJECT_GET_TRACK         0x140ba0590ULL
+#define SV_VA_PROJECT_ADD_TRACK         0x140b9f300ULL
+#define SV_VA_PROJECT_REMOVE_TRACK      0x140b9f060ULL
+#define SV_VA_PROJECT_NEW_UNDO_RECORD   0x140ba1370ULL
 #define SV_VA_PROJECT_SET_CURRENT_TRACK 0x140a853b0ULL
 
-#define SV_VA_EDITOR_SET_CURRENT_TRACK  0x140b96010ULL
-#define SV_VA_EDITOR_SET_CURRENT_GROUP  0x140b824f0ULL
-#define SV_VA_EDITOR_GET_CURRENT_TRACK  0x140b96c20ULL
-#define SV_VA_EDITOR_GET_CURRENT_GROUP  0x140b969e0ULL
+#define SV_VA_EDITOR_SET_CURRENT_TRACK  0x140b964f0ULL
+#define SV_VA_EDITOR_SET_CURRENT_GROUP  0x140b96010ULL
+#define SV_VA_EDITOR_GET_CURRENT_TRACK  0x140b96e70ULL
+#define SV_VA_EDITOR_GET_CURRENT_GROUP  0x140b96c20ULL
 #define SV_VA_EDITOR_FOCUS_GROUP        0x140aa30d0ULL
 
-#define SV_VA_MIXER_GET_GAIN_DB         0x140ba7980ULL
-#define SV_VA_MIXER_SET_GAIN_DB         0x140ba6e10ULL
-#define SV_VA_MIXER_GET_PAN             0x140ba7750ULL
-#define SV_VA_MIXER_SET_PAN             0x140ba6bc0ULL
-#define SV_VA_MIXER_GET_FX_PARAMS       0x140ba7520ULL
+#define SV_VA_MIXER_GET_GAIN_DB         0x140ba7bb0ULL
+#define SV_VA_MIXER_SET_GAIN_DB         0x140ba7080ULL
+#define SV_VA_MIXER_GET_PAN             0x140ba7980ULL
+#define SV_VA_MIXER_SET_PAN             0x140ba6e10ULL
+#define SV_VA_MIXER_GET_FX_PARAMS       0x140ba7750ULL
 #define SV_VA_MIXER_SET_FX_PARAMS       0x140ba42a0ULL
 
-#define SV_VA_PLAYBACK_PLAY             0x140b94b30ULL
-#define SV_VA_PLAYBACK_PAUSE            0x140b94900ULL
-#define SV_VA_PLAYBACK_SEEK             0x140b94d60ULL
-#define SV_VA_PLAYBACK_GET_STATUS       0x140b94f90ULL
-#define SV_VA_PLAYBACK_GET_PLAYHEAD     0x140b95260ULL
+#define SV_VA_PLAYBACK_PLAY             0x140b94d60ULL
+#define SV_VA_PLAYBACK_PAUSE            0x140b94b30ULL
+#define SV_VA_PLAYBACK_SEEK             0x140b94f90ULL
+#define SV_VA_PLAYBACK_GET_STATUS       0x140b95260ULL
+#define SV_VA_PLAYBACK_GET_PLAYHEAD     0x140b954d0ULL
 
 #define SV_VA_PITCH_TO_FREQ             0x140b892d0ULL
-#define SV_VA_TIMEAXIS_ADD_TEMPO        0x140ba2080ULL
-#define SV_VA_TIMEAXIS_REMOVE_TEMPO     0x140ba1dc0ULL
+#define SV_VA_TIMEAXIS_ADD_TEMPO        0x140ba22d0ULL
+#define SV_VA_TIMEAXIS_REMOVE_TEMPO     0x140ba2080ULL
 #define SV_VA_DATABASE_MANAGER          0x1418ad770ULL
 
 /* Verified Host Field Offsets & Real C++ Function VAs */
