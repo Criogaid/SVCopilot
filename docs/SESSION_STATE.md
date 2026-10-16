@@ -1,29 +1,33 @@
-# 会话状态快照 — 原生控制面收尾（2026-10-16 门禁突破点）
+# 会话状态快照 — 原生控制面收官（2026-10-16 门禁 6/6 全绿）
 
 > 压缩/续接用。唯一权威是仓库文件，不是对话记忆。新会话先读：`docs/ARTIFACT_VERIFICATION.md`（校验台账）→ `docs/WORKLOG.md` 尾部 → 本文件。
 
 ## 任务
-SVCopilot 控制面从 Lua 管道迁移到原生直调。当前阶段：**真机 6 门禁回归**（`sdk/tests/verify_parity.py`）。
+SVCopilot 控制面从 Lua 管道迁移到原生直调。**真机 6 门禁已全绿（两连跑）**，commit `36e2a7a`。
 
-## 当前状态（截至本文件写入）
-- **门禁2 已打通**：`sv_add_notes` 原生写入（diagStatus=0, added=2）+ `sv_get_notes ref=-1` 主组回读（2 音符 pitch/onset/duration 往返正确）。全 6 门禁**尚未重跑**
-- 宿主刚启动（untitled 恢复工程），adapter 已部署最新构建，RPC 127.0.0.1:28765 正常
-- 工作区**未提交修改**：`sdk/src/sv_live.c`、`sdk/src/sv_rpc_dispatcher.c`（含 diag.chain 诊断 RPC + add_notes 状态码）、`sdk/include/sv_sdk.h`（SV_ERR_UNSUPPORTED=-6）、`sdk/tests/verify_parity.py`（门禁2改纯RPC+ref遍历(-1,0,1)）、`.agent-tools/`（补丁与诊断脚本）
+## 当前状态
+- adapter/dwmapi.dll 已部署最新构建，宿主运行中，RPC 127.0.0.1:28765 正常
+- 门禁覆盖：86/86 ABI · 原生 add+回读 · 边界校验 · UI 提交计数 · undo/redo 全往返 · 4 声库枚举+实时切换
+- 全部证据链在台账 §12；主线程调度/内嵌主组两大根因已修复并记录
 
-## 立即执行
-1. `python -X utf8 sdk/tests/verify_parity.py` 跑全 6 门禁（宿主已热）
-2. 通过后：清掉 add_notes 响应里的 diag 字段（diag.chain 可留）、台账 §12 + WORKLOG 补记、`git commit`（fix(sdk): 原生核心接管+主组寻址）
-3. 门禁3-6 若失败：用 add_notes 同款状态码法逐环定位；预期旧失败多为 ref 寻址（已支持 -1）
+## 立即执行（下一步任务）
+1. **SVCopilot 对账**：`C:\Users\Kripto\AppData\Roaming\Dreamtonics\Synthesizer V Studio 2\SVCopilot` 的 79 依赖 ↔ SDK 111 导出映射账本，标出缺口
+2. 用 `captures/native-methods-complete.json`（368+246 方法）补 SDK 缺口方法（按 SVCopilot 实际依赖优先）
+3. 管道桥逐方法替换为原生 RPC（每替换一个跑一次 verify_parity）
 
-## 本会话确立的硬知识
-- **ABI 规则**：Lua thunk 签名 = (closure_env*, result*, CallContext*)，**不可裸调**；裸调必须挖 thunk 反编译内的原生核心（模式：尾部多一个 undo 标志参数，宿主传 1 → Ctrl+Z parity）。已挖核心：NG.removeNote=0x140C12660、NG.addNote=0x140C12840(group,&note,-1,true)、Proj.removeTrack=0x140BEF3E0、Auto.add=0x140BE40C0、TA.addTempo=0x140C07610(结构体指针)、TA.removeTempo=0x140C07380、NG.getNote=0x14070EB40、Note ctor=0x140BEACD0(312字节,pitch默认60@+100)
-- **结构偏移（全部真机/diag 验证）**：project 轨道数组+0xC0/计数+0xCC(裸读)；track 引用数组+0x608、计数+0x614(**存储=count-1,读出+1**)；**track+0x3F0=内嵌 NoteGroupReference(虚表0x14159CB38)，其+0x200=target 主组**（空工程无引用数组时走此路）；ref target=+0x200；group 音符数组+0x88/计数+0x94(裸读)；note pitch+0x64/detune+0x68/onset+0x70/duration+0x78/dirty+0x118/undo态+0x130
-- **毒路径（禁止）**：frida 注入 Lua eval（杀宿主，已从 verify_parity 移除）、adapter 的 session.eval 旧实现（同样会崩，未修）
-- **部署序列（文件锁）**：Stop-Process → sleep 3 → Move dwmapi.dll→.old → Copy 新件 → 删 .old；host_ctl.py start → waitrpc
-- IDA MCP instance 会过期，`ida_open_database` 重开 `captures/synthv-unpacked-fixed.exe` 即可（.i64 58,859 函数，全部命名已存盘）
+## 本会话确立的硬知识（§12 详录）
+- **主线程调度**: 宿主全程只调 3 次 dwmapi（全闪屏期）→ 子类必死；正确机制 = 子类优先 + **WH_CALLWNDPROC 线程钩子兜底** + claim 恰好一次 + 1s×30 重试；`sv_run_on_main_thread` 返回 bool，失败上报 dispatchFailed
+- **空工程布局**: track+0x608 数组 NULL；主组 = **track+0x3F0 内嵌 NGR**（虚表 0x14159CB38），target 在其 +0x200；+0x614 存储 count-1（读出+1）
+- **Note ctor 0x140BEACD0 确证**（pitch 60@+100、NaN 表达参数、空串单例）
+- **毒路径**: session.finish（自建 env vtable[15]）、session.eval 旧实现、frida Lua eval —— 全部崩宿主
+- **原生核心 VA 族**（thunk 内解包后直调，尾部 undo 标志=1 保 Ctrl+Z）: addNote=0x140C12840、removeNote=0x140C12660、getNote=0x14070EB40、prepareUndo=0x140C109B0、markDirty=0x140BEAB20、commitUndo=0x140C104F0、Proj.removeTrack=0x140BEF3E0、TA.addTempo=0x140C07610
+- **部署序列**: Stop-Process → sleep 3 → Move dwmapi.dll→.old → Copy → 删 .old；`host_ctl.py start` → `waitrpc`；宿主重启 = untitled 空工程
+- **诊断 RPC**: diag.chain（链路裸值）、session.diag（mainThreadDispatch+dwmCalls 计数）、add_notes diagStatus/added
+- crash.log（VEH）在 `%LOCALAPPDATA%\SVCopilot\runtime\`
+- IDA MCP instance 会过期，重开 `captures/synthv-unpacked-fixed.exe`（.i64 58,859 函数已存盘）
 
 ## 行为规则（用户明确要求）
-验明一条写一条（立即落台账，不攒批）；多做笔记；调用工具前看清 schema；能用原生路径就不用 Lua/frida。
+验明一条写一条（立即落台账）；多做笔记；调用工具前看清 schema；能用原生路径就不用 Lua/frida；批补丁必须原子脚本化（heredoc 半途 assert 失败 = 静默不落盘，已两次踩坑）。
 
-## 之后的路（门禁绿了以后）
-SVCopilot 79 依赖 ↔ SDK 111 导出对账收尾 → 用 native-methods-complete.json 补 SDK 缺口方法 → 逐步替换管道桥。音频 IO 回调虚表槽位未闭环（台账 §11.2）。
+## 未闭环（挂账）
+session.eval 毒路径未修（暂无需求）；音频 IO 回调虚表槽位（台账 §11.2）；键级序列化 thunk 非静态可分（§11.1）。
