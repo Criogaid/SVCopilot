@@ -1,0 +1,118 @@
+#ifndef SV_LAYOUT_H
+#define SV_LAYOUT_H
+/* ============================================================================
+ * Layer 0 - Verified memory layout truth (single source of offsets/VAs).
+ * Base 0x140000000, non-ASLR. Evidence: docs/ARTIFACT_VERIFICATION.md
+ * ============================================================================ */
+#include <stdint.h>
+#include <stdbool.h>
+#include <stddef.h>
+
+/* ============================================================================
+ * Virtual Address Constants (Fixed Base 0x140000000, Non-ASLR)
+ * ============================================================================ */
+#define SV_VA_NOTE_GET_PITCH            0x140bbee50ULL
+#define SV_VA_NOTE_SET_PITCH            0x140bbc310ULL
+#define SV_VA_NOTE_GET_ONSET            0x140bbe9f0ULL
+#define SV_VA_NOTE_SET_ONSET            0x140bbce80ULL
+#define SV_VA_NOTE_GET_DURATION         0x140bbe590ULL
+#define SV_VA_NOTE_SET_DURATION         0x140bbcad0ULL
+#define SV_VA_NOTE_GET_LYRICS           0x140bbfbd0ULL
+#define SV_VA_NOTE_SET_LYRICS           0x140bbdff0ULL
+#define SV_VA_NOTE_GET_PHONEMES         0x140bbf990ULL
+#define SV_VA_NOTE_SET_PHONEMES         0x140bbd1b0ULL
+#define SV_VA_NOTE_GET_ATTRIBUTES       0x140bbe350ULL
+#define SV_VA_NOTE_SET_ATTRIBUTES       0x140bba3b0ULL
+
+#define SV_VA_GROUP_GET_NAME            0x140bb26b0ULL
+#define SV_VA_GROUP_SET_NAME            0x140bb1230ULL
+#define SV_VA_GROUP_GET_NUM_NOTES       0x140bb1f80ULL
+#define SV_VA_GROUP_GET_NOTE            0x140bb21b0ULL
+#define SV_VA_GROUP_ADD_NOTE            0x140bb0ce0ULL
+#define SV_VA_GROUP_REMOVE_NOTE         0x140bb0a40ULL
+#define SV_VA_GROUP_SET_SCALE           0x140bb1460ULL
+#define SV_VA_GROUP_GET_SCALE           0x140bb1a60ULL
+
+#define SV_VA_TRACK_GET_NAME            0x140baa490ULL
+#define SV_VA_TRACK_SET_NAME            0x140ba96f0ULL
+#define SV_VA_TRACK_GET_NUM_GROUPS      0x140ba9b50ULL
+#define SV_VA_TRACK_IS_BOUNCED          0x140ba9d80ULL
+#define SV_VA_TRACK_SET_BOUNCED         0x140ba9210ULL
+
+#define SV_VA_AUTO_GET_POINTS           0x140bb8110ULL
+#define SV_VA_AUTO_ADD                  0x140bb7730ULL
+#define SV_VA_AUTO_REMOVE               0x140bb7470ULL
+#define SV_VA_AUTO_GET                  0x140bb89a0ULL
+#define SV_VA_AUTO_CLONE                0x140bb9940ULL
+#define SV_VA_AUTO_GET_TYPE             0x140bb9700ULL
+
+#define SV_VA_PROJECT_GET_FILE_NAME     0x140ba0a80ULL
+#define SV_VA_PROJECT_GET_DURATION      0x140ba0850ULL
+#define SV_VA_PROJECT_GET_TIME_AXIS     0x140ba0cd0ULL
+#define SV_VA_PROJECT_GET_TRACK         0x140ba0590ULL
+#define SV_VA_PROJECT_ADD_TRACK         0x140b9f300ULL
+#define SV_VA_PROJECT_REMOVE_TRACK      0x140b9f060ULL
+#define SV_VA_PROJECT_NEW_UNDO_RECORD   0x140ba1370ULL
+#define SV_VA_PROJECT_SET_CURRENT_TRACK 0x140a853b0ULL
+
+#define SV_VA_EDITOR_SET_CURRENT_TRACK  0x140b964f0ULL
+#define SV_VA_EDITOR_SET_CURRENT_GROUP  0x140b96010ULL
+#define SV_VA_EDITOR_GET_CURRENT_TRACK  0x140b96e70ULL
+#define SV_VA_EDITOR_GET_CURRENT_GROUP  0x140b96c20ULL
+#define SV_VA_EDITOR_FOCUS_GROUP        0x140aa30d0ULL
+
+#define SV_VA_MIXER_GET_GAIN_DB         0x140ba7bb0ULL
+#define SV_VA_MIXER_SET_GAIN_DB         0x140ba7080ULL
+#define SV_VA_MIXER_GET_PAN             0x140ba7980ULL
+#define SV_VA_MIXER_SET_PAN             0x140ba6e10ULL
+#define SV_VA_MIXER_GET_FX_PARAMS       0x140ba7750ULL
+#define SV_VA_MIXER_SET_FX_PARAMS       0x140ba42a0ULL
+
+#define SV_VA_PLAYBACK_PLAY             0x140b94d60ULL
+#define SV_VA_PLAYBACK_PAUSE            0x140b94b30ULL
+#define SV_VA_PLAYBACK_SEEK             0x140b94f90ULL
+#define SV_VA_PLAYBACK_GET_STATUS       0x140b95260ULL
+#define SV_VA_PLAYBACK_GET_PLAYHEAD     0x140b954d0ULL
+
+#define SV_VA_PITCH_TO_FREQ             0x140b892d0ULL
+
+/* Native C++ cores (unwrapped from Lua thunks 2026-10-16; trailing arg = undo flag,
+ * host passes 1 -> Ctrl+Z parity. See docs/ARTIFACT_VERIFICATION.md section 12) */
+#define SV_VA_NG_REMOVE_NOTE_NATIVE    0x140c12660ULL  /* (group, idx, undo) */
+#define SV_VA_PROJ_REMOVE_TRACK_NATIVE 0x140bef3e0ULL  /* (project, trackIdx, undo) */
+#define SV_VA_AUTO_ADD_NATIVE          0x140be40c0ULL  /* (auto, blick, float value, undo) */
+#define SV_VA_TA_REMOVE_TEMPO_NATIVE   0x140c07380ULL  /* (timeaxis, blick, undo) */
+#define SV_VA_TA_ADD_TEMPO_NATIVE      0x140c07610ULL  /* (timeaxis, &{blick,bpm}, undo) */
+#define SV_VA_TIMEAXIS_ADD_TEMPO        0x140ba22d0ULL
+#define SV_VA_TIMEAXIS_REMOVE_TEMPO     0x140ba2080ULL
+#define SV_VA_DATABASE_MANAGER          0x1418ad770ULL
+
+/* Verified Host Field Offsets & Real C++ Function VAs */
+#define SV_TRACK_FIELD_REF_ARRAY        0x608
+#define SV_TRACK_FIELD_REF_COUNT        0x614
+#define SV_REF_FIELD_GROUP              0x200
+#define SV_GROUP_FIELD_NOTE_ARRAY       0x88
+#define SV_GROUP_FIELD_NOTE_COUNT       0x94
+#define SV_DOC_FIELD_PROJECT            0x2718
+#define SV_DOC_FIELD_PLAYBACK           0xE8
+#define SV_WIN_FIELD_MAIN_EDITOR        0x168
+#define SV_VA_GET_ACTIVE_WINDOW         0x140ac65c0ULL
+#define SV_VA_PLAYBACK_PLAY_NATIVE      0x140ab6d20ULL
+#define SV_VA_PLAYBACK_HEAD_NATIVE      0x140ab7910ULL
+#define SV_VA_NOTE_MARK_DIRTY           0x140beab20ULL
+#define SV_VA_NOTE_UNDO_PREPARE         0x140c109b0ULL
+#define SV_VA_NOTE_UNDO_COMMIT          0x140c104f0ULL
+#define SV_VA_PROJECT_NEW_UNDO_NATIVE   0x140d9a9f0ULL
+#define SV_VA_UNDO_MANAGER_UNDO         0x140f4a640ULL
+#define SV_VA_UNDO_MANAGER_REDO         0x140f4a4b0ULL
+#define SV_PROJECT_FIELD_UNDO_MANAGER   0x38
+#define SV_VA_MAIN_EDITOR_SET_TG        0x140aa2170ULL
+#define SV_VA_JUCE_STRING_CTOR          0x140805450ULL
+
+/* pointer sanity guard shared by all layers */
+static inline bool sv_is_valid_ptr(const void* ptr) {
+    uintptr_t p = (uintptr_t)ptr;
+    return p > 0x10000 && p < 0x7FFFFFFFFFFFULL;
+}
+
+#endif /* SV_LAYOUT_H */

@@ -830,8 +830,10 @@ sv_error_t sv_track_set_voice(sv_track_t* track, const sv_voice_info_t* in_voice
     return SV_OK;
 }
 
-void sv_run_on_main_thread(void (*cb)(void*), void* param) {
+bool sv_run_on_main_thread(void (*cb)(void*), void* param) {
+    /* offline mock executes inline and always succeeds */
     if (cb) cb(param);
+    return true;
 }
 
 /* ============================================================================
