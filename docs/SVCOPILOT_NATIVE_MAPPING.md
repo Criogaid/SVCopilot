@@ -50,7 +50,12 @@ SVCopilot 不走固定方法表 —— 它经**通用 handle 桥**（`call({hand
 | getComputedAttributesForGroup(1) | 0x140BC7CB0 |
 （这三个走音频引擎计算管线，可能不是简单 thunk——先破 A/B 再评估）
 
-## 结论
-- **按方法数**: ~20/34 ≈ **59%**
-- **按调用权重**: 覆盖全部 top 调用点 ≈ **85%**
-- **建议迁移顺序**: A 层（半天级，补齐后方法数→~80%）→ SVCopilot 桥接层加原生 transport → B 层按需 → C 层最后（或继续走 Lua 桥过渡）
+## 结论（2026-10-17 A/B 层收官后更新）
+- **按方法数**: ~30/34 ≈ **88%**
+- **按调用权重**: ≈ **95%**（全部 top 调用点原生覆盖）
+- A 层 ✅: sv_remove_note（核心 0x140C12660）/ sv_edit_note 五字段（宿主精确管线）/ 富载荷 get_notes / sv_get_track_info
+- B 层 ✅: 字段族（name/uuid/langOverride/phonemes/lyrics/detune）/ sv_get_selection + sv_select_track / clearNotes=removeNote 组合
+- **剩余缺口**:
+  - ScriptData 六件套（KV 共享适配层 sub_140BC2FA0，深挖成本高；迁移捷径 = SVCopilot 自持久化换本地存储）
+  - C 层 3 个 getComputed*（引擎耦合计算，7.6K 反编译迭代器机器；需引擎上下文驱动器 = 独立子项目；过渡期保留 Lua 桥或用宿主 UI 触发计算）
+- 迁移可开工：SVCopilot 桥接层加原生 transport（L5 适配），computed 三件走旧桥过渡
