@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include "../src/sv_internal.h"
 
 /* implemented in adapter/src/main.c */
 bool sv_send_drop_file(const wchar_t* wpath);
@@ -55,6 +56,21 @@ static bool json_get_int(const char* json, const char* key, int* out_val) {
 }
 
 /* Lightweight JSON helper to extract a float/double parameter */
+/* keep only UUID-shaped chars so a wrong pointer can never break the JSON */
+static const char* sv_json_safe(const char* s) {
+    static char buf[64];
+    if (!s) return "";
+    size_t j = 0;
+    for (size_t i = 0; s[i] && j < sizeof(buf)-1; i++) {
+        char c = s[i];
+        if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '-' || c == '_')
+            buf[j++] = c;
+        else { buf[0] = 0; return ""; }   /* any junk -> treat as unverified */
+    }
+    buf[j] = 0;
+    return buf;
+}
+
 static bool json_get_int64(const char* json, const char* key, int64_t* out_val) {
     char pattern[128];
     snprintf(pattern, sizeof(pattern), "\"%s\"", key);
@@ -337,6 +353,27 @@ int sv_rpc_dispatch(const char* json_request, char* out_response, size_t max_res
      * %LOCALAPPDATA%\SVCopilot
 untime\eval-out.json; we return that file. */
     /* sv_get_notes: read notes of track.groupRef via the verified live chain. */
+    if (strcmp(method, "sv_get_selection") == 0) {
+        sv_project_t* proj = sv_get_current_project();
+        sv_editor_t* ed = sv_get_main_editor();
+        if (!proj || !ed) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"trackIndex\":-1,\"hasGroup\":false}}", req_id);
+            return 0;
+        }
+        sv_track_t* cur = sv_editor_get_current_track(ed);
+        int idx = -1;
+        int n = sv_project_get_track_count(proj);
+        for (int i = 0; i < n; i++) {
+            if (sv_project_get_track(proj, i) == cur) { idx = i; break; }
+        }
+        sv_group_ref_t* gref = sv_editor_get_current_group(ed);
+        snprintf(out_response, max_response_len,
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"trackIndex\":%d,\"hasGroup\":%s,\"groupTimeOffset\":0}}",
+                 req_id, idx, (gref && is_valid_ptr(gref)) ? "true" : "false");
+        return 0;
+    }
+
     if (strcmp(method, "sv_get_track_info") == 0) {
         int track_idx = 0;
         json_get_int(json_request, "trackIndex", &track_idx);
@@ -351,8 +388,9 @@ untime\eval-out.json; we return that file. */
          * the inline NGR (returned garbage in A-layer acceptance); restore only
          * after IDA verification of the time-offset field. */
         snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"name\":\"%s\",\"numGroups\":%d}}",
-                 req_id, sv_track_get_name(trk), sv_track_get_num_groups(trk));
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"name\":\"%s\",\"numGroups\":%d,\"mainGroupUuid\":\"%s\"}}",
+                 req_id, sv_track_get_name(trk), sv_track_get_num_groups(trk),
+                 sv_json_safe(sv_note_group_get_uuid(sv_track_get_main_group(trk))));
         return 0;
     }
 
@@ -379,14 +417,15 @@ untime\eval-out.json; we return that file. */
             sv_note_t* n = sv_note_group_get_note_direct(grp, i);
             if (!n) continue;
             used += (size_t)snprintf(items + used, sizeof(items) - used,
-                "%s{\"p\":%d,\"on\":%lld,\"d\":%lld,\"dt\":%d,\"l\":\"%s\",\"ph\":\"%s\"}",
+                "%s{\"p\":%d,\"on\":%lld,\"d\":%lld,\"dt\":%d,\"l\":\"%s\",\"ph\":\"%s\",\"lang\":\"%s\"}",
                 used ? "," : "",
                 (int)sv_note_get_pitch(n),
                 (long long)sv_note_get_onset(n),
                 (long long)sv_note_get_duration(n),
                 (int)sv_note_get_detune(n),
                 sv_note_get_lyrics(n),
-                sv_note_get_phonemes(n));
+                sv_note_get_phonemes(n),
+                sv_note_get_language_override(n));
             if (used >= sizeof(items) - 96) break;
         }
         snprintf(out_response, max_response_len,

@@ -140,13 +140,15 @@ sv_error_t sv_editor_set_current_group(sv_editor_t* editor, sv_group_ref_t* grou
 }
 
 sv_track_t* sv_editor_get_current_track(sv_editor_t* editor) {
+    /* MainEditorView::getCurrentTrack thunk 0x140B96E70: current track at editor+0x260 */
     if (!editor || !is_valid_ptr(editor)) return NULL;
-    return *(sv_track_t**)((uintptr_t)editor + 0x48);
+    return *(sv_track_t**)((uintptr_t)editor + 0x260);
 }
 
 sv_group_ref_t* sv_editor_get_current_group(sv_editor_t* editor) {
+    /* MainEditorView::getCurrentGroup thunk 0x140B96C20: current group ref at editor+0x268 */
     if (!editor || !is_valid_ptr(editor)) return NULL;
-    return *(sv_group_ref_t**)((uintptr_t)editor + 0x50);
+    return *(sv_group_ref_t**)((uintptr_t)editor + 0x268);
 }
 
 /* ============================================================================

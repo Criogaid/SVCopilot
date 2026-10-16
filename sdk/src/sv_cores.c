@@ -338,12 +338,19 @@ sv_error_t host_note_mutate_in_group(sv_note_t* note, sv_note_group_t* grp,
     if (!note || !is_valid_ptr(note) || !grp || !is_valid_ptr(grp)) return SV_ERR_NULL_PTR;
     if (*(int32_t*)((uintptr_t)grp + 704) != 0) return SV_ERR_NOT_READY;  /* unfinished edits (group+0x2C0) */
 
-    uintptr_t provider = *(uintptr_t*)((uintptr_t)note + 0x28);
+    /* Index source: linear search of the group's note array (group+0x88).
+     * The provider object at note+0x28 (vt[4](provider,note), the host's own
+     * path) returns STALE indices after repeated mutations -- observed writing
+     * index 1 when note 0 was addressed and swapping arr[0] between two note
+     * buffers (B-layer regression). Array search is authoritative. */
     int idx = -1;
-    if (provider && is_valid_ptr((void*)provider)) {
-        void** pvt = *(void***)provider;
-        if (pvt && is_valid_ptr(pvt) && pvt[4] && is_valid_ptr(pvt[4])) {
-            idx = (int)((intptr_t (*)(void*, void*))pvt[4])((void*)provider, (void*)note);
+    {
+        uintptr_t* arr = *(uintptr_t**)((uintptr_t)grp + 0x88);
+        int cnt = *(int32_t*)((uintptr_t)grp + 0x94);
+        if (arr && is_valid_ptr((void*)arr) && cnt > 0 && cnt < 100000) {
+            for (int i = 0; i < cnt; i++) {
+                if (arr[i] == (uintptr_t)note) { idx = i; break; }
+            }
         }
     }
     typedef void (*fn_prepare_t)(void* grp, int idx);

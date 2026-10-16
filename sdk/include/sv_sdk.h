@@ -185,6 +185,8 @@ sv_note_t*      sv_note_create(void);
 double          sv_note_get_pitch(sv_note_t* note);
 sv_error_t      sv_note_set_pitch(sv_note_t* note, double pitch);
 int             sv_note_get_detune(sv_note_t* note);   /* detune cents */
+const char*     sv_note_get_language_override(sv_note_t* note);
+const char*     sv_note_group_get_uuid(sv_note_group_t* group);
 sv_error_t      sv_note_set_pitch_in_group(sv_note_t* note, sv_note_group_t* grp, double pitch);
 sv_error_t      sv_note_set_onset_in_group(sv_note_t* note, sv_note_group_t* grp, int64_t onset_blick);
 sv_error_t      sv_note_set_duration_in_group(sv_note_t* note, sv_note_group_t* grp, int64_t duration_blick);

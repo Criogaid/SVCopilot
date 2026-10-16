@@ -112,6 +112,14 @@ sv_error_t sv_note_set_duration(sv_note_t* note, int64_t duration_blick) {
     return SV_OK;
 }
 
+const char* sv_note_get_language_override(sv_note_t* note) {
+    /* Note::getLanguageOverride thunk 0x140BBF090 reads *(juce::String*)(note+0xB8) */
+    if (!note || !is_valid_ptr(note)) return "";
+    char** pStr = *(char***)((uintptr_t)note + 0xB8);
+    if (pStr && is_valid_ptr(pStr)) return (const char*)pStr;
+    return "";
+}
+
 int sv_note_get_detune(sv_note_t* note) {
     /* detune cents at note+0x68 (verified live, ledger SS12/WORKLOG note-layer layout) */
     if (!note || !is_valid_ptr(note)) return 0;
@@ -166,8 +174,9 @@ sv_error_t sv_note_set_pitch_auto_mode(sv_note_t* note, sv_pitch_mode_t mode) {
  * NoteGroup Model Implementation
  * ============================================================================ */
 const char* sv_note_group_get_name(sv_note_group_t* group) {
+    /* NoteGroup::getName thunk 0x140BB26B0 reads *(juce::String*)(group+0x38) */
     if (!group || !is_valid_ptr(group)) return "";
-    char** pStr = *(char***)((uintptr_t)group + 0x18);
+    char** pStr = *(char***)((uintptr_t)group + 0x38);
     if (pStr && is_valid_ptr(pStr)) return (const char*)pStr;
     return "";
 }
@@ -280,9 +289,18 @@ sv_track_t* sv_track_create(const char* name) {
     return NULL;
 }
 
+const char* sv_note_group_get_uuid(sv_note_group_t* group) {
+    /* NoteGroup::getUUID thunk 0x140BB2470 reads *(juce::String*)(group+0x40) */
+    if (!group || !is_valid_ptr(group)) return "";
+    char** pStr = *(char***)((uintptr_t)group + 0x40);
+    if (pStr && is_valid_ptr(pStr)) return (const char*)pStr;
+    return "";
+}
+
 const char* sv_track_get_name(sv_track_t* track) {
+    /* Track::getName thunk 0x140BAA490 reads *(juce::String*)(track+0x38) */
     if (!track || !is_valid_ptr(track)) return "";
-    char** pStr = *(char***)((uintptr_t)track + 0x18);
+    char** pStr = *(char***)((uintptr_t)track + 0x38);
     if (pStr && is_valid_ptr(pStr)) return (const char*)pStr;
     return "";
 }
