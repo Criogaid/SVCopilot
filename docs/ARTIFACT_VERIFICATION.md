@@ -485,3 +485,22 @@ project.getTrack(1) → Track handle → getName="BridgeTrack"（前轮 setName 
 ```
 - 6 门禁全绿 + 门禁后 bridge.ping 存活；TS 编译零错误
 - **迁移主线达成**：SVCopilot 控制面可全量切原生进程内直调（Lua 管道桥仅作回退）
+
+### 18.11 SVCopilot 原生 Transport 生产级默认上线与全工具端到端闭环（2026-10-18 终局）
+**边界一致性修复**：
+- **1-based 正整数 Handle 契约**：SVCopilot `host-session.ts` 严格校验 `handleId >= 1`，0 会被抛出 `INVALID_HANDLE`；`bridge.c` 句柄槽位升级为 1-based（保留槽 0 未用，分配 1..64）。
+- **会话/文档自动连线保护**：针对客户端直接请求 roots/call 而未显式触发 `session.begin` 的场景，`bridge.c` 内置 `bridge_ensure_session_ready()`，自动补全 `sv_session_begin()` 与 `sv_session_wire()`，根治解引用未初始化文档空指针导致的 `fault=read@0x2718` 崩溃。
+- **多态 `getIndexInParent` IDA 破译与分派修正**：
+  - `0x14159a210`：基类 `NestedObject.getIndexInParent`，由 `Track`、`Note`、`NoteGroup`、`Automation`、`PitchControlCurve`、`PitchControlPoint` 继承（thunk 校验 `DnVgjKMbevs7` RTTI 描述符）。
+  - `0x14159bf88`：子类 `NoteGroupReference.getIndexInParent` 独占覆写表（thunk 校验 `S5f2B0vcAhFbdbOYPg` RTTI 描述符）。
+  - 纠正 `captures/thunk-tables.json` 与 `sdk/src/sv_thunk_tables.c` 中 `Track`、`NoteGroup` 等将 `getIndexInParent` 误指到 `0x14159bf88` 导致 RTTI 校验不匹配崩溃的问题。修正后 `Track.getIndexInParent` 实测安全返回 `1`。
+- **原生 JSON 响应解包对齐**：`bridge.call` 与 `bridge.index` 取消冗余的 `{"value": ...}` 包裹，直接透传原生 JSON 结果（如数字 `705600000`、对象 `{"__handle__": ...}`），100% 对齐 Lua 桥的 `marshal()` 契约。
+
+**生产切换与端到端 MCP 验证**：
+- **生产默认切换**：`service-container.ts` 正式将 `NativeHttpBridge` 置为默认 transport，`SV_COPILOT_TRANSPORT=pipe` 作为回退保留。
+- **MCP Stdio 全链路实测通过**：
+  - `sv_status` (ping / doctor) -> pong=true, healthy=true
+  - `sv_read` (snapshot) -> contextId, track, group, uuid, units 完整生成
+  - `sv_maintenance` (`root` / `call` / `index` / `free`) -> 句柄提取、`Track.setName("MCPNativeTest")` 写入、`Track.getName` 回读、句柄释放全线成功。
+- **高频压测稳定通过**：200 循环 / 1000 次 RPC 调用链持续执行耗时 5.30s（188.7 calls/s），0 报错、0 句柄泄露、0 崩溃日志（`crash.log` 保持不存在）。
+- **全自动化 6/6 门禁回归保持 100% PASS**。

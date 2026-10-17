@@ -27,11 +27,13 @@ typedef struct {
     bool used;
 } BridgeHandle;
 
-static BridgeHandle s_handles[BRIDGE_MAX_HANDLES];
+/* Handles are 1-based positive safe integers; slot 0 is reserved/unused
+ * because SVCopilot validates handleId >= 1 (host-session.ts:295). */
+static BridgeHandle s_handles[BRIDGE_MAX_HANDLES + 1];
 static char s_argStrings[BRIDGE_MAX_ARGS][256];   /* backing for string args */
 
 static int bridge_handle_new(uintptr_t value, const char* type) {
-    for (int i = 0; i < BRIDGE_MAX_HANDLES; i++) {
+    for (int i = 1; i <= BRIDGE_MAX_HANDLES; i++) {
         if (!s_handles[i].used) {
             s_handles[i].used = true;
             s_handles[i].value = value;
@@ -196,6 +198,20 @@ typedef struct {
     char rc_msg[96];
 } BridgeCallCtx;
 
+static bool bridge_ensure_session_ready(void) {
+    if (!sv_session_env()) {
+        if (sv_session_begin() != SV_OK) return false;
+    }
+    void* env = sv_session_env();
+    if (!env || !is_valid_ptr(env)) return false;
+    void* doc = *(void**)((uintptr_t)env + SV_ENV_FIELD_DOCUMENT);
+    if (!doc || !is_valid_ptr(doc)) {
+        if (sv_session_wire() != SV_OK) return false;
+    }
+    doc = *(void**)((uintptr_t)env + SV_ENV_FIELD_DOCUMENT);
+    return doc && is_valid_ptr(doc);
+}
+
 static void bridge_call_main_cb(void* param) {
     BridgeCallCtx* bc = (BridgeCallCtx*)param;
     const SvThunkTableEntry* entry = NULL;
@@ -203,7 +219,7 @@ static void bridge_call_main_cb(void* param) {
     /* SVCopilot sends bare method names with a handle; resolve "Class.method"
      * from the handle's registered type. No handle -> "SV." prefix or a
      * caller-supplied full name both work. */
-    if (bc->handle >= 0 && bc->handle < BRIDGE_MAX_HANDLES && s_handles[bc->handle].used
+    if (bc->handle >= 1 && bc->handle <= BRIDGE_MAX_HANDLES && s_handles[bc->handle].used
         && !strchr(bc->method, '.')) {
         snprintf(full, sizeof(full), "%s.%s", s_handles[bc->handle].type, bc->method);
     } else {
@@ -226,11 +242,16 @@ static void bridge_call_main_cb(void* param) {
     }
     SvThunkVar selfVar;
     if (bc->handle < 0) {
+        if (!bridge_ensure_session_ready()) {
+            bc->rc_code = -32003;
+            snprintf(bc->rc_msg, sizeof(bc->rc_msg), "host document not ready");
+            return;
+        }
         void* sv = sv_thunk_env_sv_wrapper();
         if (!sv) { bc->rc_code = -32003; snprintf(bc->rc_msg, sizeof(bc->rc_msg), "no SV wrapper"); return; }
         sv_thunk_var_object(&selfVar, sv);
     } else {
-        if (bc->handle >= BRIDGE_MAX_HANDLES || !s_handles[bc->handle].used) {
+        if (bc->handle < 1 || bc->handle > BRIDGE_MAX_HANDLES || !s_handles[bc->handle].used) {
             bc->rc_code = -32004;
             snprintf(bc->rc_msg, sizeof(bc->rc_msg), "bad handle %d", bc->handle);
             return;
@@ -264,11 +285,15 @@ void bridge_dispatch(const char* op, const char* json_request,
     }
     if (strcmp(op, "free") == 0) {
         int h = bridge_json_get_handle(json_request, "handle");
-        if (h >= 0 && h < BRIDGE_MAX_HANDLES) s_handles[h].used = false;
+        if (h >= 1 && h <= BRIDGE_MAX_HANDLES) s_handles[h].used = false;
         bridge_ok(out_response, max_response_len, req_id, "{\"freed\":true}");
         return;
     }
     if (strcmp(op, "root") == 0) {
+        if (!bridge_ensure_session_ready()) {
+            bridge_err(out_response, max_response_len, req_id, -32003, "host document not ready");
+            return;
+        }
         /* four root getters, arity 0, all against the SV wrapper */
         static const struct { const char* method; const char* key; const char* type; } roots[] = {
             { "SV.getProject", "project", "Project" },
@@ -298,6 +323,16 @@ void bridge_dispatch(const char* op, const char* json_request,
         bridge_ok(out_response, max_response_len, req_id, buf);
         return;
     }
+    if (strcmp(op, "index") == 0) {
+        /* the MCP surface only indexes the global QUARTER constant (the
+         * Lua bridge resolved obj[field]; no handle = globals table) */
+        if (strstr(json_request, "\"QUARTER\"")) {
+            bridge_ok(out_response, max_response_len, req_id, "705600000");
+        } else {
+            bridge_err(out_response, max_response_len, req_id, -32602, "unsupported index field");
+        }
+        return;
+    }
     if (strcmp(op, "call") == 0) {
         static BridgeCallCtx bc;
         memset(&bc, 0, sizeof(bc));
@@ -321,9 +356,7 @@ void bridge_dispatch(const char* op, const char* json_request,
             bridge_err(out_response, max_response_len, req_id, bc.rc_code, bc.rc_msg);
             return;
         }
-        char buf[2100];
-        snprintf(buf, sizeof(buf), "{\"value\":%s}", bc.out);
-        bridge_ok(out_response, max_response_len, req_id, buf);
+        bridge_ok(out_response, max_response_len, req_id, bc.out);
         return;
     }
     bridge_err(out_response, max_response_len, req_id, -32601, "unknown bridge op");

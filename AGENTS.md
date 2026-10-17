@@ -49,11 +49,11 @@ Static and dynamic engineering workspace for **Synthesizer V Studio 2 Pro** (2.2
   - `lib/`: Compiled static libraries (`libsv_live.a`, `libsv_mock.a`) and standalone dynamic Mock DLL (`sv_mock.dll`).
   - `tests/`: Automated unit tests (`test_mock.c` and `test_live.c`).
   - `build_sdk.bat`: One-click script to compile SDK libraries and run mock tests.
-- `adapter/`: In-process MCP compatibility adapter (`version.dll`).
+- `adapter/`: In-process MCP compatibility adapter (`dwmapi.dll`).
   - `src/main.c`: Transparent system API forwarder and MCP event dispatcher trampoline.
-  - `version.def`: Clean C ABI symbol export table (exports all 70+ `sv_*` SDK functions).
-  - `build.bat`: One-click compile script to produce `version.dll` (links `sdk/src/sv_live.c`).
-  - `deploy.bat`: One-click deployment script copying `version.dll` to Synthesizer V program files.
+  - `dwmapi.def`: Clean C ABI symbol export table (exports all 86 `sv_*` SDK functions).
+  - `build.bat`: One-click compile script to produce `dwmapi.dll` (links unified `sdk/src/`).
+  - `deploy.bat`: One-click deployment script copying `dwmapi.dll` to Synthesizer V program files.
 - `captures/`: Read-only extracted artifacts (PE dumps, unpacked executables, JSON catalogs). Do not edit manually.
   - `captures/synthv-unpacked-fixed.exe`: 98MB unpacked executable (`file offset == RVA`, base `0x140000000`; known PE header quirk: section `SizeOfRawData` fields hold the raw-pointer value — IDA loads only 4KB of `.text`, see `docs/ARTIFACT_VERIFICATION.md` §0 note and repaired `.i64`).
   - `captures/synthv-unpacked-fixed.exe.i64`: **authoritative IDA database** (58,859 functions, 2026-10-16 fully repaired & named; git-ignored due to size).
@@ -72,9 +72,9 @@ Static and dynamic engineering workspace for **Synthesizer V Studio 2 Pro** (2.2
 | Master findings & verified VAs | `docs/REVERSE_ENGINEERING_MASTER_REPORT.md` | Primary reference for host internals & architecture |
 | 70+ Native C SDK API definitions | `sdk/include/sv_sdk.h` | Unified C interface for notes, tracks, mixer, timeaxis |
 | Standalone Offline Mock engine | `sdk/include/sv_mock.h` | Develop & test without running Synthesizer V host |
-| In-Process MCP Adapter (`version.dll`) | `adapter/src/main.c` | Non-invasive host startup carrier & event dispatcher |
+| In-Process MCP Adapter (`dwmapi.dll`) | `adapter/src/main.c` | Non-invasive host startup carrier & event dispatcher |
 | Build SDK libraries | `sdk/build_sdk.bat` | Compiles `libsv_live.a`, `libsv_mock.a`, runs tests |
-| Build & Deploy Adapter | `adapter/build.bat`, `adapter/deploy.bat` | Compiles & installs `version.dll` into host directory |
+| Build & Deploy Adapter | `adapter/build.bat`, `adapter/deploy.bat` | Compiles & installs `dwmapi.dll` into host directory |
 | Linear function disassembly | `tools/disas_function.py` | Precise Capstone disassembly from fixed VAs |
 | Acoustic & project file inspection | `tools/inspect_dnni.py`, `tools/inspect_svp.py` | Parsers for `.dnni` models and `.svp` JSON projects |
 | Full 6-Gate End-to-End Regression | `sdk/tests/verify_parity.py` | Zero-human verification of exports, validation, UI & undo |
@@ -101,7 +101,7 @@ Static and dynamic engineering workspace for **Synthesizer V Studio 2 Pro** (2.2
 # Build Native C SDK and run offline verification tests
 cd sdk && ./build_sdk.bat && cd ..
 
-# Build In-Process MCP Adapter (version.dll)
+# Build In-Process MCP Adapter (dwmapi.dll)
 cd adapter && ./build.bat && cd ..
 
 # Deploy Adapter to Synthesizer V Studio 2 Pro (requires genuine installation)
