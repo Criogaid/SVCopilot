@@ -18,7 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define BRIDGE_MAX_HANDLES 64
+#define BRIDGE_MAX_HANDLES 512
 #define BRIDGE_MAX_ARGS 8
 
 typedef struct {
@@ -33,11 +33,18 @@ static BridgeHandle s_handles[BRIDGE_MAX_HANDLES + 1];
 static char s_argStrings[BRIDGE_MAX_ARGS][256];   /* backing for string args */
 
 static int bridge_handle_new(uintptr_t value, const char* type) {
+    /* reuse if already mapped */
+    for (int i = 1; i <= BRIDGE_MAX_HANDLES; i++) {
+        if (s_handles[i].used && s_handles[i].value == value) {
+            if (type && type[0]) snprintf(s_handles[i].type, sizeof(s_handles[i].type), "%s", type);
+            return i;
+        }
+    }
     for (int i = 1; i <= BRIDGE_MAX_HANDLES; i++) {
         if (!s_handles[i].used) {
             s_handles[i].used = true;
             s_handles[i].value = value;
-            snprintf(s_handles[i].type, sizeof(s_handles[i].type), "%s", type);
+            snprintf(s_handles[i].type, sizeof(s_handles[i].type), "%s", type ? type : "Unknown");
             return i;
         }
     }
@@ -171,6 +178,27 @@ static int bridge_parse_args(const char* json, SvThunkVar* args, int max_args) {
             sv_thunk_var_number(&args[argc], (*p == 't') ? 1 : 0);
             argc++;
             while (*p && *p != ',' && *p != ']') p++;
+        } else if (*p == '{') {
+            const char* hp = strstr(p, "\"__handle__\"");
+            if (hp) {
+                while (*hp && (*hp < '0' || *hp > '9')) hp++;
+                int h = atoi(hp);
+                if (h >= 1 && h <= BRIDGE_MAX_HANDLES && s_handles[h].used) {
+                    sv_thunk_var_object(&args[argc], (void*)s_handles[h].value);
+                    argc++;
+                } else {
+                    return -1;
+                }
+            }
+            int depth = 0;
+            while (*p) {
+                if (*p == '{') depth++;
+                else if (*p == '}') {
+                    depth--;
+                    if (depth == 0) { p++; break; }
+                }
+                p++;
+            }
         } else {
             char* endp = NULL;
             double d = strtod(p, &endp);

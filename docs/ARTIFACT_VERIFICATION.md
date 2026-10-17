@@ -504,3 +504,18 @@ project.getTrack(1) → Track handle → getName="BridgeTrack"（前轮 setName 
   - `sv_maintenance` (`root` / `call` / `index` / `free`) -> 句柄提取、`Track.setName("MCPNativeTest")` 写入、`Track.getName` 回读、句柄释放全线成功。
 - **高频压测稳定通过**：200 循环 / 1000 次 RPC 调用链持续执行耗时 5.30s（188.7 calls/s），0 报错、0 句柄泄露、0 崩溃日志（`crash.log` 保持不存在）。
 - **全自动化 6/6 门禁回归保持 100% PASS**。
+
+### 18.12 AI Retakes 神经推断自动化与对象参数封送打通（2026-10-18）
+**工程底座升级**：
+- **句柄池扩容与去重（Pointer Deduplication）**：`bridge.c` 句柄槽位扩容至 512 槽，且在 `bridge_handle_new` 中增加已分配对象指针检索复用机制，避免长循环反复获取根对象和音轨时耗尽句柄槽位。
+- **跨对象复杂参数封送**：`bridge_parse_args` 增加对 `{"__handle__": ...}` 形式对象参数的原生解包支持，允许将宿主句柄（如 `NoteGroupReference`）作为实参传入方法（如 `SV.getComputedPitchForGroup({"__handle__": ngr}, ...)`）。
+
+**高价值调音能力实机验证通过**：
+- **AI Retakes 自动生成与切换闭环**：
+  - `Note.getRetakes()` 获取底层 `RetakeList`（虚表 `0x14159c148`，位于 `note+200` 处）。
+  - `RetakeList.generateTake(1, 0, 1)`（参数：pitch=true, timbre=false, active=true）原生驱动宿主神经网络推断新音高分支，实机验证音符 take 数量从 1 -> 2 -> 5。
+  - `RetakeList.setActiveTake(takeIndex)` 成功在 0..4 多个候选 Take 之间无缝切换。
+- **说唱模式与律动切换**：
+  - 实机调用 `Note.setMusicalType("rap")`，读取回显确认生效（`"rap"`），再平滑切回 `"sing"`。
+  - 实机调用 `Note.getRapAccent()` 成功返回当前音符的说唱重音标记（`"Do"`）。
+- **全自动化 6/6 门禁回归保持 100% PASS**。
