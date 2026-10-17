@@ -135,6 +135,68 @@ static void sv_mock_registry_remove_note(MockNote* n) {
 }
 
 
+/* ---- real undo/redo: inverse ops with value snapshots (host Ctrl+Z granularity).
+ * Removed entities stay registered (freed only at teardown), so op pointers
+ * remain valid across undo/redo interleavings. */
+#define MAX_UNDO_OPS 256
+typedef enum { MU_NOTE_FIELD, MU_NOTE_ADDED, MU_NOTE_REMOVED, MU_TRACK_ADDED, MU_TRACK_REMOVED } MockUndoKind;
+typedef struct { double pitch; int64_t onset; int64_t duration; char lyrics[128]; char phonemes[128]; } MockNoteSnap;
+typedef struct {
+    MockUndoKind kind;
+    MockNote* note; MockGroup* group; MockTrack* track;
+    MockNoteSnap old, neu;
+} MockUndoOp;
+static MockUndoOp s_undoStack[MAX_UNDO_OPS]; static int s_undoTop;
+static MockUndoOp s_redoStack[MAX_UNDO_OPS]; static int s_redoTop;
+
+static void sv_mock_snap_note(MockNote* n, MockNoteSnap* s) {
+    s->pitch = n->pitch; s->onset = n->onset; s->duration = n->duration;
+    memcpy(s->lyrics, n->lyrics, sizeof(s->lyrics));
+    memcpy(s->phonemes, n->phonemes, sizeof(s->phonemes));
+}
+
+static void sv_mock_apply_note_snap(MockNote* n, const MockNoteSnap* s) {
+    n->pitch = s->pitch; n->onset = s->onset; n->duration = s->duration;
+    memcpy(n->lyrics, s->lyrics, sizeof(n->lyrics));
+    memcpy(n->phonemes, s->phonemes, sizeof(n->phonemes));
+}
+
+static void sv_mock_push_op(MockUndoOp* op) {
+    if (s_undoTop == MAX_UNDO_OPS) {   /* depth cap: drop the oldest entry */
+        memmove(s_undoStack, s_undoStack + 1, sizeof(MockUndoOp) * (MAX_UNDO_OPS - 1));
+        s_undoTop--;
+    }
+    s_undoStack[s_undoTop++] = *op;
+    s_redoTop = 0;   /* any new action invalidates the redo chain */
+}
+
+static void sv_mock_note_field_before(MockNote* n, const MockNoteSnap* neu) {
+    MockUndoOp op = { MU_NOTE_FIELD, n, NULL, NULL, {{0}}, {{0}} };
+    sv_mock_snap_note(n, &op.old);
+    op.neu = *neu;
+    sv_mock_push_op(&op);
+}
+
+static void mock_group_remove_ptr(MockGroup* g, MockNote* n) {
+    for (int i = 0; i < g->num_notes; i++) {
+        if (g->notes[i] == n) {
+            for (int j = i; j < g->num_notes - 1; j++) g->notes[j] = g->notes[j + 1];
+            g->num_notes--;
+            return;
+        }
+    }
+}
+
+static void mock_group_insert_at(MockGroup* g, MockNote* n, int idx) {
+    if (g->num_notes >= MAX_MOCK_NOTES) return;
+    if (idx < 0) idx = 0;
+    if (idx > g->num_notes) idx = g->num_notes;
+    for (int i = g->num_notes; i > idx; i--) g->notes[i] = g->notes[i - 1];
+    g->notes[idx] = n;
+    g->num_notes++;
+}
+
+
 static void sv_mock_free_all(void) {
     for (int i = 0; i < s_numNotes; i++)  free(s_allNotes[i]);
     for (int i = 0; i < s_numRefs; i++)   free(s_allRefs[i]);
@@ -142,6 +204,7 @@ static void sv_mock_free_all(void) {
     for (int i = 0; i < s_numTracks; i++) free(s_allTracks[i]);
     free(g_mock_project);
     s_numNotes = s_numGroups = s_numRefs = s_numTracks = 0;
+    s_undoTop = s_redoTop = 0;   /* history belongs to the torn-down world */
     g_mock_project = NULL;
 }
 
@@ -294,6 +357,8 @@ double sv_note_get_pitch(sv_note_t* note) {
 sv_error_t sv_note_set_pitch(sv_note_t* note, double pitch) {
     if (!note) return SV_ERR_NULL_PTR;
     if (pitch < 0.0 || pitch > 127.0 || isnan(pitch)) return SV_ERR_INVALID_ARG;   /* live parity */
+    MockNoteSnap neu; sv_mock_snap_note((MockNote*)note, &neu); neu.pitch = pitch;
+    sv_mock_note_field_before((MockNote*)note, &neu);
     ((MockNote*)note)->pitch = pitch;
     return SV_OK;
 }
@@ -305,6 +370,8 @@ int64_t sv_note_get_onset(sv_note_t* note) {
 sv_error_t sv_note_set_onset(sv_note_t* note, int64_t onset_blick) {
     if (!note) return SV_ERR_NULL_PTR;
     if (onset_blick < 0) return SV_ERR_INVALID_ARG;   /* live parity: reject, never clamp */
+    MockNoteSnap neu; sv_mock_snap_note((MockNote*)note, &neu); neu.onset = onset_blick;
+    sv_mock_note_field_before((MockNote*)note, &neu);
     ((MockNote*)note)->onset = onset_blick;
     return SV_OK;
 }
@@ -316,6 +383,8 @@ int64_t sv_note_get_duration(sv_note_t* note) {
 sv_error_t sv_note_set_duration(sv_note_t* note, int64_t duration_blick) {
     if (!note) return SV_ERR_NULL_PTR;
     if (duration_blick <= 0) return SV_ERR_INVALID_ARG;
+    MockNoteSnap neu; sv_mock_snap_note((MockNote*)note, &neu); neu.duration = duration_blick;
+    sv_mock_note_field_before((MockNote*)note, &neu);
     ((MockNote*)note)->duration = duration_blick;
     return SV_OK;
 }
@@ -326,7 +395,10 @@ const char* sv_note_get_lyrics(sv_note_t* note) {
 
 sv_error_t sv_note_set_lyrics(sv_note_t* note, const char* lyrics) {
     if (!note) return SV_ERR_NULL_PTR;
-    snprintf(((MockNote*)note)->lyrics, sizeof(((MockNote*)note)->lyrics), "%s", lyrics ? lyrics : "");
+    MockNoteSnap neu; sv_mock_snap_note((MockNote*)note, &neu);
+    snprintf(neu.lyrics, sizeof(neu.lyrics), "%s", lyrics ? lyrics : "");
+    sv_mock_note_field_before((MockNote*)note, &neu);
+    snprintf(((MockNote*)note)->lyrics, sizeof(((MockNote*)note)->lyrics), "%s", neu.lyrics);
     return SV_OK;
 }
 
@@ -336,7 +408,10 @@ const char* sv_note_get_phonemes(sv_note_t* note) {
 
 sv_error_t sv_note_set_phonemes(sv_note_t* note, const char* phonemes) {
     if (!note) return SV_ERR_NULL_PTR;
-    snprintf(((MockNote*)note)->phonemes, sizeof(((MockNote*)note)->phonemes), "%s", phonemes ? phonemes : "");
+    MockNoteSnap neu; sv_mock_snap_note((MockNote*)note, &neu);
+    snprintf(neu.phonemes, sizeof(neu.phonemes), "%s", phonemes ? phonemes : "");
+    sv_mock_note_field_before((MockNote*)note, &neu);
+    snprintf(((MockNote*)note)->phonemes, sizeof(((MockNote*)note)->phonemes), "%s", neu.phonemes);
     return SV_OK;
 }
 
@@ -417,6 +492,8 @@ sv_error_t sv_note_group_add_note(sv_note_group_t* group, sv_note_t* note) {
     MockGroup* g = (MockGroup*)group;
     if (g->num_notes >= MAX_MOCK_NOTES) return SV_ERR_INTERNAL;
     g->notes[g->num_notes++] = (MockNote*)note;
+    MockUndoOp op = { MU_NOTE_ADDED, (MockNote*)note, g, NULL, {{0}}, {{0}} };
+    sv_mock_push_op(&op);
     return SV_OK;
 }
 
@@ -429,10 +506,10 @@ sv_error_t sv_note_group_remove_note(sv_note_group_t* group, int index) {
         g->notes[i] = g->notes[i + 1];
     }
     g->num_notes--;
-    /* mock owns its notes; release with the registry so teardown never double-frees */
+    /* keep the note registered: undo must be able to resurrect it; teardown frees */
     if (removed) {
-        sv_mock_registry_remove_note(removed);
-        free(removed);
+        MockUndoOp op = { MU_NOTE_REMOVED, removed, g, NULL, {{0}}, {{0}} };
+        sv_mock_push_op(&op);
     }
     return SV_OK;
 }
@@ -697,6 +774,8 @@ sv_error_t sv_project_add_track(sv_project_t* project, sv_track_t* track) {
     if (p->num_tracks >= MAX_MOCK_TRACKS) return SV_ERR_INTERNAL;
     ((MockTrack*)track)->index = p->num_tracks;
     p->tracks[p->num_tracks++] = (MockTrack*)track;
+    MockUndoOp op = { MU_TRACK_ADDED, NULL, NULL, (MockTrack*)track, {{0}}, {{0}} };
+    sv_mock_push_op(&op);
     return SV_OK;
 }
 
@@ -704,11 +783,16 @@ sv_error_t sv_project_remove_track(sv_project_t* project, int track_index) {
     if (!project || track_index < 0) return SV_ERR_INVALID_ARG;
     MockProject* p = (MockProject*)project;
     if (track_index >= p->num_tracks) return SV_ERR_INVALID_ARG;
+    MockTrack* removed = p->tracks[track_index];
     for (int i = track_index; i < p->num_tracks - 1; i++) {
         p->tracks[i] = p->tracks[i + 1];
         p->tracks[i]->index = i;
     }
     p->num_tracks--;
+    if (removed) {
+        MockUndoOp op = { MU_TRACK_REMOVED, NULL, NULL, removed, {{0}}, {{0}} };
+        sv_mock_push_op(&op);
+    }
     return SV_OK;
 }
 
@@ -718,17 +802,79 @@ sv_error_t sv_project_new_undo_record(sv_project_t* project) {
     return SV_OK;
 }
 
+static void sv_mock_apply_inverse(MockUndoOp* op) {
+    switch (op->kind) {
+    case MU_NOTE_FIELD: sv_mock_apply_note_snap(op->note, &op->old); break;
+    case MU_NOTE_ADDED: mock_group_remove_ptr(op->group, op->note); break;
+    case MU_NOTE_REMOVED: mock_group_insert_at(op->group, op->note, 0); break;
+    case MU_TRACK_ADDED: {
+        MockProject* p = g_mock_project;
+        for (int i = 0; i < p->num_tracks; i++) {
+            if (p->tracks[i] == op->track) {
+                for (int j = i; j < p->num_tracks - 1; j++) { p->tracks[j] = p->tracks[j + 1]; p->tracks[j]->index = j; }
+                p->num_tracks--;
+                return;
+            }
+        }
+        break;
+    }
+    case MU_TRACK_REMOVED: {
+        MockProject* p = g_mock_project;
+        if (p && p->num_tracks < MAX_MOCK_TRACKS) {
+            p->tracks[p->num_tracks] = op->track;
+            op->track->index = p->num_tracks;
+            p->num_tracks++;
+        }
+        break;
+    }
+    }
+}
+
+static void sv_mock_apply_forward(MockUndoOp* op) {
+    switch (op->kind) {
+    case MU_NOTE_FIELD: sv_mock_apply_note_snap(op->note, &op->neu); break;
+    case MU_NOTE_ADDED: mock_group_insert_at(op->group, op->note, op->group->num_notes); break;
+    case MU_NOTE_REMOVED: mock_group_remove_ptr(op->group, op->note); break;
+    case MU_TRACK_ADDED: {
+        MockProject* p = g_mock_project;
+        if (p && p->num_tracks < MAX_MOCK_TRACKS) {
+            p->tracks[p->num_tracks] = op->track;
+            op->track->index = p->num_tracks;
+            p->num_tracks++;
+        }
+        break;
+    }
+    case MU_TRACK_REMOVED: {
+        MockProject* p = g_mock_project;
+        for (int i = 0; i < p->num_tracks; i++) {
+            if (p->tracks[i] == op->track) {
+                for (int j = i; j < p->num_tracks - 1; j++) { p->tracks[j] = p->tracks[j + 1]; p->tracks[j]->index = j; }
+                p->num_tracks--;
+                return;
+            }
+        }
+        break;
+    }
+    }
+}
+
 bool sv_project_undo(sv_project_t* project) {
     if (!project) return false;
-    if (((MockProject*)project)->undo_count > 0) {
-        ((MockProject*)project)->undo_count--;
-        return true;
-    }
+    if (s_undoTop == 0) return false;
+    MockUndoOp op = s_undoStack[--s_undoTop];
+    sv_mock_apply_inverse(&op);
+    if (s_redoTop < MAX_UNDO_OPS) s_redoStack[s_redoTop++] = op;
+    MockProject* p = (MockProject*)project;
+    if (p->undo_count > 0) p->undo_count--;
     return true;
 }
 
 bool sv_project_redo(sv_project_t* project) {
     if (!project) return false;
+    if (s_redoTop == 0) return false;
+    MockUndoOp op = s_redoStack[--s_redoTop];
+    sv_mock_apply_forward(&op);
+    if (s_undoTop < MAX_UNDO_OPS) s_undoStack[s_undoTop++] = op;
     ((MockProject*)project)->undo_count++;
     return true;
 }

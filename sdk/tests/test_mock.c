@@ -157,6 +157,25 @@ int main(void) {
     assert(after.tension == 0.5f);
     printf("[11] Live-parity validation gates verified.\n");
 
+    /* 12. Real undo/redo roundtrip (inverse-op stack) */
+    sv_note_t* un = sv_mock_create_note(60.0, 0, 705600, "Do", "d ow");
+    sv_note_group_t* ug = sv_mock_create_group("UndoGroup");
+    assert(sv_note_group_add_note(ug, un) == SV_OK);
+    assert(sv_note_group_get_num_notes(ug) == 1);
+    assert(sv_note_set_pitch(un, 72.0) == SV_OK);
+    assert(sv_note_get_pitch(un) == 72.0);
+    assert(sv_project_undo(proj) == true);
+    assert(sv_note_get_pitch(un) == 60.0);          /* undo restored the old pitch */
+    assert(sv_project_redo(proj) == true);
+    assert(sv_note_get_pitch(un) == 72.0);          /* redo replayed the new pitch */
+    assert(sv_project_undo(proj) == true);          /* back to 60 */
+    assert(sv_note_group_remove_note(ug, 0) == SV_OK);
+    assert(sv_note_group_get_num_notes(ug) == 0);
+    assert(sv_project_undo(proj) == true);          /* undo restores the removed note */
+    assert(sv_note_group_get_num_notes(ug) == 1);
+    assert(sv_note_get_pitch(sv_note_group_get_note(ug, 0)) == 60.0);   /* values survive the cycle */
+    printf("[12] Real undo/redo roundtrip verified.\n");
+
     printf("\n============================================================\n");
     printf("100%% SUCCESS! Offline Mock Library is complete and verified.\n");
     printf("No host process needed; any tool can be developed against it.\n");
