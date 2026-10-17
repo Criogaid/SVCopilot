@@ -737,3 +737,33 @@ narrow-byte constructor usage remain assigned to Tasks 24/26.
 - Offline native regressions, SDK mock groups 1–12, adapter build and diff checks
   pass. Existing build warnings remain. No debugger attachment, WER changes or
   recovery edits were made. The old fatal exception unwind remains unavailable.
+
+### 18.19 Native SDK name cores and undo verification
+
+- `sv_track_set_name` and `sv_note_group_set_name` no longer overwrite +0x18.
+  Both dispatch on the GUI thread through `host_set_name`: validate UTF-8, begin
+  a native undo record, construct a UTF-8 String, then call the host name core
+  with undo enabled. Host cores update +0x38 and notify through 140D9B120.
+- Track core 140C0D960 and NoteGroup core 140C0E440 **consume** their by-value
+  String argument. Official thunks 140BA96F0 and 140BB1230 return immediately
+  afterwards without releasing it again. The earlier Task24 plan's additional
+  caller release was corrected before implementation. See the generated
+  `captures/name-core-ownership.json`; no raw reference-count writes were added.
+- `test_native_names.c` exercises production access/core implementations with
+  consuming core stubs: **28 failures before, zero after**. It covers both
+  names, UTF-8, controls, empty/NULL strings, invalid UTF-8, protected adjacent
+  fields, GUI dispatch failure, undo bracketing and exactly-once consumption.
+- Added `sv_get_track_name` / `sv_set_track_name` RPCs using yyjson and typed
+  track/name validation. The RPC buffer limit is `RPC_NAME_BYTES` in the
+  dispatcher; see `docs/BRIDGE_JSON.md` for the wire contract.
+- PID13256 passed 39 name requests, including three rename/readback/undo/redo/
+  undo cycles, unchanged state after invalid input, and ten-second survival.
+  Evidence: `captures/sdk-names-live-13256-20261017T075319235787Z.json`.
+  The same process then passed all36 bridge calls, fixture cleanup and survival
+  (`captures/bridge-live-13256-20261017T075353237254Z.json`). Both VEH deltas are empty.
+- Deployed/local SHA256:
+  `636250ddededcdcdc217f9163a75632e928a183d9542b33c2fb3c20f918e5ce9`.
+  SDK build/mock tests, native regressions, adapter build and diff checks pass.
+  Name checks are also wired as gate7 in verify_parity.py; the combined seven
+  gates were not run in this milestone because voice/remaining setters are
+  still assigned to Tasks25/26. No 7/7 or full API-parity claim is made.

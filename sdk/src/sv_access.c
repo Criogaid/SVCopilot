@@ -182,11 +182,7 @@ const char* sv_note_group_get_name(sv_note_group_t* group) {
 }
 
 sv_error_t sv_note_group_set_name(sv_note_group_t* group, const char* name) {
-    if (!group || !is_valid_ptr(group)) return SV_ERR_NULL_PTR;
-    if (!name) name = "";
-    typedef void (*fn_juce_String_ctor_t)(void* pStr, const char* utf8);
-    ((fn_juce_String_ctor_t)SV_VA_JUCE_STRING_CTOR)((void*)((uintptr_t)group + 0x18), name);
-    return SV_OK;
+    return host_set_name(group, name, SV_VA_NG_SET_NAME_CORE);
 }
 
 int sv_note_group_get_num_notes(sv_note_group_t* group) {
@@ -306,11 +302,7 @@ const char* sv_track_get_name(sv_track_t* track) {
 }
 
 sv_error_t sv_track_set_name(sv_track_t* track, const char* name) {
-    if (!track || !is_valid_ptr(track)) return SV_ERR_NULL_PTR;
-    if (!name) name = "";
-    typedef void (*fn_juce_String_ctor_t)(void* pStr, const char* utf8);
-    ((fn_juce_String_ctor_t)SV_VA_JUCE_STRING_CTOR)((void*)((uintptr_t)track + 0x18), name);
-    return SV_OK;
+    return host_set_name(track, name, SV_VA_TRACK_SET_NAME_CORE);
 }
 
 int sv_track_get_index(sv_track_t* track) {

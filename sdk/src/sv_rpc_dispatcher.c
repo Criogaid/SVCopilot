@@ -11,6 +11,8 @@
 #include <string.h>
 #include <math.h>
 #include "../src/sv_internal.h"
+#include "../third_party/yyjson/yyjson.h"
+#include <limits.h>
 
 /* bridge.c: SVCopilot HostBridge ops (root/call/free/ping) */
 void bridge_dispatch(const char* op, const char* json_request,
@@ -550,6 +552,89 @@ static void MainThreadAddNotesCallback(void* param) {
     p->status = 0;
 }
 
+#define RPC_NAME_BYTES 256
+typedef struct {
+    int track_index;
+    const char* input;
+    char value[RPC_NAME_BYTES];
+    sv_error_t status;
+} RpcTrackName;
+
+static void track_name_main(void* param) {
+    RpcTrackName* call = param;
+    sv_track_t* track = sv_project_get_track(sv_get_current_project(), call->track_index);
+    if (!track) { call->status = SV_ERR_OUT_OF_PROJECT; return; }
+    if (call->input) {
+        call->status = sv_track_set_name(track, call->input);
+        if (call->status != SV_OK) return;
+    }
+    const char* name = sv_track_get_name(track);
+    size_t length = strnlen(name, sizeof(call->value));
+    if (length == sizeof(call->value)) { call->status = SV_ERR_OUT_OF_RANGE; return; }
+    memcpy(call->value, name, length + 1);
+    call->status = SV_OK;
+}
+
+static void track_name_rpc(const char* request, bool setter, char* out, size_t capacity) {
+    /* Use the same JSON library as bridge.*, not the legacy substring helpers. */
+    const char fallback[] = "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603}}";
+    memcpy(out, fallback, sizeof(fallback));
+    yyjson_doc* input = yyjson_read(request, strlen(request), 0);
+    yyjson_val* root = yyjson_doc_get_root(input);
+    yyjson_val* id = yyjson_obj_get(root, "id");
+    yyjson_val* params = yyjson_obj_get(root, "params");
+    yyjson_val* index = yyjson_obj_get(params, "trackIndex");
+    yyjson_val* name = yyjson_obj_get(params, "name");
+    bool valid_id = !id || yyjson_is_str(id) || yyjson_is_num(id) || yyjson_is_null(id);
+    int error_code = -32602;
+    char error[160] = "params.trackIndex must be a nonnegative int32";
+    RpcTrackName call = {0};
+    if (!input) {
+        error_code = -32700; strcpy(error, "invalid JSON");
+    } else if (!yyjson_is_obj(root) || !valid_id || !yyjson_equals_str(yyjson_obj_get(root, "method"),
+               setter ? "sv_set_track_name" : "sv_get_track_name")) {
+        error_code = -32600; strcpy(error, "invalid request method or id");
+    } else if (!yyjson_is_obj(params) || !yyjson_is_int(index) ||
+               yyjson_get_sint(index) < 0 || yyjson_get_sint(index) > INT_MAX) {
+        /* Keep the trackIndex validation error. */
+    } else if (setter && (!yyjson_is_str(name) || yyjson_get_len(name) >= RPC_NAME_BYTES ||
+                          memchr(yyjson_get_str(name), 0, yyjson_get_len(name)))) {
+        snprintf(error, sizeof(error), "params.name must be a string without NUL, shorter than %u UTF-8 bytes", RPC_NAME_BYTES);
+    } else {
+        call.track_index = (int)yyjson_get_sint(index);
+        call.input = setter ? yyjson_get_str(name) : NULL;
+        if (!sv_run_on_main_thread(track_name_main, &call)) {
+            error_code = -32000; strcpy(error, "dispatchFailed");
+        } else if (call.status != SV_OK) {
+            error_code = call.status == SV_ERR_OUT_OF_PROJECT ? -32004 :
+                         call.status == SV_ERR_OUT_OF_RANGE ? -32006 : -32602;
+            snprintf(error, sizeof(error), "track name operation failed (SDK %d)", call.status);
+        } else error_code = 0;
+    }
+    yyjson_mut_doc* output = yyjson_mut_doc_new(NULL);
+    if (output) {
+        yyjson_mut_val* response = yyjson_mut_obj(output);
+        yyjson_mut_val* payload = yyjson_mut_obj(output);
+        yyjson_mut_val* response_id = id && valid_id ? yyjson_val_mut_copy(output, id) : yyjson_mut_null(output);
+        bool ok = yyjson_mut_obj_add_str(output, response, "jsonrpc", "2.0")
+            && yyjson_mut_obj_add_val(output, response, "id", response_id);
+        if (error_code) {
+            ok = ok && yyjson_mut_obj_add_int(output, payload, "code", error_code)
+                && yyjson_mut_obj_add_str(output, payload, "message", error)
+                && yyjson_mut_obj_add_val(output, response, "error", payload);
+        } else {
+            ok = ok && yyjson_mut_obj_add_str(output, payload, "status", "ok")
+                && yyjson_mut_obj_add_str(output, payload, "name", call.value)
+                && yyjson_mut_obj_add_val(output, response, "result", payload);
+        }
+        size_t length = 0;
+        char* encoded = ok ? yyjson_mut_val_write(response, 0, &length) : NULL;
+        if (encoded && length < capacity) memcpy(out, encoded, length + 1);
+        free(encoded);
+        yyjson_mut_doc_free(output);
+    }
+    yyjson_doc_free(input);
+}
 
 int sv_rpc_dispatch(const char* json_request, char* out_response, size_t max_response_len) {
     if (!json_request || !out_response || max_response_len < 64) return -1;
@@ -573,6 +658,10 @@ int sv_rpc_dispatch(const char* json_request, char* out_response, size_t max_res
         if (json_get_int(json_request, "id", &id_num)) {
             snprintf(req_id, sizeof(req_id), "%d", id_num);
         }
+    }
+    if (!strcmp(method, "sv_set_track_name") || !strcmp(method, "sv_get_track_name")) {
+        track_name_rpc(json_request, !strcmp(method, "sv_set_track_name"), out_response, max_response_len);
+        return 0;
     }
 
     /* 1. Method: ping */

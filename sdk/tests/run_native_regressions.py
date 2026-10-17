@@ -27,6 +27,16 @@ def main():
         ], cwd=ROOT, check=True)
         subprocess.run([str(strings)], cwd=directory, check=True, timeout=30)
 
+        names = Path(directory) / "test_native_names.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-Wl,--disable-dynamicbase,--image-base,0x140000000",
+            "-I", "sdk/include", "-I", "sdk/src", "sdk/tests/test_native_names.c",
+            "sdk/src/sv_access.c", "sdk/src/sv_cores.c", "sdk/src/sv_live.c",
+            "-o", str(names),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(names)], cwd=directory, check=True, timeout=30)
+
         # Compile the actual handler in isolation, without DllMain or host I/O.
         source = (ROOT / "adapter/src/main.c").read_text(encoding="utf-8")
         start = source.index("static LONG WINAPI SvCrashVeh(")

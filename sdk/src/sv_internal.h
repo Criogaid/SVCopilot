@@ -16,6 +16,7 @@ sv_playback_t* sv_get_playback_control(void);
 sv_group_ref_t* sv_track_get_main_ref(sv_track_t* track);
 
 /* sv_cores.c (L2) */
+sv_error_t host_set_name(void* object, const char* name, uintptr_t core);
 sv_error_t host_note_mutate_in_group(sv_note_t* note, sv_note_group_t* grp,
                                      void (*mutate_fn)(sv_note_t*, void*), void* arg);
 void host_note_mutate_bare(sv_note_t* note, void (*mutate_fn)(sv_note_t*, void*), void* arg);

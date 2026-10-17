@@ -23,8 +23,8 @@
   invoker regression failed 16 assertions before the fix and passes afterwards.
 - Correct UTF-8 ctor: 0x1408059A0; release: 0x140709960. The old 0x140805450
   label was wrong: that routine converts narrow bytes, not UTF-8 input.
-- Latest deployed/local DLL SHA256 (native handler unwind instrumentation):
-  `ba68bce324b2983ca1fd6e8e819d439de765db6f542f896871196a6b5c6b0b02`.
+- Latest deployed/local DLL SHA256 (native name core correction):
+  `636250ddededcdcdc217f9163a75632e928a183d9542b33c2fb3c20f918e5ce9`.
 - Controlled baseline PID 31304 (old DLL) reproduced request-27 getLyrics reset
   and C0000374. The retained process handle now confirms exit code 3221226356.
   Trace: `captures/bridge-live-31304-20261017T070546154091Z.json`.
@@ -46,11 +46,12 @@
 - Native boolean low-byte coverage and JSON hardening remain in place. SDK mock
   groups 1–12, native JSON/VEH/string regressions, three harness tests and adapter
   build pass. This is not a zero-warning build.
-- Task24 is in progress; Tasks25–31 remain pending. Static analysis now proves
-  both name cores CONSUME their by-value temporary String. Their official thunks
-  do not release it again; the old Task24 plan's extra release would be wrong.
-  Task26 still includes wrong-offset SDK lyrics
-  setters with the corrected generic thunk boundary.
+- Task24 is verified: both SDK name setters use GUI-thread native cores and
+  exactly-once by-value String consumption. Regression28 failures ->0; PID13256
+  passed39 name requests (Unicode/control/empty/bounds, undo/redo/restoration)
+  plus all36 bridge calls with cleanup and10s survival. See ledger18.19.
+- Next: Tasks25–31. Task26 still includes wrong-offset SDK lyrics setup and
+  narrow-byte constructors; those are separate from the fixed thunk boundary.
 - Older failed-run fixtures were not cleaned from recovery. Current successful
   fixture cleanup does not retroactively clear them.
 - Historical `verify_parity.py` results do not cover `bridge.*`.

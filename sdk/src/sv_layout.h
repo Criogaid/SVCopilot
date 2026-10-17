@@ -111,6 +111,8 @@
 #define SV_VA_JUCE_STRING_CTOR          0x140805450ULL /* narrow-byte constructor, not UTF-8 */
 #define SV_VA_JUCE_STRING_FROM_UTF8     0x1408059A0ULL
 #define SV_VA_JUCE_STRING_RELEASE       0x140709960ULL
+#define SV_VA_TRACK_SET_NAME_CORE       0x140C0D960ULL
+#define SV_VA_NG_SET_NAME_CORE          0x140C0E440ULL
 
 /* pointer sanity guard shared by all layers */
 static inline bool sv_is_valid_ptr(const void* ptr) {

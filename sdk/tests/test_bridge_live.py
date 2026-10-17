@@ -213,7 +213,7 @@ class BridgeTest:
             self.report.fixture_cleanup_verified = True
 
 
-def main() -> int:
+def main(suite_type: type[BridgeTest] = BridgeTest, report_prefix: str = "bridge-live") -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pid", type=int, required=True)
     args = parser.parse_args()
@@ -223,13 +223,13 @@ def main() -> int:
     built_digest = hashlib.sha256((ROOT / "adapter/dwmapi.dll").read_bytes()).hexdigest()
     report = Report(args.pid, str(process.path), digest)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    output = ROOT / "captures" / f"bridge-live-{args.pid}-{stamp}.json"
+    output = ROOT / "captures" / f"{report_prefix}-{args.pid}-{stamp}.json"
     crash_log = Path(os.environ["LOCALAPPDATA"]) / "SVCopilot/runtime/crash.log"
     crash_offset = crash_log.stat().st_size if crash_log.exists() else 0
     try:
         if digest != built_digest:
             raise AssertionError("Installed DLL differs from the tested local build")
-        BridgeTest(process, report).run()
+        suite_type(process, report).run()
         report.status = "passed"
     except Exception as error:
         report.status = "failed"

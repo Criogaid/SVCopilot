@@ -350,6 +350,14 @@ def test_6_voice_management():
     print("[PASS] Native voice database enumeration and dynamic switching verified.")
     return True
 
+def test_7_name_undo():
+    from test_sdk_names_live import verify_track_names
+    print("\n--- [TEST 7] Track Name UTF-8 and Undo/Redo ---")
+    verify_track_names(rpc)
+    print("[PASS] SDK name readback, undo/redo and invalid-input rejection.")
+    return True
+
+
 def main():
     print("============================================================")
     print("Synthesizer V Studio 2 Pro - C API & Parity Verification")
@@ -363,11 +371,11 @@ def main():
     t4 = test_4_ui_refresh()
     t5 = test_5_undo_support()
     t6 = test_6_voice_management()
-
-    all_passed = t1 and t2 and t3 and t4 and t5 and t6
+    t7 = test_7_name_undo()
+    all_passed = t1 and t2 and t3 and t4 and t5 and t6 and t7
     print("\n============================================================")
     if all_passed:
-        print("ALL VERIFICATION GATES PASSED (6/6)!")
+        print("ALL VERIFICATION GATES PASSED (7/7)!")
         print("100% Behavioral Parity with Host Native Lua Engine.")
         print("============================================================")
         return 0

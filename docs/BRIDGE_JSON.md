@@ -84,8 +84,8 @@ The shared invoker now owns native String argument copies; the former borrowed
 buffer representation violated the host's reference-count ABI. See artifact
 ledger §§18.16–18.17 and `test_thunk_strings.c` (16 failures before, zero after).
 
-Task 23 acceptance remains tied to Task 32: no validated host exception unwind
-was captured, and the correction is not a claim that every historical exit is
+Task23's JSON acceptance is complete. Task32 separately retains the historical
+fatal-unwind gap; the correction is not a claim that every historical exit is
 explained. Debugger attachment is unsuitable for this host; app-local WER was
 tested and cleaned up but did not produce a host dump. Recovery files were not
 edited. The latest successful fixture was removed; older failed-run fixtures
@@ -94,3 +94,22 @@ were not retroactively cleared from recovery.
 Live verification also exposed a previously unrecognized native boolean tag.
 The shared thunk decoder now reads its low byte, and bridge/diagnostic results
 serialize it as JSON true/false rather than null or an encoding error.
+
+## SDK track-name RPCs
+
+The dispatcher also exposes these strict-JSON endpoints independently of `bridge.*`:
+
+- `sv_get_track_name`, params: `{"trackIndex": 0}`.
+- `sv_set_track_name`, params: `{"trackIndex": 0, "name": "Lead 🎵"}`.
+- Both return `{"status": "ok", "name": "..."}` under the JSON-RPC `result`.
+- `trackIndex` must be a nonnegative int32 naming an existing track. Set requires
+  a string without NUL. Quotes, controls and Unicode round-trip; empty names work.
+- `RPC_NAME_BYTES` in [sv_rpc_dispatcher.c](../sdk/src/sv_rpc_dispatcher.c) is256
+  including NUL: names accept at most255 UTF-8 bytes, never silently truncate.
+- Invalid input returns -32602; absent tracks -32004; oversized existing names
+  -32006; main-thread dispatch failure -32000. IDs are safely serialized.
+- Successful changes are undoable through the host's normal undo/redo history.
+
+Run `python -X utf8 sdk/tests/test_sdk_names_live.py --pid <exact-host-pid>`.
+This restores the original name with undo, leaves undo history, and stops on
+the first failure. The same checks are gate7 of `verify_parity.py`.

@@ -15,6 +15,36 @@ sv_project_t*  g_activeProject = NULL;
 sv_editor_t*   g_activeEditor = NULL;
 sv_playback_t* g_activePlayback = NULL;
 
+typedef struct {
+    void* object;
+    const char* name;
+    uintptr_t core;
+    sv_error_t status;
+} HostNameContext;
+
+static void host_set_name_main(void* param) {
+    HostNameContext* context = param;
+    sv_project_t* project = sv_get_current_project();
+    if (project) {
+        context->status = sv_project_new_undo_record(project);
+        if (context->status != SV_OK) return;
+    }
+    uintptr_t temporary;
+    ((void (*)(uintptr_t*, const char*))SV_VA_JUCE_STRING_FROM_UTF8)(&temporary, context->name);
+    /* Both cores consume the by-value String, including its release; no second release. */
+    ((void (*)(void*, uintptr_t*, uint8_t))context->core)(context->object, &temporary, 1);
+    context->status = SV_OK;
+}
+
+sv_error_t host_set_name(void* object, const char* name, uintptr_t core) {
+    if (!object || !is_valid_ptr(object)) return SV_ERR_NULL_PTR;
+    if (!name) name = "";
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name, -1, NULL, 0))
+        return SV_ERR_INVALID_ARG;
+    HostNameContext context = {object, name, core, SV_ERR_NOT_READY};
+    if (!sv_run_on_main_thread(host_set_name_main, &context)) return SV_ERR_NOT_READY;
+    return context.status;
+}
 
 /* Session-model state (forward-declared: object resolution below lazily wires the env). */
 
