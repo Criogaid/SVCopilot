@@ -17,6 +17,104 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <string.h>
+
+/* ---- request parsing via jsmn (vendored MIT single-header lexer) ----
+ * Replaces the former strstr/strchr hand lexer, which could not see object
+ * boundaries (the __handle__ cross-object bleed) or string escapes. */
+#define JSMN_STATIC
+#include "jsmn.h"
+
+#define BRIDGE_MAX_TOKENS 96
+
+typedef struct {
+    jsmntok_t toks[BRIDGE_MAX_TOKENS];
+    int count;
+} BridgeJson;
+
+static bool bridge_json_parse(BridgeJson* j, const char* json) {
+    jsmn_parser p;
+    jsmn_init(&p);
+    int r = jsmn_parse(&p, json, strlen(json), j->toks, BRIDGE_MAX_TOKENS);
+    j->count = (r > 0) ? r : 0;
+    return r > 0 && j->toks[0].type == JSMN_OBJECT;
+}
+
+static bool tok_streq(const char* js, const jsmntok_t* t, const char* s) {
+    size_t len = (size_t)(t->end - t->start);
+    return strlen(s) == len && strncmp(js + t->start, s, len) == 0;
+}
+
+/* textual nesting depth (containers only); O(n^2) at n<=96 is nothing */
+static int tok_depth(const BridgeJson* j, int idx) {
+    int d = 0;
+    for (int c = 0; c < j->count; c++) {
+        if (c == idx || j->toks[c].type == JSMN_STRING || j->toks[c].type == JSMN_PRIMITIVE) continue;
+        if (j->toks[c].start <= j->toks[idx].start && j->toks[idx].end <= j->toks[c].end) d++;
+    }
+    return d;
+}
+
+/* value token following a "key" string token at the given depth, or -1 */
+static int tok_key_value(const BridgeJson* j, const char* js, int depth, const char* key) {
+    for (int i = 1; i < j->count - 1; i++) {   /* a value always follows */
+        if (j->toks[i].type == JSMN_STRING && tok_depth(j, i) == depth && tok_streq(js, &j->toks[i], key))
+            return i + 1;
+    }
+    return -1;
+}
+
+/* decode a JSON string slice (t) into dst (cap max); returns length or -1 */
+static int bridge_unescape(char* dst, size_t max, const char* js, const jsmntok_t* t) {
+    size_t n = 0;
+    const char* src = js + t->start;
+    size_t len = (size_t)(t->end - t->start);
+    for (size_t r = 0; r < len && n < max - 1; r++) {
+        char ch = src[r];
+        if (ch == '\\' && r + 1 < len) {
+            char e = src[++r];
+            switch (e) {
+            case 'n': ch = '\n'; break;
+            case 't': ch = '\t'; break;
+            case 'r': ch = '\r'; break;
+            case 'b': ch = '\b'; break;
+            case 'f': ch = '\f'; break;
+            case 'u': {
+                unsigned cp = 0;
+                for (int k = 0; k < 4 && r + 1 < len; k++) {
+                    char h = src[++r];
+                    unsigned v;
+                    if (h >= '0' && h <= '9') v = (unsigned)(h - '0');
+                    else if (h >= 'a' && h <= 'f') v = (unsigned)(h - 'a' + 10);
+                    else if (h >= 'A' && h <= 'F') v = (unsigned)(h - 'A' + 10);
+                    else v = 0;
+                    cp = (cp << 4) | v;
+                }
+                if (cp < 0x80) { ch = (char)cp; break; }
+                if (cp < 0x800) {
+                    if (n + 2 >= max - 1) return -1;
+                    dst[n++] = (char)(0xC0 | (cp >> 6));
+                    dst[n++] = (char)(0x80 | (cp & 0x3F));
+                } else if (cp < 0xD800 || (cp >= 0xE000 && cp < 0x10000)) {
+                    if (n + 3 >= max - 1) return -1;
+                    dst[n++] = (char)(0xE0 | (cp >> 12));
+                    dst[n++] = (char)(0x80 | ((cp >> 6) & 0x3F));
+                    dst[n++] = (char)(0x80 | (cp & 0x3F));
+                } else {
+                    ch = '?';   /* lone surrogate: no pairing support */
+                    break;
+                }
+                continue;
+            }
+            default: ch = e; break;   /* \" \\ \/ and unknown */
+            }
+        }
+        dst[n++] = ch;
+    }
+    dst[n] = 0;
+    return (int)n;
+}
+
 
 #define BRIDGE_MAX_HANDLES 512
 #define BRIDGE_MAX_ARGS 8
@@ -51,17 +149,7 @@ static int bridge_handle_new(uintptr_t value, const char* type) {
     return -1;
 }
 
-static int bridge_json_get_handle(const char* json, const char* key) {
-    char pattern[80];
-    snprintf(pattern, sizeof(pattern), "\"%s\"", key);
-    const char* scope = strstr(json, "\"params\"");
-    const char* p = strstr(scope ? scope : json, pattern);
-    if (!p) return -1;
-    p += strlen(pattern);
-    while (*p == ' ' || *p == ':' || *p == ' ') p++;
-    long v = strtol(p, NULL, 10);
-    return (int)v;
-}
+static int bridge_json_get_handle(const char* json, const char* key);   /* jsmn impl below */
 
 static void bridge_ok(char* out, size_t max, const char* id, const char* result_json) {
     snprintf(out, max, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":%s}", id, result_json);
@@ -70,6 +158,43 @@ static void bridge_ok(char* out, size_t max, const char* id, const char* result_
 static void bridge_err(char* out, size_t max, const char* id, int code, const char* msg) {
     snprintf(out, max, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":%d,\"message\":\"%s\"}}",
              id, code, msg);
+}
+
+
+/* Append src to out as a JSON-escaped string body (no quotes).
+ * Returns bytes written, or (size_t)-1 when it does not fit. */
+#define BRIDGE_OVERFLOW ((size_t)-1)
+static size_t bridge_json_escape(char* out, size_t max, const char* s) {
+    size_t n = 0;
+    if (max == 0) return BRIDGE_OVERFLOW;
+    for (const unsigned char* c = (const unsigned char*)(s ? s : ""); *c; c++) {
+        char esc[8]; size_t w;
+        switch (*c) {
+        case '"':  esc[0] = '\\'; esc[1] = '"';  w = 2; break;
+        case '\\': esc[0] = '\\'; esc[1] = '\\'; w = 2; break;
+        case '\n': esc[0] = '\\'; esc[1] = 'n';  w = 2; break;
+        case '\r': esc[0] = '\\'; esc[1] = 'r';  w = 2; break;
+        case '\t': esc[0] = '\\'; esc[1] = 't';  w = 2; break;
+        case '\b': esc[0] = '\\'; esc[1] = 'b';  w = 2; break;
+        case '\f': esc[0] = '\\'; esc[1] = 'f';  w = 2; break;
+        default:
+            if (*c < 0x20) {   /* control chars -> \u00XX */
+                static const char hex[] = "0123456789abcdef";
+                esc[0] = '\\'; esc[1] = 'u'; esc[2] = '0'; esc[3] = '0';
+                esc[4] = hex[*c >> 4]; esc[5] = hex[*c & 0xF]; w = 6;
+            } else {
+                if (n + 1 >= max) return BRIDGE_OVERFLOW;
+                out[n++] = (char)*c;
+                continue;
+            }
+        }
+        if (n + w >= max) return BRIDGE_OVERFLOW;
+        memcpy(out + n, esc, w);
+        n += w;
+    }
+    if (n >= max) return BRIDGE_OVERFLOW;
+    out[n] = 0;
+    return n;
 }
 
 /* Encode one SvThunkVar result into a compact JSON string appended to out. */
@@ -86,7 +211,12 @@ static size_t bridge_encode_result(char* out, size_t max, const SvThunkVar* r,
         break;
     case SV_THUNK_STRING: {
         const char* chars = (const char*)r->value;
-        n = (size_t)snprintf(out, max, "\"%s\"", chars ? chars : "");
+        if (max < 2) { n = BRIDGE_OVERFLOW; break; }
+        out[0] = '"';
+        size_t w = bridge_json_escape(out + 1, max - 2, chars);
+        if (w == BRIDGE_OVERFLOW) { n = BRIDGE_OVERFLOW; break; }
+        out[1 + w] = '"';
+        n = w + 2;
         break;
     }
     case SV_THUNK_OBJECT: {
@@ -116,8 +246,12 @@ static size_t bridge_encode_result(char* out, size_t max, const SvThunkVar* r,
                 n += (size_t)snprintf(out + n, max - n, "%.10g", sv_thunk_double_value(&ev));
             else if (ek == SV_THUNK_NUMBER)
                 n += (size_t)snprintf(out + n, max - n, "%d", sv_thunk_number_value(&ev));
-            else if (ek == SV_THUNK_STRING)
-                n += (size_t)snprintf(out + n, max - n, "\"%s\"", (const char*)ev.value);
+            else if (ek == SV_THUNK_STRING) {
+                if (n + 2 >= max) return BRIDGE_OVERFLOW;
+                size_t w = bridge_json_escape(out + n + 1, max - n - 2, (const char*)ev.value);
+                if (w == BRIDGE_OVERFLOW) return BRIDGE_OVERFLOW;
+                out[n] = '"'; out[n + 1 + w] = '"'; n += w + 2;
+            }
             else if (ek == SV_THUNK_OBJECT) {
                 int h = bridge_handle_new(ev.value, "Unknown");
                 n += (size_t)snprintf(out + n, max - n,
@@ -136,53 +270,80 @@ static size_t bridge_encode_result(char* out, size_t max, const SvThunkVar* r,
     return n;
 }
 
-/* Find the PARAMS "method":"..." (skip the JSON-RPC envelope method). */
-static bool bridge_json_get_method(const char* json, char* out, size_t max) {
-    const char* p = strstr(json, "\"params\"");
-    if (!p) return false;
-    p = strstr(p, "\"method\"");
-    if (!p) return false;
-    p = strchr(p + 8, '"');
-    if (!p) return false;
-    p++;
-    size_t n = 0;
-    while (p[n] && p[n] != '"' && n < max - 1) { out[n] = p[n]; n++; }
-    out[n] = 0;
-    return n > 0;
+static bool bridge_json_get_method(const char* json, char* out, size_t max);   /* jsmn impl below */
+
+/* ---- jsmn implementations (parse once, answer handle/method/args) ---- */
+static int bridge_json_get_handle(const char* json, const char* key) {
+    BridgeJson j;
+    if (!bridge_json_parse(&j, json)) return -1;
+    int depth_of_params = -1;
+    int v = tok_key_value(&j, json, 1, "params");   /* envelope-level "params" key */
+    if (v > 0 && j.toks[v].type != JSMN_PRIMITIVE) depth_of_params = tok_depth(&j, v);
+    int kv = tok_key_value(&j, json, (depth_of_params > 0) ? depth_of_params + 1 : 1, key);
+    if (kv < 0 || j.toks[kv].type != JSMN_PRIMITIVE) return -1;
+    const char* p = json + j.toks[kv].start;
+    size_t len = (size_t)(j.toks[kv].end - j.toks[kv].start);
+    char buf[24];
+    if (len >= sizeof(buf)) return -1;
+    memcpy(buf, p, len); buf[len] = 0;
+    return (int)strtol(buf, NULL, 10);
 }
 
-/* Parse "args":[...] into thunk vars. Numbers may be fractional -> double. */
+static bool bridge_json_get_method(const char* json, char* out, size_t max) {
+    BridgeJson j;
+    if (!bridge_json_parse(&j, json)) return false;
+    int v = tok_key_value(&j, json, 1, "params");
+    if (v <= 0) return false;
+    int d = tok_depth(&j, v);   /* params object depth; its keys sit one deeper */
+    int kv = tok_key_value(&j, json, d + 1, "method");
+    if (kv < 0 || j.toks[kv].type != JSMN_STRING) return false;
+    return bridge_unescape(out, max, json, &j.toks[kv]) > 0;
+}
+
 static int bridge_parse_args(const char* json, SvThunkVar* args, int max_args) {
-    const char* scope = strstr(json, "\"params\"");
-    const char* p = strstr(scope ? scope : json, "\"args\"");
-    if (!p) return 0;
-    p = strchr(p + 6, '[');
-    if (!p) return 0;
-    p++;
+    BridgeJson j;
+    if (!bridge_json_parse(&j, json)) return -1;
+    int pv = tok_key_value(&j, json, 1, "params");
+    if (pv <= 0) return 0;
+    int v = tok_key_value(&j, json, tok_depth(&j, pv) + 1, "args");   /* params.args */
+    if (v < 0 || j.toks[v].type != JSMN_ARRAY) return 0;
+    int dArgs = tok_depth(&j, v);
     int argc = 0;
-    while (*p && *p != ']' && argc < max_args) {
-        while (*p == ' ' || *p == ',') p++;
-        if (*p == ']') break;
-        if (*p == '"') {
-            p++;
-            size_t n = 0;
-            while (p[n] && p[n] != '"' && n < sizeof(s_argStrings[0]) - 1) {
-                s_argStrings[argc][n] = p[n]; n++;
-            }
-            s_argStrings[argc][n] = 0;
+    for (int i = 0; i < j.count && argc < max_args; i++) {
+        /* direct elements only: right depth AND textually inside the args array
+         * (params-level sibling keys like "handle" share the depth) */
+        if (tok_depth(&j, i) != dArgs + 1) continue;
+        if (j.toks[i].start < j.toks[v].start || j.toks[i].end > j.toks[v].end) continue;
+        const jsmntok_t* t = &j.toks[i];
+        if (t->type == JSMN_STRING) {
+            if (bridge_unescape(s_argStrings[argc], sizeof(s_argStrings[0]), json, t) < 0) return -1;
             args[argc].tag = SV_THUNK_TAG_STRING;
             args[argc].value = (uintptr_t)s_argStrings[argc];
             argc++;
-            p += n + 1;
-        } else if (*p == 't' || *p == 'f') {
-            sv_thunk_var_number(&args[argc], (*p == 't') ? 1 : 0);
+        } else if (t->type == JSMN_PRIMITIVE) {
+            const char* p = json + t->start;
+            if (*p == 't' || *p == 'f') {
+                sv_thunk_var_number(&args[argc], (*p == 't') ? 1 : 0);
+            } else {
+                char buf[64];
+                size_t len = (size_t)(t->end - t->start);
+                if (len >= sizeof(buf)) return -1;
+                memcpy(buf, p, len); buf[len] = 0;
+                char* endp = NULL;
+                double d = strtod(buf, &endp);
+                if (endp == buf) return -1;
+                if (d == (double)(long long)d && d > -9.0e15 && d < 9.0e15)
+                    sv_thunk_var_number(&args[argc], (int32_t)(long long)d);
+                else
+                    sv_thunk_var_double(&args[argc], d, argc);
+            }
             argc++;
-            while (*p && *p != ',' && *p != ']') p++;
-        } else if (*p == '{') {
-            const char* hp = strstr(p, "\"__handle__\"");
-            if (hp) {
-                while (*hp && (*hp < '0' || *hp > '9')) hp++;
-                int h = atoi(hp);
+        } else if (t->type == JSMN_OBJECT) {
+            /* object arg: only {"__handle__": N} is meaningful; keys sit one deeper */
+            int dObj = tok_depth(&j, i);
+            int kv = tok_key_value(&j, json, dObj + 1, "__handle__");
+            if (kv > 0 && j.toks[kv].type == JSMN_PRIMITIVE) {
+                int h = atoi(json + j.toks[kv].start);
                 if (h >= 1 && h <= BRIDGE_MAX_HANDLES && s_handles[h].used) {
                     sv_thunk_var_object(&args[argc], (void*)s_handles[h].value);
                     argc++;
@@ -190,25 +351,9 @@ static int bridge_parse_args(const char* json, SvThunkVar* args, int max_args) {
                     return -1;
                 }
             }
-            int depth = 0;
-            while (*p) {
-                if (*p == '{') depth++;
-                else if (*p == '}') {
-                    depth--;
-                    if (depth == 0) { p++; break; }
-                }
-                p++;
-            }
+            /* object without __handle__: skipped (arity check will catch it) */
         } else {
-            char* endp = NULL;
-            double d = strtod(p, &endp);
-            if (endp == p) return -1;
-            if (d == (double)(long long)d && d > -9.0e15 && d < 9.0e15)
-                sv_thunk_var_number(&args[argc], (int32_t)(long long)d);
-            else
-                sv_thunk_var_double(&args[argc], d, argc);
-            argc++;
-            p = endp;
+            return -1;   /* arrays are not valid thunk args today */
         }
     }
     return argc;
@@ -220,7 +365,7 @@ typedef struct {
     SvThunkVar args[BRIDGE_MAX_ARGS];
     int argc;
     int handle;
-    char out[2048];
+    char out[16384];              /* adapter response buffer is 64KB; 16KB covers large arrays */
     size_t len;
     int rc_code;
     char rc_msg[160];
@@ -303,6 +448,10 @@ static void bridge_call_main_cb(void* param) {
     if (entry->ret) snprintf(cls, sizeof(cls), "%s", entry->ret);
     else if (bc->ret_type) snprintf(cls, sizeof(cls), "%s", bc->ret_type);
     bc->len = bridge_encode_result(bc->out, sizeof(bc->out), &result, cls);
+    if (bc->len == BRIDGE_OVERFLOW) {
+        bc->rc_code = -32006;
+        snprintf(bc->rc_msg, sizeof(bc->rc_msg), "resultTooLarge");
+    }
 }
 
 void bridge_dispatch(const char* op, const char* json_request,

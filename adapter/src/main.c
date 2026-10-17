@@ -316,7 +316,9 @@ static void LogAdapterEvent(const char* message) {
  *      frida-based fault localization route; see sv2-re-fault-localization).
  * ========================================================================== */
 static LONG WINAPI SvCrashVeh(PEXCEPTION_POINTERS ep) {
-    static volatile LONG s_logged = 0;
+    /* Per-code latch: a benign first-chance 0xE06D7363 during boot used to
+     * consume the single latch and hide the real killer exception later. */
+    static volatile LONG s_loggedByCode[8];
     PEXCEPTION_RECORD er = ep ? ep->ExceptionRecord : NULL;
     CONTEXT* ctx = ep ? ep->ContextRecord : NULL;
     if (!er) return EXCEPTION_CONTINUE_SEARCH;
@@ -324,7 +326,17 @@ static LONG WINAPI SvCrashVeh(PEXCEPTION_POINTERS ep) {
     if (code != 0xC0000005 && code != 0xE06D7363 && code != 0xC0000409
         && code != 0xC0000374 && code != 0xC000041D && code != 0x40000015)
         return EXCEPTION_CONTINUE_SEARCH;
-    if (InterlockedExchange(&s_logged, 1)) return EXCEPTION_CONTINUE_SEARCH;
+    int slot = -1;
+    switch (code) {
+    case 0xC0000005: slot = 0; break;
+    case 0xE06D7363: slot = 1; break;
+    case 0xC0000409: slot = 2; break;
+    case 0xC0000374: slot = 3; break;
+    case 0xC000041D: slot = 4; break;
+    case 0x40000015: slot = 5; break;
+    default: slot = 6; break;
+    }
+    if (InterlockedExchange(&s_loggedByCode[slot], 1)) return EXCEPTION_CONTINUE_SEARCH;
     /* CRT-free path: raw WinAPI file I/O with hand-rolled hex formatting so
      * the handler cannot fault inside fopen/fprintf under loader lock. */
     static char s_buf[4096];
