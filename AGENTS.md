@@ -49,7 +49,7 @@ Static and dynamic engineering workspace for **Synthesizer V Studio 2 Pro** (2.2
   - `backend/live/sv_live.c`: Host in-process native implementation (direct 0x140000000 C++ engine access).
   - `backend/mock/sv_mock.c`: Standalone in-memory mock engine implementation.
   - `lib/`: Compiled static libraries (`libsv_live.a`, `libsv_mock.a`) and standalone dynamic Mock DLL (`sv_mock.dll`).
-  - `tests/`: Automated unit tests (`test_mock.c` and `test_live.c`).
+  - `tests/`: Offline unit, boundary and live-harness tests (`test_mock.c`, `run_native_regressions.py`, `test_conformance.py`, live `test_sdk_*_live.py`).
   - `build_sdk.bat`: One-click script to compile SDK libraries and run mock tests.
 - `adapter/`: In-process MCP compatibility adapter (`dwmapi.dll`).
   - `src/main.c`: Transparent system API forwarder and MCP event dispatcher trampoline.

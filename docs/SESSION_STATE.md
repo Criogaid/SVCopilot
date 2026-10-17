@@ -83,13 +83,13 @@ Project loading must use a verified native method on the GUI thread.
   11-track sample loaded, then the full shared conformance suite passed (340
   requests, cleanup verified, empty VEH delta, source .svp hash unchanged):
   `captures/conformance-live-79436-20261017T165210232515Z.json`.
-- Task25: actual singer descriptor binding/readback remains unverified. The latest
-  user instruction requests all todos, superseding the earlier temporary deferral.
-  Never infer installed voices from the online catalog or patch projects on disk.
-- Task32: C0000374 reproduced on historical PID31304 with wrong String ownership.
-  Corrected builds survive the controlled suite. Startup E06D7363 stack frames are
-  verified benign; a validated fatal C0000374 unwind is still missing. Debugger
-  attach killed a process before business RPC; app-local WER produced no host dump.
-  No further blind replay. Older failed-run fixtures were not retroactively cleaned.
-- Task31: reconcile stale documentation and publish one final report only after
-  all work is completed or an evidenced external blocker is established.
+- Task25 COMPLETE (commit 7b90eac): sv_group_ref/track_get/set_database via
+  0x140C13070/0x140C0F490; PID45180 run matched all 11 track descriptors to the
+  .svp fields, bind/undo/redo/restore + commits passed, VEH delta empty.
+  Machine-wide installed enumeration stays open (see FINAL_REPORT).
+- Task32 CLOSED (ledger 18.23): historical exit + verified fix stand; fatal unwind
+  unobtainable under standing constraints; external closure actions recorded.
+  No further blind replay.
+- Task31 COMPLETE: docs/FINAL_REPORT.md is the single closing report; AGENTS
+  structure section reconciled; disposable intermediates removed, retained
+  evidence archived under captures/.

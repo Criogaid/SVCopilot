@@ -1,0 +1,57 @@
+============================================================
+Compiling Synthesizer V In-Process MCP Adapter (dwmapi.dll)...
+============================================================
+../sdk/src/sv_rpc_dispatcher.c: In function 'invoke_chain_main_cb':
+../sdk/src/sv_rpc_dispatcher.c:208:30: warning: unused variable 'tok8' [-Wunused-variable]
+  208 |                     uint32_t tok8 = (htok > 0x10000 && htok < 0x7FFFFFFFFFFF) ? *(uint32_t*)(htok + 8) : 0;
+      |                              ^~~~
+../sdk/src/sv_rpc_dispatcher.c:206:31: warning: unused variable 'hvt' [-Wunused-variable]
+  206 |                     uintptr_t hvt = (handle_p > 0x10000 && handle_p < 0x7FFFFFFFFFFF) ? *(uintptr_t*)handle_p : 0;
+      |                               ^~~
+../sdk/src/sv_rpc_dispatcher.c: In function 'sv_rpc_dispatch':
+../sdk/src/sv_rpc_dispatcher.c:747:25: warning: unused variable 'v' [-Wunused-variable]
+  747 |             const char* v;
+      |                         ^
+../sdk/src/sv_rpc_dispatcher.c:920:21: warning: implicit declaration of function 'sv_dwm_diag_counts' [-Wimplicit-function-declaration]
+  920 |             int n = sv_dwm_diag_counts(names, counts, 16);
+      |                     ^~~~~~~~~~~~~~~~~~
+../sdk/src/sv_rpc_dispatcher.c: At top level:
+../sdk/src/sv_rpc_dispatcher.c:381:13: warning: 'session_eval_cb' defined but not used [-Wunused-function]
+  381 | static void session_eval_cb(void* param) {
+      |             ^~~~~~~~~~~~~~~
+../sdk/src/sv_rpc_dispatcher.c:113:13: warning: 'session_wire_cb' defined but not used [-Wunused-function]
+  113 | static void session_wire_cb(void* param)    { *(int*)param = (int)sv_session_wire(); }
+      |             ^~~~~~~~~~~~~~~
+../sdk/src/sv_rpc_dispatcher.c: In function 'invoke_chain_main_cb':
+../sdk/src/sv_rpc_dispatcher.c:292:59: warning: 'snprintf' output may be truncated before the last format character [-Wformat-truncation=]
+  292 |                      "step \"%.60s\" wants %d args, got %d", cursor, entry->arity, argc);
+      |                                                           ^
+../sdk/src/sv_rpc_dispatcher.c:291:13: note: 'snprintf' output between 28 and 107 bytes into a destination of size 96
+  291 |             snprintf(ic->err, sizeof(ic->err),
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  292 |                      "step \"%.60s\" wants %d args, got %d", cursor, entry->arity, argc);
+      |                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../sdk/src/sv_rpc_dispatcher.c: In function 'sv_rpc_dispatch':
+../sdk/src/sv_rpc_dispatcher.c:893:9: warning: array subscript 0 is outside array bounds of 'volatile uintptr_t[0]' {aka 'volatile long long unsigned int[]'} [-Warray-bounds=]
+  893 |         snprintf(out_response, max_response_len,
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  894 |                  "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"v\":%llu}}",
+      |                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  895 |                  req_id, (unsigned long long)*fault);
+      |                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+cc1.exe: note: source object is likely at address zero
+../sdk/src/sv_rpc_dispatcher.c:1333:13: warning: 'strncpy' output may be truncated copying 31 bytes from a string of length 31 [-Wstringop-truncation]
+ 1333 |             strncpy(task_param.lyrics[idx], lyrics, sizeof(task_param.lyrics[idx]) - 1);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../sdk/src/sv_rpc_dispatcher.c:1334:13: warning: 'strncpy' output may be truncated copying 31 bytes from a string of length 31 [-Wstringop-truncation]
+ 1334 |             strncpy(task_param.phonemes[idx], phones, sizeof(task_param.phonemes[idx]) - 1);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../sdk/src/sv_rpc_dispatcher.c:753:116: warning: '%s' directive output may be truncated writing up to 191 bytes into a region of size 128 [-Wformat-truncation=]
+  753 |             if (json_get_string(json_request, "lyrics", buf, sizeof(buf))) { snprintf(p.lyrics, sizeof(p.lyrics), "%s", buf); p.hasLyrics = 1; }
+      |                                                                                                                    ^~   ~~~
+../sdk/src/sv_rpc_dispatcher.c:753:78: note: 'snprintf' output between 1 and 192 bytes into a destination of size 128
+  753 |             if (json_get_string(json_request, "lyrics", buf, sizeof(buf))) { snprintf(p.lyrics, sizeof(p.lyrics), "%s", buf); p.hasLyrics = 1; }
+      |                                                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+============================================================
+Build SUCCESS: adapter/dwmapi.dll ready for deployment!
+============================================================
