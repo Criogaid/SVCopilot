@@ -118,11 +118,11 @@ static yyjson_mut_val* bridge_result_value(yyjson_mut_doc* doc, const SvThunkVar
         return value;
     }
     case SV_THUNK_ARRAY: {
-        if (!allow_array || !is_valid_ptr((void*)r->value)) return NULL;
+        if (!allow_array || !sv_memory_readable((void*)r->value, 0x20)) return NULL;
         uintptr_t els = *(uintptr_t*)(r->value + 0x10);
         int32_t count = *(int32_t*)(r->value + 0x1C);
         if (count > BRIDGE_RESULT_MAX_ELEMENTS) { *too_large = true; return NULL; }
-        if (count < 0 || (count && !is_valid_ptr((void*)els))) return NULL;
+        if (count < 0 || (count && !sv_memory_readable((void*)els, sizeof(SvThunkVar) * (size_t)count))) return NULL;
         yyjson_mut_val* array = yyjson_mut_arr(doc);
         if (!array) return NULL;
         for (int32_t i = 0; i < count; i++) {

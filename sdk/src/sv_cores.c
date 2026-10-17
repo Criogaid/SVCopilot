@@ -85,7 +85,7 @@ sv_editor_t* sv_get_main_editor(void) {
 #define SV_VA_EMPTY_STRING_SINGLETON 0x1418ad780ULL
 
 const char* sv_project_get_file_name(sv_project_t* project) {
-    if (!project || !is_valid_ptr(project)) return "";
+    if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return "";
     uintptr_t s = *(uintptr_t*)((uintptr_t)project + SV_PROJ_FIELD_FILE_NAME);
     if (!s || s == SV_VA_EMPTY_STRING_SINGLETON || !is_valid_ptr((void*)s)) return "";
     /* juce-style string: chars either inline at the object or behind a heap ptr */
@@ -100,7 +100,7 @@ const char* sv_project_get_file_name(sv_project_t* project) {
 }
 
 int64_t sv_project_get_duration(sv_project_t* project) {
-    if (!project || !is_valid_ptr(project)) return 0;
+    if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return 0;
     return *(int64_t*)((uintptr_t)project + 0x40);
 }
 
@@ -109,14 +109,14 @@ int64_t sv_project_get_duration(sv_project_t* project) {
  *   fileName   = String* [project+0x178] (0x1418ad780 = empty-string singleton) */
 
 int sv_project_get_track_count(sv_project_t* project) {
-    if (!project || !is_valid_ptr(project)) return 0;
+    if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return 0;
     int n = *(int*)((uintptr_t)project + SV_PROJ_FIELD_TRACK_COUNT);
     if (n < 0 || n > 4096) return 0;
     return n;
 }
 
 sv_track_t* sv_project_get_track(sv_project_t* project, int track_index) {
-    if (!project || track_index < 0 || !is_valid_ptr(project)) return NULL;
+    if (!project || track_index < 0 || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return NULL;
     if (track_index >= sv_project_get_track_count(project)) return NULL;
     uintptr_t arr = *(uintptr_t*)((uintptr_t)project + SV_PROJ_FIELD_TRACK_ARRAY);
     if (!is_valid_ptr((void*)arr)) return NULL;
@@ -132,7 +132,7 @@ sv_error_t sv_project_add_track(sv_project_t* project, sv_track_t* track) {
 }
 
 sv_error_t sv_project_remove_track(sv_project_t* project, int track_index) {
-    if (!project || track_index < 0 || !is_valid_ptr(project)) return SV_ERR_INVALID_ARG;
+    if (!project || track_index < 0 || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return SV_ERR_INVALID_ARG;
     /* native core unwrapped from Lua thunk 0x140b9f060: (project, idx, undoFlag) */
     typedef void (*fn_Proj_removeTrack_t)(void* pProj, int idx, uint8_t undo);
     ((fn_Proj_removeTrack_t)SV_VA_PROJ_REMOVE_TRACK_NATIVE)(project, track_index, 1);
@@ -145,7 +145,7 @@ int   g_sessionCommitCount = 0;
 bool  g_sessionActive = false;
 
 sv_error_t sv_project_new_undo_record(sv_project_t* project) {
-    if (!project || !is_valid_ptr(project)) return SV_ERR_NULL_PTR;
+    if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     void** vtable = *(void***)project;
     if (vtable && is_valid_ptr(vtable) && vtable[8] && is_valid_ptr(vtable[8])) {
         typedef void (*fn_newUndoRecord_t)(void* pThis);
@@ -160,7 +160,7 @@ sv_error_t sv_project_new_undo_record(sv_project_t* project) {
 
 /* project+0x38 is a juce::UndoManager*; undo()/redo() take it directly and return bool in al. */
 static bool undo_manager_step(sv_project_t* project, uintptr_t fn_va) {
-    if (!project || !is_valid_ptr(project)) return false;
+    if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return false;
     void* undoMgr = *(void**)((uintptr_t)project + SV_PROJECT_FIELD_UNDO_MANAGER);
     if (!undoMgr || !is_valid_ptr(undoMgr)) return false;
     typedef bool (*fn_step_t)(void* mgr);
@@ -188,7 +188,7 @@ bool sv_project_redo(sv_project_t* project) { return undo_manager_step(project, 
 #define SV_NGR_SIZE             0x218
 
 int sv_track_add_main_group_ref(sv_track_t* track) {
-    if (!track || !is_valid_ptr(track)) return -1;
+    if (!track || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return -1;
     sv_note_group_t* grp = sv_track_get_main_group(track);
     if (!grp) return -2;
 
@@ -203,14 +203,14 @@ int sv_track_add_main_group_ref(sv_track_t* track) {
 }
 
 sv_error_t sv_track_get_voice(sv_track_t* track, sv_voice_info_t* out_voice) {
-    if (!track || !out_voice || !is_valid_ptr(track)) return SV_ERR_NULL_PTR;
+    if (!track || !out_voice || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     sv_group_ref_t* r0 = sv_track_get_main_ref(track);
     if (!r0) return SV_ERR_NOT_READY;
     return sv_group_ref_get_voice(r0, out_voice);
 }
 
 sv_error_t sv_track_set_voice(sv_track_t* track, const sv_voice_info_t* in_voice) {
-    if (!track || !in_voice || !is_valid_ptr(track)) return SV_ERR_NULL_PTR;
+    if (!track || !in_voice || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     sv_group_ref_t* r0 = sv_track_get_main_ref(track);
     if (!r0) return SV_ERR_NOT_READY;
     return sv_group_ref_set_voice(r0, in_voice);

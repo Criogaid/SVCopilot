@@ -66,6 +66,7 @@ int main(void) {
     env[1] = (uintptr_t)document;
     g_sessionEnv = env;
     g_sessionActive = true;
+    track[0] = group[0] = (uintptr_t)project_vtable;
     track[3] = group[3] = 0x11223344;
     track[7] = (uintptr_t)strdup("track");
     group[7] = (uintptr_t)strdup("group");

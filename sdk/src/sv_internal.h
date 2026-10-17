@@ -33,6 +33,7 @@ typedef enum {
     SV_THUNK_VOID = 0, SV_THUNK_NUMBER, SV_THUNK_OBJECT, SV_THUNK_STRING,
     SV_THUNK_ARRAY, SV_THUNK_BOOL, SV_THUNK_UNKNOWN
 } SvThunkKind;
+sv_error_t host_set_value(void* object, const char* method, uintptr_t type, SvThunkVar value);
 void sv_thunk_var_number(SvThunkVar* v, int32_t n);
 void sv_thunk_var_object(SvThunkVar* v, void* wrapper);
 void sv_thunk_var_double(SvThunkVar* v, double d, int slot);

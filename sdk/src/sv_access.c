@@ -22,16 +22,6 @@ static void mutate_duration_cb(sv_note_t* n, void* arg) {
     *(int64_t*)((uintptr_t)n + 0x78) = *(int64_t*)arg;
 }
 
-static void mutate_lyrics_cb(sv_note_t* n, void* arg) {
-    typedef void (*fn_juce_String_ctor_t)(void* pStr, const char* utf8);
-    ((fn_juce_String_ctor_t)SV_VA_JUCE_STRING_CTOR)((void*)((uintptr_t)n + 0x58), (const char*)arg);
-}
-
-static void mutate_phonemes_cb(sv_note_t* n, void* arg) {
-    typedef void (*fn_juce_String_ctor_t)(void* pStr, const char* utf8);
-    ((fn_juce_String_ctor_t)SV_VA_JUCE_STRING_CTOR)((void*)((uintptr_t)n + 0x50), (const char*)arg);
-}
-
 sv_note_t* sv_note_create(void) {
     typedef void* (*fn_new_t)(size_t size);
     typedef void* (*fn_Note_ctor_t)(void* self);
@@ -43,7 +33,7 @@ sv_note_t* sv_note_create(void) {
 }
 
 double sv_note_get_pitch(sv_note_t* note) {
-    if (!note || !is_valid_ptr(note)) return 0.0;
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return 0.0;
     return (double)(*(int32_t*)((uintptr_t)note + 0x64));
 }
 
@@ -55,33 +45,35 @@ double sv_note_get_pitch(sv_note_t* note) {
  * the GROUP -> array corruption (element swaps between two note buffers). */
 /* Bare write without undo bracket (matches the host's no-group branch). */
 sv_error_t sv_note_set_pitch_in_group(sv_note_t* note, sv_note_group_t* grp, double pitch) {
-    if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     if (pitch < 0.0 || pitch > 127.0 || isnan(pitch)) return SV_ERR_INVALID_ARG;
     int32_t val = (int32_t)pitch;
     return host_note_mutate_in_group(note, grp, mutate_pitch_cb, &val);
 }
 
 sv_error_t sv_note_set_onset_in_group(sv_note_t* note, sv_note_group_t* grp, int64_t onset) {
-    if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     if (onset < 0) return SV_ERR_INVALID_ARG;
     return host_note_mutate_in_group(note, grp, mutate_onset_cb, &onset);
 }
 sv_error_t sv_note_set_duration_in_group(sv_note_t* note, sv_note_group_t* grp, int64_t dur) {
-    if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     if (dur <= 0) return SV_ERR_INVALID_ARG;
     return host_note_mutate_in_group(note, grp, mutate_duration_cb, &dur);
 }
 sv_error_t sv_note_set_lyrics_in_group(sv_note_t* note, sv_note_group_t* grp, const char* lyrics) {
-    if (!note || !lyrics || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
-    return host_note_mutate_in_group(note, grp, mutate_lyrics_cb, (void*)lyrics);
+    if (!note || !lyrics || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
+    if (!grp || !sv_is_host_object(grp, SV_GROUP_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
+    return sv_note_set_lyrics(note, lyrics);
 }
 sv_error_t sv_note_set_phonemes_in_group(sv_note_t* note, sv_note_group_t* grp, const char* ph) {
-    if (!note || !ph || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
-    return host_note_mutate_in_group(note, grp, mutate_phonemes_cb, (void*)ph);
+    if (!note || !ph || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
+    if (!grp || !sv_is_host_object(grp, SV_GROUP_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
+    return sv_note_set_phonemes(note, ph);
 }
 
 sv_error_t sv_note_set_pitch(sv_note_t* note, double pitch) {
-    if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     if (pitch < 0.0 || pitch > 127.0 || isnan(pitch)) return SV_ERR_INVALID_ARG;
     int32_t val = (int32_t)pitch;
     host_note_mutate_bare(note, mutate_pitch_cb, &val); /* grouped variant: sv_note_set_*_in_group */
@@ -89,24 +81,24 @@ sv_error_t sv_note_set_pitch(sv_note_t* note, double pitch) {
 }
 
 int64_t sv_note_get_onset(sv_note_t* note) {
-    if (!note || !is_valid_ptr(note)) return 0;
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return 0;
     return *(int64_t*)((uintptr_t)note + 0x70);   /* verified live: onset chain-checks with next note */
 }
 
 sv_error_t sv_note_set_onset(sv_note_t* note, int64_t onset_blick) {
-    if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     if (onset_blick < 0) return SV_ERR_INVALID_ARG;
     host_note_mutate_bare(note, mutate_onset_cb, &onset_blick); /* grouped variant: sv_note_set_*_in_group */
     return SV_OK;
 }
 
 int64_t sv_note_get_duration(sv_note_t* note) {
-    if (!note || !is_valid_ptr(note)) return 0;
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return 0;
     return *(int64_t*)((uintptr_t)note + 0x78);   /* verified live: 352800000 = half quarter */
 }
 
 sv_error_t sv_note_set_duration(sv_note_t* note, int64_t duration_blick) {
-    if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     if (duration_blick <= 0) return SV_ERR_INVALID_ARG;
     host_note_mutate_bare(note, mutate_duration_cb, &duration_blick); /* grouped variant: sv_note_set_*_in_group */
     return SV_OK;
@@ -114,7 +106,7 @@ sv_error_t sv_note_set_duration(sv_note_t* note, int64_t duration_blick) {
 
 const char* sv_note_get_language_override(sv_note_t* note) {
     /* Note::getLanguageOverride thunk 0x140BBF090 reads *(juce::String*)(note+0xB8) */
-    if (!note || !is_valid_ptr(note)) return "";
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return "";
     char** pStr = *(char***)((uintptr_t)note + 0xB8);
     if (pStr && is_valid_ptr(pStr)) return (const char*)pStr;
     return "";
@@ -122,50 +114,50 @@ const char* sv_note_get_language_override(sv_note_t* note) {
 
 int sv_note_get_detune(sv_note_t* note) {
     /* detune cents at note+0x68 (verified live, ledger SS12/WORKLOG note-layer layout) */
-    if (!note || !is_valid_ptr(note)) return 0;
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return 0;
     return *(int32_t*)((uintptr_t)note + 0x68);
 }
 
 const char* sv_note_get_lyrics(sv_note_t* note) {
-    if (!note || !is_valid_ptr(note)) return "";
-    char* pStr = *(char**)((uintptr_t)note + 0x58);
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return "";
+    char* pStr = *(char**)((uintptr_t)note + SV_NOTE_FIELD_LYRICS);
     if (pStr && is_valid_ptr(pStr)) return (const char*)pStr;
     return "";
 }
 
 sv_error_t sv_note_set_lyrics(sv_note_t* note, const char* lyrics) {
-    if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     if (!lyrics) lyrics = "";
-    host_note_mutate_bare(note, mutate_lyrics_cb, (void*)lyrics);
-    return SV_OK;
+    SvThunkVar value = {SV_THUNK_TAG_STRING, (uintptr_t)lyrics};
+    return host_set_value(note, "Note.setLyrics", SV_TD_NOTE, value);
 }
 
 const char* sv_note_get_phonemes(sv_note_t* note) {
-    if (!note || !is_valid_ptr(note)) return "";
-    char* pStr = *(char**)((uintptr_t)note + 0x50);
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return "";
+    char* pStr = *(char**)((uintptr_t)note + SV_NOTE_FIELD_PHONEMES);
     if (pStr && is_valid_ptr(pStr)) return (const char*)pStr;
     return "";
 }
 
 sv_error_t sv_note_set_phonemes(sv_note_t* note, const char* phonemes) {
-    if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     if (!phonemes) phonemes = "";
-    host_note_mutate_bare(note, mutate_phonemes_cb, (void*)phonemes);
-    return SV_OK;
+    SvThunkVar value = {SV_THUNK_TAG_STRING, (uintptr_t)phonemes};
+    return host_set_value(note, "Note.setPhonemes", SV_TD_NOTE, value);
 }
 
 bool sv_note_is_detached(sv_note_t* note) {
-    if (!note || !is_valid_ptr(note)) return false;
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return false;
     return *(bool*)((uintptr_t)note + 0x38);
 }
 
 sv_pitch_mode_t sv_note_get_pitch_auto_mode(sv_note_t* note) {
-    if (!note || !is_valid_ptr(note)) return SV_PITCH_MODE_MANUAL;
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return SV_PITCH_MODE_MANUAL;
     return (sv_pitch_mode_t)*(int*)((uintptr_t)note + 0x3C);
 }
 
 sv_error_t sv_note_set_pitch_auto_mode(sv_note_t* note, sv_pitch_mode_t mode) {
-    if (!note || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
+    if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     *(int*)((uintptr_t)note + 0x3C) = (int)mode;
     return SV_OK;
 }
@@ -175,7 +167,7 @@ sv_error_t sv_note_set_pitch_auto_mode(sv_note_t* note, sv_pitch_mode_t mode) {
  * ============================================================================ */
 const char* sv_note_group_get_name(sv_note_group_t* group) {
     /* NoteGroup::getName thunk 0x140BB26B0 reads *(juce::String*)(group+0x38) */
-    if (!group || !is_valid_ptr(group)) return "";
+    if (!group || !sv_is_host_object(group, SV_GROUP_ACCESS_BYTES)) return "";
     char** pStr = *(char***)((uintptr_t)group + 0x38);
     if (pStr && is_valid_ptr(pStr)) return (const char*)pStr;
     return "";
@@ -186,13 +178,13 @@ sv_error_t sv_note_group_set_name(sv_note_group_t* group, const char* name) {
 }
 
 int sv_note_group_get_num_notes(sv_note_group_t* group) {
-    if (!group || !is_valid_ptr(group)) return 0;
+    if (!group || !sv_is_host_object(group, SV_GROUP_ACCESS_BYTES)) return 0;
     int n = *(int32_t*)((uintptr_t)group + SV_GROUP_FIELD_NOTE_COUNT);
     return (n >= 0 && n < 100000) ? n : 0;
 }
 
 sv_note_t* sv_note_group_get_note(sv_note_group_t* group, int index) {
-    if (!group || index < 0 || !is_valid_ptr(group)) return NULL;
+    if (!group || index < 0 || !sv_is_host_object(group, SV_GROUP_ACCESS_BYTES)) return NULL;
     int total = sv_note_group_get_num_notes(group);
     if (index >= total) return NULL;
     uintptr_t vec = *(uintptr_t*)((uintptr_t)group + SV_GROUP_FIELD_NOTE_ARRAY);
@@ -202,7 +194,7 @@ sv_note_t* sv_note_group_get_note(sv_note_group_t* group, int index) {
 }
 
 sv_error_t sv_note_group_add_note(sv_note_group_t* group, sv_note_t* note) {
-    if (!group || !note || !is_valid_ptr(group) || !is_valid_ptr(note)) return SV_ERR_NULL_PTR;
+    if (!group || !note || !sv_is_host_object(group, SV_GROUP_ACCESS_BYTES) || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     typedef int (*fn_Group_addNote_t)(void* pGroup, void** ppNote, int index, bool undoable);
     fn_Group_addNote_t fnAdd = (fn_Group_addNote_t)0x140c12840ULL;
     void* pNoteLocal = (void*)note;
@@ -215,7 +207,7 @@ sv_note_group_t* sv_track_get_main_group(sv_track_t* track) {
 }
 
 sv_error_t sv_note_group_remove_note(sv_note_group_t* group, int index) {
-    if (!group || index < 0 || !is_valid_ptr(group)) return SV_ERR_INVALID_ARG;
+    if (!group || index < 0 || !sv_is_host_object(group, SV_GROUP_ACCESS_BYTES)) return SV_ERR_INVALID_ARG;
     if (index >= sv_note_group_get_num_notes_direct(group)) return SV_ERR_OUT_OF_RANGE;
     /* native core unwrapped from Lua thunk 0x140bb0a40: (group, idx, undoFlag) */
     typedef void (*fn_NG_removeNote_t)(void* pGroup, int idx, uint8_t undo);
@@ -227,28 +219,28 @@ sv_error_t sv_note_group_remove_note(sv_note_group_t* group, int index) {
  * NoteGroupReference Model Implementation
  * ============================================================================ */
 sv_note_group_t* sv_group_ref_get_target(sv_group_ref_t* ref) {
-    if (!ref || !is_valid_ptr(ref)) return NULL;
+    if (!ref || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return NULL;
     sv_note_group_t* g = *(sv_note_group_t**)((uintptr_t)ref + SV_REF_FIELD_GROUP);  /* verified live: ref+0x200 */
     return (g && is_valid_ptr(g)) ? g : NULL;
 }
 
 int64_t sv_group_ref_get_time_offset(sv_group_ref_t* ref) {
-    if (!ref || !is_valid_ptr(ref)) return 0;
+    if (!ref || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return 0;
     return *(int64_t*)((uintptr_t)ref + SV_REF_FIELD_TIME_OFFSET);
 }
 
 sv_error_t sv_group_ref_set_time_offset(sv_group_ref_t* ref, int64_t offset_blick) {
-    if (!ref || !is_valid_ptr(ref)) return SV_ERR_NULL_PTR;
+    if (!ref || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     return host_set_ref_offset(ref, offset_blick, false);
 }
 
 double sv_group_ref_get_pitch_offset(sv_group_ref_t* ref) {
-    if (!ref || !is_valid_ptr(ref)) return 0.0;
+    if (!ref || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return 0.0;
     return (double)*(int32_t*)((uintptr_t)ref + SV_REF_FIELD_PITCH_OFFSET);
 }
 
 sv_error_t sv_group_ref_set_pitch_offset(sv_group_ref_t* ref, double offset_semitones) {
-    if (!ref || !is_valid_ptr(ref)) return SV_ERR_NULL_PTR;
+    if (!ref || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     if (!isfinite(offset_semitones) || offset_semitones < INT32_MIN || offset_semitones > INT32_MAX)
         return SV_ERR_INVALID_ARG;
     return host_set_ref_offset(ref, (int64_t)offset_semitones, true);
@@ -264,7 +256,7 @@ sv_track_t* sv_track_create(const char* name) {
 
 const char* sv_note_group_get_uuid(sv_note_group_t* group) {
     /* NoteGroup::getUUID thunk 0x140BB2470 reads *(juce::String*)(group+0x40) */
-    if (!group || !is_valid_ptr(group)) return "";
+    if (!group || !sv_is_host_object(group, SV_GROUP_ACCESS_BYTES)) return "";
     char** pStr = *(char***)((uintptr_t)group + 0x40);
     if (pStr && is_valid_ptr(pStr)) return (const char*)pStr;
     return "";
@@ -272,7 +264,7 @@ const char* sv_note_group_get_uuid(sv_note_group_t* group) {
 
 const char* sv_track_get_name(sv_track_t* track) {
     /* Track::getName thunk 0x140BAA490 reads *(juce::String*)(track+0x38) */
-    if (!track || !is_valid_ptr(track)) return "";
+    if (!track || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return "";
     char** pStr = *(char***)((uintptr_t)track + 0x38);
     if (pStr && is_valid_ptr(pStr)) return (const char*)pStr;
     return "";
@@ -283,55 +275,53 @@ sv_error_t sv_track_set_name(sv_track_t* track, const char* name) {
 }
 
 int sv_track_get_index(sv_track_t* track) {
-    if (!track || !is_valid_ptr(track)) return 0;
+    if (!track || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return 0;
     return *(int*)((uintptr_t)track + 0x10);
 }
 
 int sv_track_get_num_groups(sv_track_t* track) {
-    if (!track || !is_valid_ptr(track)) return 0;
+    if (!track || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return 0;
     /* host stores count-1 at +0x614 (verified: Track::getNumGroups thunk reads raw+1) */
     int n = *(int32_t*)((uintptr_t)track + SV_TRACK_FIELD_REF_COUNT) + 1;
     return (n >= 0 && n < 4096) ? n : 0;
 }
 
 bool sv_track_is_bounced(sv_track_t* track) {
-    if (!track || !is_valid_ptr(track)) return false;
-    return *(bool*)((uintptr_t)track + 0x48);
+    if (!track || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return false;
+    return *(bool*)((uintptr_t)track + SV_TRACK_FIELD_BOUNCED);
 }
 
 sv_error_t sv_track_set_bounced(sv_track_t* track, bool bounced) {
-    if (!track || !is_valid_ptr(track)) return SV_ERR_NULL_PTR;
-    *(bool*)((uintptr_t)track + 0x48) = bounced;
-    return SV_OK;
+    if (!track || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
+    SvThunkVar value = {SV_THUNK_TAG_BOOL, bounced};
+    return host_set_value(track, "Track.setBounced", SV_TD_TRACK, value);
 }
 
 bool sv_track_is_muted(sv_track_t* track) {
-    if (!track || !is_valid_ptr(track)) return false;
-    return *(bool*)((uintptr_t)track + 0x49);
+    sv_mixer_t* mixer = sv_track_get_mixer(track);
+    return mixer && *(bool*)((uintptr_t)mixer + SV_MIXER_FIELD_MUTED);
 }
 
 sv_error_t sv_track_set_muted(sv_track_t* track, bool muted) {
-    if (!track || !is_valid_ptr(track)) return SV_ERR_NULL_PTR;
-    *(bool*)((uintptr_t)track + 0x49) = muted;
-    return SV_OK;
+    if (!track || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
+    SvThunkVar value = {SV_THUNK_TAG_BOOL, muted};
+    return host_set_value(sv_track_get_mixer(track), "TrackMixer.setMuted", SV_TD_MIXER, value);
 }
 
 bool sv_track_is_solo(sv_track_t* track) {
-    if (!track || !is_valid_ptr(track)) return false;
-    return *(bool*)((uintptr_t)track + 0x4A);
+    sv_mixer_t* mixer = sv_track_get_mixer(track);
+    return mixer && *(bool*)((uintptr_t)mixer + SV_MIXER_FIELD_SOLO);
 }
 
 sv_error_t sv_track_set_solo(sv_track_t* track, bool solo) {
-    if (!track || !is_valid_ptr(track)) return SV_ERR_NULL_PTR;
-    *(bool*)((uintptr_t)track + 0x4A) = solo;
-    return SV_OK;
+    if (!track || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
+    SvThunkVar value = {SV_THUNK_TAG_BOOL, solo};
+    return host_set_value(sv_track_get_mixer(track), "TrackMixer.setSolo", SV_TD_MIXER, value);
 }
 
 sv_mixer_t* sv_track_get_mixer(sv_track_t* track) {
-    if (!track || !is_valid_ptr(track)) return NULL;
-    void* mixerPtr = *(void**)((uintptr_t)track + 0x30);
-    if (is_valid_ptr(mixerPtr)) return (sv_mixer_t*)mixerPtr;
-    return NULL;
+    if (!track || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return NULL;
+    return (sv_mixer_t*)((uintptr_t)track + SV_TRACK_FIELD_MIXER);
 }
 
 /* ============================================================================
@@ -341,31 +331,31 @@ sv_mixer_t* sv_track_get_mixer(sv_track_t* track) {
  * ============================================================================ */
 
 int sv_track_get_num_group_refs(sv_track_t* track) {
-    if (!track || !is_valid_ptr(track)) return 0;
+    if (!track || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return 0;
     /* host stores count-1 at +0x614 (verified: Track::getNumGroups thunk reads raw+1) */
     int n = *(int*)((uintptr_t)track + SV_TRACK_FIELD_REF_COUNT) + 1;
     return (n >= 0 && n < 4096) ? n : 0;
 }
 
 sv_group_ref_t* sv_track_get_group_ref(sv_track_t* track, int ref_index) {
-    if (!track || ref_index < 0 || !is_valid_ptr(track)) return NULL;
+    if (!track || ref_index < 0 || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return NULL;
     if (ref_index >= sv_track_get_num_group_refs(track)) return NULL;
     /* Host getGroupReference: index 0 is embedded; array entries begin at index 1. */
     if (ref_index == 0) return (sv_group_ref_t*)((uintptr_t)track + SV_TRACK_FIELD_MAIN_REF);
     uintptr_t arr = *(uintptr_t*)((uintptr_t)track + SV_TRACK_FIELD_REF_ARRAY);
     if (!is_valid_ptr((void*)arr)) return NULL;
     sv_group_ref_t* ref = ((sv_group_ref_t**)arr)[ref_index - 1];
-    return (ref && is_valid_ptr(ref)) ? ref : NULL;
+    return (ref && sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) ? ref : NULL;
 }
 
 int sv_note_group_get_num_notes_direct(sv_note_group_t* group) {
-    if (!group || !is_valid_ptr(group)) return 0;
+    if (!group || !sv_is_host_object(group, SV_GROUP_ACCESS_BYTES)) return 0;
     int n = *(int*)((uintptr_t)group + SV_GROUP_FIELD_NOTE_COUNT);
     return (n >= 0 && n < 100000) ? n : 0;
 }
 
 sv_note_t* sv_note_group_get_note_direct(sv_note_group_t* group, int note_index) {
-    if (!group || note_index < 0 || !is_valid_ptr(group)) return NULL;
+    if (!group || note_index < 0 || !sv_is_host_object(group, SV_GROUP_ACCESS_BYTES)) return NULL;
     if (note_index >= sv_note_group_get_num_notes_direct(group)) return NULL;
     uintptr_t arr = *(uintptr_t*)((uintptr_t)group + SV_GROUP_FIELD_NOTE_ARRAY);
     if (!is_valid_ptr((void*)arr)) return NULL;

@@ -17,7 +17,7 @@
 /* bridge.c: SVCopilot HostBridge ops (root/call/free/ping) */
 void bridge_dispatch(const char* op, const char* json_request,
                      char* out_response, size_t max_response_len);
-void sv_rpc_ref_offset(const char* request, bool pitch, char* out, size_t capacity);
+bool sv_rpc_scalar(const char* request, const char* method, char* out, size_t capacity);
 
 /* implemented in adapter/src/main.c */
 bool sv_send_drop_file(const wchar_t* wpath);
@@ -664,8 +664,7 @@ int sv_rpc_dispatch(const char* json_request, char* out_response, size_t max_res
         track_name_rpc(json_request, !strcmp(method, "sv_set_track_name"), out_response, max_response_len);
         return 0;
     }
-    if (!strcmp(method, "sv_set_group_ref_time_offset") || !strcmp(method, "sv_set_group_ref_pitch_offset")) {
-        sv_rpc_ref_offset(json_request, !strcmp(method, "sv_set_group_ref_pitch_offset"), out_response, max_response_len);
+    if (sv_rpc_scalar(json_request, method, out_response, max_response_len)) {
         return 0;
     }
 
@@ -1167,8 +1166,14 @@ untime\eval-out.json; we return that file. */
         }
         sv_mixer_t* mixer = sv_track_get_mixer(track);
         double gain = 0.0, pan = 0.0;
-        if (json_get_double(json_request, "gainDb", &gain)) sv_mixer_set_gain_db(mixer, gain);
-        if (json_get_double(json_request, "pan", &pan)) sv_mixer_set_pan(mixer, pan);
+        bool has_gain = json_get_double(json_request, "gainDb", &gain);
+        bool has_pan = json_get_double(json_request, "pan", &pan);
+        if ((has_gain && !(gain >= -24.0 && gain <= 24.0)) ||
+            (has_pan && !(pan >= -1.0 && pan <= 1.0))) {
+            snprintf(out_response, max_response_len,
+                "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"gainDb must be in [-24,24]; pan in [-1,1]\"}}", req_id);
+            return 0;
+        }
 
         sv_fx_params_t fx;
         sv_fx_params_init_defaults(&fx);
@@ -1176,8 +1181,20 @@ untime\eval-out.json; we return that file. */
         if (json_get_double(json_request, "reverbMix", &rev_mix)) {
             fx.reverb.enabled = true;
             fx.reverb.mix = (float)rev_mix;
+            sv_error_t status = sv_mixer_set_fx_params(mixer, &fx);
+            if (status != SV_OK) {
+                snprintf(out_response, max_response_len,
+                    "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32001,\"message\":\"FX structured host ABI is unsupported\"}}", req_id);
+                return 0;
+            }
         }
-        sv_mixer_set_fx_params(mixer, &fx);
+        sv_error_t status = has_gain ? sv_mixer_set_gain_db(mixer, gain) : SV_OK;
+        if (status == SV_OK && has_pan) status = sv_mixer_set_pan(mixer, pan);
+        if (status != SV_OK) {
+            snprintf(out_response, max_response_len,
+                "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32000,\"message\":\"Mixer mutation failed\"}}", req_id);
+            return 0;
+        }
 
         snprintf(out_response, max_response_len,
                  "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"trackIndex\":%d}}",

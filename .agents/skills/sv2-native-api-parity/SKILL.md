@@ -16,38 +16,11 @@ Writing `*(int32_t*)((uintptr_t)note + 0x64) = pitch;` directly bypasses the hos
 
 Every note mutation in Synthesizer V must execute a 4-function host pipeline on the host UI thread:
 
-```c
-static void host_note_mutate_with_undo(sv_note_t* note, void (*mutate_fn)(sv_note_t*, void*), void* arg) {
-    if (!note || !is_valid_ptr(note)) return;
-    void* parentGroup = *(void**)((uintptr_t)note + 0x28);
-    if (parentGroup && is_valid_ptr(parentGroup)) {
-        int count = *(int32_t*)((uintptr_t)parentGroup + 0x94);
-        uintptr_t* arr = *(uintptr_t**)((uintptr_t)parentGroup + 0x88);
-        if (arr && count > 0 && count < 100000 && is_valid_ptr(arr)) {
-            int idx = -1;
-            for (int i = 0; i < count; i++) {
-                if (arr[i] == (uintptr_t)note) { idx = i; break; }
-            }
-            if (idx >= 0) {
-                // 1. Prepare Undo Transaction
-                ((void(*)(void*, int))0x140c109b0ULL)(parentGroup, idx);
-                
-                // 2. Perform Memory Field Mutation
-                mutate_fn(note, arg);
-                
-                // 3. Mark Note Dirty & Notify Model Observers
-                ((void(*)(void*))0x140beab20ULL)(note);
-                
-                // 4. Commit Undo Entry to Project UndoManager
-                ((void(*)(void*, int, int, uint8_t))0x140c104f0ULL)(parentGroup, idx, -1, 1);
-                return;
-            }
-        }
-    }
-    mutate_fn(note, arg);
-    ((void(*)(void*))0x140beab20ULL)(note);
-}
-```
+Use `host_set_value` for verified scalar thunks, or the existing
+`host_note_mutate_in_group` implementation for numeric note fields. Do not
+reconstruct a parent group from `note + 0x28`: that is an index-provider
+interface. Resolve the parent through the note's virtual parent query and RTTI,
+then reject unfinished group edits before invoking host mutation logic.
 
 ### Critical VAs
 - `0x140c109b0`: `NoteGroup::prepareUndo(noteIndex)` — snapshot previous state.
@@ -67,7 +40,7 @@ The C API must reject illegal parameters identically to the host's C++ invokers 
 | Onset | `onset_blick >= 0` | `SV_ERR_INVALID_ARG` (-3) |
 | Duration | `duration_blick > 0` | `SV_ERR_INVALID_ARG` (-3) |
 | Pan | `-1.0 <= pan <= 1.0 && !isnan(pan)` | `SV_ERR_INVALID_ARG` (-3) |
-| String pointers | NULL safe (auto-coerced to `""`) | Coerced to empty string |
+| String pointers | Non-NULL, valid UTF-8 | `SV_ERR_NULL_PTR` / `SV_ERR_INVALID_ARG` |
 | Track index | `0 <= track_index < numTracks` | `SV_ERR_OUT_OF_PROJECT` (-4) |
 | Note index | `0 <= note_index < numNotes` | `SV_ERR_INVALID_ARG` (-3) |
 

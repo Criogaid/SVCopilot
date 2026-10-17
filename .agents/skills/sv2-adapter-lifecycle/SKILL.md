@@ -9,7 +9,7 @@ Use this workflow to build `dwmapi.dll`, deploy it into the Synthesizer V progra
 
 ## 1. Building the Adapter & SDK
 
-The live SDK is a mixed C/C++17 build using the existing MinGW GCC/G++ toolchain.
+The live SDK is a mixed C/C++20 build using the existing MinGW GCC/G++ toolchain.
 Use the build scripts: `.c` sources stay with GCC, while `sv_ref_offsets.cpp` is
 compiled separately with G++ and linked behind the unchanged C ABI. The current
 C++ slice adds no C++ runtime DLL imports. It does not catch host MSVC exceptions.

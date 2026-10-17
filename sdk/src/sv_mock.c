@@ -911,6 +911,7 @@ double sv_mixer_get_gain_db(sv_mixer_t* mixer) {
 
 sv_error_t sv_mixer_set_gain_db(sv_mixer_t* mixer, double gain_db) {
     if (!mixer) return SV_ERR_NULL_PTR;
+    if (!isfinite(gain_db) || gain_db < -24.0 || gain_db > 24.0) return SV_ERR_INVALID_ARG;
     ((MockMixer*)mixer)->gain_db = gain_db;
     return SV_OK;
 }

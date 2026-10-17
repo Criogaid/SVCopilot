@@ -812,3 +812,39 @@ narrow-byte constructor usage remain assigned to Tasks 24/26.
 - Task26 remains open for mixer flags and remaining setters. Task25 is explicitly
   deferred. Full parity, all-reference/multi-track live coverage and visual pixel
   repaint verification were not run; no broader completion claim is made.
+
+## 18.21 C++20 scalar transactions and readable object boundaries
+
+- The private host module now builds as C++20, preserving the public C ABI and
+  MinGW C build. No libstdc++ or libgcc runtime DLL import was introduced.
+- TrackMixer is embedded at track+0x50, not a pointer at +0x30. Mute/solo belong
+  to that mixer at +0x48/+0x49. Gain/pan are doubles at +0x38/+0x40. Note lyrics
+  and phonemes are native strings at note+0x48/+0x50. Static call evidence is
+  generated in `captures/scalar-setter-abi.json`, not hand-edited.
+- Mute, solo, gain, pan, lyrics and phonemes use `host_set_value`: GUI dispatch,
+  RTTI checks, official thunk, undo record and owned-session finish. Pitch/onset/
+  duration continue using their already verified note mutation pipeline.
+- Official Track.setBounced only notifies observers; no undo action is created.
+  SDK preserves that exception. Note pitch-auto-mode has no mapped official setter
+  and remains unverified. Voice mutations are still Task25, not part of this slice.
+- Live FX offsets had no verified structured-value binding. They now return
+  `SV_ERR_UNSUPPORTED` instead of accessing guessed DSP storage. The legacy mixer
+  RPC reports that error and does not silently reset effects when only gain/pan
+  are supplied. Mock FX remains a simulation, not proof of host support.
+- VirtualQuery checks committed readable spans, rejecting guard/no-access/execute-
+  only/freed pages and overflow. Typed object entries check a vtable in the host
+  image. No pointer cache is used. This does not prove ownership or prevent races
+  with external deletion. Thunk tags are classified as values; they are not reads.
+- Native regressions, mocked C/C++ boundary tests, SDK build and adapter build
+  pass. `test_memory.c` covers page boundaries, guard pages, freed memory, overflow
+  and heap vtable rejection. Existing unrelated C warnings remain.
+- PID6184 passed98 scalar,39 name,61 offset and36 bridge requests. PID77336
+  repeated98 scalar and36 bridge requests after result strings were copied on the
+  GUI thread. Six scalar undo/redo/undo cycles, original-value restoration, implicit
+  session commits, invalid arguments and note cleanup passed; all VEH deltas empty,
+  ten-second survival per suite. Evidence: captures with those PID prefixes.
+- PID77336 deployed/local SHA256:
+  `d418c7181e1dd61a9da1a8d61621063bb7fe6e59ddc31f8d5c22aa012aaed4f4`.
+  The subsequent bridge array-span guard is covered by offline regressions; the
+  next deployment must include it. Static C ABI check finds all86 required exports
+  and140 total exports. Visual pixel repaint was not tested.

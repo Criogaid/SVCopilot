@@ -29,7 +29,7 @@ def main():
 
         ref_offsets = Path(directory) / "sv_ref_offsets.o"
         subprocess.run([
-            "g++", "-std=c++17", "-fno-exceptions", "-fno-rtti",
+            "g++", "-std=c++20", "-fno-exceptions", "-fno-rtti",
             "-O2", "-Wall", "-Wextra", "-Werror",
             "-I", "sdk/include", "-I", "sdk/src", "-c", "sdk/src/sv_ref_offsets.cpp",
             "-o", str(ref_offsets),
@@ -68,6 +68,14 @@ def main():
             "sdk/third_party/yyjson/yyjson.c", "-o", str(rpc_offsets),
         ], cwd=ROOT, check=True)
         subprocess.run([str(rpc_offsets)], cwd=directory, check=True, timeout=30)
+
+        memory = Path(directory) / "test_memory.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-Wl,--disable-dynamicbase,--image-base,0x140000000",
+            "-I", "sdk/src", "sdk/tests/test_memory.c", "-o", str(memory),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(memory)], cwd=directory, check=True, timeout=30)
 
         # Compile the actual handler in isolation, without DllMain or host I/O.
         source = (ROOT / "adapter/src/main.c").read_text(encoding="utf-8")

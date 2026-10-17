@@ -1,69 +1,135 @@
-/* JSON adapter for the SDK's reference-offset setters. Indices are C-side (zero-based). */
+/* Strict JSON scalar mutations shared by both SDK backends. */
 #include "sv_sdk.h"
 #include "../third_party/yyjson/yyjson.h"
 #include <limits.h>
 #include <math.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+typedef enum { TIME, PITCH, MUTED, SOLO, BOUNCED, GAIN, PAN, LYRICS, PHONEMES } ScalarOp;
+typedef enum { INTEGER_VALUE, NUMBER_VALUE, BOOL_VALUE, TEXT_VALUE } ValueKind;
+static const struct { const char* method; ScalarOp op; ValueKind kind; } methods[] = {
+    {"sv_set_group_ref_time_offset", TIME, INTEGER_VALUE},
+    {"sv_set_group_ref_pitch_offset", PITCH, NUMBER_VALUE},
+    {"sv_set_track_muted", MUTED, BOOL_VALUE},
+    {"sv_set_track_solo", SOLO, BOOL_VALUE},
+    {"sv_set_track_bounced", BOUNCED, BOOL_VALUE},
+    {"sv_set_mixer_gain", GAIN, NUMBER_VALUE},
+    {"sv_set_mixer_pan", PAN, NUMBER_VALUE},
+    {"sv_set_note_lyrics", LYRICS, TEXT_VALUE},
+    {"sv_set_note_phonemes", PHONEMES, TEXT_VALUE},
+};
 typedef struct {
-    int track_index, ref_index;
-    bool pitch;
-    union { int64_t time; double pitch; } value;
+    int track, ref, note;
+    ScalarOp op;
+    union { int64_t integer; double number; bool flag; const char* text; } value;
     sv_error_t status;
-} RefOffsetRequest;
+    char* result_text;
+} ScalarCall;
 
-static void ref_offset_main(void* parameter) {
-    RefOffsetRequest* call = parameter;
-    sv_project_t* project = sv_get_current_project();
-    sv_track_t* track = project ? sv_project_get_track(project, call->track_index) : NULL;
+static void scalar_main(void* parameter) {
+    ScalarCall* call = parameter;
+    sv_track_t* track = sv_project_get_track(sv_get_current_project(), call->track);
     if (!track) { call->status = SV_ERR_OUT_OF_PROJECT; return; }
-    sv_group_ref_t* ref = sv_track_get_group_ref(track, call->ref_index);
-    if (!ref) { call->status = SV_ERR_OUT_OF_RANGE; return; }
-    call->status = call->pitch ? sv_group_ref_set_pitch_offset(ref, call->value.pitch)
-                              : sv_group_ref_set_time_offset(ref, call->value.time);
+    sv_group_ref_t* ref = NULL;
+    sv_note_t* note = NULL;
+    if (call->op <= PITCH || call->op >= LYRICS) {
+        ref = sv_track_get_group_ref(track, call->ref);
+        if (!ref) { call->status = SV_ERR_OUT_OF_RANGE; return; }
+        if (call->op >= LYRICS) {
+            note = sv_note_group_get_note(sv_group_ref_get_target(ref), call->note);
+            if (!note) { call->status = SV_ERR_OUT_OF_RANGE; return; }
+        }
+    }
+    switch (call->op) {
+    case TIME: call->status = sv_group_ref_set_time_offset(ref, call->value.integer); break;
+    case PITCH: call->status = sv_group_ref_set_pitch_offset(ref, call->value.number); break;
+    case MUTED: call->status = sv_track_set_muted(track, call->value.flag); break;
+    case SOLO: call->status = sv_track_set_solo(track, call->value.flag); break;
+    case BOUNCED: call->status = sv_track_set_bounced(track, call->value.flag); break;
+    case GAIN: call->status = sv_mixer_set_gain_db(sv_track_get_mixer(track), call->value.number); break;
+    case PAN: call->status = sv_mixer_set_pan(sv_track_get_mixer(track), call->value.number); break;
+    case LYRICS: call->status = sv_note_set_lyrics(note, call->value.text); break;
+    case PHONEMES: call->status = sv_note_set_phonemes(note, call->value.text); break;
+    }
     if (call->status != SV_OK) return;
-    if (call->pitch) call->value.pitch = sv_group_ref_get_pitch_offset(ref);
-    else call->value.time = sv_group_ref_get_time_offset(ref);
+    switch (call->op) {
+    case TIME: call->value.integer = sv_group_ref_get_time_offset(ref); break;
+    case PITCH: call->value.number = sv_group_ref_get_pitch_offset(ref); break;
+    case MUTED: call->value.flag = sv_track_is_muted(track); break;
+    case SOLO: call->value.flag = sv_track_is_solo(track); break;
+    case BOUNCED: call->value.flag = sv_track_is_bounced(track); break;
+    case GAIN: call->value.number = sv_mixer_get_gain_db(sv_track_get_mixer(track)); break;
+    case PAN: call->value.number = sv_mixer_get_pan(sv_track_get_mixer(track)); break;
+    case LYRICS: call->value.text = sv_note_get_lyrics(note); break;
+    case PHONEMES: call->value.text = sv_note_get_phonemes(note); break;
+    }
+    if (call->op >= LYRICS) {
+        size_t bytes = strlen(call->value.text) + 1;
+        call->result_text = malloc(bytes);
+        if (!call->result_text) { call->status = SV_ERR_INTERNAL; return; }
+        memcpy(call->result_text, call->value.text, bytes);
+        call->value.text = call->result_text;
+    }
 }
 
-void sv_rpc_ref_offset(const char* request, bool pitch, char* out, size_t capacity) {
+static bool index_value(yyjson_val* value, int* out) {
+    if (!yyjson_is_int(value) || yyjson_get_sint(value) < 0 || yyjson_get_sint(value) > INT_MAX) return false;
+    *out = (int)yyjson_get_sint(value);
+    return true;
+}
+
+bool sv_rpc_scalar(const char* request, const char* method, char* out, size_t capacity) {
+    size_t index = 0;
+    while (index < sizeof(methods)/sizeof(*methods) && strcmp(method, methods[index].method)) index++;
+    if (index == sizeof(methods)/sizeof(*methods)) return false;
     const char fallback[] = "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603}}";
-    if (capacity < sizeof(fallback)) return;
+    if (capacity < sizeof(fallback)) return true;
     memcpy(out, fallback, sizeof(fallback));
     yyjson_doc* input = yyjson_read(request, strlen(request), 0);
     yyjson_val* root = yyjson_doc_get_root(input);
     yyjson_val* id = yyjson_obj_get(root, "id");
     yyjson_val* params = yyjson_obj_get(root, "params");
-    yyjson_val* track = yyjson_obj_get(params, "trackIndex");
-    yyjson_val* ref = yyjson_obj_get(params, "refIndex");
     yyjson_val* value = yyjson_obj_get(params, "value");
     bool valid_id = !id || yyjson_is_str(id) || yyjson_is_num(id) || yyjson_is_null(id);
+    ScalarCall call = {.op = methods[index].op, .status = SV_ERR_NOT_READY};
+    ValueKind kind = methods[index].kind;
     int code = -32602;
-    const char* error = "params.trackIndex and params.refIndex must be nonnegative int32 values";
-    RefOffsetRequest call = {.pitch = pitch, .status = SV_ERR_NOT_READY};
+    const char* error = "params indices must be nonnegative int32 values";
     if (!input) { code = -32700; error = "invalid JSON"; }
-    else if (!yyjson_is_obj(root) || !valid_id || !yyjson_equals_str(yyjson_obj_get(root, "method"),
-             pitch ? "sv_set_group_ref_pitch_offset" : "sv_set_group_ref_time_offset")) {
+    else if (!yyjson_is_obj(root) || !valid_id || !yyjson_equals_str(yyjson_obj_get(root, "method"), method)) {
         code = -32600; error = "invalid request method or id";
-    } else if (!yyjson_is_obj(params) || !yyjson_is_int(track) || !yyjson_is_int(ref) ||
-               yyjson_get_sint(track) < 0 || yyjson_get_sint(track) > INT_MAX ||
-               yyjson_get_sint(ref) < 0 || yyjson_get_sint(ref) > INT_MAX) {
+    } else if (!yyjson_is_obj(params) || !index_value(yyjson_obj_get(params, "trackIndex"), &call.track) ||
+               ((call.op <= PITCH || call.op >= LYRICS) && !index_value(yyjson_obj_get(params, "refIndex"), &call.ref)) ||
+               (call.op >= LYRICS && !index_value(yyjson_obj_get(params, "noteIndex"), &call.note))) {
         /* Keep the index validation error. */
-    } else if (pitch ? (!yyjson_is_num(value) || !isfinite(yyjson_get_num(value)) ||
-                        yyjson_get_num(value) < INT32_MIN || yyjson_get_num(value) > INT32_MAX)
-                     : (!yyjson_is_int(value) || (yyjson_is_uint(value) && yyjson_get_uint(value) > INT64_MAX))) {
-        error = pitch ? "params.value must be a finite number in the int32 range (semitones)"
-                      : "params.value must be a signed int64 (blick)";
     } else {
-        call.track_index = (int)yyjson_get_sint(track);
-        call.ref_index = (int)yyjson_get_sint(ref);
-        if (pitch) call.value.pitch = yyjson_get_num(value);
-        else call.value.time = yyjson_get_sint(value);
-        if (!sv_run_on_main_thread(ref_offset_main, &call)) call.status = SV_ERR_NOT_READY;
-        code = call.status == SV_OK ? 0 : call.status == SV_ERR_INVALID_ARG ? -32602 : -32000;
-        error = "reference offset operation failed";
+        bool valid = false;
+        switch (kind) {
+        case INTEGER_VALUE:
+            valid = yyjson_is_int(value) && (!yyjson_is_uint(value) || yyjson_get_uint(value) <= INT64_MAX);
+            call.value.integer = yyjson_get_sint(value);
+            error = "params.value must be a signed int64 (blick)"; break;
+        case NUMBER_VALUE:
+            call.value.number = yyjson_get_num(value);
+            valid = yyjson_is_num(value) && isfinite(call.value.number) &&
+                (call.op == PITCH ? call.value.number >= INT32_MIN && call.value.number <= INT32_MAX :
+                 call.op == GAIN ? call.value.number >= -24 && call.value.number <= 24 :
+                                  call.value.number >= -1 && call.value.number <= 1);
+            error = "params.value must be finite and within the SDK field range"; break;
+        case BOOL_VALUE:
+            valid = yyjson_is_bool(value); call.value.flag = yyjson_get_bool(value);
+            error = "params.value must be a JSON boolean"; break;
+        case TEXT_VALUE:
+            call.value.text = yyjson_get_str(value);
+            valid = yyjson_is_str(value) && !memchr(call.value.text, 0, yyjson_get_len(value));
+            error = "params.value must be a UTF-8 string without NUL"; break;
+        }
+        if (valid) {
+            if (!sv_run_on_main_thread(scalar_main, &call)) call.status = SV_ERR_NOT_READY;
+            code = call.status == SV_OK ? 0 : call.status == SV_ERR_INVALID_ARG ? -32602 : -32000;
+            error = "scalar mutation failed";
+        }
     }
     yyjson_mut_doc* output = yyjson_mut_doc_new(NULL);
     if (output) {
@@ -77,8 +143,10 @@ void sv_rpc_ref_offset(const char* request, bool pitch, char* out, size_t capaci
                 yyjson_mut_obj_add_int(output, payload, "sdkCode", call.status) &&
                 yyjson_mut_obj_add_val(output, response, "error", payload);
         } else {
-            ok = ok && yyjson_mut_obj_add_val(output, payload, "value", pitch ? yyjson_mut_real(output, call.value.pitch)
-                                                                                 : yyjson_mut_sint(output, call.value.time)) &&
+            yyjson_mut_val* result = kind == INTEGER_VALUE ? yyjson_mut_sint(output, call.value.integer) :
+                kind == NUMBER_VALUE ? yyjson_mut_real(output, call.value.number) :
+                kind == BOOL_VALUE ? yyjson_mut_bool(output, call.value.flag) : yyjson_mut_strcpy(output, call.value.text);
+            ok = ok && yyjson_mut_obj_add_val(output, payload, "value", result) &&
                 yyjson_mut_obj_add_val(output, response, "result", payload);
         }
         size_t length = 0;
@@ -87,5 +155,7 @@ void sv_rpc_ref_offset(const char* request, bool pitch, char* out, size_t capaci
         free(encoded);
         yyjson_mut_doc_free(output);
     }
+    free(call.result_text);
     yyjson_doc_free(input);
+    return true;
 }

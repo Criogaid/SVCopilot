@@ -7,7 +7,7 @@ static yyjson_doc* request(const char* params, bool pitch) {
     char input[1024], output[2048];
     snprintf(input, sizeof(input), "{\"jsonrpc\":\"2.0\",\"id\":\"quoted\\\"id\",\"method\":\"sv_set_group_ref_%s_offset\",\"params\":%s}",
              pitch ? "pitch" : "time", params);
-    sv_rpc_ref_offset(input, pitch, output, sizeof(output));
+    assert(sv_rpc_scalar(input, pitch ? "sv_set_group_ref_pitch_offset" : "sv_set_group_ref_time_offset", output, sizeof(output)));
     yyjson_doc* doc = yyjson_read(output, strlen(output), 0);
     assert(doc);
     assert(yyjson_equals_str(yyjson_obj_get(yyjson_doc_get_root(doc), "id"), "quoted\"id"));

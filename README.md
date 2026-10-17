@@ -47,7 +47,7 @@ E:/Github/SV2/
 ## Native SDK build
 
 The SDK keeps its public [C ABI](sdk/include/sv_sdk.h) while gradually moving
-touched live-backend modules to C++17. The first module is
+touched live-backend modules to C++20. The first module is
 [reference-offset transaction orchestration](sdk/src/sv_ref_offsets.cpp).
 Existing C modules, mock code and RPC callers remain in place.
 

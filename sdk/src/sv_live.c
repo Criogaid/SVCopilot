@@ -59,7 +59,7 @@ sv_error_t sv_automation_remove_point(sv_automation_t* auto_curve, int index) {
  * TimeAxis Implementation
  * ============================================================================ */
 sv_timeaxis_t* sv_project_get_time_axis(sv_project_t* project) {
-    if (!project || !is_valid_ptr(project)) return NULL;
+    if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return NULL;
     void* pTimeAxis = *(void**)((uintptr_t)project + 0x10);
     if (is_valid_ptr(pTimeAxis)) return (sv_timeaxis_t*)pTimeAxis;
     return NULL;
@@ -120,7 +120,7 @@ sv_error_t sv_timeaxis_add_meter_mark(sv_timeaxis_t* timeaxis, int64_t blick, in
  * ============================================================================ */
 sv_error_t sv_editor_set_current_track(sv_editor_t* editor, sv_track_t* track) {
     (void)editor;
-    if (!track || !is_valid_ptr(track)) return SV_ERR_NULL_PTR;
+    if (!track || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     sv_project_t* proj = sv_get_current_project();
     if (!proj) return SV_ERR_NOT_READY;
     int numTracks = sv_project_get_track_count(proj);
@@ -164,26 +164,27 @@ sv_group_ref_t* sv_editor_get_current_group(sv_editor_t* editor) {
  * TrackMixer & DSP Control Implementation
  * ============================================================================ */
 double sv_mixer_get_gain_db(sv_mixer_t* mixer) {
-    if (!mixer || !is_valid_ptr(mixer)) return 0.0;
-    return (double)*(float*)((uintptr_t)mixer + 0x18);
+    if (!mixer || !sv_is_host_object(mixer, SV_MIXER_ACCESS_BYTES)) return 0.0;
+    return *(double*)((uintptr_t)mixer + SV_MIXER_FIELD_GAIN);
 }
 
 sv_error_t sv_mixer_set_gain_db(sv_mixer_t* mixer, double gain_db) {
-    if (!mixer || !is_valid_ptr(mixer)) return SV_ERR_NULL_PTR;
-    *(float*)((uintptr_t)mixer + 0x18) = (float)gain_db;
-    return SV_OK;
+    if (!mixer || !sv_is_host_object(mixer, SV_MIXER_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
+    if (!isfinite(gain_db) || gain_db < -24.0 || gain_db > 24.0) return SV_ERR_INVALID_ARG;
+    SvThunkVar value; sv_thunk_var_double(&value, gain_db, 0);
+    return host_set_value(mixer, "TrackMixer.setGainDecibel", SV_TD_MIXER, value);
 }
 
 double sv_mixer_get_pan(sv_mixer_t* mixer) {
-    if (!mixer || !is_valid_ptr(mixer)) return 0.0;
-    return (double)*(float*)((uintptr_t)mixer + 0x1C);
+    if (!mixer || !sv_is_host_object(mixer, SV_MIXER_ACCESS_BYTES)) return 0.0;
+    return *(double*)((uintptr_t)mixer + SV_MIXER_FIELD_PAN);
 }
 
 sv_error_t sv_mixer_set_pan(sv_mixer_t* mixer, double pan) {
-    if (!mixer || !is_valid_ptr(mixer)) return SV_ERR_NULL_PTR;
+    if (!mixer || !sv_is_host_object(mixer, SV_MIXER_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     if (pan < -1.0 || pan > 1.0 || isnan(pan)) return SV_ERR_INVALID_ARG;
-    *(float*)((uintptr_t)mixer + 0x1C) = (float)pan;
-    return SV_OK;
+    SvThunkVar value; sv_thunk_var_double(&value, pan, 0);
+    return host_set_value(mixer, "TrackMixer.setPan", SV_TD_MIXER, value);
 }
 
 void sv_fx_params_init_defaults(sv_fx_params_t* params) {
@@ -206,67 +207,16 @@ void sv_fx_params_init_defaults(sv_fx_params_t* params) {
 }
 
 sv_error_t sv_mixer_get_fx_params(sv_mixer_t* mixer, sv_fx_params_t* out_params) {
-    if (!mixer || !out_params || !is_valid_ptr(mixer)) return SV_ERR_NULL_PTR;
-    uintptr_t dspChain = *(uintptr_t*)((uintptr_t)mixer + 0x28);
-    if (!dspChain || !is_valid_ptr((void*)dspChain)) return SV_ERR_NOT_READY;
-
-    out_params->room.enabled        = *(bool*)(dspChain + 0x10);
-    out_params->room.positionX      = *(float*)(dspChain + 0x14);
-    out_params->room.positionY      = *(float*)(dspChain + 0x18);
-    out_params->room.size           = *(float*)(dspChain + 0x1C);
-    out_params->room.reflectionGain = *(float*)(dspChain + 0x20);
-
-    out_params->eq.enabled          = *(bool*)(dspChain + 0x30);
-    out_params->eq.freq             = *(float*)(dspChain + 0x34);
-    out_params->eq.gain             = *(float*)(dspChain + 0x38);
-    out_params->eq.lowShelf         = *(bool*)(dspChain + 0x3C);
-
-    out_params->compressor.enabled   = *(bool*)(dspChain + 0x50);
-    out_params->compressor.threshold = *(float*)(dspChain + 0x54);
-    out_params->compressor.ratio     = *(float*)(dspChain + 0x58);
-    out_params->compressor.attack    = *(float*)(dspChain + 0x5C);
-    out_params->compressor.release   = *(float*)(dspChain + 0x60);
-    out_params->compressor.gain      = *(float*)(dspChain + 0x64);
-
-    out_params->reverb.enabled       = *(bool*)(dspChain + 0x70);
-    out_params->reverb.preDelay      = *(float*)(dspChain + 0x74);
-    out_params->reverb.decay        = *(float*)(dspChain + 0x78);
-    out_params->reverb.damping      = *(float*)(dspChain + 0x7C);
-    out_params->reverb.mix          = *(float*)(dspChain + 0x80);
-
-    return SV_OK;
+    if (!mixer || !out_params || !sv_is_host_object(mixer, SV_MIXER_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
+    memset(out_params, 0, sizeof(*out_params));
+    /* The official API uses a structured value; the former DSP offsets were unverified. */
+    return SV_ERR_UNSUPPORTED;
 }
 
 sv_error_t sv_mixer_set_fx_params(sv_mixer_t* mixer, const sv_fx_params_t* in_params) {
-    if (!mixer || !in_params || !is_valid_ptr(mixer)) return SV_ERR_NULL_PTR;
-    uintptr_t dspChain = *(uintptr_t*)((uintptr_t)mixer + 0x28);
-    if (!dspChain || !is_valid_ptr((void*)dspChain)) return SV_ERR_NOT_READY;
-
-    *(bool*)(dspChain + 0x10)  = in_params->room.enabled;
-    *(float*)(dspChain + 0x14) = in_params->room.positionX;
-    *(float*)(dspChain + 0x18) = in_params->room.positionY;
-    *(float*)(dspChain + 0x1C) = in_params->room.size;
-    *(float*)(dspChain + 0x20) = in_params->room.reflectionGain;
-
-    *(bool*)(dspChain + 0x30)  = in_params->eq.enabled;
-    *(float*)(dspChain + 0x34) = in_params->eq.freq;
-    *(float*)(dspChain + 0x38) = in_params->eq.gain;
-    *(bool*)(dspChain + 0x3C)  = in_params->eq.lowShelf;
-
-    *(bool*)(dspChain + 0x50)  = in_params->compressor.enabled;
-    *(float*)(dspChain + 0x54) = in_params->compressor.threshold;
-    *(float*)(dspChain + 0x58) = in_params->compressor.ratio;
-    *(float*)(dspChain + 0x5C) = in_params->compressor.attack;
-    *(float*)(dspChain + 0x60) = in_params->compressor.release;
-    *(float*)(dspChain + 0x64) = in_params->compressor.gain;
-
-    *(bool*)(dspChain + 0x70)  = in_params->reverb.enabled;
-    *(float*)(dspChain + 0x74) = in_params->reverb.preDelay;
-    *(float*)(dspChain + 0x78) = in_params->reverb.decay;
-    *(float*)(dspChain + 0x7C) = in_params->reverb.damping;
-    *(float*)(dspChain + 0x80) = in_params->reverb.mix;
-
-    return SV_OK;
+    if (!mixer || !in_params || !sv_is_host_object(mixer, SV_MIXER_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
+    /* Do not write guessed DSP storage on the corrected embedded mixer object. */
+    return SV_ERR_UNSUPPORTED;
 }
 
 /* ============================================================================
@@ -425,7 +375,7 @@ bool sv_is_voice_valid(const char* vdb_uri) {
 }
 
 sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voice) {
-    if (!ref || !out_voice || !is_valid_ptr(ref)) return SV_ERR_NULL_PTR;
+    if (!ref || !out_voice || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     memset(out_voice, 0, sizeof(sv_voice_info_t));
     uintptr_t voiceObj = (uintptr_t)ref + 0xC0;
 
@@ -453,7 +403,7 @@ sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voic
 }
 
 sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in_voice) {
-    if (!ref || !in_voice || !is_valid_ptr(ref)) return SV_ERR_NULL_PTR;
+    if (!ref || !in_voice || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     if (in_voice->vdbUri[0] && !sv_is_voice_valid(in_voice->vdbUri)) {
         return SV_ERR_INVALID_ARG;
     }

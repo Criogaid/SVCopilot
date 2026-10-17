@@ -1,0 +1,379 @@
+{
+  "pid": 6184,
+  "host_path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+  "adapter_sha256": "84660c447b123ac5ebc0ba70da2c7f5bbac0fc2c97fbce6155c757258e50736d",
+  "calls": [
+    {
+      "utc": "2026-10-17T14:17:14.168812+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"bridge.call\", \"params\": {\"method\": \"getProject\", \"args\": []}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"__handle__\":7,\"__type__\":\"Project\"}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.175240+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 2, \"method\": \"bridge.call\", \"params\": {\"method\": \"getNumTracks\", \"args\": [], \"handle\": 7}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.178602+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 3, \"method\": \"bridge.call\", \"params\": {\"method\": \"getTrack\", \"args\": [1], \"handle\": 7}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"__handle__\":8,\"__type__\":\"Track\"}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.181574+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 4, \"method\": \"bridge.call\", \"params\": {\"method\": \"getNumGroups\", \"args\": [], \"handle\": 8}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":1}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.194195+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 5, \"method\": \"bridge.call\", \"params\": {\"method\": \"getGroupReference\", \"args\": [1], \"handle\": 8}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":{\"__handle__\":9,\"__type__\":\"NoteGroupReference\"}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.197417+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 6, \"method\": \"bridge.call\", \"params\": {\"method\": \"getTimeOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":6,\"result\":0}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.199719+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 7, \"method\": \"bridge.call\", \"params\": {\"method\": \"getPitchOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":0}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.202445+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 8, \"method\": \"bridge.call\", \"params\": {\"method\": \"getTimeOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":8,\"result\":0}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.205439+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 9, \"method\": \"session.status\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":9,\"result\":{\"active\":false,\"commits\":24}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.216496+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 10, \"method\": \"session.status\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":10,\"result\":{\"active\":false,\"commits\":24}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.217777+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 11, \"method\": \"sv_set_group_ref_time_offset\", \"params\": {\"trackIndex\": 0, \"refIndex\": 0, \"value\": 4294967297}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":11,\"result\":{\"value\":4294967297}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.222975+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 12, \"method\": \"session.status\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":12,\"result\":{\"active\":false,\"commits\":26}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.234651+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 13, \"method\": \"bridge.call\", \"params\": {\"method\": \"getTimeOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":13,\"result\":4294967297}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.237881+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 14, \"method\": \"sv_undo\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":14,\"result\":{\"status\":\"ok\",\"undone\":true}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.251794+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 15, \"method\": \"bridge.call\", \"params\": {\"method\": \"getTimeOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":15,\"result\":0}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.254164+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 16, \"method\": \"sv_redo\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":16,\"result\":{\"status\":\"ok\",\"redone\":true}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.256513+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 17, \"method\": \"bridge.call\", \"params\": {\"method\": \"getTimeOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":17,\"result\":4294967297}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.271016+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 18, \"method\": \"sv_undo\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":18,\"result\":{\"status\":\"ok\",\"undone\":true}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.275938+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 19, \"method\": \"bridge.call\", \"params\": {\"method\": \"getTimeOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":19,\"result\":0}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.288993+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 20, \"method\": \"bridge.call\", \"params\": {\"method\": \"getTimeOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":20,\"result\":0}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.291000+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 21, \"method\": \"session.status\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":21,\"result\":{\"active\":false,\"commits\":26}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.301475+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 22, \"method\": \"session.status\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":22,\"result\":{\"active\":false,\"commits\":26}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.302764+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 23, \"method\": \"sv_set_group_ref_time_offset\", \"params\": {\"trackIndex\": 0, \"refIndex\": 0, \"value\": -705600000}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":23,\"result\":{\"value\":-705600000}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.307546+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 24, \"method\": \"session.status\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":24,\"result\":{\"active\":false,\"commits\":28}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.308727+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 25, \"method\": \"bridge.call\", \"params\": {\"method\": \"getTimeOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":25,\"result\":-705600000}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.312371+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 26, \"method\": \"sv_undo\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":26,\"result\":{\"status\":\"ok\",\"undone\":true}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.319305+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 27, \"method\": \"bridge.call\", \"params\": {\"method\": \"getTimeOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":27,\"result\":0}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.332877+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 28, \"method\": \"sv_redo\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":28,\"result\":{\"status\":\"ok\",\"redone\":true}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.336963+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 29, \"method\": \"bridge.call\", \"params\": {\"method\": \"getTimeOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":29,\"result\":-705600000}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.341915+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 30, \"method\": \"sv_undo\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":30,\"result\":{\"status\":\"ok\",\"undone\":true}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.349181+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 31, \"method\": \"bridge.call\", \"params\": {\"method\": \"getTimeOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":31,\"result\":0}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.353362+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 32, \"method\": \"bridge.call\", \"params\": {\"method\": \"getPitchOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":32,\"result\":0}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.359327+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 33, \"method\": \"session.status\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":33,\"result\":{\"active\":false,\"commits\":28}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.360809+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 34, \"method\": \"session.status\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":34,\"result\":{\"active\":false,\"commits\":28}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.362183+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 35, \"method\": \"sv_set_group_ref_pitch_offset\", \"params\": {\"trackIndex\": 0, \"refIndex\": 0, \"value\": -12}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":35,\"result\":{\"value\":-12.0}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.376347+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 36, \"method\": \"session.status\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":36,\"result\":{\"active\":false,\"commits\":30}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.378517+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 37, \"method\": \"bridge.call\", \"params\": {\"method\": \"getPitchOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":37,\"result\":-12}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.384937+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 38, \"method\": \"sv_undo\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":38,\"result\":{\"status\":\"ok\",\"undone\":true}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.387742+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 39, \"method\": \"bridge.call\", \"params\": {\"method\": \"getPitchOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":39,\"result\":0}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.400732+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 40, \"method\": \"sv_redo\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":40,\"result\":{\"status\":\"ok\",\"redone\":true}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.404406+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 41, \"method\": \"bridge.call\", \"params\": {\"method\": \"getPitchOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":41,\"result\":-12}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.408673+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 42, \"method\": \"sv_undo\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":42,\"result\":{\"status\":\"ok\",\"undone\":true}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.415629+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 43, \"method\": \"bridge.call\", \"params\": {\"method\": \"getPitchOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":43,\"result\":0}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.419840+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 44, \"method\": \"bridge.call\", \"params\": {\"method\": \"getPitchOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":44,\"result\":0}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.424639+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 45, \"method\": \"session.status\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":45,\"result\":{\"active\":false,\"commits\":30}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.436016+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 46, \"method\": \"session.status\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":46,\"result\":{\"active\":false,\"commits\":30}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.447042+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 47, \"method\": \"sv_set_group_ref_pitch_offset\", \"params\": {\"trackIndex\": 0, \"refIndex\": 0, \"value\": 2.75}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":47,\"result\":{\"value\":2.0}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.461239+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 48, \"method\": \"session.status\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":48,\"result\":{\"active\":false,\"commits\":32}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.463746+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 49, \"method\": \"bridge.call\", \"params\": {\"method\": \"getPitchOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":49,\"result\":2}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.469641+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 50, \"method\": \"sv_undo\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":50,\"result\":{\"status\":\"ok\",\"undone\":true}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.475454+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 51, \"method\": \"bridge.call\", \"params\": {\"method\": \"getPitchOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":51,\"result\":0}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.478992+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 52, \"method\": \"sv_redo\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":52,\"result\":{\"status\":\"ok\",\"redone\":true}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.491269+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 53, \"method\": \"bridge.call\", \"params\": {\"method\": \"getPitchOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":53,\"result\":2}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.497015+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 54, \"method\": \"sv_undo\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":54,\"result\":{\"status\":\"ok\",\"undone\":true}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.503666+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 55, \"method\": \"bridge.call\", \"params\": {\"method\": \"getPitchOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":55,\"result\":0}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.508922+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 56, \"method\": \"sv_set_group_ref_pitch_offset\", \"params\": {\"trackIndex\": 0, \"refIndex\": 0, \"value\": 2147483648}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":56,\"error\":{\"code\":-32602,\"message\":\"params.value must be finite and within the SDK field range\",\"sdkCode\":-5}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.510358+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 57, \"method\": \"sv_set_group_ref_time_offset\", \"params\": {\"trackIndex\": 0, \"refIndex\": 0, \"value\": 0.5}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":57,\"error\":{\"code\":-32602,\"message\":\"params.value must be a signed int64 (blick)\",\"sdkCode\":-5}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.511797+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 58, \"method\": \"sv_set_group_ref_time_offset\", \"params\": {\"trackIndex\": 0, \"refIndex\": 0, \"value\": true}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":58,\"error\":{\"code\":-32602,\"message\":\"params.value must be a signed int64 (blick)\",\"sdkCode\":-5}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.513065+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 59, \"method\": \"sv_set_group_ref_pitch_offset\", \"params\": {\"trackIndex\": 0, \"refIndex\": 0, \"value\": \"12\"}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":59,\"error\":{\"code\":-32602,\"message\":\"params.value must be finite and within the SDK field range\",\"sdkCode\":-5}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.514184+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 60, \"method\": \"bridge.call\", \"params\": {\"method\": \"getTimeOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":60,\"result\":0}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T14:17:14.516494+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 61, \"method\": \"bridge.call\", \"params\": {\"method\": \"getPitchOffset\", \"args\": [], \"handle\": 9}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":61,\"result\":0}",
+      "failure": null
+    }
+  ],
+  "status": "passed",
+  "failure": null,
+  "alive": true,
+  "exit_code": null,
+  "fixture_creation_requested": false,
+  "fixture_cleanup_verified": false
+}

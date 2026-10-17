@@ -7,7 +7,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
-
+#include <windows.h>
 /* ============================================================================
  * Virtual Address Constants (Fixed Base 0x140000000, Non-ASLR)
  * ============================================================================ */
@@ -102,6 +102,25 @@
 #define SV_TD_GROUP_REF                 0x1418AE180ULL
 #define SV_TD_PARENT_OBJECT             0x1418AE1D8ULL
 #define SV_TD_TRACK                     0x1418AF0D8ULL
+#define SV_TD_NOTE                      0x1418B0878ULL
+#define SV_TD_NOTE_GROUP                0x1418AFDF0ULL
+#define SV_TD_MIXER                     0x1418B6660ULL
+/* Minimum readable spans used by the SDK; not allocation-size assertions. */
+#define SV_NOTE_ACCESS_BYTES            0x138
+#define SV_REF_ACCESS_BYTES             0x218
+#define SV_TRACK_ACCESS_BYTES           0x61C
+#define SV_GROUP_ACCESS_BYTES           0x2C4
+#define SV_PROJECT_ACCESS_BYTES         0x180
+#define SV_MIXER_ACCESS_BYTES           0xD0
+#define SV_TRACK_FIELD_MIXER            0x50
+#define SV_TRACK_FIELD_BOUNCED          0x48
+#define SV_MIXER_FIELD_MUTED            0x48
+#define SV_MIXER_FIELD_SOLO             0x49
+#define SV_MIXER_FIELD_GAIN             0x38
+#define SV_MIXER_FIELD_PAN              0x40
+#define SV_NOTE_FIELD_LYRICS            0x48
+#define SV_NOTE_FIELD_PHONEMES          0x50
+#define SV_GROUP_FIELD_UNFINISHED_EDITS  0x2C0
 #define SV_GROUP_FIELD_NOTE_ARRAY       0x88
 #define SV_GROUP_FIELD_NOTE_COUNT       0x94
 #define SV_DOC_FIELD_PROJECT            0x2718
@@ -124,10 +143,36 @@
 #define SV_VA_TRACK_SET_NAME_CORE       0x140C0D960ULL
 #define SV_VA_NG_SET_NAME_CORE          0x140C0E440ULL
 
-/* pointer sanity guard shared by all layers */
+/* Readability is a point-in-time check, not a lifetime/ownership guarantee. */
+static inline bool sv_memory_readable(const void* ptr, size_t bytes) {
+    uintptr_t current = (uintptr_t)ptr;
+    if (!current || !bytes || bytes > UINTPTR_MAX - current) return false;
+    uintptr_t end = current + bytes;
+    while (current < end) {
+        MEMORY_BASIC_INFORMATION region;
+        if (VirtualQuery((const void*)current, &region, sizeof(region)) != sizeof(region) ||
+            region.State != MEM_COMMIT || (region.Protect & (PAGE_GUARD | PAGE_NOACCESS))) return false;
+        DWORD access = region.Protect & 0xff;
+        if (access != PAGE_READONLY && access != PAGE_READWRITE && access != PAGE_WRITECOPY &&
+            access != PAGE_EXECUTE_READ && access != PAGE_EXECUTE_READWRITE && access != PAGE_EXECUTE_WRITECOPY) return false;
+        uintptr_t next = (uintptr_t)region.BaseAddress + region.RegionSize;
+        if (next <= current) return false;
+        current = next;
+    }
+    return true;
+}
+
 static inline bool sv_is_valid_ptr(const void* ptr) {
-    uintptr_t p = (uintptr_t)ptr;
-    return p > 0x10000 && p < 0x7FFFFFFFFFFFULL;
+    return sv_memory_readable(ptr, sizeof(uintptr_t));
+}
+
+static inline bool sv_is_host_object(const void* ptr, size_t bytes) {
+    if (!sv_memory_readable(ptr, bytes)) return false;
+    uintptr_t table = *(const uintptr_t*)ptr;
+    MEMORY_BASIC_INFORMATION region;
+    return table >= SV_HOST_IMAGE_BASE && sv_is_valid_ptr((const void*)table) &&
+        VirtualQuery((const void*)table, &region, sizeof(region)) == sizeof(region) &&
+        region.Type == MEM_IMAGE && (uintptr_t)region.AllocationBase == SV_HOST_IMAGE_BASE;
 }
 
 /* ---- Generic thunk invoker (ledger SS18): host method-closure ABI ----

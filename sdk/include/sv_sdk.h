@@ -231,6 +231,7 @@ sv_error_t  sv_track_set_name(sv_track_t* track, const char* name);
 int         sv_track_get_index(sv_track_t* track);
 int         sv_track_get_num_groups(sv_track_t* track);
 bool        sv_track_is_bounced(sv_track_t* track);
+/** Matches the official setter: observer notification, but no host undo action. */
 sv_error_t  sv_track_set_bounced(sv_track_t* track, bool bounced);
 bool        sv_track_is_muted(sv_track_t* track);
 sv_error_t  sv_track_set_muted(sv_track_t* track, bool muted);
@@ -274,9 +275,11 @@ sv_group_ref_t* sv_editor_get_current_group(sv_editor_t* editor);
 
 /* --- TrackMixer & DSP Control --- */
 double      sv_mixer_get_gain_db(sv_mixer_t* mixer);
+/** Accepts finite decibels in [-24, 24]; rejects rather than clamps. */
 sv_error_t  sv_mixer_set_gain_db(sv_mixer_t* mixer, double gain_db);
 double      sv_mixer_get_pan(sv_mixer_t* mixer);
 sv_error_t  sv_mixer_set_pan(sv_mixer_t* mixer, double pan);
+/** Live FX structured-value ABI is not bound: returns SV_ERR_UNSUPPORTED. */
 sv_error_t  sv_mixer_get_fx_params(sv_mixer_t* mixer, sv_fx_params_t* out_params);
 sv_error_t  sv_mixer_set_fx_params(sv_mixer_t* mixer, const sv_fx_params_t* in_params);
 void        sv_fx_params_init_defaults(sv_fx_params_t* params);

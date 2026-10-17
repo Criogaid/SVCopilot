@@ -7,7 +7,7 @@ echo ============================================================
 if not exist lib mkdir lib
 
 echo [1/6] Compiling libsv_live.a (Host In-Process Native Engine)...
-g++ -c -std=c++17 -fno-exceptions -fno-rtti -O2 -Wall -Wextra -I include -I src src/sv_ref_offsets.cpp -o lib/sv_ref_offsets.o
+g++ -c -std=c++20 -fno-exceptions -fno-rtti -O2 -Wall -Wextra -I include -I src src/sv_ref_offsets.cpp -o lib/sv_ref_offsets.o
 if %ERRORLEVEL% NEQ 0 ( echo Failed to compile sv_ref_offsets.cpp & exit /b 1 )
 gcc -c -O2 -Wall -Wextra -I include -I src src/sv_access.c -o lib/sv_access.o
 if %ERRORLEVEL% NEQ 0 ( echo Failed to compile sv_access.c & exit /b 1 )

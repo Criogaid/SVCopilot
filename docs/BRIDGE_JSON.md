@@ -133,3 +133,25 @@ the [C++ host module](../sdk/src/sv_ref_offsets.cpp) owns native orchestration.
 The public C signatures remain unchanged. Run the offline regression runner and
 `python -X utf8 sdk/tests/test_sdk_offsets_live.py --pid <exact-host-pid>` for
 official readback, undo/redo/undo and final value restoration. Undo history remains.
+
+## SDK scalar RPCs
+
+The same strict JSON adapter also accepts:
+
+| Method | Required params besides `value` | Value |
+|---|---|---|
+| `sv_set_track_muted`, `sv_set_track_solo`, `sv_set_track_bounced` | `trackIndex` | JSON boolean |
+| `sv_set_mixer_gain` | `trackIndex` | finite decibels in [-24,24] |
+| `sv_set_mixer_pan` | `trackIndex` | finite number in [-1,1] |
+| `sv_set_note_lyrics`, `sv_set_note_phonemes` | `trackIndex`, `refIndex`, `noteIndex` | UTF-8 string without NUL |
+
+Indices and result/error envelopes follow the reference-offset contract above.
+Text readback is copied while still on the GUI thread. The bounced flag follows
+the official non-undoable setter; other listed scalars passed host undo/redo.
+Run `python -X utf8 sdk/tests/test_sdk_scalars_live.py --pid <exact-host-pid>`.
+It requires an empty single-track fixture, restores values, removes its note,
+and checks session commits, official readback and ten-second survival.
+
+Legacy `sv_set_mixer_params` no longer writes FX defaults for gain/pan-only calls.
+Explicit `reverbMix` requests fail with -32001 until the live structured FX ABI
+is bound; unknown DSP offsets are not accessed.

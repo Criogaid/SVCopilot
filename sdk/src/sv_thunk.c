@@ -51,7 +51,7 @@ bool sv_thunk_bool_value(const SvThunkVar* r) {
 }
 
 SvThunkKind sv_thunk_result_kind(const SvThunkVar* r) {
-    if (!r || !sv_is_valid_ptr((void*)r->tag)) return SV_THUNK_UNKNOWN;
+    if (!r) return SV_THUNK_UNKNOWN;
     if (r->tag == SV_THUNK_TAG_BOOL)   return SV_THUNK_BOOL;
     if (r->tag == SV_THUNK_TAG_NUMBER) return SV_THUNK_NUMBER;
     if (r->tag == SV_THUNK_TAG_INT64)  return SV_THUNK_NUMBER;   /* int64 reads the same 8 bytes */
@@ -86,7 +86,7 @@ typedef void* (*sv_thunk_cast_fn)(void*, int, void*, void*, int);
 /* returns the __ptr__ raw pointer if the wrapper survives the same cast
  * chain thunks use; NULL otherwise. Never raises. */
 void* sv_thunk_probe_wrapper(void* wrapper) {
-    if (!wrapper || !sv_is_valid_ptr(wrapper)) return NULL;
+    if (!wrapper || !sv_memory_readable(wrapper, 32)) return NULL;
     if (*(uintptr_t*)wrapper != SV_VA_WRAPPER_VT) return NULL;
     sv_thunk_cast_fn cast = (sv_thunk_cast_fn)SV_VA_RTTC_CAST;
     void* base = cast(wrapper, 0, (void*)SV_TD_JEFUHNTJ, (void*)SV_TD_MIDUYS, 0);
@@ -105,10 +105,10 @@ sv_error_t sv_thunk_invoke(const void* method_table,
     if (!g_sessionEnv || !is_valid_ptr(g_sessionEnv)) return SV_ERR_NOT_INITIALIZED;
     if (*(uintptr_t*)g_sessionEnv != 0x1415974a0ULL)  return SV_ERR_INTERNAL;
     uintptr_t tbl = (uintptr_t)method_table;
-    if (tbl < 0x141400000ULL || tbl >= 0x141920000ULL) return SV_ERR_INVALID_ARG;
+    if (tbl < 0x141400000ULL || tbl >= 0x141920000ULL || !sv_memory_readable(method_table, 24)) return SV_ERR_INVALID_ARG;
     if (!sv_thunk_host_code_ptr(*(uintptr_t*)(tbl + 16))) return SV_ERR_INVALID_ARG;
     if (argc < 0 || argc > SV_THUNK_MAX_ARGS || (argc && !args)) return SV_ERR_INVALID_ARG;
-    if (!self || !sv_is_valid_ptr((void*)self->tag) || !out_result) return SV_ERR_INVALID_ARG;
+    if (sv_thunk_result_kind(self) == SV_THUNK_UNKNOWN || !out_result) return SV_ERR_INVALID_ARG;
 
     /* invoke.chain bypasses bridge's UTF-8 validation. Validate all strings
      * before allocating any native references or entering a host method. */
@@ -148,7 +148,7 @@ sv_error_t sv_thunk_invoke(const void* method_table,
         if (native_args[i].tag == SV_THUNK_TAG_STRING)
             ((void(*)(uintptr_t*))SV_VA_JUCE_STRING_RELEASE)(&native_args[i].value);
     }
-    return sv_is_valid_ptr((void*)out_result->tag) ? SV_OK : SV_ERR_INTERNAL;
+    return sv_thunk_result_kind(out_result) != SV_THUNK_UNKNOWN ? SV_OK : SV_ERR_INTERNAL;
 }
 /* ---- synthetic binding wrapper (no wrap factory; ledger 18.6) ----
  * The host wrap factory (env vt[1]) registers its product in the env's
@@ -205,7 +205,7 @@ sv_error_t sv_thunk_wrap_object(SvThunkVar* out_var, void* raw) {
     static uintptr_t cell;          /* raw holder: handle.cell -> {raw} */
     static uint64_t token[2] = {0, 1};  /* weak-alive flag: *(token+8) != 0 */
     static uintptr_t s_ptrId = 0;
-    if (!raw || !sv_is_valid_ptr(raw) || !out_var) return SV_ERR_INVALID_ARG;
+    if (!raw || !sv_is_host_object(raw, sizeof(uintptr_t)) || !out_var) return SV_ERR_INVALID_ARG;
     /* build the full shell first so cast1 can yield the binding base */
     handle.vt = 0x141597128ULL;
     handle.f8 = 0; handle.pad8 = 0;
