@@ -869,3 +869,31 @@ narrow-byte constructor usage remain assigned to Tasks 24/26.
   `b8b7cdad82b8d945b5b9e05133581e8f18d06b3c435ac0cab71974d4de7b6f1e`.
   All86 required C exports /140 total and13 system imports verified; no C++ DLL
   dependency. The old seven-gate voice suite was not run or claimed as parity.
+
+## 18.23 Task32 closure: C0000374 evidence status
+
+Established facts (no speculation):
+
+- Historical PID31304 (wrong String-argument-ownership build) failed request-27
+  getLyrics and the exact process handle returned exit code `0xC0000374`
+  (STATUS_HEAP_CORRUPTION). Recorded in `bridge-live-31304-*`.
+- The ownership correction was proven by an isolated native regression (16
+  failures before, zero after; §18.17) plus a same-sequence live before/after;
+  corrected builds have since survived every bounded suite (§§18.21–18.22 and
+  later runs) with empty VEH deltas.
+- Startup `0xE06D7363` unwinds captured non-attaching were verified benign
+  (§18.18) and are not the fatal stack.
+- A validated C0000374 unwind has **not** been obtained, and under the standing
+  constraints it cannot be: debugger attach terminates this host before any
+  business RPC (PID68184, §18.16); app-local WER produced no host dump while
+  capturing a disposable target correctly; blind baseline replay is prohibited
+  and the causative binary no longer exists in the tree; recovery files were
+  never modified.
+
+External action required (any one suffices to close the gap if the exit ever
+recurs): (a) user-authorized permanent `LocalDumps` registration for
+`synthv-studio.exe` (the previous experiment enabled it only transiently for a
+disposable target), or (b) explicit user authorization to attach a debugger to a
+disposable host instance at the moment of a live failure. Until then, the fixed
+ownership cause plus before/after regression remains the best supported
+attribution; no further blind replay attempts will be made.
