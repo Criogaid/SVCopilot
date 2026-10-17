@@ -4,9 +4,10 @@
 通过 capstone 反汇编与控制流分析，逆向确认了以下核心函数与数据结构的确定性语义：
 
 1. helper_view (0x140805450):
-   - 语义: juce::String / SV UTF-8 字符串构造器。
-   - 输入: rdx = const char* (UTF-8 字面量), rcx = 出参指针。
-   - 行为: 解码 UTF-8 计算所需长度，call 0x1409e5c38 分配堆空间，转存字符，返回引用。
+   - Semantics: juce::String constructor from narrow bytes (ASCII method literals).
+   - Input: rdx = const char*, rcx = output String pointer.
+   - Converts each non-ASCII byte to UTF-8; it does NOT decode UTF-8 input.
+   - Byte-preserving UTF-8 construction is at 0x1408059a0; see ledger section 18.17.
 
 2. helper_objfactory (0x140eee270):
    - 语义: IdentifierPool::intern (原子字符串符号池注册/查找)。
@@ -48,8 +49,8 @@ ARCHITECTURE = {
     "helper_string_ctor": {
         "va": "0x140805450",
         "insn_count": 107,
-        "role": "juce::String / SV house String constructor from const char*",
-        "signature": "void String_ctor(String* out, const char* utf8_literal)",
+        "role": "juce::String constructor from narrow bytes, not UTF-8",
+        "signature": "void String_ctor(String* out, const char* narrow_literal)",
         "allocator_va": "0x1409e5c38",
         "verified": True,
     },

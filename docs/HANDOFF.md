@@ -99,7 +99,7 @@
   11. `SV:pitch2Freq(pitch)`：C 入口 `0x140b892d0`。SSE 浮点指令计算 $440.0 \times 2^{(pitch - 69.0) / 12.0}$。
   12. `SV:scaleTypes()` / `scaleNotes()`：C 入口 `0x140bc3910` / `0x140bc3610`。遍历内部向量返回可用调式与音名数组。
   13. `SV:create(name, ...)`：C 入口 `0x140bca680`。直接对接 `ObjectFactory` 支持 `VoiceInfo`, `Group`, `WidgetValue` 等 13 个类构造。
-  - `0x140805450` = `juce::String / SV UTF-8 字符串构造器`（处理 UTF-8 变长解码并分配内部堆缓冲）
+  - `0x140805450` constructs a String from narrow bytes, not UTF-8. Use `0x1408059A0` for byte-preserving UTF-8 input and `0x140709960` to release its reference (artifact ledger §18.17).
   - `0x140eee270` = `IdentifierPool::intern`（已排序符号池的二分查找 + 线程安全引用计数与插入）
   - `0x140f43900` = `ClassRegistry::registerMethod`（调用 0x140f2dc40 push 到 vector 并通过虚表槽 3 完成派发）
   - `0x140f2dc40` = 绑定条目 vector::push_back（固定 24 字节条目：`{Identifier*, ClosureVtable*, ClosurePayload*}`）

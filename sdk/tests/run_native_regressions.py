@@ -18,6 +18,15 @@ def main():
         ], cwd=ROOT, check=True)
         subprocess.run([str(executable)], cwd=directory, check=True, timeout=30)
 
+        strings = Path(directory) / "test_thunk_strings.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-Wl,--disable-dynamicbase,--image-base,0x140000000",
+            "-I", "sdk/include", "-I", "sdk/src", "sdk/tests/test_thunk_strings.c",
+            "-o", str(strings),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(strings)], cwd=directory, check=True, timeout=30)
+
         # Compile the actual handler in isolation, without DllMain or host I/O.
         source = (ROOT / "adapter/src/main.c").read_text(encoding="utf-8")
         start = source.index("static LONG WINAPI SvCrashVeh(")

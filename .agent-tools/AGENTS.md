@@ -10,5 +10,9 @@
 | `probe_live_structure.py` | 经 session.eval 探测宿主结构（**毒路径，勿用**，已被 diag.chain 取代） | Lua 片段 | Python, RPC | 可能杀宿主 |
 | `check_adapter_log.ps1` | 查看 adapter.log 尾部 | 无 | PowerShell | 无 |
 | `query_crash.ps1` | 读 crash.log（VEH 崩溃捕获） | 无 | PowerShell | 无 |
+| `native_exception/capture_exception.c` | External WinAPI debugger experiment; **do not attach to Synthesizer V** (PID 68184 exited during attach). | Exact PID, output prefix, timeout seconds | MinGW GCC, DbgHelp; build with `gcc -std=c11 -O2 -Wall -Wextra -Werror .agent-tools/native_exception/capture_exception.c -o .agent-tools/native_exception/capture_exception.exe -ldbghelp` | Attaches a debugger, pauses the target, writes full dumps; can perturb/terminate the target |
+| `native_exception/test_capture_exception.py` | Isolated debugger regression: `python -X utf8 -m unittest discover -s .agent-tools/native_exception -p test_capture_exception.py` | None | Python, GCC, sibling `exception_target.c` | Builds/runs disposable test processes, deletes temporary dumps |
+| `wer_scope.ps1` | Temporary app-local WER setup/cleanup: `gsudo --direct pwsh.exe -NoProfile -File .agent-tools/wer_scope.ps1 -Action Enable/Disable -Application synthv-studio.exe` | Action and application (`exception_target.exe` also allowed) | Elevated PowerShell 7; gsudo available locally | Creates/removes only its application key under HKLM LocalDumps, refuses existing/foreign settings; writes no global WER configuration |
+| `probe_wer.py` | WER self-check: `python -X utf8 .agent-tools/probe_wer.py` | First enable WER for `exception_target.exe`; compile sibling native target to `.agent-tools/native_exception/exception_target.exe` | Python, Windows WER | Raises synthetic exceptions only in its child, saves dump and JSON under `captures/wer-string-ownership`; disable WER afterwards |
 
 一次性补丁脚本（instrument/add_diag_chain）保留作改动记录，勿重复运行（会重复注入）。

@@ -458,3 +458,24 @@ adapter/dwmapi.dll（含 sv_get_notes RPC、音符直访 SDK、修正偏移）�
 ### 4. 待办（下一步）
 - SVCopilot 79 依赖 ↔ SDK 111 导出对账，管道桥 → 原生 RPC 逐步替换
 - session.eval 毒路径修复或删除；音频 IO 回调槽位闭环（台账 §11.2）
+
+## 2026-10-17 — Native String ownership and controlled bridge replay
+
+- Corrected a verified ABI defect: borrowed C buffers were presented as native
+  Strings. The native retain operation modifies chars-16 and keeps the pointer,
+  so later requests could alter retained lyrics and corrupt adjacent storage.
+- The shared invoker now constructs native UTF-8 Strings and releases temporary
+  references. Production-invoker regression: 16 failures before, zero after.
+- Historical notes above calling 0x140805450 a UTF-8 constructor are superseded:
+  it converts narrow bytes. UTF-8 copy is 0x1408059A0; release is 0x140709960.
+  Four String helper names were corrected and saved in the authoritative IDA DB.
+- Old DLL/PID 31304 reproduced request-27 failure with process-handle exit code
+  C0000374. Corrected DLL/PID 12772 passed all 36 live calls, original-note
+  preservation, fixture removal and the 10-second alive check.
+- Capture attempts are bounded evidence, not causal attribution: debugger attach
+  exited PID 68184 with DEADC0DE before business calls; WER captured the synthetic
+  target but not the host. User-authorized gsudo configured and then removed both
+  app-local WER keys. No global WER setting or recovery file was changed.
+- SDK mock groups 1–12, JSON/VEH/string regressions, harness tests and adapter
+  build pass; existing warnings remain. Tasks 23/32 remain open for the missing
+  validated host exception unwind. See artifact ledger §§18.16–18.17.

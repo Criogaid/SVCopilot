@@ -49,6 +49,25 @@ Useful exception classes include `0xC0000005` (access violation) and
 `0xE06D7363` (MSVC C++ throw). The latter can be benign first-chance activity.
 VEH may not observe every fail-fast path; absence of a record proves nothing.
 
+## Capture routes verified in this workspace
+
+- Do not attach a debugger to the host as a routine replay step. In the controlled
+  PID 68184 attempt, DebugActiveProcess was followed by exit 0xDEADC0DE before the
+  attach breakpoint and before any business RPC. Isolated debugger tests passed;
+  that does not establish compatibility with this host.
+- User-authorized `gsudo --direct pwsh.exe` can configure app-local WER when the
+  agent's normal process lacks HKLM access. The local `wer_scope.ps1` helper
+  refuses existing settings, creates only a named application's LocalDumps key,
+  checks readback, and removes only its own matching settings after the experiment.
+- WER captured a full dump for the disposable exception target after removing
+  SEM_NOGPFAULTERRORBOX. It did not capture the real PID 31304 failure. Do not
+  infer the host uses that flag; its missing dump remains unexplained.
+- Keep synthetic/native-host evidence separate. The isolated string-ownership
+  regression plus a same-sequence live before/after comparison proves the fixed
+  argument-boundary behavior, not a validated exception unwind or all past causes.
+- Evidence and tool invocations: artifact ledger §§18.16–18.17 and the local
+  `.agent-tools/AGENTS.md` index. Never modify recovery files to simplify a replay.
+
 ## Validate a call chain before naming a cause
 
 Acquire a native dump or use an exception CONTEXT with the platform unwind

@@ -34,6 +34,9 @@ bool sv_thunk_bool_value(const SvThunkVar* r);
 SvThunkKind sv_thunk_result_kind(const SvThunkVar* r);
 int32_t sv_thunk_number_value(const SvThunkVar* r);
 void* sv_thunk_env_sv_wrapper(void);
+/* Main-thread boundary: STRING args borrow NUL-terminated UTF-8 C strings,
+ * which are copied into native reference-counted Strings for this call.
+ * Results retain the host's native representation and ownership. */
 sv_error_t sv_thunk_invoke(const void* method_table, const SvThunkVar* self,
                            const SvThunkVar* args, int argc, SvThunkVar* out_result);
 sv_error_t sv_thunk_wrap_object(SvThunkVar* out_var, void* raw);

@@ -43,7 +43,9 @@ Every Lua/script-exposed method is registered via a 24-byte struct:
 - `slot 2 (+0x10)`: **Invoker thunk** (e.g. `0x140bbc310` for `Note.setPitch`)
 
 ### 3. Core Engine Helper VAs
-- `0x140805450`: `juce::String` constructor from UTF-8 (`void ctor(void* str, const char* utf8)`)
+- `0x140805450`: `juce::String` constructor from narrow bytes (safe for ASCII method names, not UTF-8 input).
+- `0x1408059A0`: byte-preserving UTF-8 String constructor; `0x140709960`: String reference release. See artifact ledger §18.17.
+- Native STRING vars require a host-allocated reference-counted buffer, not a borrowed C string. `sv_thunk_invoke` owns argument conversion on the main thread.
 - `0x140eee270`: `IdentifierPool::intern` (binary search symbol table with atomic refcount)
 - `0x140bcb9e0`: Common arity validator (`format: "_ argument(s) expected, got _."`)
 - `0x140a0b4f0`: Universal `unwrap(wrapper, 0, typekeyA, typekeyB)`

@@ -256,7 +256,7 @@ static void invoke_chain_main_cb(void* param) {
                 if (argc >= 4 || sv_thunk_wrap_object(&args[argc], (void*)raw) != SV_OK) argErr = true;
                 else argc++;
             } else if (!strncmp(argsPart, "s=", 2)) {
-                /* string arg: value = CharPointer (same layout as results) */
+                /* Borrowed UTF-8; the shared invoker constructs native String storage. */
                 if (argc < 4) {
                     args[argc].tag = SV_THUNK_TAG_STRING;
                     args[argc].value = (uintptr_t)(argsPart + 2);

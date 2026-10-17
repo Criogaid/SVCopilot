@@ -46,7 +46,7 @@ Synthesizer V Studio 2 内置了 154 对标准 `luaL_Reg` 注册表（Lua 5.4 st
 
 ### 2. 核心辅助函数与注册原语真实语义确证
 1. **`0x140805450` (`helper_view`) — 字符串构造器** (107 指令):
-   * 真实身份: `juce::String::String(const char* utf8)`。入参 `rdx` 为 UTF-8 字符串常量，解码变长字符，`call 0x1409e5c38` 堆分配内部缓冲区，返回对象指针。
+   * `juce::String::String(const char* narrow)`: converts individual bytes to UTF-8 and allocates a reference-counted buffer. It does not decode UTF-8 input. The byte-preserving UTF-8 constructor is `0x1408059A0`; see `ARTIFACT_VERIFICATION.md` §18.17.
 2. **`0x140eee270` (`helper_objfactory`) — 符号池原子化** (97 指令):
    * 真实身份: `IdentifierPool::intern`。入参 `rdx` 为已排序符号数组，采用**二分查找**（`sar eax, 1`）比对字符串（`call 0x1407e7090`）。命中则 `lock inc` 引用计数返回；未命中则 `call 0x1408059a0` 构造新 Identifier 并有序插入（`call 0x140735a30`）。
 3. **`0x140f43900` (`register_primitive`) — 类注册原语** (37 指令):

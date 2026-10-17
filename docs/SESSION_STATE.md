@@ -1,4 +1,4 @@
-# Session state — review corrections and JSON hardening
+# Session state — native string ownership correction
 
 > 压缩/续接用。唯一权威是仓库文件，不是对话记忆。新会话先读：`docs/ARTIFACT_VERIFICATION.md`（校验台账）→ `docs/WORKLOG.md` 尾部 → 本文件。
 
@@ -14,29 +14,39 @@
 - Task 35 VEH concurrency fix (`6291178`) is verified offline: local buffers, shared append,
   full-write checks and retryable failure latches. Initial tests failed 13
   assertions; corrected tests pass, including null/guarded stack addresses.
-- Task 23 live verification was attempted. Quotes/backslashes, Chinese, emoji
-  and control strings round-tripped; the complete suite still failed.
-- Native boolean result tag coverage was fixed after `isMain` exposed the gap.
-  Static evidence and low-byte regression are in artifact ledger §18.15.
-- Latest deployed DLL SHA256:
-  `df3cbbe548ed2d736ba70f7bdda9e649ac1d3511476e62c5e54bc5add20c06ad`.
-- PID 81964 failed at request 27 `getLyrics` following a successful emoji setter.
-  Trace: `captures/bridge-live-81964-20261017T062339396760Z.json`.
-  VEH delta: same basename `.veh.log`, `C0000374` at `7ffa4ad52165`.
-  Immediate report said alive=true; later exact-PID tasklist found no process.
-  Exit code was not retained. The runner now waits on the process handle after
-  failures; only its offline mocked-WinAPI regression has been run since.
-- No host restart after the heap-corruption failure. One test-created note was
-  not cleaned up before termination; recovery files were not edited.
-- Task 32 remains open: next obtain native first-failure dump/unwind evidence,
-  rather than repeating an uninstrumented restart or attributing the fault to
-  the last RPC, autosave or recovery data. No current-PID dump was found in the
-  default CrashDumps directory; debugger executables were not found on PATH.
-- Tasks 24–31 remain pending. Task 26 also tracks SDK add_notes reporting success
-  with requested lyrics but yielding empty lyrics; the fixture now explicitly
-  uses and verifies the bridge setter instead of trusting SDK setup status.
-- Historical `verify_parity.py` results do not cover `bridge.*` and cannot
-  establish acceptance of the JSON fixes or present host stability.
+- Task 32 identified a concrete native string ownership defect. bridge and
+  invoke.chain passed borrowed UTF-8 buffers as native Strings; the host retained
+  those pointers and modified reference-count storage at chars-16.
+- Shared `sv_thunk_invoke` now validates UTF-8, constructs real native Strings
+  on the main thread and releases temporary references. The new production-
+  invoker regression failed 16 assertions before the fix and passes afterwards.
+- Correct UTF-8 ctor: 0x1408059A0; release: 0x140709960. The old 0x140805450
+  label was wrong: that routine converts narrow bytes, not UTF-8 input.
+- Latest deployed/local DLL SHA256:
+  `5de9fb022acafafd6a1b1a18663f650c029d7d03ebd1efdc4f5b86ea875f64a5`.
+- Controlled baseline PID 31304 (old DLL) reproduced request-27 getLyrics reset
+  and C0000374. The retained process handle now confirms exit code 3221226356.
+  Trace: `captures/bridge-live-31304-20261017T070546154091Z.json`.
+- Corrected PID 12772 passed the entire 36-call suite; original lyrics remained
+  unchanged, the newly created fixture was removed, and the host survived the
+  10-second observation. Trace: `captures/bridge-live-12772-20261017T070837362441Z.json`.
+- Capture limits: external debugger attach made PID 68184 exit 0xDEADC0DE before
+  any business RPC. Do not repeat this route. User-authorized gsudo enabled
+  temporary app-local WER. WER full dumps worked for a synthetic fixture but
+  no host dump appeared. Both temporary registry keys were removed and absence
+  verified; global WER settings and recovery files were untouched.
+- Tasks 23/32 remain open: the specific ownership correction and full JSON live
+  replay are verified, but no validated host exception unwind exists and not
+  every historical exit is explained. See ledger §§18.16–18.17.
+- Native boolean low-byte coverage and JSON hardening remain in place. SDK mock
+  groups 1–12, native JSON/VEH/string regressions, three harness tests and adapter
+  build pass. This is not a zero-warning build.
+- Tasks 24–31 remain pending. Task 26 still includes wrong-offset SDK lyrics
+  setup and the remaining narrow-byte constructor usage; do not confuse those
+  setters with the corrected generic thunk boundary.
+- Older failed-run fixtures were not cleaned from recovery. Current successful
+  fixture cleanup does not retroactively clear them.
+- Historical `verify_parity.py` results do not cover `bridge.*`.
 
 ## Historical snapshot (not current acceptance evidence)
 

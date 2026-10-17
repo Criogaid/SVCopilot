@@ -49,7 +49,7 @@
                                                               │  cvtsd2ss xmm0, xmm0 转单精度写入 DSP
                                                               │
                                                               └─ String (UTF-8)
-                                                                 call 0x140805450 (juce::String 堆分配)
+                                                                 UTF-8 copy: 0x1408059A0 (not the narrow-byte helper 0x140805450)
 ```
 
 ---

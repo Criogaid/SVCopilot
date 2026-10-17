@@ -96,8 +96,8 @@ void* sv_thunk_probe_wrapper(void* wrapper) {
     return ((unwrap_fn)0x140BC2FA0ULL)(base, NULL);
 }
 
-/* Invoke one method closure. Must run on the host main thread (the same rule
- * as every other host mutation in this SDK). */
+/* Arguments tagged STRING borrow validated UTF-8 C strings; native storage is
+ * owned here for the duration of the call. Run only on the host main thread. */
 sv_error_t sv_thunk_invoke(const void* method_table,
                            const SvThunkVar* self,
                            const SvThunkVar* args, int argc,
@@ -107,8 +107,24 @@ sv_error_t sv_thunk_invoke(const void* method_table,
     uintptr_t tbl = (uintptr_t)method_table;
     if (tbl < 0x141400000ULL || tbl >= 0x141920000ULL) return SV_ERR_INVALID_ARG;
     if (!sv_thunk_host_code_ptr(*(uintptr_t*)(tbl + 16))) return SV_ERR_INVALID_ARG;
-    if (argc < 0 || argc > SV_THUNK_MAX_ARGS) return SV_ERR_INVALID_ARG;
+    if (argc < 0 || argc > SV_THUNK_MAX_ARGS || (argc && !args)) return SV_ERR_INVALID_ARG;
     if (!self || !sv_is_valid_ptr((void*)self->tag) || !out_result) return SV_ERR_INVALID_ARG;
+
+    /* invoke.chain bypasses bridge's UTF-8 validation. Validate all strings
+     * before allocating any native references or entering a host method. */
+    for (int i = 0; i < argc; i++) {
+        if (args[i].tag == SV_THUNK_TAG_STRING &&
+            (!args[i].value || !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
+                (const char*)args[i].value, -1, NULL, 0))) return SV_ERR_INVALID_ARG;
+    }
+    SvThunkVar native_args[SV_THUNK_MAX_ARGS];
+    for (int i = 0; i < argc; i++) {
+        native_args[i] = args[i];
+        if (args[i].tag == SV_THUNK_TAG_STRING) {
+            ((void(*)(uintptr_t*, const char*))SV_VA_JUCE_STRING_FROM_UTF8)(
+                &native_args[i].value, (const char*)args[i].value);
+        }
+    }
 
     struct {
         uintptr_t self_p;   /* +0x00: pointer to the self var */
@@ -117,7 +133,7 @@ sv_error_t sv_thunk_invoke(const void* method_table,
         int32_t   pad;
     } ctx;
     ctx.self_p = (uintptr_t)self;
-    ctx.args_p = (uintptr_t)args;   /* array base; unread when argc == 0 */
+    ctx.args_p = (uintptr_t)native_args;   /* unread when argc == 0 */
     ctx.argc = argc;
     ctx.pad = 0;
 
@@ -128,6 +144,10 @@ sv_error_t sv_thunk_invoke(const void* method_table,
     typedef void* (*sv_thunk_invoke_fn)(void*, SvThunkVar*, void*);
     sv_thunk_invoke_fn fn = (sv_thunk_invoke_fn)*(uintptr_t*)(tbl + 16);  /* slot 2 */
     fn(&closure, out_result, &ctx);
+    for (int i = 0; i < argc; i++) {
+        if (native_args[i].tag == SV_THUNK_TAG_STRING)
+            ((void(*)(uintptr_t*))SV_VA_JUCE_STRING_RELEASE)(&native_args[i].value);
+    }
     return sv_is_valid_ptr((void*)out_result->tag) ? SV_OK : SV_ERR_INTERNAL;
 }
 /* ---- synthetic binding wrapper (no wrap factory; ledger 18.6) ----

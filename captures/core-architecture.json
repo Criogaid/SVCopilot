@@ -2,8 +2,8 @@
   "helper_string_ctor": {
     "va": "0x140805450",
     "insn_count": 107,
-    "role": "juce::String / SV house String constructor from const char*",
-    "signature": "void String_ctor(String* out, const char* utf8_literal)",
+    "role": "juce::String constructor from narrow bytes, not UTF-8",
+    "signature": "void String_ctor(String* out, const char* narrow_literal)",
     "allocator_va": "0x1409e5c38",
     "verified": true
   },

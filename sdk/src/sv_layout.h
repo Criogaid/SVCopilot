@@ -108,7 +108,9 @@
 #define SV_VA_UNDO_MANAGER_REDO         0x140f4a4b0ULL
 #define SV_PROJECT_FIELD_UNDO_MANAGER   0x38
 #define SV_VA_MAIN_EDITOR_SET_TG        0x140aa2170ULL
-#define SV_VA_JUCE_STRING_CTOR          0x140805450ULL
+#define SV_VA_JUCE_STRING_CTOR          0x140805450ULL /* narrow-byte constructor, not UTF-8 */
+#define SV_VA_JUCE_STRING_FROM_UTF8     0x1408059A0ULL
+#define SV_VA_JUCE_STRING_RELEASE       0x140709960ULL
 
 /* pointer sanity guard shared by all layers */
 static inline bool sv_is_valid_ptr(const void* ptr) {

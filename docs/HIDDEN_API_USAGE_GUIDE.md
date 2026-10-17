@@ -28,7 +28,7 @@
    - 然后通过哈希/红黑树在 Lua Table 中查找对应字段；未提供的字段使用 C++ 内置缺省值。
 4. **基本类型转换 (Number / String / Boolean)**：
    - **Number**：从 Lua 栈读取 `double`（`xmm0`），经 `cvtsd2ss` 指令转换为 32 位单精度 `float` 或保留为 `double`。
-   - **String**：从 Lua 提取 UTF-8 C 字符串指针后，调用 `0x140805450`（`juce::String` 构造器）分配内部堆缓冲。
+   - **String**: native arguments require reference-counted String storage. `0x1408059A0` copies validated UTF-8; `0x140805450` converts narrow bytes and must not be used as a UTF-8 decoder. See artifact ledger §18.17.
    - **Boolean**：读取整型并检查低字节 `al`（0 为 false，非 0 为 true）。
 
 ---

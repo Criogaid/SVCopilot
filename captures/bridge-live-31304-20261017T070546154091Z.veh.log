@@ -1,0 +1,10 @@
+=== VEH observed code=0xc0000374 rip=0x00007ffa4ad52165 pid=0x00007a48 tid=0x000146ac utc_filetime=0x01dd5e05eeadd270
+  stack_candidate=0x0000000140a3959c
+  stack_candidate=0x00000001408a1587
+  stack_candidate=0x0000000140826e98
+  stack_candidate=0x0000000140820144
+  stack_candidate=0x000000014077f045
+  stack_candidate=0x0000000140d9d413
+  stack_candidate=0x0000000140d9e615
+  stack_candidate=0x0000000140d23b4a
+=== end VEH ===

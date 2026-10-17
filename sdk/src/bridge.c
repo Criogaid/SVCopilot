@@ -8,7 +8,7 @@
  *
  * Mapping rules:
  *  - args numbers -> int32 var when representable, otherwise double var
- *  - args strings -> string var backed by validated UTF-8 argument storage
+ *  - args strings -> borrowed UTF-8; sv_thunk_invoke owns native String copies
  *  - returned object vars -> {__handle__: id, __type__: class} records
  *  - number/int64/double/string/array results -> plain JSON values
  */

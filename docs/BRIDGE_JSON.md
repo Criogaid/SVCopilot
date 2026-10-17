@@ -28,6 +28,11 @@ Arguments accept strings, finite numbers, booleans and objects containing a live
 member lookup stays within that object. An object without a handle is rejected,
 not skipped. JSON array arguments and null arguments remain unsupported.
 
+At the internal invocation boundary, STRING arguments borrow validated UTF-8
+text. `sv_thunk_invoke` constructs and releases native reference-counted Strings
+on the GUI thread; borrowed buffers must never be passed directly to a native
+method. Native results retain their existing representation/ownership policy.
+
 Errors:
 
 - `-32700`: malformed JSON.
@@ -72,14 +77,19 @@ count. Undo history remains. Failures stop further mutations and explicitly
 report whether fixture creation/cleanup was requested/verified. A fixture may
 remain after failure; do not silently delete or replace recovery files.
 
-Task 23 is **not accepted** yet: real quotes/backslashes, Chinese, surrogate-pair
-emoji and control characters round-tripped, but a later run on PID 81964 lost
-the connection at `getLyrics` after a successful emoji setter. The VEH delta
-reported heap corruption (`C0000374`), and the PID subsequently disappeared.
-See artifact ledger §18.15. The initial report's immediate alive=true check
-preceded termination; the runner now retains the process handle for a bounded
-post-failure observation, verified with mocked WinAPI in
-`test_bridge_live_harness.py`. No subsequent live rerun is claimed.
+The complete suite now passes on corrected PID 12772 (36 calls, verified fixture
+cleanup and a 10-second alive observation). The unchanged-DLL baseline PID 31304
+reproduced request-27 getLyrics failure and confirmed exit code C0000374.
+The shared invoker now owns native String argument copies; the former borrowed
+buffer representation violated the host's reference-count ABI. See artifact
+ledger §§18.16–18.17 and `test_thunk_strings.c` (16 failures before, zero after).
+
+Task 23 acceptance remains tied to Task 32: no validated host exception unwind
+was captured, and the correction is not a claim that every historical exit is
+explained. Debugger attachment is unsuitable for this host; app-local WER was
+tested and cleaned up but did not produce a host dump. Recovery files were not
+edited. The latest successful fixture was removed; older failed-run fixtures
+were not retroactively cleared from recovery.
 
 Live verification also exposed a previously unrecognized native boolean tag.
 The shared thunk decoder now reads its low byte, and bridge/diagnostic results
