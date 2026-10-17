@@ -383,6 +383,7 @@ sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voic
     float breathiness = *(float*)((uintptr_t)ref + SV_REF_VOICE_BREATHINESS);
     float gender     = *(float*)((uintptr_t)ref + SV_REF_VOICE_GENDER);
     float toneShift  = *(float*)((uintptr_t)ref + SV_REF_VOICE_TONE_SHIFT);
+    float consonant = *(float*)((uintptr_t)ref + SV_REF_VOICE_CONSONANT);
     int singers      = *(int32_t*)((uintptr_t)ref + SV_REF_VOICE_SINGERS);
     float spacing    = *(float*)((uintptr_t)ref + SV_REF_VOICE_SPACING);
 
@@ -391,6 +392,7 @@ sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voic
     out_voice->breathiness = isnan(breathiness) ? 0.0f : breathiness;
     out_voice->gender = isnan(gender) ? 0.0f : gender;
     out_voice->toneShift = isnan(toneShift) ? 0.0f : toneShift;
+    out_voice->consonantStrength = isnan(consonant) ? 0.0f : consonant;
     out_voice->numSingers = (singers >= 1 && singers <= 16) ? singers : 1;
     out_voice->stereoSpacing = (spacing >= 0.0f && spacing <= 1.0f) ? spacing : 0.7f;
     snprintf(out_voice->vocalMode, sizeof(out_voice->vocalMode), "Default");

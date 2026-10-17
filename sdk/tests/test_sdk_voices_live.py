@@ -100,6 +100,16 @@ class VoicesTest(BridgeTest):
         assert restored["singers"] == base_singers, (base_singers, restored)
         assert abs(restored["spacing"] - base_spacing) < 1e-4, (base_spacing, restored)
 
+        # consonantStrength round-trip (offset +0x10C, no bounds - host default NaN)
+        cs = object_value(self.result(
+            "sv_set_voice", {"trackIndex": track0, "consonantStrength": 0.3}))
+        assert cs["status"] == "ok", cs
+        cs_get = object_value(self.result("sv_get_voice", {"trackIndex": track0}))
+        assert abs(cs_get["consonantStrength"] - 0.3) < 1e-4, cs_get
+        assert object_value(self.result("sv_undo", {}))["undone"] is True
+        cs_back = object_value(self.result("sv_get_voice", {"trackIndex": track0}))
+        assert abs(cs_back["consonantStrength"] - before.get("consonantStrength", 0.0)) < 1e-4, cs_back
+
         # chained undos revert per-set records in LIFO order
         object_value(self.result("sv_set_voice", {"trackIndex": track0, "tension": -0.3}))
         object_value(self.result("sv_set_voice", {"trackIndex": track0, "tension": -0.6}))

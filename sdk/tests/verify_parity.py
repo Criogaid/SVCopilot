@@ -154,8 +154,8 @@ def test_1_c_abi_exports():
         "sv_note_group_get_num_notes_direct", "sv_note_group_get_note_direct",
         "sv_note_set_pitch_direct", "sv_run_on_main_thread",
         "sv_singers_get_installed_count", "sv_is_voice_valid",
-        "sv_group_ref_get_voice", "sv_group_ref_set_voice",
-        "sv_track_get_voice", "sv_track_set_voice",
+        "sv_group_ref_get_voice", "sv_group_ref_set_voice", "sv_group_ref_set_voice_fields",
+        "sv_track_get_voice", "sv_track_set_voice", "sv_track_set_voice_fields",
         "sv_project_undo", "sv_project_redo"
     ]
     missing = [sym for sym in required_exports if sym not in exported_names]

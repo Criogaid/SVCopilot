@@ -70,6 +70,27 @@ Pitfalls when running the suite:
 - A fresh host crashes if a group reference is added before its arrangement UI finishes building (fault at `0x140b59cd6`, null lane item). The suite waits `HOST_WARMUP_S` after process start; observed failing under 10 s and passing from 15 s.
 - The engine env's `run` slot takes three arguments `(env, srcPtr, statusOut)`. Omitting `statusOut` leaves `r8` undefined.
 
+## Voice params (acoustic) & database binding
+
+Official voice-panel semantics, verified static+runtime (2026-10-17):
+- Acoustic layout in a group ref (official setVoice thunk `0x140bab510`):
+  loudness `+0xF0`, tension `+0xF4`, breathiness `+0xF8`, gender `+0xFC`,
+  toneShift `+0x100`, consonantStrength `+0x10C`, singers int `+0x170`,
+  spacing `+0x18C`. NaN bit pattern `0x7FC00000` means host default.
+- Undo bracket the UI voice panel uses: `0x140C10350(track, idx)` prepare
+  (snapshots a 536-byte undo entry onto ref+0x210; idx 0 = inline mainRef
+  at track+0x3F0) -> field writes -> `0x140C0F780(track, idx, -1, 1)` commit,
+  after `Project::newUndoRecord`. Implemented as `host_set_voice_params`
+  (RAII session) in sv_scalar_setters.cpp.
+- PARTIAL WRITES: official setVoice applies only params present in the
+  request. Use the masked `sv_*_set_voice_fields` with `SV_VOICE_F_*`; a full
+  write turns NaN defaults into explicit 0.0 (bit-level observable in saved
+  .svp). RPC `sv_set_voice` builds the mask from provided JSON keys.
+- Identity (database) binding is NOT setVoice: it is
+  `host_ref_set_database_desc 0x140C0F490(ref, desc[7], mode)` - the same
+  function the official UI calls (proven by Frida capture, pair pattern
+  new value with mode!=0, Ctrl+Z replays old value with mode=0).
+
 ## Reference-offset setters
 
 For time/pitch offsets, use the shared C-callable implementation in

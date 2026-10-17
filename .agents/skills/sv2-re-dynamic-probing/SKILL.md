@@ -97,6 +97,7 @@ send({total: matches.length, matches: matches.slice(0, 20)});
 ```
 
 ## 4. UI-Thread Execution Guard
+(guard section continues below)
 
 Many host operations (e.g. `UndoManager`, GUI updates, `DocumentModel` sync) **will fault or throw if called from background worker threads**:
 - Route calls through `sv_run_on_main_thread` in `dwmapi.dll`.
@@ -199,5 +200,24 @@ soc.close()
 time.sleep(0.5)
 print("[*] Executed on UI thread:", sc.exports_sync.out())
 s.detach()
+
+## 5. Traps (verified failures, 2026-10-17)
+
+- **File API runs in the target process**: `new File('captures/x.log')` in an
+  injected script resolves relative paths against the HOST's CWD, not the
+  repo. Buffer events in JS and pull via `rpc.exports` instead.
+- **readUtf8String throws on embedded NUL**: C strings like `"Natalie 2\0"`
+  raise `can't decode byte 0x00`. Scan bytes to the terminator manually
+  (see tools/voice_tx_probe.py `readStr`). JUCE string slots here point
+  DIRECTLY at UTF-8 text; empty strings share static `0x1418ad780`.
+- **NaN marshals to null**: floats read as `0x7FC00000` come back as `null`
+  through rpc.exports JSON - not an error. Read U32 bits to disambiguate.
+- **HARDWARE watchpoints are crash-risk**: an exception handler must only
+  handle its own breakpoint type+address and pass everything through;
+  a swallow-all `return true` killed the host (and the host then wrote its
+  in-memory state over the source .svp on crash). Software Interceptor hooks
+  are the safe default; do not arm HW watchpoints without typed filters.
+- **Keep Frida sessions single-owner**: a leftover probe process holding
+  hooks on the same VA blocks re-attachment (`unable to intercept`).
 EOF
 ```

@@ -134,6 +134,7 @@ typedef struct {
     float breathiness;         /**< Parameter Breathiness [-1.0, 1.0] */
     float gender;              /**< Parameter Gender [-1.0, 1.0] */
     float toneShift;           /**< Parameter Tone Shift (semitones) */
+    float consonantStrength;  /**< Parameter Consonant Strength, host default when untouched */
     int   numSingers;          /**< Choir voice count [1, 16], default 1 */
     float stereoSpacing;       /**< Stereo spacing factor [0.0, 1.0] */
 } sv_voice_info_t;
@@ -344,7 +345,8 @@ bool       sv_is_voice_valid(const char* vdb_uri);
 #define SV_VOICE_F_TONE_SHIFT   0x10u
 #define SV_VOICE_F_SINGERS      0x20u
 #define SV_VOICE_F_SPACING      0x40u
-#define SV_VOICE_F_ALL          0x7Fu
+#define SV_VOICE_F_CONSONANT    0x80u
+#define SV_VOICE_F_ALL          0xFFu
 sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voice);
 sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in_voice);
 /** Writes only the masked fields; unset fields keep host defaults (NaN). */

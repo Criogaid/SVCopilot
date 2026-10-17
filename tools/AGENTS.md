@@ -13,6 +13,8 @@ Maintains reverse engineering scripts, memory carvers, Capstone-based disassembl
 | Scan closure vtables (699 tables) | `scan_vtables.py`, `trace_closure_tables.py` | Locates clone-thunks and vtable entries |
 | Memory dump & PE reconstruction | `memdump.ps1`, `carve_pe_from_dump.py` | MiniDumpWriteDump capture & PE section alignment |
 | Dynamic Frida hooks | `frida_hook_probe.py` | Runtime interceptor for events and methods |
+| Voice transaction chain capture | `voice_tx_probe.py` | Hooks set_database_desc/setVoice/undo chain; memory-buffer + stop-flag, no File API (cwd trap) |
+| Acoustic slot bit probe | `voice_bits_probe.py` | Raw U32 bits at ref+0xF0/F4/170/18C around an RPC set; NaN-default fidelity check |
 | Domain format inspection | `inspect_pe.py`, `inspect_dnni.py`, `inspect_svp.py` | Parsers for headers, chunks, and JSON models |
 | Audio recording loopback | `wasapi_recorder.py` | Non-intrusive WASAPI loopback audio & F0 extractor |
 

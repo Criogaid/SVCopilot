@@ -1142,6 +1142,7 @@ sv_error_t sv_group_ref_set_voice_fields(sv_group_ref_t* ref, const sv_voice_inf
     if (mask & SV_VOICE_F_BREATHINESS) r->voice.breathiness = in_voice->breathiness;
     if (mask & SV_VOICE_F_GENDER)      r->voice.gender = in_voice->gender;
     if (mask & SV_VOICE_F_TONE_SHIFT)  r->voice.toneShift = in_voice->toneShift;
+    if (mask & SV_VOICE_F_CONSONANT)   r->voice.consonantStrength = in_voice->consonantStrength;
     if (mask & SV_VOICE_F_SINGERS)     r->voice.numSingers = in_voice->numSingers;
     if (mask & SV_VOICE_F_SPACING)     r->voice.stereoSpacing = in_voice->stereoSpacing;
     return SV_OK;

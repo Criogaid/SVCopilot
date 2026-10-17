@@ -145,6 +145,8 @@ void voice_main(void* param) {
         *reinterpret_cast<float*>(r + SV_REF_VOICE_GENDER)      = call.voice.gender;
     if (m & SV_VOICE_F_TONE_SHIFT)
         *reinterpret_cast<float*>(r + SV_REF_VOICE_TONE_SHIFT)  = call.voice.toneShift;
+    if (m & SV_VOICE_F_CONSONANT)
+        *reinterpret_cast<float*>(r + SV_REF_VOICE_CONSONANT)   = call.voice.consonantStrength;
     if (m & SV_VOICE_F_SINGERS)
         *reinterpret_cast<int32_t*>(r + SV_REF_VOICE_SINGERS)   = call.voice.numSingers;
     if (m & SV_VOICE_F_SPACING)

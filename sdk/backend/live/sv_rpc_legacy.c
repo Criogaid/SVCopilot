@@ -1290,9 +1290,9 @@ untime\eval-out.json; we return that file. */
         if (db.name[0]) snprintf(vi.vdbUri, sizeof(vi.vdbUri), "%s", db.name);
         sv_track_get_database(trk, &db);
         snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"vdbUri\":\"%s\",\"database\":{\"name\":\"%s\",\"language\":\"%s\",\"phoneset\":\"%s\",\"backend\":\"%s\",\"version\":\"%s\"},\"tension\":%.2f,\"breathiness\":%.2f,\"gender\":%.2f,\"toneShift\":%.2f,\"singers\":%d,\"spacing\":%.2f}}",
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"vdbUri\":\"%s\",\"database\":{\"name\":\"%s\",\"language\":\"%s\",\"phoneset\":\"%s\",\"backend\":\"%s\",\"version\":\"%s\"},\"tension\":%.2f,\"breathiness\":%.2f,\"gender\":%.2f,\"toneShift\":%.2f,\"consonantStrength\":%.2f,\"singers\":%d,\"spacing\":%.2f}}",
                  req_id, vi.vdbUri, db.name, db.language, db.phoneset, db.backend, db.version,
-                 vi.tension, vi.breathiness, vi.gender, vi.toneShift, vi.numSingers, vi.stereoSpacing);
+                 vi.tension, vi.breathiness, vi.gender, vi.toneShift, vi.consonantStrength, vi.numSingers, vi.stereoSpacing);
         return 0;
     }
 
@@ -1376,6 +1376,8 @@ untime\eval-out.json; we return that file. */
         if (json_get_double(json_request, "breathiness", &breathiness)) { vi.breathiness = (float)breathiness; vmask |= SV_VOICE_F_BREATHINESS; }
         if (json_get_double(json_request, "gender", &gender)) { vi.gender = (float)gender; vmask |= SV_VOICE_F_GENDER; }
         if (json_get_double(json_request, "toneShift", &toneShift)) { vi.toneShift = (float)toneShift; vmask |= SV_VOICE_F_TONE_SHIFT; }
+        double consonant = 0.0;
+        if (json_get_double(json_request, "consonantStrength", &consonant)) { vi.consonantStrength = (float)consonant; vmask |= SV_VOICE_F_CONSONANT; }
         if (json_get_double(json_request, "spacing", &spacing)) { vi.stereoSpacing = (float)spacing; vmask |= SV_VOICE_F_SPACING; }
         double singers = 0.0;
         if (json_get_double(json_request, "singers", &singers)) { vi.numSingers = (int)singers; vmask |= SV_VOICE_F_SINGERS; }

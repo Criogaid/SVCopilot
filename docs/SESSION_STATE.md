@@ -53,6 +53,19 @@ Project loading must use a verified native method on the GUI thread.
   After the user's ops + Ctrl+Z, all 11 tracks read back original .svp voices.
   JUCE strings here: slot value points at UTF-8 text; Frida readUtf8String throws
   on embedded NUL - scan bytes to the terminator (see probe readStr).
+- Post-report addendum 6 (final voice-params closure, PID30688, DLL be7389ce):
+  consonantStrength added end-to-end (sv_voice_info_t field, SV_VOICE_F_CONSONANT
+  0x80 / ALL 0xFF, ref+0x10C read normalized NaN->0, masked write, RPC key
+  + response field, verify_parity export list). Voices suite 53 calls pass
+  (incl. consonant round-trip+undo), conformance 340 pass, NaN fidelity
+  re-proven, source hash unchanged. tools/AGENTS.md indexes the two new
+  probes; skills sv2-native-api-parity (voice bracket/partial-write/identity
+  separation) and sv2-re-dynamic-probing (Frida traps) updated.
+  REMAINING (explicitly deferred, needs a contract decision): vocalModeParams
+  (per-mode {pitch,timbre,pronunciation} map) is NOT modeled in sv_voice_info_t;
+  get hardcodes vocalMode="Default". Official layout known (.svp
+  mainRef.voice.vocalModeParams); adding it is a struct/contract design choice,
+  not a defect.
 - Post-report addendum 5 (masked writes, PID60936): user challenged "did
   everything really match?" - honest gaps closed: (1) official setVoice applies
   only params PRESENT in the request; our first fix wrote all seven fields and
