@@ -24,7 +24,7 @@ extern "C" {
 /* ============================================================================
  * 1. Constants and Units
  * ============================================================================ */
-#define SV_HOST_IMAGE_BASE              0x140000000ULL
+/* Host image constants live in the internal layout header (src/sv_layout.h). */
 #define SV_BLICK_PER_QUARTER            705600000LL
 
 /* ============================================================================
@@ -211,7 +211,6 @@ sv_error_t  sv_note_group_set_name(sv_note_group_t* group, const char* name);
 int         sv_note_group_get_num_notes(sv_note_group_t* group);
 sv_note_t*  sv_note_group_get_note(sv_note_group_t* group, int index);
 sv_error_t  sv_note_group_add_note(sv_note_group_t* group, sv_note_t* note);
-sv_error_t  sv_note_group_add_note(sv_note_group_t* group, sv_note_t* note);
 sv_error_t  sv_note_group_remove_note(sv_note_group_t* group, int index);
 sv_note_group_t* sv_track_get_main_group(sv_track_t* track);
 
@@ -336,7 +335,6 @@ sv_error_t sv_session_eval(const char* lua_source); /* run source in the env's l
 /* --- Verified live note chain (direct C-side access, no engine calls) --- */
 int             sv_track_get_num_group_refs(sv_track_t* track);
 sv_group_ref_t* sv_track_get_group_ref(sv_track_t* track, int ref_index);
-sv_note_group_t* sv_group_ref_get_target(sv_group_ref_t* ref);
 int             sv_note_group_get_num_notes_direct(sv_note_group_t* group);
 sv_note_t*      sv_note_group_get_note_direct(sv_note_group_t* group, int note_index);
 sv_error_t      sv_note_set_pitch_direct(sv_note_t* note, int pitch);

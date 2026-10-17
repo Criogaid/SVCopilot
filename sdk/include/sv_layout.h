@@ -11,6 +11,7 @@
 /* ============================================================================
  * Virtual Address Constants (Fixed Base 0x140000000, Non-ASLR)
  * ============================================================================ */
+#define SV_HOST_IMAGE_BASE              0x140000000ULL /* fixed, non-ASLR (moved from sv_sdk.h: RE constant) */
 #define SV_VA_NOTE_GET_PITCH            0x140bbee50ULL
 #define SV_VA_NOTE_SET_PITCH            0x140bbc310ULL
 #define SV_VA_NOTE_GET_ONSET            0x140bbe9f0ULL
