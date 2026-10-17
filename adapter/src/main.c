@@ -311,22 +311,20 @@ static void LogAdapterEvent(const char* message) {
 }
 
 /* ============================================================================
- * 2b. Crash Capture VEH: writes fault code/rip + engine stack frames to
- *      runtime\crash.log before the host dies (native replacement for the
- *      frida-based fault localization route; see sv2-re-fault-localization).
+ * 2b. VEH observations: record code/rip and raw stack candidates.
+ *      First-chance observations do not establish process death or an unwind.
+ *      See sv2-re-fault-localization for evidence requirements.
  * ========================================================================== */
 static LONG WINAPI SvCrashVeh(PEXCEPTION_POINTERS ep) {
-    /* Per-code latch: a benign first-chance 0xE06D7363 during boot used to
-     * consume the single latch and hide the real killer exception later. */
-    static volatile LONG s_loggedByCode[8];
+    enum { RECORD_BYTES = 4096, STACK_SCAN_WORDS = 384, STACK_CANDIDATES = 32 };
+    _Static_assert(RECORD_BYTES >= 512 + STACK_CANDIDATES * 64, "bounded VEH record");
+    /* A successful record suppresses repeats of this code, not other codes. */
+    static volatile LONG s_loggedByCode[6];
     PEXCEPTION_RECORD er = ep ? ep->ExceptionRecord : NULL;
     CONTEXT* ctx = ep ? ep->ContextRecord : NULL;
     if (!er) return EXCEPTION_CONTINUE_SEARCH;
     DWORD code = er->ExceptionCode;
-    if (code != 0xC0000005 && code != 0xE06D7363 && code != 0xC0000409
-        && code != 0xC0000374 && code != 0xC000041D && code != 0x40000015)
-        return EXCEPTION_CONTINUE_SEARCH;
-    int slot = -1;
+    int slot;
     switch (code) {
     case 0xC0000005: slot = 0; break;
     case 0xE06D7363: slot = 1; break;
@@ -334,60 +332,81 @@ static LONG WINAPI SvCrashVeh(PEXCEPTION_POINTERS ep) {
     case 0xC0000374: slot = 3; break;
     case 0xC000041D: slot = 4; break;
     case 0x40000015: slot = 5; break;
-    default: slot = 6; break;
+    default: return EXCEPTION_CONTINUE_SEARCH;
     }
-    if (InterlockedExchange(&s_loggedByCode[slot], 1)) return EXCEPTION_CONTINUE_SEARCH;
-    /* CRT-free path: raw WinAPI file I/O with hand-rolled hex formatting so
-     * the handler cannot fault inside fopen/fprintf under loader lock. */
-    static char s_buf[4096];
+    if (InterlockedCompareExchange(&s_loggedByCode[slot], 1, 0)) return EXCEPTION_CONTINUE_SEARCH;
+    /* Invocation-local storage: different codes may be observed concurrently. */
+    char buf[RECORD_BYTES];
     int n = 0;
-    const char* head = "=== crash code=0x";
-    while (*head) s_buf[n++] = *head++;
-    for (int i = 7; i >= 0; i--) s_buf[n++] = "0123456789abcdef"[(code >> (i * 4)) & 0xF];
-    const char* rip = " rip=";
-    while (*rip) s_buf[n++] = *rip++;
-    unsigned long long pc = ctx ? ctx->Rip : 0;
-    for (int i = 15; i >= 0; i--) s_buf[n++] = "0123456789abcdef"[(pc >> (i * 4)) & 0xF];
-    if (code == 0xC0000005 && er->NumberParameters >= 2) {
-        const char* f = er->ExceptionInformation[0] == 0 ? " fault=read@0x" : " fault=write@0x";
-        while (*f) s_buf[n++] = *f++;
-        unsigned long long fa = er->ExceptionInformation[1];
-        for (int i = 15; i >= 0; i--) s_buf[n++] = "0123456789abcdef"[(fa >> (i * 4)) & 0xF];
+#define VEH_TEXT(text) do { const char* p = (text); while (*p) buf[n++] = *p++; } while (0)
+#define VEH_HEX(number, digits) do { \
+    uint64_t veh_hex_value = (uint64_t)(number); \
+    for (int digit = (digits) - 1; digit >= 0; digit--) \
+        buf[n++] = "0123456789abcdef"[(veh_hex_value >> (digit * 4)) & 0xF]; \
+} while (0)
+    VEH_TEXT("=== VEH observed code=0x");
+    VEH_HEX(code, 8);
+    VEH_TEXT(" rip=0x");
+    VEH_HEX(ctx ? ctx->Rip : 0, 16);
+    VEH_TEXT(" pid=0x");
+    VEH_HEX(GetCurrentProcessId(), 8);
+    VEH_TEXT(" tid=0x");
+    VEH_HEX(GetCurrentThreadId(), 8);
+    FILETIME time;
+    GetSystemTimeAsFileTime(&time);
+    VEH_TEXT(" utc_filetime=0x");
+    VEH_HEX(((uint64_t)time.dwHighDateTime << 32) | time.dwLowDateTime, 16);
+    if (code == EXCEPTION_ACCESS_VIOLATION && er->NumberParameters >= 2) {
+        VEH_TEXT(er->ExceptionInformation[0] == 0 ? " fault=read@0x" :
+                 er->ExceptionInformation[0] == 8 ? " fault=execute@0x" : " fault=write@0x");
+        VEH_HEX(er->ExceptionInformation[1], 16);
     }
-    s_buf[n++] = '\n';
+    VEH_TEXT("\n");
     if (ctx) {
-        uint64_t* rsp = (uint64_t*)ctx->Rsp;
         int printed = 0;
-        uint64_t pageOk = 0;
-        for (int i = 0; i < 384 && printed < 32; i++) {
-            uint64_t addr = (uint64_t)(rsp + i);
-            if (addr < pageOk || addr >= pageOk + 0x1000) {
-                MEMORY_BASIC_INFORMATION mbi;
-                if (!VirtualQuery((void*)addr, &mbi, sizeof(mbi)) || mbi.State != MEM_COMMIT) break;
-                pageOk = addr & ~0xFFFULL;
-            }
-            uint64_t v = rsp[i];
-            /* two ranges: host engine code (0x140000000+) and thunk/binding
-             * business code (0x140b80000+) -- data pages in between are noise */
-            if ((v >= 0x140000000ULL && v < 0x140100000ULL)
-                || (v >= 0x140700000ULL && v < 0x141000000ULL)) {
-                const char* fr = "  frame ";
-                while (*fr) s_buf[n++] = *fr++;
-                for (int k = 15; k >= 0; k--) s_buf[n++] = "0123456789abcdef"[(v >> (k * 4)) & 0xF];
-                s_buf[n++] = '\n';
+        for (int i = 0; i < STACK_SCAN_WORDS && printed < STACK_CANDIDATES; i++) {
+            uint64_t addr = ctx->Rsp + (uint64_t)i * sizeof(uint64_t);
+            MEMORY_BASIC_INFORMATION mbi;
+            if (addr < ctx->Rsp || !VirtualQuery((void*)addr, &mbi, sizeof(mbi))
+                || mbi.State != MEM_COMMIT || (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD))) break;
+            uint64_t value;
+            SIZE_T read = 0;
+            /* Memory protection can change after VirtualQuery. Do not dereference it. */
+            if (!ReadProcessMemory(GetCurrentProcess(), (void*)addr, &value, sizeof(value), &read)
+                || read != sizeof(value)) break;
+            if ((value >= 0x140000000ULL && value < 0x140100000ULL)
+                || (value >= 0x140700000ULL && value < 0x141000000ULL)) {
+                VEH_TEXT("  stack_candidate=0x");
+                VEH_HEX(value, 16);
+                VEH_TEXT("\n");
                 printed++;
             }
         }
     }
+    VEH_TEXT("=== end VEH ===\n");
+    buf[n] = 0;
+#undef VEH_TEXT
+#undef VEH_HEX
     char dir[MAX_PATH];
-    ExpandEnvironmentStringsA("%LOCALAPPDATA%\\SVCopilot\\runtime", dir, MAX_PATH);
-    CreateDirectoryA(dir, NULL);
-    lstrcatA(dir, "\\crash.log");
-    HANDLE h = CreateFileA(dir, FILE_APPEND_DATA, 0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (h != INVALID_HANDLE_VALUE) {
-        DWORD written = 0;
-        WriteFile(h, s_buf, n, &written, NULL);
-        CloseHandle(h);
+    DWORD path_len = ExpandEnvironmentStringsA("%LOCALAPPDATA%\\SVCopilot\\runtime", dir, MAX_PATH);
+    bool saved = false;
+    if (path_len && path_len <= sizeof(dir) - sizeof("\\crash.log") + 1) {
+        /* An existing directory is expected; open/write checks report other failures. */
+        CreateDirectoryA(dir, NULL);
+        lstrcatA(dir, "\\crash.log");
+        HANDLE file = CreateFileA(dir, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                  NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (file != INVALID_HANDLE_VALUE) {
+            DWORD written = 0;
+            saved = WriteFile(file, buf, (DWORD)n, &written, NULL) && written == (DWORD)n;
+            if (!CloseHandle(file)) saved = false;
+        }
+    }
+    if (!saved) {
+        /* Do not permanently consume the latch when the record was not saved. */
+        OutputDebugStringA("SVCopilot VEH log write failed; allowing retry\n");
+        OutputDebugStringA(buf);
+        InterlockedExchange(&s_loggedByCode[slot], 0);
     }
     return EXCEPTION_CONTINUE_SEARCH;
 }

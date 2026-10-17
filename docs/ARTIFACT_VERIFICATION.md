@@ -548,3 +548,29 @@ Verified offline with `python -X utf8 sdk/tests/run_native_regressions.py`:
 No deployment or live test belongs to this JSON milestone. Task 23 remains
 open for host lyrics round-trip; Task 35 remains open for the independent VEH
 fix; Task 32 remains open for bounded native crash evidence.
+
+### 18.14 VEH concurrency and failed-write regression
+
+`SvCrashVeh` now uses an invocation-local record, per-code compare/exchange
+claims, and one shared append write per record. Open failure, failed write,
+short write or close failure triggers debugger fallback and rearms the claim.
+It still returns `EXCEPTION_CONTINUE_SEARCH`; this is observation, not recovery.
+
+The record includes PID, TID and UTC FILETIME. Address scans are named
+`stack_candidate`, not `frame`; they are not a validated unwind. Guard/no-access
+pages are skipped and candidate reads use `ReadProcessMemory` to avoid a second
+direct-dereference fault if page permissions change.
+
+Evidence: `adapter/tests/test_crash_log.c` compiles the actual handler in isolation
+and redirects output to a disposable directory. WinAPI events deterministically
+overlap C++/AV formatting and file opens. The initial test failed 13 assertions
+against the old handler; the corrected suite passes, with additional checks for
+complete records, open/write/short-write retries, and null/guarded stack pointers.
+Repeated native regression runs and the full adapter build pass. No synthetic
+exception was raised in the host and no host deployment belongs to this milestone.
+
+Limits: the latch retains only the first successful observation of each code.
+Synchronous WinAPI I/O has no hard wall-clock bound; successful append does not
+promise survival of power loss or storage failure. Logging failure has a debugger
+fallback, not a guarantee of persistent storage. This repair does not explain
+the real host termination in Task 32. Task 23 live verification remains open.

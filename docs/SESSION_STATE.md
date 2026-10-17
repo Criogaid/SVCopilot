@@ -6,12 +6,15 @@
 
 - Objective: address the seven confirmed `f16993d` review findings, then resume
   Task 23 live validation. No Frida. Do not alter recovery data.
-- JSON findings 1–6: fixed with strict yyjson parsing/writing and complete
+- JSON findings 1–6: fixed in `bc6779e` with strict yyjson parsing/writing and complete
   capacity errors. See `docs/BRIDGE_JSON.md` and artifact ledger §18.13.
 - Verified offline: the initial regression suite failed 36 assertions before
   the fix; it now passes. SDK mock tests and the full adapter build pass.
   Existing mock/dispatcher warnings remain; this is not a zero-warning build.
-- Task 35 VEH concurrency fix is next. Task 23 still needs live bridge tests.
+- Task 35 VEH concurrency fix is verified offline: local buffers, shared append,
+  full-write checks and retryable failure latches. Initial tests failed 13
+  assertions; corrected tests pass, including null/guarded stack addresses.
+- Task 23 still needs live bridge tests.
   Task 32 host termination remains unexplained; first-chance exception logs
   and raw stack candidates are not evidence of a fatal unwind or autosave cause.
 - Tasks 24–31 remain pending. No deployment or host restart in this milestone.

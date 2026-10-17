@@ -17,6 +17,18 @@ def main():
         ], cwd=ROOT, check=True)
         subprocess.run([str(executable)], cwd=directory, check=True, timeout=30)
 
+        # Compile the actual handler in isolation, without DllMain or host I/O.
+        source = (ROOT / "adapter/src/main.c").read_text(encoding="utf-8")
+        start = source.index("static LONG WINAPI SvCrashVeh(")
+        end = source.index("\n/* =====", start)
+        (Path(directory) / "crash_handler_under_test.c").write_text(
+            source[start:end], encoding="utf-8")
+        veh = Path(directory) / "test_crash_log.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-I", directory, "adapter/tests/test_crash_log.c", "-o", str(veh),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(veh)], cwd=directory, check=True, timeout=30)
 
 if __name__ == "__main__":
     main()
