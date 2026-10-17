@@ -34,6 +34,14 @@ EXPORTS
     sv_mixer_set_fx_params
     sv_mixer_set_gain_db
     sv_mixer_set_pan
+    sv_mock_create_automation
+    sv_mock_create_group
+    sv_mock_create_group_ref
+    sv_mock_create_note
+    sv_mock_create_project
+    sv_mock_create_track
+    sv_mock_playback_tick
+    sv_mock_reset
     sv_note_create
     sv_note_get_detune
     sv_note_get_duration
@@ -82,6 +90,7 @@ EXPORTS
     sv_project_remove_track
     sv_project_undo
     sv_quarter_to_blick
+    sv_rpc_dispatch
     sv_seconds_to_blick
     sv_session_begin
     sv_session_commit_count

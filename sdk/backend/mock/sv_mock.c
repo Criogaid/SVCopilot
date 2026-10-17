@@ -8,6 +8,7 @@
 
 #include "sv_sdk.h"
 #include "sv_mock.h"
+#include "sv_mock_internal.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,8 +23,8 @@
 #define MAX_MOCK_METERS     64
 
 typedef struct {
-    char lyrics[128];
-    char phonemes[128];
+    char lyrics[SV_MOCK_TEXT_BYTES];
+    char phonemes[SV_MOCK_TEXT_BYTES];
     char language_override[32];   /* Note.getLanguageOverride parity */
     int   detune;                 /* cents, Note+0x68 parity */
     int64_t onset;
@@ -34,7 +35,7 @@ typedef struct {
 } MockNote;
 
 typedef struct {
-    char name[128];
+    char name[SV_MOCK_TEXT_BYTES];
     char uuid[40];                /* NoteGroup.getUUID parity (stable per instance) */
     MockNote* notes[MAX_MOCK_NOTES];
     int num_notes;
@@ -54,7 +55,7 @@ typedef struct {
 } MockMixer;
 
 typedef struct {
-    char name[128];
+    char name[SV_MOCK_TEXT_BYTES];
     int  index;
     bool muted;
     bool solo;
@@ -101,6 +102,17 @@ typedef struct {
 
 static unsigned s_mockUuidCounter = 0;
 static MockProject* g_mock_project = NULL;
+static unsigned long long s_generation;
+static bool g_mockSessionActive;
+static int g_mockSessionCommits;
+
+unsigned long long sv_mock_generation(void) { return s_generation; }
+
+static bool mock_text_valid(const char* text) {
+    if (!text) return true;
+    if (strnlen(text, SV_MOCK_TEXT_BYTES) == SV_MOCK_TEXT_BYTES) return false;
+    return MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text, -1, NULL, 0) != 0;
+}
 
 /* Allocation registries: the mock owns everything its factories return;
  * teardown (reset / create_project) frees through these lists. */
@@ -140,7 +152,7 @@ static void sv_mock_registry_remove_note(MockNote* n) {
  * remain valid across undo/redo interleavings. */
 #define MAX_UNDO_OPS 256
 typedef enum { MU_NOTE_FIELD, MU_NOTE_ADDED, MU_NOTE_REMOVED, MU_TRACK_ADDED, MU_TRACK_REMOVED } MockUndoKind;
-typedef struct { double pitch; int64_t onset; int64_t duration; char lyrics[128]; char phonemes[128]; } MockNoteSnap;
+typedef struct { double pitch; int64_t onset; int64_t duration; char lyrics[SV_MOCK_TEXT_BYTES]; char phonemes[SV_MOCK_TEXT_BYTES]; } MockNoteSnap;
 typedef struct {
     MockUndoKind kind;
     MockNote* note; MockGroup* group; MockTrack* track;
@@ -198,6 +210,9 @@ static void mock_group_insert_at(MockGroup* g, MockNote* n, int idx) {
 
 
 static void sv_mock_free_all(void) {
+    ++s_generation;
+    g_mockSessionActive = false;
+    g_mockSessionCommits = 0;
     for (int i = 0; i < s_numNotes; i++)  free(s_allNotes[i]);
     for (int i = 0; i < s_numRefs; i++)   free(s_allRefs[i]);
     for (int i = 0; i < s_numGroups; i++) free(s_allGroups[i]);
@@ -395,6 +410,7 @@ const char* sv_note_get_lyrics(sv_note_t* note) {
 
 sv_error_t sv_note_set_lyrics(sv_note_t* note, const char* lyrics) {
     if (!note) return SV_ERR_NULL_PTR;
+    if (!mock_text_valid(lyrics)) return SV_ERR_INVALID_ARG;
     MockNoteSnap neu; sv_mock_snap_note((MockNote*)note, &neu);
     snprintf(neu.lyrics, sizeof(neu.lyrics), "%s", lyrics ? lyrics : "");
     sv_mock_note_field_before((MockNote*)note, &neu);
@@ -408,6 +424,7 @@ const char* sv_note_get_phonemes(sv_note_t* note) {
 
 sv_error_t sv_note_set_phonemes(sv_note_t* note, const char* phonemes) {
     if (!note) return SV_ERR_NULL_PTR;
+    if (!mock_text_valid(phonemes)) return SV_ERR_INVALID_ARG;
     MockNoteSnap neu; sv_mock_snap_note((MockNote*)note, &neu);
     snprintf(neu.phonemes, sizeof(neu.phonemes), "%s", phonemes ? phonemes : "");
     sv_mock_note_field_before((MockNote*)note, &neu);
@@ -472,6 +489,7 @@ const char* sv_note_group_get_name(sv_note_group_t* group) {
 
 sv_error_t sv_note_group_set_name(sv_note_group_t* group, const char* name) {
     if (!group) return SV_ERR_NULL_PTR;
+    if (!mock_text_valid(name)) return SV_ERR_INVALID_ARG;
     snprintf(((MockGroup*)group)->name, sizeof(((MockGroup*)group)->name), "%s", name ? name : "");
     return SV_OK;
 }
@@ -562,6 +580,7 @@ const char* sv_track_get_name(sv_track_t* track) {
 
 sv_error_t sv_track_set_name(sv_track_t* track, const char* name) {
     if (!track) return SV_ERR_NULL_PTR;
+    if (!mock_text_valid(name)) return SV_ERR_INVALID_ARG;
     snprintf(((MockTrack*)track)->name, sizeof(((MockTrack*)track)->name), "%s", name ? name : "");
     return SV_OK;
 }
@@ -1124,8 +1143,6 @@ bool sv_run_on_main_thread(void (*cb)(void*), void* param) {
 /* ============================================================================
  * Script Session Model (mock parity with sv_live)
  * ============================================================================ */
-static bool g_mockSessionActive = false;
-static int  g_mockSessionCommits = 0;
 
 bool sv_session_is_active(void) { return g_mockSessionActive; }
 int  sv_session_commit_count(void) { return g_mockSessionCommits; }
@@ -1154,5 +1171,5 @@ sv_error_t sv_session_wire(void) { return g_mock_project ? SV_OK : SV_ERR_INTERN
 
 sv_error_t sv_session_eval(const char* source) {
     if (!source || !source[0]) return SV_ERR_INVALID_ARG;
-    return g_mock_project ? SV_OK : SV_ERR_INTERNAL;
+    return SV_ERR_UNSUPPORTED;
 }

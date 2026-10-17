@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate sv_mock.def from sv_sdk.h prototypes.
+"""Regenerate sv_mock.def from public SDK, mock and RPC prototypes.
 
 Keeps the DLL export table in lockstep with the public header instead of a
 hand-maintained list that drifts (it was missing 12 symbols when found).
@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 SDK_DIR = Path(__file__).resolve().parent
-HEADER = SDK_DIR / "include" / "sv_sdk.h"
+HEADERS = tuple(SDK_DIR / "include" / name for name in ("sv_sdk.h", "sv_mock.h", "sv_rpc_dispatcher.h"))
 DEF = SDK_DIR / "sv_mock.def"
 
 EXCLUDE = {
@@ -20,7 +20,7 @@ EXCLUDE = {
 }
 
 def main() -> int:
-    text = HEADER.read_text(encoding="utf-8")
+    text = "\n".join(header.read_text(encoding="utf-8") for header in HEADERS)
     # strip comments so commented-out prototypes are never picked up
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     names = sorted(set(re.findall(r"\b(sv_[a-z0-9_]+)\s*\(", text)) - EXCLUDE)

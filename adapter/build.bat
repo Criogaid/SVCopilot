@@ -8,7 +8,7 @@ if not exist ..\sdk\lib mkdir ..\sdk\lib
 g++ -c -std=c++20 -fno-exceptions -fno-rtti -O2 -Wall -Wextra -I ../sdk/include -I ../sdk/backend/live ../sdk/backend/live/sv_scalar_setters.cpp -o ../sdk/lib/sv_ref_offsets_adapter.o
 if %ERRORLEVEL% NEQ 0 ( echo Failed to compile sv_ref_offsets.cpp & exit /b 1 )
 
-gcc -shared -o dwmapi.dll src/main.c ../sdk/backend/live/sv_access.c ../sdk/backend/live/sv_cores.c ../sdk/lib/sv_ref_offsets_adapter.o ../sdk/backend/live/sv_thunk.c ../sdk/backend/live/sv_thunk_tables.c ../sdk/backend/live/bridge.c ../sdk/third_party/yyjson/yyjson.c ../sdk/backend/live/sv_live.c ../sdk/backend/live/sv_rpc_legacy.c ../sdk/core/sv_rpc_scalar.c dwmapi.def -I ../sdk/include -I ../sdk/backend/live -O2 -s -Wall -Wextra -lws2_32
+gcc -shared -o dwmapi.dll src/main.c ../sdk/backend/live/sv_access.c ../sdk/backend/live/sv_cores.c ../sdk/lib/sv_ref_offsets_adapter.o ../sdk/backend/live/sv_thunk.c ../sdk/backend/live/sv_thunk_tables.c ../sdk/backend/live/bridge.c ../sdk/third_party/yyjson/yyjson.c ../sdk/backend/live/sv_live.c ../sdk/backend/live/sv_rpc_legacy.c ../sdk/core/sv_rpc_scalar.c ../sdk/core/sv_bridge_json.c dwmapi.def -I ../sdk/include -I ../sdk/backend/live -O2 -s -Wall -Wextra -lws2_32
 
 if %ERRORLEVEL% EQU 0 (
     del ..\sdk\lib\sv_ref_offsets_adapter.o

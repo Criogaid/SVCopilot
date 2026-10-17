@@ -19,16 +19,7 @@
 #include <string.h>
 #include <limits.h>
 #include <math.h>
-#include "../../third_party/yyjson/yyjson.h"
-#define BRIDGE_MAX_HANDLES 512
-#define BRIDGE_MAX_ARGS 8
-#define BRIDGE_METHOD_BYTES 96
-#define BRIDGE_ARG_STRING_BYTES 256
-/* Contract and boundary tests: docs/BRIDGE_JSON.md. Excludes the final NUL. */
-#define BRIDGE_RESULT_MAX_BYTES 2048
-#define BRIDGE_RESULT_MAX_ELEMENTS 512
-#define BRIDGE_OVERFLOW ((size_t)-1)
-#define BRIDGE_ENCODING_ERROR ((size_t)-2)
+#include "../../core/sv_bridge_json.h"
 
 typedef struct {
     uintptr_t value;      /* object wrapper pointer (var.value) */
@@ -60,40 +51,6 @@ static int bridge_handle_new(uintptr_t value, const char* type) {
     return -1;
 }
 
-/* The writer owns JSON escaping, UTF-8 checks and number formatting. */
-static size_t bridge_write_json(char* out, size_t max, yyjson_mut_val* value) {
-    size_t len = 0;
-    char* json = yyjson_mut_val_write(value, 0, &len);
-    if (!json) return BRIDGE_ENCODING_ERROR;
-    size_t result = len < max ? len : BRIDGE_OVERFLOW;
-    if (len < max) memcpy(out, json, len + 1);
-    free(json);
-    return result;
-}
-
-static void bridge_err(char* out, size_t max, const char* id, int code, const char* msg) {
-    yyjson_mut_doc* doc = yyjson_mut_doc_new(NULL);
-    yyjson_mut_val* root = yyjson_mut_obj(doc);
-    yyjson_mut_val* error = yyjson_mut_obj(doc);
-    bool ok = yyjson_mut_obj_add_str(doc, root, "jsonrpc", "2.0")
-        && yyjson_mut_obj_add_val(doc, root, "id", yyjson_mut_raw(doc, id))
-        && yyjson_mut_obj_add_int(doc, error, "code", code)
-        && yyjson_mut_obj_add_str(doc, error, "message", msg)
-        && yyjson_mut_obj_add_val(doc, root, "error", error);
-    size_t len = ok ? bridge_write_json(out, max, root) : BRIDGE_ENCODING_ERROR;
-    yyjson_mut_doc_free(doc);
-    if (len == BRIDGE_ENCODING_ERROR || len == BRIDGE_OVERFLOW) {
-        /* Allocation-free fallback; never publish a truncated JSON document. */
-        const char fallback[] = "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"response encoding failed\"}}";
-        if (max >= sizeof(fallback)) memcpy(out, fallback, sizeof(fallback));
-        else if (max) out[0] = 0;
-    }
-}
-
-static void bridge_ok(char* out, size_t max, const char* id, const char* result_json) {
-    int len = snprintf(out, max, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":%s}", id, result_json);
-    if (len < 0 || (size_t)len >= max) bridge_err(out, max, id, -32006, "resultTooLarge");
-}
 
 static yyjson_mut_val* bridge_result_value(yyjson_mut_doc* doc, const SvThunkVar* r,
                                           const char* ret_class, bool allow_array, bool* too_large) {
@@ -150,20 +107,6 @@ static size_t bridge_encode_result(char* out, size_t max, const SvThunkVar* r,
     return len;
 }
 
-static bool bridge_copy_string(yyjson_val* value, char* out, size_t max) {
-    const char* str = yyjson_get_str(value);
-    size_t len = yyjson_get_len(value);
-    if (!str || len >= max || memchr(str, 0, len)) return false;
-    memcpy(out, str, len + 1);
-    return true;
-}
-
-static int bridge_json_get_handle(yyjson_val* value) {
-    if (!yyjson_is_num(value)) return -1;
-    double number = yyjson_get_num(value);
-    if (number < 1 || number > BRIDGE_MAX_HANDLES || trunc(number) != number) return -1;
-    return (int)number;
-}
 
 static int bridge_parse_args(yyjson_val* params, SvThunkVar* args, int max_args) {
     yyjson_val* array = yyjson_obj_get(params, "args");
@@ -294,7 +237,7 @@ static void bridge_call_main_cb(void* param) {
     }
 }
 
-static void bridge_dispatch_parsed(const char* op, yyjson_val* params,
+void bridge_dispatch_parsed(const char* op, yyjson_val* params,
                                    char* out_response, size_t max_response_len, const char* req_id) {
     if (strcmp(op, "ping") == 0) {
         bridge_ok(out_response, max_response_len, req_id, "{\"pong\":true}");
@@ -389,29 +332,4 @@ static void bridge_dispatch_parsed(const char* op, yyjson_val* params,
         return;
     }
     bridge_err(out_response, max_response_len, req_id, -32601, "unknown bridge op");
-}
-
-void bridge_dispatch(const char* op, const char* json_request,
-                     char* out_response, size_t max_response_len) {
-    yyjson_doc* doc = yyjson_read(json_request, strlen(json_request), 0);
-    if (!doc) {
-        bridge_err(out_response, max_response_len, "null", -32700, "invalid JSON");
-        return;
-    }
-    yyjson_val* root = yyjson_doc_get_root(doc);
-    yyjson_val* id = yyjson_obj_get(root, "id");
-    yyjson_val* params = yyjson_obj_get(root, "params");
-    bool valid_id = !id || yyjson_is_str(id) || yyjson_is_num(id) || yyjson_is_null(id);
-    char* encoded_id = id && valid_id ? yyjson_val_write(id, 0, NULL) : NULL;
-    const char* req_id = encoded_id ? encoded_id : "null";
-    if (!yyjson_is_obj(root) || !valid_id)
-        bridge_err(out_response, max_response_len, req_id, -32600, "request must be an object with a string, number or null id");
-    else if (id && !encoded_id)
-        bridge_err(out_response, max_response_len, "null", -32603, "id encoding failed");
-    else if (!yyjson_is_obj(params))
-        bridge_err(out_response, max_response_len, req_id, -32602, "params must be an object");
-    else
-        bridge_dispatch_parsed(op, params, out_response, max_response_len, req_id);
-    free(encoded_id);
-    yyjson_doc_free(doc);
 }

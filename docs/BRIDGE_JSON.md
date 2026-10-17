@@ -1,13 +1,13 @@
 # Bridge JSON boundary
 
-The native `bridge.*` adapter uses strict RFC 8259 parsing and JSON serialization
-from [yyjson](../sdk/third_party/yyjson/README.md). Host invocation stays in
-`bridge_call_main_cb`; JSON syntax, string decoding and member lookup never call
-the host. The separate legacy `sv_*` RPC parameter helpers are not migrated here.
+The native and mock `bridge.*` adapters share strict RFC 8259 envelope parsing
+and JSON serialization from [yyjson](../sdk/third_party/yyjson/README.md).
+Live host invocation stays in `bridge_call_main_cb`; the shared core never
+accesses host objects. Separate legacy `sv_*` RPC helpers are not migrated here.
 
 ## Contract and limits
 
-The authoritative constants are in [bridge.c](../sdk/backend/live/bridge.c):
+The authoritative wire constants are in [sv_bridge_json.h](../sdk/core/sv_bridge_json.h):
 
 - `BRIDGE_METHOD_BYTES`: 96 bytes including NUL (95 UTF-8 bytes of method text).
 - `BRIDGE_ARG_STRING_BYTES`: 256 bytes including NUL (255 UTF-8 bytes of argument text).
@@ -52,7 +52,7 @@ legacy dispatcher's string scanner.
 python -X utf8 sdk/tests/run_native_regressions.py
 ```
 
-`test_bridge_json.c` includes the production bridge and thunk value helpers,
+`test_bridge_json.c` includes the production live bridge and thunk value helpers,
 replaces only host invocation/session access, and uses synthetic array storage.
 It tests the wire boundary and that rejected input never reaches invocation;
 it does **not** prove host ABI, UI refresh, undo or session stability.
@@ -155,3 +155,43 @@ and checks session commits, official readback and ten-second survival.
 Legacy `sv_set_mixer_params` no longer writes FX defaults for gain/pan-only calls.
 Explicit `reverbMix` requests fail with -32001 until the live structured FX ABI
 is bound; unknown DSP offsets are not accessed.
+
+## Offline server and shared conformance
+
+Run `python -X utf8 sdk/backend/mock/server.py --port 28766` after `sdk/build_sdk.bat`.
+The Python standard-library HTTP adapter binds loopback only, uses a single
+request thread, and loads `sdk/lib/sv_mock.dll` independently of the current
+directory. Port 0 selects an available port, printed as JSON at startup.
+It creates one track/main reference/note for offline tests, not a disk project.
+Request bounds and timeouts are defined in [server.py](../sdk/backend/mock/server.py).
+
+The mock supports `bridge.root`, `bridge.call`, `bridge.free`, `bridge.ping` and
+`bridge.index` (`QUARTER`), plus the shared scalar RPCs and `session.status`.
+[sv_mock_bridge.c](../sdk/backend/mock/sv_mock_bridge.c)'s method table is the
+authoritative subset: project/track/group/note navigation, scalar readback,
+note creation/setters, track names, editor selection readback and playhead.
+Arrangement is null. Unknown methods, Lua execution, host UI and synthesis are
+explicitly unsupported (-32601); this is not a replacement for Synthesizer V.
+Free releases a handle, not its mock allocation. Reset invalidates existing
+handles; the mock allocation registry owns objects until project reset.
+Note lyrics/phonemes and track/group names accept at most `SV_MOCK_TEXT_BYTES - 1`
+UTF-8 bytes (currently 255; [sv_mock.h](../sdk/include/sv_mock.h)); their setters
+reject invalid UTF-8/overflow without mutation. Other mock fields retain their
+existing limits. This bounded storage is not a general live SDK string limit.
+
+`sdk/build_sdk.bat` runs the native reset/text regression and socket tests,
+including [test_conformance.py](../sdk/tests/test_conformance.py) on the mock.
+Run the same checks on the deployed live adapter with:
+
+```sh
+python -X utf8 sdk/tests/test_conformance.py --pid <exact-host-pid>
+```
+
+The shared suite inventories actual track/reference/note counts, selects an
+existing note, exercises all nine scalar RPCs, compares official readback,
+rejects invalid input, restores values and frees handles. Prefer the repository
+Sample Project fixture; it is never patched or saved. Failure stops immediately
+with the request evidence retained, so cleanup is claimed only on success.
+Live reports include PID, installed/local DLL hash equality and ten-second
+survival. Undo, FX, synthesis and UI repaint equivalence are **not** inferred
+from this shared subset. Live-only undo tests remain separate.

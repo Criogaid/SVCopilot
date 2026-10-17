@@ -8,7 +8,7 @@ Maintains the unified C API contracts, in-process live engine implementations, a
 | --- | --- | --- |
 | Public C API contracts | `include/sv_sdk.h` | 70+ functions covering notes, tracks, mixer, timeaxis |
 | Standalone Mock API | `include/sv_mock.h` | In-memory mock lifecycle factories & simulated clock |
-| Shared JSON scalar boundary | `core/sv_rpc_scalar.c` | Uses only public SDK contracts and yyjson |
+| Shared JSON boundaries | `core/sv_rpc_scalar.c`, `core/sv_bridge_json.c` | SDK-only scalar RPC and bridge envelopes |
 | RE-free gate | `../tools/check_re_free.py` | Public/core lexical boundary checks and self-test |
 | Live host implementation | `backend/live/sv_live.c` | Host API validation and orchestration |
 | C++ host offset transactions | `backend/live/sv_scalar_setters.cpp` | GUI-thread thunks and scoped session cleanup behind the C ABI |
@@ -21,7 +21,9 @@ Maintains the unified C API contracts, in-process live engine implementations, a
 
 ## CONVENTIONS
 - Keep `include/sv_sdk.h` clean, pure C (`extern "C"`), with zero mock pollution.
-- All offline simulation logic belongs strictly in `backend/mock/sv_mock.c`.
+- Offline simulation belongs in `backend/mock/`; its bridge uses the shared JSON core.
+- `backend/mock/server.py` serves the mock DLL over single-threaded loopback HTTP.
+- `tests/test_conformance.py` runs identical supported-subset calls on mock/live; it does not assert full host parity.
 - Build artifacts reside in `lib/` (`libsv_live.a`, `libsv_mock.a`, `sv_mock.dll`).
 - Gradually migrate touched host implementation modules to C++20; keep existing C modules.
 - Use the existing MinGW GCC/G++ mixed build. Do not compile `.c` files as C++.

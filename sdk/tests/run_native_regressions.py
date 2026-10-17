@@ -20,7 +20,7 @@ def main():
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
             "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_bridge_json.c",
-            "sdk/backend/live/sv_thunk_tables.c", "sdk/third_party/yyjson/yyjson.c",
+            "sdk/backend/live/sv_thunk_tables.c", "sdk/core/sv_bridge_json.c", "sdk/third_party/yyjson/yyjson.c",
             "-o", str(executable),
         ], cwd=ROOT, check=True)
         subprocess.run([str(executable)], cwd=directory, check=True, timeout=30)
@@ -34,7 +34,7 @@ def main():
         ], cwd=ROOT, check=True)
         subprocess.run([str(strings)], cwd=directory, check=True, timeout=30)
 
-        ref_offsets = Path(directory) / "sv_ref_offsets.o"
+        ref_offsets = Path(directory) / "sv_scalar_setters.o"
         subprocess.run([
             "g++", "-std=c++20", "-fno-exceptions", "-fno-rtti",
             "-O2", "-Wall", "-Wextra", "-Werror",
@@ -76,6 +76,16 @@ def main():
         ], cwd=ROOT, check=True)
         subprocess.run([str(rpc_offsets)], cwd=directory, check=True, timeout=30)
 
+        mock_bridge = Path(directory) / "test_mock_bridge.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-I", "sdk/include", "sdk/tests/test_mock_bridge.c", str(mock),
+            "sdk/backend/mock/sv_mock_bridge.c", "sdk/core/sv_bridge_json.c",
+            "sdk/core/sv_rpc_scalar.c", "sdk/third_party/yyjson/yyjson.c",
+            "-o", str(mock_bridge),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(mock_bridge)], cwd=directory, check=True, timeout=30)
+
         memory = Path(directory) / "test_memory.exe"
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
@@ -100,6 +110,8 @@ def main():
     subprocess.run([sys.executable, "-X", "utf8", "-m", "unittest", "discover",
                     "-s", "sdk/tests", "-p", "test_bridge_live_harness.py"],
                    cwd=ROOT, check=True, timeout=30)
+    subprocess.run([sys.executable, "-X", "utf8", "sdk/tests/test_mock_server.py"],
+                   cwd=ROOT, check=True, timeout=90)
 
 if __name__ == "__main__":
     main()

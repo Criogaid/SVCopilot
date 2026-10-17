@@ -57,11 +57,17 @@ Requirements: the existing x86-64 MinGW GCC/G++ toolchain and Python. Run
 and C++ separately; the current C++ module requires no additional runtime DLL.
 C++ exceptions/RTTI are disabled for this slice, not an MSVC-host ABI solution.
 
-Layers: `sdk/include/` contains RE-free C contracts, `sdk/core/` shared scalar RPC
-validation, `sdk/backend/live/` host-specific code, and `sdk/backend/mock/` offline
+Layers: `sdk/include/` contains RE-free C contracts, `sdk/core/` shared bridge JSON
+and scalar RPC validation, `sdk/backend/live/` host-specific code, and
+`sdk/backend/mock/` offline
 simulation. The build runs [check_re_free.py](tools/check_re_free.py), a tested
 lexical gate for public/core address, native-header and raw-offset leakage.
 It is not a C parser or a lifetime-safety proof.
+
+After building the SDK, run `python -X utf8 sdk/backend/mock/server.py --port 28766`
+for the standalone offline bridge subset. No Synthesizer V process is required.
+See [the bridge contract](docs/BRIDGE_JSON.md#offline-server-and-shared-conformance)
+for supported operations, limits and the shared mock/live conformance runner.
 
 Offline regression: `python -X utf8 sdk/tests/run_native_regressions.py`.
 For deployment and bounded live checks, see the

@@ -15,6 +15,9 @@
 extern "C" {
 #endif
 
+/* Mock text storage includes NUL; setters reject overflow instead of truncating. */
+#define SV_MOCK_TEXT_BYTES 256
+
 /**
  * @brief Reset the offline mock environment to a clean initial state
  */

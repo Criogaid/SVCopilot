@@ -6,6 +6,9 @@ Complete Tasks25–32 without pausing at milestone commits. Preserve the public 
 RPC contracts and MinGW toolchain. Private touched host modules use C++20; existing
 C modules remain C. No Frida, debugger attach, recovery-file edits or blind baseline
 replays. Do not report unexecuted checks or success-only voice tests as parity.
+The user explicitly prohibits mouse/keyboard takeover: no SendInput, simulated
+clicks/keystrokes, foreground-window manipulation or UI automation fallback.
+Project loading must use a verified native method on the GUI thread.
 
 ## Verified checkpoint
 
@@ -43,7 +46,32 @@ replays. Do not report unexecuted checks or success-only voice tests as parity.
   Deployed SHA256:
   `b8b7cdad82b8d945b5b9e05133581e8f18d06b3c435ac0cab71974d4de7b6f1e`.
   All86 required exports /140 total and13 system imports verified.
-- Next: shared conformance (Task29), mock bridge/server (Task30).
+- Tasks29/30: shared bridge JSON and mock HTTP server implemented. SDK batch build,
+  native text/reset regressions and six socket tests (including shared conformance)
+  passed: `captures/mock-shared-sdk-final.log`. Adapter build passed.
+- Current live PID34596, deployed/local SHA256
+  `9d6a138bc4d95d378c92164a79261998c9a975fb76c924a66a0587a53dcba7a9`.
+  Two early conformance attempts stopped before mutations: first incorrectly
+  required equal handles for separately created host wrappers (test corrected to
+  compare data); second found the empty project because command-line loading
+  did not work.
+- Final live conformance PASSED on PID34596 with the 11-track sample loaded:
+  340 requests, invalid-input rejection, official readback, value restoration,
+  handle free, ten-second survival, empty VEH delta; report
+  `captures/conformance-live-34596-20261017T164113882047Z.json`.
+  The suite asserts only its supported subset, never mock/live undo or FX
+  equivalence. Source `.svp` hash re-verified unchanged.
+- `ui.drop_file` returned ok without loading. A subsequent UI-input script loaded
+  the 11-track sample, but the user has now explicitly prohibited that approach.
+  Do not invoke `tools/ui_open_project.py` or any input simulation again.
+  Source hash verified unchanged using `captures/sample-source-sha256.txt`.
+- Native loader investigation: IDA `host_open_project_path` at 0x140A84EB0 takes
+  owner plus consumed native path String; it constructs the reader and reaches
+  `host_parse_and_install_project` at 0x140A84CE0. That calls parser 0x140C35950
+  and installer continuation 0x140A848F0 -> 0x140A856F0. Recent-project callbacks
+  first use 0x140A83DD0 for unsaved-state checks. These names/comments were saved
+  and read back in the authoritative IDB; owner/ABI/runtime load remain unverified.
+  Do not bypass dirty-project protection or fall back to UI automation.
 - Task25: actual singer descriptor binding/readback remains unverified. The latest
   user instruction requests all todos, superseding the earlier temporary deferral.
   Never infer installed voices from the online catalog or patch projects on disk.
