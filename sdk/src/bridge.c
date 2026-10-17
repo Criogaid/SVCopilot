@@ -223,7 +223,7 @@ typedef struct {
     char out[2048];
     size_t len;
     int rc_code;
-    char rc_msg[96];
+    char rc_msg[160];
 } BridgeCallCtx;
 
 static bool bridge_ensure_session_ready(void) {
@@ -243,7 +243,7 @@ static bool bridge_ensure_session_ready(void) {
 static void bridge_call_main_cb(void* param) {
     BridgeCallCtx* bc = (BridgeCallCtx*)param;
     const SvThunkTableEntry* entry = NULL;
-    char full[96];
+    char full[160];               /* type(40) + '.' + method(96) fits whole */
     /* SVCopilot sends bare method names with a handle; resolve "Class.method"
      * from the handle's registered type. No handle -> "SV." prefix or a
      * caller-supplied full name both work. */
@@ -259,7 +259,7 @@ static void bridge_call_main_cb(void* param) {
     }
     if (!entry) {
         bc->rc_code = -32601;
-        snprintf(bc->rc_msg, sizeof(bc->rc_msg), "unknown method %s", full);
+        snprintf(bc->rc_msg, sizeof(bc->rc_msg), "unknown method %.120s", full);
         return;
     }
     if (entry->arity >= 0 && bc->argc != entry->arity) {
@@ -341,7 +341,7 @@ void bridge_dispatch(const char* op, const char* json_request,
             bc.handle = -1;
             bridge_call_main_cb(&bc);
             results[i].ok = (bc.rc_code == 0);
-            if (results[i].ok) snprintf(results[i].out, sizeof(results[i].out), "%s", bc.out);
+            if (results[i].ok) snprintf(results[i].out, sizeof(results[i].out), "%.120s", bc.out);
             else snprintf(results[i].out, sizeof(results[i].out), "null");
         }
         char buf[720];
@@ -362,7 +362,9 @@ void bridge_dispatch(const char* op, const char* json_request,
         return;
     }
     if (strcmp(op, "call") == 0) {
-        static BridgeCallCtx bc;
+        /* stack ctx: the RPC accept loop is single-threaded (serial per connection,
+         * adapter main.c) and the call below is synchronous, so no reentrancy */
+        BridgeCallCtx bc;
         memset(&bc, 0, sizeof(bc));
         bc.handle = -1;
         if (!bridge_json_get_method(json_request, bc.method, sizeof(bc.method))) {
