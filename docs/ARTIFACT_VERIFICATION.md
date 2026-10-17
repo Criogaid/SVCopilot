@@ -519,3 +519,32 @@ project.getTrack(1) → Track handle → getName="BridgeTrack"（前轮 setName 
   - 实机调用 `Note.setMusicalType("rap")`，读取回显确认生效（`"rap"`），再平滑切回 `"sing"`。
   - 实机调用 `Note.getRapAccent()` 成功返回当前音符的说唱重音标记（`"Do"`）。
 - **全自动化 6/6 门禁回归保持 100% PASS**。
+
+### 18.13 Review corrections and offline JSON verification
+
+The historical results above do not certify `f16993d`. Review of
+`e27d396..f16993d` confirmed six bridge JSON defects and a separate VEH shared
+buffer race. Host termination remains undiagnosed: `C0000005` at `140e4ecbc`
+and scanned stack addresses do not prove a validated call chain, autosave
+failure, corrupt recovery data, or absence of an adapter regression.
+
+JSON fixes use unmodified yyjson 0.13.0 instead of jsmn plus custom decoding.
+Upstream license and blob checksums are in `sdk/third_party/yyjson/README.md`.
+Verified offline with `python -X utf8 sdk/tests/run_native_regressions.py`:
+
+- The initial suite failed 36 assertions against the old bridge, before fixes.
+- The corrected bridge rejects overlong and NUL-containing method/argument
+  strings before invocation, isolates handle lookup to each argument object,
+  rejects malformed numbers/JSON, escapes errors, and decodes surrogate pairs.
+- Oversized arrays and encoded result strings report `-32006 resultTooLarge`
+  rather than truncated success. Limits and boundary coverage are documented
+  in `docs/BRIDGE_JSON.md`.
+- The fixture calls production bridge and thunk value helpers while replacing
+  the host invocation boundary; it does not launch or mutate Synthesizer V.
+- `sdk/build_sdk.bat`: mock groups 1–12 and native JSON regressions pass.
+  `adapter/build.bat`: full DLL build passes. Existing mock initializer/unused
+  warnings and legacy dispatcher warnings remain.
+
+No deployment or live test belongs to this JSON milestone. Task 23 remains
+open for host lyrics round-trip; Task 35 remains open for the independent VEH
+fix; Task 32 remains open for bounded native crash evidence.

@@ -14,7 +14,7 @@
 
 /* bridge.c: SVCopilot HostBridge ops (root/call/free/ping) */
 void bridge_dispatch(const char* op, const char* json_request,
-                     char* out_response, size_t max_response_len, const char* req_id);
+                     char* out_response, size_t max_response_len);
 
 /* implemented in adapter/src/main.c */
 bool sv_send_drop_file(const wchar_t* wpath);
@@ -849,7 +849,7 @@ untime\eval-out.json; we return that file. */
      * The MCP server swaps its named-pipe Lua relay for a plain HTTP JSON
      * client of these methods; handle registry lives here (in-process). */
     if (!strncmp(method, "bridge.", 7)) {
-        bridge_dispatch(method + 7, json_request, out_response, max_response_len, req_id);
+        bridge_dispatch(method + 7, json_request, out_response, max_response_len);
         return 0;
     }
 
