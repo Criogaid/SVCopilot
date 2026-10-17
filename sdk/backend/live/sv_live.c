@@ -443,3 +443,44 @@ sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in
 sv_group_ref_t* sv_track_get_main_ref(sv_track_t* track) {
     return sv_track_get_group_ref(track, 0);
 }
+
+/* ============================================================================
+ * Native project open (no input simulation, no unsaved-changes prompt)
+ * ========================================================================== */
+typedef struct { uintptr_t doc; const char* path; } OpenProjectCtx;
+
+static void open_project_main(void* param) {
+    OpenProjectCtx* ctx = param;
+    /* FROM_UTF8 returns a +1 reference consumed by host_open_project_path. */
+    uintptr_t native_path = 0;
+    ((void (*)(uintptr_t*, const char*))SV_VA_JUCE_STRING_FROM_UTF8)(&native_path, ctx->path);
+    ((void (*)(uintptr_t, uintptr_t*))SV_VA_HOST_OPEN_PROJECT_PATH)(ctx->doc, &native_path);
+}
+
+sv_error_t sv_open_project(const char* utf8_path) {
+    if (!utf8_path || !utf8_path[0]) return SV_ERR_NULL_PTR;
+    size_t bytes = strlen(utf8_path);
+    if (bytes >= 512) return SV_ERR_INVALID_ARG;
+    static const char suffix[] = ".svp";
+    if (bytes <= sizeof(suffix) - 1 ||
+        _stricmp(utf8_path + bytes - (sizeof(suffix) - 1), suffix) != 0) return SV_ERR_INVALID_ARG;
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8_path, -1, NULL, 0))
+        return SV_ERR_INVALID_ARG;
+    wchar_t wide[512];
+    if (!MultiByteToWideChar(CP_UTF8, 0, utf8_path, -1, wide, 512)) return SV_ERR_INVALID_ARG;
+    DWORD attrs = GetFileAttributesW(wide);
+    if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_DIRECTORY))
+        return SV_ERR_INVALID_ARG;
+    /* Replacing the project invalidates anything an open bracket could cover;
+     * implicit read sessions left open by sv_get_current_project end here. */
+    sv_session_end();
+    void* doc = sv_session_document();
+    if (!doc) {
+        sv_session_wire();
+        doc = sv_session_document();
+    }
+    if (!doc || !is_valid_ptr(doc)) return SV_ERR_NOT_READY;
+    OpenProjectCtx ctx = { (uintptr_t)doc, utf8_path };
+    if (!sv_run_on_main_thread(open_project_main, &ctx)) return SV_ERR_NOT_READY;
+    return SV_OK;
+}

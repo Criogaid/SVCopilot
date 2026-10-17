@@ -66,7 +66,34 @@ python -X utf8 tools/host_ctl.py start
 
 # Block until adapter RPC port 28765 answers session.status
 python -X utf8 tools/host_ctl.py waitrpc 60
+```bash
+# Start host in detached mode
+python -X utf8 tools/host_ctl.py start
+
+# Block until adapter RPC port 28765 answers session.status
+python -X utf8 tools/host_ctl.py waitrpc 60
 ```
+
+## 3b. Zero-human project loading (internal method only)
+
+Never take over the mouse or keyboard: `SendInput`, simulated clicks,
+keystrokes, foreground-window manipulation and UI automation fallback are all
+prohibited. `tools/ui_open_project.py` and out-of-process WM_DROPFILES do not
+work anyway and must not be revived.
+
+Load projects through the verified native path instead:
+
+```
+POST {"method":"ui.open_project","params":{"path":"E:/.../project.svp"}}
+```
+
+`sv_open_project` (sv_sdk.h) calls the host's own open routine
+0x140A84EB0(document, owned UTF-8 String) on the GUI thread and returns the new
+trackCount and fileName. It replaces the current project WITHOUT saving and
+WITHOUT the unsaved-changes prompt, so it must only target disposable host
+state (fresh test hosts). Non-`.svp`, missing or undecodable paths are rejected
+before the host is touched. Bridge handles are reset because the replaced
+project's objects die. The offline mock returns `SV_ERR_UNSUPPORTED`.
 
 ## 4. Main GUI Thread Dispatch (dwmapi.dll)
 

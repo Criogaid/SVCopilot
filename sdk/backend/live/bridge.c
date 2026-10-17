@@ -51,6 +51,11 @@ static int bridge_handle_new(uintptr_t value, const char* type) {
     return -1;
 }
 
+/* Project replacement invalidates every live bridge object; call after open. */
+void bridge_handles_reset(void) {
+    memset(s_handles, 0, sizeof(s_handles));
+}
+
 
 static yyjson_mut_val* bridge_result_value(yyjson_mut_doc* doc, const SvThunkVar* r,
                                           const char* ret_class, bool allow_array, bool* too_large) {

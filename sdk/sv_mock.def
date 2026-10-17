@@ -73,6 +73,7 @@ EXPORTS
     sv_note_set_pitch_auto_mode
     sv_note_set_pitch_direct
     sv_note_set_pitch_in_group
+    sv_open_project
     sv_pitch_to_freq
     sv_playback_get_playhead
     sv_playback_get_status

@@ -66,12 +66,23 @@ Project loading must use a verified native method on the GUI thread.
   Do not invoke `tools/ui_open_project.py` or any input simulation again.
   Source hash verified unchanged using `captures/sample-source-sha256.txt`.
 - Native loader investigation: IDA `host_open_project_path` at 0x140A84EB0 takes
-  owner plus consumed native path String; it constructs the reader and reaches
-  `host_parse_and_install_project` at 0x140A84CE0. That calls parser 0x140C35950
-  and installer continuation 0x140A848F0 -> 0x140A856F0. Recent-project callbacks
-  first use 0x140A83DD0 for unsaved-state checks. These names/comments were saved
-  and read back in the authoritative IDB; owner/ABI/runtime load remain unverified.
-  Do not bypass dirty-project protection or fall back to UI automation.
+  the document (verified +0x2718 anchor object) plus a consumed native path
+  String; `host_parse_and_install_project` 0x140A84CE0 -> parser 0x140C35950
+  -> 0x140A848F0 -> `host_install_project` 0x140A856F0, which installs the new
+  project into the SAME document object (env+8/doc anchor stays valid).
+  Unsaved-changes prompt predicate documented as `host_views_clean` 0x140A8B9B0
+  plus the doc+10096 track check (title-star semantics, 0x140DA96A0).
+- Task7 RESOLVED: `sv_open_project` (sv_sdk.h) calls 0x140A84EB0(document,
+  owned UTF-8 String built by 0x1408059A0) on the GUI thread, ending any
+  implicit session first (sv_get_current_project leaves one open). RPC
+  `ui.open_project` {path} loads, resets bridge handles and returns
+  trackCount+fileName; bad paths fail -3 without touching the host. It
+  intentionally skips the unsaved-changes prompt and must only target disposable
+  host state. Mock returns SV_ERR_UNSUPPORTED (no disk I/O).
+  Runtime-verified PID79436 (DLL ab425264...): fresh host -> ui.open_project ->
+  11-track sample loaded, then the full shared conformance suite passed (340
+  requests, cleanup verified, empty VEH delta, source .svp hash unchanged):
+  `captures/conformance-live-79436-20261017T165210232515Z.json`.
 - Task25: actual singer descriptor binding/readback remains unverified. The latest
   user instruction requests all todos, superseding the earlier temporary deferral.
   Never infer installed voices from the online catalog or patch projects on disk.

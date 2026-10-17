@@ -20,6 +20,7 @@ EXPORTS
     sv_get_current_project
     sv_get_main_editor
     sv_get_playback_control
+    sv_open_project
     sv_note_create
     sv_note_get_pitch
     sv_note_set_pitch

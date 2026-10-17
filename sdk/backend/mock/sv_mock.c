@@ -1169,6 +1169,11 @@ void* sv_session_env(void) { return (void*)g_mock_project; }
 void* sv_session_document(void) { return (void*)g_mock_project; }
 sv_error_t sv_session_wire(void) { return g_mock_project ? SV_OK : SV_ERR_INTERNAL; }
 
+sv_error_t sv_open_project(const char* utf8_path) {
+    (void)utf8_path;
+    return SV_ERR_UNSUPPORTED;  /* offline mock performs no disk or project I/O */
+}
+
 sv_error_t sv_session_eval(const char* source) {
     if (!source || !source[0]) return SV_ERR_INVALID_ARG;
     return SV_ERR_UNSUPPORTED;

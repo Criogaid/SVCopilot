@@ -266,6 +266,12 @@ sv_error_t  sv_project_new_undo_record(sv_project_t* project);
 bool        sv_project_undo(sv_project_t* project);
 bool        sv_project_redo(sv_project_t* project);
 
+/** Load an .svp project through the host's native open path on the GUI thread.
+ *  Replaces the current project without saving it and without any prompt;
+ *  refuses while a script session is active, on non-.svp paths, or when the
+ *  file does not exist. The caller must only target disposable host state. */
+sv_error_t  sv_open_project(const char* utf8_path);
+
 /* --- MainEditorView Navigation & Selection --- */
 sv_error_t      sv_editor_set_current_track(sv_editor_t* editor, sv_track_t* track);
 sv_error_t      sv_editor_set_current_group(sv_editor_t* editor, sv_group_ref_t* group_ref);

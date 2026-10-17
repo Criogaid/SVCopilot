@@ -20,7 +20,11 @@ void bridge_dispatch(const char* op, const char* json_request,
 bool sv_rpc_scalar(const char* request, const char* method, char* out, size_t capacity);
 
 /* implemented in adapter/src/main.c */
+/* implemented in adapter/src/main.c */
 bool sv_send_drop_file(const wchar_t* wpath);
+
+/* implemented in sdk/backend/live/bridge.c */
+void bridge_handles_reset(void);
 
 /* Lightweight JSON string helper to extract a string parameter */
 static bool json_get_string(const char* json, const char* key, char* out_val, size_t max_len) {
@@ -904,6 +908,37 @@ untime\eval-out.json; we return that file. */
         snprintf(out_response, max_response_len,
                  "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"%s\"}}",
                  req_id, dropped ? "ok" : "dropFailed");
+        return 0;
+    }
+
+    /* Native project open: replaces the project without saving or prompting.
+     * Only for disposable host state; see sv_open_project in sv_sdk.h. */
+    if (strcmp(method, "ui.open_project") == 0) {
+        char path[512] = {0};
+        if (!json_get_string(json_request, "path", path, sizeof(path)) || !path[0]) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"path required\"}}", req_id);
+            return 0;
+        }
+        sv_error_t rc = sv_open_project(path);
+        if (rc != SV_OK) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32000,\"message\":\"open failed (sdkCode %d): active session, unsupported path or unreadable file\"}}",
+                     req_id, (int)rc);
+            return 0;
+        }
+        bridge_handles_reset();   /* objects of the replaced project are dead */
+        sv_project_t* proj = sv_get_current_project();
+        char name[600] = {0};
+        const char* fname = proj ? sv_project_get_file_name(proj) : "";
+        size_t n = 0;
+        for (const char* p = fname; p && *p && n + 4 < sizeof(name); p++) {
+            if (*p == '\\' || *p == '"') name[n++] = '\\';
+            name[n++] = *p;
+        }
+        snprintf(out_response, max_response_len,
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"trackCount\":%d,\"fileName\":\"%s\"}}",
+                 req_id, proj ? sv_project_get_track_count(proj) : 0, name);
         return 0;
     }
 
