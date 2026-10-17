@@ -69,6 +69,24 @@ class VoicesTest(BridgeTest):
         final = object_value(self.result("sv_get_voice", {"trackIndex": target}))["database"]
         assert final["name"] == other_name, final
 
+        # Acoustic params with undo parity (official track-level bracket):
+        # set tension, read back, Ctrl+Z must restore the original value.
+        track0 = 0
+        before = object_value(self.result("sv_get_voice", {"trackIndex": track0}))
+        base_tension = before["tension"]
+        new_tension = -0.5 if abs(base_tension) < 0.25 else base_tension / 2.0
+        changed = object_value(self.result(
+            "sv_set_voice", {"trackIndex": track0, "tension": new_tension}))
+        assert changed["vdbUri"] == before["database"]["name"], changed
+        mid = object_value(self.result("sv_get_voice", {"trackIndex": track0}))
+        assert abs(mid["tension"] - new_tension) < 1e-4, mid
+        assert object_value(self.result("sv_undo", {}))["undone"] is True
+        back = object_value(self.result("sv_get_voice", {"trackIndex": track0}))
+        assert abs(back["tension"] - base_tension) < 1e-4, (base_tension, back)
+        bad = object_value(self.request(
+            "sv_set_voice", {"trackIndex": track0, "tension": 2.5}).get("error") or {})
+        assert bad.get("code") == -32602, bad
+
         missing = object_value(self.request(
             "sv_bind_singer", {"trackIndex": target, "name": "No Such Voice 999"}).get("error") or {})
         assert missing.get("code") == -32602, missing

@@ -53,6 +53,28 @@ Project loading must use a verified native method on the GUI thread.
   After the user's ops + Ctrl+Z, all 11 tracks read back original .svp voices.
   JUCE strings here: slot value points at UTF-8 text; Frida readUtf8String throws
   on embedded NUL - scan bytes to the terminator (see probe readStr).
+- Post-report addendum 4 (sv_set_voice acoustic done properly, PID78696):
+  true acoustic layout extracted from the official setVoice thunk 0x140bab510:
+  loudness ref+0xF0, tension +0xF4, breathiness +0xF8, gender +0xFC, toneShift
+  +0x100, consonantStrength +0x10C, singers int +0x170, spacing float +0x18C
+  (NaN = host default; our old +0x104/+0x108 singers/spacing reads were wrong).
+  Official UI voice-panel undo bracket identified and bound: prepare
+  0x140C10350(track, 0) -> write -> commit 0x140C0F780(track, 0, -1, 1) on the
+  track's inline mainRef (track+0x3F0); prepare snapshots a 536-byte undo entry
+  onto ref+0x210. host_set_voice_params in the C++ slice (RAII session +
+  newUndoRecord + bracket + markDirty) replaces the SV_ERR_UNSUPPORTED gate;
+  RPC -32001 branch removed. Live proof: tension set/readback/undo/restore +
+  invalid 2.5 rejection all pass (suite now 29 calls), conformance 340 pass,
+  VEH zero, source hash unchanged.
+- Crash lesson (2026-10-17, host PID38852 lost): a Frida HARDWARE watchpoint
+  test armed on the tension slot had a swallow-all exception handler (returned
+  true for ANY exception); an unrelated system exception during a UI voicebank
+  change was swallowed and the process died. On crash the host wrote its
+  in-memory state back to the source .svp (recovered byte-exact from git;
+  crash copy archived as captures/svp-crash-autosave-74156-predecessor.svp).
+  Rule recorded: exception handlers must only handle their own breakpoint+address
+  and pass everything else through; the tool was deleted. Frida software hooks
+  (Interceptor) remain the safe instrument; HW watchpoints need typed filters.
 - Post-report addendum 2 (interface audit): the ref+0xC0 acoustic writes had NO
   undo action (verified live: tension survived sv_undo), so sv_set_voice now
   returns SV_ERR_UNSUPPORTED / RPC -32001 until the official setVoice

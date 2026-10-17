@@ -92,6 +92,23 @@
 #define SV_TRACK_FIELD_REF_ARRAY        0x608
 #define SV_TRACK_FIELD_REF_COUNT        0x614
 #define SV_TRACK_FIELD_MAIN_REF         0x3F0
+/* Official per-ref undo bracket (verified static+runtime 2026-10-17):
+ * prepare 0x140C10350(track, idx) snapshots the ref onto its ref+0x210 undo
+ * chain (idx 0 = inline mainRef at track+0x3F0); commit 0x140C0F780(track, idx,
+ * -1, 1) finalizes. This is the bracket the official UI voice panel uses. */
+#define SV_VA_TRACK_PREPARE_REF_UNDO    0x140C10350ULL
+#define SV_VA_TRACK_COMMIT_REF_UNDO     0x140C0F780ULL
+/* Acoustic block offsets in a group ref, from the official setVoice thunk
+ * (0x140bab510): paramLoudness/Tension/Breathiness/Gender/ToneShift floats,
+ * consonantStrength float, singers int, spacing float. NaN = host default. */
+#define SV_REF_VOICE_LOUDNESS           0xF0
+#define SV_REF_VOICE_TENSION            0xF4
+#define SV_REF_VOICE_BREATHINESS        0xF8
+#define SV_REF_VOICE_GENDER             0xFC
+#define SV_REF_VOICE_TONE_SHIFT         0x100
+#define SV_REF_VOICE_CONSONANT          0x10C
+#define SV_REF_VOICE_SINGERS            0x170
+#define SV_REF_VOICE_SPACING            0x18C
 #define SV_REF_FIELD_GROUP              0x200
 /* Reference offset ABI: host thunks 140BAD450 / 140BAD150 and their getters. */
 #define SV_REF_FIELD_TIME_OFFSET        0x58

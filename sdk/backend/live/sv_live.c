@@ -377,15 +377,14 @@ bool sv_is_voice_valid(const char* vdb_uri) {
 sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voice) {
     if (!ref || !out_voice || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     memset(out_voice, 0, sizeof(sv_voice_info_t));
-    uintptr_t voiceObj = (uintptr_t)ref + 0xC0;
-
-    float loudness = *(float*)(voiceObj + 0x30);
-    float tension = *(float*)(voiceObj + 0x34);
-    float breathiness = *(float*)(voiceObj + 0x38);
-    float gender = *(float*)(voiceObj + 0x3c);
-    float toneShift = *(float*)(voiceObj + 0x40);
-    int singers = *(int32_t*)(voiceObj + 0x44);
-    float spacing = *(float*)(voiceObj + 0x48);
+    /* Official offsets from the setVoice thunk (sv_layout.h); NaN = default. */
+    float loudness   = *(float*)((uintptr_t)ref + SV_REF_VOICE_LOUDNESS);
+    float tension    = *(float*)((uintptr_t)ref + SV_REF_VOICE_TENSION);
+    float breathiness = *(float*)((uintptr_t)ref + SV_REF_VOICE_BREATHINESS);
+    float gender     = *(float*)((uintptr_t)ref + SV_REF_VOICE_GENDER);
+    float toneShift  = *(float*)((uintptr_t)ref + SV_REF_VOICE_TONE_SHIFT);
+    int singers      = *(int32_t*)((uintptr_t)ref + SV_REF_VOICE_SINGERS);
+    float spacing    = *(float*)((uintptr_t)ref + SV_REF_VOICE_SPACING);
 
     out_voice->loudnessDb = isnan(loudness) ? 0.0f : loudness;
     out_voice->tension = isnan(tension) ? 0.0f : tension;
@@ -423,11 +422,9 @@ sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in
         return SV_ERR_INVALID_ARG;
     }
 
-    /* Verified live (PID72096): writing the ref+0xC0 acoustic block leaves no
-     * undo action — sv_undo returns true but the change survives, violating the
-     * Ctrl+Z parity gate. Refuse until the official NoteGroupReference.setVoice
-     * parameter-object ABI is bound. Identity binding: sv_*_set_database. */
-    return SV_ERR_UNSUPPORTED;
+    /* Acoustic write runs through the official voice-panel undo bracket
+     * (host_set_voice_params: newUndoRecord + prepare/write/commit + dirty). */
+    return host_set_voice_params(ref, in_voice);
 }
 
 

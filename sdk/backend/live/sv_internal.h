@@ -27,6 +27,7 @@ void host_note_mutate_bare(sv_note_t* note, void (*mutate_fn)(sv_note_t*, void*)
 /* sv_scalar_setters.cpp (L2): C-callable host transaction orchestration. */
 sv_error_t host_set_ref_offset(sv_group_ref_t* ref, int64_t value, bool pitch);
 sv_error_t host_bind_database(sv_group_ref_t* ref, const sv_database_desc_t* desc);
+sv_error_t host_set_voice_params(sv_group_ref_t* ref, const sv_voice_info_t* voice);
 
 /* sv_thunk.c (L2) — generic host method-closure invoker (ledger §18) */
 typedef struct { uintptr_t tag; uintptr_t value; } SvThunkVar;

@@ -112,6 +112,56 @@ void bind_main(void* param) {
 }
 } // namespace
 
+namespace {
+struct HostVoice {
+    void* ref;
+    sv_voice_info_t voice;
+    sv_error_t status;
+};
+
+void voice_main(void* param) {
+    auto& call = *static_cast<HostVoice*>(param);
+    const bool own_session = !sv_session_is_active();
+    call.status = sv_session_begin();
+    if (call.status != SV_OK) return;
+    const SessionFinish finish(own_session, call.status);
+    // Official voice-panel bracket (see sv_layout.h): undo record, per-ref
+    // prepare/write/commit on the track's inline mainRef, then dirty notify.
+    sv_project_t* project = sv_get_current_project();
+    if (project) call.status = sv_project_new_undo_record(project);
+    if (call.status != SV_OK) return;
+    uintptr_t track = reinterpret_cast<uintptr_t>(call.ref) - SV_TRACK_FIELD_MAIN_REF;
+    ((void (*)(uintptr_t, int))SV_VA_TRACK_PREPARE_REF_UNDO)(track, 0);
+    auto* r = reinterpret_cast<unsigned char*>(call.ref);
+    *reinterpret_cast<float*>(r + SV_REF_VOICE_LOUDNESS)    = call.voice.loudnessDb;
+    *reinterpret_cast<float*>(r + SV_REF_VOICE_TENSION)     = call.voice.tension;
+    *reinterpret_cast<float*>(r + SV_REF_VOICE_BREATHINESS) = call.voice.breathiness;
+    *reinterpret_cast<float*>(r + SV_REF_VOICE_GENDER)      = call.voice.gender;
+    *reinterpret_cast<float*>(r + SV_REF_VOICE_TONE_SHIFT)  = call.voice.toneShift;
+    *reinterpret_cast<int32_t*>(r + SV_REF_VOICE_SINGERS)   = call.voice.numSingers;
+    *reinterpret_cast<float*>(r + SV_REF_VOICE_SPACING)     = call.voice.stereoSpacing;
+    ((void (*)(uintptr_t, int, int, int8_t))SV_VA_TRACK_COMMIT_REF_UNDO)(track, 0, -1, 1);
+    sv_note_group_t* grp = sv_group_ref_get_target(
+        reinterpret_cast<sv_group_ref_t*>(call.ref));
+    if (grp && sv_is_host_object(grp, sizeof(uintptr_t)))
+        ((void (*)(void*))SV_VA_NOTE_MARK_DIRTY)(grp);
+    call.status = SV_OK;
+}
+} // namespace
+
+sv_error_t host_set_voice_params(sv_group_ref_t* ref, const sv_voice_info_t* voice) {
+    if (!ref || !sv_is_host_object(ref, sizeof(uintptr_t))) return SV_ERR_NULL_PTR;
+    // The bracket targets the inline mainRef; refuse anything else.
+    uintptr_t track = reinterpret_cast<uintptr_t>(ref) - SV_TRACK_FIELD_MAIN_REF;
+    if (!sv_is_host_object(reinterpret_cast<void*>(track), SV_REF_ACCESS_BYTES + SV_TRACK_FIELD_MAIN_REF))
+        return SV_ERR_INVALID_ARG;
+    int count = *reinterpret_cast<int32_t*>(track + SV_TRACK_FIELD_REF_COUNT);
+    if (count < 0 || count > 4096) return SV_ERR_INVALID_ARG;
+    HostVoice call{ref, *voice, SV_ERR_NOT_READY};
+    if (!sv_run_on_main_thread(voice_main, &call)) return SV_ERR_NOT_READY;
+    return call.status;
+}
+
 sv_error_t host_bind_database(sv_group_ref_t* ref, const sv_database_desc_t* desc) {
     if (!ref || !sv_is_host_object(ref, sizeof(uintptr_t))) return SV_ERR_NULL_PTR;
     HostBind call{ref, *desc, SV_ERR_NOT_READY};
