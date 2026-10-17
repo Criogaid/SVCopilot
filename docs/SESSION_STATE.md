@@ -12,7 +12,7 @@ replays. Do not report unexecuted checks or success-only voice tests as parity.
 - Previous milestones: string ownership `e06d34e`, validated non-attach startup
   VEH stack capture `1324108`, native UTF-8 name transactions `f97ba94`, reference
   offset transactions and mixed C/C++ ABI `ffaa645`.
-- Current working changes move mixer mute/solo/gain/pan, bounced, and note
+- Tasks26/27 were committed as `63ac02c`. Mixer mute/solo/gain/pan, bounced, and note
   lyrics/phonemes to the same GUI-thread thunk transaction owner. Mixer is embedded
   at track+0x50; note strings are +0x48/+0x50. Old raw writes targeted other state.
 - Official `Track.setBounced` notifies observers but creates no undo action. SDK
@@ -36,8 +36,14 @@ replays. Do not report unexecuted checks or success-only voice tests as parity.
 
 ## Remaining work
 
-- Finish Tasks26/27 review, evidence and commit; then split SDK public/core/live/mock
-  layers (Task28), shared conformance (Task29), mock bridge/server (Task30).
+- Task28: migration completed to `sdk/include`, `sdk/core`, `sdk/backend/live` and
+  `sdk/backend/mock`; no compatibility copy in `sdk/src`. Build/native regressions
+  and the tested public/core RE-free gate pass. PID45868 passes scalar and bridge
+  integration (98+36 requests, cleanup, ten-second survival, empty VEH deltas).
+  Deployed SHA256:
+  `b8b7cdad82b8d945b5b9e05133581e8f18d06b3c435ac0cab71974d4de7b6f1e`.
+  All86 required exports /140 total and13 system imports verified.
+- Next: shared conformance (Task29), mock bridge/server (Task30).
 - Task25: actual singer descriptor binding/readback remains unverified. The latest
   user instruction requests all todos, superseding the earlier temporary deferral.
   Never infer installed voices from the online catalog or patch projects on disk.

@@ -1,5 +1,5 @@
 /* Layer 2 - host native core invocation & session model */
-#include "../include/sv_sdk.h"
+#include "sv_sdk.h"
 #include "sv_internal.h"
 #include "sv_layout.h"
 #include <stdlib.h>

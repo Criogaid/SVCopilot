@@ -848,3 +848,24 @@ narrow-byte constructor usage remain assigned to Tasks 24/26.
   The subsequent bridge array-span guard is covered by offline regressions; the
   next deployment must include it. Static C ABI check finds all86 required exports
   and140 total exports. Visual pixel repaint was not tested.
+
+## 18.22 SDK layer migration and RE-free gate
+
+- Task26/27 checkpoint is committed as `63ac02c`. Task28 moves host code to
+  `sdk/backend/live/`, simulation to `sdk/backend/mock/`, and strict scalar RPC
+  to `sdk/core/sv_rpc_scalar.c`. The former `sv_ref_offsets.cpp` is now
+  `sv_scalar_setters.cpp`; the host-specific dispatcher is `sv_rpc_legacy.c`.
+  Earlier ledger paths under `sdk/src/` describe historical locations.
+- Public headers no longer contain a host VA. `tools/check_re_free.py` checks
+  public/core host addresses, platform/backend includes and raw offset casts.
+  Its two self-tests pass; it rejected the old public-header VA before cleanup.
+  This lexical gate does not prove lifetime safety or parse arbitrary C syntax.
+- SDK static libraries, mock DLL, adapter, native regressions and public-header
+  compilation as C11/C++20 pass. Existing C warnings remain. Build evidence:
+  `captures/layers-{sdk-build,adapter-build,regressions,abi}.log`.
+- Rebuilt/deployed PID45868 passed98 scalar and36 bridge calls, value restoration,
+  fixture cleanup and ten-second survival per suite. Both VEH deltas are empty.
+  Evidence: `sdk-scalars-live-45868-*` and `bridge-live-45868-*`. DLL SHA256:
+  `b8b7cdad82b8d945b5b9e05133581e8f18d06b3c435ac0cab71974d4de7b6f1e`.
+  All86 required C exports /140 total and13 system imports verified; no C++ DLL
+  dependency. The old seven-gate voice suite was not run or claimed as parity.

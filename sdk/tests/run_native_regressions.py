@@ -8,12 +8,19 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def main():
+    for compiler, standard in (("gcc", "c11"), ("g++", "c++20")):
+        subprocess.run([compiler, f"-std={standard}", "-Wall", "-Wextra", "-Werror",
+                        "-fsyntax-only", "-I", "sdk/include",
+                        "-x", "c++" if compiler == "g++" else "c", "-"],
+                       input='#include "sv_sdk.h"\n#include "sv_mock.h"\n#include "sv_rpc_dispatcher.h"\n',
+                       text=True, cwd=ROOT, check=True)
+
     with tempfile.TemporaryDirectory(prefix="sv2-regressions-") as directory:
         executable = Path(directory) / "test_bridge_json.exe"
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-            "-I", "sdk/include", "-I", "sdk/src", "sdk/tests/test_bridge_json.c",
-            "sdk/src/sv_thunk_tables.c", "sdk/third_party/yyjson/yyjson.c",
+            "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_bridge_json.c",
+            "sdk/backend/live/sv_thunk_tables.c", "sdk/third_party/yyjson/yyjson.c",
             "-o", str(executable),
         ], cwd=ROOT, check=True)
         subprocess.run([str(executable)], cwd=directory, check=True, timeout=30)
@@ -22,7 +29,7 @@ def main():
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
             "-Wl,--disable-dynamicbase,--image-base,0x140000000",
-            "-I", "sdk/include", "-I", "sdk/src", "sdk/tests/test_thunk_strings.c",
+            "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_thunk_strings.c",
             "-o", str(strings),
         ], cwd=ROOT, check=True)
         subprocess.run([str(strings)], cwd=directory, check=True, timeout=30)
@@ -31,7 +38,7 @@ def main():
         subprocess.run([
             "g++", "-std=c++20", "-fno-exceptions", "-fno-rtti",
             "-O2", "-Wall", "-Wextra", "-Werror",
-            "-I", "sdk/include", "-I", "sdk/src", "-c", "sdk/src/sv_ref_offsets.cpp",
+            "-I", "sdk/include", "-I", "sdk/backend/live", "-c", "sdk/backend/live/sv_scalar_setters.cpp",
             "-o", str(ref_offsets),
         ], cwd=ROOT, check=True)
 
@@ -39,9 +46,9 @@ def main():
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
             "-Wl,--disable-dynamicbase,--image-base,0x140000000",
-            "-I", "sdk/include", "-I", "sdk/src", "sdk/tests/test_native_names.c",
-            "sdk/src/sv_access.c", "sdk/src/sv_cores.c", "sdk/src/sv_live.c",
-            "sdk/src/sv_thunk.c", "sdk/src/sv_thunk_tables.c", str(ref_offsets),
+            "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_native_names.c",
+            "sdk/backend/live/sv_access.c", "sdk/backend/live/sv_cores.c", "sdk/backend/live/sv_live.c",
+            "sdk/backend/live/sv_thunk.c", "sdk/backend/live/sv_thunk_tables.c", str(ref_offsets),
             "-o", str(names),
         ], cwd=ROOT, check=True)
         subprocess.run([str(names)], cwd=directory, check=True, timeout=30)
@@ -50,16 +57,16 @@ def main():
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
             "-Wl,--disable-dynamicbase,--image-base,0x140000000",
-            "-I", "sdk/include", "-I", "sdk/src", "sdk/tests/test_native_offsets.c",
-            "sdk/src/sv_access.c", "sdk/src/sv_cores.c", "sdk/src/sv_live.c",
-            "sdk/src/sv_thunk_tables.c", str(ref_offsets), "-o", str(offsets),
+            "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_native_offsets.c",
+            "sdk/backend/live/sv_access.c", "sdk/backend/live/sv_cores.c", "sdk/backend/live/sv_live.c",
+            "sdk/backend/live/sv_thunk_tables.c", str(ref_offsets), "-o", str(offsets),
         ], cwd=ROOT, check=True)
         subprocess.run([str(offsets)], cwd=directory, check=True, timeout=30)
 
         mock = Path(directory) / "sv_mock.o"
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-I", "sdk/include",
-            "-c", "sdk/src/sv_mock.c", "-o", str(mock),
+            "-c", "sdk/backend/mock/sv_mock.c", "-o", str(mock),
         ], cwd=ROOT, check=True)
         rpc_offsets = Path(directory) / "test_rpc_ref.exe"
         subprocess.run([
@@ -73,7 +80,7 @@ def main():
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
             "-Wl,--disable-dynamicbase,--image-base,0x140000000",
-            "-I", "sdk/src", "sdk/tests/test_memory.c", "-o", str(memory),
+            "-I", "sdk/backend/live", "sdk/tests/test_memory.c", "-o", str(memory),
         ], cwd=ROOT, check=True)
         subprocess.run([str(memory)], cwd=directory, check=True, timeout=30)
 

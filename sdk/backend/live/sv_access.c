@@ -1,5 +1,5 @@
 /* Layer 1 - object graph navigation & field access */
-#include "../include/sv_sdk.h"
+#include "sv_sdk.h"
 #include "sv_internal.h"
 #include "sv_layout.h"
 #include <stdlib.h>

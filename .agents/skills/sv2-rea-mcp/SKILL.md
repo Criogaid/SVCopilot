@@ -55,5 +55,5 @@ Session lifecycle: `rea_binary_session` reports target/provider/analysis status;
 Use REA as the *decompiler tier* behind the same verification discipline the other skills
 mandate: a decompiler claim (pseudo-code) is a hypothesis; the ground truth remains live-host
 state verification (`sv2-native-api-parity` gate pattern) and RTTI/layout cross-validation
-(`sv2-re-memory-layout`). Never promote a decompiled name into `sdk/src/sv_live.c` without the
+(`sv2-re-memory-layout`). Never promote a decompiled name into `sdk/backend/live/sv_live.c` without the
 live-host roundtrip.

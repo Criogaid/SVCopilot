@@ -5,7 +5,7 @@ description: Implement and verify native C API functions in dwmapi.dll ensuring 
 
 # Native C API Parity & Undo Architecture
 
-Use this workflow to implement or test any mutating function in `sdk/src/sv_live.c` so that calling the C API produces identical behavior to executing official Lua scripts in the host GUI.
+Use this workflow to implement or test any mutating function in `sdk/backend/live/sv_live.c` so that calling the C API produces identical behavior to executing official Lua scripts in the host GUI.
 
 ## Hard Invariant: No Raw Memory Writes
 
@@ -73,12 +73,12 @@ Pitfalls when running the suite:
 ## Reference-offset setters
 
 For time/pitch offsets, use the shared C-callable implementation in
-[sv_ref_offsets.cpp](../../../sdk/src/sv_ref_offsets.cpp), not the note-specific
+[sv_scalar_setters.cpp](../../../sdk/backend/live/sv_scalar_setters.cpp), not the note-specific
 mutation pipeline above. The C++ module invokes the official thunks on the GUI
 thread, brackets an undo record, and finishes only its own implicit session.
 The scoped cleanup preserves the first error. An explicit caller session stays open.
 
-Use [sv_layout.h](../../../sdk/src/sv_layout.h) for the verified reference layout;
+Use [sv_layout.h](../../../sdk/backend/live/sv_layout.h) for the verified reference layout;
 old writes at ref+0x20/+0x28 target unrelated state. Pitch offsets are signed int32
 semitones (fractional values truncate toward zero), not doubles in host storage.
 Reference index 0 is the embedded main reference, even when the extra-ref array exists.

@@ -8,9 +8,11 @@ Maintains the unified C API contracts, in-process live engine implementations, a
 | --- | --- | --- |
 | Public C API contracts | `include/sv_sdk.h` | 70+ functions covering notes, tracks, mixer, timeaxis |
 | Standalone Mock API | `include/sv_mock.h` | In-memory mock lifecycle factories & simulated clock |
-| Live host implementation | `src/sv_live.c` | Host API validation and orchestration |
-| C++ host offset transactions | `src/sv_ref_offsets.cpp` | GUI-thread thunks and scoped session cleanup behind the C ABI |
-| Offline Mock implementation | `src/sv_mock.c` | Pure in-memory simulation without host dependency |
+| Shared JSON scalar boundary | `core/sv_rpc_scalar.c` | Uses only public SDK contracts and yyjson |
+| RE-free gate | `../tools/check_re_free.py` | Public/core lexical boundary checks and self-test |
+| Live host implementation | `backend/live/sv_live.c` | Host API validation and orchestration |
+| C++ host offset transactions | `backend/live/sv_scalar_setters.cpp` | GUI-thread thunks and scoped session cleanup behind the C ABI |
+| Offline Mock implementation | `backend/mock/sv_mock.c` | Pure in-memory simulation without host dependency |
 | Build & test script | `build_sdk.bat` | Compiles `libsv_live.a`, `libsv_mock.a`, `sv_mock.dll`, and tests |
 | Static libraries | `lib/libsv_live.a`, `lib/libsv_mock.a` | Static C/C++ linking targets |
 | Dynamic Mock DLL | `lib/sv_mock.dll` | Standalone DLL for Python `ctypes`, Node `koffi`, Rust FFI |
@@ -19,7 +21,7 @@ Maintains the unified C API contracts, in-process live engine implementations, a
 
 ## CONVENTIONS
 - Keep `include/sv_sdk.h` clean, pure C (`extern "C"`), with zero mock pollution.
-- All offline simulation logic belongs strictly in `src/sv_mock.c`.
+- All offline simulation logic belongs strictly in `backend/mock/sv_mock.c`.
 - Build artifacts reside in `lib/` (`libsv_live.a`, `libsv_mock.a`, `sv_mock.dll`).
 - Gradually migrate touched host implementation modules to C++20; keep existing C modules.
 - Use the existing MinGW GCC/G++ mixed build. Do not compile `.c` files as C++.

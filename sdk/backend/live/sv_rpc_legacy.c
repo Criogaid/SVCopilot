@@ -1,17 +1,17 @@
 /**
- * @file sv_rpc_dispatcher.c
+ * @file sv_rpc_legacy.c
  * @brief Unified JSON-RPC 2.0 Dispatcher Implementation
  */
 
-#include "../include/sv_rpc_dispatcher.h"
-#include "../include/sv_sdk.h"
+#include "sv_rpc_dispatcher.h"
+#include "sv_sdk.h"
 #include <stdio.h>
 #include <windows.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-#include "../src/sv_internal.h"
-#include "../third_party/yyjson/yyjson.h"
+#include "sv_internal.h"
+#include "../../third_party/yyjson/yyjson.h"
 #include <limits.h>
 
 /* bridge.c: SVCopilot HostBridge ops (root/call/free/ping) */

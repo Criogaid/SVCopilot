@@ -1,7 +1,7 @@
 /* SDK offset JSON contract, executed against the offline backend. */
 #include "sv_mock.h"
 #include <assert.h>
-#include "../src/sv_rpc_ref.c"
+#include "../core/sv_rpc_scalar.c"
 
 static yyjson_doc* request(const char* params, bool pitch) {
     char input[1024], output[2048];

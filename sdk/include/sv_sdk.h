@@ -6,7 +6,7 @@
  * Synthesizer V Studio 2 Pro without requiring script interpreters.
  *
  * Dual implementation architecture:
- * - Live Engine (libsv_live.a): In-process direct memory dispatch (0x140000000).
+ * - Live Engine (libsv_live.a): In-process host implementation.
  * - Mock Engine (libsv_mock.a): Standalone in-memory simulation for offline development and testing.
  */
 
@@ -24,7 +24,6 @@ extern "C" {
 /* ============================================================================
  * 1. Constants and Units
  * ============================================================================ */
-/* Host image constants live in the internal layout header (src/sv_layout.h). */
 #define SV_BLICK_PER_QUARTER            705600000LL
 
 /* ============================================================================
@@ -169,7 +168,7 @@ typedef struct {
  * 5. Public SDK Function Prototypes (Standard C ABI)
  * ============================================================================ */
 
-/** Initialize SDK environment and verify host base address alignment */
+/** Initialize the selected SDK backend */
 sv_error_t sv_init(void);
 
 /** Check whether the SDK is fully initialized and ready */
@@ -334,7 +333,7 @@ int        sv_session_commit_count(void);
 
 /* --- Main GUI Thread Dispatcher --- */
 void*      sv_session_env(void);          /* live IScriptEnvironment object */
-void*      sv_session_document(void);     /* host document object (env+8), or NULL */
+void*      sv_session_document(void);     /* backend document object, or NULL */
 sv_error_t sv_session_wire(void);        /* run engine env wire-up to resolve the document */
 sv_error_t sv_session_eval(const char* lua_source); /* run source in the env's live lua_State (engine-native path) */
 

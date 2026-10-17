@@ -12,7 +12,7 @@ Maintains the Windows `version.dll` dynamic export proxy and in-process MCP even
 | Host deployment script | `deploy.bat` | Copies `version.dll` to `C:\Program Files\Synthesizer V Studio 2 Pro\` |
 
 ## CONVENTIONS
-- Links directly against `../sdk/src/sv_live.c` and `-I ../sdk/include`.
+- Links `../sdk/backend/live/` and `../sdk/core/` with `-I ../sdk/include`.
 - Never include offline mock code into `version.dll`.
 - Keep binary ultra-lightweight (< 25KB) with standard Windows API forwarding.
 

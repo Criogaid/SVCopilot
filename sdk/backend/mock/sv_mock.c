@@ -6,8 +6,8 @@
  * Completely decoupled from the Synthesizer V host process.
  */
 
-#include "../include/sv_sdk.h"
-#include "../include/sv_mock.h"
+#include "sv_sdk.h"
+#include "sv_mock.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>

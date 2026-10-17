@@ -1,6 +1,6 @@
 /* Layer 3 - public API: validation & orchestration
- * (object access: sv_access.c | host cores: sv_cores.c | RPC: sv_rpc_dispatcher.c) */
-#include "../include/sv_sdk.h"
+ * (object access: sv_access.c | host cores: sv_cores.c | RPC: sv_rpc_legacy.c) */
+#include "sv_sdk.h"
 #include "sv_internal.h"
 #include "sv_layout.h"
 #include <stdlib.h>

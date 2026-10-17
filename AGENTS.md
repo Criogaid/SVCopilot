@@ -44,15 +44,15 @@ Static and dynamic engineering workspace for **Synthesizer V Studio 2 Pro** (2.2
 - `sdk/`: Unified Synthesizer V Native C SDK.
   - `include/sv_sdk.h`: Canonical C API interface (70+ functions covering notes, tracks, mixer, timeaxis, playback).
   - `include/sv_mock.h`: Standalone offline mock simulation engine header.
-  - `src/sv_live.c`: Host in-process native implementation (direct 0x140000000 C++ engine access).
-  - `src/sv_mock.c`: Standalone in-memory mock engine implementation.
+  - `backend/live/sv_live.c`: Host in-process native implementation (direct 0x140000000 C++ engine access).
+  - `backend/mock/sv_mock.c`: Standalone in-memory mock engine implementation.
   - `lib/`: Compiled static libraries (`libsv_live.a`, `libsv_mock.a`) and standalone dynamic Mock DLL (`sv_mock.dll`).
   - `tests/`: Automated unit tests (`test_mock.c` and `test_live.c`).
   - `build_sdk.bat`: One-click script to compile SDK libraries and run mock tests.
 - `adapter/`: In-process MCP compatibility adapter (`dwmapi.dll`).
   - `src/main.c`: Transparent system API forwarder and MCP event dispatcher trampoline.
   - `dwmapi.def`: Clean C ABI symbol export table (exports all 86 `sv_*` SDK functions).
-  - `build.bat`: One-click compile script to produce `dwmapi.dll` (links unified `sdk/src/`).
+  - `build.bat`: One-click compile script to produce `dwmapi.dll` (links unified `sdk/backend/live/` and `sdk/core/`).
   - `deploy.bat`: One-click deployment script copying `dwmapi.dll` to Synthesizer V program files.
 - `captures/`: Read-only extracted artifacts (PE dumps, unpacked executables, JSON catalogs). Do not edit manually.
   - `captures/synthv-unpacked-fixed.exe`: 98MB unpacked executable (`file offset == RVA`, base `0x140000000`; known PE header quirk: section `SizeOfRawData` fields hold the raw-pointer value — IDA loads only 4KB of `.text`, see `docs/ARTIFACT_VERIFICATION.md` §0 note and repaired `.i64`).

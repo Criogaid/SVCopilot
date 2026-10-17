@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../src/sv_thunk.c"
+#include "../backend/live/sv_thunk.c"
 
 void* g_sessionEnv;
 static int failed, calls, allocations, releases;

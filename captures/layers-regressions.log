@@ -1,0 +1,102 @@
+Bridge JSON: 0 failures
+Thunk string ownership: 0 failures
+Native name cores: 0 failures
+Native reference offsets and scalar setters: 0 failures
+sdk/backend/mock/sv_mock.c: In function 'sv_mock_note_field_before':
+sdk/backend/mock/sv_mock.c:174:5: warning: braces around scalar initializer
+  174 |     MockUndoOp op = { MU_NOTE_FIELD, n, NULL, NULL, {{0}}, {{0}} };
+      |     ^~~~~~~~~~
+sdk/backend/mock/sv_mock.c:174:5: note: (near initialization for 'op.old.pitch')
+sdk/backend/mock/sv_mock.c:174:5: warning: missing initializer for field 'onset' of 'MockNoteSnap' [-Wmissing-field-initializers]
+sdk/backend/mock/sv_mock.c:143:40: note: 'onset' declared here
+  143 | typedef struct { double pitch; int64_t onset; int64_t duration; char lyrics[128]; char phonemes[128]; } MockNoteSnap;
+      |                                        ^~~~~
+sdk/backend/mock/sv_mock.c:174:5: warning: braces around scalar initializer
+  174 |     MockUndoOp op = { MU_NOTE_FIELD, n, NULL, NULL, {{0}}, {{0}} };
+      |     ^~~~~~~~~~
+sdk/backend/mock/sv_mock.c:174:5: note: (near initialization for 'op.neu.pitch')
+sdk/backend/mock/sv_mock.c:174:5: warning: missing initializer for field 'onset' of 'MockNoteSnap' [-Wmissing-field-initializers]
+sdk/backend/mock/sv_mock.c:143:40: note: 'onset' declared here
+  143 | typedef struct { double pitch; int64_t onset; int64_t duration; char lyrics[128]; char phonemes[128]; } MockNoteSnap;
+      |                                        ^~~~~
+sdk/backend/mock/sv_mock.c: In function 'sv_note_group_add_note':
+sdk/backend/mock/sv_mock.c:495:5: warning: braces around scalar initializer
+  495 |     MockUndoOp op = { MU_NOTE_ADDED, (MockNote*)note, g, NULL, {{0}}, {{0}} };
+      |     ^~~~~~~~~~
+sdk/backend/mock/sv_mock.c:495:5: note: (near initialization for 'op.old.pitch')
+sdk/backend/mock/sv_mock.c:495:5: warning: missing initializer for field 'onset' of 'MockNoteSnap' [-Wmissing-field-initializers]
+sdk/backend/mock/sv_mock.c:143:40: note: 'onset' declared here
+  143 | typedef struct { double pitch; int64_t onset; int64_t duration; char lyrics[128]; char phonemes[128]; } MockNoteSnap;
+      |                                        ^~~~~
+sdk/backend/mock/sv_mock.c:495:5: warning: braces around scalar initializer
+  495 |     MockUndoOp op = { MU_NOTE_ADDED, (MockNote*)note, g, NULL, {{0}}, {{0}} };
+      |     ^~~~~~~~~~
+sdk/backend/mock/sv_mock.c:495:5: note: (near initialization for 'op.neu.pitch')
+sdk/backend/mock/sv_mock.c:495:5: warning: missing initializer for field 'onset' of 'MockNoteSnap' [-Wmissing-field-initializers]
+sdk/backend/mock/sv_mock.c:143:40: note: 'onset' declared here
+  143 | typedef struct { double pitch; int64_t onset; int64_t duration; char lyrics[128]; char phonemes[128]; } MockNoteSnap;
+      |                                        ^~~~~
+sdk/backend/mock/sv_mock.c: In function 'sv_note_group_remove_note':
+sdk/backend/mock/sv_mock.c:511:9: warning: braces around scalar initializer
+  511 |         MockUndoOp op = { MU_NOTE_REMOVED, removed, g, NULL, {{0}}, {{0}} };
+      |         ^~~~~~~~~~
+sdk/backend/mock/sv_mock.c:511:9: note: (near initialization for 'op.old.pitch')
+sdk/backend/mock/sv_mock.c:511:9: warning: missing initializer for field 'onset' of 'MockNoteSnap' [-Wmissing-field-initializers]
+sdk/backend/mock/sv_mock.c:143:40: note: 'onset' declared here
+  143 | typedef struct { double pitch; int64_t onset; int64_t duration; char lyrics[128]; char phonemes[128]; } MockNoteSnap;
+      |                                        ^~~~~
+sdk/backend/mock/sv_mock.c:511:9: warning: braces around scalar initializer
+  511 |         MockUndoOp op = { MU_NOTE_REMOVED, removed, g, NULL, {{0}}, {{0}} };
+      |         ^~~~~~~~~~
+sdk/backend/mock/sv_mock.c:511:9: note: (near initialization for 'op.neu.pitch')
+sdk/backend/mock/sv_mock.c:511:9: warning: missing initializer for field 'onset' of 'MockNoteSnap' [-Wmissing-field-initializers]
+sdk/backend/mock/sv_mock.c:143:40: note: 'onset' declared here
+  143 | typedef struct { double pitch; int64_t onset; int64_t duration; char lyrics[128]; char phonemes[128]; } MockNoteSnap;
+      |                                        ^~~~~
+sdk/backend/mock/sv_mock.c: In function 'sv_project_add_track':
+sdk/backend/mock/sv_mock.c:779:5: warning: braces around scalar initializer
+  779 |     MockUndoOp op = { MU_TRACK_ADDED, NULL, NULL, (MockTrack*)track, {{0}}, {{0}} };
+      |     ^~~~~~~~~~
+sdk/backend/mock/sv_mock.c:779:5: note: (near initialization for 'op.old.pitch')
+sdk/backend/mock/sv_mock.c:779:5: warning: missing initializer for field 'onset' of 'MockNoteSnap' [-Wmissing-field-initializers]
+sdk/backend/mock/sv_mock.c:143:40: note: 'onset' declared here
+  143 | typedef struct { double pitch; int64_t onset; int64_t duration; char lyrics[128]; char phonemes[128]; } MockNoteSnap;
+      |                                        ^~~~~
+sdk/backend/mock/sv_mock.c:779:5: warning: braces around scalar initializer
+  779 |     MockUndoOp op = { MU_TRACK_ADDED, NULL, NULL, (MockTrack*)track, {{0}}, {{0}} };
+      |     ^~~~~~~~~~
+sdk/backend/mock/sv_mock.c:779:5: note: (near initialization for 'op.neu.pitch')
+sdk/backend/mock/sv_mock.c:779:5: warning: missing initializer for field 'onset' of 'MockNoteSnap' [-Wmissing-field-initializers]
+sdk/backend/mock/sv_mock.c:143:40: note: 'onset' declared here
+  143 | typedef struct { double pitch; int64_t onset; int64_t duration; char lyrics[128]; char phonemes[128]; } MockNoteSnap;
+      |                                        ^~~~~
+sdk/backend/mock/sv_mock.c: In function 'sv_project_remove_track':
+sdk/backend/mock/sv_mock.c:795:9: warning: braces around scalar initializer
+  795 |         MockUndoOp op = { MU_TRACK_REMOVED, NULL, NULL, removed, {{0}}, {{0}} };
+      |         ^~~~~~~~~~
+sdk/backend/mock/sv_mock.c:795:9: note: (near initialization for 'op.old.pitch')
+sdk/backend/mock/sv_mock.c:795:9: warning: missing initializer for field 'onset' of 'MockNoteSnap' [-Wmissing-field-initializers]
+sdk/backend/mock/sv_mock.c:143:40: note: 'onset' declared here
+  143 | typedef struct { double pitch; int64_t onset; int64_t duration; char lyrics[128]; char phonemes[128]; } MockNoteSnap;
+      |                                        ^~~~~
+sdk/backend/mock/sv_mock.c:795:9: warning: braces around scalar initializer
+  795 |         MockUndoOp op = { MU_TRACK_REMOVED, NULL, NULL, removed, {{0}}, {{0}} };
+      |         ^~~~~~~~~~
+sdk/backend/mock/sv_mock.c:795:9: note: (near initialization for 'op.neu.pitch')
+sdk/backend/mock/sv_mock.c:795:9: warning: missing initializer for field 'onset' of 'MockNoteSnap' [-Wmissing-field-initializers]
+sdk/backend/mock/sv_mock.c:143:40: note: 'onset' declared here
+  143 | typedef struct { double pitch; int64_t onset; int64_t duration; char lyrics[128]; char phonemes[128]; } MockNoteSnap;
+      |                                        ^~~~~
+sdk/backend/mock/sv_mock.c: At top level:
+sdk/backend/mock/sv_mock.c:133:13: warning: 'sv_mock_registry_remove_note' defined but not used [-Wunused-function]
+  133 | static void sv_mock_registry_remove_note(MockNote* n) {
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+SDK reference offset JSON: passed
+Memory boundary guards: passed
+VEH concurrency and failure retry: 0 failures
+[1] bridge.call 'getLyrics'
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK

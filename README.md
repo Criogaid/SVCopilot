@@ -47,15 +47,21 @@ E:/Github/SV2/
 ## Native SDK build
 
 The SDK keeps its public [C ABI](sdk/include/sv_sdk.h) while gradually moving
-touched live-backend modules to C++20. The first module is
-[reference-offset transaction orchestration](sdk/src/sv_ref_offsets.cpp).
-Existing C modules, mock code and RPC callers remain in place.
+touched live-backend modules to C++20. Scalar transaction orchestration lives in
+[sv_scalar_setters.cpp](sdk/backend/live/sv_scalar_setters.cpp).
+Existing C modules stay C; public ABI and RPC callers are unchanged.
 
 Requirements: the existing x86-64 MinGW GCC/G++ toolchain and Python. Run
 [sdk/build_sdk.bat](sdk/build_sdk.bat) from `sdk/`, then
 [adapter/build.bat](adapter/build.bat) from `adapter/`. These scripts compile C
 and C++ separately; the current C++ module requires no additional runtime DLL.
 C++ exceptions/RTTI are disabled for this slice, not an MSVC-host ABI solution.
+
+Layers: `sdk/include/` contains RE-free C contracts, `sdk/core/` shared scalar RPC
+validation, `sdk/backend/live/` host-specific code, and `sdk/backend/mock/` offline
+simulation. The build runs [check_re_free.py](tools/check_re_free.py), a tested
+lexical gate for public/core address, native-header and raw-offset leakage.
+It is not a C parser or a lifetime-safety proof.
 
 Offline regression: `python -X utf8 sdk/tests/run_native_regressions.py`.
 For deployment and bounded live checks, see the

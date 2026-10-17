@@ -7,7 +7,7 @@ the host. The separate legacy `sv_*` RPC parameter helpers are not migrated here
 
 ## Contract and limits
 
-The authoritative constants are in [bridge.c](../sdk/src/bridge.c):
+The authoritative constants are in [bridge.c](../sdk/backend/live/bridge.c):
 
 - `BRIDGE_METHOD_BYTES`: 96 bytes including NUL (95 UTF-8 bytes of method text).
 - `BRIDGE_ARG_STRING_BYTES`: 256 bytes including NUL (255 UTF-8 bytes of argument text).
@@ -104,7 +104,7 @@ The dispatcher also exposes these strict-JSON endpoints independently of `bridge
 - Both return `{"status": "ok", "name": "..."}` under the JSON-RPC `result`.
 - `trackIndex` must be a nonnegative int32 naming an existing track. Set requires
   a string without NUL. Quotes, controls and Unicode round-trip; empty names work.
-- `RPC_NAME_BYTES` in [sv_rpc_dispatcher.c](../sdk/src/sv_rpc_dispatcher.c) is256
+- `RPC_NAME_BYTES` in [sv_rpc_legacy.c](../sdk/backend/live/sv_rpc_legacy.c) is256
   including NUL: names accept at most255 UTF-8 bytes, never silently truncate.
 - Invalid input returns -32602; absent tracks -32004; oversized existing names
   -32006; main-thread dispatch failure -32000. IDs are safely serialized.
@@ -128,8 +128,8 @@ the first failure. The same checks are gate7 of `verify_parity.py`.
   implicitly opened session. Explicit caller sessions remain open. Mock setters
   match numeric semantics; mock reference-offset undo is not implemented here.
 
-The [JSON adapter](../sdk/src/sv_rpc_ref.c) owns wire validation/serialization;
-the [C++ host module](../sdk/src/sv_ref_offsets.cpp) owns native orchestration.
+The [JSON adapter](../sdk/core/sv_rpc_scalar.c) owns wire validation/serialization;
+the [C++ host module](../sdk/backend/live/sv_scalar_setters.cpp) owns native orchestration.
 The public C signatures remain unchanged. Run the offline regression runner and
 `python -X utf8 sdk/tests/test_sdk_offsets_live.py --pid <exact-host-pid>` for
 official readback, undo/redo/undo and final value restoration. Undo history remains.

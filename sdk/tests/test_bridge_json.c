@@ -6,9 +6,9 @@
 #include <string.h>
 #include "../third_party/yyjson/yyjson.h"
 #define sv_thunk_invoke unused_live_invoke
-#include "../src/sv_thunk.c"
+#include "../backend/live/sv_thunk.c"
 #undef sv_thunk_invoke
-#include "../src/bridge.c"
+#include "../backend/live/bridge.c"
 
 void* g_sessionEnv;
 static int invoked;

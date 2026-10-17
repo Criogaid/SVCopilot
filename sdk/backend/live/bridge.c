@@ -19,7 +19,7 @@
 #include <string.h>
 #include <limits.h>
 #include <math.h>
-#include "../third_party/yyjson/yyjson.h"
+#include "../../third_party/yyjson/yyjson.h"
 #define BRIDGE_MAX_HANDLES 512
 #define BRIDGE_MAX_ARGS 8
 #define BRIDGE_METHOD_BYTES 96
