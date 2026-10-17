@@ -24,6 +24,8 @@
 typedef struct {
     char lyrics[128];
     char phonemes[128];
+    char language_override[32];   /* Note.getLanguageOverride parity */
+    int   detune;                 /* cents, Note+0x68 parity */
     int64_t onset;
     int64_t duration;
     double  pitch;
@@ -33,6 +35,7 @@ typedef struct {
 
 typedef struct {
     char name[128];
+    char uuid[40];                /* NoteGroup.getUUID parity (stable per instance) */
     MockNote* notes[MAX_MOCK_NOTES];
     int num_notes;
 } MockGroup;
@@ -95,6 +98,7 @@ typedef struct {
     int undo_count;
 } MockProject;
 
+static unsigned s_mockUuidCounter = 0;
 static MockProject* g_mock_project = NULL;
 
 void sv_mock_reset(void) {
@@ -153,6 +157,7 @@ sv_note_group_t* sv_mock_create_group(const char* name) {
     MockGroup* grp = (MockGroup*)calloc(1, sizeof(MockGroup));
     if (!grp) return NULL;
     snprintf(grp->name, sizeof(grp->name), "%s", name ? name : "Main Group");
+    snprintf(grp->uuid, sizeof(grp->uuid), "mock-uuid-%u", ++s_mockUuidCounter);
     return (sv_note_group_t*)grp;
 }
 
@@ -307,6 +312,42 @@ sv_error_t sv_note_set_pitch_auto_mode(sv_note_t* note, sv_pitch_mode_t mode) {
     return SV_OK;
 }
 
+/* Note-layer extras: field accessors mirroring the live offsets (detune, lang). */
+int sv_note_get_detune(sv_note_t* note) {
+    return note ? ((MockNote*)note)->detune : 0;
+}
+
+const char* sv_note_get_language_override(sv_note_t* note) {
+    return note ? ((MockNote*)note)->language_override : "";
+}
+
+/* in-group variants: the mock has no separate undo bracket, group is implicit. */
+sv_error_t sv_note_set_pitch_in_group(sv_note_t* note, sv_note_group_t* grp, double pitch) {
+    (void)grp;
+    return sv_note_set_pitch(note, pitch);
+}
+
+sv_error_t sv_note_set_onset_in_group(sv_note_t* note, sv_note_group_t* grp, int64_t onset_blick) {
+    (void)grp;
+    return sv_note_set_onset(note, onset_blick);
+}
+
+sv_error_t sv_note_set_duration_in_group(sv_note_t* note, sv_note_group_t* grp, int64_t duration_blick) {
+    (void)grp;
+    return sv_note_set_duration(note, duration_blick);
+}
+
+sv_error_t sv_note_set_lyrics_in_group(sv_note_t* note, sv_note_group_t* grp, const char* lyrics) {
+    (void)grp;
+    return sv_note_set_lyrics(note, lyrics);
+}
+
+sv_error_t sv_note_set_phonemes_in_group(sv_note_t* note, sv_note_group_t* grp, const char* phonemes) {
+    (void)grp;
+    return sv_note_set_phonemes(note, phonemes);
+}
+
+/* --- NoteGroup --- */
 /* --- NoteGroup --- */
 const char* sv_note_group_get_name(sv_note_group_t* group) {
     return group ? ((MockGroup*)group)->name : "";
@@ -348,6 +389,12 @@ sv_error_t sv_note_group_remove_note(sv_note_group_t* group, int index) {
     return SV_OK;
 }
 
+
+const char* sv_note_group_get_uuid(sv_note_group_t* group) {
+    return group ? ((MockGroup*)group)->uuid : "";
+}
+
+/* --- NoteGroupReference --- */
 /* --- NoteGroupReference --- */
 sv_note_group_t* sv_group_ref_get_target(sv_group_ref_t* ref) {
     return ref ? (sv_note_group_t*)((MockGroupRef*)ref)->target : NULL;
@@ -434,6 +481,41 @@ sv_mixer_t* sv_track_get_mixer(sv_track_t* track) {
     return track ? (sv_mixer_t*)&((MockTrack*)track)->mixer : NULL;
 }
 
+int sv_track_get_num_group_refs(sv_track_t* track) {
+    return track ? ((MockTrack*)track)->num_groups : 0;
+}
+
+sv_group_ref_t* sv_track_get_group_ref(sv_track_t* track, int ref_index) {
+    if (!track || ref_index < 0) return NULL;
+    MockTrack* t = (MockTrack*)track;
+    if (ref_index >= t->num_groups) return NULL;
+    return (sv_group_ref_t*)t->groups[ref_index];
+}
+
+int sv_track_add_main_group_ref(sv_track_t* track) {
+    if (!track) return -1;
+    MockTrack* t = (MockTrack*)track;
+    if (t->num_groups >= MAX_MOCK_GROUPS) return -2;
+    if (!t->groups[0]) return -3;   /* no main group to reference */
+    sv_group_ref_t* ref = sv_mock_create_group_ref((sv_note_group_t*)t->groups[0]->target);
+    if (!ref) return -4;
+    t->groups[t->num_groups++] = (MockGroupRef*)ref;
+    return t->num_groups - 1;
+}
+
+int sv_note_group_get_num_notes_direct(sv_note_group_t* group) {
+    return sv_note_group_get_num_notes(group);
+}
+
+sv_note_t* sv_note_group_get_note_direct(sv_note_group_t* group, int note_index) {
+    return sv_note_group_get_note(group, note_index);
+}
+
+sv_error_t sv_note_set_pitch_direct(sv_note_t* note, int pitch) {
+    return sv_note_set_pitch(note, (double)pitch);
+}
+
+/* --- Automation --- */
 /* --- Automation --- */
 const char* sv_automation_get_type(sv_automation_t* auto_curve) {
     return auto_curve ? ((MockAutomation*)auto_curve)->type : "";
