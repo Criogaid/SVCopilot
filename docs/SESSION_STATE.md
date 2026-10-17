@@ -39,6 +39,20 @@ Project loading must use a verified native method on the GUI thread.
 
 ## Post-report addendum
 
+- Post-report addendum 3 (official UI voice-switch trace, user-driven Frida
+  capture `captures/voice-tx-final.json`, PID38852, tool `tools/voice_tx_probe.py`):
+  the official UI per-track voice switch calls THE SAME host setter we bind -
+  host_ref_set_database_desc 0x140C0F490 - proving sv_bind_singer parity at the
+  host-function level. Observed pair pattern per user op: Project_newUndoRecord
+  + set(new desc, mode!=0); Ctrl+Z replays set(old desc, mode=0). mode (r8) is NOT
+  a plain bool in official calls (singleton-pointer-like values, e.g. 0x141895801
+  truncated to 1099618049); SDK's mode=1 registers undo correctly. Descriptor slot
+  strings decode directly as C strings; empty slots share static 0x1418ad780.
+  UI also bulk-repushes every group's language/phoneset override on panel commit
+  (name slot empty) - UI-layer persistence, SDK does not need to replicate it.
+  After the user's ops + Ctrl+Z, all 11 tracks read back original .svp voices.
+  JUCE strings here: slot value points at UTF-8 text; Frida readUtf8String throws
+  on embedded NUL - scan bytes to the terminator (see probe readStr).
 - Post-report addendum 2 (interface audit): the ref+0xC0 acoustic writes had NO
   undo action (verified live: tension survived sv_undo), so sv_set_voice now
   returns SV_ERR_UNSUPPORTED / RPC -32001 until the official setVoice

@@ -1,0 +1,1093 @@
+{
+ "pid": 38852,
+ "event_count": 46,
+ "counts": {
+  "ref_resolve_database": 2448584,
+  "newUndoRecord": 6,
+  "ref_set_database_desc": 40
+ },
+ "events": [
+  {
+   "name": "newUndoRecord",
+   "rcx": "0x51e55b80",
+   "rdx": "0x15f610",
+   "r8": "0x15f620",
+   "tid": 78996
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ad2f330",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e47ce0",
+    "0x51e47cb0",
+    "0x51e47590",
+    "0x51e47800",
+    "0x51e47e00",
+    "0x51e47d10"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "mandarin",
+    "xsampa",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ad2c470",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e47e30",
+    "0x51e47e90",
+    "0x51e47a40",
+    "0x51e47aa0",
+    "0x51e47e60",
+    "0x51e47f50"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "spanish",
+    "xsampa",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ad2c8b0",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e48c70",
+    "0x51e48370",
+    "0x51e48790",
+    "0x51e484f0",
+    "0x51e482b0",
+    "0x51e48820"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "cantonese",
+    "xsampa",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ad2ecd0",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e48970",
+    "0x51e48b80",
+    "0x51e48400",
+    "0x51e48550",
+    "0x51e48ca0",
+    "0x51e48520"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "english",
+    "arpabet",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ad2f110",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e48bb0",
+    "0x51e485b0",
+    "0x51e48a60",
+    "0x51e485e0",
+    "0x51e48340",
+    "0x51e488e0"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "spanish",
+    "xsampa",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ab0cdf0",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e48a90",
+    "0x51e48cd0",
+    "0x51e48b20",
+    "0x51e487f0",
+    "0x51e48be0",
+    "0x51e48100"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "english",
+    "arpabet",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ab0d450",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e493f0",
+    "0x51e49630",
+    "0x51e48d30",
+    "0x51e49240",
+    "0x51e48d60",
+    "0x51e49450"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "spanish",
+    "xsampa",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b419fc0",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e495a0",
+    "0x51e48fd0",
+    "0x51e49510",
+    "0x51e48df0",
+    "0x51e49270",
+    "0x51e49690"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "english",
+    "arpabet",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b419740",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e497b0",
+    "0x51e49570",
+    "0x51e49150",
+    "0x51e49180",
+    "0x51e49120",
+    "0x51e49660"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "english",
+    "arpabet",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b417ba0",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e49300",
+    "0x51e49810",
+    "0x51e49840",
+    "0x51e497e0",
+    "0x51e498d0",
+    "0x51e48d00"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "english",
+    "arpabet",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b1e54e0",
+   "rdx": "0x15f4e0",
+   "r8": "0x521901",
+   "tid": 78996,
+   "slots": [
+    "0x85e0109f0",
+    "0x85e010e40",
+    "0x85e0114a0",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x60638550",
+    "0x60637aa0"
+   ],
+   "strings": [
+    "AVER AI 2",
+    "japanese",
+    "romaji",
+    null,
+    null,
+    "SVR3",
+    "200"
+   ],
+   "undoFlag": 5380353
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b1e54e0",
+   "rdx": "0x15f888",
+   "r8": "0x0",
+   "tid": 78996,
+   "slots": [
+    "0x51e47c50",
+    "0x51e47c80",
+    "0x51e47890",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x51e47dd0",
+    "0x51e47ef0"
+   ],
+   "strings": [
+    "Hayden 2",
+    "english",
+    "arpabet",
+    null,
+    null,
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 0
+  },
+  {
+   "name": "newUndoRecord",
+   "rcx": "0x51e55b80",
+   "rdx": "0x15f610",
+   "r8": "0x15f620",
+   "tid": 78996
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b41a400",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e4d3e0",
+    "0x51e4d350",
+    "0x51e4d4a0",
+    "0x51e4d4d0",
+    "0x51e4cba0",
+    "0x51e4c930"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "english",
+    "arpabet",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b4190e0",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e4d710",
+    "0x51e4de60",
+    "0x51e4dec0",
+    "0x51e4d650",
+    "0x51e4d830",
+    "0x51e4d8f0"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "spanish",
+    "xsampa",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b1e6180",
+   "rdx": "0x15f4e0",
+   "r8": "0x521901",
+   "tid": 78996,
+   "slots": [
+    "0x85e0109f0",
+    "0x85e010e40",
+    "0x85e0114a0",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x51e164e0",
+    "0x51e166f0"
+   ],
+   "strings": [
+    "AVER AI 2",
+    "japanese",
+    "romaji",
+    null,
+    null,
+    "SVR3",
+    "200"
+   ],
+   "undoFlag": 5380353
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b1e6180",
+   "rdx": "0x15f888",
+   "r8": "0x0",
+   "tid": 78996,
+   "slots": [
+    "0x51e4cc00",
+    "0x51e4cf00",
+    "0x51e4ca20",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x51e4d200",
+    "0x51e4d230"
+   ],
+   "strings": [
+    "Natalie 2",
+    "english",
+    "arpabet",
+    null,
+    null,
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 0
+  },
+  {
+   "name": "newUndoRecord",
+   "rcx": "0x51e55b80",
+   "rdx": "0x15f610",
+   "r8": "0x15f620",
+   "tid": 78996
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ad2f330",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e47ce0",
+    "0x51e47cb0",
+    "0x51e47590",
+    "0x51e47800",
+    "0x51e47e00",
+    "0x51e47d10"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "mandarin",
+    "xsampa",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ad2c470",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e47e30",
+    "0x51e47e90",
+    "0x51e47a40",
+    "0x51e47aa0",
+    "0x51e47e60",
+    "0x51e47f50"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "spanish",
+    "xsampa",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ad2c8b0",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e48c70",
+    "0x51e48370",
+    "0x51e48790",
+    "0x51e484f0",
+    "0x51e482b0",
+    "0x51e48820"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "cantonese",
+    "xsampa",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ad2ecd0",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e48970",
+    "0x51e48b80",
+    "0x51e48400",
+    "0x51e48550",
+    "0x51e48ca0",
+    "0x51e48520"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "english",
+    "arpabet",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ad2f110",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e48bb0",
+    "0x51e485b0",
+    "0x51e48a60",
+    "0x51e485e0",
+    "0x51e48340",
+    "0x51e488e0"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "spanish",
+    "xsampa",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ab0cdf0",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e48a90",
+    "0x51e48cd0",
+    "0x51e48b20",
+    "0x51e487f0",
+    "0x51e48be0",
+    "0x51e48100"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "english",
+    "arpabet",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ab0d450",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e493f0",
+    "0x51e49630",
+    "0x51e48d30",
+    "0x51e49240",
+    "0x51e48d60",
+    "0x51e49450"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "spanish",
+    "xsampa",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b419fc0",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e495a0",
+    "0x51e48fd0",
+    "0x51e49510",
+    "0x51e48df0",
+    "0x51e49270",
+    "0x51e49690"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "english",
+    "arpabet",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b419740",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e497b0",
+    "0x51e49570",
+    "0x51e49150",
+    "0x51e49180",
+    "0x51e49120",
+    "0x51e49660"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "english",
+    "arpabet",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b417ba0",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x51e49300",
+    "0x51e49810",
+    "0x51e49840",
+    "0x51e497e0",
+    "0x51e498d0",
+    "0x51e48d00"
+   ],
+   "strings": [
+    null,
+    "english",
+    "arpabet",
+    "english",
+    "arpabet",
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b1e54e0",
+   "rdx": "0x15f4e0",
+   "r8": "0x522401",
+   "tid": 78996,
+   "slots": [
+    "0x85e0109f0",
+    "0x85e010e40",
+    "0x85e0114a0",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x526e2a70",
+    "0x526e22c0"
+   ],
+   "strings": [
+    "AVER AI 2",
+    "japanese",
+    "romaji",
+    null,
+    null,
+    "p*nR",
+    "200"
+   ],
+   "undoFlag": 5383169
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b1e54e0",
+   "rdx": "0x15f888",
+   "r8": "0x0",
+   "tid": 78996,
+   "slots": [
+    "0x51e47c50",
+    "0x51e47c80",
+    "0x51e47890",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x51e47dd0",
+    "0x51e47ef0"
+   ],
+   "strings": [
+    "Hayden 2",
+    "english",
+    "arpabet",
+    null,
+    null,
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 0
+  },
+  {
+   "name": "newUndoRecord",
+   "rcx": "0x51e55b80",
+   "rdx": "0x15f610",
+   "r8": "0x15f620",
+   "tid": 78996
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ad2d790",
+   "rdx": "0x15f4e0",
+   "r8": "0x530d01",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x85edc0070",
+    "0x85edc02e0",
+    "0x1418ad780",
+    "0x51e41920"
+   ],
+   "strings": [
+    null,
+    null,
+    null,
+    "p",
+    "arpabet",
+    null,
+    "-1"
+   ],
+   "undoFlag": 5442817
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ad2fbb0",
+   "rdx": "0x15f4e0",
+   "r8": "0x530d01",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x85edbff50",
+    "0x85edc02b0",
+    "0x1418ad780",
+    "0x51e416b0"
+   ],
+   "strings": [
+    null,
+    null,
+    null,
+    "english",
+    "arpabet",
+    null,
+    "-1"
+   ],
+   "undoFlag": 5442817
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b1e0920",
+   "rdx": "0x15f4e0",
+   "r8": "0x522401",
+   "tid": 78996,
+   "slots": [
+    "0x86f6353a0",
+    "0x85e011860",
+    "0x85e010f00",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x85edc0130",
+    "0x85edc0250"
+   ],
+   "strings": [
+    "Kasane Teto AI 2",
+    "japanese",
+    "romaji",
+    null,
+    null,
+    "SVR3",
+    "201"
+   ],
+   "undoFlag": 5383169
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b1e0920",
+   "rdx": "0x15f888",
+   "r8": "0x0",
+   "tid": 78996,
+   "slots": [
+    "0x51e41c20",
+    "0x51e419b0",
+    "0x51e41aa0",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x51e41d70",
+    "0x51e41680"
+   ],
+   "strings": [
+    "Natalie 2",
+    "english",
+    "arpabet",
+    null,
+    null,
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 0
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ad2fbb0",
+   "rdx": "0x15f888",
+   "r8": "0x0",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x51e416b0"
+   ],
+   "strings": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    "-1"
+   ],
+   "undoFlag": 0
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ad2d790",
+   "rdx": "0x15f888",
+   "r8": "0x0",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x51e41920"
+   ],
+   "strings": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    "-1"
+   ],
+   "undoFlag": 0
+  },
+  {
+   "name": "newUndoRecord",
+   "rcx": "0x51e55b80",
+   "rdx": "0x15f610",
+   "r8": "0x15f620",
+   "tid": 78996
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ad2f770",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x51e43c60",
+    "0x51e441a0",
+    "0x1418ad780",
+    "0x51e43b10"
+   ],
+   "strings": [
+    null,
+    null,
+    null,
+    "english",
+    "arpabet",
+    null,
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4ad2eef0",
+   "rdx": "0x15f4e0",
+   "r8": "0x1418ad701",
+   "tid": 78996,
+   "slots": [
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x51e440e0",
+    "0x51e44080",
+    "0x1418ad780",
+    "0x51e43a20"
+   ],
+   "strings": [
+    null,
+    null,
+    null,
+    "english",
+    "arpabet",
+    null,
+    "-1"
+   ],
+   "undoFlag": 1099618049
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b1e2260",
+   "rdx": "0x15f4e0",
+   "r8": "0x521b01",
+   "tid": 78996,
+   "slots": [
+    "0x85e011200",
+    "0x85e010d80",
+    "0x85e00be60",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x4b28f790",
+    "0x4b28fe20"
+   ],
+   "strings": [
+    "Mai 2",
+    "japanese",
+    "romaji",
+    null,
+    null,
+    "SVR3",
+    "201"
+   ],
+   "undoFlag": 5380865
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b1e2260",
+   "rdx": "0x15f888",
+   "r8": "0x0",
+   "tid": 78996,
+   "slots": [
+    "0x51e43a80",
+    "0x51e44050",
+    "0x51e443b0",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x51e43ae0",
+    "0x51e43960"
+   ],
+   "strings": [
+    "Sheena 2",
+    "japanese",
+    "romaji",
+    null,
+    null,
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 0
+  },
+  {
+   "name": "newUndoRecord",
+   "rcx": "0x51e55b80",
+   "rdx": "0x15f610",
+   "r8": "0x15f620",
+   "tid": 78996
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b1defe0",
+   "rdx": "0x15f4e0",
+   "r8": "0x521901",
+   "tid": 78996,
+   "slots": [
+    "0x86f6353a0",
+    "0x85e011860",
+    "0x85e010f00",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x6eb8a940",
+    "0x6eb8abe0"
+   ],
+   "strings": [
+    "Kasane Teto AI 2",
+    "japanese",
+    "romaji",
+    null,
+    null,
+    "SVR3",
+    "201"
+   ],
+   "undoFlag": 5380353
+  },
+  {
+   "name": "ref_set_database_desc",
+   "rcx": "0x4b1defe0",
+   "rdx": "0x15f888",
+   "r8": "0x0",
+   "tid": 78996,
+   "slots": [
+    "0x51e44830",
+    "0x51e44890",
+    "0x51e450a0",
+    "0x1418ad780",
+    "0x1418ad780",
+    "0x51e44950",
+    "0x51e44f50"
+   ],
+   "strings": [
+    "Mo Xu",
+    "mandarin",
+    "xsampa",
+    null,
+    null,
+    "SVR3",
+    "-1"
+   ],
+   "undoFlag": 0
+  }
+ ]
+}
