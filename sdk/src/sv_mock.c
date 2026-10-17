@@ -44,6 +44,7 @@ typedef struct {
     MockGroup* target;
     int64_t    time_offset;
     double     pitch_offset;
+    sv_voice_info_t voice;         /* per-ref voice config (live: NGR+0xC0 block) */
 } MockGroupRef;
 
 typedef struct {
@@ -101,22 +102,56 @@ typedef struct {
 static unsigned s_mockUuidCounter = 0;
 static MockProject* g_mock_project = NULL;
 
+/* Allocation registries: the mock owns everything its factories return;
+ * teardown (reset / create_project) frees through these lists. */
+static MockNote*     s_allNotes[MAX_MOCK_NOTES];    static int s_numNotes;
+static MockGroup*    s_allGroups[MAX_MOCK_GROUPS];   static int s_numGroups;
+static MockGroupRef* s_allRefs[MAX_MOCK_GROUPS];     static int s_numRefs;
+static MockTrack*    s_allTracks[MAX_MOCK_TRACKS];   static int s_numTracks;
+
+static const sv_singer_info_t kMockSingers[] = {
+    {"AVER AI 2", "Bushiroad Music Inc.", "201", "japanese", "A3 - G5", "vdb:?name=AVER%20AI%202&vendor=Bushiroad%20Music%20Inc.&version=100"},
+    {"Kasane Teto AI 2", "AHS Co., Ltd.", "201", "japanese", "C3 - A4", "vdb:?name=Kasane%20Teto%20AI%202&vendor=AHS%20Co.%2C%20Ltd.&version=100"},
+    {"Cheng Xiao 2", "Dreamtonics Co., Ltd.", "201", "mandarin", "D4 - D5", "vdb:?name=Cheng%20Xiao%202&vendor=Dreamtonics%20Co.%2C%20Ltd.&version=100"},
+    {"An Xiao 2", "Dreamtonics Co., Ltd.", "200", "mandarin", "C#3 - D#4", "vdb:?name=An%20Xiao%202&vendor=Dreamtonics%20Co.%2C%20Ltd.&version=100"}
+};
+static const int kMockSingerCount = (int)(sizeof(kMockSingers) / sizeof(kMockSingers[0]));
+
+static void sv_mock_voice_default(sv_voice_info_t* v) {
+    memset(v, 0, sizeof(*v));
+    snprintf(v->vdbUri, sizeof(v->vdbUri), "%s", kMockSingers[0].vdbUri);
+    snprintf(v->vocalMode, sizeof(v->vocalMode), "Default");
+    v->numSingers = 1;
+    v->stereoSpacing = 0.7f;
+}
+
+static void sv_mock_registry_add_note(MockNote* n)     { if (s_numNotes  < MAX_MOCK_NOTES)  s_allNotes[s_numNotes++]  = n; }
+static void sv_mock_registry_add_group(MockGroup* g)   { if (s_numGroups < MAX_MOCK_GROUPS) s_allGroups[s_numGroups++] = g; }
+static void sv_mock_registry_add_ref(MockGroupRef* r)  { if (s_numRefs   < MAX_MOCK_GROUPS) s_allRefs[s_numRefs++]   = r; }
+static void sv_mock_registry_add_track(MockTrack* t)   { if (s_numTracks < MAX_MOCK_TRACKS) s_allTracks[s_numTracks++] = t; }
+
+static void sv_mock_registry_remove_note(MockNote* n) {
+    for (int i = 0; i < s_numNotes; i++) if (s_allNotes[i] == n) { s_allNotes[i] = s_allNotes[--s_numNotes]; return; }
+}
+
+
+static void sv_mock_free_all(void) {
+    for (int i = 0; i < s_numNotes; i++)  free(s_allNotes[i]);
+    for (int i = 0; i < s_numRefs; i++)   free(s_allRefs[i]);
+    for (int i = 0; i < s_numGroups; i++) free(s_allGroups[i]);
+    for (int i = 0; i < s_numTracks; i++) free(s_allTracks[i]);
+    free(g_mock_project);
+    s_numNotes = s_numGroups = s_numRefs = s_numTracks = 0;
+    g_mock_project = NULL;
+}
+
 void sv_mock_reset(void) {
-    if (g_mock_project) {
-        for (int i = 0; i < g_mock_project->num_tracks; i++) {
-            MockTrack* t = g_mock_project->tracks[i];
-            for (int j = 0; j < t->num_groups; j++) {
-                free(t->groups[j]);
-            }
-            free(t);
-        }
-        free(g_mock_project);
-        g_mock_project = NULL;
-    }
+    sv_mock_free_all();
     sv_mock_create_project("MockProject.svp");
 }
 
 sv_project_t* sv_mock_create_project(const char* name) {
+    sv_mock_free_all();   /* replace semantics: release the previous world first */
     MockProject* proj = (MockProject*)calloc(1, sizeof(MockProject));
     if (!proj) return NULL;
 
@@ -146,6 +181,7 @@ sv_track_t* sv_mock_create_track(const char* name) {
     sv_fx_params_init_defaults(&trk->mixer.fx);
     trk->mixer.gain_db = 0.0;
     trk->mixer.pan = 0.0;
+    sv_mock_registry_add_track(trk);
     return (sv_track_t*)trk;
 }
 
@@ -158,6 +194,7 @@ sv_note_group_t* sv_mock_create_group(const char* name) {
     if (!grp) return NULL;
     snprintf(grp->name, sizeof(grp->name), "%s", name ? name : "Main Group");
     snprintf(grp->uuid, sizeof(grp->uuid), "mock-uuid-%u", ++s_mockUuidCounter);
+    sv_mock_registry_add_group(grp);
     return (sv_note_group_t*)grp;
 }
 
@@ -167,6 +204,8 @@ sv_group_ref_t* sv_mock_create_group_ref(sv_note_group_t* target) {
     ref->target = (MockGroup*)target;
     ref->time_offset = 0;
     ref->pitch_offset = 0.0;
+    sv_mock_voice_default(&ref->voice);
+    sv_mock_registry_add_ref(ref);
     return (sv_group_ref_t*)ref;
 }
 
@@ -180,6 +219,7 @@ sv_note_t* sv_mock_create_note(double pitch, int64_t onset, int64_t duration, co
     snprintf(n->phonemes, sizeof(n->phonemes), "%s", phonemes ? phonemes : "l aa");
     n->detached = false;
     n->pitch_mode = SV_PITCH_MODE_AUTO;
+    sv_mock_registry_add_note(n);
     return (sv_note_t*)n;
 }
 
@@ -243,6 +283,7 @@ sv_note_t* sv_note_create(void) {
         n->duration = SV_BLICK_PER_QUARTER;
         n->pitch = 60.0;
         snprintf(n->lyrics, sizeof(n->lyrics), "la");
+        sv_mock_registry_add_note(n);
     }
     return (sv_note_t*)n;
 }
@@ -383,10 +424,16 @@ sv_error_t sv_note_group_remove_note(sv_note_group_t* group, int index) {
     if (!group || index < 0) return SV_ERR_INVALID_ARG;
     MockGroup* g = (MockGroup*)group;
     if (index >= g->num_notes) return SV_ERR_INVALID_ARG;
+    MockNote* removed = g->notes[index];
     for (int i = index; i < g->num_notes - 1; i++) {
         g->notes[i] = g->notes[i + 1];
     }
     g->num_notes--;
+    /* mock owns its notes; release with the registry so teardown never double-frees */
+    if (removed) {
+        sv_mock_registry_remove_note(removed);
+        free(removed);
+    }
     return SV_OK;
 }
 
@@ -497,8 +544,10 @@ int sv_track_add_main_group_ref(sv_track_t* track) {
     if (!track) return -1;
     MockTrack* t = (MockTrack*)track;
     if (t->num_groups >= MAX_MOCK_GROUPS) return -2;
-    if (!t->groups[0]) return -3;   /* no main group to reference */
-    sv_group_ref_t* ref = sv_mock_create_group_ref((sv_note_group_t*)t->groups[0]->target);
+    /* host parity: a track always owns a main group via its first reference */
+    sv_note_group_t* grp = sv_mock_create_group("Main Group");
+    if (!grp) return -3;
+    sv_group_ref_t* ref = sv_mock_create_group_ref(grp);
     if (!ref) return -4;
     t->groups[t->num_groups++] = (MockGroupRef*)ref;
     return t->num_groups - 1;
@@ -850,14 +899,7 @@ int64_t sv_blick_round_div(int64_t val, int64_t unit) {
 /* ============================================================================
  * In-Memory Mock Voice Database Pool
  * ============================================================================ */
-static const sv_singer_info_t kMockSingers[] = {
-    {"AVER AI 2", "Bushiroad Music Inc.", "201", "japanese", "A3 - G5", "vdb:?name=AVER%20AI%202&vendor=Bushiroad%20Music%20Inc.&version=100"},
-    {"Kasane Teto AI 2", "AHS Co., Ltd.", "201", "japanese", "C3 - A4", "vdb:?name=Kasane%20Teto%20AI%202&vendor=AHS%20Co.%2C%20Ltd.&version=100"},
-    {"Cheng Xiao 2", "Dreamtonics Co., Ltd.", "201", "mandarin", "D4 - D5", "vdb:?name=Cheng%20Xiao%202&vendor=Dreamtonics%20Co.%2C%20Ltd.&version=100"},
-    {"An Xiao 2", "Dreamtonics Co., Ltd.", "200", "mandarin", "C#3 - D#4", "vdb:?name=An%20Xiao%202&vendor=Dreamtonics%20Co.%2C%20Ltd.&version=100"}
-};
-
-static const int kMockSingerCount = sizeof(kMockSingers) / sizeof(kMockSingers[0]);
+/* kMockSingers lives at the top of the file (shared with the ref default voice). */
 
 int sv_singers_get_installed_count(void) {
     return kMockSingerCount;
@@ -894,39 +936,34 @@ static bool sv_voice_params_valid(const sv_voice_info_t* v) {
     return true;
 }
 
-static sv_voice_info_t g_mockVoice = {
-    "vdb:?name=AVER%20AI%202&vendor=Bushiroad%20Music%20Inc.&version=100",
-    "Default", 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1, 0.7f
-};
-
 sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voice) {
     if (!ref || !out_voice) return SV_ERR_NULL_PTR;
-    *out_voice = g_mockVoice;
+    *out_voice = ((MockGroupRef*)ref)->voice;
     return SV_OK;
 }
 
 sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in_voice) {
     if (!ref || !in_voice) return SV_ERR_NULL_PTR;
     if (!sv_voice_params_valid(in_voice)) return SV_ERR_INVALID_ARG;   /* live parity (ranges + URI) */
+    MockGroupRef* r = (MockGroupRef*)ref;
     sv_voice_info_t next = *in_voice;
-    if (!next.vdbUri[0]) snprintf(next.vdbUri, sizeof(next.vdbUri), "%s", g_mockVoice.vdbUri);   /* empty = keep singer */
-    g_mockVoice = next;
+    if (!next.vdbUri[0]) snprintf(next.vdbUri, sizeof(next.vdbUri), "%s", r->voice.vdbUri);   /* empty = keep singer */
+    r->voice = next;
     return SV_OK;
 }
 
 sv_error_t sv_track_get_voice(sv_track_t* track, sv_voice_info_t* out_voice) {
     if (!track || !out_voice) return SV_ERR_NULL_PTR;
-    *out_voice = g_mockVoice;
-    return SV_OK;
+    MockTrack* t = (MockTrack*)track;
+    if (t->num_groups <= 0 || !t->groups[0]) return SV_ERR_NOT_READY;   /* live parity: no main ref */
+    return sv_group_ref_get_voice((sv_group_ref_t*)t->groups[0], out_voice);
 }
 
 sv_error_t sv_track_set_voice(sv_track_t* track, const sv_voice_info_t* in_voice) {
     if (!track || !in_voice) return SV_ERR_NULL_PTR;
-    if (!sv_voice_params_valid(in_voice)) return SV_ERR_INVALID_ARG;
-    sv_voice_info_t next = *in_voice;
-    if (!next.vdbUri[0]) snprintf(next.vdbUri, sizeof(next.vdbUri), "%s", g_mockVoice.vdbUri);
-    g_mockVoice = next;
-    return SV_OK;
+    MockTrack* t = (MockTrack*)track;
+    if (t->num_groups <= 0 || !t->groups[0]) return SV_ERR_NOT_READY;
+    return sv_group_ref_set_voice((sv_group_ref_t*)t->groups[0], in_voice);
 }
 
 bool sv_run_on_main_thread(void (*cb)(void*), void* param) {

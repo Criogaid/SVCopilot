@@ -144,13 +144,15 @@ int main(void) {
     sv_mixer_t* mx = sv_track_get_mixer(sv_project_get_track(sv_get_current_project(), 0));
     assert(sv_mixer_set_pan(mx, 1.5) == SV_ERR_INVALID_ARG);
     assert(sv_mixer_set_pan(mx, -0.25) == SV_OK);
-    sv_voice_info_t vi; 
-    sv_track_get_voice(sv_project_get_track(sv_get_current_project(), 0), &vi);
+    assert(sv_track_add_main_group_ref(track) >= 0);   /* track needs a main ref for voice */
+    sv_track_t* vt = sv_project_get_track(sv_get_current_project(), 0);
+    sv_voice_info_t vi;
+    assert(sv_track_get_voice(vt, &vi) == SV_OK);
     sv_voice_info_t bad = vi; bad.numSingers = 99;
-    assert(sv_track_set_voice(sv_project_get_track(sv_get_current_project(), 0), &bad) == SV_ERR_INVALID_ARG);
+    assert(sv_track_set_voice(vt, &bad) == SV_ERR_INVALID_ARG);
     sv_voice_info_t keep = vi; keep.vdbUri[0] = '\0'; keep.tension = 0.5f;
-    assert(sv_track_set_voice(sv_project_get_track(sv_get_current_project(), 0), &keep) == SV_OK);
-    sv_voice_info_t after; sv_track_get_voice(sv_project_get_track(sv_get_current_project(), 0), &after);
+    assert(sv_track_set_voice(vt, &keep) == SV_OK);
+    sv_voice_info_t after; assert(sv_track_get_voice(vt, &after) == SV_OK);
     assert(after.vdbUri[0] != '\0');            /* empty uri kept current singer */
     assert(after.tension == 0.5f);
     printf("[11] Live-parity validation gates verified.\n");
