@@ -1285,6 +1285,10 @@ untime\eval-out.json; we return that file. */
         }
         sv_database_desc_t db;
         sv_track_get_database(trk, &db);
+        /* the descriptor read in this same request is authoritative; a failed
+         * nested warm-up dispatch must not leave vdbUri inconsistent */
+        if (db.name[0]) snprintf(vi.vdbUri, sizeof(vi.vdbUri), "%s", db.name);
+        sv_track_get_database(trk, &db);
         snprintf(out_response, max_response_len,
                  "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"vdbUri\":\"%s\",\"database\":{\"name\":\"%s\",\"language\":\"%s\",\"phoneset\":\"%s\",\"backend\":\"%s\",\"version\":\"%s\"},\"tension\":%.2f,\"breathiness\":%.2f,\"gender\":%.2f,\"toneShift\":%.2f,\"singers\":%d,\"spacing\":%.2f}}",
                  req_id, vi.vdbUri, db.name, db.language, db.phoneset, db.backend, db.version,
@@ -1371,6 +1375,11 @@ untime\eval-out.json; we return that file. */
         if (json_get_double(json_request, "gender", &gender)) vi.gender = (float)gender;
 
         sv_error_t err = sv_track_set_voice(trk, &vi);
+        if (err == SV_ERR_UNSUPPORTED) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32001,\"message\":\"voice acoustic params have no undo parity yet; bind identity via sv_bind_singer\"}}", req_id);
+            return 0;
+        }
         if (err != SV_OK) {
             snprintf(out_response, max_response_len,
                      "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Invalid voice parameters or unknown singer\"}}", req_id);

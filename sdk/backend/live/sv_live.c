@@ -423,26 +423,11 @@ sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in
         return SV_ERR_INVALID_ARG;
     }
 
-    sv_note_group_t* grp = sv_group_ref_get_target(ref);
-    uintptr_t voiceObj = (uintptr_t)ref + 0xC0;
-
-    *(float*)(voiceObj + 0x30) = in_voice->loudnessDb;
-    *(float*)(voiceObj + 0x34) = in_voice->tension;
-    *(float*)(voiceObj + 0x38) = in_voice->breathiness;
-    *(float*)(voiceObj + 0x3c) = in_voice->gender;
-    *(float*)(voiceObj + 0x40) = in_voice->toneShift;
-    *(int32_t*)(voiceObj + 0x44) = in_voice->numSingers;
-    *(float*)(voiceObj + 0x48) = in_voice->stereoSpacing;
-
-    if (grp && is_valid_ptr(grp)) {
-        typedef void (*fn_dirty_t)(void* g);
-        ((fn_dirty_t)SV_VA_NOTE_MARK_DIRTY)(grp);
-    }
-
-    sv_project_t* proj = sv_get_current_project();
-    if (proj) sv_project_new_undo_record(proj);
-    sv_session_finish();
-    return SV_OK;
+    /* Verified live (PID72096): writing the ref+0xC0 acoustic block leaves no
+     * undo action — sv_undo returns true but the change survives, violating the
+     * Ctrl+Z parity gate. Refuse until the official NoteGroupReference.setVoice
+     * parameter-object ABI is bound. Identity binding: sv_*_set_database. */
+    return SV_ERR_UNSUPPORTED;
 }
 
 

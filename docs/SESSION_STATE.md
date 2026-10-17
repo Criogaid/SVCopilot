@@ -39,6 +39,17 @@ Project loading must use a verified native method on the GUI thread.
 
 ## Post-report addendum
 
+- Post-report addendum 2 (interface audit): the ref+0xC0 acoustic writes had NO
+  undo action (verified live: tension survived sv_undo), so sv_set_voice now
+  returns SV_ERR_UNSUPPORTED / RPC -32001 until the official setVoice
+  parameter-object ABI is bound; identity binding stays sv_bind_singer.
+  Also observed: the FIRST main-thread dispatch right after ui.open_project can
+  fail while later ones succeed (same warm-up family as the fresh-host case);
+  sv_get_voice now backfills vdbUri from the same-request descriptor read so the
+  response stays consistent. Adapter-dispatch re-latch after project open is a
+  known gap, recorded here, not silently buried.
+  Full audit re-run on PID38852 (DLL 4f2b0860...): conformance 340 passed,
+  voices 23 passed, gated set_voice verified, source hash unchanged.
 - C++/C boundary sharpened and enforced by migration: host mutation transaction
   brackets now have a single owner. `host_bind_database` in sv_scalar_setters.cpp
   (RAII SessionFinish, strings built only after all fallible steps) replaced the
