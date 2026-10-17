@@ -31,6 +31,9 @@ int sv_automation_get_points_count(sv_automation_t* auto_curve) {
 sv_error_t sv_automation_get_point(sv_automation_t* auto_curve, int index, sv_auto_point_t* out_point) {
     if (!auto_curve || !out_point || index < 0 || !is_valid_ptr(auto_curve)) return SV_ERR_INVALID_ARG;
     uintptr_t vecStart = *(uintptr_t*)((uintptr_t)auto_curve + 0x18);
+    uintptr_t vecEnd   = *(uintptr_t*)((uintptr_t)auto_curve + 0x20);
+    if (vecEnd < vecStart || !is_valid_ptr((void*)vecStart)) return SV_ERR_NOT_READY;
+    if ((size_t)index >= (vecEnd - vecStart) / 16) return SV_ERR_OUT_OF_RANGE;
     sv_auto_point_t* pts = (sv_auto_point_t*)vecStart;
     *out_point = pts[index];
     return SV_OK;
@@ -69,7 +72,9 @@ int sv_timeaxis_get_tempo_count(sv_timeaxis_t* timeaxis) {
 
 sv_error_t sv_timeaxis_get_tempo(sv_timeaxis_t* timeaxis, int index, sv_tempo_mark_t* out_mark) {
     if (!timeaxis || !out_mark || index < 0 || !is_valid_ptr(timeaxis)) return SV_ERR_INVALID_ARG;
-    return SV_OK;
+    memset(out_mark, 0, sizeof(*out_mark));   /* never return stack garbage to callers */
+    /* tempo vector element layout not reversed yet; refusing instead of lying with SV_OK */
+    return SV_ERR_UNSUPPORTED;
 }
 
 sv_error_t sv_timeaxis_add_tempo_mark(sv_timeaxis_t* timeaxis, int64_t blick, double bpm) {
@@ -97,14 +102,17 @@ int sv_timeaxis_get_meter_count(sv_timeaxis_t* timeaxis) {
 
 sv_error_t sv_timeaxis_get_meter(sv_timeaxis_t* timeaxis, int index, sv_meter_mark_t* out_mark) {
     if (!timeaxis || !out_mark || index < 0 || !is_valid_ptr(timeaxis)) return SV_ERR_INVALID_ARG;
-    return SV_OK;
+    memset(out_mark, 0, sizeof(*out_mark));
+    /* meter vector element layout not reversed yet */
+    return SV_ERR_UNSUPPORTED;
 }
 
 sv_error_t sv_timeaxis_add_meter_mark(sv_timeaxis_t* timeaxis, int64_t blick, int num, int den) {
     if (!timeaxis || !is_valid_ptr(timeaxis)) return SV_ERR_NULL_PTR;
     if (num <= 0 || den <= 0) return SV_ERR_INVALID_ARG;
     (void)blick;
-    return SV_OK;
+    /* Lua thunk 0x140ba24b0 route not unwrapped to a plain-ABI core yet */
+    return SV_ERR_UNSUPPORTED;
 }
 
 /* ============================================================================
@@ -320,7 +328,8 @@ sv_error_t sv_acoustics_sample_f0(
     (void)group_ref;
     (void)max_samples;
     *out_count = 0;
-    return SV_OK;
+    /* not implemented on the C path: use the bridge thunk SV.getComputedPitchForGroup */
+    return SV_ERR_UNSUPPORTED;
 }
 
 /* ============================================================================
