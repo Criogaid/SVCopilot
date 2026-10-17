@@ -141,6 +141,9 @@
 #define SV_VA_JUCE_STRING_CTOR          0x140805450ULL /* narrow-byte constructor, not UTF-8 */
 #define SV_VA_JUCE_STRING_FROM_UTF8     0x1408059A0ULL
 #define SV_VA_JUCE_STRING_RELEASE       0x140709960ULL
+#define SV_VA_REF_RESOLVE_DB_DESC       0x140C13070ULL /* (ref, out[7] String) resolved incl. inherit */
+#define SV_VA_REF_SET_DB_DESC           0x140C0F490ULL /* (ref, in[7] String consumed, undoFlag) */
+#define SV_VA_DESC_RELEASE_ALL          0x140709AF0ULL /* release all seven refs, no nulling */
 #define SV_VA_TRACK_SET_NAME_CORE       0x140C0D960ULL
 #define SV_VA_NG_SET_NAME_CORE          0x140C0E440ULL
 

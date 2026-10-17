@@ -76,6 +76,14 @@ class Handler(BaseHTTPRequestHandler):
             return
         length = int(lengths[0])
         if not 0 < length <= MAX_REQUEST_BYTES:
+            # drain a bounded amount so the host does not RST the body upload
+            # before the client can read the 413 response
+            remaining = min(length, 1 << 20)
+            while remaining > 0:
+                chunk = self.rfile.read(min(remaining, 65536))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
             self.send_error(413, "Request size out of range")
             return
         try:

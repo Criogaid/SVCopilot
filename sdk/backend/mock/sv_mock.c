@@ -46,6 +46,7 @@ typedef struct {
     int64_t    time_offset;
     double     pitch_offset;
     sv_voice_info_t voice;         /* per-ref voice config (live: NGR+0xC0 block) */
+    sv_database_desc_t database;  /* per-ref binding (live: NGR+0x80 block) */
 } MockGroupRef;
 
 typedef struct {
@@ -283,6 +284,13 @@ sv_group_ref_t* sv_mock_create_group_ref(sv_note_group_t* target) {
     ref->time_offset = 0;
     ref->pitch_offset = 0.0;
     sv_mock_voice_default(&ref->voice);
+    sv_database_desc_t* db = &ref->database;
+    memset(db, 0, sizeof(*db));
+    snprintf(db->name, sizeof(db->name), "Mock Voice");
+    snprintf(db->language, sizeof(db->language), "japanese");
+    snprintf(db->phoneset, sizeof(db->phoneset), "romaji");
+    snprintf(db->backend, sizeof(db->backend), "SVR3");
+    snprintf(db->version, sizeof(db->version), "-1");
     sv_mock_registry_add_ref(ref);
     return (sv_group_ref_t*)ref;
 }
@@ -1095,7 +1103,7 @@ bool sv_is_voice_valid(const char* vdb_uri) {
 
 /* live-parity range validation shared by both set_voice entry points */
 static bool sv_voice_params_valid(const sv_voice_info_t* v) {
-    if (v->vdbUri[0] && !sv_is_voice_valid(v->vdbUri)) return false;
+    if (v->numSingers < 1 || v->numSingers > 16) return false;
     if (v->numSingers < 1 || v->numSingers > 16) return false;
     if (v->tension < -1.0f || v->tension > 1.0f ||
         v->breathiness < -1.0f || v->breathiness > 1.0f ||
@@ -1107,15 +1115,21 @@ static bool sv_voice_params_valid(const sv_voice_info_t* v) {
 sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voice) {
     if (!ref || !out_voice) return SV_ERR_NULL_PTR;
     *out_voice = ((MockGroupRef*)ref)->voice;
+    snprintf(out_voice->vdbUri, sizeof(out_voice->vdbUri), "%s",
+             ((MockGroupRef*)ref)->database.name);
+    return SV_OK;
     return SV_OK;
 }
 
 sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in_voice) {
     if (!ref || !in_voice) return SV_ERR_NULL_PTR;
-    if (!sv_voice_params_valid(in_voice)) return SV_ERR_INVALID_ARG;   /* live parity (ranges + URI) */
+    if (!sv_voice_params_valid(in_voice)) return SV_ERR_INVALID_ARG;   /* live parity (ranges) */
     MockGroupRef* r = (MockGroupRef*)ref;
     sv_voice_info_t next = *in_voice;
-    if (!next.vdbUri[0]) snprintf(next.vdbUri, sizeof(next.vdbUri), "%s", r->voice.vdbUri);   /* empty = keep singer */
+    if (next.vdbUri[0] && strcmp(next.vdbUri, r->database.name) != 0) {
+        /* Identity change: bind through sv_*_set_database (live parity). */
+        return SV_ERR_INVALID_ARG;
+    }
     r->voice = next;
     return SV_OK;
 }
@@ -1132,6 +1146,46 @@ sv_error_t sv_track_set_voice(sv_track_t* track, const sv_voice_info_t* in_voice
     MockTrack* t = (MockTrack*)track;
     if (t->num_groups <= 0 || !t->groups[0]) return SV_ERR_NOT_READY;
     return sv_group_ref_set_voice((sv_group_ref_t*)t->groups[0], in_voice);
+}
+
+sv_error_t sv_group_ref_get_database(sv_group_ref_t* ref, sv_database_desc_t* out) {
+    if (!ref || !out) return SV_ERR_NULL_PTR;
+    *out = ((MockGroupRef*)ref)->database;
+    return SV_OK;
+}
+
+sv_error_t sv_group_ref_set_database(sv_group_ref_t* ref, const sv_database_desc_t* in) {
+    if (!ref || !in) return SV_ERR_NULL_PTR;
+    if (!in->name[0]) return SV_ERR_INVALID_ARG;
+    /* Bind only to descriptors already present in the mock project (live parity:
+     * binding by arbitrary name is not verified against any catalog). */
+    sv_project_t* proj = sv_get_current_project();
+    if (proj) {
+        int tracks = sv_project_get_track_count(proj);
+        for (int i = 0; i < tracks; i++) {
+            MockGroupRef* donor = NULL;
+            MockTrack* t = (MockTrack*)sv_project_get_track(proj, i);
+            for (int g = 0; t && g < t->num_groups; g++) {
+                if (strcmp(t->groups[g]->database.name, in->name) == 0) { donor = t->groups[g]; break; }
+            }
+            if (donor) { ((MockGroupRef*)ref)->database = donor->database; return SV_OK; }
+        }
+    }
+    return SV_ERR_INVALID_ARG;
+}
+
+sv_error_t sv_track_get_database(sv_track_t* track, sv_database_desc_t* out) {
+    if (!track || !out) return SV_ERR_NULL_PTR;
+    MockTrack* t = (MockTrack*)track;
+    if (t->num_groups <= 0 || !t->groups[0]) return SV_ERR_NOT_READY;
+    return sv_group_ref_get_database((sv_group_ref_t*)t->groups[0], out);
+}
+
+sv_error_t sv_track_set_database(sv_track_t* track, const sv_database_desc_t* in) {
+    if (!track || !in) return SV_ERR_NULL_PTR;
+    MockTrack* t = (MockTrack*)track;
+    if (t->num_groups <= 0 || !t->groups[0]) return SV_ERR_NOT_READY;
+    return sv_group_ref_set_database((sv_group_ref_t*)t->groups[0], in);
 }
 
 bool sv_run_on_main_thread(void (*cb)(void*), void* param) {

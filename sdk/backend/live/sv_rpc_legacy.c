@@ -1079,6 +1079,14 @@ untime\eval-out.json; we return that file. */
         sv_playback_status_t st = sv_playback_get_status(pb);
         double head = sv_playback_get_playhead(pb);
 
+        /* file names contain backslashes; escape them for valid JSON */
+        char fname_json[600] = {0};
+        size_t fn = 0;
+        for (const char* p = fname; p && *p && fn + 4 < sizeof(fname_json); p++) {
+            if (*p == '\\' || *p == '"') fname_json[fn++] = '\\';
+            fname_json[fn++] = *p;
+        }
+
         const char* st_str = "STOPPED";
         if (st == SV_PLAYBACK_PLAYING) st_str = "PLAYING";
         else if (st == SV_PLAYBACK_PAUSED) st_str = "PAUSED";
@@ -1092,7 +1100,7 @@ untime\eval-out.json; we return that file. */
                  "\"playbackStatus\":\"%s\","
                  "\"playheadSeconds\":%.3f"
                  "}}",
-                 req_id, fname, (long long)dur, trk_count, st_str, head);
+                 req_id, fname_json, (long long)dur, trk_count, st_str, head);
         return 0;
     }
 
@@ -1275,9 +1283,64 @@ untime\eval-out.json; we return that file. */
                      "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Failed to get track voice\"}}", req_id);
             return 0;
         }
+        sv_database_desc_t db;
+        sv_track_get_database(trk, &db);
         snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"vdbUri\":\"%s\",\"vocalMode\":\"%s\",\"tension\":%.2f,\"breathiness\":%.2f,\"gender\":%.2f,\"toneShift\":%.2f,\"singers\":%d,\"spacing\":%.2f}}",
-                 req_id, vi.vdbUri, vi.vocalMode, vi.tension, vi.breathiness, vi.gender, vi.toneShift, vi.numSingers, vi.stereoSpacing);
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"vdbUri\":\"%s\",\"database\":{\"name\":\"%s\",\"language\":\"%s\",\"phoneset\":\"%s\",\"backend\":\"%s\",\"version\":\"%s\"},\"tension\":%.2f,\"breathiness\":%.2f,\"gender\":%.2f,\"toneShift\":%.2f,\"singers\":%d,\"spacing\":%.2f}}",
+                 req_id, vi.vdbUri, db.name, db.language, db.phoneset, db.backend, db.version,
+                 vi.tension, vi.breathiness, vi.gender, vi.toneShift, vi.numSingers, vi.stereoSpacing);
+        return 0;
+    }
+
+    /* Bind a track's voicebank identity by copying a descriptor already present
+     * in this project (never the online catalog). Undoable via the host path. */
+    if (strcmp(method, "sv_bind_singer") == 0 || strcmp(method, "sv_set_database") == 0) {
+        int track_idx = 0;
+        char name[128] = {0};
+        json_get_int(json_request, "trackIndex", &track_idx);
+        if (!json_get_string(json_request, "name", name, sizeof(name)) || !name[0]) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"name required\"}}", req_id);
+            return 0;
+        }
+        sv_project_t* proj = sv_get_current_project();
+        sv_track_t* target = proj ? sv_project_get_track(proj, track_idx) : NULL;
+        if (!target) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32002,\"message\":\"Track index out of range\"}}", req_id);
+            return 0;
+        }
+        sv_database_desc_t donor = {0};
+        bool found = false;
+        int tracks = proj ? sv_project_get_track_count(proj) : 0;
+        for (int i = 0; i < tracks && !found; i++) {
+            sv_track_t* t = sv_project_get_track(proj, i);
+            sv_database_desc_t d;
+            if (t && sv_track_get_database(t, &d) == SV_OK && strcmp(d.name, name) == 0) {
+                donor = d;
+                found = true;
+            }
+        }
+        if (!found) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"no reference binding named '%.80s' in this project\"}}",
+                     req_id, name);
+            return 0;
+        }
+        /* an implicit read session from earlier info calls must not swallow
+         * the bind's commit bracket (same policy as the scalar RPCs) */
+        if (sv_session_is_active()) sv_session_finish();
+        sv_error_t rc = sv_track_set_database(target, &donor);
+        if (rc != SV_OK) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32000,\"message\":\"bind failed (sdkCode %d)\"}}", req_id, (int)rc);
+            return 0;
+        }
+        sv_database_desc_t back = {0};
+        sv_track_get_database(target, &back);
+        snprintf(out_response, max_response_len,
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"trackIndex\":%d,\"name\":\"%s\",\"language\":\"%s\",\"phoneset\":\"%s\"}}",
+                 req_id, track_idx, back.name, back.language, back.phoneset);
         return 0;
     }
 

@@ -18,10 +18,12 @@ EXPORTS
     sv_get_current_project
     sv_get_main_editor
     sv_get_playback_control
+    sv_group_ref_get_database
     sv_group_ref_get_pitch_offset
     sv_group_ref_get_target
     sv_group_ref_get_time_offset
     sv_group_ref_get_voice
+    sv_group_ref_set_database
     sv_group_ref_set_pitch_offset
     sv_group_ref_set_time_offset
     sv_group_ref_set_voice
@@ -113,6 +115,7 @@ EXPORTS
     sv_timeaxis_remove_tempo_mark
     sv_track_add_main_group_ref
     sv_track_create
+    sv_track_get_database
     sv_track_get_group_ref
     sv_track_get_index
     sv_track_get_main_group
@@ -125,6 +128,7 @@ EXPORTS
     sv_track_is_muted
     sv_track_is_solo
     sv_track_set_bounced
+    sv_track_set_database
     sv_track_set_muted
     sv_track_set_name
     sv_track_set_solo

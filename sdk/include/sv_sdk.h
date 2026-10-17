@@ -138,6 +138,18 @@ typedef struct {
     float stereoSpacing;       /**< Stereo spacing factor [0.0, 1.0] */
 } sv_voice_info_t;
 
+/** Voice database descriptor bound to a NoteGroupReference (live: ref+0x80,
+ *  .svp mainRef.database). Field order matches the project file. */
+typedef struct {
+    char name[64];               /**< Database name: the binding identity */
+    char language[32];
+    char phoneset[32];
+    char language_override[32];  /**< Empty when not overridden */
+    char phoneset_override[32];
+    char backend[32];            /**< e.g. "SVR3" */
+    char version[32];            /**< "-1" when unspecified */
+} sv_database_desc_t;
+
 /** Continuous fundamental frequency (F0) trajectory sample point */
 typedef struct {
     int64_t blick;         /**< Timestamp in musical Blicks */
@@ -327,6 +339,12 @@ sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voic
 sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in_voice);
 sv_error_t sv_track_get_voice(sv_track_t* track, sv_voice_info_t* out_voice);
 sv_error_t sv_track_set_voice(sv_track_t* track, const sv_voice_info_t* in_voice);
+sv_error_t sv_group_ref_get_database(sv_group_ref_t* ref, sv_database_desc_t* out);
+/** Binds the descriptor through the host's undoable assignment; the
+ *  descriptor must come from a known-good binding (e.g. another ref). */
+sv_error_t sv_group_ref_set_database(sv_group_ref_t* ref, const sv_database_desc_t* in);
+sv_error_t sv_track_get_database(sv_track_t* track, sv_database_desc_t* out);
+sv_error_t sv_track_set_database(sv_track_t* track, const sv_database_desc_t* in);
 
 /* --- Script Session Model (host script lifecycle parity, engine-free) ---
  * Mirrors the host's Lua script session: begin clears the session dirty flag,

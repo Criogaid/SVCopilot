@@ -1,98 +1,62 @@
 ---
 name: sv2-voice-management
-description: Enumerate installed voice databases, query track/group singer assignments, validate voicebank availability, and dynamically switch voices in Synthesizer V Studio 2 Pro via native host functions. Use when managing singers, vocal modes, or cross-lingual synthesis.
+description: Enumerate track voicebank bindings, read and switch a track's voice database through verified native descriptor functions with undo, in Synthesizer V Studio 2 Pro. Use when managing singers, reading which voice a track uses, or rebinding voices.
 ---
 
-# Native Voice Database & Singer Management Workflow
+# Voice management via native descriptors
 
-Use this workflow to query installed voicebanks, check voice availability, inspect track voice attributes, and hot-swap singers in-memory through the host's native C++ methods.
+## What is verified (build 131585, runtime-verified on the sample project)
 
-## 1. Physical vs Online Catalog Ground Truth
+- A `NoteGroupReference` (including each track's embedded main reference at
+  `track+0x3F0`) carries its voice database identity as **seven reference-counted
+  Strings at `ref+0x80`**, in `.svp` `mainRef.database` field order:
+  `name, language, phoneset, languageOverride, phonesetOverride, backendType, version`.
+- Resolver `0x140C13070(ref, out[7])` returns fresh +1 Strings (inherit sentinels
+  resolved). Release all seven with `0x140709AF0`.
+- Setter `0x140C0F490(ref, in[7], undoFlag)` — named `host_ref_set_database_desc` —
+  binds the descriptor, creates the undo action when the flag is set, and
+  **consumes all seven caller references on every path** (it copies with
+  `0x140767DB0` first, then releases the inputs).
+- The old claims are wrong and must not be reused:
+  - `NoteGroupReference.getVoice/setVoice` thunks (`0x141599938/0x141599ac0`) govern
+    the acoustic parameter block at `ref+0xC0` (tension, breathiness, gender,
+    toneShift, singers count, spacing), **not** database identity.
+  - `[Application(0x14191CD28)+0xa8]` is **not** a verified installed-singer table;
+    observed contents looked like UUID/product strings. Installed-voicebank
+    enumeration (`0x140D7CA30` owner arrays) remains unverified.
+  - The static four-entry table in `sv_singers_scan_installed` is a placeholder,
+    not memory reality.
 
-- **Online Catalog (`databases/meta/*.json`)**: Contains 100+ metadata profiles for commercial voicebanks available in the online Dreamtonics store. **Do NOT scan this folder to determine installed singers.**
-- **Installed Voices (`app + 0xa8` in Memory)**: The host maintains an active `juce::Array<VoiceDescriptor*>` at `[Application (0x14191CD28) + 0xa8]`. On this machine, `numUsed` is **4** (the 4 physically installed, licensed voicebanks).
+## SDK surface (implemented and live-verified)
 
-### The 4 Installed AI Voicebanks on this System
-1. **AVER AI 2** (`Bushiroad Music Inc.`, Japanese, A3 - G5)
-   `vdb:?name=AVER%20AI%202&vendor=Bushiroad%20Music%20Inc.&version=100`
-2. **Kasane Teto AI 2 (重音テト AI 2)** (`AHS Co., Ltd.`, Japanese, C3 - A4)
-   `vdb:?name=Kasane%20Teto%20AI%202&vendor=AHS%20Co.%2C%20Ltd.&version=100`
-3. **Cheng Xiao 2 (程潇 2)** (`Dreamtonics Co., Ltd.`, Mandarin, D4 - D5)
-   `vdb:?name=Cheng%20Xiao%202&vendor=Dreamtonics%20Co.%2C%20Ltd.&version=100`
-4. **An Xiao 2 (安枭 2)** (`Dreamtonics Co., Ltd.`, Mandarin, C#3 - D#4)
-   `vdb:?name=An%20Xiao%202&vendor=Dreamtonics%20Co.%2C%20Ltd.&version=100`
+- `sv_group_ref_get_database(ref, out)` / `sv_track_get_database(track, out)` —
+  typed `sv_database_desc_t` readback (GUI thread; rejects oversized values
+  instead of truncating).
+- `sv_group_ref_set_database(ref, in)` / `sv_track_set_database(track, in)` —
+  undoable bind through `0x140C0F490` with an implicit session bracket
+  (same ownership policy as the scalar setters: an already-active caller
+  session stays open).
+- RPC `sv_get_voice {trackIndex}` returns `vdbUri` (the database **name**) plus
+  the full `database` object and acoustic parameters.
+- RPC `sv_bind_singer {trackIndex, name}` copies a descriptor **already bound in
+  the same project** onto the target track. This is deliberate: project-internal
+  donors are known-good native descriptors; no catalog lookup, no disk patching.
+  Unknown names fail with `-32602`.
 
-## 2. Native C Data Models
+## Verification (repeatable, no human interaction)
 
-```c
-#include "sv_sdk.h"
+Fresh host → `ui.open_project` the sample →
+`python -X utf8 sdk/tests/test_sdk_voices_live.py --pid <exact-pid>`.
 
-// Metadata of an installed voice database
-typedef struct {
-    char name[64];
-    char vendor[64];
-    char version[32];
-    char language[32];
-    char pitchRange[32];
-    char vdbUri[256];
-} sv_singer_info_t;
+The suite compares every track's descriptor against the `.svp` file fields
+(read-only parse), then binds a donor descriptor, checks official readback,
+session commits, `sv_undo` restore, `sv_redo`, final `sv_undo` restore, and
+rejects an unknown name. Evidence: `captures/sdk-voices-live-45180-*.json`.
 
-// Track/Group voice configuration (matches 0x140bab510 setVoice dimensions)
-typedef struct {
-    char  vdbUri[256];         // Primary VDB URI
-    char  vocalMode[32];       // e.g. "Default", "Power", "Soft"
-    float loudnessDb;          // Loudness adjustment in dB
-    float tension;             // Tension [-1.0, 1.0]
-    float breathiness;         // Breathiness [-1.0, 1.0]
-    float gender;              // Gender/Tone shift [-1.0, 1.0]
-    float toneShift;           // Fine pitch shift in semitones
-    int   numSingers;          // Choir voice count [1, 16]
-    float stereoSpacing;       // Stereo panning width [0.0, 1.0]
-} sv_voice_info_t;
-```
+## Still open
 
-## 3. Native Function Calls
-
-### A. Enumerating Installed Voices
-```c
-int count = sv_singers_scan_installed(singers, 16);
-// Calls host internal voice repository array; returns 4.
-```
-
-### B. Querying Track Voice Assignment
-```c
-sv_track_t* track = sv_project_get_track(project, 0);
-sv_voice_info_t voice;
-sv_track_get_voice(track, &voice);
-// Reads voice attributes from track's main NoteGroupReference (ref + 0xC0).
-```
-
-### C. Hot-Switching Voicebank (Atomic In-Memory Rebind)
-```c
-sv_voice_info_t new_voice = {0};
-snprintf(new_voice.vdbUri, sizeof(new_voice.vdbUri),
-         "vdb:?name=Kasane%%20Teto%%20AI%%202&vendor=AHS%%20Co.%%2C%%20Ltd.&version=100");
-snprintf(new_voice.vocalMode, sizeof(new_voice.vocalMode), "Default");
-new_voice.tension = 0.35f;
-new_voice.breathiness = 0.20f;
-new_voice.numSingers = 1;
-new_voice.stereoSpacing = 0.70f;
-
-// Validates parameters, executes 0x140c109b0 prepareUndo, binds acoustic models
-// (f0.dnni/timbre.dnni/vocoder.dnni via 0x140719070), commits undo entry, and repaints UI.
-sv_error_t err = sv_track_set_voice(track, &new_voice);
-```
-
-### D. Voice Validity Check
-```c
-bool valid = sv_is_voice_valid("vdb:?name=AVER%20AI%202&vendor=Bushiroad%20Music%20Inc.&version=100");
-// Returns true for the 4 installed voicebanks, false for uninstalled/missing voices.
-```
-
-## 4. JSON-RPC Automation Endpoints (port 28765)
-
-| Method | Parameters | Returns |
-|---|---|---|
-| `sv_list_installed_singers` | `{}` | `{"count": 4, "singers": [...]}` |
-| `sv_get_voice` | `{"trackIndex": 0}` | `{"status": "ok", "vdbUri": "...", "tension": 0.0, ...}` |
-| `sv_set_voice` | `{"trackIndex": 0, "vdbUri": "...", "tension": 0.35}` | `{"status": "ok", "trackIndex": 0}` |
+- Installed-voicebank enumeration across the machine (`0x140D7CA30` owner ABI)
+  is not runtime-verified; binding is currently limited to donors inside the
+  open project.
+- `sv_singers_scan_installed`/`sv_is_voice_valid` remain placeholder tables;
+  do not present their output as installed reality.

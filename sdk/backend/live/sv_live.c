@@ -396,16 +396,22 @@ sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voic
     out_voice->stereoSpacing = (spacing >= 0.0f && spacing <= 1.0f) ? spacing : 0.7f;
     snprintf(out_voice->vocalMode, sizeof(out_voice->vocalMode), "Default");
 
-    sv_singer_info_t singersList[4];
-    sv_singers_scan_installed(singersList, 4);
-    snprintf(out_voice->vdbUri, sizeof(out_voice->vdbUri), "%s", singersList[0].vdbUri);
+    sv_database_desc_t db;
+    if (sv_group_ref_get_database(ref, &db) == SV_OK)
+        snprintf(out_voice->vdbUri, sizeof(out_voice->vdbUri), "%s", db.name);
     return SV_OK;
 }
 
+
 sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in_voice) {
     if (!ref || !in_voice || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
-    if (in_voice->vdbUri[0] && !sv_is_voice_valid(in_voice->vdbUri)) {
-        return SV_ERR_INVALID_ARG;
+    if (in_voice->vdbUri[0]) {
+        sv_database_desc_t db;
+        if (sv_group_ref_get_database(ref, &db) != SV_OK ||
+            strcmp(db.name, in_voice->vdbUri) != 0) {
+            /* Identity change: the caller must bind through sv_*_set_database. */
+            return SV_ERR_INVALID_ARG;
+        }
     }
     if (in_voice->numSingers < 1 || in_voice->numSingers > 16) {
         return SV_ERR_INVALID_ARG;
@@ -437,6 +443,102 @@ sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in
     if (proj) sv_project_new_undo_record(proj);
     sv_session_finish();
     return SV_OK;
+}
+
+
+/* ============================================================================
+ * Voice database descriptor (ref+0x80; .svp mainRef.database field order)
+ * ========================================================================== */
+#define SV_DB_FIELDS 7
+typedef struct { uintptr_t strings[SV_DB_FIELDS]; } NativeDbDesc;
+typedef struct { sv_group_ref_t* ref; sv_database_desc_t* out; sv_error_t status; } DbGetCtx;
+typedef struct { sv_group_ref_t* ref; sv_database_desc_t desc; sv_error_t status; } DbSetCtx;
+
+static sv_error_t desc_from_native(const uintptr_t* strings, sv_database_desc_t* out) {
+    memset(out, 0, sizeof(*out));
+    char* dst[SV_DB_FIELDS] = { out->name, out->language, out->phoneset,
+        out->language_override, out->phoneset_override, out->backend, out->version };
+    size_t cap[SV_DB_FIELDS] = { sizeof(out->name), sizeof(out->language),
+        sizeof(out->phoneset), sizeof(out->language_override),
+        sizeof(out->phoneset_override), sizeof(out->backend), sizeof(out->version) };
+    for (int i = 0; i < SV_DB_FIELDS; i++) {
+        const char* p = (const char*)strings[i];
+        if (!p) continue;
+        if (!is_valid_ptr((void*)p)) return SV_ERR_NOT_READY;
+        if (strlen(p) >= cap[i]) return SV_ERR_UNSUPPORTED;  /* never truncate identity */
+        snprintf(dst[i], cap[i], "%s", p);
+    }
+    return SV_OK;
+}
+
+static void db_get_main(void* param) {
+    DbGetCtx* c = param;
+    NativeDbDesc native = {0};
+    ((void (*)(uintptr_t, NativeDbDesc*))SV_VA_REF_RESOLVE_DB_DESC)((uintptr_t)c->ref, &native);
+    c->status = desc_from_native(native.strings, c->out);
+    /* Every slot is a fresh +1 reference from the resolver. */
+    ((void (*)(const uintptr_t*))SV_VA_DESC_RELEASE_ALL)(native.strings);
+}
+
+static void db_release_native(NativeDbDesc* native) {
+    for (int i = 0; i < SV_DB_FIELDS; i++)
+        if (native->strings[i])
+            ((void (*)(uintptr_t*))SV_VA_JUCE_STRING_RELEASE)(&native->strings[i]);
+}
+
+static void db_set_main(void* param) {
+    DbSetCtx* c = param;
+    const char* src[SV_DB_FIELDS] = { c->desc.name, c->desc.language, c->desc.phoneset,
+        c->desc.language_override, c->desc.phoneset_override, c->desc.backend, c->desc.version };
+    NativeDbDesc native = {0};
+    for (int i = 0; i < SV_DB_FIELDS; i++)
+        ((void (*)(uintptr_t*, const char*))SV_VA_JUCE_STRING_FROM_UTF8)(&native.strings[i], src[i]);
+    const bool own_session = !sv_session_is_active();
+    if (sv_session_begin() != SV_OK) {
+        db_release_native(&native);
+        c->status = SV_ERR_NOT_INITIALIZED;
+        return;
+    }
+    sv_project_t* proj = sv_get_current_project();
+    if (proj) sv_project_new_undo_record(proj);
+    /* C0F490(ref, desc, undo=1) consumes all seven +1 references on every path. */
+    ((void (*)(uintptr_t, NativeDbDesc*, uint8_t))SV_VA_REF_SET_DB_DESC)((uintptr_t)c->ref, &native, 1);
+    if (own_session) sv_session_finish();
+    c->status = SV_OK;
+}
+
+sv_error_t sv_group_ref_get_database(sv_group_ref_t* ref, sv_database_desc_t* out) {
+    if (!ref || !out || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
+    DbGetCtx ctx = { ref, out, SV_ERR_NOT_READY };
+    if (!sv_run_on_main_thread(db_get_main, &ctx)) return SV_ERR_NOT_READY;
+    return ctx.status;
+}
+
+sv_error_t sv_group_ref_set_database(sv_group_ref_t* ref, const sv_database_desc_t* in) {
+    if (!ref || !in || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
+    if (!in->name[0]) return SV_ERR_INVALID_ARG;
+    const char* fields[SV_DB_FIELDS] = { in->name, in->language, in->phoneset,
+        in->language_override, in->phoneset_override, in->backend, in->version };
+    for (int i = 0; i < SV_DB_FIELDS; i++)
+        if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, fields[i], -1, NULL, 0))
+            return SV_ERR_INVALID_ARG;
+    DbSetCtx ctx = { ref, *in, SV_ERR_NOT_READY };
+    if (!sv_run_on_main_thread(db_set_main, &ctx)) return SV_ERR_NOT_READY;
+    return ctx.status;
+}
+
+sv_error_t sv_track_get_database(sv_track_t* track, sv_database_desc_t* out) {
+    if (!track || !out) return SV_ERR_NULL_PTR;
+    sv_group_ref_t* ref = sv_track_get_main_ref(track);
+    if (!ref) return SV_ERR_NOT_READY;
+    return sv_group_ref_get_database(ref, out);
+}
+
+sv_error_t sv_track_set_database(sv_track_t* track, const sv_database_desc_t* in) {
+    if (!track || !in) return SV_ERR_NULL_PTR;
+    sv_group_ref_t* ref = sv_track_get_main_ref(track);
+    if (!ref) return SV_ERR_NOT_READY;
+    return sv_group_ref_set_database(ref, in);
 }
 
 /* Resolve through the same zero-based API as every other reference reader. */
@@ -474,6 +576,11 @@ sv_error_t sv_open_project(const char* utf8_path) {
     /* Replacing the project invalidates anything an open bracket could cover;
      * implicit read sessions left open by sv_get_current_project end here. */
     sv_session_end();
+    if (!sv_session_document()) {
+        /* warm up the env wiring and main-thread dispatch like the access layer */
+        (void)sv_get_current_project();
+        sv_session_end();
+    }
     void* doc = sv_session_document();
     if (!doc) {
         sv_session_wire();

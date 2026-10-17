@@ -112,6 +112,10 @@ EXPORTS
     sv_group_ref_set_voice
     sv_track_get_voice
     sv_track_set_voice
+    sv_group_ref_get_database
+    sv_group_ref_set_database
+    sv_track_get_database
+    sv_track_set_database
     sv_session_begin
     sv_session_finish
     sv_session_end
