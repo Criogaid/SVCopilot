@@ -13,10 +13,12 @@ gcc -c -O2 -Wall -Wextra -I include -I src src/sv_cores.c -o lib/sv_cores.o
 if %ERRORLEVEL% NEQ 0 ( echo Failed to compile sv_cores.c & exit /b 1 )
 gcc -c -O2 -Wall -Wextra -I include -I src src/sv_thunk.c -o lib/sv_thunk.o
 if %ERRORLEVEL% NEQ 0 ( echo Failed to compile sv_thunk.c & exit /b 1 )
+gcc -c -O2 -Wall -Wextra -I include -I src src/sv_thunk_tables.c -o lib/sv_thunk_tables.o
+if %ERRORLEVEL% NEQ 0 ( echo Failed to compile sv_thunk_tables.c & exit /b 1 )
 gcc -c -O2 -Wall -Wextra -I include -I src src/sv_live.c -o lib/sv_live.o
 if %ERRORLEVEL% NEQ 0 ( echo Failed to compile sv_live.c & exit /b 1 )
-ar rcs lib/libsv_live.a lib/sv_access.o lib/sv_cores.o lib/sv_thunk.o lib/sv_live.o
-del lib\sv_access.o lib\sv_cores.o lib\sv_thunk.o lib\sv_live.o
+ar rcs lib/libsv_live.a lib/sv_access.o lib/sv_cores.o lib/sv_thunk.o lib/sv_thunk_tables.o lib/sv_live.o
+del lib\sv_access.o lib\sv_cores.o lib\sv_thunk.o lib\sv_thunk_tables.o lib\sv_live.o
 
 echo [2/5] Compiling libsv_mock.a (Standalone Offline Mock Static Library)...
 gcc -c -O2 -Wall -Wextra -I include src/sv_mock.c -o lib/sv_mock.o

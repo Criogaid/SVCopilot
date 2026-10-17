@@ -109,18 +109,11 @@ static void session_diag_cb(void* param)    { *(int*)param = 1; }
 static void session_wire_cb(void* param)    { *(int*)param = (int)sv_session_wire(); }
 
 /* ---- invoke.chain: generic thunk invoker driver (ledger §18) ----
- * steps format: "Class.method[:self=@sv|@prev][,i=N][,@prev]" separated by ';'.
- * Implicit self = previous object result (first step = env+0x88 SV wrapper). */
-typedef struct { const char* name; uintptr_t tbl; } ThunkMethodEntry;
-static const ThunkMethodEntry s_thunkMethods[] = {
-    { "SV.getProject",                     SV_THUNK_TBL_SV_GET_PROJECT },
-    { "Project.getTrack",                  SV_THUNK_TBL_PROJECT_GET_TRACK },
-    { "Track.getGroupReference",           SV_THUNK_TBL_TRACK_GET_GROUP_REFERENCE },
-    { "Track.getNumGroups",                0x14159C340ULL },
-    { "Track.getName",                     0x14159A938ULL },
-    { "NoteGroupReference.getTimeOffset",  0x14159C378ULL },
-    { "SV.getComputedPitchForGroup",       SV_THUNK_TBL_SV_GET_COMPUTED_PITCH },
-};
+ * steps format: "Class.method[:self=@sv|@prev|@raw=hex][,i=N][,@prev][,@raw=hex]"
+ * separated by ';'. Any of the 368 catalogued methods resolves via the
+ * generated table (sv_thunk_tables.c). Implicit self = previous object result
+ * (first step = env+0x88 SV wrapper). */
+#include "sv_thunk_tables.h"
 typedef struct {
     char steps[1024];
     char out[2048];
@@ -257,6 +250,10 @@ static void invoke_chain_main_cb(void* param) {
                 uintptr_t raw = (uintptr_t)strtoull(argsPart + 5, NULL, 16);
                 if (argc >= 4 || sv_thunk_wrap_object(&args[argc], (void*)raw) != SV_OK) argErr = true;
                 else argc++;
+            } else if (!strncmp(argsPart, "d=", 2)) {
+                double dv = strtod(argsPart + 2, NULL);
+                if (argc < 4) sv_thunk_var_double(&args[argc], dv, argc), argc++;
+                else argErr = true;
             } else if (!strncmp(argsPart, "i=", 2)) {
                 int iv = atoi(argsPart + 2);
                 if (argc < 4) sv_thunk_var_number(&args[argc++], (int32_t)iv);
@@ -266,19 +263,27 @@ static void invoke_chain_main_cb(void* param) {
             }
             argsPart = comma ? comma + 1 : NULL;
         }
-        const ThunkMethodEntry* entry = NULL;
-        for (size_t i = 0; i < sizeof(s_thunkMethods) / sizeof(s_thunkMethods[0]); i++) {
-            if (strcmp(s_thunkMethods[i].name, cursor) == 0) { entry = &s_thunkMethods[i]; break; }
+        const SvThunkTableEntry* entry = NULL;
+        for (int i = 0; i < sv_thunk_table_count; i++) {
+            if (strcmp(sv_thunk_tables[i].name, cursor) == 0) { entry = &sv_thunk_tables[i]; break; }
         }
         if (argErr || !entry) {
             ic->ok = false;
             snprintf(ic->err, sizeof(ic->err), "bad step \"%.60s\"", cursor);
             return;
         }
+        /* arity mismatch walks the thunk's error branch, which needs a live
+         * lua_State and kills the host on a self-made env (ledger 18.7) */
+        if (entry->arity >= 0 && argc != entry->arity) {
+            ic->ok = false;
+            snprintf(ic->err, sizeof(ic->err),
+                     "step \"%.60s\" wants %d args, got %d", cursor, entry->arity, argc);
+            return;
+        }
         SvThunkVar selfVar;
         sv_thunk_var_object(&selfVar, selfWrapper);
         SvThunkVar result = { 0, 0 };
-        sv_error_t rc = sv_thunk_invoke((const void*)entry->tbl, &selfVar, args, argc, &result);
+        sv_error_t rc = sv_thunk_invoke((const void*)entry->table, &selfVar, args, argc, &result);
         SvThunkKind kind = sv_thunk_result_kind(&result);
         if (rc != SV_OK || kind == SV_THUNK_UNKNOWN) {
             ic->ok = false;
@@ -287,7 +292,11 @@ static void invoke_chain_main_cb(void* param) {
             return;
         }
         if (ic->len > 10) ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, ",");
-        if (kind == SV_THUNK_NUMBER) {
+        if (kind == SV_THUNK_NUMBER && result.tag == SV_THUNK_TAG_DOUBLE) {
+            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
+                                        "{\"name\":\"%s\",\"kind\":\"number\",\"value\":%.6g}",
+                                        cursor, sv_thunk_double_value(&result));
+        } else if (kind == SV_THUNK_NUMBER) {
             ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
                                         "{\"name\":\"%s\",\"kind\":\"number\",\"value\":%d}",
                                         cursor, sv_thunk_number_value(&result));

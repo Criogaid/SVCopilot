@@ -449,3 +449,21 @@ unwrap链       = cast(wrapper→jefuHnTj基) → 查vec条目 → tag[7]取hand
 
 - 6 门禁全绿 + 门禁后调用器全家回归 ✓
 - 语义发现：**computed 三件需要引擎先渲染**（sub_140B33570 查 env+0x28C0 处编译缓存，无缓存→空数组）——生产路径 = 播放/预览后查询，不是 ABI 缺陷
+
+### 18.9 368 方法全量注册 + 类型系统补全（2026-10-18 终批二）
+**批量注册**：
+- `captures/thunk-tables.json`：368/368 thunk→表基全解析（thunk→xref trampoline→.rdata 槽位−0x10，双形态兜底），零失配；7 项已知锚点 spot-check 全对
+- `sdk/src/sv_thunk_tables.{c,h}`（生成物，含 **arity** 363/368）嵌入 SDK；invoke.chain 任意 `Class.method` 直呼
+- **arity 防护**：不匹配→优雅 -32001（thunk 错误分支需活 lua_State，自建 env 必崩——防线前移）
+
+**类型系统终局**（全部真机数值验证）：
+| 类型 | tag | value 语义 | 真机验证 |
+|---|---|---|---|
+| int | 0x1415C0F80 | 低 32 位 | quarter2Blick(2)=1411200000 |
+| int64 | 0x1415C39B0 | 8 字节 | seconds2Blick(1,120)=1411200000 |
+| double | **0x1415C1000** | **原始 IEEE754 位**（读写皆 *(double*)&value） | freq2Pitch(440)=69 / pitch2freq(69)=440 完美往返 |
+| string | 0x1415C3A50 | juce CharPointer（UTF-8 C 串） | getName="未命名音轨" |
+| array | 0x1415C0E50 | obj+0x10=16B var 数组、+0x1C=count | computed count=10 |
+| object/void | 0x1415C38B0/0x1415C0CC0 | wrapper/空 | getProject/getGroupReference |
+
+- 6 门禁全绿。**大数往返**（quarter2Blick、seconds2Blick）双精度换算精确

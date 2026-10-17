@@ -28,6 +28,8 @@ typedef enum {
 } SvThunkKind;
 void sv_thunk_var_number(SvThunkVar* v, int32_t n);
 void sv_thunk_var_object(SvThunkVar* v, void* wrapper);
+void sv_thunk_var_double(SvThunkVar* v, double d, int slot);
+double sv_thunk_double_value(const SvThunkVar* r);
 SvThunkKind sv_thunk_result_kind(const SvThunkVar* r);
 int32_t sv_thunk_number_value(const SvThunkVar* r);
 void* sv_thunk_env_sv_wrapper(void);

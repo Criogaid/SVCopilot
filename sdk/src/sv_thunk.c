@@ -24,15 +24,33 @@ void sv_thunk_var_number(SvThunkVar* v, int32_t n) {
     v->value = (uintptr_t)(uint32_t)n;   /* identity toInt reads the low DWORD */
 }
 
+void sv_thunk_var_double(SvThunkVar* v, double d, int slot) {
+    /* double arg var: value = raw IEEE754 bits (thunk reads *(double*)&value) */
+    (void)slot;
+    union { double d; uintptr_t u; } cvt;
+    cvt.d = d;
+    v->tag = SV_THUNK_TAG_DOUBLE;
+    v->value = cvt.u;
+}
+
 void sv_thunk_var_object(SvThunkVar* v, void* wrapper) {
     v->tag = SV_THUNK_TAG_OBJECT;
     v->value = (uintptr_t)wrapper;
+}
+
+double sv_thunk_double_value(const SvThunkVar* r) {
+    /* double var: value field carries the RAW IEEE754 bits (thunks do
+     * *(double*)&value for both args and results) */
+    union { uintptr_t u; double d; } cvt;
+    cvt.u = r ? r->value : 0;
+    return cvt.d;
 }
 
 SvThunkKind sv_thunk_result_kind(const SvThunkVar* r) {
     if (!r || !sv_is_valid_ptr((void*)r->tag)) return SV_THUNK_UNKNOWN;
     if (r->tag == SV_THUNK_TAG_NUMBER) return SV_THUNK_NUMBER;
     if (r->tag == SV_THUNK_TAG_INT64)  return SV_THUNK_NUMBER;   /* int64 reads the same 8 bytes */
+    if (r->tag == SV_THUNK_TAG_DOUBLE) return SV_THUNK_NUMBER;   /* printed via double_value */
     if (r->tag == SV_THUNK_TAG_OBJECT) return SV_THUNK_OBJECT;
     if (r->tag == SV_THUNK_TAG_VOID)   return SV_THUNK_VOID;
     if (r->tag == SV_THUNK_TAG_STRING) return SV_THUNK_STRING;
