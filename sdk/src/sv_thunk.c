@@ -12,7 +12,6 @@
  * (deliberate: never risk a wrong free on a host object). */
 
 #include "sv_internal.h"
-#include <setjmp.h>
 
 #define SV_THUNK_MAX_ARGS 4
 
@@ -50,24 +49,27 @@ void* sv_thunk_env_sv_wrapper(void) {
     return (w && is_valid_ptr(w)) ? w : NULL;
 }
 
-/* C++ exceptions are legal control flow inside thunks (the engine's own
- * glue wraps every call in pcall). A bare call with an unhandled throw
- * terminates the host, so for the duration of the call we add a local VEH
- * that longjmps out instead. shortcut: the throw object leaks on this path;
- * fine for a control-plane bridge, revisit before any tight-loop use. */
-static jmp_buf s_thunkJmp;
+/* gcc (MinGW) has no __try/__except and a VEH+longjmp catch corrupts CRT
+ * state, so thunks must never be allowed to raise: the cast probe below
+ * pre-validates every wrapper read-only (the host cast helper returns NULL
+ * on failure without raising), and callers guard args/arity up front. */
+typedef void* (*sv_thunk_cast_fn)(void*, int, void*, void*, int);
+#define SV_VA_RTTC_CAST 0x140A0B4F0ULL
+#define SV_VA_WRAPPER_VT   0x1415C55F0ULL   /* wrapper vtable (class mIDUYs3s) */
+#define SV_TD_JEFUHNTJ  0x1418C5708ULL   /* binding root base (cast1 target) */
+#define SV_TD_MIDUYS    0x1418B4B80ULL   /* wrapper class (cast1 source) */
 
-static LONG WINAPI sv_thunk_veh(PEXCEPTION_POINTERS ep) {
-    PEXCEPTION_RECORD er = ep ? ep->ExceptionRecord : NULL;
-    if (er && er->ExceptionCode == 0xE06D7363) {
-        CONTEXT* c = ep->ContextRecord;
-        uintptr_t rip = c ? c->Rip : 0;
-        /* only catch throws raised from host engine code (0x140000000+) */
-        if (rip >= 0x140000000ULL && rip < 0x142000000ULL) {
-            longjmp(s_thunkJmp, 1);
-        }
-    }
-    return EXCEPTION_CONTINUE_SEARCH;
+/* returns the __ptr__ raw pointer if the wrapper survives the same cast
+ * chain thunks use; NULL otherwise. Never raises. */
+void* sv_thunk_probe_wrapper(void* wrapper) {
+    if (!wrapper || !sv_is_valid_ptr(wrapper)) return NULL;
+    if (*(uintptr_t*)wrapper != SV_VA_WRAPPER_VT) return NULL;
+    sv_thunk_cast_fn cast = (sv_thunk_cast_fn)SV_VA_RTTC_CAST;
+    void* base = cast(wrapper, 0, (void*)SV_TD_JEFUHNTJ, (void*)SV_TD_MIDUYS, 0);
+    if (!base) return NULL;
+    /* sub_140BC2FA0 unwrap: reads the binding entry (never raises) */
+    typedef void* (*unwrap_fn)(void*, void*);
+    return ((unwrap_fn)0x140BC2FA0ULL)(base, NULL);
 }
 
 /* Invoke one method closure. Must run on the host main thread (the same rule
@@ -101,16 +103,8 @@ sv_error_t sv_thunk_invoke(const void* method_table,
 
     typedef void* (*sv_thunk_invoke_fn)(void*, SvThunkVar*, void*);
     sv_thunk_invoke_fn fn = (sv_thunk_invoke_fn)*(uintptr_t*)(tbl + 16);  /* slot 2 */
-    void* veh = AddVectoredExceptionHandler(1, sv_thunk_veh);
-    if (setjmp(s_thunkJmp) == 0) {
-        fn(&closure, out_result, &ctx);
-        RemoveVectoredExceptionHandler(veh);
-        return sv_is_valid_ptr((void*)out_result->tag) ? SV_OK : SV_ERR_INTERNAL;
-    }
-    RemoveVectoredExceptionHandler(veh);
-    out_result->tag = 0;
-    out_result->value = 0;
-    return SV_ERR_INTERNAL;   /* thunk threw a C++ exception */
+    fn(&closure, out_result, &ctx);
+    return sv_is_valid_ptr((void*)out_result->tag) ? SV_OK : SV_ERR_INTERNAL;
 }
 /* ---- synthetic binding wrapper (no wrap factory; ledger 18.6) ----
  * The host wrap factory (env vt[1]) registers its product in the env's
@@ -123,22 +117,34 @@ sv_error_t sv_thunk_invoke(const void* method_table,
 #define SV_VA_POOL_GET     0x140F08AF0ULL
 #define SV_VA_POOL_ENTER   0x140F08C80ULL
 #define SV_VA_POOL_INTERN  0x140EEE270ULL
-#define SV_VA_WRAPPER_VT   0x1415C55F0ULL
 
-typedef struct { uintptr_t id, tag, value; } SvThunkEntry;   /* 24B binding entry */
+typedef struct { uintptr_t id, tag, value; } SvThunkEntry;   /* 24B: value = SvThunkVar {tag, handle} */
 typedef struct {                                            /* 32B wrapper */
-    uintptr_t vt;
-    uintptr_t f8;
-    uintptr_t entries;   /* +16: entry array begin */
-    uintptr_t f20;
-    int32_t   count;     /* +28: entry count (scan terminator) */
-    int32_t   pad;
+    uintptr_t vt;         /* +0x00 */
+    uintptr_t f8;         /* +0x08 */
+    /* BindingVector embedded at +0x10: {qword arrayPtr; int32 capacity; int32 count} */
+    uintptr_t entries;    /* +0x10 = vec+0x00: entry array pointer */
+    int32_t   capacity;   /* +0x18 = vec+0x08 */
+    int32_t   count;      /* +0x1C = vec+0x0C: entry count (scan terminator) */
 } SvThunkRawWrapper;
 
-static uintptr_t sv_thunk_intern_ptr_id(void) {
+/* 48B refcount handle (class HUILVr5W, vt 0x141597128). sub_140BC2FA0 validates
+ * *(H+40)+8 != 0 (weak-ref alive flag) then returns **(H+16) (cell -> raw). */
+typedef struct {
+    uintptr_t vt;         /* +0  */
+    uint32_t  f8; uint32_t pad8;   /* +8  */
+    uintptr_t cell;       /* +16: pointer to {raw} */
+    uintptr_t f24;
+    uintptr_t f32;
+    uintptr_t token;      /* +40: pointer to {any, nonzero} */
+} SvThunkHandle;
+
+static uintptr_t sv_thunk_intern_ptr_id(void* wrapper_base) {
     const char* s = "__ptr__";
     const char* sp = s;
-    uintptr_t pool = ((uintptr_t(*)(void))SV_VA_POOL_GET)();
+    /* real signature sub_140F08AF0(binding_base, aux): the base comes from
+     * cast1(wrapper -> jefuHnTj); calling it argless returns a wrong pool. */
+    uintptr_t pool = ((uintptr_t(*)(void*, void*))SV_VA_POOL_GET)(wrapper_base, NULL);
     if (!pool || !sv_is_valid_ptr((void*)pool)) return 0;
     ((void(*)(uintptr_t))*(uintptr_t*)0x1411FB4B0ULL)(pool + 0x10);   /* pool lock */
     ((void(*)(uintptr_t))SV_VA_POOL_ENTER)(pool);
@@ -151,19 +157,35 @@ static uintptr_t sv_thunk_intern_ptr_id(void) {
 sv_error_t sv_thunk_wrap_object(SvThunkVar* out_var, void* raw) {
     static SvThunkEntry entry;        /* must outlive the thunk call */
     static SvThunkRawWrapper wrap;
+    static SvThunkHandle handle;
+    static uintptr_t cell;          /* raw holder: handle.cell -> {raw} */
+    static uint64_t token[2] = {0, 1};  /* weak-alive flag: *(token+8) != 0 */
     static uintptr_t s_ptrId = 0;
     if (!raw || !sv_is_valid_ptr(raw) || !out_var) return SV_ERR_INVALID_ARG;
-    if (!s_ptrId) s_ptrId = sv_thunk_intern_ptr_id();
-    if (!s_ptrId) return SV_ERR_INTERNAL;
-    entry.id = s_ptrId;
+    /* build the full shell first so cast1 can yield the binding base */
+    handle.vt = 0x141597128ULL;
+    handle.f8 = 0; handle.pad8 = 0;
+    handle.cell = (uintptr_t)&cell;
+    handle.f24 = 0;
+    handle.f32 = 0;
+    handle.token = (uintptr_t)token;
+    cell = (uintptr_t)raw;
+    /* 24B entry layout from pushEntry24: {id, var.tag, var.value} - the value
+     * field holds the handle pointer directly; getObject reads it in place. */
+    entry.id = 0;
     entry.tag = SV_THUNK_TAG_OBJECT;
-    entry.value = (uintptr_t)raw;
+    entry.value = (uintptr_t)&handle;
     wrap.vt = SV_VA_WRAPPER_VT;
     wrap.f8 = 0;
     wrap.entries = (uintptr_t)&entry;
-    wrap.f20 = 0;
+    wrap.capacity = 1;
     wrap.count = 1;
-    wrap.pad = 0;
+    sv_thunk_cast_fn cast = (sv_thunk_cast_fn)SV_VA_RTTC_CAST;
+    void* base = cast(&wrap, 0, (void*)SV_TD_JEFUHNTJ, (void*)SV_TD_MIDUYS, 0);
+    if (!base) return SV_ERR_INTERNAL;
+    if (!s_ptrId) s_ptrId = sv_thunk_intern_ptr_id(base);
+    if (!s_ptrId) return SV_ERR_INTERNAL;
+    entry.id = s_ptrId;
     sv_thunk_var_object(out_var, &wrap);
     return SV_OK;
 }

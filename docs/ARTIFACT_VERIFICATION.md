@@ -416,3 +416,25 @@ result = { typeTable*, 8字节值 }                          // 结果槽同 var
 1. args var 头（`[rdi+8]`）语义：值在 `[var]`、方法表在 `[var+8]`？方法表源 = 简单值 tag 表（0x1415C0F80 族）或 var 表自身字段
 2. VEH-throw-catch 后二次异常（残留栈值触发 reap）→ catch 后需清 s_logged / 独立缓冲区
 3. 建议实验矩阵：getComputedPitchForGroup(self=@sv, @raw=NGR, on/dur/间隔)×{真 NGR(ref0), 内嵌 NGR(track+0x3F0)}×{数字 var 双布局}
+
+### 18.7 通用调用器真机全通（2026-10-18 深夜，C 层里程碑达成）
+**最终修正三连（全部真机实证）**：
+1. **VEH+longjmp catch C++ throw = 线程毒**（跳过 unwind 腐蚀 CRT 异常态 → 必死）。gcc 无 __try。**正解 = 预防**：错误分支依赖活 lua_State 帧链（InvocationError 构造 sub_140B84D30），自建 env 走错误路径必崩 → 参数/对象全前置校验，不靠 catch
+2. **24B 条目 ABI**（pushEntry24 指令级）：`{id, var.tag, var.value}` —— **value 字段直放 handle 指针**（getObject 原地取值，非 var 结构嵌套）
+3. **wrapper 内嵌 BindingVector 布局**：`+0x10`=vec（**内嵌非指针**）：vec+0=条目数组指针、vec+8(int32)=容量、**vec+0xC(wrap+0x1C)(int32)=count** —— f20 占 8 字节会把 count 挤到 +0x20（cnt=0 恒 miss 的根因）
+
+**真机战果（invoke.chain RPC，宿主全程存活）**：
+- `Track.getNumGroups(self=@raw track)` → **number 1** ✓（空工程主组数，全管线：手造 wrapper → cast1 → __ptr__ 查表 → cast2 → 引擎读 +0x618）
+- `Track.getGroupReference(self=@raw track, i=1)` → **object**（1-based 索引；数组内真 NGR 是 env 工厂合法产物 = 链式安全通道）
+- `SV.getComputedPitchForGroup(self=@sv, @raw=主组NGR, 0, 192000, 10)` → **array** —— **引擎耦合计算三件套首通**
+- 6 门禁全绿无回退 + 门禁后调用器复测 ✓
+- 深度诊断工具沉淀：`probe`（wrapper/doc 链 dump）、`cast.self=@raw=`（只读 cast+unwrap 逐步验证，永不 raise）
+
+**ABI 完整档案（最终版）**：
+```
+wrapper(32B)  = {vt=0x1415C55F0, f8, vec:{entryArrPtr, cap(i32), cnt(i32)}}
+entry(24B)    = {id(intern "__ptr__"), tag=0x1415C38B0, value=handlePtr}
+handle(48B)   = {vt=0x141597128, f8, cell@+0x10(→{raw}), f24, f32, token@+0x28(→{*,alive≠0})}
+unwrap链       = cast(wrapper→jefuHnTj基) → 查vec条目 → tag[7]取handle → cast(handle→jefuHnTj) → 校验token+8 → **(handle+0x10)
+```
+- cast 序列：cast1(wr→jefu)、cast2(jefu→目标类 per-thunk)、cast3(handle→jefu)；目标类表见各 thunk TD 对（如 Track=getTrack 侧 PH1P4Ui/r7qoipad）

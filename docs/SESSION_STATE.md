@@ -12,7 +12,8 @@ SVCopilot 控制面从 Lua 管道迁移到原生直调。**真机 6 门禁已全
 
 ## 立即执行（下一步任务）
 0. ~~SDK A/B 层~~ ✅ 已收官（§17：分层 L0-L5 + 88%/95% 覆盖 + 门禁 6/6）
-0.5 **C 层调用器已落地**（commit feat(thunk)，台账 §18.6）：sv_thunk.c（invoke+手造 wrapper+窗口期 VEH）+ RPC invoke.chain 真机打通 getProject 全链 / getComputedPitchForGroup 走到引擎计算函数内部。**唯一残余**：args var 头语义（引擎 0x140E55F40 `movzx eax,[rdi+8]` 读 var 头炸 NULL+8）→ 下一会话首任务 = 破 var 头 ABI（值在 [var]、表在 [var+8]？），然后三件 computed 全通
+0.5 **C 层调用器全通 ✅**（台账 §18.7）：getNumGroups=1 / getGroupReference=object / **getComputedPitchForGroup=array**（三件套引擎耦合计算首通），6 门禁无回退。ABI 全档案在 §18.7（wrapper 32B 内嵌 BindingVector、条目 24B {id,tag,handlePtr}、handle 48B、cast 三连、错误分支禁入）。**VEH-catch 教训**：C++ throw 必须预防不能捕获（gcc 无 __try，VEH+longjmp 腐蚀线程）
+0.55 下一步：invoke.chain 扩容（方法表批量注册 368 个 / 数组结果遍历器输出实际数值 / 字符串参数 var），然后 SVCopilot transport 切换
 0.6 SVCopilot 原生 transport 可并行开工（A/B 覆盖 95% 调用权重）
 0. ~~建组引用~~ ✅ 已完成（§15: NGR ctor=0x140C11930 吃 target、挂轨=0x140C11F40、组入库=0x140BF0200 勘明；refIndex 返回值是内部偏移勿当索引用）
 1. **SVCopilot 对账**：`C:\Users\Kripto\AppData\Roaming\Dreamtonics\Synthesizer V Studio 2\SVCopilot` 的 79 依赖 ↔ SDK 111 导出映射账本，标出缺口

@@ -116,6 +116,7 @@ static const ThunkMethodEntry s_thunkMethods[] = {
     { "SV.getProject",                     SV_THUNK_TBL_SV_GET_PROJECT },
     { "Project.getTrack",                  SV_THUNK_TBL_PROJECT_GET_TRACK },
     { "Track.getGroupReference",           SV_THUNK_TBL_TRACK_GET_GROUP_REFERENCE },
+    { "Track.getNumGroups",                0x14159C340ULL },
     { "SV.getComputedPitchForGroup",       SV_THUNK_TBL_SV_GET_COMPUTED_PITCH },
 };
 typedef struct {
@@ -179,6 +180,50 @@ static void invoke_chain_main_cb(void* param) {
             cursor = semi ? semi + 1 : NULL;
             continue;
         }
+        /* cast probe: run the exact read-only cast+unwrap chain thunks use */
+        if (!strncmp(cursor, "cast.self=@raw=", 15)) {
+            uintptr_t raw = (uintptr_t)strtoull(cursor + 15, NULL, 16);
+            SvThunkVar wv;
+            char msg[256] = "";
+            const char* stage = "wrap";
+            if (sv_thunk_wrap_object(&wv, (void*)raw) != SV_OK) {
+                snprintf(msg, sizeof(msg), "wrap failed");
+            } else {
+                stage = "cast";
+                void* base = ((void*(*)(void*,int,void*,void*,int))0x140A0B4F0ULL)(
+                                (void*)wv.value, 0, (void*)0x1418C5708ULL, (void*)0x1418B4B80ULL, 0);
+                if (!base) {
+                    snprintf(msg, sizeof(msg), "cast1 failed");
+                } else {
+                    stage = "unwrap";
+                    /* step-by-step internals: entry scan, entry var, handle, token, cell */
+                    uintptr_t* ent = *(uintptr_t**)((uintptr_t)base + 0x10);
+                    int cnt = *(int*)((uintptr_t)base + 0x1C);
+                    uintptr_t ev0 = ent ? ent[0] : 0;   /* entry.id */
+                    uintptr_t ev2 = ent ? ent[2] : 0;   /* entry.value = &var */
+                    uintptr_t var_tag = (ev2 > 0x10000 && ev2 < 0x7FFFFFFFFFFF) ? *(uintptr_t*)ev2 : 0;
+                    uintptr_t handle_p = (ev2 > 0x10000 && ev2 < 0x7FFFFFFFFFFF) ? *(uintptr_t*)(ev2 + 8) : 0;
+                    uintptr_t hvt = (handle_p > 0x10000 && handle_p < 0x7FFFFFFFFFFF) ? *(uintptr_t*)handle_p : 0;
+                    uintptr_t htok = (handle_p > 0x10000 && handle_p < 0x7FFFFFFFFFFF) ? *(uintptr_t*)(handle_p + 0x28) : 0;
+                    uint32_t tok8 = (htok > 0x10000 && htok < 0x7FFFFFFFFFFF) ? *(uint32_t*)(htok + 8) : 0;
+                    uintptr_t hcell = (handle_p > 0x10000 && handle_p < 0x7FFFFFFFFFFF) ? *(uintptr_t*)(handle_p + 0x10) : 0;
+                    uintptr_t cellv = (hcell > 0x10000 && hcell < 0x7FFFFFFFFFFF) ? *(uintptr_t*)hcell : 0;
+                    void* got = ((void*(*)(void*,void*))0x140BC2FA0ULL)(base, NULL);
+                    snprintf(msg, sizeof(msg), "%s->%llx base-wv=%lld cnt=%d id=%llx var.tag=%llx h=%llx cell=%llx",
+                             stage, (unsigned long long)(uintptr_t)got,
+                             (long long)((uintptr_t)base - wv.value), cnt,
+                             (unsigned long long)ev0, (unsigned long long)var_tag,
+                             (unsigned long long)handle_p, (unsigned long long)cellv);
+
+                }
+            }
+            if (ic->len > 10) ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, ",");
+            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
+                                        "{\"name\":\"cast\",\"raw\":\"%llx\",\"stage\":\"%.16s\",\"msg\":\"%.48s\"}",
+                                        (unsigned long long)raw, stage, msg);
+            cursor = semi ? semi + 1 : NULL;
+            continue;
+        }
         /* token = Class.method[:arg[,arg...]] with arg in {self=@sv|@prev, i=N, @prev} */
         char* colon = strchr(cursor, ':');
         char* argsPart = NULL;
@@ -190,9 +235,19 @@ static void invoke_chain_main_cb(void* param) {
         while (argsPart && *argsPart && !argErr) {
             char* comma = strchr(argsPart, ',');
             if (comma) *comma = 0;
+            SvThunkVar selfVar;
             if (!strncmp(argsPart, "self=", 5)) {
-                selfWrapper = (strcmp(argsPart + 5, "@sv") == 0)
-                                  ? sv_thunk_env_sv_wrapper() : prevWrapper;
+                if (strcmp(argsPart + 5, "@sv") == 0) {
+                    selfWrapper = sv_thunk_env_sv_wrapper();
+                } else if (!strncmp(argsPart + 5, "@raw=", 5)) {
+                    uintptr_t raw = (uintptr_t)strtoull(argsPart + 10, NULL, 16);
+                    if (sv_thunk_wrap_object(&selfVar, (void*)raw) == SV_OK)
+                        selfWrapper = (void*)selfVar.value;
+                    else selfWrapper = NULL;
+                } else {
+                    selfWrapper = prevWrapper;
+                }
+                if (!selfWrapper) argErr = true;
             } else if (!strcmp(argsPart, "@prev")) {
                 if (argc < 4) sv_thunk_var_object(&args[argc++], prevWrapper);
                 else argErr = true;
