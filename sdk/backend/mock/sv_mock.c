@@ -1121,17 +1121,34 @@ sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voic
     return SV_OK;
 }
 
-sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in_voice) {
+sv_error_t sv_group_ref_set_voice_fields(sv_group_ref_t* ref, const sv_voice_info_t* in_voice, uint32_t mask) {
     if (!ref || !in_voice) return SV_ERR_NULL_PTR;
-    if (!sv_voice_params_valid(in_voice)) return SV_ERR_INVALID_ARG;   /* live parity (ranges) */
-    MockGroupRef* r = (MockGroupRef*)ref;
-    sv_voice_info_t next = *in_voice;
-    if (next.vdbUri[0] && strcmp(next.vdbUri, r->database.name) != 0) {
-        /* Identity change: bind through sv_*_set_database (live parity). */
+    if (!mask || (mask & ~SV_VOICE_F_ALL)) return SV_ERR_INVALID_ARG;
+    if ((mask & SV_VOICE_F_SINGERS) && (in_voice->numSingers < 1 || in_voice->numSingers > 16))
         return SV_ERR_INVALID_ARG;
-    }
-    r->voice = next;
+    if ((mask & SV_VOICE_F_TENSION) && (in_voice->tension < -1.0f || in_voice->tension > 1.0f))
+        return SV_ERR_INVALID_ARG;
+    if ((mask & SV_VOICE_F_BREATHINESS) && (in_voice->breathiness < -1.0f || in_voice->breathiness > 1.0f))
+        return SV_ERR_INVALID_ARG;
+    if ((mask & SV_VOICE_F_GENDER) && (in_voice->gender < -1.0f || in_voice->gender > 1.0f))
+        return SV_ERR_INVALID_ARG;
+    if ((mask & SV_VOICE_F_SPACING) && (in_voice->stereoSpacing < 0.0f || in_voice->stereoSpacing > 1.0f))
+        return SV_ERR_INVALID_ARG;
+    MockGroupRef* r = (MockGroupRef*)ref;
+    if (in_voice->vdbUri[0] && strcmp(in_voice->vdbUri, r->database.name) != 0)
+        return SV_ERR_INVALID_ARG;   /* identity change: bind via set_database */
+    if (mask & SV_VOICE_F_LOUDNESS)    r->voice.loudnessDb = in_voice->loudnessDb;
+    if (mask & SV_VOICE_F_TENSION)     r->voice.tension = in_voice->tension;
+    if (mask & SV_VOICE_F_BREATHINESS) r->voice.breathiness = in_voice->breathiness;
+    if (mask & SV_VOICE_F_GENDER)      r->voice.gender = in_voice->gender;
+    if (mask & SV_VOICE_F_TONE_SHIFT)  r->voice.toneShift = in_voice->toneShift;
+    if (mask & SV_VOICE_F_SINGERS)     r->voice.numSingers = in_voice->numSingers;
+    if (mask & SV_VOICE_F_SPACING)     r->voice.stereoSpacing = in_voice->stereoSpacing;
     return SV_OK;
+}
+
+sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in_voice) {
+    return sv_group_ref_set_voice_fields(ref, in_voice, SV_VOICE_F_ALL);
 }
 
 sv_error_t sv_track_get_voice(sv_track_t* track, sv_voice_info_t* out_voice) {
@@ -1142,10 +1159,14 @@ sv_error_t sv_track_get_voice(sv_track_t* track, sv_voice_info_t* out_voice) {
 }
 
 sv_error_t sv_track_set_voice(sv_track_t* track, const sv_voice_info_t* in_voice) {
+    return sv_track_set_voice_fields(track, in_voice, SV_VOICE_F_ALL);
+}
+
+sv_error_t sv_track_set_voice_fields(sv_track_t* track, const sv_voice_info_t* in_voice, uint32_t mask) {
     if (!track || !in_voice) return SV_ERR_NULL_PTR;
     MockTrack* t = (MockTrack*)track;
     if (t->num_groups <= 0 || !t->groups[0]) return SV_ERR_NOT_READY;
-    return sv_group_ref_set_voice((sv_group_ref_t*)t->groups[0], in_voice);
+    return sv_group_ref_set_voice_fields((sv_group_ref_t*)t->groups[0], in_voice, mask);
 }
 
 sv_error_t sv_group_ref_get_database(sv_group_ref_t* ref, sv_database_desc_t* out) {

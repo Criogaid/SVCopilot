@@ -210,10 +210,14 @@ sv_error_t sv_track_get_voice(sv_track_t* track, sv_voice_info_t* out_voice) {
 }
 
 sv_error_t sv_track_set_voice(sv_track_t* track, const sv_voice_info_t* in_voice) {
+    return sv_track_set_voice_fields(track, in_voice, SV_VOICE_F_ALL);
+}
+
+sv_error_t sv_track_set_voice_fields(sv_track_t* track, const sv_voice_info_t* in_voice, uint32_t mask) {
     if (!track || !in_voice || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     sv_group_ref_t* r0 = sv_track_get_main_ref(track);
     if (!r0) return SV_ERR_NOT_READY;
-    return sv_group_ref_set_voice(r0, in_voice);
+    return sv_group_ref_set_voice_fields(r0, in_voice, mask);
 }
 
 /* ============================================================================

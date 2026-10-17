@@ -1361,6 +1361,7 @@ untime\eval-out.json; we return that file. */
         }
         sv_voice_info_t vi;
         sv_track_get_voice(trk, &vi);
+        uint32_t vmask = 0;
         char uri[256] = {0};
         if (json_get_string(json_request, "vdbUri", uri, sizeof(uri))) {
             snprintf(vi.vdbUri, sizeof(vi.vdbUri), "%s", uri);
@@ -1369,12 +1370,22 @@ untime\eval-out.json; we return that file. */
         if (json_get_string(json_request, "vocalMode", mode, sizeof(mode))) {
             snprintf(vi.vocalMode, sizeof(vi.vocalMode), "%s", mode);
         }
-        double tension = 0.0, breathiness = 0.0, gender = 0.0;
-        if (json_get_double(json_request, "tension", &tension)) vi.tension = (float)tension;
-        if (json_get_double(json_request, "breathiness", &breathiness)) vi.breathiness = (float)breathiness;
-        if (json_get_double(json_request, "gender", &gender)) vi.gender = (float)gender;
+        /* Official semantics: write only the params present in the request. */
+        double tension = 0.0, breathiness = 0.0, gender = 0.0, toneShift = 0.0, spacing = 0.0;
+        if (json_get_double(json_request, "tension", &tension)) { vi.tension = (float)tension; vmask |= SV_VOICE_F_TENSION; }
+        if (json_get_double(json_request, "breathiness", &breathiness)) { vi.breathiness = (float)breathiness; vmask |= SV_VOICE_F_BREATHINESS; }
+        if (json_get_double(json_request, "gender", &gender)) { vi.gender = (float)gender; vmask |= SV_VOICE_F_GENDER; }
+        if (json_get_double(json_request, "toneShift", &toneShift)) { vi.toneShift = (float)toneShift; vmask |= SV_VOICE_F_TONE_SHIFT; }
+        if (json_get_double(json_request, "spacing", &spacing)) { vi.stereoSpacing = (float)spacing; vmask |= SV_VOICE_F_SPACING; }
+        double singers = 0.0;
+        if (json_get_double(json_request, "singers", &singers)) { vi.numSingers = (int)singers; vmask |= SV_VOICE_F_SINGERS; }
 
-        sv_error_t err = sv_track_set_voice(trk, &vi);
+        if (!vmask) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"no voice fields provided\"}}", req_id);
+            return 0;
+        }
+        sv_error_t err = sv_track_set_voice_fields(trk, &vi, vmask);
         if (err != SV_OK) {
             snprintf(out_response, max_response_len,
                      "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Invalid voice parameters or unknown singer\"}}", req_id);

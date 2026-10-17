@@ -74,6 +74,7 @@ class VoicesTest(BridgeTest):
         track0 = 0
         before = object_value(self.result("sv_get_voice", {"trackIndex": track0}))
         base_tension = before["tension"]
+        base_singers, base_spacing = before["singers"], before["spacing"]
         new_tension = -0.5 if abs(base_tension) < 0.25 else base_tension / 2.0
         changed = object_value(self.result(
             "sv_set_voice", {"trackIndex": track0, "tension": new_tension}))
@@ -83,9 +84,50 @@ class VoicesTest(BridgeTest):
         assert object_value(self.result("sv_undo", {}))["undone"] is True
         back = object_value(self.result("sv_get_voice", {"trackIndex": track0}))
         assert abs(back["tension"] - base_tension) < 1e-4, (base_tension, back)
+        assert object_value(self.result("sv_redo", {}))["redone"] is True
+        fwd = object_value(self.result("sv_get_voice", {"trackIndex": track0}))
+        assert abs(fwd["tension"] - new_tension) < 1e-4, fwd
+        assert object_value(self.result("sv_undo", {}))["undone"] is True
+
+        # singers/spacing round-trip via the masked write path
+        spaced = object_value(self.result(
+            "sv_set_voice", {"trackIndex": track0, "singers": 2, "spacing": 0.4}))
+        assert spaced["status"] == "ok", spaced
+        sp_get = object_value(self.result("sv_get_voice", {"trackIndex": track0}))
+        assert sp_get["singers"] == 2 and abs(sp_get["spacing"] - 0.4) < 1e-4, sp_get
+        assert object_value(self.result("sv_undo", {}))["undone"] is True
+        restored = object_value(self.result("sv_get_voice", {"trackIndex": track0}))
+        assert restored["singers"] == base_singers, (base_singers, restored)
+        assert abs(restored["spacing"] - base_spacing) < 1e-4, (base_spacing, restored)
+
+        # chained undos revert per-set records in LIFO order
+        object_value(self.result("sv_set_voice", {"trackIndex": track0, "tension": -0.3}))
+        object_value(self.result("sv_set_voice", {"trackIndex": track0, "tension": -0.6}))
+        assert object_value(self.result("sv_undo", {}))["undone"] is True
+        chain = object_value(self.result("sv_get_voice", {"trackIndex": track0}))
+        assert abs(chain["tension"] - (-0.3)) < 1e-4, chain
+        assert object_value(self.result("sv_undo", {}))["undone"] is True
+        origin = object_value(self.result("sv_get_voice", {"trackIndex": track0}))
+        assert abs(origin["tension"] - base_tension) < 1e-4, origin
+
+        # per-track independence: two tracks set, one undo reverts only the last
+        if project_tracks >= 4:
+            other = 3
+            object_value(self.result("sv_set_voice", {"trackIndex": track0, "tension": 0.8}))
+            object_value(self.result("sv_set_voice", {"trackIndex": other, "tension": -0.8}))
+            assert object_value(self.result("sv_undo", {}))["undone"] is True
+            t_other = object_value(self.result("sv_get_voice", {"trackIndex": other}))
+            t_self = object_value(self.result("sv_get_voice", {"trackIndex": track0}))
+            assert abs(t_other["tension"]) < 1e-4, t_other
+            assert abs(t_self["tension"] - 0.8) < 1e-4, t_self
+            assert object_value(self.result("sv_undo", {}))["undone"] is True
+
         bad = object_value(self.request(
             "sv_set_voice", {"trackIndex": track0, "tension": 2.5}).get("error") or {})
         assert bad.get("code") == -32602, bad
+        nofield = object_value(self.request(
+            "sv_set_voice", {"trackIndex": track0}).get("error") or {})
+        assert nofield.get("code") == -32602, nofield
 
         missing = object_value(self.request(
             "sv_bind_singer", {"trackIndex": target, "name": "No Such Voice 999"}).get("error") or {})

@@ -53,6 +53,18 @@ Project loading must use a verified native method on the GUI thread.
   After the user's ops + Ctrl+Z, all 11 tracks read back original .svp voices.
   JUCE strings here: slot value points at UTF-8 text; Frida readUtf8String throws
   on embedded NUL - scan bytes to the terminator (see probe readStr).
+- Post-report addendum 5 (masked writes, PID60936): user challenged "did
+  everything really match?" - honest gaps closed: (1) official setVoice applies
+  only params PRESENT in the request; our first fix wrote all seven fields and
+  turned NaN defaults into explicit 0.0/0.7/1 (proven by raw-bit probe
+  tools/voice_bits_probe.py: loudness slot 0x7fc00000 -> 0x0 on a tension-only
+  set). Added sv_group_ref_set_voice_fields/sv_track_set_voice_fields with a
+  public SV_VOICE_F_* mask; RPC sv_set_voice builds the mask from provided
+  keys (now incl. toneShift/singers/spacing) and rejects field-less requests;
+  C ABI set_voice keeps full-write semantics. After the fix the probe shows
+  loudness stays 0x7fc00000. (2) suite extended to 49 calls: redo parity,
+  chained LIFO undos, singers/spacing round-trip, per-track independence,
+  no-field/-32602 rejection - all pass; conformance 340 pass; hash unchanged.
 - Post-report addendum 4 (sv_set_voice acoustic done properly, PID78696):
   true acoustic layout extracted from the official setVoice thunk 0x140bab510:
   loudness ref+0xF0, tension +0xF4, breathiness +0xF8, gender +0xFC, toneShift

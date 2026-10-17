@@ -402,8 +402,9 @@ sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voic
 }
 
 
-sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in_voice) {
+sv_error_t sv_group_ref_set_voice_fields(sv_group_ref_t* ref, const sv_voice_info_t* in_voice, uint32_t mask) {
     if (!ref || !in_voice || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
+    if (!mask || (mask & ~SV_VOICE_F_ALL)) return SV_ERR_INVALID_ARG;
     if (in_voice->vdbUri[0]) {
         sv_database_desc_t db;
         if (sv_group_ref_get_database(ref, &db) != SV_OK ||
@@ -412,19 +413,25 @@ sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in
             return SV_ERR_INVALID_ARG;
         }
     }
-    if (in_voice->numSingers < 1 || in_voice->numSingers > 16) {
+    /* Validate only the fields that will be written. */
+    if ((mask & SV_VOICE_F_SINGERS) && (in_voice->numSingers < 1 || in_voice->numSingers > 16))
         return SV_ERR_INVALID_ARG;
-    }
-    if (in_voice->tension < -1.0f || in_voice->tension > 1.0f ||
-        in_voice->breathiness < -1.0f || in_voice->breathiness > 1.0f ||
-        in_voice->gender < -1.0f || in_voice->gender > 1.0f ||
-        in_voice->stereoSpacing < 0.0f || in_voice->stereoSpacing > 1.0f) {
+    if ((mask & SV_VOICE_F_TENSION) && (in_voice->tension < -1.0f || in_voice->tension > 1.0f))
         return SV_ERR_INVALID_ARG;
-    }
+    if ((mask & SV_VOICE_F_BREATHINESS) && (in_voice->breathiness < -1.0f || in_voice->breathiness > 1.0f))
+        return SV_ERR_INVALID_ARG;
+    if ((mask & SV_VOICE_F_GENDER) && (in_voice->gender < -1.0f || in_voice->gender > 1.0f))
+        return SV_ERR_INVALID_ARG;
+    if ((mask & SV_VOICE_F_SPACING) && (in_voice->stereoSpacing < 0.0f || in_voice->stereoSpacing > 1.0f))
+        return SV_ERR_INVALID_ARG;
 
     /* Acoustic write runs through the official voice-panel undo bracket
      * (host_set_voice_params: newUndoRecord + prepare/write/commit + dirty). */
-    return host_set_voice_params(ref, in_voice);
+    return host_set_voice_params(ref, in_voice, mask);
+}
+
+sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in_voice) {
+    return sv_group_ref_set_voice_fields(ref, in_voice, SV_VOICE_F_ALL);
 }
 
 

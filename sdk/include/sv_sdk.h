@@ -335,10 +335,23 @@ int        sv_singers_scan_installed(sv_singer_info_t* out_singers, int max_sing
 bool       sv_is_voice_valid(const char* vdb_uri);
 
 /* --- Track & NoteGroup Voice Assignment --- */
+/* Field mask for *_set_voice_fields: bit set = write that field. The official
+ * host applies only params present in the request; set_voice writes all. */
+#define SV_VOICE_F_LOUDNESS     0x01u
+#define SV_VOICE_F_TENSION      0x02u
+#define SV_VOICE_F_BREATHINESS  0x04u
+#define SV_VOICE_F_GENDER       0x08u
+#define SV_VOICE_F_TONE_SHIFT   0x10u
+#define SV_VOICE_F_SINGERS      0x20u
+#define SV_VOICE_F_SPACING      0x40u
+#define SV_VOICE_F_ALL          0x7Fu
 sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voice);
 sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in_voice);
+/** Writes only the masked fields; unset fields keep host defaults (NaN). */
+sv_error_t sv_group_ref_set_voice_fields(sv_group_ref_t* ref, const sv_voice_info_t* in_voice, uint32_t mask);
 sv_error_t sv_track_get_voice(sv_track_t* track, sv_voice_info_t* out_voice);
 sv_error_t sv_track_set_voice(sv_track_t* track, const sv_voice_info_t* in_voice);
+sv_error_t sv_track_set_voice_fields(sv_track_t* track, const sv_voice_info_t* in_voice, uint32_t mask);
 sv_error_t sv_group_ref_get_database(sv_group_ref_t* ref, sv_database_desc_t* out);
 /** Binds the descriptor through the host's undoable assignment; the
  *  descriptor must come from a known-good binding (e.g. another ref). */

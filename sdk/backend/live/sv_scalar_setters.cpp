@@ -116,6 +116,7 @@ namespace {
 struct HostVoice {
     void* ref;
     sv_voice_info_t voice;
+    uint32_t mask;
     sv_error_t status;
 };
 
@@ -133,13 +134,21 @@ void voice_main(void* param) {
     uintptr_t track = reinterpret_cast<uintptr_t>(call.ref) - SV_TRACK_FIELD_MAIN_REF;
     ((void (*)(uintptr_t, int))SV_VA_TRACK_PREPARE_REF_UNDO)(track, 0);
     auto* r = reinterpret_cast<unsigned char*>(call.ref);
-    *reinterpret_cast<float*>(r + SV_REF_VOICE_LOUDNESS)    = call.voice.loudnessDb;
-    *reinterpret_cast<float*>(r + SV_REF_VOICE_TENSION)     = call.voice.tension;
-    *reinterpret_cast<float*>(r + SV_REF_VOICE_BREATHINESS) = call.voice.breathiness;
-    *reinterpret_cast<float*>(r + SV_REF_VOICE_GENDER)      = call.voice.gender;
-    *reinterpret_cast<float*>(r + SV_REF_VOICE_TONE_SHIFT)  = call.voice.toneShift;
-    *reinterpret_cast<int32_t*>(r + SV_REF_VOICE_SINGERS)   = call.voice.numSingers;
-    *reinterpret_cast<float*>(r + SV_REF_VOICE_SPACING)     = call.voice.stereoSpacing;
+    const uint32_t m = call.mask;
+    if (m & SV_VOICE_F_LOUDNESS)
+        *reinterpret_cast<float*>(r + SV_REF_VOICE_LOUDNESS)    = call.voice.loudnessDb;
+    if (m & SV_VOICE_F_TENSION)
+        *reinterpret_cast<float*>(r + SV_REF_VOICE_TENSION)     = call.voice.tension;
+    if (m & SV_VOICE_F_BREATHINESS)
+        *reinterpret_cast<float*>(r + SV_REF_VOICE_BREATHINESS) = call.voice.breathiness;
+    if (m & SV_VOICE_F_GENDER)
+        *reinterpret_cast<float*>(r + SV_REF_VOICE_GENDER)      = call.voice.gender;
+    if (m & SV_VOICE_F_TONE_SHIFT)
+        *reinterpret_cast<float*>(r + SV_REF_VOICE_TONE_SHIFT)  = call.voice.toneShift;
+    if (m & SV_VOICE_F_SINGERS)
+        *reinterpret_cast<int32_t*>(r + SV_REF_VOICE_SINGERS)   = call.voice.numSingers;
+    if (m & SV_VOICE_F_SPACING)
+        *reinterpret_cast<float*>(r + SV_REF_VOICE_SPACING)     = call.voice.stereoSpacing;
     ((void (*)(uintptr_t, int, int, int8_t))SV_VA_TRACK_COMMIT_REF_UNDO)(track, 0, -1, 1);
     sv_note_group_t* grp = sv_group_ref_get_target(
         reinterpret_cast<sv_group_ref_t*>(call.ref));
@@ -149,15 +158,16 @@ void voice_main(void* param) {
 }
 } // namespace
 
-sv_error_t host_set_voice_params(sv_group_ref_t* ref, const sv_voice_info_t* voice) {
+sv_error_t host_set_voice_params(sv_group_ref_t* ref, const sv_voice_info_t* voice, uint32_t mask) {
     if (!ref || !sv_is_host_object(ref, sizeof(uintptr_t))) return SV_ERR_NULL_PTR;
+    if (!mask || (mask & ~SV_VOICE_F_ALL)) return SV_ERR_INVALID_ARG;
     // The bracket targets the inline mainRef; refuse anything else.
     uintptr_t track = reinterpret_cast<uintptr_t>(ref) - SV_TRACK_FIELD_MAIN_REF;
     if (!sv_is_host_object(reinterpret_cast<void*>(track), SV_REF_ACCESS_BYTES + SV_TRACK_FIELD_MAIN_REF))
         return SV_ERR_INVALID_ARG;
     int count = *reinterpret_cast<int32_t*>(track + SV_TRACK_FIELD_REF_COUNT);
     if (count < 0 || count > 4096) return SV_ERR_INVALID_ARG;
-    HostVoice call{ref, *voice, SV_ERR_NOT_READY};
+    HostVoice call{ref, *voice, mask, SV_ERR_NOT_READY};
     if (!sv_run_on_main_thread(voice_main, &call)) return SV_ERR_NOT_READY;
     return call.status;
 }
