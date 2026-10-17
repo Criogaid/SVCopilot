@@ -479,3 +479,15 @@ adapter/dwmapi.dll（含 sv_get_notes RPC、音符直访 SDK、修正偏移）�
 - SDK mock groups 1–12, JSON/VEH/string regressions, harness tests and adapter
   build pass; existing warnings remain. Tasks 23/32 remain open for the missing
   validated host exception unwind. See artifact ledger §§18.16–18.17.
+
+## 2026-10-17 — Native handler unwind checkpoint
+
+- Added bounded OS-unwound handler frames without attaching a debugger.
+  Offline concurrency/failure regressions, SDK mock tests and adapter build pass.
+- Validated six host return sites from benign startup C++ exceptions in both
+  baseline77260 and fixed69536; preserved complete PID-scoped VEH records.
+- Baseline77260 failed original-lyrics preservation at call34 while still alive;
+  fixed69536 passed all36 calls, cleanup and10s survival. Restored the fixed DLL.
+  No retry, WER changes, or recovery edits. See artifact ledger18.18.
+- Task23 is complete. Fatal historical unwind remains uncollected in Task32.
+  Continue24–31; do not treat benign startup frames as the fatal call chain.

@@ -44,6 +44,11 @@ It records selected exception codes to
   second direct-dereference exception if protection changes during inspection.
 - Record PID, TID, RIP and `utc_filetime` (hex Windows FILETIME). `stack_candidate`
   lines are address matches from a bounded stack scan, **not unwound frames**.
+- `handler_frame` comes from Windows CaptureStackBackTrace on the actual VEH call
+  stack, including exception-dispatch frames. Original RSP/RCX/RDX are separate.
+  Validate host return sites against call instructions before naming functions.
+  Startup C++ unwinds were verified in both77260 and69536; neither establishes
+  a fatal stack. See artifact ledger18.18.
 
 Useful exception classes include `0xC0000005` (access violation) and
 `0xE06D7363` (MSVC C++ throw). The latter can be benign first-chance activity.

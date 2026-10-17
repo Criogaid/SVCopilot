@@ -169,6 +169,7 @@ int main(void) {
         CHECK(occurrences(text, "code=0x40000015") == 1);
         CHECK(occurrences(text, "=== end VEH ===\n") == 6);
         CHECK(occurrences(text, " utc_filetime=0x") == 6);
+        CHECK(occurrences(text, "handler_frame=0x") >= 6);
     }
     printf("VEH concurrency and failure retry: %ld failures\n", failures);
     return failures ? 1 : 0;

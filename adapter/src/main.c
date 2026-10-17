@@ -311,13 +311,13 @@ static void LogAdapterEvent(const char* message) {
 }
 
 /* ============================================================================
- * 2b. VEH observations: record code/rip and raw stack candidates.
- *      First-chance observations do not establish process death or an unwind.
+ * 2b. VEH observations: exception registers, native handler frames and raw candidates.
+ *      First-chance observations alone do not establish process death.
  *      See sv2-re-fault-localization for evidence requirements.
  * ========================================================================== */
 static LONG WINAPI SvCrashVeh(PEXCEPTION_POINTERS ep) {
-    enum { RECORD_BYTES = 4096, STACK_SCAN_WORDS = 384, STACK_CANDIDATES = 32 };
-    _Static_assert(RECORD_BYTES >= 512 + STACK_CANDIDATES * 64, "bounded VEH record");
+    enum { RECORD_BYTES = 4096, STACK_SCAN_WORDS = 384, STACK_CANDIDATES = 32, HANDLER_FRAMES = 24 };
+    _Static_assert(RECORD_BYTES >= 512 + (STACK_CANDIDATES + HANDLER_FRAMES) * 64, "bounded VEH record");
     /* A successful record suppresses repeats of this code, not other codes. */
     static volatile LONG s_loggedByCode[6];
     PEXCEPTION_RECORD er = ep ? ep->ExceptionRecord : NULL;
@@ -362,7 +362,20 @@ static LONG WINAPI SvCrashVeh(PEXCEPTION_POINTERS ep) {
         VEH_HEX(er->ExceptionInformation[1], 16);
     }
     VEH_TEXT("\n");
+    /* This unwinds the actual VEH call stack, not a synthetic CONTEXT or a scan.
+     * Keep the label distinct: frames include the exception-dispatch machinery. */
+    void* frames[HANDLER_FRAMES];
+    USHORT frame_count = CaptureStackBackTrace(0, HANDLER_FRAMES, frames, NULL);
+    for (USHORT i = 0; i < frame_count; i++) {
+        VEH_TEXT("  handler_frame=0x");
+        VEH_HEX((uintptr_t)frames[i], 16);
+        VEH_TEXT("\n");
+    }
     if (ctx) {
+        VEH_TEXT("  exception_rsp=0x"); VEH_HEX(ctx->Rsp, 16);
+        VEH_TEXT(" rcx=0x"); VEH_HEX(ctx->Rcx, 16);
+        VEH_TEXT(" rdx=0x"); VEH_HEX(ctx->Rdx, 16);
+        VEH_TEXT("\n");
         int printed = 0;
         for (int i = 0; i < STACK_SCAN_WORDS && printed < STACK_CANDIDATES; i++) {
             uint64_t addr = ctx->Rsp + (uint64_t)i * sizeof(uint64_t);

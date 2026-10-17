@@ -700,7 +700,40 @@ writes outside its input text and retained aliases to reusable request storage.
 The ownership defect and its correction are verified. The formerly failing
 sequence passes with the correction, but this does not prove every historical
 host exit has the same cause or substitute for a validated exception unwind.
-Tasks 23/32 remain open pending that diagnostic acceptance boundary. The old
+Task 23's JSON acceptance is complete; the historical fatal-unwind gap remains
+separate diagnostic work in Task 32. The old
 failed fixtures were not retroactively cleaned from recovery; only PID 12772's
 new fixture cleanup was verified. Wrong-offset SDK string setters and their
 narrow-byte constructor usage remain assigned to Tasks 24/26.
+
+### 18.18 Non-attaching native handler unwind and aliasing comparison
+
+- `SvCrashVeh` now calls Windows `CaptureStackBackTrace` and labels its bounded
+  output `handler_frame`, distinct from raw `stack_candidate` matches. It records
+  the original exception RSP/RCX/RDX separately; the handler stack includes the
+  Windows exception dispatcher and is not presented as a context-based fatal dump.
+- The actual host produced startup C++ observations in both PID 77260 and PID
+  69536. Preserved records: `captures/veh-{77260,69536}.log`. Both processes stayed
+  alive after these observations. This directly demonstrates that first-chance
+  C++ activity does not establish death.
+- IDA validated all six host return sites in the OS-unwound chain against actual
+  call instructions: 140A0B7A7 <- call at 140A0B7A1 (RaiseException import);
+  140035416 <- 140035411; 140036085 <- 140036080; 14000EBA2 <- 14000EB9F;
+  140011EBF <- 140011EBC; 140A26173 <- 140A2616E (guarded indirect call).
+  `sub_140A0B710` builds the MSVC exception arguments and raises E06D7363.
+  These are validated startup exception frames, **not** the old fatal C0000374 stack.
+- A single bounded baseline reconstructed eac4074 with only the new observer
+  (SHA256 34647c1ef891f7283a535cbebb7969103a89995fa1d378e497fac7116e795219).
+  Request 34 returned the clone's `line\nnext\tend` lyrics for the original note,
+  instead of `JSON-check`. The process remained alive during the ten-second
+  observation; no fatal exception was observed. The first failure was retained,
+  without retry or subsequent fixture mutation. See
+  `captures/bridge-live-77260-20261017T073840122668Z.json`.
+- The corrected ABI was immediately rebuilt and restored (SHA256
+  ba68bce324b2983ca1fd6e8e819d439de765db6f542f896871196a6b5c6b0b02).
+  PID 69536 passed all 36 calls, original-lyrics preservation, fixture cleanup
+  and the ten-second alive check:
+  `captures/bridge-live-69536-20261017T074143866647Z.json`.
+- Offline native regressions, SDK mock groups 1–12, adapter build and diff checks
+  pass. Existing build warnings remain. No debugger attachment, WER changes or
+  recovery edits were made. The old fatal exception unwind remains unavailable.

@@ -4,8 +4,9 @@
 
 ## Active checkpoint (supersedes the historical completion claims below)
 
-- Objective: address the seven confirmed `f16993d` review findings, then resume
-  Task 23 live validation. No Frida. Do not alter recovery data.
+- Objective: finish Tasks 24–31 and the remaining Task32 diagnostic requirement
+  after reading all todos. Task23's JSON behavior is verified and complete.
+  Report only after all requested work is addressed. No Frida or recovery edits.
 - JSON findings 1–6: fixed in `bc6779e` with strict yyjson parsing/writing and complete
   capacity errors. See `docs/BRIDGE_JSON.md` and artifact ledger §18.13.
 - Verified offline: the initial regression suite failed 36 assertions before
@@ -22,8 +23,8 @@
   invoker regression failed 16 assertions before the fix and passes afterwards.
 - Correct UTF-8 ctor: 0x1408059A0; release: 0x140709960. The old 0x140805450
   label was wrong: that routine converts narrow bytes, not UTF-8 input.
-- Latest deployed/local DLL SHA256:
-  `5de9fb022acafafd6a1b1a18663f650c029d7d03ebd1efdc4f5b86ea875f64a5`.
+- Latest deployed/local DLL SHA256 (native handler unwind instrumentation):
+  `ba68bce324b2983ca1fd6e8e819d439de765db6f542f896871196a6b5c6b0b02`.
 - Controlled baseline PID 31304 (old DLL) reproduced request-27 getLyrics reset
   and C0000374. The retained process handle now confirms exit code 3221226356.
   Trace: `captures/bridge-live-31304-20261017T070546154091Z.json`.
@@ -35,14 +36,20 @@
   temporary app-local WER. WER full dumps worked for a synthetic fixture but
   no host dump appeared. Both temporary registry keys were removed and absence
   verified; global WER settings and recovery files were untouched.
-- Tasks 23/32 remain open: the specific ownership correction and full JSON live
-  replay are verified, but no validated host exception unwind exists and not
-  every historical exit is explained. See ledger §§18.16–18.17.
+- Task23 is complete. Task32 now has validated startup exception handler frames,
+  captured with CaptureStackBackTrace and checked against six IDA call sites.
+  These benign C++ observations are not the still-missing fatal C0000374 unwind.
+- One instrumented eac4074 baseline/PID77260 returned clone lyrics for the original
+  note at request34, but remained alive. It was stopped without retry/cleanup.
+  Corrected PID69536 then passed all36 calls, cleanup and10s alive observation.
+  See ledger18.18 and captures/veh-{77260,69536}.log.
 - Native boolean low-byte coverage and JSON hardening remain in place. SDK mock
   groups 1–12, native JSON/VEH/string regressions, three harness tests and adapter
   build pass. This is not a zero-warning build.
-- Tasks 24–31 remain pending. Task 26 still includes wrong-offset SDK lyrics
-  setup and the remaining narrow-byte constructor usage; do not confuse those
+- Task24 is in progress; Tasks25–31 remain pending. Static analysis now proves
+  both name cores CONSUME their by-value temporary String. Their official thunks
+  do not release it again; the old Task24 plan's extra release would be wrong.
+  Task26 still includes wrong-offset SDK lyrics
   setters with the corrected generic thunk boundary.
 - Older failed-run fixtures were not cleaned from recovery. Current successful
   fixture cleanup does not retroactively clear them.
