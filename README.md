@@ -43,3 +43,21 @@ E:/Github/SV2/
 - `%APPDATA%\Dreamtonics\Synthesizer V Studio 2\scripts\SVCopilotProbes\2_DeepJSProbe.js`
 
 在 Synthesizer V Studio 菜单中点击 `Scripts -> Rescan` 即可运行并导出运行时全量 API 内存元表。
+
+## Native SDK build
+
+The SDK keeps its public [C ABI](sdk/include/sv_sdk.h) while gradually moving
+touched live-backend modules to C++17. The first module is
+[reference-offset transaction orchestration](sdk/src/sv_ref_offsets.cpp).
+Existing C modules, mock code and RPC callers remain in place.
+
+Requirements: the existing x86-64 MinGW GCC/G++ toolchain and Python. Run
+[sdk/build_sdk.bat](sdk/build_sdk.bat) from `sdk/`, then
+[adapter/build.bat](adapter/build.bat) from `adapter/`. These scripts compile C
+and C++ separately; the current C++ module requires no additional runtime DLL.
+C++ exceptions/RTTI are disabled for this slice, not an MSVC-host ABI solution.
+
+Offline regression: `python -X utf8 sdk/tests/run_native_regressions.py`.
+For deployment and bounded live checks, see the
+[adapter lifecycle](.agents/skills/sv2-adapter-lifecycle/SKILL.md) and
+[native parity workflow](.agents/skills/sv2-native-api-parity/SKILL.md).

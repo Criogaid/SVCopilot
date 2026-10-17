@@ -1,4 +1,4 @@
-# Session state — native string ownership correction
+# Session state — gradual C++ adoption and reference-offset transactions
 
 > 压缩/续接用。唯一权威是仓库文件，不是对话记忆。新会话先读：`docs/ARTIFACT_VERIFICATION.md`（校验台账）→ `docs/WORKLOG.md` 尾部 → 本文件。
 
@@ -23,8 +23,8 @@
   invoker regression failed 16 assertions before the fix and passes afterwards.
 - Correct UTF-8 ctor: 0x1408059A0; release: 0x140709960. The old 0x140805450
   label was wrong: that routine converts narrow bytes, not UTF-8 input.
-- Latest deployed/local DLL SHA256 (native name core correction):
-  `636250ddededcdcdc217f9163a75632e928a183d9542b33c2fb3c20f918e5ce9`.
+- Latest deployed/local DLL SHA256 (C++ reference-offset transactions):
+  `32f01dc140f51f994d27adb7b12fde913bc3edf6f33de74bc778b1476b594b23`.
 - Controlled baseline PID 31304 (old DLL) reproduced request-27 getLyrics reset
   and C0000374. The retained process handle now confirms exit code 3221226356.
   Trace: `captures/bridge-live-31304-20261017T070546154091Z.json`.
@@ -50,8 +50,23 @@
   exactly-once by-value String consumption. Regression28 failures ->0; PID13256
   passed39 name requests (Unicode/control/empty/bounds, undo/redo/restoration)
   plus all36 bridge calls with cleanup and10s survival. See ledger18.19.
-- Next: Tasks25–31. Task26 still includes wrong-offset SDK lyrics setup and
-  narrow-byte constructors; those are separate from the fixed thunk boundary.
+- User approved gradual private C++17 adoption, retaining the public C ABI, RPC
+  contracts, existing C modules and MinGW toolchain. First slice:
+  `sdk/src/sv_ref_offsets.cpp`, with scoped implicit-session cleanup and explicit
+  C-linkage declarations. No C++ runtime DLL dependency or host-exception safety
+  is implied. See `sdk/AGENTS.md` and ledger18.20.
+- Task26 reference-offset slice is verified: host thunk mutations, corrected
+  int64 time/int32 pitch layout, fractional truncation, embedded main-ref indexing,
+  strict RPC and C-caller/mixed-build regressions. PID71964 passed62 offset calls,
+  39 name calls and36 bridge calls, with value restoration, bridge fixture cleanup,
+  and10s survival per suite. All VEH deltas are empty. Undo history remains.
+- SDK/mock/native regressions and adapter build pass. All140 DLL export names and
+  imported DLL set are unchanged; a GCC C caller links to `libsv_live.a`. Existing
+  C warnings remain. Final build uses separate SDK/adapter C++ object filenames.
+- Next: remaining Task26 mixer flags/setters, then Tasks27–31. Task25 voice work
+  is deferred by user decision; do not resume descriptor tracing now. Task26 still
+  includes wrong-offset SDK lyrics setup and narrow-byte constructors; these are
+  separate from the fixed thunk boundary. Task32's fatal-unwind gap remains open.
 - Older failed-run fixtures were not cleaned from recovery. Current successful
   fixture cleanup does not retroactively clear them.
 - Historical `verify_parity.py` results do not cover `bridge.*`.

@@ -9,7 +9,13 @@ typedef struct {
     const char* ret;       /* returned object class, NULL for scalar results */
 } SvThunkTableEntry;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 extern const SvThunkTableEntry sv_thunk_tables[];
 extern const int sv_thunk_table_count;
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* SV_THUNK_TABLES_H */

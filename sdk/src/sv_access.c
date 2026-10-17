@@ -211,30 +211,7 @@ sv_error_t sv_note_group_add_note(sv_note_group_t* group, sv_note_t* note) {
 }
 
 sv_note_group_t* sv_track_get_main_group(sv_track_t* track) {
-    if (!track || !is_valid_ptr(track)) return NULL;
-    int numRefs = sv_track_get_num_groups(track);
-    if (numRefs > 0) {
-        uintptr_t arr = *(uintptr_t*)((uintptr_t)track + SV_TRACK_FIELD_REF_ARRAY);
-        if (arr && is_valid_ptr((void*)arr)) {
-            sv_group_ref_t* r0 = ((sv_group_ref_t**)arr)[0];
-            if (r0 && is_valid_ptr(r0)) {
-                sv_note_group_t* g = sv_group_ref_get_target(r0);
-                if (g) return g;
-            }
-        }
-    }
-    /* Track embeds an inline NoteGroupReference at +0x3F0; its target group pointer
-     * sits at +0x200 inside it. Verified live 2026-10-16 via diag.chain (vtable 0x14159CB38)
-     * and matches the Track::getGroupReference Lua thunk out-of-range fallback (track+1008). */
-    uintptr_t inlineRef = (uintptr_t)track + 0x3F0;
-    if (is_valid_ptr((void*)inlineRef)) {
-        uintptr_t vt = *(uintptr_t*)inlineRef;
-        if (vt > 0x140000000ULL && vt < 0x143000000ULL) {
-            sv_note_group_t* g = (sv_note_group_t*)*(uintptr_t*)(inlineRef + SV_REF_FIELD_GROUP);
-            if (g && is_valid_ptr(g)) return g;
-        }
-    }
-    return NULL;
+    return sv_group_ref_get_target(sv_track_get_group_ref(track, 0));
 }
 
 sv_error_t sv_note_group_remove_note(sv_note_group_t* group, int index) {
@@ -257,24 +234,24 @@ sv_note_group_t* sv_group_ref_get_target(sv_group_ref_t* ref) {
 
 int64_t sv_group_ref_get_time_offset(sv_group_ref_t* ref) {
     if (!ref || !is_valid_ptr(ref)) return 0;
-    return *(int64_t*)((uintptr_t)ref + 0x20);
+    return *(int64_t*)((uintptr_t)ref + SV_REF_FIELD_TIME_OFFSET);
 }
 
 sv_error_t sv_group_ref_set_time_offset(sv_group_ref_t* ref, int64_t offset_blick) {
     if (!ref || !is_valid_ptr(ref)) return SV_ERR_NULL_PTR;
-    *(int64_t*)((uintptr_t)ref + 0x20) = offset_blick;
-    return SV_OK;
+    return host_set_ref_offset(ref, offset_blick, false);
 }
 
 double sv_group_ref_get_pitch_offset(sv_group_ref_t* ref) {
     if (!ref || !is_valid_ptr(ref)) return 0.0;
-    return *(double*)((uintptr_t)ref + 0x28);
+    return (double)*(int32_t*)((uintptr_t)ref + SV_REF_FIELD_PITCH_OFFSET);
 }
 
 sv_error_t sv_group_ref_set_pitch_offset(sv_group_ref_t* ref, double offset_semitones) {
     if (!ref || !is_valid_ptr(ref)) return SV_ERR_NULL_PTR;
-    *(double*)((uintptr_t)ref + 0x28) = offset_semitones;
-    return SV_OK;
+    if (!isfinite(offset_semitones) || offset_semitones < INT32_MIN || offset_semitones > INT32_MAX)
+        return SV_ERR_INVALID_ARG;
+    return host_set_ref_offset(ref, (int64_t)offset_semitones, true);
 }
 
 /* ============================================================================
@@ -373,10 +350,12 @@ int sv_track_get_num_group_refs(sv_track_t* track) {
 sv_group_ref_t* sv_track_get_group_ref(sv_track_t* track, int ref_index) {
     if (!track || ref_index < 0 || !is_valid_ptr(track)) return NULL;
     if (ref_index >= sv_track_get_num_group_refs(track)) return NULL;
+    /* Host getGroupReference: index 0 is embedded; array entries begin at index 1. */
+    if (ref_index == 0) return (sv_group_ref_t*)((uintptr_t)track + SV_TRACK_FIELD_MAIN_REF);
     uintptr_t arr = *(uintptr_t*)((uintptr_t)track + SV_TRACK_FIELD_REF_ARRAY);
     if (!is_valid_ptr((void*)arr)) return NULL;
-    sv_group_ref_t* r = ((sv_group_ref_t**)arr)[ref_index];
-    return (r && is_valid_ptr(r)) ? r : NULL;
+    sv_group_ref_t* ref = ((sv_group_ref_t**)arr)[ref_index - 1];
+    return (ref && is_valid_ptr(ref)) ? ref : NULL;
 }
 
 int sv_note_group_get_num_notes_direct(sv_note_group_t* group) {

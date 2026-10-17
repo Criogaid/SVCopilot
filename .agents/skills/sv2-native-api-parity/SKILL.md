@@ -96,3 +96,23 @@ All 6 test gates must pass:
 Pitfalls when running the suite:
 - A fresh host crashes if a group reference is added before its arrangement UI finishes building (fault at `0x140b59cd6`, null lane item). The suite waits `HOST_WARMUP_S` after process start; observed failing under 10 s and passing from 15 s.
 - The engine env's `run` slot takes three arguments `(env, srcPtr, statusOut)`. Omitting `statusOut` leaves `r8` undefined.
+
+## Reference-offset setters
+
+For time/pitch offsets, use the shared C-callable implementation in
+[sv_ref_offsets.cpp](../../../sdk/src/sv_ref_offsets.cpp), not the note-specific
+mutation pipeline above. The C++ module invokes the official thunks on the GUI
+thread, brackets an undo record, and finishes only its own implicit session.
+The scoped cleanup preserves the first error. An explicit caller session stays open.
+
+Use [sv_layout.h](../../../sdk/src/sv_layout.h) for the verified reference layout;
+old writes at ref+0x20/+0x28 target unrelated state. Pitch offsets are signed int32
+semitones (fractional values truncate toward zero), not doubles in host storage.
+Reference index 0 is the embedded main reference, even when the extra-ref array exists.
+
+Verification: run `python -X utf8 sdk/tests/run_native_regressions.py` from the
+repository root, deploy and warm up the host, then run
+`python -X utf8 sdk/tests/test_sdk_offsets_live.py --pid <exact-host-pid>`.
+The live runner checks official readback, undo/redo/undo, implicit session commits,
+invalid-input rejection and bounded survival. Stop on the first failure; do not
+retry or modify recovery files. See artifact ledger section 18.20.

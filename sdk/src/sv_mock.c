@@ -541,7 +541,9 @@ double sv_group_ref_get_pitch_offset(sv_group_ref_t* ref) {
 
 sv_error_t sv_group_ref_set_pitch_offset(sv_group_ref_t* ref, double offset_semitones) {
     if (!ref) return SV_ERR_NULL_PTR;
-    ((MockGroupRef*)ref)->pitch_offset = offset_semitones;
+    if (!isfinite(offset_semitones) || offset_semitones < INT32_MIN || offset_semitones > INT32_MAX)
+        return SV_ERR_INVALID_ARG;
+    ((MockGroupRef*)ref)->pitch_offset = (double)(int32_t)offset_semitones;
     return SV_OK;
 }
 

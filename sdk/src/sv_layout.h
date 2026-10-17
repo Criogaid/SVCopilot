@@ -91,7 +91,17 @@
 /* Verified Host Field Offsets & Real C++ Function VAs */
 #define SV_TRACK_FIELD_REF_ARRAY        0x608
 #define SV_TRACK_FIELD_REF_COUNT        0x614
+#define SV_TRACK_FIELD_MAIN_REF         0x3F0
 #define SV_REF_FIELD_GROUP              0x200
+/* Reference offset ABI: host thunks 140BAD450 / 140BAD150 and their getters. */
+#define SV_REF_FIELD_TIME_OFFSET        0x58
+#define SV_REF_FIELD_PITCH_OFFSET       0x60
+#define SV_TRACK_FIELD_UNFINISHED_EDITS 0x618
+#define SV_VA_DYNAMIC_CAST              0x140A0B4F0ULL
+#define SV_TD_NESTED_OBJECT             0x1418AE200ULL
+#define SV_TD_GROUP_REF                 0x1418AE180ULL
+#define SV_TD_PARENT_OBJECT             0x1418AE1D8ULL
+#define SV_TD_TRACK                     0x1418AF0D8ULL
 #define SV_GROUP_FIELD_NOTE_ARRAY       0x88
 #define SV_GROUP_FIELD_NOTE_COUNT       0x94
 #define SV_DOC_FIELD_PROJECT            0x2718

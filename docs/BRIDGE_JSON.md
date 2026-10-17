@@ -113,3 +113,23 @@ The dispatcher also exposes these strict-JSON endpoints independently of `bridge
 Run `python -X utf8 sdk/tests/test_sdk_names_live.py --pid <exact-host-pid>`.
 This restores the original name with undo, leaves undo history, and stops on
 the first failure. The same checks are gate7 of `verify_parity.py`.
+
+## SDK reference-offset RPCs
+
+- `sv_set_group_ref_time_offset`, params: `{"trackIndex": 0, "refIndex": 0, "value": 705600000}`.
+- `sv_set_group_ref_pitch_offset`, params: `{"trackIndex": 0, "refIndex": 0, "value": -12}`.
+- Indices are nonnegative int32 and zero-based; reference 0 is the embedded main reference.
+- Time accepts signed int64 blick, including negative offsets. Pitch accepts finite
+  int32-range semitones and truncates fractional input toward zero, matching the host.
+- Success returns `{"value": <SDK readback>}` under `result`. Invalid shapes/ranges
+  return -32602; unresolved track/reference or dispatch failure return -32000 with
+  the SDK error in `sdkCode`. Malformed JSON returns -32700.
+- Live setters dispatch official thunks, create undo records, and finish only an
+  implicitly opened session. Explicit caller sessions remain open. Mock setters
+  match numeric semantics; mock reference-offset undo is not implemented here.
+
+The [JSON adapter](../sdk/src/sv_rpc_ref.c) owns wire validation/serialization;
+the [C++ host module](../sdk/src/sv_ref_offsets.cpp) owns native orchestration.
+The public C signatures remain unchanged. Run the offline regression runner and
+`python -X utf8 sdk/tests/test_sdk_offsets_live.py --pid <exact-host-pid>` for
+official readback, undo/redo/undo and final value restoration. Undo history remains.

@@ -489,23 +489,7 @@ sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in
     return SV_OK;
 }
 
-/* The track's primary NoteGroupReference: refs[0] when the (optional) ref array
- * exists, else the inline NGR embedded at +0x3F0 (untitled/empty projects have
- * no array -- same layout fact as sv_track_get_main_group). */
+/* Resolve through the same zero-based API as every other reference reader. */
 sv_group_ref_t* sv_track_get_main_ref(sv_track_t* track) {
-    if (!track || !is_valid_ptr(track)) return NULL;
-    int numRefs = sv_track_get_num_groups(track);
-    if (numRefs > 0) {
-        uintptr_t arr = *(uintptr_t*)((uintptr_t)track + SV_TRACK_FIELD_REF_ARRAY);
-        if (arr && is_valid_ptr((void*)arr)) {
-            sv_group_ref_t* r0 = ((sv_group_ref_t**)arr)[0];
-            if (r0 && is_valid_ptr(r0)) return r0;
-        }
-    }
-    sv_group_ref_t* inl = (sv_group_ref_t*)((uintptr_t)track + 0x3F0);
-    if (is_valid_ptr(inl)) {
-        uintptr_t vt = *(uintptr_t*)inl;
-        if (vt > 0x140000000ULL && vt < 0x143000000ULL) return inl;
-    }
-    return NULL;
+    return sv_track_get_group_ref(track, 0);
 }

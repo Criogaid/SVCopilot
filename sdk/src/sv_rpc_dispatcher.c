@@ -17,6 +17,7 @@
 /* bridge.c: SVCopilot HostBridge ops (root/call/free/ping) */
 void bridge_dispatch(const char* op, const char* json_request,
                      char* out_response, size_t max_response_len);
+void sv_rpc_ref_offset(const char* request, bool pitch, char* out, size_t capacity);
 
 /* implemented in adapter/src/main.c */
 bool sv_send_drop_file(const wchar_t* wpath);
@@ -661,6 +662,10 @@ int sv_rpc_dispatch(const char* json_request, char* out_response, size_t max_res
     }
     if (!strcmp(method, "sv_set_track_name") || !strcmp(method, "sv_get_track_name")) {
         track_name_rpc(json_request, !strcmp(method, "sv_set_track_name"), out_response, max_response_len);
+        return 0;
+    }
+    if (!strcmp(method, "sv_set_group_ref_time_offset") || !strcmp(method, "sv_set_group_ref_pitch_offset")) {
+        sv_rpc_ref_offset(json_request, !strcmp(method, "sv_set_group_ref_pitch_offset"), out_response, max_response_len);
         return 0;
     }
 

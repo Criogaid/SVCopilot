@@ -27,15 +27,47 @@ def main():
         ], cwd=ROOT, check=True)
         subprocess.run([str(strings)], cwd=directory, check=True, timeout=30)
 
+        ref_offsets = Path(directory) / "sv_ref_offsets.o"
+        subprocess.run([
+            "g++", "-std=c++17", "-fno-exceptions", "-fno-rtti",
+            "-O2", "-Wall", "-Wextra", "-Werror",
+            "-I", "sdk/include", "-I", "sdk/src", "-c", "sdk/src/sv_ref_offsets.cpp",
+            "-o", str(ref_offsets),
+        ], cwd=ROOT, check=True)
+
         names = Path(directory) / "test_native_names.exe"
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
             "-Wl,--disable-dynamicbase,--image-base,0x140000000",
             "-I", "sdk/include", "-I", "sdk/src", "sdk/tests/test_native_names.c",
             "sdk/src/sv_access.c", "sdk/src/sv_cores.c", "sdk/src/sv_live.c",
+            "sdk/src/sv_thunk.c", "sdk/src/sv_thunk_tables.c", str(ref_offsets),
             "-o", str(names),
         ], cwd=ROOT, check=True)
         subprocess.run([str(names)], cwd=directory, check=True, timeout=30)
+
+        offsets = Path(directory) / "test_native_offsets.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-Wl,--disable-dynamicbase,--image-base,0x140000000",
+            "-I", "sdk/include", "-I", "sdk/src", "sdk/tests/test_native_offsets.c",
+            "sdk/src/sv_access.c", "sdk/src/sv_cores.c", "sdk/src/sv_live.c",
+            "sdk/src/sv_thunk_tables.c", str(ref_offsets), "-o", str(offsets),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(offsets)], cwd=directory, check=True, timeout=30)
+
+        mock = Path(directory) / "sv_mock.o"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-I", "sdk/include",
+            "-c", "sdk/src/sv_mock.c", "-o", str(mock),
+        ], cwd=ROOT, check=True)
+        rpc_offsets = Path(directory) / "test_rpc_ref.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-I", "sdk/include", "sdk/tests/test_rpc_ref.c", str(mock),
+            "sdk/third_party/yyjson/yyjson.c", "-o", str(rpc_offsets),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(rpc_offsets)], cwd=directory, check=True, timeout=30)
 
         # Compile the actual handler in isolation, without DllMain or host I/O.
         source = (ROOT / "adapter/src/main.c").read_text(encoding="utf-8")

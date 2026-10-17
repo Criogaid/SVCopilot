@@ -7,6 +7,8 @@ echo ============================================================
 if not exist lib mkdir lib
 
 echo [1/6] Compiling libsv_live.a (Host In-Process Native Engine)...
+g++ -c -std=c++17 -fno-exceptions -fno-rtti -O2 -Wall -Wextra -I include -I src src/sv_ref_offsets.cpp -o lib/sv_ref_offsets.o
+if %ERRORLEVEL% NEQ 0 ( echo Failed to compile sv_ref_offsets.cpp & exit /b 1 )
 gcc -c -O2 -Wall -Wextra -I include -I src src/sv_access.c -o lib/sv_access.o
 if %ERRORLEVEL% NEQ 0 ( echo Failed to compile sv_access.c & exit /b 1 )
 gcc -c -O2 -Wall -Wextra -I include -I src src/sv_cores.c -o lib/sv_cores.o
@@ -17,8 +19,9 @@ gcc -c -O2 -Wall -Wextra -I include -I src src/sv_thunk_tables.c -o lib/sv_thunk
 if %ERRORLEVEL% NEQ 0 ( echo Failed to compile sv_thunk_tables.c & exit /b 1 )
 gcc -c -O2 -Wall -Wextra -I include -I src src/sv_live.c -o lib/sv_live.o
 if %ERRORLEVEL% NEQ 0 ( echo Failed to compile sv_live.c & exit /b 1 )
-ar rcs lib/libsv_live.a lib/sv_access.o lib/sv_cores.o lib/sv_thunk.o lib/sv_thunk_tables.o lib/sv_live.o
-del lib\sv_access.o lib\sv_cores.o lib\sv_thunk.o lib\sv_thunk_tables.o lib\sv_live.o
+ar rcs lib/libsv_live.a lib/sv_access.o lib/sv_cores.o lib/sv_ref_offsets.o lib/sv_thunk.o lib/sv_thunk_tables.o lib/sv_live.o
+if %ERRORLEVEL% NEQ 0 ( echo Failed to archive libsv_live.a & exit /b 1 )
+del lib\sv_access.o lib\sv_cores.o lib\sv_ref_offsets.o lib\sv_thunk.o lib\sv_thunk_tables.o lib\sv_live.o
 
 echo [2/6] Compiling libsv_mock.a (Standalone Offline Mock Static Library)...
 gcc -c -O2 -Wall -Wextra -I include src/sv_mock.c -o lib/sv_mock.o

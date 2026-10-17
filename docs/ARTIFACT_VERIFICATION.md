@@ -767,3 +767,48 @@ narrow-byte constructor usage remain assigned to Tasks 24/26.
   Name checks are also wired as gate7 in verify_parity.py; the combined seven
   gates were not run in this milestone because voice/remaining setters are
   still assigned to Tasks25/26. No 7/7 or full API-parity claim is made.
+
+### 18.20 Reference-offset transactions and the first C++ implementation slice
+
+- User approved gradual C++ adoption with the public C ABI retained. The first
+  slice is `sdk/src/sv_ref_offsets.cpp`; existing C modules are not recompiled as
+  C++. MinGW G++17 compiles this module separately, with exceptions/RTTI disabled.
+  Shared internal declarations have C linkage. Scoped session cleanup preserves
+  the first failure and does not close an explicit caller-owned session. It is
+  not a claim of safe unwinding through the host's MSVC exceptions.
+- Reference offsets were previously read/written at unrelated +0x20/+0x28.
+  Host time offset is int64 at +0x58; pitch is int32 at +0x60. Setters now use
+  official thunk tables 1415995F0 / 14159B888 on the GUI thread, with an undo
+  record and implicit session finish. Signed time and fractional pitch truncation
+  match official readback. Unfinished parent-track edits are rejected before the
+  host's script-context-dependent error path. Static evidence:
+  `captures/ref-offset-abi.json`; layout constants live in `sdk/src/sv_layout.h`.
+- Reference navigation is unified: C index 0 is track+0x3F0, even if the extra
+  reference array exists; array entries start at index 1. Main-group/main-ref
+  callers use that owner. Mock pitch range/truncation matches the live contract;
+  reference-offset mock undo remains outside this slice.
+- New strict JSON offset endpoints are documented in `docs/BRIDGE_JSON.md`.
+  `test_native_offsets.c` exercises production C callers linked to the C++
+  object, old-field protection, reference navigation, undo/finish notifications,
+  dispatch failure, invalid input, early wrapper failure, unexpected result tags,
+  caller-owned sessions and cleanup error precedence. All pass, together with
+  `test_rpc_ref.c`, existing native regressions and three harness tests.
+- SDK and adapter builds pass. A separate GCC-built C caller linked against
+  `libsv_live.a` passed the native-name suite. The DLL retained all 140 named
+  exports and the same imported DLL set; no libstdc++/libgcc runtime DLL was added.
+  SDK/adapter builds use distinct temporary C++ object names. Existing C warnings
+  remain; the new C++ module and boundary tests compile with `-Werror`.
+- PID71964 passed 62 offset requests (four change/undo/redo/undo cycles), 39 name
+  requests and all 36 bridge requests. Values were restored, the bridge note
+  fixture was removed, and each suite survived its ten-second observation.
+  All three VEH deltas are empty. Evidence:
+  `captures/sdk-offsets-live-71964-20261017T124745728906Z.json`,
+  `captures/sdk-names-live-71964-20261017T124756185206Z.json`,
+  `captures/bridge-live-71964-20261017T124806558280Z.json`.
+- Final deployed/local SHA256:
+  `32f01dc140f51f994d27adb7b12fde913bc3edf6f33de74bc778b1476b594b23`.
+  Earlier same-source verification on PID33096 also passed; the final rebuild
+  separated the adapter's temporary object filename from the SDK's.
+- Task26 remains open for mixer flags and remaining setters. Task25 is explicitly
+  deferred. Full parity, all-reference/multi-track live coverage and visual pixel
+  repaint verification were not run; no broader completion claim is made.

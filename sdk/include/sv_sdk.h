@@ -217,8 +217,11 @@ sv_note_group_t* sv_track_get_main_group(sv_track_t* track);
 /* --- NoteGroupReference Operations --- */
 sv_note_group_t* sv_group_ref_get_target(sv_group_ref_t* ref);
 int64_t          sv_group_ref_get_time_offset(sv_group_ref_t* ref);
+/* Signed blick offsets are supported. Live setters open an undo record and finish
+ * an implicit session; an explicitly opened session remains caller-owned. */
 sv_error_t       sv_group_ref_set_time_offset(sv_group_ref_t* ref, int64_t offset_blick);
 double           sv_group_ref_get_pitch_offset(sv_group_ref_t* ref);
+/* Finite int32-range semitones; fractional values truncate toward zero like the host. */
 sv_error_t       sv_group_ref_set_pitch_offset(sv_group_ref_t* ref, double offset_semitones);
 
 /* --- Track Operations --- */

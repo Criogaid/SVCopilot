@@ -9,6 +9,12 @@
 > 3. `captures/synthv-unpacked-fixed.exe.i64` — IDA 数据库（58,859 函数，已修复加载缺陷并命名）
 > 4. `docs/WORKLOG.md` 尾部 — 最新会话记录；`captures/legacy/` — 已归档中间产物（见其 README）
 
+> **Current implementation checkpoint:** gradual private C++17 adoption is approved;
+> the public C ABI remains unchanged. Reference-offset transactions are the first
+> migrated module, with mixed-build and bounded live undo/readback verification.
+> Read [SESSION_STATE.md](SESSION_STATE.md) and artifact ledger section 18.20.
+> The task-completion claims below are historical, not current acceptance evidence.
+
 ---
 
 ## 1. 任务状态（2026-10-18 全面收官）
