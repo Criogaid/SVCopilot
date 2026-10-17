@@ -467,3 +467,21 @@ unwrap链       = cast(wrapper→jefuHnTj基) → 查vec条目 → tag[7]取hand
 | object/void | 0x1415C38B0/0x1415C0CC0 | wrapper/空 | getProject/getGroupReference |
 
 - 6 门禁全绿。**大数往返**（quarter2Blick、seconds2Blick）双精度换算精确
+
+### 18.10 SVCopilot 原生 transport 打通（2026-10-18 收官批）
+**dwmapi 侧（`sdk/src/bridge.c`）**：
+- RPC `bridge.{ping,root,call,free}`：HostBridge 协议四 op 完整实现（handle 注册表 64 槽、参数自动分型 int/double/string、返回值全类型编码、类名自动解析 `Class.method`）
+- 类型跟踪：`thunk-returns.json`（api-manifest 46 个对象返回方法）嵌入生成表第 4 列；getTrack→Track→getName 链式类型正确
+- JSON 解析坑：`"method"` 必须限定 params 作用域（否则抓到 JSON-RPC 信封外层方法名）
+
+**SVCopilot 侧（`transport-native.ts` 143 行）**：
+- `NativeHttpBridge implements HostBridge`（call/getStatus/supportsOp/init/close）
+- 切换开关：`SV_COPILOT_TRANSPORT=native`（service-container.ts 三行改动，默认仍管道）
+
+**端到端 PASS**（HostSession 全栈）：
+```
+roots → {project/arrangement/mainEditor/playback}（handle+type+epoch）
+project.getTrack(1) → Track handle → getName="BridgeTrack"（前轮 setName 持久）→ getNumTracks=1
+```
+- 6 门禁全绿 + 门禁后 bridge.ping 存活；TS 编译零错误
+- **迁移主线达成**：SVCopilot 控制面可全量切原生进程内直调（Lua 管道桥仅作回退）

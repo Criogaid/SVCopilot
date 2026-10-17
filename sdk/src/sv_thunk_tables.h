@@ -6,6 +6,7 @@ typedef struct {
     const char* name;      /* "Class.method" */
     uintptr_t   table;     /* method-closure vtable base */
     int         arity;     /* argument count; -1 = unknown */
+    const char* ret;       /* returned object class, NULL for scalar results */
 } SvThunkTableEntry;
 
 extern const SvThunkTableEntry sv_thunk_tables[];

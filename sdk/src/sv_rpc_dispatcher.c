@@ -12,6 +12,10 @@
 #include <math.h>
 #include "../src/sv_internal.h"
 
+/* bridge.c: SVCopilot HostBridge ops (root/call/free/ping) */
+void bridge_dispatch(const char* op, const char* json_request,
+                     char* out_response, size_t max_response_len, const char* req_id);
+
 /* implemented in adapter/src/main.c */
 bool sv_send_drop_file(const wchar_t* wpath);
 
@@ -250,6 +254,13 @@ static void invoke_chain_main_cb(void* param) {
                 uintptr_t raw = (uintptr_t)strtoull(argsPart + 5, NULL, 16);
                 if (argc >= 4 || sv_thunk_wrap_object(&args[argc], (void*)raw) != SV_OK) argErr = true;
                 else argc++;
+            } else if (!strncmp(argsPart, "s=", 2)) {
+                /* string arg: value = CharPointer (same layout as results) */
+                if (argc < 4) {
+                    args[argc].tag = SV_THUNK_TAG_STRING;
+                    args[argc].value = (uintptr_t)(argsPart + 2);
+                    argc++;
+                } else argErr = true;
             } else if (!strncmp(argsPart, "d=", 2)) {
                 double dv = strtod(argsPart + 2, NULL);
                 if (argc < 4) sv_thunk_var_double(&args[argc], dv, argc), argc++;
@@ -831,6 +842,14 @@ untime\eval-out.json; we return that file. */
                  rawCnt, arr, r0, tgt, inlineRef, inlineVt, inlineTgt, inlineNotes,
                  grpPtr, arr0, p_raw, stPtr, stPitch);
         snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":%s}", req_id, buf);
+        return 0;
+    }
+
+    /* ---- bridge.*: SVCopilot HostBridge ops over the native thunk invoker ----
+     * The MCP server swaps its named-pipe Lua relay for a plain HTTP JSON
+     * client of these methods; handle registry lives here (in-process). */
+    if (!strncmp(method, "bridge.", 7)) {
+        bridge_dispatch(method + 7, json_request, out_response, max_response_len, req_id);
         return 0;
     }
 
