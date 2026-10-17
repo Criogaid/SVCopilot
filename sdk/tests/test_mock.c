@@ -135,6 +135,26 @@ int main(void) {
     printf("[10] Script Session: begin/finish bracket verified (commits=%d).\n",
            sv_session_commit_count());
 
+    /* 11. Live-parity validation gates (must mirror sv_live exactly) */
+    sv_note_t* vn = sv_note_create();
+    assert(sv_note_set_pitch(vn, -5.0) == SV_ERR_INVALID_ARG);
+    assert(sv_note_set_pitch(vn, 130.0) == SV_ERR_INVALID_ARG);
+    assert(sv_note_set_pitch(vn, 65.0) == SV_OK);
+    assert(sv_note_set_onset(vn, -1) == SV_ERR_INVALID_ARG);   /* reject, never clamp */
+    sv_mixer_t* mx = sv_track_get_mixer(sv_project_get_track(sv_get_current_project(), 0));
+    assert(sv_mixer_set_pan(mx, 1.5) == SV_ERR_INVALID_ARG);
+    assert(sv_mixer_set_pan(mx, -0.25) == SV_OK);
+    sv_voice_info_t vi; 
+    sv_track_get_voice(sv_project_get_track(sv_get_current_project(), 0), &vi);
+    sv_voice_info_t bad = vi; bad.numSingers = 99;
+    assert(sv_track_set_voice(sv_project_get_track(sv_get_current_project(), 0), &bad) == SV_ERR_INVALID_ARG);
+    sv_voice_info_t keep = vi; keep.vdbUri[0] = '\0'; keep.tension = 0.5f;
+    assert(sv_track_set_voice(sv_project_get_track(sv_get_current_project(), 0), &keep) == SV_OK);
+    sv_voice_info_t after; sv_track_get_voice(sv_project_get_track(sv_get_current_project(), 0), &after);
+    assert(after.vdbUri[0] != '\0');            /* empty uri kept current singer */
+    assert(after.tension == 0.5f);
+    printf("[11] Live-parity validation gates verified.\n");
+
     printf("\n============================================================\n");
     printf("100%% SUCCESS! Offline Mock Library is complete and verified.\n");
     printf("No host process needed; any tool can be developed against it.\n");

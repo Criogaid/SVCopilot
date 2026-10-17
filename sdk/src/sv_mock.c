@@ -252,6 +252,7 @@ double sv_note_get_pitch(sv_note_t* note) {
 
 sv_error_t sv_note_set_pitch(sv_note_t* note, double pitch) {
     if (!note) return SV_ERR_NULL_PTR;
+    if (pitch < 0.0 || pitch > 127.0 || isnan(pitch)) return SV_ERR_INVALID_ARG;   /* live parity */
     ((MockNote*)note)->pitch = pitch;
     return SV_OK;
 }
@@ -262,7 +263,7 @@ int64_t sv_note_get_onset(sv_note_t* note) {
 
 sv_error_t sv_note_set_onset(sv_note_t* note, int64_t onset_blick) {
     if (!note) return SV_ERR_NULL_PTR;
-    if (onset_blick < 0) onset_blick = 0;
+    if (onset_blick < 0) return SV_ERR_INVALID_ARG;   /* live parity: reject, never clamp */
     ((MockNote*)note)->onset = onset_blick;
     return SV_OK;
 }
@@ -723,6 +724,7 @@ double sv_mixer_get_pan(sv_mixer_t* mixer) {
 
 sv_error_t sv_mixer_set_pan(sv_mixer_t* mixer, double pan) {
     if (!mixer) return SV_ERR_NULL_PTR;
+    if (pan < -1.0 || pan > 1.0 || isnan(pan)) return SV_ERR_INVALID_ARG;   /* live parity */
     ((MockMixer*)mixer)->pan = pan;
     return SV_OK;
 }
@@ -881,6 +883,17 @@ bool sv_is_voice_valid(const char* vdb_uri) {
     return false;
 }
 
+/* live-parity range validation shared by both set_voice entry points */
+static bool sv_voice_params_valid(const sv_voice_info_t* v) {
+    if (v->vdbUri[0] && !sv_is_voice_valid(v->vdbUri)) return false;
+    if (v->numSingers < 1 || v->numSingers > 16) return false;
+    if (v->tension < -1.0f || v->tension > 1.0f ||
+        v->breathiness < -1.0f || v->breathiness > 1.0f ||
+        v->gender < -1.0f || v->gender > 1.0f ||
+        v->stereoSpacing < 0.0f || v->stereoSpacing > 1.0f) return false;
+    return true;
+}
+
 static sv_voice_info_t g_mockVoice = {
     "vdb:?name=AVER%20AI%202&vendor=Bushiroad%20Music%20Inc.&version=100",
     "Default", 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1, 0.7f
@@ -894,8 +907,10 @@ sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voic
 
 sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in_voice) {
     if (!ref || !in_voice) return SV_ERR_NULL_PTR;
-    if (!sv_is_voice_valid(in_voice->vdbUri)) return SV_ERR_INVALID_ARG;
-    g_mockVoice = *in_voice;
+    if (!sv_voice_params_valid(in_voice)) return SV_ERR_INVALID_ARG;   /* live parity (ranges + URI) */
+    sv_voice_info_t next = *in_voice;
+    if (!next.vdbUri[0]) snprintf(next.vdbUri, sizeof(next.vdbUri), "%s", g_mockVoice.vdbUri);   /* empty = keep singer */
+    g_mockVoice = next;
     return SV_OK;
 }
 
@@ -907,8 +922,10 @@ sv_error_t sv_track_get_voice(sv_track_t* track, sv_voice_info_t* out_voice) {
 
 sv_error_t sv_track_set_voice(sv_track_t* track, const sv_voice_info_t* in_voice) {
     if (!track || !in_voice) return SV_ERR_NULL_PTR;
-    if (!sv_is_voice_valid(in_voice->vdbUri)) return SV_ERR_INVALID_ARG;
-    g_mockVoice = *in_voice;
+    if (!sv_voice_params_valid(in_voice)) return SV_ERR_INVALID_ARG;
+    sv_voice_info_t next = *in_voice;
+    if (!next.vdbUri[0]) snprintf(next.vdbUri, sizeof(next.vdbUri), "%s", g_mockVoice.vdbUri);
+    g_mockVoice = next;
     return SV_OK;
 }
 
