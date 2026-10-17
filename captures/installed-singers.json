@@ -1,0 +1,34 @@
+[
+  {
+    "name": "AVER AI 2",
+    "vendor": "Bushiroad Music Inc.",
+    "language": "japanese",
+    "version": 201,
+    "installed": true,
+    "activated": true
+  },
+  {
+    "name": "Kasane Teto AI 2",
+    "vendor": "AHS Co., Ltd.",
+    "language": "japanese",
+    "version": 201,
+    "installed": true,
+    "activated": true
+  },
+  {
+    "name": "Cheng Xiao 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "language": "mandarin",
+    "version": 201,
+    "installed": true,
+    "activated": true
+  },
+  {
+    "name": "An Xiao 2",
+    "vendor": "Dreamtonics Co., Ltd.",
+    "language": "mandarin",
+    "version": 200,
+    "installed": true,
+    "activated": true
+  }
+]

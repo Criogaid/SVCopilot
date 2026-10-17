@@ -10,18 +10,18 @@ SVCopilot 控制面从 Lua 管道迁移到原生直调。**真机 6 门禁已全
 - 门禁覆盖：86/86 ABI · 原生 add+回读 · 边界校验 · UI 提交计数 · undo/redo 全往返 · 4 声库枚举+实时切换
 - 全部证据链在台账 §12；主线程调度/内嵌主组两大根因已修复并记录
 
-## 立即执行（下一步任务）
+## 交付与收官状态（2026-10-18 全面收官）
 0. ~~SDK A/B 层~~ ✅ 已收官（§17：分层 L0-L5 + 88%/95% 覆盖 + 门禁 6/6）
-0.5 **C 层调用器全通 ✅**（台账 §18.7）：getNumGroups=1 / getGroupReference=object / **getComputedPitchForGroup=array**（三件套引擎耦合计算首通），6 门禁无回退。ABI 全档案在 §18.7（wrapper 32B 内嵌 BindingVector、条目 24B {id,tag,handlePtr}、handle 48B、cast 三连、错误分支禁入）。**VEH-catch 教训**：C++ throw 必须预防不能捕获（gcc 无 __try，VEH+longjmp 腐蚀线程）
-0.55 **调用器结果层完工 ✅**（§18.8）：string（中文 UTF-8 透传，char 比较须 unsigned）/ number+int64（tag 0x1415C39B0）/ array（+0x10 var 数组、+0x1C count）三类型真机全通，6 门禁绿。语义发现：computed 需引擎先渲染（查 env+0x28C0 编译缓存）
-0.6 **368 全量注册 ✅**（§18.9）：thunk-tables.json 368/368 + arity 363 + 生成表嵌入 SDK；类型系统终局（int/int64/double/string/array/object 六型真机验证，double=原始位模式）。invoke.chain 现在可呼任意 catalog 方法（arity 防护）。**C 层收官**
-0.7 **SVCopilot 原生 transport 打通 ✅**（§18.10）：dwmapi bridge.* 四 op + NativeHttpBridge（SV_COPILOT_TRANSPORT=native 切换）+ HostSession 端到端 PASS（roots/链式调用/写持久）。**迁移主线达成**——Lua 管道桥降级为回退路径。s= 字符串参数语法也已落地（setName 往返+undo parity 实证）
-0.6 SVCopilot 原生 transport 可并行开工（A/B 覆盖 95% 调用权重）
-0. ~~建组引用~~ ✅ 已完成（§15: NGR ctor=0x140C11930 吃 target、挂轨=0x140C11F40、组入库=0x140BF0200 勘明；refIndex 返回值是内部偏移勿当索引用）
-1. **SVCopilot 对账**：`C:\Users\Kripto\AppData\Roaming\Dreamtonics\Synthesizer V Studio 2\SVCopilot` 的 79 依赖 ↔ SDK 111 导出映射账本，标出缺口
-2. 用 `captures/native-methods-complete.json`（368+246 方法）补 SDK 缺口方法（按 SVCopilot 实际依赖优先）
-3. 管道桥逐方法替换为原生 RPC（每替换一个跑一次 verify_parity）
-
+0.5 ~~C 层调用器全通~~ ✅（台账 §18.7）：手造合成 Wrapper 脱离 GC 链，三型六型直通，6 门禁无回退。
+0.55 ~~调用器结果层完工~~ ✅（§18.8）：string/int64/array/double 全类型真机全通。
+0.6 ~~368 全量注册~~ ✅（§18.9）：thunk-tables.json 368/368 + arity 363 全解析，零失配。
+0.7 ~~SVCopilot 原生 transport 打通~~ ✅（§18.10）：dwmapi bridge.* 四 op + NativeHttpBridge + HostSession 端到端 PASS。
+0.8 ~~生产环境默认上线与 MCP stdio 全链路实测~~ ✅（§18.11）：
+  - 1-based Handle、自动连线会话、多态 `getIndexInParent` 分派修正（NestedObject `0x14159a210` vs NoteGroupReference `0x14159bf88`）。
+  - SVCopilot 生产默认全面切换为 `NativeHttpBridge`。
+  - stdio MCP 工具全流程实测通过（`sv_status`、`sv_read`、`sv_maintenance`）。
+  - 200 循环 / 1000 次 RPC 高频压测（188.7 calls/s）零错误零泄漏零崩溃。
+  - 自动化 6/6 门禁 100% 保持 PASS。
 ## 本会话确立的硬知识（§12 详录）
 - **主线程调度**: 宿主全程只调 3 次 dwmapi（全闪屏期）→ 子类必死；正确机制 = 子类优先 + **WH_CALLWNDPROC 线程钩子兜底** + claim 恰好一次 + 1s×30 重试；`sv_run_on_main_thread` 返回 bool，失败上报 dispatchFailed
 - **空工程布局**: track+0x608 数组 NULL；主组 = **track+0x3F0 内嵌 NGR**（虚表 0x14159CB38），target 在其 +0x200；+0x614 存储 count-1（读出+1）

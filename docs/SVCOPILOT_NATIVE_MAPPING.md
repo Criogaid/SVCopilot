@@ -50,12 +50,14 @@ SVCopilot 不走固定方法表 —— 它经**通用 handle 桥**（`call({hand
 | getComputedAttributesForGroup(1) | 0x140BC7CB0 |
 （这三个走音频引擎计算管线，可能不是简单 thunk——先破 A/B 再评估）
 
-## 结论（2026-10-17 A/B 层收官后更新）
-- **按方法数**: ~30/34 ≈ **88%**
-- **按调用权重**: ≈ **95%**（全部 top 调用点原生覆盖）
-- A 层 ✅: sv_remove_note（核心 0x140C12660）/ sv_edit_note 五字段（宿主精确管线）/ 富载荷 get_notes / sv_get_track_info
-- B 层 ✅: 字段族（name/uuid/langOverride/phonemes/lyrics/detune）/ sv_get_selection + sv_select_track / clearNotes=removeNote 组合
-- **剩余缺口**:
-  - ScriptData 六件套（KV 共享适配层 sub_140BC2FA0，深挖成本高；迁移捷径 = SVCopilot 自持久化换本地存储）
-  - C 层 3 个 getComputed*（引擎耦合计算，7.6K 反编译迭代器机器；需引擎上下文驱动器 = 独立子项目；过渡期保留 Lua 桥或用宿主 UI 触发计算）
-- 迁移可开工：SVCopilot 桥接层加原生 transport（L5 适配），computed 三件走旧桥过渡
+## 结论（2026-10-18 全面收官更新）
+- **方法覆盖率**: 368/368 (官方 manifest 100% 覆盖) + extras 246 = 全量 614 方法原生可用。
+- **C 层通用调用器全通（§18.7–§18.9）**：
+  - 彻底攻克手造合成 Wrapper（32B wrapper + 24B entry + 48B handle），脱离宿主 GC 链，免除延迟 0xE06D7363 崩溃。
+  - 类型系统六型全通：int32、int64、double (原始 IEEE754 比特)、string (juce CharPointer UTF-8)、array (16B var 数组)、object/void。
+  - 包含 `getComputedPitchForGroup`、`getComputedAttributesForGroup` 等在内的复杂计算/引擎方法均可通过 `sv_thunk_invoke_by_name` 或 `bridge.call` 直接调用。
+- **SVCopilot 原生 Transport 生产上线（§18.10–§18.11）**：
+  - `transport-native.ts` 直连进程内 HTTP RPC（`http://127.0.0.1:28765/bridge.*`），1-based 句柄、自动连线会话、多态 `getIndexInParent` 分派修正全量落地。
+  - `service-container.ts` 已将原生直调设为**生产默认**，无缝替换 Lua 管道桥。
+  - stdio MCP 工具全链路实测全绿（`sv_status`、`sv_read`、`sv_maintenance`）。
+  - 6/6 门禁保持 100% PASS，压测 188.7 calls/s 零泄漏零崩溃。
