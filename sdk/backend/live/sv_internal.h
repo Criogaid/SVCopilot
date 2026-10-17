@@ -24,8 +24,9 @@ sv_error_t host_note_mutate_in_group(sv_note_t* note, sv_note_group_t* grp,
                                      void (*mutate_fn)(sv_note_t*, void*), void* arg);
 void host_note_mutate_bare(sv_note_t* note, void (*mutate_fn)(sv_note_t*, void*), void* arg);
 
-/* sv_ref_offsets.cpp (L2): C-callable host transaction orchestration. */
+/* sv_scalar_setters.cpp (L2): C-callable host transaction orchestration. */
 sv_error_t host_set_ref_offset(sv_group_ref_t* ref, int64_t value, bool pitch);
+sv_error_t host_bind_database(sv_group_ref_t* ref, const sv_database_desc_t* desc);
 
 /* sv_thunk.c (L2) — generic host method-closure invoker (ledger §18) */
 typedef struct { uintptr_t tag; uintptr_t value; } SvThunkVar;

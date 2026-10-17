@@ -25,7 +25,7 @@ Maintains the unified C API contracts, in-process live engine implementations, a
 - `backend/mock/server.py` serves the mock DLL over single-threaded loopback HTTP.
 - `tests/test_conformance.py` runs identical supported-subset calls on mock/live; it does not assert full host parity.
 - Build artifacts reside in `lib/` (`libsv_live.a`, `libsv_mock.a`, `sv_mock.dll`).
-- Gradually migrate touched host implementation modules to C++20; keep existing C modules.
+- Divide C/C++ by failure mode, not by layer: host mutation transaction brackets (an "every exit path must clean up" invariant) live in the C++ slice under RAII; contracts, C-FFI surfaces and cleanup-free reads stay C.
 - Use the existing MinGW GCC/G++ mixed build. Do not compile `.c` files as C++.
 - C++ stays private: shared C declarations need `extern "C"` guards; keep public ABI and RPC contracts stable.
 - The first C++ module uses no exceptions, RTTI or C++ runtime allocation. This does not make MinGW compatible with host MSVC exception unwinding; RAII cleanup is verified for normal/error returns only.

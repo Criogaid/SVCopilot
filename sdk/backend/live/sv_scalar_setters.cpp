@@ -81,3 +81,40 @@ sv_error_t host_set_ref_offset(sv_group_ref_t* ref, int64_t value, bool pitch) {
     return host_set_value(ref, pitch ? "NoteGroupReference.setPitchOffset" : "NoteGroupReference.setTimeOffset",
                           SV_TD_GROUP_REF, {SV_THUNK_TAG_INT64, static_cast<uintptr_t>(value)});
 }
+
+namespace {
+struct HostBind {
+    void* ref;
+    sv_database_desc_t desc;
+    sv_error_t status;
+};
+
+void bind_main(void* param) {
+    auto& call = *static_cast<HostBind*>(param);
+    const bool own_session = !sv_session_is_active();
+    call.status = sv_session_begin();
+    if (call.status != SV_OK) return;
+    const SessionFinish finish(own_session, call.status);
+    sv_project_t* project = sv_get_current_project();
+    if (project) call.status = sv_project_new_undo_record(project);
+    if (call.status != SV_OK) return;
+    // Build the seven +1 references only after every fallible step: the only
+    // path from here hands them to the host setter, which consumes all seven
+    // on every exit (assign increfs first, then releases the inputs).
+    const char* fields[SV_DB_FIELDS] = { call.desc.name, call.desc.language, call.desc.phoneset,
+        call.desc.language_override, call.desc.phoneset_override, call.desc.backend, call.desc.version };
+    uintptr_t native[SV_DB_FIELDS] = {};
+    for (int i = 0; i < SV_DB_FIELDS; i++)
+        ((void (*)(uintptr_t*, const char*))SV_VA_JUCE_STRING_FROM_UTF8)(&native[i], fields[i]);
+    ((void (*)(uintptr_t, uintptr_t*, uint8_t))SV_VA_REF_SET_DB_DESC)(
+        reinterpret_cast<uintptr_t>(call.ref), native, 1);
+    call.status = SV_OK;
+}
+} // namespace
+
+sv_error_t host_bind_database(sv_group_ref_t* ref, const sv_database_desc_t* desc) {
+    if (!ref || !sv_is_host_object(ref, sizeof(uintptr_t))) return SV_ERR_NULL_PTR;
+    HostBind call{ref, *desc, SV_ERR_NOT_READY};
+    if (!sv_run_on_main_thread(bind_main, &call)) return SV_ERR_NOT_READY;
+    return call.status;
+}

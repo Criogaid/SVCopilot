@@ -37,6 +37,17 @@ Project loading must use a verified native method on the GUI thread.
   `d418c7181e1dd61a9da1a8d61621063bb7fe6e59ddc31f8d5c22aa012aaed4f4`.
   Subsequent source edits must be rebuilt/redeployed before claiming live coverage.
 
+## Post-report addendum
+
+- C++/C boundary sharpened and enforced by migration: host mutation transaction
+  brackets now have a single owner. `host_bind_database` in sv_scalar_setters.cpp
+  (RAII SessionFinish, strings built only after all fallible steps) replaced the
+  hand-written C bracket in sv_live.c; sv_live.c keeps validation + dispatch.
+  Rule recorded in sdk/AGENTS.md: RAII-worthy cleanup invariants -> C++ slice;
+  contracts/FFI/reads -> C. Runtime-verified PID72096 (DLL b0447e2f...): voices
+  suite passed (23 requests, cleanup verified, empty VEH delta, source hash
+  unchanged): `captures/sdk-voices-live-72096-*.json`.
+
 ## Remaining work
 
 - Task28: migration completed to `sdk/include`, `sdk/core`, `sdk/backend/live` and

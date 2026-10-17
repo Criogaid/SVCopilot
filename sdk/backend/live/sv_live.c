@@ -449,10 +449,9 @@ sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in
 /* ============================================================================
  * Voice database descriptor (ref+0x80; .svp mainRef.database field order)
  * ========================================================================== */
-#define SV_DB_FIELDS 7
+/* SV_DB_FIELDS comes from sv_layout.h */
 typedef struct { uintptr_t strings[SV_DB_FIELDS]; } NativeDbDesc;
 typedef struct { sv_group_ref_t* ref; sv_database_desc_t* out; sv_error_t status; } DbGetCtx;
-typedef struct { sv_group_ref_t* ref; sv_database_desc_t desc; sv_error_t status; } DbSetCtx;
 
 static sv_error_t desc_from_native(const uintptr_t* strings, sv_database_desc_t* out) {
     memset(out, 0, sizeof(*out));
@@ -480,33 +479,6 @@ static void db_get_main(void* param) {
     ((void (*)(const uintptr_t*))SV_VA_DESC_RELEASE_ALL)(native.strings);
 }
 
-static void db_release_native(NativeDbDesc* native) {
-    for (int i = 0; i < SV_DB_FIELDS; i++)
-        if (native->strings[i])
-            ((void (*)(uintptr_t*))SV_VA_JUCE_STRING_RELEASE)(&native->strings[i]);
-}
-
-static void db_set_main(void* param) {
-    DbSetCtx* c = param;
-    const char* src[SV_DB_FIELDS] = { c->desc.name, c->desc.language, c->desc.phoneset,
-        c->desc.language_override, c->desc.phoneset_override, c->desc.backend, c->desc.version };
-    NativeDbDesc native = {0};
-    for (int i = 0; i < SV_DB_FIELDS; i++)
-        ((void (*)(uintptr_t*, const char*))SV_VA_JUCE_STRING_FROM_UTF8)(&native.strings[i], src[i]);
-    const bool own_session = !sv_session_is_active();
-    if (sv_session_begin() != SV_OK) {
-        db_release_native(&native);
-        c->status = SV_ERR_NOT_INITIALIZED;
-        return;
-    }
-    sv_project_t* proj = sv_get_current_project();
-    if (proj) sv_project_new_undo_record(proj);
-    /* C0F490(ref, desc, undo=1) consumes all seven +1 references on every path. */
-    ((void (*)(uintptr_t, NativeDbDesc*, uint8_t))SV_VA_REF_SET_DB_DESC)((uintptr_t)c->ref, &native, 1);
-    if (own_session) sv_session_finish();
-    c->status = SV_OK;
-}
-
 sv_error_t sv_group_ref_get_database(sv_group_ref_t* ref, sv_database_desc_t* out) {
     if (!ref || !out || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     DbGetCtx ctx = { ref, out, SV_ERR_NOT_READY };
@@ -522,9 +494,7 @@ sv_error_t sv_group_ref_set_database(sv_group_ref_t* ref, const sv_database_desc
     for (int i = 0; i < SV_DB_FIELDS; i++)
         if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, fields[i], -1, NULL, 0))
             return SV_ERR_INVALID_ARG;
-    DbSetCtx ctx = { ref, *in, SV_ERR_NOT_READY };
-    if (!sv_run_on_main_thread(db_set_main, &ctx)) return SV_ERR_NOT_READY;
-    return ctx.status;
+    return host_bind_database(ref, in);   /* undo bracket lives in the C++ slice */
 }
 
 sv_error_t sv_track_get_database(sv_track_t* track, sv_database_desc_t* out) {
