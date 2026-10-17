@@ -16,11 +16,7 @@ sv_editor_t*   g_activeEditor = NULL;
 sv_playback_t* g_activePlayback = NULL;
 
 
-static void session_wire_trampoline(void* param) { *(int*)param = (int)sv_session_wire(); }
-
-/* Session-model state (defined at the bottom; forward-declared because the object
- * resolution below lazily creates and wires the session env). */
-void* g_sessionEnv;
+/* Session-model state (forward-declared: object resolution below lazily wires the env). */
 
 sv_error_t sv_init(void) {
     MEMORY_BASIC_INFORMATION mbi;
@@ -209,12 +205,8 @@ sv_error_t sv_track_set_voice(sv_track_t* track, const sv_voice_info_t* in_voice
 
 typedef void* (*sv_host_new_fn)(size_t size);
 typedef void  (*sv_env_vt_fn)(void* env);
-typedef void  (*sv_env_wire_fn)(void* env);   /* engine session wire-up: fetches the document and fills env+8 */
 
-#define SV_VA_ENV_WIRE              0x140bd0cd0ULL
-#define SV_ENV_FIELD_DOCUMENT       0x08        /* env+8  = document (wired by 0x140bd0cd0) */
-#define SV_DOC_FIELD_PROJECT        0x2718      /* document+0x2718 = Project (engine getProject path) */
-typedef void  (*sv_env_vt_fn)(void* env);
+/* SV_ENV_FIELD_DOCUMENT / SV_DOC_FIELD_PROJECT: single definition in sv_layout.h */
 
 
 /* Minimal observer: the host calls vt[1](observer, env) on commit and

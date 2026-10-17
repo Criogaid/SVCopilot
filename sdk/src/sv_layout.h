@@ -116,8 +116,6 @@ static inline bool sv_is_valid_ptr(const void* ptr) {
     return p > 0x10000 && p < 0x7FFFFFFFFFFFULL;
 }
 
-#endif /* SV_LAYOUT_H */
-
 /* ---- Generic thunk invoker (ledger SS18): host method-closure ABI ----
  * invoke = methodTable[2](&closure, &result, &ctx); both thunk forms (direct
  * or trampoline) read env from closure+8. ctx = { var* slots[1+argc]; int32
@@ -135,3 +133,5 @@ static inline bool sv_is_valid_ptr(const void* ptr) {
 #define SV_THUNK_TAG_ARRAY    0x1415C0E50ULL
 #define SV_ENV_FIELD_DOCUMENT   0x08           /* document ptr in IScriptEnvironment (wired by 0x140bd0cd0) */
 #define SV_ENV_FIELD_SV_WRAPPER 0x88           /* SV global wrapper (Register_SV_namespace) */
+
+#endif /* SV_LAYOUT_H */
