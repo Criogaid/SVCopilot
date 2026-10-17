@@ -8,7 +8,9 @@ Static and dynamic engineering workspace for **Synthesizer V Studio 2 Pro** (2.2
 ## CORE ENGINEERING REQUIREMENTS & ARCHITECTURAL MANDATES
 
 1. **Zero-Human Intervention (0 人工值守)**:
-   - All tests, deployments, verifications, and lifecycle management MUST execute completely autonomously without requiring manual user clicks in the Synthesizer V GUI.
+   - All tests, deployments, verifications, and lifecycle management MUST execute autonomously without requiring manual user interaction.
+   - Never take over the user's mouse or keyboard: no `SendInput`, simulated clicks/keystrokes, foreground-window manipulation, or UI automation fallback. Zero-human operation does not authorize control of the desktop.
+   - Load projects through verified internal host methods on the GUI thread. An unresolved ABI is a reason to investigate, not to fall back to input simulation.
    - Detached process flags (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP`) must be used for host daemon spawning to prevent child exit on parent shell termination.
 
 2. **Full Behavioral Parity with Official Lua Engine (三等价性门禁)**:
@@ -95,6 +97,21 @@ Static and dynamic engineering workspace for **Synthesizer V Studio 2 Pro** (2.2
 - **Never hardcode filesystem paths for host data**: Query in-memory `DatabaseManager` (`0x1418ad770`), `Application (0x14191CD28)`, or use SDK APIs directly.
 - **Never scan `databases/meta/*.json` for installed voicebanks**: That is the online catalog (100+ items); the actual installed voicebanks on this machine are strictly 4.
 - **Never bypass the host setter transaction pipeline with raw memory writes**: Always call `0x140c109b0` (prepareUndo) -> write -> `0x140beab20` (markDirty) -> `0x140c104f0` (commitUndo) on the UI thread.
+
+## DURABLE RE FINDINGS
+
+- Check existing IDA names/comments and `docs/SESSION_STATE.md` before repeating an investigation after compaction.
+- Prefer function names and repeatable address/function comments in the authoritative `captures/synthv-unpacked-fixed.exe.i64` for local binary facts. Preserve useful existing annotations; rename only when evidence supports the meaning.
+- Label hypotheses, disproved assumptions and runtime-unverified ABIs explicitly. Include the build, evidence location and applicability; a descriptive name alone is not proof.
+- Save the IDA database after an annotation batch and verify the save result. An in-memory comment is not a durable checkpoint.
+- Keep longer evidence chains, decisions and remaining work in the existing Markdown ledger and session record. If IDA is unavailable or cannot save, record the VA, conclusion, confidence and evidence there instead.
+
+## PREFERRED LIVE TEST FIXTURE
+
+- Use the repository-root `Synthesizer V Studio 2 Pro - Sample Project.svp` as the preferred integration fixture. The user supplied this relatively complete project to cover most test scenarios; it may be the only fixture when it covers the required behavior.
+- Load it through a verified internal project-open method, without mouse/keyboard control. Inspect actual track/group/note counts instead of assuming one empty track.
+- Keep the source project unchanged: use a byte-for-byte test copy, restore in-memory mutations and verify cleanup. Never patch singer assignments or recovery files on disk to satisfy a test.
+- Use smaller synthetic fixtures only for missing boundary cases; record the exercised scenarios rather than claiming universal coverage from a single project.
 
 ## COMMANDS
 ```bash
