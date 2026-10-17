@@ -438,3 +438,14 @@ handle(48B)   = {vt=0x141597128, f8, cell@+0x10(→{raw}), f24, f32, token@+0x28
 unwrap链       = cast(wrapper→jefuHnTj基) → 查vec条目 → tag[7]取handle → cast(handle→jefuHnTj) → 校验token+8 → **(handle+0x10)
 ```
 - cast 序列：cast1(wr→jefu)、cast2(jefu→目标类 per-thunk)、cast3(handle→jefu)；目标类表见各 thunk TD 对（如 Track=getTrack 侧 PH1P4Ui/r7qoipad）
+
+### 18.8 调用器结果层完工（2026-10-18 终批）
+**三种结果类型全通（单链 5 步真机回归，宿主存活）**：
+| 类型 | 样例 | 机制 |
+|---|---|---|
+| string | `Track.getName` → **"未命名音轨"**（中文 UTF-8 全透传） | var.value = juce CharPointer 直读；**char 比较必须 unsigned**（signed char 下 e6<0x20 全变 '?'） |
+| number/int64 | getNumGroups=1、getTimeOffset=0 | int32 tag 0x1415C0F80 / int64 tag **0x1415C39B0**（slot4=toDouble 家族，同按 8 字节读） |
+| array | getComputedPitchForGroup count=10 null | arrayObj+0x10=var 数组（16B/元）、+0x1C=count；**空组语义 = null 数组**（引擎早退路径 v20==0：需先有渲染/编译缓存，非 ABI 问题） |
+
+- 6 门禁全绿 + 门禁后调用器全家回归 ✓
+- 语义发现：**computed 三件需要引擎先渲染**（sub_140B33570 查 env+0x28C0 处编译缓存，无缓存→空数组）——生产路径 = 播放/预览后查询，不是 ABI 缺陷

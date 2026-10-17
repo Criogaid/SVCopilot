@@ -117,6 +117,8 @@ static const ThunkMethodEntry s_thunkMethods[] = {
     { "Project.getTrack",                  SV_THUNK_TBL_PROJECT_GET_TRACK },
     { "Track.getGroupReference",           SV_THUNK_TBL_TRACK_GET_GROUP_REFERENCE },
     { "Track.getNumGroups",                0x14159C340ULL },
+    { "Track.getName",                     0x14159A938ULL },
+    { "NoteGroupReference.getTimeOffset",  0x14159C378ULL },
     { "SV.getComputedPitchForGroup",       SV_THUNK_TBL_SV_GET_COMPUTED_PITCH },
 };
 typedef struct {
@@ -289,6 +291,49 @@ static void invoke_chain_main_cb(void* param) {
             ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
                                         "{\"name\":\"%s\",\"kind\":\"number\",\"value\":%d}",
                                         cursor, sv_thunk_number_value(&result));
+        } else if (kind == SV_THUNK_ARRAY) {
+            /* array obj: {vt, refcnt, +0x10 varArrPtr, +0x18 cap(i32), +0x1C cnt(i32)};
+             * each element is a 16B var {tag, value}; number tag = 0x1415C0F80 */
+            uintptr_t arr = result.value;
+            uintptr_t els = 0; int32_t cnt = 0;
+            if (arr > 0x10000 && arr < 0x7FFFFFFFFFFF) {
+                els = *(uintptr_t*)(arr + 0x10);
+                cnt = *(int32_t*)(arr + 0x1C);
+                if (cnt < 0 || cnt > 4096) cnt = 0;
+                if (!(els > 0x10000 && els < 0x7FFFFFFFFFFF)) { els = 0; cnt = 0; }
+            }
+            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
+                                        "{\"name\":\"%s\",\"kind\":\"array\",\"count\":%d,\"values\":[",
+                                        cursor, cnt);
+            for (int i = 0; i < cnt && i < 64; i++) {
+                uintptr_t tag = *(uintptr_t*)(els + 16*i);
+                uintptr_t val = *(uintptr_t*)(els + 16*i + 8);
+                if (i) ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, ",");
+                if (tag == SV_THUNK_TAG_NUMBER)
+                    ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
+                                                "%d", (int32_t)(uint32_t)val);
+                else if (tag == SV_THUNK_TAG_OBJECT)
+                    ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
+                                                "\"obj:%llx\"", (unsigned long long)val);
+                else if (tag == SV_THUNK_TAG_VOID)
+                    ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, "null");
+                else
+                    ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
+                                                "\"tag:%llx\"", (unsigned long long)tag);
+            }
+            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, "]}");
+        } else if (kind == SV_THUNK_STRING) {
+            /* thunk stores the String's CharPointer directly (UTF-8 C string) */
+            char sb[128]; size_t su = 0;
+            const char* chars = (const char*)result.value;
+            if ((uintptr_t)chars > 0x10000 && (uintptr_t)chars < 0x7FFFFFFFFFFF) {
+                for (int k = 0; chars[k] && su < sizeof(sb) - 8 && k < 100; k++)
+                    sb[su++] = ((uint8_t)chars[k] >= 0x20) ? chars[k] : '?';   /* pass UTF-8 bytes through */
+            }
+            sb[su] = 0;
+            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
+                                        "{\"name\":\"%s\",\"kind\":\"string\",\"value\":\"%s\"}",
+                                        cursor, sb);
         } else {
             ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
                                         "{\"name\":\"%s\",\"kind\":\"%s\",\"value\":\"%llx\"}",
