@@ -24,12 +24,13 @@ void host_note_mutate_bare(sv_note_t* note, void (*mutate_fn)(sv_note_t*, void*)
 typedef struct { uintptr_t tag; uintptr_t value; } SvThunkVar;
 typedef enum {
     SV_THUNK_VOID = 0, SV_THUNK_NUMBER, SV_THUNK_OBJECT, SV_THUNK_STRING,
-    SV_THUNK_ARRAY, SV_THUNK_UNKNOWN
+    SV_THUNK_ARRAY, SV_THUNK_BOOL, SV_THUNK_UNKNOWN
 } SvThunkKind;
 void sv_thunk_var_number(SvThunkVar* v, int32_t n);
 void sv_thunk_var_object(SvThunkVar* v, void* wrapper);
 void sv_thunk_var_double(SvThunkVar* v, double d, int slot);
 double sv_thunk_double_value(const SvThunkVar* r);
+bool sv_thunk_bool_value(const SvThunkVar* r);
 SvThunkKind sv_thunk_result_kind(const SvThunkVar* r);
 int32_t sv_thunk_number_value(const SvThunkVar* r);
 void* sv_thunk_env_sv_wrapper(void);

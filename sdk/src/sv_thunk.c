@@ -46,8 +46,13 @@ double sv_thunk_double_value(const SvThunkVar* r) {
     return cvt.d;
 }
 
+bool sv_thunk_bool_value(const SvThunkVar* r) {
+    return r && (uint8_t)r->value != 0;
+}
+
 SvThunkKind sv_thunk_result_kind(const SvThunkVar* r) {
     if (!r || !sv_is_valid_ptr((void*)r->tag)) return SV_THUNK_UNKNOWN;
+    if (r->tag == SV_THUNK_TAG_BOOL)   return SV_THUNK_BOOL;
     if (r->tag == SV_THUNK_TAG_NUMBER) return SV_THUNK_NUMBER;
     if (r->tag == SV_THUNK_TAG_INT64)  return SV_THUNK_NUMBER;   /* int64 reads the same 8 bytes */
     if (r->tag == SV_THUNK_TAG_DOUBLE) return SV_THUNK_NUMBER;   /* printed via double_value */

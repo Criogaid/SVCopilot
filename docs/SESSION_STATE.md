@@ -11,13 +11,30 @@
 - Verified offline: the initial regression suite failed 36 assertions before
   the fix; it now passes. SDK mock tests and the full adapter build pass.
   Existing mock/dispatcher warnings remain; this is not a zero-warning build.
-- Task 35 VEH concurrency fix is verified offline: local buffers, shared append,
+- Task 35 VEH concurrency fix (`6291178`) is verified offline: local buffers, shared append,
   full-write checks and retryable failure latches. Initial tests failed 13
   assertions; corrected tests pass, including null/guarded stack addresses.
-- Task 23 still needs live bridge tests.
-  Task 32 host termination remains unexplained; first-chance exception logs
-  and raw stack candidates are not evidence of a fatal unwind or autosave cause.
-- Tasks 24–31 remain pending. No deployment or host restart in this milestone.
+- Task 23 live verification was attempted. Quotes/backslashes, Chinese, emoji
+  and control strings round-tripped; the complete suite still failed.
+- Native boolean result tag coverage was fixed after `isMain` exposed the gap.
+  Static evidence and low-byte regression are in artifact ledger §18.15.
+- Latest deployed DLL SHA256:
+  `df3cbbe548ed2d736ba70f7bdda9e649ac1d3511476e62c5e54bc5add20c06ad`.
+- PID 81964 failed at request 27 `getLyrics` following a successful emoji setter.
+  Trace: `captures/bridge-live-81964-20261017T062339396760Z.json`.
+  VEH delta: same basename `.veh.log`, `C0000374` at `7ffa4ad52165`.
+  Immediate report said alive=true; later exact-PID tasklist found no process.
+  Exit code was not retained. The runner now waits on the process handle after
+  failures; only its offline mocked-WinAPI regression has been run since.
+- No host restart after the heap-corruption failure. One test-created note was
+  not cleaned up before termination; recovery files were not edited.
+- Task 32 remains open: next obtain native first-failure dump/unwind evidence,
+  rather than repeating an uninstrumented restart or attributing the fault to
+  the last RPC, autosave or recovery data. No current-PID dump was found in the
+  default CrashDumps directory; debugger executables were not found on PATH.
+- Tasks 24–31 remain pending. Task 26 also tracks SDK add_notes reporting success
+  with requested lyrics but yielding empty lyrics; the fixture now explicitly
+  uses and verifies the bridge setter instead of trusting SDK setup status.
 - Historical `verify_parity.py` results do not cover `bridge.*` and cannot
   establish acceptance of the JSON fixes or present host stability.
 

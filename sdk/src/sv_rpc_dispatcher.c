@@ -130,6 +130,7 @@ static const char* thunk_kind_name(SvThunkKind k) {
     switch (k) {
     case SV_THUNK_VOID: return "void";
     case SV_THUNK_NUMBER: return "number";
+    case SV_THUNK_BOOL: return "boolean";
     case SV_THUNK_OBJECT: return "object";
     case SV_THUNK_STRING: return "string";
     case SV_THUNK_ARRAY: return "array";
@@ -311,6 +312,10 @@ static void invoke_chain_main_cb(void* param) {
             ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
                                         "{\"name\":\"%s\",\"kind\":\"number\",\"value\":%d}",
                                         cursor, sv_thunk_number_value(&result));
+        } else if (kind == SV_THUNK_BOOL) {
+            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
+                                        "{\"name\":\"%s\",\"kind\":\"boolean\",\"value\":%s}",
+                                        cursor, sv_thunk_bool_value(&result) ? "true" : "false");
         } else if (kind == SV_THUNK_ARRAY) {
             /* array obj: {vt, refcnt, +0x10 varArrPtr, +0x18 cap(i32), +0x1C cnt(i32)};
              * each element is a 16B var {tag, value}; number tag = 0x1415C0F80 */
@@ -332,7 +337,11 @@ static void invoke_chain_main_cb(void* param) {
                 if (tag == SV_THUNK_TAG_NUMBER)
                     ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
                                                 "%d", (int32_t)(uint32_t)val);
-                else if (tag == SV_THUNK_TAG_OBJECT)
+                else if (tag == SV_THUNK_TAG_BOOL) {
+                    SvThunkVar element = { tag, val };
+                    ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
+                                                "%s", sv_thunk_bool_value(&element) ? "true" : "false");
+                } else if (tag == SV_THUNK_TAG_OBJECT)
                     ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
                                                 "\"obj:%llx\"", (unsigned long long)val);
                 else if (tag == SV_THUNK_TAG_VOID)

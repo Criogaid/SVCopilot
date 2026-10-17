@@ -1,6 +1,7 @@
 """Build and run native boundary regressions without launching Synthesizer V."""
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -29,6 +30,10 @@ def main():
             "-I", directory, "adapter/tests/test_crash_log.c", "-o", str(veh),
         ], cwd=ROOT, check=True)
         subprocess.run([str(veh)], cwd=directory, check=True, timeout=30)
+
+    subprocess.run([sys.executable, "-X", "utf8", "-m", "unittest", "discover",
+                    "-s", "sdk/tests", "-p", "test_bridge_live_harness.py"],
+                   cwd=ROOT, check=True, timeout=30)
 
 if __name__ == "__main__":
     main()

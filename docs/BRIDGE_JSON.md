@@ -57,4 +57,30 @@ Before the fixes, the initial suite reported 36 failed assertions against
 large integral values, escaped IDs, and encoded-size boundaries.
 
 `verify_parity.py` exercises the separate `sv_*` C API RPCs, not `bridge.*`.
-Task 23 requires a dedicated live lyrics round-trip before it can be completed.
+The dedicated live runner is:
+
+```sh
+python -X utf8 sdk/tests/test_bridge_live.py --pid <exact-host-pid>
+```
+
+It verifies the installed DLL hash, never retries business calls, and records
+requests/responses with timestamps under `captures/bridge-live-<pid>-<time>.json`.
+It checks note counts before indexing and edits a detached clone. An empty
+single-main-group project gets a temporary note through existing SDK RPCs; the
+bridge sets and verifies its lyrics. Successful runs remove it and verify the
+count. Undo history remains. Failures stop further mutations and explicitly
+report whether fixture creation/cleanup was requested/verified. A fixture may
+remain after failure; do not silently delete or replace recovery files.
+
+Task 23 is **not accepted** yet: real quotes/backslashes, Chinese, surrogate-pair
+emoji and control characters round-tripped, but a later run on PID 81964 lost
+the connection at `getLyrics` after a successful emoji setter. The VEH delta
+reported heap corruption (`C0000374`), and the PID subsequently disappeared.
+See artifact ledger §18.15. The initial report's immediate alive=true check
+preceded termination; the runner now retains the process handle for a bounded
+post-failure observation, verified with mocked WinAPI in
+`test_bridge_live_harness.py`. No subsequent live rerun is claimed.
+
+Live verification also exposed a previously unrecognized native boolean tag.
+The shared thunk decoder now reads its low byte, and bridge/diagnostic results
+serialize it as JSON true/false rather than null or an encoding error.

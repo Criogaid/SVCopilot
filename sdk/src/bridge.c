@@ -98,6 +98,7 @@ static void bridge_ok(char* out, size_t max, const char* id, const char* result_
 static yyjson_mut_val* bridge_result_value(yyjson_mut_doc* doc, const SvThunkVar* r,
                                           const char* ret_class, bool allow_array, bool* too_large) {
     switch (sv_thunk_result_kind(r)) {
+    case SV_THUNK_BOOL: return yyjson_mut_bool(doc, sv_thunk_bool_value(r));
     case SV_THUNK_NUMBER:
         if (r->tag == SV_THUNK_TAG_DOUBLE) return yyjson_mut_real(doc, sv_thunk_double_value(r));
         if (r->tag == SV_THUNK_TAG_INT64) return yyjson_mut_sint(doc, (int64_t)r->value);

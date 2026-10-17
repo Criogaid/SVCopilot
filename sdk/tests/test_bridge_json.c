@@ -186,6 +186,14 @@ int main(void) {
     test_invalid_json();
     test_arrays();
     test_envelope();
+    for (int truth = 0; truth <= 1; truth++) {
+        returned = (SvThunkVar){SV_THUNK_TAG_BOOL, (uintptr_t)(0x100 | truth)};
+        yyjson_doc* doc = call("{\"handle\":2,\"method\":\"isMain\",\"args\":[]}");
+        yyjson_val* value = yyjson_obj_get(yyjson_doc_get_root(doc), "result");
+        CHECK(yyjson_is_bool(value));
+        CHECK(yyjson_get_bool(value) == (truth != 0));
+        yyjson_doc_free(doc);
+    }
     printf("Bridge JSON: %d failures\n", failed);
     return failed ? 1 : 0;
 }

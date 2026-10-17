@@ -1,0 +1,101 @@
+{
+  "pid": 67748,
+  "host_path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+  "adapter_sha256": "fdcc724752a3355ecad6d04add4d29eb66f04559b666542e820d9b6a77178762",
+  "calls": [
+    {
+      "utc": "2026-10-17T06:18:07.218013+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"session.status\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"active\":true,\"commits\":0}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T06:18:07.221954+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 2, \"method\": \"bridge.ping\", \"params\": {}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"pong\":true}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T06:18:07.233159+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 3, \"method\": \"bridge.index\", \"params\": {\"field\": \"QUARTER\"}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":705600000}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T06:18:07.235242+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 4, \"method\": \"bridge.call\", \"params\": {\"method\": \"missing\\nmethod\", \"args\": []}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":4,\"error\":{\"code\":-32601,\"message\":\"unknown method SV.missing\\nmethod\"}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T06:18:07.248418+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 5, \"method\": \"bridge.call\", \"params\": {\"method\": \"getLyrics\\u0000ignored\", \"args\": []}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":5,\"error\":{\"code\":-32602,\"message\":\"params.method must be a nonempty, bounded string without NUL\"}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T06:18:07.249678+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 6, \"method\": \"bridge.call\", \"params\": {\"method\": \"Note.setLyrics\", \"args\": [\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"]}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":6,\"error\":{\"code\":-32602,\"message\":\"params.args must contain bounded strings without NUL, finite numbers, booleans or live handle objects\"}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T06:18:07.251039+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 7, \"method\": \"bridge.call\", \"params\": {\"method\": \"Note.setPitch\", \"args\": [60oops]}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"invalid JSON\"}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T06:18:07.262336+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 8, \"method\": \"bridge.call\", \"params\": {\"method\": \"getProject\", \"args\": []}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":8,\"result\":{\"__handle__\":5,\"__type__\":\"Project\"}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T06:18:07.274241+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 9, \"method\": \"bridge.call\", \"params\": {\"method\": \"getNumTracks\", \"args\": [], \"handle\": 5}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":9,\"result\":1}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T06:18:07.276372+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 10, \"method\": \"bridge.call\", \"params\": {\"method\": \"getTrack\", \"args\": [1], \"handle\": 5}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":10,\"result\":{\"__handle__\":6,\"__type__\":\"Track\"}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T06:18:07.279216+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 11, \"method\": \"bridge.call\", \"params\": {\"method\": \"getNumGroups\", \"args\": [], \"handle\": 6}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":11,\"result\":1}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T06:18:07.281338+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 12, \"method\": \"bridge.call\", \"params\": {\"method\": \"getGroupReference\", \"args\": [1], \"handle\": 6}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":12,\"result\":{\"__handle__\":7,\"__type__\":\"NoteGroupReference\"}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T06:18:07.284423+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 13, \"method\": \"bridge.call\", \"params\": {\"method\": \"getTarget\", \"args\": [], \"handle\": 7}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":13,\"result\":{\"__handle__\":8,\"__type__\":\"NoteGroup\"}}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T06:18:07.286935+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 14, \"method\": \"bridge.call\", \"params\": {\"method\": \"getNumNotes\", \"args\": [], \"handle\": 8}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":14,\"result\":0}",
+      "failure": null
+    },
+    {
+      "utc": "2026-10-17T06:18:07.299563+00:00",
+      "request": "{\"jsonrpc\": \"2.0\", \"id\": 15, \"method\": \"bridge.call\", \"params\": {\"method\": \"isMain\", \"args\": [], \"handle\": 7}}",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":15,\"error\":{\"code\":-32603,\"message\":\"result encoding failed\"}}",
+      "failure": null
+    }
+  ],
+  "status": "failed",
+  "failure": "AssertionError({'jsonrpc': '2.0', 'id': 15, 'error': {'code': -32603, 'message': 'result encoding failed'}})",
+  "alive": true,
+  "exit_code": null
+}
