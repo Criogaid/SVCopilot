@@ -1,0 +1,36 @@
+# LIVE HOST BACKEND
+
+## OVERVIEW
+Owns build-specific host memory access and C++ calls inside Synthesizer V. This directory is the boundary allowed to contain reverse-engineered ABI facts; public headers and shared core remain host-independent.
+
+## WHERE TO LOOK
+| Task | Path | Notes |
+| --- | --- | --- |
+| Layout constants and pointer guards | `sv_layout.h` | VAs, byte offsets, access spans, tags and `VirtualQuery` guards |
+| Internal C/C++ contracts | `sv_internal.h` | Session globals, thunk-kind contract and cross-layer function declarations |
+| Model access | `sv_access.c` | Note/group/track navigation and field callbacks |
+| Host cores and sessions | `sv_cores.c` | Project/history, environment lifetime and note mutation pipeline |
+| Scoped transaction orchestration | `sv_scalar_setters.cpp` | Scalar, reference-offset, database and acoustic writes |
+| Native thunk boundary | `sv_thunk.c` | Host argument representation, wrapper construction and string ownership |
+| Invocation catalogue | `sv_thunk_tables.c`, `sv_thunk_tables.h` | Generated method-closure tables, arities and return classes |
+| Public SDK orchestration | `sv_live.c` | Validation, non-model APIs and database descriptor access |
+| Wire entry points | `bridge.c`, `sv_rpc_legacy.c` | Bridge handles and remaining legacy/diagnostic RPCs |
+
+## LAYOUT OWNERSHIP
+- Put handwritten runtime VAs, object offsets, vtable slots and host allocation sizes in `sv_layout.h`, grouped by owning object with field type, units and evidence. Reuse an existing definition instead of adding a local alias.
+- Audit decimal offsets, byte-pointer arithmetic, virtual slots, address ranges and adapter diagnostics, not just `0x...` expressions. Use `sizeof`/`offsetof` for defined ABI structs; Win32 layouts belong to SDK types, not copied host constants.
+- Preserve distinct meanings: allocation size is not a minimum readable span; an imported function-pointer slot is not a direct function VA; method-closure table addresses are not thunk entry addresses.
+- `sv_thunk_tables.c` is generated from `../../../captures/thunk-tables.json`, `../../../captures/thunk-arities.json` and `../../../captures/thunk-returns.json`. Do not hand-edit it: regenerate and verify catalogue coverage when changing its representation; do not maintain a parallel handwritten map.
+- Diagnostic JSON keys and evidence comments retain their historical numeric snapshots. Moving a value into a named constant does not validate the ABI. Label inherited guesses and diagnostic-only fields, and consult `../../../docs/ARTIFACT_VERIFICATION.md` before changing values.
+- `sv_memory_readable` is a point-in-time protection check, not lifetime, type or thread-safety proof. A readable pointer is not authority to call an unverified ABI.
+
+## HOST SEMANTICS
+- Main reference index zero is embedded in the track; extra references use the separate array. The mixer is also embedded. Follow `sv_track_get_group_ref` and `sv_track_get_mixer`, not guessed pointer chains.
+- Note numeric writes use `host_note_mutate_in_group`; the note's index-provider pointer is not the owning group. Reference-offset setters use their official thunks, not the note bracket.
+- Keep native strings owned across a host call. `sv_thunk_invoke` copies borrowed UTF-8 into host Strings and releases its references; database binding transfers the descriptor Strings to the host setter.
+- Finish only an implicitly owned session; an explicit caller session stays open. Do not call the environment's source-execution slot as a session-begin operation.
+- `sv_*_set_voice_fields` must preserve unmasked fields, including NaN host defaults. Database identity changes go through `sv_*_set_database` / RPC `sv_bind_singer`, not acoustic setters.
+- The installed-singer scan in `sv_live.c` contains static descriptors and the count accessor has a fallback. Neither establishes a verified general installed-voice enumeration ABI.
+
+## VERIFICATION
+Use `../../tests/run_native_regressions.py` through the repository-root command in `../../AGENTS.md`, then rebuild/deploy before relevant live checks. Offline host-call stubs validate boundary behavior, not real-host ABI. For a layout-only refactor, preserve values, public contracts and diagnostic keys, and check all consumers plus generated tables.
