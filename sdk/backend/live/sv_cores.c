@@ -79,14 +79,11 @@ sv_editor_t* sv_get_main_editor(void) {
 /* ============================================================================
  * Project & History Implementation
  * ============================================================================ */
-#define SV_PROJ_FIELD_TRACK_ARRAY 0xC0
-#define SV_PROJ_FIELD_TRACK_COUNT 0xCC
-#define SV_PROJ_FIELD_FILE_NAME   0x178
-#define SV_VA_EMPTY_STRING_SINGLETON 0x1418ad780ULL
+/* SV_PROJECT_FIELD_* and SV_VA_EMPTY_STRING_SINGLETON come from sv_layout.h */
 
 const char* sv_project_get_file_name(sv_project_t* project) {
     if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return "";
-    uintptr_t s = *(uintptr_t*)((uintptr_t)project + SV_PROJ_FIELD_FILE_NAME);
+    uintptr_t s = *(uintptr_t*)((uintptr_t)project + SV_PROJECT_FIELD_FILE_NAME);
     if (!s || s == SV_VA_EMPTY_STRING_SINGLETON || !is_valid_ptr((void*)s)) return "";
     /* juce-style string: chars either inline at the object or behind a heap ptr */
     const char* direct = (const char*)s;
@@ -101,7 +98,7 @@ const char* sv_project_get_file_name(sv_project_t* project) {
 
 int64_t sv_project_get_duration(sv_project_t* project) {
     if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return 0;
-    return *(int64_t*)((uintptr_t)project + 0x40);
+    return *(int64_t*)((uintptr_t)project + SV_PROJECT_FIELD_DURATION);
 }
 
 /* Verified live (fresh host, getNumTracks C entry 0x140ba0f10):
@@ -110,7 +107,7 @@ int64_t sv_project_get_duration(sv_project_t* project) {
 
 int sv_project_get_track_count(sv_project_t* project) {
     if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return 0;
-    int n = *(int*)((uintptr_t)project + SV_PROJ_FIELD_TRACK_COUNT);
+    int n = *(int*)((uintptr_t)project + SV_PROJECT_FIELD_TRACK_COUNT);
     if (n < 0 || n > 4096) return 0;
     return n;
 }
@@ -118,7 +115,7 @@ int sv_project_get_track_count(sv_project_t* project) {
 sv_track_t* sv_project_get_track(sv_project_t* project, int track_index) {
     if (!project || track_index < 0 || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return NULL;
     if (track_index >= sv_project_get_track_count(project)) return NULL;
-    uintptr_t arr = *(uintptr_t*)((uintptr_t)project + SV_PROJ_FIELD_TRACK_ARRAY);
+    uintptr_t arr = *(uintptr_t*)((uintptr_t)project + SV_PROJECT_FIELD_TRACK_ARRAY);
     if (!is_valid_ptr((void*)arr)) return NULL;
     sv_track_t* t = ((sv_track_t**)arr)[track_index];
     return (t && is_valid_ptr(t)) ? t : NULL;
@@ -147,9 +144,9 @@ bool  g_sessionActive = false;
 sv_error_t sv_project_new_undo_record(sv_project_t* project) {
     if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     void** vtable = *(void***)project;
-    if (vtable && is_valid_ptr(vtable) && vtable[8] && is_valid_ptr(vtable[8])) {
+    if (vtable && is_valid_ptr(vtable) && vtable[SV_PROJECT_SLOT_NEW_UNDO_RECORD] && is_valid_ptr(vtable[SV_PROJECT_SLOT_NEW_UNDO_RECORD])) {
         typedef void (*fn_newUndoRecord_t)(void* pThis);
-        ((fn_newUndoRecord_t)vtable[8])(project);
+        ((fn_newUndoRecord_t)vtable[SV_PROJECT_SLOT_NEW_UNDO_RECORD])(project);
         /* Native commit point: every undo-record bracket counts as one commit.
          * (The old Lua-env session.finish route crashes the host -- poisoned path.) */
         g_sessionCommitCount++;
@@ -182,10 +179,7 @@ bool sv_project_redo(sv_project_t* project) { return undo_manager_step(project, 
  *   off = sub_140C11F40(track, &ngr, 0, undoable=1); newIndex = refCount + off
  * ==========================================================================*/
 
-#define SV_VA_HOST_OPERATOR_NEW   0x1409e5710ULL  /* host operator new(size) */
-#define SV_VA_NGR_CTOR          0x140C11930ULL   /* NGR::NGR(this, NoteGroup* target, int 0) */
-#define SV_VA_TRACK_ADD_REF     0x140C11F40ULL   /* (track, &ngr, pos, undoable) -> index offset */
-#define SV_NGR_SIZE             0x218
+/* SV_VA_HOST_OPERATOR_NEW / SV_VA_NGR_CTOR / SV_VA_TRACK_ADD_REF / SV_NGR_SIZE: sv_layout.h */
 
 int sv_track_add_main_group_ref(sv_track_t* track) {
     if (!track || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return -1;
@@ -220,22 +214,8 @@ sv_error_t sv_track_set_voice_fields(sv_track_t* track, const sv_voice_info_t* i
     return sv_group_ref_set_voice_fields(r0, in_voice, mask);
 }
 
-/* ============================================================================
- * Script Session Model (host script lifecycle parity, engine-free)
- *
- * The host runs every Lua script inside a transient IScriptEnvironment object
- * (ctor 0x140b85860, vtable 0x1415974a0, size 0xB8). The ctor registers the
- * full script API surface and builds the scripting context at env+0x80.
- * vtable slot 9 begins a session (clears the dirty flag at env+0x90 and drains
- * pending script events); slot 15 commits it (sets the dirty flag and invokes
- * observer->vt[1](observer, env) at env+0x78, which is what repaints the UI
- * when a script calls SV:finish()). We drive the same slots directly.
- * ============================================================================ */
-#define SV_VA_LUA_ENV_CTOR        0x140b85860ULL
-#define SV_LUA_ENV_SIZE           0xB8
-/* env vtable slot 9 (+0x48) is runScriptSource(env, &sourcePtr) for the Lua engine
- * (compiles and executes a chunk via 0x140e2ad60), NOT a session begin; never call it. */
-#define SV_ENV_SLOT_FINISH        15    /* +0x78: commit (dirty=1 + observer notify) */
+/* Script session ABI lives in sv_layout.h. The source-execution slot is not
+ * a session-begin method; session.eval remains disabled at the RPC boundary. */
 
 typedef void* (*sv_host_new_fn)(size_t size);
 typedef void  (*sv_env_vt_fn)(void* env);
@@ -251,8 +231,8 @@ static void sv_observer_on_finish(void* self, void* env) {
     (void)self; (void)env;
     g_sessionCommitCount++;
 }
-static void* s_svObserverVtable[2] = { (void*)sv_observer_release, (void*)sv_observer_on_finish };
-static struct { void* vt[2]; } s_svObserver = { { (void*)s_svObserverVtable, NULL } };
+static void* s_svObserverVtable[SV_OBSERVER_VTABLE_SLOTS] = { (void*)sv_observer_release, (void*)sv_observer_on_finish };
+static struct { void* vt[SV_OBSERVER_STORAGE_WORDS]; } s_svObserver = { { (void*)s_svObserverVtable, NULL } };
 
 bool sv_session_is_active(void) { return g_sessionActive; }
 int  sv_session_commit_count(void) { return g_sessionCommitCount; }
@@ -260,14 +240,12 @@ int  sv_session_commit_count(void) { return g_sessionCommitCount; }
 void* sv_session_env(void) { return g_sessionEnv; }
 
 /* Verified live: the document slot tree exists from host startup.
- * chain: hdr = [0x14191CB80]; node = [hdr+8]; doc = [node+0x28]. */
-#define SV_VA_DOC_TREE_ROOT       0x14191CB80ULL
-#define SV_DOC_NODE_VALUE_OFF      0x28
+ * chain: hdr = [0x14191CB80]; node = [hdr+8]; doc = [node+0x28] (sv_layout.h). */
 
 static void* sv_resolve_document_from_tree(void) {
     uintptr_t hdr = *(uintptr_t*)SV_VA_DOC_TREE_ROOT;
     if (!hdr || !is_valid_ptr((void*)hdr)) return NULL;
-    uintptr_t node = *(uintptr_t*)(hdr + 8);
+    uintptr_t node = *(uintptr_t*)(hdr + SV_DOC_TREE_FIELD_NODE);
     if (!node || !is_valid_ptr((void*)node)) return NULL;
     uintptr_t doc = *(uintptr_t*)(node + SV_DOC_NODE_VALUE_OFF);
     return (doc && is_valid_ptr((void*)doc)) ? (void*)doc : NULL;
@@ -300,10 +278,10 @@ sv_error_t sv_session_begin(void) {
         if (!env || !is_valid_ptr(env)) return SV_ERR_INTERNAL;
         sv_env_vt_fn fnCtor = (sv_env_vt_fn)SV_VA_LUA_ENV_CTOR;
         fnCtor(env);
-        if (*(uintptr_t*)env != 0x1415974a0ULL) {   /* Lua env vtable signature check */
+        if (*(uintptr_t*)env != SV_VA_LUA_ENV_VTABLE) {   /* Lua env vtable signature check */
             return SV_ERR_INTERNAL;
         }
-        *(void**)((uintptr_t)env + 0x78) = &s_svObserver;   /* install commit observer */
+        *(void**)((uintptr_t)env + SV_ENV_FIELD_OBSERVER) = &s_svObserver;   /* install commit observer */
         g_sessionEnv = env;
     }
     g_sessionActive = true;
@@ -323,7 +301,7 @@ sv_error_t sv_session_end(void) {
     sv_error_t err = g_sessionActive ? sv_session_finish() : SV_OK;
     if (g_sessionEnv) {
         void** vt = *(void***)g_sessionEnv;
-        ((void (*)(void*, int))vt[0])(g_sessionEnv, 1);   /* host release (dtor slot) */
+        ((void (*)(void*, int))vt[SV_ENV_SLOT_RELEASE])(g_sessionEnv, 1);   /* host release (dtor slot) */
         g_sessionEnv = NULL;
     }
     g_sessionActive = false;
@@ -339,7 +317,7 @@ sv_error_t sv_session_end(void) {
  * surface and the engine's own validation. Scripts write results to
  * %LOCALAPPDATA%\SVCopilot\runtime\eval-out.json by convention.
  * ============================================================================ */
-#define SV_ENV_SLOT_RUN_SOURCE  9      /* +0x48: runScriptSource(env, char** src, int* out) */
+/* SV_ENV_SLOT_RUN_SOURCE: sv_layout.h (+0x48 runScriptSource) */
 
 sv_error_t sv_session_eval(const char* source) {
     if (!source || !source[0]) return SV_ERR_INVALID_ARG;
@@ -363,7 +341,7 @@ sv_error_t sv_session_eval(const char* source) {
 sv_error_t host_note_mutate_in_group(sv_note_t* note, sv_note_group_t* grp,
                                             void (*mutate_fn)(sv_note_t*, void*), void* arg) {
     if (!note || !is_valid_ptr(note) || !grp || !is_valid_ptr(grp)) return SV_ERR_NULL_PTR;
-    if (*(int32_t*)((uintptr_t)grp + 704) != 0) return SV_ERR_NOT_READY;  /* unfinished edits (group+0x2C0) */
+    if (*(int32_t*)((uintptr_t)grp + SV_GROUP_FIELD_UNFINISHED_EDITS) != 0) return SV_ERR_NOT_READY;  /* unfinished edits (group+0x2C0) */
 
     /* Index source: linear search of the group's note array (group+0x88).
      * The provider object at note+0x28 (vt[4](provider,note), the host's own
@@ -372,8 +350,8 @@ sv_error_t host_note_mutate_in_group(sv_note_t* note, sv_note_group_t* grp,
      * buffers (B-layer regression). Array search is authoritative. */
     int idx = -1;
     {
-        uintptr_t* arr = *(uintptr_t**)((uintptr_t)grp + 0x88);
-        int cnt = *(int32_t*)((uintptr_t)grp + 0x94);
+        uintptr_t* arr = *(uintptr_t**)((uintptr_t)grp + SV_GROUP_FIELD_NOTE_ARRAY);
+        int cnt = *(int32_t*)((uintptr_t)grp + SV_GROUP_FIELD_NOTE_COUNT);
         if (arr && is_valid_ptr((void*)arr) && cnt > 0 && cnt < 100000) {
             for (int i = 0; i < cnt; i++) {
                 if (arr[i] == (uintptr_t)note) { idx = i; break; }

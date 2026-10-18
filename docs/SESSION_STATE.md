@@ -1,16 +1,79 @@
-# Session state — C++20 scalar transactions and pointer boundaries
+# Session state — host layout consolidation
 
 ## Objective and constraints
 
-Complete Tasks25–32 without pausing at milestone commits. Preserve the public C ABI,
-RPC contracts and MinGW toolchain. Private touched host modules use C++20; existing
-C modules remain C. No Frida, debugger attach, recovery-file edits or blind baseline
-replays. Do not report unexecuted checks or success-only voice tests as parity.
+Complete layout-consolidation Tasks8–10 as a behavior-preserving refactor. Keep
+handwritten live SDK/adapter host VAs, offsets, ABI sizes and slots in
+`sdk/backend/live/sv_layout.h`; retain the generated thunk catalogue exception.
+Preserve the public C ABI, RPC/diagnostic contracts and MinGW C/C++20 split.
+No automatic commits. No Frida, debugger attach, recovery-file edits or blind
+baseline replays. Do not report unexecuted checks as passed.
 The user explicitly prohibits mouse/keyboard takeover: no SendInput, simulated
 clicks/keystrokes, foreground-window manipulation or UI automation fallback.
 Project loading must use a verified native method on the GUI thread.
 
-## Verified checkpoint
+## Layout consolidation checkpoint — 2026-10-18
+
+Tasks8–10 completed in the working tree; no commit was created. Earlier AGENTS.md
+hierarchy edits are preserved. Build applicability remains Studio 2 Pro 2.2.1,
+build 131585, fixed image base.
+
+- `sv_layout.h` now owns handwritten host addresses, fields, vtable slots,
+  allocation/readability sizes, synthetic thunk layouts, IAT slots and diagnostic
+  address windows. Wrapper offsets/strides derive from `offsetof`/`sizeof`.
+  Existing handwritten consumers, including adapter VEH/readiness checks, use
+  it. Win32 DROPFILES uses the platform type instead of copied numeric offsets.
+- Diagnostic JSON keys and evidence comments remain snapshots. Generated
+  `sv_thunk_tables.c` and its three capture inputs are unchanged. Public/core
+  interfaces and export definitions are unchanged. Legacy field interpretations,
+  heuristic ranges, singer-count fallback and unsupported behavior were not
+  fixed or newly validated by naming their constants.
+- Behavior-preservation check: all nine live/adapter translation units produce
+  byte-identical optimized assembly against `f16bedf774fb736ca0fae140d8d52509b8f8de0e`.
+  Evidence: `captures/layout-final-equivalence/result.json` and paired `.s` files.
+  Reproducer: `.agent-tools/compare_layout_assembly.py --baseline <commit> --out
+  <new-directory>` with `python -X utf8`. This is not a claim that PE file hashes
+  remain stable across builds.
+- SDK build, adapter build, final native regressions and public/core RE-free gate
+  (including its two self-tests) passed. Added static assertions pin host struct
+  sizes/offsets and the SDK automation-point stride; C11/C++20 header checks and
+  extracted VEH compilation include the central layout header. Logs:
+  `captures/layout-sdk-build.log`, `layout-adapter-build.log`, `layout-native-final.log`.
+- Fresh deployed test host PID82632 used local/installed DLL SHA256
+  `7c712bac31cd863ab7769f9eaa9a31ee2d5f610bd5b87e2dd7a2f588eab504b8`.
+  Scalar 98 and bridge 36 requests passed on the empty single-track fixture;
+  conformance 340, voices 53, names 39 and offsets 61 passed on the byte-exact
+  sample copy loaded through `ui.open_project`. Each dedicated runner observed
+  ten-second survival; all seven recorded VEH deltas (including the rejected
+  sample-bridge attempt below) are empty. Reports: `captures/*live-82632-*.json`.
+  Names/offsets assert restoration but do not set the report's cleanup boolean.
+- Expected legacy failure: `verify_parity.py` gates 1–5 and 7 passed (88 required
+  exports, 147 total); gate 6 failed. Its singer-URI `sv_set_voice` request returned
+  `-32602`, `Invalid voice parameters or unknown singer`. HEAD already explicitly
+  rejects identity changes in `sv_group_ref_set_voice_fields`; the aggregate and
+  rejection path are unchanged. See `captures/layout-parity.log` and
+  `captures/layout-parity-rejection.json`. Do not change production semantics to
+  satisfy this obsolete caller; the dedicated bind/voice suite passed.
+- Additional fixture mismatch, not a runtime regression: running the standalone
+  bridge suite on the sample stopped before creation/mutation after 14 requests:
+  `An empty fixture can only be added to the single main group`. The inventory
+  shows track 0 refs `[0, 23, 23, 7]`; this suite always chooses the first main
+  group. Its empty-fixture run above passed. Record the prerequisite in SDK
+  guidance rather than patching the sample or broadening this refactor.
+- The aggregate's note edits were discarded by reloading the unchanged test
+  copy. Before/restored note responses compare byte-for-byte (`layout-notes-*.json`).
+  Original sample SHA256 stayed
+  `577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`;
+  source/copy equality and local/deployed hashes passed again after teardown.
+  `captures/layout-deployed-sha256.txt` records the hashes. Finished the remaining
+  session, stopped only the disposable PID82632 and removed the test copy, DLL
+  rename backup and intermediate comparison files. The tested DLL remains deployed.
+- Not run: Frida/raw-bit NaN probe, debugger attachment, destructive fault injection
+  or mouse/keyboard automation. No formatter is configured. Unknown voicebank
+  enumeration ABI, vocalModeParams modeling and external fatal-unwind closure
+  remain outside this layout-only task.
+
+## Earlier scalar transaction checkpoint
 
 - Previous milestones: string ownership `e06d34e`, validated non-attach startup
   VEH stack capture `1324108`, native UTF-8 name transactions `f97ba94`, reference

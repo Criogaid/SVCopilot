@@ -1,8 +1,11 @@
 #ifndef SV_LAYOUT_H
 #define SV_LAYOUT_H
 /* ============================================================================
- * Layer 0 - Verified memory layout truth (single source of offsets/VAs).
- * Base 0x140000000, non-ASLR. Evidence: docs/ARTIFACT_VERIFICATION.md
+ * Layer 0 - Host ABI definitions for Studio 2 Pro 2.2.1, build 131585.
+ * Fixed base 0x140000000 (no ASLR). Evidence: docs/ARTIFACT_VERIFICATION.md.
+ * Consolidation preserves existing values; it does not newly verify legacy
+ * fields or diagnostic heuristics. Generated method catalogues remain in
+ * sv_thunk_tables.c, sourced from captures/thunk-{tables,arities,returns}.json.
  * ============================================================================ */
 #include <stdint.h>
 #include <stdbool.h>
@@ -12,6 +15,19 @@
  * Virtual Address Constants (Fixed Base 0x140000000, Non-ASLR)
  * ============================================================================ */
 #define SV_HOST_IMAGE_BASE              0x140000000ULL /* fixed, non-ASLR (moved from sv_sdk.h: RE constant) */
+/* Legacy thunk validation windows, half-open; not PE section boundaries. */
+#define SV_HOST_CODE_BEGIN             0x140001000ULL
+#define SV_HOST_CODE_LIMIT             0x141F00000ULL
+#define SV_HOST_TABLE_BEGIN            0x141400000ULL
+#define SV_HOST_TABLE_LIMIT            0x141920000ULL
+/* VEH candidate filters, not validated return addresses or unwind ranges. */
+#define SV_HOST_STACK_LOW_BEGIN        SV_HOST_IMAGE_BASE
+#define SV_HOST_STACK_LOW_LIMIT        0x140100000ULL
+#define SV_HOST_STACK_HIGH_BEGIN       0x140700000ULL
+#define SV_HOST_STACK_HIGH_LIMIT       0x141000000ULL
+/* Historical diagnostic plausibility bounds; never substitute for VirtualQuery. */
+#define SV_DIAG_PTR_FLOOR              0x10000
+#define SV_DIAG_PTR_CEILING            0x7FFFFFFFFFFF
 #define SV_VA_NOTE_GET_PITCH            0x140bbee50ULL
 #define SV_VA_NOTE_SET_PITCH            0x140bbc310ULL
 #define SV_VA_NOTE_GET_ONSET            0x140bbe9f0ULL
@@ -122,6 +138,10 @@
 #define SV_TD_NOTE                      0x1418B0878ULL
 #define SV_TD_NOTE_GROUP                0x1418AFDF0ULL
 #define SV_TD_MIXER                     0x1418B6660ULL
+/* Host allocation sizes are independent of minimum readable spans. */
+#define SV_NOTE_SIZE                    0x138
+#define SV_PROJECT_SLOT_NEW_UNDO_RECORD 8
+#define SV_NESTED_SLOT_GET_PARENT       3
 /* Minimum readable spans used by the SDK; not allocation-size assertions. */
 #define SV_NOTE_ACCESS_BYTES            0x138
 #define SV_REF_ACCESS_BYTES             0x218
@@ -199,8 +219,8 @@ static inline bool sv_is_host_object(const void* ptr, size_t bytes) {
 
 /* ---- Generic thunk invoker (ledger SS18): host method-closure ABI ----
  * invoke = methodTable[2](&closure, &result, &ctx); both thunk forms (direct
- * or trampoline) read env from closure+8. ctx = { var* slots[1+argc]; int32
- * argc } (argc trails the slots); var/result = { typeTag, 8-byte value }. */
+ * or trampoline) read env from closure+8. SvThunkContext below defines the
+ * separate self/argument-array pointers; var/result = { typeTag, 8-byte value }. */
 #define SV_THUNK_TBL_SV_GET_PROJECT            0x141599D78ULL
 #define SV_THUNK_TBL_PROJECT_GET_TRACK         0x141598CC8ULL
 #define SV_THUNK_TBL_TRACK_GET_GROUP_REFERENCE 0x14159B7E0ULL
@@ -215,5 +235,145 @@ static inline bool sv_is_host_object(const void* ptr, size_t bytes) {
 #define SV_THUNK_TAG_ARRAY    0x1415C0E50ULL
 #define SV_ENV_FIELD_DOCUMENT   0x08           /* document ptr in IScriptEnvironment (wired by 0x140bd0cd0) */
 #define SV_ENV_FIELD_SV_WRAPPER 0x88           /* SV global wrapper (Register_SV_namespace) */
+
+/* ------------------------------------------------------------------------
+ * Consolidated host field offsets & helper VAs (single source: moved here
+ * from sv_cores.c / sv_thunk.c / sv_access.c / sv_live.c / sv_rpc_legacy.c
+ * local defines and raw literals). Evidence per section in the original
+ * consumer files and docs/ARTIFACT_VERIFICATION.md.
+ * ------------------------------------------------------------------------ */
+
+/* Note fields inherited from sv_access.c; per-field evidence: ledger SS12/WORKLOG.
+ * Detached/pitch-mode fields retain legacy interpretation, not new parity evidence. */
+#define SV_NOTE_FIELD_PITCH           0x64   /* int32 MIDI key */
+#define SV_NOTE_FIELD_ONSET           0x70   /* int64 blick */
+#define SV_NOTE_FIELD_DURATION        0x78   /* int64 blick */
+#define SV_NOTE_FIELD_DETUNE          0x68   /* int32 cents */
+#define SV_NOTE_FIELD_DETACHED        0x38   /* bool */
+#define SV_NOTE_FIELD_PITCH_MODE      0x3C   /* int sv_pitch_mode_t */
+#define SV_NOTE_FIELD_LANGUAGE        0xB8   /* juce::String* language override */
+#define SV_NOTE_FIELD_UNDO_STATE      0x130  /* undo snapshot note* (diag.chain) */
+#define SV_VA_NOTE_CTOR               0x140beacd0ULL /* Note::Note(this) */
+#define SV_VA_NG_ADD_NOTE_NATIVE      0x140c12840ULL /* (group, &note, idx, undoable) */
+
+/* NoteGroup / Track name-bearing fields (juce::String* slots) */
+#define SV_GROUP_FIELD_NAME           0x38
+#define SV_GROUP_FIELD_UUID           0x40
+#define SV_TRACK_FIELD_NAME           0x38
+#define SV_TRACK_FIELD_INDEX          0x10   /* int32 index in project */
+
+/* Project object fields */
+#define SV_PROJECT_FIELD_TIMEAXIS     0x10   /* TimeAxis* */
+#define SV_PROJECT_FIELD_DURATION     0x40   /* int64 blick */
+#define SV_PROJECT_FIELD_TRACK_ARRAY  0xC0   /* trackPtrs[] (absorbs SV_PROJ_FIELD_*) */
+#define SV_PROJECT_FIELD_TRACK_COUNT  0xCC   /* int32 */
+#define SV_PROJECT_FIELD_FILE_NAME    0x178  /* juce::String* (may be empty singleton) */
+#define SV_VA_EMPTY_STRING_SINGLETON  0x1418ad780ULL /* shared empty juce::String */
+
+/* Application singleton & installed voicebank count */
+#define SV_VA_APPLICATION             0x14191CD28ULL /* global Application* */
+#define SV_APP_FIELD_NUM_USED_VOICES  0xb4   /* legacy int32 count read; fallback/static inventory is not ABI proof */
+
+/* Automation curve fields (point = {int64 blick; double value} = 16 B) */
+#define SV_AUTO_FIELD_TYPE_NAME       0x10   /* char* type name */
+#define SV_AUTO_FIELD_POINTS_BEGIN    0x18   /* point vector begin */
+#define SV_AUTO_FIELD_POINTS_END      0x20   /* point vector end; inherited vector interpretation, not newly verified */
+#define SV_AUTO_POINT_BYTES            16   /* inherited {int64 blick, double value} stride */
+
+/* TimeAxis fields */
+#define SV_TA_FIELD_TEMPO_COUNT       0x18   /* int32 */
+#define SV_TA_FIELD_METER_COUNT       0x20   /* int32 */
+
+/* MainEditorView fields */
+#define SV_EDITOR_FIELD_CURRENT_TRACK 0x260  /* Track* */
+#define SV_EDITOR_FIELD_CURRENT_GROUP 0x268  /* NoteGroupReference* */
+
+/* Playback transport field */
+#define SV_PLAYBACK_FIELD_STATUS      0x90   /* int: 1 play / 2 pause / 3 loop / else stop */
+
+/* Document tree (stable from host startup): hdr = [root]; doc = [[hdr+8]+0x28] */
+#define SV_VA_DOC_TREE_ROOT           0x14191CB80ULL
+#define SV_DOC_NODE_VALUE_OFF         0x28
+#define SV_DOC_TREE_FIELD_NODE         8    /* root header -> node pointer */
+
+/* Transient Lua IScriptEnvironment (host script lifecycle parity) */
+#define SV_VA_LUA_ENV_CTOR            0x140b85860ULL /* IScriptEnvironment ctor */
+#define SV_VA_LUA_ENV_VTABLE          0x1415974a0ULL /* env vtable signature check */
+#define SV_LUA_ENV_SIZE               0xB8
+#define SV_ENV_FIELD_OBSERVER         0x78   /* commit observer object */
+#define SV_ENV_SLOT_RUN_SOURCE        9      /* +0x48: runScriptSource(env, char** src, int* out) */
+#define SV_ENV_SLOT_FINISH            15     /* +0x78: commit (dirty=1 + observer notify) */
+#define SV_ENV_SLOT_RELEASE           0      /* scalar deleting destructor */
+#define SV_OBSERVER_VTABLE_SLOTS      2      /* release, then finish callback */
+#define SV_OBSERVER_STORAGE_WORDS     2      /* vtable pointer, then reserved word */
+
+/* Host heap & NoteGroupReference construction (track ref append core) */
+#define SV_VA_HOST_OPERATOR_NEW       0x1409e5710ULL /* host operator new(size) */
+#define SV_VA_NGR_CTOR                0x140C11930ULL /* NGR::NGR(this, NoteGroup* target, int 0) */
+#define SV_VA_TRACK_ADD_REF           0x140C11F40ULL /* (track, &ngr, pos, undoable) -> index offset */
+#define SV_NGR_SIZE                   0x218  /* operator-new size for one NGR */
+
+/* Thunk wrapper identity & binding pool (sv_thunk.c) */
+#define SV_VA_WRAPPER_VT              0x1415C55F0ULL /* wrapper vtable (class mIDUYs3s) */
+#define SV_TD_JEFUHNTJ                0x1418C5708ULL /* binding root base (cast1 target) */
+#define SV_TD_MIDUYS                  0x1418B4B80ULL /* wrapper class (cast1 source) */
+#define SV_VA_BINDING_UNWRAP          0x140BC2FA0ULL /* sub_140BC2FA0 unwrap: never raises */
+#define SV_VA_POOL_GET                0x140F08AF0ULL
+#define SV_VA_POOL_ENTER              0x140F08C80ULL
+#define SV_VA_POOL_INTERN             0x140EEE270ULL
+#define SV_IAT_POOL_LOCK              0x1411FB4B0ULL /* imported function-pointer slot, not code */
+#define SV_IAT_POOL_UNLOCK            0x1411FB4F8ULL /* imported function-pointer slot, not code */
+#define SV_POOL_FIELD_LOCK            0x10
+#define SV_VA_HANDLE_VTABLE           0x141597128ULL /* HUILVr5W handle */
+#define SV_THUNK_TABLE_BYTES          24
+#define SV_THUNK_METHOD_INVOKE_OFFSET 16     /* method table slot 2 */
+
+/* Thunk result ARRAY object: {vt, refcnt, +0x10 varArrPtr, +0x18 cap, +0x1C cnt};
+ * each element is a 16B SvThunkVar {tag, value} */
+#define SV_ARRAY_FIELD_ELEMENTS       0x10
+#define SV_ARRAY_FIELD_COUNT          0x1C
+/* Wrapper (mIDUYs3s) embedded BindingVector: +0x10 entry array, +0x18 cap, +0x1C count */
+#define SV_WRAPPER_FIELD_ENTRIES      offsetof(SvThunkRawWrapper, entries)
+#define SV_WRAPPER_FIELD_COUNT        offsetof(SvThunkRawWrapper, count)
+/* Wrapper-entry var handle object internals (diag walk only) */
+#define SV_THUNK_HANDLE_FIELD_CELL    offsetof(SvThunkHandle, cell)
+#define SV_THUNK_HANDLE_FIELD_TOKEN   offsetof(SvThunkHandle, token)
+#define SV_THUNK_HANDLE_FIELD_WORD8   offsetof(SvThunkHandle, f8)     /* diagnostic reads a whole word, including pad */
+#define SV_THUNK_TOKEN_FIELD_ALIVE   8
+#define SV_THUNK_TOKEN_WORDS         2
+#define SV_THUNK_ENTRY_FIELD_TAG     offsetof(SvThunkEntry, tag)
+#define SV_THUNK_ENTRY_FIELD_VALUE   offsetof(SvThunkEntry, value)
+#define SV_THUNK_ENTRY_VALUE_INDEX   (SV_THUNK_ENTRY_FIELD_VALUE / sizeof(uintptr_t))     /* uintptr_t index; not a byte offset */
+#define SV_THUNK_VAR_FIELD_VALUE     offsetof(SvThunkVar, value)
+#define SV_THUNK_VAR_BYTES           sizeof(SvThunkVar)
+#define SV_ARRAY_ACCESS_BYTES        0x20
+#define SV_WRAPPER_ACCESS_BYTES      sizeof(SvThunkRawWrapper)
+
+/* Synthetic host layouts (ledger 18.6). Keep field widths/order unchanged. */
+typedef struct { uintptr_t tag; uintptr_t value; } SvThunkVar;
+typedef struct { uintptr_t id, tag, value; } SvThunkEntry;
+typedef struct {
+    uintptr_t vt;
+    uintptr_t f8;
+    uintptr_t entries;
+    int32_t capacity;
+    int32_t count;
+} SvThunkRawWrapper;
+typedef struct {
+    uintptr_t vt;
+    uint32_t f8; uint32_t pad8;
+    uintptr_t cell;
+    uintptr_t f24;
+    uintptr_t f32;
+    uintptr_t token;
+} SvThunkHandle;
+/* Actual invoker context: separate self/argument pointers, not a trailing-slot array. */
+typedef struct {
+    uintptr_t self_p;
+    uintptr_t args_p;
+    int32_t argc;
+    int32_t pad;
+} SvThunkContext;
+typedef struct { uintptr_t tbl; void* env; } SvThunkClosure;
 
 #endif /* SV_LAYOUT_H */

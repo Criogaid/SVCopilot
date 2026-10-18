@@ -1,0 +1,3 @@
+7c712bac31cd863ab7769f9eaa9a31ee2d5f610bd5b87e2dd7a2f588eab504b8 *adapter/dwmapi.dll
+7c712bac31cd863ab7769f9eaa9a31ee2d5f610bd5b87e2dd7a2f588eab504b8 *C:/Program Files/Synthesizer V Studio 2 Pro/dwmapi.dll
+577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098 *Synthesizer V Studio 2 Pro - Sample Project.svp

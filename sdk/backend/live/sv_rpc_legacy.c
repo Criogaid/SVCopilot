@@ -5,6 +5,7 @@
 
 #include "sv_rpc_dispatcher.h"
 #include "sv_sdk.h"
+#include "sv_layout.h"
 #include <stdio.h>
 #include <windows.h>
 #include <stdlib.h>
@@ -162,19 +163,19 @@ static void invoke_chain_main_cb(void* param) {
         if (strcmp(cursor, "probe") == 0) {
             uintptr_t w = (uintptr_t)prevWrapper;
             uintptr_t vt = *(uintptr_t*)w;
-            uintptr_t vec = *(uintptr_t*)(w + 16);          /* member-table vector begin */
+            uintptr_t vec = *(uintptr_t*)(w + SV_WRAPPER_FIELD_ENTRIES);          /* member-table vector begin */
             uintptr_t e0 = 0, e1 = 0, e2 = 0, h0 = 0, h8 = 0, h16 = 0, h40 = 0;
-            if (vec > 0x10000 && vec < 0x7FFFFFFFFFFF) {
-                e0 = *(uintptr_t*)vec; e1 = *(uintptr_t*)(vec + 8); e2 = *(uintptr_t*)(vec + 16);
-                if (e2 > 0x10000 && e2 < 0x7FFFFFFFFFFF) {   /* entry = {id, tag, value=handle} */
-                    h0 = *(uintptr_t*)e2; h8 = *(uintptr_t*)(e2 + 8);
-                    h16 = *(uintptr_t*)(e2 + 16); h40 = *(uintptr_t*)(e2 + 40);
+            if (vec > SV_DIAG_PTR_FLOOR && vec < SV_DIAG_PTR_CEILING) {
+                e0 = *(uintptr_t*)vec; e1 = *(uintptr_t*)(vec + SV_THUNK_ENTRY_FIELD_TAG); e2 = *(uintptr_t*)(vec + SV_THUNK_ENTRY_FIELD_VALUE);
+                if (e2 > SV_DIAG_PTR_FLOOR && e2 < SV_DIAG_PTR_CEILING) {   /* entry = {id, tag, value=handle} */
+                    h0 = *(uintptr_t*)e2; h8 = *(uintptr_t*)(e2 + SV_THUNK_HANDLE_FIELD_WORD8);
+                    h16 = *(uintptr_t*)(e2 + SV_THUNK_HANDLE_FIELD_CELL); h40 = *(uintptr_t*)(e2 + SV_THUNK_HANDLE_FIELD_TOKEN);
                 }
             }
             uintptr_t env2 = (uintptr_t)g_sessionEnv;
-            uintptr_t doc = *(uintptr_t*)(env2 + 8);
-            uintptr_t doc8 = (doc > 0x10000 && doc < 0x7FFFFFFFFFFF) ? *(uintptr_t*)doc : 0;
-            uintptr_t p2718 = (doc8 > 0x10000 && doc8 < 0x7FFFFFFFFFFF) ? *(uintptr_t*)(doc8 + 0x2718) : 0;
+            uintptr_t doc = *(uintptr_t*)(env2 + SV_ENV_FIELD_DOCUMENT);
+            uintptr_t doc8 = (doc > SV_DIAG_PTR_FLOOR && doc < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)doc : 0;
+            uintptr_t p2718 = (doc8 > SV_DIAG_PTR_FLOOR && doc8 < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)(doc8 + SV_DOC_FIELD_PROJECT) : 0;
             if (ic->len > 10) ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, ",");
             ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
                                         "{\"name\":\"probe\",\"w\":\"%llx\",\"vt\":\"%llx\",\"vec\":\"%llx\",\"e0\":\"%llx\",\"e1\":\"%llx\",\"e2\":\"%llx\",\"h0\":\"%llx\",\"h8\":\"%llx\",\"h16\":\"%llx\",\"h40\":\"%llx\",\"doc\":\"%llx\",\"p2718\":\"%llx\"}",
@@ -197,25 +198,25 @@ static void invoke_chain_main_cb(void* param) {
                 snprintf(msg, sizeof(msg), "wrap failed");
             } else {
                 stage = "cast";
-                void* base = ((void*(*)(void*,int,void*,void*,int))0x140A0B4F0ULL)(
-                                (void*)wv.value, 0, (void*)0x1418C5708ULL, (void*)0x1418B4B80ULL, 0);
+                void* base = ((void*(*)(void*,int,void*,void*,int))SV_VA_DYNAMIC_CAST)(
+                                (void*)wv.value, 0, (void*)SV_TD_JEFUHNTJ, (void*)SV_TD_MIDUYS, 0);
                 if (!base) {
                     snprintf(msg, sizeof(msg), "cast1 failed");
                 } else {
                     stage = "unwrap";
                     /* step-by-step internals: entry scan, entry var, handle, token, cell */
-                    uintptr_t* ent = *(uintptr_t**)((uintptr_t)base + 0x10);
-                    int cnt = *(int*)((uintptr_t)base + 0x1C);
+                    uintptr_t* ent = *(uintptr_t**)((uintptr_t)base + SV_WRAPPER_FIELD_ENTRIES);
+                    int cnt = *(int*)((uintptr_t)base + SV_WRAPPER_FIELD_COUNT);
                     uintptr_t ev0 = ent ? ent[0] : 0;   /* entry.id */
-                    uintptr_t ev2 = ent ? ent[2] : 0;   /* entry.value = &var */
-                    uintptr_t var_tag = (ev2 > 0x10000 && ev2 < 0x7FFFFFFFFFFF) ? *(uintptr_t*)ev2 : 0;
-                    uintptr_t handle_p = (ev2 > 0x10000 && ev2 < 0x7FFFFFFFFFFF) ? *(uintptr_t*)(ev2 + 8) : 0;
-                    uintptr_t hvt = (handle_p > 0x10000 && handle_p < 0x7FFFFFFFFFFF) ? *(uintptr_t*)handle_p : 0;
-                    uintptr_t htok = (handle_p > 0x10000 && handle_p < 0x7FFFFFFFFFFF) ? *(uintptr_t*)(handle_p + 0x28) : 0;
-                    uint32_t tok8 = (htok > 0x10000 && htok < 0x7FFFFFFFFFFF) ? *(uint32_t*)(htok + 8) : 0;
-                    uintptr_t hcell = (handle_p > 0x10000 && handle_p < 0x7FFFFFFFFFFF) ? *(uintptr_t*)(handle_p + 0x10) : 0;
-                    uintptr_t cellv = (hcell > 0x10000 && hcell < 0x7FFFFFFFFFFF) ? *(uintptr_t*)hcell : 0;
-                    void* got = ((void*(*)(void*,void*))0x140BC2FA0ULL)(base, NULL);
+                    uintptr_t ev2 = ent ? ent[SV_THUNK_ENTRY_VALUE_INDEX] : 0;   /* legacy diagnostic follows value as &var; interpretation intentionally unchanged */
+                    uintptr_t var_tag = (ev2 > SV_DIAG_PTR_FLOOR && ev2 < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)ev2 : 0;
+                    uintptr_t handle_p = (ev2 > SV_DIAG_PTR_FLOOR && ev2 < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)(ev2 + SV_THUNK_VAR_FIELD_VALUE) : 0;
+                    uintptr_t hvt = (handle_p > SV_DIAG_PTR_FLOOR && handle_p < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)handle_p : 0;
+                    uintptr_t htok = (handle_p > SV_DIAG_PTR_FLOOR && handle_p < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)(handle_p + SV_THUNK_HANDLE_FIELD_TOKEN) : 0;
+                    uint32_t tok8 = (htok > SV_DIAG_PTR_FLOOR && htok < SV_DIAG_PTR_CEILING) ? *(uint32_t*)(htok + SV_THUNK_TOKEN_FIELD_ALIVE) : 0;
+                    uintptr_t hcell = (handle_p > SV_DIAG_PTR_FLOOR && handle_p < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)(handle_p + SV_THUNK_HANDLE_FIELD_CELL) : 0;
+                    uintptr_t cellv = (hcell > SV_DIAG_PTR_FLOOR && hcell < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)hcell : 0;
+                    void* got = ((void*(*)(void*,void*))SV_VA_BINDING_UNWRAP)(base, NULL);
                     snprintf(msg, sizeof(msg), "%s->%llx base-wv=%lld cnt=%d id=%llx var.tag=%llx h=%llx cell=%llx",
                              stage, (unsigned long long)(uintptr_t)got,
                              (long long)((uintptr_t)base - wv.value), cnt,
@@ -328,18 +329,18 @@ static void invoke_chain_main_cb(void* param) {
              * each element is a 16B var {tag, value}; number tag = 0x1415C0F80 */
             uintptr_t arr = result.value;
             uintptr_t els = 0; int32_t cnt = 0;
-            if (arr > 0x10000 && arr < 0x7FFFFFFFFFFF) {
-                els = *(uintptr_t*)(arr + 0x10);
-                cnt = *(int32_t*)(arr + 0x1C);
+            if (arr > SV_DIAG_PTR_FLOOR && arr < SV_DIAG_PTR_CEILING) {
+                els = *(uintptr_t*)(arr + SV_ARRAY_FIELD_ELEMENTS);
+                cnt = *(int32_t*)(arr + SV_ARRAY_FIELD_COUNT);
                 if (cnt < 0 || cnt > 4096) cnt = 0;
-                if (!(els > 0x10000 && els < 0x7FFFFFFFFFFF)) { els = 0; cnt = 0; }
+                if (!(els > SV_DIAG_PTR_FLOOR && els < SV_DIAG_PTR_CEILING)) { els = 0; cnt = 0; }
             }
             ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
                                         "{\"name\":\"%s\",\"kind\":\"array\",\"count\":%d,\"values\":[",
                                         cursor, cnt);
             for (int i = 0; i < cnt && i < 64; i++) {
-                uintptr_t tag = *(uintptr_t*)(els + 16*i);
-                uintptr_t val = *(uintptr_t*)(els + 16*i + 8);
+                uintptr_t tag = *(uintptr_t*)(els + SV_THUNK_VAR_BYTES*i);
+                uintptr_t val = *(uintptr_t*)(els + SV_THUNK_VAR_BYTES*i + SV_THUNK_VAR_FIELD_VALUE);
                 if (i) ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, ",");
                 if (tag == SV_THUNK_TAG_NUMBER)
                     ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
@@ -362,7 +363,7 @@ static void invoke_chain_main_cb(void* param) {
             /* thunk stores the String's CharPointer directly (UTF-8 C string) */
             char sb[128]; size_t su = 0;
             const char* chars = (const char*)result.value;
-            if ((uintptr_t)chars > 0x10000 && (uintptr_t)chars < 0x7FFFFFFFFFFF) {
+            if ((uintptr_t)chars > SV_DIAG_PTR_FLOOR && (uintptr_t)chars < SV_DIAG_PTR_CEILING) {
                 for (int k = 0; chars[k] && su < sizeof(sb) - 8 && k < 100; k++)
                     sb[su++] = ((uint8_t)chars[k] >= 0x20) ? chars[k] : '?';   /* pass UTF-8 bytes through */
             }
@@ -947,32 +948,32 @@ untime\eval-out.json; we return that file. */
         sv_project_t* proj = sv_get_current_project();
         if (!proj) { snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"proj\":null}}", req_id); return 0; }
         sv_track_t* trk = sv_project_get_track(proj, 0);
-        unsigned long long rawCnt = trk ? *(unsigned int*)((char*)trk + 0x614) : 0;
-        unsigned long long arr = trk ? *(unsigned long long*)((char*)trk + 0x608) : 0;
+        unsigned long long rawCnt = trk ? *(unsigned int*)((char*)trk + SV_TRACK_FIELD_REF_COUNT) : 0;
+        unsigned long long arr = trk ? *(unsigned long long*)((char*)trk + SV_TRACK_FIELD_REF_ARRAY) : 0;
         unsigned long long r0 = (trk && arr) ? *(unsigned long long*)arr : 0;
-        unsigned long long tgt = r0 ? *(unsigned long long*)((char*)r0 + 0x200) : 0;
+        unsigned long long tgt = r0 ? *(unsigned long long*)((char*)r0 + SV_REF_FIELD_GROUP) : 0;
         /* note0 identity probe: main group, arr[0], raw pitch, undo-state chain */
         unsigned long long grpPtr = 0, arr0 = 0, p_raw = 0xdead, stPtr = 0, stPitch = 0xbeef;
         if (trk) {
             sv_note_group_t* g = sv_track_get_main_group(trk);
             if (g) {
                 grpPtr = (unsigned long long)(uintptr_t)g;
-                uintptr_t* arr = *(uintptr_t**)((uintptr_t)g + 0x88);
-                int cnt = *(int*)((uintptr_t)g + 0x94);
+                uintptr_t* arr = *(uintptr_t**)((uintptr_t)g + SV_GROUP_FIELD_NOTE_ARRAY);
+                int cnt = *(int*)((uintptr_t)g + SV_GROUP_FIELD_NOTE_COUNT);
                 if (arr && cnt > 0) {
                     uintptr_t n0 = arr[0];
                     arr0 = n0;
-                    p_raw = (unsigned long long)(unsigned int)*(int32_t*)((char*)n0 + 0x64);
-                    stPtr = *(unsigned long long*)((char*)n0 + 0x130);
-                    if (stPtr > 0x10000) stPitch = (unsigned long long)(unsigned int)*(int32_t*)((char*)stPtr + 0x64);
+                    p_raw = (unsigned long long)(unsigned int)*(int32_t*)((char*)n0 + SV_NOTE_FIELD_PITCH);
+                    stPtr = *(unsigned long long*)((char*)n0 + SV_NOTE_FIELD_UNDO_STATE);
+                    if (stPtr > SV_DIAG_PTR_FLOOR) stPitch = (unsigned long long)(unsigned int)*(int32_t*)((char*)stPtr + SV_NOTE_FIELD_PITCH);
                 }
             }
         }
-        unsigned long long inlineRef = trk ? (unsigned long long)(uintptr_t)((char*)trk + 0x3F0) : 0;
-        unsigned long long inlineVt = trk ? *(unsigned long long*)((char*)trk + 0x3F0) : 0;
-        unsigned long long inlineTgt = trk ? *(unsigned long long*)((char*)trk + 0x3F0 + 0x200) : 0;
+        unsigned long long inlineRef = trk ? (unsigned long long)(uintptr_t)((char*)trk + SV_TRACK_FIELD_MAIN_REF) : 0;
+        unsigned long long inlineVt = trk ? *(unsigned long long*)((char*)trk + SV_TRACK_FIELD_MAIN_REF) : 0;
+        unsigned long long inlineTgt = trk ? *(unsigned long long*)((char*)trk + SV_TRACK_FIELD_MAIN_REF + SV_REF_FIELD_GROUP) : 0;
         unsigned long long inlineNotes = 0;
-        if (inlineTgt > 0x10000) inlineNotes = *(unsigned int*)((char*)inlineTgt + 0x94);
+        if (inlineTgt > SV_DIAG_PTR_FLOOR) inlineNotes = *(unsigned int*)((char*)inlineTgt + SV_GROUP_FIELD_NOTE_COUNT);
         snprintf(buf, sizeof(buf),
                  "{\"proj\":\"%llx\",\"trk\":\"%llx\",\"rawCnt614\":%llu,\"arr608\":\"%llx\",\"ref0\":\"%llx\",\"tgt200\":\"%llx\",\"inlRef3F0\":\"%llx\",\"inlVt\":\"%llx\",\"inlTgt\":\"%llx\",\"inlNotes94\":%llu,\"grp\":\"%llx\",\"arr0\":\"%llx\",\"pitchRaw\":\"%llx\",\"undoState\":\"%llx\",\"stPitch\":\"%llx\"}",
                  (unsigned long long)(uintptr_t)proj, (unsigned long long)(uintptr_t)trk,

@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include "sv_layout.h"
 #include <stdio.h>
 #include <string.h>
 

@@ -10,9 +10,9 @@ ROOT = Path(__file__).resolve().parents[2]
 def main():
     for compiler, standard in (("gcc", "c11"), ("g++", "c++20")):
         subprocess.run([compiler, f"-std={standard}", "-Wall", "-Wextra", "-Werror",
-                        "-fsyntax-only", "-I", "sdk/include",
+                        "-fsyntax-only", "-I", "sdk/include", "-I", "sdk/backend/live",
                         "-x", "c++" if compiler == "g++" else "c", "-"],
-                       input='#include "sv_sdk.h"\n#include "sv_mock.h"\n#include "sv_rpc_dispatcher.h"\n',
+                       input='#include "sv_sdk.h"\n#include "sv_mock.h"\n#include "sv_rpc_dispatcher.h"\n#include "sv_layout.h"\n',
                        text=True, cwd=ROOT, check=True)
 
     with tempfile.TemporaryDirectory(prefix="sv2-regressions-") as directory:
@@ -90,7 +90,7 @@ def main():
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
             "-Wl,--disable-dynamicbase,--image-base,0x140000000",
-            "-I", "sdk/backend/live", "sdk/tests/test_memory.c", "-o", str(memory),
+            "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_memory.c", "-o", str(memory),
         ], cwd=ROOT, check=True)
         subprocess.run([str(memory)], cwd=directory, check=True, timeout=30)
 
@@ -103,7 +103,7 @@ def main():
         veh = Path(directory) / "test_crash_log.exe"
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-            "-I", directory, "adapter/tests/test_crash_log.c", "-o", str(veh),
+            "-I", directory, "-I", "sdk/backend/live", "adapter/tests/test_crash_log.c", "-o", str(veh),
         ], cwd=ROOT, check=True)
         subprocess.run([str(veh)], cwd=directory, check=True, timeout=30)
 

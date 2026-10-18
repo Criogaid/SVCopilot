@@ -1,0 +1,49 @@
+============================================================
+Synthesizer V Studio 2 Pro - C API & Parity Verification
+============================================================
+
+--- [TEST 1] C ABI Symbol Export Verification ---
+[*] Verified 88/88 required C ABI exports present in C:\Program Files\Synthesizer V Studio 2 Pro\dwmapi.dll
+[PASS] All 88 required C API functions exported cleanly (total exports: 147).
+
+--- [TEST 2] Host Note Population Setup ---
+[*] Already populated on ref 1 (total: 23)
+
+--- [TEST 3] Data Validation Verification ---
+[*] Pitch -5.0 rejected: True -> Invalid pitch: must be [0, 127]
+[*] Pitch 130.0 rejected: True -> Invalid pitch: must be [0, 127]
+[*] Note 999 rejected: True -> Note or project not found (status -5)
+[*] Pitch 65.0 accepted: True -> {'status': 'ok', 'pitch': 65.0}
+[*] Read-back Note 0 pitch: 65 (expected 65)
+[PASS] Data validation strictly enforced (bounds checks and index bounds).
+
+--- [TEST 4] UI Refresh & Session Commit Verification ---
+[*] Commits: 72 -> 74
+[*] Note 0 pitch now: 72
+[PASS] Host UI refreshed and session commit count verified.
+
+--- [TEST 5] Undo History Tracking Verification ---
+[*] Baseline Note 0 pitch: 72
+[*] Pitch after edit: 84 (expected 84)
+[*] Pitch after sv_undo: 72 (expected 72, undone: True)
+[*] Pitch after sv_redo: 84 (expected 84, redone: True)
+[PASS] Project Undo/Redo rollback 100% verified (mod -> undo -> redo).
+
+--- [TEST 6] Native Voice Database & Singer Management ---
+[*] Enumerated installed singers count: 4
+    - AVER AI 2 (Bushiroad Music Inc.) [japanese] ver:201
+    - Kasane Teto AI 2 (AHS Co., Ltd.) [japanese] ver:201
+    - Cheng Xiao 2 (Dreamtonics Co., Ltd.) [mandarin] ver:201
+    - An Xiao 2 (Dreamtonics Co., Ltd.) [mandarin] ver:200
+[*] Track 0 current voice: Natalie 2 (vocalMode=None)
+[*] Switch voice to Kasane Teto AI 2: False
+[*] Rejection of unknown voicebank: True
+[*] Rejection of out-of-bounds parameter: True
+[FAIL] Voice management gate failed
+
+--- [TEST 7] Track Name UTF-8 and Undo/Redo ---
+[PASS] SDK name readback, undo/redo and invalid-input rejection.
+
+============================================================
+[FAIL] Some verification gates failed.
+============================================================

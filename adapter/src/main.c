@@ -40,6 +40,8 @@
 #include <stdbool.h>
 #include <sv_sdk.h>
 #include <sv_rpc_dispatcher.h>
+#include "sv_layout.h"
+#include <shlobj.h>
 
 #pragma GCC diagnostic ignored "-Wcast-function-type"
 
@@ -179,13 +181,13 @@ bool sv_send_drop_file(const wchar_t* wpath) {
     if (!hWnd) hWnd = FindHostMainWindow();
     if (!hWnd) return false;
     size_t chars = wcslen(wpath) + 2;          /* path NUL + list NUL */
-    HGLOBAL hg = GlobalAlloc(GMEM_MOVEABLE, 20 + chars * 2);
+    HGLOBAL hg = GlobalAlloc(GMEM_MOVEABLE, sizeof(DROPFILES) + chars * sizeof(wchar_t));
     BYTE* ptr = hg ? (BYTE*)GlobalLock(hg) : NULL;
     if (!ptr) { if (hg) GlobalFree(hg); return false; }
-    memset(ptr, 0, 20);
-    *(DWORD*)(ptr + 0)  = 20;                  /* pFiles: offset of path list */
-    *(DWORD*)(ptr + 16) = 1;                   /* fWide */
-    wcscpy((wchar_t*)(ptr + 20), wpath);
+    memset(ptr, 0, sizeof(DROPFILES));
+    *(DWORD*)(ptr + offsetof(DROPFILES, pFiles)) = sizeof(DROPFILES);                  /* pFiles: offset of path list */
+    *(DWORD*)(ptr + offsetof(DROPFILES, fWide)) = 1;                   /* fWide */
+    wcscpy((wchar_t*)(ptr + sizeof(DROPFILES)), wpath);
     GlobalUnlock(hg);
     DragAcceptFiles(hWnd, TRUE);
     LRESULT res = SendMessageW(hWnd, WM_DROPFILES, (WPARAM)hg, 0);
@@ -387,8 +389,8 @@ static LONG WINAPI SvCrashVeh(PEXCEPTION_POINTERS ep) {
             /* Memory protection can change after VirtualQuery. Do not dereference it. */
             if (!ReadProcessMemory(GetCurrentProcess(), (void*)addr, &value, sizeof(value), &read)
                 || read != sizeof(value)) break;
-            if ((value >= 0x140000000ULL && value < 0x140100000ULL)
-                || (value >= 0x140700000ULL && value < 0x141000000ULL)) {
+            if ((value >= SV_HOST_STACK_LOW_BEGIN && value < SV_HOST_STACK_LOW_LIMIT)
+                || (value >= SV_HOST_STACK_HIGH_BEGIN && value < SV_HOST_STACK_HIGH_LIMIT)) {
                 VEH_TEXT("  stack_candidate=0x");
                 VEH_HEX(value, 16);
                 VEH_TEXT("\n");
@@ -561,8 +563,8 @@ static DWORD WINAPI AdapterInitThread(LPVOID param) {
     for (int i = 0; i < 150; i++) {
         Sleep(100);
         MEMORY_BASIC_INFORMATION mbi;
-        if (VirtualQuery((void*)0x140b94d60, &mbi, sizeof(mbi)) && (mbi.State == MEM_COMMIT)) {
-            uint8_t b = *(uint8_t*)0x140b94d60;
+        if (VirtualQuery((void*)SV_VA_PLAYBACK_PLAY, &mbi, sizeof(mbi)) && (mbi.State == MEM_COMMIT)) {
+            uint8_t b = *(uint8_t*)SV_VA_PLAYBACK_PLAY;
             if (b != 0x00 && b != 0xCC) {
                 char msg[128];
                 snprintf(msg, sizeof(msg), "Host code page 0x140b94d60 verified committed (first byte: 0x%02X).", b);

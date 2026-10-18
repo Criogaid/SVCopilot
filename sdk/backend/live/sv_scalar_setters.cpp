@@ -36,7 +36,7 @@ void set_main(void* param) {
     if (!object) { call.status = SV_ERR_INVALID_ARG; return; }
     if (call.type == SV_TD_GROUP_REF || call.type == SV_TD_NOTE) {
         auto vtable = *static_cast<void***>(object);
-        void* parent = reinterpret_cast<void* (*)(void*)>(vtable[3])(object);
+        void* parent = reinterpret_cast<void* (*)(void*)>(vtable[SV_NESTED_SLOT_GET_PARENT])(object);
         const bool note = call.type == SV_TD_NOTE;
         parent = cast(parent, 0, reinterpret_cast<const void*>(SV_TD_PARENT_OBJECT),
                       reinterpret_cast<const void*>(note ? SV_TD_NOTE_GROUP : SV_TD_TRACK), 0);

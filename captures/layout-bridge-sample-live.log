@@ -1,0 +1,16 @@
+[1] session.status ''
+[2] bridge.ping ''
+[3] bridge.index ''
+[4] bridge.call 'missing\nmethod'
+[5] bridge.call 'getLyrics\x00ignored'
+[6] bridge.call 'Note.setLyrics'
+[7] bridge.call 'Note.setPitch'
+[8] bridge.call 'getProject'
+[9] bridge.call 'getNumTracks'
+[10] bridge.call 'getTrack'
+[11] bridge.call 'getNumGroups'
+[12] bridge.call 'getGroupReference'
+[13] bridge.call 'getTarget'
+[14] bridge.call 'getNumNotes'
+FAIL: AssertionError('An empty fixture can only be added to the single main group')
+Report: E:\Github\SV2\captures\bridge-live-82632-20261018T080913674031Z.json; alive=True; exit_code=None

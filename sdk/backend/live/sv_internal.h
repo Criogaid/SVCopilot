@@ -30,7 +30,6 @@ sv_error_t host_bind_database(sv_group_ref_t* ref, const sv_database_desc_t* des
 sv_error_t host_set_voice_params(sv_group_ref_t* ref, const sv_voice_info_t* voice, uint32_t mask);
 
 /* sv_thunk.c (L2) — generic host method-closure invoker (ledger §18) */
-typedef struct { uintptr_t tag; uintptr_t value; } SvThunkVar;
 typedef enum {
     SV_THUNK_VOID = 0, SV_THUNK_NUMBER, SV_THUNK_OBJECT, SV_THUNK_STRING,
     SV_THUNK_ARRAY, SV_THUNK_BOOL, SV_THUNK_UNKNOWN

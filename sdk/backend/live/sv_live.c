@@ -13,27 +13,27 @@
  * ============================================================================ */
 const char* sv_automation_get_type(sv_automation_t* auto_curve) {
     if (!auto_curve || !is_valid_ptr(auto_curve)) return "";
-    char** pStr = *(char***)((uintptr_t)auto_curve + 0x10);
+    char** pStr = *(char***)((uintptr_t)auto_curve + SV_AUTO_FIELD_TYPE_NAME);
     if (pStr && is_valid_ptr(pStr)) return (const char*)pStr;
     return "";
 }
 
 int sv_automation_get_points_count(sv_automation_t* auto_curve) {
     if (!auto_curve || !is_valid_ptr(auto_curve)) return 0;
-    uintptr_t vecStart = *(uintptr_t*)((uintptr_t)auto_curve + 0x18);
-    uintptr_t vecEnd   = *(uintptr_t*)((uintptr_t)auto_curve + 0x20);
+    uintptr_t vecStart = *(uintptr_t*)((uintptr_t)auto_curve + SV_AUTO_FIELD_POINTS_BEGIN);
+    uintptr_t vecEnd   = *(uintptr_t*)((uintptr_t)auto_curve + SV_AUTO_FIELD_POINTS_END);
     if (vecEnd >= vecStart && is_valid_ptr((void*)vecStart)) {
-        return (int)((vecEnd - vecStart) / 16);
+        return (int)((vecEnd - vecStart) / SV_AUTO_POINT_BYTES);
     }
     return 0;
 }
 
 sv_error_t sv_automation_get_point(sv_automation_t* auto_curve, int index, sv_auto_point_t* out_point) {
     if (!auto_curve || !out_point || index < 0 || !is_valid_ptr(auto_curve)) return SV_ERR_INVALID_ARG;
-    uintptr_t vecStart = *(uintptr_t*)((uintptr_t)auto_curve + 0x18);
-    uintptr_t vecEnd   = *(uintptr_t*)((uintptr_t)auto_curve + 0x20);
+    uintptr_t vecStart = *(uintptr_t*)((uintptr_t)auto_curve + SV_AUTO_FIELD_POINTS_BEGIN);
+    uintptr_t vecEnd   = *(uintptr_t*)((uintptr_t)auto_curve + SV_AUTO_FIELD_POINTS_END);
     if (vecEnd < vecStart || !is_valid_ptr((void*)vecStart)) return SV_ERR_NOT_READY;
-    if ((size_t)index >= (vecEnd - vecStart) / 16) return SV_ERR_OUT_OF_RANGE;
+    if ((size_t)index >= (vecEnd - vecStart) / SV_AUTO_POINT_BYTES) return SV_ERR_OUT_OF_RANGE;
     sv_auto_point_t* pts = (sv_auto_point_t*)vecStart;
     *out_point = pts[index];
     return SV_OK;
@@ -60,14 +60,14 @@ sv_error_t sv_automation_remove_point(sv_automation_t* auto_curve, int index) {
  * ============================================================================ */
 sv_timeaxis_t* sv_project_get_time_axis(sv_project_t* project) {
     if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return NULL;
-    void* pTimeAxis = *(void**)((uintptr_t)project + 0x10);
+    void* pTimeAxis = *(void**)((uintptr_t)project + SV_PROJECT_FIELD_TIMEAXIS);
     if (is_valid_ptr(pTimeAxis)) return (sv_timeaxis_t*)pTimeAxis;
     return NULL;
 }
 
 int sv_timeaxis_get_tempo_count(sv_timeaxis_t* timeaxis) {
     if (!timeaxis || !is_valid_ptr(timeaxis)) return 0;
-    return *(int*)((uintptr_t)timeaxis + 0x18);
+    return *(int*)((uintptr_t)timeaxis + SV_TA_FIELD_TEMPO_COUNT);
 }
 
 sv_error_t sv_timeaxis_get_tempo(sv_timeaxis_t* timeaxis, int index, sv_tempo_mark_t* out_mark) {
@@ -97,7 +97,7 @@ sv_error_t sv_timeaxis_remove_tempo_mark(sv_timeaxis_t* timeaxis, int64_t blick)
 
 int sv_timeaxis_get_meter_count(sv_timeaxis_t* timeaxis) {
     if (!timeaxis || !is_valid_ptr(timeaxis)) return 0;
-    return *(int*)((uintptr_t)timeaxis + 0x20);
+    return *(int*)((uintptr_t)timeaxis + SV_TA_FIELD_METER_COUNT);
 }
 
 sv_error_t sv_timeaxis_get_meter(sv_timeaxis_t* timeaxis, int index, sv_meter_mark_t* out_mark) {
@@ -151,13 +151,13 @@ sv_error_t sv_editor_set_current_group(sv_editor_t* editor, sv_group_ref_t* grou
 sv_track_t* sv_editor_get_current_track(sv_editor_t* editor) {
     /* MainEditorView::getCurrentTrack thunk 0x140B96E70: current track at editor+0x260 */
     if (!editor || !is_valid_ptr(editor)) return NULL;
-    return *(sv_track_t**)((uintptr_t)editor + 0x260);
+    return *(sv_track_t**)((uintptr_t)editor + SV_EDITOR_FIELD_CURRENT_TRACK);
 }
 
 sv_group_ref_t* sv_editor_get_current_group(sv_editor_t* editor) {
     /* MainEditorView::getCurrentGroup thunk 0x140B96C20: current group ref at editor+0x268 */
     if (!editor || !is_valid_ptr(editor)) return NULL;
-    return *(sv_group_ref_t**)((uintptr_t)editor + 0x268);
+    return *(sv_group_ref_t**)((uintptr_t)editor + SV_EDITOR_FIELD_CURRENT_GROUP);
 }
 
 /* ============================================================================
@@ -224,7 +224,7 @@ sv_error_t sv_mixer_set_fx_params(sv_mixer_t* mixer, const sv_fx_params_t* in_pa
  * ============================================================================ */
 sv_playback_status_t sv_playback_get_status(sv_playback_t* playback) {
     if (!playback || !is_valid_ptr(playback)) return SV_PLAYBACK_STOPPED;
-    int status = *(int*)((uintptr_t)playback + 0x90);
+    int status = *(int*)((uintptr_t)playback + SV_PLAYBACK_FIELD_STATUS);
     switch (status) {
         case 1:  return SV_PLAYBACK_PLAYING;
         case 2:  return SV_PLAYBACK_PAUSED;
@@ -323,9 +323,9 @@ int64_t sv_blick_round_div(int64_t val, int64_t unit) {
  * In-Memory Voice Database Traversal (Direct DatabaseManager Access)
  * ============================================================================ */
 int sv_singers_get_installed_count(void) {
-    uintptr_t app = *(uintptr_t*)0x14191CD28ULL;
+    uintptr_t app = *(uintptr_t*)SV_VA_APPLICATION;
     if (app && is_valid_ptr((void*)app)) {
-        int cnt = *(int32_t*)(app + 0xb4);
+        int cnt = *(int32_t*)(app + SV_APP_FIELD_NUM_USED_VOICES);
         if (cnt >= 0 && cnt <= 256) return cnt;
     }
     return 4; /* 4 active voicebanks verified on this installation */

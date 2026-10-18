@@ -53,22 +53,40 @@ At the end of a mutation sequence (or within `sv_session_finish`), call:
 
 ## 4. Verification Gate
 
-Run the automated regression test suite on the live host:
-```bash
-python -X utf8 sdk/tests/verify_parity.py
-```
+Run commands from the repository root on a disposable, freshly deployed host.
+`python -X utf8 sdk/tests/verify_parity.py` is a legacy aggregate covering exports,
+note setup, validation, commits, undo/redo, voice management and UTF-8 names.
+Its voice gate still sends a singer URI to `sv_set_voice`; the current API
+rejects identity changes there. Use `sv_bind_singer` and the dedicated voice
+suite for binding. Record the aggregate failure; do not weaken the API to pass it.
+The aggregate leaves note edits behind, so restore by reloading the byte-exact
+test copy through `ui.open_project` and verify readback and source hash.
 
-All 6 test gates must pass:
-1. `[TEST 1]` C ABI Symbol Export Verification (138 exports in `dwmapi.dll`)
-2. `[TEST 2]` Host Note Population Setup
-3. `[TEST 3]` Data Validation Verification (rejection of -5, 130, and out-of-bounds index)
-4. `[TEST 4]` UI Refresh & Session Commit Verification (`commits` incremented)
-5. `[TEST 5]` Undo History Tracking Verification (`UndoManager` active)
-6. `[TEST 6]` Native Voice Database & Singer Management
+Run `test_sdk_scalars_live.py` and `test_bridge_live.py` on the empty single-track
+fixture; the sample's first main group is empty despite notes in extra references.
+Use `test_conformance.py`, `test_sdk_voices_live.py`, `test_sdk_names_live.py` and
+`test_sdk_offsets_live.py` with their documented sample prerequisites. These
+runners take `--pid <exact-host-pid>`, check the DLL hash and preserve evidence.
 
-Pitfalls when running the suite:
-- A fresh host crashes if a group reference is added before its arrangement UI finishes building (fault at `0x140b59cd6`, null lane item). The suite waits `HOST_WARMUP_S` after process start; observed failing under 10 s and passing from 15 s.
+Pitfalls when running the suites:
+- A fresh host crashes if a group reference is added before its arrangement UI finishes building (fault at `0x140b59cd6`, null lane item). The legacy suite waits `HOST_WARMUP_S`; do not bypass readiness to make a test run.
 - The engine env's `run` slot takes three arguments `(env, srcPtr, statusOut)`. Omitting `statusOut` leaves `r8` undefined.
+
+## Layout-only refactors
+
+Handwritten host VAs, offsets, slot indices, ABI sizes and synthetic layouts
+belong in [sv_layout.h](../../../sdk/backend/live/sv_layout.h). Derive offsets
+from existing structs with `offsetof`/`sizeof`; distinguish readable spans
+from allocation sizes and imported pointer slots from callable VAs.
+Generated `sv_thunk_tables.c` stays under its JSON/IDA generator; do not hand-edit
+it. Diagnostic JSON keys and evidence comments are historical snapshots.
+
+Preserve values and contracts, including unverified legacy behavior. The local
+`.agent-tools/compare_layout_assembly.py` helper compares optimized assembly
+against a Git baseline; otherwise compile both revisions with identical flags
+and compare output. Follow with native regressions, build/deploy and applicable
+live suites above. Assembly equality does not validate unknown host ABIs.
+Record evidence in [SESSION_STATE.md](../../../docs/SESSION_STATE.md).
 
 ## Voice params (acoustic) & database binding
 
