@@ -116,6 +116,7 @@ def main():
     parser.add_argument('--live', type=Path)
     parser.add_argument('--checkpoint', type=Path)
     parser.add_argument('--content', type=Path)
+    parser.add_argument('--historical', action='store_true', help='Replay retained capture identity/artifacts; compare only current TimeAxis consumers, not unrelated domains or the current process')
     args = parser.parse_args()
     out = args.out.resolve()
     if out.exists() or not out.is_relative_to(BATCH):
@@ -149,10 +150,13 @@ def main():
         check('terminal live', live['status'] == 'passed' and all(c['passed'] for c in live['checks']) and live['messages'] == [])
         check('independent initial file', live['baseline'] == baseline)
         owned = load(live['ownership'])
-        check('ownership', owned['status'] == 'deployed_and_open_readback_passed' and owned['after'] == live['before'] == live['after'] == snapshot()
+        check('ownership', owned['status'] == 'deployed_and_open_readback_passed' and owned['after'] == live['before'] == live['after']
+              and (args.historical or owned['after'] == snapshot())
               and owned['creation_flags'] == 'DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP')
         check('source/copy unchanged', reads.sha(reads.FIXTURE) == live['source_sha256'] == reads.sha(Path(owned['fixture']['copy'])))
-        check('DLL identity', reads.sha(ROOT / 'adapter/dwmapi.dll') == live['adapter_sha256'] == owned['installed_after_sha256'] == reads.sha(Path(owned['after']['path']).with_name('dwmapi.dll')))
+        check('captured DLL identity', live['adapter_sha256'] == owned['installed_after_sha256'])
+        if not args.historical:
+            check('current DLL identity', reads.sha(ROOT / 'adapter/dwmapi.dll') == live['adapter_sha256'] == reads.sha(Path(owned['after']['path']).with_name('dwmapi.dll')))
         exports = {s.name.decode() for s in pefile.PE(str(ROOT / 'adapter/dwmapi.dll')).DIRECTORY_ENTRY_EXPORT.symbols if s.name}
         check('four exports', {'sv_timeaxis_add_tempo_mark', 'sv_timeaxis_remove_tempo_mark', 'sv_timeaxis_add_meter_mark', 'sv_timeaxis_remove_meter_mark'} <= exports)
         for entry in owned['build_logs']:
@@ -308,8 +312,10 @@ def main():
         def macros(text):
             return {m[1]: m[2].strip() for m in re.finditer(r'^#define[ \t]+(SV_\w+)[ \t]+([^\r\n]+)', without_comments(text), re.M)}
         old, new = macros(previous.read_text(encoding='utf-8')), macros((ROOT / 'sdk/backend/live/sv_layout.h').read_text(encoding='utf-8'))
-        check('old macro values preserved', all(new.get(k) == v for k, v in old.items()))
-        check('only three added layout macros', set(new) - set(old) == {'SV_VA_TIMEAXIS_ADD_METER', 'SV_VA_TIMEAXIS_REMOVE_METER', 'SV_TIMEAXIS_MUTATION_ACCESS_BYTES'})
+        relevant = {k: v for k, v in old.items() if k.startswith(('SV_TA_', 'SV_TIMEAXIS_', 'SV_VA_TIMEAXIS_')) or k == 'SV_TD_TIMEAXIS'} if args.historical else old
+        check('relevant old macro values preserved', all(new.get(k) == v for k, v in relevant.items()))
+        if not args.historical:
+            check('only three added layout macros', set(new) - set(old) == {'SV_VA_TIMEAXIS_ADD_METER', 'SV_VA_TIMEAXIS_REMOVE_METER', 'SV_TIMEAXIS_MUTATION_ACCESS_BYTES'})
         built = load(BATCH / 'built-sources-v1/manifest.json')
         for item in built['sources']:
             # Comments added after live do not change executable tokens.
@@ -318,9 +324,29 @@ def main():
             def noncomment_chars(text):
                 # Retain complete string/character literals, including whitespace.
                 return re.findall(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|\S', without_comments(text))
-            check('build source noncomment characters/literals ' + item['path'], noncomment_chars(before.read_text(encoding='utf-8-sig')) == noncomment_chars(now.read_text(encoding='utf-8-sig')))
-        for item in built['outputs']:
-            check('build output unchanged ' + item['path'], reads.sha(ROOT / item['path']) == item['sha256'])
+            if not args.historical:
+                check('build source noncomment characters/literals ' + item['path'], noncomment_chars(before.read_text(encoding='utf-8-sig')) == noncomment_chars(now.read_text(encoding='utf-8-sig')))
+        if args.historical:
+            from verify_track_removal_native import function_tokens
+            old_root = BATCH / 'built-sources-v1'
+            for path, names in {
+                'sdk/backend/live/sv_live.c': ('sv_timeaxis_add_tempo_mark', 'sv_timeaxis_remove_tempo_mark', 'sv_timeaxis_add_meter_mark', 'sv_timeaxis_remove_meter_mark'),
+                'sdk/backend/live/sv_access.c': ('timeaxis_read_main', 'timeaxis_read', 'sv_timeaxis_get_tempo_count', 'sv_timeaxis_get_meter_count', 'sv_timeaxis_get_tempo', 'sv_timeaxis_get_meter'),
+            }.items():
+                for name in names:
+                    check('current consumer tokens ' + name, function_tokens(old_root / path, name) == function_tokens(ROOT / path, name))
+            old_table = (old_root / 'sdk/backend/live/sv_thunk_tables.c').read_text(encoding='utf-8')
+            now_table = (ROOT / 'sdk/backend/live/sv_thunk_tables.c').read_text(encoding='utf-8')
+            for name, argc in (('addTempoMark', 2), ('removeTempoMark', 1), ('addMeasureMark', 3), ('removeMeasureMark', 1)):
+                prefix = r'\{\s*"TimeAxis\.' + name + r'",\s*(0x[0-9a-f]+)ULL,\s*'
+                before = re.search(prefix + r'(\d+),\s*NULL\s*\}', old_table, re.I)
+                now = re.search(prefix + r'(\d+),\s*(\d+),\s*NULL\s*\}', now_table, re.I)
+                check('equivalent catalogue ' + name, before and now and int(before[1], 16) == int(now[1], 16) and int(before[2]) == int(now[2]) == int(now[3]) == argc)
+            report['applicability'] = {'scope': 'Unchanged TimeAxis wrappers/readers, relevant layout and equivalent catalogue; shared owner final-mark guard and present build require separate current live acceptance.',
+                                       'current_sources': {p: reads.sha(ROOT / p) for p in ('sdk/backend/live/sv_live.c', 'sdk/backend/live/sv_access.c', 'sdk/backend/live/sv_scalar_setters.cpp', 'sdk/backend/live/sv_layout.h')}}
+        else:
+            for item in built['outputs']:
+                check('build output unchanged ' + item['path'], reads.sha(ROOT / item['path']) == item['sha256'])
         if args.content:
             content = load(args.content / 'report.json')
             check('restored content terminal', content['status'] == 'passed' and all(c['passed'] for c in content['checks']))

@@ -36,7 +36,7 @@
 | Note 属性与组音阶 | 属性转换、缺省、清空、拒绝、detached、pending；音阶根音、写入组合及 history | 多批通过，见 [属性](NOTE_ATTRIBUTES_REVALIDATION.md) 与 [音阶](GROUP_SCALE_REVALIDATION.md) |
 | Note 选择、移动与缩放 | 暂存快照、邻接处理、非零引用偏移、共享组、合法音高端点、undo／redo | 主要场景通过，见 [移动](NOTE_MOVE_BOUNDARIES_REVALIDATION.md)、[缩放](NOTE_RESIZE_REVALIDATION.md) |
 | PitchControl | 读取、工厂、集合增删、五个 setter、排序及差异临时态 | 主要场景通过，见 [音高控制](PITCH_CONTROL_REVALIDATION.md) |
-| TimeAxis | 四个公开 tempo／meter 增删入口，含原点、重复值、拒绝和 history | 已测矩阵通过；不扩大到任意极值和异常路径 |
+| TimeAxis | 文件／官方／C读取、四个增删入口、原点重插、重复键与 history；最后标记保护 | 旧正常路径已核对复用；新产品最后存在键返回NOT_READY、absent成功no-op、普通删除/history及恢复通过；不扩大到任意极值和非整除分母 |
 | Track | 创建、多轨删除、内容保留及 undo／redo；无剩余歌声轨时的C保护拒绝 | 最后一条歌声轨删除定案为build131585宿主限制：官方菜单禁用、Lua已有fatal证据；SDK返回NOT_READY，不宣称删至零成功 |
 | Automation 读取与基本写入 | 点集、闭区间、标量／数组求值、linear／cosine／cubic、临时态；公开 C 新增／覆盖／按索引删除及 history | 已测场景通过；原生区间删除和清空的完整验收未完成 |
 | Automation.clone | 普通及临时状态的 owned 两代结果、独立树及 base-only 复制；空／非空源代表性克隆 CRUD | 克隆CRUD及源／sibling隔离、释放、恢复通过；新产品C／bridge／legacy删除门禁与history也已通过 |
@@ -45,7 +45,16 @@
 | Voice／database | 工程绑定、声学和数据库的读取／写入／history | 工程引用不证明安装／激活；真实 inventory 仍未解决 |
 | 计算音高 | C路径已实现，静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝分支通过 | 样例组官方返回空数组；真实发声／无声样本的实机数据验收尚未完成，不能用NOT_READY验收代替 |
 
-## 当前定案：最后歌声轨删除合同
+## 当前关闭：TimeAxis 最后标记保护与证据复用
+
+- `timeaxis-final/static`经权威IDA完整函数／表与原始字节核对：tempo核心C07380和meter核心C06DD0允许删空；get*MarkAt的C072D0/C07A10随后返回NULL，官方BODY将其直接交给解引用源指针的BCDE00/BCE160。相关UI菜单禁删原点。空tempo转换另有120BPM回退，不能据此认定mark-at安全；未故意重现删空故障。
+- C shared GUI owner在session／history之前保护唯一存在键，返回NOT_READY；删除不存在键仍走官方成功no-op，不补默认标记。公开合同和layout旁注同步。generic Lua bridge仍保留宿主原生行为，不能当作安全删空入口。
+- `reads-reuse`核对当前读函数tokens和相关布局，独立重放旧文件／官方／C正常读取及拒绝。`timeaxis-crud-v1/reuse-{live,extension}-20261019`核对冻结构建来源、当前四wrapper／reader及等价目录，复用普通增删、重复键、原点重插与history；不把历史PID当成当前进程，也不要求无关域整文件相同。
+- `timeaxis-final/live/report.json`为新部署产品真实C验收：tempo／meter最后键隐式与显式拒绝、session／history保持、单标记absent no-op、正常新增和删除、undo/redo/undo及撤销新增通过。新增值分别为blick2822400000/BPM137.25及measure3/7:8/blick8467200000，与文件独立预期一致。样例重开后捕获内容及clean history0/0恢复，源／副本保持原哈希；没有pending remote。旧正常业务矩阵未重跑。
+- SDK `sdk-v2.log`完整构建／native回归及adapter构建通过；首轮`sdk.log`因旧汇总stub仅一标记仍期待删除成功而失败，修正双标记夹具后通过，原件保留。IDA注释保存读回。当前ownership为`timeaxis-final/deployment/report.json`，PID78672／FILETIME134369063356404978，DLL `2fed43cda2f821440e05a361033705161739bc2c4feed6ca2b424602765ea0b0`；最新只读状态见`host-after.json`，旧PID71656已按精确ownership替换。
+- 剩余：计算音高真实发声／VOID数据、真实安装／激活inventory及总表其余未签核域。下一步从宿主实际计算／声库状态推进两项相连缺口，不重复空表或已有正常读取矩阵。
+
+## 上一批定案：最后歌声轨删除合同
 
 - 新静态证据`captures/revalidation-20261019/track-final-contract/static`：官方轨道菜单C7C100遍历Project轨道，目标为歌声轨时要求歌声轨总数>1，另有mode gate；Delete Track回调C7A040直接调用原BEF3E0核心，没有补轨分支。完整函数、action表与原始镜像字节相符。该菜单明确不提供最后歌声轨删除；不推断所有UI路径。
 - SDK既有`NOT_READY`是对宿主fault边界的保护，不是零歌声轨删除成功。保留原Lua单轨失败／VEH和终止观察的限制，不再制造同一故障。公开合同补充结构性限制，等待不会使该删除变为有效。
@@ -118,8 +127,9 @@
 | --- | --- | --- |
 | P0 | 总表范围已提取，按域签核适用证据 | 见 SDK_ACCEPTANCE.md；历史材料不能自动升级为通过；随实现更新状态，保持范围可复算 |
 | 已闭环 | Automation 目录修正、代表性 clone CRUD及产品删除 | 新部署产品的C单点删除/history、bridge／legacy双参范围与拒绝通过；复用既有clone矩阵 |
-| P1 | 关闭唯一轨道删除失败 | 从已有故障与通知证据定位完整条件，核对正确宿主行为；修正后验证删除、返回对象／内容、history、通知和恢复；不重跑已知危险的未修参考 |
-| P1 | 完成公开 FX 写入合同 | 明确旧结构无法表达的 EQ／reverb 等字段；实现有据可依的公开合同与映射，验证字段保留、拒绝、通知、undo／redo 和恢复；UNSUPPORTED 不计作功能完成 |
+| 已闭环 | 最后歌声轨删除合同 | 普通删除/history及无survivor拒绝有效证据已复用；官方菜单与Lua失败确定宿主限制，SDK NOT_READY保护不等于零歌声轨成功 |
+| 已闭环 | 公开 FX v2 写入合同 | 完整公开C读写、端点/equal回写、拒绝、通知、undo／redo 和恢复通过；legacy ABI保留但无法无损映射 |
+| 已闭环 | TimeAxis 最后标记保护 | 读取及正常CRUD旧证据已复用；新产品拒绝、absent no-op、普通删除/history和恢复通过 |
 | P1 | 计算音高 C 已实现，补真实数据验收 | 静态／离线及实际C未就绪／拒绝已通过；取得已完成计算的参考，补发声／无声数据、容量与坐标的实际C验收 |
 | P1 | 核实真实安装／激活声库清单 | 找到并验证宿主真实来源与非空元素；覆盖已安装／未安装和有效／无效情况，明确区分工程引用、在线目录和激活状态 |
 | P2 | 更新相关 skills 与历史入口 | 将已证实结论、错误技术描述和适用限制与源码／证据对应；旧“当前／下一步”由本页统一接续，不继续堆叠大段摘要 |

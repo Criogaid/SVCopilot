@@ -19,6 +19,7 @@ def load(path):return json.loads(path.read_bytes().rstrip(b'\0'))
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',required=True,type=Path)
     p.add_argument('--live',action='store_true');p.add_argument('--checkpoint',action='store_true')
+    p.add_argument('--historical',action='store_true',help='Replay captured identity and frozen sources; require unchanged TimeAxis readers/layout without claiming current process/build identity')
     args=p.parse_args();out=args.out.resolve()
     if out.exists() or not out.is_relative_to(ROOT/'captures'):raise SystemExit('Use NEW output below captures')
     out.mkdir(parents=True);checks=[];runs=[]
@@ -26,9 +27,20 @@ def main():
     source=ROOT/'Synthesizer V Studio 2 Pro - Sample Project.svp';fixture=load(source);image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
     header=(ROOT/'sdk/backend/live/sv_layout.h').read_text(encoding='utf-8')
     def macros(s):return {m[1]:m[2].split('/*')[0].strip() for m in re.finditer(r'^#define[ \t]+(SV_\w+)[ \t]+([^\r\n]+)',s,re.M)}
-    check('269 constants unchanged',macros(header),macros((BATCH/'before-v1/sv_layout.h').read_text(encoding='utf-8')))
+    old_macros=macros((BATCH/'before-v1/sv_layout.h').read_text(encoding='utf-8'))
+    relevant={k:v for k,v in old_macros.items() if k.startswith(('SV_TA_','SV_TIMEAXIS_')) or k=='SV_TD_TIMEAXIS'} if args.historical else old_macros
+    check('relevant constants unchanged',{k:macros(header).get(k) for k in relevant},relevant)
     for row in load(BATCH/'before-v1/manifest.json'):check('before '+row['path'],sha(BATCH/'before-v1'/row['path']),row['sha256'])
-    check('public code unchanged',re.sub(r'\s+','',without_comments((ROOT/'sdk/include/sv_sdk.h').read_text(encoding='utf-8'))),re.sub(r'\s+','',without_comments((BATCH/'before-v1/sv_sdk.h').read_text(encoding='utf-8'))))
+    if args.historical:
+        from verify_track_removal_native import function_tokens
+        frozen=BATCH/'verification-live-v1'
+        manifest=load(frozen/'report.json')
+        for row in manifest['sources']:check('frozen source '+row['path'],sha(frozen/'sources'/row['path']),row['sha256'])
+        path='sdk/backend/live/sv_access.c'
+        for name in ('nav_typed','timeaxis_read_main','timeaxis_read','sv_timeaxis_get_tempo_count','sv_timeaxis_get_meter_count','sv_timeaxis_get_tempo','sv_timeaxis_get_meter'):
+            check('current reader '+name,function_tokens(ROOT/path,name),function_tokens(frozen/'sources'/path,name))
+    else:
+        check('public code unchanged',re.sub(r'\s+','',without_comments((ROOT/'sdk/include/sv_sdk.h').read_text(encoding='utf-8'))),re.sub(r'\s+','',without_comments((BATCH/'before-v1/sv_sdk.h').read_text(encoding='utf-8'))))
     sourceTD,axisTD='0x1418ae200','0x1418b6280'
     for name,baseline in [('baseline-v1',True)]+([('sdk-live-v1',False),('markers-live-v1',False)] if args.live else []):
         directory=BATCH/name;flow=load(directory/'report.json');prefix=name+':'
@@ -97,8 +109,10 @@ def main():
             response=json.loads(frame['response']);check(prefix+f'RPC{i}.transport',[frame['http_status'],response.get('id'),response.get('error'),frame.get('failure')],[200,frame['request']['id'],None,None])
         runs.append(dict(name=name,RPC=flow['calls'],normal_C=normal_c,bound_C=len(flow['bounds']),worker_casts=cast_count))
     if args.live:
-        deploy=load(BATCH/'deployment-v1/report.json');check('current identity',snapshot(),deploy['after'])
-        check('current DLLs',[sha(ROOT/'adapter/dwmapi.dll'),sha(Path(deploy['after']['path']).with_name('dwmapi.dll'))],[deploy['installed_after_sha256']]*2)
+        deploy=load(BATCH/'deployment-v1/report.json')
+        if not args.historical:
+            check('current identity',snapshot(),deploy['after'])
+            check('current DLLs',[sha(ROOT/'adapter/dwmapi.dll'),sha(Path(deploy['after']['path']).with_name('dwmapi.dll'))],[deploy['installed_after_sha256']]*2)
         for file,marker in [('sdk-build-v1.log','SDK Build SUCCESS:'),('adapter-build-v1.log','Build SUCCESS:')]:check(file,marker in (BATCH/file).read_text(encoding='utf-8',errors='replace'),True)
         check('isolated boundaries','TimeAxis read boundaries: 0 failures' in (BATCH/'sdk-build-v1.log').read_text(encoding='utf-8',errors='replace'),True)
     if args.checkpoint:
@@ -138,7 +152,7 @@ def main():
             check(label+'.C',[guirow['C'],worker['C']],[result]*2)
             check(label+'.GUI casts',all(e['tid'] in scalar['identity']['gui'] for e in worker['events']),True)
             check(label+'.typed',worker['events'][-1]['typed'],guirow['raw'])
-    files=['sdk/backend/live/sv_access.c','sdk/backend/live/sv_live.c','sdk/backend/live/sv_layout.h','sdk/include/sv_sdk.h','sdk/tests/test_layout_semantics.c','tools/probe_timeaxis_reads.py','tools/verify_timeaxis_reads.py','docs/C_ABI_REVALIDATION.md','docs/REVALIDATION.md','docs/SESSION_STATE.md']
+    files=[] if args.historical else ['sdk/backend/live/sv_access.c','sdk/backend/live/sv_live.c','sdk/backend/live/sv_layout.h','sdk/include/sv_sdk.h','sdk/tests/test_layout_semantics.c','tools/probe_timeaxis_reads.py','tools/verify_timeaxis_reads.py','docs/C_ABI_REVALIDATION.md','docs/REVALIDATION.md','docs/SESSION_STATE.md']
     sources=[]
     for name in files:
         dest=out/'sources'/name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,dest);sources.append(dict(path=name,sha256=sha(dest)))

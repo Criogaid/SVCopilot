@@ -364,6 +364,25 @@ int main(void){
     axis[0]=axis_alias[0]=(uintptr_t)table;expected_object=axis;
     sv_timeaxis_t* a=(sv_timeaxis_t*)axis;
     const int axis_started=invocations;
+    /* Sole existing marks are protected before session/history; missing keys
+     * still invoke the official no-op. Use nonzero keys to test exact lookup. */
+    SvHostTempoMark one_tempo={INT64_C(9007199254740993),120,0};
+    SvHostMeterMark one_meter={7,4,4,0,0};
+    void* tempo_array[]={&one_tempo};void* meter_array[]={&one_meter};
+    *(int32_t*)((char*)axis+SV_TA_FIELD_TEMPO_COUNT)=1;
+    *(int32_t*)((char*)axis+SV_TA_FIELD_METER_COUNT)=1;
+    *(void**)((char*)axis+SV_TA_FIELD_TEMPO_ARRAY)=tempo_array;
+    *(void**)((char*)axis+SV_TA_FIELD_METER_ARRAY)=meter_array;
+    const int protected_begins=begins,protected_boundaries=boundaries,protected_calls=invocations,protected_finishes=finishes;
+    CHECK(sv_timeaxis_remove_tempo_mark(a,one_tempo.blick)==SV_ERR_NOT_READY);
+    CHECK(sv_timeaxis_remove_meter_mark(a,one_meter.measure)==SV_ERR_NOT_READY);
+    g_sessionActive=true;
+    CHECK(sv_timeaxis_remove_tempo_mark(a,one_tempo.blick)==SV_ERR_NOT_READY&&g_sessionActive);
+    CHECK(sv_timeaxis_remove_meter_mark(a,one_meter.measure)==SV_ERR_NOT_READY&&g_sessionActive);
+    g_sessionActive=false;
+    CHECK(begins==protected_begins&&boundaries==protected_boundaries&&invocations==protected_calls&&finishes==protected_finishes);
+    *(int32_t*)((char*)axis+SV_TA_FIELD_TEMPO_COUNT)=0;
+    *(int32_t*)((char*)axis+SV_TA_FIELD_METER_COUNT)=0;
     for(int kind=0;kind<4;kind++){
         expected_method=kind==0?"TimeAxis.addTempoMark":kind==1?"TimeAxis.removeTempoMark":kind==2?"TimeAxis.addMeasureMark":"TimeAxis.removeMeasureMark";
         expected_argc=kind==0?2:kind==2?3:1;
@@ -404,8 +423,10 @@ int main(void){
         CHECK(invocations==calls&&begins==started);CHECK(VirtualFree(pages,0,MEM_RELEASE));short_axis=NULL;
     }
     expected_method="TimeAxis.removeTempoMark";expected_argc=1;expected_tag=SV_THUNK_TAG_INT64;expected_value=(uintptr_t)-1;result_tag=SV_THUNK_TAG_BOOL;
+    *(int32_t*)((char*)axis+SV_TA_FIELD_TEMPO_COUNT)=1;
     finished=finishes;g_sessionActive=true;env[SV_ENV_FIELD_DOCUMENT/8]=0;
     CHECK(sv_timeaxis_remove_tempo_mark((sv_timeaxis_t*)axis_alias,-1)==SV_OK&&g_sessionActive&&finishes==finished&&wires==3);
+    *(int32_t*)((char*)axis+SV_TA_FIELD_TEMPO_COUNT)=0;
     g_sessionActive=false;result_tag=SV_THUNK_TAG_VOID;
     CHECK(sv_timeaxis_remove_tempo_mark(a,-1)==SV_ERR_INTERNAL);result_tag=SV_THUNK_TAG_BOOL;
     invoke_error=SV_ERR_UNSUPPORTED;cleanup_error=SV_ERR_INTERNAL;finish_error=SV_ERR_NOT_READY;

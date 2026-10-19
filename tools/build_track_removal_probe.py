@@ -15,19 +15,21 @@ def main():
     p.add_argument('--mixer',action='store_true',help='Enable actual C Mixer/Track scalar setter calls')
     p.add_argument('--names',action='store_true',help='Enable actual C Track/NoteGroup name setter calls')
     p.add_argument('--playback',action='store_true',help='Enable actual C Playback read-only snapshots')
+    p.add_argument('--timeaxis',action='store_true',help='Enable actual C TimeAxis reads and mutations')
     a=p.parse_args();out=a.out.resolve()
     if not out.is_relative_to(ROOT/'captures') or out.exists():raise ValueError('Use NEW captures output')
     out.mkdir(parents=True);src=out/'src';src.mkdir()
     report={'status':'incomplete','sources':[],'commands':[],'features':(['notes'] if a.notes else [])+(['mixer'] if a.mixer else [])+(['names'] if a.names else [])+(['playback'] if a.playback else [])}
     try:
+        if a.timeaxis:report['features'].append('timeaxis')
         for relative in ('adapter/tests/probe_track_removal_native.c','sdk/include/sv_sdk.h','sdk/backend/live/sv_layout.h',
-                         'sdk/third_party/yyjson/yyjson.c','sdk/third_party/yyjson/yyjson.h'):
+                         'sdk/third_party/yyjson/yyjson.c','sdk/third_party/yyjson/yyjson.h')+ (('adapter/tests/probe_timeaxis.h',) if a.timeaxis else ()):
             source=ROOT/relative;target=src/source.name;shutil.copyfile(source,target)
             report['sources'].append({'path':relative,'snapshot':str(target),'sha256':hashlib.sha256(target.read_bytes()).hexdigest()})
         shutil.copyfile(__file__,out/'tool.py')
         report['compiler']=subprocess.run(['gcc','--version'],capture_output=True,text=True,check=True).stdout
         common=['gcc','-std=c11','-O2','-Wall','-Wextra','-Werror','-static-libgcc']
-        commands=[common+['-shared','-DSV_PROBE_DLL']+(['-DSV_PROBE_NOTES'] if a.notes else [])+(['-DSV_PROBE_MIXER'] if a.mixer else [])+(['-DSV_PROBE_NAMES'] if a.names else [])+(['-DSV_PROBE_PLAYBACK'] if a.playback else [])+['-I',str(src),str(src/'probe_track_removal_native.c'),str(src/'yyjson.c'),'-o',str(out/'probe_track_removal_native.dll')],
+        commands=[common+['-shared','-DSV_PROBE_DLL']+(['-DSV_PROBE_NOTES'] if a.notes else [])+(['-DSV_PROBE_MIXER'] if a.mixer else [])+(['-DSV_PROBE_NAMES'] if a.names else [])+(['-DSV_PROBE_PLAYBACK'] if a.playback else [])+(['-DSV_PROBE_TIMEAXIS'] if a.timeaxis else [])+['-I',str(src),str(src/'probe_track_removal_native.c'),str(src/'yyjson.c'),'-o',str(out/'probe_track_removal_native.dll')],
                   common+['-municode',str(src/'probe_track_removal_native.c'),'-o',str(out/'probe_track_removal_native.exe')]]
         for command in commands:
             result=subprocess.run(command,capture_output=True,text=True,timeout=60)

@@ -1,8 +1,20 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：最后歌声轨删除定案为宿主限制，SDK保护已验收；真实音高样本、声库inventory及其它域仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：TimeAxis最后标记保护、新产品删除/history与恢复通过；真实音高样本、声库inventory及其它域仍未完成。
 
-## 2026-10-19 当前接续：最后歌声轨删除合同定案
+## 2026-10-19 当前接续：TimeAxis 最后标记保护
+
+HEADbb61a65之后，静态`timeaxis-final/static`独立确认删除核心可删空，但官方getTempoMarkAt/getMeasureMarkAt的lookup返回NULL后被descriptor builder直接解引用；UI菜单禁删原点。C shared GUI owner新增sole-existing-key保护，session/history前返回NOT_READY；absent key仍成功no-op，无模型raw写或默认标记补造。generic bridge维持native语义，不提供安全删空保证。layout／公开合同和IDA追加注释、保存读回完成。
+
+`reads-reuse`及`timeaxis-crud-v1/reuse-live-20261019`、`reuse-extension-20261019`复核冻结来源、当前相关函数tokens／布局与目录等价后，复用原读取、正常增删、重复键、原点重插和history。历史PID不当作当前身份，无关域变化不作误拒绝；shared owner新增边界另由当前实机验收。
+
+SDK `sdk-v2.log`完整mock/native与adapter构建通过；首个`sdk.log`汇总stub最后标记成功预期已过时，修成双标记夹具，保留失败。`timeaxis-final/live/report.json`状态passed_timeaxis_final_mark_and_history、restored=true、pending=false；两域真实C隐式/显式最后键拒绝、absent成功、普通删除/history通过。新增tempo137.25/2822400000及meter measure3/7:8/blick8467200000与文件独立预期相符。内部重开后完整捕获tracks/TimeAxis及history0/0 clean恢复；源／副本原SHA577adfb…56098不变。
+
+**当前可变状态须重核：** ownership `captures/revalidation-20261019/timeaxis-final/deployment/report.json`，自有PID78672／FILETIME134369063356404978，启动2026-10-19T17:58:55.6404970Z；DLL SHA2fed43cda2f821440e05a361033705161739bc2c4feed6ca2b424602765ea0b0。fixture为该deployment/fixture/Sample Project.svp。最新reference为本批live/report.json，最新只读观察host-after.json。旧FX PID71656已经精确停止替换，不能再用旧ownership操作新宿主。
+
+下一步：真实计算F0的DOUBLE/VOID和真实installed/activated inventory仍未验收；从宿主实际计算／声库来源缩小缺口，禁止重放旧fatal、Frida、授权缓存或项目singer文件补丁。其它总表域继续按消费者复用适用证据；目标active。
+
+## 2026-10-19 上一批：最后歌声轨删除合同定案
 
 HEAD07ebac1之后，仅静态／旧证据复用与合同旁注，没有模型修改、产品重建部署或新删轨。`track-final-contract/static`完整函数／table字节核对确认官方轨道header菜单C7C100在目标vocal时只允许vocalCount>1，instrumental分支另论，mode/header-state还有额外门禁；C7C507把availability传10BAFC0并写144B item+84，C7A040 callback直接调用BEF3E0(history1)。没有补轨分支；不从此推断所有UI事件路径。
 

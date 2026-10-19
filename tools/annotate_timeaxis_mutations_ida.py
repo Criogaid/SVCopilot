@@ -62,7 +62,7 @@ def annotate(db, output):
 def checkpoint(db, notes, output):
     import ida_loader
     notes, output = Path(notes).resolve(), Path(output).resolve()
-    assert notes.is_relative_to(BATCH) and output.is_relative_to(BATCH) and not output.exists()
+    assert notes.is_relative_to(ROOT / 'captures') and output.is_relative_to(notes.parent) and not output.exists()
     record = json.loads(notes.read_text(encoding='utf-8'))
     for row in record['rows']:
         assert db.functions.get_comment(db.functions.get_at(int(row['va'], 16)), repeatable=True) == row['after']
@@ -72,3 +72,45 @@ def checkpoint(db, notes, output):
               'idb_sha256': hashlib.sha256(idb.read_bytes()).hexdigest(), 'notes_path': str(notes), 'notes_sha256': hashlib.sha256(notes.read_bytes()).hexdigest()}
     output.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
     return result
+
+
+def annotate_final_mark(db, output):
+    """Static empty-axis finding; live containment is recorded separately."""
+    import ida_bytes
+    out = Path(output).resolve()
+    batch = ROOT / 'captures/revalidation-20261019/timeaxis-final'
+    assert out.is_relative_to(batch) and not out.exists()
+    facts = {
+        'tempoRemove': 'Exact-key erase can empty the tempo list; no last-entry guard. An absent key is false/no action. Public C now refuses a sole existing key before session/history; no synthetic replacement.',
+        'meterRemove': 'Exact measure-key erase can empty the meter list; no last-entry guard. Public C now refuses a sole existing key, retaining absent-key success/no-op. Measure is int32, not blick.',
+        'tempoAt': 'Empty tempo count returns NULL. BA3080 official getTempoMarkAt forwards this result to BCDE00 without a NULL check.',
+        'meterAt': 'Empty meter count returns NULL. BA3550 official getMeasureMarkAt forwards this result to BCE160 without a NULL check.',
+        'tempoAtBody': 'No empty-axis guard between C072D0 lookup and BCDE00 descriptor construction. Static NULL dereference chain, not a deliberately reproduced live crash.',
+        'meterAtBody': 'No empty-axis guard between C07A10 lookup and BCE160 descriptor construction. Static NULL dereference chain, not a deliberately reproduced live crash.',
+        'tempoBuilder': 'First source-field read dereferences the supplied tempo pointer. Does not accept NULL from empty-axis lookup.',
+        'meterBuilder': 'First source-field read dereferences the supplied meter pointer. Does not accept NULL from empty-axis lookup.',
+        'tempoMenu': 'Delete-mark item availability requires signed int64 mark position !=0. This UI protection is separate from the unguarded removal core.',
+        'meterMenu': 'Delete-mark item availability requires int32 measure index !=0. This UI protection is separate from the unguarded removal core.',
+        'tempoSeconds': 'Empty tempo list explicitly defaults to120 BPM plus axis startTimeSeconds; does not make the official mark-at descriptor path safe.',
+        'tempoBlicks': 'Empty tempo list explicitly defaults to120 BPM with axis startTimeSeconds adjustment; distinguish from unsafe mark-at descriptor path.',
+    }
+    raw = (ROOT / 'captures/synthv-unpacked-fixed.exe').read_bytes()
+    rows = []
+    for label, fact in facts.items():
+        path = batch / 'static' / (label + '.json')
+        e = json.loads(path.read_text(encoding='utf-8'))
+        a, b = int(e['va'], 16), int(e['end_va'], 16)
+        assert ida_bytes.get_bytes(a, b-a) == bytes.fromhex(e['bytes_hex']) == raw[a-0x140000000:b-0x140000000]
+        f = db.functions.get_at(a)
+        assert f and f.start_ea == a
+        before = db.functions.get_comment(f, repeatable=True) or ''
+        addition = 'RV 2026-10-19 build131585 timeaxis-final/static: ' + fact + ' Complete function bytes match original unpacked image. Generic Lua bridge retains native semantics.'
+        after = before if addition in before else (before + '\n' + addition).strip()
+        rows.append({'va': hex(a), 'before': before, 'after': after, 'evidence': str(path), 'evidence_sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
+    out.mkdir(parents=True)
+    (out / 'annotations.json').write_text(json.dumps({'input_sha256': db.sha256, 'rows': rows, 'saved': False}, indent=2) + '\n', encoding='utf-8')
+    for row in rows:
+        f = db.functions.get_at(int(row['va'], 16))
+        assert db.functions.set_comment(f, row['after'], repeatable=True)
+        assert db.functions.get_comment(f, repeatable=True) == row['after']
+    return {'count': len(rows), 'saved': False}

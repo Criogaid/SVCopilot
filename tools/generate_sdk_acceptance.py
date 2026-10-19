@@ -160,6 +160,23 @@ def render():
                     source += '；captures/revalidation-20261018/automation-clone-crud-v1/first-replay-v1/report.json；captures/revalidation-20261018/automation-clone-crud-v1/representative-replay-v1/report.json'
                     gap = '空／非空源及detached克隆正常读取已闭环；其它历史域按原证据范围复用'
                     done = '本轮文件点集／类型与实际C结果一致；实现未改，无需重复正常读取'
+                timeaxis_reviewed = {
+                    'sv_project_get_time_axis', 'sv_timeaxis_get_tempo_count', 'sv_timeaxis_get_tempo',
+                    'sv_timeaxis_get_meter_count', 'sv_timeaxis_get_meter', 'sv_timeaxis_add_tempo_mark',
+                    'sv_timeaxis_remove_tempo_mark', 'sv_timeaxis_add_meter_mark', 'sv_timeaxis_remove_meter_mark',
+                    'SV_VA_PROJECT_GET_TIME_AXIS', 'SV_VA_TIMEAXIS_ADD_TEMPO', 'SV_VA_TIMEAXIS_REMOVE_TEMPO',
+                    'SV_VA_TIMEAXIS_ADD_METER', 'SV_VA_TIMEAXIS_REMOVE_METER', 'SV_TD_TIMEAXIS',
+                    'SV_PROJECT_FIELD_TIMEAXIS', 'SV_TIMEAXIS_ACCESS_BYTES', 'SV_TIMEAXIS_MUTATION_ACCESS_BYTES',
+                    'SV_TA_FIELD_TEMPO_ARRAY', 'SV_TA_FIELD_TEMPO_COUNT', 'SV_TA_FIELD_METER_ARRAY',
+                    'SV_TA_FIELD_METER_COUNT', 'SvHostTempoMark', 'SvHostMeterMark', 'Project.getTimeAxis',
+                    'TimeAxis.addTempoMark', 'TimeAxis.removeTempoMark', 'TimeAxis.addMeasureMark',
+                    'TimeAxis.removeMeasureMark', 'TimeAxis.getAllTempoMarks', 'TimeAxis.getAllMeasureMarks',
+                }
+                if name in timeaxis_reviewed:
+                    status = '限定通过；最后标记保护'
+                    source += '；captures/revalidation-20261019/timeaxis-final/static/index.json；captures/revalidation-20261019/timeaxis-final/reads-reuse/report.json；captures/revalidation-20261018/timeaxis-crud-v1/reuse-live-20261019/report.json；captures/revalidation-20261018/timeaxis-crud-v1/reuse-extension-20261019/report.json；captures/revalidation-20261019/timeaxis-final/live/report.json'
+                    gap = '正常读取／增删／原点重插／重复键与history已复用；新产品最后标记拒绝、absent no-op、普通删除与恢复通过；任意整数极值及非整除分母未扩称'
+                    done = 'C删除最后一枚存在标记返回NOT_READY，保留至少一枚；不伪造默认标记或重放危险Lua删空'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

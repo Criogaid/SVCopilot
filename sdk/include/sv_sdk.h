@@ -406,10 +406,15 @@ sv_timeaxis_t* sv_project_get_time_axis(sv_project_t* project);
 int            sv_timeaxis_get_tempo_count(sv_timeaxis_t* timeaxis);
 sv_error_t     sv_timeaxis_get_tempo(sv_timeaxis_t* timeaxis, int index, sv_tempo_mark_t* out_mark);
 sv_error_t     sv_timeaxis_add_tempo_mark(sv_timeaxis_t* timeaxis, int64_t blick, double bpm);
+/** Live preserves at least one tempo mark. Removing the sole existing mark
+ * returns NOT_READY before undo/session mutation; an absent key stays a
+ * successful no-op. This protects host consumers that require a mark. */
 sv_error_t     sv_timeaxis_remove_tempo_mark(sv_timeaxis_t* timeaxis, int64_t blick);
 int            sv_timeaxis_get_meter_count(sv_timeaxis_t* timeaxis);
 sv_error_t     sv_timeaxis_get_meter(sv_timeaxis_t* timeaxis, int index, sv_meter_mark_t* out_mark);
 sv_error_t     sv_timeaxis_add_meter_mark(sv_timeaxis_t* timeaxis, int measure, int num, int den);
+/** Live preserves at least one meter mark, with the same NOT_READY/absent-key
+ * policy as tempo removal. The key is a measure index, not a blick. */
 sv_error_t     sv_timeaxis_remove_meter_mark(sv_timeaxis_t* timeaxis, int measure);
 
 /* --- Project & History Operations --- */

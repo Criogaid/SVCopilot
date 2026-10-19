@@ -94,6 +94,11 @@ void* g_sessionEnv;
 #else
 #define PLAYBACK_APIS(X)
 #endif
+#ifdef SV_PROBE_TIMEAXIS
+#define TIMEAXIS_APIS(X) X(sv_project_get_time_axis) X(sv_timeaxis_get_tempo_count) X(sv_timeaxis_get_tempo) X(sv_timeaxis_get_meter_count) X(sv_timeaxis_get_meter) X(sv_timeaxis_add_tempo_mark) X(sv_timeaxis_remove_tempo_mark) X(sv_timeaxis_add_meter_mark) X(sv_timeaxis_remove_meter_mark) X(sv_session_commit_count)
+#else
+#define TIMEAXIS_APIS(X)
+#endif
 #define DECLARE(name) static __typeof__(&name) api_##name;
 APIS(DECLARE)
 FX_APIS(DECLARE)
@@ -105,6 +110,7 @@ SELECTION_APIS(DECLARE)
 MIXER_APIS(DECLARE)
 NAME_APIS(DECLARE)
 PLAYBACK_APIS(DECLARE)
+TIMEAXIS_APIS(DECLARE)
 #undef DECLARE
 static bool load_api(void) {
     HMODULE adapter = GetModuleHandleW(L"dwmapi.dll");
@@ -120,6 +126,7 @@ static bool load_api(void) {
     MIXER_APIS(RESOLVE)
     NAME_APIS(RESOLVE)
     PLAYBACK_APIS(RESOLVE)
+    TIMEAXIS_APIS(RESOLVE)
 #undef RESOLVE
     return true;
 }
@@ -1078,6 +1085,9 @@ static int playback_seed_request(yyjson_val* request,Capture* before,yyjson_mut_
 #ifdef SV_PROBE_PITCH_READS
 #include "probe_pitch_control_reads.h"
 #endif
+#ifdef SV_PROBE_TIMEAXIS
+#include "probe_timeaxis.h"
+#endif
 static void snapshot_main(void* parameter) {
     Capture* c = parameter;
     yyjson_mut_doc* d = c->doc;
@@ -1086,6 +1096,9 @@ static void snapshot_main(void* parameter) {
     if (!c->project) return;
     text(d,s,"path",api_sv_project_get_file_name(c->project));
     c->active = api_sv_session_is_active();
+#ifdef SV_PROBE_TIMEAXIS
+    if(!timeaxis_snapshot(c,s))return;
+#endif
     yyjson_mut_obj_add_bool(d,s,"sessionActive",c->active);
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
     if(c->attribute_query&&!attr_state(c,s))return;
@@ -1415,6 +1428,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #ifdef SV_PROBE_F0
        &&strcmp(action,"f0")
 #endif
+#ifdef SV_PROBE_TIMEAXIS
+       &&strcmp(action,"timeaxis")
+#endif
 #ifdef SV_PROBE_ATTRIBUTES
        &&strcmp(action,"attributes")
 #endif
@@ -1534,6 +1550,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
             else if(!strcmp(action,"finish"))status=api_sv_session_finish();
 #ifdef SV_PROBE_F0
             else if(!strcmp(action,"f0"))status=f0_request(request,&before,root);
+#endif
+#ifdef SV_PROBE_TIMEAXIS
+            else if(!strcmp(action,"timeaxis"))status=timeaxis_request(request,&before,root);
 #endif
             else if(!strcmp(action,"voice"))status=voice_write(request,&before,root);
             else if(!strcmp(action,"database"))status=database_write(request,&before,root);

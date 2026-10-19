@@ -1,5 +1,9 @@
 # C ABI 独立复核：先读
 
+**2026-10-19：TimeAxis最后标记保护与当前产品验收完成。** `timeaxis-final/static`完整原始字节确认C07380/C06DD0无最后项保护；C072D0/C07A10空列表返回NULL，官方BA3080/BA3550直接传给BCDE00/BCE160解引用。C714B0/C6D980菜单禁删原点；C07D00/C07E30空tempo转换的120BPM回退不适用于mark-at。新增C shared GUI保护在session/history之前拒绝唯一存在键，NOT_READY且不补假标记；absent key仍官方成功no-op。generic Lua bridge保留原生风险，未故意重放删空。
+
+`timeaxis-final/reads-reuse`和`timeaxis-crud-v1/reuse-{live,extension}-20261019`核对冻结来源、当前读写消费者tokens、相关布局及等价目录后，独立复用旧正常读取／CRUD／原点重插／重复键和history。历史身份与当前构建分开，不要求无关源码或当前PID等于旧采集；shared owner改变由当前live补验。`timeaxis-final/live/report.json`真实导出C两域最后键隐式/显式拒绝、absent no-op、普通新增删除与undo/redo通过；新增值与文件独立预期相符，重开后捕获tracks/axis和clean history恢复，文件不变、pending=false。SDK完整构建/native及adapter通过，首轮过时stub预期失败保留，IDA注释保存读回。当前ownership PID78672/FILETIME134369063356404978，见本批deployment/host-after。范围不含任意整数极值／非整除分母／视觉或音频证明。
+
 **2026-10-19：最后歌声轨删除定案为宿主限制，保护合同已核。** `track-final-contract/static`通过完整原始字节确认官方Delete Track菜单对vocal目标要求vocalCount>1，C7A040回调直接调用原BEF3E0，无补轨分支。先前Lua的fatal失败保留；SDK既有NOT_READY保护不宣称零歌声轨成功，等待也不会改变结构性条件。`boundary-reuse-20261019-v5`核对当前九个删除函数tokens、等价目录入口与固定arity，独立复算旧native普通删除/history及single/mixed保护拒绝；当前Track对象与已部署来源SDK archive相同。不重跑已完成业务，不修改宿主二进制；所有UI命令或零轨成功未证明。验证器helper来源改为当时冻结副本，避免维护后哈希误拒绝旧证据，旧失败保留。完整目标仍有真实F0、安装激活inventory及总表未签核域。
 
 

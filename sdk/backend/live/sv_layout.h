@@ -2474,6 +2474,14 @@ typedef void (*SvHostAutomationCommitFn)(void* curve);
  * LIVE same batch live-v2/extension-v1: GUI casts/official calls and C/time
  * oracle agree;58h/guard-page rejection and dispatch-failure only isolated. */
 #define SV_TIMEAXIS_MUTATION_ACCESS_BYTES 0x60
+/* RV 2026-10-19 build131585 timeaxis-final/static: C07380/C06DD0
+ * removals may erase the last entry. C072D0/C07A10 return NULL on empty;
+ * BA3080/BA3550 pass it to BCDE00/BCE160 builders without a NULL guard.
+ * UI C714B0/C6D980 disables deletion of the origin mark. The C shared GUI
+ * owner refuses a sole EXISTING key with NOT_READY before session/history;
+ * an absent key retains native success/no-op. No replacement mark is made.
+ * Empty-tempo C07D00/C07E30 conversions have a120BPM fallback; this does not
+ * make the official mark-at builders safe. Generic Lua bridge remains native. */
 #define SV_TA_FIELD_TEMPO_ARRAY       0x48 /* RV STATIC scalar-boundary-v1/static-v1/allTempos:8B slots to24B SvHostTempoMark. LIVE timeaxis-reads-v1/{sdk-live-v1,markers-live-v1}:1/5 file/official/C entries, worker GUI/RTTI and failure outputs; selected-slot/full-entry/overflow guards isolated. */
 #define SV_TA_FIELD_TEMPO_COUNT       0x54 /* RV STATIC same evidence: signed int32; no100000 limit in official loop. LIVE same cases:1/5 matches file/official/C, worker GUI/RTTI. SDK cap removed; counts100000/100001/INT_MAX only isolated. */
 #define SV_TA_FIELD_METER_ARRAY       0x38 /* RV STATIC same batch allMeters:8B slots to24B SvHostMeterMark. LIVE same timeaxis-reads-v1 cases:1/5 entries, nonzero mixed-meter blicks vs independent file integration and C/official; GUI/RTTI and error outputs pass. */

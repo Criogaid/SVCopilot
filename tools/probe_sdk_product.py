@@ -30,7 +30,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ('owned-report', 'helpers', 'out'):
         parser.add_argument('--' + key, type=Path, required=True)
-    parser.add_argument('--computed-pitch', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--computed-pitch', action='store_true')
+    mode.add_argument('--timeaxis-final', action='store_true')
     args = parser.parse_args()
     out = args.out.resolve()
     assert out.is_relative_to(ROOT / 'captures') and not out.exists()
@@ -91,7 +93,7 @@ def main():
         if rpc('session.status')['active']:
             same('finish notifications', rpc('session.finish')['ok'], True)
 
-    def native(label, action='read', query=None, wanted=0, f0=None):
+    def native(label, action='read', query=None, wanted=0, f0=None, timeaxis=None, explicit=False):
         same('native listener identity', snapshot(), owner['after'])
         finish()
         path = out / (label + '-request.json')
@@ -101,6 +103,9 @@ def main():
                    'automationWrite': query or base_query, 'ranges': gate['ranges'], 'output': str(target)}
         if f0 is not None:
             request['f0'] = f0
+        if timeaxis is not None:
+            request['timeaxis'] = timeaxis
+        request['explicit'] = explicit
         path.write_text(json.dumps(request) + '\n', encoding='utf-8')
         row = {'label': label, 'request': str(path), 'request_sha256': sha(path)}
         report['steps'].append(row)
@@ -129,6 +134,10 @@ def main():
         same(label + ' other model content', state['tracks'], baseline['tracks'])
         same(label + ' target type', state['automation']['type'], 'mouthOpening')
         same(label + ' actual C points', state['automation']['points'], expected)
+
+    def axis_state(label, state, expected):
+        same(label + ' other model content', state['tracks'], baseline['tracks'])
+        same(label + ' actual C TimeAxis', state['timeaxis'], expected)
 
     def bridge(method, handle=None, values=None, error=None):
         params = {'method': method, 'args': values or []}
@@ -164,10 +173,29 @@ def main():
         same('built helper', build['status'], 'passed')
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
-        gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
-        same('static gate', gate['status'], 'passed_automation_clone_crud_static')
-        for row in gate['inputs']:
-            same('retained ABI gate', sha(row['path']), row['sha256'])
+        gate = {'ranges': []}
+        if not args.timeaxis_final:
+            gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
+            same('static gate', gate['status'], 'passed_automation_clone_crud_static')
+            for row in gate['inputs']:
+                same('retained ABI gate', sha(row['path']), row['sha256'])
+        if args.timeaxis_final:
+            image = (ROOT / 'captures/synthv-unpacked-fixed.exe').read_bytes()
+            for directory in ('revalidation-20261019/timeaxis-final/static',
+                              'revalidation-20261018/timeaxis-crud-v1/static-v1'):
+                static_path = ROOT / 'captures' / directory
+                static = retain(static_path / 'index.json')
+                check('TimeAxis static bytes', all(x['bytes_equal_flat_rva'] for x in static['functions']))
+                for item in static['functions']:
+                    body = retain(static_path / (item['label'] + '.json'))
+                    address, end = int(body['va'], 16), int(body['end_va'], 16)
+                    same('complete static function bytes', body['bytes_hex'], image[address - 0x140000000:end - 0x140000000].hex())
+                    if not any(x['address'] == int(body['va'], 16) for x in gate['ranges']):
+                        gate['ranges'].append({'label': body['label'], 'address': int(body['va'], 16), 'hex': body['bytes_hex']})
+                for table in static['tables']:
+                    address, body = int(table['va'], 16), table['bytes_hex']
+                    same('static closure table bytes', body, image[address - 0x140000000:address - 0x140000000 + len(body) // 2].hex())
+                    gate['ranges'].append({'label': 'table-' + table['va'], 'address': address, 'hex': body})
         if args.computed_pitch:
             gate = copy.deepcopy(gate)
             # The transport accepts at most64 byte ranges. Use this path's
@@ -182,6 +210,66 @@ def main():
                 if not any(x['address'] == int(body['va'], 16) for x in gate['ranges']):
                     gate['ranges'].append({'label': body['label'], 'address': int(body['va'], 16), 'hex': body['bytes_hex']})
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.timeaxis_final:
+            report['limits'] = ['Final-mark C containment and representative normal removal/history.',
+                                'No unsafe empty-axis Lua removal; prior unchanged normal/read matrix is separate evidence.']
+            baseline = native('axis-baseline')['after']
+            file_projection(baseline, fixture, check)
+            expected = {'tempo': fixture['time']['tempo'], 'meter': [dict(x, positionBlick=0) for x in fixture['time']['meter']]}
+            same('single origin sample fixture', [len(expected[k]) for k in ('tempo', 'meter')], [1, 1])
+            same('origin tempo key', expected['tempo'][0]['position'], 0)
+            same('origin meter key', expected['meter'][0]['index'], 0)
+            axis_state('file baseline', baseline, expected)
+            ph = obj('getProject'); ah = obj('getTimeAxis', ph)
+            from verify_timeaxis_mutations import official_data
+            for method, marks in official_data(fixture['time']).items():
+                same('official baseline ' + method, bridge(method, ah), marks)
+            for token in reversed(handles):
+                same('free TimeAxis reference handle', rpc('bridge.free', {'handle': token})['freed'], True)
+            handles.clear(); finish()
+            same('initial clean history', [baseline['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
+            for kind in ('Tempo', 'Meter'):
+                for explicit in (False, True):
+                    value = native('last-' + kind + '-' + str(explicit), 'timeaxis',
+                                   timeaxis={'operation': 'remove' + kind, 'key': 0}, explicit=explicit)
+                    call = value['timeaxisCall']
+                    same('last mark typed refusal', call['status'], -5)
+                    same('refusal preserves explicit session', [call['activeBefore'], call['activeAfter']], [explicit, explicit])
+                    same('refusal creates no commit', call['commitsAfter'], call['commitsBefore'])
+                    axis_state('last mark unchanged', value['after'], expected)
+                    same('refusal history unchanged', value['after']['history'], value['before']['history'])
+                value = native('absent-' + kind, 'timeaxis', timeaxis={'operation': 'remove' + kind, 'key': 1})
+                same('absent key success', value['timeaxisCall']['status'], 0)
+                axis_state('absent key unchanged', value['after'], expected)
+                same('absent key history unchanged', value['after']['history'], value['before']['history'])
+            needs_restore = True
+            for kind, key, extra in (('Tempo', 2822400000, {'bpm': 137.25}),
+                                     ('Meter', 3, {'numerator': 7, 'denominator': 8})):
+                added = native('add-' + kind, 'timeaxis', timeaxis={'operation': 'add' + kind, 'key': key, **extra})
+                same('add typed success', added['timeaxisCall']['status'], 0)
+                changed = added['after']['timeaxis']
+                same('added one mark', len(changed[kind.lower()]), 2)
+                removed = native('remove-' + kind, 'timeaxis', timeaxis={'operation': 'remove' + kind, 'key': key})
+                same('normal removal success', removed['timeaxisCall']['status'], 0)
+                same('normal removal owns and finishes session', removed['timeaxisCall']['activeAfter'], False)
+                same('normal removal undo cursor', removed['after']['history']['cursor'], added['after']['history']['cursor'] + 1)
+                axis_state('normal removal readback', removed['after'], expected)
+                for i, (action, marks) in enumerate((('undo', changed), ('redo', expected), ('undo', changed))):
+                    axis_state(kind + ' ' + action, native('history-' + kind + str(i), action)['after'], marks)
+                # Undo the added mark, preserving the next domain's original state.
+                axis_state('undo addition', native('undo-add-' + kind, 'undo')['after'], expected)
+            finish()
+            rpc('ui.open_project', {'path': str(fixture_path)})
+            final = native('axis-final')['after']
+            axis_state('final restored', final, expected)
+            # Native addresses change on reopen; compare actual history fields.
+            same('final clean history', [final['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
+            needs_restore = False
+            for path in (fixture_path, Path(owner['fixture']['source'])):
+                same('final source/copy bytes', sha(path), owner['fixture']['sha256'])
+            same('bounded survival', process.state(10000), (True, None))
+            report.update(status='passed_timeaxis_final_mark_and_history', restored=True)
+            return
         track = fixture['tracks'][6]
         group_id = track['groups'][0]['groupID']
         group = next(x for x in fixture['library'] if x['uuid'] == group_id)
@@ -308,8 +396,12 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    points('recovery restored', recovery, original)
-                    same('recovery history', recovery['history'], baseline['history'])
+                    if args.timeaxis_final:
+                        axis_state('recovery restored', recovery, baseline['timeaxis'])
+                        same('recovery clean history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
+                    else:
+                        points('recovery restored', recovery, original)
+                        same('recovery history', recovery['history'], baseline['history'])
                     report['restored'] = True
             process.close()
         save()

@@ -371,6 +371,31 @@ void set_main(void* param) {
     if (call.type == SV_TD_TIMEAXIS && !sv_memory_readable(object, SV_TIMEAXIS_MUTATION_ACCESS_BYTES)) {
         call.status = SV_ERR_INVALID_ARG; return;
     }
+    if (type == SV_TD_TIMEAXIS && call.method &&
+        (!std::strcmp(call.method, "TimeAxis.removeTempoMark") || !std::strcmp(call.method, "TimeAxis.removeMeasureMark"))) {
+        /* Build131585 last-mark boundary: cores allow an empty list, while
+         * official get*MarkAt -> descriptor builders dereference NULL then.
+         * Preserve a complete axis before starting history/notifications.
+         * Do not turn an absent-key no-op into a last-mark refusal.
+         * Evidence: timeaxis-final/static; UI also disables origin deletion. */
+        const bool meter = !std::strcmp(call.method, "TimeAxis.removeMeasureMark");
+        if (!call.values || call.count != 1 || call.values[0].tag != (meter ? SV_THUNK_TAG_NUMBER : SV_THUNK_TAG_INT64)) {
+            call.status = SV_ERR_INVALID_ARG; return;
+        }
+        const auto bytes = static_cast<const char*>(object);
+        const int32_t marks = *reinterpret_cast<const int32_t*>(bytes + (meter ? SV_TA_FIELD_METER_COUNT : SV_TA_FIELD_TEMPO_COUNT));
+        if (marks < 0) { call.status = SV_ERR_NOT_READY; return; }
+        if (marks == 1) {
+            auto array = *reinterpret_cast<void* const* const*>(bytes + (meter ? SV_TA_FIELD_METER_ARRAY : SV_TA_FIELD_TEMPO_ARRAY));
+            if (!sv_memory_readable(array, sizeof(*array)) || !sv_memory_readable(array[0], meter ? sizeof(SvHostMeterMark) : sizeof(SvHostTempoMark))) {
+                call.status = SV_ERR_NOT_READY; return;
+            }
+            const bool exists = meter
+                ? static_cast<const SvHostMeterMark*>(array[0])->measure == sv_thunk_number_value(&call.values[0])
+                : static_cast<const SvHostTempoMark*>(array[0])->blick == static_cast<int64_t>(call.values[0].value);
+            if (exists) { call.status = SV_ERR_NOT_READY; return; }
+        }
+    }
     const bool automation = type == SV_TD_AUTOMATION;
     const bool note_collection = call.note_argument || call.note_index >= 0;
     void* note_argument = nullptr;

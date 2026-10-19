@@ -752,8 +752,10 @@ int main(void) {
     struct { int64_t blick; double bpm, seconds; } tempo = {705600000, 137.5, 0.5};
     struct { int32_t measure, numerator, denominator, padding; int64_t blick; }
         meter = {3, 7, 8, 0, INT64_C(8467200000)};
-    void* tempos[] = {&tempo};
-    void* meters[] = {&meter};
+    SvHostTempoMark origin_tempo = {0, 120.0, 0.0};
+    SvHostMeterMark origin_meter = {0, 4, 4, 0, 0};
+    void* tempos[] = {&tempo, &origin_tempo};
+    void* meters[] = {&meter, &origin_meter};
     *(void**)((char*)axis + 0x48) = tempos;
     *(int32_t*)((char*)axis + 0x54) = 1;
     *(void**)((char*)axis + 0x38) = meters;
@@ -770,10 +772,14 @@ int main(void) {
     CHECK(sv_timeaxis_get_tempo(ta, -1, &t) == SV_ERR_INVALID_ARG);
     CHECK(sv_timeaxis_add_tempo_mark(ta, 705600000, 137.5) == SV_OK);
     CHECK(tempo_calls == 1 && finishes == 1 && !g_sessionActive);
+    /* This stub does not mutate arrays. Model two marks explicitly so the
+     * normal remove path does not request the now-protected last mark. */
+    *(int32_t*)((char*)axis + SV_TA_FIELD_TEMPO_COUNT) = 2;
     CHECK(sv_timeaxis_remove_tempo_mark(ta, 705600000) == SV_OK);
     CHECK(removes == 1 && tempo_calls == 1 && finishes == 2 && !g_sessionActive);
     CHECK(sv_timeaxis_add_tempo_mark(ta, 0, NAN) == SV_ERR_INVALID_ARG);
     CHECK(sv_timeaxis_add_meter_mark(ta, 3, 7, 8) == SV_OK);
+    *(int32_t*)((char*)axis + SV_TA_FIELD_METER_COUNT) = 2;
     CHECK(sv_timeaxis_remove_meter_mark(ta, 3) == SV_OK);
     CHECK(sv_timeaxis_add_meter_mark(ta, -1, 7, 8) == SV_ERR_INVALID_ARG);
     CHECK(sv_timeaxis_add_meter_mark(ta, 3, 0, 8) == SV_ERR_INVALID_ARG);
