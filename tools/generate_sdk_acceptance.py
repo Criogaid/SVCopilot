@@ -147,6 +147,11 @@ def render():
                     source += '；captures/revalidation-20261019/scale-current/consumers-complete/report.json；captures/revalidation-20261018/group-scale-setters-v1/current-replay-20261019/report.json；captures/revalidation-20261018/scale-coercions-v1/current-replay-20261019/report.json'
                     gap = '原library/main-reference规范pair/有效field转换、owned释放和恢复复算；official setter非undo，不随Note undo/redo回退；没有public C writer/nested wire保证'
                     done = '当前字典/owned结果及thunk/used ABI保持；原始get/set完整字节再核IDA；不新增未承诺的undo或目录项'
+                if name == 'sv_rpc_dispatch':
+                    status = '限定通过；RPC信封/完整响应及C导出'
+                    source += '；sdk/tests/test_rpc_dispatch.c；sdk/tests/test_rpc_legacy_reads.c；adapter/dwmapi.def；docs/BRIDGE_JSON.md；captures/revalidation-20261019/rpc-dispatch/targeted-v2.json；captures/revalidation-20261019/rpc-dispatch/read-encoders.json；captures/revalidation-20261019/rpc-dispatch/live-native-v2/report.json；captures/revalidation-20261019/rpc-dispatch/postflight.json'
+                    gap = '顶层解析/ID/重复成员/NULL及容量/完整响应已核；legacy Track/Note编码已修复。非全部legacy payload/诊断语义、batch/notification规范或native业务普遍证明'
+                    done = '两端完整C入口测试、named export及宿主实际C正常/拒绝/缓冲区边界通过；全样例C模型/history保持并完成通知；legacy参数helpers未整体改写，模型/GUI事务按各domain证据'
                 if name in ('sv_mock_reset', 'sv_mock_create_project', 'sv_mock_create_track',
                             'sv_mock_create_group', 'sv_mock_create_group_ref', 'sv_mock_create_note',
                             'sv_mock_create_automation', 'sv_mock_playback_tick'):

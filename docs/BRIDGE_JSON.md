@@ -6,7 +6,17 @@
 
 `ui.open_project` 的路径边界已独立修复，见 [project-open-json-v1](../captures/revalidation-20261018/project-open-json-v1/)。该 live endpoint 解析 `params.path`，使用 yyjson 解码 JSON escape，再复用 `bridge_copy_string`：非空 UTF-8、无嵌入 NUL、解码后小于 512 字节，不截断。错误 params 返回 -32602，非法 JSON 返回 -32700，错误 envelope 返回 -32600；SDK 的后续后缀／文件存在检查失败仍为 -32000 并保留 sdkCode 信息。返回 filename 及 id 使用 JSON 序列化，不再手工拼接／截断。schema 仍为 status／trackCount／fileName，源工程不保存。
 
-实机默认 ensure_ascii=True 的 Unicode／emoji 路径加载、读取、filename caller copy 保留与原副本恢复通过（28 RPC／204 检查）；13 个拒绝场景中 12 个未进入 SDK，缺失文件仅进入 SDK，全部未进入 native loader，旧 Project handle 仍有效。根批次旧 Unicode escape 失败与字面 UTF-8 成功的原始证据保持历史状态。隔离测试另覆盖代理对／非法 UTF-8／非法 escape／长度／控制字符与响应容量；不把隔离测试冒充全部实机边界。其它 legacy helpers 和顶层 method escape 路由未因此统一；这里只改变该加载 endpoint，不扩展 mock 或 bridge.* 的支持集合。
+实机默认 ensure_ascii=True 的 Unicode／emoji 路径加载、读取、filename caller copy 保留与原副本恢复通过（28 RPC／204 检查）；13 个拒绝场景中 12 个未进入 SDK，缺失文件仅进入 SDK，全部未进入 native loader，旧 Project handle 仍有效。根批次旧 Unicode escape 失败与字面 UTF-8 成功的原始证据保持历史状态。隔离测试另覆盖代理对／非法 UTF-8／非法 escape／长度／控制字符与响应容量；不把隔离测试冒充全部实机边界。该批只改变加载 endpoint；顶层 method escape 后续由下述公共入口统一，其它 legacy payload helpers 未整体改写。
+
+## 公共 C RPC 入口
+
+`sv_rpc_dispatch` 的 live/mock 入口共用信封与完整响应检查。请求必须为UTF8 JSON object；method为非空、无嵌入NUL且至多95字节的string；id接受string/number/null并按值回传（包括转义、Unicode、大整数），缺省id回复null。兼容缺省jsonrpc，提供时必须为`"2.0"`；params提供时必须是object。重复的method/id/jsonrpc/params在任何后端调用前拒绝。未实现batch和无响应notification语义；此处不宣称完整JSON-RPC规范符合性。
+
+空C参数或输出容量小于64返回-1；可写输出在容量大于0时清空。协议解析/验证错误以完整JSON错误返回，C返回0。每个正常返回0的响应必须完整、具有对应id及result/error；截断或非法后端编码改为完整错误，错误响应仍无法容纳则返回-1并清空输出。调用者提供独立输入/输出存储；响应编码/容量失败不撤销已执行的后端动作，不能据此盲目重试。方法支持集合、GUI/session及业务校验仍由各endpoint负责。
+
+legacy `sv_get_track_info` 与 `sv_get_notes` 改用JSON编码器并立即复制借用getter文本；引号、反斜杠、换行与Unicode不再破坏响应。音符列表不再经过8192字节的中间拼接缓冲；超出调用者输出容量时返回`-32006`，不成功发布残缺列表。`max`允许0..256，越界返回`-32602`。这不统一其它legacy参数解析、diagnostic raw-result语义或所有payload schema；相应业务域证据仍各自适用。
+
+维护回归为`test_rpc_dispatch.c`（两端完整C入口；live在独立进程拒绝GUI回调）及`test_rpc_legacy_reads.c`（实际legacy编码片段和mock C模型）。原始失败与当前结果保存在`captures/revalidation-20261019/rpc-dispatch/`；不能将这些隔离运行冒充宿主ABI、undo或渲染证明。
 
 源码定义在 [sv_bridge_json.h](../sdk/core/sv_bridge_json.h)，解析/编码在 [sv_bridge_json.c](../sdk/core/sv_bridge_json.c)。
 

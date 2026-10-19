@@ -1,0 +1,77 @@
+/* Public C entry, linked to the actual full live dispatcher or mock backend.
+ * Live GUI callbacks are refused here: no host functions or model ABI calls. */
+#include "sv_rpc_dispatcher.h"
+#include "../core/sv_bridge_json.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#ifdef TEST_LIVE_DISPATCH
+#include <wchar.h>
+static int gui_calls;
+bool sv_run_on_main_thread(void (*callback)(void*), void* parameter) {
+    (void)callback; (void)parameter; ++gui_calls; return false;
+}
+bool sv_send_drop_file(const wchar_t* path) { (void)path; return false; }
+void bridge_handles_reset(void) {}
+int sv_dwm_diag_counts(const char** names, long* counts, int max) {
+    (void)names; (void)counts; (void)max; return 0;
+}
+void bridge_dispatch_parsed(const char* op, yyjson_val* params, char* out, size_t capacity, const char* id) {
+    (void)params;
+    if (!strcmp(op, "ping")) bridge_ok(out, capacity, id, "{\"pong\":true}");
+    else bridge_err(out, capacity, id, -32601, "test bridge route");
+}
+#endif
+static int failures;
+#define CHECK(c) do { if (!(c)) { fprintf(stderr, "FAIL %d: %s\n", __LINE__, #c); ++failures; } } while (0)
+
+static void request(const char* input, const char* expected_id, int error_code, size_t capacity) {
+    unsigned char output[4096]; memset(output, 0x5a, sizeof(output));
+    int code = sv_rpc_dispatch(input, (char*)output, capacity);
+    for (size_t i = capacity; i < sizeof(output); ++i) CHECK(output[i] == 0x5a);
+    CHECK(code == 0);
+    if (code) return;
+    CHECK(memchr(output, 0, capacity));
+    yyjson_doc* response = yyjson_read((char*)output, strnlen((char*)output, capacity), 0);
+    yyjson_doc* reference = yyjson_read(expected_id, strlen(expected_id), 0);
+    CHECK(response && reference);
+    yyjson_val* root = yyjson_doc_get_root(response);
+    CHECK(yyjson_equals(yyjson_obj_get(root, "id"), yyjson_doc_get_root(reference)));
+    CHECK(yyjson_equals_str(yyjson_obj_get(root, "jsonrpc"), "2.0"));
+    yyjson_val* error = yyjson_obj_get(root, "error");
+    if (error_code) CHECK(yyjson_get_int(yyjson_obj_get(error, "code")) == error_code);
+    else CHECK(yyjson_obj_get(root, "result") && !error);
+    yyjson_doc_free(response); yyjson_doc_free(reference);
+}
+
+int main(void) {
+    request("{\"method\":\"session.status\",\"id\":7}", "7", 0, 4096);
+    request("{\"params\":{\"method\":\"session.begin\",\"id\":99},\"method\":\"session.status\",\"id\":8}", "8", 0, 4096);
+    request("{\"method\":\"\\u0073ession.status\",\"id\":\"引号\\\"\\n🎵\\u0000\"}", "\"引号\\\"\\n🎵\\u0000\"", 0, 4096);
+    request("{\"method\":\"session.status\",\"id\":18446744073709551615}", "18446744073709551615", 0, 4096);
+    request("{\"method\":\"session.status\",\"id\":-2.5e10}", "-2.5e10", 0, 4096);
+    request("{\"method\":\"session.status\",\"id\":null}", "null", 0, 4096);
+    request("{\"method\":\"session.status\"}", "null", 0, 4096);
+    request("{\"method\":\"bad\\\"\\nmethod\",\"id\":\"escaped\"}", "\"escaped\"", -32601, 4096);
+    request("{\"method\":\"bridge.ping\",\"params\":{},\"id\":22}", "22", 0, 4096);
+    request("{\"method\":\"session.begin\",\"id\":false}", "null", -32600, 4096);
+    request("{\"method\":\"session.begin\",\"id\":1} junk", "null", -32700, 4096);
+    request("{\"method\":\"session.begin\",\"method\":\"session.status\"}", "null", -32600, 4096);
+    request("{\"method\":\"session.begin\",\"id\":1,\"id\":2}", "null", -32600, 4096);
+    request("{\"method\":\"session.begin\",\"jsonrpc\":\"1.0\",\"id\":3}", "3", -32600, 4096);
+    request("{\"method\":\"session.begin\",\"params\":[],\"id\":4}", "4", -32602, 4096);
+    request("{\"method\":\"session.status\\u0000suffix\",\"id\":5}", "5", -32600, 4096);
+    request("[{}]", "null", -32600, 4096);
+    request("{", "null", -32700, 4096);
+    char small[64]; memset(small, 0x5a, sizeof(small));
+    CHECK(sv_rpc_dispatch("{\"method\":\"session.status\",\"id\":\"0123456789012345678901234567890123456789012345678901234567890123456789\"}", small, sizeof(small)) == -1 && !small[0]);
+    CHECK(sv_rpc_dispatch(NULL, small, sizeof(small)) == -1 && !small[0]);
+    CHECK(sv_rpc_dispatch("{}", NULL, 64) == -1);
+    CHECK(sv_rpc_dispatch("{}", small, 0) == -1);
+    CHECK(sv_rpc_dispatch("{}", small, 1) == -1 && !small[0]);
+#ifdef TEST_LIVE_DISPATCH
+    CHECK(gui_calls == 0);
+#endif
+    printf("Public RPC envelope/ID/guard/response contract: %d failures\n", failures);
+    return failures != 0;
+}

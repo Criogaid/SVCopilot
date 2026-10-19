@@ -318,6 +318,35 @@ def main():
         ], cwd=ROOT, check=True)
         subprocess.run([str(mock_bridge)], cwd=directory, check=True, timeout=30)
 
+        def legacy_function(signature):
+            start = project_source.index(signature)
+            return project_source[start:project_source.index('\n}', start) + 2]
+        read_start = project_source.index('    if (strcmp(method, "sv_get_track_info") == 0)')
+        read_end = project_source.index('    /* sv_set_pitch:', read_start)
+        read_source = legacy_function('static bool json_get_int(') + '\n' + legacy_function('static const char* sv_json_safe(')
+        read_source += '\n' + legacy_function('static void rpc_json_result(')
+        read_source += '\nstatic int legacy_reads(const char* json_request, char* out_response, size_t max_response_len, const char* method, const char* req_id) {\n'
+        read_source += project_source[read_start:read_end] + '\nreturn -1;\n}\n'
+        (Path(directory) / 'legacy_reads_under_test.c').write_text(read_source, encoding='utf-8')
+        legacy_reads = Path(directory) / 'test_rpc_legacy_reads.exe'
+        subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-I', directory,
+                        '-I', 'sdk/include', 'sdk/tests/test_rpc_legacy_reads.c', str(mock),
+                        'sdk/core/sv_bridge_json.c', 'sdk/third_party/yyjson/yyjson.c', '-o', str(legacy_reads)], cwd=ROOT, check=True)
+        subprocess.run([str(legacy_reads)], cwd=directory, check=True, timeout=30)
+
+        for backend, sources in (("mock", [str(mock), "sdk/backend/mock/sv_mock_bridge.c"]),
+                                 ("live", ["-DTEST_LIVE_DISPATCH", "sdk/backend/live/sv_rpc_legacy.c",
+                                           "sdk/lib/libsv_live.a", "-luser32"])):
+            dispatcher = Path(directory) / ("test_rpc_dispatch_" + backend + ".exe")
+            # The full legacy TU retains production's pre-existing warnings;
+            # unlike the other tests this links its actual public entry/route.
+            subprocess.run(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Wno-unused-function",
+                            "-Wno-missing-field-initializers", "-I", "sdk/include", "-I", "sdk/backend/live",
+                            "sdk/tests/test_rpc_dispatch.c", "sdk/core/sv_bridge_json.c",
+                            "sdk/core/sv_rpc_scalar.c", "sdk/core/sv_rpc_singers.c",
+                            "sdk/third_party/yyjson/yyjson.c", *sources, "-o", str(dispatcher)], cwd=ROOT, check=True)
+            subprocess.run([str(dispatcher)], cwd=directory, check=True, timeout=30)
+
         memory = Path(directory) / "test_memory.exe"
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",

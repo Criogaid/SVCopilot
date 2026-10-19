@@ -24,9 +24,12 @@ bool sv_rpc_scalar(const char* request, const char* method, char* out, size_t ca
 /* implemented in adapter/src/main.c */
 /* implemented in adapter/src/main.c */
 bool sv_send_drop_file(const wchar_t* wpath);
+int sv_dwm_diag_counts(const char** names, long* counts, int max);
 
 /* implemented in sdk/backend/live/bridge.c */
 void bridge_handles_reset(void);
+static int rpc_dispatch_legacy(const char* json_request, char* out_response, size_t max_response_len,
+                               const char* method, const char* req_id);
 
 /* Lightweight JSON string helper to extract a string parameter */
 static bool json_get_string(const char* json, const char* key, char* out_val, size_t max_len) {
@@ -787,28 +790,29 @@ static void add_track_rpc(const char* request, char* out, size_t capacity) {
 }
 
 int sv_rpc_dispatch(const char* json_request, char* out_response, size_t max_response_len) {
-    if (!json_request || !out_response || max_response_len < 64) return -1;
-
-    char method[64] = {0};
-    char req_id[64] = "1";
-
-    /* Extract method */
-    if (!json_get_string(json_request, "method", method, sizeof(method))) {
-        snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32600,\"message\":\"Invalid Request: method required\"}}");
-        return 0;
+    if (!json_request || !out_response || max_response_len < 64) {
+        if (out_response && max_response_len) out_response[0] = 0;
+        return -1;
     }
+    SvRpcEnvelope envelope;
+    if (sv_rpc_request_begin(&envelope, json_request, out_response, max_response_len))
+        rpc_dispatch_legacy(json_request, out_response, max_response_len, envelope.method,
+                            envelope.encoded_id ? envelope.encoded_id : "null");
+    return sv_rpc_response_end(&envelope, out_response, max_response_len);
+}
 
-    /* Extract id if present */
-    char id_str[32];
-    if (json_get_string(json_request, "id", id_str, sizeof(id_str))) {
-        snprintf(req_id, sizeof(req_id), "\"%s\"", id_str);
-    } else {
-        int id_num = 1;
-        if (json_get_int(json_request, "id", &id_num)) {
-            snprintf(req_id, sizeof(req_id), "%d", id_num);
-        }
-    }
+/* Copy transient getter strings into the document before the next SDK read. */
+static void rpc_json_result(yyjson_mut_doc* document, yyjson_mut_val* result,
+                             const char* id, char* out, size_t capacity) {
+    char* encoded = result ? yyjson_mut_val_write(result, 0, NULL) : NULL;
+    if (encoded) bridge_ok(out, capacity, id, encoded);
+    else bridge_err(out, capacity, id, -32603, "result encoding failed");
+    free(encoded);
+    yyjson_mut_doc_free(document);
+}
+
+static int rpc_dispatch_legacy(const char* json_request, char* out_response, size_t max_response_len,
+                               const char* method, const char* req_id) {
     if (!strcmp(method, "sv_set_track_name") || !strcmp(method, "sv_get_track_name")) {
         track_name_rpc(json_request, !strcmp(method, "sv_set_track_name"), out_response, max_response_len);
         return 0;
@@ -894,13 +898,14 @@ untime\eval-out.json; we return that file. */
                      "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Track not found\"}}", req_id);
             return 0;
         }
-        /* mainTimeOffset intentionally omitted: ref+0x20 semantics unverified on
-         * the inline NGR (returned garbage in A-layer acceptance); restore only
-         * after IDA verification of the time-offset field. */
-        snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"name\":\"%s\",\"numGroups\":%d,\"mainGroupUuid\":\"%s\"}}",
-                 req_id, sv_track_get_name(trk), sv_track_get_num_groups(trk),
-                 sv_json_safe(sv_note_group_get_uuid(sv_track_get_main_group(trk))));
+        yyjson_mut_doc* document = yyjson_mut_doc_new(NULL);
+        yyjson_mut_val* result = yyjson_mut_obj(document);
+        bool ok = yyjson_mut_obj_add_str(document, result, "status", "ok") &&
+                  yyjson_mut_obj_add_strcpy(document, result, "name", sv_track_get_name(trk)) &&
+                  yyjson_mut_obj_add_int(document, result, "numGroups", sv_track_get_num_groups(trk)) &&
+                  yyjson_mut_obj_add_strcpy(document, result, "mainGroupUuid",
+                      sv_json_safe(sv_note_group_get_uuid(sv_track_get_main_group(trk))));
+        rpc_json_result(document, ok ? result : NULL, req_id, out_response, max_response_len);
         return 0;
     }
 
@@ -909,7 +914,10 @@ untime\eval-out.json; we return that file. */
         json_get_int(json_request, "track", &track_i);
         json_get_int(json_request, "ref", &ref_i);
         json_get_int(json_request, "max", &max_n);
-        if (max_n > 256) max_n = 256;
+        if (max_n < 0 || max_n > 256) {
+            bridge_err(out_response, max_response_len, req_id, -32602, "max must be in [0, 256]");
+            return 0;
+        }
         sv_project_t* proj = sv_get_current_project();
         sv_track_t* trk = proj ? sv_project_get_track(proj, track_i) : NULL;
         /* ref < 0 addresses the track's MAIN group directly (matches sv_add_notes) */
@@ -921,30 +929,26 @@ untime\eval-out.json; we return that file. */
             grp = ref ? sv_group_ref_get_target(ref) : NULL;
         }
         int total = grp ? sv_note_group_get_num_notes_direct(grp) : 0;
-        char items[8192] = "";
-        size_t used = 0;
+        yyjson_mut_doc* document = yyjson_mut_doc_new(NULL);
+        yyjson_mut_val* result = yyjson_mut_obj(document);
+        yyjson_mut_val* notes = yyjson_mut_arr(document);
+        bool ok = yyjson_mut_obj_add_int(document, result, "total", total) &&
+                  yyjson_mut_obj_add_val(document, result, "notes", notes);
         for (int i = 0; i < total && i < max_n; i++) {
             sv_note_t* n = sv_note_group_get_note_direct(grp, i);
             if (!n) continue;
-            /* RV build131585 note-text-v1: text getters have independent
-             * caller-thread/fiber slots; all three views coexist through this
-             * expression. Navigation and this legacy encoder's bounds/escaping
-             * are separate audit scope, not proved by the Note text evidence. */
-            used += (size_t)snprintf(items + used, sizeof(items) - used,
-                "%s{\"p\":%d,\"on\":%lld,\"d\":%lld,\"dt\":%d,\"l\":\"%s\",\"ph\":\"%s\",\"lang\":\"%s\"}",
-                used ? "," : "",
-                (int)sv_note_get_pitch(n),
-                (long long)sv_note_get_onset(n),
-                (long long)sv_note_get_duration(n),
-                (int)sv_note_get_detune(n),
-                sv_note_get_lyrics(n),
-                sv_note_get_phonemes(n),
-                sv_note_get_language_override(n));
-            if (used >= sizeof(items) - 96) break;
+            yyjson_mut_val* note = yyjson_mut_obj(document);
+            ok = ok && yyjson_mut_arr_append(notes, note) &&
+                 yyjson_mut_obj_add_int(document, note, "p", (int)sv_note_get_pitch(n)) &&
+                 yyjson_mut_obj_add_sint(document, note, "on", sv_note_get_onset(n)) &&
+                 yyjson_mut_obj_add_sint(document, note, "d", sv_note_get_duration(n)) &&
+                 yyjson_mut_obj_add_int(document, note, "dt", sv_note_get_detune(n)) &&
+                 yyjson_mut_obj_add_strcpy(document, note, "l", sv_note_get_lyrics(n)) &&
+                 yyjson_mut_obj_add_strcpy(document, note, "ph", sv_note_get_phonemes(n)) &&
+                 yyjson_mut_obj_add_strcpy(document, note, "lang", sv_note_get_language_override(n));
+            if (!ok) break;
         }
-        snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"total\":%d,\"notes\":[%s]}}",
-                 req_id, total, items);
+        rpc_json_result(document, ok ? result : NULL, req_id, out_response, max_response_len);
         return 0;
     }
 
@@ -1755,8 +1759,6 @@ untime\eval-out.json; we return that file. */
     }
 
     /* Unknown Method */
-    snprintf(out_response, max_response_len,
-             "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32601,\"message\":\"Method not found: %s\"}}",
-             req_id, method);
+    bridge_err(out_response, max_response_len, req_id, -32601, "Method not found");
     return 0;
 }

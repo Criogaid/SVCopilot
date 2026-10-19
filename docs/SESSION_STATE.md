@@ -2,7 +2,21 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：mock 工厂所有权与失败路径已修复
+## 2026-10-19 当前接续：公共RPC入口/完整响应/C导出已修复
+
+**最新owner：`rpc-dispatch/deployment-export/report.json`，PID9248，启动2026-10-19T22:27:47.1981420Z，FILETIME134369224671981424。** 本地/安装DLL SHA256 **53f976cfbb6ed6be2d28f969820b2102b0b635e89df7ad757655db3196ab57bf**。副本`rpc-dispatch/deployment-export/fixture/Sample Project.svp`，源/副本hash仍577adf…6098。最新closed native reference为`rpc-dispatch/live-native-v2/report.json`，restored=true、pending=false，driver run0/unload1已terminal；`postflight.json`确认exact owner、inactive/commits1、无probe、双DLL及fixture一致且10秒存活。旧PID80132/35712已由各自owned部署流程终止，不再使用。无遗留compiler/native remote session。
+
+`sv_rpc_dispatch`的live/mock入口共用`SvRpcEnvelope` begin/end owner：yyjson顶层解析、95B method/合法id/optional2.0/params对象及重复envelope key拒绝；ID动态编码并保留到同步路由结束。协议错误返回完整JSON/0；NULL/容量<64及无法表示响应为-1，可写输出清空；后端动作不因编码/容量失败回滚。响应验证id、version及result/error形状，截断优先-32006、非法编码-32603，仍放不下则清空/-1。缺省id回复null为兼容行为，非notification；未实现batch。没有改C模型ABI、GUI/事务owner或新增host地址。
+
+legacy`sv_get_track_info`与`sv_get_notes`改yyjson并用strcpy复制各个借用getter结果；取消8192B拼接中间缓冲，max0..256越界拒绝。其它legacy payload helpers仍未整体改写/签核。先前native DLL缺`sv_rpc_dispatch` named export（exports-before.json），已在dwmapi.def补齐，exports-after.json及真正C GetProcAddress调用通过。共享response guard不能代替endpoint业务校验，也不能据此称所有legacy diagnostics可靠。
+
+`rpc-dispatch/build.json`记录完整SDK/adapter实际exit0；新增维护`test_rpc_dispatch.c`分别链接两端完整C入口，live GUI callback拒绝以保证独立进程不调用host；`test_rpc_legacy_reads.c`用实际编码片段和mock C模型验长列表/转义/容量。`targeted-v2.json`保留旧mock独立进程NULL访问违规（非宿主崩溃）、旧live路由/ID问题及当前通过。`targeted-first.json`是64B长度错误假设和native测试缺diag stub，不是产品缺陷。`read-encoders.json`通过。
+
+第一次部署至owned35712后，`live/report.json`在active startup read session检查处停止（pending=false）；此前读取建立的session需要finish，`live_check_v2.py`复用该完整捕获并显式完成通知，`live-v2`通过host wire/id/拒绝及文件Track/Note、模型保持。补导出仅重链adapter（export-build.json exit0），按相同生命周期替换为当前9248。`helpers-v2`冻结C helper/loader；`live-native-v2`实际worker C导出包含escaped/NUL/uint64 id、无效信封不执行session.begin、NULL/out guards、tools/list截断错误及两条音符文件读回，完整样例C模型/history0/0与前后一致。`live-native`旧探针把tools/list误写tools.list导致预期错误，run/unload均terminal且模型相同，保留原报告；controller现在异常明确status=failed，旧incomplete+failure不算通过。无Frida、桌面输入、voice/cache/recovery修改或audio证明。
+
+下一步：真实installed/activated inventory和F0可用实样仍开放；不要再重复空registry探测。公共RPC信封及C导出已闭环，其它legacy payload/diagnostic、剩余private consumers不外推。先看PROGRESS，再选现有证据和新的来源路径。
+
+## 2026-10-19 前轮：mock 工厂所有权与失败路径已修复
 
 `mock-lifecycle/targeted.json`用实际mock实现和仅包裹calloc/free的allocator计数重现旧源码的满表未登记Track/Ref、Automation漏回收、无效文本/Note数值、借用工程文件名UAF、部分main-ref创建残留及invalid tick；原失败保留，当前同一C调用通过。新维护测试`test_mock_lifecycle.c`已接入native runner；mock注册表仍是单一reset owner，Automation用私有侵入链纳管，无新增公开free。Track/Group/Ref/Note保持原32/64/64/1024容量；Automation不人为新增容量。Note便利工厂调用已有create/setter，失败remove registry+free，detached不产生history。GroupRef允许NULL或当前Group，文本均先UTF8及实际存储长度验证，拒绝而不截断。
 

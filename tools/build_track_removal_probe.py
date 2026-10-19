@@ -19,6 +19,7 @@ def main():
     p.add_argument('--catalogue',action='store_true',help='Enable scoped native catalogue request with an owned completion and GUI quiescence')
     p.add_argument('--math',action='store_true',help='Compare exported C conversions with official numeric closures')
     p.add_argument('--initialization',action='store_true',help='Call deployed C initialization/readiness from worker and GUI')
+    p.add_argument('--rpc-dispatch',action='store_true',help='Call the deployed public RPC export with guarded output storage')
     a=p.parse_args();out=a.out.resolve()
     if not out.is_relative_to(ROOT/'captures') or out.exists():raise ValueError('Use NEW captures output')
     out.mkdir(parents=True);src=out/'src';src.mkdir()
@@ -28,8 +29,9 @@ def main():
         if a.catalogue:report['features'].append('catalogue')
         if a.math:report['features'].append('math')
         if a.initialization:report['features'].append('initialization')
+        if a.rpc_dispatch:report['features'].append('rpc-dispatch')
         for relative in ('adapter/tests/probe_track_removal_native.c','sdk/include/sv_sdk.h','sdk/backend/live/sv_layout.h',
-                         'sdk/third_party/yyjson/yyjson.c','sdk/third_party/yyjson/yyjson.h')+ (('adapter/tests/probe_timeaxis.h',) if a.timeaxis else ())+ (('adapter/tests/probe_catalogue.h','adapter/tests/test_catalogue_completion.c') if a.catalogue else ())+ (('adapter/tests/probe_math.h','sdk/backend/live/sv_internal.h','sdk/backend/live/sv_thunk.c','sdk/backend/live/sv_thunk_tables.c','sdk/backend/live/sv_thunk_tables.h') if a.math else ())+ (('adapter/tests/probe_initialization.h',) if a.initialization else ()):
+                         'sdk/third_party/yyjson/yyjson.c','sdk/third_party/yyjson/yyjson.h')+ (('adapter/tests/probe_timeaxis.h',) if a.timeaxis else ())+ (('adapter/tests/probe_catalogue.h','adapter/tests/test_catalogue_completion.c') if a.catalogue else ())+ (('adapter/tests/probe_math.h','sdk/backend/live/sv_internal.h','sdk/backend/live/sv_thunk.c','sdk/backend/live/sv_thunk_tables.c','sdk/backend/live/sv_thunk_tables.h') if a.math else ())+ (('adapter/tests/probe_initialization.h',) if a.initialization else ())+ (('adapter/tests/probe_rpc_dispatch.h','sdk/include/sv_rpc_dispatcher.h') if a.rpc_dispatch else ()):
             source=ROOT/relative;target=src/source.name;shutil.copyfile(source,target)
             report['sources'].append({'path':relative,'snapshot':str(target),'sha256':hashlib.sha256(target.read_bytes()).hexdigest()})
         shutil.copyfile(__file__,out/'tool.py')
@@ -39,6 +41,7 @@ def main():
                   common+['-municode',str(src/'probe_track_removal_native.c'),'-o',str(out/'probe_track_removal_native.exe')]]
         if a.math:commands[0].insert(1,'-DSV_PROBE_MATH')
         if a.initialization:commands[0].insert(1,'-DSV_PROBE_INITIALIZATION')
+        if a.rpc_dispatch:commands[0].insert(1,'-DSV_PROBE_RPC_DISPATCH')
         if a.catalogue:
             test=out/'test_catalogue_completion.exe'
             commands += [common+['-I',str(src),str(src/'test_catalogue_completion.c'),str(src/'yyjson.c'),'-o',str(test)],[str(test)]]

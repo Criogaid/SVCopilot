@@ -67,6 +67,87 @@ int bridge_handle_next_token(int slot, int previous_token) {
     return previous_token + BRIDGE_MAX_HANDLES;
 }
 
+bool sv_rpc_request_begin(SvRpcEnvelope* envelope, const char* request, char* out, size_t capacity) {
+    *envelope = (SvRpcEnvelope){0};
+    out[0] = 0;
+    envelope->document = yyjson_read(request, strlen(request), 0);
+    if (!envelope->document) {
+        bridge_err(out, capacity, "null", -32700, "invalid JSON");
+        return false;
+    }
+    yyjson_val* root = yyjson_doc_get_root(envelope->document);
+    yyjson_val* id = yyjson_obj_get(root, "id");
+    bool valid_id = !id || yyjson_is_str(id) || yyjson_is_num(id) || yyjson_is_null(id);
+    /* Reject ambiguous envelope members before any route can cause side effects. */
+    unsigned seen = 0;
+    bool duplicate = false;
+    size_t index, count; yyjson_val *key, *value;
+    yyjson_obj_foreach(root, index, count, key, value) {
+        unsigned bit = yyjson_equals_str(key, "method") ? 1u : yyjson_equals_str(key, "id") ? 2u :
+                       yyjson_equals_str(key, "params") ? 4u : yyjson_equals_str(key, "jsonrpc") ? 8u : 0u;
+        if (seen & bit) duplicate = true;
+        seen |= bit;
+    }
+    if (!yyjson_is_obj(root) || !valid_id || duplicate) {
+        bridge_err(out, capacity, "null", -32600, "invalid request envelope");
+        return false;
+    }
+    envelope->id = id;
+    envelope->encoded_id = id ? yyjson_val_write(id, 0, NULL) : NULL;
+    if (id && !envelope->encoded_id) {
+        envelope->id = NULL;
+        bridge_err(out, capacity, "null", -32603, "id encoding failed");
+        return false;
+    }
+    const char* encoded = envelope->encoded_id ? envelope->encoded_id : "null";
+    yyjson_val* version = yyjson_obj_get(root, "jsonrpc");
+    yyjson_val* method = yyjson_obj_get(root, "method");
+    if ((version && !yyjson_equals_str(version, "2.0")) || !yyjson_is_str(method) ||
+        !yyjson_get_len(method) || yyjson_get_len(method) >= BRIDGE_METHOD_BYTES ||
+        memchr(yyjson_get_str(method), 0, yyjson_get_len(method))) {
+        bridge_err(out, capacity, encoded, -32600, "invalid request version or method");
+        return false;
+    }
+    yyjson_val* params = yyjson_obj_get(root, "params");
+    if (params && !yyjson_is_obj(params)) {
+        bridge_err(out, capacity, encoded, -32602, "params must be an object");
+        return false;
+    }
+    envelope->method = yyjson_get_str(method);
+    return true;
+}
+
+static bool rpc_response_valid(const SvRpcEnvelope* envelope, const char* out, size_t capacity) {
+    size_t length = strnlen(out, capacity);
+    if (!length || length == capacity) return false;
+    yyjson_doc* document = yyjson_read(out, length, 0);
+    yyjson_val* root = yyjson_doc_get_root(document);
+    yyjson_val* id = yyjson_obj_get(root, "id");
+    yyjson_val* error = yyjson_obj_get(root, "error");
+    bool valid = yyjson_is_obj(root) && yyjson_equals_str(yyjson_obj_get(root, "jsonrpc"), "2.0") &&
+                 id && (envelope->id ? yyjson_equals(id, envelope->id) : yyjson_is_null(id)) &&
+                 (!!yyjson_obj_get(root, "result") != !!error) &&
+                 (!error || (yyjson_is_obj(error) && yyjson_is_int(yyjson_obj_get(error, "code")) &&
+                             yyjson_is_str(yyjson_obj_get(error, "message"))));
+    yyjson_doc_free(document);
+    return valid;
+}
+
+int sv_rpc_response_end(SvRpcEnvelope* envelope, char* out, size_t capacity) {
+    bool valid = rpc_response_valid(envelope, out, capacity);
+    if (!valid) {
+        bool full = strnlen(out, capacity) >= capacity - 1;
+        bridge_err(out, capacity, envelope->encoded_id ? envelope->encoded_id : "null",
+                   full ? -32006 : -32603, full ? "resultTooLarge" : "invalid backend response");
+        valid = rpc_response_valid(envelope, out, capacity);
+    }
+    free(envelope->encoded_id);
+    yyjson_doc_free(envelope->document);
+    *envelope = (SvRpcEnvelope){0};
+    if (!valid) out[0] = 0;
+    return valid ? 0 : -1;
+}
+
 void bridge_dispatch(const char* op, const char* request, char* out, size_t capacity) {
     yyjson_doc* doc = yyjson_read(request, strlen(request), 0);
     if (!doc) {

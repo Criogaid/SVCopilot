@@ -1162,6 +1162,9 @@ static int playback_seed_request(yyjson_val* request,Capture* before,yyjson_mut_
 #ifdef SV_PROBE_INITIALIZATION
 #include "probe_initialization.h"
 #endif
+#ifdef SV_PROBE_RPC_DISPATCH
+#include "probe_rpc_dispatch.h"
+#endif
 static void snapshot_main(void* parameter) {
     Capture* c = parameter;
     yyjson_mut_doc* d = c->doc;
@@ -1488,6 +1491,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #ifdef SV_PROBE_INITIALIZATION
        &&strcmp(action,"initialization")
 #endif
+#ifdef SV_PROBE_RPC_DISPATCH
+       &&strcmp(action,"rpc-dispatch")
+#endif
 #ifdef SV_PROBE_AUTOMATION
        &&strcmp(action,"automation")&&strcmp(action,"automation-transient")
 #endif
@@ -1639,6 +1645,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_INITIALIZATION
             else if(!strcmp(action,"initialization"))status=initialization_probe(&before,root);
+#endif
+#ifdef SV_PROBE_RPC_DISPATCH
+            else if(!strcmp(action,"rpc-dispatch"))status=rpc_dispatch_probe(&before,root);
 #endif
 #ifdef SV_PROBE_CATALOGUE
             else if(!strcmp(action,"catalogue-fetch"))status=catalogue_request(d,root);

@@ -38,6 +38,7 @@
 | 工程打开 | 当前C入口、完整parse/install链、session/UTF8所有权和路径拒绝已核；复用active reload、Unicode/restoration及当前样例C读回 | 先结束session；SV_OK需内容读回。有效当前格式样例限定通过，legacy/corrupt UI与任意stale/direct-C混合bridge生命周期未验 |
 | 初始化／ready | 修复live无条件成功、mock恒true及分配失败；adapter失败后不启动RPC；真实C foreign拒绝、worker/GUI和ping通过 | ready为初始化成功及当前GUI barrier完成；工程、声库和计算结果各自检查，不把启动指纹当全部ABI或任意版本认证 |
 | Mock工厂／生命周期 | 修复满表Track/Ref未登记分配、Automation未释放、失败组合残留、文本截断及借用工程名悬空读取；Note便利工厂复用setter | reset统一持有并释放；新C容量/拒绝/回滚与重置验收通过；tick拒绝无效增量，固定120BPM模拟非tempo-map/音频证明；legacy默认值只初始化旧SDK结构 |
+| 公共RPC入口 | live/mock共用信封/ID/完整响应检查，修复NULL、转义/嵌套误路由、重复成员及截断假成功；补live C导出；Track/Note legacy读取编码修复 | 宿主实际C正常/拒绝/guard及全样例模型/history保持通过；其它legacy payload与diagnostic语义未整体改写，非完整batch/notification规范 |
 | Ref 时间／音高偏移 | 当前产品RPC→公开C，非空额外Ref的宽int64时间、小数音高截断、官方/C读回及undo／redo通过 | 完整捕获模型和history0/0恢复，源/副本不变；直接C拒绝为离线，实机拒绝在wire；不新增detached/worker setter/equal/reorder证明 |
 | Note 属性与组音阶 | 字典/owned结果及thunk当前适用性已核；原属性读写/清空/转换/history和音阶pair/转换/非undo关系已复算 | 原生诊断路径通过，非新增public typed C或nested JSON输入合同；pending/detached旧C-owner范围不自动升级；见 [属性](NOTE_ATTRIBUTES_REVALIDATION.md) 与 [音阶](GROUP_SCALE_REVALIDATION.md) |
 | Note 选择、移动与缩放 | 暂存快照、邻接处理、非零引用偏移、共享组、合法音高端点、undo／redo | 主要场景通过，见 [移动](NOTE_MOVE_BOUNDARIES_REVALIDATION.md)、[缩放](NOTE_RESIZE_REVALIDATION.md) |
@@ -54,7 +55,15 @@
 | Voice／database | 四typed C读取及工程绑定查询已核当前适用性；当前worker C声学参数与数据库绑定、C拒绝、history及完整恢复通过 | full/fields别名和validation保持；改变的共享owner已补代表性验收，旧完整matrix不自动升级；工程绑定不证明安装／激活，真实inventory未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位所捕获的未就绪分支 | 前次只读捕获全样例A8=2/AC=0、持锁manager无注册条目，无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论，本批未重复空registry探测 |
 
-## 当前关闭：mock 工厂所有权与失败路径
+## 当前关闭：公共 RPC 信封、响应及缺失 C 导出
+
+两端`sv_rpc_dispatch`现在共用顶层JSON解析、完整id序列化、重复成员/版本/params检查及响应完整性校验。live不再用全字符串搜索选择method/id，mock补NULL检查；非法或无法容纳的响应不再返回成功的残缺JSON。公开合同明确0表示完整响应（可包含协议错误）、-1表示C参数/无法表示响应，缺省id回复null及缺省version兼容，且响应失败不撤销已经执行的动作。
+
+legacy Track名称与Note列表使用JSON编码并立即复制借用文本，替代未转义拼接及8192B中间缓冲；`max`越界明确拒绝。还发现live DLL未导出已公开声明的`sv_rpc_dispatch`，现已补齐，mock已有的导出保持。完整SDK/adapter构建与离线回归通过；`rpc-dispatch/live-native-v2`经GetProcAddress调用真实C导出，正常/转义与大整数id、拒绝、NULL、容量/canary、截断错误及文件音符读回通过。完整示例C模型/history前后相同；postflight确认inactive、无probe、fixture/DLL及存活。
+
+旧mock空指针失败、初轮64B长度假设/测试link stub不足、启动读取session前提及tools.list拼写错误均保留，未冒充宿主崩溃或产品缺陷。启动只读session已完成finish；最终owned host为PID9248，后续使用前按SESSION_STATE重新核身份。其它legacy payload helpers/诊断语义并未全部签核；下一步回到真实installed/activated inventory与F0实样的未解来源，以及剩余私有ABI接线。
+
+## 此前关闭：mock 工厂所有权与失败路径
 
 Track/Ref注册表满后不再返回未登记分配；Automation归入reset释放链，组合main-ref创建失败会回滚未交出的Group。工厂UTF8/容量检查替代静默截断，GroupRef拒绝非当前Group，Note便利工厂复用现有setter验证数值并保持detach无history。工程替换先复制借用文件名，修复从自身文件名重建时的use-after-free；无效工程名先拒绝，分配失败仍按既有替换语义进入not-ready。reset仅替换一次并清空session/history。负数/NaN/Infinity tick不再污染播放头。
 
@@ -62,7 +71,7 @@ Track/Ref注册表满后不再返回未登记分配；Automation归入reset释�
 
 SDK完整构建及离线回归通过（`mock-lifecycle/build.json`、`sdk-build.log`）。重建live archive的非零成员时间戳改变整体hash；解包后的代码对象与已有对象／本轮起点源码重编一致，见`live-objects/complete-v2.json`，无需宿主重部署。误用较早Automation对象的比较失败保留，未据此判定产品回归。
 
-下一步核对共享RPC入口及剩余私有ABI消费者；真实installed/activated inventory与F0实样继续开放。本轮仅改离线mock及合同，不升级为宿主行为证明。
+该批仅改离线mock及合同，不升级为宿主行为证明；后续RPC结果见上节，inventory与F0实样继续开放。
 
 ## 此前关闭：FX v2 getter 的当前适用性
 

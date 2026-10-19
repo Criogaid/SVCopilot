@@ -41,6 +41,7 @@ def main():
     mode.add_argument('--automation-clear', action='store_true')
     mode.add_argument('--math',action='store_true')
     mode.add_argument('--initialization',action='store_true')
+    mode.add_argument('--rpc-dispatch',action='store_true')
     parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
     args = parser.parse_args()
     if args.expect_math_mismatch and not args.math:parser.error('--expect-math-mismatch requires --math')
@@ -194,7 +195,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.math or args.initialization):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.math or args.initialization or args.rpc_dispatch):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -275,6 +276,39 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.rpc_dispatch:
+            report['limits']=['Actual public C RPC export from a native worker, guarded buffers and read-only/rejected requests; no universal legacy payload or audio proof.']
+            body=retain(ROOT/'captures/revalidation-20261019/initialization/static/playBody.json')
+            start,end=int(body['start'],16),int(body['end'],16)
+            image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            same('reused complete host admission bytes',body['bytes_hex'],image[start-0x140000000:end-0x140000000].hex())
+            gate['ranges'].append(dict(label='existing-host-admission',address=start,hex=body['bytes_hex']))
+            value=native('rpc-dispatch','rpc-dispatch');baseline=value['before']
+            file_projection(baseline,fixture,check)
+            same('complete RPC model/history unchanged',value['after'],baseline)
+            same('actual RPC export found',value['rpcExported'],True)
+            for row in value['rpcCases']:
+                same('actual C status',row['status'],row['expectedStatus'])
+                same('actual C storage guard',row['guards'],True)
+                if row['status']:
+                    check('unrepresentable/invalid C output empty',row['response'] in (None,''))
+                    continue
+                frame=json.loads(row['response'])
+                same('actual C response id',frame['id'],json.loads(row['expectedId']))
+                if row['expectedError']:
+                    same('actual C protocol error',frame['error']['code'],row['expectedError'])
+                else:
+                    check('actual C complete result','result' in frame and 'error' not in frame)
+                if not row['expectedError'] and row['request'] and json.loads(row['request'])['method']=='sv_get_notes':
+                    target=fixture['tracks'][0]['groups'][0]['groupID']
+                    notes=next(group['notes'] for group in fixture['library'] if group['uuid']==target)
+                    same('C RPC complete group count',frame['result']['total'],len(notes))
+                    same('C RPC requested prefix count',len(frame['result']['notes']),2)
+                    for actual,expected in zip(frame['result']['notes'],notes):
+                        for key,field in [('p','pitch'),('on','onset'),('d','duration'),('dt','detune'),('l','lyrics'),('ph','phonemes')]:
+                            same('C RPC file note '+key,actual[key],expected[field])
+            report.update(status='passed_deployed_rpc_dispatch',restored=True)
+            save();print(json.dumps(dict(status=report['status'],restored=True)));return 0
         if args.initialization:
             report['limits']=['Actual C initialization/GUI readiness, not universal ABI, project or acoustic readiness. Failure paths are isolated offline.']
             body=retain(ROOT/'captures/revalidation-20261019/initialization/static/playBody.json')
@@ -717,6 +751,7 @@ def main():
         same('bounded survival', process.state(10000), (True, None))
         report.update(status='passed_deployed_automation_remove', restored=True)
     except Exception as exc:
+        report['status'] = 'failed'
         report['failure'] = repr(exc)
         raise
     finally:

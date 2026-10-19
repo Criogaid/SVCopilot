@@ -146,3 +146,4 @@ EXPORTS
     sv_note_group_get_note_direct
     sv_note_set_pitch_direct
     sv_run_on_main_thread
+    sv_rpc_dispatch

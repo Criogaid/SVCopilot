@@ -220,26 +220,19 @@ void bridge_dispatch_parsed(const char* op, yyjson_val* params, char* out, size_
 }
 
 int sv_rpc_dispatch(const char* request, char* out, size_t capacity) {
-    yyjson_doc* doc = yyjson_read(request, strlen(request), 0);
-    yyjson_val* root = yyjson_doc_get_root(doc);
-    char method[BRIDGE_METHOD_BYTES];
-    if (!doc) bridge_err(out, capacity, "null", -32700, "invalid JSON");
-    else if (!bridge_copy_string(yyjson_obj_get(root, "method"), method, sizeof(method)) || !method[0])
-        bridge_err(out, capacity, "null", -32600, "request.method must be a nonempty bounded string");
-    else if (!strncmp(method, "bridge.", 7)) bridge_dispatch(method + 7, request, out, capacity);
+    if (!request || !out || capacity < 64) { if (out && capacity) out[0] = 0; return -1; }
+    SvRpcEnvelope envelope;
+    if (!sv_rpc_request_begin(&envelope, request, out, capacity))
+        return sv_rpc_response_end(&envelope, out, capacity);
+    const char* method = envelope.method;
+    const char* request_id = envelope.encoded_id ? envelope.encoded_id : "null";
+    if (!strncmp(method, "bridge.", 7)) bridge_dispatch(method + 7, request, out, capacity);
     else if (!sv_rpc_singers(request, method, out, capacity) && !sv_rpc_scalar(request, method, out, capacity)) {
-        yyjson_val* id = yyjson_obj_get(root, "id");
-        bool valid_id = !id || yyjson_is_str(id) || yyjson_is_num(id) || yyjson_is_null(id);
-        char* encoded = id && valid_id ? yyjson_val_write(id, 0, NULL) : NULL;
-        const char* request_id = encoded ? encoded : "null";
-        if (!valid_id) bridge_err(out, capacity, request_id, -32600, "invalid request id");
-        else if (!strcmp(method, "session.status")) {
+        if (!strcmp(method, "session.status")) {
             char status[80]; snprintf(status, sizeof(status), "{\"active\":%s,\"commits\":%d}",
                                      sv_session_is_active() ? "true" : "false", sv_session_commit_count());
             bridge_ok(out, capacity, request_id, status);
         } else bridge_err(out, capacity, request_id, -32601, "unsupported mock RPC method");
-        free(encoded);
     }
-    yyjson_doc_free(doc);
-    return 0;
+    return sv_rpc_response_end(&envelope, out, capacity);
 }
