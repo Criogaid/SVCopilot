@@ -54,6 +54,14 @@ def main():
                         "sdk/tests/test_voice_arguments.c","-o",str(voice_arguments)],cwd=ROOT,check=True)
         subprocess.run([str(voice_arguments)],cwd=directory,check=True,timeout=30)
         selection_source = (ROOT / "sdk/backend/live/sv_live.c").read_text(encoding="utf-8")
+        f0_start = selection_source.index('typedef struct {', selection_source.index(' * Acoustic Trajectory Sampling Implementation'))
+        f0_end = selection_source.index('/* ============================================================================\n * Mathematical Calculations', f0_start)
+        (Path(directory) / 'computed_pitch_under_test.c').write_text(selection_source[f0_start:f0_end], encoding='utf-8')
+        f0_exe = Path(directory) / 'test_computed_pitch.exe'
+        subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-I', directory,
+                        '-I', 'sdk/include', '-I', 'sdk/backend/live', 'sdk/tests/test_computed_pitch.c',
+                        'sdk/backend/live/sv_thunk_tables.c', '-o', str(f0_exe)], cwd=ROOT, check=True)
+        subprocess.run([str(f0_exe)], cwd=directory, check=True, timeout=30)
         selection_start = selection_source.index("/* Editor selection ABI:")
         selection_end = selection_source.index("/* End Editor selection ABI. */", selection_start)
         (Path(directory) / "editor_selection_under_test.c").write_text(selection_source[selection_start:selection_end], encoding="utf-8")

@@ -8,7 +8,10 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include <limits.h>
+#include <float.h>
 #include "../../core/sv_project_singers.h"
+#include "../../core/sv_f0_contract.h"
 
 /* ============================================================================
  * Automation Curve Implementation
@@ -333,6 +336,83 @@ sv_error_t sv_playback_seek(sv_playback_t* playback, double seconds) {
 /* ============================================================================
  * Acoustic Trajectory Sampling Implementation
  * ============================================================================ */
+typedef struct {
+    sv_project_t* project;
+    sv_group_ref_t* reference;
+    int64_t begin;
+    int32_t step, count;
+    sv_f0_sample_t* samples;
+    sv_error_t status;
+} F0Read;
+
+static void f0_read_main(void* parameter) {
+    F0Read* call = (F0Read*)parameter;
+    void* project = editor_selection_typed(call->project, SV_TD_PROJECT, SV_PROJECT_ACCESS_BYTES);
+    void* reference = editor_selection_typed(call->reference, SV_TD_GROUP_REF, SV_REF_ACCESS_BYTES);
+    if (!project || !reference) { call->status = SV_ERR_INVALID_ARG; return; }
+    sv_project_t* current = sv_get_current_project();
+    if (!current) { call->status = SV_ERR_NOT_READY; return; }
+    if (project != current) { call->status = SV_ERR_OUT_OF_PROJECT; return; }
+    bool member = false;
+    const int tracks = sv_project_get_track_count(current);
+    for (int ti = 0; ti < tracks && !member; ++ti) {
+        sv_track_t* track = sv_project_get_track(current, ti);
+        if (!track) { call->status = SV_ERR_NOT_READY; return; }
+        const int groups = sv_track_get_num_groups(track);
+        for (int ri = 0; ri < groups && !member; ++ri)
+            member = reference == sv_track_get_group_ref(track, ri);
+    }
+    if (!member) { call->status = SV_ERR_OUT_OF_PROJECT; return; }
+    const SvThunkTableEntry* entry = NULL;
+    for (int i = 0; i < sv_thunk_table_count; ++i)
+        if (!strcmp(sv_thunk_tables[i].name, "SV.getComputedPitchForGroup")) { entry = &sv_thunk_tables[i]; break; }
+    if (!sv_thunk_arity_is_exact(entry, 4)) { call->status = SV_ERR_UNSUPPORTED; return; }
+    if (!sv_session_env()) {
+        call->status = sv_session_begin();
+        if (call->status != SV_OK) return;
+    }
+    call->status = sv_session_wire();
+    if (call->status != SV_OK) return;
+    void* wrapper = sv_thunk_env_sv_wrapper();
+    if (!wrapper) { call->status = SV_ERR_NOT_READY; return; }
+    SvThunkVar self = {SV_THUNK_TAG_OBJECT, (uintptr_t)wrapper};
+    SvThunkVar args[4] = {{0}, {SV_THUNK_TAG_INT64, (uintptr_t)call->begin},
+                         {SV_THUNK_TAG_INT64, (uintptr_t)(int64_t)call->step},
+                         {SV_THUNK_TAG_NUMBER, (uintptr_t)(uint32_t)call->count}};
+    call->status = sv_thunk_wrap_object(&args[0], reference);
+    if (call->status != SV_OK) return;
+    SvThunkVar result = {0};
+    call->status = sv_thunk_invoke((void*)entry->table, &self, args, 4, &result);
+    if (call->status == SV_OK) {
+        const SvThunkVar* values;
+        int count;
+        call->status = SV_ERR_INTERNAL;
+        if (sv_thunk_array_view(&result, &values, &count)) {
+            if (count == 0) call->status = SV_ERR_NOT_READY;
+            else if (count == call->count) {
+                call->status = SV_OK;
+                for (int i = 0; i < count; ++i) {
+                    sv_f0_sample_t* sample = &call->samples[i];
+                    sample->blick = call->begin + (int64_t)i * call->step;
+                    sample->hasVoice = values[i].tag == SV_THUNK_TAG_DOUBLE;
+                    if (sample->hasVoice) {
+                        double pitch;
+                        memcpy(&pitch, &values[i].value, sizeof(pitch));
+                        if (!isfinite(pitch) || fabs(pitch) > FLT_MAX) { call->status = SV_ERR_INTERNAL; break; }
+                        sample->pitch = (float)pitch;
+                    } else if (values[i].tag != SV_THUNK_TAG_VOID) {
+                        call->status = SV_ERR_INTERNAL; break;
+                    }
+                }
+            }
+        }
+    }
+    const sv_error_t cleanup = sv_thunk_native_release(&result);
+    if (call->status == SV_OK) call->status = cleanup;
+    // Read-only environment caching matches the other SDK readers. No finish,
+    // undo boundary, synthesis request or invented fallback Note pitch.
+}
+
 sv_error_t sv_acoustics_sample_f0(
     sv_project_t*   project,
     sv_group_ref_t* group_ref,
@@ -343,13 +423,21 @@ sv_error_t sv_acoustics_sample_f0(
     size_t          max_samples,
     size_t*         out_count
 ) {
-    if (!out_samples || !out_count || step_blick <= 0 || blick_end < blick_begin) return SV_ERR_INVALID_ARG;
-    (void)project;
-    (void)group_ref;
-    (void)max_samples;
-    *out_count = 0;
-    /* not implemented on the C path: use the bridge thunk SV.getComputedPitchForGroup */
-    return SV_ERR_UNSUPPORTED;
+    if (!project || !group_ref || !out_samples || !out_count) return SV_ERR_NULL_PTR;
+    size_t count;
+    sv_error_t status = sv_f0_sample_count(blick_begin, blick_end, step_blick, max_samples, &count);
+    if (status != SV_OK) return status;
+    if (!count) { *out_count = 0; return SV_OK; }
+    sv_f0_sample_t* samples = (sv_f0_sample_t*)calloc(count, sizeof(*samples));
+    if (!samples) return SV_ERR_INTERNAL;
+    F0Read call = {project, group_ref, blick_begin, step_blick, (int32_t)count, samples, SV_ERR_NOT_READY};
+    const bool dispatched = sv_run_on_main_thread(f0_read_main, &call);
+    if (dispatched && call.status == SV_OK) {
+        memcpy(out_samples, samples, count * sizeof(*samples));
+        *out_count = count;
+    }
+    free(samples);
+    return dispatched ? call.status : SV_ERR_NOT_READY;
 }
 
 /* ============================================================================

@@ -1,8 +1,18 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：已恢复复核；Automation.remove 目录修正和代表性 clone CRUD／恢复通过，SDK 与 adapter 构建通过，新产品未部署。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Automation产品删除已部署验收；计算音高C已实现并部署，真实发声数据验收仍未完成。
 
-## 2026-10-19 接续：Automation.remove 修正与代表性 clone CRUD
+## 2026-10-19 当前接续：产品删除闭环，计算音高C未就绪边界通过
+
+`captures/revalidation-20261019/automation-remove/product-live/report.json` 在新产品 PID64244 上完成C索引删除／undo-redo-undo、bridge及legacy双参半开区间删除和0/3参拒绝、接收者释放、finish通知、样例副本重开后完整模型/history恢复。相关旧clone矩阵复用，没有重跑。`product-host-after.json` 是该部署的终态记录；后续已被下面的新F0部署替换，不能再按PID64244附着。
+
+当前产品为 `computed-pitch/deployment/report.json` 的自有 PID51732、creation FILETIME134369038407350656，源/副本SHA577adfb…56098。`sdk-v2.log`／`adapter-v2.log` 构建通过，包含完整native回归及新增采样C边界；初版`sdk.log`为core词法守卫将无符号整数距离算术误识为指针转换的失败记录，只改表达式，没有放宽guard。实际C实现复用GUI typed/membership检查、官方四参入口、borrowed ARRAY视图和outer owner cleanup；core无溢出计数与mock同步，失败保持输出。
+
+`computed-pitch/live-v3/report.json` 终态restored=true、pending=false：文件模型基线、真实C NOT_READY、零容量、逆序、step0、NULL/ref错类型及完整模型/history保持通过。该组官方返回[]，**没有真实发声DOUBLE／无声VOID数据的通过证据**；离线映射和静态半音／工程坐标证明不能替代它。下一步只查宿主计算状态／真实有效声库来源，取得已完成计算的参考再补这一项，不重复已通过的C拒绝或Automation矩阵。
+
+失败原件保持：`live`把旧clone gates和9个F0函数并入后超过诊断64范围上限，GUI前拒绝；`live-v2`新f0动作未接诊断allowlist，driver记录run terminal20／unload terminal1，未执行C采样。该旧控制器pending=true是标记错误，原始线程终态及随后的完整baseline证明无待完成操作；不是宿主崩溃，不需要重启。helper-v2补allowlist后实际用于live-v3；产品实现没有因此重建。最终身份／模块／文件／会话读回见 `computed-pitch/host-after.json`。IDA对BC7670/B38FD0/B390A0追加限定实机结论、保存并读回；layout旁注同步。唯一轨删除、FX合同、installed/activated inventory及总表其它未决项仍开放。
+
+## 上一里程碑：Automation.remove 修正与代表性 clone CRUD
 
 当前总表为 docs/SDK_ACCEPTANCE.md，由 tools/generate_sdk_acceptance.py 自动提取；没有把未核适用性的历史结果当作完成。IDA MCP 权威 IDB 对 BB7470..BB770F、slot2 B8B8E0、表141599058 字节核对一致，signed argc1..2；提取器支持观察到的双分支范围，生成器显式 --replace 修正 Automation.remove。共享 scalar C owner 从 exact 改为 known inclusive bounds，否则新的目录会错误拒绝 C 单点删除；bridge／legacy 的实际离线门禁1/2准入、0/3拒绝通过。layout 与 IDA 注释同步，save_database 成功并读回。
 

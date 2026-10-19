@@ -1,0 +1,320 @@
+"""Accept deployed Automation.remove or computed pitch through real C/RPC paths.
+
+One sample curve, C point-index deletion, bridge and legacy range deletion.
+Reuse the exact-owner native transport; no new ABI or raw model writes.
+"""
+import argparse
+import copy
+import http.client
+import json
+from pathlib import Path
+import subprocess
+
+from probe_factory_arities import file_projection
+from probe_track_removal_native import Process, filetime
+from revalidate_sample_reads import sha as file_sha
+from revalidate_live_readonly import snapshot
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def sha(path):
+    return file_sha(Path(path))
+
+
+def load(path):
+    return json.loads(Path(path).read_bytes().rstrip(b'\0'))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for key in ('owned-report', 'helpers', 'out'):
+        parser.add_argument('--' + key, type=Path, required=True)
+    parser.add_argument('--computed-pitch', action='store_true')
+    args = parser.parse_args()
+    out = args.out.resolve()
+    assert out.is_relative_to(ROOT / 'captures') and not out.exists()
+    out.mkdir(parents=True)
+    report = {'status': 'incomplete', 'restored': False, 'pending_remote_completion': False,
+              'calls': [], 'steps': [], 'checks': [], 'inputs': [],
+              'limits': ['One attached sample curve; clone CRUD evidence is reused separately.',
+                         'C zero-based point index; RPC signed blick bounds are half-open.',
+                         'No arbitrary stale handles, concurrent access, OOM or visual repaint proof.']}
+    process = None
+    handles = []
+    baseline = None
+    needs_restore = False
+
+    def save():
+        (out / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+    def check(label, value):
+        report['checks'].append({'label': label, 'passed': bool(value)})
+        save()
+        if not value:
+            raise AssertionError(label)
+
+    def same(label, actual, expected):
+        if actual != expected:
+            report['difference'] = {'label': label, 'actual': actual, 'expected': expected}
+        check(label, actual == expected)
+
+    def retain(path):
+        report['inputs'].append({'path': str(Path(path).resolve()), 'sha256': sha(path)})
+        return load(path)
+
+    def rpc(method, params=None, error=None):
+        same('held process alive', process.state(), (True, None))
+        request = {'jsonrpc': '2.0', 'id': len(report['calls']) + 1, 'method': method, 'params': params or {}}
+        row = {'request': request}
+        report['calls'].append(row)
+        save()
+        # A timed-out mutation is left pending; never retry/reload over it.
+        report['pending_remote_completion'] = True
+        save()
+        connection = http.client.HTTPConnection('127.0.0.1', 28765, timeout=60 if method == 'ui.open_project' else 8)
+        try:
+            connection.request('POST', '/', json.dumps(request).encode('utf-8'), {'Content-Type': 'application/json'})
+            response = connection.getresponse()
+            body = response.read(262145)
+            row.update(http_status=response.status, response=body.decode('utf-8'))
+            frame = json.loads(body)
+            check('RPC envelope', response.status == 200 and len(body) <= 262144 and frame.get('id') == request['id'])
+            report['pending_remote_completion'] = False
+            same('RPC error contract', frame.get('error', {}).get('code'), error)
+            return frame['error'] if error is not None else frame['result']
+        finally:
+            connection.close()
+            save()
+
+    def finish():
+        if rpc('session.status')['active']:
+            same('finish notifications', rpc('session.finish')['ok'], True)
+
+    def native(label, action='read', query=None, wanted=0, f0=None):
+        same('native listener identity', snapshot(), owner['after'])
+        finish()
+        path = out / (label + '-request.json')
+        target = out / (label + '-native.json')
+        request = {'action': action, 'argument': 'project', 'index': 0, 'extended': True,
+                   'voiceState': True, 'localDatabase': True, 'expectedPath': str(fixture_path),
+                   'automationWrite': query or base_query, 'ranges': gate['ranges'], 'output': str(target)}
+        if f0 is not None:
+            request['f0'] = f0
+        path.write_text(json.dumps(request) + '\n', encoding='utf-8')
+        row = {'label': label, 'request': str(path), 'request_sha256': sha(path)}
+        report['steps'].append(row)
+        report['pending_remote_completion'] = True
+        save()
+        run = subprocess.run([str(helpers / 'probe_track_removal_native.exe'), str(report['pid']),
+                              str(process.path), str(report['creation_filetime']),
+                              str(helpers / 'probe_track_removal_native.dll'), str(path)],
+                             capture_output=True, text=True, encoding='utf-8', timeout=110)
+        row.update(driver_exit=run.returncode, driver_stdout=run.stdout, driver_stderr=run.stderr)
+        terminal = 'run terminal ' in run.stdout and run.stdout.endswith('unload terminal 1\n')
+        if terminal:
+            report['pending_remote_completion'] = False
+        check(label + ' terminal run/unload', run.returncode == 0 and terminal and 'run terminal 0\n' in run.stdout)
+        value = load(target)
+        row.update(output=str(target), output_sha256=sha(target))
+        same(label + ' statuses', [value[k] for k in ('setupStatus', 'status', 'cleanupStatus')], [0, wanted, 0])
+        check(label + ' GUI', value['snapshotValid'] and value['pid'] == report['pid']
+              and value['guiBefore'] == value['guiAfter'] != value['worker'])
+        same(label + ' loaded ABI bytes', [x['actualHex'] for x in value['loadedByteChecks']], [x['hex'] for x in gate['ranges']])
+        check(label + ' bytes match', all(x['match'] for x in value['loadedByteChecks']))
+        finish()
+        return value
+
+    def points(label, state, expected):
+        same(label + ' other model content', state['tracks'], baseline['tracks'])
+        same(label + ' target type', state['automation']['type'], 'mouthOpening')
+        same(label + ' actual C points', state['automation']['points'], expected)
+
+    def bridge(method, handle=None, values=None, error=None):
+        params = {'method': method, 'args': values or []}
+        if handle is not None:
+            params['handle'] = handle
+        return rpc('bridge.call', params, error)
+
+    def obj(method, handle=None, values=None):
+        token = bridge(method, handle, values)['__handle__']
+        handles.append(token)
+        return token
+
+    try:
+        report['sources'] = {path: sha(ROOT / path) for path in (
+            'sdk/backend/live/sv_live.c', 'sdk/backend/live/sv_internal.h',
+            'sdk/backend/live/sv_automation.c', 'sdk/core/sv_f0_contract.h',
+            'sdk/include/sv_sdk.h', 'tools/probe_sdk_product.py')}
+        owner = retain(args.owned_report)
+        check('owned detached deployment', owner['status'] == 'deployed_and_open_readback_passed'
+              and owner['creation_flags'] == 'DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP')
+        same('current listener', snapshot(), owner['after'])
+        process = Process(owner['new_pid'])
+        report.update(pid=owner['new_pid'], identity=owner['after'], creation_filetime=filetime(process))
+        for path in (ROOT / 'adapter/dwmapi.dll', process.path.with_name('dwmapi.dll')):
+            same('deployed DLL hash', sha(path), owner['installed_after_sha256'])
+        fixture_path = Path(owner['fixture']['copy'])
+        fixture = retain(fixture_path)
+        for path in (fixture_path, Path(owner['fixture']['source'])):
+            same('fixture bytes', sha(path), owner['fixture']['sha256'])
+        same('loaded project', str(Path(rpc('sv_get_project_info')['fileName']).resolve()), str(fixture_path.resolve()))
+        helpers = args.helpers.resolve()
+        build = retain(helpers / 'report.json')
+        same('built helper', build['status'], 'passed')
+        for row in build['sources'] + build['outputs']:
+            same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
+        gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
+        same('static gate', gate['status'], 'passed_automation_clone_crud_static')
+        for row in gate['inputs']:
+            same('retained ABI gate', sha(row['path']), row['sha256'])
+        if args.computed_pitch:
+            gate = copy.deepcopy(gate)
+            # The transport accepts at most64 byte ranges. Use this path's
+            # addressed functions; clone mutation gates belong to the separate
+            # completed Automation acceptance and are not this sampler's ABI.
+            gate['ranges'] = []
+            static_path = ROOT / 'captures/revalidation-20261019/computed-pitch/static'
+            static = retain(static_path / 'index.json')
+            check('computed pitch static bytes', all(x['bytes_equal_flat_rva'] for x in static['functions']))
+            for item in static['functions']:
+                body = retain(static_path / (item['label'] + '.json'))
+                if not any(x['address'] == int(body['va'], 16) for x in gate['ranges']):
+                    gate['ranges'].append({'label': body['label'], 'address': int(body['va'], 16), 'hex': body['bytes_hex']})
+        base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        track = fixture['tracks'][6]
+        group_id = track['groups'][0]['groupID']
+        group = next(x for x in fixture['library'] if x['uuid'] == group_id)
+        flat = group['parameters']['mouthOpening']['points']
+        # Float32 source normalization is shared with the existing file oracle.
+        from automation_interpolation_oracle import f32
+        original = [[flat[i], f32(flat[i + 1])] for i in range(0, len(flat), 2)]
+        check('representative nonempty source', len(original) >= 3)
+        baseline = native('baseline')['after']
+        file_projection(baseline, fixture, check)
+        points('baseline', baseline, original)
+        same('initial history', [baseline['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
+        if args.computed_pitch:
+            report['limits'] = ['Actual C sampler and official reference on one sample group; static unit/coordinate proof is separate.',
+                                'An unavailable host computation does not verify voiced samples.']
+            ph = obj('getProject'); th = obj('getTrack', ph, [7]); rh = obj('getGroupReference', th, [2])
+            note = group['notes'][1]
+            start = note['onset'] + note['duration'] // 4 + track['groups'][0]['blickOffset']
+            step = 44100000
+            query = {'track': 6, 'ref': 1, 'begin': start, 'end': start + 16 * step, 'step': step, 'capacity': 17}
+            official = bridge('getComputedPitchForGroup', values=[{'__handle__': rh}, start, step, 17])
+            check('official sample array', isinstance(official, list) and len(official) in (0, 17))
+            report['official_samples'] = official
+            actual = native('f0-normal', 'f0', f0=query)['f0']
+            if not official and actual['status'] == 0:
+                # A fresh test host can finish background calculation between
+                # the two reads. Re-read only this reference, without synthesis
+                # requests, model edits or a repeated business matrix.
+                official = bridge('getComputedPitchForGroup', values=[{'__handle__': rh}, start, step, 17])
+                report['official_samples_after_ready'] = official
+            if official:
+                same('actual C success', actual['status'], 0)
+                expected = [{'blick': start + i * step, 'pitch': f32(v) if v is not None else 0.0,
+                             'hasVoice': v is not None} for i, v in enumerate(official)]
+                same('native semitone/VOID/count/coordinate mapping', actual['samples'], expected)
+                check('real voiced sample exists', any(x['hasVoice'] for x in expected))
+            else:
+                same('unavailable computation is NOT_READY', actual['status'], -5)
+                same('NOT_READY leaves outputs unchanged', actual['outputsUnchanged'], True)
+                report['remaining'] = 'No completed acoustic result in this group; voiced-value acceptance remains open.'
+            for label, update, status in (('capacity-zero', {'capacity': 0}, 0),
+                                          ('reversed', {'end': start - 1}, -3),
+                                          ('step-zero', {'step': 0}, -3),
+                                          ('nullref', {'target': 'nullref'}, -2),
+                                          ('wrongref', {'target': 'wrongref'}, -3)):
+                result = native('f0-' + label, 'f0', f0={**query, **update})['f0']
+                same(label + ' typed status', result['status'], status)
+                if status:
+                    same(label + ' outputs preserved', result['outputsUnchanged'], True)
+                else:
+                    same('zero capacity count', result['count'], 0)
+            for token in reversed(handles):
+                same('free computed pitch receiver', rpc('bridge.free', {'handle': token})['freed'], True)
+            handles.clear(); finish()
+            final = native('f0-final')['after']
+            points('computed pitch full model preserved', final, original)
+            same('computed pitch history preserved', final['history'], baseline['history'])
+            finish()
+            same('computed pitch survival', process.state(10000), (True, None))
+            report.update(status='passed_computed_pitch' if official else 'passed_computed_pitch_not_ready_boundary', restored=True)
+            print(json.dumps({'status': report['status'], 'remaining': report.get('remaining')}))
+            return
+        changed = original[:1] + original[2:]
+        needs_restore = True
+        removed = native('c-remove', 'automation')
+        points('C index removal', removed['after'], changed)
+        same('C implicit finish', removed['automationWrite']['activeAfterCall'], False)
+        same('C new undo record', removed['after']['history']['cursor'], 1)
+        for i, (action, expected) in enumerate((('undo', original), ('redo', changed), ('undo', original))):
+            value = native('c-history-' + str(i), action)['after']
+            points('C ' + action, value, expected)
+            same('C history cursor', value['history']['cursor'], int(action == 'redo'))
+            same('C dirty restored', value['history']['stampMismatch'], action == 'redo')
+        ph = obj('getProject')
+        th = obj('getTrack', ph, [7])
+        rh = obj('getGroupReference', th, [2])
+        gh = obj('getTarget', rh)
+        ah = obj('getParameter', gh, ['mouthOpening'])
+        for arguments in ([], [0, 1, 2]):
+            err = bridge('remove', ah, arguments, -32002)
+            check('bridge pre-native range refusal', 'wants 1..2 args' in err['message'])
+        lower, upper = original[0][0], original[1][0]
+        same('bridge range BOOL', bridge('remove', ah, [lower, upper]), True)
+        same('bridge half-open points', bridge('getAllPoints', ah), original[1:])
+        value = native('bridge-removed')['after']
+        points('bridge range readback', value, original[1:])
+        points('bridge undo', native('bridge-undo', 'undo')['after'], original)
+        # Borrowed synthetic self avoids the legacy chain's owned-object leak.
+        # The curve address comes from a typed GUI snapshot; it remains attached
+        # to the same held sample and is never reused across a project reopen.
+        bridge('getAllPoints', ah)
+        raw = baseline['automation']['raw']
+        for steps in ('Automation.remove', 'Automation.remove:i=0,i=1,i=2'):
+            err = rpc('invoke.chain', {'steps': steps}, -32001)
+            check('legacy pre-native range refusal', 'wants 1..2 args' in err['message'])
+        result = rpc('invoke.chain', {'steps': f'Automation.remove:self=@raw={raw:x},d={lower},d={upper}'})
+        same('legacy range BOOL', result['steps'][0]['value'], True)
+        points('legacy range readback', native('legacy-removed')['after'], original[1:])
+        points('legacy undo', native('legacy-undo', 'undo')['after'], original)
+        for token in reversed(handles):
+            same('free bridge owner', rpc('bridge.free', {'handle': token})['freed'], True)
+        handles.clear()
+        finish()
+        rpc('ui.open_project', {'path': str(fixture_path)})
+        final = native('final')['after']
+        points('final restored', final, original)
+        same('final clean history', final['history'], baseline['history'])
+        needs_restore = False
+        finish()
+        for path in (fixture_path, Path(owner['fixture']['source'])):
+            same('final source/copy bytes', sha(path), owner['fixture']['sha256'])
+        same('bounded survival', process.state(10000), (True, None))
+        report.update(status='passed_deployed_automation_remove', restored=True)
+    except Exception as exc:
+        report['failure'] = repr(exc)
+        raise
+    finally:
+        if process is not None:
+            # No blind mutation retry or reload after an ambiguous completion.
+            if not report['pending_remote_completion'] and process.state() == (True, None):
+                for token in reversed(handles):
+                    rpc('bridge.free', {'handle': token})
+                finish()
+                if needs_restore and baseline is not None:
+                    rpc('ui.open_project', {'path': str(fixture_path)})
+                    recovery = native('recovery-final')['after']
+                    points('recovery restored', recovery, original)
+                    same('recovery history', recovery['history'], baseline['history'])
+                    report['restored'] = True
+            process.close()
+        save()
+    print(json.dumps({'status': report['status'], 'restored': report['restored']}))
+
+
+if __name__ == '__main__':
+    main()

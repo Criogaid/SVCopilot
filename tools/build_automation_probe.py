@@ -19,11 +19,12 @@ def main():
     p.add_argument('--note-selection',action='store_true')
     p.add_argument('--note-resize',action='store_true')
     p.add_argument('--automation-clone',action='store_true')
+    p.add_argument('--computed-pitch',action='store_true')
     a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(ROOT/'captures') and not out.exists()
     if a.note_resize:a.note_selection=True
     if a.note_selection:a.selection=True
     out.mkdir(parents=True);src=out/'src'
-    report={'status':'incomplete','features':['automation']+(['automation-clone'] if a.automation_clone else [])+(['selection-reads'] if a.selection else [])+(['note-selection-transient'] if a.note_selection else [])+(['note-resize'] if a.note_resize else []),'sources':[],'commands':[]}
+    report={'status':'incomplete','features':['automation']+(['automation-clone'] if a.automation_clone else [])+(['computed-pitch'] if a.computed_pitch else [])+(['selection-reads'] if a.selection else [])+(['note-selection-transient'] if a.note_selection else [])+(['note-resize'] if a.note_resize else []),'sources':[],'commands':[]}
     try:
         for relative in ('adapter/tests/probe_track_removal_native.c','adapter/tests/probe_automation_ranges.h','adapter/tests/probe_automation_interpolation.h','adapter/tests/probe_automation_vectors.h','adapter/tests/probe_automation_transient.h','sdk/include/sv_sdk.h','sdk/backend/live/sv_layout.h',
                          'sdk/backend/live/sv_internal.h','sdk/backend/live/sv_thunk.c','sdk/backend/live/sv_thunk_tables.c',
@@ -32,9 +33,11 @@ def main():
             source=ROOT/relative;target=src/relative;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,target)
             report['sources'].append({'path':relative,'snapshot':str(target),'sha256':hashlib.sha256(target.read_bytes()).hexdigest()})
         shutil.copyfile(__file__,out/'tool.py')
+        if a.computed_pitch:
+            relative='adapter/tests/probe_computed_pitch.h';source=ROOT/relative;target=src/relative;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,target);report['sources'].append({'path':relative,'snapshot':str(target),'sha256':hashlib.sha256(target.read_bytes()).hexdigest()})
         common=['gcc','-std=c11','-O2','-Wall','-Wextra','-Werror','-static-libgcc']
         probe=src/'adapter/tests/probe_track_removal_native.c'
-        commands=[common+(['-DSV_PROBE_AUTOMATION_CLONE'] if a.automation_clone else [])+(['-DSV_PROBE_SELECTION_READS'] if a.selection else [])+(['-DSV_PROBE_NOTE_SELECTION'] if a.note_selection else [])+(['-DSV_PROBE_NOTE_RESIZE'] if a.note_resize else [])+['-shared','-DSV_PROBE_DLL','-DSV_PROBE_AUTOMATION',
+        commands=[common+(['-DSV_PROBE_AUTOMATION_CLONE'] if a.automation_clone else [])+(['-DSV_PROBE_F0'] if a.computed_pitch else [])+(['-DSV_PROBE_SELECTION_READS'] if a.selection else [])+(['-DSV_PROBE_NOTE_SELECTION'] if a.note_selection else [])+(['-DSV_PROBE_NOTE_RESIZE'] if a.note_resize else [])+['-shared','-DSV_PROBE_DLL','-DSV_PROBE_AUTOMATION',
                            '-I',str(src/'sdk/include'),'-I',str(src/'sdk/backend/live'),'-I',str(src/'sdk/third_party/yyjson'),
                            str(probe),str(src/'sdk/third_party/yyjson/yyjson.c'),'-o',str(out/'probe_track_removal_native.dll')],
                   common+['-municode',str(probe),'-o',str(out/'probe_track_removal_native.exe')]]

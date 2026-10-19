@@ -121,15 +121,25 @@ def render():
                     gap = ('唯一轨删除失败未闭环' if name == 'sv_project_remove_track' else
                            '公开合同／真实宿主路径未完成，UNSUPPORTED 不算通过')
                 if name == 'Automation.remove':
-                    status = '静态通过；限定实机通过'
-                    source += '；captures/revalidation-20261019/automation-remove/static/index.json；captures/revalidation-20261018/automation-clone-crud-v1/representative-replay-v1/report.json'
-                    gap = '目录已修1～2参，空／非空克隆CRUD通过；产品门禁待部署'
-                    done = '部署后验证 bridge／legacy 的双参数门禁和 C 单点删除'
+                    status = '限定通过'
+                    source += '；captures/revalidation-20261019/automation-remove/static/index.json；captures/revalidation-20261019/automation-remove/product-live/report.json'
+                    gap = '本轮范围已闭环：部署后C索引删除/history、bridge/legacy半开区间及0/3参拒绝'
+                    done = '代表性产品删除和既有空／非空clone CRUD完成；不重复同机制矩阵'
                 if name == 'SV_VA_AUTO_REMOVE':
-                    status = '静态通过；detached CRUD通过'
-                    source += '；captures/revalidation-20261019/automation-remove/static/index.json；captures/revalidation-20261018/automation-clone-crud-v1/first-replay-v1/report.json；captures/revalidation-20261018/automation-clone-crud-v1/representative-replay-v1/report.json'
-                    gap = '产品目录范围门禁改变待部署；attached历史复用待核适用性'
-                    done = '新产品真实C删除／history，bridge双参数范围'
+                    status = '限定通过'
+                    source += '；captures/revalidation-20261019/automation-remove/static/index.json；captures/revalidation-20261019/automation-remove/product-live/report.json'
+                    gap = '本轮要求无剩余：BODY字节、范围、attached/detached删除、释放和恢复已核'
+                    done = '目录1～2参与C/bridge/legacy接线完成；异常／OOM不扩称通用保证'
+                if name == 'sv_automation_remove_point':
+                    status = '限定通过'
+                    source += '；captures/revalidation-20261019/automation-remove/product-live/report.json'
+                    gap = '新产品C单点删除、undo/redo/undo、隐式finish及完整恢复通过'
+                    done = '本轮门禁改变完成实际C回归；其它旧边界按原有效证据复用'
+                if name in ('sv_acoustics_sample_f0', 'SV.getComputedPitchForGroup'):
+                    status = '已实现；静态/离线及未就绪实机通过'
+                    source += '；captures/revalidation-20261019/computed-pitch/static/index.json；captures/revalidation-20261019/computed-pitch/live-v3/report.json'
+                    gap = '样例组官方返回空数组；真实发声DOUBLE和无声VOID数据的C映射尚未实机验收'
+                    done = '取得宿主已完成计算的参考，验证真实C样本值/坐标/容量与owner释放，保留完整恢复'
                 if name in ('sv_automation_get_type', 'sv_automation_get_points_count', 'sv_automation_get_point'):
                     status = '限定通过'
                     source += '；captures/revalidation-20261018/automation-clone-crud-v1/first-replay-v1/report.json；captures/revalidation-20261018/automation-clone-crud-v1/representative-replay-v1/report.json'

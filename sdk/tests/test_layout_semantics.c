@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+void* sv_thunk_env_sv_wrapper(void) { abort(); }
 sv_error_t sv_thunk_invoke_voice_fields(const void* table,const SvThunkVar* self,const sv_voice_info_t* voice,uint32_t mask,SvThunkVar* out){
     (void)table;(void)self;(void)voice;(void)mask;(void)out;abort();
 }

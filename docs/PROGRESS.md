@@ -39,13 +39,22 @@
 | TimeAxis | 四个公开 tempo／meter 增删入口，含原点、重复值、拒绝和 history | 已测矩阵通过；不扩大到任意极值和异常路径 |
 | Track | 创建、多轨删除、内容保留及 undo／redo | 唯一轨道删除曾导致官方参考失败，仍未闭环 |
 | Automation 读取与基本写入 | 点集、闭区间、标量／数组求值、linear／cosine／cubic、临时态；公开 C 新增／覆盖／按索引删除及 history | 已测场景通过；原生区间删除和清空的完整验收未完成 |
-| Automation.clone | 普通及临时状态的 owned 两代结果、独立树及 base-only 复制；新增空／非空源的代表性克隆 CRUD | 新增／覆盖／单点／半开区间删除／清空、源与 sibling 隔离、释放及完整工程／history 恢复通过；产品目录门禁待部署 |
+| Automation.clone | 普通及临时状态的 owned 两代结果、独立树及 base-only 复制；空／非空源代表性克隆 CRUD | 克隆CRUD及源／sibling隔离、释放、恢复通过；新产品C／bridge／legacy删除门禁与history也已通过 |
 | Mixer 与 FX | 混音标量；完整 FX v2 C getter／官方结构读取；限定原生 FX setter 矩阵 | 旧 `sv_fx_params_t` get/set 仍 UNSUPPORTED；原生诊断 setter 不代表完整公开 C 写入支持 |
 | Playback | play／pause／seek 已有限定范围实际 C 验证及恢复 | 循环、其它暂停模式、音频波形等未覆盖，不能引用旧段落认定 play/pause 从未实测 |
 | Voice／database | 工程绑定、声学和数据库的读取／写入／history | 工程引用不证明安装／激活；真实 inventory 仍未解决 |
-| 计算音高 | 已确认公开 C 路径当前返回 UNSUPPORTED | 尚未实现和实机验收；bridge 方法不能替代该 C 合同的完成证明 |
+| 计算音高 | C路径已实现，静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝分支通过 | 样例组官方返回空数组；真实发声／无声样本的实机数据验收尚未完成，不能用NOT_READY验收代替 |
 
-## 本轮关闭：Automation.remove 参数范围与代表性克隆 CRUD
+## 当前关闭与剩余：产品删除验收、计算音高接入
+
+- `automation-remove/deployment` 已将修正产品部署到自有测试宿主；`product-live/report.json` 完成真实导出 C 索引删除、undo／redo／undo，bridge 和 legacy 双参数半开区间删除、0／3 参拒绝。接收者释放、通知完成、样例副本重开后完整模型及 clean history 恢复通过。旧克隆矩阵直接复用，没有重跑。
+- `sv_acoustics_sample_f0` 已通过官方 `SV.getComputedPitchForGroup` 入口实现；四参为组引用、int64工程起点、int64步长、int32数量。IDA 完整函数、表及100.0常量字节核对确认半音单位和工程坐标。C层共享 native owned-array 解码／释放，保护输出，在容量内返回闭区间采样；空数组映射NOT_READY，不合成note pitch或虚构数据。mock保留明确的合成波形并同步输入／容量合同。
+- `computed-pitch/sdk-v2.log` 与 `adapter-v2.log` 为通过的最终构建，含完整native回归及新增C采样边界测试；初版core整数算术触发词法守卫误报，失败`sdk.log`保留，已调整表达式且没有放宽守卫。`computed-pitch/deployment` 部署到自有 PID51732／FILETIME134369038407350656。
+- `computed-pitch/live-v3/report.json`：真实C NOT_READY、零容量、逆序、零步长、NULL／错类型引用、失败输出保持及完整模型/history保持通过。**该组官方也返回空数组，因此真实发声DOUBLE／无声VOID的C映射尚未实机通过。** 不能由空数组判定声库缺失或仅为后台计算未完成；下一步查宿主计算状态／有效声库来源，取得可用参考后仅补这个缺口。
+- 保留的诊断失败：`live` 因误并入克隆门禁超过驱动64范围限制而在GUI前拒绝；`live-v2` 的新f0动作漏接诊断allowlist，原生run terminal20、unload1已终态，未调用C采样，不是宿主崩溃。修正helper与控制器后 `live-v3` 通过，未更改产品实现或重试不明远程操作。
+- 最新宿主／模块／样例哈希与通知后状态见 `computed-pitch/host-after.json`；接续以此新ownership链为准。IDA 注释追加、保存和读回已完成。唯一轨删除、FX公开合同、真实installed／activated inventory及其余总表项保持未完成。
+
+## 上一里程碑：Automation.remove 参数范围与代表性克隆 CRUD
 
 - 当前总表由 `tools/generate_sdk_acceptance.py` 提取全部维护中的公开 C 头文件、layout 和实际消费者；`--check` 检查范围漂移。主 SDK 129 个声明与其它公开头文件的接口分别保留来源，不和私有 ABI／闭包数量相加。
 - IDA MCP 权威 IDB 重新核对 `0x140BB7470..0x140BB770F` 完整 BODY、`0x140B8B8E0` slot2 和 `0x141599058` 表，全部与原始镜像字节一致。实际 signed argc guard 接受 1～2 参；注册提取器识别该双分支，并由生成器显式替换旧 arity 1。当前 C 表及三份生成输入保持一致。
@@ -55,7 +64,7 @@
 - layout 旁注和 IDA 函数注释已同步，IDB 保存成功并读回。完整 native 离线回归、SDK 和 adapter 构建通过，adapter 原始日志在 `automation-remove/adapter.log`。**当前实机 clone 证据来自链接新目录的诊断 DLL，尚不能声称宿主已加载新产品目录。**
 - `host-after.json`：同一自有 PID／FILETIME，session inactive、commits 220（会话计数，不是模型 history），无残留 probe，10 秒存活；源与副本 SHA256 仍为 `577adfb…56098`。当前模型／history 恢复以本轮新 native 报告为依据。
 
-下一步先将新产品部署到自有测试宿主，限定验证 C 单点删除和 bridge／legacy 双参数门禁，再推进计算音高 C 路径。唯一轨删除、FX 公开合同、真实 installed／activated inventory 和总表中的其余未决项保持未完成。
+本节为 `3a4801d` 采集时点；后续产品部署与计算音高当前结论以上一节为准。
 
 ## 保留的旧失败：Automation 克隆增删改
 
@@ -91,10 +100,10 @@
 | 优先级 | 待办 | 完成条件 |
 | --- | --- | --- |
 | P0 | 总表范围已提取，按域签核适用证据 | 见 SDK_ACCEPTANCE.md；历史材料不能自动升级为通过；随实现更新状态，保持范围可复算 |
-| P1 | Automation 目录修正和代表性 clone CRUD 已通过，产品待部署 | 当前修正尚未进入已加载 adapter；部署后验证公开 C 单点删除、bridge／legacy 的双参数范围及拒绝；不重跑全部 clone 矩阵 |
+| 已闭环 | Automation 目录修正、代表性 clone CRUD及产品删除 | 新部署产品的C单点删除/history、bridge／legacy双参范围与拒绝通过；复用既有clone矩阵 |
 | P1 | 关闭唯一轨道删除失败 | 从已有故障与通知证据定位完整条件，核对正确宿主行为；修正后验证删除、返回对象／内容、history、通知和恢复；不重跑已知危险的未修参考 |
 | P1 | 完成公开 FX 写入合同 | 明确旧结构无法表达的 EQ／reverb 等字段；实现有据可依的公开合同与映射，验证字段保留、拒绝、通知、undo／redo 和恢复；UNSUPPORTED 不计作功能完成 |
-| P1 | 实现计算音高 C 路径 | 核实真实 ABI、输入范围、输出布局／单位／所有权；以独立预期验收真实 C 调用，完善边界与错误返回 |
+| P1 | 计算音高 C 已实现，补真实数据验收 | 静态／离线及实际C未就绪／拒绝已通过；取得已完成计算的参考，补发声／无声数据、容量与坐标的实际C验收 |
 | P1 | 核实真实安装／激活声库清单 | 找到并验证宿主真实来源与非空元素；覆盖已安装／未安装和有效／无效情况，明确区分工程引用、在线目录和激活状态 |
 | P2 | 更新相关 skills 与历史入口 | 将已证实结论、错误技术描述和适用限制与源码／证据对应；旧“当前／下一步”由本页统一接续，不继续堆叠大段摘要 |
 | P2 | 统一构建与最终实机验收 | 在明确源码 commit／构建／宿主版本上执行适用检查；按总表验收读取、增删改、拒绝、官方 history／通知和恢复；全部要求有结论后才能关闭目标 |

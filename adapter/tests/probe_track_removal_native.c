@@ -48,7 +48,7 @@ void* g_sessionEnv;
  X(sv_session_env) X(sv_automation_get_type) X(sv_automation_get_points_count) X(sv_automation_get_point) \
  X(sv_automation_add_point) X(sv_automation_remove_point) \
  X(sv_note_create) X(sv_note_group_add_note) X(sv_note_group_remove_note) X(sv_note_is_detached) \
- X(sv_note_set_pitch) X(sv_note_set_onset) X(sv_note_set_duration) X(sv_note_set_lyrics) X(sv_note_set_phonemes) X(sv_session_end)
+ X(sv_note_set_pitch) X(sv_note_set_onset) X(sv_note_set_duration) X(sv_note_set_lyrics) X(sv_note_set_phonemes) X(sv_session_end) X(sv_acoustics_sample_f0)
 #ifdef SV_PROBE_MIXER
 #define MIXER_APIS(X) X(sv_mixer_set_gain_db) X(sv_mixer_set_pan) X(sv_track_set_muted) X(sv_track_set_solo) X(sv_track_set_bounced)
 #else
@@ -1347,6 +1347,9 @@ static sv_error_t database_write(yyjson_val* request,Capture* before,yyjson_mut_
 #ifdef SV_PROBE_FX
 #include "probe_fx_write.h"
 #endif
+#ifdef SV_PROBE_F0
+#include "probe_computed_pitch.h"
+#endif
 #ifdef SV_PROBE_ATTRIBUTES
 #include "probe_attribute_input.h"
 #endif
@@ -1408,6 +1411,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_FX
        &&strcmp(action,"fx")
+#endif
+#ifdef SV_PROBE_F0
+       &&strcmp(action,"f0")
 #endif
 #ifdef SV_PROBE_ATTRIBUTES
        &&strcmp(action,"attributes")
@@ -1526,6 +1532,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
             else if(!strcmp(action,"undo"))status=api_sv_project_undo(project)?SV_OK:SV_ERR_INTERNAL;
             else if(!strcmp(action,"redo"))status=api_sv_project_redo(project)?SV_OK:SV_ERR_INTERNAL;
             else if(!strcmp(action,"finish"))status=api_sv_session_finish();
+#ifdef SV_PROBE_F0
+            else if(!strcmp(action,"f0"))status=f0_request(request,&before,root);
+#endif
             else if(!strcmp(action,"voice"))status=voice_write(request,&before,root);
             else if(!strcmp(action,"database"))status=database_write(request,&before,root);
 #ifdef SV_PROBE_AUTOMATION

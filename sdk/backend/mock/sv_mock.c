@@ -18,6 +18,7 @@
 #include "../../core/sv_voice_contract.h"
 #include "../../core/sv_database_contract.h"
 #include "../../core/sv_automation_contract.h"
+#include "../../core/sv_f0_contract.h"
 
 #define MAX_MOCK_NOTES      1024
 #define MAX_MOCK_GROUPS     64
@@ -1194,18 +1195,29 @@ sv_error_t sv_acoustics_sample_f0(
     size_t          max_samples,
     size_t*         out_count
 ) {
-    if (!out_samples || !out_count || step_blick <= 0 || blick_end < blick_begin) return SV_ERR_INVALID_ARG;
-    size_t count = 0;
-    for (int64_t b = blick_begin; b <= blick_end && count < max_samples; b += step_blick) {
-        out_samples[count].blick = b;
-        out_samples[count].hasVoice = true;
+    if (!project || !group_ref || !out_samples || !out_count) return SV_ERR_NULL_PTR;
+    size_t count;
+    sv_error_t status = sv_f0_sample_count(blick_begin, blick_end, step_blick, max_samples, &count);
+    if (status != SV_OK) return status;
+    if (!count) { *out_count = 0; return SV_OK; }
+    if ((MockProject*)project != g_mock_project) return SV_ERR_OUT_OF_PROJECT;
+    bool typed = false, member = false;
+    for (int i = 0; i < s_numRefs; ++i) if (s_allRefs[i] == (MockGroupRef*)group_ref) typed = true;
+    if (!typed) return SV_ERR_INVALID_ARG;
+    for (int ti = 0; ti < sv_project_get_track_count(project) && !member; ++ti) {
+        sv_track_t* track = sv_project_get_track(project, ti);
+        for (int ri = 0; ri < sv_track_get_num_groups(track) && !member; ++ri)
+            member = group_ref == sv_track_get_group_ref(track, ri);
+    }
+    if (!member) return SV_ERR_OUT_OF_PROJECT;
+    for (size_t i = 0; i < count; ++i) {
+        const int64_t b = blick_begin + (int64_t)i * step_blick;
+        out_samples[i].blick = b;
+        out_samples[i].hasVoice = true;
         double t_sec = sv_blick_to_seconds(b, 120.0);
-        out_samples[count].pitch = (float)(60.0 + 0.3 * sin(2.0 * 3.14159265 * 5.5 * t_sec));
-        count++;
+        out_samples[i].pitch = (float)(60.0 + 0.3 * sin(2.0 * 3.14159265 * 5.5 * t_sec));
     }
     *out_count = count;
-    (void)project;
-    (void)group_ref;
     return SV_OK;
 }
 

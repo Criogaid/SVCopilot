@@ -40,6 +40,19 @@ typedef enum {
     SV_THUNK_VOID = 0, SV_THUNK_NUMBER, SV_THUNK_OBJECT, SV_THUNK_STRING,
     SV_THUNK_ARRAY, SV_THUNK_BOOL, SV_THUNK_UNKNOWN
 } SvThunkKind;
+/* GUI-only borrowed ARRAY view; keep the native outer owner alive until all
+ * elements have been decoded. Shared by Automation and computed pitch reads;
+ * no bridge wire-size limit and no child ownership transfer. */
+static inline bool sv_thunk_array_view(const SvThunkVar* value, const SvThunkVar** elements, int* count) {
+    if (value->tag != SV_THUNK_TAG_ARRAY ||
+        !sv_memory_readable((void*)value->value, SV_ARRAY_ACCESS_BYTES)) return false;
+    const uintptr_t data = *(const uintptr_t*)(value->value + SV_ARRAY_FIELD_ELEMENTS);
+    const int32_t size = *(const int32_t*)(value->value + SV_ARRAY_FIELD_COUNT);
+    if (size < 0 || (size && !sv_memory_readable((void*)data, (size_t)size * sizeof(SvThunkVar)))) return false;
+    *elements = (const SvThunkVar*)data;
+    *count = size;
+    return true;
+}
 sv_error_t host_set_values(void* object, const char* method, uintptr_t type, const SvThunkVar* values, int count);
 /* GUI owner resolves typed Track->embedded Mixer and rejects pending edits. */
 sv_error_t host_set_track_mixer_value(sv_track_t* track, const char* method, const SvThunkVar* value);

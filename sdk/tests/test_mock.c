@@ -125,7 +125,8 @@ int main(void) {
     /* 8. Continuous acoustic F0 trajectory sampling simulation */
     sv_f0_sample_t f0_samples[16];
     size_t sample_count = 0;
-    sv_acoustics_sample_f0(proj, NULL, 0, 705600, 70560, f0_samples, 16, &sample_count);
+    assert(sv_acoustics_sample_f0(proj, sv_track_get_group_ref(track, 0), 0, 705600, 70560, f0_samples, 16, &sample_count) == SV_OK);
+    assert(sample_count == 11);
     printf("[8] Acoustics Simulation: Sampled %u F0 points in [0, 705600] Blick:\n", (unsigned int)sample_count);
     for (size_t i = 0; i < sample_count && i < 3; i++) {
         printf("    - Point %u: Blick=%lld, Pitch=%.2f, HasVoice=%d\n",

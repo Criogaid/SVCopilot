@@ -365,8 +365,10 @@
  * nonempty source, two held detached generations; add/update/single/range/
  * removeAll, source+sibling isolation, owned releases and full model/history
  * preservation pass. Detached writes have no project undo. Old failed
- * first-live-v1 is retained. Product bridge/C changes await redeployment;
- * helper linked the corrected catalogue, not the loaded adapter's table. */
+ * first-live-v1 is retained. Product deployment and automation-remove/
+ * product-live now pass: actual exported C index removal/undo/redo/undo;
+ * bridge and legacy two-bound half-open removal,0/3-arg pre-native refusals,
+ * notifications, owned receiver release and complete sample/history restore. */
 #define SV_VA_AUTO_REMOVE               0x140bb7470ULL
 /* RV STATIC build131585 automation-interpolation-v1/static-v4:
  * BODY(env-cell,Var*out,CallContext*)->out,arity1. Scalar INT64 input or
@@ -3092,6 +3094,22 @@ typedef struct {
     uintptr_t elements;
     int32_t capacity, count;
 } SvThunkBorrowedArray;
+/* RV STATIC build131585 computed-pitch/static (2026-10-19): generated
+ * SV.getComputedPitchForGroup table14159BFC0, slot2 B87600 -> BODY BC7670.
+ * BODY(env-cell,Var*out,CallContext*) accepts4: typed GroupReference OBJECT,
+ * int64 project-timeline start, int64 step, int32 COUNT (not an end time).
+ * Owned outer ARRAY is empty when the render/reference/phrase state is not
+ * ready, else count elements: promoted float32 semitone DOUBLE or unvoiced
+ * VOID. Borrow children until outer native cleanup; no sample allocation ABI
+ * is called directly. B38FD0/B390A0 actually consume RDX int64 blick omitted
+ * by inherited decompiler types. B3A5C0 subtracts ref timeOffset to iterate
+ * the group; B399E0 stores project coordinates. BEAC60 MIDI+detune/100,
+ * B39590 reference/note offsets and B3A3C8 pitchDelta/100 establish semitones.
+ * Functions, table and divisor1415EB978(100.0) match original image bytes.
+ * C/runtime computed-pitch/live-v3: actual export's NOT_READY when official
+ * array is empty, zero capacity, invalid bounds/step/NULL/type and unchanged
+ * outputs/model/history pass. Voiced-value acceptance remains pending; an
+ * empty result does not identify absent database vs unfinished computation. */
 /* RV STATIC+LIVE build131585 properties-static-v1 and structured-reads-v1:
  * shared24B entry {interned UTF-8 text*, native Var.tag, native Var.value}.
  * Borrow entries/children only while the outer native owner is alive. */

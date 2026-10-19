@@ -509,6 +509,16 @@ sv_error_t           sv_playback_pause(sv_playback_t* playback);
 sv_error_t           sv_playback_seek(sv_playback_t* playback, double seconds);
 
 /* --- Acoustic Inference & F0 Trajectory Sampling --- */
+/* Sample the host's computed pitch on the inclusive project-timeline interval,
+ * stepping from blick_begin, returning at most max_samples points. Both model
+ * handles are required; group_ref must belong to the current project. Native
+ * samples use semitones; an unvoiced element has hasVoice=false and pitch=0.
+ * An unavailable/incomplete computation returns NOT_READY, never Note pitch.
+ * Native sample count is int32; larger requests return OUT_OF_RANGE. Zero
+ * capacity succeeds with count0. All pointers remain required. Failures leave
+ * both outputs unchanged. Read sessions are retained like other live getters;
+ * caller finishes/ends its session after its reads. No synthesis is started.
+ * The offline mock provides a synthetic waveform, not acoustic host parity. */
 sv_error_t sv_acoustics_sample_f0(
     sv_project_t*   project,
     sv_group_ref_t* group_ref,

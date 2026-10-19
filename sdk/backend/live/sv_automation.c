@@ -45,19 +45,6 @@ typedef struct {
  * test_automation_reads retains6/6 cleanup and thread isolation coverage. */
 static SvCallerText s_type_text = SV_CALLER_TEXT_INIT;
 
-/* Borrowed view of a live owned ARRAY. No bridge wire-size limit applies to
- * public SDK reads. The owner must remain alive until decoding finishes. */
-static bool automation_array(const SvThunkVar* value, const SvThunkVar** elements, int* count) {
-    if (value->tag != SV_THUNK_TAG_ARRAY ||
-        !sv_memory_readable((void*)value->value, SV_ARRAY_ACCESS_BYTES)) return false;
-    const uintptr_t data = *(const uintptr_t*)(value->value + SV_ARRAY_FIELD_ELEMENTS);
-    const int32_t size = *(const int32_t*)(value->value + SV_ARRAY_FIELD_COUNT);
-    if (size < 0 || (size && !sv_memory_readable((void*)data, (size_t)size * sizeof(SvThunkVar)))) return false;
-    *elements = (const SvThunkVar*)data;
-    *count = size;
-    return true;
-}
-
 /* RV automation-setters-v1/static-v1..v3, definitions-live-v1: ordinary
  * owned DynamicObject range ARRAY has two DOUBLE values. Borrow fields only
  * until result cleanup; no native definition ctor with a borrowed suffix.
@@ -89,7 +76,7 @@ sv_error_t host_automation_validate_value(sv_automation_t* curve, double value) 
                     if (++found != 1) { status = SV_ERR_INTERNAL; break; }
                     SvThunkVar range = {entries[i].tag, entries[i].value};
                     const SvThunkVar* bounds; int count;
-                    if (automation_array(&range, &bounds, &count) && count == 2 &&
+                    if (sv_thunk_array_view(&range, &bounds, &count) && count == 2 &&
                         bounds[0].tag == SV_THUNK_TAG_DOUBLE && bounds[1].tag == SV_THUNK_TAG_DOUBLE) {
                         double lower, upper;
                         memcpy(&lower, &bounds[0].value, sizeof(lower));
@@ -148,7 +135,7 @@ static void automation_read_main(void* parameter) {
             }
         } else {
             const SvThunkVar* points;
-            if (automation_array(&result, &points, &call->count)) {
+            if (sv_thunk_array_view(&result, &points, &call->count)) {
                 if (call->operation == READ_COUNT) call->status = SV_OK;
                 else if (call->index >= call->count) call->status = SV_ERR_OUT_OF_RANGE;
                 else {
@@ -156,7 +143,7 @@ static void automation_read_main(void* parameter) {
                     int count;
                     /* RV STATIC curve-sdk-v2/static/getAllPoints_body: pair
                      * [INT64 blick, DOUBLE(float control-point value)]. */
-                    if (automation_array(&points[call->index], &pair, &count) && count == 2 &&
+                    if (sv_thunk_array_view(&points[call->index], &pair, &count) && count == 2 &&
                         pair[0].tag == SV_THUNK_TAG_INT64 && pair[1].tag == SV_THUNK_TAG_DOUBLE) {
                         call->point.blick = (int64_t)pair[0].value;
                         memcpy(&call->point.value, &pair[1].value, sizeof(double));

@@ -1,9 +1,11 @@
 /* Exercise production reference setters without loading the host. */
 #include "sv_internal.h"
+#include <stdlib.h>
 #include <limits.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+void* sv_thunk_env_sv_wrapper(void) { abort(); }
 
 static int failures, invocations, brackets, finishes;
 static bool on_main, dispatch_enabled = true;
