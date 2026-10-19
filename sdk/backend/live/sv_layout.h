@@ -369,7 +369,7 @@
  * plus1002 native getLinear/1002 bridge scalar values match source-only
  * captured-precision oracle bit-exactly.216 positions differ cubic/linear;
  * endpoints/singleton/empty default0 pass. Working count0 throughout.
- * Mode1 cosine,working-overlay/huge limits remain unproved;
+ * Working-overlay/huge limits remain unproved;
  * original live-v1 was blocked by wrongly gating mutable definitionString
  * pointers before any GUI/business call. getLinear/method VAs are BODYs. */
 /* RV STATIC+SCOPED LIVE build131585 automation-vectors-v1:
@@ -385,9 +385,23 @@
  * child ownership, escape, concurrent lifetime or individual-free proof. */
 #define SV_VA_AUTO_GET                  0x140bb89a0ULL
 #define SV_VA_AUTO_GET_LINEAR           0x140BB85F0ULL
+/* RV STATIC+SCOPED LIVE build131585 automation-modes-v1:
+ * static-v1/static-replay-v1(30): mode1 cosine branch uses float32 ratio,
+ * promoted double times captured pi3.1415926535 (not full math.pi), native
+ * cosine, double(1-cos)*0.5 then float32 weight and float32 lerp. File mode
+ * parser returns0 linear/1 cosine/2 cubic and loader stores int32 at38.
+ * live-v1/replay-v2: two reduced fixtures retain43 original Notes and all
+ * voice/ref/point data, mode0/1 each cover4/25/1/0-point curves.362 scalar
+ * positions,1448 native/724 bridge results exact to file/precision oracle,
+ * including zero sign;57 mode1 positions differ from forced linear.
+ * Actual mode enum/String0/1 and16 owned mode String cleanup pass. Native
+ * project-open restores byte-exact sample copy, full model/history clean.
+ * Read fixture proof only: no runtime mode setter, mode1 vectors, working
+ * tree, arbitrary huge values, individual free, observer/audio proof. */
 /* Same BODY(env-cell,Var*out,CallContext*)->out, but arity0. Returns owned
  * String mapping mode38 to linear/cosine/cubic. Scoped16 native releases
- * and8 bridge reads cover actual enum2/cubic; enum0/1 mapping is static. */
+ * and8 bridge reads cover actual enum2/cubic. automation-modes-v1 adds
+ *16 native owned String reads/releases and8 bridge reads for enum0/1. */
 #define SV_VA_AUTO_GET_INTERPOLATION    0x140BB8D50ULL
 #define SV_VA_AUTO_CLONE                0x140bb9940ULL
 #define SV_VA_AUTO_GET_TYPE             0x140bb9700ULL /* RV PARTIAL A1: BODY converts ID at+0x40/+0x48 to String; 351 curve types match via bridge. Not a scalar C getter. */
@@ -1991,6 +2005,10 @@ typedef struct { int32_t major; char tag; char padding[3]; int32_t minor; } SvVo
  * results.11-record scan is read-only; other type defaults/fieldmode0/1
  * are not newly verified. Heap String pointers are mutable and excluded
  * from immutable byte admission; record bytes are not a callable table. */
+/* RV SCOPED LIVE automation-modes-v1/live-v1/replay-v2: actual int32
+ *0/linear and1/cosine match native mode String and file on4/25/1/0-point
+ * reduced fixtures, restored to original source afterward. No raw mode
+ * write or runtime setter/undo claim; enum2 evidence above remains. */
 #define SV_AUTO_FIELD_INTERPOLATION    0x38
 #define SV_VA_AUTO_DEFINITION_TABLE    0x14191D7F0ULL /* DATA, not callable */
 #define SV_AUTO_DEFINITION_BYTES       0x38
