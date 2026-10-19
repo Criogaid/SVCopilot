@@ -1,0 +1,26 @@
+{
+  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "extractor_sha256": "ca4dd6b338bf8296afd309a3a3fbc1d03626548e1d2b3a484aa5435e696e64ce",
+  "functions": [
+    {
+      "label": "prepare",
+      "va": "0x140bfae90",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "uiCaller",
+      "va": "0x140d08860",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "resizeController",
+      "va": "0x140bf7150",
+      "bytes_equal_flat_rva": true
+    }
+  ],
+  "tables": [],
+  "limits": [
+    "No host calls or IDB changes; inherited types/names/comments are untrusted."
+  ]
+}

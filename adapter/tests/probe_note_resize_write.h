@@ -1,5 +1,6 @@
 /* build131585 note-selection-resize-v1 edge-static-replay-v2 plus independent
- * read-replay-v1. Actual selection/grid/Ref on GUI, flag0 only. Host cores own
+ * read-replay-v1; optional flag1 admitted by note-prepare-clear-v1 static/live.
+ * Actual selection/grid/Ref on GUI. Host cores own
  * every write, snapshot and notification. Diagnostic owns no native model. */
 /* Optional reference cases keep the original sample intact. Alias inputs are
  * source-defined track/ref pairs; resolve each actual C owner afresh on GUI. */
@@ -38,7 +39,9 @@ static void note_resize_main(void* parameter) {
     yyjson_val* expected=yyjson_obj_get(c->automation_query,"expectedNotes"),*admission=yyjson_obj_get(c->automation_query,"admissionOnly");int count=12;
     if(expected){if(!yyjson_is_int(expected)||yyjson_get_sint(expected)<1||yyjson_get_sint(expected)>128){s->status=SV_ERR_INVALID_ARG;return;}count=(int)yyjson_get_sint(expected);}
     if(admission&&!yyjson_is_bool(admission)){s->status=SV_ERR_INVALID_ARG;return;}
-    bool admission_only=yyjson_get_bool(admission);int chosen[2]={0},pixels[2]={0};int status=SV_ERR_INVALID_ARG;
+    yyjson_val* flag=yyjson_obj_get(c->automation_query,"prepareFlag");int prepare_flag=0;
+    if(flag){if(!yyjson_is_int(flag)||yyjson_get_sint(flag)<0||yyjson_get_sint(flag)>1){s->status=SV_ERR_INVALID_ARG;return;}prepare_flag=(int)yyjson_get_sint(flag);}
+    bool admission_only=yyjson_get_bool(admission),did_resize=false;int chosen[2]={0},pixels[2]={0};int status=SV_ERR_INVALID_ARG;
     if(!yyjson_is_arr(indices)||selected<1||selected>2||!yyjson_is_arr(moves)||yyjson_arr_size(moves)!=2||!yyjson_is_bool(edge)){s->status=status;return;}
     for(size_t i=0;i<selected;i++){yyjson_val* v=yyjson_arr_get(indices,i);if(!yyjson_is_int(v)||yyjson_get_sint(v)<0||yyjson_get_sint(v)>=count||(i&&yyjson_get_sint(v)<=chosen[i-1])){s->status=status;return;}chosen[i]=(int)yyjson_get_sint(v);}
     for(int i=0;i<2;i++){yyjson_val* v=yyjson_arr_get(moves,i);if(!yyjson_is_int(v)||yyjson_get_sint(v)<-4096||yyjson_get_sint(v)>4096){s->status=status;return;}pixels[i]=(int)yyjson_get_sint(v);}
@@ -67,10 +70,16 @@ static void note_resize_main(void* parameter) {
     if(status==SV_OK){yyjson_mut_val* phase=yyjson_mut_arr_get(phases,yyjson_mut_arr_size(phases)-1),*all=yyjson_mut_obj_get(phase,"allNotes");if(yyjson_mut_get_int(yyjson_mut_obj_get(phase,"notesPending"))||yyjson_mut_get_int(yyjson_mut_obj_get(phase,"controlsPending"))||yyjson_mut_get_int(yyjson_mut_obj_get(phase,"trackPending"))||yyjson_mut_get_uint(yyjson_mut_obj_get(phase,"adjacentLeft"))||yyjson_mut_get_uint(yyjson_mut_obj_get(phase,"adjacentRight")))status=SV_ERR_NOT_READY;for(size_t i=0;status==SV_OK&&i<yyjson_mut_arr_size(all);i++){yyjson_mut_val* n=yyjson_mut_arr_get(all,i);if(yyjson_mut_get_uint(yyjson_mut_obj_get(n,"clone"))||yyjson_mut_get_uint(yyjson_mut_obj_get(n,"timeActive")))status=SV_ERR_NOT_READY;}}
     if(status==SV_OK)status=api_sv_project_new_undo_record(c->project);
     uintptr_t ns=s->raw+SV_SELECTION_FIELD_NOTES;
-    if(status==SV_OK){((SvHostNoteSelectionPrepareFn)SV_VA_NOTE_SELECTION_PREPARE)((void*)ns,0);prepared=true;}
+    if(status==SV_OK){yyjson_mut_obj_add_int(d,s->out,"prepareFlagUsed",prepare_flag);((SvHostNoteSelectionPrepareFn)SV_VA_NOTE_SELECTION_PREPARE)((void*)ns,(uint8_t)prepare_flag);prepared=true;}
     NR_PHASE("prepared");
     yyjson_mut_val* operations=yyjson_mut_arr(d);yyjson_mut_obj_add_val(d,s->out,"resizeCalls",operations);
-    for(int i=0;status==SV_OK&&i<2;i++){yyjson_mut_val* op=yyjson_mut_obj(d);yyjson_mut_arr_add_val(operations,op);yyjson_mut_obj_add_uint(d,op,"receiver",ns);yyjson_mut_obj_add_uint(d,op,"grid",(uintptr_t)grid);yyjson_mut_obj_add_uint(d,op,"reference",(uintptr_t)s->ref);yyjson_mut_obj_add_bool(d,op,"left",left);yyjson_mut_obj_add_int(d,op,"pixels",pixels[i]);yyjson_mut_obj_add_uint(d,op,"gui",GetCurrentThreadId());((SvHostNoteSelectionResizeFn)SV_VA_NOTE_SELECTION_RESIZE)((void*)ns,left,pixels[i],grid,s->ref);if(!nr_phase(s,(uintptr_t)curve.curve,phases,i?"resized2":"resized1"))status=SV_ERR_INTERNAL;}
+    for(int i=0;status==SV_OK&&i<2;i++){yyjson_mut_val* op=yyjson_mut_obj(d);yyjson_mut_arr_add_val(operations,op);yyjson_mut_obj_add_uint(d,op,"receiver",ns);yyjson_mut_obj_add_uint(d,op,"grid",(uintptr_t)grid);yyjson_mut_obj_add_uint(d,op,"reference",(uintptr_t)s->ref);yyjson_mut_obj_add_bool(d,op,"left",left);yyjson_mut_obj_add_int(d,op,"pixels",pixels[i]);yyjson_mut_obj_add_uint(d,op,"gui",GetCurrentThreadId());((SvHostNoteSelectionResizeFn)SV_VA_NOTE_SELECTION_RESIZE)((void*)ns,left,pixels[i],grid,s->ref);did_resize=true;if(!nr_phase(s,(uintptr_t)curve.curve,phases,i?"resized2":"resized1"))status=SV_ERR_INTERNAL;}
+    /* If a diagnostic read fails immediately after flag1 cleared duration,
+     * complete the verified right-resize minimum before commit/undo. Never
+     * expose a zero canonical duration by committing that intermediate state.
+     * Actual failures remain failures; normal runs must report false here. */
+    bool normalized=prepared&&prepare_flag&&!did_resize;yyjson_mut_obj_add_bool(d,s->out,"normalizedCleanup",normalized);
+    if(normalized)((SvHostNoteSelectionResizeFn)SV_VA_NOTE_SELECTION_RESIZE)((void*)ns,0,0,grid,s->ref);
     if(prepared){((SvHostNoteSelectionCommitFn)SV_VA_NOTE_SELECTION_COMMIT)((void*)ns);prepared=false;applied=true;}
     NR_PHASE("committed");
     if(applied){bool undo=api_sv_project_undo(c->project);yyjson_mut_obj_add_bool(d,s->out,"undo1",undo);if(undo)applied=false;else if(status==SV_OK)status=SV_ERR_INTERNAL;}

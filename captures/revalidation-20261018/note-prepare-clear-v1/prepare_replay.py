@@ -1,0 +1,26 @@
+"""Extend the independently replayed Ref cases with flag1's two baselines."""
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[3];s=(ROOT/'tools/verify_note_resize_reference_live.py').read_text(encoding='utf-8')
+def replace(old,new,count=1):
+    global s
+    assert s.count(old)==count,(old,s.count(old));s=s.replace(old,new)
+replace('Independently replay existing nonzero Ref admission, shared Notes and resize.','Replay flag1 canonical clearing, zero-duration originals and preserved undo snapshots.')
+replace('from note_resize_reference_cases import ROOT,BATCH,PRIOR,cases','from note_prepare_clear_cases import ROOT,BATCH,PRIOR,cases')
+replace('from note_resize_write_oracle import state','from note_prepare_clear_oracle import state,clear_source')
+replace('p.add_argument("--admission",action="store_true");','p.add_argument("--admission",action="store_true");p.add_argument("--first",action="store_true");')
+replace("'offsetSensitiveTimes':0}","'offsetSensitiveTimes':0,'preparedZeroDurations':0,'zeroOriginalCopies':0}")
+replace('Existing nonzero sample Refs/grid8/snap1/flag0; source aliases preserved. No Ref setter/flag1/fullUI/other grid/settings/per-free/render/audio proof.','Actual flag1 prepare clears canonical duration before original copies; undo clones keep file values. Fixed8/snap1, zero/nonzero actual Refs. Left cases direct core combinations; full UI creation/events, other grid/settings/per-free/render/audio unproved.')
+replace("oracle=ROOT/'tools/note_resize_write_oracle.py'", "oracle=ROOT/'tools/note_prepare_clear_oracle.py'")
+replace("live['status']==('passed_note_resize_reference_admission' if a.admission else 'passed_note_resize_reference_live')", "live['status']==('passed_note_prepare_clear_admission' if a.admission else 'passed_note_prepare_clear_live')")
+replace("gate['status']=='passed_note_resize_reference_static'","gate['status']=='passed_note_prepare_clear_static'")
+replace('cases(fixture,a.admission)','cases(fixture,a.admission,a.first)',2)
+replace("check('target source offset nonzero',ref['blickOffset']>0)","check('actual source offset domain',ref['blickOffset']>=0)")
+replace("            if not a.admission and step['label'].endswith('minimum'):check('nonaligned minimum is not one local grid unit',first[chosen[0]]['duration']==second[chosen[0]]['duration']>=grid['minimum'] and second[chosen[0]]['duration']!=705600000//8)\n",'')
+replace("            if step['label']=='origin-negative':check('global origin clamp permits negative local onset',source[0]['onset']==0 and -ref['blickOffset']<first[0]['onset']<0 and second[0]['onset']==-ref['blickOffset'])\n",'')
+replace("            if a.admission:first=second=source;", "            if not a.admission:exact('actual clear flag used',s['prepareFlagUsed'],1);exact('normal cleanup not normalization fallback',s['normalizedCleanup'],False)\n            if a.admission:first=second=source;")
+replace("else source;visible=canonical", "else clear_source(source,chosen) if name=='prepared' else source;visible=canonical")
+replace("                    r['counts']['negativeCanonicalNotes']+=", "                    if name=='prepared':r['counts']['preparedZeroDurations']+=n['canonical']['duration']==0\n                    r['counts']['negativeCanonicalNotes']+=")
+replace("[x['canonical'] for x in originals],[source[i] for i in chosen]", "[x['canonical'] for x in originals],[clear_source(source,chosen)[i] for i in chosen]")
+replace("                    if name=='prepared':original_storage=phase['originalStorage']", "                    r['counts']['zeroOriginalCopies']+=sum(x['canonical']['duration']==0 for x in originals)\n                    if name=='prepared':original_storage=phase['originalStorage']")
+replace("r['status']='passed_raw_note_resize_reference_admission' if a.admission else 'passed_raw_note_resize_reference_live'", "r['status']='passed_raw_note_prepare_clear_admission' if a.admission else 'passed_raw_note_prepare_clear_live'")
+p=ROOT/'tools/verify_note_prepare_clear_live.py';assert not p.exists();p.write_text(s,encoding='utf-8')

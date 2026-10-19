@@ -1,0 +1,7293 @@
+{
+  "status": "passed_raw_note_prepare_clear_live",
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\tools\\note_prepare_clear_oracle.py",
+      "sha256": "31bfb02310571e020ba7780f32e5a101f53927f70fca2564229e68cb3e25631e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\tools\\note_resize_write_oracle.py",
+      "sha256": "f13fd2ceebbf1c66fb3ba78d2dce25736055af49509ed3a100b633a077f1abf7"
+    },
+    {
+      "path": "E:\\Github\\SV2\\tools\\note_resize_reference_cases.py",
+      "sha256": "2034fa514d96de03212cef3d4e80def1d879d00233a8d344d3ba6a0d6c9640c4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\first-live-v1\\report.json",
+      "sha256": "51e22d0f7e24aba16d9446c11152cd77754129cc1aaec63971f900dcc10af7e9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\deployment-v1\\report.json",
+      "sha256": "f551b89325a259a8f1cc177fa6e91de3bfeff24bc92f5c943e77ffe81e23b041"
+    },
+    {
+      "path": "E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\static-replay-v1\\report.json",
+      "sha256": "bcd4f7415630c178beaa76bca06ad52e6bfc101d3cf8ed9c8eba4a63dd6ba914"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\read-replay-v1\\report.json",
+      "sha256": "0f1453627c5c335b54e562b2ad6fd69cf757d1b51b5bc19a4e4077ae3332ee42"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\first-live-v1\\baseline-request.json",
+      "sha256": "62c1f04b0cb2485e68105bf36f0bb05768aacee8ba66cd9dbb354678aa140e68"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\first-live-v1\\baseline-native.json",
+      "sha256": "cb99771417a7dd2d07bbacd800cad32e808428c0d22d193ff4d86cc6c5efc229"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\first-live-v1\\zero-single-right-request.json",
+      "sha256": "275d5fcb0765db2afac7b4fcd6cacb10df4f116bfc6d021aa2a9aadc921118d6"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\first-live-v1\\zero-single-right-native.json",
+      "sha256": "64986bf80dcfba29942f8b4a6a27a8562dcb22fb24fba302d05840775cef89c4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\first-live-v1\\zero-single-right-restored-request.json",
+      "sha256": "b153a4d52568d8c9b67c24c565a41e5340b849fd66c03bb73740fe0154e4630c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\first-live-v1\\zero-single-right-restored-native.json",
+      "sha256": "6d8263eb5b054021635993c41506c603c48f954b32b02f020fc28a907d717155"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\first-live-v1\\preserved-request.json",
+      "sha256": "71f36a58a1c03f9773e4e2643ef83bc9f50f6a404108403abce44fea74029763"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\first-live-v1\\preserved-native.json",
+      "sha256": "b54a6de898393e8fb38ac8522ac556324d723d994e6d1d6ab0d3ce7a8f9bfd3b"
+    }
+  ],
+  "checks": [
+    {
+      "label": "terminal restored native controller",
+      "passed": true
+    },
+    {
+      "label": "retained controller input",
+      "passed": true
+    },
+    {
+      "label": "retained controller input",
+      "passed": true
+    },
+    {
+      "label": "retained controller input",
+      "passed": true
+    },
+    {
+      "label": "retained controller input",
+      "passed": true
+    },
+    {
+      "label": "retained controller input",
+      "passed": true
+    },
+    {
+      "label": "retained controller input",
+      "passed": true
+    },
+    {
+      "label": "retained controller input",
+      "passed": true
+    },
+    {
+      "label": "retained controller input",
+      "passed": true
+    },
+    {
+      "label": "exact native owner",
+      "passed": true
+    },
+    {
+      "label": "PID/FILETIME",
+      "passed": true
+    },
+    {
+      "label": "source/copy unchanged",
+      "passed": true
+    },
+    {
+      "label": "source/copy unchanged",
+      "passed": true
+    },
+    {
+      "label": "original static admission",
+      "passed": true
+    },
+    {
+      "label": "independent read prerequisite",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal and DLL unloaded",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "GUI dispatch",
+      "passed": true
+    },
+    {
+      "label": "immutable gates requested",
+      "passed": true
+    },
+    {
+      "label": "all loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "full model/current restored inside native action",
+      "passed": true
+    },
+    {
+      "label": "same sample model/current",
+      "passed": true
+    },
+    {
+      "label": "read unchanged including history",
+      "passed": true
+    },
+    {
+      "label": "clean restored history",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal and DLL unloaded",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "GUI dispatch",
+      "passed": true
+    },
+    {
+      "label": "immutable gates requested",
+      "passed": true
+    },
+    {
+      "label": "all loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "full model/current restored inside native action",
+      "passed": true
+    },
+    {
+      "label": "same sample model/current",
+      "passed": true
+    },
+    {
+      "label": "only resize action",
+      "passed": true
+    },
+    {
+      "label": "source-defined complete request",
+      "passed": true
+    },
+    {
+      "label": "source group UUID",
+      "passed": true
+    },
+    {
+      "label": "actual source Note count",
+      "passed": true
+    },
+    {
+      "label": "grid/config unchanged",
+      "passed": true
+    },
+    {
+      "label": "same independently admitted grid vtable",
+      "passed": true
+    },
+    {
+      "label": "same independently admitted grid scale",
+      "passed": true
+    },
+    {
+      "label": "same independently admitted grid rawDivision",
+      "passed": true
+    },
+    {
+      "label": "same independently admitted grid snapEnabled",
+      "passed": true
+    },
+    {
+      "label": "same independently admitted grid automaticDivision",
+      "passed": true
+    },
+    {
+      "label": "same independently admitted grid minimum",
+      "passed": true
+    },
+    {
+      "label": "same independently admitted grid overlaplessPlacement",
+      "passed": true
+    },
+    {
+      "label": "same independently admitted grid overlaplessResizing",
+      "passed": true
+    },
+    {
+      "label": "actual C Ref offset from file",
+      "passed": true
+    },
+    {
+      "label": "selection identity",
+      "passed": true
+    },
+    {
+      "label": "selection GUI",
+      "passed": true
+    },
+    {
+      "label": "navigation restored",
+      "passed": true
+    },
+    {
+      "label": "no applied edit after cleanup",
+      "passed": true
+    },
+    {
+      "label": "history only when requested",
+      "passed": true
+    },
+    {
+      "label": "true selection owner cleanup",
+      "passed": true
+    },
+    {
+      "label": "all source aliases read",
+      "passed": true
+    },
+    {
+      "label": "source alias location",
+      "passed": true
+    },
+    {
+      "label": "true nonzero Ref/group owners",
+      "passed": true
+    },
+    {
+      "label": "shared source UUID",
+      "passed": true
+    },
+    {
+      "label": "official and C signed64 Ref offset vs file",
+      "passed": true
+    },
+    {
+      "label": "target Ref in original aliases",
+      "passed": true
+    },
+    {
+      "label": "actual fifth pointer identity",
+      "passed": true
+    },
+    {
+      "label": "all aliases share one actual group",
+      "passed": true
+    },
+    {
+      "label": "actual source offset domain",
+      "passed": true
+    },
+    {
+      "label": "actual clear flag used",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup not normalization fallback",
+      "passed": true
+    },
+    {
+      "label": "actual phases",
+      "passed": true
+    },
+    {
+      "label": "phase GUI/current",
+      "passed": true
+    },
+    {
+      "label": "weak Ref alive",
+      "passed": true
+    },
+    {
+      "label": "actual pending group/child/track",
+      "passed": true
+    },
+    {
+      "label": "native adjacent pointers match file-derived neighbour",
+      "passed": true
+    },
+    {
+      "label": "official selected/content/unfinished BOOLs",
+      "passed": true
+    },
+    {
+      "label": "source-defined selection",
+      "passed": true
+    },
+    {
+      "label": "no Automation selected keys",
+      "passed": true
+    },
+    {
+      "label": "actual official wrapper vs live Note",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility pitch",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility onset",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility duration",
+      "passed": true
+    },
+    {
+      "label": "selected lyrics preserved",
+      "passed": true
+    },
+    {
+      "label": "all source actual Notes",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "inactive originals cache bounded",
+      "passed": true
+    },
+    {
+      "label": "all live alias phase records",
+      "passed": true
+    },
+    {
+      "label": "same alias Ref/group/offset",
+      "passed": true
+    },
+    {
+      "label": "all alias Notes read",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "Automation unchanged",
+      "passed": true
+    },
+    {
+      "label": "point selections empty",
+      "passed": true
+    },
+    {
+      "label": "point selections empty",
+      "passed": true
+    },
+    {
+      "label": "native transaction count/cursor/stamp",
+      "passed": true
+    },
+    {
+      "label": "phase GUI/current",
+      "passed": true
+    },
+    {
+      "label": "weak Ref alive",
+      "passed": true
+    },
+    {
+      "label": "actual pending group/child/track",
+      "passed": true
+    },
+    {
+      "label": "native adjacent pointers match file-derived neighbour",
+      "passed": true
+    },
+    {
+      "label": "official selected/content/unfinished BOOLs",
+      "passed": true
+    },
+    {
+      "label": "source-defined selection",
+      "passed": true
+    },
+    {
+      "label": "no Automation selected keys",
+      "passed": true
+    },
+    {
+      "label": "actual official wrapper vs live Note",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility pitch",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility onset",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility duration",
+      "passed": true
+    },
+    {
+      "label": "selected lyrics preserved",
+      "passed": true
+    },
+    {
+      "label": "all source actual Notes",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "clone distinct from live Note",
+      "passed": true
+    },
+    {
+      "label": "typed clone ownership",
+      "passed": true
+    },
+    {
+      "label": "saved file times",
+      "passed": true
+    },
+    {
+      "label": "clone from original file",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "prepared originals count",
+      "passed": true
+    },
+    {
+      "label": "originals preserved through resize/commit/history",
+      "passed": true
+    },
+    {
+      "label": "original copy312Bstride",
+      "passed": true
+    },
+    {
+      "label": "original separate from live/clone",
+      "passed": true
+    },
+    {
+      "label": "all live alias phase records",
+      "passed": true
+    },
+    {
+      "label": "same alias Ref/group/offset",
+      "passed": true
+    },
+    {
+      "label": "all alias Notes read",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "Automation unchanged",
+      "passed": true
+    },
+    {
+      "label": "point selections empty",
+      "passed": true
+    },
+    {
+      "label": "point selections empty",
+      "passed": true
+    },
+    {
+      "label": "native transaction count/cursor/stamp",
+      "passed": true
+    },
+    {
+      "label": "phase GUI/current",
+      "passed": true
+    },
+    {
+      "label": "weak Ref alive",
+      "passed": true
+    },
+    {
+      "label": "actual pending group/child/track",
+      "passed": true
+    },
+    {
+      "label": "native adjacent pointers match file-derived neighbour",
+      "passed": true
+    },
+    {
+      "label": "official selected/content/unfinished BOOLs",
+      "passed": true
+    },
+    {
+      "label": "source-defined selection",
+      "passed": true
+    },
+    {
+      "label": "no Automation selected keys",
+      "passed": true
+    },
+    {
+      "label": "actual official wrapper vs live Note",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility pitch",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility onset",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility duration",
+      "passed": true
+    },
+    {
+      "label": "selected lyrics preserved",
+      "passed": true
+    },
+    {
+      "label": "all source actual Notes",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "clone distinct from live Note",
+      "passed": true
+    },
+    {
+      "label": "typed clone ownership",
+      "passed": true
+    },
+    {
+      "label": "saved file times",
+      "passed": true
+    },
+    {
+      "label": "clone from original file",
+      "passed": true
+    },
+    {
+      "label": "same clone through live resize",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "prepared originals count",
+      "passed": true
+    },
+    {
+      "label": "originals preserved through resize/commit/history",
+      "passed": true
+    },
+    {
+      "label": "same originals storage",
+      "passed": true
+    },
+    {
+      "label": "original copy312Bstride",
+      "passed": true
+    },
+    {
+      "label": "original separate from live/clone",
+      "passed": true
+    },
+    {
+      "label": "all live alias phase records",
+      "passed": true
+    },
+    {
+      "label": "same alias Ref/group/offset",
+      "passed": true
+    },
+    {
+      "label": "all alias Notes read",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "Automation unchanged",
+      "passed": true
+    },
+    {
+      "label": "point selections empty",
+      "passed": true
+    },
+    {
+      "label": "point selections empty",
+      "passed": true
+    },
+    {
+      "label": "native transaction count/cursor/stamp",
+      "passed": true
+    },
+    {
+      "label": "phase GUI/current",
+      "passed": true
+    },
+    {
+      "label": "weak Ref alive",
+      "passed": true
+    },
+    {
+      "label": "actual pending group/child/track",
+      "passed": true
+    },
+    {
+      "label": "native adjacent pointers match file-derived neighbour",
+      "passed": true
+    },
+    {
+      "label": "official selected/content/unfinished BOOLs",
+      "passed": true
+    },
+    {
+      "label": "source-defined selection",
+      "passed": true
+    },
+    {
+      "label": "no Automation selected keys",
+      "passed": true
+    },
+    {
+      "label": "actual official wrapper vs live Note",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility pitch",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility onset",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility duration",
+      "passed": true
+    },
+    {
+      "label": "selected lyrics preserved",
+      "passed": true
+    },
+    {
+      "label": "all source actual Notes",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "clone distinct from live Note",
+      "passed": true
+    },
+    {
+      "label": "typed clone ownership",
+      "passed": true
+    },
+    {
+      "label": "saved file times",
+      "passed": true
+    },
+    {
+      "label": "clone from original file",
+      "passed": true
+    },
+    {
+      "label": "same clone through live resize",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "prepared originals count",
+      "passed": true
+    },
+    {
+      "label": "originals preserved through resize/commit/history",
+      "passed": true
+    },
+    {
+      "label": "same originals storage",
+      "passed": true
+    },
+    {
+      "label": "original copy312Bstride",
+      "passed": true
+    },
+    {
+      "label": "original separate from live/clone",
+      "passed": true
+    },
+    {
+      "label": "all live alias phase records",
+      "passed": true
+    },
+    {
+      "label": "same alias Ref/group/offset",
+      "passed": true
+    },
+    {
+      "label": "all alias Notes read",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "Automation unchanged",
+      "passed": true
+    },
+    {
+      "label": "point selections empty",
+      "passed": true
+    },
+    {
+      "label": "point selections empty",
+      "passed": true
+    },
+    {
+      "label": "native transaction count/cursor/stamp",
+      "passed": true
+    },
+    {
+      "label": "phase GUI/current",
+      "passed": true
+    },
+    {
+      "label": "weak Ref alive",
+      "passed": true
+    },
+    {
+      "label": "actual pending group/child/track",
+      "passed": true
+    },
+    {
+      "label": "native adjacent pointers match file-derived neighbour",
+      "passed": true
+    },
+    {
+      "label": "official selected/content/unfinished BOOLs",
+      "passed": true
+    },
+    {
+      "label": "source-defined selection",
+      "passed": true
+    },
+    {
+      "label": "no Automation selected keys",
+      "passed": true
+    },
+    {
+      "label": "actual official wrapper vs live Note",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility pitch",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility onset",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility duration",
+      "passed": true
+    },
+    {
+      "label": "selected lyrics preserved",
+      "passed": true
+    },
+    {
+      "label": "all source actual Notes",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "prepared originals count",
+      "passed": true
+    },
+    {
+      "label": "originals preserved through resize/commit/history",
+      "passed": true
+    },
+    {
+      "label": "same originals storage",
+      "passed": true
+    },
+    {
+      "label": "original copy312Bstride",
+      "passed": true
+    },
+    {
+      "label": "original separate from live/clone",
+      "passed": true
+    },
+    {
+      "label": "all live alias phase records",
+      "passed": true
+    },
+    {
+      "label": "same alias Ref/group/offset",
+      "passed": true
+    },
+    {
+      "label": "all alias Notes read",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "Automation unchanged",
+      "passed": true
+    },
+    {
+      "label": "point selections empty",
+      "passed": true
+    },
+    {
+      "label": "point selections empty",
+      "passed": true
+    },
+    {
+      "label": "native transaction count/cursor/stamp",
+      "passed": true
+    },
+    {
+      "label": "phase GUI/current",
+      "passed": true
+    },
+    {
+      "label": "weak Ref alive",
+      "passed": true
+    },
+    {
+      "label": "actual pending group/child/track",
+      "passed": true
+    },
+    {
+      "label": "native adjacent pointers match file-derived neighbour",
+      "passed": true
+    },
+    {
+      "label": "official selected/content/unfinished BOOLs",
+      "passed": true
+    },
+    {
+      "label": "source-defined selection",
+      "passed": true
+    },
+    {
+      "label": "no Automation selected keys",
+      "passed": true
+    },
+    {
+      "label": "actual official wrapper vs live Note",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility pitch",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility onset",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility duration",
+      "passed": true
+    },
+    {
+      "label": "selected lyrics preserved",
+      "passed": true
+    },
+    {
+      "label": "all source actual Notes",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "prepared originals count",
+      "passed": true
+    },
+    {
+      "label": "originals preserved through resize/commit/history",
+      "passed": true
+    },
+    {
+      "label": "same originals storage",
+      "passed": true
+    },
+    {
+      "label": "original copy312Bstride",
+      "passed": true
+    },
+    {
+      "label": "original separate from live/clone",
+      "passed": true
+    },
+    {
+      "label": "all live alias phase records",
+      "passed": true
+    },
+    {
+      "label": "same alias Ref/group/offset",
+      "passed": true
+    },
+    {
+      "label": "all alias Notes read",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "Automation unchanged",
+      "passed": true
+    },
+    {
+      "label": "point selections empty",
+      "passed": true
+    },
+    {
+      "label": "point selections empty",
+      "passed": true
+    },
+    {
+      "label": "native transaction count/cursor/stamp",
+      "passed": true
+    },
+    {
+      "label": "phase GUI/current",
+      "passed": true
+    },
+    {
+      "label": "weak Ref alive",
+      "passed": true
+    },
+    {
+      "label": "actual pending group/child/track",
+      "passed": true
+    },
+    {
+      "label": "native adjacent pointers match file-derived neighbour",
+      "passed": true
+    },
+    {
+      "label": "official selected/content/unfinished BOOLs",
+      "passed": true
+    },
+    {
+      "label": "source-defined selection",
+      "passed": true
+    },
+    {
+      "label": "no Automation selected keys",
+      "passed": true
+    },
+    {
+      "label": "actual official wrapper vs live Note",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility pitch",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility onset",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility duration",
+      "passed": true
+    },
+    {
+      "label": "selected lyrics preserved",
+      "passed": true
+    },
+    {
+      "label": "all source actual Notes",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "prepared originals count",
+      "passed": true
+    },
+    {
+      "label": "originals preserved through resize/commit/history",
+      "passed": true
+    },
+    {
+      "label": "same originals storage",
+      "passed": true
+    },
+    {
+      "label": "original copy312Bstride",
+      "passed": true
+    },
+    {
+      "label": "original separate from live/clone",
+      "passed": true
+    },
+    {
+      "label": "all live alias phase records",
+      "passed": true
+    },
+    {
+      "label": "same alias Ref/group/offset",
+      "passed": true
+    },
+    {
+      "label": "all alias Notes read",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "Automation unchanged",
+      "passed": true
+    },
+    {
+      "label": "point selections empty",
+      "passed": true
+    },
+    {
+      "label": "point selections empty",
+      "passed": true
+    },
+    {
+      "label": "native transaction count/cursor/stamp",
+      "passed": true
+    },
+    {
+      "label": "phase GUI/current",
+      "passed": true
+    },
+    {
+      "label": "weak Ref alive",
+      "passed": true
+    },
+    {
+      "label": "actual pending group/child/track",
+      "passed": true
+    },
+    {
+      "label": "native adjacent pointers match file-derived neighbour",
+      "passed": true
+    },
+    {
+      "label": "official selected/content/unfinished BOOLs",
+      "passed": true
+    },
+    {
+      "label": "source-defined selection",
+      "passed": true
+    },
+    {
+      "label": "no Automation selected keys",
+      "passed": true
+    },
+    {
+      "label": "actual official wrapper vs live Note",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility pitch",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility onset",
+      "passed": true
+    },
+    {
+      "label": "selected actual C visibility duration",
+      "passed": true
+    },
+    {
+      "label": "selected lyrics preserved",
+      "passed": true
+    },
+    {
+      "label": "all source actual Notes",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "actual Note index",
+      "passed": true
+    },
+    {
+      "label": "canonical vs independent file/pixel/snap oracle",
+      "passed": true
+    },
+    {
+      "label": "official vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "actual C vs independent snapshot visibility",
+      "passed": true
+    },
+    {
+      "label": "time snapshot active",
+      "passed": true
+    },
+    {
+      "label": "clone active",
+      "passed": true
+    },
+    {
+      "label": "prepared originals count",
+      "passed": true
+    },
+    {
+      "label": "originals preserved through resize/commit/history",
+      "passed": true
+    },
+    {
+      "label": "same originals storage",
+      "passed": true
+    },
+    {
+      "label": "original copy312Bstride",
+      "passed": true
+    },
+    {
+      "label": "original separate from live/clone",
+      "passed": true
+    },
+    {
+      "label": "all live alias phase records",
+      "passed": true
+    },
+    {
+      "label": "same alias Ref/group/offset",
+      "passed": true
+    },
+    {
+      "label": "all alias Notes read",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "same shared Note pointer",
+      "passed": true
+    },
+    {
+      "label": "actual alias C values vs source/snapshot oracle",
+      "passed": true
+    },
+    {
+      "label": "Automation unchanged",
+      "passed": true
+    },
+    {
+      "label": "point selections empty",
+      "passed": true
+    },
+    {
+      "label": "point selections empty",
+      "passed": true
+    },
+    {
+      "label": "native transaction count/cursor/stamp",
+      "passed": true
+    },
+    {
+      "label": "native resize call count",
+      "passed": true
+    },
+    {
+      "label": "real receiver/grid/Ref/fifth and signed int32 pixel",
+      "passed": true
+    },
+    {
+      "label": "real receiver/grid/Ref/fifth and signed int32 pixel",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "actual native result status/cleanup/GUI",
+      "passed": true
+    },
+    {
+      "label": "actual result tag",
+      "passed": true
+    },
+    {
+      "label": "official getters per case",
+      "passed": true
+    },
+    {
+      "label": "full method records per case",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal and DLL unloaded",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "GUI dispatch",
+      "passed": true
+    },
+    {
+      "label": "immutable gates requested",
+      "passed": true
+    },
+    {
+      "label": "all loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "full model/current restored inside native action",
+      "passed": true
+    },
+    {
+      "label": "same sample model/current",
+      "passed": true
+    },
+    {
+      "label": "read unchanged including history",
+      "passed": true
+    },
+    {
+      "label": "clean restored history",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal and DLL unloaded",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "GUI dispatch",
+      "passed": true
+    },
+    {
+      "label": "immutable gates requested",
+      "passed": true
+    },
+    {
+      "label": "all loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "full model/current restored inside native action",
+      "passed": true
+    },
+    {
+      "label": "same sample model/current",
+      "passed": true
+    },
+    {
+      "label": "read unchanged including history",
+      "passed": true
+    },
+    {
+      "label": "clean restored history",
+      "passed": true
+    },
+    {
+      "label": "source cases actually exercised",
+      "passed": true
+    },
+    {
+      "label": "requested source cases",
+      "passed": true
+    },
+    {
+      "label": "baseline/preserved plus case steps",
+      "passed": true
+    },
+    {
+      "label": "complete sample/current/history finally restored",
+      "passed": true
+    },
+    {
+      "label": "independent complete source projection",
+      "passed": true
+    },
+    {
+      "label": "independent complete source projection",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only native controller methods",
+      "passed": true
+    },
+    {
+      "label": "native sample clean reload per case",
+      "passed": true
+    },
+    {
+      "label": "final inactive session",
+      "passed": true
+    }
+  ],
+  "counts": {
+    "cases": 1,
+    "phases": 8,
+    "methodCalls": 334,
+    "resizeCalls": 2,
+    "noteRecords": 96,
+    "officialNoteValues": 288,
+    "sdkNoteValues": 288,
+    "activeClones": 3,
+    "unfinishedTrue": 3,
+    "divergentOnsetReads": 0,
+    "divergentDurationReads": 3,
+    "adjacentPhases": 0,
+    "aliasCNoteRecords": 96,
+    "aliasCValues": 288,
+    "negativeCanonicalNotes": 0,
+    "negativeVisibleNotes": 0,
+    "offsetSensitiveTimes": 0,
+    "preparedZeroDurations": 1,
+    "zeroOriginalCopies": 7
+  },
+  "limits": [
+    "Actual flag1 prepare clears canonical duration before original copies; undo clones keep file values. Fixed8/snap1, zero/nonzero actual Refs. Left cases direct core combinations; full UI creation/events, other grid/settings/per-free/render/audio unproved."
+  ],
+  "session_states": {
+    "initial": {
+      "active": false,
+      "commits": 123
+    },
+    "final": {
+      "active": false,
+      "commits": 126
+    }
+  }
+}

@@ -1271,6 +1271,14 @@ typedef void* (*SvHostNoteCollectionAtFn)(void* collection, int32_t index);
  * SCOPED LIVE same batch directly invokes both signatures on GUI, N1/2,
  * per-case history0/0->1/1 dirty->1/0 clean->1/1->1/0. Returns ignored;
  * no standalone void-return, full GUI controller or per-action/free proof. */
+/* Later note-prepare-clear-v1 static-replay-v1(20),replay-v1(15424): actual
+ * flag1 in8single/pair zero/nonzeroRef core cases.10prepared canonical
+ * durations0,70post-clear originals records0; undo clones/saved times stay
+ * positive file values.16resize/8commit/16undo/8redo restore all model data.
+ * 64phases/800Note records/2400official+2400C scalars and3648alias C values.
+ * 38active clones,8onset/38duration canonical-vs-getter differences; getters
+ * read file snapshots until commit. UI caller statically uses right resize after
+ * flag1;2left combinations are direct core tests, not full UI events. */
 typedef void (*SvHostNoteSelectionPrepareFn)(void* selection,uint8_t flag);
 typedef void (*SvHostNoteSelectionCommitFn)(void* selection);
 /* Same fresh static batch: separate owned Array<Note> originals at38,
@@ -1285,6 +1293,10 @@ typedef void (*SvHostNoteSelectionCommitFn)(void* selection);
  * commit clears both selected and optional neighbour snapshots in one
  * transaction. Left48/right50 nonNULL in8resized phases, then cleared;
  * actual selectedN+neighbour1 pending counters match44active clones. */
+/* note-prepare-clear-v1 same raw replay: flag1 originals copy duration0
+ * AFTER canonical clear, whereas undo clone/saved duration keep file value.
+ *70zero-duration original-copy records persist through commit/undo/redo;
+ * they are a resize baseline, not a getter snapshot or pending-state test. */
 #define SV_NOTE_SELECTION_FIELD_ORIGINALS      0x38
 #define SV_NOTE_SELECTION_FIELD_ORIGINAL_COUNT 0x44
 #define SV_NOTE_SELECTION_ORIGINAL_BYTES       0x138
@@ -1342,6 +1354,10 @@ typedef void (*SvHostNoteSelectionMoveFn)(void* selection,int64_t delta,
  * onset records,2visible negative after commit/redo; global onset0 clamp.
  * Both aliases preserve one shared Group/Note identity through snapshots.
  * No Ref/grid setter; fixed8/snap1/flag0 only, fullUI/flag1 still unproved. */
+/* Later note-prepare-clear-v1 adds16direct flag1 resize calls/8cases using
+ * zero-duration originals. Right sizes relative to0, left preserves the
+ * post-clear original end(onset), not pre-clear file end.18time values
+ * distinguish actual nonzeroRef from offset0. Full UI creation not tested. */
 #define SV_VA_NOTE_SELECTION_RESIZE     0x140BFA2C0ULL
 /* edge-static-v1/edge-static-replay-v2: adjacent trim keeps this fixed floor,
  * distinct from selected Note's current-grid minimum. Same10case live matrix
@@ -1896,6 +1912,10 @@ typedef int32_t (*SvHostNotePitchFn)(void* note);
  * nonzero Ref offsets. Negative group-local onset is a valid native resize
  * result when absolute onset stays>=0; actual C/official getters keep saved
  * original until commit. This does not change public setter validation. */
+/* Later note-prepare-clear-v1:38active typed clone/saved-time records match
+ * positive file duration despite10prepared canonical durations0 and70zero
+ * duration originals. Actual C and official getter preserve those snapshots.
+ * No public zero-duration setter acceptance or raw field write introduced. */
 #define SV_NOTE_FIELD_TIME_SNAPSHOT_ACTIVE 0x118
 #define SV_NOTE_FIELD_SNAPSHOT_ONSET  0x120
 #define SV_NOTE_FIELD_SNAPSHOT_DURATION 0x128

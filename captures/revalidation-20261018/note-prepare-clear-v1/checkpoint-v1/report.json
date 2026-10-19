@@ -1,0 +1,1322 @@
+{
+  "status": "passed_note_prepare_clear_checkpoint",
+  "python": "3.14.8 (main, Oct  3 2026, 01:05:10) [MSC v.1944 64 bit (AMD64)]",
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\static-replay-v1\\report.json",
+      "sha256": "bcd4f7415630c178beaa76bca06ad52e6bfc101d3cf8ed9c8eba4a63dd6ba914"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\admission-replay-v1\\report.json",
+      "sha256": "85f8f7ceef1218e43dced1a110312fce73553f416289dc99646cd703b2419540"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\first-replay-v1\\report.json",
+      "sha256": "4d0eb3d3bc5f20e1881e1b588fc91f96de7505797f68b765a499153ae6e602b9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\replay-v1\\report.json",
+      "sha256": "53a68fc7467a345d11be69d7c5d93825f0fa05ed60e128cdf804a46f99b8dd65"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\product-v1\\compare\\report.json",
+      "sha256": "5aa549935e5688b7c5672b9d290c41948242f68ccce4666792f0fd8b683294f1"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\replay-v1\\report.json",
+      "sha256": "53a68fc7467a345d11be69d7c5d93825f0fa05ed60e128cdf804a46f99b8dd65"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\helper-v1\\report.json",
+      "sha256": "cc36c081fde72b58ad5c84e5f0e18085bc6e7f9ed983f09f53c7de2a3880e56c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\admission-live-v1\\report.json",
+      "sha256": "831f8277cadbd23dbb991684c658f29b2f16ac4a91c4f44e8f174ee364909501"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\first-live-v1\\report.json",
+      "sha256": "51e22d0f7e24aba16d9446c11152cd77754129cc1aaec63971f900dcc10af7e9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\live-v1\\report.json",
+      "sha256": "0bda548ca4464a4e309b3e977f2f3cb065abf20f480eb6c7ae62f377409a1eff"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\ida-v2\\annotations.json",
+      "sha256": "9bde736021afec032262e2323235c2ce04b10b891f6692be14eacf60c01ae128"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\ida-v1\\annotations.json",
+      "sha256": "81ba2521f3de47bdb2404b56325e3e85830888dd1d5a742f89e297ea42c5ec80"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\ida-v2\\checkpoint.json",
+      "sha256": "e710ed3ca40abf26d5b28aca594e6fdccc602eb0fff6782c82e1612adca1c645"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\inventory-v2\\inventory.json",
+      "sha256": "96d85c9966406cd8d0dbf8dc90810d4f5a19ced1e34e4415bcaffea342122929"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\host-after-v1.json",
+      "sha256": "843c2d8310e172305cd0129bf04535e59ca1b8698d86b903beeb1e9679372125"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\host-before-v1.json",
+      "sha256": "cfe32ab0b9c7235ebea88fa150764066d081af99ef8008f8683cea7f96cbd358"
+    }
+  ],
+  "checks": [
+    {
+      "label": "independent proof static-replay-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "independent proof admission-replay-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "independent proof first-replay-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "independent proof replay-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "independent proof product-v1/compare/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "static verifier frozen",
+      "passed": true
+    },
+    {
+      "label": "exact eight-case scope",
+      "passed": true
+    },
+    {
+      "label": "native compiled helper",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "native binaries retained",
+      "passed": true
+    },
+    {
+      "label": "native binaries retained",
+      "passed": true
+    },
+    {
+      "label": "unchanged helper builder",
+      "passed": true
+    },
+    {
+      "label": "closed restored controller admission-live-v1",
+      "passed": true
+    },
+    {
+      "label": "current controller retained",
+      "passed": true
+    },
+    {
+      "label": "only reviewed helper supplied",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "closed restored controller first-live-v1",
+      "passed": true
+    },
+    {
+      "label": "current controller retained",
+      "passed": true
+    },
+    {
+      "label": "only reviewed helper supplied",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup path only",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "closed restored controller live-v1",
+      "passed": true
+    },
+    {
+      "label": "current controller retained",
+      "passed": true
+    },
+    {
+      "label": "only reviewed helper supplied",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup path only",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup path only",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup path only",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup path only",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup path only",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup path only",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup path only",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup path only",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "current independent verifier retained",
+      "passed": true
+    },
+    {
+      "label": "current independent verifier retained",
+      "passed": true
+    },
+    {
+      "label": "current independent verifier retained",
+      "passed": true
+    },
+    {
+      "label": "product reuse verifier retained",
+      "passed": true
+    },
+    {
+      "label": "eleven saved notes preserve previous content",
+      "passed": true
+    },
+    {
+      "label": "only own cache wording corrected",
+      "passed": true
+    },
+    {
+      "label": "saved IDB/annotation/current tool hashes",
+      "passed": true
+    },
+    {
+      "label": "retained annotation evidence",
+      "passed": true
+    },
+    {
+      "label": "retained annotation evidence",
+      "passed": true
+    },
+    {
+      "label": "retained annotation evidence",
+      "passed": true
+    },
+    {
+      "label": "retained annotation evidence",
+      "passed": true
+    },
+    {
+      "label": "retained annotation evidence",
+      "passed": true
+    },
+    {
+      "label": "no new definitions or lexical leakage",
+      "passed": true
+    },
+    {
+      "label": "no byte mismatch",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "same owned test host",
+      "passed": true
+    },
+    {
+      "label": "inactive sessions121->150",
+      "passed": true
+    },
+    {
+      "label": "latest host reference",
+      "passed": true
+    },
+    {
+      "label": "no diagnostic module left",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy/product",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy/product",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy/product",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy/product",
+      "passed": true
+    }
+  ],
+  "sources": [
+    {
+      "path": "adapter/tests/probe_note_resize_write.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_note_resize_write.h",
+      "sha256": "a797ec6b55639af9fc878dc0c2b3119e2b05050314ae720cbe08955988ac04a0"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_layout.h",
+      "sha256": "eb20804765b6f84f8f56e2426b5aba63f9c7d3f6da2dd58f49ce3b5f165350a0"
+    },
+    {
+      "path": "tools/extract_note_prepare_clear_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\checkpoint-v1\\sources\\tools\\extract_note_prepare_clear_ida.py",
+      "sha256": "d12504ed6dedefb86cd0b342747b3867eb3d44239fc7f68e7565d5fad06b052e"
+    },
+    {
+      "path": "tools/verify_note_prepare_clear_static.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\checkpoint-v1\\sources\\tools\\verify_note_prepare_clear_static.py",
+      "sha256": "0646f12d615acda4494d28bbe2485b0e22c0c23c736585b5bfce0a923ac9f8ee"
+    },
+    {
+      "path": "tools/note_prepare_clear_cases.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\checkpoint-v1\\sources\\tools\\note_prepare_clear_cases.py",
+      "sha256": "1489ad77e8107f07f16a97480585a9bcb5233ec505888e48ef1ceb70bef8b2be"
+    },
+    {
+      "path": "tools/note_prepare_clear_oracle.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\checkpoint-v1\\sources\\tools\\note_prepare_clear_oracle.py",
+      "sha256": "31bfb02310571e020ba7780f32e5a101f53927f70fca2564229e68cb3e25631e"
+    },
+    {
+      "path": "tools/probe_note_prepare_clear.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\checkpoint-v1\\sources\\tools\\probe_note_prepare_clear.py",
+      "sha256": "86be9e1c3f912fc742c258d06ebacd4c4228b87763d0a57b8d67e67bb23ad75b"
+    },
+    {
+      "path": "tools/verify_note_prepare_clear_live.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\checkpoint-v1\\sources\\tools\\verify_note_prepare_clear_live.py",
+      "sha256": "f041732b87c80166e364e4f775c82392882d0a9e66af3f29faf5690711e35c7d"
+    },
+    {
+      "path": "tools/annotate_note_prepare_clear_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\checkpoint-v1\\sources\\tools\\annotate_note_prepare_clear_ida.py",
+      "sha256": "ad3547fc227596e0c68f9cfbdeee87c5a1fa3e0a749cbd0d2c1f0a3b07a225c2"
+    },
+    {
+      "path": "tools/checkpoint_note_prepare_clear.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\checkpoint-v1\\sources\\tools\\checkpoint_note_prepare_clear.py",
+      "sha256": "5e95be0f499314424ea6e4ec33576906ff596ec9cf4dec84a838bb38f29a6c84"
+    },
+    {
+      "path": "docs/NOTE_PREPARE_CLEAR_REVALIDATION.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\checkpoint-v1\\sources\\docs\\NOTE_PREPARE_CLEAR_REVALIDATION.md",
+      "sha256": "e08ae27a2335ae5a9aa7f78814d1eccaa8f30a30883af6b4285ccfcff583ed19"
+    },
+    {
+      "path": "docs/MILESTONE_COMMITS.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\checkpoint-v1\\sources\\docs\\MILESTONE_COMMITS.md",
+      "sha256": "13874535f450cccaddcceeff49f29122be98738f3146d9a9c4792124a9df4519"
+    }
+  ],
+  "limits": [
+    "Eight flag1 direct core cases, actual division8/snap1 and source zero/nonzero Refs. Two left cases do not prove UI creation. Originals cache observations stop before project reopen. Failure-only normalization not triggered. Product regression results reused; full ABI goal active."
+  ],
+  "counts": {
+    "cases": 8,
+    "phases": 64,
+    "methodCalls": 2774,
+    "resizeCalls": 16,
+    "noteRecords": 800,
+    "officialNoteValues": 2400,
+    "sdkNoteValues": 2400,
+    "activeClones": 38,
+    "unfinishedTrue": 24,
+    "divergentOnsetReads": 8,
+    "divergentDurationReads": 38,
+    "adjacentPhases": 8,
+    "aliasCNoteRecords": 1216,
+    "aliasCValues": 3648,
+    "negativeCanonicalNotes": 0,
+    "negativeVisibleNotes": 0,
+    "offsetSensitiveTimes": 18,
+    "preparedZeroDurations": 10,
+    "zeroOriginalCopies": 70
+  }
+}
