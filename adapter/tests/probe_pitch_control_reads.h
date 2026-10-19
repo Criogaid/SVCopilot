@@ -14,7 +14,10 @@ static bool pitch_official_points(Capture* c,void* nested,yyjson_mut_val* item) 
     yyjson_mut_obj_add_int(c->doc,item,"officialStatus",status);yyjson_mut_obj_add_uint(c->doc,item,"officialTag",result.tag);
     if(status==SV_OK&&result.tag==SV_THUNK_TAG_ARRAY&&sv_memory_readable((void*)result.value,SV_ARRAY_ACCESS_BYTES)) {
         const SvThunkBorrowedArray* outer=(const SvThunkBorrowedArray*)result.value;
-        if(outer->count>=0&&outer->count<=4096&&sv_memory_readable((void*)outer->elements,(size_t)outer->count*sizeof(SvThunkVar))) {
+        /* Factory-created Curve returns count0/dataNULL. Accept the empty
+         * array without asking a pointer guard to admit NULL: verified in
+         * pitch-control-mutations-v1/reads-live-v2, alongside the saved208. */
+        if(outer->count>=0&&outer->count<=4096&&(!outer->count||sv_memory_readable((void*)outer->elements,(size_t)outer->count*sizeof(SvThunkVar)))) {
             yyjson_mut_val* points=yyjson_mut_arr(c->doc);yyjson_mut_obj_add_val(c->doc,item,"officialPoints",points);valid=true;
             for(int i=0;i<outer->count;i++) {
                 const SvThunkVar* v=(const SvThunkVar*)outer->elements+i;

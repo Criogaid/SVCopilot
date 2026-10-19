@@ -1,0 +1,685 @@
+{
+  "label": "removeCore",
+  "va": "0x140c0e240",
+  "end_va": "0x140c0e42f",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "48895c241044884c242055565741544155415641574883ec30410fb6f1450fb6e84c63e2488be9488d9980010000458bc4488d542420488bcbe8e2a3b5ff488bcbff1529d25e004533f6443b633c730a488b43304e8b3ce0eb034d8bfe488bcbff1552d25e004538774c0f8472010000488db5b00200008b7e0c83ef0178704863c74c8d34c500000000bb0800000090488b0e4903ce4c3b3975428b460c2bc7ffc84c63c049c1e003488d5108e88ea05500ff4e0c8b560c8d0c12448b460833c085c90f4fc1443bc07e123bd30f4cd3413bd07d08488bcee87351afff4c2bf383ef0179ab488d9d800100004533f60fb6b4248800000049837f5800742883adc4020000017507c685c902000000498b4f584d8977584885c9740b488b01ba01000000ff10904584ed7431488b4500488b7838b958000000e89373ddff488944247041b101458bc4488bd5488bc8e8cd55b6ff90488bd0488bcdffd7b938000000e86a73ddff488bf848894424700f28442420448970084c897010488d05d6f4980048890744896718c6471c014088771e0f1147204c897f30410fb6474c88471d4533c0418bd4488bcbe8c160b6ff4533c0488bd7488bcde823cd1800498b07ba01000000498bcfff10418bc4488b5c24784883c430415f415e415d415c5f5e5dc3488bcde826b2ffffe908ffffff",
+  "inherited_type": "__int64 __rust(__int64, unsigned int, char, char)",
+  "instructions": [
+    {
+      "ea": "0x140c0e240",
+      "text": "mov     [rsp+arg_8], rbx"
+    },
+    {
+      "ea": "0x140c0e245",
+      "text": "mov     [rsp+arg_18], r9b"
+    },
+    {
+      "ea": "0x140c0e24a",
+      "text": "push    rbp"
+    },
+    {
+      "ea": "0x140c0e24b",
+      "text": "push    rsi"
+    },
+    {
+      "ea": "0x140c0e24c",
+      "text": "push    rdi"
+    },
+    {
+      "ea": "0x140c0e24d",
+      "text": "push    r12"
+    },
+    {
+      "ea": "0x140c0e24f",
+      "text": "push    r13"
+    },
+    {
+      "ea": "0x140c0e251",
+      "text": "push    r14"
+    },
+    {
+      "ea": "0x140c0e253",
+      "text": "push    r15"
+    },
+    {
+      "ea": "0x140c0e255",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140c0e259",
+      "text": "movzx   esi, r9b"
+    },
+    {
+      "ea": "0x140c0e25d",
+      "text": "movzx   r13d, r8b"
+    },
+    {
+      "ea": "0x140c0e261",
+      "text": "movsxd  r12, edx"
+    },
+    {
+      "ea": "0x140c0e264",
+      "text": "mov     rbp, rcx"
+    },
+    {
+      "ea": "0x140c0e267",
+      "text": "lea     rbx, [rcx+180h]"
+    },
+    {
+      "ea": "0x140c0e26e",
+      "text": "mov     r8d, r12d"
+    },
+    {
+      "ea": "0x140c0e271",
+      "text": "lea     rdx, [rsp+68h+var_48]"
+    },
+    {
+      "ea": "0x140c0e276",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c0e279",
+      "text": "call    sub_140768660"
+    },
+    {
+      "ea": "0x140c0e27e",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c0e281",
+      "text": "call    cs:qword_1411FB4B0; RV20261019 build131585 SCOPED RUNTIME import-abi-v3: RtlEnterCriticalSection pointer SLOT, not a callable VA. Exact owned PID60736/FILETIME134368610581586621 read-only8-byte read equals mapped System32 ntdll base plus GetProcAddress export RVA. Effective Win64 RCX=LPCRITICAL_SECTION, EAX=LONG NTSTATUS, NTAPI; separate owned-process test observes statuses0/0/0/0 and recursion1/2/1/0 using SDK CRITICAL_SECTION (40B), LONG4B. Rebuilt unpacked PE import directory does NOT establish these original slot names. No host lock call, pool lifetime, contention or exceptional-path proof. Evidence captures/revalidation-20261018/inline-signatures-v1/import-abi-v3/report.json."
+    },
+    {
+      "ea": "0x140c0e287",
+      "text": "xor     r14d, r14d"
+    },
+    {
+      "ea": "0x140c0e28a",
+      "text": "cmp     r12d, [rbx+3Ch]"
+    },
+    {
+      "ea": "0x140c0e28e",
+      "text": "jnb     short loc_140C0E29A"
+    },
+    {
+      "ea": "0x140c0e290",
+      "text": "mov     rax, [rbx+30h]"
+    },
+    {
+      "ea": "0x140c0e294",
+      "text": "mov     r15, [rax+r12*8]"
+    },
+    {
+      "ea": "0x140c0e298",
+      "text": "jmp     short loc_140C0E29D"
+    },
+    {
+      "ea": "0x140c0e29a",
+      "text": "mov     r15, r14"
+    },
+    {
+      "ea": "0x140c0e29d",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c0e2a0",
+      "text": "call    cs:qword_1411FB4F8; RV20261019 build131585 SCOPED RUNTIME import-abi-v3: RtlLeaveCriticalSection pointer SLOT, not a callable VA. Exact owned PID60736/FILETIME134368610581586621 read-only8-byte read equals mapped System32 ntdll base plus GetProcAddress export RVA. Effective Win64 RCX=LPCRITICAL_SECTION, EAX=LONG NTSTATUS, NTAPI; separate owned-process test observes statuses0/0/0/0 and recursion1/2/1/0 using SDK CRITICAL_SECTION (40B), LONG4B. Rebuilt unpacked PE import directory does NOT establish these original slot names. No host lock call, pool lifetime, contention or exceptional-path proof. Evidence captures/revalidation-20261018/inline-signatures-v1/import-abi-v3/report.json."
+    },
+    {
+      "ea": "0x140c0e2a6",
+      "text": "cmp     [r15+4Ch], r14b"
+    },
+    {
+      "ea": "0x140c0e2aa",
+      "text": "jz      loc_140C0E422"
+    },
+    {
+      "ea": "0x140c0e2b0",
+      "text": "lea     rsi, [rbp+2B0h]"
+    },
+    {
+      "ea": "0x140c0e2b7",
+      "text": "mov     edi, [rsi+0Ch]"
+    },
+    {
+      "ea": "0x140c0e2ba",
+      "text": "sub     edi, 1"
+    },
+    {
+      "ea": "0x140c0e2bd",
+      "text": "js      short loc_140C0E32F"
+    },
+    {
+      "ea": "0x140c0e2bf",
+      "text": "movsxd  rax, edi"
+    },
+    {
+      "ea": "0x140c0e2c2",
+      "text": "lea     r14, ds:0[rax*8]"
+    },
+    {
+      "ea": "0x140c0e2ca",
+      "text": "mov     ebx, 8"
+    },
+    {
+      "ea": "0x140c0e2cf",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140c0e2d0",
+      "text": "mov     rcx, [rsi]"
+    },
+    {
+      "ea": "0x140c0e2d3",
+      "text": "add     rcx, r14"
+    },
+    {
+      "ea": "0x140c0e2d6",
+      "text": "cmp     r15, [rcx]"
+    },
+    {
+      "ea": "0x140c0e2d9",
+      "text": "jnz     short loc_140C0E31D"
+    },
+    {
+      "ea": "0x140c0e2db",
+      "text": "mov     eax, [rsi+0Ch]"
+    },
+    {
+      "ea": "0x140c0e2de",
+      "text": "sub     eax, edi"
+    },
+    {
+      "ea": "0x140c0e2e0",
+      "text": "dec     eax"
+    },
+    {
+      "ea": "0x140c0e2e2",
+      "text": "movsxd  r8, eax"
+    },
+    {
+      "ea": "0x140c0e2e5",
+      "text": "shl     r8, 3"
+    },
+    {
+      "ea": "0x140c0e2e9",
+      "text": "lea     rdx, [rcx+8]"
+    },
+    {
+      "ea": "0x140c0e2ed",
+      "text": "call    sub_141168380"
+    },
+    {
+      "ea": "0x140c0e2f2",
+      "text": "dec     dword ptr [rsi+0Ch]"
+    },
+    {
+      "ea": "0x140c0e2f5",
+      "text": "mov     edx, [rsi+0Ch]"
+    },
+    {
+      "ea": "0x140c0e2f8",
+      "text": "lea     ecx, [rdx+rdx]"
+    },
+    {
+      "ea": "0x140c0e2fb",
+      "text": "mov     r8d, [rsi+8]"
+    },
+    {
+      "ea": "0x140c0e2ff",
+      "text": "xor     eax, eax"
+    },
+    {
+      "ea": "0x140c0e301",
+      "text": "test    ecx, ecx"
+    },
+    {
+      "ea": "0x140c0e303",
+      "text": "cmovg   eax, ecx"
+    },
+    {
+      "ea": "0x140c0e306",
+      "text": "cmp     r8d, eax"
+    },
+    {
+      "ea": "0x140c0e309",
+      "text": "jle     short loc_140C0E31D"
+    },
+    {
+      "ea": "0x140c0e30b",
+      "text": "cmp     edx, ebx"
+    },
+    {
+      "ea": "0x140c0e30d",
+      "text": "cmovl   edx, ebx"
+    },
+    {
+      "ea": "0x140c0e310",
+      "text": "cmp     edx, r8d"
+    },
+    {
+      "ea": "0x140c0e313",
+      "text": "jge     short loc_140C0E31D"
+    },
+    {
+      "ea": "0x140c0e315",
+      "text": "mov     rcx, rsi"
+    },
+    {
+      "ea": "0x140c0e318",
+      "text": "call    sub_140703490; RV 2026-10-18 build131585 selected-points-controller-v1: STATIC+LIVE: effective inputs(array{data,capacity,count}*,int32 newCapacity), ignored return. Resizes backing storage via A16280(data,8*capacity), zero/negative path frees; leaves count unchanged. live-v3 empty temporary header allocated for2/4keys, capacity/data checked before writes; transfer to BFE400 then exact native free observed. Not arbitrary realloc/failure/negative-capacity coverage. Evidence argument-static-v1/reserve_blick_array.json; live-v3/report.json; verification-live-v4.json."
+    },
+    {
+      "ea": "0x140c0e31d",
+      "text": "sub     r14, rbx"
+    },
+    {
+      "ea": "0x140c0e320",
+      "text": "sub     edi, 1"
+    },
+    {
+      "ea": "0x140c0e323",
+      "text": "jns     short loc_140C0E2D0"
+    },
+    {
+      "ea": "0x140c0e325",
+      "text": "lea     rbx, [rbp+180h]"
+    },
+    {
+      "ea": "0x140c0e32c",
+      "text": "xor     r14d, r14d"
+    },
+    {
+      "ea": "0x140c0e32f",
+      "text": "movzx   esi, [rsp+68h+arg_18]"
+    },
+    {
+      "ea": "0x140c0e337",
+      "text": "cmp     qword ptr [r15+58h], 0"
+    },
+    {
+      "ea": "0x140c0e33c",
+      "text": "jz      short loc_140C0E366"
+    },
+    {
+      "ea": "0x140c0e33e",
+      "text": "sub     dword ptr [rbp+2C4h], 1"
+    },
+    {
+      "ea": "0x140c0e345",
+      "text": "jnz     short loc_140C0E34E"
+    },
+    {
+      "ea": "0x140c0e347",
+      "text": "mov     byte ptr [rbp+2C9h], 0"
+    },
+    {
+      "ea": "0x140c0e34e",
+      "text": "mov     rcx, [r15+58h]"
+    },
+    {
+      "ea": "0x140c0e352",
+      "text": "mov     [r15+58h], r14"
+    },
+    {
+      "ea": "0x140c0e356",
+      "text": "test    rcx, rcx"
+    },
+    {
+      "ea": "0x140c0e359",
+      "text": "jz      short loc_140C0E366"
+    },
+    {
+      "ea": "0x140c0e35b",
+      "text": "mov     rax, [rcx]"
+    },
+    {
+      "ea": "0x140c0e35e",
+      "text": "mov     edx, 1"
+    },
+    {
+      "ea": "0x140c0e363",
+      "text": "call    qword ptr [rax]"
+    },
+    {
+      "ea": "0x140c0e365",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140c0e366",
+      "text": "test    r13b, r13b"
+    },
+    {
+      "ea": "0x140c0e369",
+      "text": "jz      short loc_140C0E39C"
+    },
+    {
+      "ea": "0x140c0e36b",
+      "text": "mov     rax, [rbp+0]"
+    },
+    {
+      "ea": "0x140c0e36f",
+      "text": "mov     rdi, [rax+38h]"
+    },
+    {
+      "ea": "0x140c0e373",
+      "text": "mov     ecx, 58h ; 'X'"
+    },
+    {
+      "ea": "0x140c0e378",
+      "text": "call    operator_new"
+    },
+    {
+      "ea": "0x140c0e37d",
+      "text": "mov     [rsp+68h+arg_0], rax"
+    },
+    {
+      "ea": "0x140c0e382",
+      "text": "mov     r9b, 1"
+    },
+    {
+      "ea": "0x140c0e385",
+      "text": "mov     r8d, r12d"
+    },
+    {
+      "ea": "0x140c0e388",
+      "text": "mov     rdx, rbp"
+    },
+    {
+      "ea": "0x140c0e38b",
+      "text": "mov     rcx, rax"
+    },
+    {
+      "ea": "0x140c0e38e",
+      "text": "call    sub_140773960"
+    },
+    {
+      "ea": "0x140c0e393",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140c0e394",
+      "text": "mov     rdx, rax"
+    },
+    {
+      "ea": "0x140c0e397",
+      "text": "mov     rcx, rbp"
+    },
+    {
+      "ea": "0x140c0e39a",
+      "text": "call    rdi"
+    },
+    {
+      "ea": "0x140c0e39c",
+      "text": "mov     ecx, 38h ; '8'"
+    },
+    {
+      "ea": "0x140c0e3a1",
+      "text": "call    operator_new"
+    },
+    {
+      "ea": "0x140c0e3a6",
+      "text": "mov     rdi, rax"
+    },
+    {
+      "ea": "0x140c0e3a9",
+      "text": "mov     [rsp+68h+arg_0], rax"
+    },
+    {
+      "ea": "0x140c0e3ae",
+      "text": "movaps  xmm0, [rsp+68h+var_48]"
+    },
+    {
+      "ea": "0x140c0e3b3",
+      "text": "mov     [rax+8], r14d"
+    },
+    {
+      "ea": "0x140c0e3b7",
+      "text": "mov     [rax+10h], r14"
+    },
+    {
+      "ea": "0x140c0e3bb",
+      "text": "lea     rax, off_14159D898"
+    },
+    {
+      "ea": "0x140c0e3c2",
+      "text": "mov     [rdi], rax"
+    },
+    {
+      "ea": "0x140c0e3c5",
+      "text": "mov     [rdi+18h], r12d"
+    },
+    {
+      "ea": "0x140c0e3c9",
+      "text": "mov     byte ptr [rdi+1Ch], 1"
+    },
+    {
+      "ea": "0x140c0e3cd",
+      "text": "mov     [rdi+1Eh], sil"
+    },
+    {
+      "ea": "0x140c0e3d1",
+      "text": "movups  xmmword ptr [rdi+20h], xmm0"
+    },
+    {
+      "ea": "0x140c0e3d5",
+      "text": "mov     [rdi+30h], r15"
+    },
+    {
+      "ea": "0x140c0e3d9",
+      "text": "movzx   eax, byte ptr [r15+4Ch]"
+    },
+    {
+      "ea": "0x140c0e3de",
+      "text": "mov     [rdi+1Dh], al"
+    },
+    {
+      "ea": "0x140c0e3e1",
+      "text": "xor     r8d, r8d"
+    },
+    {
+      "ea": "0x140c0e3e4",
+      "text": "mov     edx, r12d"
+    },
+    {
+      "ea": "0x140c0e3e7",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c0e3ea",
+      "text": "call    sub_1407744B0"
+    },
+    {
+      "ea": "0x140c0e3ef",
+      "text": "xor     r8d, r8d"
+    },
+    {
+      "ea": "0x140c0e3f2",
+      "text": "mov     rdx, rdi"
+    },
+    {
+      "ea": "0x140c0e3f5",
+      "text": "mov     rcx, rbp"
+    },
+    {
+      "ea": "0x140c0e3f8",
+      "text": "call    sub_140D9B120; Document/transport op poster (many op codes). Receives host-built op descriptors; posted by meter edits, tempo ops, seek and the audio callback stream (playhead doubles at +24 during playback). Not directly callable."
+    },
+    {
+      "ea": "0x140c0e3fd",
+      "text": "mov     rax, [r15]"
+    },
+    {
+      "ea": "0x140c0e400",
+      "text": "mov     edx, 1"
+    },
+    {
+      "ea": "0x140c0e405",
+      "text": "mov     rcx, r15"
+    },
+    {
+      "ea": "0x140c0e408",
+      "text": "call    qword ptr [rax]"
+    },
+    {
+      "ea": "0x140c0e40a",
+      "text": "mov     eax, r12d"
+    },
+    {
+      "ea": "0x140c0e40d",
+      "text": "mov     rbx, [rsp+68h+arg_8]"
+    },
+    {
+      "ea": "0x140c0e412",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c0e416",
+      "text": "pop     r15"
+    },
+    {
+      "ea": "0x140c0e418",
+      "text": "pop     r14"
+    },
+    {
+      "ea": "0x140c0e41a",
+      "text": "pop     r13"
+    },
+    {
+      "ea": "0x140c0e41c",
+      "text": "pop     r12"
+    },
+    {
+      "ea": "0x140c0e41e",
+      "text": "pop     rdi"
+    },
+    {
+      "ea": "0x140c0e41f",
+      "text": "pop     rsi"
+    },
+    {
+      "ea": "0x140c0e420",
+      "text": "pop     rbp"
+    },
+    {
+      "ea": "0x140c0e421",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140c0e422",
+      "text": "mov     rcx, rbp"
+    },
+    {
+      "ea": "0x140c0e425",
+      "text": "call    sub_140C09650; RV 2026-10-18 build131585 selection-parent-counters-v1: STATIC ONLY C09650(group*) iterates child list+2B0h/count2BCh, releases nonnull child+58h snapshots, decrements group+2C4 and clears group+2C9 when the last snapshot leaves; sends native notifications and clears temporary child list. This is distinct from Note snapshots/group+2C0. Live Note cases read+2C4=0 only, not this helper or positive child-state proof. Evidence static-v5/group_child_snapshot_release.json; live-v4/report.json; verification-live-v1.json."
+    },
+    {
+      "ea": "0x140c0e42a",
+      "text": "jmp     loc_140C0E337"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140C0E240(__int64 a1, unsigned int a2, char a3, char a4)",
+    "{",
+    "  char v4; // si",
+    "  __int64 v6; // r12",
+    "  __int64 v8; // rbx",
+    "  __int64 v9; // r15",
+    "  int v10; // edi",
+    "  __int64 v11; // r14",
+    "  _QWORD *v12; // rcx",
+    "  int v13; // edx",
+    "  int v14; // r8d",
+    "  int v15; // eax",
+    "  void (__rust ***v17)(_QWORD, __int64); // rcx",
+    "  void (__rust *v18)(__int64, __int64); // rdi",
+    "  __int64 v19; // r9",
+    "  __int64 v20; // rax",
+    "  __int128 v21; // xmm0",
+    "  _OWORD v23[4]; // [rsp+20h] [rbp-48h] BYREF",
+    "  __int64 v24; // [rsp+70h] [rbp+8h]",
+    "  __int64 v25; // [rsp+70h] [rbp+8h]",
+    "",
+    "  v4 = a4;",
+    "  v6 = (int)a2;",
+    "  v8 = a1 + 384;",
+    "  sub_140768660(a1: a1 + 384, a2: v23, a3: a2);",
+    "  MEMORY[0x7FFA4AC812F0](a1: v8);",
+    "  if ( (unsigned int)v6 >= *(_DWORD *)(v8 + 60) )",
+    "    v9 = 0;",
+    "  else",
+    "    v9 = *(_QWORD *)(*(_QWORD *)(v8 + 48) + 8 * v6);",
+    "  MEMORY[0x7FFA4AC813F0](a1: v8);",
+    "  if ( *(_BYTE *)(v9 + 76) != 0 )",
+    "  {",
+    "    v10 = *(_DWORD *)(a1 + 700) - 1;",
+    "    if ( v10 >= 0 )",
+    "    {",
+    "      v11 = 8LL * v10;",
+    "      do",
+    "      {",
+    "        v12 = (_QWORD *)(v11 + *(_QWORD *)(a1 + 688));",
+    "        if ( v9 == *v12 )",
+    "        {",
+    "          sub_141168380(a1: v12, a2: v12 + 1, a3: 8LL * (*(_DWORD *)(a1 + 700) - v10 - 1));",
+    "          v13 = --*(_DWORD *)(a1 + 700);",
+    "          v14 = *(_DWORD *)(a1 + 696);",
+    "          v15 = 0;",
+    "          if ( 2 * v13 > 0 )",
+    "            v15 = 2 * v13;",
+    "          if ( v14 > v15 )",
+    "          {",
+    "            if ( v13 < 8 )",
+    "              v13 = 8;",
+    "            if ( v13 < v14 )",
+    "              sub_140703490(a1: a1 + 688, a2: v13);",
+    "          }",
+    "        }",
+    "        v11 -= 8;",
+    "        --v10;",
+    "      }",
+    "      while ( v10 >= 0 );",
+    "      v8 = a1 + 384;",
+    "    }",
+    "    v4 = a4;",
+    "  }",
+    "  else",
+    "  {",
+    "    sub_140C09650(a1);",
+    "  }",
+    "  if ( *(_QWORD *)(v9 + 88) != 0 )",
+    "  {",
+    "    if ( (*(_DWORD *)(a1 + 708))-- == 1 )",
+    "      *(_BYTE *)(a1 + 713) = 0;",
+    "    v17 = *(void (__rust ****)(_QWORD, __int64))(v9 + 88);",
+    "    *(_QWORD *)(v9 + 88) = 0;",
+    "    if ( v17 != nullptr )",
+    "      (**v17)(a1: v17, a2: 1);",
+    "  }",
+    "  if ( a3 != 0 )",
+    "  {",
+    "    v18 = *(void (__rust **)(__int64, __int64))(*(_QWORD *)a1 + 56LL);",
+    "    v24 = operator_new(a1: 88);",
+    "    LOBYTE(v19) = 1;",
+    "    v20 = sub_140773960(a1: v24, a2: a1, a3: (unsigned int)v6, a4: v19, a5: *(_QWORD *)&v23[0]);",
+    "    v18(a1, a2: v20);",
+    "  }",
+    "  v25 = operator_new(a1: 56);",
+    "  v21 = v23[0];",
+    "  *(_DWORD *)(v25 + 8) = 0;",
+    "  *(_QWORD *)(v25 + 16) = 0;",
+    "  *(_QWORD *)v25 = off_14159D898;",
+    "  *(_DWORD *)(v25 + 24) = v6;",
+    "  *(_BYTE *)(v25 + 28) = 1;",
+    "  *(_BYTE *)(v25 + 30) = v4;",
+    "  *(_OWORD *)(v25 + 32) = v21;",
+    "  *(_QWORD *)(v25 + 48) = v9;",
+    "  *(_BYTE *)(v25 + 29) = *(_BYTE *)(v9 + 76);",
+    "  sub_1407744B0(a1: v8, a2: (unsigned int)v6, a3: 0);",
+    "  sub_140D9B120(a1, a2: (void (__rust ***)(_QWORD, __int64))v25, a3: 0);",
+    "  (**(void (__rust ***)(__int64, __int64))v9)(a1: v9, a2: 1);",
+    "  return (unsigned int)v6;",
+    "}"
+  ]
+}

@@ -1,0 +1,1746 @@
+{
+  "status": "passed_raw_pitch_control_collections_and_history",
+  "checks": [
+    {
+      "label": "closed successful run",
+      "passed": true
+    },
+    {
+      "label": "retained controller input E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained controller input E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\fixed-live-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained controller input E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-replay-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained controller input E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-replay-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained controller input E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\native-build-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained controller input E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\reads-replay-v3\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained controller input E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\reads-live-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "source/copy unchanged",
+      "passed": true
+    },
+    {
+      "label": "raw request/output hashes",
+      "passed": true
+    },
+    {
+      "label": "native terminal identity/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original ranges",
+      "passed": true
+    },
+    {
+      "label": "native read preserves",
+      "passed": true
+    },
+    {
+      "label": "raw request/output hashes",
+      "passed": true
+    },
+    {
+      "label": "native terminal identity/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original ranges",
+      "passed": true
+    },
+    {
+      "label": "raw request/output hashes",
+      "passed": true
+    },
+    {
+      "label": "native terminal identity/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original ranges",
+      "passed": true
+    },
+    {
+      "label": "raw request/output hashes",
+      "passed": true
+    },
+    {
+      "label": "native terminal identity/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original ranges",
+      "passed": true
+    },
+    {
+      "label": "raw request/output hashes",
+      "passed": true
+    },
+    {
+      "label": "native terminal identity/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original ranges",
+      "passed": true
+    },
+    {
+      "label": "raw request/output hashes",
+      "passed": true
+    },
+    {
+      "label": "native terminal identity/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original ranges",
+      "passed": true
+    },
+    {
+      "label": "raw request/output hashes",
+      "passed": true
+    },
+    {
+      "label": "native terminal identity/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original ranges",
+      "passed": true
+    },
+    {
+      "label": "raw request/output hashes",
+      "passed": true
+    },
+    {
+      "label": "native terminal identity/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original ranges",
+      "passed": true
+    },
+    {
+      "label": "raw request/output hashes",
+      "passed": true
+    },
+    {
+      "label": "native terminal identity/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original ranges",
+      "passed": true
+    },
+    {
+      "label": "raw request/output hashes",
+      "passed": true
+    },
+    {
+      "label": "native terminal identity/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original ranges",
+      "passed": true
+    },
+    {
+      "label": "raw request/output hashes",
+      "passed": true
+    },
+    {
+      "label": "native terminal identity/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original ranges",
+      "passed": true
+    },
+    {
+      "label": "raw request/output hashes",
+      "passed": true
+    },
+    {
+      "label": "native terminal identity/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original ranges",
+      "passed": true
+    },
+    {
+      "label": "raw request/output hashes",
+      "passed": true
+    },
+    {
+      "label": "native terminal identity/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original ranges",
+      "passed": true
+    },
+    {
+      "label": "raw request/output hashes",
+      "passed": true
+    },
+    {
+      "label": "native terminal identity/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original ranges",
+      "passed": true
+    },
+    {
+      "label": "native read preserves",
+      "passed": true
+    },
+    {
+      "label": "exact step sequence",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file complete official curve",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file exact control values",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file control count",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "full basic file projection",
+      "passed": true
+    },
+    {
+      "label": "target identity/empty",
+      "passed": true
+    },
+    {
+      "label": "baseline exact model delta",
+      "passed": true
+    },
+    {
+      "label": "write GUI/session closes",
+      "passed": true
+    },
+    {
+      "label": "boundary/results cleanup",
+      "passed": true
+    },
+    {
+      "label": "temporary state closed",
+      "passed": true
+    },
+    {
+      "label": "add owned output type/index",
+      "passed": true
+    },
+    {
+      "label": "factory model type/adjustment",
+      "passed": true
+    },
+    {
+      "label": "constructor scalar/defaults",
+      "passed": true
+    },
+    {
+      "label": "provider ownership state",
+      "passed": true
+    },
+    {
+      "label": "factory model type/adjustment",
+      "passed": true
+    },
+    {
+      "label": "constructor scalar/defaults",
+      "passed": true
+    },
+    {
+      "label": "provider ownership state",
+      "passed": true
+    },
+    {
+      "label": "same object transferred to parent",
+      "passed": true
+    },
+    {
+      "label": "point-add exact model delta",
+      "passed": true
+    },
+    {
+      "label": "new real native transaction",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo exact model delta",
+      "passed": true
+    },
+    {
+      "label": "history cursor only",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo exact model delta",
+      "passed": true
+    },
+    {
+      "label": "history cursor only",
+      "passed": true
+    },
+    {
+      "label": "write GUI/session closes",
+      "passed": true
+    },
+    {
+      "label": "boundary/results cleanup",
+      "passed": true
+    },
+    {
+      "label": "temporary state closed",
+      "passed": true
+    },
+    {
+      "label": "remove VOID",
+      "passed": true
+    },
+    {
+      "label": "point-remove exact model delta",
+      "passed": true
+    },
+    {
+      "label": "new real native transaction",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo exact model delta",
+      "passed": true
+    },
+    {
+      "label": "history cursor only",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo exact model delta",
+      "passed": true
+    },
+    {
+      "label": "history cursor only",
+      "passed": true
+    },
+    {
+      "label": "write GUI/session closes",
+      "passed": true
+    },
+    {
+      "label": "boundary/results cleanup",
+      "passed": true
+    },
+    {
+      "label": "temporary state closed",
+      "passed": true
+    },
+    {
+      "label": "add owned output type/index",
+      "passed": true
+    },
+    {
+      "label": "factory model type/adjustment",
+      "passed": true
+    },
+    {
+      "label": "constructor scalar/defaults",
+      "passed": true
+    },
+    {
+      "label": "provider ownership state",
+      "passed": true
+    },
+    {
+      "label": "owned empty native curve",
+      "passed": true
+    },
+    {
+      "label": "factory model type/adjustment",
+      "passed": true
+    },
+    {
+      "label": "constructor scalar/defaults",
+      "passed": true
+    },
+    {
+      "label": "provider ownership state",
+      "passed": true
+    },
+    {
+      "label": "owned empty native curve",
+      "passed": true
+    },
+    {
+      "label": "same object transferred to parent",
+      "passed": true
+    },
+    {
+      "label": "curve-add exact model delta",
+      "passed": true
+    },
+    {
+      "label": "new real native transaction",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo exact model delta",
+      "passed": true
+    },
+    {
+      "label": "history cursor only",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo exact model delta",
+      "passed": true
+    },
+    {
+      "label": "history cursor only",
+      "passed": true
+    },
+    {
+      "label": "write GUI/session closes",
+      "passed": true
+    },
+    {
+      "label": "boundary/results cleanup",
+      "passed": true
+    },
+    {
+      "label": "temporary state closed",
+      "passed": true
+    },
+    {
+      "label": "remove VOID",
+      "passed": true
+    },
+    {
+      "label": "curve-remove exact model delta",
+      "passed": true
+    },
+    {
+      "label": "new real native transaction",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo exact model delta",
+      "passed": true
+    },
+    {
+      "label": "history cursor only",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo exact model delta",
+      "passed": true
+    },
+    {
+      "label": "history cursor only",
+      "passed": true
+    },
+    {
+      "label": "final-restored exact model delta",
+      "passed": true
+    },
+    {
+      "label": "coverage counts",
+      "passed": true
+    },
+    {
+      "label": "final reopened clean history",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    },
+    {
+      "label": "raw RPC terminal",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\report.json",
+      "sha256": "bcee9ce74f212bb7b1f02ab6f27e62003b93ba030d198d524854cec4e8664ac4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\baseline-request.json",
+      "sha256": "8e19c38b1c894723999822d7fb2c4ca010424d3fe51d4e9da956bee8f394cad4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\baseline-native.json",
+      "sha256": "5fc39d486947cbba3ae7f0a67b4e28f9514a85d522cf0eb128f8eb3929f9c5bd"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-add-request.json",
+      "sha256": "ceb73dc471cd91147a4308a988ee6affc52c5003394cf1c9db7e2b6cd25139d7"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-add-native.json",
+      "sha256": "9b82bd806989edb81a5cd1aa4cf1dfac6bd878a14df9b5e41c0f5bf876fd889a"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-add-undo-request.json",
+      "sha256": "2ebaaa999296e7f1b5cbedad83418a8737ff58d1b73aae71b1c4c0c3439b968b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-add-undo-native.json",
+      "sha256": "c92de68b84a1240b1d8523a75447d0a05ce3b540f032dccbf4a38f0ef2dde1a2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-add-redo-request.json",
+      "sha256": "85f7448953efdcc8a2615612e98069aa64e7cc60b2c9396a046b42ef0f38db58"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-add-redo-native.json",
+      "sha256": "7e2166a4a7fc8daedb2108f8cbd7ac029dbe547cd837b068f50f5854602b1792"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-remove-request.json",
+      "sha256": "a5067ac1675226485c7d59d1616bfe5a23337a799bbe89150c792071ad714509"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-remove-native.json",
+      "sha256": "bb3e491da06cee475d18fbb15b3aa275c02c0ecf88a15b4346df9a161713a73c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-remove-undo-request.json",
+      "sha256": "4a3336edbeff32d7171d76f91c3489d7e65b0c33b97532971c419b68f8039dce"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-remove-undo-native.json",
+      "sha256": "540be9e7a73a196373bbc3d7e44c58920302f8804f37d5487dad5ca489820be7"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-remove-redo-request.json",
+      "sha256": "d9b11b95987dae90de17ae9d109a9f6c3846f90b46f5e358d5fe2b0f547e02a5"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-remove-redo-native.json",
+      "sha256": "d99c7470f4f30bcb354aa10b93222bc03d5a48d8ca471b2499e9c658cdbf266d"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-add-request.json",
+      "sha256": "ee0e893e5d3dbafe459e5739b9cf9d6f42e29929ffc0640a7db43a6d94b68ed9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-add-native.json",
+      "sha256": "af79e42396c6b11427d89006642f279469a9bad7c526bb80321c1ea9d7852e61"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-add-undo-request.json",
+      "sha256": "84f0a9a7f2f2bb57861ee4313d81a6af62763d060447136fe75edbb3c044da4f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-add-undo-native.json",
+      "sha256": "7a2b4c54c7a71171ee596b7987adcf0e380e3763956a6101c50aea57886e6962"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-add-redo-request.json",
+      "sha256": "a5d325cb403439be2953d90503e23022c109d0bb8ddc7139ce428838b3a3fc39"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-add-redo-native.json",
+      "sha256": "893577416ded804184fe279de5cd0afb526b0e4b5784051b6720fc14ce8920d4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-remove-request.json",
+      "sha256": "f1daa3202b4b2893cc6f8ca252161117130f4f21254e4d68daf878cc83427f31"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-remove-native.json",
+      "sha256": "2f6c7d71dfbc741e794ddbfa64a35ae8d22f4d0808d6c5154caeec51c0f34624"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-remove-undo-request.json",
+      "sha256": "22420aca038e6d9903d9c0172190d4f109b50086c3b6c85670dd6569cf3d412f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-remove-undo-native.json",
+      "sha256": "673114d3ca12e26f0ea3834495b3c41882fbb03d672b2fe1f9b7ee4f617f8b79"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-remove-redo-request.json",
+      "sha256": "1672086958c9c55df475a2721814b54993fb197399e8bd29427a0d07a651fb6b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-remove-redo-native.json",
+      "sha256": "c34849deb603c917d7a7f58261664680faa3df7cbf9dfc438c6e0e72521f3fbd"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\final-restored-request.json",
+      "sha256": "695796dab68850ce431d5d696555f7526ea6a1a33310c9d57982b496a1162913"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\final-restored-native.json",
+      "sha256": "e96a6152b5edc3bcb3782a39d98d38602a5bb703703adc5d7f569d8b1c0f639c"
+    }
+  ],
+  "counts": {
+    "factory": 2,
+    "add": 2,
+    "remove": 2,
+    "undo": 4,
+    "redo": 4
+  },
+  "limits": [
+    "Valid default Point/Curve only; no field setters, boundary rejects, actual pending or audio/callback proof.",
+    "Native release status is not destructor/free tracing."
+  ]
+}

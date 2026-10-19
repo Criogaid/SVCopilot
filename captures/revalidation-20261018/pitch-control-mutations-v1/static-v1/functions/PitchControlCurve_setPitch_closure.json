@@ -1,0 +1,53 @@
+{
+  "label": "PitchControlCurve_setPitch_closure",
+  "va": "0x140b8c120",
+  "end_va": "0x140b8c13b",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec304883c108488bdae88e8a0200488bc34883c4305bc3",
+  "inherited_type": null,
+  "instructions": [
+    {
+      "ea": "0x140b8c120",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140b8c122",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8c126",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140b8c12a",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140b8c12d",
+      "text": "call    sub_140BB4BC0"
+    },
+    {
+      "ea": "0x140b8c132",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140b8c135",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8c139",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140b8c13a",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "_QWORD *__rust sub_140B8C120(__int64 a1, _QWORD *a2, __int64 a3)",
+    "{",
+    "  sub_140BB4BC0(a1: (_QWORD *)(a1 + 8), a2, a3);",
+    "  return a2;",
+    "}"
+  ]
+}

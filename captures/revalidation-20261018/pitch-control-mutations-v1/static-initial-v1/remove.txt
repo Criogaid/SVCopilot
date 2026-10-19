@@ -1,0 +1,90 @@
+_QWORD *__rust sub_140BAFD60(_QWORD *a1, _QWORD *a2, __int64 a3)
+{
+  unsigned int v6; // ebx
+  volatile signed __int32 *v7; // rcx
+  __int64 v8; // rcx
+  int v9; // eax
+  __int64 v10; // rax
+  int v11; // eax
+  __int64 v12; // rax
+  __int64 v13; // r15
+  int v14; // r12d
+  int v15; // ebx
+  int v16; // ebx
+  unsigned int v17; // ebx
+  volatile signed __int32 *v18; // rcx
+  volatile signed __int32 *v19; // rcx
+  volatile signed __int32 *v20; // rcx
+  _QWORD v22[2]; // [rsp+48h] [rbp-11h] BYREF
+  __int64 v23; // [rsp+58h] [rbp-1h]
+  _QWORD v24[2]; // [rsp+68h] [rbp+Fh] BYREF
+  __int64 v25; // [rsp+78h] [rbp+1Fh]
+  __int64 v26; // [rsp+80h] [rbp+27h]
+  char v27; // [rsp+D0h] [rbp+77h] BYREF
+  char v28; // [rsp+D8h] [rbp+7Fh] BYREF
+
+  v6 = *(_DWORD *)(a3 + 16);
+  if ( v6 == 1 )
+  {
+    v9 = (*(__int64 (__rust **)(__int64))(**(_QWORD **)a3 + 56LL))(a1: *(_QWORD *)a3 + 8LL);
+    v10 = sub_140A0B4F0(
+            a1: v9,
+            a2: 0,
+            a3: (unsigned int)&jefuHnTj9ogMpLbYXOcF3kMDjVN `RTTI Type Descriptor',
+            a4: (unsigned int)&mIDUYs3sXR6koJm3LH `RTTI Type Descriptor',
+            a5: 0);
+    v11 = sub_140BC2FA0(a1: v10);
+    v12 = sub_140A0B4F0(
+            a1: v11,
+            a2: 0,
+            a3: (unsigned int)&r7qoipadqv5mZ3kD56JciQ `RTTI Type Descriptor',
+            a4: (unsigned int)&fGcHbSR5e `RTTI Type Descriptor',
+            a5: 0);
+    v13 = v12;
+    if ( v12 == 0 )
+    {
+      juce_String_ctor_narrow(a1: &v27, a2: "NoteGroup");
+      juce_String_ctor_narrow(a1: &v28, a2: "removePitchControl");
+      sub_140BCB7E0(a1: v24, a2: &v28, a3: &v27, a4: 0xFFFFFFFFLL);
+      (*(void (__rust **)(_QWORD, _QWORD *, _QWORD *))(*(_QWORD *)*a1 + 56LL))(a1: *a1, a2, a3: v24);
+      v18 = (volatile signed __int32 *)(v26 - 16);
+      if ( (_UNKNOWN *)(v26 - 16) != &g_DatabaseManager && _InterlockedDecrement(v18) == -1 )
+        sub_1409E598C(a1: v18);
+      v24[0] = &off_141597390;
+      v19 = (volatile signed __int32 *)(v25 - 16);
+      if ( (_UNKNOWN *)(v25 - 16) != &g_DatabaseManager && _InterlockedDecrement(v19) == -1 )
+        sub_1409E598C(a1: v19);
+      v8 = v24[1];
+      goto LABEL_19;
+    }
+    v14 = *(_DWORD *)(v12 + 444);
+    v15 = (*(__int64 (__rust **)(__int64))(**(_QWORD **)(a3 + 8) + 16LL))(a1: *(_QWORD *)(a3 + 8) + 8LL);
+    v16 = v15 - (*(__int64 (__rust **)(_QWORD))(*(_QWORD *)*a1 + 16LL))(a1: *a1);
+    if ( v16 >= 0 && v16 < v14 )
+    {
+      sub_140C0E240(a1: v13, a2: (unsigned int)v16, a3: 1);
+      *a2 = &unk_1415C0CC0;
+      return a2;
+    }
+    v17 = (*(__int64 (__rust **)(__int64))(**(_QWORD **)(a3 + 8) + 16LL))(a1: *(_QWORD *)(a3 + 8) + 8LL);
+    juce_String_ctor_narrow(a1: &v27, a2: "removePitchControl");
+    sub_140BCB270(a1: v22, a2: &v27, a3: v17, a4: (unsigned int)v14);
+    (*(void (__rust **)(_QWORD, _QWORD *, _QWORD *))(*(_QWORD *)*a1 + 56LL))(a1: *a1, a2, a3: v22);
+  }
+  else
+  {
+    juce_String_ctor_narrow(a1: &v27, a2: "removePitchControl");
+    sub_140BCB9E0(a1: v22, a2: &v27, a3: 1, a4: v6);
+    (*(void (__rust **)(_QWORD, _QWORD *, _QWORD *))(*(_QWORD *)*a1 + 56LL))(a1: *a1, a2, a3: v22);
+  }
+  v22[0] = &off_141597390;
+  v7 = (volatile signed __int32 *)(v23 - 16);
+  if ( (_UNKNOWN *)(v23 - 16) != &g_DatabaseManager && _InterlockedDecrement(v7) == -1 )
+    sub_1409E598C(a1: v7);
+  v8 = v22[1];
+LABEL_19:
+  v20 = (volatile signed __int32 *)(v8 - 16);
+  if ( v20 != (volatile signed __int32 *)&g_DatabaseManager && _InterlockedDecrement(v20) == -1 )
+    sub_1409E598C(a1: v20);
+  return a2;
+}

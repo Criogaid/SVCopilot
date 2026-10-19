@@ -1,0 +1,5392 @@
+{
+  "status": "passed_pitch_control_collections_and_history",
+  "read_only": false,
+  "checks": [
+    {
+      "label": "closed exact-owned process",
+      "passed": true
+    },
+    {
+      "label": "listener identity",
+      "passed": true
+    },
+    {
+      "label": "exact FILETIME",
+      "passed": true
+    },
+    {
+      "label": "adapter hash",
+      "passed": true
+    },
+    {
+      "label": "adapter hash",
+      "passed": true
+    },
+    {
+      "label": "source/copy hash",
+      "passed": true
+    },
+    {
+      "label": "source/copy hash",
+      "passed": true
+    },
+    {
+      "label": "static gate",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\index.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\index.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\SV_create.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\NoteGroup_addPitchControl.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\NoteGroup_removePitchControl.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\PitchControlPoint_setPitch.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\PitchControlPoint_setPosition.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\PitchControlCurve_setPitch.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\PitchControlCurve_setPosition.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\PitchControlCurve_setPoints.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\SV_create_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\NoteGroup_addPitchControl_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\NoteGroup_removePitchControl_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\PitchControlPoint_setPitch_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\PitchControlPoint_setPosition_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\PitchControlCurve_setPitch_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\PitchControlCurve_setPosition_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\PitchControlCurve_setPoints_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\factoryDispatch.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\curveCtor.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\envWrap.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\handleCtor.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\handleRelease.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\handleDtor.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\handleControl.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\memoryManaged.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\addCore.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\removeCore.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\prepare.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-v1\\functions\\commit.json",
+      "passed": true
+    },
+    {
+      "label": "static gate",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\index.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\registrations\\registrations.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\NoteGroup_getNumPitchControls.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\NoteGroup_getNumPitchControls_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\NoteGroup_getPitchControl.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\NoteGroup_getPitchControl_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlPoint_getPitch.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlPoint_getPitch_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlPoint_getPosition.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlPoint_getPosition_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlCurve_getPitch.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlCurve_getPitch_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlCurve_getPosition.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlCurve_getPosition_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlCurve_getPoints.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlCurve_getPoints_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained static E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\containerIndex.json",
+      "passed": true
+    },
+    {
+      "label": "helper features",
+      "passed": true
+    },
+    {
+      "label": "helper build",
+      "passed": true
+    },
+    {
+      "label": "helper frozen adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "helper frozen adapter/tests/probe_pitch_control_reads.h",
+      "passed": true
+    },
+    {
+      "label": "helper frozen sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "helper frozen sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "helper frozen sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "helper frozen sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "helper frozen sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "helper frozen sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "helper frozen sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "helper frozen sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "helper frozen sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "helper frozen adapter/tests/probe_pitch_control_mutations.h",
+      "passed": true
+    },
+    {
+      "label": "helper frozen E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\native-build-v2\\probe_track_removal_native.dll",
+      "passed": true
+    },
+    {
+      "label": "helper frozen E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\native-build-v2\\probe_track_removal_native.exe",
+      "passed": true
+    },
+    {
+      "label": "independent factory gate",
+      "passed": true
+    },
+    {
+      "label": "same host/helper admission",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope sv_get_project_info",
+      "passed": true
+    },
+    {
+      "label": "expected disposable path",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "file target has no controls",
+      "passed": true
+    },
+    {
+      "label": "baseline exact listener",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "baseline terminal",
+      "passed": true
+    },
+    {
+      "label": "baseline valid GUI",
+      "passed": true
+    },
+    {
+      "label": "baseline statuses",
+      "passed": true
+    },
+    {
+      "label": "baseline ranges",
+      "passed": true
+    },
+    {
+      "label": "baseline code SV_create",
+      "passed": true
+    },
+    {
+      "label": "baseline code NoteGroup_addPitchControl",
+      "passed": true
+    },
+    {
+      "label": "baseline code NoteGroup_removePitchControl",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlPoint_setPitch",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlPoint_setPosition",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlCurve_setPitch",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlCurve_setPosition",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlCurve_setPoints",
+      "passed": true
+    },
+    {
+      "label": "baseline code SV_create_closure",
+      "passed": true
+    },
+    {
+      "label": "baseline code NoteGroup_addPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "baseline code NoteGroup_removePitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlPoint_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlPoint_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlCurve_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlCurve_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlCurve_setPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "baseline code factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "baseline code curveCtor",
+      "passed": true
+    },
+    {
+      "label": "baseline code envWrap",
+      "passed": true
+    },
+    {
+      "label": "baseline code handleCtor",
+      "passed": true
+    },
+    {
+      "label": "baseline code handleRelease",
+      "passed": true
+    },
+    {
+      "label": "baseline code handleDtor",
+      "passed": true
+    },
+    {
+      "label": "baseline code handleControl",
+      "passed": true
+    },
+    {
+      "label": "baseline code memoryManaged",
+      "passed": true
+    },
+    {
+      "label": "baseline code addCore",
+      "passed": true
+    },
+    {
+      "label": "baseline code removeCore",
+      "passed": true
+    },
+    {
+      "label": "baseline code prepare",
+      "passed": true
+    },
+    {
+      "label": "baseline code commit",
+      "passed": true
+    },
+    {
+      "label": "baseline code table0x14159a9a8",
+      "passed": true
+    },
+    {
+      "label": "baseline code table0x14159ba48",
+      "passed": true
+    },
+    {
+      "label": "baseline code table0x141599708",
+      "passed": true
+    },
+    {
+      "label": "baseline code table0x14159adb8",
+      "passed": true
+    },
+    {
+      "label": "baseline code table0x14159b3e0",
+      "passed": true
+    },
+    {
+      "label": "baseline code table0x14159a1a0",
+      "passed": true
+    },
+    {
+      "label": "baseline code table0x141599180",
+      "passed": true
+    },
+    {
+      "label": "baseline code table0x14159a618",
+      "passed": true
+    },
+    {
+      "label": "baseline code table0x1415974a0",
+      "passed": true
+    },
+    {
+      "label": "baseline code table0x14159cdf0",
+      "passed": true
+    },
+    {
+      "label": "baseline code table0x14159ce40",
+      "passed": true
+    },
+    {
+      "label": "baseline code NoteGroup_getNumPitchControls",
+      "passed": true
+    },
+    {
+      "label": "baseline code NoteGroup_getNumPitchControls_closure",
+      "passed": true
+    },
+    {
+      "label": "baseline code NoteGroup_getPitchControl",
+      "passed": true
+    },
+    {
+      "label": "baseline code NoteGroup_getPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlPoint_getPitch",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlPoint_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlPoint_getPosition",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlPoint_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlCurve_getPitch",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlCurve_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlCurve_getPosition",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlCurve_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlCurve_getPoints",
+      "passed": true
+    },
+    {
+      "label": "baseline code PitchControlCurve_getPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "baseline code containerIndex",
+      "passed": true
+    },
+    {
+      "label": "baseline code 0x1418adfd8",
+      "passed": true
+    },
+    {
+      "label": "baseline code 0x1418ae000",
+      "passed": true
+    },
+    {
+      "label": "baseline no model change",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "native target empty",
+      "passed": true
+    },
+    {
+      "label": "point-add exact listener",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "point-add terminal",
+      "passed": true
+    },
+    {
+      "label": "point-add valid GUI",
+      "passed": true
+    },
+    {
+      "label": "point-add statuses",
+      "passed": true
+    },
+    {
+      "label": "point-add ranges",
+      "passed": true
+    },
+    {
+      "label": "point-add code SV_create",
+      "passed": true
+    },
+    {
+      "label": "point-add code NoteGroup_addPitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-add code NoteGroup_removePitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlPoint_setPitch",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlPoint_setPosition",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlCurve_setPitch",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlCurve_setPosition",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlCurve_setPoints",
+      "passed": true
+    },
+    {
+      "label": "point-add code SV_create_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add code NoteGroup_addPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add code NoteGroup_removePitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlPoint_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlPoint_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlCurve_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlCurve_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlCurve_setPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add code factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "point-add code curveCtor",
+      "passed": true
+    },
+    {
+      "label": "point-add code envWrap",
+      "passed": true
+    },
+    {
+      "label": "point-add code handleCtor",
+      "passed": true
+    },
+    {
+      "label": "point-add code handleRelease",
+      "passed": true
+    },
+    {
+      "label": "point-add code handleDtor",
+      "passed": true
+    },
+    {
+      "label": "point-add code handleControl",
+      "passed": true
+    },
+    {
+      "label": "point-add code memoryManaged",
+      "passed": true
+    },
+    {
+      "label": "point-add code addCore",
+      "passed": true
+    },
+    {
+      "label": "point-add code removeCore",
+      "passed": true
+    },
+    {
+      "label": "point-add code prepare",
+      "passed": true
+    },
+    {
+      "label": "point-add code commit",
+      "passed": true
+    },
+    {
+      "label": "point-add code table0x14159a9a8",
+      "passed": true
+    },
+    {
+      "label": "point-add code table0x14159ba48",
+      "passed": true
+    },
+    {
+      "label": "point-add code table0x141599708",
+      "passed": true
+    },
+    {
+      "label": "point-add code table0x14159adb8",
+      "passed": true
+    },
+    {
+      "label": "point-add code table0x14159b3e0",
+      "passed": true
+    },
+    {
+      "label": "point-add code table0x14159a1a0",
+      "passed": true
+    },
+    {
+      "label": "point-add code table0x141599180",
+      "passed": true
+    },
+    {
+      "label": "point-add code table0x14159a618",
+      "passed": true
+    },
+    {
+      "label": "point-add code table0x1415974a0",
+      "passed": true
+    },
+    {
+      "label": "point-add code table0x14159cdf0",
+      "passed": true
+    },
+    {
+      "label": "point-add code table0x14159ce40",
+      "passed": true
+    },
+    {
+      "label": "point-add code NoteGroup_getNumPitchControls",
+      "passed": true
+    },
+    {
+      "label": "point-add code NoteGroup_getNumPitchControls_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add code NoteGroup_getPitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-add code NoteGroup_getPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlPoint_getPitch",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlPoint_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlPoint_getPosition",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlPoint_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlCurve_getPitch",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlCurve_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlCurve_getPosition",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlCurve_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlCurve_getPoints",
+      "passed": true
+    },
+    {
+      "label": "point-add code PitchControlCurve_getPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add code containerIndex",
+      "passed": true
+    },
+    {
+      "label": "point-add code 0x1418adfd8",
+      "passed": true
+    },
+    {
+      "label": "point-add code 0x1418ae000",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "point add exact model delta",
+      "passed": true
+    },
+    {
+      "label": "point returned Lua index",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo exact listener",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo terminal",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo valid GUI",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo statuses",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo ranges",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code SV_create",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code NoteGroup_addPitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code NoteGroup_removePitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlPoint_setPitch",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlPoint_setPosition",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlCurve_setPitch",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlCurve_setPosition",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlCurve_setPoints",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code SV_create_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code NoteGroup_addPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code NoteGroup_removePitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlPoint_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlPoint_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlCurve_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlCurve_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlCurve_setPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code curveCtor",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code envWrap",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code handleCtor",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code handleRelease",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code handleDtor",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code handleControl",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code memoryManaged",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code addCore",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code removeCore",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code prepare",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code commit",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code table0x14159a9a8",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code table0x14159ba48",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code table0x141599708",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code table0x14159adb8",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code table0x14159b3e0",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code table0x14159a1a0",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code table0x141599180",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code table0x14159a618",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code table0x1415974a0",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code table0x14159cdf0",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code table0x14159ce40",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code NoteGroup_getNumPitchControls",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code NoteGroup_getNumPitchControls_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code NoteGroup_getPitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code NoteGroup_getPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlPoint_getPitch",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlPoint_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlPoint_getPosition",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlPoint_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlCurve_getPitch",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlCurve_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlCurve_getPosition",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlCurve_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlCurve_getPoints",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code PitchControlCurve_getPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code containerIndex",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code 0x1418adfd8",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo code 0x1418ae000",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "point-add-undo exact model delta",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo exact listener",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo terminal",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo valid GUI",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo statuses",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo ranges",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code SV_create",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code NoteGroup_addPitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code NoteGroup_removePitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlPoint_setPitch",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlPoint_setPosition",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlCurve_setPitch",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlCurve_setPosition",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlCurve_setPoints",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code SV_create_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code NoteGroup_addPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code NoteGroup_removePitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlPoint_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlPoint_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlCurve_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlCurve_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlCurve_setPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code curveCtor",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code envWrap",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code handleCtor",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code handleRelease",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code handleDtor",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code handleControl",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code memoryManaged",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code addCore",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code removeCore",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code prepare",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code commit",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code table0x14159a9a8",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code table0x14159ba48",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code table0x141599708",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code table0x14159adb8",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code table0x14159b3e0",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code table0x14159a1a0",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code table0x141599180",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code table0x14159a618",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code table0x1415974a0",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code table0x14159cdf0",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code table0x14159ce40",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code NoteGroup_getNumPitchControls",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code NoteGroup_getNumPitchControls_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code NoteGroup_getPitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code NoteGroup_getPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlPoint_getPitch",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlPoint_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlPoint_getPosition",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlPoint_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlCurve_getPitch",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlCurve_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlCurve_getPosition",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlCurve_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlCurve_getPoints",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code PitchControlCurve_getPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code containerIndex",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code 0x1418adfd8",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo code 0x1418ae000",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "point-add-redo exact model delta",
+      "passed": true
+    },
+    {
+      "label": "point-remove exact listener",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "point-remove terminal",
+      "passed": true
+    },
+    {
+      "label": "point-remove valid GUI",
+      "passed": true
+    },
+    {
+      "label": "point-remove statuses",
+      "passed": true
+    },
+    {
+      "label": "point-remove ranges",
+      "passed": true
+    },
+    {
+      "label": "point-remove code SV_create",
+      "passed": true
+    },
+    {
+      "label": "point-remove code NoteGroup_addPitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-remove code NoteGroup_removePitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlPoint_setPitch",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlPoint_setPosition",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlCurve_setPitch",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlCurve_setPosition",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlCurve_setPoints",
+      "passed": true
+    },
+    {
+      "label": "point-remove code SV_create_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove code NoteGroup_addPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove code NoteGroup_removePitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlPoint_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlPoint_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlCurve_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlCurve_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlCurve_setPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove code factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "point-remove code curveCtor",
+      "passed": true
+    },
+    {
+      "label": "point-remove code envWrap",
+      "passed": true
+    },
+    {
+      "label": "point-remove code handleCtor",
+      "passed": true
+    },
+    {
+      "label": "point-remove code handleRelease",
+      "passed": true
+    },
+    {
+      "label": "point-remove code handleDtor",
+      "passed": true
+    },
+    {
+      "label": "point-remove code handleControl",
+      "passed": true
+    },
+    {
+      "label": "point-remove code memoryManaged",
+      "passed": true
+    },
+    {
+      "label": "point-remove code addCore",
+      "passed": true
+    },
+    {
+      "label": "point-remove code removeCore",
+      "passed": true
+    },
+    {
+      "label": "point-remove code prepare",
+      "passed": true
+    },
+    {
+      "label": "point-remove code commit",
+      "passed": true
+    },
+    {
+      "label": "point-remove code table0x14159a9a8",
+      "passed": true
+    },
+    {
+      "label": "point-remove code table0x14159ba48",
+      "passed": true
+    },
+    {
+      "label": "point-remove code table0x141599708",
+      "passed": true
+    },
+    {
+      "label": "point-remove code table0x14159adb8",
+      "passed": true
+    },
+    {
+      "label": "point-remove code table0x14159b3e0",
+      "passed": true
+    },
+    {
+      "label": "point-remove code table0x14159a1a0",
+      "passed": true
+    },
+    {
+      "label": "point-remove code table0x141599180",
+      "passed": true
+    },
+    {
+      "label": "point-remove code table0x14159a618",
+      "passed": true
+    },
+    {
+      "label": "point-remove code table0x1415974a0",
+      "passed": true
+    },
+    {
+      "label": "point-remove code table0x14159cdf0",
+      "passed": true
+    },
+    {
+      "label": "point-remove code table0x14159ce40",
+      "passed": true
+    },
+    {
+      "label": "point-remove code NoteGroup_getNumPitchControls",
+      "passed": true
+    },
+    {
+      "label": "point-remove code NoteGroup_getNumPitchControls_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove code NoteGroup_getPitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-remove code NoteGroup_getPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlPoint_getPitch",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlPoint_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlPoint_getPosition",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlPoint_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlCurve_getPitch",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlCurve_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlCurve_getPosition",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlCurve_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlCurve_getPoints",
+      "passed": true
+    },
+    {
+      "label": "point-remove code PitchControlCurve_getPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove code containerIndex",
+      "passed": true
+    },
+    {
+      "label": "point-remove code 0x1418adfd8",
+      "passed": true
+    },
+    {
+      "label": "point-remove code 0x1418ae000",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "point-remove exact model delta",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo exact listener",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo terminal",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo valid GUI",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo statuses",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo ranges",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code SV_create",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code NoteGroup_addPitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code NoteGroup_removePitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlPoint_setPitch",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlPoint_setPosition",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlCurve_setPitch",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlCurve_setPosition",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlCurve_setPoints",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code SV_create_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code NoteGroup_addPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code NoteGroup_removePitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlPoint_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlPoint_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlCurve_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlCurve_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlCurve_setPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code curveCtor",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code envWrap",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code handleCtor",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code handleRelease",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code handleDtor",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code handleControl",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code memoryManaged",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code addCore",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code removeCore",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code prepare",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code commit",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code table0x14159a9a8",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code table0x14159ba48",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code table0x141599708",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code table0x14159adb8",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code table0x14159b3e0",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code table0x14159a1a0",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code table0x141599180",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code table0x14159a618",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code table0x1415974a0",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code table0x14159cdf0",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code table0x14159ce40",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code NoteGroup_getNumPitchControls",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code NoteGroup_getNumPitchControls_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code NoteGroup_getPitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code NoteGroup_getPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlPoint_getPitch",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlPoint_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlPoint_getPosition",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlPoint_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlCurve_getPitch",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlCurve_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlCurve_getPosition",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlCurve_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlCurve_getPoints",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code PitchControlCurve_getPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code containerIndex",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code 0x1418adfd8",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo code 0x1418ae000",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "point-remove-undo exact model delta",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo exact listener",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo terminal",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo valid GUI",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo statuses",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo ranges",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code SV_create",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code NoteGroup_addPitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code NoteGroup_removePitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlPoint_setPitch",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlPoint_setPosition",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlCurve_setPitch",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlCurve_setPosition",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlCurve_setPoints",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code SV_create_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code NoteGroup_addPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code NoteGroup_removePitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlPoint_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlPoint_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlCurve_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlCurve_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlCurve_setPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code curveCtor",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code envWrap",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code handleCtor",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code handleRelease",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code handleDtor",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code handleControl",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code memoryManaged",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code addCore",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code removeCore",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code prepare",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code commit",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code table0x14159a9a8",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code table0x14159ba48",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code table0x141599708",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code table0x14159adb8",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code table0x14159b3e0",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code table0x14159a1a0",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code table0x141599180",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code table0x14159a618",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code table0x1415974a0",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code table0x14159cdf0",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code table0x14159ce40",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code NoteGroup_getNumPitchControls",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code NoteGroup_getNumPitchControls_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code NoteGroup_getPitchControl",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code NoteGroup_getPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlPoint_getPitch",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlPoint_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlPoint_getPosition",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlPoint_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlCurve_getPitch",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlCurve_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlCurve_getPosition",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlCurve_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlCurve_getPoints",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code PitchControlCurve_getPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code containerIndex",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code 0x1418adfd8",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo code 0x1418ae000",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "point-remove-redo exact model delta",
+      "passed": true
+    },
+    {
+      "label": "curve-add exact listener",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "curve-add terminal",
+      "passed": true
+    },
+    {
+      "label": "curve-add valid GUI",
+      "passed": true
+    },
+    {
+      "label": "curve-add statuses",
+      "passed": true
+    },
+    {
+      "label": "curve-add ranges",
+      "passed": true
+    },
+    {
+      "label": "curve-add code SV_create",
+      "passed": true
+    },
+    {
+      "label": "curve-add code NoteGroup_addPitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-add code NoteGroup_removePitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlPoint_setPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlPoint_setPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlCurve_setPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlCurve_setPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlCurve_setPoints",
+      "passed": true
+    },
+    {
+      "label": "curve-add code SV_create_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add code NoteGroup_addPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add code NoteGroup_removePitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlPoint_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlPoint_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlCurve_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlCurve_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlCurve_setPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add code factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "curve-add code curveCtor",
+      "passed": true
+    },
+    {
+      "label": "curve-add code envWrap",
+      "passed": true
+    },
+    {
+      "label": "curve-add code handleCtor",
+      "passed": true
+    },
+    {
+      "label": "curve-add code handleRelease",
+      "passed": true
+    },
+    {
+      "label": "curve-add code handleDtor",
+      "passed": true
+    },
+    {
+      "label": "curve-add code handleControl",
+      "passed": true
+    },
+    {
+      "label": "curve-add code memoryManaged",
+      "passed": true
+    },
+    {
+      "label": "curve-add code addCore",
+      "passed": true
+    },
+    {
+      "label": "curve-add code removeCore",
+      "passed": true
+    },
+    {
+      "label": "curve-add code prepare",
+      "passed": true
+    },
+    {
+      "label": "curve-add code commit",
+      "passed": true
+    },
+    {
+      "label": "curve-add code table0x14159a9a8",
+      "passed": true
+    },
+    {
+      "label": "curve-add code table0x14159ba48",
+      "passed": true
+    },
+    {
+      "label": "curve-add code table0x141599708",
+      "passed": true
+    },
+    {
+      "label": "curve-add code table0x14159adb8",
+      "passed": true
+    },
+    {
+      "label": "curve-add code table0x14159b3e0",
+      "passed": true
+    },
+    {
+      "label": "curve-add code table0x14159a1a0",
+      "passed": true
+    },
+    {
+      "label": "curve-add code table0x141599180",
+      "passed": true
+    },
+    {
+      "label": "curve-add code table0x14159a618",
+      "passed": true
+    },
+    {
+      "label": "curve-add code table0x1415974a0",
+      "passed": true
+    },
+    {
+      "label": "curve-add code table0x14159cdf0",
+      "passed": true
+    },
+    {
+      "label": "curve-add code table0x14159ce40",
+      "passed": true
+    },
+    {
+      "label": "curve-add code NoteGroup_getNumPitchControls",
+      "passed": true
+    },
+    {
+      "label": "curve-add code NoteGroup_getNumPitchControls_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add code NoteGroup_getPitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-add code NoteGroup_getPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlPoint_getPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlPoint_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlPoint_getPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlPoint_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlCurve_getPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlCurve_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlCurve_getPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlCurve_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlCurve_getPoints",
+      "passed": true
+    },
+    {
+      "label": "curve-add code PitchControlCurve_getPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add code containerIndex",
+      "passed": true
+    },
+    {
+      "label": "curve-add code 0x1418adfd8",
+      "passed": true
+    },
+    {
+      "label": "curve-add code 0x1418ae000",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "curve add exact model delta",
+      "passed": true
+    },
+    {
+      "label": "curve returned Lua index",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo exact listener",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo terminal",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo valid GUI",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo statuses",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo ranges",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code SV_create",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code NoteGroup_addPitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code NoteGroup_removePitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlPoint_setPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlPoint_setPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlCurve_setPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlCurve_setPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlCurve_setPoints",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code SV_create_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code NoteGroup_addPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code NoteGroup_removePitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlPoint_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlPoint_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlCurve_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlCurve_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlCurve_setPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code curveCtor",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code envWrap",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code handleCtor",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code handleRelease",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code handleDtor",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code handleControl",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code memoryManaged",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code addCore",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code removeCore",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code prepare",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code commit",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code table0x14159a9a8",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code table0x14159ba48",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code table0x141599708",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code table0x14159adb8",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code table0x14159b3e0",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code table0x14159a1a0",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code table0x141599180",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code table0x14159a618",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code table0x1415974a0",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code table0x14159cdf0",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code table0x14159ce40",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code NoteGroup_getNumPitchControls",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code NoteGroup_getNumPitchControls_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code NoteGroup_getPitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code NoteGroup_getPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlPoint_getPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlPoint_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlPoint_getPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlPoint_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlCurve_getPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlCurve_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlCurve_getPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlCurve_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlCurve_getPoints",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code PitchControlCurve_getPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code containerIndex",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code 0x1418adfd8",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo code 0x1418ae000",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "curve-add-undo exact model delta",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo exact listener",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo terminal",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo valid GUI",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo statuses",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo ranges",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code SV_create",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code NoteGroup_addPitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code NoteGroup_removePitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlPoint_setPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlPoint_setPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlCurve_setPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlCurve_setPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlCurve_setPoints",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code SV_create_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code NoteGroup_addPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code NoteGroup_removePitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlPoint_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlPoint_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlCurve_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlCurve_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlCurve_setPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code curveCtor",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code envWrap",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code handleCtor",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code handleRelease",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code handleDtor",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code handleControl",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code memoryManaged",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code addCore",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code removeCore",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code prepare",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code commit",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code table0x14159a9a8",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code table0x14159ba48",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code table0x141599708",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code table0x14159adb8",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code table0x14159b3e0",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code table0x14159a1a0",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code table0x141599180",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code table0x14159a618",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code table0x1415974a0",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code table0x14159cdf0",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code table0x14159ce40",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code NoteGroup_getNumPitchControls",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code NoteGroup_getNumPitchControls_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code NoteGroup_getPitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code NoteGroup_getPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlPoint_getPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlPoint_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlPoint_getPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlPoint_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlCurve_getPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlCurve_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlCurve_getPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlCurve_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlCurve_getPoints",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code PitchControlCurve_getPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code containerIndex",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code 0x1418adfd8",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo code 0x1418ae000",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "curve-add-redo exact model delta",
+      "passed": true
+    },
+    {
+      "label": "curve-remove exact listener",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "curve-remove terminal",
+      "passed": true
+    },
+    {
+      "label": "curve-remove valid GUI",
+      "passed": true
+    },
+    {
+      "label": "curve-remove statuses",
+      "passed": true
+    },
+    {
+      "label": "curve-remove ranges",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code SV_create",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code NoteGroup_addPitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code NoteGroup_removePitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlPoint_setPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlPoint_setPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlCurve_setPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlCurve_setPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlCurve_setPoints",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code SV_create_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code NoteGroup_addPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code NoteGroup_removePitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlPoint_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlPoint_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlCurve_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlCurve_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlCurve_setPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code curveCtor",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code envWrap",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code handleCtor",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code handleRelease",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code handleDtor",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code handleControl",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code memoryManaged",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code addCore",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code removeCore",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code prepare",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code commit",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code table0x14159a9a8",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code table0x14159ba48",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code table0x141599708",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code table0x14159adb8",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code table0x14159b3e0",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code table0x14159a1a0",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code table0x141599180",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code table0x14159a618",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code table0x1415974a0",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code table0x14159cdf0",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code table0x14159ce40",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code NoteGroup_getNumPitchControls",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code NoteGroup_getNumPitchControls_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code NoteGroup_getPitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code NoteGroup_getPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlPoint_getPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlPoint_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlPoint_getPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlPoint_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlCurve_getPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlCurve_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlCurve_getPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlCurve_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlCurve_getPoints",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code PitchControlCurve_getPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code containerIndex",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code 0x1418adfd8",
+      "passed": true
+    },
+    {
+      "label": "curve-remove code 0x1418ae000",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "curve-remove exact model delta",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo exact listener",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo terminal",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo valid GUI",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo statuses",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo ranges",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code SV_create",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code NoteGroup_addPitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code NoteGroup_removePitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlPoint_setPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlPoint_setPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlCurve_setPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlCurve_setPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlCurve_setPoints",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code SV_create_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code NoteGroup_addPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code NoteGroup_removePitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlPoint_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlPoint_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlCurve_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlCurve_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlCurve_setPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code curveCtor",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code envWrap",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code handleCtor",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code handleRelease",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code handleDtor",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code handleControl",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code memoryManaged",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code addCore",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code removeCore",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code prepare",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code commit",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code table0x14159a9a8",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code table0x14159ba48",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code table0x141599708",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code table0x14159adb8",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code table0x14159b3e0",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code table0x14159a1a0",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code table0x141599180",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code table0x14159a618",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code table0x1415974a0",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code table0x14159cdf0",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code table0x14159ce40",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code NoteGroup_getNumPitchControls",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code NoteGroup_getNumPitchControls_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code NoteGroup_getPitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code NoteGroup_getPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlPoint_getPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlPoint_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlPoint_getPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlPoint_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlCurve_getPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlCurve_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlCurve_getPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlCurve_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlCurve_getPoints",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code PitchControlCurve_getPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code containerIndex",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code 0x1418adfd8",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo code 0x1418ae000",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-undo exact model delta",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo exact listener",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo terminal",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo valid GUI",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo statuses",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo ranges",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code SV_create",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code NoteGroup_addPitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code NoteGroup_removePitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlPoint_setPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlPoint_setPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlCurve_setPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlCurve_setPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlCurve_setPoints",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code SV_create_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code NoteGroup_addPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code NoteGroup_removePitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlPoint_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlPoint_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlCurve_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlCurve_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlCurve_setPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code curveCtor",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code envWrap",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code handleCtor",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code handleRelease",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code handleDtor",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code handleControl",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code memoryManaged",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code addCore",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code removeCore",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code prepare",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code commit",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code table0x14159a9a8",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code table0x14159ba48",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code table0x141599708",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code table0x14159adb8",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code table0x14159b3e0",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code table0x14159a1a0",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code table0x141599180",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code table0x14159a618",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code table0x1415974a0",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code table0x14159cdf0",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code table0x14159ce40",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code NoteGroup_getNumPitchControls",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code NoteGroup_getNumPitchControls_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code NoteGroup_getPitchControl",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code NoteGroup_getPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlPoint_getPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlPoint_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlPoint_getPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlPoint_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlCurve_getPitch",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlCurve_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlCurve_getPosition",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlCurve_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlCurve_getPoints",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code PitchControlCurve_getPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code containerIndex",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code 0x1418adfd8",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo code 0x1418ae000",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "curve-remove-redo exact model delta",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope ui.open_project",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.finish",
+      "passed": true
+    },
+    {
+      "label": "finish owned session",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "final-restored exact listener",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "final-restored terminal",
+      "passed": true
+    },
+    {
+      "label": "final-restored valid GUI",
+      "passed": true
+    },
+    {
+      "label": "final-restored statuses",
+      "passed": true
+    },
+    {
+      "label": "final-restored ranges",
+      "passed": true
+    },
+    {
+      "label": "final-restored code SV_create",
+      "passed": true
+    },
+    {
+      "label": "final-restored code NoteGroup_addPitchControl",
+      "passed": true
+    },
+    {
+      "label": "final-restored code NoteGroup_removePitchControl",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlPoint_setPitch",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlPoint_setPosition",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlCurve_setPitch",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlCurve_setPosition",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlCurve_setPoints",
+      "passed": true
+    },
+    {
+      "label": "final-restored code SV_create_closure",
+      "passed": true
+    },
+    {
+      "label": "final-restored code NoteGroup_addPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "final-restored code NoteGroup_removePitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlPoint_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlPoint_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlCurve_setPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlCurve_setPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlCurve_setPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "final-restored code factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "final-restored code curveCtor",
+      "passed": true
+    },
+    {
+      "label": "final-restored code envWrap",
+      "passed": true
+    },
+    {
+      "label": "final-restored code handleCtor",
+      "passed": true
+    },
+    {
+      "label": "final-restored code handleRelease",
+      "passed": true
+    },
+    {
+      "label": "final-restored code handleDtor",
+      "passed": true
+    },
+    {
+      "label": "final-restored code handleControl",
+      "passed": true
+    },
+    {
+      "label": "final-restored code memoryManaged",
+      "passed": true
+    },
+    {
+      "label": "final-restored code addCore",
+      "passed": true
+    },
+    {
+      "label": "final-restored code removeCore",
+      "passed": true
+    },
+    {
+      "label": "final-restored code prepare",
+      "passed": true
+    },
+    {
+      "label": "final-restored code commit",
+      "passed": true
+    },
+    {
+      "label": "final-restored code table0x14159a9a8",
+      "passed": true
+    },
+    {
+      "label": "final-restored code table0x14159ba48",
+      "passed": true
+    },
+    {
+      "label": "final-restored code table0x141599708",
+      "passed": true
+    },
+    {
+      "label": "final-restored code table0x14159adb8",
+      "passed": true
+    },
+    {
+      "label": "final-restored code table0x14159b3e0",
+      "passed": true
+    },
+    {
+      "label": "final-restored code table0x14159a1a0",
+      "passed": true
+    },
+    {
+      "label": "final-restored code table0x141599180",
+      "passed": true
+    },
+    {
+      "label": "final-restored code table0x14159a618",
+      "passed": true
+    },
+    {
+      "label": "final-restored code table0x1415974a0",
+      "passed": true
+    },
+    {
+      "label": "final-restored code table0x14159cdf0",
+      "passed": true
+    },
+    {
+      "label": "final-restored code table0x14159ce40",
+      "passed": true
+    },
+    {
+      "label": "final-restored code NoteGroup_getNumPitchControls",
+      "passed": true
+    },
+    {
+      "label": "final-restored code NoteGroup_getNumPitchControls_closure",
+      "passed": true
+    },
+    {
+      "label": "final-restored code NoteGroup_getPitchControl",
+      "passed": true
+    },
+    {
+      "label": "final-restored code NoteGroup_getPitchControl_closure",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlPoint_getPitch",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlPoint_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlPoint_getPosition",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlPoint_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlCurve_getPitch",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlCurve_getPitch_closure",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlCurve_getPosition",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlCurve_getPosition_closure",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlCurve_getPoints",
+      "passed": true
+    },
+    {
+      "label": "final-restored code PitchControlCurve_getPoints_closure",
+      "passed": true
+    },
+    {
+      "label": "final-restored code containerIndex",
+      "passed": true
+    },
+    {
+      "label": "final-restored code 0x1418adfd8",
+      "passed": true
+    },
+    {
+      "label": "final-restored code 0x1418ae000",
+      "passed": true
+    },
+    {
+      "label": "final-restored no model change",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "final-restored exact model delta",
+      "passed": true
+    },
+    {
+      "label": "restored history count/cursor",
+      "passed": true
+    },
+    {
+      "label": "restored clean",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    },
+    {
+      "label": "final source/copy",
+      "passed": true
+    },
+    {
+      "label": "final source/copy",
+      "passed": true
+    },
+    {
+      "label": "10s survival",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "inactive session",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\deployment-v1\\report.json",
+      "sha256": "3f6818054a1f0c9bda8eb3e65946f48527d96420eda282e692faf27a9f4c21de"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\fixed-live-v2\\report.json",
+      "sha256": "51bf5348ac493c03282884d6086ea3e647a91746b1cb70a5c697b6d5a7edbf05"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-replay-v2\\report.json",
+      "sha256": "a8f6bbedc92d67667d00a97e9d993b87a2c54f3d0b6416b9a181a9bf39bed072"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-replay-v2\\report.json",
+      "sha256": "e1ed948e3cf878e8060f2e2e909c1a0eab87fa620ac7e6cdcb15d8399c5a96d8"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\native-build-v2\\report.json",
+      "sha256": "fb60aead8ea8fb2cddfd0b63bd7cb1968ac4fa88c40a8d9ada23a3d0c1d449ff"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\reads-replay-v3\\report.json",
+      "sha256": "c7124854533d6aba9f15a7f5622bdb41fbff69fd4051d9b813a4b9053ed356ce"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\reads-live-v2\\report.json",
+      "sha256": "b5bc3deb3f13ea032b381ae1fce28d8aa1beb09d634ea4f559e07523c2f6fce1"
+    }
+  ],
+  "calls": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "sv_get_project_info",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"fileName\":\"E:\\\\Github\\\\SV2\\\\captures\\\\revalidation-20261018\\\\pitch-controls-v1\\\\deployment-v1\\\\fixture\\\\Sample Project.svp\",\"durationBlick\":249182796800,\"trackCount\":11,\"playbackStatus\":\"STOPPED\",\"playheadSeconds\":0.000}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"active\":false,\"commits\":5}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"active\":false,\"commits\":5}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{\"active\":false,\"commits\":5}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":{\"active\":false,\"commits\":5}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":6,\"result\":{\"active\":false,\"commits\":5}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"active\":false,\"commits\":5}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":8,\"result\":{\"active\":false,\"commits\":5}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":9,\"result\":{\"active\":false,\"commits\":5}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":10,\"result\":{\"active\":false,\"commits\":7}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 11,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":11,\"result\":{\"active\":false,\"commits\":7}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 12,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":12,\"result\":{\"active\":false,\"commits\":7}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 13,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":13,\"result\":{\"active\":false,\"commits\":7}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 14,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":14,\"result\":{\"active\":false,\"commits\":7}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 15,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":15,\"result\":{\"active\":false,\"commits\":7}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 16,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":16,\"result\":{\"active\":false,\"commits\":7}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 17,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":17,\"result\":{\"active\":false,\"commits\":7}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 18,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":18,\"result\":{\"active\":false,\"commits\":7}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 19,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":19,\"result\":{\"active\":false,\"commits\":7}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 20,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":20,\"result\":{\"active\":false,\"commits\":7}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 21,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":21,\"result\":{\"active\":false,\"commits\":7}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 22,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":22,\"result\":{\"active\":false,\"commits\":9}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 23,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":23,\"result\":{\"active\":false,\"commits\":9}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 24,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":24,\"result\":{\"active\":false,\"commits\":9}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 25,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":25,\"result\":{\"active\":false,\"commits\":9}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 26,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":26,\"result\":{\"active\":false,\"commits\":9}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 27,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":27,\"result\":{\"active\":false,\"commits\":9}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 28,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":28,\"result\":{\"active\":false,\"commits\":9}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 29,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":29,\"result\":{\"active\":false,\"commits\":9}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 30,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":30,\"result\":{\"active\":false,\"commits\":9}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 31,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":31,\"result\":{\"active\":false,\"commits\":9}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 32,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":32,\"result\":{\"active\":false,\"commits\":9}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 33,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":33,\"result\":{\"active\":false,\"commits\":9}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 34,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":34,\"result\":{\"active\":false,\"commits\":11}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 35,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":35,\"result\":{\"active\":false,\"commits\":11}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 36,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":36,\"result\":{\"active\":false,\"commits\":11}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 37,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":37,\"result\":{\"active\":false,\"commits\":11}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 38,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":38,\"result\":{\"active\":false,\"commits\":11}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 39,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":39,\"result\":{\"active\":false,\"commits\":11}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 40,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":40,\"result\":{\"active\":false,\"commits\":11}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 41,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":41,\"result\":{\"active\":false,\"commits\":11}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 42,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":42,\"result\":{\"active\":false,\"commits\":11}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 43,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":43,\"result\":{\"active\":false,\"commits\":11}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 44,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":44,\"result\":{\"active\":false,\"commits\":11}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 45,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":45,\"result\":{\"active\":false,\"commits\":11}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 46,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":46,\"result\":{\"active\":false,\"commits\":13}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 47,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":47,\"result\":{\"active\":false,\"commits\":13}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 48,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":48,\"result\":{\"active\":false,\"commits\":13}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 49,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":49,\"result\":{\"active\":false,\"commits\":13}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 50,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":50,\"result\":{\"active\":false,\"commits\":13}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 51,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":51,\"result\":{\"active\":false,\"commits\":13}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 52,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":52,\"result\":{\"active\":false,\"commits\":13}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 53,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":53,\"result\":{\"active\":false,\"commits\":13}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 54,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":54,\"result\":{\"active\":false,\"commits\":13}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 55,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":55,\"result\":{\"active\":false,\"commits\":13}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 56,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":56,\"result\":{\"active\":false,\"commits\":13}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 57,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":57,\"result\":{\"active\":false,\"commits\":13}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 58,
+        "method": "ui.open_project",
+        "params": {
+          "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\deployment-v1\\fixture\\Sample Project.svp"
+        }
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":58,\"result\":{\"status\":\"ok\",\"trackCount\":11,\"fileName\":\"E:\\\\Github\\\\SV2\\\\captures\\\\revalidation-20261018\\\\pitch-controls-v1\\\\deployment-v1\\\\fixture\\\\Sample Project.svp\"}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 59,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":59,\"result\":{\"active\":true,\"commits\":13}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 60,
+        "method": "session.finish",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":60,\"result\":{\"ok\":true,\"commits\":14}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 61,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":61,\"result\":{\"active\":false,\"commits\":14}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 62,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":62,\"result\":{\"active\":false,\"commits\":14}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 63,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":63,\"result\":{\"active\":false,\"commits\":14}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 64,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":64,\"result\":{\"active\":false,\"commits\":14}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 65,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":65,\"result\":{\"active\":false,\"commits\":14}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 66,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":66,\"result\":{\"active\":false,\"commits\":14}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 67,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":67,\"result\":{\"active\":false,\"commits\":14}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 68,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":68,\"result\":{\"active\":false,\"commits\":14}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 69,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":69,\"result\":{\"active\":false,\"commits\":14}}"
+    }
+  ],
+  "steps": [
+    {
+      "label": "baseline",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\baseline-request.json",
+      "request_sha256": "8e19c38b1c894723999822d7fb2c4ca010424d3fe51d4e9da956bee8f394cad4",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 40604\nload terminal 1996226560\nrun thread 15144\nrun terminal 0\nunload thread 32020\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\baseline-native.json",
+      "output_sha256": "5fc39d486947cbba3ae7f0a67b4e28f9514a85d522cf0eb128f8eb3929f9c5bd"
+    },
+    {
+      "label": "point-add",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-add-request.json",
+      "request_sha256": "ceb73dc471cd91147a4308a988ee6affc52c5003394cf1c9db7e2b6cd25139d7",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 80064\nload terminal 1996226560\nrun thread 53240\nrun terminal 0\nunload thread 84588\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-add-native.json",
+      "output_sha256": "9b82bd806989edb81a5cd1aa4cf1dfac6bd878a14df9b5e41c0f5bf876fd889a"
+    },
+    {
+      "label": "point-add-undo",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-add-undo-request.json",
+      "request_sha256": "2ebaaa999296e7f1b5cbedad83418a8737ff58d1b73aae71b1c4c0c3439b968b",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 50832\nload terminal 1996226560\nrun thread 37704\nrun terminal 0\nunload thread 86372\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-add-undo-native.json",
+      "output_sha256": "c92de68b84a1240b1d8523a75447d0a05ce3b540f032dccbf4a38f0ef2dde1a2"
+    },
+    {
+      "label": "point-add-redo",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-add-redo-request.json",
+      "request_sha256": "85f7448953efdcc8a2615612e98069aa64e7cc60b2c9396a046b42ef0f38db58",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 85040\nload terminal 1996226560\nrun thread 60628\nrun terminal 0\nunload thread 59092\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-add-redo-native.json",
+      "output_sha256": "7e2166a4a7fc8daedb2108f8cbd7ac029dbe547cd837b068f50f5854602b1792"
+    },
+    {
+      "label": "point-remove",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-remove-request.json",
+      "request_sha256": "a5067ac1675226485c7d59d1616bfe5a23337a799bbe89150c792071ad714509",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 68944\nload terminal 1996226560\nrun thread 84272\nrun terminal 0\nunload thread 69124\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-remove-native.json",
+      "output_sha256": "bb3e491da06cee475d18fbb15b3aa275c02c0ecf88a15b4346df9a161713a73c"
+    },
+    {
+      "label": "point-remove-undo",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-remove-undo-request.json",
+      "request_sha256": "4a3336edbeff32d7171d76f91c3489d7e65b0c33b97532971c419b68f8039dce",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 68100\nload terminal 1996226560\nrun thread 70092\nrun terminal 0\nunload thread 37604\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-remove-undo-native.json",
+      "output_sha256": "540be9e7a73a196373bbc3d7e44c58920302f8804f37d5487dad5ca489820be7"
+    },
+    {
+      "label": "point-remove-redo",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-remove-redo-request.json",
+      "request_sha256": "d9b11b95987dae90de17ae9d109a9f6c3846f90b46f5e358d5fe2b0f547e02a5",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 83960\nload terminal 1996226560\nrun thread 5540\nrun terminal 0\nunload thread 16316\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\point-remove-redo-native.json",
+      "output_sha256": "d99c7470f4f30bcb354aa10b93222bc03d5a48d8ca471b2499e9c658cdbf266d"
+    },
+    {
+      "label": "curve-add",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-add-request.json",
+      "request_sha256": "ee0e893e5d3dbafe459e5739b9cf9d6f42e29929ffc0640a7db43a6d94b68ed9",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 26940\nload terminal 1996226560\nrun thread 85864\nrun terminal 0\nunload thread 41312\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-add-native.json",
+      "output_sha256": "af79e42396c6b11427d89006642f279469a9bad7c526bb80321c1ea9d7852e61"
+    },
+    {
+      "label": "curve-add-undo",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-add-undo-request.json",
+      "request_sha256": "84f0a9a7f2f2bb57861ee4313d81a6af62763d060447136fe75edbb3c044da4f",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 23300\nload terminal 1996226560\nrun thread 82840\nrun terminal 0\nunload thread 43048\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-add-undo-native.json",
+      "output_sha256": "7a2b4c54c7a71171ee596b7987adcf0e380e3763956a6101c50aea57886e6962"
+    },
+    {
+      "label": "curve-add-redo",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-add-redo-request.json",
+      "request_sha256": "a5d325cb403439be2953d90503e23022c109d0bb8ddc7139ce428838b3a3fc39",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 55264\nload terminal 1996226560\nrun thread 30504\nrun terminal 0\nunload thread 63104\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-add-redo-native.json",
+      "output_sha256": "893577416ded804184fe279de5cd0afb526b0e4b5784051b6720fc14ce8920d4"
+    },
+    {
+      "label": "curve-remove",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-remove-request.json",
+      "request_sha256": "f1daa3202b4b2893cc6f8ca252161117130f4f21254e4d68daf878cc83427f31",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 15300\nload terminal 1996226560\nrun thread 54148\nrun terminal 0\nunload thread 71516\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-remove-native.json",
+      "output_sha256": "2f6c7d71dfbc741e794ddbfa64a35ae8d22f4d0808d6c5154caeec51c0f34624"
+    },
+    {
+      "label": "curve-remove-undo",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-remove-undo-request.json",
+      "request_sha256": "22420aca038e6d9903d9c0172190d4f109b50086c3b6c85670dd6569cf3d412f",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 73368\nload terminal 1996226560\nrun thread 40148\nrun terminal 0\nunload thread 33508\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-remove-undo-native.json",
+      "output_sha256": "673114d3ca12e26f0ea3834495b3c41882fbb03d672b2fe1f9b7ee4f617f8b79"
+    },
+    {
+      "label": "curve-remove-redo",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-remove-redo-request.json",
+      "request_sha256": "1672086958c9c55df475a2721814b54993fb197399e8bd29427a0d07a651fb6b",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 54640\nload terminal 849281024\nrun thread 63568\nrun terminal 0\nunload thread 73484\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\curve-remove-redo-native.json",
+      "output_sha256": "c34849deb603c917d7a7f58261664680faa3df7cbf9dfc438c6e0e72521f3fbd"
+    },
+    {
+      "label": "final-restored",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\final-restored-request.json",
+      "request_sha256": "695796dab68850ce431d5d696555f7526ea6a1a33310c9d57982b496a1162913",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 24988\nload terminal 849281024\nrun thread 67588\nrun terminal 0\nunload thread 24864\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\final-restored-native.json",
+      "output_sha256": "e96a6152b5edc3bcb3782a39d98d38602a5bb703703adc5d7f569d8b1c0f639c"
+    }
+  ],
+  "restored": true,
+  "pending_remote_completion": false,
+  "limits": [
+    "Point/Curve defaults on one empty sample library Group; no setter, pending, malformed inputs, sorting collisions or audio proof.",
+    "Native cleanup calls and survival are not per-free/destructor tracing."
+  ],
+  "pid": 64904,
+  "identity": {
+    "pid": 64904,
+    "name": "synthv-studio.exe",
+    "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+    "started": "2026-10-19T10:39:25.2264750Z",
+    "address": "127.0.0.1"
+  },
+  "creation_filetime": 134368799652264756,
+  "target": {
+    "track": 0,
+    "ref": 1,
+    "uuid": "56a3c470-ed6b-4797-aa5c-ae21aa352877"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "status": "reproduced_bridge_factory_arity_mismatch",
+  "identity": {
+    "pid": 64904,
+    "name": "synthv-studio.exe",
+    "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+    "started": "2026-10-19T10:39:25.2264750Z",
+    "address": "127.0.0.1"
+  },
+  "creation_filetime": 134368799652264756,
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\deployment-v1\\report.json",
+      "sha256": "3f6818054a1f0c9bda8eb3e65946f48527d96420eda282e692faf27a9f4c21de"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\live-v1\\report.json",
+      "sha256": "bcee9ce74f212bb7b1f02ab6f27e62003b93ba030d198d524854cec4e8664ac4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-mutations-v1\\static-replay-v2\\report.json",
+      "sha256": "a8f6bbedc92d67667d00a97e9d993b87a2c54f3d0b6416b9a181a9bf39bed072"
+    }
+  ],
+  "calls": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"active\":false,\"commits\":14}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "bridge.call",
+        "params": {
+          "method": "SV.create",
+          "args": [
+            "PitchControlPoint"
+          ]
+        }
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32002,\"message\":\"SV.create wants 2 args, got 1\"}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"active\":false,\"commits\":14}}"
+    }
+  ],
+  "limit": "One valid native argc1 request is rejected before invocation; no factory/model mutation attempted through bridge.",
+  "session_before": {
+    "active": false,
+    "commits": 14
+  },
+  "session_after": {
+    "active": false,
+    "commits": 14
+  }
+}

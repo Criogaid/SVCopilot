@@ -69,6 +69,11 @@ void* g_sessionEnv;
 #else
 #define ATTRIBUTE_APIS(X)
 #endif
+#ifdef SV_PROBE_PITCH_WRITES
+#define PITCH_APIS(X) X(sv_project_new_undo_record)
+#else
+#define PITCH_APIS(X)
+#endif
 #ifdef SV_PROBE_PLAYBACK
 #define PLAYBACK_APIS(X) X(sv_get_playback_control) X(sv_playback_get_status) X(sv_playback_get_playhead) X(sv_playback_seek) X(sv_playback_play) X(sv_playback_pause) X(sv_session_commit_count)
 #else
@@ -78,6 +83,7 @@ void* g_sessionEnv;
 APIS(DECLARE)
 FX_APIS(DECLARE)
 ATTRIBUTE_APIS(DECLARE)
+PITCH_APIS(DECLARE)
 MIXER_APIS(DECLARE)
 NAME_APIS(DECLARE)
 PLAYBACK_APIS(DECLARE)
@@ -89,6 +95,7 @@ static bool load_api(void) {
     APIS(RESOLVE)
     FX_APIS(RESOLVE)
     ATTRIBUTE_APIS(RESOLVE)
+    PITCH_APIS(RESOLVE)
     MIXER_APIS(RESOLVE)
     NAME_APIS(RESOLVE)
     PLAYBACK_APIS(RESOLVE)
@@ -1297,6 +1304,9 @@ static sv_error_t database_write(yyjson_val* request,Capture* before,yyjson_mut_
 #ifdef SV_PROBE_ATTRIBUTES
 #include "probe_attribute_input.h"
 #endif
+#ifdef SV_PROBE_PITCH_WRITES
+#include "probe_pitch_control_mutations.h"
+#endif
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
 #include "probe_attribute_write.h"
 #include "probe_attribute_rejections.h"
@@ -1344,6 +1354,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_ATTRIBUTES
        &&strcmp(action,"attributes")
+#endif
+#ifdef SV_PROBE_PITCH_WRITES
+       &&strcmp(action,"pitch-write")
 #endif
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
        &&strcmp(action,"attribute-write")&&strcmp(action,"attribute-reject")&&strcmp(action,"attribute-detached")&&strcmp(action,"attribute-pending")
@@ -1466,6 +1479,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_ATTRIBUTES
             else if(!strcmp(action,"attributes"))status=attr_admission(request,&before,root);
+#endif
+#ifdef SV_PROBE_PITCH_WRITES
+            else if(!strcmp(action,"pitch-write"))status=pc_write_request(request,&before,root);
 #endif
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
             else if(!strcmp(action,"attribute-write"))status=attr_write(request,&before,root);

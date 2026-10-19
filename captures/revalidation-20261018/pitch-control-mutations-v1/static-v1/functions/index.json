@@ -1,0 +1,264 @@
+{
+  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "extractor_sha256": "ca4dd6b338bf8296afd309a3a3fbc1d03626548e1d2b3a484aa5435e696e64ce",
+  "functions": [
+    {
+      "label": "SV_create",
+      "va": "0x140bca680",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "NoteGroup_addPitchControl",
+      "va": "0x140bb0000",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "NoteGroup_removePitchControl",
+      "va": "0x140bafd60",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "PitchControlPoint_setPitch",
+      "va": "0x140bb60a0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "PitchControlPoint_setPosition",
+      "va": "0x140bb63e0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "PitchControlCurve_setPitch",
+      "va": "0x140bb4bc0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "PitchControlCurve_setPosition",
+      "va": "0x140bb4f00",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "PitchControlCurve_setPoints",
+      "va": "0x140bb4180",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "SV_create_closure",
+      "va": "0x140b865b0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "NoteGroup_addPitchControl_closure",
+      "va": "0x140b8cf90",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "NoteGroup_removePitchControl_closure",
+      "va": "0x140b8d040",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "PitchControlPoint_setPitch_closure",
+      "va": "0x140b8bd00",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "PitchControlPoint_setPosition_closure",
+      "va": "0x140b8bc50",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "PitchControlCurve_setPitch_closure",
+      "va": "0x140b8c120",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "PitchControlCurve_setPosition_closure",
+      "va": "0x140b8c070",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "PitchControlCurve_setPoints_closure",
+      "va": "0x140b8c280",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "factoryDispatch",
+      "va": "0x140bca890",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "curveCtor",
+      "va": "0x140bec860",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "envWrap",
+      "va": "0x140bce860",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "handleCtor",
+      "va": "0x14075f380",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "handleRelease",
+      "va": "0x14075f5a0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "handleDtor",
+      "va": "0x14075f4d0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "handleControl",
+      "va": "0x14075f8e0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "memoryManaged",
+      "va": "0x140d9b110",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "addCore",
+      "va": "0x140c124e0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "removeCore",
+      "va": "0x140c0e240",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "prepare",
+      "va": "0x140c0e180",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "commit",
+      "va": "0x140c0de30",
+      "bytes_equal_flat_rva": true
+    }
+  ],
+  "tables": [
+    {
+      "va": "0x14159a9a8",
+      "bytes_hex": "7065b840010000009065b84001000000b065b84001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x140b86570",
+        "0x140b86590",
+        "0x140b865b0"
+      ]
+    },
+    {
+      "va": "0x14159ba48",
+      "bytes_hex": "50cfb8400100000070cfb8400100000090cfb84001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x140b8cf50",
+        "0x140b8cf70",
+        "0x140b8cf90"
+      ]
+    },
+    {
+      "va": "0x141599708",
+      "bytes_hex": "00d0b8400100000020d0b8400100000040d0b84001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x140b8d000",
+        "0x140b8d020",
+        "0x140b8d040"
+      ]
+    },
+    {
+      "va": "0x14159adb8",
+      "bytes_hex": "c0bcb84001000000e0bcb8400100000000bdb84001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x140b8bcc0",
+        "0x140b8bce0",
+        "0x140b8bd00"
+      ]
+    },
+    {
+      "va": "0x14159b3e0",
+      "bytes_hex": "10bcb8400100000030bcb8400100000050bcb84001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x140b8bc10",
+        "0x140b8bc30",
+        "0x140b8bc50"
+      ]
+    },
+    {
+      "va": "0x14159a1a0",
+      "bytes_hex": "e0c0b8400100000000c1b8400100000020c1b84001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x140b8c0e0",
+        "0x140b8c100",
+        "0x140b8c120"
+      ]
+    },
+    {
+      "va": "0x141599180",
+      "bytes_hex": "30c0b8400100000050c0b8400100000070c0b84001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x140b8c030",
+        "0x140b8c050",
+        "0x140b8c070"
+      ]
+    },
+    {
+      "va": "0x14159a618",
+      "bytes_hex": "40c2b8400100000060c2b8400100000080c2b84001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x140b8c240",
+        "0x140b8c260",
+        "0x140b8c280"
+      ]
+    },
+    {
+      "va": "0x1415974a0",
+      "bytes_hex": "302a76400100000060e8bc4001000000903a714001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x140762a30",
+        "0x140bce860",
+        "0x140713a90"
+      ]
+    },
+    {
+      "va": "0x14159cdf0",
+      "bytes_hex": "50db76400100000010b1d94001000000709a704001000000809a704001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x14076db50",
+        "0x140d9b110",
+        "0x140709a70",
+        "0x140709a80"
+      ]
+    },
+    {
+      "va": "0x14159ce40",
+      "bytes_hex": "5cdb76400100000010b1d94001000000709a704001000000809a704001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x14076db5c",
+        "0x140d9b110",
+        "0x140709a70",
+        "0x140709a80"
+      ]
+    }
+  ],
+  "limits": [
+    "No host calls or IDB changes; inherited types/names/comments are untrusted."
+  ]
+}

@@ -326,6 +326,11 @@ static void bridge_call_main_cb(void* param) {
         snprintf(bc->rc_msg, sizeof(bc->rc_msg), "unknown method %.120s", full);
         return;
     }
+    /* RV pitch-control-mutations-v1/static-v1 + arity-gap-v1, build131585:
+     * SV.create BODY accepts1..2, but its inherited catalogue arity2 reaches
+     * this exact-only gate and wrongly refuses a valid one-argument factory.
+     * This is a bridge contract defect, not a native argument rejection;
+     * variable-arity encoding/dispatch repair remains outstanding. */
     if (entry->arity >= 0 && bc->argc != entry->arity) {
         bc->rc_code = -32002;
         snprintf(bc->rc_msg, sizeof(bc->rc_msg), "%s wants %d args, got %d",

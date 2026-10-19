@@ -801,6 +801,35 @@ typedef void* (*SvHostDynamicCastFn)(void* object, int vf_delta,
 #define SV_PITCH_CONTROL_FIELD_PITCH          0x48
 #define SV_PITCH_CURVE_FIELD_TREE             0x60
 #define SV_PITCH_CURVE_FIELD_COUNT            0x68
+/* RV STATIC build131585 pitch-control-mutations-v1/static-v1:
+ * SV.create BODY accepts argc1..2, unlike inherited catalogue arity2. A
+ * one-argument factory call is valid natively; bridge arity repair is pending.
+ * Point factory allocates60h with inline ctor; Curve allocates70h/BEC860.
+ * Both: pos/pitch0, flag4C=0, monotonic uint64 id50, clone58=NULL, provider0.
+ * Owned wrapper's handle dtor75F4D0 conditionally deletes a still-managed
+ * model when native strong/weak counts permit; do not delete models directly.
+ * addPitchControl consumes a detached complete-object pointer through
+ * C124E0(Group,object**,index=-1,uint8 record1), returns index+env base.
+ * removePitchControl calls C0E240 with record1, returns VOID; old raw child
+ * must not be read after removal/undo. SCOPED LIVE reads-live-v2 /
+ * reads-replay-v3(266) confirms2 detached defaults/owned getters/releases,
+ * empty Curve array and env end. live-v1/replay-v1(402) confirms2add/2remove,
+ * same object/id provider0->nonzero, input wrapper release then parent reads,
+ *4undo/4redo and clean reopen; four native transactions observed, not a
+ * claim about every internal action/free/callback or arbitrary lifetime.
+ * Both runs PID64904/FILETIME134368799652264756, no product redeployment.
+ * Setter BODY signatures remain(env-cell,Var*out,CallContext*)->out/VOID:
+ * Point.setPosition BB63E0 / setPitch BB60A0; Curve BB4F00 / BB4BC0 and
+ * setPoints BB4180. Typed parent Group, counter2C0 guard; prepareC0E180
+ * and commitC0DE30 use CHILD_SNAPSHOTS2C4, not the Note undo bracket.
+ * Setters/prepare/commit here are STATIC ONLY; completed add/remove reads
+ * observe2C0/2C4/2C9 zero but do not prove an active setter snapshot.
+ * setPoints clears tree before per-element checks; malformed input is not
+ * necessarily atomic and must not be probed by a direct throwing C call. */
+#define SV_PITCH_CONTROL_FIELD_TRANSIENT      0x4C
+#define SV_PITCH_CONTROL_FIELD_ID             0x50
+#define SV_PITCH_CONTROL_FIELD_UNDO_CLONE     0x58
+#define SV_GROUP_FIELD_CHILD_SNAPSHOT_ACTIVE  0x2C9
 /* RV STATIC same batch: closure slot2 B8C1D0 adjusts+8 to BB4790;
  * BODY(env-cell,Var*out,CallContext*)->out,arity0/owned ARRAY of [int64,
  * double-from-float32]. Clean only native result after synchronous decode.
@@ -949,6 +978,10 @@ typedef int32_t (*SvHostIndexProviderFn)(void* provider, void* indexed_object);
  * Child kind/controller and positive live behavior remain unverified;
  * live-v4 Note-only snapshots observe zero throughout. */
 #define SV_GROUP_FIELD_CHILD_SNAPSHOTS   0x2C4
+/* RV STATIC pitch-control-mutations-v1/static-v1 now identifies C0E180 /
+ * C0DE30 as the PitchControl setter snapshot owner for this counter. Positive
+ * live pending-state coverage remains outstanding; collection live-v1 only
+ * observes completed operations with this counter and flag2C9 zero. */
 /* RV STATIC+LIVE build131585 navigation-pointers-v1/{helper-static-v1,
  * note-baseline-v2}: MSx64 borrowed Note*(collection*,int32 index), RCX/RDX,
  * RAX. Official BB21B0 passes group+58h; native helper owns collection lock

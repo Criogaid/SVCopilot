@@ -36,3 +36,27 @@
 python -X utf8 tools/verify_pitch_control_reads_static.py --out captures/revalidation-20261018/pitch-controls-v1/static-replay-new
 python -X utf8 tools/verify_pitch_control_reads_live.py --live captures/revalidation-20261018/pitch-controls-v1/fixed-live-v2/report.json --out captures/revalidation-20261018/pitch-controls-v1/fixed-replay-new
 ```
+
+## 工厂、附着与删除历史
+
+证据根目录 `captures/revalidation-20261018/pitch-control-mutations-v1/`。`static-v1` 经IDA MCP捕获28个完整函数/11处table；`static-replay-v2`89检查核对原image字节、closure到BODY、工厂默认值、wrapper所有权和独立的PitchControl事务路径。`SV.create` BODY `140BCA680`接受1..2参数，参数1经String槽，缺省参数2是VOID；存在参数2时执行owning copy，不允许传入借用的合成OBJECT。Point分配96B并内联构造，Curve分配112B后调用BEC860；默认position/pitch=0、transient+4C=0、uint64 id+50递增、clone+58=NULL、NestedObject在complete+8且provider为0。env slot1 BCE860注册具体Point/Curve wrapper；75F4D0在适当strong/weak计数与managed条件下删除detached模型。本批只调用官方factory及native Var cleanup，不自行调用ctor/destructor，不读取释放后的模型。
+
+`NoteGroup.addPitchControl` BODY `140BB0000`调用 `C124E0(Group,completeObject**,index=-1,record1)`，核心消耗指针、附着provider、发送通知并记录undo，返回index+env index base。`removePitchControl` BODY `140BAFD60`校验index后调用C0E240，记录动作、移除及删除原对象，返回VOID。undo/redo之后重新从Group读取，不持有旧child。静态setter路径另使用C0E180/C0DE30：创建child+58克隆、增减Group+2C4及flag2C9；与Note的C109B0/C104F0、counter2C0不同。Point position/pitch、Curve position/pitch/points的setter本批均只做静态检查；setPoints先清树再逐元素验证，不能假定非法输入原子拒绝，也没有直接用会抛错的MinGW调用试探。
+
+`native-build-v1`先完成成功的工厂读取；v2增加附着前后记录和操作完成时counter观察，是正式准入及写入使用的helper。`reads-live-v2`在同一PID64904/FILETIME134368799652264756/GUI50556执行3个load/run/unload终态步骤，`reads-replay-v3`266独立检查通过：2个factory默认值与静态构造和official scalar getters一致；Point/Curve均provider0、clone0、transient0，连续新ID只是该GUI调用内观察，不假定全局counter起点。Curve的native getPoints返回count0/dataNULL，诊断原先对NULL零长度内存作了不必要的准入要求，本批改为count0时跳过data指针检查。原样例208点非空曲线也在每次全量快照中继续读取和比较。所有自有result释放成功，finish/end后envNULL；后续C root快照按既有行为重建session，控制器明确finish，不将该重建误报为模型变化。
+
+读数独立准入后，`live-v1`14个native终态步骤/69条RPC：以文件确定track0/ref1、library UUID `56a3c470-ed6b-4797-aa5c-ae21aa352877` 无控制对象，分别执行Point和Curve的add→undo→redo→remove→undo→redo。`replay-v1`402独立检查确认2factory/2add/2remove/4undo/4redo。add返回Lua index1；before/attached的complete对象与id相同，provider从0变为非零，释放工厂wrapper后父Group仍可读取。Curve新增为空点集，所有位置/音高默认0；每次事务后2C0/2C4/2C9均0，此处仅是操作完成状态，不是prepare窗口观察。history实际count/cursor逐次形成1/2/3/4四个transaction，undo/redo只移动cursor；不把SDK commits当成action计数。最后用内部GUI open重载字节一致副本，完整捕获模型恢复、history count/cursor0且clean。没有保存源或测试副本。
+
+`host-after-v1.json`确认同一宿主inactive/commits14、无probe、源副本及产品哈希保持并额外存活10秒。adapter/live archive维持上批 `349fbaa1…` / `dd34e5df…`，本批没有产品构建或部署。`checks-v1`完整native regressions、RE-free self-test及guard均终态0，保留stdout/stderr；可选write helper用GCC C11/O2/Wall/Wextra/Werror构建。17条IDA注释在`ida-v2`保留旧注后追加、保存并17/17读回，IDB SHA `cba06e57130c6fbea2b2d1b78898bc05716a1211018c2501f8d6bcd21a68f664`。
+
+保留失败：static-replay-v1把实际RDI/清零RBP的consume store误写为RSI/立即数0；reads-replay-v1对FX保存小数要求double精确相等，v2修正float32投影时遇到局部变量type遮蔽内置type，v3修正工具后离线重放同一raw结果通过，没有宿主重跑。reads-live-v1成功但属于v1 helper；v2因新增attached记录重新准入。首批IDA注释有一行1158字符，IDA只保存1024字符，读回门槛立即失败；`ida-first-attempt-failure-v1`保留代码/错误/实际截断内容，检查其为预期前缀并恢复原注，另外16函数当时未改；新工具按800字符分行，最终保存读回通过。任何失败均未改写为通过。
+
+`arity-gap-v1`单独复现当前桥接缺陷：有效的 `SV.create("PitchControlPoint")` 在查表参数门槛返回 `-32002 wants 2 args, got 1`，session active/commits保持不变。原生argc1已在上述factory中通过；目录及bridge exact-only gate的消费者旁注明问题，未把原生成功冒充桥接通过。下一项修正并验证可变参数工厂的桥接合同，然后验证Point/Curve字段setter、非空点集、排序重排与官方支持的undo/redo。无效输入、真实pending、逐free/observer追踪、音频及完整CRUD/ABI目标均未完成。
+
+复放：
+
+```powershell
+python -X utf8 tools/verify_pitch_control_mutations_static.py --out captures/revalidation-20261018/pitch-control-mutations-v1/static-replay-new
+python -X utf8 tools/verify_pitch_control_collections.py --live captures/revalidation-20261018/pitch-control-mutations-v1/reads-live-v2/report.json --out captures/revalidation-20261018/pitch-control-mutations-v1/reads-replay-new
+python -X utf8 tools/verify_pitch_control_collections.py --live captures/revalidation-20261018/pitch-control-mutations-v1/live-v1/report.json --out captures/revalidation-20261018/pitch-control-mutations-v1/replay-new
+```

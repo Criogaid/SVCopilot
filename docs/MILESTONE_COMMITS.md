@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## 音高控制工厂、附着与删除历史
+
+194e203之后，pitch-control-mutations-v1静态89检查、先读3终态/266独立检查，再写14终态/402检查。Point/Curve各factory/add/remove及4undo/4redo、provider转交和owner cleanup、四transaction、全捕获保持和native clean reopen通过；空Curve诊断与源208点均覆盖。无产品部署，source/copy/adapter/archive保持，同一PID64904 inactive/commits14无probe存活10秒。完整native regressions与guard通过，17条IDA最终保存读回；注释超长截断恢复和复算失败原件保留。已复现桥接SV.create可选参数被误拒绝，尚待修正；下一项先补该合同再做Control字段setter，未声称全CRUD。只提交checkpoint列出的源码、证据及三台账新增前缀。
+
 ## 音高控制读取与桥接返回类型修正
 
 4b9511f之后，pitch-controls-v1以静态57、旧版1335与修正版1329独立检查覆盖70库组/引用目标读取、38控制对象返回和完整208点原生曲线。修正getPitchControl固定Point标签，generator重生成一个PitchControl家族标记，bridge在owned结果上按RTTI选择Point/Curve；不扩大wire限制，不把容量错误算ABI失败。完整SDK/native/mock/guard/adapter通过并部署自有PID64904，7条IDA注释保存读回，源副本保持、无probe/10秒存活。失败、浮点宽度、session准入和范围见docs/PITCH_CONTROL_REVALIDATION.md；本里程碑明确未执行控制对象增删改，下一项先查其工厂/事务ABI。仅checkpoint列出的源码证据及三台账新增前缀提交，完整goal active。

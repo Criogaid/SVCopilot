@@ -1,5 +1,7 @@
 # 当前验证台账
 
+**2026-10-19：Point／Curve factory、add/remove与history。** 静态89、factory读数266和collection402独立检查通过；默认Point/Curve先读准入后执行2add/2remove/8 history步骤、provider转交、owned wrapper清理和native clean reopen。无raw模型写、源副本修改或产品部署；样例其余完整捕获字段保持。PID64904/FILETIME134368799652264756，inactive/commits14，无probe及10秒存活。17条IDA分行追加保存读回，所有静态/复算/注释工具失败保留。当前SV.create目录2与原生1..2的桥接合同缺陷已用安全拒绝RPC复现，尚待修正；本批未调用五个字段setter或声称完整CRUD。台账/证据及未覆盖项见docs/PITCH_CONTROL_REVALIDATION.md，完整goal active。
+
 **2026-10-19：音高控制对象与桥接具体类型。** 正常样例17控制对象/208点曲线新增独立读取证据。静态57、旧版回放1335、新版回放1329通过，分别70库组/引用目标读取与38返回；owned原生getPoints完整结果通过，桥接完整曲线按既有容量合同返回-32006。旧版两次curve被错标Point，新版统一PitchControl家族标记+RTTI分派修正。build-v1完整SDK/native/mock/guard/adapter终态0，部署自有PID64904/FILETIME134368799652264756；源副本SHA不变，host inactive/commits1无probe并存活10秒。7条IDA保存读回，失败原件及未覆盖项见docs/PITCH_CONTROL_REVALIDATION.md。仅本里程碑源码、证据和新增台账前缀提交；音高控制增删改/插值/临时态及完整goal继续。
 
 **2026-10-19：音阶field与String槽扩展。** 72静态、643先读、1938写入独立检查，8类tag的metadata0A均0；INT64 full64、NUMBER/DOUBLE/BOOL/VOID/OBJECT/ARRAY固定转换文本和parser fallback确认。64case各seedDorian/F#，130setter/134owned getter后事务/Note/全快照保持和native sample restore通过。200直接转换，13IDA保存读回，host inactive/commits96无probe、源副本产品不变；IDA Path错误写前失败保留，修正后完成，无额外宿主重试。旧材料340/3180及离线检查通过。详见GROUP_SCALE_REVALIDATION和scale-coercions-v1/checkpoint-v1；下一项回全量layout/消费者剩余缺口，完整goal active。

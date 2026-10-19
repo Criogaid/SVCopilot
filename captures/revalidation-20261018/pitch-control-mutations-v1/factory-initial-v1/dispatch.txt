@@ -1,0 +1,328 @@
+__int64 __rust Register_ObjectFactory(__int64 a1, _QWORD *a2, __int64 a3)
+{
+  __int64 v6; // rbx
+  __int64 v7; // r14
+  __int64 v8; // rdi
+  char v9; // di
+  volatile signed __int32 *v10; // rcx
+  volatile signed __int32 *v11; // rcx
+  volatile signed __int32 *v12; // rcx
+  __int64 v13; // rbx
+  int v14; // eax
+  __int64 v15; // rax
+  int v16; // eax
+  __int64 v17; // rbx
+  volatile signed __int32 *v18; // rcx
+  __int64 v19; // rax
+  __int64 v20; // rcx
+  __int64 v21; // rax
+  __int64 v22; // rdx
+  __int64 v23; // r12
+  volatile signed __int32 *v24; // rcx
+  volatile signed __int32 *v26; // rcx
+  __int64 v27; // rbx
+  volatile signed __int32 *v28; // rcx
+  volatile signed __int32 *v29; // rcx
+  volatile signed __int32 *v30; // rcx
+  volatile signed __int32 *v31; // rcx
+  __int64 v32; // [rsp+30h] [rbp-A9h] BYREF
+  __int64 *v33; // [rsp+38h] [rbp-A1h] BYREF
+  __int64 v34; // [rsp+40h] [rbp-99h]
+  __int64 v35; // [rsp+48h] [rbp-91h] BYREF
+  __int64 (__fastcall **v36)(); // [rsp+50h] [rbp-89h] BYREF
+  __int64 v37; // [rsp+58h] [rbp-81h]
+  __int64 v38; // [rsp+60h] [rbp-79h]
+  _QWORD *v39; // [rsp+88h] [rbp-51h]
+  __int64 v40; // [rsp+90h] [rbp-49h]
+  __int64 **v41; // [rsp+98h] [rbp-41h] BYREF
+  _QWORD v42[2]; // [rsp+A0h] [rbp-39h] BYREF
+  _QWORD v43[7]; // [rsp+B0h] [rbp-29h] BYREF
+  _QWORD *v44; // [rsp+E8h] [rbp+Fh]
+
+  v39 = a2;
+  v40 = a3;
+  v34 = 0;
+  if ( (unsigned int)String_compare(a1: *a2, a2: "Note") == 0 )
+  {
+    v33 = (__int64 *)operator_new(a1: 312);
+    v6 = sub_140BEACD0(a1: v33);
+    v34 = v6;
+    v7 = v6;
+    v8 = v6;
+    goto LABEL_50;
+  }
+  if ( (unsigned int)String_compare(a1: *a2, a2: "Automation") == 0 )
+  {
+    v41 = (__int64 **)&unk_1415C0CC0;
+    v9 = (*(__int64 (__rust **)(__int64, _QWORD *, void *))(*(_QWORD *)a3 + 104LL))(
+           a1: a3 + 8,
+           a2: v42,
+           a3: &unk_1415C0CC0);
+    if ( nullsub_29 != nullsub_29 )
+      nullsub_29(a1: v42);
+    if ( v9 != 0 )
+    {
+      juce_String_ctor_narrow(a1: &v32, a2: "__create__");
+      sub_140BCB9E0(a1: &v36, a2: &v32, a3: 1, a4: 0);
+      (*(void (__rust **)(__int64, __int64 ***, __int64 (__fastcall ***)()))(*(_QWORD *)a1 + 56LL))(
+        a1,
+        a2: &v41,
+        a3: &v36);
+      ((void (__rust *)(_QWORD *))v41[11])(a1: v42);
+      v36 = &off_141597390;
+      v10 = (volatile signed __int32 *)(v38 - 16);
+      if ( (_UNKNOWN *)(v38 - 16) != &g_DatabaseManager && _InterlockedDecrement(v10) == -1 )
+        sub_1409E598C(a1: v10);
+      v11 = (volatile signed __int32 *)(v37 - 16);
+      if ( (_UNKNOWN *)(v37 - 16) != &g_DatabaseManager && _InterlockedDecrement(v11) == -1 )
+        sub_1409E598C(a1: v11);
+      v12 = (volatile signed __int32 *)(*a2 - 16LL);
+      if ( v12 != (volatile signed __int32 *)&g_DatabaseManager && _InterlockedDecrement(v12) == -1 )
+        sub_1409E598C(a1: v12);
+      goto LABEL_74;
+    }
+    (*(void (__rust **)(__int64 *, __int64))(*(_QWORD *)a3 + 40LL))(a1: &v32, a2: a3 + 8);
+    sub_140715BC0(a1: &v36, a2: &v32);
+    v33 = (__int64 *)operator_new(a1: 144);
+    LODWORD(v41) = (_DWORD)v36;
+    v42[0] = &byte_1418AD780;
+    v6 = sub_140BE5430(a1: v33, a2: &v41);
+    v34 = v6;
+    sub_1407070E0(a1: &v36);
+    v7 = v6;
+LABEL_49:
+    v8 = v6;
+    goto LABEL_50;
+  }
+  if ( (unsigned int)String_compare(a1: *a2, a2: "NoteGroup") == 0 )
+  {
+    v13 = operator_new(a1: 720);
+    v33 = (__int64 *)v13;
+    juce_String_ctor_narrow(a1: &v32, a2: "Group");
+    v6 = sub_140C12D10(a1: v13, a2: &v32);
+    v34 = v6;
+    v7 = v6;
+    v8 = v6;
+    goto LABEL_50;
+  }
+  if ( (unsigned int)String_compare(a1: *a2, a2: "NoteGroupReference") != 0 )
+  {
+    if ( (unsigned int)String_compare(a1: *a2, a2: "VoiceInfo") == 0 )
+    {
+      v33 = (__int64 *)operator_new(a1: 208);
+      v6 = sub_140C18EE0(a1: v33);
+      v34 = v6;
+      v7 = v6;
+      v8 = v6;
+      goto LABEL_50;
+    }
+    if ( (unsigned int)String_compare(a1: *a2, a2: "TrackMixer") == 0 )
+    {
+      v33 = (__int64 *)operator_new(a1: 208);
+      v6 = sub_140C0E8D0(a1: v33);
+      v34 = v6;
+      v7 = v6;
+      v8 = v6;
+      goto LABEL_50;
+    }
+    if ( (unsigned int)String_compare(a1: *a2, a2: "Track") == 0 )
+    {
+      v33 = (__int64 *)operator_new(a1: 1568);
+      v6 = sub_140C12050(a1: v33);
+      v34 = v6;
+      v7 = v6;
+      v8 = v6;
+      goto LABEL_50;
+    }
+    if ( (unsigned int)String_compare(a1: *a2, a2: "TimeAxis") != 0 )
+    {
+      if ( (unsigned int)String_compare(a1: *a2, a2: "Project") == 0 )
+      {
+        v33 = (__int64 *)operator_new(a1: 392);
+        v6 = sub_140BF0830(a1: v33);
+        *(_BYTE *)(v6 + 52) = 1;
+        v34 = v6;
+        v7 = v6;
+        v8 = v6;
+        goto LABEL_50;
+      }
+      if ( (unsigned int)String_compare(a1: *a2, a2: "PitchControlPoint") != 0 )
+      {
+        if ( (unsigned int)String_compare(a1: *a2, a2: "PitchControlCurve") != 0 )
+        {
+          if ( (unsigned int)String_compare(a1: *a2, a2: "WidgetValue") != 0 )
+            goto LABEL_59;
+          v6 = operator_new(a1: 144);
+          v33 = (__int64 *)v6;
+          v7 = v6;
+          *(_QWORD *)(v6 + 8) = 0;
+          *(_QWORD *)(v6 + 16) = 0;
+          *(_QWORD *)(v6 + 24) = 0;
+          *(_QWORD *)(v6 + 32) = 0;
+          *(_QWORD *)v6 = off_141599CF0;
+          *(_QWORD *)(v6 + 40) = &unk_1415C0CC0;
+          *(_BYTE *)(v6 + 56) = 1;
+          *(_QWORD *)(v6 + 64) = 0;
+          *(_QWORD *)(v6 + 72) = 0;
+          *(_QWORD *)(v6 + 136) = 0;
+          v43[0] = off_141598F08;
+          v44 = v43;
+          sub_140710CB0(a1: v43, a2: v6 + 80);
+          if ( v44 != nullptr )
+          {
+            LOBYTE(v22) = v44 != v43;
+            (*(void (__rust **)(_QWORD *, __int64))(*v44 + 32LL))(a1: v44, a2: v22);
+          }
+        }
+        else
+        {
+          v33 = (__int64 *)operator_new(a1: 112);
+          v21 = sub_140BEC860(a1: v33);
+          v6 = v21 + 8;
+          if ( v21 == 0 )
+            v6 = 0;
+          v7 = v6;
+        }
+      }
+      else
+      {
+        v19 = operator_new(a1: 96);
+        v33 = (__int64 *)v19;
+        v6 = v19 + 8;
+        *(_QWORD *)(v19 + 16) = 0;
+        *(_QWORD *)(v19 + 24) = 0;
+        *(_QWORD *)(v19 + 32) = 0;
+        *(_QWORD *)(v19 + 40) = 0;
+        *(_QWORD *)(v19 + 48) = 0;
+        *(_QWORD *)(v19 + 56) = 0;
+        *(_QWORD *)(v19 + 64) = 0;
+        *(_DWORD *)(v19 + 72) = 0;
+        *(_BYTE *)(v19 + 76) = 0;
+        v20 = qword_14192F350++;
+        *(_QWORD *)(v19 + 80) = v20;
+        *(_QWORD *)(v19 + 88) = 0;
+        *(_QWORD *)v19 = off_14159CD30;
+        *(_QWORD *)(v19 + 8) = off_14159CDF0;
+        v7 = v19 + 8;
+      }
+    }
+    else
+    {
+      v6 = operator_new(a1: 104);
+      v33 = (__int64 *)v6;
+      v7 = v6;
+      *(_QWORD *)(v6 + 8) = 0;
+      *(_QWORD *)(v6 + 16) = 0;
+      *(_QWORD *)(v6 + 24) = 0;
+      *(_QWORD *)(v6 + 32) = 0;
+      *(_QWORD *)(v6 + 40) = 0;
+      *(_QWORD *)(v6 + 48) = 0;
+      *(_QWORD *)v6 = off_14159D600;
+      *(_QWORD *)(v6 + 56) = 0;
+      *(_QWORD *)(v6 + 64) = 0;
+      *(_QWORD *)(v6 + 72) = 0;
+      *(_QWORD *)(v6 + 80) = 0;
+      *(_QWORD *)(v6 + 88) = 0;
+    }
+    v34 = v6;
+    goto LABEL_49;
+  }
+  v14 = (*(__int64 (__rust **)(__int64))(*(_QWORD *)a3 + 56LL))(a1: a3 + 8);
+  v15 = sub_140A0B4F0(
+          a1: v14,
+          a2: 0,
+          a3: (unsigned int)&jefuHnTj9ogMpLbYXOcF3kMDjVN `RTTI Type Descriptor',
+          a4: (unsigned int)&mIDUYs3sXR6koJm3LH `RTTI Type Descriptor',
+          a5: 0);
+  if ( v15 != 0 )
+  {
+    v16 = sub_140BC2FA0(a1: v15);
+    v17 = sub_140A0B4F0(
+            a1: v16,
+            a2: 0,
+            a3: (unsigned int)&r7qoipadqv5mZ3kD56JciQ `RTTI Type Descriptor',
+            a4: (unsigned int)&fGcHbSR5e `RTTI Type Descriptor',
+            a5: 0);
+    if ( v17 == 0 )
+    {
+      v33 = &v35;
+      juce_String_ctor_narrow(a1: &v32, a2: "'NoteGroup' object expected.");
+      sub_140F40F60(a1: &v35, a2: &v32);
+      v18 = (volatile signed __int32 *)(v32 - 16);
+      if ( (_UNKNOWN *)(v32 - 16) != &g_DatabaseManager && _InterlockedDecrement(v18) == -1 )
+        sub_1409E598C(a1: v18);
+      juce_String_ctor_narrow(a1: &v32, a2: "__create__");
+      sub_140BCE7B0(a1: &v36, a2: &v32, a3: &v35);
+      (*(void (__rust **)(__int64, __int64 ***, __int64 (__fastcall ***)()))(*(_QWORD *)a1 + 56LL))(
+        a1,
+        a2: &v41,
+        a3: &v36);
+      ((void (__rust *)(_QWORD *))v41[11])(a1: v42);
+      PlacementCtor_dispatch(a1: &v36);
+      sub_140F436C0(a1: a2);
+      (*(void (__rust **)(__int64))(*(_QWORD *)a3 + 88LL))(a1: a3 + 8);
+      return 0;
+    }
+    v33 = (__int64 *)operator_new(a1: 536);
+    v6 = sub_140C11930(a1: v33, a2: v17, a3: 0);
+    v34 = v6;
+    v7 = v6;
+    v8 = v6;
+  }
+  else
+  {
+    v33 = (__int64 *)operator_new(a1: 536);
+    v6 = sub_140C0D2F0(a1: v33);
+    v34 = v6;
+    v7 = v6;
+    v8 = v6;
+  }
+LABEL_50:
+  if ( v7 == 0 )
+  {
+LABEL_59:
+    v41 = &v33;
+    juce_String_ctor_narrow(a1: &v35, a2: "unknown object type '_'.");
+    sub_140F40F60(a1: &v32, a2: &v35);
+    v26 = (volatile signed __int32 *)(v35 - 16);
+    if ( (_UNKNOWN *)(v35 - 16) != &g_DatabaseManager && _InterlockedDecrement(v26) == -1 )
+      sub_1409E598C(a1: v26);
+    v27 = sub_140F424B0(a1: &v32, a2: &v33, a3: "_", a4: *a2);
+    juce_String_ctor_narrow(a1: &v35, a2: "__create__");
+    sub_140BCE7B0(a1: &v36, a2: &v35, a3: v27);
+    v28 = (volatile signed __int32 *)(v32 - 16);
+    if ( (_UNKNOWN *)(v32 - 16) != &g_DatabaseManager && _InterlockedDecrement(v28) == -1 )
+      sub_1409E598C(a1: v28);
+    (*(void (__rust **)(__int64, __int64 ***, __int64 (__fastcall ***)()))(*(_QWORD *)a1 + 56LL))(
+      a1,
+      a2: &v41,
+      a3: &v36);
+    ((void (__rust *)(_QWORD *))v41[11])(a1: v42);
+    v36 = &off_141597390;
+    v29 = (volatile signed __int32 *)(v38 - 16);
+    if ( (_UNKNOWN *)(v38 - 16) != &g_DatabaseManager && _InterlockedDecrement(v29) == -1 )
+      sub_1409E598C(a1: v29);
+    v30 = (volatile signed __int32 *)(v37 - 16);
+    if ( (_UNKNOWN *)(v37 - 16) != &g_DatabaseManager && _InterlockedDecrement(v30) == -1 )
+      sub_1409E598C(a1: v30);
+    v31 = (volatile signed __int32 *)(*a2 - 16LL);
+    if ( v31 != (volatile signed __int32 *)&g_DatabaseManager && _InterlockedDecrement(v31) == -1 )
+      sub_1409E598C(a1: v31);
+LABEL_74:
+    (*(void (__rust **)(__int64))(*(_QWORD *)a3 + 88LL))(a1: a3 + 8);
+    return 0;
+  }
+  v23 = (*(__int64 (__rust **)(__int64, __int64))(*(_QWORD *)a1 + 8LL))(a1, a2: v6);
+  if ( v23 != 0 )
+  {
+    v6 = 0;
+    v8 = 0;
+  }
+  if ( v8 != 0 )
+    (**(void (__rust ***)(__int64, __int64))v6)(a1: v6, a2: 1);
+  v24 = (volatile signed __int32 *)(*a2 - 16LL);
+  if ( v24 != (volatile signed __int32 *)&g_DatabaseManager && _InterlockedDecrement(v24) == -1 )
+    sub_1409E598C(a1: v24);
+  (*(void (__rust **)(__int64))(*(_QWORD *)a3 + 88LL))(a1: a3 + 8);
+  return v23;
+}
