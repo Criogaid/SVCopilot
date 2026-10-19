@@ -820,7 +820,7 @@ typedef void (*SvHostNoteGroupRemoveFn)(void* group, int32_t index, uint8_t hist
  * LIVE live-v1/sdk-replay-v1 proves the official-closure SDK path only:
  * negative/new/upsert,>2^53 blick,endpoints/no-ops/rejects/history. No direct
  * SDK core call, native atomic-refcount trace or arbitrary edit-state proof. */
-#define SV_VA_AUTO_ADD_NATIVE          0x140be40c0ULL
+#define SV_VA_AUTO_ADD_NATIVE          0x140be40c0ULL /* Current closure caller admission: automation-add (2026-10-19), not a direct core call. */
 typedef uint8_t (*SvHostAutomationAddFn)(void* automation,int64_t blick,float value,uint8_t record_undo);
 /* RV STATIC build131585 timeaxis-crud-v1/{static-v1,cores-static-v1}:
  * These are script BODY functions (env wrapper, result*, CallContext*),
@@ -2173,7 +2173,7 @@ typedef int64_t (*SvHostNoteTimeFn)(void* secondary_this);
  * gives provider!=0/C detached=false; redo Note resolved anew from Group.
  * This is an index-provider interface, NOT a typed NoteGroup*; no dangling
  * reads or general NestedObject subtype/ownership equivalence follows. */
-#define SV_NESTED_FIELD_INDEX_PROVIDER 0x28
+#define SV_NESTED_FIELD_INDEX_PROVIDER 0x28 /* Current Note convenience getter admission: note-capabilities (2026-10-19), including old detached->attached C evidence. */
 /* RV same batch: BBF090 reads borrowed String text at+0xB8; exported C
  * const char*(Note*) matches451 file/official reads, including12 English
  * overrides and saved Mandarin/empty strings. Pointer consumed while Note

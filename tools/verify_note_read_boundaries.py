@@ -16,10 +16,77 @@ def read(path):
     return json.loads(path.read_bytes().rstrip(b"\0"))
 
 
+def current_capabilities(batch, check):
+    """Reuse the actual scalar reads and separate detached transfer evidence."""
+    from audit_c_abi_ida import without_comments
+    from verify_model_scalars import compare_scalar_consumers, compare_scalar_abi
+    from verify_track_removal_native import function_tokens
+    frozen=batch/'verification-v3/sources'
+    for row in read(batch/'verification-v3/report.json')['sources']:
+        if row['path'] in ('sdk/backend/live/sv_access.c','sdk/backend/live/sv_layout.h','sdk/include/sv_sdk.h'):
+            check('frozen Note source '+row['path'],sha(frozen/row['path']),row['sha256'])
+    names=('sv_note_is_detached',
+           'sv_note_get_pitch_auto_mode','sv_note_set_pitch_auto_mode')
+    compare_scalar_consumers(frozen,{'sdk/backend/live/sv_access.c':names,
+        'sdk/backend/live/sv_layout.h':('sv_memory_readable','sv_is_host_object')},check)
+    def pitch_enum(root):
+        return re.search(r'typedef\s+enum\s*\{[^{}]*\}\s*sv_pitch_mode_t\s*;',
+                         without_comments((root/'sdk/include/sv_sdk.h').read_text(encoding='utf-8')))[0].split()
+    check('public mode enum values',pitch_enum(ROOT),pitch_enum(frozen))
+    access='sdk/backend/live/sv_access.c'
+    rename=lambda items:[{'note_read_main':'note_read_scalar_main','NoteRead':'NoteScalarRead'}.get(t,t) for t in items]
+    used=set()
+    for old_name,new_name in (('note_read_scalar_main','note_read_main'),('note_read_scalar','note_read_scalar')):
+        old=function_tokens(frozen/access,old_name);current=rename(function_tokens(ROOT/access,new_name))
+        if new_name=='note_read_main':
+            # These appended text-only cases cannot match DETACHED/MODE.
+            first=current.index('NOTE_READ_LYRICS')-1;last=current.index('}',first)+1
+            check('text-only extension',current[first:first+9],['case','NOTE_READ_LYRICS',':','case','NOTE_READ_PHONEMES',':','case','NOTE_READ_LANGUAGE',':'])
+            current=current[:first]+current[last:]
+        else:
+            before=['{','.','note','=','note',',','.','operation','=','operation','}']
+            i=current.index('{',current.index('read'))
+            check('designated scalar initialization',current[i:i+len(before)],before)
+            current=current[:i]+['{','note',',','operation',',','0','}']+current[i+len(before):]
+        check('unchanged reachable scalar callback '+new_name,current,old);used.update(old)
+    compare_scalar_abi(frozen,used,check)
+    declaration=lambda root,name:re.findall(r'\w+|[^\w\s]',re.search(r'typedef\s+(?:struct|enum)\s*\{[^{}]*\}\s*'+name+r'\s*;',without_comments((root/access).read_text(encoding='utf-8')))[0])
+    current=rename(declaration(ROOT,'NoteRead'));tail=['char','*','text',';'];i=current.index('char')
+    check('unused text output tail',current[i:i+len(tail)],tail)
+    check('scalar callback fields',current[:i]+current[i+len(tail):],declaration(frozen,'NoteScalarRead'))
+    current=declaration(ROOT,'NoteReadOperation');i=current.index('NOTE_READ_LYRICS')
+    check('appended text operation discriminators',current[i:i+5],['NOTE_READ_LYRICS',',','NOTE_READ_PHONEMES',',','NOTE_READ_LANGUAGE'])
+    check('scalar operation discriminators',current[:i-1]+current[i+5:],declaration(frozen,'NoteReadOperation'))
+    evidence=ROOT/'captures/revalidation-20261019/note-capabilities'
+    raw=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+    for file in (evidence/'static').glob('*.json'):
+        body=read(file)
+        if 'bytes_hex' not in body:continue
+        a,b=int(body['va'],16),int(body['end_va'],16)
+        check('complete original capability bytes '+file.stem,
+              body['bytes_hex'],raw[a-0x140000000:b-0x140000000].hex())
+    own=read(evidence/'registration/registrations.json')['methods']
+    base=read(evidence/'inherited-registration/registrations.json')['methods']
+    check('complete own registration set',len(own),25)
+    check('complete inherited registration set',sorted(base),
+          ['NestedObject.getIndexInParent','NestedObject.getParent','NestedObject.isMemoryManaged'])
+    check('getter registered once',own['Note.getPitchAutoMode']['arity'],0)
+    check('no official pitch-mode setter or detached method',
+          any(n.endswith(('.setPitchAutoMode','.isDetached')) for n in (*own,*base)),False)
+    check('no literal mode setter in original narrow/wide bytes',
+          any(s in raw for s in (b'setPitchAutoMode\0','setPitchAutoMode\0'.encode('utf-16le'))),False)
+    detached=read(ROOT/'captures/revalidation-20261018/note-attributes-v1/detached-replay-v2/report.json')
+    check('independently replayed detached transfer',detached['status'],'passed_raw_detached_attribute_transfer')
+    for row in detached['inputs']:check('retained detached evidence '+row['path'],sha(Path(row['path'])),row['sha256'])
+    return [dict(path=p,sha256=sha(ROOT/p)) for p in
+            ('sdk/backend/live/sv_access.c','sdk/backend/live/sv_layout.h','sdk/include/sv_sdk.h')]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--checkpoint", action="store_true")
+    parser.add_argument("--current-capabilities",action="store_true",help="Scoped current detached/mode admission; no host calls")
     args = parser.parse_args()
     out = args.out.resolve()
     if out.exists() or not out.is_relative_to(ROOT / "captures"):
@@ -32,6 +99,8 @@ def main():
 
     def check(label, actual, expected):
         checks.append({"path": label, "actual": actual, "expected": expected, "passed": actual == expected})
+
+    current_sources=current_capabilities(batch,check) if args.current_capabilities else []
 
     for name, mode in (("baseline-v1", "baseline"), ("transactions-v1", "transactions"),
                        ("all-notes-v1", "all-notes"), ("worker-v1", "worker")):
@@ -203,7 +272,8 @@ def main():
             check(name + ".snapshot", sha(copy), sha(path))
             snapshots.append({"path": name, "sha256": sha(copy)})
     report = {"status": "passed" if all(c["passed"] for c in checks) else "failed", "checks": checks, "runs": summaries,
-              "sources": snapshots, "verifier_sha256": sha(Path(__file__)), "limits": ["Saved evidence replay; no new live calls.", "String ownership, arbitrary dangling pointers and other classes' direct C getters remain unverified."]}
+              "sources": snapshots, "current_capability_sources":current_sources,
+              "verifier_sha256": sha(Path(__file__)), "limits": ["Saved evidence replay; no new live calls.", "String ownership, arbitrary dangling pointers and other classes' direct C getters remain unverified."]}
     (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"status": report["status"], "checks": len(checks), "failures": [c["path"] for c in checks if not c["passed"]]}))
     return 0 if report["status"] == "passed" else 1

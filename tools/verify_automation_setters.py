@@ -19,6 +19,85 @@ def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 def f32(value):return struct.unpack('<f',struct.pack('<f',value))[0]
 
 
+def current_add_consumer(check, same, report):
+    """Specialize the shared owner only for the fixed public Automation.add."""
+    from verify_track_removal_native import function_tokens
+    from verify_model_scalars import compare_scalar_consumers, compare_scalar_abi, model_setter_owner_tokens, drop_guard_tokens
+    frozen=BATCH/'build-inputs-v1';relative='sdk/backend/live/sv_scalar_setters.cpp'
+    for row in load(frozen/'manifest.json'):same('frozen add build source '+row['path'],sha(frozen/row['path']),row['sha256'])
+    compare_scalar_consumers(frozen,{'sdk/backend/live/sv_live.c':['sv_automation_add_point'],
+        relative:['set_values','host_set_values'],
+        'sdk/core/sv_automation_contract.h':['sv_automation_value_validate'],
+        'sdk/backend/live/sv_thunk.c':['sv_thunk_var_double']},same)
+    def erase(items,code,replacement=''):
+        needle=re.findall(r'"(?:\\.|[^"\\])*"|\w+|[^\w\s]',code)
+        positions=[i for i in range(len(items)) if items[i:i+len(needle)]==needle]
+        check('one reviewed specialization '+code,len(positions)==1)
+        i=positions[0];return items[:i]+re.findall(r'"(?:\\.|[^"\\])*"|\w+|[^\w\s]',replacement)+items[i+len(needle):]
+    validator='sdk/backend/live/sv_automation.c'
+    current=function_tokens(ROOT/validator,'host_automation_validate_value')
+    current=erase(current,'!sv_thunk_arity_is_exact(entry,0)','!entry||entry->arity')
+    current=erase(current,'sv_thunk_array_view(&range,&bounds,&count)','automation_array(&range,&bounds,&count)')
+    same('same definition validation',current,function_tokens(frozen/validator,'host_automation_validate_value'))
+    current=function_tokens(ROOT/'sdk/backend/live/sv_internal.h','sv_thunk_array_view')
+    current[0]='automation_array'
+    same('same extracted borrowed array decoder',current,function_tokens(frozen/validator,'automation_array'))
+    used=set(current)|set(function_tokens(frozen/validator,'host_automation_validate_value'))|set(function_tokens(frozen/relative,'set_main'))
+    compare_scalar_abi(frozen,used,same)
+    current=model_setter_owner_tokens(ROOT/relative).split();old=model_setter_owner_tokens(frozen/relative).split()
+    for label in ('if (type == SV_TD_TRACK && !sv_memory_readable(object, SV_TRACK_ACCESS_BYTES))',
+                  'if (type == SV_TD_NOTE_GROUP && !sv_memory_readable(object, SV_GROUP_ACCESS_BYTES))',
+                  'if (call.track_mixer)','if(type==SV_TD_MIXER)','if (note_collection)','if (call.note_index >= 0)',
+                  'if (call.status == SV_OK && note_argument)'):
+        drop_guard_tokens(current,label)
+    for body in (old,current):drop_guard_tokens(body,'if((call.voice || call.database) && type==SV_TD_TRACK)')
+    current=erase(current,'const bool note_collection=call.note_argument||call.note_index>=0; void* note_argument=nullptr; int32_t note_count=0;')
+    # note_argument remains NULL after removing the unreachable Note branch.
+    # Keep every token in its else branch (the ordinary scalar invocation).
+    start=current.index('if',current.index('result'))
+    prefix=['if','(','note_argument',')','{'];check('only optional Note invoke branch',current[start:start+5]==prefix)
+    branch=current[start:];drop_guard_tokens(branch,'if(note_argument)')
+    check('ordinary scalar else',branch[:2]==['else','{'])
+    depth=1;end=2
+    while depth:
+        depth+=(branch[end]=='{')-(branch[end]=='}');end+=1
+    current=current[:start]+branch[2:end-1]+branch[end:]
+    current=erase(current,'note_argument ? SV_THUNK_TAG_NUMBER :')
+    current=erase(current,'const bool bounced=type==SV_TD_TRACK&&call.method&&!std::strcmp(call.method,"Track.setBounced");')
+    current=erase(current,'bounced ? nullptr :')
+    same('entire reachable Automation.add callback',current,old)
+    def aggregate(root,kind,name):
+        return re.findall(r'\w+|[^\w\s]',re.search(kind+r' '+name+r'\s*\{.*?\n\};',without_comments((root/relative).read_text(encoding='utf-8')),re.S)[0])
+    current=aggregate(ROOT,'struct','HostSetter')
+    current=erase(current,'void* note_argument=nullptr; int note_index=-1; bool track_mixer=false;')
+    same('fixed unused owner defaults',current,aggregate(frozen,'struct','HostSetter'))
+    same('implicit finish and first error owner',aggregate(ROOT,'class','SessionFinish'),aggregate(frozen,'class','SessionFinish'))
+    # The shared thunk itself was signed after its refactor. Reuse that exact
+    # current source, including the fixed __ptr__ interner and result cleanup.
+    shared=load(ROOT/'captures/revalidation-20261019/editor-current/reuse-final.json')
+    check('signed current thunk owner',shared['status']=='passed')
+    row=next(r for r in shared['current_sources'] if r['path']=='sdk/backend/live/sv_thunk.c')
+    same('same signed thunk source',sha(ROOT/row['path']),row['sha256'])
+    guard='sdk/backend/live/sv_thunk_tables.h'
+    for name,body in (
+        ('sv_thunk_arity_is_exact','return e&&count>=0&&e->arity_min==count&&e->arity_max==count;'),
+        ('sv_thunk_arity_known_accepts','return e&&count>=0&&e->arity_min>=0&&count>=e->arity_min&&count<=e->arity_max;')):
+        expected=name+'(const SvThunkTableEntry* e,int count){'+body+'}'
+        same('known arity guard '+name,function_tokens(ROOT/guard,name),re.findall(r'\w+|[^\w\s]',expected))
+    tables=load(ROOT/'captures/thunk-tables.json')
+    old=(frozen/'sdk/backend/live/sv_thunk_tables.c').read_text();new=(ROOT/'sdk/backend/live/sv_thunk_tables.c').read_text()
+    for name,count in (('Automation.add',2),('Automation.getDefinition',0)):
+        prefix=r'\{ "'+name+'", '+tables[name]+'ULL, '+str(count)
+        check('unchanged fixed catalogue '+name,re.search(prefix+r', NULL \}',old) is not None and
+              re.search(prefix+', '+str(count)+r', NULL \}',new) is not None)
+    for name in ('SvThunkRawWrapper','SvThunkVar','SvThunkEntry'):
+        def declaration(root):
+            return re.search(r'typedef\s+struct\s*\{[^{}]*\}\s*'+name+r'\s*;',without_comments((root/'sdk/backend/live/sv_layout.h').read_text(encoding='utf-8')))[0].split()
+        same('definition owner aggregate '+name,declaration(ROOT),declaration(frozen))
+    report['current_add_sources']=[dict(path=p,sha256=sha(ROOT/p)) for p in
+        (relative,'sdk/backend/live/sv_automation.c','sdk/backend/live/sv_live.c','sdk/backend/live/sv_thunk.c')]
+
+
 def verify_clear_product(live, out):
     """Recompute attached clear/empty/history from raw deployed RPC and C reads."""
     from probe_factory_arities import file_projection
@@ -113,7 +192,12 @@ def main():
     p.add_argument('--out',type=Path,required=True);p.add_argument('--checkpoint',type=Path);p.add_argument('--sources',type=Path)
     p.add_argument('--restoration',type=Path)
     p.add_argument('--clear-product',action='store_true')
-    a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(ROOT/'captures' if a.clear_product else BATCH) and not out.exists();out.mkdir(parents=True)
+    p.add_argument('--historical-add',action='store_true',help='Scoped current add admission; no host calls')
+    p.add_argument('--artifact',type=Path,help='Retained DLL matching the old add deployment')
+    a=p.parse_args()
+    if a.historical_add and (not a.artifact or not a.restoration or a.clear_product or a.checkpoint or a.sources or a.live.resolve()!=BATCH/'live-v1'):
+        p.error('Historical add needs original live-v1, --artifact and --restoration, no checkpoint/sources/clear-product')
+    out=a.out.resolve();assert out.is_relative_to(ROOT/'captures' if a.clear_product or a.historical_add else BATCH) and not out.exists();out.mkdir(parents=True)
     (out/'tool.py').write_bytes(Path(__file__).read_bytes())
     if a.clear_product:return verify_clear_product(a.live.resolve(),out)
     report={'status':'incomplete','checks':[],'counts':{'changed':0,'noops':0,'history':0,'rejected':0},
@@ -137,7 +221,13 @@ def main():
         same('retained source/copy',sha(owner['fixture']['source']),sha(runner['fixture']['path']))
         same('fixture frozen hash',sha(runner['fixture']['path']),owner['fixture']['sha256'])
         same('ownership frozen hash',sha(runner['ownership']['path']),runner['ownership']['sha256'])
-        for path in (ROOT/'adapter/dwmapi.dll',Path(runner['identity']['path']).with_name('dwmapi.dll')):same('deployment DLL '+str(path),sha(path),owner['installed_after_sha256'])
+        if a.historical_add:
+            check('retained historical artifact',a.artifact.resolve().is_relative_to(ROOT/'captures'))
+            same('historical deployed add DLL',sha(a.artifact),owner['installed_after_sha256'])
+            current_add_consumer(check,same,report)
+            report['limits'].append('Current applicability is scoped to the public Automation.add path; other raw operations retain their capture-time scope and separate acceptance.')
+        else:
+            for path in (ROOT/'adapter/dwmapi.dll',Path(runner['identity']['path']).with_name('dwmapi.dll')):same('deployment DLL '+str(path),sha(path),owner['installed_after_sha256'])
         library={g['uuid']:g for g in fixture['library']}
         baseline=runner['baseline'];same('baseline Track count',len(baseline),len(fixture['tracks']))
         for t,(actual,saved) in enumerate(zip(baseline,fixture['tracks'])):
@@ -260,23 +350,25 @@ def main():
         for kind in ('regressions-v2','sdk-build-v1','adapter-build-v1'):
             result=load(BATCH/kind/'report.json');check('terminal '+kind,result['status']=='passed' and result['exit_code']==0)
         built=load(BATCH/'build-equivalence-v1/report.json');check('six archive members',built['status']=='passed' and len(built['objects'])==6)
-        for row in built['objects']:check('actual archive equivalence '+row['source'],sha(row['built'])==sha(row['member'])==row['built_sha256']==row['archive_member_sha256'])
+        for row in built['objects']:
+            check('actual archive equivalence '+row['source'],sha(row['built'])==sha(row['member'])==row['built_sha256']==row['archive_member_sha256'])
+            same('actual compiled source '+row['source'],sha(BATCH/'build-inputs-v1/sdk'/row['source']),row['source_sha256'])
         for row in built['objects']:
             relative='sdk/'+row['source']
-            same('current implementation matches compiled tokens '+relative,tokens(ROOT/relative),tokens(BATCH/'build-inputs-v1'/relative))
+            if not a.historical_add:same('current implementation matches compiled tokens '+relative,tokens(ROOT/relative),tokens(BATCH/'build-inputs-v1'/relative))
         for relative in ('sdk/backend/live/sv_layout.h','sdk/backend/live/sv_internal.h','sdk/core/sv_automation_contract.h'):
-            same('current header matches compiled tokens '+relative,tokens(ROOT/relative),tokens(BATCH/'build-inputs-v1'/relative))
-        same('public C tokens retained',tokens(ROOT/'sdk/include/sv_sdk.h'),tokens(BATCH/'implementation-before-v1/sdk/include/sv_sdk.h'))
+            if not a.historical_add:same('current header matches compiled tokens '+relative,tokens(ROOT/relative),tokens(BATCH/'build-inputs-v1'/relative))
+        if not a.historical_add:same('public C tokens retained',tokens(ROOT/'sdk/include/sv_sdk.h'),tokens(BATCH/'implementation-before-v1/sdk/include/sv_sdk.h'))
         def macros(path):return {k:v.strip() for k,v in re.findall(r'^#define[ \t]+(SV_\w+)[ \t]+([^\r\n]+)',without_comments(Path(path).read_text(encoding='utf-8-sig')),re.M)}
         old,new=macros(BATCH/'implementation-before-v1/sdk/backend/live/sv_layout.h'),macros(ROOT/'sdk/backend/live/sv_layout.h')
         check('374 original macro values retained',len(old)==374 and all(new.get(k)==v for k,v in old.items()))
-        same('one new span macro',set(new)-set(old),{'SV_AUTO_ACCESS_BYTES'})
+        if not a.historical_add:same('one new span macro',set(new)-set(old),{'SV_AUTO_ACCESS_BYTES'})
         import pefile
         def pe_identity(path):
             with pefile.PE(str(path)) as pe:
                 return sorted((s.name or b'',s.ordinal,s.forwarder or b'') for s in pe.DIRECTORY_ENTRY_EXPORT.symbols),sorted(entry.dll for entry in pe.DIRECTORY_ENTRY_IMPORT)
         for relative in ('adapter/dwmapi.dll','sdk/lib/sv_mock.dll'):
-            same('actual PE exports/import sets retained '+relative,pe_identity(BATCH/'implementation-before-v1'/relative),pe_identity(ROOT/relative))
+            if not a.historical_add:same('actual PE exports/import sets retained '+relative,pe_identity(BATCH/'implementation-before-v1'/relative),pe_identity(ROOT/relative))
         if a.restoration:
             restored=load(a.restoration)
             check('independent full restoration replay',restored['status']=='passed_sample_automation_restoration' and

@@ -192,6 +192,21 @@ def render():
                     source += '；captures/revalidation-20261018/automation-clone-crud-v1/first-replay-v1/report.json；captures/revalidation-20261018/automation-clone-crud-v1/representative-replay-v1/report.json'
                     gap = '空／非空源及detached克隆正常读取已闭环；其它历史域按原证据范围复用'
                     done = '本轮文件点集／类型与实际C结果一致；实现未改，无需重复正常读取'
+                if name in {'sv_automation_add_point','Automation.add','SV_VA_AUTO_ADD','SV_VA_AUTO_ADD_NATIVE'}:
+                    status = '限定通过；新增/覆盖证据已复用'
+                    source += '；captures/revalidation-20261019/automation-add/replay-final/report.json；captures/revalidation-20261019/automation-add/ida-bounds.json；captures/revalidation-20261019/automation-add/boundaries/report.json'
+                    gap = '固定Automation.add的完整可达owner/定义校验保持；原实际C新键/覆盖/no-op、范围拒绝/history与恢复已核；不扩称所有类型/overlay/stale或direct core实机'
+                    done = '原完整字节/IDA bounds与冻结源码/COFF/DLL匹配；新增其它类型分支不可达，固定2参及definition0参/BOOL语义保持；当前生产边界回归通过'
+                if name in {'sv_note_is_detached','sv_note_get_pitch_auto_mode','Note.getPitchAutoMode'}:
+                    status = '限定通过；Note便利读取/恒定AUTO'
+                    source += '；captures/revalidation-20261019/note-capabilities/replay-complete/report.json；captures/revalidation-20261019/note-capabilities/ida-checkpoint.json；captures/revalidation-20261018/note-attributes-v1/detached-capabilities-replay2-20261019/report.json'
+                    gap = '当前GUI/RTTI及标量分支保持；原grouped/worker C与detached->attached C/provider已核；false/MANUAL也覆盖读取失败，不是stale安全或宿主mode字段'
+                    done = '完整官方getter/注册/ctor字节与IDA一致；BOOL1映射AUTO1，detached是SDK便利谓词而非官方方法；现有布局/拒绝回归通过'
+                if name=='sv_note_set_pitch_auto_mode':
+                    status = '已定案：本版官方无setter'
+                    source += '；captures/revalidation-20261019/note-capabilities/static/index.json；captures/revalidation-20261019/note-capabilities/registration/registrations.json；captures/revalidation-20261019/note-capabilities/inherited-registration/registrations.json'
+                    gap = 'build131585完整Note/基类注册无此方法，getter恒true；有效Note/模式返回UNSUPPORTED，NULL/非法enum按现有前检；mock独立模拟'
+                    done = '完整注册链/原字节与getter已独立核实并保存IDA；公开合同明确本版限制，不伪造字段/写入/undo，不外推其它版本'
                 timeaxis_reviewed = {
                     'sv_project_get_time_axis', 'sv_timeaxis_get_tempo_count', 'sv_timeaxis_get_tempo',
                     'sv_timeaxis_get_meter_count', 'sv_timeaxis_get_meter', 'sv_timeaxis_add_tempo_mark',

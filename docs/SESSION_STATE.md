@@ -2,7 +2,17 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：编辑器选择证据复用
+## 2026-10-19 当前接续：Automation.add／Note能力合同
+
+`automation-add/replay-final/report.json`为原actual C矩阵独立重放与当前add准入：public wrapper/set_values/host_set_values、动态definition bounds及float拒绝合同保持。`set_main`仅按此fixed Automation receiver/HostSetter默认值移除不可达Track/Mixer/Playback/TimeAxis/Note分支，剩余整个callback相同；新增Note参数/返回值、bounced和arity guard变换均逐段检查，不忽略任意插入代码。ARRAY decoder从局部提取至internal后的完整body保持，definition0/add2表和guard函数已核；SessionFinish/默认owner、used旧ABI和定义aggregate保持。旧六COFF成员及冻结compiled source digest匹配，实际旧DLL保留于note-collection-setters-v1/deployment-v1/installed-before.dll，SHA c82e2c…94fb。共享thunk源码仍匹配editor-current签核，不重验同一机制。
+
+原新键/覆盖/BOOL false成功/no-op/负及宽blick、范围拒绝/history/恢复复算；其它raw操作保留采集时点范围，删除/clear已有另批验收。`automation-add/ida-bounds.json`完整static-v1..v3原字节/权威bounds相符；`boundaries`现有生产定义/ARRAY/释放回归通过。开发中的wrong artifact/源码不等报告保留，不是host业务失败。
+
+`note-capabilities`新static及Note/nested-registration完整捕获：BC0060的25个own方法与BC2C90继承3方法无setPitchAutoMode/isDetached，BBF2E0合法typed Note直接BOOL1，没有mode字段读取；原PE无narrow/wide setter literal。`replay-complete`将当前GUI callback文本新增case排除于MODE/DETACHED，核对其余所有执行token、callback布局/标量enum/指定初始化、公开签名及used宏，复用原actual C/official scalar/worker记录。detached-capabilities-replay2-20261019重新复算旧SDK factory provider0/C true→attached provider非零/C false及按新Group重新解析redo；不是当前factory任意生命周期的新证明。现有生产layout/拒绝回归通过。public仅补本版固定AUTO/失败中性值与无setter说明；实现未变。
+
+两IDA新增repeatable注释保留旧内容，保存并读回/diskhash见note-capabilities/ida-checkpoint.json。无本轮host调用、产品DLL重建或部署，最新真实身份/终态仍是catalogue-postflight采集时点；没有pending remote/compiler任务。真实installed/activated inventory和F0样本、未签核其它C/ABI继续，goal active；下一步核对初始化/数学/mock剩余项，不扩展平行台账。
+
+## 2026-10-19 此前接续：编辑器选择证据复用
 
 `editor-current/reuse-final.json`为当前消费者准入与原始证据重放：五selection函数（仅fixed1 guard等价变换）、完整公开签名/回调aggregate、used旧宏、固定两个closure接线，以及旧setter与现object_method+setter的wrapper/invoke/alias/cleanup组合相符。`__ptr__`固定specialization及invoke typed aliases逐项比较，当前完整thunk/aggregate/签名准入复用note-attributes-v1/pending-native-build-v1已编译源；未引用可变当前archive冒充旧build。原build-source-check-v3冻结源/三个COFF成员digest与保留DLL note-numeric-setters-v1/deployment-v1/installed-before.dll的4dc40e…7fb61相符。root/navigation/session已签核共用owner仍适用。
 

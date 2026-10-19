@@ -304,9 +304,9 @@ const char*     sv_note_get_lyrics(sv_note_t* note);
 sv_error_t      sv_note_set_lyrics(sv_note_t* note, const char* lyrics);
 const char*     sv_note_get_phonemes(sv_note_t* note);
 sv_error_t      sv_note_set_phonemes(sv_note_t* note, const char* phonemes);
-bool            sv_note_is_detached(sv_note_t* note);
-sv_pitch_mode_t sv_note_get_pitch_auto_mode(sv_note_t* note);
-sv_error_t      sv_note_set_pitch_auto_mode(sv_note_t* note, sv_pitch_mode_t mode);
+bool            sv_note_is_detached(sv_note_t* note); /* Live unattached-Note predicate; false also covers read failure. */
+sv_pitch_mode_t sv_note_get_pitch_auto_mode(sv_note_t* note); /* Live build 131585: AUTO only; MANUAL also means read failure. */
+sv_error_t      sv_note_set_pitch_auto_mode(sv_note_t* note, sv_pitch_mode_t mode); /* Live build 131585: valid Note/mode returns UNSUPPORTED. */
 
 /* --- NoteGroup Operations --- */
 const char* sv_note_group_get_name(sv_note_group_t* group);

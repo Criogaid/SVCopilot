@@ -33,6 +33,7 @@
 | 布局与调用边界 | layout 集中管理；已修正多项签名、线程、文本和 owned 结果处理 | 已建立逐项总表；Project/editor七读取已签核复用，其它域继续 |
 | 工程与模型读取 | Project/editor、Note七字段、Ref/Mixer/Track七标量、名称以及Project/Track/Ref/Group指针/数量/index证据已核当前适用性 | 文件/官方/C、GUI-worker与拒绝已复用；指针borrow，不证明移除/换工程后的stale安全；bounced没有文件序列化值 |
 | Note 基础增删改 | 当前产品工厂/排序增删，以及裸小数pitch/组内Unicode lyrics与history实机通过；七字段文件/C读取和数值/文本旧矩阵已核复用 | 完整捕获模型/history0/0恢复；旧pending/原子引用观察保留其时点范围，不扩称任意stale/detached/reorder |
+| Note detached／auto-mode | 当前读取/GUI/RTTI保持，原grouped与detached→attached C/provider证据已核；完整Note及继承注册和官方恒true getter已核 | AUTO为本版官方固定结果；MANUAL/false也表示读取失败。官方无mode setter，live有效输入返回UNSUPPORTED；非stale安全 |
 | Ref 时间／音高偏移 | 当前产品RPC→公开C，非空额外Ref的宽int64时间、小数音高截断、官方/C读回及undo／redo通过 | 完整捕获模型和history0/0恢复，源/副本不变；直接C拒绝为离线，实机拒绝在wire；不新增detached/worker setter/equal/reorder证明 |
 | Note 属性与组音阶 | 字典/owned结果及thunk当前适用性已核；原属性读写/清空/转换/history和音阶pair/转换/非undo关系已复算 | 原生诊断路径通过，非新增public typed C或nested JSON输入合同；pending/detached旧C-owner范围不自动升级；见 [属性](NOTE_ATTRIBUTES_REVALIDATION.md) 与 [音阶](GROUP_SCALE_REVALIDATION.md) |
 | Note 选择、移动与缩放 | 暂存快照、邻接处理、非零引用偏移、共享组、合法音高端点、undo／redo | 主要场景通过，见 [移动](NOTE_MOVE_BOUNDARIES_REVALIDATION.md)、[缩放](NOTE_RESIZE_REVALIDATION.md) |
@@ -49,7 +50,13 @@
 | Voice／database | 四typed C读取及工程绑定查询已核当前适用性；当前worker C声学参数与数据库绑定、C拒绝、history及完整恢复通过 | full/fields别名和validation保持；改变的共享owner已补代表性验收，旧完整matrix不自动升级；工程绑定不证明安装／激活，真实inventory未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位所捕获的未就绪分支 | 前次只读捕获全样例A8=2/AC=0、持锁manager无注册条目，无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论，本批未重复空registry探测 |
 
-## 当前关闭：编辑器选择的当前适用性
+## 当前关闭：Automation.add 与 Note detached／mode 合同
+
+`automation-add/replay-final`核实公开新增入口、完整可达共用owner、定义范围/ARRAY解码、BOOL及session首错/finish。后来添加的其它模型/传输分支对固定Automation.add不可达；原冻结源、COFF成员和实际部署DLL相符，原C新键/覆盖/no-op/拒绝/history及完整恢复已复算。新private ARRAY decoder与旧局部helper等价，共享thunk沿用上一批签核，现有生产定义/所有权边界回归通过。相关完整原字节与权威IDA bounds保持；未重跑同一实机矩阵，不把其它旧操作自动升级。
+
+`note-capabilities/replay-complete`核实当前标量读取对原正常/worker与detached→attached证据的适用性；文本扩展不影响mode/detached分支。独立完整Note注册（含继承）、官方getter及ctor字节证明本版getter合法输入恒true，且没有`setPitchAutoMode`注册；支持live setter的条件不成立，保留明确UNSUPPORTED合同。公开头文件说明AUTO固定与失败中性值，未虚构字段或undo。现有完整布局/拒绝回归通过，IDA两处结论保存读回。真实inventory/F0与其它未签核接口继续开放；下一步处理总表剩余初始化、数学和mock合同。
+
+## 此前关闭：编辑器选择的当前适用性
 
 `editor-current/reuse-final.json`复用原`selection-controller-v1/live-v2`：入口与类型/当前工程成员校验不变，精确arity1目录等价；提取后的共用对象方法保留独立self/argument wrapper、borrowed alias拒绝与VOID结果释放。早退新增清理只作用于零值本地Var，不调用宿主。固定`__ptr__` interner和三指针closure调用的类型集中化已逐项核对，并重用当前共享thunk/session/导航域证据。
 

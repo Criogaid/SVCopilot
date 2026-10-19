@@ -596,8 +596,8 @@ sv_error_t sv_note_set_phonemes(sv_note_t* note, const char* phonemes) {
 bool sv_note_is_detached(sv_note_t* note) {
     /* RV build131585 note-read-boundary-v1: SDK convenience predicate
      * index-provider==NULL, not an official registered Note.isDetached ABI.
-     * Live451 grouped Notes return false; detached-true and rejected receiver
-     * cases are isolated tests. Read/RTTI on GUI, raw Note must stay alive. */
+     * Grouped reads and detached->attached C/provider evidence now admitted by
+     * note-capabilities (2026-10-19); rejects isolated, Note must stay alive. */
     return note_read_scalar(note, NOTE_READ_DETACHED) != 0;
 }
 
@@ -611,7 +611,8 @@ sv_pitch_mode_t sv_note_get_pitch_auto_mode(sv_note_t* note) {
 sv_error_t sv_note_set_pitch_auto_mode(sv_note_t* note, sv_pitch_mode_t mode) {
     if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     if (mode != SV_PITCH_MODE_MANUAL && mode != SV_PITCH_MODE_AUTO) return SV_ERR_INVALID_ARG;
-    /* No setter is registered in build 131585; +0x3C is part of a vptr. */
+    /* note-capabilities: complete Note/base registration has no such setter;
+     * official getter is constant true. No fabricated mode field or undo. */
     return SV_ERR_UNSUPPORTED;
 }
 
