@@ -246,7 +246,11 @@
  * cold sessions; empty-note main(name main), nonempty/shared library groups,
  * UTF8/empty/NULL-as-empty/equal/1536B, caller freed, undo/redo/undo pass.
  * Equal adds history; all3 shared aliases restore. No arbitrary lifetime or
- * real pending/per-atomic ownership proof; setup/span failures isolated. */
+ * real pending/per-atomic ownership proof; setup/span failures isolated.
+ * CURRENT 2026-10-19: name-setters-v1/current-{shared-}reuse-final-20261019
+ * replays both actual C matrices. Wrappers/readers/FLS/session are unchanged;
+ * reachable shared-owner tokens match after excluding Playback/TimeAxis-only
+ * branches; fixed1 catalogue/slot2 preserved. No duplicate live mutation. */
 #define SV_VA_GROUP_SET_NAME            0x140bb1230ULL
 #define SV_VA_GROUP_GET_NUM_NOTES       0x140bb1f80ULL /* RV PARTIAL: BODY, int32 count; G1 NoteGroup_getNumNotes, L2 empty/nonempty. */
 #define SV_VA_GROUP_GET_NOTE            0x140bb21b0ULL /* RV PARTIAL: BODY, wrapped Note; G1 NoteGroup_getNote, L2 451 valid 1-based indices only. */
@@ -329,10 +333,12 @@
  * actual worker C Track6 through typed GUI owner, borrowed text copied before
  * return; Unicode/control/empty/NULL/equal/1536B, cold/explicit, full model,
  * all11 colors and history restore. Typed/UTF8 refusals pass. Adjusted/span/
- * setup failure cleanup is isolated-test evidence; real lifetime unproved. */
+ * setup failure cleanup is isolated-test evidence; real lifetime unproved.
+ * CURRENT applicability: name-setters-v1/current-reuse-final-20261019;
+ * same bounded source/ABI equivalence as Group.setName above. */
 #define SV_VA_TRACK_SET_NAME            0x140ba96f0ULL
 #define SV_VA_TRACK_GET_NUM_GROUPS      0x140ba9b50ULL /* RV PARTIAL: BODY, extra count + main; G1 Track_getNumGroups, L2 11 tracks/42 refs. */
-#define SV_VA_TRACK_IS_BOUNCED          0x140ba9d80ULL /* RV STATIC+LIVE build131585 model-scalars-v1/{static-v1,sdk-live-v1}: BODY (&env,result,context), zero arguments; after Track RTTI copies byte+48h to BOOL result.11 official/C values agree; not bool(Track*), no live true/undo proof. */
+#define SV_VA_TRACK_IS_BOUNCED          0x140ba9d80ULL /* RV STATIC+LIVE build131585 model-scalars-v1/{static-v1,sdk-live-v1}: BODY (&env,result,context), zero arguments; after Track RTTI copies byte+48h to BOOL result.11 official/C values agree; not bool(Track*). Current true/false and nonundoable setter proof below; no serialized file oracle. */
 /* RV STATIC build131585 mixer-setters-v1/static-v1/bouncedBody:
  * BODY(env-cell,Var*out,CallContext*) -> out; arity1, boolean conversion,
  * typed Track. Only changed byte+48h emits24B14159D980 throughD9B120.
@@ -341,7 +347,9 @@
  * live-replay-v1: actual C changed/equal do not advance history; undo/redo
  * of a prior gain action leaves bounced flipped; C restores it, cold wiring
  * and explicit equal-session retention pass. GUI owner skips newUndoRecord.
- * No per-observer/repaint trace, arbitrary lifetime or audible proof. */
+ * No per-observer/repaint trace, arbitrary lifetime or audible proof.
+ * CURRENT mixer-setters-v1/current-reuse-final-20261019 replays changed/equal
+ * nonundo behavior; same reachable owner/defaults and fixed1 closure ABI. */
 #define SV_VA_TRACK_SET_BOUNCED         0x140ba9210ULL
 
 /* RV STATIC build131585 automation-ranges-v1/static-v1: BODY(env-cell,
@@ -551,6 +559,13 @@
 #define SV_VA_EDITOR_FOCUS_GROUP        0x140aa30d0ULL /* RV STATIC+LIVE selection-controller-v1/{focus-static-v1,live-v2}: editor,int32 reference index,uint8 flag0;42 C group requests observe inputs onGUI, main0/extras1..N file UUID+offset. Instrumental target can focus current vocal main; not directly SDK-called. */
 
 #define SV_VA_MIXER_GET_GAIN_DB         0x140ba7bb0ULL /* RV STATIC+LIVE build131585 scalar-boundary-v1: zero-arg BODY returns double Var dB. C getter/official/file agree incl -24,+24 and fractional values; model load/read, not effective DSP/setter proof. */
+/* CURRENT 2026-10-19 build131585 Mixer scalar applicability:
+ * mixer-setters-v1/current-reuse-final-20261019 + current-boolean-reuse-final-20261019
+ * replay actual C gain/pan/mute/solo/history/refusals and all26FX preservation.
+ * Wrappers/session/defaults and reachable owner match; added Playback,
+ * TimeAxis and Group-only span guards cannot execute for these fixed callers.
+ * Inclusive catalogue still admits exactly1 at the same table/slot2.
+ * No new live pending/atomic ownership/observer painting/audio proof. */
 /* RV STATIC build131585 mixer-setters-v1/static-v1/gainBody,static-v2:
  * BODY(env-cell,Var*out,CallContext*) -> out, arity1/VOID, typed Mixer.
  * Prepares owned208B snapshot at+C8 throughC11CF0; converts Var to double,
@@ -569,7 +584,8 @@
  * Generated closure table14159AF40 is not this BODY entry. INDIRECT LIVE
  * same batch live-v1/live-replay-v1: actual C -1/+1/.375 and FX-varied -.625,
  * equal cursor advance, undo/redo/undo, explicit/implicit and preserved FX.
- * Invalid bounds/NaN/Inf rejected by C before native; same limits as gain. */
+ * Invalid bounds/NaN/Inf rejected by C before native; same limits as gain.
+ * Current applicability and raw replay: current Mixer scalar note above. */
 #define SV_VA_MIXER_SET_PAN             0x140ba6e10ULL
 /* RV STATIC build131585, curve-load-v1/properties-static-v1:
  * zero-arg BODY (&env,result,CallContext*), TrackMixer cast then builder
@@ -905,6 +921,12 @@ typedef uint8_t (*SvHostAutomationAddFn)(void* automation,int64_t blick,float va
  * Resize fifth Ref is real;36time results differ from forced-zero offset.
  * Absolute-origin clamp yields negative group-local onset, then public C /
  * official getter exposes it after commit. No Ref setter or synthetic data. */
+/* CURRENT model-scalars-v1/current-reuse-final-20261019: seven actual C
+ * getter/file/official and GUI/worker/refusal paths independently replayed.
+ * Exact reader callbacks/enum/union/struct, used fields/spans/RTTI/signatures
+ * and public declarations unchanged. Covers Ref time/pitch and Mixer/Track
+ * fields below; bounced has official/C agreement, no file oracle. No new
+ * mutation/concurrent deletion/transient edit/DSP or lifetime claim. */
 #define SV_REF_FIELD_TIME_OFFSET        0x58 /* RV STATIC+LIVE build131585 scalar-boundary-v1: signed int64 blick offset;42 refs main/extra, actual C int64(Ref*) and official getter match file. model-scalars-v1/{static-v1,sdk-live-v1}:42 normal C/official/file values and worker GUI/Ref RTTI, NULL/wrong type pass. Keep model alive; extremes only isolated. */
 #define SV_REF_FIELD_PITCH_OFFSET       0x60 /* RV STATIC+LIVE build131585 scalar-boundary-v1/matrix-v2: signed int32 semitones, C double return;42 refs incl main/extra and -24,-12,-7,-1,0,1,7,12,24 match file/official. model-scalars-v1/sdk-live-v1 adds42 normal values and worker GUI/Ref RTTI, NULL/wrong type; not setter or stale safety. */
 /* RV STATIC build131585 selection-parent-counters-v1/static-v5:

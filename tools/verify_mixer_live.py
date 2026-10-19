@@ -13,6 +13,7 @@ import struct
 
 from probe_track_retention import equal, fx_values, resolved_database
 from probe_track_removal_native import projection
+from verify_model_scalars import compare_scalar_consumers,compare_model_setter_owner
 
 ROOT = Path(__file__).resolve().parents[1]
 BATCH = ROOT/'captures/revalidation-20261018/mixer-setters-v1'
@@ -23,6 +24,7 @@ p = argparse.ArgumentParser()
 p.add_argument('--live', type=Path, required=True)
 p.add_argument('--out', type=Path, required=True)
 p.add_argument('--prefix', action='store_true', help='Replay only already retained terminal steps of a running matrix')
+p.add_argument('--reuse-current',action='store_true',help='Require unchanged scalar consumers and equivalent reachable shared owner')
 a = p.parse_args()
 out = a.out.resolve()
 assert a.live.resolve().is_relative_to(BATCH) and out.is_relative_to(BATCH) and not out.exists()
@@ -47,6 +49,24 @@ try:
     # name-setter build or helper feature must not invalidate old evidence.
     scoped = BATCH/('boolean-final-v1' if boolean_mode else 'final-implementation-v1')
     manifest = {r['path']: r['sha256'] for r in retained(scoped/'manifest.json')}
+    if a.reuse_current:
+        if a.prefix:raise ValueError('Current acceptance requires terminal complete evidence')
+        built=BATCH/('boolean-before-v1' if boolean_mode else 'final-implementation-v1')
+        source_manifest={row['path']:row['sha256'] for row in retained(built/'manifest.json')}
+        selected={
+            'sdk/backend/live/sv_access.c':['sv_track_set_bounced','sv_track_set_muted','sv_track_set_solo','model_scalar_main','model_scalar_read',
+                                          'sv_mixer_get_gain_db','sv_mixer_get_pan','sv_track_is_bounced','sv_track_is_muted','sv_track_is_solo','nav_typed'],
+            'sdk/backend/live/sv_live.c':['sv_mixer_set_gain_db','sv_mixer_set_pan'],
+            'sdk/backend/live/sv_scalar_setters.cpp':['host_set_values','set_values','host_set_track_mixer_value'],
+            'sdk/backend/live/sv_cores.c':['session_wire_gui','session_begin_gui','session_finish_gui','session_call_main','session_call','sv_project_new_undo_record'],
+        }
+        for relative in [*selected,'sdk/backend/live/sv_layout.h','sdk/include/sv_sdk.h']:
+            check('retained compiled scalar source '+relative,sha(built/relative),source_manifest[relative])
+        compare_scalar_consumers(built,selected,check)
+        compare_model_setter_owner(built,retained(BATCH/'static-v1/methods.json'),check,mixer=True)
+        report['applicability_tool']={'path':'tools/verify_model_scalars.py','sha256':sha(ROOT/'tools/verify_model_scalars.py')}
+        report['reuse_limits']=['Fixed Track/Mixer calls and unchanged HostSetter defaults make added Playback/TimeAxis/Group-only guards unreachable; fixed1 catalogue admission remains equivalent.',
+            'All remaining common-owner executable tokens match. Bounced remains officially non-undoable; no synthetic undo or new pending/stale/atomic/audio acceptance.']
     for relative in ('tools/probe_mixer_setters.py', 'tools/build_track_removal_probe.py', 'adapter/dwmapi.dll'):
         check('scoped frozen '+relative, sha(scoped/relative), manifest[relative])
     controller_source = scoped/'tools/probe_mixer_setters.py'

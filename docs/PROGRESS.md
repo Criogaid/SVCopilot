@@ -31,7 +31,7 @@
 | --- | --- | --- |
 | 历史材料与 MCP | 42 份历史材料归档；IDA MCP 配置及调用 | 归档与连接完成；旧材料和 skills 的技术断言仍需按证据处理 |
 | 布局与调用边界 | layout 集中管理；已修正多项签名、线程、文本和 owned 结果处理 | 已建立逐项总表；Project/editor七读取已签核复用，其它域继续 |
-| 工程与模型读取 | 样例轨道、引用、库组、音符、时间轴、混音等主要读取通过；补充非零场景 | 已有样例及派生场景通过，具体限制见 [ABI 台账](C_ABI_REVALIDATION.md) |
+| 工程与模型读取 | Project/editor、Note七字段、Ref/Mixer/Track七标量及名称读取证据已核当前适用性；样例与部分非零场景 | 标量GUI/worker与类型拒绝已复用；bounced没有文件序列化值；其它域按总表继续 |
 | Note 基础增删改 | 当前产品工厂/排序增删，以及裸小数pitch/组内Unicode lyrics与history实机通过；七字段文件/C读取和数值/文本旧矩阵已核复用 | 完整捕获模型/history0/0恢复；旧pending/原子引用观察保留其时点范围，不扩称任意stale/detached/reorder |
 | Note 属性与组音阶 | 属性转换、缺省、清空、拒绝、detached、pending；音阶根音、写入组合及 history | 多批通过，见 [属性](NOTE_ATTRIBUTES_REVALIDATION.md) 与 [音阶](GROUP_SCALE_REVALIDATION.md) |
 | Note 选择、移动与缩放 | 暂存快照、邻接处理、非零引用偏移、共享组、合法音高端点、undo／redo | 主要场景通过，见 [移动](NOTE_MOVE_BOUNDARIES_REVALIDATION.md)、[缩放](NOTE_RESIZE_REVALIDATION.md) |
@@ -40,12 +40,20 @@
 | Track | 当前泛化工厂/Project挂接及history通过；main-ref已核复用；多轨删除及最后歌声轨保护 | 最后一条歌声轨删除定案为build131585宿主限制：官方菜单禁用、Lua已有fatal证据；SDK返回NOT_READY，不宣称删至零成功 |
 | Automation 读取与基本写入 | 点集、闭区间、标量／数组求值、linear／cosine／cubic、临时态；公开 C 新增／覆盖／按索引删除及 history | 已测场景通过；原生区间删除和清空的完整验收未完成 |
 | Automation.clone | 普通及临时状态的 owned 两代结果、独立树及 base-only 复制；空／非空源代表性克隆 CRUD | 克隆CRUD及源／sibling隔离、释放、恢复通过；新产品C／bridge／legacy删除门禁与history也已通过 |
-| Mixer 与 FX | 混音标量；完整 FX v2 C get/set、官方读回、undo/redo及恢复 | 公开C完整写入已通过；旧结构不兼容且无法无损映射，保留旧ABI并迁移v2；不声明可听DSP证明 |
+| Mixer 与 FX | 混音五setter的当前wrapper/可达owner与旧实机/history/拒绝证据已核；完整FX v2 C读写通过 | bounced按官方非undo验收；四Mixer setter保持26FX；旧FX合同迁移v2；不声明可听DSP证明 |
 | Playback | play／pause／seek 已有限定范围实际 C 验证及恢复 | 循环、其它暂停模式、音频波形等未覆盖，不能引用旧段落认定 play/pause 从未实测 |
 | Voice／database | 工程绑定、声学和数据库的读取／写入／history | 工程引用不证明安装／激活；真实 inventory 仍未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位当前未就绪分支 | 全样例缓存A8=2/AC=0，当前持锁manager无注册条目、无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论 |
 
-## 当前关闭：Note 标量写入与读取证据签核
+## 当前关闭：模型标量与名称
+
+`model-scalars-v1/current-reuse-final-20261019`签核Ref time/pitch、Mixer gain/pan、Track bounced/mute/solo七个读取：当前函数/回调布局/ABI/声明保持，原GUI/worker、NULL/错类型和文件预期重算通过；bounced仅官方/C一致，没有虚构文件值。`mixer-setters-v1/current-{boolean-}reuse-final-20261019`复用实际C changed/equal/拒绝/history和完整26FX保持；bounced保持官方非undo行为，以C恢复。
+
+`name-setters-v1/current-{shared-}reuse-final-20261019`复用Track、main/library/shared Group名称的Unicode/空/NULL/equal/长文本、caller释放后读回、history和全部捕获模型恢复。当前wrapper/读取/FLS/session及HostSetter默认值保持；仅排除对固定接收者不可达的Playback/TimeAxis条件分支（Mixer另排除Group跨度检查），其余owner代码完全相同，固定1参目录/slot2相同。共享String机制沿用已签核Note路径，不重跑同一实机机制；直接核心/原子/任意pending-stale和音频不外推。
+
+本批无产品修改/重建/宿主写入；ABI旁注、总表和IDA保存读回同步，验证器负向门禁及适用检查通过。当前只读`model-scalars-v1/current-host-20261019.json`确认同owner、inactive/commits37、无probe和文件hash保持。下一步Ref偏移写入/Playback等未签核域；真实F0与installed/activated inventory阻塞仍开放。
+
+## 上一批关闭：Note 标量写入与读取证据签核
 
 当前产品`note-collection-setters-v1/scalar-live-v2-20261019`通过实际导出C的裸小数pitch、组内Unicode lyrics、官方/C读回、隐式finish/显式保持、undo/redo/undo及非法pitch拒绝；内部重开字节一致样例后，全部捕获模型及history0/0 clean恢复。`scalar-replay-v2-20261019`按原始请求/响应和独立文件预期重算；完整原始及loaded函数范围核对。七字段读取覆盖完整样例，非任意编辑态的新观测。
 

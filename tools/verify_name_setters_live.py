@@ -8,9 +8,12 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+import re
 
 from probe_track_retention import equal, fx_values, resolved_database
 from probe_track_removal_native import projection
+from verify_model_scalars import compare_scalar_consumers,compare_model_setter_owner
+from audit_c_abi_ida import without_comments
 
 ROOT = Path(__file__).resolve().parents[1]
 BATCH = ROOT/'captures/revalidation-20261018/name-setters-v1'
@@ -20,6 +23,7 @@ def sha(path): return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 p = argparse.ArgumentParser()
 for name in ('live', 'sources', 'out'): p.add_argument('--'+name, type=Path, required=True)
 p.add_argument('--prefix', action='store_true', help='Replay only captured terminal steps of a still-running controller')
+p.add_argument('--reuse-current',action='store_true',help='Require unchanged name consumers and equivalent reachable shared owner')
 a = p.parse_args(); out = a.out.resolve()
 assert all(path.resolve().is_relative_to(BATCH) for path in (a.live, a.sources, out)) and not out.exists()
 out.mkdir(parents=True); (out/'tool.py').write_bytes(Path(__file__).read_bytes())
@@ -40,6 +44,30 @@ try:
         check('terminal pass', live['status'], 'passed'); check('no unobserved remote', live['pending_remote_completion'], False)
     manifest = retained(a.sources/'manifest.json'); frozen = {r['path']: r['sha256'] for r in manifest}
     for row in manifest: check('frozen '+row['path'], sha(a.sources/row['path']), row['sha256'])
+    if a.reuse_current:
+        if a.prefix:raise ValueError('Current acceptance requires terminal complete evidence')
+        compare_scalar_consumers(a.sources,{
+            'sdk/backend/live/sv_access.c':['sv_track_set_name','sv_note_group_set_name','sv_track_get_name','sv_note_group_get_name','sv_note_group_get_uuid',
+                                          'model_text_read_main','model_read_text','copy_host_text_field','nav_typed'],
+            'sdk/backend/live/sv_scalar_setters.cpp':['host_set_name','host_set_values','set_values'],
+            'sdk/backend/live/sv_cores.c':['session_wire_gui','session_begin_gui','session_finish_gui','session_call_main','session_call','sv_project_new_undo_record'],
+        },check)
+        for name in ('ModelTextKind','ModelTextRead'):
+            def aggregate(path):return re.search(r'typedef\s+(?:enum|struct)\s*\{[^}]*\}\s*'+name+r'\s*;',without_comments(path.read_text())).group().split()
+            relative='sdk/backend/live/sv_access.c';check('name callback '+name,aggregate(ROOT/relative),aggregate(a.sources/relative))
+        relative='sdk/backend/live/sv_caller_text.h'
+        check('caller name lifetime owner',without_comments((ROOT/relative).read_text()),without_comments((a.sources/relative).read_text()))
+        compare_model_setter_owner(a.sources,retained(BATCH/'static-v1/methods.json'),check)
+        report['applicability_tool']={'path':'tools/verify_model_scalars.py','sha256':sha(ROOT/'tools/verify_model_scalars.py')}
+        report['reuse_limits']=['Track/Group-only callers and unchanged HostSetter defaults make added Playback/TimeAxis guards unreachable; fixed1 arity admission remains equivalent.',
+            'All remaining common-owner executable tokens match; no extra live matrix, direct core/atomic lifetime, arbitrary pending/stale or audible proof. Shared thunk type consolidation uses the separately revalidated current Note string path.']
+        # Current String/self-wrapper machinery was exercised and independently
+        # checked in the Note batch. Do not claim its old typedefs are identical.
+        note=retained(ROOT/'captures/revalidation-20261018/note-text-setters-v1/current-reuse-final-v2-20261019/report.json')
+        check('shared current String owner accepted',note['status']=='passed' and all(row['passed'] for row in note['checks']))
+        scalar=retained(note['current_representative']['path'],note['current_representative']['sha256'])
+        for relative in ('sdk/backend/live/sv_thunk.c','sdk/backend/live/sv_scalar_setters.cpp','sdk/backend/live/sv_cores.c'):
+            check('same accepted shared owner '+relative,sha(ROOT/relative),scalar['product_sources'][relative])
     check('controller frozen identity', sha(a.live/'tool.py'), frozen['tools/probe_name_setters.py'])
     owner = retained(live['ownership']['path'], live['ownership']['sha256'])
     check('owned process identity', [live['pid'], live['identity']], [owner['new_pid'], owner['after']])

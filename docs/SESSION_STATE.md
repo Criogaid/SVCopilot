@@ -1,8 +1,18 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Note标量/七字段读取已签核，当前产品代表写入/history及旧有效矩阵复用通过；Track创建/挂接、Note集合、Project/editor七读取及TimeAxis已闭环。F0前置状态2且当前manager无注册条目，真实数据阻塞。真实音高数据、声库inventory及其它域仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：模型七标量读取、混音五setter、Track/Group名称及共享组证据已核复用；Note、Track创建/挂接、Project/editor及TimeAxis已闭环。F0前置状态2且当前manager无注册条目，真实数据阻塞。真实音高数据、声库inventory及其它域仍未完成。
 
-## 2026-10-19 当前接续：Note 标量与读取签核
+## 2026-10-19 当前接续：模型标量与名称签核
+
+`model-scalars-v1/current-reuse-final-20261019`复用Ref time/pitch、Mixer gain/pan、Track bounced/mute/solo七C读取的正常/GUI-worker/NULL/错类型结果与文件预期；bounced没有序列化预期，仅官方/C一致。当前读取函数、回调enum-union-struct、所用ABI和公开声明精确保持。`mixer-setters-v1/current-reuse-final-20261019`与`current-boolean-reuse-final-20261019`重算旧实际C changed/equal/拒绝/history/26FX保持及显式bool正反向；bounced不记录官方undo，以C恢复，不能套用四Mixer setter的history合同。
+
+`name-setters-v1/current-reuse-final-20261019`与`current-shared-reuse-final-20261019`重算Track/main/library/shared Group Unicode/空/NULL/equal/长文本、caller释放后C/官方读回、history及全捕获模型恢复。wrapper/读取/FLS/session/HostSetter默认值不变；新Playback/TimeAxis guard对固定Track/Group/Mixer输入不可达，Mixer另排除Group span，剩余owner token精确相同。旧固定arity1与当前inclusive1/1等价，目录表和slot2保持。共享String/self机制沿用Note当前签核，不声称旧invoker typedef完全相同，也不重复宿主业务。
+
+验证器复用`verify_model_scalars.py`的bounded consumer/owner比较，name/mixer输出记录其工具hash；model旧原始C结果与构建源码hash保持。新增负向测试证明可达修改/receiver条件变化会使门禁拒绝，只有无关guard内部修改能忽略。工具/public-core/总表检查通过；仅诊断/旁注/文档，产品行为/DLL未改。IDA对应完整字节及注释保存读回见`model-scalars-v1/current-ida-notes-20261019.json`和`current-ida-checkpoint-20261019.json`。未新增pending/stale/直接core/atomic/observer painting或音频保证。
+
+ownership/reference不变：TimeAxis部署PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0，reference仍`note-collection-setters-v1/scalar-live-v2-20261019/report.json`。本批没有宿主写入；`model-scalars-v1/current-host-20261019.json`确认inactive/commits37、无probe、源及副本hash保持和同进程10s存活。继续live前重核。下一步Ref偏移写入/Playback等未签核域，真实F0和installed/activated inventory阻塞仍开放，完整goal active。
+
+## 2026-10-19 上一批：Note 标量与读取签核
 
 `note-collection-setters-v1/scalar-live-v2-20261019`实际导出C裸小数pitch及组内Unicode lyrics、官方/C读回、隐式finish/显式保持、undo/redo/undo和非法pitch拒绝通过；内部重开未改字节副本后完整捕获模型及history0/0 clean。`scalar-replay-v2-20261019`独立重算原请求/输出/RPC/文件，18个完整native范围原始/loaded字节保持。源/副本原hash，所有remote已终态且probe卸载。
 

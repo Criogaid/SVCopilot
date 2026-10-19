@@ -7,6 +7,8 @@ import re
 import shutil
 import revalidate_sample_reads as reads
 from revalidate_live_readonly import snapshot
+from audit_c_abi_ida import without_comments
+from verify_track_removal_native import function_tokens
 
 ROOT,sha=reads.ROOT,reads.sha
 BATCH=ROOT/'captures/revalidation-20261018/model-scalars-v1'
@@ -15,23 +17,121 @@ BATCH=ROOT/'captures/revalidation-20261018/model-scalars-v1'
 def load(path):return json.loads(path.read_bytes().rstrip(b'\0'))
 
 
+def compare_scalar_consumers(frozen, selected, check):
+    """Compare the actual scalar consumers, their ABI and public declarations."""
+    used=set()
+    for relative,names in selected.items():
+        for name in names:
+            previous=function_tokens(frozen/relative,name)
+            current=function_tokens(ROOT/relative,name)
+            check('unchanged scalar consumer '+name,current,previous)
+            used.update(previous)
+            if relative in ('sdk/backend/live/sv_access.c','sdk/backend/live/sv_live.c') and name.startswith('sv_'):
+                def declaration(path):
+                    code=without_comments(path.read_text(encoding='utf-8-sig'))
+                    return re.search(r'^[^\r\n;{}]*\b'+name+r'\s*\([^;{}]*\)',code,re.M).group().split()
+                check('public scalar declaration '+name,declaration(ROOT/'sdk/include/sv_sdk.h'),declaration(frozen/'sdk/include/sv_sdk.h'))
+    compare_scalar_abi(frozen,used,check)
+
+
+def compare_scalar_abi(frozen,used,check):
+    def macros(path):return dict(re.findall(r'^#define[ \t]+(SV_\w+)[ \t]+([^\r\n]+)',without_comments(path.read_text(encoding='utf-8-sig')),re.M))
+    layout='sdk/backend/live/sv_layout.h';old,new=macros(frozen/layout),macros(ROOT/layout)
+    for name in sorted(used & old.keys()):check('used scalar ABI '+name,new.get(name,'').split(),old[name].split())
+    for name in sorted(t for t in used if t.startswith('SvHost') and t.endswith('Fn')):
+        def declaration(path):
+            return re.search(r'typedef[^;]*\(\*'+name+r'\)[^;]*;',without_comments(path.read_text(encoding='utf-8-sig'))).group().split()
+        check('used scalar signature '+name,declaration(ROOT/layout),declaration(frozen/layout))
+
+
+def model_setter_owner_tokens(path, mixer=False):
+    """Reachable common callback for Track/Group names or Track/Mixer scalars.
+
+    Only Playback and TimeAxis guards are discarded for these fixed receivers.
+    Mixer callers may also discard the Group-only span guard. Their wrappers
+    and HostSetter defaults must be checked separately before using this.
+    """
+    tokens=function_tokens(path,'set_main')
+    def drop_guard(prefix):
+        needle=re.findall(r'"(?:\\.|[^"\\])*"|\w+|[^\w\s]',prefix)
+        starts=[i for i in range(len(tokens)) if tokens[i:i+len(needle)]==needle]
+        if not starts:return
+        if len(starts)!=1:raise ValueError('Ambiguous model guard '+prefix)
+        start=starts[0];body=tokens.index('{',start);depth=1;end=body+1
+        while depth:
+            if tokens[end]=='{':depth+=1
+            elif tokens[end]=='}':depth-=1
+            end+=1
+        del tokens[start:end]
+    # Remove only this known pure declaration. An intervening reachable
+    # statement must survive comparison, even if a future edit adds one.
+    declaration='const bool playback_seek = type = = SV_TD_PLAYBACK & & call . method & & ! std : : strcmp ( call . method , "PlaybackControl.seek" ) ;'.split()
+    if 'playback_seek' in tokens:
+        start=tokens.index('playback_seek')-2
+        if tokens[start:start+len(declaration)]!=declaration:raise ValueError('Changed playback discriminator')
+        del tokens[start:start+len(declaration)]
+    drop_guard('if (playback_seek)')
+    drop_guard('if (type == SV_TD_TIMEAXIS && call.method &&')
+    if mixer:drop_guard('if (type == SV_TD_NOTE_GROUP && !sv_memory_readable(object, SV_GROUP_ACCESS_BYTES))')
+    body=' '.join(tokens)
+    body=body.replace('bounced | | playback_seek ?','bounced ?')
+    return body.replace('! sv_thunk_arity_known_accepts ( entry , call . count )','entry - > arity ! = call . count')
+
+
+def compare_model_setter_owner(frozen,methods,check,mixer=False):
+    """The fixed Track/Group/Mixer callers share this unchanged reachable path."""
+    relative='sdk/backend/live/sv_scalar_setters.cpp'
+    old,current=frozen/relative,ROOT/relative
+    check('reachable scalar owner',model_setter_owner_tokens(current,mixer),model_setter_owner_tokens(old,mixer))
+    for kind,name in (('class','SessionFinish'),('struct','HostSetter')):
+        def aggregate(path):
+            return re.search(kind+r' '+name+r'\s*\{.*?\n\};',without_comments(path.read_text(encoding='utf-8-sig')),re.S).group().split()
+        check('scalar ownership defaults '+name,aggregate(current),aggregate(old))
+    compare_scalar_abi(frozen,set(function_tokens(old,'set_main')),check)
+    raw=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+    catalogue=load(ROOT/'captures/thunk-tables.json');arities=load(ROOT/'captures/thunk-arities.json')
+    generated=(ROOT/'sdk/backend/live/sv_thunk_tables.c').read_text()
+    for name,method in methods.items():
+        table=int(method['table'],16);offset=table-0x140000000
+        check('same scalar catalogue '+name,catalogue[name],method['table'])
+        check('fixed scalar arity '+name,arities[name],1)
+        check('verified scalar slot2 '+name,int.from_bytes(raw[offset+16:offset+24],'little'),int(method['closure'],16))
+        check('compiled fixed scalar catalogue '+name,re.search(r'\{ "'+name+r'", '+re.escape(method['table'])+r'ULL, 1, 1, NULL \}',generated) is not None,True)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',required=True,type=Path);p.add_argument('--live',action='store_true')
     p.add_argument('--checkpoint',action='store_true')
+    p.add_argument('--historical',action='store_true',help='Replay old actual C reads and require current consumer applicability')
     args=p.parse_args();out=args.out.resolve()
+    if args.historical and (not args.live or args.checkpoint):p.error('--historical requires --live and excludes --checkpoint')
     if out.exists() or not out.is_relative_to(ROOT/'captures'):raise SystemExit('Use NEW output below captures')
-    out.mkdir(parents=True);checks=[];runs=[]
+    out.mkdir(parents=True);(out/'tool.py').write_bytes(Path(__file__).read_bytes());checks=[];runs=[]
     def check(label,actual,expected):checks.append(dict(path=label,actual=actual,expected=expected,passed=actual==expected))
     source=ROOT/'Synthesizer V Studio 2 Pro - Sample Project.svp';fixture=load(source)
     image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
     header=(ROOT/'sdk/backend/live/sv_layout.h').read_text(encoding='utf-8')
     def macros(s):return {m[1]:m[2].split('/*')[0].strip() for m in re.finditer(r'^#define[ \t]+(SV_\w+)[ \t]+([^\r\n]+)',s,re.M)}
-    check('layout constants unchanged',macros(header),macros((BATCH/'before-v1/sv_layout.h').read_text(encoding='utf-8')))
+    if not args.historical:check('layout constants unchanged',macros(header),macros((BATCH/'before-v1/sv_layout.h').read_text(encoding='utf-8')))
     for item in load(BATCH/'before-v1/manifest.json'):
         check('before '+item['path'],sha(BATCH/'before-v1'/item['path']),item['sha256'])
     from audit_c_abi_ida import without_comments
-    check('public header code unchanged',re.sub(r'\s+','',without_comments((ROOT/'sdk/include/sv_sdk.h').read_text(encoding='utf-8'))),
-          re.sub(r'\s+','',without_comments((BATCH/'before-v1/sv_sdk.h').read_text(encoding='utf-8'))))
+    if not args.historical:
+        check('public header code unchanged',re.sub(r'\s+','',without_comments((ROOT/'sdk/include/sv_sdk.h').read_text(encoding='utf-8'))),
+              re.sub(r'\s+','',without_comments((BATCH/'before-v1/sv_sdk.h').read_text(encoding='utf-8'))))
+    if args.historical:
+        frozen=BATCH/'verification-live-v1/sources'
+        for row in load(BATCH/'verification-live-v1/report.json')['snapshots']:
+            check('retained compiled scalar source '+row['path'],sha(frozen/row['path']),row['sha256'])
+        compare_scalar_consumers(frozen,{'sdk/backend/live/sv_access.c':[
+            'nav_typed','model_scalar_main','model_scalar_read','sv_group_ref_get_time_offset','sv_group_ref_get_pitch_offset',
+            'sv_mixer_get_gain_db','sv_mixer_get_pan','sv_track_is_bounced','sv_track_is_muted','sv_track_is_solo'],
+            'sdk/backend/live/sv_layout.h':['sv_memory_readable','sv_is_host_object']},check)
+        for name in ('ModelScalarOp','ModelScalarValue','ModelScalarRead'):
+            def aggregate(path):
+                source=without_comments(path.read_text(encoding='utf-8-sig'))
+                return re.search(r'typedef\s+(?:enum|struct|union)\s*\{[^}]*\}\s*'+name+r'\s*;',source).group().split()
+            check('scalar callback layout '+name,aggregate(ROOT/'sdk/backend/live/sv_access.c'),aggregate(frozen/'sdk/backend/live/sv_access.c'))
     td={k:hex(int(re.search(r'^#define[ \t]+SV_TD_'+v+r'[ \t]+(0x[0-9a-fA-F]+)',header,re.M)[1],16))
         for k,v in {'source':'NESTED_OBJECT','ref':'GROUP_REF','track':'TRACK','mixer':'MIXER'}.items()}
     keytype={'refTime':'ref','refPitch':'ref','mixerGain':'mixer','mixerPan':'mixer','mixerMute':'track','mixerSolo':'track','trackBounced':'track'}
@@ -94,8 +194,10 @@ def main():
     failure=load(BATCH/'baseline-v1/report.json')
     check('preserve tool failure',failure['status'],'failed');check('failure scope',[c['path'] for c in failure['checks'] if not c['passed']],['tracks[0].mute.GUI.targets'])
     if args.live:
-        deploy=load(BATCH/'deployment-v1/report.json');check('current identity',snapshot(),deploy['after'])
-        check('current DLLs',[sha(ROOT/'adapter/dwmapi.dll'),sha(Path(deploy['after']['path']).with_name('dwmapi.dll'))],[deploy['installed_after_sha256']]*2)
+        deploy=load(BATCH/'deployment-v1/report.json')
+        if not args.historical:
+            check('current identity',snapshot(),deploy['after'])
+            check('current DLLs',[sha(ROOT/'adapter/dwmapi.dll'),sha(Path(deploy['after']['path']).with_name('dwmapi.dll'))],[deploy['installed_after_sha256']]*2)
         for file,marker in [('sdk-build-v1.log','SDK Build SUCCESS:'),('adapter-build-v1.log','Build SUCCESS:')]:check(file,marker in (BATCH/file).read_text(encoding='utf-8',errors='replace'),True)
         check('production scalar boundaries','Model scalar boundaries: 0 failures' in (BATCH/'sdk-build-v1.log').read_text(encoding='utf-8',errors='replace'),True)
     if args.checkpoint:
@@ -124,9 +226,11 @@ def main():
         finally:reads.FIXTURE,reads.snapshot=original_fixture,original_snapshot
     files=['sdk/backend/live/sv_access.c','sdk/backend/live/sv_live.c','sdk/backend/live/sv_layout.h','sdk/include/sv_sdk.h','sdk/tests/test_layout_semantics.c','tools/probe_model_scalars.py','tools/extract_model_scalars_ida.py','tools/verify_model_scalars.py','docs/C_ABI_REVALIDATION.md','docs/REVALIDATION.md','docs/SESSION_STATE.md']
     snapshots=[]
-    for name in files:
+    for name in ([] if args.historical else files):
         dest=out/'sources'/name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,dest);snapshots.append({'path':name,'sha256':sha(dest)})
     result={'status':'passed' if all(c['passed'] for c in checks) else 'failed','checks':checks,'runs':runs,'snapshots':snapshots,'tool_sha256':sha(Path(__file__))}
+    if args.historical:result['limits']=['Retained actual C normal/NULL/wrong-type + GUI/worker evidence reused after unchanged callback/ABI checks; current process identity is observed separately.',
+        'Bounced is not serialized in the fixture: official/C agreement only; no invented file value, deletion/concurrent mutation/transient-edit/audio or new setter proof.']
     (out/'report.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({'status':result['status'],'checks':len(checks),'failures':[c for c in checks if not c['passed']]}))
     return 0 if result['status']=='passed' else 1

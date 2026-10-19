@@ -202,6 +202,39 @@ def render():
                     gap = '七个读取正常/拒绝、文件时长及Unicode保留已核；cold wiring采用后续编译源码与GUI环境重建；不含宿主启动/多窗口/删除后生命周期或setter'
                     done = '当前相关函数/回调布局/签名/常量/FLS及七条目录接线相符；旧C和文件证据重放，不重复实机同机制'
                 if name in {
+                    'sv_group_ref_get_time_offset','sv_group_ref_get_pitch_offset','sv_mixer_get_gain_db','sv_mixer_get_pan',
+                    'sv_track_is_bounced','sv_track_is_muted','sv_track_is_solo',
+                    'NoteGroupReference.getTimeOffset','NoteGroupReference.getPitchOffset','TrackMixer.getGainDecibel',
+                    'TrackMixer.getPan','TrackMixer.isMuted','TrackMixer.isSolo','Track.isBounced',
+                    'SV_VA_MIXER_GET_GAIN_DB','SV_VA_MIXER_GET_PAN','SV_VA_TRACK_IS_BOUNCED',
+                    'SV_REF_FIELD_TIME_OFFSET','SV_REF_FIELD_PITCH_OFFSET','SV_TRACK_FIELD_BOUNCED',
+                    'SV_MIXER_FIELD_GAIN','SV_MIXER_FIELD_PAN','SV_MIXER_FIELD_MUTED','SV_MIXER_FIELD_SOLO',
+                }:
+                    status = '限定通过；模型标量读取证据复用'
+                    source += '；captures/revalidation-20261018/model-scalars-v1/current-reuse-final-20261019/report.json'
+                    gap = '七个C getter正常/NULL/错类型、GUI/worker及文件预期重算；bounced未序列化，仅官方/C一致，不伪造文件值'
+                    done = '当前读取函数/回调enum-union-struct/所用常量及声明一致；不含并发删除、任意编辑临时态或音频DSP'
+                if name in {
+                    'sv_mixer_set_gain_db','sv_mixer_set_pan','sv_track_set_muted','sv_track_set_solo','sv_track_set_bounced',
+                    'TrackMixer.setGainDecibel','TrackMixer.setPan','TrackMixer.setMuted','TrackMixer.setSolo','Track.setBounced',
+                    'SV_VA_MIXER_SET_GAIN_DB','SV_VA_MIXER_SET_PAN','SV_VA_TRACK_SET_BOUNCED','SV_MIXER_FIELD_UNDO_STATE',
+                }:
+                    status = '限定通过；混音标量写入证据复用'
+                    source += '；captures/revalidation-20261018/mixer-setters-v1/current-reuse-final-20261019/report.json；captures/revalidation-20261018/mixer-setters-v1/current-boolean-reuse-final-20261019/report.json'
+                    gap = 'gain/pan/mute/solo的C changed/equal/history/拒绝和26FX保持已核；bounced官方非undo，验证history保持及C恢复，不制造undo'
+                    done = 'wrapper/session/默认值和可达owner相同，固定1参表/slot2相同；新增Playback/TimeAxis/Group分支不可达；不重复实机或扩称pending/atomic/音频'
+                if name in {
+                    'sv_track_set_name','sv_note_group_set_name','sv_track_get_name','sv_note_group_get_name','sv_note_group_get_uuid',
+                    'Track.setName','NoteGroup.setName','Track.getName','NoteGroup.getName','NoteGroup.getUUID',
+                    'SV_VA_TRACK_SET_NAME','SV_VA_GROUP_SET_NAME','SV_VA_TRACK_GET_NAME','SV_VA_GROUP_GET_NAME',
+                    'SV_TRACK_FIELD_NAME','SV_GROUP_FIELD_NAME','SV_GROUP_FIELD_UUID',
+                    'SV_VA_TRACK_SET_NAME_CORE','SV_VA_NG_SET_NAME_CORE',
+                }:
+                    status = '限定通过；名称/共享组证据复用'
+                    source += '；captures/revalidation-20261018/name-setters-v1/current-reuse-final-20261019/report.json；captures/revalidation-20261018/name-setters-v1/current-shared-reuse-final-20261019/report.json'
+                    gap = 'Track/main/library/shared Group的Unicode/空/NULL/equal/长文本、caller释放/history及全捕获模型恢复已核；库UUID按文件，main UUID按加载后的官方/C状态'
+                    done = '当前wrapper/读取callback/FLS/session与可达owner相同；共享String机制复用Note签核；核心仅静态+公开C间接，不冒充直接核心/原子/任意生命周期证明'
+                if name in {
                     'sv_note_create','sv_note_group_add_note','sv_note_group_remove_note',
                     'sv_note_group_get_num_notes','sv_note_group_get_note',
                     'sv_note_group_get_num_notes_direct','sv_note_group_get_note_direct',

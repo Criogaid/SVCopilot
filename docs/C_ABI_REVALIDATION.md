@@ -1,5 +1,13 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：模型标量与名称
+
+`model-scalars-v1/current-reuse-final-20261019`复用七个C标量读取的文件/官方/GUI-worker/NULL-错类型原始结果；当前函数、回调enum-union-struct、所用字段/跨度/RTTI签名和公开声明保持。bounced未序列化，仅官方/C一致。`mixer-setters-v1/current-{boolean-}reuse-final-20261019`复用五个setter：gain/pan/mute/solo的changed/equal、history、拒绝及26FX保持，bounced按官方非undo证明history不变并C恢复。
+
+`name-setters-v1/current-{shared-}reuse-final-20261019`复用Track/main/library/shared Group名称、Unicode/空/NULL/equal/长文本、caller释放后读取、history及全部捕获内容恢复；库UUID有文件预期，main UUID按加载后的官方/C状态。当前wrapper/读取/FLS/session/defaults保持，common owner只删除对固定receiver不可达的Playback/TimeAxis分支及Mixer的Group跨度分支后完全一致；旧exact arity与当前fixed1 inclusive准入等价，表/slot2不变。新增负向控制保证临近无关分支的可达修改不会被归一丢弃，receiver条件改变会拒绝。
+
+共享String/self机制复用当前Note签核，无新模型写入/新hooks/新产品构建；本批不宣称直接core/原子/任意pending-stale/音频。原始完整函数字节与对应IDA字节再次核对，保存读回见`model-scalars-v1/current-ida-{notes,checkpoint}-20261019.json`。下一步Ref偏移写入/Playback等域；F0真实样本与真实installed/activated inventory仍开放。
+
 ## 当前关闭：Note 标量与读取
 
 实际当前C裸小数pitch和组内Unicode lyrics、官方/C读回、session、undo/redo/undo、非法pitch及全部捕获模型/history0/0恢复通过，见`note-collection-setters-v1/scalar-live-v2-20261019`与`scalar-replay-v2-20261019`。七字段读取按完整样例文件核对；旧effective pitch/time快照、worker/类型拒绝及文本读取分别由`note-read-boundary-v1/current-replay-20261019`、`note-time-v1/current-replay-v2-20261019`、`note-text-v1/current-replay-20261019`重算。
