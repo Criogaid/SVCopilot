@@ -295,12 +295,19 @@ static void invoke_chain_main_cb(void* param) {
             snprintf(ic->err, sizeof(ic->err), "bad step \"%.60s\"", cursor);
             return;
         }
-        /* arity mismatch walks the thunk's error branch, which needs a live
+        /* RV factory-arity-v1: inclusive catalogue bounds, live0/3 refusal;
+         * successful legacy1/2 admission is offline only. Omit name quotes
+         * in this error because its legacy JSON wrapper interpolates text.
+         * arity mismatch walks the thunk's error branch, which needs a live
          * lua_State and kills the host on a self-made env (ledger 18.7) */
-        if (entry->arity >= 0 && argc != entry->arity) {
+        if (!sv_thunk_arity_accepts(entry, argc)) {
             ic->ok = false;
-            snprintf(ic->err, sizeof(ic->err),
-                     "step \"%.60s\" wants %d args, got %d", cursor, entry->arity, argc);
+            if (entry->arity_min == entry->arity_max)
+                snprintf(ic->err, sizeof(ic->err),
+                         "step %.60s wants %d args, got %d", cursor, entry->arity_min, argc);
+            else
+                snprintf(ic->err, sizeof(ic->err),
+                         "step %.60s wants %d..%d args, got %d", cursor, entry->arity_min, entry->arity_max, argc);
             return;
         }
         SvThunkVar selfVar;

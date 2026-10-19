@@ -10,14 +10,26 @@ from pathlib import Path
 from revalidate_sample_reads import ROOT, sha
 
 
+def arity_bounds(value):
+    """Integer inputs are exact; -1 is inherited unknown; ranges are inclusive."""
+    if type(value) is int and value >= -1:
+        return value, value
+    if isinstance(value, dict) and set(value) == {'min', 'max'}:
+        lo, hi = value['min'], value['max']
+        if type(lo) is int and type(hi) is int and 0 <= lo <= hi:
+            return lo, hi
+    raise ValueError('Invalid catalogue arity: ' + repr(value))
+
+
 def render(tables, arities, returns):
     lines = [f"/* Auto-generated from thunk-tables/arities/returns ({len(tables)} tables).",
-             " * table = method-closure vtable; arity = -1 unknown; ret = returned",
+             " * table = method-closure vtable; arity_min/max = -1 unknown; ret = returned",
              " * object class for handle-typed results (null string when scalar). */",
              '#include "sv_thunk_tables.h"', "", "const SvThunkTableEntry sv_thunk_tables[] = {"]
     for name, table in sorted(tables.items()):
         ret = json.dumps(returns[name]) if name in returns else "NULL"
-        lines.append(f'    {{ {json.dumps(name)}, {table.lower()}ULL, {arities.get(name, -1)}, {ret} }},')
+        lo, hi = arity_bounds(arities.get(name, -1))
+        lines.append(f'    {{ {json.dumps(name)}, {table.lower()}ULL, {lo}, {hi}, {ret} }},')
     lines += ["};", f"const int sv_thunk_table_count = {len(tables)};"]
     return "\n".join(lines) + "\n"
 
@@ -47,7 +59,8 @@ def main():
         if not entry["bytes_equal_flat_rva"] or entry["arity"] is None:
             raise RuntimeError("Unverified table/arity for " + name)
         if name in maps["tables"]:
-            if int(maps["tables"][name], 16) != int(entry["table"], 16) or maps["arities"][name] != entry["arity"]:
+            if (int(maps["tables"][name], 16) != int(entry["table"], 16) or
+                    arity_bounds(maps["arities"][name]) != arity_bounds(entry["arity"])):
                 raise RuntimeError("Conflicting existing method " + name)
         else:
             maps["tables"][name], maps["arities"][name] = entry["table"], entry["arity"]

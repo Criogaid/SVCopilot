@@ -63,7 +63,7 @@ sv_error_t host_automation_validate_value(sv_automation_t* curve, double value) 
     const SvThunkTableEntry* entry = NULL;
     for (int i = 0; i < sv_thunk_table_count; i++)
         if (!strcmp(sv_thunk_tables[i].name, "Automation.getDefinition")) { entry = &sv_thunk_tables[i]; break; }
-    if (!entry || entry->arity) return SV_ERR_UNSUPPORTED;
+    if (!sv_thunk_arity_is_exact(entry, 0)) return SV_ERR_UNSUPPORTED;
     SvThunkVar self = {0}, result = {0};
     sv_error_t status = sv_thunk_wrap_object(&self, curve);
     if (status != SV_OK) return status;
@@ -111,7 +111,7 @@ static void automation_read_main(void* parameter) {
     const SvThunkTableEntry* entry = NULL;
     for (int i = 0; i < sv_thunk_table_count; i++)
         if (!strcmp(sv_thunk_tables[i].name, method)) { entry = &sv_thunk_tables[i]; break; }
-    if (!entry || entry->arity != 0) { call->status = SV_ERR_UNSUPPORTED; return; }
+    if (!sv_thunk_arity_is_exact(entry, 0)) { call->status = SV_ERR_UNSUPPORTED; return; }
     if (!sv_session_env()) {
         call->status = sv_session_begin();
         if (call->status != SV_OK) return;

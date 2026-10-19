@@ -60,3 +60,19 @@ python -X utf8 tools/verify_pitch_control_mutations_static.py --out captures/rev
 python -X utf8 tools/verify_pitch_control_collections.py --live captures/revalidation-20261018/pitch-control-mutations-v1/reads-live-v2/report.json --out captures/revalidation-20261018/pitch-control-mutations-v1/reads-replay-new
 python -X utf8 tools/verify_pitch_control_collections.py --live captures/revalidation-20261018/pitch-control-mutations-v1/live-v1/report.json --out captures/revalidation-20261018/pitch-control-mutations-v1/replay-new
 ```
+
+## SV.create 可选参数合同修正
+
+证据根目录 `captures/revalidation-20261018/factory-arity-v1/`。承接 `011a372`，修正上一节已复现的“原生接受1参数、bridge只接受2参数”缺陷；没有重复调用此前的add/remove/history。`baseline-v1`冻结旧generator、三JSON和C目录，确认精确再生；`generated-v1`380检查生成私有inclusive min/max字段，只有SV.create由2改为1..2，其余366条已记录数量及5条unknown保留。运行时372行全部由generator生成，没有手改C目录或增加平行method map。所有C/C++实际消费者更新；固定getter/setter要求exact，C factory要求known range，通用bridge/legacy保留原有unknown政策。公共C头、core、mock合同及导出定义不变。
+
+`boundaries-v2`对实际bridge.c及提取的实际legacy callback使用stub native边界，覆盖bridge argc0..8、legacy0..4，只有1/2可进入factory invocation；其它固定数量及unknown处理也有检查。修复legacy arity错误文本内未转义的method引号，使现有JSON封装返回合法范围错误。首轮`build-v1`因旧callback两处unused局部变量触发严格测试编译失败，测试包含处仅屏蔽该既有警告；`boundaries-v1`错误使用wire不支持的null，改为合法false后通过。失败原件保留，未修改wire支持范围。`build-v2`冻结463份源码，完整SDK/native/mock/RE-free/adapter构建终态0；已有mock unused和legacy snprintf警告保留。`surface-v1`129公共声明在DEF/PE/archive无缺失，既有DEF重复项仍记录，不作本批修复。
+
+按精确部署所有权替换原专用PID64904，新建detached PID64984/FILETIME134368819959163195，通过native GUI open加载新的字节一致sample副本。`live-v2`54条RPC、3个native load/run/unload终态、742控制器检查；`replay-v1`161独立raw检查确认4个全局SV.create调用：Point/Curve分别argc1及argc2(false optional)，明确限定可选值场景。返回handle为通用Unknown，通过具名typed official getter核验position/pitch0及空Curve getPoints，随后bridge.free。bridge argc0/3在session/native入口前返回-32002且session完全不变；legacy argc0/3返回合法JSON -32001且session不变，legacy合法argc1/2仅有offline admission证据，不宣称其实机成功或拥有完整legacy ownership语义。
+
+另通过实际导出C sv_note_create（内部仍argc2）创建并检查默认pitch60/onset0/duration0/空文本/未附着，session_end释放owner。`live-v1`在此后的完整快照比较停止：唯一差异为sessionActive false→true；factory返回时inactive且cleanup0，后续SDK root getter快照重新建立session。失败报告和raw结果保留。`live-v2 --resume-report`先验证精确PID/FILETIME、原始请求/结果哈希、驱动终态及差异只在session字段，再显式finish并接续剩余legacy拒绝和final快照；没有重新执行4个factory或C Note创建，也没有把旧失败状态改成通过。模型、完整捕获history、voices/FX和原208点曲线保持，独立工程文件投影通过。最终inactive/commits3、source/copy SHA仍577adfb2…，无probe加载，额外10秒存活；adapter SHA9f0448ed…，具体产物和请求哈希见报告。
+
+factory BODY字节经IDA再次对原image核对，追加1条有范围的修正结论，MCP保存并读回；IDB SHA `55ec3721762f5404254ba301184bdd75a48066a1f9d50e19217ff0175be6656b`。ABI定义及实际入口旁已标明状态、范围和证据；build后仅注释变化通过code-token比较。未覆盖任意factory/optional转换、逐free、真实pending、observer/audio或五个Point/Curve setter。下一项验证这些setter、非空点集、排序和官方history；完整goal仍active。
+
+```powershell
+python -X utf8 tools/verify_factory_arities.py --live captures/revalidation-20261018/factory-arity-v1/live-v2/report.json --out captures/revalidation-20261018/factory-arity-v1/replay-new
+```

@@ -121,6 +121,48 @@ static void reject(const char* params) {
     yyjson_doc_free(doc);
 }
 
+static void test_catalogue_arities(void) {
+    /* Exercise the actual bridge gate with a stub native boundary. Qualified
+     * factory + existing receiver avoids needing a real root environment here;
+     * live global SV receiver and ownership are checked separately. */
+    const SvThunkTableEntry* factory = NULL;
+    int unknown = 0;
+    for (int i = 0; i < sv_thunk_table_count; i++) {
+        const SvThunkTableEntry* e = &sv_thunk_tables[i];
+        if (!strcmp(e->name, "SV.create")) factory = e;
+        if (e->arity_min == -1) {
+            unknown++;
+            CHECK(e->arity_max == -1 && sv_thunk_arity_accepts(e, 0));
+            CHECK(!sv_thunk_arity_known_accepts(e, 0) && !sv_thunk_arity_is_exact(e, 0));
+        } else if (strcmp(e->name, "SV.create")) {
+            CHECK(e->arity_min == e->arity_max);
+            CHECK(sv_thunk_arity_is_exact(e, e->arity_min));
+            CHECK(!sv_thunk_arity_accepts(e, e->arity_min + 1));
+        }
+        CHECK(!sv_thunk_arity_accepts(e, -1));
+    }
+    CHECK(factory && factory->arity_min == 1 && factory->arity_max == 2 && unknown == 5);
+    CHECK(!sv_thunk_arity_is_exact(factory, 2) && sv_thunk_arity_known_accepts(factory, 2));
+    returned = (SvThunkVar){SV_THUNK_TAG_VOID, 0};
+    for (int count = 0; count <= 8; count++) {
+        char params[512];
+        size_t n = (size_t)snprintf(params, sizeof(params), "{\"handle\":1,\"method\":\"SV.create\",\"args\":[");
+        for (int i = 0; i < count; i++)
+            n += (size_t)snprintf(params + n, sizeof(params) - n, "%s%s", i ? "," : "", i ? "false" : "\"PitchControlPoint\"");
+        snprintf(params + n, sizeof(params) - n, "]}");
+        yyjson_doc* doc = call(params);
+        yyjson_val* error = yyjson_obj_get(yyjson_doc_get_root(doc), "error");
+        if (count == 1 || count == 2) CHECK(invoked == 1 && !error);
+        else {
+            CHECK(!invoked && yyjson_get_int(yyjson_obj_get(error, "code")) == -32002);
+            CHECK(strstr(yyjson_get_str(yyjson_obj_get(error, "message")), "wants 1..2 args") != NULL);
+        }
+        yyjson_doc_free(doc);
+    }
+    reject("{\"handle\":1,\"method\":\"getPitch\",\"args\":[0]}");
+    reject("{\"handle\":1,\"method\":\"setPitch\",\"args\":[]}");
+}
+
 static void roundtrip(const char* json_string, const char* expected) {
     char params[4096];
     snprintf(params, sizeof(params),
@@ -613,6 +655,7 @@ int main(void) {
     CHECK(bridge_handle_new(0x234560, "NoteGroupReference") == 2);
     gui_depth--;
     returned = (SvThunkVar){SV_THUNK_TAG_VOID, 0};
+    test_catalogue_arities();
     test_strings();
     test_argument_scope();
     test_invalid_json();

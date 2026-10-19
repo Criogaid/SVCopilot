@@ -123,7 +123,7 @@ static void fx_read_main(void* parameter) {
     const SvThunkTableEntry* entry = NULL;
     for (int i = 0; i < sv_thunk_table_count; i++)
         if (!strcmp(sv_thunk_tables[i].name, "TrackMixer.getFxParams")) { entry = &sv_thunk_tables[i]; break; }
-    if (!entry || entry->arity != 0) { call->status = SV_ERR_UNSUPPORTED; return; }
+    if (!sv_thunk_arity_is_exact(entry, 0)) { call->status = SV_ERR_UNSUPPORTED; return; }
     if (!sv_session_env()) {
         call->status = sv_session_begin();
         if (call->status != SV_OK) return;

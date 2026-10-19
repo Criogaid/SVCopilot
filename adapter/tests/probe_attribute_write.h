@@ -15,7 +15,7 @@ static void attr_write_main(void* parameter) {
     if(!t.attached)return;
     const SvThunkTableEntry* entry=NULL;
     for(int i=0;i<sv_thunk_table_count;i++)if(!strcmp(sv_thunk_tables[i].name,"Note.setAttributes")){entry=&sv_thunk_tables[i];break;}
-    if(!entry||entry->arity!=1){c->status=SV_ERR_UNSUPPORTED;return;}
+    if(!sv_thunk_arity_is_exact(entry,1)){c->status=SV_ERR_UNSUPPORTED;return;}
     AttributeInput input;bool built=attr_input_build(&input,mode);c->status=built?SV_OK:SV_ERR_NOT_READY;
     bool owned=false;
     if(built) {

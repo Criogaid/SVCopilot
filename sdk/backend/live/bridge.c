@@ -326,15 +326,19 @@ static void bridge_call_main_cb(void* param) {
         snprintf(bc->rc_msg, sizeof(bc->rc_msg), "unknown method %.120s", full);
         return;
     }
-    /* RV pitch-control-mutations-v1/static-v1 + arity-gap-v1, build131585:
-     * SV.create BODY accepts1..2, but its inherited catalogue arity2 reaches
-     * this exact-only gate and wrongly refuses a valid one-argument factory.
-     * This is a bridge contract defect, not a native argument rejection;
-     * variable-arity encoding/dispatch repair remains outstanding. */
-    if (entry->arity >= 0 && bc->argc != entry->arity) {
+    /* RV build131585: SV.create BODY accepts1..2 (static-replay-v2 in
+     * pitch-control-mutations-v1). Check inclusive bounds before session/native
+     * entry; factory-arity-v1/live-v2/replay-v1 verifies4 global factories and
+     *2 safe argc0/3 refusals, typed defaults/getters and owned handle release.
+     * Other catalogue facts preserved; no universal factory coercion proof. */
+    if (!sv_thunk_arity_accepts(entry, bc->argc)) {
         bc->rc_code = -32002;
-        snprintf(bc->rc_msg, sizeof(bc->rc_msg), "%s wants %d args, got %d",
-                 bc->method, entry->arity, bc->argc);
+        if (entry->arity_min == entry->arity_max)
+            snprintf(bc->rc_msg, sizeof(bc->rc_msg), "%s wants %d args, got %d",
+                     bc->method, entry->arity_min, bc->argc);
+        else
+            snprintf(bc->rc_msg, sizeof(bc->rc_msg), "%s wants %d..%d args, got %d",
+                     bc->method, entry->arity_min, entry->arity_max, bc->argc);
         return;
     }
     SvThunkVar selfVar;

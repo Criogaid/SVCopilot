@@ -233,7 +233,10 @@
  "SV.blick2Seconds": 2,
  "SV.blickRoundDiv": 2,
  "SV.blickRoundTo": 2,
- "SV.create": 2,
+ "SV.create": {
+  "max": 2,
+  "min": 1
+ },
  "SV.finish": 0,
  "SV.freq2Pitch": 1,
  "SV.getArrangement": 0,

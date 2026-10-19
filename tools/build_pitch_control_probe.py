@@ -10,9 +10,10 @@ ROOT=Path(__file__).resolve().parents[1]
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
     p.add_argument('--write',action='store_true',help='Include native factory and official add/remove diagnostics')
+    p.add_argument('--notes',action='store_true',help='Include existing exported C Note factory/discard diagnostic')
     a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(ROOT/'captures') and not out.exists()
     out.mkdir(parents=True);src=out/'src';shutil.copyfile(__file__,out/'tool.py')
-    r={'status':'incomplete','features':['pitch-controls-read']+(['pitch-controls-write'] if a.write else []),'sources':[],'commands':[]}
+    r={'status':'incomplete','features':['pitch-controls-read']+(['pitch-controls-write'] if a.write else [])+(['notes'] if a.notes else []),'sources':[],'commands':[]}
     try:
         for relative in ('adapter/tests/probe_track_removal_native.c','adapter/tests/probe_pitch_control_reads.h',
                          'sdk/include/sv_sdk.h','sdk/backend/live/sv_layout.h','sdk/backend/live/sv_internal.h',
@@ -24,7 +25,7 @@ def main():
         common=['gcc','-std=c11','-O2','-Wall','-Wextra','-Werror','-static-libgcc']
         inc=['-I',str(src/'sdk/include'),'-I',str(src/'sdk/backend/live'),'-I',str(src/'sdk/third_party/yyjson')]
         source=src/'adapter/tests/probe_track_removal_native.c'
-        for command in (common+inc+['-shared','-DSV_PROBE_DLL','-DSV_PROBE_PITCH_READS']+(['-DSV_PROBE_PITCH_WRITES'] if a.write else [])+[str(source),str(src/'sdk/third_party/yyjson/yyjson.c'),'-o',str(out/'probe_track_removal_native.dll')],
+        for command in (common+inc+['-shared','-DSV_PROBE_DLL','-DSV_PROBE_PITCH_READS']+(['-DSV_PROBE_PITCH_WRITES'] if a.write else [])+(['-DSV_PROBE_NOTES'] if a.notes else [])+[str(source),str(src/'sdk/third_party/yyjson/yyjson.c'),'-o',str(out/'probe_track_removal_native.dll')],
                         common+['-municode',str(source),'-o',str(out/'probe_track_removal_native.exe')]):
             v=subprocess.run(command,capture_output=True,text=True,timeout=60);r['commands'].append({'argv':command,'exit':v.returncode,'stdout':v.stdout,'stderr':v.stderr});v.check_returncode()
         r['outputs']=[{'path':str(p),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in (out/'probe_track_removal_native.dll',out/'probe_track_removal_native.exe')]

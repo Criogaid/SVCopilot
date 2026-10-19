@@ -13,7 +13,7 @@ static int attr_detached_record(AttrDetached* c,sv_note_t* note,const char* key)
 static int attr_detached_set(AttrDetached* c,sv_note_t* note) {
     const SvThunkTableEntry* entry=NULL;
     for(int i=0;i<sv_thunk_table_count;i++)if(!strcmp(sv_thunk_tables[i].name,"Note.setAttributes")){entry=&sv_thunk_tables[i];break;}
-    if(!entry||entry->arity!=1)return SV_ERR_UNSUPPORTED;
+    if(!sv_thunk_arity_is_exact(entry,1))return SV_ERR_UNSUPPORTED;
     AttributeInput input;bool built=attr_input_build(&input,"full");int status=built?SV_OK:SV_ERR_NOT_READY;
     yyjson_mut_doc* d=c->capture->doc;yyjson_mut_val* info=yyjson_mut_obj(d);yyjson_mut_obj_add_val(d,c->out,"setter",info);
     if(built) {

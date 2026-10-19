@@ -89,6 +89,15 @@ def main():
 
         # Compile the actual JSON boundary separately from unrelated legacy RPCs.
         project_source = (ROOT / "sdk/backend/live/sv_rpc_legacy.c").read_text(encoding="utf-8")
+        chain_start = project_source.index("typedef struct {\n    char steps[1024];")
+        chain_end = project_source.index("typedef struct {\n    const char* source;", chain_start)
+        (Path(directory) / "invoke_chain_under_test.c").write_text(project_source[chain_start:chain_end], encoding="utf-8")
+        chain = Path(directory) / "test_invoke_chain_arity.exe"
+        subprocess.run(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                        "-I", directory, "-I", "sdk/include", "-I", "sdk/backend/live",
+                        "sdk/tests/test_invoke_chain_arity.c", "sdk/backend/live/sv_thunk_tables.c",
+                        "sdk/third_party/yyjson/yyjson.c", "-o", str(chain)], cwd=ROOT, check=True)
+        subprocess.run([str(chain)], cwd=directory, check=True, timeout=30)
         project_start = project_source.index("static void project_open_rpc(")
         project_end = project_source.index("/* Track-add JSON boundary:", project_start)
         (Path(directory) / "project_open_under_test.c").write_text(

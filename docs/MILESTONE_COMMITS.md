@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## SV.create 可选参数合同与消费者
+
+011a372之后，factory-arity-v1从精确旧目录基线生成inclusive min/max，只改变SV.create为1..2，更新实际C/C++消费者及固定参数检查。实际bridge/legacy offline gate、完整SDK/native/mock/guard/adapter构建部署通过；实机4个全局factory、2bridge拒绝、2legacy拒绝和1实际C Note创建/discard，经3native终态/54RPC/161独立raw检查。源副本及完整模型/history保持，PID64984 inactive/commits3无probe/10秒存活；IDA保存读回。首轮编译、null测试及session重建误判原件保留，最后一项凭精确终态/哈希接续而未重跑已完成factory。公共ABI不变、legacy成功仅offline、五个Control setter未验证，完整goal active。只暂存本批checkpoint源码、证据与三个台账新前缀。
+
 ## 音高控制工厂、附着与删除历史
 
 194e203之后，pitch-control-mutations-v1静态89检查、先读3终态/266独立检查，再写14终态/402检查。Point/Curve各factory/add/remove及4undo/4redo、provider转交和owner cleanup、四transaction、全捕获保持和native clean reopen通过；空Curve诊断与源208点均覆盖。无产品部署，source/copy/adapter/archive保持，同一PID64904 inactive/commits14无probe存活10秒。完整native regressions与guard通过，17条IDA最终保存读回；注释超长截断恢复和复算失败原件保留。已复现桥接SV.create可选参数被误拒绝，尚待修正；下一项先补该合同再做Control字段setter，未声称全CRUD。只提交checkpoint列出的源码、证据及三台账新增前缀。

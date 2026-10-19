@@ -1,5 +1,7 @@
 # 当前验证台账
 
+**2026-10-19：SV.create参数范围与入口修复。** factory-arity-v1保留旧目录精确基线并生成1..2，实际bridge/legacy/C factory消费者更新，固定数量及unknown门槛未放宽。完整构建部署后4个全局factory、4次两入口安全拒绝、1个实际C Note创建/discard经161独立检查通过；3native终态/54RPC，完整捕获模型和history及源副本保持。旧编译/测试null/session重建比较失败均保留，session-only失败按精确终态接续，不重做factory。PID64984 inactive/commits3，无probe及10秒存活；IDA保存读回，公共C合同不变。legacy成功仅offline，五个Control setter与完整ABI目标继续active。
+
 **2026-10-19：Point／Curve factory、add/remove与history。** 静态89、factory读数266和collection402独立检查通过；默认Point/Curve先读准入后执行2add/2remove/8 history步骤、provider转交、owned wrapper清理和native clean reopen。无raw模型写、源副本修改或产品部署；样例其余完整捕获字段保持。PID64904/FILETIME134368799652264756，inactive/commits14，无probe及10秒存活。17条IDA分行追加保存读回，所有静态/复算/注释工具失败保留。当前SV.create目录2与原生1..2的桥接合同缺陷已用安全拒绝RPC复现，尚待修正；本批未调用五个字段setter或声称完整CRUD。台账/证据及未覆盖项见docs/PITCH_CONTROL_REVALIDATION.md，完整goal active。
 
 **2026-10-19：音高控制对象与桥接具体类型。** 正常样例17控制对象/208点曲线新增独立读取证据。静态57、旧版回放1335、新版回放1329通过，分别70库组/引用目标读取与38返回；owned原生getPoints完整结果通过，桥接完整曲线按既有容量合同返回-32006。旧版两次curve被错标Point，新版统一PitchControl家族标记+RTTI分派修正。build-v1完整SDK/native/mock/guard/adapter终态0，部署自有PID64904/FILETIME134368799652264756；源副本SHA不变，host inactive/commits1无probe并存活10秒。7条IDA保存读回，失败原件及未覆盖项见docs/PITCH_CONTROL_REVALIDATION.md。仅本里程碑源码、证据和新增台账前缀提交；音高控制增删改/插值/临时态及完整goal继续。

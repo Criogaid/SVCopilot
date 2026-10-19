@@ -54,9 +54,12 @@ static void* track_typed(void* raw, uintptr_t type, size_t span) {
 }
 
 static const SvThunkTableEntry* track_method(const char* name, int count) {
+    /* RV factory-arity-v1: admit known inclusive SV.create1..2, still refuse
+     * unknown metadata. Actual C Note argc2/defaults/discard passed live-v2;
+     * Track owner paths remain covered by offline test_track_creation. */
     for (int i = 0; i < sv_thunk_table_count; i++)
         if (!strcmp(sv_thunk_tables[i].name, name))
-            return sv_thunk_tables[i].arity == count ? &sv_thunk_tables[i] : NULL;
+            return sv_thunk_arity_known_accepts(&sv_thunk_tables[i], count) ? &sv_thunk_tables[i] : NULL;
     return NULL;
 }
 

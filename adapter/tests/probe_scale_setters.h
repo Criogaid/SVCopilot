@@ -39,7 +39,7 @@ static int scale_record(ScaleProbe* c,NoteTarget* target,yyjson_mut_val* parent,
     if(!history_read(c->capture,out))return SV_ERR_NOT_READY;
     const SvThunkTableEntry* entry=NULL;
     for(int i=0;i<sv_thunk_table_count;i++)if(!strcmp(sv_thunk_tables[i].name,"NoteGroup.getScale")){entry=&sv_thunk_tables[i];break;}
-    if(!entry||entry->arity!=0)return SV_ERR_UNSUPPORTED;
+    if(!sv_thunk_arity_is_exact(entry,0))return SV_ERR_UNSUPPORTED;
     SvThunkVar self={0},result={0};g_sessionEnv=api_sv_session_env();int status=sv_thunk_wrap_object(&self,target->group);
     if(status==SV_OK)status=sv_thunk_invoke((void*)entry->table,&self,NULL,0,&result);
     if(status==SV_OK) {

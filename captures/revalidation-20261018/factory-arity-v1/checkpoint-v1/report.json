@@ -1,0 +1,4370 @@
+{
+  "status": "passed_factory_arity_checkpoint",
+  "checks": [
+    {
+      "label": "gate baseline-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "gate generated-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "gate boundaries-v2/report.json",
+      "passed": true
+    },
+    {
+      "label": "gate build-v2/report.json",
+      "passed": true
+    },
+    {
+      "label": "gate native-build-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "gate deployment-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "gate live-v2/report.json",
+      "passed": true
+    },
+    {
+      "label": "gate replay-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "gate surface-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "gate ida-v1/checkpoint.json",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/live/bridge.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/live/bridge.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/live/sv_access.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/live/sv_access.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/live/sv_automation.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/live/sv_automation.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/live/sv_caller_text.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/live/sv_caller_text.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/live/sv_cores.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/live/sv_cores.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/live/sv_fx.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/live/sv_fx.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/live/sv_live.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/live/sv_live.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/live/sv_rpc_legacy.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/live/sv_rpc_legacy.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/live/sv_scalar_setters.cpp",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/live/sv_scalar_setters.cpp",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/live/sv_track.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/live/sv_track.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/live/sv_voice.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/live/sv_voice.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/mock/server.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/backend/mock/server.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/mock/sv_mock.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/mock/sv_mock.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/mock/sv_mock_bridge.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/mock/sv_mock_bridge.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/backend/mock/sv_mock_internal.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/backend/mock/sv_mock_internal.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/build_sdk.bat",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/build_sdk.bat",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/core/sv_automation_contract.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/core/sv_automation_contract.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/core/sv_bridge_json.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/core/sv_bridge_json.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/core/sv_bridge_json.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/core/sv_bridge_json.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/core/sv_database_contract.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/core/sv_database_contract.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/core/sv_project_singers.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/core/sv_project_singers.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/core/sv_rpc_scalar.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/core/sv_rpc_scalar.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/core/sv_rpc_singers.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/core/sv_rpc_singers.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/gen_mock_def.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/gen_mock_def.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/include/sv_mock.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/include/sv_mock.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/include/sv_rpc_dispatcher.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/include/sv_rpc_dispatcher.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/sv_mock.def",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/sv_mock.def",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/fx_numeric_fragment_call.S",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/tests/fx_numeric_fragment_call.S",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/fx_snapshot_layout.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/fx_snapshot_layout.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/run_native_regressions.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/tests/run_native_regressions.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_automation_contract.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_automation_contract.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_automation_reads.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_automation_reads.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_bridge_json.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_bridge_json.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_bridge_live.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/tests/test_bridge_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_bridge_live_harness.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/tests/test_bridge_live_harness.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_conformance.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/tests/test_conformance.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_database_contract.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_database_contract.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_editor_selection.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_editor_selection.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_fx_numeric_fragments.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_fx_numeric_fragments.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_fx_reads.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_fx_reads.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_history_boundary.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_history_boundary.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_invoke_chain_arity.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_invoke_chain_arity.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_layout_semantics.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_layout_semantics.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_live_rpc.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/tests/test_live_rpc.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_memory.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_memory.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_mock.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_mock.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_mock_bridge.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_mock_bridge.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_mock_note_contract.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_mock_note_contract.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_mock_server.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/tests/test_mock_server.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_native_offsets.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_native_offsets.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_note_numeric_setters.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_note_numeric_setters.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_note_text_reads.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_note_text_reads.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_ntdll_critical_section.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_ntdll_critical_section.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_playback_control_admission.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_playback_control_admission.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_playback_reads.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_playback_reads.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_project_singers.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_project_singers.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_rpc_client.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/tests/test_rpc_client.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_rpc_project.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_rpc_project.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_rpc_ref.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_rpc_ref.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_rpc_singers.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_rpc_singers.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_rpc_track_add.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_rpc_track_add.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_rpc_voice.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_rpc_voice.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_sdk_names_live.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/tests/test_sdk_names_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_sdk_offsets_live.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/tests/test_sdk_offsets_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_sdk_scalars_live.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/tests/test_sdk_scalars_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_sdk_voices_live.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/tests/test_sdk_voices_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_session_lifecycle.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_session_lifecycle.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_thunk_object_setter.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_thunk_object_setter.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_thunk_strings.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_thunk_strings.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_thunk_values.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_thunk_values.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_track_creation.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_track_creation.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_voice_arguments.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_voice_arguments.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/test_voice_reads.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/tests/test_voice_reads.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/tests/verify_parity.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged sdk/tests/verify_parity.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/build.bat",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged adapter/build.bat",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/deploy.bat",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged adapter/deploy.bat",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/dwmapi.def",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged adapter/dwmapi.def",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/src/main.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/src/main.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/attribute_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/attribute_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/attribute_result_bits.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/attribute_result_bits.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/fx_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/fx_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/probe_attribute_detached.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/probe_attribute_detached.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/probe_attribute_input.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/probe_attribute_input.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/probe_attribute_pending.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/probe_attribute_pending.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/probe_attribute_rejections.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/probe_attribute_rejections.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/probe_attribute_state.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/probe_attribute_state.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/probe_attribute_write.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/probe_attribute_write.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/probe_dispatch_completion.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/probe_dispatch_completion.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/probe_fx_write.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/probe_fx_write.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/probe_pitch_control_mutations.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/probe_pitch_control_mutations.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/probe_pitch_control_reads.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/probe_pitch_control_reads.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/probe_scale_setters.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/probe_scale_setters.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/scale_coercion_input.h",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/scale_coercion_input.h",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/test_attribute_clamp_bytes.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/test_attribute_clamp_bytes.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/test_attribute_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/test_attribute_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/test_crash_log.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/test_crash_log.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/test_dispatch_completion.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/test_dispatch_completion.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/test_fx_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/test_fx_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/test_probe_transport.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged adapter/tests/test_probe_transport.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/tests/test_voice_inventory_snapshot.c",
+      "passed": true
+    },
+    {
+      "label": "build code unchanged adapter/tests/test_voice_inventory_snapshot.c",
+      "passed": true
+    },
+    {
+      "label": "frozen build source adapter/version.def",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged adapter/version.def",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/analyze_core_helpers.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/analyze_core_helpers.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_attribute_coercions_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_attribute_coercions_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_attribute_input_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_attribute_input_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_attribute_numeric_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_attribute_numeric_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_attribute_pending_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_attribute_pending_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_attribute_rejections_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_attribute_rejections_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_automation_implementation_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_automation_implementation_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_automation_overlay_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_automation_overlay_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_automation_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_automation_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_automation_setters_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_automation_setters_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_database_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_database_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_database_setters_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_database_setters_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_detached_attributes_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_detached_attributes_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_editor_selection_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_editor_selection_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_fx_sdk_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_fx_sdk_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_fx_setter_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_fx_setter_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_group_roots_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_group_roots_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_group_scale_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_group_scale_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_inline_signature_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_inline_signature_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_lock_imports_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_lock_imports_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_mixer_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_mixer_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_mixer_setters_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_mixer_setters_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_name_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_name_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_note_attributes_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_note_attributes_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_note_attributes_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_note_attributes_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_note_collection_implementation_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_note_collection_implementation_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_note_collection_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_note_collection_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_note_numeric_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_note_numeric_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_note_selection_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_note_selection_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_note_text_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_note_text_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_notification_chain_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_notification_chain_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_object_creation_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_object_creation_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_pitch_control_mutations_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_pitch_control_mutations_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_pitch_control_reads_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_pitch_control_reads_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_playback_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_playback_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_project_singers_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_project_singers_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_scale_coercions_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_scale_coercions_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_scale_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_scale_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_selected_points_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_selected_points_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_session_abi_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_session_abi_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_timeaxis_mutations_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_timeaxis_mutations_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_track_creation_c_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_track_creation_c_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_track_removal_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_track_removal_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_track_retention_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_track_retention_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_voice_c_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_voice_c_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_voice_inventory_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_voice_inventory_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_voice_inventory_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_voice_inventory_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_voice_registry_publish_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_voice_registry_publish_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_voice_registry_source_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_voice_registry_source_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_voice_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_voice_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_voice_setters_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_voice_setters_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/annotate_voice_state_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/annotate_voice_state_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/archive_legacy_records.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/archive_legacy_records.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/audit_c_abi_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/audit_c_abi_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/audit_foundation_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/audit_foundation_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/audit_object_creation_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/audit_object_creation_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/audit_sdk_surface.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/audit_sdk_surface.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/bisect_lua_chain.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/bisect_lua_chain.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/build_api_catalog.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/build_api_catalog.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/build_attribute_input_probe.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/build_attribute_input_probe.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/build_automation_probe.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/build_automation_probe.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/build_fx_probe.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/build_fx_probe.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/build_inline_signature_milestone.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/build_inline_signature_milestone.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/build_pitch_control_probe.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/build_pitch_control_probe.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/build_track_removal_probe.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/build_track_removal_probe.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/capture_callctx.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/capture_callctx.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/capture_engine_call.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/capture_engine_call.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/capture_track_removal_failure.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/capture_track_removal_failure.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/carve_pe_from_dump.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/carve_pe_from_dump.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/catch_fault.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/catch_fault.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/check_editor_build.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/check_editor_build.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/check_re_free.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/check_re_free.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_attribute_coercions.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_attribute_coercions.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_attribute_input.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_attribute_input.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_attribute_pending.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_attribute_pending.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_attribute_rejections.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_attribute_rejections.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_detached_attributes.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_detached_attributes.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_fx_contract_gap.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_fx_contract_gap.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_fx_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_fx_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_group_roots.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_group_roots.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_group_scale.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_group_scale.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_inline_signatures.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_inline_signatures.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_note_attributes.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_note_attributes.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_note_attributes_write.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_note_attributes_write.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_pitch_control_collections.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_pitch_control_collections.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_pitch_control_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_pitch_control_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_scale_coercions.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_scale_coercions.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_scale_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_scale_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/checkpoint_structured_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/checkpoint_structured_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/deploy_abi_read_fixes.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/deploy_abi_read_fixes.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/disas_function.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/disas_function.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/disas_registration.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/disas_registration.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/disas_window.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/disas_window.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/eval_via_rpc.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/eval_via_rpc.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_all_21_hidden_apis.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_all_21_hidden_apis.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_all_invokers.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_all_invokers.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_attribute_bounds_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_attribute_bounds_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_attribute_coercions_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_attribute_coercions_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_attribute_input_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_attribute_input_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_attribute_pending_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_attribute_pending_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_attribute_rejections_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_attribute_rejections_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_automation_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_automation_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_bound_functions.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_bound_functions.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_database_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_database_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_detached_attributes_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_detached_attributes_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_exhaustive_catalog.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_exhaustive_catalog.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_full_class_hierarchy.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_full_class_hierarchy.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_group_roots_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_group_roots_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_hidden_api_signatures.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_hidden_api_signatures.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_lua_binding_tables.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_lua_binding_tables.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_mixer_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_mixer_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_model_scalars_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_model_scalars_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_model_text_reads_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_model_text_reads_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_name_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_name_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_navigation_reads_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_navigation_reads_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_note_attributes_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_note_attributes_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_note_collection_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_note_collection_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_note_read_boundaries_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_note_read_boundaries_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_pitch_control_mutations_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_pitch_control_mutations_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_pitch_control_reads_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_pitch_control_reads_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_playback_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_playback_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_playback_notification_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_playback_notification_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_root_reads_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_root_reads_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_scalar_boundaries_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_scalar_boundaries_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_scale_coercions_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_scale_coercions_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_scale_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_scale_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_structured_bindings_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_structured_bindings_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_structured_boundaries_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_structured_boundaries_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_voice_registry_publish_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_voice_registry_publish_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/extract_voice_registry_source_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/extract_voice_registry_source_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/finish_track_retention.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/finish_track_retention.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/fix_pe_rawptrs.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/fix_pe_rawptrs.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/fresh_env_eval.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/fresh_env_eval.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/frida_hook_probe.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/frida_hook_probe.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/gen_ghidra_seeds.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/gen_ghidra_seeds.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/generate_pitch_control_catalogue.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/generate_pitch_control_catalogue.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/generate_thunk_catalogue.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/generate_thunk_catalogue.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/get_crash.ps1",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/get_crash.ps1",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/ghidra/DecompileTargets.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/ghidra/DecompileTargets.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/ghidra/ghidra_run.bat",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/ghidra/ghidra_run.bat",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/host_ctl.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/host_ctl.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/inspect_dnni.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/inspect_dnni.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/inspect_pe.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/inspect_pe.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/inspect_svp.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/inspect_svp.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/list_installed_singers.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/list_installed_singers.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/locate_image_in_dump.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/locate_image_in_dump.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/memdump.ps1",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/memdump.ps1",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/migrate_thunk_arities.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/migrate_thunk_arities.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/open_project.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/open_project.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/pin_fault.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/pin_fault.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/pin_notes_array.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/pin_notes_array.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/prepare_verified_product_baseline.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/prepare_verified_product_baseline.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_attribute_input_admission.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_attribute_input_admission.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_automation_definitions.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_automation_definitions.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_automation_overlay.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_automation_overlay.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_automation_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_automation_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_bridge_handle_identity.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_bridge_handle_identity.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_curve_load_matrix.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_curve_load_matrix.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_database_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_database_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_dispatch_completion.ps1",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_dispatch_completion.ps1",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_document.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_document.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_editor_selection.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_editor_selection.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_fx_numeric_fragments.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_fx_numeric_fragments.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_fx_sdk_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_fx_sdk_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_fx_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_fx_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_group_scale_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_group_scale_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_lua_api.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_lua_api.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_mixer_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_mixer_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_model_scalars.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_model_scalars.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_model_text_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_model_text_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_name_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_name_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_navigation_scalars.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_navigation_scalars.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_note_attributes_write.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_note_attributes_write.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_note_collection_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_note_collection_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_note_collection_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_note_collection_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_note_numeric_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_note_numeric_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_note_read_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_note_read_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_note_selection_counters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_note_selection_counters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_note_text_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_note_text_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_note_text_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_note_text_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_note_time_snapshots.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_note_time_snapshots.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_notification_chain.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_notification_chain.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_object_factory.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_object_factory.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_parent_navigation.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_parent_navigation.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_pitch_control_collections.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_pitch_control_collections.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_pitch_control_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_pitch_control_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_pitch_factory_arity.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_pitch_factory_arity.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_playback_control.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_playback_control.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_playback_observation.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_playback_observation.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_playback_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_playback_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_playback_seek.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_playback_seek.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_project_anchor.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_project_anchor.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_project_by_content.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_project_by_content.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_project_chain.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_project_chain.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_project_layout.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_project_layout.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_project_open_json.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_project_open_json.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_root_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_root_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_scalar_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_scalar_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_scale_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_scale_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_selected_points_controller.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_selected_points_controller.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_session_lifecycle.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_session_lifecycle.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_structured_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_structured_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_structured_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_structured_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_timeaxis_mutations.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_timeaxis_mutations.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_timeaxis_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_timeaxis_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_track_creation_cases.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_track_creation_cases.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_track_removal.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_track_removal.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_track_removal_native.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_track_removal_native.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_track_retention.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_track_retention.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_var_lifetimes.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_var_lifetimes.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_voice_inventory.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_voice_inventory.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_voice_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_voice_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/probe_voice_state.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/probe_voice_state.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/rebuild_luareg.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/rebuild_luareg.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/resolve_env_vtable.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/resolve_env_vtable.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/revalidate_ida.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/revalidate_ida.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/revalidate_live_readonly.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/revalidate_live_readonly.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/revalidate_sample_curves.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/revalidate_sample_curves.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/revalidate_sample_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/revalidate_sample_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/revalidate_sdk_curves.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/revalidate_sdk_curves.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/revalidate_workspace.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/revalidate_workspace.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/run_eval.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/run_eval.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/run_factory_arity_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/run_factory_arity_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/run_ghidra_decompile.ps1",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/run_ghidra_decompile.ps1",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/run_playback_control_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/run_playback_control_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/run_playback_read_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/run_playback_read_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/scan_vtables.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/scan_vtables.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/set_svp_singer.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/set_svp_singer.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/shift_note0.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/shift_note0.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/test_deploy_resume.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/test_deploy_resume.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/test_os_channel.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/test_os_channel.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/test_track_retention_compare.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/test_track_retention_compare.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/trace_closure_tables.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/trace_closure_tables.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/trace_engine.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/trace_engine.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/ui_click_notes.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/ui_click_notes.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/ui_create_notes.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/ui_create_notes.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/ui_draw_notes.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/ui_draw_notes.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/ui_drive_capture.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/ui_drive_capture.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/ui_open_project.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/ui_open_project.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/ui_thread_call.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/ui_thread_call.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/ui_trace_setpitch.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/ui_trace_setpitch.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_adapter_rebuild.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_adapter_rebuild.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_attribute_bounds_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_attribute_bounds_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_attribute_coercion_admission.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_attribute_coercion_admission.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_attribute_coercions_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_attribute_coercions_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_attribute_input_admission.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_attribute_input_admission.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_attribute_input_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_attribute_input_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_attribute_pending_live.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_attribute_pending_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_attribute_pending_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_attribute_pending_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_attribute_rejection_failure.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_attribute_rejection_failure.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_attribute_rejections_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_attribute_rejections_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_attribute_write_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_attribute_write_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_automation_overlay.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_automation_overlay.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_automation_restoration.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_automation_restoration.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_automation_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_automation_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_automation_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_automation_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_bridge_handle_identity.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_bridge_handle_identity.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_curve_boundary_fixture.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_curve_boundary_fixture.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_curve_load_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_curve_load_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_database_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_database_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_database_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_database_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_detached_attributes_live.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_detached_attributes_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_detached_attributes_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_detached_attributes_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_editor_selection.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_editor_selection.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_fx_contract_gap.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_fx_contract_gap.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_fx_input_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_fx_input_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_fx_sdk_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_fx_sdk_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_fx_setter_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_fx_setter_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_fx_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_fx_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_group_roots_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_group_roots_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_group_scale_build.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_group_scale_build.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_group_scale_load_failure.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_group_scale_load_failure.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_group_scale_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_group_scale_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_group_scale_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_group_scale_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_inline_signature_build.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_inline_signature_build.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_inline_signature_live.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_inline_signature_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_inline_signature_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_inline_signature_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_mixer_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_mixer_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_mixer_live.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_mixer_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_mixer_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_mixer_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_model_scalars.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_model_scalars.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_model_text_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_model_text_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_name_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_name_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_name_setters_live.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_name_setters_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_name_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_name_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_navigation_scalars.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_navigation_scalars.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_note_attributes_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_note_attributes_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_note_attributes_write.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_note_attributes_write.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_note_collection_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_note_collection_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_note_collection_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_note_collection_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_note_collection_live.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_note_collection_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_note_collection_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_note_collection_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_note_numeric_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_note_numeric_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_note_read_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_note_read_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_note_selection_counters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_note_selection_counters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_note_text_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_note_text_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_note_text_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_note_text_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_note_time_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_note_time_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_notification_chain.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_notification_chain.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_ntdll_lock_imports.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_ntdll_lock_imports.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_object_factory.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_object_factory.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_parent_navigation.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_parent_navigation.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_pitch_control_collections.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_pitch_control_collections.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_pitch_control_mutations_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_pitch_control_mutations_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_pitch_control_reads_live.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_pitch_control_reads_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_pitch_control_reads_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_pitch_control_reads_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_playback_control.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_playback_control.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_playback_control_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_playback_control_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_playback_control_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_playback_control_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_playback_notification_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_playback_notification_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_playback_observation.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_playback_observation.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_playback_position_pipeline.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_playback_position_pipeline.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_playback_read_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_playback_read_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_playback_read_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_playback_read_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_playback_seek_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_playback_seek_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_playback_seek_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_playback_seek_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_playback_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_playback_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_project_reload.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_project_reload.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_project_singers.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_project_singers.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_root_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_root_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_scalar_boundary_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_scalar_boundary_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_scale_coercions_live.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_scale_coercions_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_scale_coercions_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_scale_coercions_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_scale_setters_live.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_scale_setters_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_scale_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_scale_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_sdk_curve_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_sdk_curve_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_sdk_signature_equivalence.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_sdk_signature_equivalence.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_selected_points_controller.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_selected_points_controller.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_session_abi_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_session_abi_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_structured_binding_arity.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_structured_binding_arity.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_structured_boundary_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_structured_boundary_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_structured_reads_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_structured_reads_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_timeaxis_mutations.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_timeaxis_mutations.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_timeaxis_reads.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_timeaxis_reads.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_track_creation_c.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_track_creation_c.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_track_removal.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_track_removal.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_track_removal_native.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_track_removal_native.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_track_retention.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_track_retention.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_var_ownership_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_var_ownership_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_voice_inventory.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_voice_inventory.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_voice_inventory_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_voice_inventory_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_voice_registry_publish.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_voice_registry_publish.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_voice_registry_source.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_voice_registry_source.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_voice_setters.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_voice_setters.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_voice_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_voice_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/verify_voice_state.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/verify_voice_state.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/visual_pitch_test.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/visual_pitch_test.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/voice_bits_probe.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/voice_bits_probe.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/voice_tx_probe.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/voice_tx_probe.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/wait_project_open.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/wait_project_open.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/wasapi_recorder.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/wasapi_recorder.py",
+      "passed": true
+    },
+    {
+      "label": "frozen build source tools/write_test.py",
+      "passed": true
+    },
+    {
+      "label": "build source unchanged tools/write_test.py",
+      "passed": true
+    },
+    {
+      "label": "build product adapter/dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "build product sdk/lib/libsv_live.a",
+      "passed": true
+    },
+    {
+      "label": "build product sdk/lib/libsv_mock.a",
+      "passed": true
+    },
+    {
+      "label": "build product sdk/lib/sv_mock.dll",
+      "passed": true
+    },
+    {
+      "label": "exact current generation",
+      "passed": true
+    },
+    {
+      "label": "verified create inclusive range",
+      "passed": true
+    },
+    {
+      "label": "only intended catalogue change tables",
+      "passed": true
+    },
+    {
+      "label": "only intended catalogue change arities",
+      "passed": true
+    },
+    {
+      "label": "only intended catalogue change returns",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\core\\sv_automation_contract.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\core\\sv_bridge_json.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\core\\sv_bridge_json.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\core\\sv_database_contract.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\core\\sv_project_singers.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\core\\sv_rpc_scalar.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\core\\sv_rpc_singers.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\core\\sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\include\\sv_mock.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\include\\sv_rpc_dispatcher.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\include\\sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\fx_snapshot_layout.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_automation_contract.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_automation_reads.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_bridge_json.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_database_contract.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_editor_selection.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_fx_numeric_fragments.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_fx_reads.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_history_boundary.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_invoke_chain_arity.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_layout_semantics.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_memory.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_mock.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_mock_bridge.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_mock_note_contract.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_native_offsets.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_note_numeric_setters.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_note_text_reads.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_ntdll_critical_section.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_playback_control_admission.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_playback_reads.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_project_singers.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_rpc_project.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_rpc_ref.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_rpc_singers.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_rpc_track_add.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_rpc_voice.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_session_lifecycle.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_thunk_object_setter.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_thunk_strings.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_thunk_values.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_track_creation.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_voice_arguments.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\tests\\test_voice_reads.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\third_party\\yyjson\\yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\third_party\\yyjson\\yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\live\\bridge.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\live\\sv_access.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\live\\sv_automation.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\live\\sv_caller_text.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\live\\sv_cores.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\live\\sv_fx.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\live\\sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\live\\sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\live\\sv_live.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\live\\sv_rpc_legacy.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\live\\sv_scalar_setters.cpp",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\live\\sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\live\\sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\live\\sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\live\\sv_track.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\live\\sv_voice.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\mock\\sv_mock.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\mock\\sv_mock_bridge.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field sdk\\backend\\mock\\sv_mock_internal.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\src\\main.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\attribute_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\attribute_result_bits.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\fx_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\probe_attribute_detached.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\probe_attribute_input.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\probe_attribute_pending.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\probe_attribute_rejections.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\probe_attribute_state.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\probe_attribute_write.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\probe_dispatch_completion.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\probe_fx_write.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\probe_pitch_control_mutations.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\probe_pitch_control_reads.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\probe_scale_setters.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\scale_coercion_input.h",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\test_attribute_clamp_bytes.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\test_attribute_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\test_crash_log.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\test_dispatch_completion.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\test_fx_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "no obsolete arity field adapter\\tests\\test_voice_inventory_snapshot.c",
+      "passed": true
+    },
+    {
+      "label": "closed exact process audit",
+      "passed": true
+    },
+    {
+      "label": "inactive final session",
+      "passed": true
+    },
+    {
+      "label": "no loaded probe",
+      "passed": true
+    },
+    {
+      "label": "final hash E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "final hash E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "final hash E:\\Github\\SV2\\adapter\\dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "final hash C:\\Program Files\\Synthesizer V Studio 2 Pro\\dwmapi.dll",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\baseline-v1\\report.json",
+      "sha256": "d3f76281469aafd5800497e4619ee28da3b3d00a1f6cd9f47fd5f1885476e596"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\generated-v1\\report.json",
+      "sha256": "3a94f588fad10b226899070e9d46e11f201706f77f9daddc47262dee91c7103c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\boundaries-v2\\report.json",
+      "sha256": "785dfd73f5d98e20483d83f1cc4c117c28e7f7a9687ea2434f00c35a63f91cc4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\build-v2\\report.json",
+      "sha256": "f8ce76bc11c4900f0250601c2823a7447a55c9d49ad31725d912281fab585bbb"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\native-build-v1\\report.json",
+      "sha256": "9590420345f123c3848cb61906241ef944d1c90e48f764cb34b288c21af88b90"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\deployment-v1\\report.json",
+      "sha256": "f551b89325a259a8f1cc177fa6e91de3bfeff24bc92f5c943e77ffe81e23b041"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\live-v2\\report.json",
+      "sha256": "20ccba78b9ad3fc9c19a47f361f4de62b2b98802ce51e2cff7ea84f13b31108f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\replay-v1\\report.json",
+      "sha256": "03fbfa3995985b9ef49764163fc68c3e6e4cd3a20c3c1439e19452ab2fba8c63"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\surface-v1\\report.json",
+      "sha256": "8971b07ac49d4392354f7d907f3456f5e8b7eeec795ee18331f3c571801ffb6d"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\ida-v1\\checkpoint.json",
+      "sha256": "7afca4ea536e7ca7b1cae2e1e94be8fbc6aa4703bccd44491758fff7be603e2c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\host-after-v1.json",
+      "sha256": "a661054ceec9152b4cd71e12ed1149e8dc51db9dfc0efb1484997f10c807b424"
+    }
+  ],
+  "sources": [
+    {
+      "path": "adapter/tests/attribute_result_bits.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\adapter\\tests\\attribute_result_bits.h",
+      "sha256": "ad89a256c6dc89f7ac2b7b294a125a692c927b723747e6b9a97b2c56951a13c1"
+    },
+    {
+      "path": "adapter/tests/probe_attribute_detached.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_attribute_detached.h",
+      "sha256": "c1cd5370cbbcf236b884b3f03f2d83af267ffc5baa00c0a0e468b6ca6691bd5a"
+    },
+    {
+      "path": "adapter/tests/probe_attribute_write.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_attribute_write.h",
+      "sha256": "2614e2de19d8a6f2ddb5dbc2b8895e7d42f078779d4903faae4ef44a45f91f2d"
+    },
+    {
+      "path": "adapter/tests/probe_scale_setters.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_scale_setters.h",
+      "sha256": "da00a09af290097b28cbbbc4f75b133addb62f5f5506a173faa99ef2b57796d0"
+    },
+    {
+      "path": "sdk/backend/live/bridge.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\bridge.c",
+      "sha256": "de17ec8777d5916af9d648f89a6ba1d663cb71d61cb5cb8fd11058c00ad786ce"
+    },
+    {
+      "path": "sdk/backend/live/sv_rpc_legacy.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_rpc_legacy.c",
+      "sha256": "cf92990be0f19a8929a5fb7d65fce4247ef60dcdddd5f9af545daafce38b0cab"
+    },
+    {
+      "path": "sdk/backend/live/sv_track.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_track.c",
+      "sha256": "90aefbbbc1e73bd686be55e32bf521f7e5dc1a444ca905205510c3a73764c74e"
+    },
+    {
+      "path": "sdk/backend/live/sv_scalar_setters.cpp",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_scalar_setters.cpp",
+      "sha256": "72ad85eece4417f546e5239b4160fdb3500e8c1a062b217897246e0c7b5b10bf"
+    },
+    {
+      "path": "sdk/backend/live/sv_automation.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_automation.c",
+      "sha256": "8403c4e902ec7c25b41c097fca563eebdc9a35381948e56426e6b76717594c35"
+    },
+    {
+      "path": "sdk/backend/live/sv_fx.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_fx.c",
+      "sha256": "dce7c990d5a8a6ad56387556733537b92bb0417e1efef349f9b2983a617a2a21"
+    },
+    {
+      "path": "sdk/backend/live/sv_live.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_live.c",
+      "sha256": "08e1f0622c635bc229679660f49f40cce5a85ebe0612e8a8350c0eb9adf80e83"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_layout.h",
+      "sha256": "ec52ca1fc4517523cad2634fa8949b446078d2c2b87d52d85fcf72c9815e3e01"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk_tables.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_thunk_tables.h",
+      "sha256": "f6c1aae7646f1c405c64e4429d787f10b9f0f1f46d892193f41d29f0e91e5d9a"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk_tables.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_thunk_tables.c",
+      "sha256": "0d10fedb5c59d6ad5585fad47c9faad5615149cd18cfff3fabdcb54e93ee3989"
+    },
+    {
+      "path": "sdk/tests/test_bridge_json.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\sdk\\tests\\test_bridge_json.c",
+      "sha256": "ca7f20c4622a8606004f48f91417a6cac6a08c1538784c561cba4dbdccba7f1e"
+    },
+    {
+      "path": "sdk/tests/test_invoke_chain_arity.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\sdk\\tests\\test_invoke_chain_arity.c",
+      "sha256": "1b7abb936aff9b0e5bed4278fb518363a23fd21c57b6499e67f219a3b71eb090"
+    },
+    {
+      "path": "sdk/tests/run_native_regressions.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\sdk\\tests\\run_native_regressions.py",
+      "sha256": "462d3bf48d7345899dba08a8bd0c5bf3fb6890f09d9b16d303a85558fa4139af"
+    },
+    {
+      "path": "captures/thunk-tables.json",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\captures\\thunk-tables.json",
+      "sha256": "fbf04a3fa54fe3163d4248aa21009783c9b86980218e0a13771919bb509ccd44"
+    },
+    {
+      "path": "captures/thunk-arities.json",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\captures\\thunk-arities.json",
+      "sha256": "25b1b0518b88e874683c70cf13ad89503e4941222e134394503a23b4b49a6e48"
+    },
+    {
+      "path": "captures/thunk-returns.json",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\captures\\thunk-returns.json",
+      "sha256": "6a3a814854941bc38e23c7905054c032c58d14532e0158766249ace805681632"
+    },
+    {
+      "path": "tools/generate_thunk_catalogue.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\tools\\generate_thunk_catalogue.py",
+      "sha256": "0dce652f6505f8187d9cd7f54fabf1721a45f299ef21f032af2d774985c3e34b"
+    },
+    {
+      "path": "tools/migrate_thunk_arities.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\tools\\migrate_thunk_arities.py",
+      "sha256": "feade1e4e620a3cb102356b2c311edcce7fe83406e069fed64940954d612e2e4"
+    },
+    {
+      "path": "tools/run_factory_arity_boundaries.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\tools\\run_factory_arity_boundaries.py",
+      "sha256": "f4c74d0d0dcc209115902a32885e95157c7e802fc3d65402644bbc08e8ed137c"
+    },
+    {
+      "path": "tools/build_pitch_control_probe.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\tools\\build_pitch_control_probe.py",
+      "sha256": "abc750aea8140f148b7576e70711e94539d2fcada0688b111392da1dbb12eabf"
+    },
+    {
+      "path": "tools/probe_factory_arities.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\tools\\probe_factory_arities.py",
+      "sha256": "f3638a260f312c593263890eeec2aa4afd7d81bb0614c75f99677cfa07e17986"
+    },
+    {
+      "path": "tools/verify_factory_arities.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\tools\\verify_factory_arities.py",
+      "sha256": "8eaf0ba12f9c3d95bc93e0845cd080593d7dc379c70272e5570b106a70a859c8"
+    },
+    {
+      "path": "tools/annotate_factory_arities_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\tools\\annotate_factory_arities_ida.py",
+      "sha256": "d0e4d06ba27a399cbdd8334cda1f6acd1fa5e77652504714b06d1ebeff91a0ae"
+    },
+    {
+      "path": "tools/checkpoint_factory_arities.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\tools\\checkpoint_factory_arities.py",
+      "sha256": "d9dc4db3f8bb5f37103953f8bee4da38d065acdd9f16568934d4a980c4913472"
+    },
+    {
+      "path": "docs/PITCH_CONTROL_REVALIDATION.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\docs\\PITCH_CONTROL_REVALIDATION.md",
+      "sha256": "4c9a78e926498e304d3ff0db2988717eb93bf1c974b5fa456cbf388419e844cb"
+    },
+    {
+      "path": "docs/MILESTONE_COMMITS.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\checkpoint-v1\\sources\\docs\\MILESTONE_COMMITS.md",
+      "sha256": "e73ed58d5e3cb37d13048d51c3d33094d6252d0981cee0baa04a6bc64930e56f"
+    }
+  ],
+  "limits": [
+    "Private arity representation and scoped factories only; full ABI/CRUD goal remains active."
+  ]
+}

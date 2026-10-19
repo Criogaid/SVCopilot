@@ -802,8 +802,13 @@ typedef void* (*SvHostDynamicCastFn)(void* object, int vf_delta,
 #define SV_PITCH_CURVE_FIELD_TREE             0x60
 #define SV_PITCH_CURVE_FIELD_COUNT            0x68
 /* RV STATIC build131585 pitch-control-mutations-v1/static-v1:
- * SV.create BODY accepts argc1..2, unlike inherited catalogue arity2. A
- * one-argument factory call is valid natively; bridge arity repair is pending.
+ * SV.create BODY accepts argc1..2. The private catalogue now retains inclusive
+ * bounds; factory-arity-v1 records generic dispatch repair and live coverage.
+ * SCOPED LIVE factory-arity-v1/live-v2/replay-v1(161), build131585:
+ * global Point/Curve argc1/2(false optional) defaults/owned handle release,
+ * bridge/legacy0/3 refusals and actual C Note argc2/defaults/discard pass.
+ * Legacy successful dispatch is offline only. Native full model/history and
+ * source/copy preserved; no universal optional conversion/per-free proof.
  * Point factory allocates60h with inline ctor; Curve allocates70h/BEC860.
  * Both: pos/pitch0, flag4C=0, monotonic uint64 id50, clone58=NULL, provider0.
  * Owned wrapper's handle dtor75F4D0 conditionally deletes a still-managed

@@ -443,7 +443,7 @@ void set_main(void* param) {
             if (std::strcmp(sv_thunk_tables[i].name, call.method) == 0) { entry = &sv_thunk_tables[i]; break; }
         }
         if (!entry) { call.status = SV_ERR_UNSUPPORTED; return; }
-        if (entry->arity != call.count) { call.status = SV_ERR_INVALID_ARG; return; }
+        if (!sv_thunk_arity_is_exact(entry, call.count)) { call.status = SV_ERR_INVALID_ARG; return; }
     }
     const bool own_session = !sv_session_is_active();
     call.status = sv_session_begin();
