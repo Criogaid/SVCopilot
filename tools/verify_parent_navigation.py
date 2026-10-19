@@ -6,21 +6,78 @@ from pathlib import Path
 import re
 import shutil
 import revalidate_sample_reads as reads
-from probe_scalar_boundaries import tempo_marks
 
 ROOT,sha=reads.ROOT,reads.sha
 def read(path):return json.loads(path.read_bytes().rstrip(b"\0"))
 
 
+def pointer_owner_tokens(path):
+    """The six fixed model receivers cannot enter the appended Editor arm."""
+    from verify_track_removal_native import function_tokens
+    from verify_model_scalars import drop_guard_tokens
+    tokens = function_tokens(path, 'nav_pointer_main')
+    drop_guard_tokens(tokens, 'else if (read->operation == NAV_EDITOR_TRACK || read->operation == NAV_EDITOR_REF)')
+    return tokens
+
+
+def compare_current_consumers(check):
+    from verify_model_scalars import compare_scalar_consumers, compare_scalar_abi
+    from verify_track_removal_native import function_tokens
+    from audit_c_abi_ida import without_comments
+    frozen = ROOT/'captures/revalidation-20261018/parent-navigation-v1/verification-v3'
+    for row in read(frozen/'report.json')['sources']:
+        check('retained navigation source '+row['path'], sha(frozen/'sources'/row['path']), row['sha256'])
+    selected = {'sdk/backend/live/sv_access.c': (
+        'nav_typed', 'nav_array_entry', 'nav_track_ref', 'nav_pointer_read',
+        'sv_project_get_track', 'sv_track_get_group_ref', 'sv_group_ref_get_target',
+        'sv_track_get_main_group', 'sv_track_get_mixer', 'sv_project_get_time_axis')}
+    compare_scalar_consumers(frozen/'sources', selected, check)
+    relative = 'sdk/backend/live/sv_access.c'
+    old, current = frozen/'sources'/relative, ROOT/relative
+    check('unchanged reachable navigation callback', pointer_owner_tokens(current), pointer_owner_tokens(old))
+    compare_scalar_abi(frozen/'sources', set(function_tokens(old, 'nav_pointer_main')), check)
+    def aggregate(path, name):
+        code = without_comments(path.read_text(encoding='utf-8-sig'))
+        return re.search(r'typedef\s+(?:enum|struct)\s*\{[^}]*\}\s*'+name+r'\s*;', code).group().split()
+    check('navigation callback struct', aggregate(current, 'NavPointerRead'), aggregate(old, 'NavPointerRead'))
+    def enum_members(path):
+        declaration = ' '.join(aggregate(path, 'NavPointerOp'))
+        return re.findall(r'\bNAV_\w+\b', declaration)
+    check('original navigation enum values preserved', enum_members(current), enum_members(old)+['NAV_EDITOR_TRACK', 'NAV_EDITOR_REF'])
+    for name in ('sv_memory_readable', 'sv_is_host_object'):
+        relative = 'sdk/backend/live/sv_layout.h'
+        check('navigation common guard '+name, function_tokens(ROOT/relative, name), function_tokens(frozen/'sources'/relative, name))
+    catalogue = read(ROOT/'captures/thunk-tables.json')
+    arities = read(ROOT/'captures/thunk-arities.json')
+    generated = (ROOT/'sdk/backend/live/sv_thunk_tables.c').read_text(encoding='utf-8')
+    methods = read(ROOT/'captures/revalidation-20261018/navigation-v1/static-v2/methods.json')
+    classes = {'track':'Track', 'ref':'NoteGroupReference', 'target':'NoteGroup',
+               'mixer':'TrackMixer', 'axis':'TimeAxis'}
+    returns = read(ROOT/'captures/thunk-returns.json')
+    for label in ('track', 'ref', 'target', 'mixer', 'axis', 'trackCount', 'refCount', 'trackIndex'):
+        method = methods[label]; name = method['name']; count = 1 if label in ('track', 'ref') else 0
+        result = classes.get(label)
+        check('navigation returned class '+name, returns.get(name), result)
+        encoded_result = json.dumps(result) if result else 'NULL'
+        check('navigation catalogue '+name, catalogue[name], method['table'])
+        check('navigation fixed arity '+name, arities[name], count)
+        check('navigation generated entry '+name,
+              re.search(r'\{ "'+name+'", '+method['table']+r'ULL, '+str(count)+', '+str(count)+', '+encoded_result+r' \}', generated) is not None, True)
+
+
 def main():
+    from probe_scalar_boundaries import tempo_marks
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out",required=True,type=Path);p.add_argument("--live",action="store_true");p.add_argument("--checkpoint",action="store_true")
+    p.add_argument('--historical',action='store_true',help='Reuse raw C evidence after checking current fixed navigation consumers')
     args=p.parse_args();out=args.out.resolve()
+    if args.historical and (not args.live or args.checkpoint):p.error('--historical requires --live and excludes --checkpoint')
     if out.exists() or not out.is_relative_to(ROOT/"captures"):raise SystemExit("Use NEW output below captures")
     out.mkdir(parents=True);batch=ROOT/"captures/revalidation-20261018/parent-navigation-v1"
     source=ROOT/"Synthesizer V Studio 2 Pro - Sample Project.svp";fixture=read(source);library={g["uuid"]:g for g in fixture["library"]}
     image=(ROOT/"captures/synthv-unpacked-fixed.exe").read_bytes();checks=[];runs=[];snapshots=[]
     def check(label,actual,expected):checks.append({"path":label,"actual":actual,"expected":expected,"passed":actual==expected})
+    if args.historical:compare_current_consumers(check)
     def group_at(ti,ri):
         t=fixture["tracks"][ti];return t["mainGroup"] if ri==0 else library[t["groups"][ri-1]["groupID"]]
     def expected_label(label):
@@ -180,6 +237,8 @@ def main():
         for name in files:
             src,copy=ROOT/name,out/"sources"/name;copy.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,copy);check(name+".snapshot",sha(copy),sha(src));snapshots.append({"path":name,"sha256":sha(src)})
     result={"status":"passed" if all(c["passed"] for c in checks) else "failed","checks":checks,"runs":runs,"sources":snapshots,"tool_sha256":sha(Path(__file__)),"limits":["Normal fixture/read-only navigation; no retention, deletion, arbitrary stale-pointer or concurrent graph mutation guarantee.","Large arrays, protected pages and adjusted receiver are isolated test fixtures, not live huge projects."]}
+    if args.historical:
+        result['limits'].append('Current fixed model consumers match; only the appended, unreachable Editor arm is excluded. Original GUI/worker/child RTTI/refusal records are reused, with their own historical process/build identity.')
     (out/"report.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps({"status":result["status"],"checks":len(checks),"failures":[c["path"] for c in checks if not c["passed"]]}))
     return 0 if result["status"]=="passed" else 1

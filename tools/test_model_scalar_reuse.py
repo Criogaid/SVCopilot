@@ -4,6 +4,7 @@ import tempfile
 import unittest
 
 from verify_model_scalars import ROOT,model_setter_owner_tokens
+from verify_parent_navigation import pointer_owner_tokens
 
 
 class ModelOwnerReuseTests(unittest.TestCase):
@@ -31,6 +32,33 @@ class ModelOwnerReuseTests(unittest.TestCase):
         self.changed('call.status = playback_seek_ready(object, call.values, call.count);',
                      'call.status = SV_ERR_INTERNAL;')
         self.assertEqual(model_setter_owner_tokens(self.path),self.reference)
+
+
+class NavigationOwnerReuseTests(unittest.TestCase):
+    def setUp(self):
+        self.source=(ROOT/'sdk/backend/live/sv_access.c').read_text(encoding='utf-8')
+        self.folder=tempfile.TemporaryDirectory(prefix='sv2-nav-reuse-')
+        self.addCleanup(self.folder.cleanup)
+        self.path=Path(self.folder.name)/'nav.c'
+        self.reference=pointer_owner_tokens(ROOT/'sdk/backend/live/sv_access.c')
+
+    def changed(self,needle,replacement):
+        self.assertEqual(self.source.count(needle),1)
+        self.path.write_text(self.source.replace(needle,replacement),encoding='utf-8')
+
+    def test_model_statement_next_to_editor_arm_is_preserved(self):
+        needle='    } else if (read->operation == NAV_EDITOR_TRACK'
+        self.changed(needle,'        child = NULL;\n'+needle)
+        self.assertNotEqual(pointer_owner_tokens(self.path),self.reference)
+
+    def test_editor_discriminator_change_is_rejected(self):
+        self.changed('read->operation == NAV_EDITOR_TRACK || read->operation == NAV_EDITOR_REF',
+                     'read->operation == NAV_TRACK || read->operation == NAV_EDITOR_REF')
+        self.assertNotEqual(pointer_owner_tokens(self.path),self.reference)
+
+    def test_editor_body_is_unreachable_for_fixed_model_operations(self):
+        self.changed('bool track = read->operation == NAV_EDITOR_TRACK;', 'bool track = false;')
+        self.assertEqual(pointer_owner_tokens(self.path),self.reference)
 
 
 if __name__=='__main__':unittest.main()

@@ -1,5 +1,13 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：模型导航的当前适用性
+
+`parent-navigation-v1/current-reuse-complete-20261019`独立重放原实际C/官方/文件指针导航：Project→Track、Track→主/额外Ref、Ref→Group、mainGroup、Mixer及Axis；正常返回指针、子对象RTTI、worker完整GUI链、索引/NULL/错误receiver拒绝和观察句柄释放保持。当前wrapper、helpers、callback struct、public声明和所用字段/签名/guard与原测试源码相同；完整callback只移除追加的Editor arm，该分支对六个固定模型操作不可达，原enum序号保持。目录固定arity、返回对象类及slot2完整字节已核。新增负向控制保证相邻可达改动和receiver条件变化不能被忽略。
+
+`navigation-v1/current-reuse-final-20261019`复算数量/index原始结果：Project11 tracks、Track主+额外Ref、main/library Group count、C index0..10及官方Lua index1..11，GUI/worker provider两参和typed receiver保持。当前scalar callback/enum/struct/wrapper/ABI完全相同。getter返回borrow，巨大数组/guard-page/adjusted Parent和无provider边界仍仅离线，不扩称删除、任意stale或并发图变更。Note/Axis/root读取已有签核，不重复实机业务。
+
+IDA再次核对原完整函数/表字节并保存追加旁注，见`navigation-v1/current-ida-{bytes,notes,checkpoint}-20261019.json`。初版新目录检查误把对象getter返回类要求为NULL（`parent-navigation-v1/current-reuse-final-20261019`），已按真实五类修正，失败原件保留；产品无缺陷、无重建/写入。当前只读`parent-navigation-v1/current-host-20261019.json`确认同PID/FILETIME、inactive/commits42、无probe和文件hash保持。下一步Voice/database消费者证据适用性；真实F0与installed/activated inventory仍开放。
+
 ## 当前关闭：Ref 偏移写入
 
 `captures/revalidation-20261019/ref-offsets/static`完整核对官方两个setter BODY、slot2 invoker和Track Ref准备/提交、索引/dirty函数与原始平面镜像字节。BODY参数数目固定1，Ref RTTI后查询真实Track父对象，拒绝+618h未完成编辑；C118F0取主/额外引用索引，C10350快照，时间写signed64 +58h／音高写signed32 +60h，C0D1D0通知先于C0F780提交。提交可对额外Ref重排并把快照交给undo action；它不是Note事务链。

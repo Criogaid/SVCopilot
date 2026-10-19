@@ -1,6 +1,14 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Ref偏移当前产品写入/history/完整恢复通过；此前Playback、模型标量/名称、Note、Track创建/挂接、Project/editor及TimeAxis已闭环。F0真实样本、声库inventory与其它域仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：模型指针导航与数量/index已核当前适用性；Ref偏移当前产品写入/history/完整恢复通过；此前Playback、模型标量/名称、Note、Track创建/挂接、Project/editor及TimeAxis已闭环。F0真实样本、声库inventory与其它域仍未完成。
+
+## 2026-10-19 当前接续：模型导航签核
+
+`parent-navigation-v1/current-reuse-complete-20261019`复用原Project→Track/Ref/target/mainGroup/Mixer/Axis实际C指针、文件/官方leaf、worker GUI/child RTTI、索引/NULL/错receiver拒绝和句柄释放。wrapper/helper/struct/public声明/used ABI/guard保持；仅排除追加Editor arm，对固定六种模型操作不可达，enum原序号保持；新负向控制保留相邻可达语句与receiver条件变化。固定arity与返回对象类也核对。新verifier初版把对象返回类误要求NULL的失败保留在`current-reuse-final-20261019`，v2按实际类修正通过，非产品失败。
+
+`navigation-v1/current-reuse-final-20261019`复用Project/Track/Group数量及Track真实index，当前callback/enum/struct/consumer/所用ABI完全一致，provider int32(provider*,indexedParent*)两参不变。指针borrow与原调用者保活条件保持，未新增stale/并发删除/巨大工程/直接BODY ABI证明。IDA完整原字节再核、旁注保存读回见`navigation-v1/current-ida-{bytes,notes,checkpoint}-20261019.json`。只有诊断/旁注/文档，无新宿主业务/产品构建。
+
+最新owned/reference仍TimeAxis部署和`ref-offsets/live/report.json`。`parent-navigation-v1/current-host-20261019.json`确认PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0、inactive/commits42、无probe、源/副本hash保持及10s存活。继续live前重核。下一步Voice/database消费者有效证据复用；真实F0与installed/activated inventory仍开放，goal active。
 
 ## 2026-10-19 当前接续：Ref 时间／音高偏移
 

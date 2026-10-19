@@ -337,7 +337,7 @@
  * CURRENT applicability: name-setters-v1/current-reuse-final-20261019;
  * same bounded source/ABI equivalence as Group.setName above. */
 #define SV_VA_TRACK_SET_NAME            0x140ba96f0ULL
-#define SV_VA_TRACK_GET_NUM_GROUPS      0x140ba9b50ULL /* RV PARTIAL: BODY, extra count + main; G1 Track_getNumGroups, L2 11 tracks/42 refs. */
+#define SV_VA_TRACK_GET_NUM_GROUPS      0x140ba9b50ULL /* RV STATIC build131585 navigation-v1/static-v2: official argc0 BODY(&env,Var*out,CallContext*), returns int32 extra count+1, not int(Track*). navigation-v1/current-reuse-final-20261019 replays unchanged C count/index owners and file/official/GUI-worker/refusals; BODY not directly called by C navigation. */
 #define SV_VA_TRACK_IS_BOUNCED          0x140ba9d80ULL /* RV STATIC+LIVE build131585 model-scalars-v1/{static-v1,sdk-live-v1}: BODY (&env,result,context), zero arguments; after Track RTTI copies byte+48h to BOOL result.11 official/C values agree; not bool(Track*). Current true/false and nonundoable setter proof below; no serialized file oracle. */
 /* RV STATIC build131585 mixer-setters-v1/static-v1/bouncedBody:
  * BODY(env-cell,Var*out,CallContext*) -> out; arity1, boolean conversion,
@@ -479,7 +479,7 @@
 #define SV_VA_PROJECT_GET_FILE_NAME     0x140ba0a80ULL /* RV STATIC+LIVE build131585 root-reads-v1/{static-v1,retention-live-v2}: BODY(env-cell,result,ctx), closure+8 trampoline; retained String from Project+178h, ASCII/Unicode exact path. Not const char*(Project*). */
 #define SV_VA_PROJECT_GET_DURATION      0x140ba0850ULL /* RV STATIC+LIVE build131585 root-reads-v1/{static-v1,sdk-live-v1}: BODY(env-cell,result,ctx), RTTI then BF0690; all42 clip/note/audio ends vs file, audio tolerance1blick. Not int64(Project*). */
 #define SV_VA_PROJECT_GET_TIME_AXIS     0x140ba0cd0ULL /* RV STATIC+LIVE build131585 scalar-boundary-v1: zero-arg BODY(&env,result,CallContext*) wraps embedded project+48h. Four cases compare official path and actual exported C pointer on typed GUI receiver; no pointer-lifetime proof. */
-#define SV_VA_PROJECT_GET_TRACK         0x140ba0590ULL /* RV PARTIAL: BODY, wrapped Track; G1 Project_getTrack, L2 valid indices 1..11 only. */
+#define SV_VA_PROJECT_GET_TRACK         0x140ba0590ULL /* RV STATIC build131585 navigation-v1/static-v2: official argc1 BODY(&env,Var*out,CallContext*), checked index/base then wraps Project+C0 slot, not Track*(Project*,int). parent-navigation-v1/current-reuse-complete-20261019 replays unchanged C borrowed navigation/worker/typed child/refusals; no new direct BODY call. */
 /* RV STATIC+LIVE build131585 object-creation-v1/{entry-static-v1,
  * c-live-v4,c-replay-v1}: BODY(env-cell,Var*out,CallContext*), one Track
  * object. Requires detached Track; extra Ref target UUIDs must be in library.
@@ -848,6 +848,14 @@ typedef uint8_t (*SvHostAutomationAddFn)(void* automation,int64_t blick,float va
  * pointers equal official Ref receiver and Track+3F0h; main-group path checks
  * Track/Ref/Group in one GUI callback. Internal main-ref alias not exported. */
 #define SV_TRACK_FIELD_MAIN_REF         0x3F0
+/* Current applicability 2026-10-19: parent-navigation-v1/current-reuse-complete-20261019
+ * replays actual C/official/file main/extra navigation, child RTTI, worker GUI,
+ * index/NULL/wrong receiver refusal and owner release. Fixed model wrappers,
+ * helpers, callback struct and ABI match the tested source; the sole appended
+ * Editor callback arm is unreachable for these operations (negative controls
+ * retain adjacent model changes). Shared Project/Ref arrays, target and Mixer
+ * are borrowed: no retain, deletion/concurrent mutation or stale safety.
+ * Complete BODY bytes match both original image and authoritative IDA. */
 /* Official per-ref undo bracket (verified static+runtime 2026-10-17):
  * prepare 0x140C10350(track, idx) snapshots the ref onto its ref+0x210 undo
  * chain (idx 0 = inline mainRef at track+0x3F0); commit 0x140C0F780(track, idx,
@@ -1161,6 +1169,9 @@ typedef void* (*SvHostParentQueryFn)(void* nested_object);
  * EAX; Project provider BF0530 consumes both RCX/RDX and scans C0/CC Tracks.
  * baseline-v1 records this exact provider entry on all11 Tracks; sdk-live-v1
  * verifies actual C indices0..10 and worker RCX/RDX/EAX onGUI67368.
+ * navigation-v1/current-reuse-final-20261019: current count/index callback, enums,
+ * wrappers, public declarations and used ABI match original tested source;
+ * original file/C/official GUI-worker reads and refusals independently replay.
  * NULL provider=-1 and a distinct adjusted Parent receiver are isolated
  * tests only, not live detached objects/deletion or other provider classes. */
 #define SV_INDEX_PROVIDER_SLOT_INDEX    4

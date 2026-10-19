@@ -15,7 +15,9 @@ def read(path):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out",type=Path,required=True);parser.add_argument("--checkpoint",action="store_true")
+    parser.add_argument('--historical',action='store_true',help='Require current count/index consumer and ABI applicability')
     args=parser.parse_args();out=args.out.resolve()
+    if args.historical and args.checkpoint:parser.error('--historical excludes --checkpoint')
     if out.exists() or not out.is_relative_to(ROOT/"captures"):
         raise SystemExit("Output must be NEW below captures")
     out.mkdir(parents=True);batch=ROOT/"captures/revalidation-20261018/navigation-v1"
@@ -23,6 +25,22 @@ def main():
     checks,runs,sources=[],[],[]
     def check(label,actual,expected):
         checks.append({"path":label,"actual":actual,"expected":expected,"passed":actual==expected})
+    if args.historical:
+        from verify_model_scalars import compare_scalar_consumers
+        from audit_c_abi_ida import without_comments
+        frozen=batch/'verification-v2'
+        for row in read(frozen/'report.json')['sources']:
+            check('retained count/index source '+row['path'],sha(frozen/'sources'/row['path']),row['sha256'])
+        compare_scalar_consumers(frozen/'sources', {'sdk/backend/live/sv_access.c': (
+            'nav_scalar_main','nav_scalar_read','sv_project_get_track_count',
+            'sv_track_get_index','sv_track_get_num_groups','sv_track_get_num_group_refs',
+            'sv_note_group_get_num_notes','sv_note_group_get_num_notes_direct')},check)
+        for name in ('NavScalarOp','NavScalarRead'):
+            def aggregate(path):
+                return re.search(r'typedef\s+(?:enum|struct)\s*\{[^}]*\}\s*'+name+r'\s*;',
+                                 without_comments(path.read_text(encoding='utf-8-sig'))).group().split()
+            relative='sdk/backend/live/sv_access.c'
+            check('count/index callback layout '+name,aggregate(ROOT/relative),aggregate(frozen/'sources'/relative))
     def count(location):
         if location=="project":return len(fixture["tracks"])
         if location.startswith("library["):return len(fixture["library"][int(location[8:-1])]["notes"])

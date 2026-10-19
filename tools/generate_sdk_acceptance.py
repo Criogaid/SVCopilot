@@ -239,6 +239,21 @@ def render():
                     gap = '非空extra Ref的宽int64时间、小数pitch截断、官方/C读回、undo/redo及完整捕获模型/history0/0恢复通过；拒绝实机在wire层，直接C边界为离线；core仅经官方setter间接调用'
                     done = '完整BODY/slot2/Track Ref事务字节相符，当前wrapper和owner对象匹配SDK构建；读取矩阵沿用已签核证据，不扩大到detached/worker setter/equal/reorder'
                 if name in {
+                    'sv_project_get_track', 'sv_track_get_group_ref', 'sv_group_ref_get_target',
+                    'sv_track_get_main_group', 'sv_track_get_mixer', 'sv_project_get_track_count',
+                    'sv_track_get_num_groups', 'sv_track_get_num_group_refs', 'sv_track_get_index',
+                    'Project.getTrack', 'Track.getGroupReference', 'NoteGroupReference.getTarget',
+                    'Track.getMixer', 'Project.getNumTracks', 'Track.getNumGroups', 'Track.getIndexInParent',
+                    'SV_PROJECT_FIELD_TRACK_ARRAY', 'SV_PROJECT_FIELD_TRACK_COUNT',
+                    'SV_TRACK_FIELD_REF_ARRAY', 'SV_TRACK_FIELD_REF_COUNT', 'SV_TRACK_FIELD_MAIN_REF',
+                    'SV_REF_FIELD_GROUP', 'SV_TRACK_FIELD_MIXER', 'SV_INDEX_PROVIDER_SLOT_INDEX',
+                    'SvHostIndexProviderFn', 'SV_VA_PROJECT_GET_TRACK', 'SV_VA_TRACK_GET_NUM_GROUPS',
+                }:
+                    status = '限定通过；模型导航有效证据复用'
+                    source += '；captures/revalidation-20261018/parent-navigation-v1/current-reuse-complete-20261019/report.json；captures/revalidation-20261018/navigation-v1/current-reuse-final-20261019/report.json'
+                    gap = '文件/C/官方正常值和指针、主/额外引用、GUI-worker链、索引/NULL/错类型拒绝与句柄释放已复算；返回borrow，不证明stale/并发删除；巨大数组/guard page/adjusted receiver仅离线'
+                    done = '当前wrapper/helper/布局/所用ABI保持；指针callback只排除不可达Editor arm，数量/index callback完全相同；目录fixed arity/返回类保持。BODY地址静态核字节，非直接C函数ABI'
+                if name in {
                     'sv_mixer_set_gain_db','sv_mixer_set_pan','sv_track_set_muted','sv_track_set_solo','sv_track_set_bounced',
                     'TrackMixer.setGainDecibel','TrackMixer.setPan','TrackMixer.setMuted','TrackMixer.setSolo','Track.setBounced',
                     'SV_VA_MIXER_SET_GAIN_DB','SV_VA_MIXER_SET_PAN','SV_VA_TRACK_SET_BOUNCED','SV_MIXER_FIELD_UNDO_STATE',

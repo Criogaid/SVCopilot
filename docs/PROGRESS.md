@@ -31,7 +31,7 @@
 | --- | --- | --- |
 | 历史材料与 MCP | 42 份历史材料归档；IDA MCP 配置及调用 | 归档与连接完成；旧材料和 skills 的技术断言仍需按证据处理 |
 | 布局与调用边界 | layout 集中管理；已修正多项签名、线程、文本和 owned 结果处理 | 已建立逐项总表；Project/editor七读取已签核复用，其它域继续 |
-| 工程与模型读取 | Project/editor、Note七字段、Ref/Mixer/Track七标量及名称读取证据已核当前适用性；样例与部分非零场景 | 标量GUI/worker与类型拒绝已复用；bounced没有文件序列化值；其它域按总表继续 |
+| 工程与模型读取 | Project/editor、Note七字段、Ref/Mixer/Track七标量、名称以及Project/Track/Ref/Group指针/数量/index证据已核当前适用性 | 文件/官方/C、GUI-worker与拒绝已复用；指针borrow，不证明移除/换工程后的stale安全；bounced没有文件序列化值 |
 | Note 基础增删改 | 当前产品工厂/排序增删，以及裸小数pitch/组内Unicode lyrics与history实机通过；七字段文件/C读取和数值/文本旧矩阵已核复用 | 完整捕获模型/history0/0恢复；旧pending/原子引用观察保留其时点范围，不扩称任意stale/detached/reorder |
 | Ref 时间／音高偏移 | 当前产品RPC→公开C，非空额外Ref的宽int64时间、小数音高截断、官方/C读回及undo／redo通过 | 完整捕获模型和history0/0恢复，源/副本不变；直接C拒绝为离线，实机拒绝在wire；不新增detached/worker setter/equal/reorder证明 |
 | Note 属性与组音阶 | 属性转换、缺省、清空、拒绝、detached、pending；音阶根音、写入组合及 history | 多批通过，见 [属性](NOTE_ATTRIBUTES_REVALIDATION.md) 与 [音阶](GROUP_SCALE_REVALIDATION.md) |
