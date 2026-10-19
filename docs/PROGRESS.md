@@ -35,6 +35,7 @@
 | Note 基础增删改 | 当前产品工厂/排序增删，以及裸小数pitch/组内Unicode lyrics与history实机通过；七字段文件/C读取和数值/文本旧矩阵已核复用 | 完整捕获模型/history0/0恢复；旧pending/原子引用观察保留其时点范围，不扩称任意stale/detached/reorder |
 | Note detached／auto-mode | 当前读取/GUI/RTTI保持，原grouped与detached→attached C/provider证据已核；完整Note及继承注册和官方恒true getter已核 | AUTO为本版官方固定结果；MANUAL/false也表示读取失败。官方无mode setter，live有效输入返回UNSUPPORTED；非stale安全 |
 | 数学换算 | 修复roundDiv返回对齐blick、负值与溢出、float32舍入、BPM fallback和秒数运算顺序；live/mock共用纯C规则，新版真实C与官方闭包代表结果一致 | 零unit保留SDK特有fallback；不宣称穷举CRT末位/FP状态/Lua解析，常数BPM不代替工程tempo map |
+| 工程打开 | 当前C入口、完整parse/install链、session/UTF8所有权和路径拒绝已核；复用active reload、Unicode/restoration及当前样例C读回 | 先结束session；SV_OK需内容读回。有效当前格式样例限定通过，legacy/corrupt UI与任意stale/direct-C混合bridge生命周期未验 |
 | 初始化／ready | 修复live无条件成功、mock恒true及分配失败；adapter失败后不启动RPC；真实C foreign拒绝、worker/GUI和ping通过 | ready为初始化成功及当前GUI barrier完成；工程、声库和计算结果各自检查，不把启动指纹当全部ABI或任意版本认证 |
 | Ref 时间／音高偏移 | 当前产品RPC→公开C，非空额外Ref的宽int64时间、小数音高截断、官方/C读回及undo／redo通过 | 完整捕获模型和history0/0恢复，源/副本不变；直接C拒绝为离线，实机拒绝在wire；不新增detached/worker setter/equal/reorder证明 |
 | Note 属性与组音阶 | 字典/owned结果及thunk当前适用性已核；原属性读写/清空/转换/history和音阶pair/转换/非undo关系已复算 | 原生诊断路径通过，非新增public typed C或nested JSON输入合同；pending/detached旧C-owner范围不自动升级；见 [属性](NOTE_ATTRIBUTES_REVALIDATION.md) 与 [音阶](GROUP_SCALE_REVALIDATION.md) |
@@ -52,7 +53,15 @@
 | Voice／database | 四typed C读取及工程绑定查询已核当前适用性；当前worker C声学参数与数据库绑定、C拒绝、history及完整恢复通过 | full/fields别名和validation保持；改变的共享owner已补代表性验收，旧完整matrix不自动升级；工程绑定不证明安装／激活，真实inventory未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位所捕获的未就绪分支 | 前次只读捕获全样例A8=2/AC=0、持锁manager无注册条目，无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论，本批未重复空registry探测 |
 
-## 当前关闭：初始化失败及真实就绪判断
+## 当前关闭：工程打开的会话／返回合同
+
+已核当前`sv_open_project`与完整native parse/install链：GUI先end SDK session（active则finish），再构造并转交owned UTF8路径；非空／UTF8／长度／suffix／文件检查先于GUI。原公开头文件“active session时拒绝”与实际实现和重载调用者矛盾，现已改正；`SV_OK`只表明原生调用完成，需读回文件名/内容确认。公开合同补明借用路径、错误、失效指针及legacy/corrupt-file UI限制。
+
+`project-open-current/replay-final.json`复算旧active reload、Unicode/emoji路径及恢复、typed/path拒绝；当前session/JSON owner/reset接线与完整IDA/PE字节保持，最近initialization部署的样例完整C读回可复用。函数指针类型集中化仅改变四条独立mov的调度；无关singer函数声明不影响路径。原两个过宽比对失败保留，不当作SDK失败；IDA旁注保存读回。本轮只改合同/旁注和验收表，无新native加载或产品重建。只读postflight确认当前owner、inactive、无probe、fixture/DLL与存活保持。
+
+下一步核对FX v2公开getter及剩余mock/共享接口；真实installed/activated inventory、F0实样继续开放，不重复旧空registry路线。
+
+## 此前关闭：初始化失败及真实就绪判断
 
 旧真实DLL在普通进程中`sv_init`返回OK并令ready为true，已保留`initialization/foreign-before`。live现由一个owner检查固定main image、readable/executable与MEM_IMAGE归属及已核完整函数指纹；失败保持未初始化并返回typed错误，支持启动重试。`sv_is_ready`实际等待GUI barrier，不创建session。adapter只在SDK准入成功后启动业务RPC，保留有界启动重试；普通进程的新真实C返回UNSUPPORTED/ready=false。
 

@@ -2,7 +2,19 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：初始化／ready缺陷已修复
+## 2026-10-19 当前接续：工程打开合同与当前适用性已核
+
+本轮没有产品编译、部署或新native打开；最新owner仍为initialization/deployment/report.json，PID80132／启动2026-10-19T21:48:04.8825800Z／FILETIME134369200848825802／DLLdcf077…6d9f0，最新closed native reference仍initialization/live。project-open-current/postflight.json重新确认exact owner、inactive/commits1、无probe、源/副本/DLL及10s存活。没有pending remote/compiler任务，goal active。
+
+C open完整validation/dispatch与root-reads已验源码保持；open_main的两处raw cast已集中为现有layout typedef，参数/owned path/忽略返回不变。完整C片段编译/assembly只出现constructor前四条独立mov调度次序改变，剩余全部相同。初次COFF全等失败保留replay.json；第二次因shared header多一个无关sv_rpc_singers声明而全文件不等，保留replay-v2.json。final_replay.py/replay-final.json显式限定两个差异，并独立核raw/source/完整静态bytes，不掩盖改动。
+
+完整open caller/normalizer/parse/install链与原PE、权威IDA bounds一致（ida-bounds）。native函数消费路径+1引用，返回无可用加载结果；196格式样例为已验正常路径，legacy<180转换/损坏或race文件可能触发UI，不宣称通过。原read-fixes/reload-v1 active session后open/commits+1、旧token在重分配前拒绝及path/count读回复算；project-open-json-v1的escaped Unicode/emoji加载/ASCII恢复和JSON/path拒绝raw复算。本轮不运行旧Frida工具；沿用其时点观察，不当成新trace。当前shared session消费者/used ABI、project_open_rpc、shared JSON .c/test、bridge reset/free-slot入口与已验源码保持。裸C与bridge混合生命周期及任意stale/ABA不外推。
+
+initialization最近部署通过当前产品RPC→sv_open_project，原始完整样例C snapshot再次file projection匹配，并已有模型/history及fixture恢复；它为当前正常证据，非重新调用。公开头文件错误的active refusal改为先end/finish/release，补NUL/空、UTF8/511B边界、suffix/files、GUI与cleanup错误、path借用、pointer失效和SV_OK/readback合同。产品函数/ABI/符号不改。layout旁注与IDA追加当前结论，保存/readback/diskhash见ida-notes/checkpoint；其它旧注释保留。
+
+下一步FX v2公开读取getter及剩余mock/共享接口；installed/activated inventory与计算F0实样继续开放，现有阻塞不因新状态记录而关闭。
+
+## 2026-10-19 此前接续：初始化／ready缺陷已修复
 
 当前owner为`initialization/deployment/report.json`：PID **80132**，启动 **2026-10-19T21:48:04.8825800Z**，FILETIME **134369200848825802**，DLL SHA **dcf077d56528797c85e9e1ed762f2ba356490c6e517a88e6bee513f3f7f6d9f0**。fixture=`initialization/deployment/fixture/Sample Project.svp`，原件/副本仍577adf…6098。仅在identity/ownership/文件核对后终止前一数学测试PID81460；新host使用两个detached flags且内部open/readback通过。最新closed native reference=`initialization/live/report.json`；postflight同owner/FILETIME、inactive/commits1、无probe、文件/DLL及10s存活通过。没有pending remote或compiler任务，goal active。
 

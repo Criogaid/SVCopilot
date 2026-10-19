@@ -210,6 +210,11 @@ def render():
                     source += '；captures/revalidation-20261019/initialization/foreign-before/report.json；captures/revalidation-20261019/initialization/foreign-after/report.json；captures/revalidation-20261019/initialization/static/playBody.json；captures/revalidation-20261019/initialization/live/report.json'
                     gap = 'Live固定映像/完整code fingerprint准入，ready实际GUI barrier；Mock工程存在/分配失败；不是全部ABI、工程、声库或计算就绪，也不认证任意宿主版本'
                     done = '旧真实C错误成功保留；foreign新版拒绝，隔离权限/字节/GUI/分配失败与retry、adapter失败不启动RPC；真实C worker/GUI/ping和样例/模型/history保持通过'
+                if name in {'sv_open_project','SV_VA_HOST_OPEN_PROJECT_PATH','SvHostProjectOpenFn'}:
+                    status = '限定通过；当前工程打开接线/合同已核'
+                    source += '；captures/revalidation-20261019/project-open-current/replay-final.json；captures/revalidation-20261019/project-open-current/ida-bounds.json；captures/revalidation-20261019/initialization/deployment/report.json'
+                    gap = '先结束活动SDK session，消费owned UTF8 String，GUI native handoff后须读回确认；非旧格式/损坏文件UI、任意stale/ABA或direct C与bridge混合生命周期证明'
+                    done = '完整原字节/IDA与当前消费者保持；仅显式独立mov调度改变及无关声明增加；旧active reload/Unicode/拒绝和当前部署完整C读回已复算；修正头文件错误的active refusal说明'
                 if name in {'sv_note_is_detached','sv_note_get_pitch_auto_mode','Note.getPitchAutoMode'}:
                     status = '限定通过；Note便利读取/恒定AUTO'
                     source += '；captures/revalidation-20261019/note-capabilities/replay-complete/report.json；captures/revalidation-20261019/note-capabilities/ida-checkpoint.json；captures/revalidation-20261018/note-attributes-v1/detached-capabilities-replay2-20261019/report.json'

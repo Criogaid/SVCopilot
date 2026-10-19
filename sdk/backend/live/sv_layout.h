@@ -1828,7 +1828,7 @@ typedef bool (*SvHostUndoManagerStepFn)(void* manager);
  * LIVE build131585 project-open-json-v1/escaped-retention-v1 adds escaped
  * Unicode/emoji sample-copy path/readback/restoration on owned PID52124;
  * rejections-live-v1:13 rejected requests never reach this native entry.
- * Wire parser fix, not a new native signature or cold-env/observer proof. */
+ * Current: project-open-current/replay-final.json checks full chain/consumers, active-session finish, Unicode/restoration and path rejection. SV_OK requires filename/content readback; legacy/corrupt-file UI unproved. */
 #define SV_VA_HOST_OPEN_PROJECT_PATH    0x140A84EB0ULL
 /* RV STATIC build131585 inline-signatures-v1/static-v1/projectOpen plus
  * read-fixes-v1/project-open-dependencies: RCX=document, RDX=owned String*

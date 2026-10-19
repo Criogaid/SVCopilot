@@ -471,8 +471,15 @@ bool        sv_project_redo(sv_project_t* project);
 
 /** Load an .svp project through the host's native open path on the GUI thread.
  *  Replaces the current project without saving it and without any prompt;
- *  refuses while a script session is active, on non-.svp paths, or when the
- *  file does not exist. The caller must only target disposable host state. */
+ *  use only disposable host state. Ends the SDK session first (finishing it
+ *  if active), releasing its environment and untransferred factory objects.
+ *  Discard borrowed model pointers across replacement. NULL/empty path returns
+ *  NULL_PTR; invalid UTF-8, >=512 bytes, non-.svp, missing/directory paths:
+ *  INVALID_ARG before GUI dispatch. Keep the NUL-terminated path alive until return.
+ *  SV_OK means the native call completed; read back filename/content to confirm
+ *  loading. Legacy/corrupt-file conversion/error UI is outside this workflow.
+ *  GUI/document unavailable: NOT_READY; session cleanup errors propagate.
+ *  The RPC open endpoint also resets its bridge handles. Mock: UNSUPPORTED. */
 sv_error_t  sv_open_project(const char* utf8_path);
 
 /* --- MainEditorView Navigation & Selection --- */
