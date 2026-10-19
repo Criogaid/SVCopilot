@@ -1046,7 +1046,9 @@ static void snapshot_main(void* parameter) {
             text(d,r,"name",api_sv_note_group_get_name(group));
             /* RV LIVE-READ build131585 group-scale-v1/read-replay-v1:
              * diagnostic GUI-only typed Group int32 pair, file/official parity
-             * for enums0..14/root C. No public typed getter or field writes. */
+             * for enums0..14/root C. group-roots-v1 extends to12 roots and
+             * inline main groups; not all180 pairs or temporary edits.
+             * No public typed getter or field writes. */
             if(c->group_scale) {
                 if(!sv_is_host_object(group,SV_GROUP_ACCESS_BYTES))return;
                 void* typed=((SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST)(group,0,(void*)SV_TD_NESTED_OBJECT,(void*)SV_TD_NOTE_GROUP,0);

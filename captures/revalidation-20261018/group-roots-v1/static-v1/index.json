@@ -1,0 +1,76 @@
+{
+  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "tool_sha256": "4d990cce9361de130b09e45f91a9db8ef82a0695288bb3860ff261069b48abd8",
+  "functions": [
+    {
+      "label": "rootsInit",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\rootsInit.json",
+      "sha256": "8d936bc48b82762d77661950c6e4dd3f38edf88e27c689ab817bf972514b84d4"
+    },
+    {
+      "label": "vectorConstruct",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\vectorConstruct.json",
+      "sha256": "32d1fa800092384de652557cfec17a68d4c7b21ff3267b0f337c8b80dd0377f9"
+    },
+    {
+      "label": "rootFromString",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\rootFromString.json",
+      "sha256": "afefef5419d3655678c4c87132ef31df14fa8fa02603e613a3b74f1096262a1c"
+    },
+    {
+      "label": "rootToString",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\rootToString.json",
+      "sha256": "4c3547948ab6c1a532b5752af89128549ad2e638ea86b1662e18b007db3868fe"
+    },
+    {
+      "label": "scaleDictionary",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\scaleDictionary.json",
+      "sha256": "d0a9ef3a1fd7b141f0e1aef93297884061fe3a963b2eb90151808cf0c7a9b8b8"
+    }
+  ],
+  "data": [
+    {
+      "va": "0x1415ec4d0",
+      "bytes_hex": "01000000000000000f0000000000000002000000000000000f00000000000000",
+      "xrefs": [
+        "0x1406f014a",
+        "0x1406fe68e",
+        "0x1406ff7c2",
+        "0x1406ffdc9",
+        "0x140954e91",
+        "0x14099516d",
+        "0x1409ab186",
+        "0x1409b92a4",
+        "0x1409ea9f3",
+        "0x1409ebd9e",
+        "0x1409eff8b",
+        "0x1409f09ef",
+        "0x1409f1385",
+        "0x1409f1839",
+        "0x140b2b8c8"
+      ]
+    },
+    {
+      "va": "0x141930530",
+      "bytes_hex": "d03458000000000050365800000000005036580000000000",
+      "xrefs": [
+        "0x1406f025c",
+        "0x14078cb31",
+        "0x140bc3701",
+        "0x140bc37e1",
+        "0x140bcbd9c",
+        "0x140c532a6",
+        "0x140c54c67",
+        "0x140c54cf2",
+        "0x140c54d74",
+        "0x140cf7806",
+        "0x140cf78af",
+        "0x140d15392",
+        "0x140d7e3a4",
+        "0x140d7e456",
+        "0x1411ee640"
+      ]
+    }
+  ]
+}

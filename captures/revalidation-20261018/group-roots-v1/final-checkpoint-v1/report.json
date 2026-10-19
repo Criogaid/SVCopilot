@@ -1,0 +1,1288 @@
+{
+  "status": "passed_group_roots_milestone_checkpoint",
+  "checks": [
+    {
+      "label": "closed static-replay-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "all checks static-replay-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\index.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\rootsInit.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\vectorConstruct.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\rootFromString.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\rootToString.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\scaleDictionary.json",
+      "passed": true
+    },
+    {
+      "label": "closed read-live-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "all checks read-live-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "closed read-replay-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\fixtures\\source-byte-exact.svp",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\fixtures\\scale-types-and-roots.svp",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\static-replay-v3\\report.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\index.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\rootsInit.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\vectorConstruct.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\rootFromString.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\rootToString.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\scaleDictionary.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\000-request.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\000-native.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\001-request.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\001-native.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\002-request.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\002-native.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\003-request.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\003-native.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\004-request.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\004-native.json",
+      "passed": true
+    },
+    {
+      "label": "input unchanged E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\rpc.jsonl",
+      "passed": true
+    },
+    {
+      "label": "closed preflight-host-v1.json",
+      "passed": true
+    },
+    {
+      "label": "closed postlive-host-v1.json",
+      "passed": true
+    },
+    {
+      "label": "closed ida-roots-v1/checkpoint.json",
+      "passed": true
+    },
+    {
+      "label": "194 static checks",
+      "passed": true
+    },
+    {
+      "label": "terminal restored roots matrix",
+      "passed": true
+    },
+    {
+      "label": "independent root coverage",
+      "passed": true
+    },
+    {
+      "label": "native raw digest",
+      "passed": true
+    },
+    {
+      "label": "native raw digest",
+      "passed": true
+    },
+    {
+      "label": "native raw digest",
+      "passed": true
+    },
+    {
+      "label": "native raw digest",
+      "passed": true
+    },
+    {
+      "label": "native raw digest",
+      "passed": true
+    },
+    {
+      "label": "native raw digest",
+      "passed": true
+    },
+    {
+      "label": "native raw digest",
+      "passed": true
+    },
+    {
+      "label": "native raw digest",
+      "passed": true
+    },
+    {
+      "label": "native raw digest",
+      "passed": true
+    },
+    {
+      "label": "native raw digest",
+      "passed": true
+    },
+    {
+      "label": "live controller source unchanged",
+      "passed": true
+    },
+    {
+      "label": "replay source unchanged",
+      "passed": true
+    },
+    {
+      "label": "prior build completed",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/live/bridge.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/live/bridge.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/live/sv_access.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/live/sv_access.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/live/sv_automation.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/live/sv_automation.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/live/sv_caller_text.h",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/live/sv_caller_text.h",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/live/sv_cores.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/live/sv_cores.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/live/sv_fx.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/live/sv_fx.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/live/sv_live.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/live/sv_live.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/live/sv_rpc_legacy.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/live/sv_rpc_legacy.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/live/sv_scalar_setters.cpp",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/live/sv_scalar_setters.cpp",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/live/sv_track.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/live/sv_track.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/live/sv_voice.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/live/sv_voice.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/mock/server.py",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/mock/server.py",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/mock/sv_mock.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/mock/sv_mock.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/mock/sv_mock_bridge.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/mock/sv_mock_bridge.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/backend/mock/sv_mock_internal.h",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/backend/mock/sv_mock_internal.h",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/build_sdk.bat",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/build_sdk.bat",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/core/sv_automation_contract.h",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/core/sv_automation_contract.h",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/core/sv_bridge_json.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/core/sv_bridge_json.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/core/sv_bridge_json.h",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/core/sv_bridge_json.h",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/core/sv_database_contract.h",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/core/sv_database_contract.h",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/core/sv_project_singers.h",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/core/sv_project_singers.h",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/core/sv_rpc_scalar.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/core/sv_rpc_scalar.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/core/sv_rpc_singers.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/core/sv_rpc_singers.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/gen_mock_def.py",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/gen_mock_def.py",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/include/sv_mock.h",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/include/sv_mock.h",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/include/sv_rpc_dispatcher.h",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/include/sv_rpc_dispatcher.h",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/sv_mock.def",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/sv_mock.def",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/fx_numeric_fragment_call.S",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/fx_numeric_fragment_call.S",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/fx_snapshot_layout.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/fx_snapshot_layout.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/run_native_regressions.py",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/run_native_regressions.py",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_automation_contract.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_automation_contract.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_automation_reads.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_automation_reads.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_bridge_json.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_bridge_json.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_bridge_live.py",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_bridge_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_bridge_live_harness.py",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_bridge_live_harness.py",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_conformance.py",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_conformance.py",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_database_contract.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_database_contract.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_editor_selection.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_editor_selection.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_fx_numeric_fragments.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_fx_numeric_fragments.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_fx_reads.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_fx_reads.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_history_boundary.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_history_boundary.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_layout_semantics.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_layout_semantics.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_live_rpc.py",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_live_rpc.py",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_memory.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_memory.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_mock.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_mock.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_mock_bridge.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_mock_bridge.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_mock_note_contract.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_mock_note_contract.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_mock_server.py",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_mock_server.py",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_native_offsets.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_native_offsets.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_note_numeric_setters.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_note_numeric_setters.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_note_text_reads.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_note_text_reads.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_ntdll_critical_section.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_ntdll_critical_section.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_playback_control_admission.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_playback_control_admission.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_playback_reads.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_playback_reads.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_project_singers.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_project_singers.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_rpc_client.py",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_rpc_client.py",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_rpc_project.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_rpc_project.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_rpc_ref.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_rpc_ref.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_rpc_singers.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_rpc_singers.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_rpc_track_add.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_rpc_track_add.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_rpc_voice.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_rpc_voice.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_sdk_names_live.py",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_sdk_names_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_sdk_offsets_live.py",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_sdk_offsets_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_sdk_scalars_live.py",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_sdk_scalars_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_sdk_voices_live.py",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_sdk_voices_live.py",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_session_lifecycle.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_session_lifecycle.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_thunk_object_setter.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_thunk_object_setter.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_thunk_strings.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_thunk_strings.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_thunk_values.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_thunk_values.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_track_creation.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_track_creation.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_voice_arguments.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_voice_arguments.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/test_voice_reads.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/test_voice_reads.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/tests/verify_parity.py",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/tests/verify_parity.py",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "frozen product source adapter/build.bat",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens adapter/build.bat",
+      "passed": true
+    },
+    {
+      "label": "frozen product source adapter/deploy.bat",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens adapter/deploy.bat",
+      "passed": true
+    },
+    {
+      "label": "frozen product source adapter/dwmapi.def",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens adapter/dwmapi.def",
+      "passed": true
+    },
+    {
+      "label": "frozen product source adapter/src/main.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens adapter/src/main.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source adapter/tests/fx_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens adapter/tests/fx_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "frozen product source adapter/tests/probe_dispatch_completion.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens adapter/tests/probe_dispatch_completion.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source adapter/tests/probe_fx_write.h",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens adapter/tests/probe_fx_write.h",
+      "passed": true
+    },
+    {
+      "label": "frozen product source adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source adapter/tests/test_crash_log.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens adapter/tests/test_crash_log.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source adapter/tests/test_dispatch_completion.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens adapter/tests/test_dispatch_completion.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source adapter/tests/test_fx_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens adapter/tests/test_fx_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source adapter/tests/test_probe_transport.py",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens adapter/tests/test_probe_transport.py",
+      "passed": true
+    },
+    {
+      "label": "frozen product source adapter/tests/test_voice_inventory_snapshot.c",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens adapter/tests/test_voice_inventory_snapshot.c",
+      "passed": true
+    },
+    {
+      "label": "frozen product source adapter/version.def",
+      "passed": true
+    },
+    {
+      "label": "unchanged compiled product tokens adapter/version.def",
+      "passed": true
+    },
+    {
+      "label": "unchanged product output adapter/dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "unchanged product output sdk/lib/libsv_live.a",
+      "passed": true
+    },
+    {
+      "label": "unchanged product output sdk/lib/libsv_mock.a",
+      "passed": true
+    },
+    {
+      "label": "unchanged product output sdk/lib/sv_mock.dll",
+      "passed": true
+    },
+    {
+      "label": "same helper without mutation features",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "helper token equivalence",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "helper token equivalence",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "helper token equivalence",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "helper token equivalence",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "helper token equivalence",
+      "passed": true
+    },
+    {
+      "label": "helper unchanged",
+      "passed": true
+    },
+    {
+      "label": "helper unchanged",
+      "passed": true
+    },
+    {
+      "label": "same exact owned process",
+      "passed": true
+    },
+    {
+      "label": "final session inactive",
+      "passed": true
+    },
+    {
+      "label": "retained file E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "retained file E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "retained file E:\\Github\\SV2\\adapter\\dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "retained file C:\\Program Files\\Synthesizer V Studio 2 Pro\\dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "four IDA annotations saved/readback",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-replay-v1\\report.json",
+      "sha256": "986a0b7d34ee3c04cfa5ba73a8031768112cfbf76ba8e01712ef4af1c98452e9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\report.json",
+      "sha256": "c91c511a1e99c1fcb312296dfc5f440c41af4a3f1d288f76a3472003604eeea8"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-replay-v1\\report.json",
+      "sha256": "c529052e129d6f4fc17981000b3656af7fefb380cb2b913f00dbdf82caddbeab"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\preflight-host-v1.json",
+      "sha256": "2923f738dbfb615f0ec28ed8e098f9574d0c8a8f9c81e56da66e6db143516d27"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\postlive-host-v1.json",
+      "sha256": "5850e602dfe5b15b7e0bbe8975e7c9eb1f55d98b12a49806ef23afe96216bb1e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\ida-roots-v1\\checkpoint.json",
+      "sha256": "a66edada774ae60fff4b574f715881d09862b5003a17ad42a6c242284ced83f9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\build-v1\\report.json",
+      "sha256": "74d1078af1d8a2fd6d5976e6a645fe8f93a185a1b6ee77efbfc5afe99ac40bfe"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\report.json",
+      "sha256": "bacab54a8d0e53712e6ad8b5e8d8bbab4cbc9c5f5c476894a060c9005aa00ce2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\ida-roots-v1\\annotations.json",
+      "sha256": "8b9e4de44c79280079758135d3de95ec516c3cb235fd758a3f10a08fd376747d"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\ida-roots-v1\\checkpoint.json",
+      "sha256": "a66edada774ae60fff4b574f715881d09862b5003a17ad42a6c242284ced83f9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\postlive-host-v1.json",
+      "sha256": "5850e602dfe5b15b7e0bbe8975e7c9eb1f55d98b12a49806ef23afe96216bb1e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\preflight-host-v1.json",
+      "sha256": "2923f738dbfb615f0ec28ed8e098f9574d0c8a8f9c81e56da66e6db143516d27"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\000-native.json",
+      "sha256": "cd0617516c517d40358243c1a0c4e128d2bb979f40c6baae8a57d342fdf0975d"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\000-request.json",
+      "sha256": "fa3d821ce135def7b0bc8ef3aae593d9eccaf516eb80880bb854fcbef70d40a9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\001-native.json",
+      "sha256": "0089ff983287890db2ff9493074ce95ea5debc39e394b21a3cc3d4399204b12f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\001-request.json",
+      "sha256": "05ca3ff6fc5fb6e3ee82a4fcdb6fd5f8d288aa9f90cbc5f61df1ed66d5c20e93"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\002-native.json",
+      "sha256": "472460ecd61525f8efb0a65236f05215945eee679688a6a8de5546ad2dd1d164"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\002-request.json",
+      "sha256": "663d3638dec1136810c3ec4a5111000d1462d9f6d3fdb87a4d32ba9872ec8fad"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\003-native.json",
+      "sha256": "cb141b061dd4a607bb6cf4ae838b399751a28855876a43432556ff84afb91ada"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\003-request.json",
+      "sha256": "809ec50401de6026f23ed03647d00100fcbc6b7fded44d439c400776e4114890"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\004-native.json",
+      "sha256": "60638264b7d833f05606f94d8be37681b8471d60d5ac077e713f66171f1f8a92"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\004-request.json",
+      "sha256": "b9db11b7b69cd1b1466b630fb754a6c5ba02480a9b98d826e5a72cb40ab8d598"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\fixtures\\scale-types-and-roots.svp",
+      "sha256": "658a273909d1ff76050bc7d6517a034707ac17095d6078c439149c072c3a0b04"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\fixtures\\source-byte-exact.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\report.json",
+      "sha256": "c91c511a1e99c1fcb312296dfc5f440c41af4a3f1d288f76a3472003604eeea8"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\rpc.jsonl",
+      "sha256": "d7909bb9d71252feb539e00cc7bd42d099335da81bb5c7590945ad4fde3afa6f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\tool.py",
+      "sha256": "939a2ccf62e1f1b8caf3fe26b680602f3faad2a214a4f125c074ad3a8bf4d097"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-replay-v1\\report.json",
+      "sha256": "c529052e129d6f4fc17981000b3656af7fefb380cb2b913f00dbdf82caddbeab"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-replay-v1\\tool.py",
+      "sha256": "aad585d7b3121289a68be6d0d977be65a1500c575fb16f506749932ac1cd3f0e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-replay-v1\\report.json",
+      "sha256": "986a0b7d34ee3c04cfa5ba73a8031768112cfbf76ba8e01712ef4af1c98452e9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-replay-v1\\tool.py",
+      "sha256": "00b28e7d8d0750d5a41643d19303439d2881b87907466b2ec691867afddb6413"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\index.json",
+      "sha256": "4fcec30d092d6bb00381b09138f87ca9fe7931bcbb51b642d97a94146a940445"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\rootFromString.json",
+      "sha256": "afefef5419d3655678c4c87132ef31df14fa8fa02603e613a3b74f1096262a1c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\rootsInit.json",
+      "sha256": "8d936bc48b82762d77661950c6e4dd3f38edf88e27c689ab817bf972514b84d4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\rootToString.json",
+      "sha256": "4c3547948ab6c1a532b5752af89128549ad2e638ea86b1662e18b007db3868fe"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\scaleDictionary.json",
+      "sha256": "d0a9ef3a1fd7b141f0e1aef93297884061fe3a963b2eb90151808cf0c7a9b8b8"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\static-v1\\vectorConstruct.json",
+      "sha256": "32d1fa800092384de652557cfec17a68d4c7b21ff3267b0f337c8b80dd0377f9"
+    }
+  ],
+  "sources": [
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "sha256": "38b5b89627156af11a5d347dec3efdd46c2e0521654448bf07f7db4ccde657b9"
+    },
+    {
+      "path": "adapter/tests/probe_track_removal_native.c",
+      "sha256": "0779b5304408ae11fcd2d37cfa5c4ce9c2e741859900d56b9aecf9b794791ece"
+    },
+    {
+      "path": "tools/probe_group_scale_reads.py",
+      "sha256": "939a2ccf62e1f1b8caf3fe26b680602f3faad2a214a4f125c074ad3a8bf4d097"
+    },
+    {
+      "path": "tools/verify_group_scale_reads.py",
+      "sha256": "aad585d7b3121289a68be6d0d977be65a1500c575fb16f506749932ac1cd3f0e"
+    },
+    {
+      "path": "tools/extract_group_roots_ida.py",
+      "sha256": "4d990cce9361de130b09e45f91a9db8ef82a0695288bb3860ff261069b48abd8"
+    },
+    {
+      "path": "tools/verify_group_roots_static.py",
+      "sha256": "00b28e7d8d0750d5a41643d19303439d2881b87907466b2ec691867afddb6413"
+    },
+    {
+      "path": "tools/annotate_group_roots_ida.py",
+      "sha256": "5b9a05ea73c469bd1b6f52f4644f0b7a8debec9ccc2aaefafbb98cc5699c5dd7"
+    },
+    {
+      "path": "tools/checkpoint_group_roots.py",
+      "sha256": "7589d9976cec1e572d0cabde84c7529203b05eaf8efa971e300b2389b884b526"
+    },
+    {
+      "path": "docs/GROUP_SCALE_REVALIDATION.md",
+      "sha256": "f4c5034391faa6f8d3266a11ed8fc94ef8a8b3615d559450665cfa32210e774b"
+    },
+    {
+      "path": "docs/MILESTONE_COMMITS.md",
+      "sha256": "e607fafcc8c2b758821006989aabdec48ce18c5817173ec28ca3a641f7d472c5"
+    }
+  ],
+  "limits": [
+    "12 roots with mixed15 types, not all180 pairs, aliases/invalid roots, setters/undo or temporary edits."
+  ]
+}

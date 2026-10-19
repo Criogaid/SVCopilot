@@ -27,4 +27,21 @@ python -X utf8 tools/verify_group_scale_static.py --out captures/revalidation-20
 python -X utf8 tools/verify_group_scale_reads.py --live captures/revalidation-20261018/group-scale-v1/read-live-v2 --out captures/revalidation-20261018/group-scale-v1/read-replay-new
 ```
 
-非零 root、错误输入、分配失败、临时编辑状态和 setter／undo 仍待核验。Note attributes getter/setter 的额外静态捕获仅为后续线索。本批不宣告完整 ABI／读取／CRUD 目标完成，继续按查→增→删→改推进。
+以上是 root C 阶段的证据；非零根音的补核见下节。错误输入、分配失败、临时编辑状态和 setter／undo 仍待核验。Note attributes getter/setter 的额外静态捕获仅为后续线索，完整 ABI／读取／CRUD 目标继续。
+
+## 非零根音扩展
+
+`captures/revalidation-20261018/group-roots-v1/` 沿用 `90157fe` 已部署产物，没有重建、部署或重启。操作前以只读 transport／FILETIME／模块／哈希审计确认仍是同一精确自有宿主 PID66412。`static-v1` 经 IDA MCP 捕获初始化器、vector constructor、root parser、root printer 和字典构造器，逐字节核对权威映像。`static-replay-v1` 的 **194 项检查**独立解释初始化器的栈写入、长度／容量和 begin/end 参数，解出连续 12 个 32B 字符串：`C,C#,D,D#,E,F,F#,G,G#,A,A#,B`；root parser 和 getter 使用同一 vector 的顺序索引。未直接调用这些 helper 或据此开放它们的 C 调用签名。
+
+读取控制器新增 `--matrix roots`，默认类型矩阵保留。补充工程仅改变前15个库组和11个主组的 musicalScale：库组14项实际变化，主组11项实际变化，结构复原比较确认其余数据保持。库组覆盖15种type与12个root，所有11个内嵌主组均为非零root，覆盖根音1..11。源文件保持，补充副本通过已有内部GUI加载路径打开；未调用setScale、写模型字段或改singer/recovery。
+
+`read-live-v1` 两个fixture另完成 **140 次官方 getter／5 个native终态步骤**。`read-replay-v1` 从原始请求、响应、字节、文件和snapshot独立重放 **100,790 项检查**：native root恰覆盖0..11，与文件／官方字典一致；捕获tracks/history/current在getter区间保持，文件投影及DB/FX/7个Note字段一致，handle释放、样例字节副本恢复。类型与根音为选定的混合组合，**未覆盖全部180个组合**，也不证明异名／非法根音、临时态、分配失败或setter/undo。
+
+layout和诊断消费点已补范围注释，仅注释变化，与已编译snapshot的有效token一致。4条IDA repeatable注释追加保留旧文，保存及4/4读回见 `ida-roots-v1`；IDB SHA256 `214cf5b660835c641cf0ed385145b9784516b43fc288ecb148cc90306ca4a6de`。`postlive-host-v1.json`确认同一进程、inactive/commits5、无probe、源/副本/安装DLL哈希保持、另存活10秒。所有本轮宿主操作终态，无pending。
+
+复算（新输出目录）：
+
+```powershell
+python -X utf8 tools/verify_group_roots_static.py --out captures/revalidation-20261018/group-roots-v1/static-replay-new
+python -X utf8 tools/verify_group_scale_reads.py --live captures/revalidation-20261018/group-roots-v1/read-live-v1 --out captures/revalidation-20261018/group-roots-v1/read-replay-new
+```

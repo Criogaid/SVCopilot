@@ -161,8 +161,12 @@
  * (28 library+42 reference groups per fixture) match file values across all15
  * type enums at root C.5 GUI native snapshots verify typed fields and captured
  * model/history preservation; byte-exact sample reloaded, handles freed.
- * No new public typed C scale getter. Nonzero roots, malformed input,
- * temporary edits and allocation-failure cleanup remain unverified. */
+ * ROOT EXTENSION group-roots-v1/{static-replay-v1,read-live-v1,
+ * read-replay-v1}: another140 reads/5 GUI snapshots cover12 canonical root
+ * enums0..11 across15 mixed types, including11 nonzero-root main groups.
+ * File/native pair/official dictionary agree; sample restored. This is not
+ * all180 pairs or alias/invalid-root/temporary-edit/allocation-failure proof.
+ * No new public typed C scale getter; setter remains separately unverified. */
 #define SV_VA_GROUP_GET_SCALE           0x140bb1a60ULL
 
 #define SV_VA_TRACK_GET_NAME            0x140baa490ULL /* RV PARTIAL: BODY, host String; G1 Track_getName, L2 11 tracks. */
@@ -1384,7 +1388,10 @@ typedef int32_t (*SvHostNoteGroupAddFn)(void* group, void** consumed_note,
  * dictionary builder and setter BB1460 writes the paired8B value. Native
  * type-name jump table decoded for0..14;5 actual GUI native snapshots of42
  * typed reference targets match file type enums0..14/root0=C and official
- * dictionary reads. Nonzero roots/temporary edits not covered. Private
+ * dictionary reads. ROOT EXTENSION group-roots-v1:12 root enums0..11 map to
+ * C,C#,D,D#,E,F,F#,G,G#,A,A#,B, decoded from initialization and verified by
+ * file/official/5 native GUI snapshots, including inline main groups.
+ * Not all180 pairs, aliases/invalid roots or temporary edits. Private
  * diagnostic reads only; neither field is a pointer or owned String slot. */
 #define SV_GROUP_FIELD_SCALE_TYPE     0x298
 #define SV_GROUP_FIELD_SCALE_ROOT     0x29C

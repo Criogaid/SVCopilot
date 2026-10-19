@@ -22,7 +22,9 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     live, out = args.live.resolve(), args.out.resolve()
-    assert live.is_relative_to(BATCH) and out.is_relative_to(BATCH) and not out.exists()
+    root_batch = ROOT / 'captures/revalidation-20261018/group-roots-v1'
+    check_batch = root_batch if live.is_relative_to(root_batch) else BATCH
+    assert live.is_relative_to(check_batch) and out.is_relative_to(check_batch) and not out.exists()
     out.mkdir(parents=True)
     shutil.copyfile(__file__, out / 'tool.py')
     report = {'status': 'incomplete', 'checks': 0, 'inputs': [], 'scale_reads': 0, 'native_steps': 0,
@@ -80,6 +82,8 @@ def main():
 
     try:
         raw = read(live / 'report.json')
+        root_matrix = raw.get('matrix', 'types') == 'roots'
+        if root_matrix: report['limits'] = ['All12 canonical roots with mixed15 types, not all180 pairs, aliases, invalid roots, setters/undo or temporary edits.']
         check('terminal and restored controller', raw['status'] == 'passed' and raw['restored'] is True and raw['pending_remote_completion'] is False)
         check('all controller checks', all(row['passed'] for row in raw['checks']))
         owner = read(raw['ownership']['path'])
@@ -96,20 +100,37 @@ def main():
         same('variant retained digest', sha(variant_path), raw['fixtures']['variant_sha256'])
         gate = read(BATCH / 'static-replay-v3/report.json')
         types = {row['name']: row['raw'] for row in gate['type_names']}
+        roots = {'C': 0}
+        root_entries = [{'raw': 0, 'name': 'C'}]
+        if root_matrix:
+            root_gate_path = Path(raw['root_evidence']['path'])
+            root_gate = read(root_gate_path)
+            same('root static evidence digest', sha(root_gate_path), raw['root_evidence']['sha256'])
+            check('root static closed', root_gate['status'] == 'passed_static_root_initialization_and_mapping' and all(row['passed'] for row in root_gate['checks']))
+            for row in root_gate['inputs']: same('root static input digest', sha(retained(row['path'])), row['sha256'])
+            root_entries = root_gate['root_names']
+            roots = {entry['name']: entry['raw'] for entry in root_entries}
+            same('12 root enum values', sorted(roots.values()), list(range(12)))
         same('15 enums', sorted(types.values()), list(range(15)))
         restored = copy.deepcopy(variant)
         differences = []
         for i, group in enumerate(variant['library']):
             if group['musicalScale'] != source['library'][i]['musicalScale']: differences.append(i)
             restored['library'][i]['musicalScale'] = source['library'][i]['musicalScale']
+        if root_matrix:
+            for t, track in enumerate(variant['tracks']):
+                same('main group root/type assignment', track['mainGroup']['musicalScale'],
+                     {'type': gate['type_names'][(t + 4) % len(types)]['name'], 'root': root_entries[(t + 1) % len(roots)]['name']})
+                restored['tracks'][t]['mainGroup']['musicalScale'] = source['tracks'][t]['mainGroup']['musicalScale']
         same('only scale keys differ in variant', restored, source)
         same('14 changed library groups', differences, list(range(1, 15)))
         same('15 canonical type values in fixture', [group['musicalScale'] for group in variant['library'][:15]],
-             [{'type': row['name'], 'root': 'C'} for row in gate['type_names']])
+             [{'type': row['name'], 'root': root_entries[i % len(roots)]['name']} for i, row in enumerate(gate['type_names'])])
         fixtures = {str(baseline): source, str(variant_path): variant}
         image = retained(ROOT / 'captures/synthv-unpacked-fixed.exe').read_bytes()
         native = []
         observed_types = set()
+        observed_roots = set()
         check('five native steps', len(raw['steps']) == 5)
         for index, step in enumerate(raw['steps']):
             request_path = retained(step['request'])
@@ -147,8 +168,9 @@ def main():
                     group = group_for(fixture, t, r)
                     saved_ref = ([saved['mainRef']] + saved['groups'])[r]
                     scale = ref['musicalScaleRaw']
-                    same('file/native musical scale', [scale['type'], scale['root']], [types[group['musicalScale']['type']], 0])
+                    same('file/native musical scale', [scale['type'], scale['root']], [types[group['musicalScale']['type']], roots[group['musicalScale']['root']]])
                     observed_types.add(scale['type'])
+                    observed_roots.add(scale['root'])
                     check('typed receivers', scale['model'] > 0 and scale['typed'] > 0)
                     same('file group name', ref['name'], group.get('name', ''))
                     if r: same('library group identity', ref['uuid'], group['uuid'])
@@ -162,6 +184,8 @@ def main():
             native.append(value)
             report['native_steps'] += 1
         same('native nonzero type coverage', sorted(observed_types), list(range(15)))
+        same('native root value coverage', sorted(observed_roots), list(range(len(roots))))
+        report['observed_roots'] = sorted(observed_roots)
         for a, b in ((0, 1), (2, 3)):
             for key in ('tracks', 'history', 'current'): same('getter interval preserves ' + key, native[a]['after'][key], native[b]['after'][key])
         calls_path = retained(live / 'rpc.jsonl')

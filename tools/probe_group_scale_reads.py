@@ -28,16 +28,20 @@ def sha(path): return transport.reads.sha(Path(path))
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('owned-report', 'helpers', 'out'): parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--matrix', choices=('types', 'roots'), default='types')
     args = parser.parse_args()
     args.helpers = args.helpers.resolve()
     out = args.out.resolve()
-    assert out.is_relative_to(BATCH) and not out.exists()
+    evidence_batch = ROOT / 'captures/revalidation-20261018/group-roots-v1' if args.matrix == 'roots' else BATCH
+    assert out.is_relative_to(evidence_batch) and not out.exists()
     out.mkdir(parents=True)
     shutil.copyfile(__file__, out / 'tool.py')
     report = {'status': 'incomplete', 'utc': datetime.now(timezone.utc).isoformat(), 'checks': [], 'calls': [], 'steps': [], 'cases': [],
               'restored': False, 'limits': ['Read-only getter and file-load normalization, not setScale/undo or arbitrary temporary-state proof.',
                                           'All15 canonical type values, root C only; no nonzero root, invalid enum or allocation-failure proof.',
                                           'Captured voice/FX/database preservation is not a new complete semantic audit.']}
+    report['matrix'] = args.matrix
+    if args.matrix == 'roots': report['limits'][1] = 'All12 canonical roots with mixed15 type values; not all180 combinations, aliases or invalid roots.'
     process = owner = baseline_path = None
     pending = admitted = changed = False
     ranges = []
@@ -128,7 +132,7 @@ def main():
                 group = saved['mainGroup'] if r == 0 else library[([saved['mainRef']] + saved['groups'])[r]['groupID']]
                 raw = ref.pop('musicalScaleRaw')
                 expected = group['musicalScale']
-                same(label + ' native type/root vs file', [raw['type'], raw['root']], [types[expected['type']], 0])
+                same(label + ' native type/root vs file', [raw['type'], raw['root']], [types[expected['type']], roots[expected['root']]])
                 check(label + ' typed group receiver', raw['model'] != 0 and raw['typed'] != 0)
                 same(label + ' effective DB', ref.pop('database'), resolved_database(saved, r))
                 same(label + ' local DB', ref.pop('localDatabase'), ([saved['mainRef']] + saved['groups'])[r]['database'])
@@ -192,6 +196,17 @@ def main():
         gate = load(BATCH / 'static-replay-v3/report.json')
         check('closed static admission', gate['status'] == 'passed_static_group_scale_binding_and_schema' and all(row['passed'] for row in gate['checks']))
         types = {row['name']: row['raw'] for row in gate['type_names']}
+        roots = {'C': 0}
+        root_names = [{'raw': 0, 'name': 'C'}]
+        if args.matrix == 'roots':
+            root_path = evidence_batch / 'static-replay-v1/report.json'
+            root_gate = load(root_path)
+            check('root static admission', root_gate['status'] == 'passed_static_root_initialization_and_mapping' and all(row['passed'] for row in root_gate['checks']))
+            for row in root_gate['inputs']: same('root evidence unchanged', sha(row['path']), row['sha256'])
+            roots = {row['name']: row['raw'] for row in root_gate['root_names']}
+            root_names = root_gate['root_names']
+            report['root_evidence'] = {'path': str(root_path), 'sha256': sha(root_path)}
+            ranges.extend(root_gate['ranges'])
         helper = load(args.helpers / 'report.json')
         check('helper built without mutation features', helper['status'] == 'passed' and helper['features'] == [])
         for row in helper['sources'] + helper['outputs']: same('helper hash ' + row['path'], sha(row.get('snapshot', row['path'])), row['sha256'])
@@ -210,26 +225,36 @@ def main():
         fixture = load(source)
         varied = copy.deepcopy(fixture)
         changes = []
-        for group, entry in zip(varied['library'], gate['type_names']):
+        for i, (group, entry) in enumerate(zip(varied['library'], gate['type_names'])):
             previous = copy.deepcopy(group['musicalScale'])
-            group['musicalScale'] = {'type': entry['name'], 'root': 'C'}
+            group['musicalScale'] = {'type': entry['name'], 'root': root_names[i % len(root_names)]['name']}
             if previous != group['musicalScale']: changes.append({'uuid': group['uuid'], 'before': previous, 'after': group['musicalScale']})
+        main_changes = []
+        if args.matrix == 'roots':
+            for t, track in enumerate(varied['tracks']):
+                previous = copy.deepcopy(track['mainGroup']['musicalScale'])
+                track['mainGroup']['musicalScale'] = {'type': gate['type_names'][(t + 4) % len(types)]['name'],
+                                                    'root': root_names[(t + 1) % len(root_names)]['name']}
+                main_changes.append({'track': t, 'before': previous, 'after': track['mainGroup']['musicalScale']})
         reconstructed = copy.deepcopy(varied)
         for i in range(len(gate['type_names'])): reconstructed['library'][i]['musicalScale'] = fixture['library'][i]['musicalScale']
+        for t in range(len(main_changes)): reconstructed['tracks'][t]['mainGroup']['musicalScale'] = fixture['tracks'][t]['mainGroup']['musicalScale']
         same('fixture differs only in selected musicalScale', reconstructed, fixture)
         check('all15 type slots available', len(fixture['library']) >= len(types) == 15)
         fixtures = out / 'fixtures'
         fixtures.mkdir()
         shutil.copyfile(source, fixtures / 'source-byte-exact.svp')
-        variant = fixtures / 'scale-types.svp'
+        variant = fixtures / ('scale-types-and-roots.svp' if args.matrix == 'roots' else 'scale-types.svp')
         variant.write_bytes(json.dumps(varied, ensure_ascii=False, separators=(',', ':')).encode('utf-8') + b'\0')
         same('variant roundtrip before open', load(variant), varied)
         same('byte exact fixture copy', sha(fixtures / 'source-byte-exact.svp'), sha(source))
         same('only14 nondefault type changes', len(changes), 14)
         report['fixtures'] = {'source': str(source), 'source_sha256': sha(source), 'baseline': str(baseline_path),
                               'copy': str(fixtures / 'source-byte-exact.svp'), 'variant': str(variant), 'variant_sha256': sha(variant), 'changes': changes}
+        if args.matrix == 'roots': report['fixtures']['main_changes'] = main_changes
         admitted = True
-        for name, path, expected in (('sample', baseline_path, fixture), ('all-type-values', variant, varied)):
+        variant_label = 'mixed-types-all-roots' if args.matrix == 'roots' else 'all-type-values'
+        for name, path, expected in (('sample', baseline_path, fixture), (variant_label, variant, varied)):
             finish(name + ' before')
             if path != baseline_path:
                 changed = True

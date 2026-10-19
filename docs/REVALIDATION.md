@@ -1,5 +1,7 @@
 # 当前验证台账
 
+**2026-10-19：音阶根音读取补核。** group-roots-v1/static-replay-v1独立194检查确认12个名称的初始化顺序及parser/getter共同vector。read-live-v1另140次官方getter、5个native终态步骤；read-replay-v1独立100790检查覆盖root0..11、15type混合、11个非零root内嵌主组，文件/typed字段/official一致，捕获模型/历史保持、源/字节副本恢复。4条IDA注释保存读回，收尾inactive/commits5、无probe、哈希和10秒存活。沿用90157fe产物，无重建部署重启；layout/诊断处仅更新旁注。全部180组合、异名/非法root、临时态和setter/undo未覆盖，完整目标active。详情 `docs/GROUP_SCALE_REVALIDATION.md`，最终冻结依group-roots-v1/final-checkpoint-v1实际report。
+
 **2026-10-19：音阶 getter 里程碑。** `group-scale-v1/static-replay-v3`97检查、完整SDK/adapter/native regressions与build-replay-v2的489检查通过，仅目录member改变。只新增NoteGroup.getScale目录，372项；layout和诊断调用点标明BODY签名／owned字典／typed int32 pair。setter的String-only旧推断已被tag原字节反证纠正，仍只静态部分确认，未开放writer。
 
 PID66412／FILETIME134368673029754368的自有宿主完成样例与补充15type/root C副本：140次官方getter、5个native终态步骤、独立100622检查，文件/C私有诊断字段/official一致，捕获模型/历史保持且源/字节副本恢复。无新增公共typed C getter；非零root／错误／临时态／setter和undo未覆盖。5条IDA注释保存读回；postlive inactive/commits3、无probe、哈希和10秒存活通过。保留4类工具失败及修正证据，详见 `docs/GROUP_SCALE_REVALIDATION.md`；最终冻结见group-scale-v1/final-checkpoint-v1实际report。完整读取及CRUD目标active，按里程碑提交，历史未提交内容继续保留。

@@ -1,5 +1,7 @@
 # C ABI 独立复核：先读
 
+**2026-10-19：音阶非零根音扩展。** `group-roots-v1`静态194检查从IDA原字节解出12个根音名称及顺序索引，同一vector被parser/getter使用。沿用90157fe已部署产物，在PID66412／FILETIME134368673029754368上另完成140次official读取、5个native终态步骤，独立100790检查确认root0..11与文件一致、15type混合及11个非零root主组、完整捕获模型/历史保持与样例恢复。4条IDA旁注保存读回；postlive inactive/commits5、无probe、哈希及10秒存活通过。只有注释／核验工具变化，无产品构建部署或新增C getter。未覆盖全部180组合、异名/非法root、临时态及setter/undo；详见 `docs/GROUP_SCALE_REVALIDATION.md` 非零根音扩展，最终冻结以group-roots-v1/final-checkpoint-v1实际report为准。完整ABI/CRUD目标继续。
+
 **2026-10-19：NoteGroup 音阶读取限定闭环。** `group-scale-v1` 独立静态97检查确认 getScale 返回 `{type,root}` 拥有引用的字典、typed Group 两个 int32 字段+298/+29C，以及15个type枚举。只把 getter 加入生成目录（372项）；setter 的tag+0A检查不能证明String-only，四个不同tag反证已留存并纠正layout旁注，接受类型细节／通知／undo仍仅静态部分确认。
 
 完整SDK/adapter/native regressions及489项产物检查通过，仅sv_thunk_tables.o改变，公共头及imports/exports保持。新精确自有PID66412／FILETIME134368673029754368，deployment-v1原生加载样例字节副本；read-live-v2两份fixture共140次官方getScale、5个native终态步骤，独立raw重放100622检查确认15类/root C与文件一致、捕获模型/历史保持并恢复字节一致样例。无公共typed C scale getter。5条IDA旁注保存5/5读回；host审计inactive/commits3、无probe、哈希及10秒存活通过。全部失败原件保留，实机v1是相对DLL路径加载失败，静态工具、returns-map和失败解读工具错误已分别修正验证，不能归因宿主崩溃。详细证据和未覆盖范围见 `docs/GROUP_SCALE_REVALIDATION.md`；最终冻结依 `group-scale-v1/final-checkpoint-v1/report.json` 实际终态。非零root、临时态、setter及其它ABI/CRUD继续，不代表目标完成。

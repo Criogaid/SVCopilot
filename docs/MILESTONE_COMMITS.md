@@ -53,3 +53,9 @@ python -X utf8 tools/verify_ntdll_lock_imports.py --out captures/revalidation-20
 只将静态及实机确认的 `NoteGroup.getScale` 加入维护目录（372项）。97项静态检查、完整SDK/adapter/native regressions、489项产物检查通过；SDK仅sv_thunk_tables.o改变，公共头和adapter imports/exports保持。两份fixture共140次official getter和5个native步骤全部终态，独立100622检查确认15种type/root C的文件/私有诊断字段/official一致、捕获模型/历史保持及样例恢复。新自有宿主PID66412已完成只读收尾；5条IDA旁注保存读回。
 
 提交范围为getter生成目录、layout字段及限定旁注、可选GUI诊断读取、证据与复算工具和本次文档。setter保持静态/部分、未加入目录；无新公共typed C scale getter。失败原件与修正一起留存，三份大台账仅暂存本次新接续段，其余dirty修改保留。详见 `GROUP_SCALE_REVALIDATION.md`。非零root、临时编辑态、setter/undo及完整ABI/CRUD继续。
+
+提交：`90157fe`。
+
+## 音阶非零根音
+
+沿用已部署产物，无重建部署重启。IDA初始化栈数据独立194检查解出12root；两份fixture另140次官方读取／5个native终态步骤，独立100790检查确认文件/typed pair/official一致，15type混合、11个非零root主组和样例恢复。4条IDA注释保存读回，host审计完成。只提交本批旁注、矩阵工具扩展、静态提取/复算、证据及新台账段；不夹带其它历史dirty内容，不宣告全部180组合、异名/非法root、临时态或setter/undo已通过。详见 `GROUP_SCALE_REVALIDATION.md` 非零根音扩展。

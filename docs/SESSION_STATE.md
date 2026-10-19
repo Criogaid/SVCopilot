@@ -1,5 +1,9 @@
 # Session state — host layout consolidation
 
+**2026-10-19 当前接续：音阶12根音补核。** 上轮90157fe为实质进展。group-roots-v1静态194检查从初始化栈写入独立解出C,C#,D,D#,E,F,F#,G,G#,A,A#,B及同vector索引。沿用同一已部署DLL/SDK和native helper，另140次official读取/5个native终态步骤，独立100790检查覆盖12root、15type混合及11个非零root内嵌主组，文件/私有诊断字段/official一致，捕获模型/历史保持并恢复字节一致样例。未覆盖180组合、异名/非法root、临时态、setter/undo；没有新增公共typed C scale getter。
+
+精确自有PID66412／FILETIME134368673029754368与group-scale-v1/deployment-v1归属保持；DLL SHA4f7c1aebb6805492b8f0f0de55a3acad92e1c08a9d0fb56a4439bda877d9d2e1、源/副本577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098保持。postlive-host-v1 inactive/commits5、无probe、10秒存活通过。4条IDA旁注保存4/4读回，最新IDB SHA214cf5b660835c641cf0ed385145b9784516b43fc288ecb148cc90306ca4a6de。layout/诊断仅注释变更，需与编译snapshot有效token一致；工具已加入roots矩阵和独立root解码/回放。最终冻结group-roots-v1/final-checkpoint-v1实际report；详情docs/GROUP_SCALE_REVALIDATION.md。全部已知宿主操作终态，无pending。下一项继续其它读取/属性与临时状态、再推进有可靠读取支持的CRUD，完整goal active。
+
 **2026-10-19 当前接续：NoteGroup 音阶读取里程碑。** `group-scale-v1`静态97检查证明getter BODY/closure/owned字典和两个int32字段+298/+29C，15个type enum独立解出；只将getScale加入维护目录372项。setter String-only推断已用四种tag原字节反证纠正，仍静态部分确认，不能将其视作已验证writer。完整SDK/adapter/native regressions、489产物检查通过，仅sv_thunk_tables.o改变。后续注释改动须保持构建snapshot token等价。
 
 最新精确自有宿主 **PID66412／FILETIME134368673029754368**；ownership `group-scale-v1/deployment-v1/report.json`，DLL SHA `4f7c1aebb6805492b8f0f0de55a3acad92e1c08a9d0fb56a4439bda877d9d2e1`，源/副本SHA仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。read-live-v2两份fixture、140次official getter、5个native终态步骤，read-replay-v1独立100622检查确认15type/root C、文件/私有C诊断字段/official一致及完整捕获模型/历史保持。样例字节副本已内部重载，handles释放、session结束；postlive-host-v1审计inactive/commits3、无probe、哈希及10秒存活通过。没有新的公共typed C scale getter。
