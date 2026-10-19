@@ -8,7 +8,7 @@ static const SvThunkTableEntry* pc_method(const char* name) {
 }
 static int pc_invoke(const char* name,const SvThunkVar* self,const SvThunkVar* args,int argc,SvThunkVar* result) {
     const SvThunkTableEntry* e=pc_method(name);
-    return e?sv_thunk_invoke((void*)e->table,self,args,argc,result):SV_ERR_UNSUPPORTED;
+    return sv_thunk_arity_known_accepts(e,argc)?sv_thunk_invoke((void*)e->table,self,args,argc,result):SV_ERR_UNSUPPORTED;
 }
 static int pc_scalar(PcWrite* c,void* model,const char* name,yyjson_mut_val* out,const char* key,uintptr_t tag) {
     SvThunkVar self={0},result={0};int status=sv_thunk_wrap_object(&self,model);
@@ -55,6 +55,9 @@ static int pc_factory(PcWrite* c,const char* type,SvThunkVar* result,yyjson_mut_
     if(status==SV_OK)status=model?pc_record(c,model,type,item,"created"):SV_ERR_INTERNAL;
     return status;
 }
+#ifdef SV_PROBE_PITCH_SETTERS
+#include "probe_pitch_control_setters.h"
+#endif
 static void pc_write_main(void* parameter) {
     PcWrite* c=parameter;yyjson_mut_doc* d=c->cap->doc;c->gui=GetCurrentThreadId();c->status=SV_ERR_NOT_READY;
     const char* mode=yyjson_get_str(yyjson_obj_get(c->query,"mode"));if(!mode||api_sv_session_is_active())return;
@@ -69,7 +72,11 @@ static void pc_write_main(void* parameter) {
             int released=sv_thunk_native_release(&result);yyjson_mut_obj_add_int(d,item,"releaseStatus",released);
             if(status==SV_OK)status=released;
         }
-    } else {
+    }
+#ifdef SV_PROBE_PITCH_SETTERS
+    else if(!strncmp(mode,"setter-",7))status=pc_setter_run(c,mode);
+#endif
+    else {
         int ti=(int)yyjson_get_sint(yyjson_obj_get(c->query,"track")),ri=(int)yyjson_get_sint(yyjson_obj_get(c->query,"ref"));
         sv_track_t* track=api_sv_project_get_track(c->cap->project,ti);
         sv_group_ref_t* ref=track?api_sv_track_get_group_ref(track,ri):NULL;

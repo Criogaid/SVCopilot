@@ -827,8 +827,14 @@ typedef void* (*SvHostDynamicCastFn)(void* object, int vf_delta,
  * Point.setPosition BB63E0 / setPitch BB60A0; Curve BB4F00 / BB4BC0 and
  * setPoints BB4180. Typed parent Group, counter2C0 guard; prepareC0E180
  * and commitC0DE30 use CHILD_SNAPSHOTS2C4, not the Note undo bracket.
- * Setters/prepare/commit here are STATIC ONLY; completed add/remove reads
- * observe2C0/2C4/2C9 zero but do not prove an active setter snapshot.
+ * SCOPED LIVE pitch-control-setters-v1/{reads-live-v1/reads-replay-v1(271),
+ * live-v1/replay-v1(731)}: five setters/six calls,12undo/6redo. Position
+ * reorders Point0->4 and Curve1->0; pitch stores float32 including finite
+ * -3.125/137.123456789 (not Note0..127 semantics). Native-owned selected
+ * point pairs:4 unsorted/duplicate ->3 sorted unique; empty clears208.
+ * Every write undo/redo/undo, official/raw fields, same setter target/id,
+ * model/history restoration and native clean reopen pass. Completed
+ *2C0/2C4/2C9 zero is not an active pending-window observation.
  * setPoints clears tree before per-element checks; malformed input is not
  * necessarily atomic and must not be probed by a direct throwing C call. */
 #define SV_PITCH_CONTROL_FIELD_TRANSIENT      0x4C
@@ -2539,6 +2545,13 @@ typedef uintptr_t* (*SvHostIdentifierInternFn)(uintptr_t* out,uintptr_t pool,con
  * Unicode,sparse,empty array/object;9 typed dictionaries,3 array admissions
  * (2,2,0 elements),unchanged borrowed storage and own cleanup. Native array
  * retain/copy/escape, setter/session/notification/undo are NOT proved. */
+/* RV SCOPED LIVE build131585 pitch-control-setters-v1: borrowed outer4/0
+ * views pass slot40 admission and actual setPoints/history; selected child
+ * Vars come from a retained native getPoints owner. BODY copies children
+ * via733020/tag60, ARRAY retains refs+8; tag58 destroys at oldrefs1. Never
+ * supply borrowed stack children or release the borrowed outer.6 setter
+ * calls/12undo/6redo and native result cleanup pass, not per-free tracing,
+ * arbitrary arrays, malformed input, reentrancy or retention after return. */
 #define SV_VA_VAR_ARRAY_VTABLE        0x1415C6048ULL
 #define SV_TD_VAR_ARRAY               0x1418C2258ULL
 #define SV_VAR_TAG_TO_DOUBLE_OFFSET  0x20
@@ -2594,7 +2607,9 @@ typedef struct { uintptr_t tag; uintptr_t value; } SvThunkVar;
 /* STATIC same batch:32B array object, distinct from DynamicObject entries.
  * Header fields are data pointer/int32 capacity/int32 count;16B Var stride.
  * SCOPED LIVE same batch admits borrowed2/0 element headers on GUI.
- * Synthetic refs/pad are caller-owned; no native retain/destructor permitted. */
+ * Synthetic refs/pad are caller-owned; no native retain/destructor permitted.
+ * pitch-control-setters-v1 extends only borrowed OUTER views with native-owned
+ * child pairs kept alive until setter return; see vtable ownership note. */
 typedef struct {
     uintptr_t vt;
     uint32_t refs, pad;

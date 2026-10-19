@@ -1,0 +1,1162 @@
+{
+  "status": "passed_raw_pitch_control_setter_reads",
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\report.json",
+      "sha256": "3564ca3a1298c04ec3d669f1f81c0ffa83e4e5e629fb74cc45b616cd649ce22c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\deployment-v1\\report.json",
+      "sha256": "f551b89325a259a8f1cc177fa6e91de3bfeff24bc92f5c943e77ffe81e23b041"
+    },
+    {
+      "path": "E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\baseline-request.json",
+      "sha256": "10503f4995f7e83690fe57cade5db8f07db233a2394d1c1aca3ec5b7a97b0d64"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\baseline-native.json",
+      "sha256": "0518a5d943cce1e706e9816416507a7031773edbc991af8a673ba2e17e306dd4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\point-read-request.json",
+      "sha256": "f5b2b956796b9862f6d288364c32a3438efd901dff3331c77516da67cd307eeb"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\point-read-native.json",
+      "sha256": "84e680b798c3eb188eb3fe7938ed7966be457bc4187818fd866d18e13f7ba669"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\curve-read-request.json",
+      "sha256": "a9283407325e032ffc25c498d39255b82c06711146dc6f4ec59a4161cf3ae747"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\curve-read-native.json",
+      "sha256": "c6ab23f8f6beb3bf7381a9899ca81a0c613937c055117709e7f8113730aee77b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\pairs-admission-request.json",
+      "sha256": "40c4dee498fee83d108048ff3c8d1ac420a30b744bd52acd340239da6490d1be"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\pairs-admission-native.json",
+      "sha256": "633db985286a6749c4efb8bb898d9d03ce58ad3f52628a2437598618f7666970"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\empty-admission-request.json",
+      "sha256": "41c3d5ee5c99e80bbd4026bfecd298d60aba28875b698ef9326cb2c1af6fe036"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\empty-admission-native.json",
+      "sha256": "71dfdad598e9032258ecc7fa3b4de5f1daaa3bde4f80f8b681e00b188e97fd47"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\final-request.json",
+      "sha256": "0f93efce629047d35c82168f4f20a2fc1868368f8d87cc771e10c08319d35055"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\final-native.json",
+      "sha256": "7013414dd6ce9c6f37ea777b7890f4744dccbe0f39689b1c2129cb1a6785f792"
+    }
+  ],
+  "checks": [
+    {
+      "label": "closed controller status",
+      "passed": true
+    },
+    {
+      "label": "restored terminal controller",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\live-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-replay-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\native-build-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "exact owner",
+      "passed": true
+    },
+    {
+      "label": "exact PID/FILETIME",
+      "passed": true
+    },
+    {
+      "label": "fixture preserved",
+      "passed": true
+    },
+    {
+      "label": "fixture preserved",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "native hash",
+      "passed": true
+    },
+    {
+      "label": "driver terminal",
+      "passed": true
+    },
+    {
+      "label": "native GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "correct disposable path",
+      "passed": true
+    },
+    {
+      "label": "native raw/official full curve",
+      "passed": true
+    },
+    {
+      "label": "owned curve status/tag/release",
+      "passed": true
+    },
+    {
+      "label": "native raw/official full curve",
+      "passed": true
+    },
+    {
+      "label": "owned curve status/tag/release",
+      "passed": true
+    },
+    {
+      "label": "plain read preserves model/history",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "native hash",
+      "passed": true
+    },
+    {
+      "label": "driver terminal",
+      "passed": true
+    },
+    {
+      "label": "native GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "correct disposable path",
+      "passed": true
+    },
+    {
+      "label": "native raw/official full curve",
+      "passed": true
+    },
+    {
+      "label": "owned curve status/tag/release",
+      "passed": true
+    },
+    {
+      "label": "native raw/official full curve",
+      "passed": true
+    },
+    {
+      "label": "owned curve status/tag/release",
+      "passed": true
+    },
+    {
+      "label": "setter callback GUI",
+      "passed": true
+    },
+    {
+      "label": "callback begin/finish/status",
+      "passed": true
+    },
+    {
+      "label": "inactive return",
+      "passed": true
+    },
+    {
+      "label": "owned cleanup selfReleaseStatus",
+      "passed": true
+    },
+    {
+      "label": "owned cleanup afterReleaseStatus",
+      "passed": true
+    },
+    {
+      "label": "owned cleanup sourceReleaseStatus",
+      "passed": true
+    },
+    {
+      "label": "owned cleanup resultReleaseStatus",
+      "passed": true
+    },
+    {
+      "label": "completed transaction counters pendingBefore",
+      "passed": true
+    },
+    {
+      "label": "completed transaction counters pendingAfter",
+      "passed": true
+    },
+    {
+      "label": "native model id preserved",
+      "passed": true
+    },
+    {
+      "label": "attached target and completed clone",
+      "passed": true
+    },
+    {
+      "label": "official position agrees",
+      "passed": true
+    },
+    {
+      "label": "official pitch agrees",
+      "passed": true
+    },
+    {
+      "label": "attached target and completed clone",
+      "passed": true
+    },
+    {
+      "label": "official position agrees",
+      "passed": true
+    },
+    {
+      "label": "official pitch agrees",
+      "passed": true
+    },
+    {
+      "label": "before position file",
+      "passed": true
+    },
+    {
+      "label": "before pitch file",
+      "passed": true
+    },
+    {
+      "label": "inspection keeps model/history",
+      "passed": true
+    },
+    {
+      "label": "inspection keeps target",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "native hash",
+      "passed": true
+    },
+    {
+      "label": "driver terminal",
+      "passed": true
+    },
+    {
+      "label": "native GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "correct disposable path",
+      "passed": true
+    },
+    {
+      "label": "native raw/official full curve",
+      "passed": true
+    },
+    {
+      "label": "owned curve status/tag/release",
+      "passed": true
+    },
+    {
+      "label": "native raw/official full curve",
+      "passed": true
+    },
+    {
+      "label": "owned curve status/tag/release",
+      "passed": true
+    },
+    {
+      "label": "setter callback GUI",
+      "passed": true
+    },
+    {
+      "label": "callback begin/finish/status",
+      "passed": true
+    },
+    {
+      "label": "inactive return",
+      "passed": true
+    },
+    {
+      "label": "owned cleanup selfReleaseStatus",
+      "passed": true
+    },
+    {
+      "label": "owned cleanup afterReleaseStatus",
+      "passed": true
+    },
+    {
+      "label": "owned cleanup sourceReleaseStatus",
+      "passed": true
+    },
+    {
+      "label": "owned cleanup resultReleaseStatus",
+      "passed": true
+    },
+    {
+      "label": "completed transaction counters pendingBefore",
+      "passed": true
+    },
+    {
+      "label": "completed transaction counters pendingAfter",
+      "passed": true
+    },
+    {
+      "label": "native model id preserved",
+      "passed": true
+    },
+    {
+      "label": "attached target and completed clone",
+      "passed": true
+    },
+    {
+      "label": "official position agrees",
+      "passed": true
+    },
+    {
+      "label": "official pitch agrees",
+      "passed": true
+    },
+    {
+      "label": "attached target and completed clone",
+      "passed": true
+    },
+    {
+      "label": "official position agrees",
+      "passed": true
+    },
+    {
+      "label": "official pitch agrees",
+      "passed": true
+    },
+    {
+      "label": "before position file",
+      "passed": true
+    },
+    {
+      "label": "before pitch file",
+      "passed": true
+    },
+    {
+      "label": "inspection keeps model/history",
+      "passed": true
+    },
+    {
+      "label": "inspection keeps target",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "native hash",
+      "passed": true
+    },
+    {
+      "label": "driver terminal",
+      "passed": true
+    },
+    {
+      "label": "native GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "correct disposable path",
+      "passed": true
+    },
+    {
+      "label": "native raw/official full curve",
+      "passed": true
+    },
+    {
+      "label": "owned curve status/tag/release",
+      "passed": true
+    },
+    {
+      "label": "native raw/official full curve",
+      "passed": true
+    },
+    {
+      "label": "owned curve status/tag/release",
+      "passed": true
+    },
+    {
+      "label": "setter callback GUI",
+      "passed": true
+    },
+    {
+      "label": "callback begin/finish/status",
+      "passed": true
+    },
+    {
+      "label": "inactive return",
+      "passed": true
+    },
+    {
+      "label": "owned cleanup selfReleaseStatus",
+      "passed": true
+    },
+    {
+      "label": "owned cleanup afterReleaseStatus",
+      "passed": true
+    },
+    {
+      "label": "owned cleanup sourceReleaseStatus",
+      "passed": true
+    },
+    {
+      "label": "owned cleanup resultReleaseStatus",
+      "passed": true
+    },
+    {
+      "label": "completed transaction counters pendingBefore",
+      "passed": true
+    },
+    {
+      "label": "completed transaction counters pendingAfter",
+      "passed": true
+    },
+    {
+      "label": "native model id preserved",
+      "passed": true
+    },
+    {
+      "label": "attached target and completed clone",
+      "passed": true
+    },
+    {
+      "label": "official position agrees",
+      "passed": true
+    },
+    {
+      "label": "official pitch agrees",
+      "passed": true
+    },
+    {
+      "label": "attached target and completed clone",
+      "passed": true
+    },
+    {
+      "label": "official position agrees",
+      "passed": true
+    },
+    {
+      "label": "official pitch agrees",
+      "passed": true
+    },
+    {
+      "label": "before position file",
+      "passed": true
+    },
+    {
+      "label": "before pitch file",
+      "passed": true
+    },
+    {
+      "label": "selected native pairs vs independent file",
+      "passed": true
+    },
+    {
+      "label": "source native count",
+      "passed": true
+    },
+    {
+      "label": "source native array tag",
+      "passed": true
+    },
+    {
+      "label": "outer RTTI/storage intact",
+      "passed": true
+    },
+    {
+      "label": "inspection keeps model/history",
+      "passed": true
+    },
+    {
+      "label": "inspection keeps target",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "native hash",
+      "passed": true
+    },
+    {
+      "label": "driver terminal",
+      "passed": true
+    },
+    {
+      "label": "native GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "correct disposable path",
+      "passed": true
+    },
+    {
+      "label": "native raw/official full curve",
+      "passed": true
+    },
+    {
+      "label": "owned curve status/tag/release",
+      "passed": true
+    },
+    {
+      "label": "native raw/official full curve",
+      "passed": true
+    },
+    {
+      "label": "owned curve status/tag/release",
+      "passed": true
+    },
+    {
+      "label": "setter callback GUI",
+      "passed": true
+    },
+    {
+      "label": "callback begin/finish/status",
+      "passed": true
+    },
+    {
+      "label": "inactive return",
+      "passed": true
+    },
+    {
+      "label": "owned cleanup selfReleaseStatus",
+      "passed": true
+    },
+    {
+      "label": "owned cleanup afterReleaseStatus",
+      "passed": true
+    },
+    {
+      "label": "owned cleanup sourceReleaseStatus",
+      "passed": true
+    },
+    {
+      "label": "owned cleanup resultReleaseStatus",
+      "passed": true
+    },
+    {
+      "label": "completed transaction counters pendingBefore",
+      "passed": true
+    },
+    {
+      "label": "completed transaction counters pendingAfter",
+      "passed": true
+    },
+    {
+      "label": "native model id preserved",
+      "passed": true
+    },
+    {
+      "label": "attached target and completed clone",
+      "passed": true
+    },
+    {
+      "label": "official position agrees",
+      "passed": true
+    },
+    {
+      "label": "official pitch agrees",
+      "passed": true
+    },
+    {
+      "label": "attached target and completed clone",
+      "passed": true
+    },
+    {
+      "label": "official position agrees",
+      "passed": true
+    },
+    {
+      "label": "official pitch agrees",
+      "passed": true
+    },
+    {
+      "label": "before position file",
+      "passed": true
+    },
+    {
+      "label": "before pitch file",
+      "passed": true
+    },
+    {
+      "label": "selected native pairs vs independent file",
+      "passed": true
+    },
+    {
+      "label": "source native count",
+      "passed": true
+    },
+    {
+      "label": "source native array tag",
+      "passed": true
+    },
+    {
+      "label": "outer RTTI/storage intact",
+      "passed": true
+    },
+    {
+      "label": "inspection keeps model/history",
+      "passed": true
+    },
+    {
+      "label": "inspection keeps target",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "native hash",
+      "passed": true
+    },
+    {
+      "label": "driver terminal",
+      "passed": true
+    },
+    {
+      "label": "native GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "correct disposable path",
+      "passed": true
+    },
+    {
+      "label": "native raw/official full curve",
+      "passed": true
+    },
+    {
+      "label": "owned curve status/tag/release",
+      "passed": true
+    },
+    {
+      "label": "native raw/official full curve",
+      "passed": true
+    },
+    {
+      "label": "owned curve status/tag/release",
+      "passed": true
+    },
+    {
+      "label": "plain read preserves model/history",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline full curve file",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "baseline control file type/position/pitch",
+      "passed": true
+    },
+    {
+      "label": "baseline file controls count",
+      "passed": true
+    },
+    {
+      "label": "independent complete file basic projection",
+      "passed": true
+    },
+    {
+      "label": "read counts",
+      "passed": true
+    },
+    {
+      "label": "all read captures unchanged",
+      "passed": true
+    },
+    {
+      "label": "all read captures unchanged",
+      "passed": true
+    },
+    {
+      "label": "all read captures unchanged",
+      "passed": true
+    },
+    {
+      "label": "all read captures unchanged",
+      "passed": true
+    },
+    {
+      "label": "all read captures unchanged",
+      "passed": true
+    },
+    {
+      "label": "all read captures unchanged",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    }
+  ],
+  "counts": {
+    "setter_reads": 4,
+    "array_admissions": 2,
+    "setters": 0,
+    "undo": 0,
+    "redo": 0,
+    "full_curve_getters": 12
+  },
+  "limits": [
+    "Scoped finite sample/native-owner input only; no malformed throwing call, real pending, observer/audio or per-free proof."
+  ]
+}

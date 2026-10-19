@@ -76,3 +76,20 @@ factory BODY字节经IDA再次对原image核对，追加1条有范围的修正�
 ```powershell
 python -X utf8 tools/verify_factory_arities.py --live captures/revalidation-20261018/factory-arity-v1/live-v2/report.json --out captures/revalidation-20261018/factory-arity-v1/replay-new
 ```
+
+## 五个 setter、非空点集与排序历史
+
+证据根目录 `captures/revalidation-20261018/pitch-control-setters-v1/`，承接 `1349133`。`static-v1`经IDA MCP捕获16完整函数/7table，`static-replay-v1`59独立检查核对image、closure/BODY/argc、实际转换与child事务。Point/Curve setPosition转换int64后写+40；setPitch转换double为float32写+48，不能套用Note的0..127语义。setPoints先清tree再逐pair验证；错误输入可能留下部分状态，未作直接throwing C调用。确认733020按16B Var通过tag+60复制元素，ARRAY copy加refs+8、cleanup在旧refs1时调用析构，因此测试只借用外层4/0元素视图，所有子数组来自仍存活的官方getPoints原生owner；调用结束才释放该owner，绝不对借用外壳或其别名调用native cleanup。
+
+`native-build-v1`以GCC C11/O2/Wall/Wextra/Werror冻结并构建read/write/setters helper；`legacy-helper-build-v1`证明未开启setters的旧write模式仍可构建。先做`reads-live-v1`6个native终态步骤/31RPC：track6/ref9第0Point，track9/ref1第1Curve，完整208点，按文件取indices[207,0,5,0]和空视图准入；所有typed官方position/pitch及原始字段、slot40 RTTI、inputPairs、借用存储不变及四种owned结果cleanup均通过。`reads-replay-v1`271独立检查确认完整工程文件投影、全部捕获模型/history保持及12次完整curve owned getter。只有此报告/独立gate、相同helper哈希和精确PID/FILETIME全部满足后才进入写入。
+
+`live-v1`26个native终态/117RPC，经`replay-v1`731独立检查：Point位置改为21000000000后index0→4；Point pitch=-3.125；Curve位置119000000000后index1→0；Curve pitch=137.123456789实际float32；Curve点集取上述4个原生pair，排序并按time去重为3点；Curve点集为空时清除原208点。每个写入之前有native newUndoRecord，原生返回VOID，before/after同model/object/id/type/provider/transient，typed官方getter与raw字段一致，目标外完整捕获字段不变。全部6次写入各执行undo→redo→undo，共12undo/6redo；每次cursor0处的新写入替换上一redo分支，实际history count1、cursor1/0/1/0、dirty true/false/true/false、savedStamp保持。每步完整raw tree与native owned getPoints一致，写入批总计52次完整curve getter；未把SDK commits当事务数量。
+
+最后native GUI open重载同一字节一致sample副本，完整捕获模型恢复、history count/cursor0且clean；source/copy仍SHA577adfb2…，PID64984/FILETIME134368819959163195，inactive/commits20，无probe及额外10秒存活。产品adapter/live archive保持上批产物，没有重新部署产品；本批仅新增诊断和ABI注释。11条IDA注释保留旧文后追加，MCP保存并逐条读回，IDB SHA `a93009c5b2476a6ee194bc0ee368a1ee94d1d9e6df5329633a36a65a77cd7d8b`。首次只读审计因证据目录缺失在persist失败，错误信息留在host-first-attempt-failure.json；该次session.status原始响应未能落盘，后续完整独立审计通过，不用其缺失数据支持结论。其余本批live/static/replay无失败。完整native regressions、guard self-test和guard终态及源码快照见checks-v1/checkpoint-v1。
+
+只证明所列finite场景和官方支持的历史；没有公共typed C PitchControl setter、新的bridge数组编码、真实pending窗口/拒绝、任意Var转换/数组owner、逐free/observer追踪或音频证明。下一项回到layout及消费者剩余项，优先真实临时编辑状态与拒绝路径；完整ABI目标仍active。
+
+```powershell
+python -X utf8 tools/verify_pitch_control_setters_live.py --live captures/revalidation-20261018/pitch-control-setters-v1/reads-live-v1/report.json --out captures/revalidation-20261018/pitch-control-setters-v1/reads-replay-new
+python -X utf8 tools/verify_pitch_control_setters_live.py --live captures/revalidation-20261018/pitch-control-setters-v1/live-v1/report.json --out captures/revalidation-20261018/pitch-control-setters-v1/replay-new
+```

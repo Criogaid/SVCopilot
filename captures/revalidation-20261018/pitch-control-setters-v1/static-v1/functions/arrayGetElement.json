@@ -1,0 +1,235 @@
+{
+  "label": "arrayGetElement",
+  "va": "0x140733020",
+  "end_va": "0x1407330d7",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec50488b05932a17014833c44889442448488bda488bc1443b410c73504963c848c1e104488b004c8b04014c89442428488d50084803d1498b4060488d4c2430ffd0488b4c242848890b488b4c243048894b08488d0d42dce80048894c2428488b5158488d4c2430ffd290eb30488d0d28dce80048890a488b4424404889420848894c2438488b4158488d0d1c37fdff483bc17408488d4c2440ffd090488bc3488b4c24484833cce87f232b004883c4505bc3",
+  "inherited_type": "__int64 __rust(_QWORD, _QWORD, _QWORD)",
+  "instructions": [
+    {
+      "ea": "0x140733020",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140733022",
+      "text": "sub     rsp, 50h"
+    },
+    {
+      "ea": "0x140733026",
+      "text": "mov     rax, cs:__security_cookie"
+    },
+    {
+      "ea": "0x14073302d",
+      "text": "xor     rax, rsp"
+    },
+    {
+      "ea": "0x140733030",
+      "text": "mov     [rsp+58h+var_10], rax"
+    },
+    {
+      "ea": "0x140733035",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140733038",
+      "text": "mov     rax, rcx"
+    },
+    {
+      "ea": "0x14073303b",
+      "text": "cmp     r8d, [rcx+0Ch]"
+    },
+    {
+      "ea": "0x14073303f",
+      "text": "jnb     short loc_140733091"
+    },
+    {
+      "ea": "0x140733041",
+      "text": "movsxd  rcx, r8d"
+    },
+    {
+      "ea": "0x140733044",
+      "text": "shl     rcx, 4"
+    },
+    {
+      "ea": "0x140733048",
+      "text": "mov     rax, [rax]"
+    },
+    {
+      "ea": "0x14073304b",
+      "text": "mov     r8, [rcx+rax]"
+    },
+    {
+      "ea": "0x14073304f",
+      "text": "mov     [rsp+58h+var_30], r8"
+    },
+    {
+      "ea": "0x140733054",
+      "text": "lea     rdx, [rax+8]"
+    },
+    {
+      "ea": "0x140733058",
+      "text": "add     rdx, rcx"
+    },
+    {
+      "ea": "0x14073305b",
+      "text": "mov     rax, [r8+60h]"
+    },
+    {
+      "ea": "0x14073305f",
+      "text": "lea     rcx, [rsp+58h+var_28]"
+    },
+    {
+      "ea": "0x140733064",
+      "text": "call    rax"
+    },
+    {
+      "ea": "0x140733066",
+      "text": "mov     rcx, [rsp+58h+var_30]"
+    },
+    {
+      "ea": "0x14073306b",
+      "text": "mov     [rbx], rcx"
+    },
+    {
+      "ea": "0x14073306e",
+      "text": "mov     rcx, [rsp+58h+var_28]"
+    },
+    {
+      "ea": "0x140733073",
+      "text": "mov     [rbx+8], rcx"
+    },
+    {
+      "ea": "0x140733077",
+      "text": "lea     rcx, unk_1415C0CC0; RV 2026-10-18 STATIC build131585 V1: tag+0x58 cleanup(&value); tag+0x60 owning copy(&dst.value,&src.value). Eight tag tables/instructions match flat-RVA input bytes. Evidence curve-sdk-v1/var-lifetime-static/index.json; native owned values only, excludes borrowed UTF-8/synthetic wrappers; live unverified."
+    },
+    {
+      "ea": "0x14073307e",
+      "text": "mov     [rsp+58h+var_30], rcx"
+    },
+    {
+      "ea": "0x140733083",
+      "text": "mov     rdx, [rcx+58h]"
+    },
+    {
+      "ea": "0x140733087",
+      "text": "lea     rcx, [rsp+58h+var_28]"
+    },
+    {
+      "ea": "0x14073308c",
+      "text": "call    rdx"
+    },
+    {
+      "ea": "0x14073308e",
+      "text": "nop"
+    },
+    {
+      "ea": "0x14073308f",
+      "text": "jmp     short loc_1407330C1"
+    },
+    {
+      "ea": "0x140733091",
+      "text": "lea     rcx, unk_1415C0CC0; RV 2026-10-18 STATIC build131585 V1: tag+0x58 cleanup(&value); tag+0x60 owning copy(&dst.value,&src.value). Eight tag tables/instructions match flat-RVA input bytes. Evidence curve-sdk-v1/var-lifetime-static/index.json; native owned values only, excludes borrowed UTF-8/synthetic wrappers; live unverified."
+    },
+    {
+      "ea": "0x140733098",
+      "text": "mov     [rdx], rcx"
+    },
+    {
+      "ea": "0x14073309b",
+      "text": "mov     rax, [rsp+58h+var_18]"
+    },
+    {
+      "ea": "0x1407330a0",
+      "text": "mov     [rdx+8], rax"
+    },
+    {
+      "ea": "0x1407330a4",
+      "text": "mov     [rsp+58h+var_20], rcx"
+    },
+    {
+      "ea": "0x1407330a9",
+      "text": "mov     rax, [rcx+58h]"
+    },
+    {
+      "ea": "0x1407330ad",
+      "text": "lea     rcx, nullsub_29; RV 2026-10-18 STATIC build131585 V1: scalar/void tag+0x58 cleanup is no-op. Evidence curve-sdk-v1/var-lifetime-static/cleanup_noop.json."
+    },
+    {
+      "ea": "0x1407330b4",
+      "text": "cmp     rax, rcx"
+    },
+    {
+      "ea": "0x1407330b7",
+      "text": "jz      short loc_1407330C1"
+    },
+    {
+      "ea": "0x1407330b9",
+      "text": "lea     rcx, [rsp+58h+var_18]"
+    },
+    {
+      "ea": "0x1407330be",
+      "text": "call    rax"
+    },
+    {
+      "ea": "0x1407330c0",
+      "text": "nop"
+    },
+    {
+      "ea": "0x1407330c1",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x1407330c4",
+      "text": "mov     rcx, [rsp+58h+var_10]"
+    },
+    {
+      "ea": "0x1407330c9",
+      "text": "xor     rcx, rsp"
+    },
+    {
+      "ea": "0x1407330cc",
+      "text": "call    sub_1409E5450"
+    },
+    {
+      "ea": "0x1407330d1",
+      "text": "add     rsp, 50h"
+    },
+    {
+      "ea": "0x1407330d5",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x1407330d6",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "_QWORD *__rust sub_140733020(__int64 *a1, _QWORD *a2, unsigned int a3)",
+    "{",
+    "  __int64 v5; // rcx",
+    "  __int64 v6; // rax",
+    "  __int64 v8; // [rsp+28h] [rbp-30h]",
+    "  _QWORD v9[3]; // [rsp+30h] [rbp-28h] BYREF",
+    "",
+    "  if ( a3 >= *((_DWORD *)a1 + 3) )",
+    "  {",
+    "    *a2 = &unk_1415C0CC0;",
+    "    a2[1] = v9[2];",
+    "    v9[1] = &unk_1415C0CC0;",
+    "    if ( nullsub_29 != nullsub_29 )",
+    "      nullsub_29();",
+    "  }",
+    "  else",
+    "  {",
+    "    v5 = 16LL * (int)a3;",
+    "    v6 = *a1;",
+    "    v8 = *(_QWORD *)(v5 + v6);",
+    "    (*(void (__rust **)(_QWORD *, __int64))(v8 + 96))(a1: v9, a2: v5 + v6 + 8);",
+    "    *a2 = v8;",
+    "    a2[1] = v9[0];",
+    "    nullsub_29();",
+    "  }",
+    "  return a2;",
+    "}"
+  ]
+}

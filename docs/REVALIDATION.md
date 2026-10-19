@@ -1,5 +1,7 @@
 # 当前验证台账
 
+**2026-10-19：PitchControl字段和非空点集修改／历史。** 静态59、先读271、再写731独立检查；6个setter调用覆盖位置重排、float32、4个乱序重复native pair→3个排序点及清空208点，各undo/redo/undo，共12undo/6redo。原生owned getPoints与raw tree、完整捕获模型/history、源副本和产品保持，native reopen clean；PID64984 inactive/commits20，无probe/10s存活。11条IDA保存读回；初次只读审计因目录缺失未落盘已记录并另做完整审计。未新增public C setter，真实pending/拒绝、任意数组owner、observer/audio仍待核验，完整goal active。
+
 **2026-10-19：SV.create参数范围与入口修复。** factory-arity-v1保留旧目录精确基线并生成1..2，实际bridge/legacy/C factory消费者更新，固定数量及unknown门槛未放宽。完整构建部署后4个全局factory、4次两入口安全拒绝、1个实际C Note创建/discard经161独立检查通过；3native终态/54RPC，完整捕获模型和history及源副本保持。旧编译/测试null/session重建比较失败均保留，session-only失败按精确终态接续，不重做factory。PID64984 inactive/commits3，无probe及10秒存活；IDA保存读回，公共C合同不变。legacy成功仅offline，五个Control setter与完整ABI目标继续active。
 
 **2026-10-19：Point／Curve factory、add/remove与history。** 静态89、factory读数266和collection402独立检查通过；默认Point/Curve先读准入后执行2add/2remove/8 history步骤、provider转交、owned wrapper清理和native clean reopen。无raw模型写、源副本修改或产品部署；样例其余完整捕获字段保持。PID64904/FILETIME134368799652264756，inactive/commits14，无probe及10秒存活。17条IDA分行追加保存读回，所有静态/复算/注释工具失败保留。当前SV.create目录2与原生1..2的桥接合同缺陷已用安全拒绝RPC复现，尚待修正；本批未调用五个字段setter或声称完整CRUD。台账/证据及未覆盖项见docs/PITCH_CONTROL_REVALIDATION.md，完整goal active。

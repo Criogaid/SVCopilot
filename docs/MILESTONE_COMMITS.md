@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## PitchControl 五个 setter、点集与排序历史
+
+1349133之后，pitch-control-setters-v1静态59检查、先读6native终态/271独立检查，再写26终态/117RPC/731检查；Point/Curve位置、pitch及Curve setPoints共6次调用，乱序重复4→排序唯一3、208→空、float32、native index重排均通过，每次undo/redo/undo，共12undo/6redo，完整模型/history和clean native reopen恢复。仅借用outer，child pairs保持官方getPoints owner存活；所有权静态与实机证据明确。无产品部署，源副本/产品保持，PID64984 inactive/commits20无probe/10秒存活。11条IDA保存读回；首次审计目录缺失及其原始响应未落盘的限制保留。完整native regressions和guard检查、旧helper构建见证据。仅checkpoint源码/证据及三个台账新前缀提交；真实pending/拒绝、observer/audio及完整ABI goal仍active。
+
 ## SV.create 可选参数合同与消费者
 
 011a372之后，factory-arity-v1从精确旧目录基线生成inclusive min/max，只改变SV.create为1..2，更新实际C/C++消费者及固定参数检查。实际bridge/legacy offline gate、完整SDK/native/mock/guard/adapter构建部署通过；实机4个全局factory、2bridge拒绝、2legacy拒绝和1实际C Note创建/discard，经3native终态/54RPC/161独立raw检查。源副本及完整模型/history保持，PID64984 inactive/commits3无probe/10秒存活；IDA保存读回。首轮编译、null测试及session重建误判原件保留，最后一项凭精确终态/哈希接续而未重跑已完成factory。公共ABI不变、legacy成功仅offline、五个Control setter未验证，完整goal active。只暂存本批checkpoint源码、证据与三个台账新前缀。

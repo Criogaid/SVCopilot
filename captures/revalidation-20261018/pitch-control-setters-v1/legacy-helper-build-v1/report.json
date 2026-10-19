@@ -1,0 +1,128 @@
+{
+  "status": "passed",
+  "features": [
+    "pitch-controls-read",
+    "pitch-controls-write"
+  ],
+  "sources": [
+    {
+      "path": "adapter/tests/probe_track_removal_native.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\adapter\\tests\\probe_track_removal_native.c",
+      "sha256": "67c75fd1810e4b417b5375708bc2150ffb683ddeb38ce3e1971cf58bc01df266"
+    },
+    {
+      "path": "adapter/tests/probe_pitch_control_reads.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\adapter\\tests\\probe_pitch_control_reads.h",
+      "sha256": "350d408395f22e506f9030635c40e4d545177b26470816dfbb9ce657c5fd15ad"
+    },
+    {
+      "path": "sdk/include/sv_sdk.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\sdk\\include\\sv_sdk.h",
+      "sha256": "d9aeeb4fab4a74bcc4bf7e0b3073de4317cf1b0d60abb784fbbf19d21749cb0b"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\sdk\\backend\\live\\sv_layout.h",
+      "sha256": "ec52ca1fc4517523cad2634fa8949b446078d2c2b87d52d85fcf72c9815e3e01"
+    },
+    {
+      "path": "sdk/backend/live/sv_internal.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\sdk\\backend\\live\\sv_internal.h",
+      "sha256": "28a21bdfb9c5c5cdd5edcf150830fa918159677849b0085b535b940e91829f56"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\sdk\\backend\\live\\sv_thunk.c",
+      "sha256": "ea266b0cac89affa70e6a0584c3f053813b913513d02b74efa41179690884db6"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk_tables.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\sdk\\backend\\live\\sv_thunk_tables.c",
+      "sha256": "0d10fedb5c59d6ad5585fad47c9faad5615149cd18cfff3fabdcb54e93ee3989"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk_tables.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\sdk\\backend\\live\\sv_thunk_tables.h",
+      "sha256": "f6c1aae7646f1c405c64e4429d787f10b9f0f1f46d892193f41d29f0e91e5d9a"
+    },
+    {
+      "path": "sdk/core/sv_voice_contract.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\sdk\\core\\sv_voice_contract.h",
+      "sha256": "9f78b72d32b98a862b8aa6cb64d41cb35acce89ff438d5d70bec343718a25bad"
+    },
+    {
+      "path": "sdk/third_party/yyjson/yyjson.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\sdk\\third_party\\yyjson\\yyjson.c",
+      "sha256": "d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e"
+    },
+    {
+      "path": "sdk/third_party/yyjson/yyjson.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\sdk\\third_party\\yyjson\\yyjson.h",
+      "sha256": "ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca"
+    },
+    {
+      "path": "adapter/tests/probe_pitch_control_mutations.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\adapter\\tests\\probe_pitch_control_mutations.h",
+      "sha256": "696cf6d7f26f432c7bf8dc130f25f42099e1952625f72b1c5a643834e98f1fdf"
+    }
+  ],
+  "commands": [
+    {
+      "argv": [
+        "gcc",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-static-libgcc",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\sdk\\include",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\sdk\\backend\\live",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\sdk\\third_party\\yyjson",
+        "-shared",
+        "-DSV_PROBE_DLL",
+        "-DSV_PROBE_PITCH_READS",
+        "-DSV_PROBE_PITCH_WRITES",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\adapter\\tests\\probe_track_removal_native.c",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\sdk\\third_party\\yyjson\\yyjson.c",
+        "-o",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\probe_track_removal_native.dll"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "gcc",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-static-libgcc",
+        "-municode",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\src\\adapter\\tests\\probe_track_removal_native.c",
+        "-o",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\probe_track_removal_native.exe"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "compiler": "gcc (x86_64-posix-seh-rev0, Built by MinGW-Builds project) 13.2.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+  "outputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\probe_track_removal_native.dll",
+      "sha256": "ea6e33eb132f892530d176eae2d87b80f40a86d76caf0704c5f078e933b374b8"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\probe_track_removal_native.exe",
+      "sha256": "bf37780034050a03e765b69f5f637e453c02887ad16cf96187374371243b8876"
+    }
+  ]
+}

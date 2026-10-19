@@ -1,0 +1,804 @@
+{
+  "status": "passed_pitch_control_setters_checkpoint",
+  "checks": [
+    {
+      "label": "independent proof static-replay-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\index.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\index.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\PitchControlPoint_setPitch.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\PitchControlPoint_setPosition.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\PitchControlCurve_setPitch.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\PitchControlCurve_setPosition.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\PitchControlCurve_setPoints.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\closure0x14159adb8.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\closure0x14159b3e0.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\closure0x14159a1a0.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\closure0x141599180.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\closure0x14159a618.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\arrayGetElement.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\arrayAccess.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\arrayCopy.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\arrayCleanup.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\prepare.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-v1\\functions\\commit.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\thunk-tables.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\thunk-arities.json",
+      "passed": true
+    },
+    {
+      "label": "independent proof reads-replay-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\baseline-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\baseline-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\point-read-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\point-read-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\curve-read-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\curve-read-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\pairs-admission-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\pairs-admission-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\empty-admission-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\empty-admission-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\final-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-live-v1\\final-native.json",
+      "passed": true
+    },
+    {
+      "label": "independent proof replay-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\baseline-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\baseline-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\point-position-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\point-position-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\point-position-undo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\point-position-undo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\point-position-redo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\point-position-redo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\point-position-final-undo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\point-position-final-undo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\point-pitch-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\point-pitch-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\point-pitch-undo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\point-pitch-undo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\point-pitch-redo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\point-pitch-redo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\point-pitch-final-undo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\point-pitch-final-undo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-position-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-position-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-position-undo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-position-undo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-position-redo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-position-redo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-position-final-undo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-position-final-undo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-pitch-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-pitch-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-pitch-undo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-pitch-undo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-pitch-redo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-pitch-redo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-pitch-final-undo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-pitch-final-undo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-points-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-points-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-points-undo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-points-undo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-points-redo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-points-redo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-points-final-undo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-points-final-undo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-empty-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-empty-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-empty-undo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-empty-undo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-empty-redo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-empty-redo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-empty-final-undo-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\curve-empty-final-undo-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\final-restored-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\final-restored-native.json",
+      "passed": true
+    },
+    {
+      "label": "helper compiled native-build-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build adapter/tests/probe_pitch_control_reads.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build adapter/tests/probe_pitch_control_mutations.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build adapter/tests/probe_pitch_control_setters.h",
+      "passed": true
+    },
+    {
+      "label": "helper binary hash",
+      "passed": true
+    },
+    {
+      "label": "helper binary hash",
+      "passed": true
+    },
+    {
+      "label": "helper compiled legacy-helper-build-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build adapter/tests/probe_pitch_control_reads.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source hash",
+      "passed": true
+    },
+    {
+      "label": "current helper code matches build adapter/tests/probe_pitch_control_mutations.h",
+      "passed": true
+    },
+    {
+      "label": "helper binary hash",
+      "passed": true
+    },
+    {
+      "label": "helper binary hash",
+      "passed": true
+    },
+    {
+      "label": "terminal restored setters",
+      "passed": true
+    },
+    {
+      "label": "current controller source",
+      "passed": true
+    },
+    {
+      "label": "current raw write verifier source",
+      "passed": true
+    },
+    {
+      "label": "11 saved preserved IDA notes",
+      "passed": true
+    },
+    {
+      "label": "current IDA tool",
+      "passed": true
+    },
+    {
+      "label": "three complete offline gates",
+      "passed": true
+    },
+    {
+      "label": "retained test output",
+      "passed": true
+    },
+    {
+      "label": "retained test output",
+      "passed": true
+    },
+    {
+      "label": "retained test output",
+      "passed": true
+    },
+    {
+      "label": "retained test output",
+      "passed": true
+    },
+    {
+      "label": "retained test output",
+      "passed": true
+    },
+    {
+      "label": "retained test output",
+      "passed": true
+    },
+    {
+      "label": "closed exact host audit",
+      "passed": true
+    },
+    {
+      "label": "inactive commits20",
+      "passed": true
+    },
+    {
+      "label": "no leftover helper",
+      "passed": true
+    },
+    {
+      "label": "final unchanged hash E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "final unchanged hash E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "final unchanged hash E:\\Github\\SV2\\adapter\\dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "final unchanged hash C:\\Program Files\\Synthesizer V Studio 2 Pro\\dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "prior product unchanged adapter/dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "prior product unchanged sdk/lib/libsv_live.a",
+      "passed": true
+    },
+    {
+      "label": "prior product unchanged sdk/lib/libsv_mock.a",
+      "passed": true
+    },
+    {
+      "label": "prior product unchanged sdk/lib/sv_mock.dll",
+      "passed": true
+    },
+    {
+      "label": "product layout code unchanged since build",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\static-replay-v1\\report.json",
+      "sha256": "64d0ae5b532142d5a895b8c8931c462ee180bf28837677507c539457ff28872d"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\reads-replay-v1\\report.json",
+      "sha256": "6e756d2c341cb63b32a0118558eb825f75dfb5dc8f3ab2aac0c27ec67c5fa6e4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\replay-v1\\report.json",
+      "sha256": "8aa5d6570cd02c781ba0964d87fdcc0b5d6d3c874deddbbd266afba6b145a6b3"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\native-build-v1\\report.json",
+      "sha256": "c8894953067737bfc077b571c2ad7748b896c895d16f7b2a6550b61060636ea2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\legacy-helper-build-v1\\report.json",
+      "sha256": "fc7ff9b2d7ee63cc99c7e0e79574dfeb7552edaeb6b2515d7dcc877ee0490a1a"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\report.json",
+      "sha256": "cd632e57742ce4dc84eb4f6d090e505345eed175d0d0c4c1b2ecfdac057a5c96"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\ida-v1\\annotations.json",
+      "sha256": "863d7189370ab255b3eb45926f4553f6d67f5087df72f1b41854fe67f5ed7429"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\ida-v1\\checkpoint.json",
+      "sha256": "ee7cbebcab067388fd820779ca0844e038439fde0b35263ef5bd17440dccb57c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\checks-v1\\report.json",
+      "sha256": "42c35dbfc7a8716f84ed8a602511a3e009854c32300ac56f9ed041009d9ff01e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\host-after-v1.json",
+      "sha256": "921812163c4abe410e37fbcd8c5c2cd3e2155ced78804cdf445936bd2ec6a6f3"
+    }
+  ],
+  "sources": [
+    {
+      "path": "adapter/tests/probe_pitch_control_mutations.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_pitch_control_mutations.h",
+      "sha256": "696cf6d7f26f432c7bf8dc130f25f42099e1952625f72b1c5a643834e98f1fdf"
+    },
+    {
+      "path": "adapter/tests/probe_pitch_control_setters.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_pitch_control_setters.h",
+      "sha256": "334f121f74185a3f9afd2751280ee1606146b385fb269eb583d6312b3ad57bb3"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_layout.h",
+      "sha256": "0bfd136560b9c8ff6933861b0bffa8d528fd3a3d5b1555b070b32a6d8c3173c7"
+    },
+    {
+      "path": "tools/build_pitch_control_probe.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\checkpoint-v1\\sources\\tools\\build_pitch_control_probe.py",
+      "sha256": "000d2bb79b8992f9f1cfd4e9c6c66f3d17212c05a6219d25b80d7c9e257102f6"
+    },
+    {
+      "path": "tools/extract_pitch_control_setters_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\checkpoint-v1\\sources\\tools\\extract_pitch_control_setters_ida.py",
+      "sha256": "a6fa9b9248fbc42b6808de86cce68eb18e38525e9150185ddbc902d68c409e3a"
+    },
+    {
+      "path": "tools/verify_pitch_control_setters_static.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\checkpoint-v1\\sources\\tools\\verify_pitch_control_setters_static.py",
+      "sha256": "514af970a45aa4d841c8632d96b3415391566eef007e62d848f8d4261bcaf46d"
+    },
+    {
+      "path": "tools/probe_pitch_control_setters.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\checkpoint-v1\\sources\\tools\\probe_pitch_control_setters.py",
+      "sha256": "cffcda8714682bfe8d54784cba562f9d00fc0890ee8d9316cf604051990dcb9e"
+    },
+    {
+      "path": "tools/verify_pitch_control_setters_live.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\checkpoint-v1\\sources\\tools\\verify_pitch_control_setters_live.py",
+      "sha256": "7b33ac52d40c680561a1bcf8091e3b6e9f6e27206d8c02a47a95703a3649b9e7"
+    },
+    {
+      "path": "tools/annotate_pitch_control_setters_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\checkpoint-v1\\sources\\tools\\annotate_pitch_control_setters_ida.py",
+      "sha256": "a4c12d9d55a799801e6c6bf632ba1b7bed265423dc791463ff7165128bfe2bae"
+    },
+    {
+      "path": "tools/checkpoint_pitch_control_setters.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\checkpoint-v1\\sources\\tools\\checkpoint_pitch_control_setters.py",
+      "sha256": "0a80d0b79c567956c392eda4be5628f941218b058d3651570663c67da3e8e160"
+    },
+    {
+      "path": "docs/PITCH_CONTROL_REVALIDATION.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\checkpoint-v1\\sources\\docs\\PITCH_CONTROL_REVALIDATION.md",
+      "sha256": "ec9f39ca3d8c5eaca97aa420f0952b0828a479c2aa755a210990485321df2ffd"
+    },
+    {
+      "path": "docs/MILESTONE_COMMITS.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\checkpoint-v1\\sources\\docs\\MILESTONE_COMMITS.md",
+      "sha256": "86f917c006e64b926f2b03d115d45b6c69d3854a343d291c9be7fe8db18df127"
+    }
+  ],
+  "limits": [
+    "Scoped native setter scenarios only; real pending/rejection/observer/audio and full ABI goal remain open."
+  ]
+}
