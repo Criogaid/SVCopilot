@@ -1,0 +1,730 @@
+{
+  "status": "incomplete",
+  "python": "3.14.8 (main, Oct  3 2026, 01:05:10) [MSC v.1944 64 bit (AMD64)]",
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\edge-static-replay-v2\\report.json",
+      "sha256": "a80ab84cf4dc616a7a487f711a5c1a611b8a9e5b69c348cae28453396b465774"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\edge-static-replay-v1\\report.json",
+      "sha256": "e0f1b01bf6b801dda8bbafd252ad143962019ddaa70469245be78e8ab2e6c182"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\write-first-replay-v1\\report.json",
+      "sha256": "b9710cf08623c69e8f615ef50ece8d5cab008c1ee7e51d6de1916edb6100bac6"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\write-first-replay-v2\\report.json",
+      "sha256": "77e545c19ab7399f7c325d033a06c4438ebfd3927a9ccf422eaab02ba386bc82"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\write-replay-v1\\report.json",
+      "sha256": "8cd8afc438f0ff1b4c61526d404aeb2574633ac110943da094ee32927734b7e8"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\write-left-limit-replay-v1\\report.json",
+      "sha256": "001a01ad93ad7aa5061a0e438a1eb37f7fb8f0ccf7d5bd1b58a3ea90a897e37b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\write-right-limit-replay-v1\\report.json",
+      "sha256": "581a5a9f51d9d218621147398fd2287a8542974f0e7697bdbcd30c966872ce99"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\helper-write-v1\\report.json",
+      "sha256": "4aa499f3886d8eb922d3259453d8b7e362e1d755bd4786e8f1d6f2b0de92e682"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\helper-write-v2\\report.json",
+      "sha256": "58e7a29c27322044695ae6a4673dab6f533f83b6469b73748f94fa2881cd108b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\write-first-v1\\report.json",
+      "sha256": "ec474d4ce9cc3a21c729494c4a16cb1328c9dd3e602a4ce9f18704ac3746125a"
+    }
+  ],
+  "checks": [
+    {
+      "label": "snapshot end and resize static proof",
+      "passed": true
+    },
+    {
+      "label": "retained static input",
+      "passed": true
+    },
+    {
+      "label": "retained static input",
+      "passed": true
+    },
+    {
+      "label": "retained static input",
+      "passed": true
+    },
+    {
+      "label": "retained static input",
+      "passed": true
+    },
+    {
+      "label": "retained static input",
+      "passed": true
+    },
+    {
+      "label": "static manifest-key error preserved before native calls",
+      "passed": true
+    },
+    {
+      "label": "independent raw proof write-first-replay-v1",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "independent raw proof write-first-replay-v2",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "current independent replay retained",
+      "passed": true
+    },
+    {
+      "label": "independent raw proof write-replay-v1",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "current independent replay retained",
+      "passed": true
+    },
+    {
+      "label": "independent raw proof write-left-limit-replay-v1",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "current independent replay retained",
+      "passed": true
+    },
+    {
+      "label": "independent raw proof write-right-limit-replay-v1",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "retained raw proof input",
+      "passed": true
+    },
+    {
+      "label": "current independent replay retained",
+      "passed": true
+    },
+    {
+      "label": "exact ten-case independent scope",
+      "passed": true
+    },
+    {
+      "label": "Werror compile failure retained and not deployed",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "frozen failed helper source",
+      "passed": true
+    },
+    {
+      "label": "only successful write helper",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper source tokens",
+      "passed": true
+    },
+    {
+      "label": "native helper binary retained",
+      "passed": true
+    },
+    {
+      "label": "native helper binary retained",
+      "passed": true
+    },
+    {
+      "label": "current helper builder retained",
+      "passed": true
+    },
+    {
+      "label": "closed restored live write-first-v1",
+      "passed": true
+    },
+    {
+      "label": "terminal unloaded only helper-v2",
+      "passed": false
+    }
+  ],
+  "sources": [],
+  "limits": [
+    "10distinct core resize cases fixed8/snap1/flag0/actual zero-offset Ref; no flag1/full UI/other grid/settings/individual-free/render/audio proof. First admission case repeated, not included in10case counts. Full ABI goal active."
+  ],
+  "counts": {
+    "cases": 10,
+    "phases": 80,
+    "methodCalls": 3332,
+    "resizeCalls": 20,
+    "noteRecords": 960,
+    "officialNoteValues": 2880,
+    "sdkNoteValues": 2880,
+    "activeClones": 44,
+    "unfinishedTrue": 30,
+    "divergentOnsetReads": 16,
+    "divergentDurationReads": 32,
+    "adjacentPhases": 8
+  }
+}

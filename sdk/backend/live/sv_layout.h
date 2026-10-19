@@ -1273,7 +1273,11 @@ typedef void (*SvHostNoteSelectionCommitFn)(void* selection);
  * not exercised by the positive nonoverlapping probe (NULL in16phases).
  * SCOPED LIVE same batch: original0/1 or retained cache1 before prepare,
  * then count1/2 and312B stride; copies remain original across commit/undo
- * and can survive sample reload. A retained count is not pending state. */
+ * and can survive sample reload. A retained count is not pending state.
+ * Later note-selection-resize-v1 raw replays add10cases: prepare flag0,
+ * commit clears both selected and optional neighbour snapshots in one
+ * transaction. Left48/right50 nonNULL in8resized phases, then cleared;
+ * actual selectedN+neighbour1 pending counters match44active clones. */
 #define SV_NOTE_SELECTION_FIELD_ORIGINALS      0x38
 #define SV_NOTE_SELECTION_FIELD_ORIGINAL_COUNT 0x44
 #define SV_NOTE_SELECTION_ORIGINAL_BYTES       0x138
@@ -1310,8 +1314,24 @@ typedef void (*SvHostNoteSelectionMoveFn)(void* selection,int64_t delta,
  * truncated int64, uses quarter/division5C/2 minimum and native snapC8D830.
  * uiPrepareB normal edge path uses prepare flag0; alternate UIA uses flag1
  * which zeros canonical durations before originals copy. These are distinct
- * branches: flag1 is not a synonym for every resize. No new live proof yet. */
+ * branches: flag1 is not a synonym for every resize.
+ * SCOPED LIVE write-live-v1 + write-left/right-limit-v1 and independent raw
+ * replays(12195/1557/1557):10 distinct cases,20resize/10commit/20undo/10redo.
+ * Flag0,actual grid8/snap1,enabled overlapless,real zero-offset Ref. Left/
+ * right adjacent trim, gap, selected minimum, absolute onset0, neighbour
+ * bounds, single/pair branches agree with file/pixel/signed snap oracle.
+ * Second pixel delta is original-relative.80phases/960Note records;
+ * 2880official/2880actual C scalars.16onset/32duration divergent canonical
+ * values stay hidden by saved snapshots until commit; undo restores selected
+ * and adjacent together.44active typed clone records,8adjacent phases.
+ * Source/copy and captured model/current/history restored after eachcase.
+ * Not flag1/full UI/other grid/settings/nonzeroRef-offset/free/render proof. */
 #define SV_VA_NOTE_SELECTION_RESIZE     0x140BFA2C0ULL
+/* edge-static-v1/edge-static-replay-v2: adjacent trim keeps this fixed floor,
+ * distinct from selected Note's current-grid minimum. Same10case live matrix
+ * left/right neighbour bounds leave duration one snap unit88200000. This
+ * fixed44100000 floor comparison itself was not reached below that quantum. */
+#define SV_NOTE_SELECTION_ADJACENT_MIN_BLICK 44100000
 typedef void (*SvHostNoteSelectionResizeFn)(void* selection,uint8_t left,
                                           int32_t pixels,void* grid,void* reference);
 /* Same fresh static: UIA passes real editor+B8 pointer; normal UI resize
@@ -1345,7 +1365,10 @@ typedef int32_t (*SvHostTimeGridAutomaticFn)(void* grid);
  * LIVE read-live-v3/read-replay-v1:42 exact results vs independent signed
  * quotient oracle,6 negative inputs,18 left/15 right minimum adjustments,
  *24 nonidentity results. Actual editor grid8/snap1 only. No disabled/FF01/
- * odd-quantum/resize behavior proof. Build131585,GUI10580/PID64984. */
+ * odd-quantum/resize behavior proof in that read batch.
+ * Later10case write matrix also corroborates native snap composition for
+ * selected minimum/absolute origin/adjacent bounds, same fixed8/snap1.
+ * Build131585,GUI10580/PID64984. */
 #define SV_VA_TIME_GRID_SNAP            0x140C8D830ULL
 typedef int64_t (*SvHostTimeGridSnapFn)(void* grid,int64_t value,int64_t minimum,
                                      int64_t base,uint8_t left);
@@ -1356,7 +1379,10 @@ typedef int64_t (*SvHostTimeGridSnapFn)(void* grid,int64_t value,int64_t minimum
  * Only the two original Editor descriptors below are in diagnostic scope.
  * LIVE same read replay: initialized slot/getter pointer identical, both
  * original descriptors yield AL1; no preference writes. These observations
- * do not yet prove placement/resizing behavior or configuration persistence. */
+ * do not yet prove placement/resizing behavior or configuration persistence.
+ * Later10case resize matrix corroborates enabled resizing descriptor:
+ * single selection trims adjacent, pair leaves unselected neighbours intact.
+ * Placement, disabled mode and configuration persistence still unproved. */
 #define SV_VA_PREFERENCES_INSTANCE_SLOT 0x14191CBF8ULL
 #define SV_VA_PREFERENCES_GET           0x140703A40ULL
 #define SV_VA_PREFERENCES_BOOL          0x140707410ULL
@@ -1828,6 +1854,13 @@ typedef int32_t (*SvHostNotePitchFn)(void* note);
 #define SV_VA_NOTE_TIME_VTABLE        0x14159CCA8ULL
 #define SV_NOTE_TIME_SLOT_ONSET       1
 #define SV_NOTE_TIME_SLOT_DURATION    2
+/* STATIC edge-static-v1: slot3 effective int64(secondary_this), calls virtual
+ * onset+duration (therefore saved times when snapshot active), not raw sum.
+ * Used by resize for adjacent bounds. Same10case matrix agrees with saved
+ * end while adjacent canonical duration/onset change. Indirect only;
+ * direct standalone call not tested. */
+#define SV_NOTE_TIME_SLOT_END         3
+#define SV_VA_NOTE_TIME_END           0x140766650ULL
 #define SV_VA_NOTE_TIME_ONSET         0x140BE9350ULL
 #define SV_VA_NOTE_TIME_DURATION      0x140BE9330ULL
 /* RV SCOPED LIVE same pending batch:0/1/0, saved local times copied from
@@ -1838,6 +1871,11 @@ typedef int32_t (*SvHostNotePitchFn)(void* note);
  * onset expose saved values.9active snapshot records and16GUI phases,
  * 576official Note values/576actual C values. Duration unchanged here;
  * nonzero resize and adjacency branches remain outside this batch. */
+/* RV LIVE note-selection-resize-v1 write-replay-v1 + left/right-limit replays:
+ * flag0 single/pair and adjacent snapshots give44active records, all saved
+ * times/typed clones match file.16onset/32duration canonical differences
+ * remain hidden by official and actual C getters until commit.80phases,
+ * 960Note records; group pending selectedN + at most1adjacent then0. */
 #define SV_NOTE_FIELD_TIME_SNAPSHOT_ACTIVE 0x118
 #define SV_NOTE_FIELD_SNAPSHOT_ONSET  0x120
 #define SV_NOTE_FIELD_SNAPSHOT_DURATION 0x128
