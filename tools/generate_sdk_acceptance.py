@@ -135,6 +135,18 @@ def render():
                     status = '缺口'
                     gap = ('唯一轨删除失败未闭环' if name == 'sv_project_remove_track' else
                            '公开合同／真实宿主路径未完成，UNSUPPORTED 不算通过')
+                if name in ('Note.getAttributes','Note.setAttributes','SV_VA_NOTE_GET_ATTRIBUTES','SV_VA_NOTE_SET_ATTRIBUTES',
+                            'SV_NOTE_FIELD_ATTRIBUTES','SvHostNoteAttributes','SvHostNotePhoneme'):
+                    status = '限定通过；原生属性字典消费者复用'
+                    source += '；captures/revalidation-20261019/attributes-current/consumers-complete/report.json；captures/revalidation-20261018/note-attributes-v1/current-basic-replay-20261019/report.json；captures/revalidation-20261018/note-attributes-v1/current-clear-replay-20261019/report.json'
+                    gap = '原选定Note读写/清空/强制转换/有限边界与history复算；不是public typed C属性API或nested JSON输入保证；detached/pending保留原采集C-owner范围'
+                    done = '当前字典/owned结果及完整thunk代码保持，exact0/1 guard与原closure相同；IDA完整原字节/边界核对，原输入释放/poison与恢复有效'
+                if name in ('NoteGroup.getScale','SV_VA_GROUP_GET_SCALE','SV_VA_GROUP_SET_SCALE','SV_VA_GROUP_SET_SCALE_TABLE',
+                            'SV_GROUP_FIELD_SCALE_TYPE','SV_GROUP_FIELD_SCALE_ROOT'):
+                    status = '限定通过；原生音阶字典消费者复用'
+                    source += '；captures/revalidation-20261019/scale-current/consumers-complete/report.json；captures/revalidation-20261018/group-scale-setters-v1/current-replay-20261019/report.json；captures/revalidation-20261018/scale-coercions-v1/current-replay-20261019/report.json'
+                    gap = '原library/main-reference规范pair/有效field转换、owned释放和恢复复算；official setter非undo，不随Note undo/redo回退；没有public C writer/nested wire保证'
+                    done = '当前字典/owned结果及thunk/used ABI保持；原始get/set完整字节再核IDA；不新增未承诺的undo或目录项'
                 if name in ('sv_mixer_get_fx_params', 'sv_mixer_set_fx_params'):
                     status = '旧合同不兼容；完整v2已接入'
                     source += '；sdk/include/sv_sdk.h；captures/revalidation-20261019/fx-public/static/index.json；captures/revalidation-20261019/fx-public/live/report.json'

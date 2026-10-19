@@ -6,6 +6,10 @@ import math
 from pathlib import Path
 import shutil
 import struct
+import re
+from audit_c_abi_ida import without_comments
+from verify_track_removal_native import function_tokens
+from verify_model_scalars import compare_scalar_abi
 
 ROOT = Path(__file__).resolve().parents[1]
 BATCH = ROOT / 'captures/revalidation-20261018/note-attributes-v1'
@@ -20,11 +24,78 @@ ARRAY = 0x1415C0E50
 def sha(path): return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def fixed_input_tokens(path):
+    """Map only fixed0/1 guard spelling to the prior entry/arity expression."""
+    code=without_comments(Path(path).read_text(encoding='utf-8'))
+    code=re.sub(r'!sv_thunk_arity_is_exact\((\w+),\s*([01])\)',r'!\1||\1->arity!=\2',code)
+    return re.findall(r'"(?:\\.|[^"\\])*"|\w+|[^\w\s]',code)
+
+
+def current_input_consumers(build, out):
+    """Verify dictionary/thunk consumers without replaying host operations."""
+    report={'status':'incomplete','checks':[],'inputs':[],
+            'limits':['Scoped native diagnostic dictionary paths, not a public typed C attribute/scale API or nested JSON input contract.',
+                      'Snapshot/control additions are not asserted identical; old raw model/history evidence is replayed separately.']}
+    def check(label,value):
+        report['checks'].append(dict(label=label,passed=bool(value)))
+        if not value:raise AssertionError(label)
+    try:
+        proof=json.loads((build/'report.json').read_bytes())
+        check('retained strict build',proof['status']=='passed' and all(c['exit']==0 for c in proof['commands']))
+        report['inputs'].append(dict(path=str(build/'report.json'),sha256=sha(build/'report.json')))
+        for row in proof['sources']+proof['outputs']:
+            check('retained actual source/artifact '+row['path'],sha(row.get('snapshot',row['path']))==row['sha256'])
+        frozen={r['path']:Path(r['snapshot']) for r in proof['sources']};used=set()
+        for relative,previous in frozen.items():
+            if relative.startswith('adapter/tests/') and previous.suffix=='.h':
+                current=fixed_input_tokens(ROOT/relative);old=fixed_input_tokens(previous)
+                check('dictionary consumer '+relative,current==old);used.update(old)
+        # Only storage visibility changed; the entire thunk implementation,
+        # including borrowed wrapper vtables and release paths, stays equal.
+        relative='sdk/backend/live/sv_thunk.c';old=without_comments(frozen[relative].read_text(encoding='utf-8'))
+        current=without_comments((ROOT/relative).read_text(encoding='utf-8'))
+        check('intern visibility only',old.count('static uintptr_t sv_thunk_intern_id(')==1 and current.count('uintptr_t sv_thunk_intern_id(')==1)
+        old=old.replace('static uintptr_t sv_thunk_intern_id(','uintptr_t sv_thunk_intern_id(')
+        check('complete thunk source unchanged',re.findall(r'\S',old)==re.findall(r'\S',current))
+        used.update(re.findall(r'\b\w+\b',old))
+        root=build/'src'
+        compare_scalar_abi(root,used,lambda label,a,b:check(label,a==b))
+        for name in ('sv_memory_readable','sv_is_valid_ptr','sv_is_host_object'):
+            if name in used or name=='sv_is_valid_ptr':
+                check('used pointer guard '+name,function_tokens(ROOT/'sdk/backend/live/sv_layout.h',name)==function_tokens(frozen['sdk/backend/live/sv_layout.h'],name))
+        alias=r'^#define[ \t]+is_valid_ptr[ \t]+([^\r\n]+)'
+        check('pointer guard alias',re.search(alias,(ROOT/'sdk/backend/live/sv_internal.h').read_text(encoding='utf-8'),re.M)[1].split()==re.search(alias,frozen['sdk/backend/live/sv_internal.h'].read_text(encoding='utf-8'),re.M)[1].split())
+        # All original plain structs/enums in the thunk boundary keep their
+        # complete declarations; unrelated new helpers do not hide ABI drift.
+        for relative in ('sdk/backend/live/sv_internal.h','sdk/backend/live/sv_layout.h'):
+            old=without_comments(frozen[relative].read_text(encoding='utf-8'))
+            current=without_comments((ROOT/relative).read_text(encoding='utf-8'))
+            for match in re.finditer(r'typedef\s+(?:struct|enum|union)\s*\{[^{}]*\}\s*(\w+)\s*;',old):
+                if match[1] not in used:continue
+                pattern=r'typedef\s+(?:struct|enum|union)\s*\{[^{}]*\}\s*'+match[1]+r'\s*;'
+                check('used complete aggregate '+match[1],re.search(pattern,current).group().split()==match.group().split())
+        expected='sv_thunk_arity_is_exact(const SvThunkTableEntry* e, int count) { return e && count >= 0 && e->arity_min == count && e->arity_max == count; }'
+        check('exact guard semantics',function_tokens(ROOT/'sdk/backend/live/sv_thunk_tables.h','sv_thunk_arity_is_exact')==re.findall(r'\w+|[^\w\s]',expected))
+        tables=json.loads((ROOT/'captures/thunk-tables.json').read_bytes());generated=(ROOT/'sdk/backend/live/sv_thunk_tables.c').read_text(encoding='utf-8')
+        for name,count in (('Note.getAttributes',0),('Note.setAttributes',1),('NoteGroup.getScale',0)):
+            check('fixed catalogue range '+name,re.search(r'\{ "'+name+r'", '+re.escape(tables[name])+r'ULL, '+str(count)+', '+str(count)+r', NULL \}',generated) is not None)
+            original=re.search(r'\{ "'+name+r'", (0x[0-9a-fA-F]+)ULL, '+str(count)+r', NULL \}',frozen['sdk/backend/live/sv_thunk_tables.c'].read_text(encoding='utf-8'))
+            check('same compiled closure table '+name,original is not None and int(original[1],16)==int(tables[name],16))
+        report['status']='passed_current_native_dictionary_consumers'
+    except Exception as exc:
+        report.update(status='failed',failure=repr(exc));raise
+    finally:(out/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+    print(json.dumps(dict(status=report['status'])))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--live', type=Path, required=True); p.add_argument('--out', type=Path, required=True)
-    a = p.parse_args(); out = a.out.resolve(); assert out.is_relative_to(BATCH) and not out.exists()
+    mode=p.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--live', type=Path); mode.add_argument('--current-build',type=Path)
+    p.add_argument('--out', type=Path, required=True)
+    a = p.parse_args(); out = a.out.resolve(); assert out.is_relative_to(ROOT/'captures' if a.current_build else BATCH) and not out.exists()
     out.mkdir(parents=True); shutil.copyfile(__file__, out / 'tool.py')
+    if a.current_build:return current_input_consumers(a.current_build.resolve(),out)
     r = {'status': 'incomplete', 'checks': [], 'inputs': [], 'counts': {'nodes': 0, 'doubles': 0, 'bools': 0, 'strings': 0, 'arrays': 0},
          'limits': ['Scoped raw fixed-input admission only; not setter, undo/dirty, native input-copy lifetime or per-atomic release proof.']}
     def check(label, ok):

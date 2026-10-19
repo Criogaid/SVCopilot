@@ -1,5 +1,9 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：属性／音阶原生字典消费者
+
+`revalidation-20261019/{attributes-current,scale-current}/consumers-complete`核当前字典/owned结果headers、完整thunk、used ABI及原compiled closure指针。fixed0/1 arity guard等价、intern仅可见性改变。原属性读取/full-sparse/清空/转换/有限边界/history与音阶规范pair/有效field转换/历史关系/释放和恢复，已从原始请求/输出复算通过，位置见两域专页。音阶官方setter不新增undo、不随Note undo/redo回退。pending/detached旧C factory/scalar owner保留采集范围，不因本批接线核对升级全链。无新增public typed API/generated setScale/nested wire合同；完整原字节/bounds再核IDA、旁注保存读回和当前strict helper构建完成，没有新宿主操作或产品DLL变化。
+
 ## 当前关闭：Session／Lua 消费者适用性
 
 `revalidation-20261019/session-current/reuse-complete`复用原`session-foundation-v1/sdk-live-v5`的实际worker C冷创建、document接线/嵌套begin、只读source/长源码、编译/运行/调用错误与释放后重建、拒绝和Lua finish。当前wrapper、guard、dispatch/observer类型/初始化、公有声明和所用ABI保持；discard仅新增精确C factory owner cleanup，在本固定无factory序列中为空表无调用。非空owner释放独立按工厂域验收，不扩称模型脚本/rollback、async/yield/并发或通用UI/undo。历史DLL以`notification-chain-v1/deployment-v1/installed-before.dll`的原owner SHA ad7ad1…7cffe5核对；没有新Frida或宿主调用。

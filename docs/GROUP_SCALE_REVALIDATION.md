@@ -1,5 +1,7 @@
 # NoteGroup 音阶 ABI 复核
 
+当前适用性（2026-10-19）：`scale-current/consumers-complete`核对编译字典/owned getter、完整thunk和所用ABI；`group-scale-setters-v1/current-replay-20261019`及`scale-coercions-v1/current-replay-20261019`复算原pair、有效field转换、输入释放/poison、历史关系和恢复。fixed0/1 guard等价，原closure指针保持，完整函数/边界又与IDA核对。官方setter不新增undo，Note undo/redo不回退音阶；没有新增public C writer、目录项或nested wire合同。本批仅适用性核对与离线构建，没有重跑宿主矩阵。
+
 最新字段扩展为 `scale-coercions-v1`：72静态／643先读准入／1938写入独立检查。8种有效field tag均可经String slot转换，BOOL为1/0，ARRAY为[Array]，OBJECT为低32位十六进制文本；INT64的±4294967297保留完整有符号数值。两种Group上下文共130 setter／134 getter，64个typed或文本case各有不同的Dorian/F#前置种子，变更及恢复真实有效。只验证列出的有效field值，不扩展到malformed根对象、任意格式语法或公共C writer。
 
 最新扩展为 `group-scale-setters-v1`：先读／输入准入340检查后，12个native终态步骤、379次官方setter和394次owned原生getter经3180独立检查通过，含库组和内嵌主组各15×12规范组合。测试音阶没有新增记录的undo事务，且不随Note undo／redo回退；真实Note pending1允许写入。缺key和固定未知名称行为见文末。原先“setter未核验”为早期状态，本节新证据只覆盖列出的固定输入和状态，不表示开放公共C writer。

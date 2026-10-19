@@ -1,5 +1,7 @@
 # Note 属性 ABI 复核
 
+当前适用性（2026-10-19）：`attributes-current/consumers-complete`核对已编译字典/owned结果消费者、完整thunk代码及所用布局/签名/closure指针；变化只有等价fixed0/1 arity检查与intern可见性。`note-attributes-v1/current-{read,basic,clear,coercions,bounds}-replay-20261019`从原始请求/输出复算正常读取、full/sparse、非空清空、转换、有限边界及history/恢复；当前strict helper构建通过。pending/detached原件也复算，但其C factory/共享scalar owner仍保留原采集范围，不凭这份字典核对升级整条旧C调用链。无新宿主操作，不表示已有public typed属性C API或generic nested JSON输入合同；ABI/IDA核对见PROGRESS。
+
 适用 Synthesizer V Studio 2 Pro 2.2.1 / build131585。证据根目录 `captures/revalidation-20261018/note-attributes-v1/`。已完成 setter 静态确认、固定输入准入、所选 attached Note 的写入／历史回放、非空 phoneme 清空及固定有限越界值／quiet NaN。仍无公共 typed C 属性接口，未覆盖项见最后一节。
 
 已有 `structured-reads-v1` / `structured-boundary-v1` 独立记录覆盖451份正常态属性字典及12个非零属性音符组合。本次检查了现有源码、台账和原始 getter 指令，沿用这些已验证范围；临时态、完整默认值和所有权仍按原限制记录。没有重新运行使用 Frida 的旧流程。

@@ -234,6 +234,15 @@
  * clone/flag/counter, then finish. pending-live-v1 retains controller's false
  * same-message assumption; no model/ABI failure. Nested/OOM/differing
  * canonical-versus-snapshot attrs/per-callback/audio still unverified. */
+/* RV CURRENT APPLICABILITY build131585 attributes-current/consumers-complete:
+ * dictionary producer/read/write headers match compiled pending-native-build-v1,
+ * except equivalent exact0/1 arity guards. Complete thunk code stays equal
+ * except intern visibility; used layouts/signatures/closure pointers preserved.
+ * Original read/full-sparse/clear/coercion/bounds/history records replayed in
+ * note-attributes-v1/current-*-replay-20261019; full functions/bounds match IDA.
+ * Not a public typed C attributes API or generic nested JSON-input contract.
+ * Detached/pending records retain original C-owner/build scope; current scalar
+ * and factory paths have their own acceptance. No new host calls or hooks. */
 #define SV_VA_NOTE_SET_ATTRIBUTES       0x140bba3b0ULL
 
 #define SV_VA_GROUP_GET_NAME            0x140bb26b0ULL /* RV PARTIAL: BODY, host String; G1 NoteGroup_getName, L2 28 library + 11 main groups. */
@@ -299,6 +308,12 @@
  * Fixed typed DynamicObject/String admission required before live setter;
  * malformed nonobjects are not safe error probes. Generated SDK catalogue
  * deliberately does not expose this setter yet. */
+/* RV CURRENT APPLICABILITY scale-current/consumers-complete (2026-10-19):
+ * scale dictionary/owned-result consumers match scale-coercions-v1 compiled
+ * helper except equivalent fixed arity checks; current thunk/ABI preserved.
+ * Original pair/valid-field-coercion/history records independently replayed;
+ * official setter adds no undo and does not rewind with Note undo/redo.
+ * No public typed C writer or new generated catalogue entry is implied. */
 #define SV_VA_GROUP_SET_SCALE_TABLE     0x141599628ULL
 /* Same live batch: direct sv_thunk_invoke uses this TABLE only after separate
  * fixed RTTI/String admission. Actual VOID/cleanup and getter/history states

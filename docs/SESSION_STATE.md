@@ -1,14 +1,14 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Session/Lua当前适用性已签核；此前Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：Session／Lua 当前适用性
+## 2026-10-19 当前接续：Note 属性／组音阶字典消费者
 
-`session-current/reuse-complete`离线重放原`session-foundation-v1/sdk-live-v5`的worker C/read-only eval、三类错误/重建、长源码/拒绝、begin/wire/finish/end与原RPC/回调顺序。当前函数/public声明、guard、enum/struct/observer初始化/五slot类型及所用ABI保持。只在discard排除精确新增C-owner cleanup语句，并核实其静态NULL初值和空表无调用；脚本固定无factory。非空C owner清理、模型脚本/rollback、async/yield/并发/通用UI不是这份复用范围。原DLL来自`notification-chain-v1/deployment-v1/installed-before.dll`，SHA ad7ad1…7cffe5与原deployment-v2一致；没有调用旧Frida probe。
+`{attributes-current,scale-current}/consumers-complete`核对当前字典/owned-result headers与各自pending-native-build-v1/scale-coercions-native-build-v2；只有等价exact0/1 arity guard。完整sv_thunk.c仅intern从static变外部可见，其余代码保持；原闭包table、used布局/签名/aggregate保持。`verify_attribute_input_admission.py --current-build <retained-build> --out <new-captures-dir>`复用同owner核对；负向控制拒绝arity改变和相邻可达语句变化。`attributes-current/helpers`当前strict --write --scale构建和既有输入图清理测试通过。
 
-`ida-bytes.json`重核完整原函数，`tables`核env槽0..15和official observer前五槽的原始字节，不声称完整表长。三处追加注释分行、保存读回与磁盘hash见`ida-{notes,checkpoint}.json`。现有session隔离测试及新增精确trim负向控制通过；Lua skill改为已验证C生命周期流程，native-parity/transaction skill同步finish目标与counter不等于UI等结论，metadata/语言保持。reuse-v1因将private sv_observer helper误作public声明而异常，原件保留；v2/final修正消费者分类后通过，未重跑宿主。
+独立重放`note-attributes-v1/current-{read,basic,clear,coercions,bounds}-replay-20261019`、`group-scale-setters-v1/current-replay-20261019`、`scale-coercions-v1/current-replay-20261019`的原始请求/响应/loaded bytes/文件/值/history及恢复，均通过。音阶setter官方非undo，Note undo/redo不回退音阶。`current-{pending,detached}-replay-20261019`保留原采集C factory/scalar owner范围，不把本批字典接线检查当作整条旧C链的新通过。没有public typed属性/音阶C API、generated setScale项或nested JSON输入保证。完整原函数/IDA bounds再核见`attributes-current/ida-{bytes,bounds}.json`；四处追加注释保存读回/磁盘hash见`ida-{notes,checkpoint}.json`。
 
-本批无宿主调用/产品重建。最新live reference仍`automation-clear/live/report.json`，restored=true/pending=false、完整捕获模型/history0/0恢复；ownership仍`timeaxis-final/deployment/report.json`，PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0。上次`automation-clear/postflight.json`为inactive/commits52、无probe、源/副本/DLL哈希保持与10s存活，不能冒充本批新观察；继续live前重核。下一步Note属性／组音阶消费者适用性。真实installed/activated inventory与F0 DOUBLE/VOID继续阻塞于非空有效宿主参考；已排除license_type/catalogue flags/D7CA30/空表作为安装激活证明，不重走这些路线。goal active。
+本批无宿主调用/产品重建。最新live reference仍`automation-clear/live/report.json`，restored=true/pending=false、完整捕获模型/history0/0恢复；ownership仍`timeaxis-final/deployment/report.json`，PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0。上次`automation-clear/postflight.json`为inactive/commits52、无probe、源/副本/DLL哈希保持与10s存活，不能冒充本批新观察；继续live前重核。下一步Project undo/redo与GUI派发消费者。真实installed/activated inventory与F0 DOUBLE/VOID继续阻塞于非空有效宿主参考；已排除license_type/catalogue flags/D7CA30/空表作为安装激活证明，不重走这些路线。goal active。
 
 ## 2026-10-19 此前接续：Voice／database 当前产品
 

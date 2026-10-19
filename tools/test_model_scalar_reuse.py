@@ -6,6 +6,7 @@ import unittest
 from verify_model_scalars import ROOT,model_setter_owner_tokens
 from verify_parent_navigation import pointer_owner_tokens
 from verify_session_abi_evidence import session_discard_tokens
+from verify_attribute_input_admission import fixed_input_tokens
 
 
 class ModelOwnerReuseTests(unittest.TestCase):
@@ -80,6 +81,26 @@ class SessionOwnerReuseTests(unittest.TestCase):
         needle='if (owned_cleanup != SV_OK) return owned_cleanup;'
         self.path.write_text(self.source.replace(needle,needle+'\n    g_sessionEnv = NULL;'),encoding='utf-8')
         self.assertNotEqual(session_discard_tokens(self.path),self.reference)
+
+
+class DictionaryOwnerReuseTests(unittest.TestCase):
+    def setUp(self):
+        self.source=(ROOT/'adapter/tests/probe_attribute_write.h').read_text(encoding='utf-8')
+        self.folder=tempfile.TemporaryDirectory(prefix='sv2-input-reuse-')
+        self.addCleanup(self.folder.cleanup)
+        self.path=Path(self.folder.name)/'input.h'
+        self.reference=fixed_input_tokens(ROOT/'adapter/tests/probe_attribute_write.h')
+
+    def test_changed_fixed_arity_is_rejected(self):
+        needle='sv_thunk_arity_is_exact(entry,1)'
+        self.assertEqual(self.source.count(needle),1)
+        self.path.write_text(self.source.replace(needle,'sv_thunk_arity_is_exact(entry,0)'),encoding='utf-8')
+        self.assertNotEqual(fixed_input_tokens(self.path),self.reference)
+
+    def test_adjacent_reachable_statement_is_preserved(self):
+        needle='if(!sv_thunk_arity_is_exact(entry,1))'
+        self.path.write_text(self.source.replace(needle,'c->status=SV_ERR_INTERNAL;\n    '+needle),encoding='utf-8')
+        self.assertNotEqual(fixed_input_tokens(self.path),self.reference)
 
 
 if __name__=='__main__':unittest.main()

@@ -34,7 +34,7 @@
 | 工程与模型读取 | Project/editor、Note七字段、Ref/Mixer/Track七标量、名称以及Project/Track/Ref/Group指针/数量/index证据已核当前适用性 | 文件/官方/C、GUI-worker与拒绝已复用；指针borrow，不证明移除/换工程后的stale安全；bounced没有文件序列化值 |
 | Note 基础增删改 | 当前产品工厂/排序增删，以及裸小数pitch/组内Unicode lyrics与history实机通过；七字段文件/C读取和数值/文本旧矩阵已核复用 | 完整捕获模型/history0/0恢复；旧pending/原子引用观察保留其时点范围，不扩称任意stale/detached/reorder |
 | Ref 时间／音高偏移 | 当前产品RPC→公开C，非空额外Ref的宽int64时间、小数音高截断、官方/C读回及undo／redo通过 | 完整捕获模型和history0/0恢复，源/副本不变；直接C拒绝为离线，实机拒绝在wire；不新增detached/worker setter/equal/reorder证明 |
-| Note 属性与组音阶 | 属性转换、缺省、清空、拒绝、detached、pending；音阶根音、写入组合及 history | 多批通过，见 [属性](NOTE_ATTRIBUTES_REVALIDATION.md) 与 [音阶](GROUP_SCALE_REVALIDATION.md) |
+| Note 属性与组音阶 | 字典/owned结果及thunk当前适用性已核；原属性读写/清空/转换/history和音阶pair/转换/非undo关系已复算 | 原生诊断路径通过，非新增public typed C或nested JSON输入合同；pending/detached旧C-owner范围不自动升级；见 [属性](NOTE_ATTRIBUTES_REVALIDATION.md) 与 [音阶](GROUP_SCALE_REVALIDATION.md) |
 | Note 选择、移动与缩放 | 暂存快照、邻接处理、非零引用偏移、共享组、合法音高端点、undo／redo | 主要场景通过，见 [移动](NOTE_MOVE_BOUNDARIES_REVALIDATION.md)、[缩放](NOTE_RESIZE_REVALIDATION.md) |
 | PitchControl | 读取、工厂、集合增删、五个 setter、排序及差异临时态 | 主要场景通过，见 [音高控制](PITCH_CONTROL_REVALIDATION.md) |
 | TimeAxis | 文件／官方／C读取、四个增删入口、原点重插、重复键与 history；最后标记保护 | 旧正常路径已核对复用；新产品最后存在键返回NOT_READY、absent成功no-op、普通删除/history及恢复通过；不扩大到任意极值和非整除分母 |
@@ -47,11 +47,11 @@
 | Voice／database | 四typed C读取及工程绑定查询已核当前适用性；当前worker C声学参数与数据库绑定、C拒绝、history及完整恢复通过 | full/fields别名和validation保持；改变的共享owner已补代表性验收，旧完整matrix不自动升级；工程绑定不证明安装／激活，真实inventory未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位所捕获的未就绪分支 | 前次只读捕获全样例A8=2/AC=0、持锁manager无注册条目，无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论，本批未重复空registry探测 |
 
-## 当前关闭：Session／Lua 当前适用性
+## 当前关闭：Note 属性／组音阶字典消费者
 
-`captures/revalidation-20261019/session-current/reuse-complete`独立复算原worker C生命周期/只读eval记录：冷构造与document接线、嵌套begin、编译/运行/调用错误及环境释放后重建、长源码、无效输入和显式Lua finish。当前消费者、public声明、dispatch/observer布局与所用ABI保持；discard仅新增C工厂owner清理，此固定无factory序列下空表无调用/副作用。非空owner释放仍按工厂域的独立证据处理。历史DLL按原deployment哈希核对，未误比当前产品；完整函数与vtable前缀再次核对IDA/原镜像，旁注保存读回。
+`revalidation-20261019/{attributes-current,scale-current}/consumers-complete`核对当前字典/owned结果消费者、完整thunk代码、used ABI和原compiled closure指针。只有等价exact0/1 guard与intern可见性变化。原始请求/输出复算通过：Note 属性读取、full/sparse、非空清空、转换/有限边界和history/恢复；音阶规范pair、有效field转换、owned释放/input poison、历史关系及恢复。音阶官方setter不新增undo，Note undo/redo也不回退它，不补造记录。
 
-Lua skill重写为C SDK流程，纠正三参数source、未初始化observer和finish等于重绘的旧说法；两个相关skill同步旁注，名字/metadata/语言保持。复用门禁负向控制与现有session隔离边界通过。本批无新宿主调用、产品重建或部署；async/yield/并发、任意模型脚本和通用UI/undo不外推。下一步Note属性／组音阶消费者适用性；真实inventory及F0 DOUBLE/VOID仍开放。
+pending/detached原件复算后仍保留旧C factory/scalar owner的采集范围；本批不是整条旧C链的新验收，也不新增public typed属性/音阶C API、generated setter或nested wire合同。当前strict helper构建、原始完整函数/边界的IDA再核、旁注保存读回和门禁通过；没有产品DLL修改或新宿主操作。下一步Project undo/redo与GUI派发消费者；真实inventory及F0 DOUBLE/VOID继续开放。
 
 ## 此前关闭：附着 Automation 清空／history
 
