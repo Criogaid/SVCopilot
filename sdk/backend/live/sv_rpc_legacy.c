@@ -478,63 +478,6 @@ static void MainThreadRedoCallback(void* param) {
     *(bool*)param = sv_project_redo(sv_get_current_project());
 }
 
-/* ---- generic note editor (A-layer): one main-thread callback per RPC ---- */
-typedef struct {
-    int trackIndex, refIndex, noteIndex;
-    double pitch;      int hasPitch;
-    int64_t onset;     int hasOnset;
-    int64_t duration;  int hasDuration;
-    char lyrics[128];  int hasLyrics;
-    char phonemes[192]; int hasPhonemes;
-    int status;        /* 0 ok; 1 noProj 2 noTrack 3 noGroup 4 noNote 5 invalid 9 dispatch */
-} RpcEditNoteParam;
-
-static void MainThreadRemoveNoteCallback(void* param) {
-    RpcEditNoteParam* p = (RpcEditNoteParam*)param;
-    p->status = 99;
-    sv_project_t* proj = sv_get_current_project();
-    if (!proj) { p->status = 1; return; }
-    sv_track_t* trk = sv_project_get_track(proj, p->trackIndex);
-    if (!trk) { p->status = 2; return; }
-    sv_note_group_t* grp = (p->refIndex < 0) ? sv_track_get_main_group(trk) : NULL;
-    if (p->refIndex >= 0) {
-        sv_group_ref_t* r = sv_track_get_group_ref(trk, p->refIndex);
-        grp = r ? sv_group_ref_get_target(r) : NULL;
-    }
-    if (!grp) { p->status = 3; return; }
-    if (p->noteIndex < 0 || p->noteIndex >= sv_note_group_get_num_notes_direct(grp)) { p->status = 5; return; }
-    sv_error_t err = sv_note_group_remove_note(grp, p->noteIndex);
-    if (err != SV_OK) { p->status = 5; return; }
-    sv_project_new_undo_record(proj);
-    p->status = 0;
-}
-
-static void MainThreadEditNoteCallback(void* param) {
-    RpcEditNoteParam* p = (RpcEditNoteParam*)param;
-    p->status = 99;
-    sv_project_t* proj = sv_get_current_project();
-    if (!proj) { p->status = 1; return; }
-    sv_track_t* trk = sv_project_get_track(proj, p->trackIndex);
-    if (!trk) { p->status = 2; return; }
-    sv_note_group_t* grp = (p->refIndex < 0) ? sv_track_get_main_group(trk) : NULL;
-    if (p->refIndex >= 0) {
-        sv_group_ref_t* r = sv_track_get_group_ref(trk, p->refIndex);
-        grp = r ? sv_group_ref_get_target(r) : NULL;
-    }
-    if (!grp) { p->status = 3; return; }
-    sv_note_t* n = sv_note_group_get_note_direct(grp, p->noteIndex);
-    if (!n) { p->status = 4; return; }
-    sv_error_t err = SV_OK;
-    if (p->hasPitch)     err = sv_note_set_pitch_in_group(n, grp, p->pitch);
-    if (err == SV_OK && p->hasOnset)    err = sv_note_set_onset_in_group(n, grp, p->onset);
-    if (err == SV_OK && p->hasDuration) err = sv_note_set_duration_in_group(n, grp, p->duration);
-    if (err == SV_OK && p->hasLyrics)   err = sv_note_set_lyrics_in_group(n, grp, p->lyrics);
-    if (err == SV_OK && p->hasPhonemes) err = sv_note_set_phonemes_in_group(n, grp, p->phonemes);
-    if (err != SV_OK) { p->status = 5; return; }
-    sv_project_new_undo_record(proj);
-    p->status = 0;
-}
-
 #define RPC_NAME_BYTES 256
 typedef struct {
     int track_index;
@@ -935,6 +878,114 @@ static int add_notes_rpc(const char* request, char* out, size_t capacity, const 
     return 0;
 }
 
+/* Single-note RPC: parsed text is borrowed until synchronous GUI completion.
+ * Each supplied field retains its public C setter's transaction boundary. */
+typedef struct {
+    int track, ref, note, completed, remaining;
+    double pitch;
+    int64_t onset, duration;
+    const char* lyrics;
+    const char* phonemes;
+    unsigned mask;
+    bool remove, attempted;
+    sv_error_t status, cleanup;
+} RpcEditNote;
+
+static bool rpc_note_index(yyjson_val* params, const char* key, int minimum, int* out) {
+    yyjson_val* value = yyjson_obj_get(params, key);
+    *out = 0;
+    if (!value) return true;
+    if (!yyjson_is_int(value)) return false;
+    if (yyjson_is_uint(value) && yyjson_get_uint(value) > INT_MAX) return false;
+    int64_t number = yyjson_get_sint(value);
+    if (number < minimum || number > INT_MAX) return false;
+    *out = (int)number; return true;
+}
+
+static void edit_note_main(void* parameter) {
+    RpcEditNote* call = parameter;
+    const bool own_session = !sv_session_is_active();
+    sv_project_t* project = sv_get_current_project();
+    sv_track_t* track = project ? sv_project_get_track(project, call->track) : NULL;
+    sv_note_group_t* group = track && call->ref < 0 ? sv_track_get_main_group(track) : NULL;
+    if (track && call->ref >= 0) {
+        sv_group_ref_t* ref = sv_track_get_group_ref(track, call->ref);
+        if (ref) group = sv_group_ref_get_target(ref);
+    }
+    call->status = group ? SV_OK : SV_ERR_OUT_OF_PROJECT;
+    if (group) {
+        int count = sv_note_group_get_num_notes_direct(group);
+        if (count < 0) call->status = SV_ERR_NOT_READY;
+        else if (call->note >= count) call->status = SV_ERR_OUT_OF_RANGE;
+    }
+    sv_note_t* note = call->status == SV_OK && !call->remove ? sv_note_group_get_note_direct(group, call->note) : NULL;
+    if (call->status == SV_OK && !call->remove && !note) call->status = SV_ERR_NOT_READY;
+    if (call->status == SV_OK && !call->remove && (call->mask & 6u)) {
+        int64_t onset = call->mask & 2u ? call->onset : sv_note_get_onset(note);
+        int64_t duration = call->mask & 4u ? call->duration : sv_note_get_duration(note);
+        if (onset < 0 || duration <= 0 || onset > INT64_MAX - duration) call->status = SV_ERR_INVALID_ARG;
+    }
+    if (call->status == SV_OK && own_session) call->status = sv_session_begin();
+    if (call->status == SV_OK && call->remove) {
+        call->attempted = true;
+        call->status = sv_note_group_remove_note(group, call->note);
+    }
+    for (unsigned bit = 1; call->status == SV_OK && !call->remove && bit <= 16; bit <<= 1) {
+        if (!(call->mask & bit)) continue;
+        call->attempted = true;
+        switch (bit) {
+        case 1: call->status = sv_note_set_pitch_in_group(note, group, call->pitch); break;
+        case 2: call->status = sv_note_set_onset_in_group(note, group, call->onset); break;
+        case 4: call->status = sv_note_set_duration_in_group(note, group, call->duration); break;
+        case 8: call->status = sv_note_set_lyrics_in_group(note, group, call->lyrics); break;
+        case 16: call->status = sv_note_set_phonemes_in_group(note, group, call->phonemes); break;
+        }
+        if (call->status == SV_OK) ++call->completed;
+    }
+    if (group) call->remaining = sv_note_group_get_num_notes_direct(group);
+    if (own_session && sv_session_is_active()) {
+        call->cleanup = sv_session_finish();
+        if (call->status == SV_OK) call->status = call->cleanup;
+    }
+}
+
+static int edit_note_rpc(const char* request, char* out, size_t capacity, const char* id, bool remove) {
+    yyjson_doc* input = yyjson_read(request, strlen(request), 0);
+    yyjson_val* params = yyjson_obj_get(yyjson_doc_get_root(input), "params");
+    const char* keys[] = {"track", "ref", "note", "pitch", "onset", "duration", "lyrics", "phonemes"};
+    RpcEditNote call = {.remaining = -1, .remove = remove, .status = SV_ERR_INVALID_ARG};
+    bool valid = rpc_unique_fields(params, keys, sizeof(keys)/sizeof(*keys)) &&
+        rpc_note_index(params, "track", 0, &call.track) && rpc_note_index(params, "ref", -1, &call.ref) &&
+        rpc_note_index(params, "note", 0, &call.note);
+    for (unsigned i = 3; valid && !remove && i < sizeof(keys)/sizeof(*keys); ++i) {
+        yyjson_val* value = yyjson_obj_get(params, keys[i]);
+        if (!value) continue;
+        call.mask |= 1u << (i - 3);
+        switch (i) {
+        case 3:
+            call.pitch = yyjson_get_num(value);
+            valid = yyjson_is_num(value) && isfinite(call.pitch) && call.pitch >= 0 && call.pitch <= 127; break;
+        case 4: valid = rpc_note_time(value, true, &call.onset); break;
+        case 5: valid = rpc_note_time(value, true, &call.duration) && call.duration > 0; break;
+        case 6: valid = rpc_note_text(value, &call.lyrics); break;
+        case 7: valid = rpc_note_text(value, &call.phonemes); break;
+        }
+    }
+    valid = valid && (remove || call.mask) &&
+        ((call.mask & 6u) != 6u || call.onset <= INT64_MAX - call.duration);
+    if (valid && !sv_run_on_main_thread(edit_note_main, &call)) call.status = SV_ERR_NOT_READY;
+    yyjson_doc_free(input);
+    if (call.status != SV_OK) {
+        int code = call.status == SV_ERR_INVALID_ARG || call.status == SV_ERR_OUT_OF_PROJECT || call.status == SV_ERR_OUT_OF_RANGE ? -32602 : -32000;
+        snprintf(out, capacity, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":%d,\"message\":\"note operation failed\",\"sdkCode\":%d,\"cleanupCode\":%d,\"completedFields\":%d,\"mutationMayHaveOccurred\":%s}}",
+                 id, code, (int)call.status, (int)call.cleanup, call.completed, call.attempted ? "true" : "false");
+    } else {
+        snprintf(out, capacity, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"noteIndex\":%d,\"remaining\":%d}}",
+                 id, call.note, call.remaining);
+    }
+    return 0;
+}
+
 /* Acoustic scalar RPC: validate the whole patch before any GUI/SDK work.
  * vdbUri and vocalMode assert existing identity/label, never change them. */
 typedef struct {
@@ -1297,45 +1348,8 @@ untime\eval-out.json; we return that file. */
         return 0;
     }
 
-    if (strcmp(method, "sv_remove_note") == 0 || strcmp(method, "sv_edit_note") == 0) {
-        int isRemove = (strcmp(method, "sv_remove_note") == 0);
-        RpcEditNoteParam p;
-        memset(&p, 0, sizeof(p));
-        json_get_int(json_request, "track", &p.trackIndex);
-        json_get_int(json_request, "ref", &p.refIndex);
-        json_get_int(json_request, "note", &p.noteIndex);
-        if (!isRemove) {
-            const char* v;
-            double d; int64_t i64;
-            if (json_get_double(json_request, "pitch", &d) && d >= 0.0 && d <= 127.0) { p.pitch = d; p.hasPitch = 1; }
-            if (json_get_int64(json_request, "onset", &i64) && i64 >= 0) { p.onset = i64; p.hasOnset = 1; }
-            if (json_get_int64(json_request, "duration", &i64) && i64 > 0) { p.duration = i64; p.hasDuration = 1; }
-            char buf[192];
-            if (json_get_string(json_request, "lyrics", buf, sizeof(buf))) { snprintf(p.lyrics, sizeof(p.lyrics), "%s", buf); p.hasLyrics = 1; }
-            if (json_get_string(json_request, "phonemes", buf, sizeof(buf))) { snprintf(p.phonemes, sizeof(p.phonemes), "%s", buf); p.hasPhonemes = 1; }
-            if (!p.hasPitch && !p.hasOnset && !p.hasDuration && !p.hasLyrics && !p.hasPhonemes) {
-                snprintf(out_response, max_response_len,
-                         "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"sv_edit_note requires at least one field\"}}", req_id);
-                return 0;
-            }
-        }
-        bool dispatched = sv_run_on_main_thread(isRemove ? MainThreadRemoveNoteCallback : MainThreadEditNoteCallback, &p);
-        if (!dispatched) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32000,\"message\":\"Host GUI thread busy (dispatch timeout)\"}}", req_id);
-            return 0;
-        }
-        if (p.status != 0) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"%s failed (status %d)\"}}",
-                     req_id, isRemove ? "sv_remove_note" : "sv_edit_note", p.status);
-            return 0;
-        }
-        snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"noteIndex\":%d,\"remaining\":%d}}",
-                 req_id, p.noteIndex, -1);
-        return 0;
-    }
+    if (!strcmp(method, "sv_remove_note") || !strcmp(method, "sv_edit_note"))
+        return edit_note_rpc(json_request, out_response, max_response_len, req_id, !strcmp(method, "sv_remove_note"));
 
     if (strcmp(method, "sv_track_add_main_ref") == 0) {
         int track_idx = 0, rc = -99;

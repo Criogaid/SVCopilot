@@ -2,6 +2,18 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
+## 2026-10-19 当前接续：单音符编辑/删除RPC已修复
+
+**最新owner：`edit-note-json/deployment/report.json`，PID77636，启动2026-10-19T23:34:07.8235190Z，FILETIME134369264478235199。** 本地/安装DLL SHA256 **c048440d3154f89c84ac772e46be1f2d6f47479d557f8f1752e2b76c809f75d9**。副本`edit-note-json/deployment/fixture/Sample Project.svp`，源/副本577adf…6098保持；旧PID83408已按owned流程终止。`live/report.json`为passed_deployed_edit_remove_note_rpc、restored=true、pending=false，native全部run0/unload1终态。`postflight.json`确认同owner/FILETIME、inactive、无probe、双DLL/fixture哈希一致及有界存活；当前无遗留build/native remote job。
+
+`sv_edit_note`/`sv_remove_note`改用params直接成员、精确int32索引（默认0，ref只额外允许主组-1）和无NUL JSON文本；edit先完整验证全部五字段，错误duration等不再被忽略并应用其余字段。时间为JSON int64 blick整数，正duration、非负onset，提供时间字段时与当前另一值组合检查end溢出。文本不再128/192截断，整个JSON文档保持到同步GUI完成。GUI内目标/bounds检查和原公开C setter，保留进入时已有session，只finish本次隐式session；成功remaining是真实数，noteIndex仍为请求索引。保留原逐字段事务，五字段edit产生五个undo记录；没有引入新host ABI或改C setter。late SDK/finish错误保留sdkCode/cleanupCode、成功setter计数及可能已修改标志，不伪报原子回滚。
+
+`baseline/report.json`保留旧代码对lyrics合法+duration0假成功的独立C断言失败，非宿主崩溃；`targeted/report.json`和最终完整SDK回归覆盖错误字段/索引/重复/NUL、长文本、精确大整数、时间组合溢出、lazy-read错误收尾、中途setter及finish/派发失败。`build.json`记录SDK/adapter exit0，batch/voice/binding完整入口回归也通过。生产C++/factory/access/layout/internal与上一批实际验收源码SHA保持；复用Note数字/文本/集合完整静态函数及原PE字节，并在当前宿主核对加载代码。没有重复旧端点/极值矩阵。
+
+实际C完整模型核对共享组全部occurrence的五字段修改、长Unicode/音素及五次undo/redo/undo组，显式session编辑和删除/真实remaining、删除undo/redo/undo再回到原始值；最终内部重新载入后全模型/history恢复，源/副本不变并10秒存活。source snapshot/C getter按官方整数pitch读回60（输入60.25），无微分音承诺。
+
+下一步按总表处理仍未关闭的inventory安装/激活来源和F0非空样本及其它实际私有消费者；本次没有将其升级为通过。其它legacy endpoint也不由这两组RPC修复自动获得完整payload保证。
+
 ## 2026-10-19 当前接续：批量音符插入已修复
 
 **最新owner：`batch-notes-json/deployment/report.json`，PID83408，启动2026-10-19T23:24:45.4007120Z，FILETIME134369258854007128。** 本地/安装DLL SHA256 **35164b3eb82f03b0ea81e0ec2041793ad1255b432dfd26f0f5d5e8c46bb5744a**。副本`batch-notes-json/deployment/fixture/Sample Project.svp`，源/副本577adf…6098保持；旧PID17620已按owned流程终止。`live/report.json`为passed_deployed_batch_notes_rpc、restored=true、pending=false，native全部run0/unload1终态。`postflight.json`确认同owner/FILETIME、inactive、无probe、双DLL/fixture哈希一致及有界存活；当前无遗留build/native remote job。

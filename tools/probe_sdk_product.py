@@ -45,6 +45,7 @@ def main():
     mode.add_argument('--database-rpc',action='store_true')
     mode.add_argument('--voice-rpc',action='store_true')
     mode.add_argument('--batch-notes',action='store_true')
+    mode.add_argument('--note-rpc',action='store_true')
     parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
     args = parser.parse_args()
     if args.expect_math_mismatch and not args.math:parser.error('--expect-math-mismatch requires --math')
@@ -209,7 +210,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.math or args.initialization or args.rpc_dispatch):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -290,7 +291,7 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
-        if args.batch_notes:
+        if args.batch_notes or args.note_rpc:
             report['limits'] = ['Batch insertion through production C setters/factory and one host transaction; historical alias inserts new notes.',
                                 'No atomic rollback promise after native insertion/cleanup failure, concurrent or OOM proof. Legacy magnitude-based time conversion retained; explicit blick is exact integer.']
             image = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
@@ -307,6 +308,79 @@ def main():
                     a=int(table['va'],16);body=table['bytes_hex']
                     same('Note whole table original bytes',body,image[a-0x140000000:a-0x140000000+len(body)//2].hex())
                     if not any(x['address']==a for x in gate['ranges']):gate['ranges'].append(dict(label='table-'+table['va'],address=a,hex=body))
+        if args.note_rpc:
+            report['limits']=['Single-note edit/remove wire path; existing public C setters retain one boundary per field.',
+                              'Full input validation precedes mutation; late SDK failures report completed calls and possible mutation without rollback promise.',
+                              'One shared sample group, preserved ordering; no arbitrary collision/reentrant/stale lifetime proof.']
+            prior=retain(ROOT/'captures/revalidation-20261019/batch-notes-json/live/report.json')
+            same('retained C baseline',prior['status'],'passed_deployed_batch_notes_rpc')
+            for name in ('sv_access.c','sv_scalar_setters.cpp','sv_track.c','sv_layout.h','sv_internal.h'):
+                path='sdk/backend/live/'+name
+                same('unchanged Note C consumer',sha(ROOT/path),prior['sources'][path])
+            for domain in ('note-numeric-setters-v1','note-text-setters-v1'):
+                for phase in (1,2):
+                    directory=ROOT/'captures/revalidation-20261018'/domain/('static-v'+str(phase))
+                    index=retain(directory/'index.json')
+                    same('Note scalar authoritative database',Path(index['idb_path']).resolve(),ROOT/'captures/synthv-unpacked-fixed.exe.i64')
+                    for entry in index['functions']:
+                        body=retain(directory/(entry['label']+'.json'));a,b=int(body['va'],16),int(body['end_va'],16)
+                        same('Note scalar original whole bytes',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                        if not any(x['address']==a for x in gate['ranges']):gate['ranges'].append(dict(label=body['label'],address=a,hex=body['bytes_hex']))
+                    for table in index.get('tables',[]):
+                        a=int(table['va'],16);body=table['bytes_hex']
+                        same('Note scalar original table bytes',body,image[a-0x140000000:a-0x140000000+len(body)//2].hex())
+                        if not any(x['address']==a for x in gate['ranges']):gate['ranges'].append(dict(label='table-'+table['va'],address=a,hex=body))
+            baseline=native('note-rpc-baseline')['after'];file_projection(baseline,fixture,check)
+            same('initial note RPC history',[baseline['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
+            ti,ri=next((i,r) for i,t in enumerate(baseline['tracks']) for r,g in enumerate(t['refs']) if g['notes'])
+            group=baseline['tracks'][ti]['refs'][ri];original=group['notes'][0];indices=dict(track=ti,ref=ri,note=0)
+            needs_restore=True
+            for method,params in [('sv_edit_note',dict(**indices,lyrics='must not apply',duration=0)),
+                                  ('sv_edit_note',dict(**indices,pitch='60',lyrics='must not apply')),
+                                  ('sv_edit_note',dict(**indices,onset=9223372036854775807)),
+                                  ('sv_remove_note',dict(indices,noteShadow=dict(note=0),track=4294967296))]:
+                rpc(method,params,-32602)
+            same('note refusals session complete',rpc('session.status')['active'],False)
+            same('note refusals preserve complete model/history',native('note-rpc-refused')['after'],baseline)
+            patch=dict(pitch=60.25,onset=original['onset']+1,duration=original['duration']-1,
+                       lyrics='歌 "\\\n🎵 {note} '+('long text '*40),phonemes='t a '*80)
+            result=rpc('sv_edit_note',dict(**indices,**patch),escape_key='lyrics')
+            same('edit actual remaining count',result,dict(status='ok',noteIndex=0,remaining=len(group['notes'])))
+            same('implicit edit notifications complete',rpc('session.status')['active'],False)
+            def projected(delta=None,remove=False):
+                tracks=copy.deepcopy(baseline['tracks'])
+                for t in tracks:
+                    for g in t['refs']:
+                        if g['uuid']!=group['uuid']:continue
+                        if remove:del g['notes'][0]
+                        elif delta:g['notes'][0].update(delta)
+                return tracks
+            expected=projected(dict(patch,pitch=int(patch['pitch'])))
+            changed=native('note-rpc-changed')['after'];same('five fields C readback/all occurrences',changed['tracks'],expected)
+            same('per-field C edit transactions',[changed['history'][k] for k in ('count','cursor','stampMismatch')],[5,5,True])
+            for label,method,key,dirty in [('undo','sv_undo','undone',False),('redo','sv_redo','redone',True),('undo-final','sv_undo','undone',False)]:
+                for _ in range(5):same(label+' each C step',rpc(method)[key],True)
+                state=native('note-rpc-'+label)['after']
+                same(label+' complete edit model',state['tracks'],expected if dirty else baseline['tracks'])
+                same(label+' history',[state['history'][k] for k in ('count','cursor','stampMismatch')],[5,5 if dirty else 0,dirty])
+            same('explicit edit begin',rpc('session.begin')['ok'],True)
+            label='explicit lyric';rpc('sv_edit_note',dict(**indices,lyrics=label))
+            same('explicit edit session retained',rpc('session.status')['active'],True);finish()
+            explicit=native('note-rpc-explicit')['after'];same('explicit edit C model',explicit['tracks'],projected(dict(lyrics=label)))
+            same('explicit remove begin',rpc('session.begin')['ok'],True)
+            same('remove actual remaining count',rpc('sv_remove_note',indices),dict(status='ok',noteIndex=0,remaining=len(group['notes'])-1))
+            same('explicit remove session retained',rpc('session.status')['active'],True);finish()
+            removed=native('note-rpc-removed')['after'];same('removed all C occurrences',removed['tracks'],projected(remove=True))
+            same('edit plus remove history',[removed['history'][k] for k in ('count','cursor','stampMismatch')],[2,2,True])
+            for i,(action,wanted) in enumerate([('undo',explicit['tracks']),('redo',removed['tracks']),('undo',explicit['tracks']),('undo',baseline['tracks'])]):
+                same('remove history C model',native('note-rpc-remove-history-'+str(i),action)['after']['tracks'],wanted)
+            rpc('ui.open_project',dict(path=str(fixture_path)))
+            same('note RPC final full restore',native('note-rpc-final')['after'],baseline);needs_restore=False
+            for path in (fixture_path,Path(owner['fixture']['source'])):same('note RPC fixture unchanged',sha(path),owner['fixture']['sha256'])
+            same('note RPC bounded survival',process.state(10000),(True,None))
+            report.update(status='passed_deployed_edit_remove_note_rpc',restored=True)
+            save();print(json.dumps(dict(status=report['status'],restored=True)));return 0
+        if args.batch_notes:
             baseline=native('batch-baseline')['after'];file_projection(baseline,fixture,check)
             same('initial batch history',[baseline['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
             same('sample empty main group',baseline['tracks'][0]['refs'][0]['notes'],[])
@@ -925,7 +999,7 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:

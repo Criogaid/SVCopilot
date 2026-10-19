@@ -169,7 +169,9 @@ def render():
                     source += '；sdk/tests/test_rpc_set_voice.c；captures/revalidation-20261019/set-voice-json/live/report.json'
                     gap += '；live声学写入已拒绝小数singers/错误字段/溢出，补loudness、完整读回及session所有权，C位值/history和恢复通过；非preset选择'
                     source += '；sdk/tests/test_rpc_add_notes.c；captures/revalidation-20261019/batch-notes-json/live/report.json；captures/revalidation-20261019/batch-notes-json/owner-preservation.json'
-                    gap += '；live批量插入别名已完整验证数组/精确blick，移除64/文本截断，实际C三音符单次history及显式session保留通过；native晚失败诚实报告前缀，既有sv_edit_note解析仍待修复'
+                    gap += '；live批量插入别名已完整验证数组/精确blick，移除64/文本截断，实际C三音符单次history及显式session保留通过；native晚失败诚实报告前缀'
+                    source += '；sdk/tests/test_rpc_edit_note.c；captures/revalidation-20261019/edit-note-json/live/report.json'
+                    gap += '；单音符edit/remove已验证完整字段与精确索引/时间，保留原逐字段事务及caller session，读回/编辑删除history和恢复通过；不是全部legacy endpoint或晚失败原子回滚保证'
                 if name in ('sv_mock_reset', 'sv_mock_create_project', 'sv_mock_create_track',
                             'sv_mock_create_group', 'sv_mock_create_group_ref', 'sv_mock_create_note',
                             'sv_mock_create_automation', 'sv_mock_playback_tick'):

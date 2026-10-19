@@ -2,6 +2,14 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-19：单音符编辑/删除RPC修复
+
+`sv_edit_note` / `sv_remove_note`已去掉全文扫描索引与文本截断；edit整单验证，不再忽略无效字段而应用其余字段。精确int32索引、int64 blick时间及组合结尾溢出、JSON文本/重复字段均检查；GUI目标范围验证后复用原公开C setter。保留逐字段undo边界和caller已有session，仅finish隐式session；实际remaining读回，late SDK错误诚实报告可能已修改。
+
+`edit-note-json`保留旧假成功断言失败、严格专项和SDK/adapter exit0；当前真实C核对共享音符五字段长文本、原五记录undo/redo/undo、显式编辑/删除及删除history，最终完整模型/工程history恢复并保持源/副本。底层C实现/ABI未改，复用适用Note集合/数字/文本静态及运行时字节证据。当前owner见SESSION_STATE。
+
+inventory安装/激活、F0真实非空样本与其它未签核私有消费者仍开放；其它legacy payload未作普遍保证。
+
 ## 2026-10-19：批量插入RPC修复
 
 `sv_add_notes` / `sv_batch_edit_notes`已移除64音符和31字节文本截断，先验证完整数组再GUI派发；非法尾项、类型/重复字段、pitch与时间溢出不再部分应用或假成功。显式`timeUnit:"blick"`保留int64精度，省略时保留旧量级转换。全部独立工厂准备后通过原官方addNote路径一次事务附加，只释放本批wrapper；保留caller已有session，晚native/清理失败诚实报告实际前缀。

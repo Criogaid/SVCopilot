@@ -78,6 +78,8 @@ int main(void) {
     CHECK(gui_calls == 0);
     request("{\"method\":\"sv_add_notes\",\"params\":{\"notes\":[{}, {\"duration\":0}]},\"id\":36}", "36", -32602, 4096);
     request("{\"method\":\"sv_batch_edit_notes\",\"params\":{\"notes\":[{\"pitch\":127.5}]},\"id\":37}", "37", -32602, 4096);
+    request("{\"method\":\"sv_edit_note\",\"params\":{\"lyrics\":\"x\",\"duration\":0},\"id\":38}", "38", -32602, 4096);
+    request("{\"method\":\"sv_remove_note\",\"params\":{\"note\":0.5},\"id\":39}", "39", -32602, 4096);
     CHECK(gui_calls == 0);
 #endif
     printf("Public RPC envelope/ID/guard/response contract: %d failures\n", failures);

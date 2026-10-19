@@ -70,7 +70,17 @@ legacy `sv_get_track_info` 与 `sv_get_notes` 改用JSON编码器并立即复制
 
 GUI内先创建并设置所有独立音符，再通过官方addNote路径一次事务插入。只释放本批保留的工厂wrapper；隐式session负责finish，已有session留给caller完成。成功保留status/diagStatus/trackIndex/added/notesCount/durationBlick/refreshed；durationBlick为本批最大结尾，refreshed表示本次隐式session已成功finish。实际宿主中途插入／释放／finish失败返回SDK错误与cleanupCode、实际added和请求notesCount，不能假报整批成功，也不承诺自动回滚已插入前缀。
 
-`batch-notes-json/live/report.json`验证非法尾项不改模型/history、Unicode及小blick的三音符C读回、单次undo/redo/undo、alias插入、显式session保留和完整工程恢复；离线覆盖65音符及受控工厂／setter／附加／finish失败。mock方法集合未新增此live endpoint；`sv_edit_note` 的旧字段解析另待修复。
+`batch-notes-json/live/report.json`验证非法尾项不改模型/history、Unicode及小blick的三音符C读回、单次undo/redo/undo、alias插入、显式session保留和完整工程恢复；离线覆盖65音符及受控工厂／setter／附加／finish失败。mock方法集合未新增此live endpoint。
+
+### `sv_edit_note` / `sv_remove_note` 单音符操作
+
+live入口要求params对象。索引`track`、`ref`、`note`默认0；显式track/note须为非负int32整数，ref只额外接受`-1`表示主组。其他负值、小数、布尔、溢出、known字段重复均拒绝。索引只从params直接成员读取，嵌套同名成员不影响目标；GUI内再检查真实轨道、组和音符范围。
+
+edit至少提供pitch/onset/duration/lyrics/phonemes之一，完整解析全部字段后才GUI派发。pitch为有限0..127数值；onset/duration为精确int64 blick整数，onset非负、duration大于0；新结尾（含当前未修改的另一个时间字段）不得溢出。文本须为无嵌入NUL的JSON字符串，正确解码、不再使用128/192字节截断。remove只执行索引指定的删除。缺省索引保持原行为；建议调用者明确提供目标。
+
+现有公开C setter与事务边界保持：edit按pitch/onset/duration/lyrics/phonemes顺序执行，每个提供字段使用自己的撤销记录；这与批量插入的单次事务不同。GUI回调仅finish自身隐式session，保留caller已有session。成功schema保持status/noteIndex/remaining，noteIndex回显请求索引，remaining现返回真实组音符数；改变onset导致重排后应重新查询索引。
+
+无效字段整单返回`-32602`，不会继续应用其余字段；SDK/finish失败返回实际sdkCode及cleanupCode。错误的completedFields只计成功返回的edit setter数，mutationMayHaveOccurred表示已尝试修改；晚失败可能已产生效果，不承诺自动回滚。`edit-note-json/live/report.json`验证拒绝不改完整模型/history、共享组五字段长Unicode读回及原逐字段undo/redo/undo、显式session中的编辑/删除、删除history和最终完整恢复；专项离线另覆盖精确大整数、受控中途失败、finish失败和入口派发拒绝。
 
 ### `sv_set_voice` 的声学参数写入
 
