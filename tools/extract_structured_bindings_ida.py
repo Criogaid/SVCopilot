@@ -11,7 +11,7 @@ import re
 
 
 def extract_entry_arity(instructions):
-    """Recognize argc's equality guard in the bounded straight-line entry.
+    """Recognize argc equality or the observed signed lower/upper guard.
 
     Long register-save prologues can exceed20 instructions. Do not search
     arbitrary later blocks where R8 may no longer be the original context.
@@ -33,6 +33,27 @@ def extract_entry_arity(instructions):
         register = match[1]
         compare = instructions[i+1]['text'].split(';', 1)[0].strip()
         branch = instructions[i+2]['text'].split(None, 1)[0].lower()
+        if branch in ('jge', 'jnl'):
+            # Automation.remove: argc >= min jumps directly to cmp argc,max;
+            # argc <= max jumps to the body. Do not scan an error block where
+            # volatile context registers have already been overwritten.
+            lower = re.fullmatch(r'cmp\s+'+register+r',\s*([0-9]+)', compare)
+            jump = re.fullmatch(r'j(?:ge|nl)\s+(?:short\s+)?loc_([0-9A-Fa-f]+)',
+                               instructions[i+2]['text'].split(';', 1)[0].strip())
+            if not lower or not jump:
+                continue
+            target = int(jump[1], 16)
+            upper_index = next((j for j, item in enumerate(instructions)
+                                if int(item['ea'], 16) == target), None)
+            if upper_index is None or upper_index+1 >= len(instructions):
+                continue
+            upper = re.fullmatch(r'cmp\s+'+register+r',\s*([0-9]+)',
+                                 instructions[upper_index]['text'].split(';', 1)[0].strip())
+            accepted = re.fullmatch(r'j(?:le|ng)\s+(?:short\s+)?loc_([0-9A-Fa-f]+)',
+                                    instructions[upper_index+1]['text'].split(';', 1)[0].strip())
+            if upper and accepted and 0 <= int(lower[1]) <= int(upper[1]) <= 64:
+                return {'min': int(lower[1]), 'max': int(upper[1])}, instructions[i:i+3]+instructions[upper_index:upper_index+2]
+            continue
         if branch not in ('je', 'jz', 'jne', 'jnz'):
             continue
         if re.fullmatch(r'test\s+'+register+r',\s*'+register, compare):

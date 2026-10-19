@@ -65,7 +65,7 @@ def main():
                         row=phase[key];state(row,sorted([[k,value] for k,value in expected[ci].items()]),query,gui,0);exact('same live clone and head identities',[row['raw'],row['vtable'],[h['head'] for h in row['headers']]],[copies[ci]['raw'],copies[ci]['vtable'],[h['head'] for h in copies[ci]['headers']]])
                     r['counts']['phases']+=1
                 r['counts']['cloneOperations']+=1
-        wanted=1 if a.first else 8;exact('curve cases',len(targets),wanted);exact('distinct source targets',len(set(targets)),wanted);exact('native steps',len(snapshots),wanted+2);exact('full sample model/history preserved',model(snapshots[-1]['after']),model(snapshots[0]['after']))
+        wanted=1 if a.first or live.get('scenario')=='nonempty-representative' else 8;exact('curve cases',len(targets),wanted);exact('distinct source targets',len(set(targets)),wanted);exact('native steps',len(snapshots),wanted+2);exact('full sample model/history preserved',model(snapshots[-1]['after']),model(snapshots[0]['after']))
         for endpoint in (snapshots[0]['after'],snapshots[-1]['after']):
             basic=copy.deepcopy(endpoint['tracks'])
             for ti,t in enumerate(basic):

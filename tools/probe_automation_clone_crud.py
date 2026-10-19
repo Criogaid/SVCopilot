@@ -69,6 +69,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for n in ('owned-report','reference-report','helpers','out'):p.add_argument('--'+n,type=Path,required=True)
     p.add_argument("--first",action="store_true")
+    p.add_argument('--representative', action='store_true', help='One nonempty source after the verified empty-source case')
     a=p.parse_args();out=a.out.resolve();helpers=a.helpers.resolve()
     assert out.is_relative_to(BATCH) and not out.exists();out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
     r={'status':'incomplete','inputs':[],'checks':[],'calls':[],'steps':[],'restored':False,'pending_remote_completion':False,
@@ -135,7 +136,9 @@ def main():
         if not a.first:
             first=retained(BATCH/'first-replay-v1/report.json');check('first owned clone independently verified',first['status']=='passed_raw_automation_clone_crud' and first['counts']['curves']==1 and first['counts']['clones']==4 and first['counts']['mutationCalls']==36 and all(x['passed'] for x in first['checks']))
             for x in first['inputs']:same('retained first clone evidence',sha(x['path']),x['sha256'])
-        selected=cases(fixture);selected=selected[-1:] if a.first else selected
+        selected=cases(fixture)
+        selected=selected[-1:] if a.first else selected[:1] if a.representative else selected
+        r['scenario']='empty' if a.first else 'nonempty-representative' if a.representative else 'all'
         for i,(query,points) in enumerate(selected):
             result=native('curve-'+str(i),query);same('no model/history mutation across full sample',model(result['after']),model(baseline))
             for endpoint in ('before','after'):

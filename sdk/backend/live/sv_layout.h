@@ -355,6 +355,18 @@
  * Legacy caller-thread core was FAILED; repaired source uses closures via
  * shared GUI ownership. Native two-bound range/removeAll remain STATIC. */
 #define SV_VA_AUTO_ADD                  0x140bb7730ULL
+/* RV build131585 automation-remove (2026-10-19): authoritative IDB and flat
+ * image bytes agree for BODY BB7470..BB770F, closure B8B8E0 and table141599058.
+ * BB7494 loads signed argc; >=1 at BB749B, <=2 at BB7516. Catalogue is now
+ * inclusive1..2. Shared scalar C guard must accept known ranges; C still
+ * resolves one point index to an INT64 blick within the GUI callback.
+ * SCOPED LIVE automation-clone-crud-v1/{first-live-v2,representative-live-v1}
+ * with independent {first-replay-v1,representative-replay-v1}: empty and
+ * nonempty source, two held detached generations; add/update/single/range/
+ * removeAll, source+sibling isolation, owned releases and full model/history
+ * preservation pass. Detached writes have no project undo. Old failed
+ * first-live-v1 is retained. Product bridge/C changes await redeployment;
+ * helper linked the corrected catalogue, not the loaded adapter's table. */
 #define SV_VA_AUTO_REMOVE               0x140bb7470ULL
 /* RV STATIC build131585 automation-interpolation-v1/static-v4:
  * BODY(env-cell,Var*out,CallContext*)->out,arity1. Scalar INT64 input or

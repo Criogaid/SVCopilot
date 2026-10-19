@@ -6,9 +6,9 @@
 
 目标是独立核实并修正现有 SDK／宿主 ABI，交付可实际使用、结论可追溯的接口。范围以现有 layout、公开 C 合同及实际消费者为依据，按读取、增加、删除、修改验证；每项记录 ABI 旁注、证据、拒绝语义和官方支持的事务／通知／undo 行为。
 
-**ABI 实机工作保持暂停。** 最近完成的是提交文案、Git 历史和未提交工作树整理；本次运行离线检查并编译独立诊断产物，没有操作 Synthesizer V 宿主或执行模型修改。恢复后先建立全量验收总表，再按下表关闭缺口。
+**ABI 复核已恢复。** 自动提取的逐项范围见 [验收总表](SDK_ACCEPTANCE.md)，公开接口、私有地址／签名、布局和生成目录独立列项。未逐项核对适用性的历史证据明确标为待复用，不能据此宣称全 SDK 通过。总表建成后已直接修正 Automation.remove 并完成代表性克隆 CRUD，见下节。
 
-目前没有可靠的逐 ABI 完成百分比。已有分批证据不能替代完整清单；下一阶段必须补齐每项的已完成和剩余验收项，避免持续扩展局部测试。
+目前不报告逐 ABI 完成百分比。总表以当前维护源码和调用者为准；后续按功能域复用适用证据及关闭具体缺口，不扩展平行台账。
 
 ## 已核实的规模
 
@@ -30,7 +30,7 @@
 | 领域 | 已完成 | 当前结论／剩余 |
 | --- | --- | --- |
 | 历史材料与 MCP | 42 份历史材料归档；IDA MCP 配置及调用 | 归档与连接完成；旧材料和 skills 的技术断言仍需按证据处理 |
-| 布局与调用边界 | layout 集中管理；已修正多项签名、线程、文本和 owned 结果处理 | 全量定义—调用者—验收状态的对应总表未完成 |
+| 布局与调用边界 | layout 集中管理；已修正多项签名、线程、文本和 owned 结果处理 | 已建立逐项总表；旧证据的当前实现适用性仍按域签核 |
 | 工程与模型读取 | 样例轨道、引用、库组、音符、时间轴、混音等主要读取通过；补充非零场景 | 已有样例及派生场景通过，具体限制见 [ABI 台账](C_ABI_REVALIDATION.md) |
 | Note 基础增删改 | 创建／挂接／删除、数值和文本修改及 history；GUI 与输出所有权修正 | 主要场景通过；剩余合同边界应进入逐项总表 |
 | Note 属性与组音阶 | 属性转换、缺省、清空、拒绝、detached、pending；音阶根音、写入组合及 history | 多批通过，见 [属性](NOTE_ATTRIBUTES_REVALIDATION.md) 与 [音阶](GROUP_SCALE_REVALIDATION.md) |
@@ -39,13 +39,27 @@
 | TimeAxis | 四个公开 tempo／meter 增删入口，含原点、重复值、拒绝和 history | 已测矩阵通过；不扩大到任意极值和异常路径 |
 | Track | 创建、多轨删除、内容保留及 undo／redo | 唯一轨道删除曾导致官方参考失败，仍未闭环 |
 | Automation 读取与基本写入 | 点集、闭区间、标量／数组求值、linear／cosine／cubic、临时态；公开 C 新增／覆盖／按索引删除及 history | 已测场景通过；原生区间删除和清空的完整验收未完成 |
-| Automation.clone | 普通及临时状态共 72 个克隆，确认 owned 两代结果、独立树及 base-only 复制 | 读取／复制通过；克隆后增删改首例失败，见下节 |
+| Automation.clone | 普通及临时状态的 owned 两代结果、独立树及 base-only 复制；新增空／非空源的代表性克隆 CRUD | 新增／覆盖／单点／半开区间删除／清空、源与 sibling 隔离、释放及完整工程／history 恢复通过；产品目录门禁待部署 |
 | Mixer 与 FX | 混音标量；完整 FX v2 C getter／官方结构读取；限定原生 FX setter 矩阵 | 旧 `sv_fx_params_t` get/set 仍 UNSUPPORTED；原生诊断 setter 不代表完整公开 C 写入支持 |
 | Playback | play／pause／seek 已有限定范围实际 C 验证及恢复 | 循环、其它暂停模式、音频波形等未覆盖，不能引用旧段落认定 play/pause 从未实测 |
 | Voice／database | 工程绑定、声学和数据库的读取／写入／history | 工程引用不证明安装／激活；真实 inventory 仍未解决 |
 | 计算音高 | 已确认公开 C 路径当前返回 UNSUPPORTED | 尚未实现和实机验收；bridge 方法不能替代该 C 合同的完成证明 |
 
-## 暂停现场：Automation 克隆增删改
+## 本轮关闭：Automation.remove 参数范围与代表性克隆 CRUD
+
+- 当前总表由 `tools/generate_sdk_acceptance.py` 提取全部维护中的公开 C 头文件、layout 和实际消费者；`--check` 检查范围漂移。主 SDK 129 个声明与其它公开头文件的接口分别保留来源，不和私有 ABI／闭包数量相加。
+- IDA MCP 权威 IDB 重新核对 `0x140BB7470..0x140BB770F` 完整 BODY、`0x140B8B8E0` slot2 和 `0x141599058` 表，全部与原始镜像字节一致。实际 signed argc guard 接受 1～2 参；注册提取器识别该双分支，并由生成器显式替换旧 arity 1。当前 C 表及三份生成输入保持一致。
+- 修正共享 scalar owner 的固定 exact 门禁，使公开 C 单点删除仍能通过已验证的 1～2 参目录。实际 bridge／legacy 离线入口覆盖 1／2 参准入和 0／3 参拒绝；未知目录仍不能授权固定 C 调用。
+- 先重新确认自有 PID 64984、creation FILETIME 134368819959163195、旧部署 DLL 与样例源／副本哈希，再以完整文件投影和 clean history 核对旧失败后的基线。`first-live-v2` 验收空源，`representative-live-v1` 验收非空源；两代 owned clone 的新增／覆盖／单键删除／半开区间／空与逆序区间／清空通过。源与 sibling 每阶段保持隔离，结果逆序释放，工程模型／history 完整保持；detached 写入没有工程 undo，不虚构 undo。
+- 独立复算为 `first-replay-v1`、`representative-replay-v1`。上述四目录位于 `captures/revalidation-20261018/automation-clone-crud-v1/`，旧 `first-live-v1` 失败原样保留。静态新提取和门禁结果位于 `captures/revalidation-20261019/automation-remove/`。没有重复跑原有全部曲线矩阵。
+- layout 旁注和 IDA 函数注释已同步，IDB 保存成功并读回。完整 native 离线回归、SDK 和 adapter 构建通过，adapter 原始日志在 `automation-remove/adapter.log`。**当前实机 clone 证据来自链接新目录的诊断 DLL，尚不能声称宿主已加载新产品目录。**
+- `host-after.json`：同一自有 PID／FILETIME，session inactive、commits 220（会话计数，不是模型 history），无残留 probe，10 秒存活；源与副本 SHA256 仍为 `577adfb…56098`。当前模型／history 恢复以本轮新 native 报告为依据。
+
+下一步先将新产品部署到自有测试宿主，限定验证 C 单点删除和 bridge／legacy 双参数门禁，再推进计算音高 C 路径。唯一轨删除、FX 公开合同、真实 installed／activated inventory 和总表中的其余未决项保持未完成。
+
+## 保留的旧失败：Automation 克隆增删改
+
+以下为恢复前的暂停记录；当前通过范围、进程身份及恢复证明以上一节的新证据为准。
 
 目录：`captures/revalidation-20261018/automation-clone-crud-v1/`。以下工作**未完成，诊断源码已单独保存于 `69301fd`**，不能并入已经通过的 clone 读取里程碑。
 
@@ -72,12 +86,12 @@
 
 ## 待办顺序与完成条件
 
-下面是已明确的队列，**不是全部 ABI 的剩余项数**。P0 总账完成后必须补齐遗漏并给出准确分母。
+下面是已明确的队列，**不是全部 ABI 的剩余项数**。完整提取范围与逐项状态以 SDK_ACCEPTANCE.md 为准。
 
 | 优先级 | 待办 | 完成条件 |
 | --- | --- | --- |
-| P0 | 建立全量 ABI 验收总表 | 对应公开 C 函数、layout 定义、实际消费者和生成目录；每项有状态、证据、缺陷和有限验收条件；能统计完成／剩余数量 |
-| P1 | 修正 `Automation.remove` 目录并完成克隆 CRUD | 由字节证据重生成参数范围，同步固定参数调用者和 bridge／legacy 门禁；先读回失败后的原工程，再验证新增／覆盖／单点及半开区间删除／清空、源与 sibling 隔离、history、释放和恢复；保留失败并独立复算 |
+| P0 | 总表范围已提取，按域签核适用证据 | 见 SDK_ACCEPTANCE.md；历史材料不能自动升级为通过；随实现更新状态，保持范围可复算 |
+| P1 | Automation 目录修正和代表性 clone CRUD 已通过，产品待部署 | 当前修正尚未进入已加载 adapter；部署后验证公开 C 单点删除、bridge／legacy 的双参数范围及拒绝；不重跑全部 clone 矩阵 |
 | P1 | 关闭唯一轨道删除失败 | 从已有故障与通知证据定位完整条件，核对正确宿主行为；修正后验证删除、返回对象／内容、history、通知和恢复；不重跑已知危险的未修参考 |
 | P1 | 完成公开 FX 写入合同 | 明确旧结构无法表达的 EQ／reverb 等字段；实现有据可依的公开合同与映射，验证字段保留、拒绝、通知、undo／redo 和恢复；UNSUPPORTED 不计作功能完成 |
 | P1 | 实现计算音高 C 路径 | 核实真实 ABI、输入范围、输出布局／单位／所有权；以独立预期验收真实 C 调用，完善边界与错误返回 |

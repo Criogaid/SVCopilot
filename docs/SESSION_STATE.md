@@ -1,6 +1,16 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)。** 2026-10-19：ABI 实机工作保持暂停。Git 清理已提交；最后一次克隆 CRUD 首例失败且未完整恢复验收。下一次实机操作前先重核 ownership／工程／session，只读比较原工程与 history；先完成 P0 总账。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：已恢复复核；Automation.remove 目录修正和代表性 clone CRUD／恢复通过，SDK 与 adapter 构建通过，新产品未部署。
+
+## 2026-10-19 接续：Automation.remove 修正与代表性 clone CRUD
+
+当前总表为 docs/SDK_ACCEPTANCE.md，由 tools/generate_sdk_acceptance.py 自动提取；没有把未核适用性的历史结果当作完成。IDA MCP 权威 IDB 对 BB7470..BB770F、slot2 B8B8E0、表141599058 字节核对一致，signed argc1..2；提取器支持观察到的双分支范围，生成器显式 --replace 修正 Automation.remove。共享 scalar C owner 从 exact 改为 known inclusive bounds，否则新的目录会错误拒绝 C 单点删除；bridge／legacy 的实际离线门禁1/2准入、0/3拒绝通过。layout 与 IDA 注释同步，save_database 成功并读回。
+
+先确认原自有 PID64984／FILETIME134368819959163195 和 DLL／fixture 身份，再以完整文件投影核对旧失败后的基线。automation-clone-crud-v1/first-live-v2（空源）与 representative-live-v1（非空源）及各自独立 replay 通过；新增／覆盖／单点／半开区间／空逆序／清空、两代 owned clone 隔离、native释放、完整模型/history保持，末次 clean history0/0。旧first-live-v1失败未覆盖。host-after 为 captures/revalidation-20261019/automation-remove/host-after.json：inactive、commits220、无probe、源/副本哈希保持、同一身份10秒存活。
+
+完整离线 native 回归、sdk/build_sdk.bat、adapter/build.bat 均 exit0；adapter 原始日志在 automation-remove/adapter.log。新 adapter 尚未部署；本轮 clone helper 链接的是修正目录，已加载产品仍为旧目录。后续部署须用原 factory-arity-v1/deployment-v1 的自有身份链，不能以新本地DLL哈希代替已加载哈希。接着限定核对 C 单点删除/history 和 bridge／legacy 参数门禁，再实现计算音高 C 路径。
+
+计算音高下一条静态线索（未实现／未作为通过）：SV.getComputedPitchForGroup 表14159BFC0 slot2 B87600→BC7670；四参为 groupRef、int64 start、int64 step、int32 count，**第四参是数量，不是 end**。BODY 空/不可用计算状态返回空数组；可用返回 DOUBLE 或 VOID 元素。需复核 sampler B3A5C0/B38FD0/B390A0 的坐标／单位、已完成计算的独立预期和结果所有权，再复用 thunk owned-array 机制实现 sv_acoustics_sample_f0，不能把 note pitch 或空数组当作计算音高完成证明。
 
 **2026-10-19 当前接续：Automation.clone普通及临时态通过。** 前一HEADae4f9c4。automation-clone-v1经IDA fresh registration/table/closure/BODY及copy/ownership静态77检查、56唯一loaded gates，确认arity0的owned Automation OBJECT合同，不是raw pointer clone。普通样例7条非空曲线84点加1条空主组曲线，独立2530检查：16operation/32个两代clone、336实际C clone点、704源/clone标量匹配file/精度oracle，provider0、typed raw/树头/root独立，逆序native cleanup返回0且SDK slot清零，sourceBefore/After相同。真实partial2/all4选择、两次原值相对shift、commit/undo/redo/undo的16phase，原有源状态独立4099检查，clone独立19250检查：20operation/40clone、124clone点/136source点/8960标量。clone只深复制base，selected/original/working为空；6个clone为空而source working4，1206项clone标量区别于source但符合base-only oracle。2commit/4undo/2redo及两次原生样例重载恢复完整已采集model/current/history/file投影，history0/0 clean，源/副本字节不变。first-live-v2为297独立检查，首轮误比较clone地址的失败保留并以289检查确认原生读取/释放和源状态；普通32加临时40共72clone，首轮及首例重试另有8个。layout旁注，无新运行时定义/签名、无公共C clone API或重复mapping。8IDA追加旧文后保存读回，IDB SHA96b354277d7ec334734d1a3f1a399d50a1dc9188fbbc3ad69f81012b7eb65428。helper-v2冻结15依赖编译并用于全部实机，默认legacy14依赖另编译通过。product-v1/compare54检查复用13产品消费者完整汇编/native/guard，源字节/layout tokens/全部产品哈希保持；本批无产品重建部署或新跑完整产品回归。inventory17源/523定义/182VA/71指针词法命中、owner外数字地址0/字节不符0，不等于全部ABI通过。最终PID64984/FILETIME134368819959163195 inactive/commits215（起始179，失败后181、首例重试后183、普通矩阵后199；bookkeeping不是undo action数），无probe/10s存活、source/copy/adapter保持。owner factory-arity-v1/deployment-v1/report.json，最新reference本批transient-live-v1/report.json。static-v1范围重复、helper-v1 Werror、生成器过宽替换、first-live-v1控制器地址比较、transient-replay-v1错误history断言均留存，修正后独立复算，不改写失败或重跑已完成实机。mode0/1、非空suffix/metadata、任意树/大点集、clone后增删改/附着、bridge.clone、无效self/arity/OOM、逐atomic/free/完整lifetime/observer/audio未覆盖。继续剩余读取与真实CRUD，完整goal active。详见docs/AUTOMATION_CLONE_REVALIDATION.md。
 

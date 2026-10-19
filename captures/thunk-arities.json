@@ -33,7 +33,10 @@
  "Automation.getType": 0,
  "Automation.hasScriptData": 1,
  "Automation.isMemoryManaged": 0,
- "Automation.remove": 1,
+ "Automation.remove": {
+  "max": 2,
+  "min": 1
+ },
  "Automation.removeAll": 0,
  "Automation.removeScriptData": 1,
  "Automation.setScriptData": 2,

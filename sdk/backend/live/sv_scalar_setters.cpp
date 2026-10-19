@@ -443,7 +443,9 @@ void set_main(void* param) {
             if (std::strcmp(sv_thunk_tables[i].name, call.method) == 0) { entry = &sv_thunk_tables[i]; break; }
         }
         if (!entry) { call.status = SV_ERR_UNSUPPORTED; return; }
-        if (!sv_thunk_arity_is_exact(entry, call.count)) { call.status = SV_ERR_INVALID_ARG; return; }
+        // Verified inclusive ranges also admit fixed C calls: Automation.remove
+        // accepts1..2 while the public point-index API supplies one resolved key.
+        if (!sv_thunk_arity_known_accepts(entry, call.count)) { call.status = SV_ERR_INVALID_ARG; return; }
     }
     const bool own_session = !sv_session_is_active();
     call.status = sv_session_begin();

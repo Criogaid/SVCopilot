@@ -134,10 +134,12 @@ static void test_catalogue_arities(void) {
             unknown++;
             CHECK(e->arity_max == -1 && sv_thunk_arity_accepts(e, 0));
             CHECK(!sv_thunk_arity_known_accepts(e, 0) && !sv_thunk_arity_is_exact(e, 0));
-        } else if (strcmp(e->name, "SV.create")) {
-            CHECK(e->arity_min == e->arity_max);
-            CHECK(sv_thunk_arity_is_exact(e, e->arity_min));
-            CHECK(!sv_thunk_arity_accepts(e, e->arity_min + 1));
+        } else {
+            CHECK(e->arity_min <= e->arity_max);
+            CHECK(sv_thunk_arity_known_accepts(e, e->arity_min));
+            CHECK(sv_thunk_arity_known_accepts(e, e->arity_max));
+            CHECK(!sv_thunk_arity_accepts(e, e->arity_min - 1));
+            CHECK(!sv_thunk_arity_accepts(e, e->arity_max + 1));
         }
         CHECK(!sv_thunk_arity_accepts(e, -1));
     }
@@ -161,6 +163,16 @@ static void test_catalogue_arities(void) {
     }
     reject("{\"handle\":1,\"method\":\"getPitch\",\"args\":[0]}");
     reject("{\"handle\":1,\"method\":\"setPitch\",\"args\":[]}");
+    returned = (SvThunkVar){SV_THUNK_TAG_BOOL, 1};
+    for (int count = 0; count <= 3; count++) {
+        const char* cases[] = {"[]", "[100]", "[100,200]", "[100,200,300]"};
+        char params[256];
+        snprintf(params, sizeof(params), "{\"handle\":1,\"method\":\"Automation.remove\",\"args\":%s}", cases[count]);
+        yyjson_doc* doc = call(params);
+        CHECK(invoked == (count == 1 || count == 2));
+        CHECK(!!yyjson_obj_get(yyjson_doc_get_root(doc), "error") == (count == 0 || count == 3));
+        yyjson_doc_free(doc);
+    }
 }
 
 static void roundtrip(const char* json_string, const char* expected) {

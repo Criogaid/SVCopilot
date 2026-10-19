@@ -38,7 +38,7 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "Automation.getType", 0x14159bab8ULL, 0, 0, NULL },
     { "Automation.hasScriptData", 0x14159a970ULL, 1, 1, NULL },
     { "Automation.isMemoryManaged", 0x14159bd58ULL, 0, 0, NULL },
-    { "Automation.remove", 0x141599058ULL, 1, 1, NULL },
+    { "Automation.remove", 0x141599058ULL, 1, 2, NULL },
     { "Automation.removeAll", 0x14159b300ULL, 0, 0, NULL },
     { "Automation.removeScriptData", 0x14159aed0ULL, 1, 1, NULL },
     { "Automation.setScriptData", 0x14159b4f8ULL, 2, 2, NULL },

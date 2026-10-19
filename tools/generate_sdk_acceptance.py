@@ -1,0 +1,158 @@
+"""Refresh the single acceptance table from maintained headers and consumers.
+
+Lexical inventory only. Evidence references are review leads, never automatic
+acceptance. Keep reviewed conclusions here; generated captures stay local.
+"""
+from collections import Counter
+from pathlib import Path
+import argparse
+import json
+import re
+import subprocess
+
+from audit_c_abi_ida import without_comments
+
+ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = ROOT / 'docs/SDK_ACCEPTANCE.md'
+
+
+def domain(name):
+    value = name.lower().replace('notegroupreference', 'group_ref').replace('notegroup', 'note_group')
+    for title, pattern in (
+        ('Automation', r'auto|curve|interpol'),
+        ('Voice / database', r'voice|singer|database|db_desc|descriptor|preset'),
+        ('FX / mixer', r'fx|mixer|reverb|equaliz|compress'),
+        ('Pitch control / computed pitch', r'pitch_control|pitchcontrol|computed|acoustics_sample_f0'),
+        ('Note', r'note(?!_group)|selection'),
+        ('Track / references', r'track|ref_|ngr_|group_ref'),
+        ('Group', r'group|ng_'),
+        ('Time axis', r'timeaxis|time_axis|tempo|meter|measure'),
+        ('Playback', r'playback|transport'),
+        ('Project / editor', r'project|proj_|editor|document|window'),
+    ):
+        if re.search(pattern, value):
+            return title
+    return 'Shared boundary / lifecycle'
+
+
+def collect():
+    paths = subprocess.check_output(['git', 'ls-files', 'sdk', 'adapter', 'tools'],
+                                    cwd=ROOT, text=True).splitlines()
+    sources = {p: without_comments((ROOT / p).read_text(encoding='utf-8-sig'))
+               for p in paths if Path(p).suffix in ('.c', '.cpp', '.h', '.py')
+               and p != 'tools/generate_sdk_acceptance.py'
+               and '/third_party/' not in p and (ROOT / p).is_file()}
+    uses = {}
+    for path, code in sources.items():
+        for line, text in enumerate(code.splitlines(), 1):
+            for token in set(re.findall(r'\b(?:sv_\w+|SV_\w+|Sv\w+)\b', text)):
+                uses.setdefault(token, {}).setdefault(path, line)
+    evidence = {}
+    for path in sorted((ROOT / 'docs').glob('*.md')):
+        if path == OUTPUT:
+            continue
+        for line, text in enumerate(path.read_text(encoding='utf-8-sig').splitlines(), 1):
+            for token in set(re.findall(r'\b(?:sv_\w+|SV_\w+|Sv\w+)\b', text)):
+                evidence.setdefault(token, []).append(f'{path.relative_to(ROOT).as_posix()}:{line}')
+    items = []
+    for path in sorted(p for p in sources if p.startswith('sdk/include/')):
+        for match in re.finditer(r'\b(sv_\w+)\s*\([^;{}]*\)\s*;', sources[path]):
+            items.append(('Public C', match[1], path, sources[path].count('\n', 0, match.start()) + 1))
+    layout = 'sdk/backend/live/sv_layout.h'
+    code = sources[layout]
+    for match in re.finditer(r'^[ \t]*#define[ \t]+(SV_\w+)[ \t]+[^\s][^\n]*', code, re.M):
+        name = match[1]
+        kind = 'Private address' if name.startswith('SV_VA_') else 'Field / size / slot / constant'
+        items.append((kind, name, layout, code.count('\n', 0, match.start()) + 1))
+    for match in re.finditer(r'\(\*\s*(Sv\w+)\)\s*\(', code):
+        items.append(('Private function signature', match[1], layout, code.count('\n', 0, match.start()) + 1))
+    for match in re.finditer(r'\}\s*(Sv\w+)\s*;', code):
+        items.append(('Private aggregate layout', match[1], layout, code.count('\n', 0, match.start()) + 1))
+    tables = json.loads((ROOT / 'captures/thunk-tables.json').read_text(encoding='utf-8'))
+    for name in tables:
+        items.append(('Generated closure catalogue', name, 'captures/thunk-tables.json', 0))
+    keys = [(kind, name) for kind, name, _, _ in items]
+    if len(set(keys)) != len(keys):
+        raise RuntimeError('Duplicate inventory keys')
+    return items, uses, evidence, sources
+
+
+def render():
+    items, uses, evidence, sources = collect()
+    lines = ['# SDK 验收总表', '',
+             '由 `python -X utf8 tools/generate_sdk_acceptance.py` 从全部维护中的公开 C 头文件、',
+             '`sv_layout.h`、生成目录输入及实际源码消费者提取；`--check` 检测范围和接线漂移。',
+             '各类别独立计数，不相加为函数总数。消费者列列出实际引用文件（含测试）；',
+             '无引用的 layout 定义仍保留。词法提取不等于完整 C 调用图。', '',
+             '状态：待核证＝尚无适用性签核；待复用＝找到旧证据入口，先核对源码／宿主／构建后采用；',
+             '缺口＝已知不满足合同；静态通过＝仅明确的静态结论。引用源码、旧报告或旁注本身不证明通过。',
+             '读取采用样例文件独立预期；共用 ABI 验证一次，消费者核对接线；写路径验收包含读回、',
+             '官方支持的 history、通知完成、所有权释放和恢复。已有材料入口为 PROGRESS.md 和 C_ABI_REVALIDATION.md。', '']
+    counts = Counter(kind for kind, _, _, _ in items)
+    lines += ['| 范围 | 项数 |', '| --- | ---: |']
+    lines += [f'| {kind} | {count} |' for kind, count in sorted(counts.items())]
+    lines += ['', '以下每项只保存消费者、证据来源、状态、具体缺口和完成条件。', '']
+    for area in sorted({domain(name) for _, name, _, _ in items}):
+        lines += ['## ' + area, '']
+        for kind in sorted(counts):
+            rows = sorted((name, path, line) for k, name, path, line in items if k == kind and domain(name) == area)
+            if not rows:
+                continue
+            lines += ['### ' + kind, '', '| 项目／消费者 | 证据来源 | 当前状态 | 具体缺口 | 完成条件 |',
+                      '| --- | --- | --- | --- | --- |']
+            for name, path, line in rows:
+                callers = sorted(p for p in uses.get(name, {}) if p != path)
+                if kind == 'Generated closure catalogue':
+                    callers = sorted(p for p, text in sources.items() if name in text and p != 'sdk/backend/live/sv_thunk_tables.c')
+                consumer = ', '.join(callers) or ('无直接引用；目录项由 bridge／legacy 动态查找'
+                                                if kind == 'Generated closure catalogue' else '无外部引用')
+                refs = evidence.get(name, [])[:2]
+                source = f'{path}:{line}' if line else path
+                status = '待复用' if refs else '待核证'
+                gap = '核对已有证据对当前实现的适用性' if refs else '缺少逐项适用证据'
+                done = ('文件预期／真实 C 结果；写路径按域验收' if kind == 'Public C' else
+                        '完整静态链与字节一致；仅未决机制补实机')
+                if kind == 'Generated closure catalogue':
+                    gap = '目录存在不证明 BODY 签名、参数或结果所有权'
+                    done = '实际调用项核对注册→slot2→BODY、参数范围和结果类型'
+                if name in ('sv_mixer_get_fx_params', 'sv_mixer_set_fx_params', 'sv_acoustics_sample_f0',
+                            'sv_list_installed_singers', 'sv_project_remove_track'):
+                    status = '缺口'
+                    gap = ('唯一轨删除失败未闭环' if name == 'sv_project_remove_track' else
+                           '公开合同／真实宿主路径未完成，UNSUPPORTED 不算通过')
+                if name == 'Automation.remove':
+                    status = '静态通过；限定实机通过'
+                    source += '；captures/revalidation-20261019/automation-remove/static/index.json；captures/revalidation-20261018/automation-clone-crud-v1/representative-replay-v1/report.json'
+                    gap = '目录已修1～2参，空／非空克隆CRUD通过；产品门禁待部署'
+                    done = '部署后验证 bridge／legacy 的双参数门禁和 C 单点删除'
+                if name == 'SV_VA_AUTO_REMOVE':
+                    status = '静态通过；detached CRUD通过'
+                    source += '；captures/revalidation-20261019/automation-remove/static/index.json；captures/revalidation-20261018/automation-clone-crud-v1/first-replay-v1/report.json；captures/revalidation-20261018/automation-clone-crud-v1/representative-replay-v1/report.json'
+                    gap = '产品目录范围门禁改变待部署；attached历史复用待核适用性'
+                    done = '新产品真实C删除／history，bridge双参数范围'
+                if name in ('sv_automation_get_type', 'sv_automation_get_points_count', 'sv_automation_get_point'):
+                    status = '限定通过'
+                    source += '；captures/revalidation-20261018/automation-clone-crud-v1/first-replay-v1/report.json；captures/revalidation-20261018/automation-clone-crud-v1/representative-replay-v1/report.json'
+                    gap = '空／非空源及detached克隆正常读取已闭环；其它历史域按原证据范围复用'
+                    done = '本轮文件点集／类型与实际C结果一致；实现未改，无需重复正常读取'
+                lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
+                             for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
+            lines.append('')
+    return '\n'.join(lines)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true')
+    args = parser.parse_args()
+    content = render()
+    if args.check:
+        if not OUTPUT.exists() or OUTPUT.read_text(encoding='utf-8') != content:
+            raise SystemExit('Acceptance inventory is stale; regenerate it')
+    else:
+        OUTPUT.write_text(content, encoding='utf-8', newline='\n')
+    print('Acceptance inventory matches current headers and consumers')
+
+
+if __name__ == '__main__':
+    main()

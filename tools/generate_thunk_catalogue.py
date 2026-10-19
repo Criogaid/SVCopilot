@@ -38,6 +38,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--registrations", type=Path, required=True)
     parser.add_argument("--include", action="append", required=True)
+    parser.add_argument("--replace", action="append", default=[],
+                        help="Explicitly permit a byte-verified arity correction for an included existing method")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     out = args.out.resolve()
@@ -54,14 +56,21 @@ def main():
     if extracted["input_sha256"] != sha(ROOT / "captures/synthv-unpacked-fixed.exe"):
         raise RuntimeError("Registration input identity differs")
     additions = {}
+    corrections = {}
+    if not set(args.replace) <= set(args.include):
+        raise ValueError('--replace must name an included method')
     for name in args.include:
         entry = extracted["methods"][name]
         if not entry["bytes_equal_flat_rva"] or entry["arity"] is None:
             raise RuntimeError("Unverified table/arity for " + name)
         if name in maps["tables"]:
-            if (int(maps["tables"][name], 16) != int(entry["table"], 16) or
-                    arity_bounds(maps["arities"][name]) != arity_bounds(entry["arity"])):
+            if int(maps["tables"][name], 16) != int(entry["table"], 16):
                 raise RuntimeError("Conflicting existing method " + name)
+            if arity_bounds(maps["arities"][name]) != arity_bounds(entry["arity"]):
+                if name not in args.replace:
+                    raise RuntimeError("Conflicting existing arity " + name + '; requires --replace')
+                corrections[name] = {'before': maps['arities'][name], 'after': entry['arity'], 'evidence': entry}
+                maps['arities'][name] = entry['arity']
         else:
             maps["tables"][name], maps["arities"][name] = entry["table"], entry["arity"]
             additions[name] = entry
@@ -71,6 +80,7 @@ def main():
     report = {"status": "generated", "inputs": {k: {"path": str(p), "sha256": sha(p)} for k, p in paths.items()},
               "registration": {"path": str(args.registrations.resolve()), "sha256": sha(args.registrations)},
               "generator_sha256": sha(Path(__file__)), "baseline_exact": True, "additions": additions,
+              "corrections": corrections,
               "count": len(maps["tables"]), "limits": ["Existing entries preserved, not newly behavior-verified.",
                                                           "No build, deployment or live registration performed by this generator."]}
     (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
