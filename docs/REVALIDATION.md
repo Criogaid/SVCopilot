@@ -1,5 +1,7 @@
 # 当前验证台账
 
+**2026-10-19：Note属性固定输入准入里程碑。** 静态64检查确认ARRAY专用32B类型及slot40 RTTI返回header+10、String retained-copy和double/bool转换签名；实机7次终态步骤覆盖五种固定模式，独立311检查。9字典/3数组/33数值/4bool/4String转换通过，调用方输入不变、自有引用释放；官方setter尚未调用。完整捕获模型/历史/session保持，host收尾inactive/commits5、无probe、源/副本/DLL保持与10秒存活。4条IDA注释保存读回，layout旁注明确限定范围。工具错误和失败原件均保留；详情 `docs/NOTE_ATTRIBUTES_REVALIDATION.md`，input-checks-v1和input-checkpoint-v1以实际report终态为准。未证明native数组owning copy/escape、setter/通知/undo，下一项继续实际属性setter和恢复验证，完整goal active。
+
 **2026-10-19：Note.setAttributes静态里程碑。** 新IDA捕获与106项独立检查确认BODY/env/result/context、arity1/VOID、12个scalar/String字段和phonemesArray转换。八个顶层float32无转换后BODY边界，与phoneme有限值clamp不同；metadata+0A不能当严格类型验证。parent/pending/prepare→BEA700→commit只是静态调用点，输入准入、实际写值、通知完成和undo仍未验证。已有getAttributes正常/非零读取范围不重复声称新增覆盖。layout旁注和2条IDA注释已保存，host仅只读审计通过，无产品构建部署／模型操作。详细范围与下一步见 `docs/NOTE_ATTRIBUTES_REVALIDATION.md`；static-checkpoint-v1以实际终态为准，完整goal active。
 
 **2026-10-19：音阶根音读取补核。** group-roots-v1/static-replay-v1独立194检查确认12个名称的初始化顺序及parser/getter共同vector。read-live-v1另140次官方getter、5个native终态步骤；read-replay-v1独立100790检查覆盖root0..11、15type混合、11个非零root内嵌主组，文件/typed字段/official一致，捕获模型/历史保持、源/字节副本恢复。4条IDA注释保存读回，收尾inactive/commits5、无probe、哈希和10秒存活。沿用90157fe产物，无重建部署重启；layout/诊断处仅更新旁注。全部180组合、异名/非法root、临时态和setter/undo未覆盖，完整目标active。详情 `docs/GROUP_SCALE_REVALIDATION.md`，最终冻结依group-roots-v1/final-checkpoint-v1实际report。

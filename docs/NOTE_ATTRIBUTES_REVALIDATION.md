@@ -1,6 +1,6 @@
 # Note 属性 ABI 复核
 
-适用 Synthesizer V Studio 2 Pro 2.2.1 / build131585。证据根目录 `captures/revalidation-20261018/note-attributes-v1/`。本里程碑为静态确认，尚未实机调用 setter，不表示公共 C 属性写入已受支持。
+适用 Synthesizer V Studio 2 Pro 2.2.1 / build131585。证据根目录 `captures/revalidation-20261018/note-attributes-v1/`。已完成 setter 静态确认及固定输入的限定实机准入；尚未实机调用 setter，不表示公共 C 属性写入已受支持。
 
 已有 `structured-reads-v1` / `structured-boundary-v1` 独立记录覆盖451份正常态属性字典及12个非零属性音符组合。本次检查了现有源码、台账和原始 getter 指令，沿用这些已验证范围；临时态、完整默认值和所有权仍按原限制记录。没有重新运行使用 Frida 的旧流程。
 
@@ -29,4 +29,27 @@ attached路径先经Note虚函数取得实际parent并转换为Group，group+2C0
 python -X utf8 tools/verify_note_attributes_static.py --out captures/revalidation-20261018/note-attributes-v1/static-replay-new
 ```
 
-下一里程碑先验证固定属性输入树/Array及String所有权在宿主中的准入，再通过官方setter验证稀疏／完整／空输入、可靠读数、拒绝或转换语义、通知及undo/redo，并恢复测试工程。现有FX固定树只证明其自身schema，不能直接扩展为任意属性输入。完整读取／临时态／CRUD目标继续。
+上述静态里程碑后，按下列固定输入准入里程碑推进；完整读取／临时态／CRUD目标继续。
+
+## 固定属性输入实机准入
+
+`input-static-v2` 经 IDA MCP 捕获6个完整函数和8处数据前缀。`input-static-replay-v1` 独立64检查确认官方构造器的32B数组对象 vtable `0x1415C6048`、refs+8、Array头+10，以及 ARRAY tag slot+40。该槽以 value-slot 指针为 RCX，通过 RTTI `0x1418C5708` → `0x1418C2258` 转换其 pointee，成功返回 object+10。普通 DynamicObject vtable 不能替代此类型。容量/数量为 int32，元素为16B Var。借用栈数组不能传入 native owning copy/cleanup。
+
+同批确认 DOUBLE slot+20 为 `double(const uintptr_t*)`；BOOL slot+30 为低字节到 EAX；STRING slot+28 为 `(out String slot, input value slot) -> out`，复制 text 指针并保留引用（空 singleton 除外）。这些签名和新运行时常量集中在 layout，已有 ABI 旁补限定实机状态及范围。
+
+`attribute_input_tree.h` 只构造固定的3个字典、2个 phoneme 元素和两份独立 owned String。full/unicode/sparse/empty-array/empty-object 五种模式在独立进程中通过48个 acquisition 失败点的逆序清理；这只是工具自身生命周期测试。`input-native-build-v1` 冻结编译源、编译命令、工具链和 helper 哈希，未改变产品 DLL/SDK。
+
+`input-admission-live-v1` 在精确自有 PID66412／FILETIME134368673029754368 完成7次 LoadLibrary/run/FreeLibrary 终态步骤，覆盖5种模式及前后基线。GUI 内实际 RTTI 和 tag 转换接受9个 typed 字典、3个数组（2/2/0元素）、33次数值、4次 bool、4次 String copy，其中包含中文与补充平面 Unicode。借用输入在转换前后逐字节保持，自有 Identifier/String 引用及额外 String copy 均执行释放，随后 poison 调用方输入。模型、history/current 和 session 全程保持；未调用属性 setter、开启 session、重载工程或修改模型。
+
+独立 `input-admission-replay-v3` 的311检查从请求/响应原件、原始头字节、浮点位模式、官方构造器的 RIP vtable target、固定预期和输入哈希复核结果。v1错误的预期字典 vtable 触发失败；v2修正后308检查通过；v3再从已捕获构造指令推导预期，311检查通过。原件全部保留。更早 input-static-v1 中三个标签误配到相邻转换函数，v2在运行准入前已按真实 tag slot 修正；v1不作为准入依据。其它工具异常见 `input-tool-failures.md`。
+
+四条 IDA 函数注释追加保留旧注、MCP保存并4/4读回，`ida-input-v1/checkpoint.json` 的 IDB SHA256 为 `6acb242b8d0c4302c97136f206e03ce1a83eeeff89d7be982fe124f0581e5049`。`host-after-input-v1.json` 确认同一进程、inactive/commits5、无残留 probe、源/副本/DLL哈希保持及额外10秒存活。离线回归终态及原始输出见 `input-checks-v1/report.json`；最终冻结以 `input-checkpoint-v1/report.json` 为准。
+
+此批不证明任意 schema、数组 native retain/copy/escape、每次原子引用计数或宿主分配失败，更不证明 setter、通知、dirty 或 undo。下一项在上述准入基础上调用官方 setter，核验稀疏／完整／空输入、属性读回、转换/拒绝语义、session通知及undo/redo并恢复样例副本。
+
+独立复算（新输出目录）：
+
+```powershell
+python -X utf8 tools/verify_attribute_input_static.py --out captures/revalidation-20261018/note-attributes-v1/input-static-replay-new
+python -X utf8 tools/verify_attribute_input_admission.py --live captures/revalidation-20261018/note-attributes-v1/input-admission-live-v1/report.json --out captures/revalidation-20261018/note-attributes-v1/input-admission-replay-new
+```

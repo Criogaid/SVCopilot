@@ -1,0 +1,1148 @@
+{
+  "status": "passed_fixed_attribute_input_admission",
+  "utc": "2026-10-19T07:39:57.878515+00:00",
+  "steps": [
+    {
+      "label": "baseline",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\000-request.json",
+      "request_sha256": "44e10020f0e9af634dfd3726a9093bf6755271a17991df1455d6aa52a4fe1bb8",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 25952\nload terminal 280952832\nrun thread 84392\nrun terminal 0\nunload thread 83640\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\000-native.json",
+      "output_sha256": "c84701c6427f583674f517878b530f2505264b50969363e8726471716256d3e1"
+    },
+    {
+      "label": "full",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\001-request.json",
+      "request_sha256": "9109f8d196306b7545eabfb2f3a1ea72e2f5a8329f557ea946bce987602a8e11",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 62188\nload terminal 280952832\nrun thread 69640\nrun terminal 0\nunload thread 82016\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\001-native.json",
+      "output_sha256": "4eaedcb626d8cbb3b0d632a6b2ec66024ee7885955273b233de840acd41ff8f7"
+    },
+    {
+      "label": "unicode",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\002-request.json",
+      "request_sha256": "3c041cd907efc1148b27e4861ccdb96d4beb350330ff10b9d377f1943aab42b9",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 64472\nload terminal 280952832\nrun thread 52808\nrun terminal 0\nunload thread 72068\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\002-native.json",
+      "output_sha256": "344aea3d4594ec429cc2f63f2d8dd28361732033726b021a5bde29e97947afaf"
+    },
+    {
+      "label": "sparse",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\003-request.json",
+      "request_sha256": "8b858d741673900823f217bfbfbc741667e10653d6df77fbd158f91bd1002fc9",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 81120\nload terminal 280952832\nrun thread 2592\nrun terminal 0\nunload thread 37200\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\003-native.json",
+      "output_sha256": "ec422457883cf9993a132095da5d26b227790f34e915d2882f981b8621929b09"
+    },
+    {
+      "label": "empty-array",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\004-request.json",
+      "request_sha256": "0f68ea8e50d0c8f9e09e1be7575401566915a069f531e56ebbe900dd394efa4b",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 57536\nload terminal 280952832\nrun thread 62244\nrun terminal 0\nunload thread 48888\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\004-native.json",
+      "output_sha256": "cc42ee9777e083e9904717712ae43923d78d548717db27d4bb074ba9627e8e19"
+    },
+    {
+      "label": "empty-object",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\005-request.json",
+      "request_sha256": "fac137d3a0d3ada1bb6bdd45d0ac2a65560aef5e090608096c9e88bad06dc8a4",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 36612\nload terminal 280952832\nrun thread 21660\nrun terminal 0\nunload thread 46552\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\005-native.json",
+      "output_sha256": "4e9286155b5b60ffb1e1058f2fa727b9e6ab2ce52206c69d06f483bf1f8ee356"
+    },
+    {
+      "label": "final",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\006-request.json",
+      "request_sha256": "e5d58d0c71a07cf18a0f68c588fb2dedef6a848f5df4f3fa2230f1a8f062d0a4",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 68616\nload terminal 849281024\nrun thread 22872\nrun terminal 0\nunload thread 16524\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\006-native.json",
+      "output_sha256": "aabe63cfc165d7eba3c98781887d6eee7f27fcc5a9e382ffa2ddee73ccecfc66"
+    }
+  ],
+  "calls": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "sv_get_project_info",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"fileName\":\"E:\\\\Github\\\\SV2\\\\captures\\\\revalidation-20261018\\\\group-scale-v1\\\\deployment-v1\\\\fixture\\\\Sample Project.svp\",\"durationBlick\":249182796800,\"trackCount\":11,\"playbackStatus\":\"STOPPED\",\"playheadSeconds\":0.000}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"active\":false,\"commits\":5}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"active\":false,\"commits\":5}}"
+    }
+  ],
+  "checks": [
+    {
+      "label": "detached owned deployment",
+      "passed": true
+    },
+    {
+      "label": "exact listener",
+      "passed": true
+    },
+    {
+      "label": "closed reference exact creation",
+      "passed": true
+    },
+    {
+      "label": "owned executable",
+      "passed": true
+    },
+    {
+      "label": "unchanged fixture E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "unchanged fixture E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "deployed DLL E:\\Github\\SV2\\adapter\\dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "deployed DLL C:\\Program Files\\Synthesizer V Studio 2 Pro\\dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "static gate",
+      "passed": true
+    },
+    {
+      "label": "static evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\index.json",
+      "passed": true
+    },
+    {
+      "label": "static evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\arrayAccess.json",
+      "passed": true
+    },
+    {
+      "label": "static evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\stringCopy.json",
+      "passed": true
+    },
+    {
+      "label": "static evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\doubleRead.json",
+      "passed": true
+    },
+    {
+      "label": "static evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\boolRead.json",
+      "passed": true
+    },
+    {
+      "label": "static evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\attributeBuilder.json",
+      "passed": true
+    },
+    {
+      "label": "static evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\arrayCopy.json",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper",
+      "passed": true
+    },
+    {
+      "label": "helper adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "helper adapter/tests/probe_attribute_input.h",
+      "passed": true
+    },
+    {
+      "label": "helper adapter/tests/attribute_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "helper adapter/tests/test_attribute_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "helper E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\test_attribute_input_tree.exe",
+      "passed": true
+    },
+    {
+      "label": "helper E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\probe_track_removal_native.dll",
+      "passed": true
+    },
+    {
+      "label": "helper E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\probe_track_removal_native.exe",
+      "passed": true
+    },
+    {
+      "label": "RPC sv_get_project_info",
+      "passed": true
+    },
+    {
+      "label": "loaded test copy",
+      "passed": true
+    },
+    {
+      "label": "RPC session.status",
+      "passed": true
+    },
+    {
+      "label": "initial session inactive",
+      "passed": true
+    },
+    {
+      "label": "exact listener before baseline",
+      "passed": true
+    },
+    {
+      "label": "alive before baseline",
+      "passed": true
+    },
+    {
+      "label": "baseline bounded load/run/unload",
+      "passed": true
+    },
+    {
+      "label": "baseline snapshot/statuses",
+      "passed": true
+    },
+    {
+      "label": "baseline GUI affinity",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded stringCopy",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "baseline unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "baseline unchanged history",
+      "passed": true
+    },
+    {
+      "label": "baseline unchanged current",
+      "passed": true
+    },
+    {
+      "label": "prior closed baseline tracks",
+      "passed": true
+    },
+    {
+      "label": "prior closed baseline history",
+      "passed": true
+    },
+    {
+      "label": "prior closed baseline current",
+      "passed": true
+    },
+    {
+      "label": "exact listener before full",
+      "passed": true
+    },
+    {
+      "label": "alive before full",
+      "passed": true
+    },
+    {
+      "label": "full bounded load/run/unload",
+      "passed": true
+    },
+    {
+      "label": "full snapshot/statuses",
+      "passed": true
+    },
+    {
+      "label": "full GUI affinity",
+      "passed": true
+    },
+    {
+      "label": "full loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "full loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "full loaded stringCopy",
+      "passed": true
+    },
+    {
+      "label": "full loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "full loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "full loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "full loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "full loaded data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "full loaded data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "full loaded data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "full loaded data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "full loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "full loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "full loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "full loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "full unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "full unchanged history",
+      "passed": true
+    },
+    {
+      "label": "full unchanged current",
+      "passed": true
+    },
+    {
+      "label": "full admission GUI/status",
+      "passed": true
+    },
+    {
+      "label": "full key cleanup",
+      "passed": true
+    },
+    {
+      "label": "full String cleanup",
+      "passed": true
+    },
+    {
+      "label": "full input borrowed/poisoned",
+      "passed": true
+    },
+    {
+      "label": "full root fields",
+      "passed": true
+    },
+    {
+      "label": "full stable baseline tracks",
+      "passed": true
+    },
+    {
+      "label": "full stable baseline history",
+      "passed": true
+    },
+    {
+      "label": "full stable baseline current",
+      "passed": true
+    },
+    {
+      "label": "exact listener before unicode",
+      "passed": true
+    },
+    {
+      "label": "alive before unicode",
+      "passed": true
+    },
+    {
+      "label": "unicode bounded load/run/unload",
+      "passed": true
+    },
+    {
+      "label": "unicode snapshot/statuses",
+      "passed": true
+    },
+    {
+      "label": "unicode GUI affinity",
+      "passed": true
+    },
+    {
+      "label": "unicode loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "unicode loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "unicode loaded stringCopy",
+      "passed": true
+    },
+    {
+      "label": "unicode loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "unicode loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "unicode loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "unicode loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "unicode loaded data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "unicode loaded data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "unicode loaded data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "unicode loaded data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "unicode loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "unicode loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "unicode loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "unicode loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "unicode unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "unicode unchanged history",
+      "passed": true
+    },
+    {
+      "label": "unicode unchanged current",
+      "passed": true
+    },
+    {
+      "label": "unicode admission GUI/status",
+      "passed": true
+    },
+    {
+      "label": "unicode key cleanup",
+      "passed": true
+    },
+    {
+      "label": "unicode String cleanup",
+      "passed": true
+    },
+    {
+      "label": "unicode input borrowed/poisoned",
+      "passed": true
+    },
+    {
+      "label": "unicode root fields",
+      "passed": true
+    },
+    {
+      "label": "unicode stable baseline tracks",
+      "passed": true
+    },
+    {
+      "label": "unicode stable baseline history",
+      "passed": true
+    },
+    {
+      "label": "unicode stable baseline current",
+      "passed": true
+    },
+    {
+      "label": "exact listener before sparse",
+      "passed": true
+    },
+    {
+      "label": "alive before sparse",
+      "passed": true
+    },
+    {
+      "label": "sparse bounded load/run/unload",
+      "passed": true
+    },
+    {
+      "label": "sparse snapshot/statuses",
+      "passed": true
+    },
+    {
+      "label": "sparse GUI affinity",
+      "passed": true
+    },
+    {
+      "label": "sparse loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "sparse loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "sparse loaded stringCopy",
+      "passed": true
+    },
+    {
+      "label": "sparse loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "sparse loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "sparse loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "sparse loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "sparse loaded data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "sparse loaded data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "sparse loaded data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "sparse loaded data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "sparse loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "sparse loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "sparse loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "sparse loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "sparse unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "sparse unchanged history",
+      "passed": true
+    },
+    {
+      "label": "sparse unchanged current",
+      "passed": true
+    },
+    {
+      "label": "sparse admission GUI/status",
+      "passed": true
+    },
+    {
+      "label": "sparse key cleanup",
+      "passed": true
+    },
+    {
+      "label": "sparse String cleanup",
+      "passed": true
+    },
+    {
+      "label": "sparse input borrowed/poisoned",
+      "passed": true
+    },
+    {
+      "label": "sparse root fields",
+      "passed": true
+    },
+    {
+      "label": "sparse stable baseline tracks",
+      "passed": true
+    },
+    {
+      "label": "sparse stable baseline history",
+      "passed": true
+    },
+    {
+      "label": "sparse stable baseline current",
+      "passed": true
+    },
+    {
+      "label": "exact listener before empty-array",
+      "passed": true
+    },
+    {
+      "label": "alive before empty-array",
+      "passed": true
+    },
+    {
+      "label": "empty-array bounded load/run/unload",
+      "passed": true
+    },
+    {
+      "label": "empty-array snapshot/statuses",
+      "passed": true
+    },
+    {
+      "label": "empty-array GUI affinity",
+      "passed": true
+    },
+    {
+      "label": "empty-array loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "empty-array loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "empty-array loaded stringCopy",
+      "passed": true
+    },
+    {
+      "label": "empty-array loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "empty-array loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "empty-array loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "empty-array loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "empty-array loaded data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "empty-array loaded data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "empty-array loaded data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "empty-array loaded data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "empty-array loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "empty-array loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "empty-array loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "empty-array loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "empty-array unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "empty-array unchanged history",
+      "passed": true
+    },
+    {
+      "label": "empty-array unchanged current",
+      "passed": true
+    },
+    {
+      "label": "empty-array admission GUI/status",
+      "passed": true
+    },
+    {
+      "label": "empty-array key cleanup",
+      "passed": true
+    },
+    {
+      "label": "empty-array String cleanup",
+      "passed": true
+    },
+    {
+      "label": "empty-array input borrowed/poisoned",
+      "passed": true
+    },
+    {
+      "label": "empty-array root fields",
+      "passed": true
+    },
+    {
+      "label": "empty-array stable baseline tracks",
+      "passed": true
+    },
+    {
+      "label": "empty-array stable baseline history",
+      "passed": true
+    },
+    {
+      "label": "empty-array stable baseline current",
+      "passed": true
+    },
+    {
+      "label": "exact listener before empty-object",
+      "passed": true
+    },
+    {
+      "label": "alive before empty-object",
+      "passed": true
+    },
+    {
+      "label": "empty-object bounded load/run/unload",
+      "passed": true
+    },
+    {
+      "label": "empty-object snapshot/statuses",
+      "passed": true
+    },
+    {
+      "label": "empty-object GUI affinity",
+      "passed": true
+    },
+    {
+      "label": "empty-object loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "empty-object loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "empty-object loaded stringCopy",
+      "passed": true
+    },
+    {
+      "label": "empty-object loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "empty-object loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "empty-object loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "empty-object loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "empty-object loaded data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "empty-object loaded data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "empty-object loaded data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "empty-object loaded data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "empty-object loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "empty-object loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "empty-object loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "empty-object loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "empty-object unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "empty-object unchanged history",
+      "passed": true
+    },
+    {
+      "label": "empty-object unchanged current",
+      "passed": true
+    },
+    {
+      "label": "empty-object admission GUI/status",
+      "passed": true
+    },
+    {
+      "label": "empty-object key cleanup",
+      "passed": true
+    },
+    {
+      "label": "empty-object String cleanup",
+      "passed": true
+    },
+    {
+      "label": "empty-object input borrowed/poisoned",
+      "passed": true
+    },
+    {
+      "label": "empty-object root fields",
+      "passed": true
+    },
+    {
+      "label": "empty-object stable baseline tracks",
+      "passed": true
+    },
+    {
+      "label": "empty-object stable baseline history",
+      "passed": true
+    },
+    {
+      "label": "empty-object stable baseline current",
+      "passed": true
+    },
+    {
+      "label": "exact listener before final",
+      "passed": true
+    },
+    {
+      "label": "alive before final",
+      "passed": true
+    },
+    {
+      "label": "final bounded load/run/unload",
+      "passed": true
+    },
+    {
+      "label": "final snapshot/statuses",
+      "passed": true
+    },
+    {
+      "label": "final GUI affinity",
+      "passed": true
+    },
+    {
+      "label": "final loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "final loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "final loaded stringCopy",
+      "passed": true
+    },
+    {
+      "label": "final loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "final loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "final loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "final loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "final unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "final unchanged history",
+      "passed": true
+    },
+    {
+      "label": "final unchanged current",
+      "passed": true
+    },
+    {
+      "label": "final baseline tracks",
+      "passed": true
+    },
+    {
+      "label": "final baseline history",
+      "passed": true
+    },
+    {
+      "label": "final baseline current",
+      "passed": true
+    },
+    {
+      "label": "RPC session.status",
+      "passed": true
+    },
+    {
+      "label": "session unchanged",
+      "passed": true
+    },
+    {
+      "label": "final fixture E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "final fixture E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "survived10 seconds",
+      "passed": true
+    },
+    {
+      "label": "final listener",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "sha256": "1655aeaa1de156b9c2f64c065f53fa8ea02606b70e9ccd929e823fe45a3fdff2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\report.json",
+      "sha256": "c91c511a1e99c1fcb312296dfc5f440c41af4a3f1d288f76a3472003604eeea8"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-replay-v1\\report.json",
+      "sha256": "6c90222edbe82e92cc614f193fddfec1378dd1f2caebcf6380beb2f2d3016118"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\report.json",
+      "sha256": "fd5e36ce284ee2542a9bbf00c5a67e68ceda755bf24145b3d1c1933e16a70826"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\004-native.json",
+      "sha256": "60638264b7d833f05606f94d8be37681b8471d60d5ac077e713f66171f1f8a92"
+    }
+  ],
+  "pending_remote_completion": false,
+  "restored": true,
+  "limits": [
+    "Fixed borrowed graph admission via actual RTTI and selected tag conversions only; no official attribute setter or public C writer.",
+    "Own key/String/copy releases observed at call level; no per-atomic refcount, arbitrary escape, native array cleanup or OOM-in-host proof.",
+    "Complete existing snapshot fields preserved; no observer/dirty, audio, notification or undo behavior exercised."
+  ],
+  "pid": 66412,
+  "identity": {
+    "pid": 66412,
+    "name": "synthv-studio.exe",
+    "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+    "started": "2026-10-19T07:08:22.9754360Z",
+    "address": "127.0.0.1"
+  },
+  "creation_filetime": 134368673029754368
+}

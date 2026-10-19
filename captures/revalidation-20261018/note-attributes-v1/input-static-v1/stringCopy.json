@@ -1,0 +1,20 @@
+{
+  "va": "0x1407fd920",
+  "end_va": "0x1407fd944",
+  "bytes_hex": "40534883ec30488bc2488bd933d238100f95c283c230e845fc7000488bc34883c4305bc3",
+  "disassembly": [
+    "push    rbx",
+    "sub     rsp, 30h",
+    "mov     rax, rdx",
+    "mov     rbx, rcx",
+    "xor     edx, edx",
+    "cmp     [rax], dl",
+    "setnz   dl",
+    "add     edx, 30h ; '0'",
+    "call    sub_140F0D580",
+    "mov     rax, rbx",
+    "add     rsp, 30h",
+    "pop     rbx",
+    "retn"
+  ]
+}

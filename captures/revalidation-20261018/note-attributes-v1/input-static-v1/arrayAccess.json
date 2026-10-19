@@ -1,0 +1,23 @@
+{
+  "va": "0x1407fde60",
+  "end_va": "0x1407fde98",
+  "bytes_hex": "40534883ec3033db895c24204c8d0de5430c014c8d058e780c0133d2488b09e86cd62000488d48104885c0480f45d9488bc34883c4305bc3",
+  "disassembly": [
+    "push    rbx",
+    "sub     rsp, 30h",
+    "xor     ebx, ebx",
+    "mov     [rsp+38h+var_18], ebx",
+    "lea     r9, p5pNOrXEajaJ1ja1RxO5LOecEL6eHF9blVTK `RTTI Type Descriptor'",
+    "lea     r8, jefuHnTj9ogMpLbYXOcF3kMDjVN `RTTI Type Descriptor'",
+    "xor     edx, edx",
+    "mov     rcx, [rcx]",
+    "call    sub_140A0B4F0; RV20261018 build131585 fx-setters-v1: SCOPED LIVE INPUT ADMISSION build131585 tree-admission-live-v1 and tree-admission-replay-v1, 7 native load/run/unload steps and97345 independent raw",
+    "lea     rcx, [rax+10h]",
+    "test    rax, rax",
+    "cmovnz  rbx, rcx",
+    "mov     rax, rbx",
+    "add     rsp, 30h",
+    "pop     rbx",
+    "retn"
+  ]
+}

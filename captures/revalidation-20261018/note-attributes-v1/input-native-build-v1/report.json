@@ -1,0 +1,169 @@
+{
+  "status": "passed",
+  "features": [
+    "attribute-input-admission"
+  ],
+  "sources": [
+    {
+      "path": "adapter/tests/probe_track_removal_native.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\adapter\\tests\\probe_track_removal_native.c",
+      "sha256": "20bcef51b741624f58a76c0ffc8b52f0e599a010a021afc2162bd631c3d1b54c"
+    },
+    {
+      "path": "adapter/tests/probe_attribute_input.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\adapter\\tests\\probe_attribute_input.h",
+      "sha256": "344bb7c931bb9e14668db60d826411becc7c1b31c71115794d99e17d5d4e55d9"
+    },
+    {
+      "path": "adapter/tests/attribute_input_tree.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\adapter\\tests\\attribute_input_tree.h",
+      "sha256": "625e4fc7054bdf879df6f2087bb2cc2453c9520ff00295d38acc9469ae716601"
+    },
+    {
+      "path": "adapter/tests/test_attribute_input_tree.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\adapter\\tests\\test_attribute_input_tree.c",
+      "sha256": "91279538c6a0cb0cb7e70268058e37098f336005769645ca2f3dc3ce6dcbb9fd"
+    },
+    {
+      "path": "sdk/include/sv_sdk.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\sdk\\include\\sv_sdk.h",
+      "sha256": "d9aeeb4fab4a74bcc4bf7e0b3073de4317cf1b0d60abb784fbbf19d21749cb0b"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\sdk\\backend\\live\\sv_layout.h",
+      "sha256": "d821085ccf59f59463d9fc896503aaf9b1679d3a5832a3b032549cf4c4af3816"
+    },
+    {
+      "path": "sdk/backend/live/sv_internal.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\sdk\\backend\\live\\sv_internal.h",
+      "sha256": "28a21bdfb9c5c5cdd5edcf150830fa918159677849b0085b535b940e91829f56"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\sdk\\backend\\live\\sv_thunk.c",
+      "sha256": "ea266b0cac89affa70e6a0584c3f053813b913513d02b74efa41179690884db6"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk_tables.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\sdk\\backend\\live\\sv_thunk_tables.c",
+      "sha256": "310a681c77f0118b050ee59a826cdf3dd6234e0e18f69421eebb0b9d86cc47e8"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk_tables.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\sdk\\backend\\live\\sv_thunk_tables.h",
+      "sha256": "77d8fde4cdeed76aaa109c2e049aa3c751fca44aec33b44defaa27d05a363f9e"
+    },
+    {
+      "path": "sdk/core/sv_voice_contract.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\sdk\\core\\sv_voice_contract.h",
+      "sha256": "9f78b72d32b98a862b8aa6cb64d41cb35acce89ff438d5d70bec343718a25bad"
+    },
+    {
+      "path": "sdk/third_party/yyjson/yyjson.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\sdk\\third_party\\yyjson\\yyjson.c",
+      "sha256": "d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e"
+    },
+    {
+      "path": "sdk/third_party/yyjson/yyjson.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\sdk\\third_party\\yyjson\\yyjson.h",
+      "sha256": "ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca"
+    }
+  ],
+  "commands": [
+    {
+      "argv": [
+        "gcc",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-static-libgcc",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\sdk\\include",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\sdk\\backend\\live",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\sdk\\third_party\\yyjson",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\adapter\\tests\\test_attribute_input_tree.c",
+        "-o",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\test_attribute_input_tree.exe"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\test_attribute_input_tree.exe"
+      ],
+      "exit": 0,
+      "stdout": "Attribute fixed tree:5 modes,48 acquisition failures; failures=0\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "gcc",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-static-libgcc",
+        "-shared",
+        "-DSV_PROBE_DLL",
+        "-DSV_PROBE_ATTRIBUTES",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\sdk\\include",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\sdk\\backend\\live",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\sdk\\third_party\\yyjson",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\adapter\\tests\\probe_track_removal_native.c",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\sdk\\third_party\\yyjson\\yyjson.c",
+        "-o",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\probe_track_removal_native.dll"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "gcc",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-static-libgcc",
+        "-municode",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\src\\adapter\\tests\\probe_track_removal_native.c",
+        "-o",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\probe_track_removal_native.exe"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "limits": [
+    "Own-process builder/cleanup only; native admission requires a separate exact-owner controller."
+  ],
+  "compiler": "gcc (x86_64-posix-seh-rev0, Built by MinGW-Builds project) 13.2.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+  "outputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\test_attribute_input_tree.exe",
+      "sha256": "26efb87af5e8fb7ad661722b3160509e89bcfd6c45ba461f0d8e67dc5d10abdf"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\probe_track_removal_native.dll",
+      "sha256": "4c2d2db07c58768476124a08284e8ac1690921ffce62610715dbf3dbec95159e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\probe_track_removal_native.exe",
+      "sha256": "90b72960ebee92cd110b9488f212109e3ae3cdefa807a75aa33f5882c28c9c6a"
+    }
+  ]
+}

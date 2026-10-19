@@ -1,5 +1,9 @@
 # Session state — host layout consolidation
 
+**2026-10-19 当前接续：固定Note属性输入实机准入。** 上轮6050eec静态setter之后，本轮input-static-v2/64独立检查补齐ARRAY专用vtable1415C6048、TD1418C2258、slot40(value-slot*)→header及selected DOUBLE/BOOL/STRING签名。新增固定3字典/2phoneme借用输入、2owned String，48 acquisition失败点离线清理通过；input-native-build-v1仅诊断helper，无产品构建部署。
+
+input-admission-live-v1同一精确自有PID66412／FILETIME134368673029754368完成7次load/run/unload，五种full/unicode/sparse/empty-array/empty-object输入。raw replay-v3独立311检查，9typed字典/3数组/33double/4bool/4String，模型/history/current/session保持，未调用属性setter、开启session、重载或模型修改。实机所有步骤终态，无pending；host-after-input-v1 inactive/commits5、无probe、源/副本/DLL哈希和10秒存活。4条IDA注释保存4/4读回，IDB SHA6acb242b8d0c4302c97136f206e03ce1a83eeeff89d7be982fe124f0581e5049。回归旧handle丢失的终态不算通过，input-checks-v1重跑保存完整日志，最终冻结input-checkpoint-v1以实际report为准。详情docs/NOTE_ATTRIBUTES_REVALIDATION.md及input-tool-failures.md。下一项审查并扩展诊断为官方属性setter矩阵，先可靠属性读回，再完整/稀疏/空输入、错误/转换、通知/undo和恢复。任意schema、数组owning copy/escape和完整目标仍未完成，goal active。
+
 **2026-10-19 当前接续：Note属性setter静态复核。** 上轮d1af622为实质进展。本轮核对已有451/12属性读取范围后转入未旁注的setAttributes；note-attributes-v1/static-replay-v2独立106检查确认getter/setter绑定、八个顶层数值直接float32、两bool/两String字段、phoneme20B元素及有限值范围、parent/pending/prepare→BEA700→commit调用点。tag+0A为存在/转换门槛，不是严格类型身份。layout已标STATIC ONLY；尚未固定树/Array/String实机准入或调用setter，不宣称通知完成/undo通过。目录原已有两方法，未修改。
 
 同一精确自有PID66412／FILETIME134368673029754368，group-scale-v1/deployment-v1归属不变；host-after-static-v1审计inactive/commits5、无probe、源/副本/DLL哈希及10秒存活通过。无模型写、native probe、加载、构建部署重启。2条IDA旁注保存2/2读回，最新IDB SHA700e7f54df95c7c9c1aff19d82aeac5bd5ab3165acaa605fb4d6fa37c26bd20a。最终冻结note-attributes-v1/static-checkpoint-v1以实际report为准，详情docs/NOTE_ATTRIBUTES_REVALIDATION.md。所有已知工具终态，无pending。下一项固定属性输入树/Array/String准入，然后官方setter稀疏/完整/空值/错误/undo和恢复；FX固定输入的已验证范围不能直接当任意字典安全。其它读取/临时态/CRUD及完整goal继续active。

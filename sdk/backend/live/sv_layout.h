@@ -2259,12 +2259,47 @@ typedef uintptr_t* (*SvHostIdentifierInternFn)(uintptr_t* out,uintptr_t pool,con
 #define SV_THUNK_VAR_BYTES           sizeof(SvThunkVar)
 #define SV_ARRAY_ACCESS_BYTES        0x20
 #define SV_WRAPPER_ACCESS_BYTES      sizeof(SvThunkRawWrapper)
+/* RV STATIC build131585 note-attributes-v1/input-static-v2 and
+ * input-static-replay-v1 (64 checks): official attributeBuilder allocates32B,
+ * refs+8, vtable below, Array<Var> header+10; ARRAY tag.slot40 RTTI casts
+ * value-slot pointee from JEFUHNTJ to this type and returns object+10/null.
+ * Borrowed diagnostic input only: do not copy/cleanup it as a native owner.
+ * SCOPED LIVE input-admission-live-v1/input-admission-replay-v3: full,
+ * Unicode,sparse,empty array/object;9 typed dictionaries,3 array admissions
+ * (2,2,0 elements),unchanged borrowed storage and own cleanup. Native array
+ * retain/copy/escape, setter/session/notification/undo are NOT proved. */
+#define SV_VA_VAR_ARRAY_VTABLE        0x1415C6048ULL
+#define SV_TD_VAR_ARRAY               0x1418C2258ULL
+#define SV_VAR_TAG_TO_DOUBLE_OFFSET  0x20
+#define SV_VAR_TAG_TO_STRING_OFFSET  0x28
+#define SV_VAR_TAG_TO_BOOL_OFFSET    0x30
+#define SV_VAR_TAG_TO_ARRAY_OFFSET   0x40
+typedef void* (*SvHostVarArrayAccessFn)(const uintptr_t* value_slot);
+/* Same STATIC evidence: selected DOUBLE slot20 reads qword to XMM0,
+ * BOOL slot30 reads low byte to EAX; STRING slot28 takes RCX=owned output
+ * String slot, RDX=input value slot, retains text-16 except empty singleton
+ * and returns output. SCOPED LIVE same batch:33 doubles,4 bools,4 String
+ * copies (including CJK+supplementary Unicode),own copy/reference release.
+ * No per-atomic/free trace or arbitrary tag/coercion acceptance follows. */
+typedef double (*SvHostVarDoubleFn)(const uintptr_t* value_slot);
+typedef uint8_t (*SvHostVarBoolFn)(const uintptr_t* value_slot);
+typedef uintptr_t* (*SvHostVarStringFn)(uintptr_t* out, const uintptr_t* value_slot);
 
 /* Synthetic host layouts (ledger 18.6). Keep field widths/order unchanged. */
 /* RV build131585 STATIC V1/A1 and LIVE V2: 16-byte native Var, tag at0,
  * value at8. These bytes do not encode whether a value is owned or borrowed;
  * ownership belongs to the caller contract, not merely the tag. */
 typedef struct { uintptr_t tag; uintptr_t value; } SvThunkVar;
+/* STATIC same batch:32B array object, distinct from DynamicObject entries.
+ * Header fields are data pointer/int32 capacity/int32 count;16B Var stride.
+ * SCOPED LIVE same batch admits borrowed2/0 element headers on GUI.
+ * Synthetic refs/pad are caller-owned; no native retain/destructor permitted. */
+typedef struct {
+    uintptr_t vt;
+    uint32_t refs, pad;
+    uintptr_t elements;
+    int32_t capacity, count;
+} SvThunkBorrowedArray;
 /* RV STATIC+LIVE build131585 properties-static-v1 and structured-reads-v1:
  * shared24B entry {interned UTF-8 text*, native Var.tag, native Var.value}.
  * Borrow entries/children only while the outer native owner is alive. */

@@ -18,7 +18,7 @@
 #include "sv_sdk.h"
 #include "sv_layout.h"
 #include "yyjson.h"
-#if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX)
+#if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX) || defined(SV_PROBE_ATTRIBUTES)
 #include <limits.h>
 #include "sv_internal.h"
 #include "sv_thunk_tables.h"
@@ -1266,6 +1266,9 @@ static sv_error_t database_write(yyjson_val* request,Capture* before,yyjson_mut_
 #ifdef SV_PROBE_FX
 #include "probe_fx_write.h"
 #endif
+#ifdef SV_PROBE_ATTRIBUTES
+#include "probe_attribute_input.h"
+#endif
 static DWORD read_request(const wchar_t* path, char** data) {
     HANDLE file=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,0,NULL);
     if(file==INVALID_HANDLE_VALUE)return 1;
@@ -1301,6 +1304,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_FX
        &&strcmp(action,"fx")
+#endif
+#ifdef SV_PROBE_ATTRIBUTES
+       &&strcmp(action,"attributes")
 #endif
 #ifdef SV_PROBE_NOTES
        &&strcmp(action,"note")
@@ -1410,6 +1416,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_FX
             else if(!strcmp(action,"fx"))status=fx_write(request,&before,root);
+#endif
+#ifdef SV_PROBE_ATTRIBUTES
+            else if(!strcmp(action,"attributes"))status=attr_admission(request,&before,root);
 #endif
 #ifdef SV_PROBE_NOTES
             else if(!strcmp(action,"note"))status=note_write(request,&before,root);
