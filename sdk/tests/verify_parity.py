@@ -153,7 +153,7 @@ def test_1_c_abi_exports():
         "sv_track_get_num_group_refs", "sv_track_get_group_ref",
         "sv_note_group_get_num_notes_direct", "sv_note_group_get_note_direct",
         "sv_note_set_pitch_direct", "sv_run_on_main_thread",
-        "sv_singers_get_installed_count", "sv_is_voice_valid",
+        "sv_singers_get_project_count", "sv_is_voice_valid",
         "sv_group_ref_get_voice", "sv_group_ref_set_voice", "sv_group_ref_set_voice_fields",
         "sv_track_get_voice", "sv_track_set_voice", "sv_track_set_voice_fields",
         "sv_project_undo", "sv_project_redo"

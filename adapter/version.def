@@ -36,6 +36,7 @@ EXPORTS
     sv_note_get_pitch_auto_mode
     sv_note_set_pitch_auto_mode
     sv_note_group_get_name
+    sv_note_group_get_uuid
     sv_note_group_set_name
     sv_note_group_get_num_notes
     sv_note_group_get_note
@@ -103,8 +104,8 @@ EXPORTS
     sv_quarter_to_blick
     sv_blick_to_quarter
     sv_blick_round_div
-    sv_singers_scan_installed
-    sv_singers_get_installed_count
+    sv_singers_scan_project
+    sv_singers_get_project_count
     sv_is_voice_valid
     sv_group_ref_get_voice
     sv_group_ref_set_voice

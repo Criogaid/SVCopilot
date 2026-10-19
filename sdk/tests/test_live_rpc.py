@@ -132,7 +132,7 @@ def main():
 
         res_pause = rpc_call("sv_playback_pause", req_id=107)
         print(f"     Pause response: {res_pause['result']}")
-        assert res_pause["result"]["playbackStatus"] == "PAUSED"
+        assert res_pause["result"]["playbackStatus"] == "STOPPED"  # official vocabulary has no paused state
 
         # Reset to 0
         rpc_call("sv_playback_seek", {"seconds": 0.0}, req_id=108)

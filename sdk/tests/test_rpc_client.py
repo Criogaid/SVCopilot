@@ -89,8 +89,8 @@ def main():
         assert res_seek["result"]["playheadSeconds"] == 4.5
 
         res_pause = rpc_call("sv_playback_pause")
-        assert res_pause["result"]["playbackStatus"] == "PAUSED"
-        print("    Playback state transition verified: STOPPED -> PLAYING -> SEEK -> PAUSED")
+        assert res_pause["result"]["playbackStatus"] == "STOPPED"  # official vocabulary has no paused state
+        print("    Playback state transition verified: STOPPED -> PLAYING -> SEEK -> STOPPED")
 
         # 8. Add Track and Select Track
         print("[8] Testing RPC: sv_add_track and sv_select_track ...")
