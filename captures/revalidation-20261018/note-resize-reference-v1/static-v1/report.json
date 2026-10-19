@@ -1,0 +1,10 @@
+{
+  "image_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "tool_sha256": "8e28fd6d452ec03a1936caf2f31a5ffb9effe68fd204555f0cf8f352f7456531",
+  "catalogue": "E:\\Github\\SV2\\captures\\thunk-tables.json",
+  "catalogue_sha256": "fbf04a3fa54fe3163d4248aa21009783c9b86980218e0a13771919bb509ccd44",
+  "table": "0x14159c378",
+  "closure": "0x140b8d3b0",
+  "body": "0x140bae990"
+}

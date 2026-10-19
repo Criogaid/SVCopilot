@@ -1,0 +1,32 @@
+{
+  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "extractor_sha256": "ca4dd6b338bf8296afd309a3a3fbc1d03626548e1d2b3a484aa5435e696e64ce",
+  "functions": [
+    {
+      "label": "offsetBody",
+      "va": "0x140bae990",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "offsetClosure",
+      "va": "0x140b8d3b0",
+      "bytes_equal_flat_rva": true
+    }
+  ],
+  "tables": [
+    {
+      "va": "0x14159c378",
+      "bytes_hex": "70d3b8400100000090d3b84001000000b0d3b84001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x140b8d370",
+        "0x140b8d390",
+        "0x140b8d3b0"
+      ]
+    }
+  ],
+  "limits": [
+    "No host calls or IDB changes; inherited types/names/comments are untrusted."
+  ]
+}

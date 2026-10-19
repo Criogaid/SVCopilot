@@ -1,0 +1,53 @@
+{
+  "label": "offsetClosure",
+  "va": "0x140b8d3b0",
+  "end_va": "0x140b8d3cb",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec304883c108488bdae8ce150200488bc34883c4305bc3",
+  "inherited_type": "_QWORD *__rust(__int64, _QWORD *, _DWORD *)",
+  "instructions": [
+    {
+      "ea": "0x140b8d3b0",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140b8d3b2",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8d3b6",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140b8d3ba",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140b8d3bd",
+      "text": "call    sub_140BAE990; RV20261018 build131585: NoteGroupReference_getTimeOffset BODY receives env-cell/result/context; closure slot2 trampoline adds8 to closure. PARTIAL: successful getter readback on sample L2; no invalid-input/setter/ownership proof. Installed adapter differs from local build; loaded code bytes not proven. Evidence: captures/revalidation-20261018/sample-getter-static-v1 and sample-getter-bodies-v1; sample-read-content-v2/report.json and rpc.jsonl. See docs/C_ABI_REVALIDATION.md."
+    },
+    {
+      "ea": "0x140b8d3c2",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140b8d3c5",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8d3c9",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140b8d3ca",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "_QWORD *__rust sub_140B8D3B0(__int64 a1, _QWORD *a2, _DWORD *a3)",
+    "{",
+    "  sub_140BAE990(a1: (_QWORD *)(a1 + 8), a2, a3);",
+    "  return a2;",
+    "}"
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "status": "passed",
+  "features": [
+    "automation",
+    "selection-reads",
+    "note-selection-transient",
+    "note-resize"
+  ],
+  "sources": [
+    {
+      "path": "adapter/tests/probe_track_removal_native.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\adapter\\tests\\probe_track_removal_native.c",
+      "sha256": "219d80405254e64bd2bef910c7a980898431c2e78c302df3ad9ed85f139d7b35"
+    },
+    {
+      "path": "adapter/tests/probe_automation_ranges.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\adapter\\tests\\probe_automation_ranges.h",
+      "sha256": "9a1a6e1bc9af3fd947d49982f71c977536f51589622b310d3df81f1f2ee79ea9"
+    },
+    {
+      "path": "adapter/tests/probe_automation_interpolation.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\adapter\\tests\\probe_automation_interpolation.h",
+      "sha256": "8fcd5dbb758bf72141168b708aade83565eb466befa2a52bb935b0c11e0cf2b0"
+    },
+    {
+      "path": "adapter/tests/probe_automation_vectors.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\adapter\\tests\\probe_automation_vectors.h",
+      "sha256": "5cc540ae6b91e1b4ee59d86b8397eb432f0c53645cc9ed7782126e114d6d71a4"
+    },
+    {
+      "path": "adapter/tests/probe_automation_transient.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\adapter\\tests\\probe_automation_transient.h",
+      "sha256": "b183059dd90183ac181c7fda71b41b06f82f23fe1fe09106c407ed4b528421c7"
+    },
+    {
+      "path": "sdk/include/sv_sdk.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\sdk\\include\\sv_sdk.h",
+      "sha256": "d9aeeb4fab4a74bcc4bf7e0b3073de4317cf1b0d60abb784fbbf19d21749cb0b"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\sdk\\backend\\live\\sv_layout.h",
+      "sha256": "e44215245a1f3d03cfc37638076c9c6caa01799daa904f0a9cf92f2ef67ced00"
+    },
+    {
+      "path": "sdk/backend/live/sv_internal.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\sdk\\backend\\live\\sv_internal.h",
+      "sha256": "28a21bdfb9c5c5cdd5edcf150830fa918159677849b0085b535b940e91829f56"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\sdk\\backend\\live\\sv_thunk.c",
+      "sha256": "ea266b0cac89affa70e6a0584c3f053813b913513d02b74efa41179690884db6"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk_tables.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\sdk\\backend\\live\\sv_thunk_tables.c",
+      "sha256": "0d10fedb5c59d6ad5585fad47c9faad5615149cd18cfff3fabdcb54e93ee3989"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk_tables.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\sdk\\backend\\live\\sv_thunk_tables.h",
+      "sha256": "f6c1aae7646f1c405c64e4429d787f10b9f0f1f46d892193f41d29f0e91e5d9a"
+    },
+    {
+      "path": "sdk/core/sv_voice_contract.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\sdk\\core\\sv_voice_contract.h",
+      "sha256": "9f78b72d32b98a862b8aa6cb64d41cb35acce89ff438d5d70bec343718a25bad"
+    },
+    {
+      "path": "sdk/third_party/yyjson/yyjson.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\sdk\\third_party\\yyjson\\yyjson.c",
+      "sha256": "d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e"
+    },
+    {
+      "path": "sdk/third_party/yyjson/yyjson.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\sdk\\third_party\\yyjson\\yyjson.h",
+      "sha256": "ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca"
+    },
+    {
+      "path": "adapter/tests/probe_selection_reads.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\adapter\\tests\\probe_selection_reads.h",
+      "sha256": "9f99cbdf7c4ce2cc4a654b91f950e65409c562daee9421d3ad48c0b0c673402c"
+    },
+    {
+      "path": "adapter/tests/probe_note_selection_transient.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\adapter\\tests\\probe_note_selection_transient.h",
+      "sha256": "bdc8e1ab23a78a0551103c8ab5a05d4dc38e1f24e4f828dc9ff221d15667e13c"
+    },
+    {
+      "path": "adapter/tests/probe_note_resize.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\adapter\\tests\\probe_note_resize.h",
+      "sha256": "55e35a996434585e038f13204744f61abf08178481cd93e2f4b3c99566274967"
+    },
+    {
+      "path": "adapter/tests/probe_note_resize_write.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\adapter\\tests\\probe_note_resize_write.h",
+      "sha256": "e62b7a6badb767814f06d501a7acfc9d76bfaa8447de536057cf0c021fc9fe2a"
+    }
+  ],
+  "commands": [
+    {
+      "argv": [
+        "gcc",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-static-libgcc",
+        "-DSV_PROBE_SELECTION_READS",
+        "-DSV_PROBE_NOTE_SELECTION",
+        "-DSV_PROBE_NOTE_RESIZE",
+        "-shared",
+        "-DSV_PROBE_DLL",
+        "-DSV_PROBE_AUTOMATION",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\sdk\\include",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\sdk\\backend\\live",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\sdk\\third_party\\yyjson",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\adapter\\tests\\probe_track_removal_native.c",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\sdk\\third_party\\yyjson\\yyjson.c",
+        "-o",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\probe_track_removal_native.dll"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "gcc",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-static-libgcc",
+        "-municode",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\src\\adapter\\tests\\probe_track_removal_native.c",
+        "-o",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\probe_track_removal_native.exe"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "outputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\probe_track_removal_native.dll",
+      "sha256": "dbb550f609348e77a3f39e956037eccfe1ce6aa753365dfa0c74ab9ccd5e1c95"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-resize-reference-v1\\helper-v1\\probe_track_removal_native.exe",
+      "sha256": "6056f5ea42dc445d64aefcd94c41ad66a12e736ce618ae721075b9db6fc5a8e2"
+    }
+  ]
+}

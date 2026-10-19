@@ -812,6 +812,13 @@ typedef uint8_t (*SvHostAutomationAddFn)(void* automation,int64_t blick,float va
  * unresolved/cloned UUID binding is still static-only, not live-proven. */
 #define SV_REF_FIELD_TARGET_UUID        0x48
 /* Reference offset ABI: host thunks 140BAD450 / 140BAD150 and their getters. */
+/* Later note-resize-reference-v1 static-v1/static-replay-v1(15) freshly
+ * captures official getTimeOffset BODY BAE990/closure B8D3B0/table159C378.
+ * admission-replay-v1(794) + replay-v1(17650): actual file offsets22546009892
+ * and26107200000, plus shared alias0, match official INT64 and C reads.
+ * Resize fifth Ref is real;36time results differ from forced-zero offset.
+ * Absolute-origin clamp yields negative group-local onset, then public C /
+ * official getter exposes it after commit. No Ref setter or synthetic data. */
 #define SV_REF_FIELD_TIME_OFFSET        0x58 /* RV STATIC+LIVE build131585 scalar-boundary-v1: signed int64 blick offset;42 refs main/extra, actual C int64(Ref*) and official getter match file. model-scalars-v1/{static-v1,sdk-live-v1}:42 normal C/official/file values and worker GUI/Ref RTTI, NULL/wrong type pass. Keep model alive; extremes only isolated. */
 #define SV_REF_FIELD_PITCH_OFFSET       0x60 /* RV STATIC+LIVE build131585 scalar-boundary-v1/matrix-v2: signed int32 semitones, C double return;42 refs incl main/extra and -24,-12,-7,-1,0,1,7,12,24 match file/official. model-scalars-v1/sdk-live-v1 adds42 normal values and worker GUI/Ref RTTI, NULL/wrong type; not setter or stale safety. */
 /* RV STATIC build131585 selection-parent-counters-v1/static-v5:
@@ -1326,6 +1333,15 @@ typedef void (*SvHostNoteSelectionMoveFn)(void* selection,int64_t delta,
  * and adjacent together.44active typed clone records,8adjacent phases.
  * Source/copy and captured model/current/history restored after eachcase.
  * Not flag1/full UI/other grid/settings/nonzeroRef-offset/free/render proof. */
+/* Later LIVE note-resize-reference-v1/replay-v1(17650):8nonzero-offset
+ * source cases,16resize/8commit/16undo/8redo,64phases/912Note records.
+ * Actual13Note shared group via2Refs and23Note group from original sample.
+ * Offset22546009892 not grid-aligned: global snap then subtract Ref offset;
+ *36time results distinguish local-only snap.2736official/2736actual C
+ * scalars plus4920alias C values match source/oracle.4negative canonical
+ * onset records,2visible negative after commit/redo; global onset0 clamp.
+ * Both aliases preserve one shared Group/Note identity through snapshots.
+ * No Ref/grid setter; fixed8/snap1/flag0 only, fullUI/flag1 still unproved. */
 #define SV_VA_NOTE_SELECTION_RESIZE     0x140BFA2C0ULL
 /* edge-static-v1/edge-static-replay-v2: adjacent trim keeps this fixed floor,
  * distinct from selected Note's current-grid minimum. Same10case live matrix
@@ -1876,6 +1892,10 @@ typedef int32_t (*SvHostNotePitchFn)(void* note);
  * times/typed clones match file.16onset/32duration canonical differences
  * remain hidden by official and actual C getters until commit.80phases,
  * 960Note records; group pending selectedN + at most1adjacent then0. */
+/* Later note-resize-reference-v1 adds64phases/34active clone records at
+ * nonzero Ref offsets. Negative group-local onset is a valid native resize
+ * result when absolute onset stays>=0; actual C/official getters keep saved
+ * original until commit. This does not change public setter validation. */
 #define SV_NOTE_FIELD_TIME_SNAPSHOT_ACTIVE 0x118
 #define SV_NOTE_FIELD_SNAPSHOT_ONSET  0x120
 #define SV_NOTE_FIELD_SNAPSHOT_DURATION 0x128
