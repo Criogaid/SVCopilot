@@ -1,0 +1,664 @@
+{
+  "status": "passed_scoped_index_and_raw_bytes",
+  "files_verified": 161,
+  "files": [
+    {
+      "path": "adapter/tests/probe_attribute_state.h",
+      "sha256": "020a899b5ec7f11483c6b697682805dcb25a690f3a9920386e36277c6de6c4da"
+    },
+    {
+      "path": "adapter/tests/probe_attribute_write.h",
+      "sha256": "45f658b096477834f73815f74de60a9f51625527046bc71ea13b6d680088b9e1"
+    },
+    {
+      "path": "adapter/tests/probe_track_removal_native.c",
+      "sha256": "1932b0fbb7fdfbcc24dc24edeefe00a2b5a5dfbafc4ad90cb2b8ffee40ea8fc4"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/commit-write-v1/C_ABI_REVALIDATION.md",
+      "sha256": "f245bd2fc5a212fce8475c14b0a86e838618bdbad5c6f1e7549f063c1d48403d"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/commit-write-v1/REVALIDATION.md",
+      "sha256": "3be027754daf633ff9f78d3210ed1c2a4d6007408c5e60627b89eb0fdf0fdcc0"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/commit-write-v1/SESSION_STATE.md",
+      "sha256": "2d70d47f604104dac97b639f55d5c9761bf3445e5bd6a7d12d7d33c760935023"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/commit-write-v1/prepare_stage.py",
+      "sha256": "2a31b606ab9a9761495904d7a6a21324dc894c29b772eec13514eab1e9fd6a90"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/commit-write-v1/stage.py",
+      "sha256": "e82dc8359197a2f4167eca5ed619fcd3bcfeb05d3aeb8442f20abdcc5e1afdab"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/host-after-write-v1.json",
+      "sha256": "1927e996b49ac0f54db18f5d8e52b42de2491dc2bee654804a69ee7571401fbe"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/ida-write-v1/annotations.json",
+      "sha256": "b1d0b68d75a67b336ed40606b7585b2d4a027ad0eb28f7b5aab517066374a773"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/ida-write-v1/checkpoint.json",
+      "sha256": "736cf4ce05a3a1c7d2b17a16d566d50b6e5414f21076554282695239881dcf64"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checkpoint-v1/report.json",
+      "sha256": "d5e5458ad50ac236e81529574ad8ba57c9ab2c27e0597a4b6280296238e1bfa4"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checkpoint-v1/sources/adapter/tests/probe_attribute_state.h",
+      "sha256": "020a899b5ec7f11483c6b697682805dcb25a690f3a9920386e36277c6de6c4da"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checkpoint-v1/sources/adapter/tests/probe_attribute_write.h",
+      "sha256": "45f658b096477834f73815f74de60a9f51625527046bc71ea13b6d680088b9e1"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checkpoint-v1/sources/adapter/tests/probe_track_removal_native.c",
+      "sha256": "1932b0fbb7fdfbcc24dc24edeefe00a2b5a5dfbafc4ad90cb2b8ffee40ea8fc4"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checkpoint-v1/sources/docs/MILESTONE_COMMITS.md",
+      "sha256": "9df95437190e835b8305fd8f446b5c5077f9694b3beaff9872b526e82c87ca73"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checkpoint-v1/sources/docs/NOTE_ATTRIBUTES_REVALIDATION.md",
+      "sha256": "ec474c75fe0e596de419d85e6924d8471a88944da2435fc073f27a81fae1e8ed"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checkpoint-v1/sources/sdk/backend/live/sv_layout.h",
+      "sha256": "c97bf96a19e70811ae6972c773c3cf8a8134f409f74370ed8df6a5ba7e163c71"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checkpoint-v1/sources/tools/annotate_note_attributes_live_ida.py",
+      "sha256": "a9364c062daaba4453c37709c79a3b0a838e4df4d59188e147f9cf99713807e9"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checkpoint-v1/sources/tools/build_attribute_input_probe.py",
+      "sha256": "9072a21894c314001fc3dd225a5d41dac0b6616e76ae1888269f2e75731b481d"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checkpoint-v1/sources/tools/checkpoint_note_attributes_write.py",
+      "sha256": "dc4f5bafdeff4a73031c15eeb964967dde9e0a014e95f3c3313aee806fc1b090"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checkpoint-v1/sources/tools/probe_note_attributes_write.py",
+      "sha256": "90fa5bc07e8f450109cb1d7b3cdb6c8afb569259d603c786f7b0e80fb7704d27"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checkpoint-v1/sources/tools/verify_attribute_write_reads.py",
+      "sha256": "0c56e5da09e0a81abb4864ddd8bbb654498bcc4ca1aedd8b339940b638e2bd44"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checkpoint-v1/sources/tools/verify_note_attributes_write.py",
+      "sha256": "62c2e930ce9982ef9eeaeee0767ee99efd9fff12a4a827de8e9f200fc2c11d03"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checkpoint-v1/tool.py",
+      "sha256": "dc4f5bafdeff4a73031c15eeb964967dde9e0a014e95f3c3313aee806fc1b090"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checks-v1/0-stderr.log",
+      "sha256": "a63036cd20a2dea6851e5b41467fb68e953bbf6c3c2623a2e496f0d245be025a"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checks-v1/0-stdout.log",
+      "sha256": "fe9bf313ca221cc5c74222e31c199b9c490fa4aae878908964cbcbd755482299"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checks-v1/1-stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checks-v1/1-stdout.log",
+      "sha256": "f287c25f90f57df3719cf90b9a7afc96787973f3df983fdb2930d113b009cedb"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checks-v1/2-stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checks-v1/2-stdout.log",
+      "sha256": "f3d744cf1636da71f228b2af6c4f24f6863d58dbdaec05db182c451f092f17af"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checks-v1/notes-build/report.json",
+      "sha256": "19706966681cfe5fd718a4f627eebf77409fb6bd792796dc5571f8b885cbb342"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checks-v1/notes-build/src/probe_track_removal_native.c",
+      "sha256": "1932b0fbb7fdfbcc24dc24edeefe00a2b5a5dfbafc4ad90cb2b8ffee40ea8fc4"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checks-v1/notes-build/src/sv_layout.h",
+      "sha256": "c97bf96a19e70811ae6972c773c3cf8a8134f409f74370ed8df6a5ba7e163c71"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checks-v1/notes-build/src/sv_sdk.h",
+      "sha256": "d9aeeb4fab4a74bcc4bf7e0b3073de4317cf1b0d60abb784fbbf19d21749cb0b"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checks-v1/notes-build/src/yyjson.c",
+      "sha256": "d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checks-v1/notes-build/src/yyjson.h",
+      "sha256": "ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checks-v1/notes-build/tool.py",
+      "sha256": "98f2e384cda6e55610a9d6b7ce4f0ae865552f223df1c2abd491337a359e8fdc"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checks-v1/report.json",
+      "sha256": "a107ed9bccb02b7b8831d561b81fbc8b4bdfc7b262f1dc3a8446721bbaed1084"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-checks-v1/run.py",
+      "sha256": "e748e4d113aca1c4836606a6917d044a6b01dea6bdd2f312a3ff0b475c542fd8"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-failure-replay-v1/check.py",
+      "sha256": "2136bafd9d8ed79c0c4e29534e3b8b04d9214975ef6adb4a6b5c2f2082f711b5"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-failure-replay-v1/report.json",
+      "sha256": "d02d840549a645a8bd134f8bfb348aba8dc7c2a9bbd7b286b3d345fde0ec9033"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/000-native.json",
+      "sha256": "f4798d20dc264f4b32c153de31bd86ee07eabf053dbb3141b14cd72eba801510"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/000-request.json",
+      "sha256": "7d8c9c14053ede3772ddad94ca6b6ac96d3397dc3d3d7f3377bab51080595c5e"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/001-native.json",
+      "sha256": "900559458d9548179e4b9ae5b9a987b2906fc64f6e00c330dc5901a58b8782fb"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/001-request.json",
+      "sha256": "eea7a135863a4577ee5aaeba77b31223990b73fd0ad740240f01920fd8d1914a"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/002-native.json",
+      "sha256": "707f99e8af03f6748020bc6e6f4b09fcb8ebe9b4d7b541546ebff1ddd2376a75"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/002-request.json",
+      "sha256": "91a0b1a9d252831ceb5113de6734dbcbb482f64dd2f6020e44c32924723ec8cb"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/003-native.json",
+      "sha256": "f1fedb2bd1703e3746bd137317994668dbb2f5cd08e7f47517ff8b1ace5d2421"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/003-request.json",
+      "sha256": "cf014f29fa6738ed2bb13a72795760ea44197ca7a6cf9648143bb6640452ff7c"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/004-native.json",
+      "sha256": "b784a097e276bf67991363a0b8b805ea6adc92dae36df42043f9978fb1720bba"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/004-request.json",
+      "sha256": "d5087fb6abfd0b65c6a6b5032315ac2983e890653688ccfbde3455735ce4512d"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/005-native.json",
+      "sha256": "d7446851d5f5b85759a0ec1f7da0e46f7118f6a0eef51f2e0701749f9ed8fd81"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/005-request.json",
+      "sha256": "6b8265b7cbe45f93447c9fd8e69c25887eafcbac61f10164ad16a6cf92c37a04"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/006-native.json",
+      "sha256": "c0ac033abc28db71ff2ff43cbb04f236dafefd0591aadad9725306acdc783b16"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/006-request.json",
+      "sha256": "2da78eddb32d28c3a61c25f4dda646f90727904336fcf837fbe0d2463a2e885b"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/007-native.json",
+      "sha256": "df4a4949b3d414ec2d7a8b3cb338bbafbf4da0605c65e6fd4474399073efaa90"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/007-request.json",
+      "sha256": "a7d37c09141242abedde6a2edbec805ea87cf8e756db7739be3398d5aedd379f"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/008-native.json",
+      "sha256": "9e243e9294d0758e7d3cf9905127f4213a1c8645ded67bc0b170037cab28175e"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/008-request.json",
+      "sha256": "3b504138f5a9d4cbe471947aec4db1aff1ea4cd1b4175c52a1e75ae800223592"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/009-native.json",
+      "sha256": "d5091da3f4580e73e17a4f4a8c4d1edf98578abd6372f9afcb42628e6cac3d14"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/009-request.json",
+      "sha256": "79cc0f32773f7afda8c41590d82b38c02164e24186b09f5bb3391e4b05efebd3"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/010-native.json",
+      "sha256": "91173e04715f50fa199ca8ededcca0af14aafafdb23c62d9d04a034b6640cef4"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/010-request.json",
+      "sha256": "75b05074c7ade54414af487a6ddc02ef2b35cd104324dcce3f2654261b9fb77c"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/report.json",
+      "sha256": "04192b45becdb0c1c8ab68458a062d180498ec8274fbc9157e84cfd3f61154c8"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v1/tool.py",
+      "sha256": "eccfe7573eb7b90fd124466f33fd5235d61f6cea515d00a3fa8b722cd77e5153"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/000-native.json",
+      "sha256": "bc7f25ae7d8c8c0837b99dd328f45281be58f21803fe2076f8fb477d5533356e"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/000-request.json",
+      "sha256": "1e7d418dd54f4e944d84146e209d274616a2c4f6217884c31f7295618a8d0403"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/001-native.json",
+      "sha256": "f34599edb36facc11a44b1fbb843dc0ce0069e282c907f92d5a6151a84d8ea75"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/001-request.json",
+      "sha256": "f0bc332e64f2dbf99a65d2e7bf686ae94ac781bd5f6452b121a5dbba6a84e750"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/002-native.json",
+      "sha256": "468c5e9e8bcde2b6549227526eb573793ac84569e807a814fe1fcab65830a0d2"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/002-request.json",
+      "sha256": "e1e0872a38c9fbbe10738ac7e50c970a8d73b04b8cac0c4a278ac3cddaaa602a"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/003-native.json",
+      "sha256": "d30c83a0dab49a7d3398abfc9cc61793e89726b335705d21c159fe2f5f1fdf93"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/003-request.json",
+      "sha256": "d51f82393d052229d2d195ffa3afd696d42db6743f0f2c0c71b85d042d6f84a6"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/004-native.json",
+      "sha256": "c5fd40dbcb40ebbe3ab93725b446c1bfa8a1ae4590e000fd04b9d550493d1d2e"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/004-request.json",
+      "sha256": "3557dcc270b7654fe18ef4be5164a36d67d83983316123d66e081dec13faae7d"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/005-native.json",
+      "sha256": "d6fbef66d1cb79b90f4efcfacdb53ec074cdd21b425364e7be5bf0ac571ccf3f"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/005-request.json",
+      "sha256": "a7cccbc9ef5ded29cc0a22fd505409fe1b923a4939733fe575c86b3e2e870b76"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/006-native.json",
+      "sha256": "12eab3c6c5c1b68a20eddeddf8719bbab95bcd0715a03e6c614a2badd476ac24"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/006-request.json",
+      "sha256": "e7ce62df36a494da9b4efaacd63e6907be153c74ee5b612e685fc144bcb58516"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/007-native.json",
+      "sha256": "84899b6195e6e891a4de2eb39669411c4bcb12c959a7f84e1f3a87f433e8444a"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/007-request.json",
+      "sha256": "8375f14870bf865bbeb67a8f3a4ab489d858d2bc1dde38f28fe2136a88be2b53"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/008-native.json",
+      "sha256": "f0293a5399dfcbee53d68d7070b8daab09cef8bbe1ffb422d93397328a147ff3"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/008-request.json",
+      "sha256": "7a02b5c3fa6f7918e0db60cfe170270da574f00f6bb42d50d1cf2e2d5bb8f8fc"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/009-native.json",
+      "sha256": "99dfca2b60e9f2d7e51befe653bf4b7a3ebe9ed4321eba7ae148e7776e2f2554"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/009-request.json",
+      "sha256": "7dddf65d5d85848e5d59bc88a939fa8954bed4f6df749b3a1a2f20b8820ab539"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/010-native.json",
+      "sha256": "0ab813f48139db68e6f36ca0af259482e577c245941f92c5ce49015d67e68bc9"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/010-request.json",
+      "sha256": "85d9a8346b0f3ce97e02602f1dbabe310f3876b5f0b4876aeb5b706101b5de39"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/011-native.json",
+      "sha256": "3d9bbdc22479c4eccfbdd8fe4d49bff34980e4587dbdf542704b679c2bedd630"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/011-request.json",
+      "sha256": "d252b6bc67f2b8c251ded12cc9e4eefe5d42b9c701d096417cb809749fcdce00"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/012-native.json",
+      "sha256": "506b0101c3ad6fb9cec12b5b4d6d9a17a9fe41e1212ced84e668c64bc283d3c6"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/012-request.json",
+      "sha256": "d6b3de813ef153eb80b6c00d66c98ad5a9a502f884e391a16f304b2a01484635"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/013-native.json",
+      "sha256": "2d17b20d9cc6bbf56cbe3bcc2cad06efd03b59f7cf9114187cf191afb79f703a"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/013-request.json",
+      "sha256": "85ebe5cd8956844771a33902d4a286c0b162e73ab9038f2ce7e901f5461405cf"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/014-native.json",
+      "sha256": "eb4fa745432dcd0048edf8f80c66d31ba0e7090084a0b45a9d5a1cd5a764af56"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/014-request.json",
+      "sha256": "c2aa78e894989f47e03d1a78bd0f9923b0a3238d2a9654e12b677f1d933b792c"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/015-native.json",
+      "sha256": "8ce5ee11d1ebbe1c8b87599a7568c5a3da896d3c2d6c6844bd921cb75337983e"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/015-request.json",
+      "sha256": "6519ec743b6c3986ef72d986b4a3ff530521cffb11b882f1150e039fee272e15"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/report.json",
+      "sha256": "11de740445eb5f887bef3a9d576c6a2416ff55ff4945bd87691483e625c3ae45"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-live-v2/tool.py",
+      "sha256": "90fa5bc07e8f450109cb1d7b3cdb6c8afb569259d603c786f7b0e80fb7704d27"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/report.json",
+      "sha256": "99f27d107265f26dec1af2c5748a5e44c5109f0059f960e791ea7360f0b969ef"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/src/adapter/tests/attribute_input_tree.h",
+      "sha256": "625e4fc7054bdf879df6f2087bb2cc2453c9520ff00295d38acc9469ae716601"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/src/adapter/tests/probe_attribute_input.h",
+      "sha256": "344bb7c931bb9e14668db60d826411becc7c1b31c71115794d99e17d5d4e55d9"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/src/adapter/tests/probe_attribute_state.h",
+      "sha256": "020a899b5ec7f11483c6b697682805dcb25a690f3a9920386e36277c6de6c4da"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/src/adapter/tests/probe_attribute_write.h",
+      "sha256": "37e8abf42603c799e683ac04f243fdbb9863095e44e4f0948f8d0a436ee20625"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/src/adapter/tests/probe_track_removal_native.c",
+      "sha256": "e97831587aaa858be39b20ed39c99e3ba6b231ef7d289b97d80f41287f410be1"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/src/adapter/tests/test_attribute_input_tree.c",
+      "sha256": "91279538c6a0cb0cb7e70268058e37098f336005769645ca2f3dc3ce6dcbb9fd"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/src/sdk/backend/live/sv_internal.h",
+      "sha256": "28a21bdfb9c5c5cdd5edcf150830fa918159677849b0085b535b940e91829f56"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/src/sdk/backend/live/sv_layout.h",
+      "sha256": "48aa737648ac93f5d52062e7aaa12e32962ab8573f95baf08a2eb79c3bbfc2de"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/src/sdk/backend/live/sv_thunk.c",
+      "sha256": "ea266b0cac89affa70e6a0584c3f053813b913513d02b74efa41179690884db6"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/src/sdk/backend/live/sv_thunk_tables.c",
+      "sha256": "310a681c77f0118b050ee59a826cdf3dd6234e0e18f69421eebb0b9d86cc47e8"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/src/sdk/backend/live/sv_thunk_tables.h",
+      "sha256": "77d8fde4cdeed76aaa109c2e049aa3c751fca44aec33b44defaa27d05a363f9e"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/src/sdk/core/sv_voice_contract.h",
+      "sha256": "9f78b72d32b98a862b8aa6cb64d41cb35acce89ff438d5d70bec343718a25bad"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/src/sdk/include/sv_sdk.h",
+      "sha256": "d9aeeb4fab4a74bcc4bf7e0b3073de4317cf1b0d60abb784fbbf19d21749cb0b"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/src/sdk/third_party/yyjson/yyjson.c",
+      "sha256": "d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/src/sdk/third_party/yyjson/yyjson.h",
+      "sha256": "ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v1/tool.py",
+      "sha256": "9072a21894c314001fc3dd225a5d41dac0b6616e76ae1888269f2e75731b481d"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/report.json",
+      "sha256": "2a7b657b86bee62defd6a04754947632b2a8283407b5f86bbb1835d53c6a247a"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/src/adapter/tests/attribute_input_tree.h",
+      "sha256": "625e4fc7054bdf879df6f2087bb2cc2453c9520ff00295d38acc9469ae716601"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/src/adapter/tests/probe_attribute_input.h",
+      "sha256": "344bb7c931bb9e14668db60d826411becc7c1b31c71115794d99e17d5d4e55d9"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/src/adapter/tests/probe_attribute_state.h",
+      "sha256": "020a899b5ec7f11483c6b697682805dcb25a690f3a9920386e36277c6de6c4da"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/src/adapter/tests/probe_attribute_write.h",
+      "sha256": "45f658b096477834f73815f74de60a9f51625527046bc71ea13b6d680088b9e1"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/src/adapter/tests/probe_track_removal_native.c",
+      "sha256": "1932b0fbb7fdfbcc24dc24edeefe00a2b5a5dfbafc4ad90cb2b8ffee40ea8fc4"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/src/adapter/tests/test_attribute_input_tree.c",
+      "sha256": "91279538c6a0cb0cb7e70268058e37098f336005769645ca2f3dc3ce6dcbb9fd"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/src/sdk/backend/live/sv_internal.h",
+      "sha256": "28a21bdfb9c5c5cdd5edcf150830fa918159677849b0085b535b940e91829f56"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/src/sdk/backend/live/sv_layout.h",
+      "sha256": "48aa737648ac93f5d52062e7aaa12e32962ab8573f95baf08a2eb79c3bbfc2de"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/src/sdk/backend/live/sv_thunk.c",
+      "sha256": "ea266b0cac89affa70e6a0584c3f053813b913513d02b74efa41179690884db6"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/src/sdk/backend/live/sv_thunk_tables.c",
+      "sha256": "310a681c77f0118b050ee59a826cdf3dd6234e0e18f69421eebb0b9d86cc47e8"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/src/sdk/backend/live/sv_thunk_tables.h",
+      "sha256": "77d8fde4cdeed76aaa109c2e049aa3c751fca44aec33b44defaa27d05a363f9e"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/src/sdk/core/sv_voice_contract.h",
+      "sha256": "9f78b72d32b98a862b8aa6cb64d41cb35acce89ff438d5d70bec343718a25bad"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/src/sdk/include/sv_sdk.h",
+      "sha256": "d9aeeb4fab4a74bcc4bf7e0b3073de4317cf1b0d60abb784fbbf19d21749cb0b"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/src/sdk/third_party/yyjson/yyjson.c",
+      "sha256": "d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/src/sdk/third_party/yyjson/yyjson.h",
+      "sha256": "ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-native-build-v2/tool.py",
+      "sha256": "9072a21894c314001fc3dd225a5d41dac0b6616e76ae1888269f2e75731b481d"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-reads-live-v1/000-native.json",
+      "sha256": "42b326b63bd2774759bfb1be89237aef51a548cfd010dab9901cd8cec28fcebd"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-reads-live-v1/000-request.json",
+      "sha256": "0c550f1ae7a883c68502e79344ed97e26a3bcf9f4ce352fbb809a734865fa640"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-reads-live-v1/report.json",
+      "sha256": "85398329cce384dccde99a4255bbd7c54ac56f88adcb62b14cd71b83d874bea4"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-reads-live-v1/tool.py",
+      "sha256": "e411303fd6c5fe53cffe1155aeeb68a3c53cd36df3d7db43e19f68fd7a5b72f4"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-reads-live-v2/000-native.json",
+      "sha256": "5b56a979f0671e6a91e9492af1d8b5ac3cc9d53e6ac945033fe19554123a1a50"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-reads-live-v2/000-request.json",
+      "sha256": "f360f487a761d2468b135d7a11764af67ab04e9f58be3cf386f17fb2519af22f"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-reads-live-v2/001-native.json",
+      "sha256": "d2c6604af99acfabfec7b058d2adb578a6a6487415ac532ff3ca3f9a17a8bb08"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-reads-live-v2/001-request.json",
+      "sha256": "70534b9113dba4c905dae375fa381ff1c11b909a2fa061183192583b7fbf5ea8"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-reads-live-v2/report.json",
+      "sha256": "8e096931c985bf7b940d2917d478b0ba9346da3c08a578ec94032cde2f51b226"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-reads-live-v2/tool.py",
+      "sha256": "eccfe7573eb7b90fd124466f33fd5235d61f6cea515d00a3fa8b722cd77e5153"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-reads-replay-v1/report.json",
+      "sha256": "19fb4c40e5f7b206fc76cb59eebd7014f996d40b9a224f2518452d8fc795aa97"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-reads-replay-v1/tool.py",
+      "sha256": "0c56e5da09e0a81abb4864ddd8bbb654498bcc4ca1aedd8b339940b638e2bd44"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-replay-v1/report.json",
+      "sha256": "0ff7e7f641d6001569988d308c96ce12dfcd2914eaf1ed638328465081557b8f"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-replay-v1/tool.py",
+      "sha256": "62c2e930ce9982ef9eeaeee0767ee99efd9fff12a4a827de8e9f200fc2c11d03"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/write-tool-failures.md",
+      "sha256": "7ee9e520c26f040ab521499133060869520a4be11e54ab70cfcfa7ae135cd66d"
+    },
+    {
+      "path": "docs/C_ABI_REVALIDATION.md",
+      "sha256": "f245bd2fc5a212fce8475c14b0a86e838618bdbad5c6f1e7549f063c1d48403d"
+    },
+    {
+      "path": "docs/MILESTONE_COMMITS.md",
+      "sha256": "9df95437190e835b8305fd8f446b5c5077f9694b3beaff9872b526e82c87ca73"
+    },
+    {
+      "path": "docs/NOTE_ATTRIBUTES_REVALIDATION.md",
+      "sha256": "ec474c75fe0e596de419d85e6924d8471a88944da2435fc073f27a81fae1e8ed"
+    },
+    {
+      "path": "docs/REVALIDATION.md",
+      "sha256": "3be027754daf633ff9f78d3210ed1c2a4d6007408c5e60627b89eb0fdf0fdcc0"
+    },
+    {
+      "path": "docs/SESSION_STATE.md",
+      "sha256": "2d70d47f604104dac97b639f55d5c9761bf3445e5bd6a7d12d7d33c760935023"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "sha256": "c97bf96a19e70811ae6972c773c3cf8a8134f409f74370ed8df6a5ba7e163c71"
+    },
+    {
+      "path": "tools/annotate_note_attributes_live_ida.py",
+      "sha256": "a9364c062daaba4453c37709c79a3b0a838e4df4d59188e147f9cf99713807e9"
+    },
+    {
+      "path": "tools/build_attribute_input_probe.py",
+      "sha256": "9072a21894c314001fc3dd225a5d41dac0b6616e76ae1888269f2e75731b481d"
+    },
+    {
+      "path": "tools/checkpoint_note_attributes_write.py",
+      "sha256": "dc4f5bafdeff4a73031c15eeb964967dde9e0a014e95f3c3313aee806fc1b090"
+    },
+    {
+      "path": "tools/probe_note_attributes_write.py",
+      "sha256": "90fa5bc07e8f450109cb1d7b3cdb6c8afb569259d603c786f7b0e80fb7704d27"
+    },
+    {
+      "path": "tools/verify_attribute_write_reads.py",
+      "sha256": "0c56e5da09e0a81abb4864ddd8bbb654498bcc4ca1aedd8b339940b638e2bd44"
+    },
+    {
+      "path": "tools/verify_note_attributes_write.py",
+      "sha256": "62c2e930ce9982ef9eeaeee0767ee99efd9fff12a4a827de8e9f200fc2c11d03"
+    }
+  ],
+  "ledgers": {
+    "docs/C_ABI_REVALIDATION.md": {
+      "working_sha256": "9646a6cc1ce4e982a7ff80758092f8f815fc103efe3cd5eeec508b44ccb00333",
+      "staged_sha256": "f245bd2fc5a212fce8475c14b0a86e838618bdbad5c6f1e7549f063c1d48403d"
+    },
+    "docs/REVALIDATION.md": {
+      "working_sha256": "eff57174548ab44d0112ec6cc4b13a906c75174e204bf362acf25015e3cb34cd",
+      "staged_sha256": "3be027754daf633ff9f78d3210ed1c2a4d6007408c5e60627b89eb0fdf0fdcc0"
+    },
+    "docs/SESSION_STATE.md": {
+      "working_sha256": "00339556e882143a60617c778801d2b8af32eb82bbfdcadcbc96456f15e121d8",
+      "staged_sha256": "2d70d47f604104dac97b639f55d5c9761bf3445e5bd6a7d12d7d33c760935023"
+    }
+  }
+}

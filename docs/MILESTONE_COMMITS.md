@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## 所选 Note 属性 setter、无变化输入与 undo
+
+准入提交fe0b159之后，raw/official/file93检查建立诊断属性基线；16个native终态步骤覆盖5官方setter/9 C history/15official getter，独立866检查。输入释放/poison后的持久值、sparse/full/empty/explicit session、dirty/history和native reload clean恢复通过。无变化输入不新增undo，失败预期和恢复地址比较错误原件保留，独立42检查确认恢复。layout类型/旁注与2条IDA保存读回，样例源/副本/DLL保持且无probe。只提交本轮诊断、证据和新增台账段落；无公共typed属性API或产品部署。非空数组清除、bounds/NaN/error/pending/临时态继续，完整goal active。详情 `NOTE_ATTRIBUTES_REVALIDATION.md`，离线/最终冻结以write-checks-v1/write-checkpoint-v1实际report为准。
+
 ## 固定 Note 属性输入准入
 
 在6050eec静态setter结论之上，新增ARRAY专用类型/RTTI及转换槽的静态64检查、固定输入诊断和48 acquisition失败清理测试。精确自有PID66412实机7次终态步骤覆盖五种输入；独立311检查确认9 typed字典、3数组、33数值、4bool和4String转换，输入/完整捕获模型/历史/session保持。4条IDA旁注保存读回、host无probe及哈希保持。产品未重建部署，未调用属性setter；下一项setter/undo/恢复，完整目标继续。原始失败、构建/准入请求响应、独立回放和最终冻结一并提交；三个历史台账只暂存本轮新增接续段落。详情 `NOTE_ATTRIBUTES_REVALIDATION.md`，离线回归及最终冻结以input-checks-v1和input-checkpoint-v1实际report为准。

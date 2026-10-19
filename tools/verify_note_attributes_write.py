@@ -1,0 +1,116 @@
+"""Replay fixed setter raw values, official getter responses and C history."""
+import argparse
+import copy
+import hashlib
+import json
+import math
+from pathlib import Path
+import shutil
+import struct
+
+ROOT=Path(__file__).resolve().parents[1]
+BATCH=ROOT/'captures/revalidation-20261018/note-attributes-v1'
+
+
+def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+def bits(v):return struct.unpack('<I',struct.pack('<f',v))[0]
+def raw_value(v):return struct.unpack('<f',struct.pack('<I',v))[0]
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--live',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
+    a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(BATCH) and not out.exists();out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
+    r={'status':'incomplete','checks':[],'inputs':[],'counts':{'setter':0,'history':0,'official_getters':0},
+       'limits':['Attached selected first Note, fixed full/sparse/empty inputs only; empty-array starts already empty, no clearing-nonempty proof.',
+                 'No public typed C attribute API, invalid tags/NaN/OOM/temporary or real pending state coverage.',
+                 'Session completion/dirty stamp and undo replay, not per-callback notification trace, repaint or audio.']}
+    def check(label,ok):r['checks'].append({'label':label,'passed':bool(ok)});assert ok,label
+    def read(path,digest=None):
+        path=Path(path).resolve();actual=sha(path)
+        if digest:check('hash '+str(path),actual==digest)
+        r['inputs'].append({'path':str(path),'sha256':actual});return json.loads(path.read_bytes().rstrip(b'\0'))
+    def attrs(v):return {k:value for k,value in v['noteAttributes'].items() if k not in ('note','typed')}
+    def canon(raw):
+        numeric=('rTone','rIntonation','dF0VbrMod','expValueX','expValueY','cTimeDispersion','cPhraseTailDispersion','cPitchDispersion')
+        result={k:raw_value(v) for k,v in zip(numeric,raw['overrideBits']) if not math.isnan(raw_value(v))}
+        result.update({k:bool(raw[k]) for k in ('muted','evenSyllableDuration')})
+        result.update({k:raw[k] for k in ('languageOverride','phonesetOverride')})
+        result['phonemes']=[{k:raw_value(v) for k,v in zip(('leftOffset','position','activity','strength'),row) if not math.isnan(raw_value(v))} for row in raw['phonemes']]
+        return result
+    try:
+        live=read(a.live);check('closed setter matrix',live['status']=='passed_fixed_attribute_setter_matrix' and live['mode']=='setter' and live['restored'] and not live['pending_remote_completion'])
+        check('controller checks passed',all(row['passed'] for row in live['checks']))
+        sources=[read(row['path'],row['sha256']) for row in live['inputs']]
+        readgate=next(v for v in sources if v.get('status')=='passed_raw_attribute_read_baseline')
+        check('separate read gate',all(row['passed'] for row in readgate['checks']))
+        for row in readgate['inputs']:check('retained read evidence '+row['path'],sha(row['path'])==row['sha256'])
+        readreport=next(v for v in sources if v.get('status')=='passed_attribute_read_baseline')
+        check('original file admitted',live['original']==readreport['original']==live['file_expected'] and live['creation_filetime']==readreport['creation_filetime'])
+        original=live['original'];model=live['baseline'];expected_steps=['baseline'];expected_wires=[canon(original)]
+        plan=[('sparse','sparse',False),('full','full',False),('empty-object','empty-object',False),('empty-array','empty-array',False),('explicit-sparse','sparse',True)]
+        bylabel={row['label']:row for row in live['steps']}
+        check('unique labels',len(bylabel)==len(live['steps']))
+        states={}
+        image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes();check('image authority',hashlib.sha256(image).hexdigest()=='a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3')
+        for step in live['steps']:
+            q=read(step['request'],step['request_sha256']);v=read(step['output'],step['output_sha256']);states[step['label']]=(q,v)
+            check(step['label']+' native terminal',step['driver_exit']==0 and 'run terminal 0\n' in step['driver_stdout'] and step['driver_stdout'].endswith('unload terminal 1\n'))
+            check(step['label']+' valid actual GUI',v['snapshotValid'] and v['guiBefore']==v['guiAfter']!=v['worker'] and v['pid']==live['pid'] and all(v[k]==0 for k in ('setupStatus','status','cleanupStatus')))
+            check(step['label']+' loaded ranges',len(q['ranges'])==len(v['loadedByteChecks']))
+            for e,actual in zip(q['ranges'],v['loadedByteChecks']):
+                raw=bytes.fromhex(e['hex']);start=e['address']-0x140000000
+                check(step['label']+' original '+e['label'],image[start:start+len(raw)]==raw and actual['match'] and actual['actualHex']==e['hex'])
+            for side in ('before','after'):
+                s=v[side];check(step['label']+' typed '+side,s['noteAttributes']['note']==s['noteAttributes']['typed']!=0)
+                check(step['label']+' current retained '+side,s['current']==states['baseline'][1]['before']['current'])
+        def compare(label,s,wanted,wanted_model):
+            check(label+' exact raw attributes',attrs(s)==wanted)
+            def projection(model):
+                result=copy.deepcopy(model)
+                for tr in result:
+                    for ref in tr['refs']:
+                        if 'musicalScaleRaw' in ref:ref['musicalScaleRaw']={k:v for k,v in ref['musicalScaleRaw'].items() if k not in ('model','typed')}
+                return result
+            check(label+' full captured model',projection(s['tracks'])==projection(wanted_model))
+        compare('baseline before',states['baseline'][1]['before'],original,model);compare('baseline after',states['baseline'][1]['after'],original,model)
+        for label,mode,explicit in plan:
+            wanted=copy.deepcopy(original);wanted_model=copy.deepcopy(model)
+            if mode=='sparse':wanted['overrideBits'][0]=bits(.125)
+            elif mode=='full':
+                wanted.update(overrideBits=[bits(v) for v in (.125,-.25,.375,-.5,.625,-.75,.875,1.25)],muted=1,evenSyllableDuration=0,
+                              languageOverride='mandarin',phonesetOverride='xsampa',phonemes=[[bits(v) for v in row]+[0] for row in ((-.125,.25,.5,-.75),(.375,.625,.875,1.))])
+                for tr in wanted_model:
+                    for ref in tr['refs']:
+                        if ref['uuid']==live['target_uuid']:ref['notes'][0]['language']='mandarin'
+            elif mode=='empty-array':wanted['phonemes']=[]
+            expected_steps.append(label);q,v=states[label];check(label+' exact action',q['action']=='attribute-write' and q['attributeInput']==mode and q['explicit']==explicit)
+            compare(label+' before',v['before'],original,model);compare(label+' after',v['after'],wanted,wanted_model)
+            info=v['attributeWrite'];check(label+' VOID/finish',info['called'] and info['resultTag']==0x1415C0CC0 and info['status']==info['finishStatus']==0 and info['gui']==v['guiBefore'])
+            check(label+' borrowed input/own references',info['inputUnchanged'] and info['inputPoisoned'] and info['keysCreated']==info['keysReleased'] and info['stringsCreated']==info['stringsReleased'])
+            check(label+' session ownership',info['implicitSessionOwned']==(not explicit) and info['activeAfter']==explicit and info['commitsAfter']-info['commitsBefore']==(1 if explicit else 2))
+            changed=wanted!=original
+            check(label+' history increment',v['after']['history']['cursor']==v['before']['history']['cursor']+int(changed))
+            check(label+' dirty stamp',v['after']['history']['stampMismatch'] is changed)
+            r['counts']['setter']+=1;expected_wires.append(canon(wanted))
+            if not changed:continue
+            for action,suffix,expected,expected_model in [('undo','undo',original,model),('redo','redo',wanted,wanted_model),('undo','undo-again',original,model)]:
+                name=label+'-'+suffix;expected_steps.append(name);q,v=states[name]
+                check(name+' actual C history',q['action']==action);compare(name,v['after'],expected,expected_model)
+                check(name+' cursor',v['after']['history']['cursor']==v['before']['history']['cursor']+(-1 if action=='undo' else 1))
+                r['counts']['history']+=1;expected_wires.append(canon(expected))
+        expected_steps.append('final-restored');check('complete step order',[s['label'] for s in live['steps']]==expected_steps)
+        q,final=states['final-restored'];compare('final reopened',final['after'],original,model)
+        check('restored clean history',final['after']['history']['count']==final['after']['history']['cursor']==0 and final['after']['history']['stampMismatch'] is False)
+        wires=[];opens=0
+        for row in live['calls']:
+            request=row['request'];frame=json.loads(row['response']);check('RPC raw envelope',row['http_status']==200 and frame.get('id')==request['id'] and 'error' not in frame)
+            if request['method']=='bridge.call' and request['params']['method']=='getAttributes':wires.append(frame['result'])
+            if request['method']=='ui.open_project':opens+=1;check('only exact disposable reopen',Path(request['params']['path']).resolve()==Path(final['after']['path']).resolve())
+        check('all official getters in order',wires==expected_wires);r['counts']['official_getters']=len(wires)
+        check('one native project reopen',opens==1);check('counts',r['counts']=={'setter':5,'history':9,'official_getters':15})
+        r['status']='passed_raw_fixed_attribute_setter_matrix'
+    finally:(out/'report.json').write_text(json.dumps(r,indent=2)+'\n',encoding='utf-8')
+    print(json.dumps({'status':r['status'],'checks':len(r['checks']),'counts':r['counts']}))
+
+
+if __name__=='__main__':main()

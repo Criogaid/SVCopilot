@@ -64,6 +64,11 @@ void* g_sessionEnv;
 #else
 #define FX_APIS(X)
 #endif
+#ifdef SV_PROBE_ATTRIBUTE_WRITE
+#define ATTRIBUTE_APIS(X) X(sv_project_new_undo_record) X(sv_session_commit_count)
+#else
+#define ATTRIBUTE_APIS(X)
+#endif
 #ifdef SV_PROBE_PLAYBACK
 #define PLAYBACK_APIS(X) X(sv_get_playback_control) X(sv_playback_get_status) X(sv_playback_get_playhead) X(sv_playback_seek) X(sv_playback_play) X(sv_playback_pause) X(sv_session_commit_count)
 #else
@@ -72,6 +77,7 @@ void* g_sessionEnv;
 #define DECLARE(name) static __typeof__(&name) api_##name;
 APIS(DECLARE)
 FX_APIS(DECLARE)
+ATTRIBUTE_APIS(DECLARE)
 MIXER_APIS(DECLARE)
 NAME_APIS(DECLARE)
 PLAYBACK_APIS(DECLARE)
@@ -82,6 +88,7 @@ static bool load_api(void) {
 #define RESOLVE(name) api_##name = (__typeof__(&name))(uintptr_t)GetProcAddress(adapter, #name); if (!api_##name) return false;
     APIS(RESOLVE)
     FX_APIS(RESOLVE)
+    ATTRIBUTE_APIS(RESOLVE)
     MIXER_APIS(RESOLVE)
     NAME_APIS(RESOLVE)
     PLAYBACK_APIS(RESOLVE)
@@ -98,6 +105,9 @@ typedef struct {
     sv_playback_t* playback;
     yyjson_val* singer_queries;
     yyjson_val* automation_query;
+#ifdef SV_PROBE_ATTRIBUTE_WRITE
+    yyjson_val* attribute_query;
+#endif
     int status;
 } Capture;
 static void text(yyjson_mut_doc* d, yyjson_mut_val* o, const char* key, const char* value) {
@@ -582,6 +592,8 @@ static bool note_environment(Capture* before,yyjson_mut_val* result,const char* 
     yyjson_mut_obj_add_val(d,result,key,value);
     return true;
 }
+#endif
+#if defined(SV_PROBE_NOTES) || defined(SV_PROBE_ATTRIBUTE_WRITE)
 typedef struct { sv_project_t* project; yyjson_val* query; sv_note_group_t* group; sv_note_t* attached; } NoteTarget;
 static void note_target_main(void* parameter) {
     NoteTarget* target=parameter;
@@ -593,6 +605,11 @@ static void note_target_main(void* parameter) {
     target->group=ref?api_sv_group_ref_get_target(ref):NULL;
     if(target->group)target->attached=api_sv_note_group_get_note(target->group,0);
 }
+#endif
+#ifdef SV_PROBE_ATTRIBUTE_WRITE
+#include "probe_attribute_state.h"
+#endif
+#ifdef SV_PROBE_NOTES
 static void note_values(yyjson_mut_doc* d,yyjson_mut_val* output,sv_note_t* note) {
     yyjson_mut_obj_add_real(d,output,"pitch",api_sv_note_get_pitch(note));
     yyjson_mut_obj_add_sint(d,output,"onset",api_sv_note_get_onset(note));
@@ -1012,6 +1029,9 @@ static void snapshot_main(void* parameter) {
     text(d,s,"path",api_sv_project_get_file_name(c->project));
     c->active = api_sv_session_is_active();
     yyjson_mut_obj_add_bool(d,s,"sessionActive",c->active);
+#ifdef SV_PROBE_ATTRIBUTE_WRITE
+    if(c->attribute_query&&!attr_state(c,s))return;
+#endif
 #ifdef SV_PROBE_PLAYBACK
     if(c->playback_read&&!playback_read(c,s))return;
 #endif
@@ -1269,6 +1289,9 @@ static sv_error_t database_write(yyjson_val* request,Capture* before,yyjson_mut_
 #ifdef SV_PROBE_ATTRIBUTES
 #include "probe_attribute_input.h"
 #endif
+#ifdef SV_PROBE_ATTRIBUTE_WRITE
+#include "probe_attribute_write.h"
+#endif
 static DWORD read_request(const wchar_t* path, char** data) {
     HANDLE file=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,0,NULL);
     if(file==INVALID_HANDLE_VALUE)return 1;
@@ -1307,6 +1330,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_ATTRIBUTES
        &&strcmp(action,"attributes")
+#endif
+#ifdef SV_PROBE_ATTRIBUTE_WRITE
+       &&strcmp(action,"attribute-write")
 #endif
 #ifdef SV_PROBE_NOTES
        &&strcmp(action,"note")
@@ -1370,6 +1396,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     before.playback_transport=after.playback_transport=yyjson_get_bool(yyjson_obj_get(request,"playbackTransportRead"));
     before.playback_init=after.playback_init=yyjson_get_bool(yyjson_obj_get(request,"playbackInitRead"));
     before.group_scale=after.group_scale=yyjson_get_bool(yyjson_obj_get(request,"groupScaleRead"));
+#ifdef SV_PROBE_ATTRIBUTE_WRITE
+    before.attribute_query=after.attribute_query=yyjson_obj_get(request,"attributeTarget");
+#endif
 #ifdef SV_PROBE_AUTOMATION
     before.automation_query=after.automation_query=yyjson_obj_get(request,"automationWrite");
 #endif
@@ -1420,6 +1449,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #ifdef SV_PROBE_ATTRIBUTES
             else if(!strcmp(action,"attributes"))status=attr_admission(request,&before,root);
 #endif
+#ifdef SV_PROBE_ATTRIBUTE_WRITE
+            else if(!strcmp(action,"attribute-write"))status=attr_write(request,&before,root);
+#endif
 #ifdef SV_PROBE_NOTES
             else if(!strcmp(action,"note"))status=note_write(request,&before,root);
 #endif
@@ -1453,6 +1485,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_FX
     if(!api_sv_run_on_main_thread(fx_cache_clear_main,NULL))return 23;
+#endif
+#ifdef SV_PROBE_ATTRIBUTE_WRITE
+    if(!api_sv_run_on_main_thread(attr_cache_clear_main,NULL))return 24;
 #endif
     size_t length=0;char* payload=yyjson_mut_write(d,0,&length);
     bool saved=payload&&write_report(output,payload,length);

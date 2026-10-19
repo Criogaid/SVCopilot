@@ -118,13 +118,13 @@
  * or general validation-boundary/undo proof.
  * No public structured SDK getter or complete leak/default/overlay proof. */
 #define SV_VA_NOTE_GET_ATTRIBUTES       0x140bbe350ULL
-/* RV STATIC ONLY build131585 note-attributes-v1/{static-v2,
+/* RV STATIC build131585 note-attributes-v1/{static-v2,
  * registrations-v1,static-replay-v2}: BODY(env-cell,Var*out,CallContext*)
  * ->out; arity1/VOID, closure14159A2F0 slot2 B8B0A0 adds8 to closure.
  * Requires Note and DynamicObject input. Resolves actual parent Group,
  * rejects pending group+2C0 before writes; attached path prepares C109B0,
  * then BEA700 posts a host-built op viaD9B120, commits C104F0(index,-1,1).
- * Detached path skips group undo. Actual completion/undo remains unverified.
+ * Detached path skips group undo (static only for detached path).
  * Eight scalar overrides rTone..cPitchDispersion use tag.slot+20 ->float32,
  * stored Note+80..9C with no intervening BODY bounds; missing keys skip.
  * Guard metadata+0A==0 is not strict Number/String identity. Boolean flags
@@ -133,8 +133,16 @@
  * phonemes uses array metadata+8 and slot+40, clears count then rebuilds20B
  * entries from DynamicObject elements; finite position/activity clamp0..1,
  * strength-1..1, leftOffset directly converts. Missing phonemes preserves.
- * Not a public C attrs struct setter; scalar/tree/array admission, aliases,
- * NaNs/bounds/error paths/temporary states and setter live parity still open. */
+ * SCOPED LIVE write-live-v2/write-replay-v1:5 arity1/VOID calls on selected
+ * attached Note (full/sparse/empty-object/already-empty-array/explicit sparse),
+ *9 actual C undo/redo steps and15 official getAttributes checks. Raw fields
+ * match fixed inputs/file baseline, own input refs released/poisoned before
+ * readback; session finish/retention and dirty stamp follow history. Empty
+ * no-change input creates no undo action; sparse/full restore via undo.
+ * Source/copy unchanged, final native reopen restores model/clean history.
+ * No public C attrs writer, per-observer callback/paint/audio proof; clearing
+ * nonempty arrays, detached/real pending, aliases, NaN/bounds/invalid tags,
+ * failure/OOM/temporary-state behavior remain open. */
 #define SV_VA_NOTE_SET_ATTRIBUTES       0x140bba3b0ULL
 
 #define SV_VA_GROUP_GET_NAME            0x140bb26b0ULL /* RV PARTIAL: BODY, host String; G1 NoteGroup_getName, L2 28 library + 11 main groups. */
@@ -1353,6 +1361,24 @@ typedef int64_t (*SvHostNoteTimeFn)(void* secondary_this);
  * is not an owning char** output nor a pitch-snapshot member. No model-deletion
  * lifetime guarantee; keep the Note alive until the GUI copy completes. */
 #define SV_NOTE_FIELD_LANGUAGE        0xB8   /* RV STATIC+LIVE-READ: String text pointer; G1 Note_getLanguageOverride; L2 451 vs attributes.languageOverride. */
+/* RV STATIC build131585 note-attributes-v1/static-replay-v2: eight floats,
+ *20B phoneme records and bool/String fields. Diagnostic normal-state read
+ * shape only; preserve NaN bits, borrowed strings, and count/capacity. This
+ * SCOPED LIVE same batch write-reads-replay-v1 (93 checks) matches selected
+ * raw/official/file baseline; write-replay-v1 (866 checks) adds5 writes and
+ *9 history steps. Strings consumed synchronously, NaN bits retained and
+ *20B entries compared incl unnamed fifth word0. No pending/overlay or
+ * arbitrary lifetime proof; this diagnostic type does not authorize writes. */
+#define SV_NOTE_FIELD_ATTRIBUTES      0x80
+typedef struct {
+    float overrides[8];
+    uintptr_t phonemes;
+    int32_t capacity, count;
+    uint8_t even_syllable_duration, muted;
+    uint8_t pad[6];
+    uintptr_t language, phoneset;
+} SvHostNoteAttributes;
+typedef struct { float left_offset, position, activity, strength; int32_t word4; } SvHostNotePhoneme;
 #define SV_NOTE_FIELD_UNDO_STATE      0x130  /* undo snapshot note* (diag.chain) */
 /* RV STATIC build131585 note-collection-setters-v1/static-v4/noteCtor:
  * Note*(uninitialized138B this),RCX/RAX. Installs14159CCD0 and secondary

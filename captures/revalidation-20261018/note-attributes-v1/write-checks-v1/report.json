@@ -1,0 +1,62 @@
+{
+  "status": "passed",
+  "commands": [
+    {
+      "argv": [
+        "C:\\Users\\Kripto\\AppData\\Local\\mise\\installs\\python\\3.14.8\\python.exe",
+        "-X",
+        "utf8",
+        "sdk/tests/run_native_regressions.py"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-checks-v1\\0-stdout.log",
+        "sha256": "fe9bf313ca221cc5c74222e31c199b9c490fa4aae878908964cbcbd755482299"
+      },
+      "stderr": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-checks-v1\\0-stderr.log",
+        "sha256": "a63036cd20a2dea6851e5b41467fb68e953bbf6c3c2623a2e496f0d245be025a"
+      }
+    },
+    {
+      "argv": [
+        "C:\\Users\\Kripto\\AppData\\Local\\mise\\installs\\python\\3.14.8\\python.exe",
+        "-X",
+        "utf8",
+        "tools/build_track_removal_probe.py",
+        "--notes",
+        "--out",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-checks-v1\\notes-build"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-checks-v1\\1-stdout.log",
+        "sha256": "f287c25f90f57df3719cf90b9a7afc96787973f3df983fdb2930d113b009cedb"
+      },
+      "stderr": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-checks-v1\\1-stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "C:\\Users\\Kripto\\AppData\\Local\\mise\\installs\\python\\3.14.8\\python.exe",
+        "-X",
+        "utf8",
+        "tools/check_re_free.py"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-checks-v1\\2-stdout.log",
+        "sha256": "f3d744cf1636da71f228b2af6c4f24f6863d58dbdaec05db182c451f092f17af"
+      },
+      "stderr": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-checks-v1\\2-stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "limits": [
+    "Offline/build only; no deployment or host calls."
+  ]
+}

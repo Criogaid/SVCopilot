@@ -1,5 +1,7 @@
 # 当前验证台账
 
+**2026-10-19：Note属性setter限定实机里程碑。** raw/official/file只读基线93独立检查后，16个native终态步骤完成5次官方setter、9次C history和15次official getter，独立866检查。8float/2bool/2String/2phoneme及sparse/empty/explicit session通过；无变化输入无undo新增，实际修改按undo/redo/undo恢复，最终native reload恢复clean history。工具首次错误预期和地址比较失败原件保留、恢复独立42检查。layout类型/旁注、2条IDA保存读回；收尾inactive/commits23、无probe、源/副本/DLL保持和10秒存活。无产品部署或公共typed属性API。已空→空不能证明非空清除；bounds/NaN/error/pending等继续，详情 `docs/NOTE_ATTRIBUTES_REVALIDATION.md` 和write-checks-v1/write-checkpoint-v1实际report，完整goal active。
+
 **2026-10-19：Note属性固定输入准入里程碑。** 静态64检查确认ARRAY专用32B类型及slot40 RTTI返回header+10、String retained-copy和double/bool转换签名；实机7次终态步骤覆盖五种固定模式，独立311检查。9字典/3数组/33数值/4bool/4String转换通过，调用方输入不变、自有引用释放；官方setter尚未调用。完整捕获模型/历史/session保持，host收尾inactive/commits5、无probe、源/副本/DLL保持与10秒存活。4条IDA注释保存读回，layout旁注明确限定范围。工具错误和失败原件均保留；详情 `docs/NOTE_ATTRIBUTES_REVALIDATION.md`，input-checks-v1和input-checkpoint-v1以实际report终态为准。未证明native数组owning copy/escape、setter/通知/undo，下一项继续实际属性setter和恢复验证，完整goal active。
 
 **2026-10-19：Note.setAttributes静态里程碑。** 新IDA捕获与106项独立检查确认BODY/env/result/context、arity1/VOID、12个scalar/String字段和phonemesArray转换。八个顶层float32无转换后BODY边界，与phoneme有限值clamp不同；metadata+0A不能当严格类型验证。parent/pending/prepare→BEA700→commit只是静态调用点，输入准入、实际写值、通知完成和undo仍未验证。已有getAttributes正常/非零读取范围不重复声称新增覆盖。layout旁注和2条IDA注释已保存，host仅只读审计通过，无产品构建部署／模型操作。详细范围与下一步见 `docs/NOTE_ATTRIBUTES_REVALIDATION.md`；static-checkpoint-v1以实际终态为准，完整goal active。

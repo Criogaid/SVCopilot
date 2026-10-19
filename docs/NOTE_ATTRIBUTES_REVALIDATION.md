@@ -1,6 +1,6 @@
 # Note 属性 ABI 复核
 
-适用 Synthesizer V Studio 2 Pro 2.2.1 / build131585。证据根目录 `captures/revalidation-20261018/note-attributes-v1/`。已完成 setter 静态确认及固定输入的限定实机准入；尚未实机调用 setter，不表示公共 C 属性写入已受支持。
+适用 Synthesizer V Studio 2 Pro 2.2.1 / build131585。证据根目录 `captures/revalidation-20261018/note-attributes-v1/`。已完成 setter 静态确认、固定输入实机准入和所选 attached Note 的5次官方属性 setter／9次历史回放。仍无公共 typed C 属性接口，未覆盖项见最后一节。
 
 已有 `structured-reads-v1` / `structured-boundary-v1` 独立记录覆盖451份正常态属性字典及12个非零属性音符组合。本次检查了现有源码、台账和原始 getter 指令，沿用这些已验证范围；临时态、完整默认值和所有权仍按原限制记录。没有重新运行使用 Frida 的旧流程。
 
@@ -52,4 +52,25 @@ python -X utf8 tools/verify_note_attributes_static.py --out captures/revalidatio
 ```powershell
 python -X utf8 tools/verify_attribute_input_static.py --out captures/revalidation-20261018/note-attributes-v1/input-static-replay-new
 python -X utf8 tools/verify_attribute_input_admission.py --live captures/revalidation-20261018/note-attributes-v1/input-admission-live-v1/report.json --out captures/revalidation-20261018/note-attributes-v1/input-admission-replay-new
+```
+
+## 官方属性 setter 与历史回放
+
+在 `fe0b159` 准入提交基础上，增加 GUI-only 的72B `SvHostNoteAttributes` 和20B `SvHostNotePhoneme` 诊断读取类型，集中在 layout。没有增加原始写字段路径。`write-native-build-v2` 构建的独立诊断只通过维护目录的 Note.setAttributes 官方闭包调用 setter、按已有 SDK session/newUndoRecord/finish 协议完成会话，自有输入引用在调用后释放并 poison。产品 DLL、SDK archive 未重建部署。
+
+所选目标由样例文件推导为 track0/ref1 的第一个 Note，组UUID `56a3c470-ed6b-4797-aa5c-ae21aa352877`。`write-reads-live-v2` 的两个原生只读步骤和一次官方 getAttributes，与文件建立独立基线；`write-reads-replay-v1` 的93检查独立重放原始字段、float32/NaN位、布尔/String/phoneme投影和所有捕获模型/历史。getter显式输出两布尔值（包括false），数值NaN override省略。
+
+`write-live-v2` 在相同精确自有 PID66412／FILETIME134368673029754368 上完成16个 load/run/unload终态步骤：5次 setter、9次实际C undo/redo和前后基线。五次输入为 sparse、full、empty-object、already-empty-array、explicit sparse。三个有变化输入逐一验证 undo→redo→undo，原生字段和15次官方 getter均对应预期，相关 captured Note language和其它捕获工程字段一致。full包含8float、2bool、2String及2个phoneme条目，释放自身输入后读回仍正确。隐式session结束、显式session保留至外层finish、commit计数和dirty stamp与历史对应。
+
+空对象和向已空数组再次写空都返回VOID且无变化，不新增undo action，也不将它们强行配上一次undo。这修正了首次工具对“prepare/commit调用点意味着必然新增undo”的错误预期。`write-live-v1` 原始失败保留：此前sparse/full和各自undo/redo/undo均已通过，遇empty-object不新增历史后停止并native reopen。恢复工具又错误比较了重载后的Group裸地址；`write-failure-replay-v1`42检查确认业务字段、原生属性和干净历史已恢复，原始失败报告没有改写。新工具只在跨重载业务比较中排除明确记录的Group/typed地址，仍比较scale type/root及全部其它捕获字段。详见 `write-tool-failures.md`。
+
+`write-replay-v1` 的866检查独立复核原始请求/响应、宿主映像字节、固定预期、setter结果、历史游标、dirty、session、15个official结果和最终native reopen。样例源/副本保持字节一致，最终完整捕获模型与属性恢复且history count/cursor为0。`host-after-write-v1` 另确认inactive/commits23、无probe、DLL哈希保持及额外10秒存活。两条IDA函数注释追加保留旧注，MCP保存并2/2读回，`ida-write-v1/checkpoint.json` IDB SHA256 `2f473810d1d5959febb43ea94cdc9b48480a42c458812ae1fa04192426f191f3`。
+
+离线回归、旧notes feature构建与边界guard日志见 `write-checks-v1/report.json`；最终冻结以 `write-checkpoint-v1/report.json` 为准。
+
+此批的empty-array起点已经为空，不能证明清除非空数组；下项必须专门覆盖非空→空及其undo/redo。有限越界phoneme clamp、顶层数值无BODY bounds、无效tag/转换/NaN、detached／真实pending／临时态、每个observer回调和音频仍未实机覆盖。当前记录只证明session完成、捕获业务字段、dirty/history及限定官方行为；不声称完整属性/所有ABI/CRUD完成。
+
+```powershell
+python -X utf8 tools/verify_attribute_write_reads.py --live captures/revalidation-20261018/note-attributes-v1/write-reads-live-v2/report.json --out captures/revalidation-20261018/note-attributes-v1/write-reads-replay-new
+python -X utf8 tools/verify_note_attributes_write.py --live captures/revalidation-20261018/note-attributes-v1/write-live-v2/report.json --out captures/revalidation-20261018/note-attributes-v1/write-replay-new
 ```
