@@ -336,13 +336,23 @@ def main():
 
         bind_start = project_source.index("/* Bind only a descriptor already readable")
         bind_end = project_source.index("static int rpc_dispatch_legacy(", bind_start)
-        bind_source = legacy_function('static void rpc_json_result(') + '\n' + project_source[bind_start:bind_end]
+        bind_source = legacy_function('static void rpc_json_result(') + '\n' + legacy_function('static bool rpc_track_index(') + '\n' + project_source[bind_start:bind_end]
         (Path(directory) / 'bind_database_under_test.c').write_text(bind_source, encoding='utf-8')
         bind = Path(directory) / 'test_rpc_bind_database.exe'
         subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-I', directory,
                         '-I', 'sdk/include', 'sdk/tests/test_rpc_bind_database.c',
                         'sdk/core/sv_bridge_json.c', 'sdk/third_party/yyjson/yyjson.c', '-o', str(bind)], cwd=ROOT, check=True)
         subprocess.run([str(bind)], cwd=directory, check=True, timeout=30)
+
+        voice_start = project_source.index("/* Acoustic scalar RPC:")
+        voice_source = legacy_function('static void rpc_json_result(') + '\n' + legacy_function('static bool rpc_track_index(') + '\n'
+        voice_source += project_source[voice_start:bind_start]
+        (Path(directory) / 'set_voice_under_test.c').write_text(voice_source, encoding='utf-8')
+        voice_write = Path(directory) / 'test_rpc_set_voice.exe'
+        subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-I', directory,
+                        '-I', 'sdk/include', 'sdk/tests/test_rpc_set_voice.c',
+                        'sdk/core/sv_bridge_json.c', 'sdk/third_party/yyjson/yyjson.c', '-o', str(voice_write)], cwd=ROOT, check=True)
+        subprocess.run([str(voice_write)], cwd=directory, check=True, timeout=30)
 
         for backend, sources in (("mock", [str(mock), "sdk/backend/mock/sv_mock_bridge.c"]),
                                  ("live", ["-DTEST_LIVE_DISPATCH", "sdk/backend/live/sv_rpc_legacy.c",

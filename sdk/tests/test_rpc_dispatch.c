@@ -73,6 +73,8 @@ int main(void) {
     request("{\"method\":\"sv_bind_singer\",\"params\":{\"name\":\"x\",\"trackIndex\":0.5},\"id\":31}", "31", -32602, 4096);
     request("{\"method\":\"sv_set_database\",\"params\":{\"name\":false},\"id\":32}", "32", -32602, 4096);
     request("{\"method\":\"sv_bind_singer\",\"params\":{\"name\":\"x\",\"name\":\"y\"},\"id\":33}", "33", -32602, 4096);
+    request("{\"method\":\"sv_set_voice\",\"params\":{\"tension\":1,\"singers\":2.5},\"id\":34}", "34", -32602, 4096);
+    request("{\"method\":\"sv_set_voice\",\"params\":{\"tension\":\"1\",\"singers\":2},\"id\":35}", "35", -32602, 4096);
     CHECK(gui_calls == 0);
 #endif
     printf("Public RPC envelope/ID/guard/response contract: %d failures\n", failures);

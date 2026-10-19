@@ -58,7 +58,16 @@ legacy `sv_get_track_info` 与 `sv_get_notes` 改用JSON编码器并立即复制
 这两个live别名现在按JSON对象解析`params`：`name`解码后必须非空、无NUL且小于64 UTF-8字节；`trackIndex`缺省0，显式值须为非负int32整数。重复的name／trackIndex、嵌套同名诱饵、超长文本、小数／字符串／超范围索引不会被截断或代用为0。参数错误-32602，找不到目标轨-32002，无匹配可读主轨绑定-32602；SDK绑定、读回或session收尾失败-32000。成功schema保持`{status,trackIndex,name,language,phoneset}`，所有文本通过JSON编码。校验完成后在同一GUI回调查donor、复制完整七字段、执行setter与读回；成功绑定仍独立提交，已存在的session会先finish，读回产生的session也完成通知。失败不会撤销已完成的模型写入。专项和完整SDK离线回归通过；`bind-database-json/live/report.json`实际覆盖转义名称绑定、alias no-op、拒绝、C读回、undo／redo／undo与完整工程/history恢复。mock方法集合未新增这些live别名。
 
 
-实际 C Track/Ref 四入口的14写／13拒绝／42 history及恢复后的42完整官方voice已在 [独立重放](../captures/revalidation-20261018/voice-setters-v1/sdk-replay-v2/report.json)核对。此批未测试 legacy `sv_set_voice` 的写入 wire 合同：它仍在 `sv_rpc_legacy.c`，使用旧数字／字符串提取器、double→int singers 转换，且没有 loudness 输入键。本批没有改造这些解析、错误映射和 JSON 编码，也不声称 Inf 可经 JSON 传输。`bridge.call` 的通用 dictionary 输入、preset／mode 参数写入与完整合成不在本批证明范围。
+实际 C Track/Ref 四入口的14写／13拒绝／42 history及恢复后的42完整官方voice已在 [独立重放](../captures/revalidation-20261018/voice-setters-v1/sdk-replay-v2/report.json)核对。上述C-only批次没有覆盖当时legacy `sv_set_voice` 的旧数字／字符串提取、double→int singers 转换和响应编码；以下为后续独立修复的live wire合同。`bridge.call` 的通用 dictionary 输入、preset／mode 参数写入与完整合成不在本批证明范围。
+
+### `sv_set_voice` 的声学参数写入
+
+live要求`params`为对象，trackIndex缺省0，显式值须为非负int32整数；至少提供一个声学字段。`loudness/tension/breathiness/gender/toneShift`接受有限且在float32范围内的JSON数字，按C合同不添加UI滑杆范围；`consonantStrength`为0..2，`spacing`为0.5..2，均在float转换前按原double检查。`singers`要求JSON整数1..16。重复的已知成员、错误类型、NUL／超长字符串、小数singers及float32溢出整单返回-32602，校验全部通过后才进入GUI／SDK；未知键忽略，不从嵌套对象提取参数。
+
+可选`vdbUri`正确解码且小于256 UTF8字节，非空时按C setter断言当前数据库名称；可选`vocalMode`小于32字节，只断言当前存储的preset标签，不能用它选择preset。两者都不改变数据库／preset。只写mask中指定的八个声学字段，未提供字段保持。成功schema仍为`{status,trackIndex,vdbUri}`，vdbUri由实际C读回并JSON编码；SDK错误保留sdkCode，参数错误-32602、UNSUPPORTED -32006、其它失败-32000，不再把读回或通知失败当成功。模型写入已完成后出现错误不会自动回滚。
+
+GUI回调内完成可选标签断言、masked setter、读回与收尾；本次隐式创建的session完成通知后结束，进入时已有session则留给caller finish。直接C接口接受的NaN／Inf不由JSON传输。示例：`{"method":"sv_set_voice","params":{"trackIndex":0,"tension":1.5,"singers":2}}`。专项与完整SDK离线回归通过；`set-voice-json/live/report.json`实际覆盖拒绝与通知、完整C位值、已有session保留、no-op及undo／redo／undo和工程恢复。mock方法集合未新增此live endpoint。
+
 
 `sdk/backend/mock/server.py --port <port>` 以 loopback HTTP 运行 mock DLL，单线程，最大请求 65536 字节，要求一个十进制 Content-Length，不接受 Transfer-Encoding。bridge 支持的方法由 `sdk/backend/mock/sv_mock_bridge.c` 的表定义，mock 不等于宿主能力清单。
 

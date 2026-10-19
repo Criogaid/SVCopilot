@@ -43,6 +43,7 @@ def main():
     mode.add_argument('--initialization',action='store_true')
     mode.add_argument('--rpc-dispatch',action='store_true')
     mode.add_argument('--database-rpc',action='store_true')
+    mode.add_argument('--voice-rpc',action='store_true')
     parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
     args = parser.parse_args()
     if args.expect_math_mismatch and not args.math:parser.error('--expect-math-mismatch requires --math')
@@ -78,7 +79,7 @@ def main():
         report['inputs'].append({'path': str(Path(path).resolve()), 'sha256': sha(path)})
         return load(path)
 
-    def rpc(method, params=None, error=None, escape_name=False):
+    def rpc(method, params=None, error=None, escape_name=False, escape_key=None):
         same('held process alive', process.state(), (True, None))
         request = {'jsonrpc': '2.0', 'id': len(report['calls']) + 1, 'method': method, 'params': params or {}}
         row = {'request': request}
@@ -90,12 +91,13 @@ def main():
         connection = http.client.HTTPConnection('127.0.0.1', 28765, timeout=60 if method == 'ui.open_project' else 8)
         try:
             wire = json.dumps(request)
-            if escape_name:
-                name = params['name']; units = name.encode('utf-16-be')
+            if escape_name or escape_key:
+                key = 'name' if escape_name else escape_key
+                name = params[key]; units = name.encode('utf-16-be')
                 escaped = '"' + ''.join('\\u%04x' % int.from_bytes(units[i:i+2], 'big') for i in range(0, len(units), 2)) + '"'
-                original_name = json.dumps(name)
+                original_name = json.dumps(key) + ': ' + json.dumps(name)
                 same('unique encoded binding name', wire.count(original_name), 1)
-                wire = wire.replace(original_name, escaped, 1)
+                wire = wire.replace(original_name, json.dumps(key) + ': ' + escaped, 1)
                 same('escaped request meaning', json.loads(wire), request)
                 row['wire_json'] = wire
                 save()
@@ -206,7 +208,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.math or args.initialization or args.rpc_dispatch):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.math or args.initialization or args.rpc_dispatch):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -267,7 +269,7 @@ def main():
                     same('readiness static original bytes', body['bytes_hex'], image[address - 0x140000000:end - 0x140000000].hex())
                     if not any(x['address'] == address for x in gate['ranges']):
                         gate['ranges'].append({'label': 'readiness-' + body['label'], 'address': address, 'hex': body['bytes_hex']})
-        if args.voice_bindings or args.database_rpc:
+        if args.voice_bindings or args.database_rpc or args.voice_rpc:
             proof = retain(ROOT/'captures/revalidation-20261019/voice-current/ida-gate.json')
             same('Voice/DB complete IDA functions', proof['status'], 'complete_original_functions_match_authoritative_IDA')
             image = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
@@ -287,6 +289,53 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.voice_rpc:
+            report['limits'] = ['Live acoustic scalar RPC through existing public C masked setter. Project binding/preset labels are assertions; no preset selection or inventory/synthesis proof.',
+                                'One full scalar patch, refusals, implicit/explicit sessions, C snapshots and undo/redo/undo; no arbitrary concurrent/stale lifetime proof.']
+            baseline = native('voice-rpc-baseline')['after']
+            file_projection(baseline, fixture, check)
+            same('initial acoustic history', [baseline['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
+            initial = rpc('sv_get_voice', dict(trackIndex=0)); finish()
+            same('initial acoustic identity', initial['vdbUri'], baseline['tracks'][0]['refs'][0]['database']['name'])
+            same('initial stored preset', initial['vocalMode'], baseline['tracks'][0]['refs'][0]['voiceState']['preset'])
+            refused = [dict(tension=1.25, singers=2.75), dict(tension='1', singers=2), dict(tension=True),
+                       dict(tension=1e100), dict(spacing=0.4999999999), dict(tension=1.25, trackIndex=4294967296),
+                       dict(tension=1.25, vdbUri=None), dict(tension=1.25, vocalMode='__not_current__'),
+                       dict(tension=1.25, vdbUri='__not_bound__')]
+            needs_restore = True
+            for params in refused: rpc('sv_set_voice', params, -32602)
+            same('acoustic refusal sessions complete', rpc('session.status')['active'], False)
+            same('acoustic refusals preserve complete model/history', native('voice-rpc-refused')['after'], baseline)
+            values = dict(loudness=-3.25, tension=1.75, breathiness=-2.25, gender=-2.5, toneShift=2.5,
+                          consonantStrength=1.5, spacing=1.25, singers=2)
+            params = dict(trackIndex=0, vdbUri=initial['vdbUri'], vocalMode=initial['vocalMode'], **values)
+            result = rpc('sv_set_voice', params, escape_key='vdbUri')
+            same('acoustic wire readback', result, dict(status='ok', trackIndex=0, vdbUri=initial['vdbUri']))
+            same('implicit acoustic notifications complete', rpc('session.status')['active'], False)
+            expected = copy.deepcopy(baseline['tracks']); state = expected[0]['refs'][0]['voiceState']
+            state['floatBits'] = [struct.unpack('<I', struct.pack('<f', values[k]))[0] for k in
+                                  ('loudness', 'tension', 'breathiness', 'gender', 'toneShift', 'consonantStrength', 'spacing')]
+            state['singers'] = values['singers']
+            changed = native('voice-rpc-changed')['after']
+            same('all C acoustic/model fields', changed['tracks'], expected)
+            same('acoustic history', [changed['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [1, 1, True])
+            same('explicit acoustic begin', rpc('session.begin')['ok'], True)
+            same('explicit acoustic no-op', rpc('sv_set_voice', params, escape_key='vocalMode'), result)
+            same('explicit acoustic session retained', rpc('session.status')['active'], True)
+            finish()
+            same('explicit no-op complete model/history', native('voice-rpc-explicit')['after'], changed)
+            for i, (action, dirty) in enumerate((('undo', False), ('redo', True), ('undo', False))):
+                state = native('voice-rpc-history-'+str(i), action)['after']
+                same(action+' complete C acoustic model', state['tracks'], expected if dirty else baseline['tracks'])
+                same(action+' acoustic history', [state['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [1, int(dirty), dirty])
+            rpc('ui.open_project', dict(path=str(fixture_path)))
+            final = native('voice-rpc-final')['after']
+            same('final complete acoustic model/history restored', final, baseline)
+            needs_restore = False
+            for path in (fixture_path, Path(owner['fixture']['source'])): same('acoustic fixture unchanged', sha(path), owner['fixture']['sha256'])
+            same('acoustic bounded survival', process.state(10000), (True, None))
+            report.update(status='passed_deployed_acoustic_voice_rpc', restored=True)
+            save(); print(json.dumps(dict(status=report['status'], restored=True))); return 0
         if args.database_rpc:
             report['limits'] = ['Live aliases copy an existing main-track descriptor; no installed/activated inventory or extra-reference donor lookup.',
                                 'One changed binding, alias no-op, wire refusals, actual C snapshots and undo/redo/undo; no synthesis or arbitrary concurrent/stale lifetime proof.']
@@ -820,7 +869,7 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:

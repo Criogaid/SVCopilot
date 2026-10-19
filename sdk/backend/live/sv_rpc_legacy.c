@@ -15,6 +15,7 @@
 #include "../../third_party/yyjson/yyjson.h"
 #include "../../core/sv_bridge_json.h"
 #include <limits.h>
+#include <float.h>
 
 /* bridge.c: SVCopilot HostBridge ops (root/call/free/ping) */
 void bridge_dispatch(const char* op, const char* json_request,
@@ -811,6 +812,117 @@ static void rpc_json_result(yyjson_mut_doc* document, yyjson_mut_val* result,
     yyjson_mut_doc_free(document);
 }
 
+static bool rpc_track_index(yyjson_val* params, int* out) {
+    yyjson_val* index = yyjson_obj_get(params, "trackIndex");
+    if (!index) { *out = 0; return true; }
+    if (!yyjson_is_int(index) || yyjson_get_sint(index) < 0 || yyjson_get_uint(index) > INT_MAX) return false;
+    *out = (int)yyjson_get_sint(index); return true;
+}
+
+/* Acoustic scalar RPC: validate the whole patch before any GUI/SDK work.
+ * vdbUri and vocalMode assert existing identity/label, never change them. */
+typedef struct {
+    int track_index;
+    uint32_t mask;
+    sv_voice_info_t patch, result;
+    bool assert_mode;
+    char mode[sizeof(((sv_voice_info_t*)0)->vocalMode)];
+    sv_error_t status;
+} RpcSetVoice;
+
+static void set_voice_main(void* parameter) {
+    RpcSetVoice* call = parameter;
+    sv_project_t* project = sv_get_current_project();
+    sv_track_t* track = project ? sv_project_get_track(project, call->track_index) : NULL;
+    if (!track) { call->status = SV_ERR_OUT_OF_PROJECT; return; }
+    const bool own_session = !sv_session_is_active();
+    if (call->assert_mode) {
+        sv_voice_info_t current;
+        call->status = sv_track_get_voice(track, &current);
+        if (call->status == SV_OK && strcmp(current.vocalMode, call->mode)) call->status = SV_ERR_INVALID_ARG;
+        if (call->status != SV_OK) {
+            if (own_session && sv_session_is_active()) sv_session_finish();
+            return;
+        }
+    }
+    if (own_session && sv_session_is_active()) {
+        call->status = sv_session_finish();
+        if (call->status != SV_OK) return;
+    }
+    call->status = sv_track_set_voice_fields(track, &call->patch, call->mask);
+    if (call->status == SV_OK) call->status = sv_track_get_voice(track, &call->result);
+    if (own_session && sv_session_is_active()) {
+        sv_error_t cleanup = sv_session_finish();
+        if (call->status == SV_OK) call->status = cleanup;
+    }
+}
+
+static int set_voice_rpc(const char* request, char* out, size_t capacity, const char* id) {
+    yyjson_doc* input = yyjson_read(request, strlen(request), 0);
+    yyjson_val* params = yyjson_obj_get(yyjson_doc_get_root(input), "params");
+    RpcSetVoice call = {.status = SV_ERR_INVALID_ARG};
+    bool valid = yyjson_is_obj(params) && rpc_track_index(params, &call.track_index);
+    const char* keys[] = {"trackIndex", "vdbUri", "vocalMode", "loudness", "tension", "breathiness",
+                          "gender", "toneShift", "consonantStrength", "spacing", "singers"};
+    unsigned seen = 0;
+    if (valid) {
+        yyjson_obj_iter iter = yyjson_obj_iter_with(params);
+        yyjson_val* key;
+        while ((key = yyjson_obj_iter_next(&iter))) {
+            for (size_t i = 0; i < sizeof(keys)/sizeof(*keys); ++i) {
+                if (!yyjson_equals_str(key, keys[i])) continue;
+                if (seen & (1u << i)) valid = false;
+                seen |= 1u << i;
+            }
+        }
+    }
+    struct { const char* key; float* value; uint32_t mask; double lower, upper; } fields[] = {
+        {"loudness", &call.patch.loudnessDb, SV_VOICE_F_LOUDNESS, -FLT_MAX, FLT_MAX},
+        {"tension", &call.patch.tension, SV_VOICE_F_TENSION, -FLT_MAX, FLT_MAX},
+        {"breathiness", &call.patch.breathiness, SV_VOICE_F_BREATHINESS, -FLT_MAX, FLT_MAX},
+        {"gender", &call.patch.gender, SV_VOICE_F_GENDER, -FLT_MAX, FLT_MAX},
+        {"toneShift", &call.patch.toneShift, SV_VOICE_F_TONE_SHIFT, -FLT_MAX, FLT_MAX},
+        {"consonantStrength", &call.patch.consonantStrength, SV_VOICE_F_CONSONANT, 0, 2},
+        {"spacing", &call.patch.stereoSpacing, SV_VOICE_F_SPACING, 0.5, 2}
+    };
+    for (size_t i = 0; valid && i < sizeof(fields)/sizeof(*fields); ++i) {
+        yyjson_val* value = yyjson_obj_get(params, fields[i].key);
+        if (!value) continue;
+        double number = yyjson_get_num(value);
+        valid = yyjson_is_num(value) && isfinite(number) && number >= fields[i].lower && number <= fields[i].upper;
+        if (valid) { *fields[i].value = (float)number; call.mask |= fields[i].mask; }
+    }
+    yyjson_val* singers = yyjson_obj_get(params, "singers");
+    if (valid && singers) {
+        valid = yyjson_is_int(singers) && yyjson_get_sint(singers) >= 1 && yyjson_get_uint(singers) <= 16;
+        if (valid) { call.patch.numSingers = (int)yyjson_get_sint(singers); call.mask |= SV_VOICE_F_SINGERS; }
+    }
+    yyjson_val* uri = yyjson_obj_get(params, "vdbUri"), *mode = yyjson_obj_get(params, "vocalMode");
+    if (valid && uri) valid = bridge_copy_string(uri, call.patch.vdbUri, sizeof(call.patch.vdbUri));
+    if (valid && mode) {
+        valid = bridge_copy_string(mode, call.mode, sizeof(call.mode));
+        call.assert_mode = true;
+    }
+    valid = valid && call.mask;
+    yyjson_doc_free(input);
+    if (valid && !sv_run_on_main_thread(set_voice_main, &call)) call.status = SV_ERR_NOT_READY;
+    if (call.status != SV_OK) {
+        int code = call.status == SV_ERR_INVALID_ARG || call.status == SV_ERR_NULL_PTR ||
+                   call.status == SV_ERR_OUT_OF_PROJECT || call.status == SV_ERR_OUT_OF_RANGE ? -32602 :
+                   call.status == SV_ERR_UNSUPPORTED ? -32006 : -32000;
+        /* Only constant ASCII text, numeric status and the validated encoded ID. */
+        snprintf(out, capacity, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":%d,\"message\":\"voice update failed\",\"sdkCode\":%d}}", id, code, (int)call.status);
+        return 0;
+    }
+    yyjson_mut_doc* document = yyjson_mut_doc_new(NULL);
+    yyjson_mut_val* result = document ? yyjson_mut_obj(document) : NULL;
+    bool ok = result && yyjson_mut_obj_add_str(document, result, "status", "ok") &&
+        yyjson_mut_obj_add_int(document, result, "trackIndex", call.track_index) &&
+        yyjson_mut_obj_add_strcpy(document, result, "vdbUri", call.result.vdbUri);
+    rpc_json_result(document, ok ? result : NULL, id, out, capacity);
+    return 0;
+}
+
 /* Bind only a descriptor already readable from a main track in this project.
  * This RPC commits separately, as the legacy endpoint did. No inventory claim. */
 typedef struct {
@@ -870,11 +982,7 @@ static int bind_database_rpc(const char* request, char* out, size_t capacity, co
             if (yyjson_equals_str(key, "trackIndex") && ++indices != 1) valid = false;
         }
         valid = valid && bridge_copy_string(yyjson_obj_get(params, "name"), call.name, sizeof(call.name)) && call.name[0];
-        yyjson_val* index = yyjson_obj_get(params, "trackIndex");
-        if (index) {
-            valid = valid && yyjson_is_int(index) && yyjson_get_sint(index) >= 0 && yyjson_get_uint(index) <= INT_MAX;
-            if (valid) call.track_index = (int)yyjson_get_sint(index);
-        }
+        valid = valid && rpc_track_index(params, &call.track_index);
     }
     yyjson_doc_free(input);
     if (!valid) { bridge_err(out, capacity, id, -32602, "params require a nonempty name and an optional nonnegative int32 trackIndex"); return 0; }
@@ -1449,61 +1557,8 @@ untime\eval-out.json; we return that file. */
     if (!strcmp(method, "sv_bind_singer") || !strcmp(method, "sv_set_database"))
         return bind_database_rpc(json_request, out_response, max_response_len, req_id);
 
-    /* Method: sv_set_voice */
-    if (strcmp(method, "sv_set_voice") == 0) {
-        int track_idx = 0;
-        json_get_int(json_request, "trackIndex", &track_idx);
-        sv_project_t* proj = sv_get_current_project();
-        sv_track_t* trk = proj ? sv_project_get_track(proj, track_idx) : NULL;
-        if (!trk) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Track not found\"}}", req_id);
-            return 0;
-        }
-        sv_voice_info_t vi = {0};
-        sv_error_t read_status = sv_track_get_voice(trk, &vi);
-        if (read_status != SV_OK) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32000,\"message\":\"Failed to read voice before mutation\",\"sdkCode\":%d}}", req_id, read_status);
-            return 0;
-        }
-        uint32_t vmask = 0;
-        char uri[256] = {0};
-        if (json_get_string(json_request, "vdbUri", uri, sizeof(uri))) {
-            snprintf(vi.vdbUri, sizeof(vi.vdbUri), "%s", uri);
-        }
-        char mode[32] = {0};
-        if (json_get_string(json_request, "vocalMode", mode, sizeof(mode))) {
-            snprintf(vi.vocalMode, sizeof(vi.vocalMode), "%s", mode);
-        }
-        /* Official semantics: write only the params present in the request. */
-        double tension = 0.0, breathiness = 0.0, gender = 0.0, toneShift = 0.0, spacing = 0.0;
-        if (json_get_double(json_request, "tension", &tension)) { vi.tension = (float)tension; vmask |= SV_VOICE_F_TENSION; }
-        if (json_get_double(json_request, "breathiness", &breathiness)) { vi.breathiness = (float)breathiness; vmask |= SV_VOICE_F_BREATHINESS; }
-        if (json_get_double(json_request, "gender", &gender)) { vi.gender = (float)gender; vmask |= SV_VOICE_F_GENDER; }
-        if (json_get_double(json_request, "toneShift", &toneShift)) { vi.toneShift = (float)toneShift; vmask |= SV_VOICE_F_TONE_SHIFT; }
-        double consonant = 0.0;
-        if (json_get_double(json_request, "consonantStrength", &consonant)) { vi.consonantStrength = (float)consonant; vmask |= SV_VOICE_F_CONSONANT; }
-        if (json_get_double(json_request, "spacing", &spacing)) { vi.stereoSpacing = (float)spacing; vmask |= SV_VOICE_F_SPACING; }
-        double singers = 0.0;
-        if (json_get_double(json_request, "singers", &singers)) { vi.numSingers = (int)singers; vmask |= SV_VOICE_F_SINGERS; }
-
-        if (!vmask) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"no voice fields provided\"}}", req_id);
-            return 0;
-        }
-        sv_error_t err = sv_track_set_voice_fields(trk, &vi, vmask);
-        if (err != SV_OK) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Invalid voice parameters or unknown singer\"}}", req_id);
-            return 0;
-        }
-        snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"trackIndex\":%d,\"vdbUri\":\"%s\"}}",
-                 req_id, track_idx, vi.vdbUri);
-        return 0;
-    }
+    if (!strcmp(method, "sv_set_voice"))
+        return set_voice_rpc(json_request, out_response, max_response_len, req_id);
 
     /* 10. Method: sv_new_undo_record */
     if (strcmp(method, "sv_new_undo_record") == 0) {

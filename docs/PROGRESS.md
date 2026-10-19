@@ -10,7 +10,15 @@
 
 目前不报告逐 ABI 完成百分比。总表以当前维护源码和调用者为准；后续按功能域复用适用证据及关闭具体缺口，不扩展平行台账。
 
-## 本轮：修复数据库绑定 RPC 的参数与响应
+## 本轮：修复声学参数 RPC 的截断与静默忽略
+
+`sv_set_voice` 改为先验证完整params，再在GUI执行masked C setter和实际读回。小数singers、错误类型、重复已知字段、非法索引、float32溢出及原double越界不再截断或忽略后继续写入；补loudness键。可选vdbUri／vocalMode分别断言当前绑定／preset标签，不伪装为身份或preset写入。成功响应JSON编码，SDK错误保留sdkCode；本次隐式session完成通知，已有session留给caller finish。
+
+`set-voice-json/baseline.json`复现旧代码把singers2.75返回成功（独立测试进程断言，非host crash）。专项、最终完整SDK／adapter构建与离线回归通过；数据库绑定的可选index提取复用同一私有函数，其专项也通过。`live/report.json`验证整单拒绝与隐式session、八字段真实C位值、已有session保留、no-op/history、undo／redo／undo及完整工程恢复；postflight同owner、inactive、无probe、双DLL／fixture哈希及存活通过。当前owned PID17620，详情见SESSION_STATE。
+
+真实installed/activated inventory、F0 DOUBLE／VOID样本及剩余未签核消费者仍开放。下一步核其余legacy模型写入的旧全文参数提取，优先检查多音符修改是否忽略错误字段或发生部分写入。
+
+## 此前：修复数据库绑定 RPC 的参数与响应
 
 `sv_bind_singer`／`sv_set_database` 不再用全文字符串搜索提取参数。JSON转义名称正确解码；显式非法索引、重复成员、NUL及过长名称在GUI调用前拒绝，缺省轨道0兼容保持。返回的名称／language／phoneset使用JSON编码。donor查找、完整七字段绑定、读回和session收尾在同一GUI回调；读回或finish失败不再返回假成功。这仍只复制工程主轨绑定，不是安装／激活枚举。
 

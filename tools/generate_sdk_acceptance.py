@@ -166,6 +166,8 @@ def render():
                     done = '两端完整C入口测试、named export及宿主实际C正常/拒绝/缓冲区边界通过；全样例C模型/history保持并完成通知；legacy参数helpers未整体改写，模型/GUI事务按各domain证据'
                     source += '；sdk/tests/test_rpc_bind_database.c；captures/revalidation-20261019/bind-database-json/live/report.json'
                     gap += '；两个live数据库绑定别名已补严格params、文本编码和GUI读回/收尾，实际绑定/alias no-op/history及恢复通过'
+                    source += '；sdk/tests/test_rpc_set_voice.c；captures/revalidation-20261019/set-voice-json/live/report.json'
+                    gap += '；live声学写入已拒绝小数singers/错误字段/溢出，补loudness、完整读回及session所有权，C位值/history和恢复通过；非preset选择'
                 if name in ('sv_mock_reset', 'sv_mock_create_project', 'sv_mock_create_track',
                             'sv_mock_create_group', 'sv_mock_create_group_ref', 'sv_mock_create_note',
                             'sv_mock_create_automation', 'sv_mock_playback_tick'):

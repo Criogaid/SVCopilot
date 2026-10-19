@@ -2,7 +2,17 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：数据库绑定RPC参数/GUI读回已修复
+## 2026-10-19 当前接续：声学参数RPC严格解析/所有权已修复
+
+**最新owner：`set-voice-json/deployment/report.json`，PID17620，启动2026-10-19T23:02:35.0910130Z，FILETIME134369245550910130。** 本地/安装DLL SHA256 **cdc6392ff4308a36c8c2bda668b15a0e96989541ff2a5de6272435740185122e**。副本`set-voice-json/deployment/fixture/Sample Project.svp`，源/副本577adf…6098保持；旧PID36072已按owned流程终止。`live/report.json`为passed_deployed_acoustic_voice_rpc、restored=true、pending=false，所有native run0/unload1终态；`postflight.json`同owner/FILETIME、inactive、无probe、双DLL/fixture相同且10秒存活。无遗留编译/native remote job。
+
+live`sv_set_voice`先按params对象解析全部字段，重复known keys／错误类型／NUL／超长文本／非int32索引／小数singers／float32溢出整单拒绝；singers为JSON整数1..16，consonantStrength0..2、spacing0.5..2按原double范围检查，第一组五float参数不加UI-slider范围。补loudness。vdbUri非空为原C绑定断言，vocalMode只断言当前存储标签，不选preset。GUI callback完成可选标签检查/原C masked setter/实际读回；进入时已有session保留，只有本次隐式session负责finish。成功schema保持status/trackIndex/vdbUri，文本编码；错误保留sdkCode、UNSUPPORTED映射-32006，其它SDK失败不再全报参数错误。没有新host ABI或公共C合同，mock未新增此live方法。
+
+`baseline.json`保留旧代码对singers2.75假成功的独立C断言失败；`targeted/report.json`核初版声学与绑定endpoint生产代码，新增全字段／嵌套诱饵／末尾finish失败用最终完整SDK回归覆盖。`build.json`保留SDK/adapter实际exit0和日志。新增test_rpc_set_voice.c控制SDK读写/finish失败，编译实际parser/GUI callback验证mask、转换、文本、完整拒绝、错误及session所有权；public C分发入口另验非法声音参数不进入GUI。原绑定endpoint复用私有rpc_track_index，与原逻辑一致且其专项通过。未改变 typed C setter/native ABI，原voice-current证据继续适用。
+
+`probe_sdk_product.py --voice-rpc`重用未变的`bind-database-json/helpers`（当前源码/产物hash检查通过），完成正常八字段写入、wire拒绝与通知、完整C模型及history、显式session no-op与caller finish、undo/redo/undo、原副本native重载恢复；两个assert文本强制JSON Unicode escape。preset仍为原标签，未推断声源可用或合成效果。下一步核其它legacy模型写入的全文参数提取与部分写入，原inventory/F0阻塞保持，不重复空注册或已验收CRUD。
+
+## 2026-10-19 前轮：数据库绑定RPC参数/GUI读回已修复
 
 **最新owner：`bind-database-json/deployment/report.json`，PID36072，启动2026-10-19T22:50:55.6000790Z，FILETIME134369238556000797。** 本地/安装DLL SHA256 **eb1cec249b1f4a9ed2060dda2eae8f11dee86f8a60710d8942f1d0c197ae9dcc**。副本`bind-database-json/deployment/fixture/Sample Project.svp`，源/副本577adf…6098保持。旧PID9248已按exact-owned流程终止。`live/report.json`状态passed_deployed_database_binding_rpc、restored=true、pending=false，全部native run0/unload1终态；`postflight.json`同owner/FILETIME、inactive、无probe、双DLL/fixture相同及10秒存活。无遗留编译/native remote job。
 
