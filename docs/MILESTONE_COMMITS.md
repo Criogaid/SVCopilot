@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## 真实 pending 事务内属性读取与拒绝
+
+fb49538之后，7完整函数/50原字节检查确认prepare/commit有效签名，新增layout-owned类型。pending-native-build-v1完成11模式124失败清理，真实无raw写GUI括号0/1/0经先读3终态步骤/245检查准入。pending-live-v2三终态步骤经276检查，2有效对象pending拒绝、1Lua空表先行类型拒绝、1 C pitch NOT_READY、4owned getter、clone/flag/counter关闭和history/dirty保持、native clean reopen通过。首轮控制器错误地将Lua空表当作native空object，错误消息预期失败和完整原始终态保留。layout旁注、4条IDA追加保存读回、host inactive/commits79无probe、源副本DLL不变；native regressions/旧notes构建/guard通过。仅本批源码、证据和新增台账前缀提交，依pending-checkpoint-v1实际冻结；不同canonical/clone属性的临时态及完整目标继续。
+
 ## Detached Note 属性、owner 范围与转交历史
 
 9bd9608之后，54原字节检查确认factory默认、getter canonical和无parent通知处置；只读3终态步骤经228检查才进入写入。10终态步骤、2factory/2属性setter/6native getter/1 C add/3 C history经679检查，detached值保持、discard不改变工程，附着及redo新解析Note保留全部full属性，undo及native clean reopen恢复。layout旁注/7条IDA保存读回、host inactive/commits75/无probe/源副本DLL保持；native regressions/旧notes构建/guard通过。保留编译警告、0native门禁失败、sessionActive与SDK bookkeeping两项错误预期，修正后复放原件，无写矩阵重跑、产品部署或重启。仅本轮源码、证据、冻结与新增台账段落提交，最终冻结依detached-checkpoint-v1实际report；真实pending/临时态及完整目标继续。

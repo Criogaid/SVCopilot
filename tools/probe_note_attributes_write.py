@@ -57,8 +57,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('owned-report','helpers','out'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--read-only',action='store_true');p.add_argument('--read-report',type=Path);p.add_argument('--read-gate',type=Path)
-    p.add_argument('--matrix',choices=('basic','clear','bounds','reject','coercions','detached'),default='basic')
+    p.add_argument('--matrix',choices=('basic','clear','bounds','reject','coercions','detached','pending'),default='basic')
     p.add_argument('--detached-read-report',type=Path);p.add_argument('--detached-read-gate',type=Path)
+    p.add_argument('--pending-read-report',type=Path);p.add_argument('--pending-read-gate',type=Path)
     a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(BATCH) and not out.exists()
     if not a.read_only and not(a.read_report and a.read_gate):p.error('Setter requires separate raw/official/file read admission')
     out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
@@ -118,9 +119,10 @@ def main():
         if mode:
             if action=='attribute-reject':q.update(rejectionMode=mode,luaOutput=(out/f'{i:03d}-lua.tsv').as_posix())
             elif action=='attribute-detached':q['detachedMode']=mode
+            elif action=='attribute-pending':q.update(pendingMode=mode,luaOutput=(out/f'{i:03d}-lua.tsv').as_posix())
             else:q['attributeInput']=mode
         request.write_text(json.dumps(q)+'\n',encoding='utf-8');row={'label':label,'request':str(request),'request_sha256':sha(request)};report['steps'].append(row)
-        report['pending_remote_completion']=True;mutated=mutated or action=='attribute-write' or (action=='attribute-detached' and mode=='attach');save()
+        report['pending_remote_completion']=True;mutated=mutated or action in ('attribute-write','attribute-pending') or (action=='attribute-detached' and mode=='attach');save()
         run=subprocess.run([str(helpers/'probe_track_removal_native.exe'),str(report['pid']),str(process.path),str(report['creation_filetime']),
                             str(helpers/'probe_track_removal_native.dll'),str(request)],capture_output=True,text=True,encoding='utf-8',timeout=110)
         row.update(driver_exit=run.returncode,driver_stdout=run.stdout,driver_stderr=run.stderr)
@@ -131,7 +133,7 @@ def main():
         check(label+' GUI',v['pid']==report['pid'] and v['guiBefore']==v['guiAfter']!=v['worker'])
         same(label+' range count',len(v['loadedByteChecks']),len(ranges))
         for expected,actual in zip(ranges,v['loadedByteChecks']):check(label+' original '+expected['label'],actual['match'] and actual['actualHex']==expected['hex'])
-        if action=='attribute-reject':
+        if action=='attribute-reject' or (action=='attribute-pending' and mode=='reject'):
             lua=Path(q['luaOutput']);row.update(lua_output=str(lua),lua_sha256=sha(lua));save()
         finish();print(label+' terminal/readback checked',flush=True);return v
     def preserved(label,v,wanted,model):
@@ -167,11 +169,17 @@ def main():
         for row in load(BATCH/'static-v2/index.json')['functions']:
             f=evidence(row['path']);address=int(f['va'],16)
             if address not in {r['address'] for r in ranges}:ranges.append({'address':address,'label':row['label'],'hex':f['bytes_hex']})
-        if a.matrix=='reject':
+        if a.matrix in ('reject','pending'):
             rejection_gate=evidence(BATCH/'rejections-static-replay-v2/report.json')
             check('rejection error delivery static gate',rejection_gate['status']=='passed_attribute_rejection_static' and all(r['passed'] for r in rejection_gate['checks']))
             for row in rejection_gate['inputs']:same('rejection static input '+row['path'],sha(row['path']),row['sha256'])
             for row in rejection_gate['ranges']:
+                if row['address'] not in {r['address'] for r in ranges}:ranges.append(row)
+        if a.matrix=='pending':
+            pending_static=evidence(BATCH/'pending-static-replay-v1/report.json')
+            check('real bracket static gate',pending_static['status']=='passed_attribute_pending_static' and all(r['passed'] for r in pending_static['checks']))
+            for row in pending_static['inputs']:same('pending static input '+row['path'],sha(row['path']),row['sha256'])
+            for row in pending_static['ranges']:
                 if row['address'] not in {r['address'] for r in ranges}:ranges.append(row)
         if a.matrix=='detached':
             detached_static=evidence(BATCH/'detached-static-replay-v1/report.json')
@@ -183,17 +191,40 @@ def main():
         admitted=True;first=native('baseline');baseline=copy.deepcopy(first['before']['tracks']);original=semantic(first['before']['noteAttributes']);report['baseline']=baseline;report['original']=original
         same('file-backed raw baseline',original,report['file_expected']);preserved('baseline after',first['after'],original,baseline);official(original)
         if a.read_only:
+            if a.matrix=='pending':
+                v=native('pending-read','attribute-pending','read');preserved('pending read before',v['before'],original,baseline);preserved('pending read after',v['after'],original,baseline)
+                same('read bracket full history',v['before']['history'],v['after']['history'])
+                info=v['attributePending'];check('read bracket completed',info['status']==info['finishStatus']==0 and info['prepareCalled'] and info['commitCalled'])
+                same('pending sequence',[info[k]['pending'] for k in ('beforePrepare','prepared','committed')],[0,1,0])
             if a.matrix=='detached':
                 v=native('factory-read','attribute-detached','read');preserved('factory read before',v['before'],original,baseline);preserved('factory read after',v['after'],original,baseline)
                 info=v['attributeDetached'];same('read project history unchanged',v['before']['history'],v['after']['history'])
                 same('factory raw defaults',semantic(info['default']['raw']),detached_static['default_attributes'])
                 for k,wanted in detached_static['default_scalars'].items():same('factory scalar '+k,info['default'][k],wanted)
                 check('factory getter/end',info['default']['getterStatus']==info['default']['getterCleanupStatus']==info['status']==info['endStatus']==0 and not info['activeAfterEnd'] and info['envAfterEnd']==0 and info['default']['provider']==0)
-            final=native('final');preserved('final',final['after'],original,baseline);report.update(status='passed_attribute_read_baseline',restored=True);return
+            final=native('final');preserved('final',final['after'],original,baseline);report.update(status='passed_attribute_read_baseline',restored=True);mutated=False;return
         reads=evidence(a.read_report);readgate=evidence(a.read_gate)
         check('independently admitted raw/file/official reads',reads['status']=='passed_attribute_read_baseline' and reads['restored'] and not reads['pending_remote_completion'] and
               readgate['status']=='passed_raw_attribute_read_baseline' and all(r['passed'] for r in readgate['checks']) and reads['creation_filetime']==report['creation_filetime'] and reads['original']==original)
         for row in readgate['inputs']:same('read gate input '+row['path'],sha(row['path']),row['sha256'])
+        if a.matrix=='pending':
+            check('separate real-pending read gate provided',a.pending_read_report is not None and a.pending_read_gate is not None)
+            pr=evidence(a.pending_read_report);pg=evidence(a.pending_read_gate)
+            check('closed independent real-pending reads',pr['status']=='passed_attribute_read_baseline' and pr['restored'] and not pr['pending_remote_completion'] and pr['creation_filetime']==report['creation_filetime'] and
+                  pg['status']=='passed_raw_attribute_pending_reads' and all(v['passed'] for v in pg['checks']))
+            for row in pg['inputs']:same('pending admitted read '+row['path'],sha(row['path']),row['sha256'])
+            v=native('pending-reject','attribute-pending','reject');preserved('pending reject before',v['before'],original,baseline);preserved('pending reject after',v['after'],original,baseline)
+            same('reject bracket history',v['before']['history'],v['after']['history']);same('reject bracket current',v['before']['current'],v['after']['current'])
+            info=v['attributePending'];check('reject bracket completed',info['status']==info['finishStatus']==info['evalStatus']==0 and info['prepareCalled'] and info['commitCalled'])
+            same('C scalar pending refusal',info['guardStatus'],-5);same('C guard bookkeeping',info['guardCommitsBefore'],info['guardCommitsAfter'])
+            rows=Path(report['steps'][-1]['lua_output']).read_text(encoding='utf-8').splitlines();decoded=[]
+            for line in rows:
+                fields=line.split('\t');check('pending raw Lua fields',len(fields)==7);decoded.append([*fields[:2],*[bytes.fromhex(s).decode('utf-8') for s in fields[2:]]])
+            report['steps'][-1]['lua_rows']=decoded;save();same('pending labels',[r[0] for r in decoded],['sparse','empty-object','phonemes-array','continued'])
+            for row in decoded[:3]:
+                same(row[0]+' protected rejection',row[1:5],['false','table','InvocationError','setAttributes'])
+                messages=('无效的输入类型。','Invalid input type.') if row[0]=='empty-object' else ('目标音符组有未完成的编辑操作。','The target group has unfinished edits.')
+                check(row[0]+' localized refusal',row[5] in messages)
         if a.matrix=='detached':
             check('separate detached read evidence provided',a.detached_read_report is not None and a.detached_read_gate is not None)
             dr=evidence(a.detached_read_report);dg=evidence(a.detached_read_gate)
@@ -336,7 +367,7 @@ def main():
                 same(label+' '+action+' cursor',step['after']['history']['cursor'],step['before']['history']['cursor']+(-1 if action=='undo' else 1));official(expected)
         finish();rpc('ui.open_project',{'path':owner['fixture']['copy']});final=native('final-restored');preserved('final reopened',final['after'],original,baseline)
         same('history restored',final['after']['history']['cursor'],0)
-        status={'basic':'passed_fixed_attribute_setter_matrix','clear':'passed_attribute_nonempty_clear_matrix','bounds':'passed_attribute_numeric_matrix','reject':'passed_attribute_rejection_matrix','coercions':'passed_attribute_coercion_matrix','detached':'passed_detached_attribute_transfer_matrix'}[a.matrix]
+        status={'basic':'passed_fixed_attribute_setter_matrix','clear':'passed_attribute_nonempty_clear_matrix','bounds':'passed_attribute_numeric_matrix','reject':'passed_attribute_rejection_matrix','coercions':'passed_attribute_coercion_matrix','detached':'passed_detached_attribute_transfer_matrix','pending':'passed_attribute_pending_rejection_matrix'}[a.matrix]
         report.update(status=status,restored=True);mutated=False
     except Exception as exc:report.update(status='failed',failure=repr(exc));raise
     finally:

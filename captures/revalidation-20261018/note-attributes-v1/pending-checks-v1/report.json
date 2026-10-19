@@ -1,0 +1,59 @@
+{
+  "status": "passed",
+  "recording_tool_sha256": "ff2d62de4be7c0bb2f0aaac2b4cc6391bf7bb156e7dbfbbbeb8fe15aa4d62612",
+  "commands": [
+    {
+      "argv": [
+        "python",
+        "-X",
+        "utf8",
+        "sdk/tests/run_native_regressions.py"
+      ],
+      "exit_code": 0,
+      "combined_log": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\pending-regressions-v1.log",
+        "sha256": "c9151e19d161e82262f4a347036b1e0a07baa8bf85cab178fbf4ba03fd8963dc"
+      }
+    },
+    {
+      "argv": [
+        "python",
+        "-X",
+        "utf8",
+        "tools/build_track_removal_probe.py",
+        "--notes",
+        "--out",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\pending-notes-build-v1"
+      ],
+      "exit_code": 0,
+      "report": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\pending-notes-build-v1\\report.json",
+        "sha256": "03c3228f402fa71183b832ca9430b3d62dd9840eb9155031478adc584e4cab7f"
+      }
+    },
+    {
+      "argv": [
+        "python",
+        "-X",
+        "utf8",
+        "tools/check_re_free.py",
+        "--self-test"
+      ],
+      "exit_code": 0,
+      "observed_result": "Ran 2 tests; OK"
+    },
+    {
+      "argv": [
+        "python",
+        "-X",
+        "utf8",
+        "tools/check_re_free.py"
+      ],
+      "exit_code": 0,
+      "observed_result": "SDK public/core RE-free gate: passed"
+    }
+  ],
+  "limits": [
+    "Records terminal tool exit results; guard stdout was returned by the tool and not separately redirected. Mock/offline checks are not live ABI proof."
+  ]
+}

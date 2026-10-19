@@ -124,6 +124,12 @@
  * Own result decoded/cleaned after caller input release/poison. Existing
  * bridge JSON rejects this NaN with -32603/result encoding failed (2 observed
  * replies across setter/redo). This is a wire limit, not setter failure. */
+/* RV SCOPED LIVE build131585 note-attributes-v1/pending-reads-replay-v1
+ * (245),pending-replay-v1(276): seven owned getter results before/during/
+ * after real C109B0/C104F0(index0,-1,1) brackets match file-backed canonical
+ *72B attrs, including while Group+2C0=1,Note time flag1/clone nonNULL.
+ * Clone attrs equal canonical here; differing values during temporary edits
+ * remain unverified. Native getter owns/cleans each result on GUI86872. */
 #define SV_VA_NOTE_GET_ATTRIBUTES       0x140bbe350ULL
 /* RV STATIC build131585 note-attributes-v1/{static-v2,
  * registrations-v1,static-replay-v2}: BODY(env-cell,Var*out,CallContext*)
@@ -201,6 +207,16 @@
  * envNULL; subsequent snapshot's cold root read rebuilds a session, then
  * controller finishes it. No post-discard pointer read, atomic/free trace,
  * real pending/temporary-state or per-observer/audio proof. */
+/* RV SCOPED LIVE build131585 note-attributes-v1/pending-live-v2/replay-v1
+ * (276): real Group pending1 rejects valid Lua sparse numeric and phoneme
+ * array objects via official pcall (InvocationError/setAttributes, localized
+ * unfinished-edit message). Lua empty table instead fails root input type;
+ * historical diagnostic label empty-object does NOT mean DynamicObject.
+ * C pitch guard returns NOT_READY before newUndoRecord. Four native getters
+ * and full before/after model/history remain unchanged; commit clears real
+ * clone/flag/counter, then finish. pending-live-v1 retains controller's false
+ * same-message assumption; no model/ABI failure. Nested/OOM/differing
+ * canonical-versus-snapshot attrs/per-callback/audio still unverified. */
 #define SV_VA_NOTE_SET_ATTRIBUTES       0x140bba3b0ULL
 
 #define SV_VA_GROUP_GET_NAME            0x140bb26b0ULL /* RV PARTIAL: BODY, host String; G1 NoteGroup_getName, L2 28 library + 11 main groups. */
@@ -850,6 +866,10 @@ typedef int32_t (*SvHostIndexProviderFn)(void* provider, void* indexed_object);
  * public and official getters expose originals while canonical values move,
  * then new values after commit. +16blick/+1semitone, no overlap cases only. */
 #define SV_GROUP_FIELD_UNFINISHED_EDITS  0x2C0
+/* RV SCOPED LIVE build131585 note-attributes-v1/pending-{reads-,}live:
+ * two direct verified host brackets observe0/1/0 on GUI86872; +2C4 stays0.
+ * Reads/file projection match, valid attrs setters reject while1. The Group
+ * creates/disposes the clone; no probe writes to this counter or Note fields. */
 /* RV STATIC build131585 selection-parent-counters-v1/static-v1:
  * BF7380 instead increments group+2C4 for another selected-child snapshot
  * path; C09650 decrements it when releasing child+58h snapshots. This is
@@ -1068,6 +1088,20 @@ typedef void (*SvHostPlaybackPauseFn)(void* playback);
  * Two valid time setters + undo/redo/undo observed; other flags, reordering,
  * invalid arguments and universal observer/repaint parity remain unverified. */
 #define SV_VA_NOTE_UNDO_COMMIT          0x140c104f0ULL
+/* RV STATIC build131585 note-attributes-v1/pending-static-replay-v1 (50):
+ * effective Win64 inputs, return deliberately ignored. prepare creates the
+ * real time flag/saved times/owned Note clone and increments Group+2C0;
+ * commit(index,-1,1) clears flag/clone, submits an action and decrements2C0.
+ * A no-change commit may be suppressed downstream; static code alone does
+ * not prove history neutrality. Only valid attached index0 is admitted by
+ * the diagnostic. Nested/invalid/reorder/allocation failure unverified. */
+typedef void (*SvHostNoteUndoPrepareFn)(void* group,int32_t index);
+typedef void (*SvHostNoteUndoCommitFn)(void* group,int32_t index,int32_t target,uint8_t record);
+/* RV SCOPED LIVE note-attributes-v1/pending-reads-replay-v1(245),
+ * pending-replay-v1(276),build131585: two direct GUI brackets use these exact
+ * inputs on valid attached sample Note index0. No-change commit leaves actual
+ * undo count/cursor/dirty/next-boundary unchanged, clears clone/active/count;
+ * finish follows bracket closure. No general no-op/action filtering claim. */
 /* RV STATIC build131585 notification-chain-v1/static-v1/projectNewUndo:
  * effective void(project*), reads manager* at+38h, sets manager+88h=1,
  * resets manager+70h transaction label. No model notification or UI flush;
@@ -1363,6 +1397,10 @@ typedef void (*SvHostVarCopyFn)(uintptr_t* destination_value, const uintptr_t* s
  * observes Note RTTI and native pitch onGUI56636. Keep the Note alive; this is
  * one valid transaction, not arbitrary edit/deletion/notification parity.
  * Never construct this state by raw model writes in the running host. */
+/* RV SCOPED LIVE build131585 note-attributes-v1/pending-reads-replay-v1,
+ * pending-replay-v1: Group prepare owns a distinct typed Note* here; clone
+ * raw attrs equal current file baseline, commit clears it. Two direct GUI
+ * brackets, no probe state writes or stale-clone read after commit. */
 #define SV_NOTE_FIELD_PITCH_SNAPSHOT  0x130
 #define SV_VA_NOTE_PITCH_NATIVE       0x140BEA770ULL
 typedef int32_t (*SvHostNotePitchFn)(void* note);
@@ -1390,6 +1428,9 @@ typedef int32_t (*SvHostNotePitchFn)(void* note);
 #define SV_NOTE_TIME_SLOT_DURATION    2
 #define SV_VA_NOTE_TIME_ONSET         0x140BE9350ULL
 #define SV_VA_NOTE_TIME_DURATION      0x140BE9330ULL
+/* RV SCOPED LIVE same pending batch:0/1/0, saved local times copied from
+ * sample onset3528000000/duration705600000. Bytes remain after flag clears;
+ * their continued storage is not an active snapshot. Canonical time unchanged. */
 #define SV_NOTE_FIELD_TIME_SNAPSHOT_ACTIVE 0x118
 #define SV_NOTE_FIELD_SNAPSHOT_ONSET  0x120
 #define SV_NOTE_FIELD_SNAPSHOT_DURATION 0x128
@@ -1436,6 +1477,10 @@ typedef int64_t (*SvHostNoteTimeFn)(void* secondary_this);
  * factory/Group Note alive on GUI;72B raw block and owned official getter
  * match constructor defaults and full values across transfer/redo. Values
  * persist after input release/poison, not across destruction of the Note. */
+/* RV SCOPED LIVE build131585 pending-{reads-,}live:72B canonical attrs and
+ * cloned attrs read on GUI while Group pending1. Seven owned official results
+ * across two brackets match file/raw/C scalar values. No attrs differ between
+ * clone/canonical in these no-change brackets; arbitrary overlay still open. */
 #define SV_NOTE_FIELD_ATTRIBUTES      0x80
 typedef struct {
     float overrides[8];

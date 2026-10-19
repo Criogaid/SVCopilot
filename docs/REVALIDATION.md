@@ -1,5 +1,7 @@
 # 当前验证台账
 
+**2026-10-19：真实pending内属性读取及拒绝。** 50静态、先读245、拒绝276独立检查，实际verified prepare/commit在GUI创建并闭合计数/flag/owned clone，无raw模型写。两个有效属性对象拒绝为unfinished edit，Lua空表先因input type拒绝，合法C pitch返回NOT_READY且无boundary；4native getter保持，空事务真实history/dirty不变，native clean reopen恢复。首轮same-message错误预期及所有原件保留；layout旁注、4条IDA保存读回、host inactive/commits79无probe/源副本DLL保持，完整离线回归、旧notes构建、guard通过。详情NOTE_ATTRIBUTES_REVALIDATION及pending-checkpoint-v1；不同canonical/clone属性的临时态及完整goal继续。
+
 **2026-10-19：SDK-owned detached Note属性与转交历史。** 54静态检查、3终态步骤/228只读检查后，10终态步骤/679独立检查覆盖2factory/2full属性setter/6native getter/1 C add/3 C history。默认值、detached写入与discard保持、附着及redo新解析Note的完整属性和最终clean native reopen通过；旧裸指针未跨undo使用。layout旁注/7条IDA保存读回，host inactive/commits75/无probe/源副本DLL保持。原编译/门禁和sessionActive、SDK bookkeeping错误预期保留，业务状态与session重建分开；修正后离线复放而无写矩阵重跑。无产品部署，详见docs/NOTE_ATTRIBUTES_REVALIDATION.md及detached-checks-v1/detached-checkpoint-v1实际report。真实pending/临时态及完整goal继续。
 
 **2026-10-19：Note属性字段转换与数组元素过滤。** 75静态/376独立准入检查后，17native终态步骤的5setter/10实际C history/16official getter经958检查。NUMBER/BOOL/STRING/VOID的固定数值、bool和String转换、own refs释放后的String持久值，以及nonarray保留2、mixed一条默认记录、全非object数组清2→0和undo/redo/clean reopen均通过。11模式124失败清理；layout旁注/10条IDA保存读回，host inactive/commits51/无probe/源副本DLL保持。旧basic/clear/bounds/rejections原件868/526/507/281回放通过，静态工具trampoline预期失败原件保留。无产品部署，详见docs/NOTE_ATTRIBUTES_REVALIDATION.md、coercions-checks-v1/coercions-checkpoint-v1实际report；detached/parent/pending/临时态及完整goal继续。

@@ -1295,6 +1295,7 @@ static sv_error_t database_write(yyjson_val* request,Capture* before,yyjson_mut_
 #include "probe_attribute_write.h"
 #include "probe_attribute_rejections.h"
 #include "probe_attribute_detached.h"
+#include "probe_attribute_pending.h"
 #endif
 static DWORD read_request(const wchar_t* path, char** data) {
     HANDLE file=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,0,NULL);
@@ -1336,7 +1337,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
        &&strcmp(action,"attributes")
 #endif
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
-       &&strcmp(action,"attribute-write")&&strcmp(action,"attribute-reject")&&strcmp(action,"attribute-detached")
+       &&strcmp(action,"attribute-write")&&strcmp(action,"attribute-reject")&&strcmp(action,"attribute-detached")&&strcmp(action,"attribute-pending")
 #endif
 #ifdef SV_PROBE_NOTES
        &&strcmp(action,"note")
@@ -1457,6 +1458,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
             else if(!strcmp(action,"attribute-write"))status=attr_write(request,&before,root);
             else if(!strcmp(action,"attribute-reject"))status=attr_reject(request,&before,root);
             else if(!strcmp(action,"attribute-detached"))status=attr_detached(request,&before,root);
+            else if(!strcmp(action,"attribute-pending"))status=attr_pending(request,&before,root);
 #endif
 #ifdef SV_PROBE_NOTES
             else if(!strcmp(action,"note"))status=note_write(request,&before,root);

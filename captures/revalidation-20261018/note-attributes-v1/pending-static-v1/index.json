@@ -1,0 +1,42 @@
+{
+  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "tool_sha256": "98d64b9a67603c95a159b9ca1e080c2f31c45a6325312f15ff53ac29b468d35e",
+  "functions": [
+    {
+      "label": "prepare",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\pending-static-v1\\prepare.json",
+      "sha256": "273d0751d865f422c6414ef258c25ef3af027080b962a8e04ad7bf35761c3648"
+    },
+    {
+      "label": "commit",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\pending-static-v1\\commit.json",
+      "sha256": "e719f8e55d1ac4b0fb19f62d9d92b51d87257ce4b427a2ac2c1f58eebd924af2"
+    },
+    {
+      "label": "setter",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\pending-static-v1\\setter.json",
+      "sha256": "b54a80a052164da6a0df8a8f3ff619c8377200223f8ccf7608b9cf5d17082b52"
+    },
+    {
+      "label": "getter",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\pending-static-v1\\getter.json",
+      "sha256": "93bc3c9915481e26a500bcccb3653d393e892e66c2d5bc9feb1d95aea98fdb4a"
+    },
+    {
+      "label": "noteCtor",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\pending-static-v1\\noteCtor.json",
+      "sha256": "0ad50c43c2fd4ed0387fcc294cb8272579761d07c911dcec9427ee53c01661b0"
+    },
+    {
+      "label": "noteAssign",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\pending-static-v1\\noteAssign.json",
+      "sha256": "dade47d06966d76e58e0b955a7e9f90d930474836ad0f419269559d38dac5cb6"
+    },
+    {
+      "label": "timeChanged",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\pending-static-v1\\timeChanged.json",
+      "sha256": "57b7ffb3b125baa2305d4de393a2d6ca75cc194a6229586bef7ab16a8db1b845"
+    }
+  ]
+}

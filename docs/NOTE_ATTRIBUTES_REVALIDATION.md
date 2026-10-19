@@ -174,3 +174,25 @@ python -X utf8 tools/verify_detached_attributes_static.py --out captures/revalid
 python -X utf8 tools/verify_detached_attributes_live.py --live captures/revalidation-20261018/note-attributes-v1/detached-reads-live-v2/report.json --out captures/revalidation-20261018/note-attributes-v1/detached-reads-replay-new
 python -X utf8 tools/verify_detached_attributes_live.py --live captures/revalidation-20261018/note-attributes-v1/detached-live-v1/report.json --out captures/revalidation-20261018/note-attributes-v1/detached-replay-new
 ```
+
+## 真实 pending 事务内读取与属性拒绝
+
+`pending-static-v1` 由 IDA MCP 捕获 prepare `140C109B0`、commit `140C104F0`、setter/getter、Note ctor/assign 和时间变化判断，共7个完整函数；`pending-static-replay-v1` 50检查核对原始image字节和有效Win64参数。prepare接收Group和int32 index，创建Note的时间快照与owned Note克隆、增加Group+2C0；commit接收Group/index/target/uint8 record，官方组合为index0/-1/1，清flag/clone并最终减少counter，返回值忽略。record1分支确实构造并提交动作，因此仅凭无字段变化不能从静态代码断言没有undo。新增函数类型在layout统一定义；诊断不采用旧skill中的Frida和raw字段写法。
+
+`pending-native-build-v1` 冻结实际使用的诊断DLL、driver和依赖；11输入模式/124失败清理检查通过。精确自有PID66412、FILETIME134368673029754368、GUI86872，先以 `pending-reads-live-v1` 三个load/run/unload终态步骤验证读取，`pending-reads-replay-v1` 245独立检查通过后才进入拒绝测试。目标源于样例副本JSON：track0/ref1/group UUID `56a3c470-ed6b-4797-aa5c-ae21aa352877` 的第一个Note，pitch59、onset3528000000、duration705600000。全部track/ref/451 Note基础字段另与fixture投影比较。
+
+prepare/read/commit在同一GUI回调完成，不通过选中、模拟输入、钩子或raw写伪造状态。阶段读数为Group+2C0 `0/1/0`、Note+118 `0/1/0`、+130 `NULL/独立typed Note*/NULL`，Group+2C4全程0。pending时saved onset/duration等于源数据，canonical与clone的72B属性相同；3个owned官方getAttributes结果和C标量读数匹配文件预期，结果逐次清理。commit关闭后才finish；真实history count/cursor、dirty stamps、title、nextTransaction均保持，SDK commits只因finish增1。这一具体空事务没有留下真实undo，不据此泛化所有无效动作过滤。
+
+`pending-live-v1` 保留了首轮控制器失败：它错误地预期Lua空表 `{}` 与有效属性对象得到相同pending消息。原始三条Lua错误表明sparse和phoneme数组对象返回 `目标音符组有未完成的编辑操作。`，空表返回 `无效的输入类型。`。历史case名 `empty-object` 不证明它被转换为native DynamicObject；也不从消息推断其具体native tag。三个错误均被官方Lua pcall捕获，source返回OK；原生afterRejection显示仍pending1，commit成功清理，整个before/after model/history完全相同，无未完成远程调用。该失败是控制器预期错误，原件不改写为通过。
+
+修正逐case消息预期后，`pending-live-v2` 三个终态步骤经 `pending-replay-v1` 276检查，计数1prepare/1commit/4native getter/3Lua refusal/1C refusal。其中两个有效属性输入的pending拒绝、一例先于pending的Lua空表root类型拒绝须分开计数；合法C pitch+1调用返回NOT_READY(-5)，SDK boundary bookkeeping不增加。全部错误被捕获、Lua继续执行；afterRejection保持相同clone和属性，commit关闭状态后finish。最终通过native open重新加载同一个字节一致样例副本，恢复clean count/cursor0、源/副本和产品DLL哈希保持，精确进程存活。
+
+layout的getter/setter、Group pending、prepare/commit签名、Note clone/time/attrs旁已有本批状态和范围注释；`ida-pending-v1` 追加4条函数注释后经MCP保存、读回并记录IDB哈希。`host-after-pending-v1.json` 确认inactive/commits79、无残留probe、源副本DLL保持及10秒存活。完整native regressions、旧NOTES功能构建和RE-free检查通过；冻结依 `pending-checkpoint-v1/report.json`。
+
+覆盖限制：两个真实pending括号中canonical和clone属性始终相同，尚未实测二者属性不同的临时编辑态；未覆盖nested/多Note/invalid index/重排/分配失败/异常展开、逐observer回调或音频。没有新增公共typed C属性API或产品部署。其它读取缺口和完整CRUD目标继续。
+
+```powershell
+python -X utf8 tools/verify_attribute_pending_static.py --out captures/revalidation-20261018/note-attributes-v1/pending-static-replay-new
+python -X utf8 tools/verify_attribute_pending_live.py --live captures/revalidation-20261018/note-attributes-v1/pending-reads-live-v1/report.json --out captures/revalidation-20261018/note-attributes-v1/pending-reads-replay-new
+python -X utf8 tools/verify_attribute_pending_live.py --live captures/revalidation-20261018/note-attributes-v1/pending-live-v2/report.json --out captures/revalidation-20261018/note-attributes-v1/pending-replay-new
+```

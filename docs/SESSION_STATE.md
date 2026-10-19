@@ -1,5 +1,11 @@
 # Session state — host layout consolidation
 
+**2026-10-19 当前接续：真实pending属性核验通过。** 前一HEAD fb49538为detached属性。当前pending-static-v1七完整函数经50字节检查，SvHostNoteUndoPrepareFn/CommitFn集中layout。pending-native-build-v1实际使用，11模式124失败清理通过。pending-reads-live-v1三终态步骤/reads-replay-v1的245检查先证明真实Group+2C0和Note flag/owned clone0/1/0期间C/raw/owned getter与fixture相同，+2C4保持0；空commit没有留下真实history/dirty，nextTransaction保持1。
+
+pending-live-v1因控制器错误预期Lua空表也应unfinished-edit失败，原始三错误、GUI状态和清理终态全部保留，模型/history无变化、没有pending远程请求。Lua空表{}不是已证明的native空DynamicObject，其InvocationError/setAttributes消息为无效的输入类型；sparse和phoneme-array有效对象消息为目标音符组有未完成的编辑操作。修正逐case预期后pending-live-v2三终态步骤/276独立检查完成，2pending拒绝+1先行类型拒绝、1 C pitch NOT_READY、4native getter、counter/flag/clone关闭和native clean reopen恢复。两次括号canonical与clone属性始终相同，未覆盖二者属性不同的临时态。
+
+精确自有PID66412/FILETIME134368673029754368/GUI86872不变；最新host-after-pending-v1.json为inactive/commits79、无probe、源副本SHA577adfb…、产品DLL4f7c1a…保持及10秒存活，最新已完成reference是pending-live-v2/report.json。无新部署或重启。ida-pending-v1四条追加注释经MCP保存读回，IDB SHA425299b0271ab72ae625e4bb9995b7a3b8fc9696c3b5d5d3fd7c0c1880567c2e。完整native regressions/旧notes构建/RE-free检查通过；提交冻结依pending-checkpoint-v1和commit-pending-v1。后续先重验身份与pending状态；不同属性的临时态、其它读取缺口及完整CRUD目标继续active，不调用旧Frida/raw写或模拟输入。
+
 **2026-10-19 当前接续：Detached属性／转交历史通过。** HEAD此前9bd9608完成字段转换。本轮detached-static-v1捕获12函数/3数据，54检查确认ctor默认、getter canonical、无parent跳过prepare/commit但notify释放missing-root描述符。detached-native-build-v3实际使用；v1未用于实机，v2编译被缩进Werror挡住，reads-live-v1门禁失败且0native步骤/无pending。detached-reads-live-v2三终态步骤的factory默认值经reads-replay-v3独立228检查，先证明C/raw/official getter与原始构造一致再进入写入。
 
 detached-live-v1在同一精确自有PID66412/FILETIME134368673029754368完成10个load/run/unload终态步骤；detached-replay-v2的679检查验证2factory/2full属性setter/6native getter/1实际C add/3 C undo-redo-undo。配置pitch64/onset0/duration705600000/lyrics detached-ABI/phones a，detached属性和own refs释放/poison后读数正确，provider0及记录的project/history/dirty保持。附着样例track0/ref0空main group，provider非零；undo移除、redo按Group index0重新取得Note保持全部full属性、undo再移除，native reopen恢复源基线/clean history，未跨undo复用旧指针。
