@@ -1,0 +1,24 @@
+{
+  "label": "int64Convert",
+  "va": "0x140701470",
+  "end_va": "0x140701474",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "488b01c3",
+  "inherited_type": "__int64 __rust(__int64)",
+  "instructions": [
+    {
+      "ea": "0x140701470",
+      "text": "mov     rax, [rcx]"
+    },
+    {
+      "ea": "0x140701473",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140701470(__int64 a1)",
+    "{",
+    "  return *(_QWORD *)a1;",
+    "}"
+  ]
+}

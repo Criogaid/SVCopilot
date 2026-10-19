@@ -1,0 +1,53 @@
+{
+  "label": "rangeClosure",
+  "va": "0x140b8b620",
+  "end_va": "0x140b8b63b",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec304883c108488bdae8deca0200488bc34883c4305bc3",
+  "inherited_type": "_QWORD *__rust(__int64, _QWORD *, __int64)",
+  "instructions": [
+    {
+      "ea": "0x140b8b620",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140b8b622",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8b626",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140b8b62a",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140b8b62d",
+      "text": "call    Automation_getPoints; RV20261018 build131585: STATIC Automation.getPoints(begin,end), distinct from getAllPoints body140BB7C80; SDK macro SV_VA_AUTO_GET_POINTS names this range body. No live range call. Evidence: captures/revalidation-20261018/curve-storage-static-v1/range_points_body.json; docs/C_ABI_REVALIDATION.md."
+    },
+    {
+      "ea": "0x140b8b632",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140b8b635",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8b639",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140b8b63a",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "_QWORD *__rust sub_140B8B620(__int64 a1, _QWORD *a2, __int64 a3)",
+    "{",
+    "  Automation_getPoints(a1: (_QWORD *)(a1 + 8), a2, a3);",
+    "  return a2;",
+    "}"
+  ]
+}

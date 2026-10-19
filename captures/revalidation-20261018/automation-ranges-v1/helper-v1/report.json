@@ -1,0 +1,92 @@
+{
+  "status": "incomplete",
+  "features": [
+    "automation"
+  ],
+  "sources": [
+    {
+      "path": "adapter/tests/probe_track_removal_native.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\adapter\\tests\\probe_track_removal_native.c",
+      "sha256": "4378ad2165183e4d70b52b1c0ed30197ba25d3a46f0e3c9722b1e0b88f89718c"
+    },
+    {
+      "path": "adapter/tests/probe_automation_ranges.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\adapter\\tests\\probe_automation_ranges.h",
+      "sha256": "59ed31effb1b927bf0a684263b36fc937c1ca86f749a2f1520a8d7a3c39d16d1"
+    },
+    {
+      "path": "sdk/include/sv_sdk.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\sdk\\include\\sv_sdk.h",
+      "sha256": "d9aeeb4fab4a74bcc4bf7e0b3073de4317cf1b0d60abb784fbbf19d21749cb0b"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\sdk\\backend\\live\\sv_layout.h",
+      "sha256": "6bb6dc4129abd9c64733d1541cb1af9e630cdf8dcb1005f2f1723b15c34013c9"
+    },
+    {
+      "path": "sdk/backend/live/sv_internal.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\sdk\\backend\\live\\sv_internal.h",
+      "sha256": "28a21bdfb9c5c5cdd5edcf150830fa918159677849b0085b535b940e91829f56"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\sdk\\backend\\live\\sv_thunk.c",
+      "sha256": "ea266b0cac89affa70e6a0584c3f053813b913513d02b74efa41179690884db6"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk_tables.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\sdk\\backend\\live\\sv_thunk_tables.c",
+      "sha256": "0d10fedb5c59d6ad5585fad47c9faad5615149cd18cfff3fabdcb54e93ee3989"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk_tables.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\sdk\\backend\\live\\sv_thunk_tables.h",
+      "sha256": "f6c1aae7646f1c405c64e4429d787f10b9f0f1f46d892193f41d29f0e91e5d9a"
+    },
+    {
+      "path": "sdk/core/sv_voice_contract.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\sdk\\core\\sv_voice_contract.h",
+      "sha256": "9f78b72d32b98a862b8aa6cb64d41cb35acce89ff438d5d70bec343718a25bad"
+    },
+    {
+      "path": "sdk/third_party/yyjson/yyjson.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\sdk\\third_party\\yyjson\\yyjson.c",
+      "sha256": "d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e"
+    },
+    {
+      "path": "sdk/third_party/yyjson/yyjson.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\sdk\\third_party\\yyjson\\yyjson.h",
+      "sha256": "ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca"
+    }
+  ],
+  "commands": [
+    {
+      "argv": [
+        "gcc",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-static-libgcc",
+        "-shared",
+        "-DSV_PROBE_DLL",
+        "-DSV_PROBE_AUTOMATION",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\sdk\\include",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\sdk\\backend\\live",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\sdk\\third_party\\yyjson",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\adapter\\tests\\probe_track_removal_native.c",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\sdk\\third_party\\yyjson\\yyjson.c",
+        "-o",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\probe_track_removal_native.dll"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "In file included from E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\adapter\\tests\\probe_track_removal_native.c:543:\nE:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\adapter\\tests\\probe_automation_ranges.h: In function 'curve_ranges_snapshot':\nE:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\adapter\\tests\\probe_automation_ranges.h:29:5: error: this 'if' clause does not guard... [-Werror=misleading-indentation]\n   29 |     if(status==SV_OK)status=api_sv_session_wire();g_sessionEnv=api_sv_session_env();\n      |     ^~\nE:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\adapter\\tests\\probe_automation_ranges.h:29:51: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'\n   29 |     if(status==SV_OK)status=api_sv_session_wire();g_sessionEnv=api_sv_session_env();\n      |                                                   ^~~~~~~~~~~~\nE:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\adapter\\tests\\probe_automation_ranges.h:42:9: error: this 'if' clause does not guard... [-Werror=misleading-indentation]\n   42 |         if(status==SV_OK)status=curve_range_pairs(c,&result,record);yyjson_mut_obj_add_int(c->doc,record,\"decodeStatus\",status);\n      |         ^~\nE:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\src\\adapter\\tests\\probe_automation_ranges.h:42:69: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'\n   42 |         if(status==SV_OK)status=curve_range_pairs(c,&result,record);yyjson_mut_obj_add_int(c->doc,record,\"decodeStatus\",status);\n      |                                                                     ^~~~~~~~~~~~~~~~~~~~~~\ncc1.exe: all warnings being treated as errors\n"
+    }
+  ]
+}

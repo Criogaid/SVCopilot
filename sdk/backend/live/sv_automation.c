@@ -14,7 +14,14 @@
  * when the base tree is empty, even with selected points: all-selected
  * counts4/0/0/4 before/staged/shifted/committed. Preserve that behavior;
  * never synthesize hidden points. Full GUI drag/controller and arbitrary
- * overlay/boundary states remain unverified; no public setter proof. */
+ * overlay/boundary states remain unverified; no public setter proof.
+ * RV automation-ranges-v1/live-v1/replay-v1(1732):16 additional actual
+ * exported C full-point snapshots (all7 nonempty sample curves/84 source
+ * points plus one empty main curve) stay exact while the independent
+ * diagnostic invokes official getPoints for13 ranges each.208 native and
+ *104 bridge ranges match inclusive file subsets/end=max(begin,end).
+ * Public C readers still use getAllPoints; no new public ranged getter or
+ * selected-overlay/arbitrary-input support is inferred from these reads. */
 #include "sv_internal.h"
 #include "sv_thunk_tables.h"
 #include "sv_caller_text.h"

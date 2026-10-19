@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## Automation 闭区间读取
+
+428f8c5之后，automation-ranges-v1静态25、10native终态/263RPC和独立1732检查，8曲线/84源点，208native/104bridge范围及16实际C完整点集通过闭端点/空隙/单点/空/负/反向终点。40handle释放，模型/history保持clean；PID64984 inactive/commits33无probe/10s存活，source/copy/产品保持。6条IDA保存读回，产品仅注释/14文件tokens与前一里程碑一致。静态工具误计cleanup call和helper缩进Werror失败原件保留。完整回归/guards通过；只暂存本批checkpoint源码/原始证据及三台账新前缀。点间插值/selected overlay/任意tag/巨大端点/observer/audio及全ABI目标继续active。
+
 ## Control 差异临时态及实际历史
 
 a45a7c9之后，control-transient-v1静态58、10native终态/53RPC及独立331检查，16份getter记录确认canonical/official随两次相对同一clone的平移变化、clone保持原值，全部208相对点保持。2prepare/4transform/2commit/4undo/2redo及完整模型/history/native clean reopen恢复；layout集中有效签名和实机旁注。静态工具str/Path失败原件保留，9条IDA保存读回；13产品消费者汇编一致，完整回归/guard通过。PID64984 inactive/commits33无probe/10s存活，source/copy/产品保持。只提交checkpoint列出的本批源码/证据及三台账新前缀；完整ABI目标继续active。

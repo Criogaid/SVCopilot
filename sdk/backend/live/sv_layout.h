@@ -327,7 +327,22 @@
  * No per-observer/repaint trace, arbitrary lifetime or audible proof. */
 #define SV_VA_TRACK_SET_BOUNCED         0x140ba9210ULL
 
-#define SV_VA_AUTO_GET_POINTS           0x140bb8110ULL /* RV STATIC A1: BODY for getPoints(begin,end), not getAllPoints (body140BB7C80); range API not live-tested. */
+/* RV STATIC build131585 automation-ranges-v1/static-v1: BODY(env-cell,
+ * Var*out,CallContext*)->out, arity2; closure table14159B258/entryB8B620
+ * adds8 to env. Two tag+18 conversions produce signed int64 begin/end;
+ * end=max(begin,end), begin unchanged. BE48C0 collects inclusive bounds
+ * from tree50/count58, flag1 permits selected-tree merge only after base
+ * count nonzero. Returns owned ARRAY of owned [INT64,DOUBLE] pairs with
+ * float32 node values promoted. Existing catalogue retained, no new mapping.
+ * SCOPED LIVE automation-ranges-v1/live-v1/replay-v1(1732):8 curves,
+ * all7 distinct nonempty sample curves/84 saved points plus empty main;
+ *13 endpoint cases each,208 native INT64 calls and104 bridge calls.
+ * Inclusive exact endpoints,empty gaps/outside/negative/zero and reversed
+ * end normalization match file; actual exported C full reads stay exact.
+ * ARRAY owner cleanup passes,model/history/source-copy unchanged. No
+ * selected overlay,arbitrary numeric tags/huge limits,per-free/observer proof.
+ * getAllPoints BODY BB7C80 remains distinct; this adds no public range API. */
+#define SV_VA_AUTO_GET_POINTS           0x140bb8110ULL
 /* RV STATIC build131585 automation-setters-v1/static-v1..v3: BODYs, not
  * scalar C setters. add arity2 converts INT64 and DOUBLE->float(XMM2),
  * calls BE40C0 with R9B=1, returns BOOL. False also covers changed existing

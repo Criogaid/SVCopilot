@@ -1,0 +1,7042 @@
+{
+  "status": "passed_raw_automation_ranges_reads",
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\report.json",
+      "sha256": "e7ab1d74169ef73423f0bd861dbfec4a2e633a2e28f8ee599bf1c86048ec55ea"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\deployment-v1\\report.json",
+      "sha256": "f551b89325a259a8f1cc177fa6e91de3bfeff24bc92f5c943e77ffe81e23b041"
+    },
+    {
+      "path": "E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\static-replay-v2\\report.json",
+      "sha256": "010d622d94922264538e1bdae638ee501588dd51b3d8c114c7b40e1246edd130"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\baseline-request.json",
+      "sha256": "ef07c44683fe8a8046d8dfb0c88622ec7f913a134c486af17c1368e2aa5c57b2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\baseline-native.json",
+      "sha256": "e83d11755b7d1502cb5851fe2217ca2b4abe84a94b36a01ac87b3316bddcdd6e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\curve-0-request.json",
+      "sha256": "4afad7cfd5fe0bfcbdff218187783bd15613a07124ba4a75514abd5f0f58532f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\curve-0-native.json",
+      "sha256": "a6c52b7fc83e1b54428deb62a5c46e5950781f2de1a286fd2854564c63fa0592"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\curve-1-request.json",
+      "sha256": "772f975dc11a73882874b6fba31a004a147a3d4753442b2a333ca6721581dc46"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\curve-1-native.json",
+      "sha256": "0e619239c161d001f9218c3e0ce85dc3eb73d4bd2fb2d206b58d82af15bc6dbf"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\curve-2-request.json",
+      "sha256": "699063b1529ba79042e7c25c3762bd7836e890442942572bc30c2a03d1062787"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\curve-2-native.json",
+      "sha256": "2b0b28e02a4eea9a1ef65a82512c4699ffaf8c4e3746771fc22638df34d20743"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\curve-3-request.json",
+      "sha256": "7a1745165a210c7705f8cb1ec9a9f06f48735ad7f50cd95fb33ad40d3cabe64c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\curve-3-native.json",
+      "sha256": "108a991b04d5c542f1956fc01b43ba6b5b36557979ffc63ac1992f9260bd6f21"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\curve-4-request.json",
+      "sha256": "180625ef4acfe8be195c0a9ac99f8a9dbea4aa18f403aa011ac5e833ad59b4bd"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\curve-4-native.json",
+      "sha256": "5c93a6350d85f2f4fe3257cbeeed891b284c9f9b56f8f2a272fea8a3fa325d64"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\curve-5-request.json",
+      "sha256": "0e51019ab13b779ce55ce84dc9c3d21574bbddb16ab83a810669e67f9a330dd1"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\curve-5-native.json",
+      "sha256": "325476e2e72e1c1f849211d9fd695889878713d9512250757c68c701edb55244"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\curve-6-request.json",
+      "sha256": "2e7567cf8eadad73c487fa9c9acf5ff6295f0f5b3e65ad42621013f61589e5aa"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\curve-6-native.json",
+      "sha256": "e247d61c4073e0b9fb0a3e8dc1dd4409087d757bb8105977e3d4ac6d5c653008"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\curve-7-request.json",
+      "sha256": "d513a3ec190965a4c6fd3432dccdbd275ba6c3c25f405c2fc30ce14a0065eac1"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\curve-7-native.json",
+      "sha256": "6e0e6246d9b7102718eae754db6f3a69d7e6e123a374b1427878fae7acb957ac"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\final-preserved-request.json",
+      "sha256": "fcf50e541842dc70e3902ddd8049f654c0b93f836ccfe7b6b9f1f9a512713931"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\final-preserved-native.json",
+      "sha256": "8844e402e295e2b2a9ec9b9843acddc3f248f86a3fd558992d0fe44d065bb723"
+    }
+  ],
+  "checks": [
+    {
+      "label": "controller terminal",
+      "passed": true
+    },
+    {
+      "label": "closed preserved",
+      "passed": true
+    },
+    {
+      "label": "retained inputs",
+      "passed": true
+    },
+    {
+      "label": "retained inputs",
+      "passed": true
+    },
+    {
+      "label": "retained inputs",
+      "passed": true
+    },
+    {
+      "label": "retained inputs",
+      "passed": true
+    },
+    {
+      "label": "retained inputs",
+      "passed": true
+    },
+    {
+      "label": "exact owned process",
+      "passed": true
+    },
+    {
+      "label": "PID/FILETIME",
+      "passed": true
+    },
+    {
+      "label": "fixture hash",
+      "passed": true
+    },
+    {
+      "label": "fixture hash",
+      "passed": true
+    },
+    {
+      "label": "static gate",
+      "passed": true
+    },
+    {
+      "label": "static checks",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "read only native action",
+      "passed": true
+    },
+    {
+      "label": "native terminal",
+      "passed": true
+    },
+    {
+      "label": "exact PID/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "admitted code ranges",
+      "passed": true
+    },
+    {
+      "label": "loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "whole captured model/history unchanged",
+      "passed": true
+    },
+    {
+      "label": "whole sample preserved across all reads",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "read only native action",
+      "passed": true
+    },
+    {
+      "label": "native terminal",
+      "passed": true
+    },
+    {
+      "label": "exact PID/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "admitted code ranges",
+      "passed": true
+    },
+    {
+      "label": "loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "whole captured model/history unchanged",
+      "passed": true
+    },
+    {
+      "label": "whole sample preserved across all reads",
+      "passed": true
+    },
+    {
+      "label": "typed file UUID",
+      "passed": true
+    },
+    {
+      "label": "unique coverage",
+      "passed": true
+    },
+    {
+      "label": "13 intended scenarios",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario exact-span",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario first",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario last",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario reversed-key",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "actual C type",
+      "passed": true
+    },
+    {
+      "label": "actual C full point oracle",
+      "passed": true
+    },
+    {
+      "label": "typed curve nonnull",
+      "passed": true
+    },
+    {
+      "label": "range table",
+      "passed": true
+    },
+    {
+      "label": "range GUI",
+      "passed": true
+    },
+    {
+      "label": "range status",
+      "passed": true
+    },
+    {
+      "label": "all queries retained",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset all",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset exact-span",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset last",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset before",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset after",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset interior",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first-two",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-key",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset negative",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset zero",
+      "passed": true
+    },
+    {
+      "label": "actual C type",
+      "passed": true
+    },
+    {
+      "label": "actual C full point oracle",
+      "passed": true
+    },
+    {
+      "label": "typed curve nonnull",
+      "passed": true
+    },
+    {
+      "label": "range table",
+      "passed": true
+    },
+    {
+      "label": "range GUI",
+      "passed": true
+    },
+    {
+      "label": "range status",
+      "passed": true
+    },
+    {
+      "label": "all queries retained",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset all",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset exact-span",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset last",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset before",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset after",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset interior",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first-two",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-key",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset negative",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset zero",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "read only native action",
+      "passed": true
+    },
+    {
+      "label": "native terminal",
+      "passed": true
+    },
+    {
+      "label": "exact PID/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "admitted code ranges",
+      "passed": true
+    },
+    {
+      "label": "loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "whole captured model/history unchanged",
+      "passed": true
+    },
+    {
+      "label": "whole sample preserved across all reads",
+      "passed": true
+    },
+    {
+      "label": "typed file UUID",
+      "passed": true
+    },
+    {
+      "label": "unique coverage",
+      "passed": true
+    },
+    {
+      "label": "13 intended scenarios",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario exact-span",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario first",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario last",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario reversed-key",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "actual C type",
+      "passed": true
+    },
+    {
+      "label": "actual C full point oracle",
+      "passed": true
+    },
+    {
+      "label": "typed curve nonnull",
+      "passed": true
+    },
+    {
+      "label": "range table",
+      "passed": true
+    },
+    {
+      "label": "range GUI",
+      "passed": true
+    },
+    {
+      "label": "range status",
+      "passed": true
+    },
+    {
+      "label": "all queries retained",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset all",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset exact-span",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset last",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset before",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset after",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset interior",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first-two",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-key",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset negative",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset zero",
+      "passed": true
+    },
+    {
+      "label": "actual C type",
+      "passed": true
+    },
+    {
+      "label": "actual C full point oracle",
+      "passed": true
+    },
+    {
+      "label": "typed curve nonnull",
+      "passed": true
+    },
+    {
+      "label": "range table",
+      "passed": true
+    },
+    {
+      "label": "range GUI",
+      "passed": true
+    },
+    {
+      "label": "range status",
+      "passed": true
+    },
+    {
+      "label": "all queries retained",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset all",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset exact-span",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset last",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset before",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset after",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset interior",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first-two",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-key",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset negative",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset zero",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "read only native action",
+      "passed": true
+    },
+    {
+      "label": "native terminal",
+      "passed": true
+    },
+    {
+      "label": "exact PID/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "admitted code ranges",
+      "passed": true
+    },
+    {
+      "label": "loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "whole captured model/history unchanged",
+      "passed": true
+    },
+    {
+      "label": "whole sample preserved across all reads",
+      "passed": true
+    },
+    {
+      "label": "typed file UUID",
+      "passed": true
+    },
+    {
+      "label": "unique coverage",
+      "passed": true
+    },
+    {
+      "label": "13 intended scenarios",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario exact-span",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario first",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario last",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario reversed-key",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "actual C type",
+      "passed": true
+    },
+    {
+      "label": "actual C full point oracle",
+      "passed": true
+    },
+    {
+      "label": "typed curve nonnull",
+      "passed": true
+    },
+    {
+      "label": "range table",
+      "passed": true
+    },
+    {
+      "label": "range GUI",
+      "passed": true
+    },
+    {
+      "label": "range status",
+      "passed": true
+    },
+    {
+      "label": "all queries retained",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset all",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset exact-span",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset last",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset before",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset after",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset interior",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first-two",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-key",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset negative",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset zero",
+      "passed": true
+    },
+    {
+      "label": "actual C type",
+      "passed": true
+    },
+    {
+      "label": "actual C full point oracle",
+      "passed": true
+    },
+    {
+      "label": "typed curve nonnull",
+      "passed": true
+    },
+    {
+      "label": "range table",
+      "passed": true
+    },
+    {
+      "label": "range GUI",
+      "passed": true
+    },
+    {
+      "label": "range status",
+      "passed": true
+    },
+    {
+      "label": "all queries retained",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset all",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset exact-span",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset last",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset before",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset after",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset interior",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first-two",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-key",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset negative",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset zero",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "read only native action",
+      "passed": true
+    },
+    {
+      "label": "native terminal",
+      "passed": true
+    },
+    {
+      "label": "exact PID/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "admitted code ranges",
+      "passed": true
+    },
+    {
+      "label": "loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "whole captured model/history unchanged",
+      "passed": true
+    },
+    {
+      "label": "whole sample preserved across all reads",
+      "passed": true
+    },
+    {
+      "label": "typed file UUID",
+      "passed": true
+    },
+    {
+      "label": "unique coverage",
+      "passed": true
+    },
+    {
+      "label": "13 intended scenarios",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario exact-span",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario first",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario last",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario reversed-key",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "actual C type",
+      "passed": true
+    },
+    {
+      "label": "actual C full point oracle",
+      "passed": true
+    },
+    {
+      "label": "typed curve nonnull",
+      "passed": true
+    },
+    {
+      "label": "range table",
+      "passed": true
+    },
+    {
+      "label": "range GUI",
+      "passed": true
+    },
+    {
+      "label": "range status",
+      "passed": true
+    },
+    {
+      "label": "all queries retained",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset all",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset exact-span",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset last",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset before",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset after",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset interior",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first-two",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-key",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset negative",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset zero",
+      "passed": true
+    },
+    {
+      "label": "actual C type",
+      "passed": true
+    },
+    {
+      "label": "actual C full point oracle",
+      "passed": true
+    },
+    {
+      "label": "typed curve nonnull",
+      "passed": true
+    },
+    {
+      "label": "range table",
+      "passed": true
+    },
+    {
+      "label": "range GUI",
+      "passed": true
+    },
+    {
+      "label": "range status",
+      "passed": true
+    },
+    {
+      "label": "all queries retained",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset all",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset exact-span",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset last",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset before",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset after",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset interior",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first-two",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-key",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset negative",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset zero",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "read only native action",
+      "passed": true
+    },
+    {
+      "label": "native terminal",
+      "passed": true
+    },
+    {
+      "label": "exact PID/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "admitted code ranges",
+      "passed": true
+    },
+    {
+      "label": "loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "whole captured model/history unchanged",
+      "passed": true
+    },
+    {
+      "label": "whole sample preserved across all reads",
+      "passed": true
+    },
+    {
+      "label": "typed file UUID",
+      "passed": true
+    },
+    {
+      "label": "unique coverage",
+      "passed": true
+    },
+    {
+      "label": "13 intended scenarios",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario exact-span",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario first",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario last",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario reversed-key",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "actual C type",
+      "passed": true
+    },
+    {
+      "label": "actual C full point oracle",
+      "passed": true
+    },
+    {
+      "label": "typed curve nonnull",
+      "passed": true
+    },
+    {
+      "label": "range table",
+      "passed": true
+    },
+    {
+      "label": "range GUI",
+      "passed": true
+    },
+    {
+      "label": "range status",
+      "passed": true
+    },
+    {
+      "label": "all queries retained",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset all",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset exact-span",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset last",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset before",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset after",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset interior",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first-two",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-key",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset negative",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset zero",
+      "passed": true
+    },
+    {
+      "label": "actual C type",
+      "passed": true
+    },
+    {
+      "label": "actual C full point oracle",
+      "passed": true
+    },
+    {
+      "label": "typed curve nonnull",
+      "passed": true
+    },
+    {
+      "label": "range table",
+      "passed": true
+    },
+    {
+      "label": "range GUI",
+      "passed": true
+    },
+    {
+      "label": "range status",
+      "passed": true
+    },
+    {
+      "label": "all queries retained",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset all",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset exact-span",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset last",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset before",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset after",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset interior",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first-two",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-key",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset negative",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset zero",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "read only native action",
+      "passed": true
+    },
+    {
+      "label": "native terminal",
+      "passed": true
+    },
+    {
+      "label": "exact PID/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "admitted code ranges",
+      "passed": true
+    },
+    {
+      "label": "loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "whole captured model/history unchanged",
+      "passed": true
+    },
+    {
+      "label": "whole sample preserved across all reads",
+      "passed": true
+    },
+    {
+      "label": "typed file UUID",
+      "passed": true
+    },
+    {
+      "label": "unique coverage",
+      "passed": true
+    },
+    {
+      "label": "13 intended scenarios",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario exact-span",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario first",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario last",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario reversed-key",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "actual C type",
+      "passed": true
+    },
+    {
+      "label": "actual C full point oracle",
+      "passed": true
+    },
+    {
+      "label": "typed curve nonnull",
+      "passed": true
+    },
+    {
+      "label": "range table",
+      "passed": true
+    },
+    {
+      "label": "range GUI",
+      "passed": true
+    },
+    {
+      "label": "range status",
+      "passed": true
+    },
+    {
+      "label": "all queries retained",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset all",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset exact-span",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset last",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset before",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset after",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset interior",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first-two",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-key",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset negative",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset zero",
+      "passed": true
+    },
+    {
+      "label": "actual C type",
+      "passed": true
+    },
+    {
+      "label": "actual C full point oracle",
+      "passed": true
+    },
+    {
+      "label": "typed curve nonnull",
+      "passed": true
+    },
+    {
+      "label": "range table",
+      "passed": true
+    },
+    {
+      "label": "range GUI",
+      "passed": true
+    },
+    {
+      "label": "range status",
+      "passed": true
+    },
+    {
+      "label": "all queries retained",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset all",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset exact-span",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset last",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset before",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset after",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset interior",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first-two",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-key",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset negative",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset zero",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "read only native action",
+      "passed": true
+    },
+    {
+      "label": "native terminal",
+      "passed": true
+    },
+    {
+      "label": "exact PID/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "admitted code ranges",
+      "passed": true
+    },
+    {
+      "label": "loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "whole captured model/history unchanged",
+      "passed": true
+    },
+    {
+      "label": "whole sample preserved across all reads",
+      "passed": true
+    },
+    {
+      "label": "typed file UUID",
+      "passed": true
+    },
+    {
+      "label": "unique coverage",
+      "passed": true
+    },
+    {
+      "label": "13 intended scenarios",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario exact-span",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario first",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario last",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario reversed-key",
+      "passed": true
+    },
+    {
+      "label": "source-defined endpoint scenario reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "actual C type",
+      "passed": true
+    },
+    {
+      "label": "actual C full point oracle",
+      "passed": true
+    },
+    {
+      "label": "typed curve nonnull",
+      "passed": true
+    },
+    {
+      "label": "range table",
+      "passed": true
+    },
+    {
+      "label": "range GUI",
+      "passed": true
+    },
+    {
+      "label": "range status",
+      "passed": true
+    },
+    {
+      "label": "all queries retained",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset all",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset exact-span",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset last",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset before",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset after",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset interior",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first-two",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-key",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset negative",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset zero",
+      "passed": true
+    },
+    {
+      "label": "actual C type",
+      "passed": true
+    },
+    {
+      "label": "actual C full point oracle",
+      "passed": true
+    },
+    {
+      "label": "typed curve nonnull",
+      "passed": true
+    },
+    {
+      "label": "range table",
+      "passed": true
+    },
+    {
+      "label": "range GUI",
+      "passed": true
+    },
+    {
+      "label": "range status",
+      "passed": true
+    },
+    {
+      "label": "all queries retained",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset all",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset exact-span",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset last",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset before",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset after",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset interior",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first-two",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-key",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset negative",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset zero",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "read only native action",
+      "passed": true
+    },
+    {
+      "label": "native terminal",
+      "passed": true
+    },
+    {
+      "label": "exact PID/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "admitted code ranges",
+      "passed": true
+    },
+    {
+      "label": "loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "whole captured model/history unchanged",
+      "passed": true
+    },
+    {
+      "label": "whole sample preserved across all reads",
+      "passed": true
+    },
+    {
+      "label": "typed file UUID",
+      "passed": true
+    },
+    {
+      "label": "unique coverage",
+      "passed": true
+    },
+    {
+      "label": "13 intended scenarios",
+      "passed": true
+    },
+    {
+      "label": "actual C type",
+      "passed": true
+    },
+    {
+      "label": "actual C full point oracle",
+      "passed": true
+    },
+    {
+      "label": "typed curve nonnull",
+      "passed": true
+    },
+    {
+      "label": "range table",
+      "passed": true
+    },
+    {
+      "label": "range GUI",
+      "passed": true
+    },
+    {
+      "label": "range status",
+      "passed": true
+    },
+    {
+      "label": "all queries retained",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset all",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset exact-span",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset last",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset before",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset after",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset interior",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first-two",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-key",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset negative",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset zero",
+      "passed": true
+    },
+    {
+      "label": "actual C type",
+      "passed": true
+    },
+    {
+      "label": "actual C full point oracle",
+      "passed": true
+    },
+    {
+      "label": "typed curve nonnull",
+      "passed": true
+    },
+    {
+      "label": "range table",
+      "passed": true
+    },
+    {
+      "label": "range GUI",
+      "passed": true
+    },
+    {
+      "label": "range status",
+      "passed": true
+    },
+    {
+      "label": "all queries retained",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset all",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset exact-span",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset last",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset before",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset after",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset interior",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset first-two",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-key",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset reversed-gap",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset negative",
+      "passed": true
+    },
+    {
+      "label": "INT64 original endpoints",
+      "passed": true
+    },
+    {
+      "label": "owned ARRAY statuses",
+      "passed": true
+    },
+    {
+      "label": "ARRAY tag",
+      "passed": true
+    },
+    {
+      "label": "exact inclusive source subset zero",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "read only native action",
+      "passed": true
+    },
+    {
+      "label": "native terminal",
+      "passed": true
+    },
+    {
+      "label": "exact PID/GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "admitted code ranges",
+      "passed": true
+    },
+    {
+      "label": "loaded original bytes",
+      "passed": true
+    },
+    {
+      "label": "whole captured model/history unchanged",
+      "passed": true
+    },
+    {
+      "label": "whole sample preserved across all reads",
+      "passed": true
+    },
+    {
+      "label": "all distinct nonempty source curves",
+      "passed": true
+    },
+    {
+      "label": "ten native steps",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "project receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "track receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "reference receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "bridge UUID from file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "group receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "project receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "track receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "reference receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "bridge UUID from file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "group receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "project receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "track receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "reference receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "bridge UUID from file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "group receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "project receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "track receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "reference receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "bridge UUID from file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "group receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "project receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "track receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "reference receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "bridge UUID from file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "group receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "project receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "track receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "reference receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "bridge UUID from file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "group receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "project receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "track receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "reference receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "bridge UUID from file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "group receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "project receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "track receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "reference receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "bridge UUID from file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "group receiver",
+      "passed": true
+    },
+    {
+      "label": "unique owned handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "typed bridge curve",
+      "passed": true
+    },
+    {
+      "label": "raw official bridge/file inclusive result",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free exactly known owner",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "no retained bridge owners",
+      "passed": true
+    },
+    {
+      "label": "all curve bridge ranges",
+      "passed": true
+    },
+    {
+      "label": "independent complete file Note/ref projection",
+      "passed": true
+    },
+    {
+      "label": "clean history",
+      "passed": true
+    },
+    {
+      "label": "independent complete file Note/ref projection",
+      "passed": true
+    },
+    {
+      "label": "clean history",
+      "passed": true
+    },
+    {
+      "label": "counts",
+      "passed": true
+    }
+  ],
+  "counts": {
+    "curves": 8,
+    "sourcePoints": 84,
+    "nativeRanges": 208,
+    "bridgeRanges": 104,
+    "bridgeWholeReads": 8,
+    "freedHandles": 40
+  },
+  "limits": [
+    "Normal saved curves only; selected overlay/huge endpoints/other numeric tags/concurrent lifetime/observer/audio remain unverified."
+  ]
+}

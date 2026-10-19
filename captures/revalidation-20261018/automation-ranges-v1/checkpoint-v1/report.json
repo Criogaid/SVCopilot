@@ -1,0 +1,653 @@
+{
+  "status": "passed_automation_ranges_checkpoint",
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\static-replay-v2\\report.json",
+      "sha256": "010d622d94922264538e1bdae638ee501588dd51b3d8c114c7b40e1246edd130"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\replay-v1\\report.json",
+      "sha256": "15d79dcee3a71054690b9be20623bd6ec7a2b453ba75fff7deb210dcf7f17505"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\static-replay-v1\\report.json",
+      "sha256": "8b07c37abc1866abbb0f13fe581fadaf147192d4455f508a8222ae3d9e994d3d"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v1\\report.json",
+      "sha256": "6b0a3ee08d46b31e233d4c9b7a60ba587de0357dd6b5692f1ae4e6a3dbba5c14"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\report.json",
+      "sha256": "9ea8724cbeb8deb30c1a9d28ff7075ddc490b0d1ff357d24adbe1b24933627c5"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\live-v1\\report.json",
+      "sha256": "e7ab1d74169ef73423f0bd861dbfec4a2e633a2e28f8ee599bf1c86048ec55ea"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\ida-v1\\annotations.json",
+      "sha256": "ed575aab7dc854af25b2eae91fe1ee063f27752dcc4d8459402d9436bc48e698"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\ida-v1\\checkpoint.json",
+      "sha256": "a08765cb40f1b713e294d88fe63640111eb4b27b129c9c7586d4a6a897d0866f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\checks-v1\\report.json",
+      "sha256": "bfc782e0f2c8d335c9f0f55d226dfbf1731bbd7949cb177ddf3adaaefa77525f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\product-source-v1\\report.json",
+      "sha256": "4aa49f9f48164880c59605ad12f98bfd553f52555a259293ac76fdf69f6af37b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\host-after-v1.json",
+      "sha256": "65e4f916b7db78e06153ed7f737c9de4a73423e4f0786c373bcfd6f99f8bb6fa"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\host-before-v1.json",
+      "sha256": "9068632c3e0268cfb05e85dda3f6170488e7c13e1f97838c4ebdd21f47fc4ae2"
+    }
+  ],
+  "checks": [
+    {
+      "label": "independent proof static-replay-v2/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "independent proof replay-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "preserved pre-host verifier failure",
+      "passed": true
+    },
+    {
+      "label": "preserved diagnostic build failure",
+      "passed": true
+    },
+    {
+      "label": "helper compiled",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "helper binary retained",
+      "passed": true
+    },
+    {
+      "label": "helper binary retained",
+      "passed": true
+    },
+    {
+      "label": "closed preserved live",
+      "passed": true
+    },
+    {
+      "label": "current evidence tool tools/probe_automation_ranges.py",
+      "passed": true
+    },
+    {
+      "label": "current evidence tool tools/verify_automation_ranges_live.py",
+      "passed": true
+    },
+    {
+      "label": "current evidence tool tools/verify_automation_ranges_static.py",
+      "passed": true
+    },
+    {
+      "label": "six preserved saved annotations",
+      "passed": true
+    },
+    {
+      "label": "IDA hash checkpoint",
+      "passed": true
+    },
+    {
+      "label": "native and guards",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "14 comment-only product sources",
+      "passed": true
+    },
+    {
+      "label": "frozen previous product source",
+      "passed": true
+    },
+    {
+      "label": "current frozen product source",
+      "passed": true
+    },
+    {
+      "label": "product code tokens equal",
+      "passed": true
+    },
+    {
+      "label": "frozen previous product source",
+      "passed": true
+    },
+    {
+      "label": "current frozen product source",
+      "passed": true
+    },
+    {
+      "label": "product code tokens equal",
+      "passed": true
+    },
+    {
+      "label": "frozen previous product source",
+      "passed": true
+    },
+    {
+      "label": "current frozen product source",
+      "passed": true
+    },
+    {
+      "label": "product code tokens equal",
+      "passed": true
+    },
+    {
+      "label": "frozen previous product source",
+      "passed": true
+    },
+    {
+      "label": "current frozen product source",
+      "passed": true
+    },
+    {
+      "label": "product code tokens equal",
+      "passed": true
+    },
+    {
+      "label": "frozen previous product source",
+      "passed": true
+    },
+    {
+      "label": "current frozen product source",
+      "passed": true
+    },
+    {
+      "label": "product code tokens equal",
+      "passed": true
+    },
+    {
+      "label": "frozen previous product source",
+      "passed": true
+    },
+    {
+      "label": "current frozen product source",
+      "passed": true
+    },
+    {
+      "label": "product code tokens equal",
+      "passed": true
+    },
+    {
+      "label": "frozen previous product source",
+      "passed": true
+    },
+    {
+      "label": "current frozen product source",
+      "passed": true
+    },
+    {
+      "label": "product code tokens equal",
+      "passed": true
+    },
+    {
+      "label": "frozen previous product source",
+      "passed": true
+    },
+    {
+      "label": "current frozen product source",
+      "passed": true
+    },
+    {
+      "label": "product code tokens equal",
+      "passed": true
+    },
+    {
+      "label": "frozen previous product source",
+      "passed": true
+    },
+    {
+      "label": "current frozen product source",
+      "passed": true
+    },
+    {
+      "label": "product code tokens equal",
+      "passed": true
+    },
+    {
+      "label": "frozen previous product source",
+      "passed": true
+    },
+    {
+      "label": "current frozen product source",
+      "passed": true
+    },
+    {
+      "label": "product code tokens equal",
+      "passed": true
+    },
+    {
+      "label": "frozen previous product source",
+      "passed": true
+    },
+    {
+      "label": "current frozen product source",
+      "passed": true
+    },
+    {
+      "label": "product code tokens equal",
+      "passed": true
+    },
+    {
+      "label": "frozen previous product source",
+      "passed": true
+    },
+    {
+      "label": "current frozen product source",
+      "passed": true
+    },
+    {
+      "label": "product code tokens equal",
+      "passed": true
+    },
+    {
+      "label": "frozen previous product source",
+      "passed": true
+    },
+    {
+      "label": "current frozen product source",
+      "passed": true
+    },
+    {
+      "label": "product code tokens equal",
+      "passed": true
+    },
+    {
+      "label": "frozen previous product source",
+      "passed": true
+    },
+    {
+      "label": "current frozen product source",
+      "passed": true
+    },
+    {
+      "label": "product code tokens equal",
+      "passed": true
+    },
+    {
+      "label": "preserved prior product assembly",
+      "passed": true
+    },
+    {
+      "label": "exact host",
+      "passed": true
+    },
+    {
+      "label": "inactive unchanged commits33",
+      "passed": true
+    },
+    {
+      "label": "no probe remains",
+      "passed": true
+    },
+    {
+      "label": "unchanged fixture/product hash",
+      "passed": true
+    },
+    {
+      "label": "unchanged fixture/product hash",
+      "passed": true
+    },
+    {
+      "label": "unchanged fixture/product hash",
+      "passed": true
+    },
+    {
+      "label": "unchanged fixture/product hash",
+      "passed": true
+    },
+    {
+      "label": "same initial and final process/session",
+      "passed": true
+    },
+    {
+      "label": "all existing product outputs unchanged",
+      "passed": true
+    },
+    {
+      "label": "all existing product outputs unchanged",
+      "passed": true
+    },
+    {
+      "label": "all existing product outputs unchanged",
+      "passed": true
+    },
+    {
+      "label": "all existing product outputs unchanged",
+      "passed": true
+    }
+  ],
+  "sources": [
+    {
+      "path": "adapter/tests/probe_track_removal_native.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_track_removal_native.c",
+      "sha256": "4378ad2165183e4d70b52b1c0ed30197ba25d3a46f0e3c9722b1e0b88f89718c"
+    },
+    {
+      "path": "adapter/tests/probe_automation_ranges.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_automation_ranges.h",
+      "sha256": "9a1a6e1bc9af3fd947d49982f71c977536f51589622b310d3df81f1f2ee79ea9"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_layout.h",
+      "sha256": "3e0e2b71622bd20c50a19012eedd17798192d7b651926833739f5fb3d35d2442"
+    },
+    {
+      "path": "sdk/backend/live/sv_automation.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_automation.c",
+      "sha256": "5613708880cfa1f0ce23e6735fbacce80bba25438cb4e0272907395a5f2fa5fc"
+    },
+    {
+      "path": "tools/build_automation_probe.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\checkpoint-v1\\sources\\tools\\build_automation_probe.py",
+      "sha256": "505956dc375fca515b06bd3d348d0e20fcdf814f99e21802c31cb6f1b4b94b06"
+    },
+    {
+      "path": "tools/extract_automation_ranges_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\checkpoint-v1\\sources\\tools\\extract_automation_ranges_ida.py",
+      "sha256": "93329b9ddafb8212576d75408f86c2507354cc97f7ea6f33d31370b309fc1fc5"
+    },
+    {
+      "path": "tools/verify_automation_ranges_static.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\checkpoint-v1\\sources\\tools\\verify_automation_ranges_static.py",
+      "sha256": "f5aa90f9da91765f66b222f97f94b0653ed717ed6b23a242e83a762fc1975b24"
+    },
+    {
+      "path": "tools/probe_automation_ranges.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\checkpoint-v1\\sources\\tools\\probe_automation_ranges.py",
+      "sha256": "0ec43c07e5023cb01b2f7fcc516ba06c7c279838983fb34bc210493e0f19052a"
+    },
+    {
+      "path": "tools/verify_automation_ranges_live.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\checkpoint-v1\\sources\\tools\\verify_automation_ranges_live.py",
+      "sha256": "aa257b5a8a51012a6e817e30e9bb93ed1afb0ba5d8295f9108ba71d9ec37262d"
+    },
+    {
+      "path": "tools/annotate_automation_ranges_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\checkpoint-v1\\sources\\tools\\annotate_automation_ranges_ida.py",
+      "sha256": "bea75f122c955c693ea54d6616cba433cf86debbd75b8cecf1ea46a00749dc7c"
+    },
+    {
+      "path": "tools/checkpoint_automation_ranges.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\checkpoint-v1\\sources\\tools\\checkpoint_automation_ranges.py",
+      "sha256": "1910625db076aae6e480741ba681e3a11aef2c95fb340a64545bf55346bb371d"
+    },
+    {
+      "path": "docs/AUTOMATION_RANGES_REVALIDATION.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\checkpoint-v1\\sources\\docs\\AUTOMATION_RANGES_REVALIDATION.md",
+      "sha256": "066347d5c482ccc1fd090eb3a46476f10ece29ba746befabab71b27fa805808a"
+    },
+    {
+      "path": "docs/MILESTONE_COMMITS.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\checkpoint-v1\\sources\\docs\\MILESTONE_COMMITS.md",
+      "sha256": "77ed13d0b00568eed1c86a1e453e666845d0963475a9abe16ddc32ca223eb823"
+    }
+  ],
+  "limits": [
+    "Normal finite ranges only; selected overlay/arbitrary tags/huge endpoints/interpolation/observer/audio and full ABI goal remain unverified."
+  ]
+}

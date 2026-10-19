@@ -540,6 +540,7 @@ static void curve_close_main(void* parameter) {
     CurveHandle* c=parameter;int cleanup=sv_thunk_native_release(&c->owned);
     if(c->status==SV_OK)c->status=cleanup;
 }
+#include "probe_automation_ranges.h"
 static bool curve_snapshot(Capture* c,yyjson_mut_val* snapshot) {
     CurveHandle curve={.project=c->project,.query=c->automation_query};curve_open_main(&curve);
     bool valid=curve.status==SV_OK;
@@ -559,6 +560,7 @@ static bool curve_snapshot(Capture* c,yyjson_mut_val* snapshot) {
             yyjson_mut_arr_add_real(c->doc,pair,point.value);yyjson_mut_arr_add_val(points,pair);
         }
     }
+    if(valid)valid=curve_ranges_snapshot(c,curve.curve,result);
     yyjson_mut_obj_add_val(c->doc,result,"points",points);curve_close_main(&curve);
     return valid&&curve.status==SV_OK;
 }

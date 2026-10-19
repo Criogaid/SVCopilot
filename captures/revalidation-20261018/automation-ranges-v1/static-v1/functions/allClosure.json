@@ -1,0 +1,53 @@
+{
+  "label": "allClosure",
+  "va": "0x140b8b6d0",
+  "end_va": "0x140b8b6eb",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec304883c108488bdae89ec50200488bc34883c4305bc3",
+  "inherited_type": "_QWORD *__rust(__int64, _QWORD *, _DWORD *)",
+  "instructions": [
+    {
+      "ea": "0x140b8b6d0",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140b8b6d2",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8b6d6",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140b8b6da",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140b8b6dd",
+      "text": "call    sub_140BB7C80; RV20261018 build131585: PARTIAL: produces outer array of point arrays. Sample-curves-v1:344 empty curves encode successfully; all7 nonempty return bridge result encoding failed. This does not establish a host ABI failure. Bridge recursion disallows nested arrays. Evidence: captures/revalidation-20261018/curve-getters-static-v1/Automation_getAllPoints_body.json; docs/C_ABI_REVALIDATION.md."
+    },
+    {
+      "ea": "0x140b8b6e2",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140b8b6e5",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8b6e9",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140b8b6ea",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "_QWORD *__rust sub_140B8B6D0(__int64 a1, _QWORD *a2, _DWORD *a3)",
+    "{",
+    "  sub_140BB7C80(a1: (_QWORD *)(a1 + 8), a2, a3);",
+    "  return a2;",
+    "}"
+  ]
+}

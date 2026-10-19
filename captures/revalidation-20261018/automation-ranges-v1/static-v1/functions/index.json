@@ -1,0 +1,73 @@
+{
+  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "extractor_sha256": "ca4dd6b338bf8296afd309a3a3fbc1d03626548e1d2b3a484aa5435e696e64ce",
+  "functions": [
+    {
+      "label": "getPoints",
+      "va": "0x140bb8110",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "rangeCore",
+      "va": "0x140be48c0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "getAllPoints",
+      "va": "0x140bb7c80",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "rangeClosure",
+      "va": "0x140b8b620",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "allClosure",
+      "va": "0x140b8b6d0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "int64Convert",
+      "va": "0x140701470",
+      "bytes_equal_flat_rva": true
+    }
+  ],
+  "tables": [
+    {
+      "va": "0x14159b258",
+      "bytes_hex": "e0b5b8400100000000b6b8400100000020b6b84001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x140b8b5e0",
+        "0x140b8b600",
+        "0x140b8b620"
+      ]
+    },
+    {
+      "va": "0x14159a7e8",
+      "bytes_hex": "90b6b84001000000b0b6b84001000000d0b6b84001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x140b8b690",
+        "0x140b8b6b0",
+        "0x140b8b6d0"
+      ]
+    },
+    {
+      "va": "0x1415c39b0",
+      "bytes_hex": "0000000100000000000000010000000050d57f40010000007014704001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x1000000",
+        "0x1000000",
+        "0x1407fd550",
+        "0x140701470"
+      ]
+    }
+  ],
+  "limits": [
+    "No host calls or IDB changes; inherited types/names/comments are untrusted."
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "status": "passed",
+  "features": [
+    "automation"
+  ],
+  "sources": [
+    {
+      "path": "adapter/tests/probe_track_removal_native.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\adapter\\tests\\probe_track_removal_native.c",
+      "sha256": "4378ad2165183e4d70b52b1c0ed30197ba25d3a46f0e3c9722b1e0b88f89718c"
+    },
+    {
+      "path": "adapter/tests/probe_automation_ranges.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\adapter\\tests\\probe_automation_ranges.h",
+      "sha256": "52be16fdc372e6d0b64840a6f27897f5ae687b09c86f2a5b5b74156aa3380e06"
+    },
+    {
+      "path": "sdk/include/sv_sdk.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\sdk\\include\\sv_sdk.h",
+      "sha256": "d9aeeb4fab4a74bcc4bf7e0b3073de4317cf1b0d60abb784fbbf19d21749cb0b"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\sdk\\backend\\live\\sv_layout.h",
+      "sha256": "6bb6dc4129abd9c64733d1541cb1af9e630cdf8dcb1005f2f1723b15c34013c9"
+    },
+    {
+      "path": "sdk/backend/live/sv_internal.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\sdk\\backend\\live\\sv_internal.h",
+      "sha256": "28a21bdfb9c5c5cdd5edcf150830fa918159677849b0085b535b940e91829f56"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\sdk\\backend\\live\\sv_thunk.c",
+      "sha256": "ea266b0cac89affa70e6a0584c3f053813b913513d02b74efa41179690884db6"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk_tables.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\sdk\\backend\\live\\sv_thunk_tables.c",
+      "sha256": "0d10fedb5c59d6ad5585fad47c9faad5615149cd18cfff3fabdcb54e93ee3989"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk_tables.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\sdk\\backend\\live\\sv_thunk_tables.h",
+      "sha256": "f6c1aae7646f1c405c64e4429d787f10b9f0f1f46d892193f41d29f0e91e5d9a"
+    },
+    {
+      "path": "sdk/core/sv_voice_contract.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\sdk\\core\\sv_voice_contract.h",
+      "sha256": "9f78b72d32b98a862b8aa6cb64d41cb35acce89ff438d5d70bec343718a25bad"
+    },
+    {
+      "path": "sdk/third_party/yyjson/yyjson.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\sdk\\third_party\\yyjson\\yyjson.c",
+      "sha256": "d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e"
+    },
+    {
+      "path": "sdk/third_party/yyjson/yyjson.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\sdk\\third_party\\yyjson\\yyjson.h",
+      "sha256": "ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca"
+    }
+  ],
+  "commands": [
+    {
+      "argv": [
+        "gcc",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-static-libgcc",
+        "-shared",
+        "-DSV_PROBE_DLL",
+        "-DSV_PROBE_AUTOMATION",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\sdk\\include",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\sdk\\backend\\live",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\sdk\\third_party\\yyjson",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\adapter\\tests\\probe_track_removal_native.c",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\sdk\\third_party\\yyjson\\yyjson.c",
+        "-o",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\probe_track_removal_native.dll"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "gcc",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-static-libgcc",
+        "-municode",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\src\\adapter\\tests\\probe_track_removal_native.c",
+        "-o",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\probe_track_removal_native.exe"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "outputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\probe_track_removal_native.dll",
+      "sha256": "20cb1a8c58ab8ebcdd6dd8ce27aca0bcafaf7f5f8dd0db1a01ac17c9bb254710"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-ranges-v1\\helper-v2\\probe_track_removal_native.exe",
+      "sha256": "47048897781acbc9f361484033ab54d162dda55f2e661095c45fdd7ad9d59779"
+    }
+  ]
+}

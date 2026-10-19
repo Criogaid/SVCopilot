@@ -1,5 +1,7 @@
 # 当前验证台账
 
+**2026-10-19：Automation区间getter与文件一致。** automation-ranges-v1静态25、raw独立1732检查；8曲线/84源点、208native范围+104bridge范围+8bridge full和16实际C完整读数，闭端点/间隙/单点/空/负/反向终点通过。10终态/263RPC，40handle释放，全模型/history保持clean。PID64984 inactive/commits33，无probe/10秒存活，源副本产品不变。6条IDA保存读回，产品14源码token保持；静态工具误计cleanup与diagnostic缩进构建失败原件保留。插值/selected overlay/任意tag/巨大端点/observer/audio仍未测，完整goal active。
+
 **2026-10-19：数值不同的Control临时态通过。** control-transient-v1静态58、raw独立331检查，10native终态/53RPC。2child bracket内4变换，canonical与官方getter返回保存值+16/+1再+32/+2，clone不变，208相对点精确保持；4undo/2redo、完整模型/history和clean reopen恢复。源副本/产品保持，PID64984 inactive/commits33无probe/10秒存活。9条IDA保存读回，13产品消费者汇编一致、完整回归与guard见checks-v1；静态工具str/Path失败保留。当前词法清单492layout定义/170VA/56指针命中只作待审查入口，完整goal active。
 
 **2026-10-19：真实Control快照与Note pending拒绝。** pending-edit-v1静态73、先读359、再拒绝270独立检查；4read bracket/2reject bracket、2个Control clone/14+8份getter记录及5个Lua pcall拒绝通过。Control2C4和Note2C0分开，2C9是commit内部标志；canonical与clone数值始终相同，未声称差异临时态已覆盖。整个模型/history、source/copy和产品保持，native reopen clean，PID64984 inactive/commits28无probe/10秒存活。静态错误候选/两次复算失败保留，20条IDA保存读回；完整native regressions/guard及13消费者汇编比较通过，无部署。差异临时值及剩余ABI继续active。
