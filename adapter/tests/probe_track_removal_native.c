@@ -18,15 +18,20 @@
 #include "sv_sdk.h"
 #include "sv_layout.h"
 #include "yyjson.h"
-#if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX) || defined(SV_PROBE_ATTRIBUTES) || defined(SV_PROBE_PITCH_READS)
+#if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX) || defined(SV_PROBE_ATTRIBUTES) || defined(SV_PROBE_PITCH_READS) || defined(SV_PROBE_MATH)
 #include <limits.h>
 #include "sv_internal.h"
 #include "sv_thunk_tables.h"
 void* g_sessionEnv;
 /* Compile the frozen production getter machinery into this diagnostic DLL.
  * A separate synthetic wrapper/cache avoids touching adapter internals. */
+#ifdef SV_PROBE_MATH
+#include "sv_thunk.c"
+#include "sv_thunk_tables.c"
+#else
 #include "../../sdk/backend/live/sv_thunk.c"
 #include "../../sdk/backend/live/sv_thunk_tables.c"
+#endif
 #endif
 #define APIS(X) \
  X(sv_run_on_main_thread) X(sv_get_current_project) X(sv_get_main_editor) \
@@ -105,6 +110,12 @@ void* g_sessionEnv;
 #define TIMEAXIS_APIS(X)
 #endif
 #define DECLARE(name) static __typeof__(&name) api_##name;
+#ifdef SV_PROBE_MATH
+#define MATH_APIS(X) X(sv_pitch_to_freq) X(sv_freq_to_pitch) X(sv_quarter_to_blick) X(sv_blick_to_quarter) X(sv_seconds_to_blick) X(sv_blick_to_seconds) X(sv_blick_round_div)
+#else
+#define MATH_APIS(X)
+#endif
+MATH_APIS(DECLARE)
 APIS(DECLARE)
 FX_APIS(DECLARE)
 ATTRIBUTE_APIS(DECLARE)
@@ -123,6 +134,7 @@ static bool load_api(void) {
     if (!adapter) return false;
 #define RESOLVE(name) api_##name = (__typeof__(&name))(uintptr_t)GetProcAddress(adapter, #name); if (!api_##name) return false;
     APIS(RESOLVE)
+    MATH_APIS(RESOLVE)
     FX_APIS(RESOLVE)
     ATTRIBUTE_APIS(RESOLVE)
     PITCH_APIS(RESOLVE)
@@ -1137,6 +1149,9 @@ static int playback_seed_request(yyjson_val* request,Capture* before,yyjson_mut_
 #ifdef SV_PROBE_TIMEAXIS
 #include "probe_timeaxis.h"
 #endif
+#ifdef SV_PROBE_MATH
+#include "probe_math.h"
+#endif
 static void snapshot_main(void* parameter) {
     Capture* c = parameter;
     yyjson_mut_doc* d = c->doc;
@@ -1457,6 +1472,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     if(!input||!action||!output||!argument||!expected_path||!yyjson_is_int(index)||
        yyjson_get_sint(index)<INT32_MIN||yyjson_get_sint(index)>INT32_MAX||
        (strcmp(action,"read")&&strcmp(action,"remove")&&strcmp(action,"undo")&&strcmp(action,"redo")&&strcmp(action,"finish")&&strcmp(action,"voice")&&strcmp(action,"database")
+#ifdef SV_PROBE_MATH
+       &&strcmp(action,"math")
+#endif
 #ifdef SV_PROBE_AUTOMATION
        &&strcmp(action,"automation")&&strcmp(action,"automation-transient")
 #endif
@@ -1603,6 +1621,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
             else if(!strcmp(action,"undo"))status=api_sv_project_undo(project)?SV_OK:SV_ERR_INTERNAL;
             else if(!strcmp(action,"redo"))status=api_sv_project_redo(project)?SV_OK:SV_ERR_INTERNAL;
             else if(!strcmp(action,"finish"))status=api_sv_session_finish();
+#ifdef SV_PROBE_MATH
+            else if(!strcmp(action,"math"))status=math_probe(&before,root);
+#endif
 #ifdef SV_PROBE_CATALOGUE
             else if(!strcmp(action,"catalogue-fetch"))status=catalogue_request(d,root);
 #endif

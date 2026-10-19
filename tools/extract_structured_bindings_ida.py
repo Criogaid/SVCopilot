@@ -64,7 +64,7 @@ def extract_entry_arity(instructions):
     return None, []
 
 
-def capture(db, output, registrations=None):
+def capture(db, output, registrations=None, include=None):
     import ida_bytes
     import ida_funcs
     import ida_lines
@@ -104,6 +104,9 @@ def capture(db, output, registrations=None):
                     if value and re.fullmatch(r"[a-z][A-Za-z0-9_]{1,70}", value):
                         name, name_site = value, site
             if mnemonic != "call" or idc.get_operand_value(site, 0) != 0x140F360E0 or table is None or name is None:
+                continue
+            if include is not None and class_name+'.'+name not in include:
+                table=name=None
                 continue
             invoker = ida_bytes.get_qword(table + 16)
             calls = [idc.get_operand_value(ea, 0) for ea in idautils.FuncItems(invoker) if idc.print_insn_mnem(ea) == "call"]

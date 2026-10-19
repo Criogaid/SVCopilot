@@ -17,6 +17,7 @@ def main():
     p.add_argument('--playback',action='store_true',help='Enable actual C Playback read-only snapshots')
     p.add_argument('--timeaxis',action='store_true',help='Enable actual C TimeAxis reads and mutations')
     p.add_argument('--catalogue',action='store_true',help='Enable scoped native catalogue request with an owned completion and GUI quiescence')
+    p.add_argument('--math',action='store_true',help='Compare exported C conversions with official numeric closures')
     a=p.parse_args();out=a.out.resolve()
     if not out.is_relative_to(ROOT/'captures') or out.exists():raise ValueError('Use NEW captures output')
     out.mkdir(parents=True);src=out/'src';src.mkdir()
@@ -24,8 +25,9 @@ def main():
     try:
         if a.timeaxis:report['features'].append('timeaxis')
         if a.catalogue:report['features'].append('catalogue')
+        if a.math:report['features'].append('math')
         for relative in ('adapter/tests/probe_track_removal_native.c','sdk/include/sv_sdk.h','sdk/backend/live/sv_layout.h',
-                         'sdk/third_party/yyjson/yyjson.c','sdk/third_party/yyjson/yyjson.h')+ (('adapter/tests/probe_timeaxis.h',) if a.timeaxis else ())+ (('adapter/tests/probe_catalogue.h','adapter/tests/test_catalogue_completion.c') if a.catalogue else ()):
+                         'sdk/third_party/yyjson/yyjson.c','sdk/third_party/yyjson/yyjson.h')+ (('adapter/tests/probe_timeaxis.h',) if a.timeaxis else ())+ (('adapter/tests/probe_catalogue.h','adapter/tests/test_catalogue_completion.c') if a.catalogue else ())+ (('adapter/tests/probe_math.h','sdk/backend/live/sv_internal.h','sdk/backend/live/sv_thunk.c','sdk/backend/live/sv_thunk_tables.c','sdk/backend/live/sv_thunk_tables.h') if a.math else ()):
             source=ROOT/relative;target=src/source.name;shutil.copyfile(source,target)
             report['sources'].append({'path':relative,'snapshot':str(target),'sha256':hashlib.sha256(target.read_bytes()).hexdigest()})
         shutil.copyfile(__file__,out/'tool.py')
@@ -33,6 +35,7 @@ def main():
         common=['gcc','-std=c11','-O2','-Wall','-Wextra','-Werror','-static-libgcc']
         commands=[common+['-shared','-DSV_PROBE_DLL']+(['-DSV_PROBE_NOTES'] if a.notes else [])+(['-DSV_PROBE_MIXER'] if a.mixer else [])+(['-DSV_PROBE_NAMES'] if a.names else [])+(['-DSV_PROBE_PLAYBACK'] if a.playback else [])+(['-DSV_PROBE_TIMEAXIS'] if a.timeaxis else [])+(['-DSV_PROBE_CATALOGUE'] if a.catalogue else [])+['-I',str(src),str(src/'probe_track_removal_native.c'),str(src/'yyjson.c'),'-o',str(out/'probe_track_removal_native.dll')],
                   common+['-municode',str(src/'probe_track_removal_native.c'),'-o',str(out/'probe_track_removal_native.exe')]]
+        if a.math:commands[0].insert(1,'-DSV_PROBE_MATH')
         if a.catalogue:
             test=out/'test_catalogue_completion.exe'
             commands += [common+['-I',str(src),str(src/'test_catalogue_completion.c'),str(src/'yyjson.c'),'-o',str(test)],[str(test)]]

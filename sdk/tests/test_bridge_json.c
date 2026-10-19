@@ -143,7 +143,9 @@ static void test_catalogue_arities(void) {
         }
         CHECK(!sv_thunk_arity_accepts(e, -1));
     }
-    CHECK(factory && factory->arity_min == 1 && factory->arity_max == 2 && unknown == 5);
+    /* Resolving another registration reduces this count; retain coverage of
+     * the unknown-arity policy without freezing catalogue incompleteness. */
+    CHECK(factory && factory->arity_min == 1 && factory->arity_max == 2 && unknown > 0);
     CHECK(!sv_thunk_arity_is_exact(factory, 2) && sv_thunk_arity_known_accepts(factory, 2));
     returned = (SvThunkVar){SV_THUNK_TAG_VOID, 0};
     for (int count = 0; count <= 8; count++) {

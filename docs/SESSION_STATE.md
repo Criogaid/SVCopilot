@@ -2,7 +2,21 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：Automation.add／Note能力合同
+## 2026-10-19 当前接续：数学缺陷与错误闭包表已修复
+
+当前真实owner为`math/deployment-signed/report.json`：PID **81460**，启动 **2026-10-19T21:38:28.7138980Z**，FILETIME **134369195087138984**，本地/安装DLL SHA **9b4456b940206bae7a87233edfe4e3f024eca6c83d1884baa2f99c2bd3ff1f98**。fixture=`math/deployment-signed/fixture/Sample Project.svp`，源/副本hash仍577adf…6098。前一数学部署PID63928在identity/ownership/fixture核对后终止；最初PID78672的替换见math/deployment。新host DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP，内部open/readback通过。最新closed native reference为`math/after-signed/report.json`；`postflight-signed.json`确认同owner/FILETIME、inactive、无probe模块、DLL/fixture及10s存活。没有pending remote/compiler任务，goal active。
+
+`math/before-corrected`实际旧导出C与官方数学闭包比较：15/10旧20/官方2；负数/极值也不同；0.3秒93.234BPM旧328929551/官方328929552；pitch/frequency需输入/输出float32；BPM0/负值没有官方fallback120。新增host-free `sv_math_contract.h`统一live/mock，修复这些语义及CVTTSD2SI整数结果（非有限/越界INT64_MIN，无C UB）。所有非零有符号unit的roundDiv按原ADD/SUB wrap、negative-minus-half+1和IDIV实现；零unit保留SDK旧input-return fallback，不进native整数除零分支。当前公开合同说明常数BPM、IEEE值/转换及精度；不证明FP状态/errno或全部CRT舍入边界。
+
+实际BCF0B0注册证明`SV.blick2Quarter`表为14159B930/slot2 B88680/arity1，旧14159B370→B88520→BC4C40不是真getter。正确`pitch2Freq`表141599F00/arity1，小写兼容项仍保留。维护extractor新增可选include以只取已审方法（全SV旧遍历遇到无function候选的失败保留）；generator新增显式replace-table门禁、修复缺失arity的unknown默认处理，按实际提取更新两份维护输入和生成C。static旧blick2Quarter与static-extra只是被否定的候选；static-corrected才是当前真实方法。static标签fastExp2实际是CRT pow(double,double)，不能从旧标签发明一参ABI；SDK无需直调它。
+
+`after-live`先验证通常数学场景；补审负unit后，最终`after-signed`包含相同场景及17/-2→-8、INT64_MIN/-1→INT64_MAX，新导出C与官方结果一致，原始整数/DOUBLE bits和完整模型/history保持。`replay-signed-final`核对旧失败/新结果、冻结helper/输出、原始/loaded完整gate及注册接线。诊断`--math`仅调用已审纯数字closure，INT64/DOUBLE和VOID self，无对象借用或模型setter；结果正常release，当前API export通过GetProcAddress取自已部署adapter。最初before-live因unknown arity在方法前status-6且run/unload均终态，无crash；修正目录后before-corrected保留业务失败，不重制造fatal输入。
+
+最终`sdk-signed.log`/`adapter-signed.log`均有工具实际exit0，`sdk-objects-signed`两C对象与当前归档一致（包含共享数学头快照）；前一SDK完整构建为sdk-complete.log。新public数学回归分别链接mock实际对象与live实际片段。先前sdk-final失败是Bridge测试把unknown总数固定为5，已改为保留未知门禁行为覆盖；旧失败保留。最初sdk-build-report中退出码是生成器填值而非观察值，不采用；最终使用捕获到的真实exit0及success日志。五IDA注释保存/readback/diskhash见math/ida-checkpoint.json；signed补审修正旧nonpositive fallback断言，追加结论并保存读回见ida-signed-notes/checkpoint.json。其它历史域未因数学修复重复整套实机。
+
+下一步明确并修正`sv_init`失败仍置initialized=true、`sv_is_ready`仅读标志/Mock恒true的合同与代表性启动/拒绝。真实installed/activated inventory、计算F0实样及其它未签核项保持开放；不因host换代重新重复空registry探测。
+
+## 2026-10-19 此前接续：Automation.add／Note能力合同
 
 `automation-add/replay-final/report.json`为原actual C矩阵独立重放与当前add准入：public wrapper/set_values/host_set_values、动态definition bounds及float拒绝合同保持。`set_main`仅按此fixed Automation receiver/HostSetter默认值移除不可达Track/Mixer/Playback/TimeAxis/Note分支，剩余整个callback相同；新增Note参数/返回值、bounced和arity guard变换均逐段检查，不忽略任意插入代码。ARRAY decoder从局部提取至internal后的完整body保持，definition0/add2表和guard函数已核；SessionFinish/默认owner、used旧ABI和定义aggregate保持。旧六COFF成员及冻结compiled source digest匹配，实际旧DLL保留于note-collection-setters-v1/deployment-v1/installed-before.dll，SHA c82e2c…94fb。共享thunk源码仍匹配editor-current签核，不重验同一机制。
 

@@ -39,7 +39,10 @@ def main():
     mode.add_argument('--reference-offsets', action='store_true')
     mode.add_argument('--voice-bindings', action='store_true')
     mode.add_argument('--automation-clear', action='store_true')
+    mode.add_argument('--math',action='store_true')
+    parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
     args = parser.parse_args()
+    if args.expect_math_mismatch and not args.math:parser.error('--expect-math-mismatch requires --math')
     out = args.out.resolve()
     assert out.is_relative_to(ROOT / 'captures') and not out.exists()
     out.mkdir(parents=True)
@@ -190,7 +193,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.math):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -259,7 +262,28 @@ def main():
                 address = item['address']-0x140000000
                 same('Voice/DB original bytes', item['hex'], image[address:address+len(item['hex'])//2].hex())
                 gate['ranges'].append(item)
+        if args.math:
+            image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            for directory in ('static','static-corrected'):
+                static_path=ROOT/'captures/revalidation-20261019/math'/directory
+                static=retain(static_path/'index.json')
+                for item in static['functions']:
+                    body=retain(static_path/(item['label']+'.json'));a,b=int(body['va'],16),int(body['end_va'],16)
+                    same('original math whole function',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                    gate['ranges'].append(dict(label=body['label'],address=a,hex=body['bytes_hex']))
+                for table in static['tables']:
+                    gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.math:
+            report['limits']=['Read-only C exports against official numeric closures with typed DOUBLE/INT64 inputs; no Lua parser or FP-status/exhaustive CRT parity claim.']
+            value=native('math','math');baseline=value['before']
+            file_projection(baseline,fixture,check)
+            same('complete math model/history unchanged',value['after'],baseline)
+            report['mismatches']=[row for row in value['math'] if not row['match']]
+            check('observed original discrepancy' if args.expect_math_mismatch else 'all actual math C/official results agree',
+                  bool(report['mismatches']) if args.expect_math_mismatch else not report['mismatches'])
+            report.update(status='confirmed_original_math_discrepancies' if args.expect_math_mismatch else 'passed_deployed_math',restored=True)
+            save();print(json.dumps(dict(status=report['status'],restored=True)));return 0
         if args.voice_bindings:
             report['limits'] = ['Current exported worker C Track full voice / extra Ref sparse voice and both database setters; GUI snapshots and official acoustic reads.',
                                 'Representative changes, actual C refusals, history, caller descriptor overwrite and full captured model/history restoration. No installed/activated inventory or audible synthesis proof.']

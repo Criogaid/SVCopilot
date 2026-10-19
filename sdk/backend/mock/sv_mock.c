@@ -1229,36 +1229,33 @@ sv_error_t sv_acoustics_sample_f0(
 }
 
 /* --- Mathematical Calculations & Unit Conversions --- */
+#include "../../core/sv_math_contract.h"
 double sv_pitch_to_freq(double pitch) {
-    return 440.0 * pow(2.0, (pitch - 69.0) / 12.0);
+    return sv_math_pitch_to_freq(pitch);
 }
 
 double sv_freq_to_pitch(double freq) {
-    if (freq <= 0.0) return 0.0;
-    return 69.0 + 12.0 * (log(freq / 440.0) / 0.6931471805599453);
+    return sv_math_freq_to_pitch(freq);
 }
 
 int64_t sv_seconds_to_blick(double seconds, double bpm) {
-    if (bpm <= 0.0) bpm = 120.0;
-    return (int64_t)(seconds * (bpm / 60.0) * (double)SV_BLICK_PER_QUARTER);
+    return sv_math_seconds_to_blick(seconds,bpm);
 }
 
 double sv_blick_to_seconds(int64_t blick, double bpm) {
-    if (bpm <= 0.0) bpm = 120.0;
-    return (double)blick / ((double)SV_BLICK_PER_QUARTER * (bpm / 60.0));
+    return sv_math_blick_to_seconds(blick,bpm);
 }
 
 int64_t sv_quarter_to_blick(double quarters) {
-    return (int64_t)(quarters * (double)SV_BLICK_PER_QUARTER);
+    return sv_math_quarter_to_blick(quarters);
 }
 
 double sv_blick_to_quarter(int64_t blick) {
-    return (double)blick / (double)SV_BLICK_PER_QUARTER;
+    return sv_math_blick_to_quarter(blick);
 }
 
 int64_t sv_blick_round_div(int64_t val, int64_t unit) {
-    if (unit <= 0) return val;
-    return ((val + unit / 2) / unit) * unit;
+    return sv_math_blick_round_div(val,unit);
 }
 
 /* ============================================================================

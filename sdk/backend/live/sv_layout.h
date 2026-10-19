@@ -764,7 +764,7 @@
 #define SV_VA_PLAYBACK_GET_STATUS       0x140b95260ULL
 #define SV_VA_PLAYBACK_GET_PLAYHEAD     0x140b954d0ULL
 
-#define SV_VA_PITCH_TO_FREQ             0x140b892d0ULL
+#define SV_VA_PITCH_TO_FREQ             0x140b892d0ULL /* math/static: CallContext BODY, NOT double(double). Float32 input/output, CRT pow(double,double) internally. Shared C math stays host-free. */
 
 /* Native C++ cores (unwrapped from Lua thunks 2026-10-16; trailing arg = undo flag,
  * host passes 1 -> Ctrl+Z parity. See docs/ARTIFACT_VERIFICATION.md section 12) */

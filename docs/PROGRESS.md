@@ -17,7 +17,7 @@
 | 公开 C 函数声明 | 130 | 当前头文件的函数数；已有符号检查证明 adapter 全部导出，不能据此认定行为全部通过 |
 | layout 定义 | 534 | 最近清单包含地址、字段、槽位、尺寸等，不能全部当成独立函数 |
 | 其中 VA 项 | 183 | 待与函数、数据、闭包和消费者逐项对应 |
-| 生成的闭包目录 | 373 | 登记数量；不等于 373 项都已实机验证 |
+| 生成的闭包目录 | 374 | 登记数量；不等于 374 项都已实机验证 |
 | 原样例 | 11 轨／42 引用／28 库组／451 音符 | 已建立主要内容的文件预期和实际读取比较 |
 | 样例自动化 | 351 条曲线／84 个控制点 | 正常点集及多批区间、插值、临时态证据 |
 
@@ -34,6 +34,8 @@
 | 工程与模型读取 | Project/editor、Note七字段、Ref/Mixer/Track七标量、名称以及Project/Track/Ref/Group指针/数量/index证据已核当前适用性 | 文件/官方/C、GUI-worker与拒绝已复用；指针borrow，不证明移除/换工程后的stale安全；bounced没有文件序列化值 |
 | Note 基础增删改 | 当前产品工厂/排序增删，以及裸小数pitch/组内Unicode lyrics与history实机通过；七字段文件/C读取和数值/文本旧矩阵已核复用 | 完整捕获模型/history0/0恢复；旧pending/原子引用观察保留其时点范围，不扩称任意stale/detached/reorder |
 | Note detached／auto-mode | 当前读取/GUI/RTTI保持，原grouped与detached→attached C/provider证据已核；完整Note及继承注册和官方恒true getter已核 | AUTO为本版官方固定结果；MANUAL/false也表示读取失败。官方无mode setter，live有效输入返回UNSUPPORTED；非stale安全 |
+| 数学换算 | 修复roundDiv返回对齐blick、负值与溢出、float32舍入、BPM fallback和秒数运算顺序；live/mock共用纯C规则，新版真实C与官方闭包代表结果一致 | 零unit保留SDK特有fallback；不宣称穷举CRT末位/FP状态/Lua解析，常数BPM不代替工程tempo map |
+| 初始化／ready | 已定位live失败探测仍置true、ready仅标志及mock恒true | 初始化与实际可用性合同仍待修正/验收，不用该标志证明宿主、GUI或工程可用 |
 | Ref 时间／音高偏移 | 当前产品RPC→公开C，非空额外Ref的宽int64时间、小数音高截断、官方/C读回及undo／redo通过 | 完整捕获模型和history0/0恢复，源/副本不变；直接C拒绝为离线，实机拒绝在wire；不新增detached/worker setter/equal/reorder证明 |
 | Note 属性与组音阶 | 字典/owned结果及thunk当前适用性已核；原属性读写/清空/转换/history和音阶pair/转换/非undo关系已复算 | 原生诊断路径通过，非新增public typed C或nested JSON输入合同；pending/detached旧C-owner范围不自动升级；见 [属性](NOTE_ATTRIBUTES_REVALIDATION.md) 与 [音阶](GROUP_SCALE_REVALIDATION.md) |
 | Note 选择、移动与缩放 | 暂存快照、邻接处理、非零引用偏移、共享组、合法音高端点、undo／redo | 主要场景通过，见 [移动](NOTE_MOVE_BOUNDARIES_REVALIDATION.md)、[缩放](NOTE_RESIZE_REVALIDATION.md) |
@@ -50,7 +52,15 @@
 | Voice／database | 四typed C读取及工程绑定查询已核当前适用性；当前worker C声学参数与数据库绑定、C拒绝、history及完整恢复通过 | full/fields别名和validation保持；改变的共享owner已补代表性验收，旧完整matrix不自动升级；工程绑定不证明安装／激活，真实inventory未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位所捕获的未就绪分支 | 前次只读捕获全样例A8=2/AC=0、持锁manager无注册条目，无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论，本批未重复空registry探测 |
 
-## 当前关闭：Automation.add 与 Note detached／mode 合同
+## 当前关闭：数学结果及错误闭包目录
+
+`math/before-corrected`保留真实旧C差异：roundDiv(15,10)返回20而官方为2；seconds2Blick(0.3,93.234)少一blick；pitch/frequency缺少官方float32舍入，非正BPM擅自回退120。`sv_math_contract.h`现在统一两后端规则，保持原生运算顺序与明确的整数转换结果。修复quotient同时保留宿主负值分支/64位wrap；零unit的SDK原有安全fallback单独写入合同。产品数学实现使用纯C算式；诊断调用官方数字闭包，没有模型写入。
+
+独立实际注册还修正`SV.blick2Quarter`错误表14159B370→14159B930并补正确大小写`SV.pitch2Freq`，经生成器更新目录；旧小写兼容项保留。`after-signed`最终部署后的真实C/官方闭包结果一致（含负unit及INT64_MIN/-1），完整捕获模型/history保持，源/副本不变，`replay-signed-final`独立复算通过。SDK完整构建/回归、adapter构建与当前对象一致性通过，旧未知arity总数断言改为验证实际门禁策略。IDA旁注保存读回，`postflight-signed.json`确认最终新owner/FILETIME、inactive、无probe及存活；captures实验产物不提交，维护的目录输入随生成C更新。
+
+下一步处理初始化/ready无条件成功问题；真实inventory/F0及其余未签核项继续开放。
+
+## 此前关闭：Automation.add 与 Note detached／mode 合同
 
 `automation-add/replay-final`核实公开新增入口、完整可达共用owner、定义范围/ARRAY解码、BOOL及session首错/finish。后来添加的其它模型/传输分支对固定Automation.add不可达；原冻结源、COFF成员和实际部署DLL相符，原C新键/覆盖/no-op/拒绝/history及完整恢复已复算。新private ARRAY decoder与旧局部helper等价，共享thunk沿用上一批签核，现有生产定义/所有权边界回归通过。相关完整原字节与权威IDA bounds保持；未重跑同一实机矩阵，不把其它旧操作自动升级。
 

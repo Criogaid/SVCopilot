@@ -1,4 +1,4 @@
-/* Auto-generated from thunk-tables/arities/returns (373 tables).
+/* Auto-generated from thunk-tables/arities/returns (374 tables).
  * table = method-closure vtable; arity_min/max = -1 unknown; ret = returned
  * object class for handle-typed results (null string when scalar). */
 #include "sv_thunk_tables.h"
@@ -235,7 +235,7 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "RetakeList.setActiveTake", 0x14159be38ULL, 1, 1, NULL },
     { "RetakeList.setScriptData", 0x14159b4f8ULL, 2, 2, NULL },
     { "SV.blackKey", 0x14159c110ULL, 1, 1, NULL },
-    { "SV.blick2Quarter", 0x14159b370ULL, -1, -1, NULL },
+    { "SV.blick2Quarter", 0x14159b930ULL, 1, 1, NULL },
     { "SV.blick2Seconds", 0x14159a5e0ULL, 2, 2, NULL },
     { "SV.blickRoundDiv", 0x14159aa50ULL, 2, 2, NULL },
     { "SV.blickRoundTo", 0x141599a50ULL, 2, 2, NULL },
@@ -251,6 +251,7 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "SV.getPhonemesForGroup", 0x141598f40ULL, 1, 1, NULL },
     { "SV.getPlayback", 0x14159a360ULL, 0, 0, NULL },
     { "SV.getProject", 0x141599d78ULL, 0, 0, "Project" },
+    { "SV.pitch2Freq", 0x141599f00ULL, 1, 1, NULL },
     { "SV.pitch2freq", 0x141599f00ULL, -1, -1, NULL },
     { "SV.print", 0x141599fe0ULL, -1, -1, NULL },
     { "SV.quarter2Blick", 0x141599020ULL, 1, 1, NULL },
@@ -378,4 +379,4 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "WidgetValue.setValue", 0x141599d40ULL, 1, 1, NULL },
     { "WidgetValue.setValueChangeCallback", 0x141599b68ULL, 1, 1, NULL },
 };
-const int sv_thunk_table_count = 373;
+const int sv_thunk_table_count = 374;

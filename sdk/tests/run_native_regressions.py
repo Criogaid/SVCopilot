@@ -29,6 +29,17 @@ def main():
         # initializer/unused-function warnings. Keep the new test itself strict.
         subprocess.run(["gcc","-std=c11","-O2","-Wall","-Wextra","-I","sdk/include","-c",
                         "sdk/backend/mock/sv_mock.c","-o",str(database_mock)],cwd=ROOT,check=True)
+        math_source=(ROOT/'sdk/backend/live/sv_live.c').read_text(encoding='utf-8')
+        start=math_source.index('#include "../../core/sv_math_contract.h"')
+        end=math_source.index('/* ============================================================================',start)
+        math_native=Path(directory)/'math_under_test.c'
+        math_native.write_text(math_source[start:end].replace('../../core/sv_math_contract.h',
+            (ROOT/'sdk/core/sv_math_contract.h').as_posix()),encoding='utf-8')
+        for backend,implementation in (('mock',database_mock),('live',math_native)):
+            target=Path(directory)/('test_math_'+backend+'.exe')
+            subprocess.run(['gcc','-std=c11','-O2','-Wall','-Wextra','-Werror','-I','sdk/include',
+                            'sdk/tests/test_math.c',str(implementation),'-o',str(target)],cwd=ROOT,check=True)
+            subprocess.run([str(target)],cwd=directory,check=True,timeout=30)
         subprocess.run(["gcc","-std=c11","-O2","-Wall","-Wextra","-Werror","-I","sdk/include",
                         "sdk/tests/test_database_contract.c",str(database_mock),"-o",str(database)],cwd=ROOT,check=True)
         subprocess.run([str(database)],cwd=directory,check=True,timeout=30)

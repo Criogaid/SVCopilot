@@ -555,13 +555,21 @@ sv_error_t sv_acoustics_sample_f0(
     size_t*         out_count
 );
 
-/* --- Musical Theory, Physical Units & SSE Calculations --- */
+/* --- Musical Theory, Physical Units & SSE Calculations ---
+ * Both backends follow build 131585 numeric operation order. Pitch/frequency
+ * inputs and results narrow to float32; nonpositive frequency gives IEEE
+ * -Inf/NaN. BPM is used as supplied, including zero/negative values.
+ * Integer conversions truncate; nonfinite/out-of-int64 results give INT64_MIN.
+ * These constant-BPM helpers do not integrate a project's tempo map. */
 double  sv_pitch_to_freq(double pitch);
 double  sv_freq_to_pitch(double freq);
 int64_t sv_seconds_to_blick(double seconds, double bpm);
 double  sv_blick_to_seconds(int64_t blick, double bpm);
 int64_t sv_quarter_to_blick(double quarters);
 double  sv_blick_to_quarter(int64_t blick);
+/* Rounded quotient, NOT a grid-aligned blick. Nonzero units preserve the
+ * host's asymmetric negative rounding and 64-bit wrap. For unit=0 the SDK
+ * retains its input-return fallback; native unit0 can divide by zero. */
 int64_t sv_blick_round_div(int64_t val, int64_t unit);
 
 /* --- Voice Database Enumeration ---

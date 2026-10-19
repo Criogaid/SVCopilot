@@ -197,6 +197,17 @@ def render():
                     source += '；captures/revalidation-20261019/automation-add/replay-final/report.json；captures/revalidation-20261019/automation-add/ida-bounds.json；captures/revalidation-20261019/automation-add/boundaries/report.json'
                     gap = '固定Automation.add的完整可达owner/定义校验保持；原实际C新键/覆盖/no-op、范围拒绝/history与恢复已核；不扩称所有类型/overlay/stale或direct core实机'
                     done = '原完整字节/IDA bounds与冻结源码/COFF/DLL匹配；新增其它类型分支不可达，固定2参及definition0参/BOOL语义保持；当前生产边界回归通过'
+                if name in {'sv_pitch_to_freq','sv_freq_to_pitch','sv_seconds_to_blick','sv_blick_to_seconds',
+                            'sv_quarter_to_blick','sv_blick_to_quarter','sv_blick_round_div','SV_VA_PITCH_TO_FREQ',
+                            'SV.pitch2Freq','SV.freq2Pitch','SV.seconds2Blick','SV.blick2Seconds','SV.quarter2Blick',
+                            'SV.blick2Quarter','SV.blickRoundDiv'}:
+                    status = '已修复；代表性真实C/官方闭包一致'
+                    source += '；sdk/core/sv_math_contract.h；captures/revalidation-20261019/math/replay-signed-final/report.json；captures/revalidation-20261019/math/after-signed/report.json；captures/revalidation-20261019/math/ida-signed-checkpoint.json'
+                    gap = '修复quotient/负值/wrap、float32舍入、BPM fallback与运算顺序；保留零unit的SDK特有fallback，不宣称穷举CRT末位/FP flags或Lua解析'
+                    done = '实际旧C差异保留；新版C/官方结果与原字节/正确注册接线、模型/history保持、SDK/adapter构建和live/mock回归通过；两后端共用纯C规则'
+                if name in {'sv_init','sv_is_ready'}:
+                    gap = 'live init失败分支仍无条件置initialized=true；ready只读该标志，mock恒true；初始化与实际可用性合同尚需修正/验收'
+                    done = '明确并验证初始化/未就绪/错误宿主及真实adapter启动路径，保留独立对象/session就绪检查；不能拿常量true作可用性证明'
                 if name in {'sv_note_is_detached','sv_note_get_pitch_auto_mode','Note.getPitchAutoMode'}:
                     status = '限定通过；Note便利读取/恒定AUTO'
                     source += '；captures/revalidation-20261019/note-capabilities/replay-complete/report.json；captures/revalidation-20261019/note-capabilities/ida-checkpoint.json；captures/revalidation-20261018/note-attributes-v1/detached-capabilities-replay2-20261019/report.json'
