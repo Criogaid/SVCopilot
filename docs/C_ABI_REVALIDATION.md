@@ -1,5 +1,11 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：Automation 暂存计数的生产消费者
+
+`revalidation-20261019/automation-private-current`核当前共享GUI setter所用 `SV_AUTO_FIELD_OVERLAY_COUNT`／`SELECTED_ORIGINAL_COUNT`／`WORKING_COUNT` 的 uint64 宽度与 `SV_AUTO_ACCESS_BYTES` 最小读跨度。完整BE39D0／BE1220／BE0E70／BE09F0原字节及IDA函数边界一致；既有overlay partial/all阶段、实际C读数、owned释放及history按原始证据重新复算，来源文件保持。当前add完整可达owner、定义验证、getter和thunk代码及used ABI与既有验收保持；`sv_live.c`其它函数变化不通过整文件相等冒充未变。
+
+这三个计数的SDK拒绝发生在session／history和官方闭包之前；不声明官方add/remove有同一pending拒绝分支。真实pending setter未新增实机覆盖，仍限定为现有隔离测试；90h不是分配大小、并发／stale安全或完整GUI controller证明。IDA两处保留旧注释追加后保存读回。无产品实现变化、重新部署或宿主操作。
+
 ## 当前排除：安装版本 JSON 与界面清单不是独立证据
 
 build131585，`inventory-source/installed-status-static` 的 A6B030 在 entry preferred major<=0 时把备用键格式化成 `versionLatestInstalled`；因此该 JSON 字段不能独立证明本地安装。`installed-status-producer` 的 D8AF60 在锁内复制同一 manager，D70370 生成192B显示记录，借 AFC730 查产品记录并由717550复制；显示记录+44h来自 ProductRecord+30h license_type，+48h为试用剩余天数（expired 强制-1，其余类型0）。D8A9E0 仅在 license_type!=0 且 remainingDays>=0 后按 entry fallback 进入 NOT INSTALLED 分类，未通过门禁的记录不由此路径渲染。AFC730 先按 entry key 查本地记录，再按 productId 查目录，最终可返回静态默认记录；它不是独立授权权威。

@@ -2,7 +2,13 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：声库安装分类仍依赖空注册来源
+## 2026-10-19 当前接续：Automation 暂存计数消费者已核
+
+`automation-private-current/report.json`核三个生产uint64暂存计数及90h最小读跨度；四个原函数的IDA bounds／原字节一致。当前add的完整可达GUI owner／定义验证／getter／thunk及used ABI保持；`consumer.json`复用现有specialization检查，不以整份sv_live.c哈希不同判已验收add失效。旧overlay partial/all、C读数／释放／提交history和源恢复已从原始资料复算通过，输出`automation-overlay-v1/verification-private-fields-20261019.json`。无新host调用；pending setter仍仅现有隔离测试，非新实机覆盖或官方pending分支。IDA两处追加保存读回，layout及总表同步。产品和最后owned host未动，实际使用前仍重新核身份。
+
+本批为progress，goal仍active。真实inventory／F0来源缺口保持；下一步核其它实际C消费者与剩余不可靠legacy payload，避免重复已签核增删改或空注册观察。
+
+## 2026-10-19 前轮：声库安装分类仍依赖空注册来源
 
 新增 `inventory-source/installed-status-static` 和 `installed-status-producer` 为完整静态证据，原函数与权威 IDA 字节一致。A6B030 的 versionLatestInstalled 取 preferred 或备用键，不能据字段名判安装；D8AF60 从同一 manager 复制列表，D70370 从 ProductRecord 获取 license_type／试用天数，D8A9E0 通过授权显示门禁后才按 entry fallback 分 NOT INSTALLED。AFC730 返回 borrowed 本地／目录／默认产品记录；不是新清单或通用激活谓词。IDA 五处追加注释、保存并读回；layout 现有字段旁注与总表同步。未调用版本构造器或重复空表请求，产品 DLL 与宿主未改。
 

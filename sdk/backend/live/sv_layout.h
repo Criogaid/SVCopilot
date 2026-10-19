@@ -2606,7 +2606,15 @@ typedef struct { int32_t major; char tag; char padding[3]; int32_t minor; } SvVo
  * D9B2B0 forwards actions to parent virtual+38h. Setter RTTI-checks the
  * returned parent as NoteGroup before reading its pending counter.
  * LIVE live-v1 normal sample/typed refusal through shared setter; real
- * staging/pending refusal is isolated-test covered, not live edit coverage. */
+ * staging/pending refusal is isolated-test covered, not live edit coverage.
+ * CURRENT automation-private-current (2026-10-19): ctor/stage/shift/commit
+ * whole bytes and IDA bounds agree; original partial/all staging/history
+ * evidence replayed against unchanged sample. Current setter/read/thunk
+ * consumers and used ABI agree with accepted Automation.add source.
+ * Only production direct reads here are uint64 counts68h/78h/88h, within
+ * this90h span, on GUI before session/history/native mutation. Nonzero
+ * rejects with SDK NOT_READY; do not infer an official pending rejection
+ * branch, new real pending-setter coverage or concurrent/stale safety. */
 #define SV_AUTO_ACCESS_BYTES                  0x90
 /* RV STATIC+LIVE same batch: observed input ABIs; caller ignores return.
  * stage(Automation*, borrowed JUCE array<int64>*) requires existing keys;

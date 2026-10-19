@@ -10,7 +10,13 @@
 
 目前不报告逐 ABI 完成百分比。总表以当前维护源码和调用者为准；后续按功能域复用适用证据及关闭具体缺口，不扩展平行台账。
 
-## 本轮：排除声库安装状态的两个误判来源
+## 本轮：Automation 暂存状态检查的当前适用性
+
+已核 setter 实际读取的三个 uint64 暂存计数及90h最小读跨度。ctor／stage／shift／commit完整字节与权威IDA一致，部分／全选、提交与history的旧证据按原始请求／结果和未变样例独立复算；当前GUI setter、getter、thunk及所用ABI与已验收add消费者保持。任一暂存计数非零在session／history／官方增删闭包前返回SDK NOT_READY；这是SDK拒绝合同，不能推成官方闭包的pending分支。真实pending setter仍仅有隔离测试证据，不新增实机覆盖。
+
+验收表不再把这些已核生产字段列为未知，IDA追加注释已保存读回。本轮无产品行为变化或宿主操作；真实声库inventory／F0仍受下面的来源缺口阻塞。继续核其余实际C消费者，已通过的Automation增删改不重跑。
+
+## 此前：排除声库安装状态的两个误判来源
 
 `inventory-source/installed-status-{static,producer}`核对完整原函数字节：A6B030 的 `versionLatestInstalled` 在本地 preferred major 无效时取备用版本键，不能单独证明安装；D8AF60 的界面列表仍复制同一个 manager。D70370 从 ProductRecord 取得 license_type 和剩余试用天数，D8A9E0 通过该门禁后才按 entry fallback 分到 NOT INSTALLED。界面不是第二份安装／激活清单。
 

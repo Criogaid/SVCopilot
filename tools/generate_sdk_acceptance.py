@@ -126,6 +126,12 @@ def render():
                     source += '；captures/revalidation-20261019/inventory-source/installed-status-static/index.json；captures/revalidation-20261019/inventory-source/installed-status-producer/index.json'
                     gap = 'versionLatestInstalled可取备用版本；UI同源manager按license_type/剩余试用天数及fallback分类，非独立激活来源；无非空实机参考'
                     done = '完整生产者/消费者及原函数字节一致；不由字段名、物理文件或空列表宣称真实inventory通过'
+                if name in ('SV_AUTO_ACCESS_BYTES','SV_AUTO_FIELD_OVERLAY_COUNT',
+                            'SV_AUTO_FIELD_SELECTED_ORIGINAL_COUNT','SV_AUTO_FIELD_WORKING_COUNT'):
+                    status = '限定通过；当前Automation暂存拒绝消费者'
+                    source += '；captures/revalidation-20261019/automation-private-current/report.json；captures/revalidation-20261019/automation-add/replay-final/report.json'
+                    gap = 'GUI读三个uint64暂存计数，任一非零在session/history/native前返回SDK NOT_READY；复用部分/全选状态和add验收；非官方pending拒绝或新实机setter证明'
+                    done = '原ctor/stage/shift/commit字节与IDA bounds、当前消费者及字段值保持；90h仅最小读跨度，非分配大小或stale安全'
                 if name in ('sv_session_begin','sv_session_finish','sv_session_end','sv_session_is_active',
                             'sv_session_commit_count','sv_session_env','sv_session_document','sv_session_wire','sv_session_eval',
                             'SV_LUA_ENV_SIZE','SV_VA_LUA_ENV_CTOR','SV_VA_LUA_ENV_VTABLE','SV_VA_HOST_OPERATOR_NEW',
