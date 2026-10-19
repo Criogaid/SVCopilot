@@ -254,6 +254,31 @@ def render():
                     gap = '文件/C/官方正常值和指针、主/额外引用、GUI-worker链、索引/NULL/错类型拒绝与句柄释放已复算；返回borrow，不证明stale/并发删除；巨大数组/guard page/adjusted receiver仅离线'
                     done = '当前wrapper/helper/布局/所用ABI保持；指针callback只排除不可达Editor arm，数量/index callback完全相同；目录fixed arity/返回类保持。BODY地址静态核字节，非直接C函数ABI'
                 if name in {
+                    'sv_group_ref_get_voice','sv_track_get_voice','sv_group_ref_get_database','sv_track_get_database',
+                    'SV_REF_VOICE_LOUDNESS','SV_REF_VOICE_TENSION','SV_REF_VOICE_BREATHINESS','SV_REF_VOICE_GENDER',
+                    'SV_REF_VOICE_TONE_SHIFT','SV_REF_VOICE_CONSONANT','SV_REF_VOICE_SINGERS','SV_REF_VOICE_SPACING',
+                    'SV_REF_VOICE_INHERITED','SV_REF_VOICE_PRESET','SV_VA_REF_RESOLVE_DB_DESC','SvHostResolveDatabaseFn',
+                    'NoteGroupReference.getVoice',
+                }:
+                    status = '限定通过；Voice/DB读取证据复用'
+                    source += '；captures/revalidation-20261018/voice-c-v1/current-read-reuse-complete-20261019/report.json'
+                    gap = '四public C读取的文件/官方/worker/typed refusal与输出保持已复算；当前reader/布局/声明/used ABI一致；canonical声学和effective descriptor，不是有效发声或installed/activated'
+                    done = '归档SDK/DLL按原build hash核对，当前进程另验；保留字符串容量、pending/stale与其它宿主状态的原范围'
+                if name in {'sv_singers_get_project_count','sv_singers_scan_project','sv_is_voice_valid'}:
+                    status = '限定通过；工程绑定查询证据复用'
+                    source += '；captures/revalidation-20261018/project-singers-v1/current-reuse-v2-20261019/report.json'
+                    gap = '样例五名字/42 effective Ref、GUI-worker、容量不足输出保持及exact membership已复算；>16/extra-only为离线，不证明安装或激活'
+                    done = '当前typed reader/public布局及聚合/wire owner保持，原build归档hash匹配；真实inventory仍独立开放'
+                if name in {
+                    'sv_track_set_voice','sv_track_set_voice_fields','sv_group_ref_set_voice','sv_group_ref_set_voice_fields',
+                    'sv_track_set_database','sv_group_ref_set_database','NoteGroupReference.setVoice',
+                    'SV_VA_REF_SET_DB_DESC','SvHostDatabaseSetterFn','SV_REF_FIELD_DATABASE',
+                }:
+                    status = '限定通过；当前Voice/DB写入验收'
+                    source += '；captures/revalidation-20261019/voice-current/live/report.json；captures/revalidation-20261019/voice-current/replay-final/report.json'
+                    gap = '当前worker C Track full/extra Ref sparse voice和两database setter、C拒绝、official/C读回、history、caller覆盖及完整捕获模型/history0/0恢复通过；其它full/fields为同wrapper别名；非安装/激活或音频证明'
+                    done = 'public/private wrapper与validation保持，改变的共享owner用当前代表性C重新验收并匹配完整SDK对象；旧完整matrix不自动升级，equal/atomic/stale/pending保留原范围'
+                if name in {
                     'sv_mixer_set_gain_db','sv_mixer_set_pan','sv_track_set_muted','sv_track_set_solo','sv_track_set_bounced',
                     'TrackMixer.setGainDecibel','TrackMixer.setPan','TrackMixer.setMuted','TrackMixer.setSolo','Track.setBounced',
                     'SV_VA_MIXER_SET_GAIN_DB','SV_VA_MIXER_SET_PAN','SV_VA_TRACK_SET_BOUNCED','SV_MIXER_FIELD_UNDO_STATE',

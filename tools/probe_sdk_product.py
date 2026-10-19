@@ -9,6 +9,7 @@ import http.client
 import json
 from pathlib import Path
 import subprocess
+import struct
 
 from probe_factory_arities import file_projection
 from probe_track_removal_native import Process, filetime
@@ -36,6 +37,7 @@ def main():
     mode.add_argument('--f0-readiness', action='store_true')
     mode.add_argument('--track-creation', action='store_true')
     mode.add_argument('--reference-offsets', action='store_true')
+    mode.add_argument('--voice-bindings', action='store_true')
     args = parser.parse_args()
     out = args.out.resolve()
     assert out.is_relative_to(ROOT / 'captures') and not out.exists()
@@ -97,7 +99,8 @@ def main():
         if rpc('session.status')['active']:
             same('finish notifications', rpc('session.finish')['ok'], True)
 
-    def native(label, action='read', query=None, wanted=0, f0=None, timeaxis=None, explicit=False):
+    def native(label, action='read', query=None, wanted=0, f0=None, timeaxis=None, explicit=False,
+               voice_write=None, database_write=None):
         same('native listener identity', snapshot(), owner['after'])
         finish()
         path = out / (label + '-request.json')
@@ -109,6 +112,8 @@ def main():
             request['f0'] = f0
         if timeaxis is not None:
             request['timeaxis'] = timeaxis
+        if voice_write is not None: request['voiceWrite'] = voice_write
+        if database_write is not None: request['databaseWrite'] = database_write
         request['explicit'] = explicit
         if args.f0_readiness:
             request['inventoryHeaderOnly'] = True
@@ -163,6 +168,7 @@ def main():
             'sdk/include/sv_sdk.h', 'sdk/backend/live/sv_track.c',
             'sdk/backend/live/sv_access.c', 'sdk/backend/live/sv_scalar_setters.cpp',
             'sdk/backend/live/sv_layout.h', 'sdk/core/sv_rpc_scalar.c',
+            'sdk/backend/live/sv_voice.c', 'sdk/core/sv_voice_contract.h',
             'sdk/backend/live/sv_rpc_legacy.c', 'tools/probe_sdk_product.py')}
         owner = retain(args.owned_report)
         check('owned detached deployment', owner['status'] == 'deployed_and_open_readback_passed'
@@ -183,7 +189,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -244,7 +250,97 @@ def main():
                     same('readiness static original bytes', body['bytes_hex'], image[address - 0x140000000:end - 0x140000000].hex())
                     if not any(x['address'] == address for x in gate['ranges']):
                         gate['ranges'].append({'label': 'readiness-' + body['label'], 'address': address, 'hex': body['bytes_hex']})
+        if args.voice_bindings:
+            proof = retain(ROOT/'captures/revalidation-20261019/voice-current/ida-gate.json')
+            same('Voice/DB complete IDA functions', proof['status'], 'complete_original_functions_match_authoritative_IDA')
+            image = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            for item in proof['ranges']:
+                address = item['address']-0x140000000
+                same('Voice/DB original bytes', item['hex'], image[address:address+len(item['hex'])//2].hex())
+                gate['ranges'].append(item)
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.voice_bindings:
+            report['limits'] = ['Current exported worker C Track full voice / extra Ref sparse voice and both database setters; GUI snapshots and official acoustic reads.',
+                                'Representative changes, actual C refusals, history, caller descriptor overwrite and full captured model/history restoration. No installed/activated inventory or audible synthesis proof.']
+            baseline = native('voice-baseline')['after']
+            file_projection(baseline, fixture, check)
+            same('initial Voice history', [baseline['history'][k] for k in ('count','cursor','stampMismatch')], [0,0,False])
+            keys = ('name','language','phoneset','languageOverride','phonesetOverride','backendType','version')
+            donor = next(t for t in baseline['tracks'] if t['refs'][0]['database']['name'] != baseline['tracks'][0]['refs'][0]['database']['name'])
+            fields = [donor['refs'][0]['database'][k] for k in keys]
+            def bits(x): return struct.unpack('<I', struct.pack('<f',x))[0]
+            full = dict(track=0, ref=0, target='track', full=True, mask=255,
+                        floatBits=[bits(x) for x in (-3.25,1.75,-2.25,-2.5,2.5,2.0,1.25)], singers=2, vdbUri='')
+            sparse = dict(track=0, ref=1, target='ref', mask=2,
+                          floatBits=[bits(x) for x in (0,1.5,0,0,0,0,0.1)], singers=99, vdbUri='')
+            cases = [('voice-track-full', 'voice', full), ('voice-ref-sparse','voice',sparse),
+                     ('database-track','database',dict(track=0,ref=0,target='track',fields=fields)),
+                     ('database-ref','database',dict(track=0,ref=1,target='ref',fields=fields))]
+            def state(label, actual, tracks, changed):
+                same(label+' captured model', actual['tracks'], tracks)
+                same(label+' history/dirty',[actual['history']['cursor'],actual['history']['stampMismatch']], [int(changed),changed])
+            def expected(kind, write):
+                tracks=copy.deepcopy(baseline['tracks']); ref=tracks[write['track']]['refs'][write['ref']]
+                if kind=='voice':
+                    mask=255 if write.get('full') else write['mask']
+                    for i, flag in enumerate((1,2,4,8,16,128,64)):
+                        if mask&flag:ref['voiceState']['floatBits'][i]=write['floatBits'][i]
+                    if mask&32:ref['voiceState']['singers']=write['singers']
+                else:
+                    ref['localDatabase']=dict(zip(keys,write['fields']))
+                    for i, item in enumerate(tracks[write['track']]['refs']):
+                        local=item['localDatabase']; db=copy.deepcopy(local)
+                        if i and not local['name']:
+                            db=copy.deepcopy(tracks[write['track']]['refs'][0]['localDatabase'])
+                            if local['languageOverride']:db.update(languageOverride=local['languageOverride'],phonesetOverride=local['phonesetOverride'])
+                            if local['version']!='-2':db['version']=local['version']
+                        if db['version']=='-2':db['version']='-1'
+                        item['database']=db
+                return tracks
+            def observe(write, actual):
+                ph=obj('getProject'); th=obj('getTrack',ph,[write['track']+1])
+                rh=obj('getGroupReference',th,[write['ref']+1]); gh=obj('getTarget',rh)
+                ref=actual['tracks'][write['track']]['refs'][write['ref']]
+                same('Voice official target',bridge('getUUID',gh),ref['uuid'])
+                got=bridge('getVoice',rh); voice=ref['voiceState']
+                for i,k in enumerate(('paramLoudness','paramTension','paramBreathiness','paramGender','paramToneShift','consonantStrength','spacing')):
+                    value=struct.unpack('<f',struct.pack('<I',voice['floatBits'][i]))[0]
+                    if value==value:same('official acoustic '+k,got[k],value)
+                    else:check('official unset acoustic '+k,k not in got)
+                same('official singer count',got['singers'],voice['singers'])
+                for token in reversed(handles):same('free Voice observation owner',rpc('bridge.free',{'handle':token})['freed'],True)
+                handles.clear();finish()
+            bad_voice=dict(sparse,mask=64)
+            bad_db=dict(cases[-1][2],invalidUtf8Field=0)
+            for label,kind,write in (('voice-refused','voice',bad_voice),('database-refused','database',bad_db)):
+                value=native(label,kind,wanted=-3,voice_write=write if kind=='voice' else None,database_write=write if kind=='database' else None)
+                state(label,value['after'],baseline['tracks'],False)
+                same('Voice/DB rejection keeps history',value['after']['history'],baseline['history'])
+            needs_restore=True
+            for label,kind,write in cases:
+                tracks=expected(kind,write)
+                check(label+' changes model',tracks!=baseline['tracks'])
+                value=native(label,kind,voice_write=write if kind=='voice' else None,database_write=write if kind=='database' else None)
+                state(label,value['after'],tracks,True)
+                result=value['voiceWrite' if kind=='voice' else 'databaseWrite']
+                same('Voice/DB C getter status',result['readStatus'],0)
+                same('Voice/DB implicit finish',result['activeAfterCall'],False)
+                if kind=='database':
+                    same('C bound descriptor',result['afterSdk'],tracks[write['track']]['refs'][write['ref']]['database'])
+                    same('caller descriptor overwritten',result['callerAfterHex'],'dd'*256)
+                observe(write,value['after'])
+                for i,(action,changed) in enumerate((('undo',False),('redo',True),('undo',False))):
+                    value=native(label+'-history-'+str(i)+'-'+action,action)
+                    state(label+action,value['after'],tracks if changed else baseline['tracks'],changed)
+                    observe(write,value['after'])
+            rpc('ui.open_project',{'path':str(fixture_path)})
+            final=native('voice-final')['after'];state('Voice restored',final,baseline['tracks'],False)
+            same('final Voice clean history',[final['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
+            needs_restore=False
+            for path in (fixture_path,Path(owner['fixture']['source'])):same('final Voice source/copy',sha(path),owner['fixture']['sha256'])
+            same('Voice bounded survival',process.state(10000),(True,None))
+            report.update(status='passed_current_C_voice_and_database_history',restored=True)
+            return
         if args.reference_offsets:
             report['limits'] = ['Production scalar RPC -> public C Ref setters on GUI; native C snapshots and official getters independently observe model/history.',
                                 'Nonempty extra Ref, wide time and fractional pitch; wire refusals precede C. No new worker setter, detached Ref or reordering proof.']
@@ -558,7 +654,7 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:

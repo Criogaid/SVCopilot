@@ -1,6 +1,16 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：模型指针导航与数量/index已核当前适用性；Ref偏移当前产品写入/history/完整恢复通过；此前Playback、模型标量/名称、Note、Track创建/挂接、Project/editor及TimeAxis已闭环。F0真实样本、声库inventory与其它域仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Voice/DB读取与工程绑定查询已核当前适用性，改变过的共享写入owner已补当前C/history/完整恢复；此前模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
+
+## 2026-10-19 当前接续：Voice／database 当前产品
+
+`voice-c-v1/current-read-reuse-complete-20261019`复算四typed C getter文件/官方/worker/refusal-canary，reader/public布局/声明/used ABI保持；`project-singers-v1/current-reuse-v2-20261019`复用五个工程名字/42 effective Ref、容量/输出保持和exact membership，aggregation/wire owner保持。归档DLL和SDK按原hash核对。早期复算的mutable archive/proof键错误保留失败原件，非宿主失败。
+
+当前共享setter owner不同于旧matrix，故本次`captures/revalidation-20261019/voice-current/live`实机：worker C Track full / extra Ref sparse voice与Track/Ref database donor binds，实际C spacing/UTF8拒绝、官方声学/C descriptor读回、history、caller descriptor覆盖、完整捕获模型和history0/0恢复。`replay-final`独立复算请求/输出、完整加载字节、模型/继承/历史/官方字典/句柄/恢复，并重编译sv_voice/sv_live/sv_cores/sv_ref_offsets四owner匹配SDK。public/private wrapper/validation/别名保持；旧完整14-write或equal/atomic/pending矩阵未自动升级。replay-v1误找Track wrapper在sv_live而异常，真实owner为sv_cores，工具原件保留；最终通过。
+
+静态门禁和IDA追加保存读回见`voice-current/ida-{gate,notes,checkpoint}.json`；旁注与voice skill占位表错误已修正。产品DLL不变，最新reference改为`voice-current/live/report.json`，restored=true/pending=false；final native history0/0。ownership仍`timeaxis-final/deployment/report.json`，PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0；`voice-current/postflight.json`确认inactive/commits51、无probe、源/副本/DLL哈希保持和同进程10s存活。继续live前重核。
+
+下一步真正installed/activated来源与F0已完成参考；前次manager count0/缓存A8=2/AC=0只证明捕获时状态，不重复空registry探测，也不操作授权缓存。其余公开接口以总表继续。goal active。
 
 ## 2026-10-19 当前接续：模型导航签核
 

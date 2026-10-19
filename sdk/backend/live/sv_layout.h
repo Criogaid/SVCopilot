@@ -884,7 +884,13 @@ typedef uint8_t (*SvHostAutomationAddFn)(void* automation,int64_t blick,float va
  * sdk-replay-v2:14 actual C writes via all four Track/Ref full/masked APIs,
  * 13 refusals,42 history steps,14 official reads; complete restored42 voices
  * and mode dictionaries match file. No generic dictionary, arbitrary pending/
- * stale/foreign, per-atomic ownership trace, all NaN payload/Inf live claim. */
+ * stale/foreign, per-atomic ownership trace, all NaN payload/Inf live claim.
+ * RV current product 2026-10-19 voice-current/live + replay-final: worker C
+ * Track full and nonempty extra-Ref sparse writes, official/C readback,
+ * mask-selected refusal and undo-redo-undo, complete captured restoration.
+ * Full/fields public aliases and validation contract remain unchanged; the
+ * shared owner changed, so this is new representative acceptance, not an
+ * automatic upgrade of the complete old matrix to the current build. */
 /* Acoustic block offsets in a group ref, from the official setVoice thunk
  * (0x140bab510): paramLoudness/Tension/Breathiness/Gender/ToneShift floats,
  * consonantStrength float, singers int, spacing float. NaN = host default. */
@@ -926,7 +932,12 @@ typedef uint8_t (*SvHostAutomationAddFn)(void* automation,int64_t blick,float va
  * voice/database reads match independent file projection;12 typed refusals
  * preserve complete output canaries. Public fixed string capacities and
  * adjusted receiver/failure cleanup are additionally isolated-test covered.
- * Not arbitrary stale/foreign/pending or effective audible voice coverage. */
+ * Not arbitrary stale/foreign/pending or effective audible voice coverage.
+ * 2026-10-19 voice-c-v1/current-read-reuse-complete-20261019: current whole
+ * typed reader, callback/public layouts, declarations and used ABI match the
+ * compiled source; original file/C/official/worker/output-canary evidence is
+ * independently replayed. Project-singers current reuse signs aggregation
+ * and exact project-name membership, never installed/activated inventory. */
 /* RV STATIC+LIVE build131585 parent-navigation-v1/sdk-live-v1: borrowed
  * NoteGroup* or NULL;42 target raw pointers,UUID/name/count vs official/file/C.
  * Fixed Ref/Group worker RTTI onGUI32696. Removal/project replacement can
@@ -1845,6 +1856,12 @@ typedef void (*SvHostStringReleaseFn)(uintptr_t* slot);
  * LIVE live-v1/sdk-replay-v1:all42 match file before binds and after final
  * undo, including empty local names and inherited version sentinels. */
 #define SV_REF_FIELD_DATABASE          0x80
+/* RV current product 2026-10-19 voice-current/live + replay-final: worker C
+ * Track/mainRef and extra-Ref database binds, local/effective inheritance,
+ * actual C invalid-UTF8 refusal, caller256B overwrite, C descriptor readback,
+ * undo-redo-undo and complete captured model/history0/0 restoration pass.
+ * Exact old public/private typed wrappers and validation remain; new common
+ * owner is observed directly. No new equal/atomic/detached/pending proof. */
 /* RV STATIC build131585 database-setters-v1/static-v1,v2/static-replay-v3:
  * RCX=Ref*, RDX=seven owned String slots, R8B=byte recordUndo; return ignored
  * (inherited double unproved). UI sites explicitly set r8b=1; old pointer-mode

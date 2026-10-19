@@ -11,8 +11,10 @@ description: Enumerate track voicebank bindings, read and switch a track's voice
   `track+0x3F0`) carries its voice database identity as **seven reference-counted
   Strings at `ref+0x80`**, in `.svp` `mainRef.database` field order:
   `name, language, phoneset, languageOverride, phonesetOverride, backendType, version`.
-- Resolver `0x140C13070(ref, out[7])` returns fresh +1 Strings (inherit sentinels
-  resolved). Release all seven with `0x140709AF0`.
+- Resolver `0x140C13070(ref, out[7])` returns `out` with fresh String owners
+  (inherit sentinels resolved). `0x140709AF0` releases a complete seven-slot
+  descriptor and dereferences every slot. The current reader releases each
+  non-NULL owner with `0x140709960`, including partial/error results.
 - Setter `0x140C0F490(ref, in[7], undoFlag)` — named `host_ref_set_database_desc` —
   binds the descriptor, creates the undo action when the flag is set, and
   **consumes all seven caller references on every path** (it copies with
@@ -24,8 +26,11 @@ description: Enumerate track voicebank bindings, read and switch a track's voice
   - `[Application(0x14191CD28)+0xa8]` is **not** a verified installed-singer table;
     observed contents looked like UUID/product strings. Installed-voicebank
     enumeration (`0x140D7CA30` owner arrays) remains unverified.
-  - The static four-entry table in `sv_singers_scan_installed` is a placeholder,
-    not memory reality.
+  - The former four-entry installed table was removed. Current
+    `sv_singers_get_project_count` / `sv_singers_scan_project` aggregate effective
+    main/extra-reference bindings, deduplicate exact names and preserve output
+    on errors or insufficient capacity. `sv_is_voice_valid` means exact project
+    membership in the live backend; none of these queries proves installation.
 
 ## SDK surface (implemented and live-verified)
 
@@ -42,21 +47,53 @@ description: Enumerate track voicebank bindings, read and switch a track's voice
   the same project** onto the target track. This is deliberate: project-internal
   donors are known-good native descriptors; no catalog lookup, no disk patching.
   Unknown names fail with `-32602`.
+- Acoustic full/field setters use official `NoteGroupReference.setVoice` through
+  the typed GUI owner and the Track/Ref transaction. A nonempty `vdbUri` asserts
+  the current effective database name; it does not rebind. Preserve unmasked
+  floats, including NaNs. The public validation contract is in
+  `sdk/include/sv_sdk.h` and `sdk/core/sv_voice_contract.h`.
 
 ## Verification (repeatable, no human interaction)
 
-Fresh host → `ui.open_project` the sample →
-`python -X utf8 sdk/tests/test_sdk_voices_live.py --pid <exact-pid>`.
+Read `docs/PROGRESS.md`, `docs/SESSION_STATE.md` and `sdk/AGENTS.md` first.
+Revalidate the detached lifecycle ownership report, exact PID/creation FILETIME,
+installed DLL and byte-identical fixture copy with
+`tools/revalidate_live_readonly.py --owned-report ... --reference-report ...`.
+Use the lifecycle skill for verified internal project open, never simulated input.
 
-The suite compares every track's descriptor against the `.svp` file fields
-(read-only parse), then binds a donor descriptor, checks official readback,
-session commits, `sv_undo` restore, `sv_redo`, final `sv_undo` restore, and
-rejects an unknown name. Evidence: `captures/sdk-voices-live-45180-*.json`.
+Reuse unchanged evidence after checking its actual consumers and ABI. Current
+typed reads are replayed by `verify_voice_state.py --sdk-voice --historical`;
+project bindings by `verify_project_singers.py --fixed --historical`. Their
+required input paths and applicability are recorded in the current ledger. Do
+not compare a historical run against a newer installed DLL or mutable SDK archive;
+use its retained, hash-matched build artifacts.
+
+For changed mutation owners, `probe_sdk_product.py --voice-bindings` accepts an
+owned report, retained strict native helpers and a new captures output. Its ABI
+gate must exist and match the authoritative IDA/original functions for this build;
+if evidence is missing, reconstruct it through the RE workflow before calling.
+The workflow exercises actual worker C Track full / extra-Ref sparse acoustic
+writes and Track/Ref database donor binds, actual C refusals, official/C readback,
+undo-redo-undo, caller descriptor overwrite and full captured restoration. Replay
+raw results with `verify_voice_state.py --current-bindings`, then revalidate
+transport/module cleanup using the completed run as the reference. Keep source
+and copy hashes unchanged and history clean. An ambiguous remote completion
+requires process/call observation, not retry or reopen.
+
+Build131585 evidence: `voice-c-v1/current-read-reuse-complete-20261019`,
+`project-singers-v1/current-reuse-v2-20261019` and
+`revalidation-20261019/voice-current/{live,replay-final}` under captures. These
+are local evidence, not distributed prerequisites or a promise of stale-object,
+per-atomic, arbitrary pending state, audio or universal ownership correctness.
+The older PID-only `test_sdk_voices_live.py` log is not a substitute for exact
+ownership, compiled-source applicability and complete cleanup.
 
 ## Still open
 
 - Installed-voicebank enumeration across the machine (`0x140D7CA30` owner ABI)
   is not runtime-verified; binding is currently limited to donors inside the
   open project.
-- `sv_singers_scan_installed`/`sv_is_voice_valid` remain placeholder tables;
-  do not present their output as installed reality.
+- The installed-inventory RPC remains unresolved; current manager registration
+  count zero only describes that registry. It does not establish an installed
+  count or activation failure. Consult the inventory RE ledger for the next
+  source to investigate; do not repeat empty-registry probes as inventory proof.

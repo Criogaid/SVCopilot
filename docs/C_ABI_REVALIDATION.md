@@ -1,5 +1,13 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：Voice／database 读取复用和当前写入
+
+四typed C读取的当前实现、callback/public布局、public声明、字符串容量与所用ABI匹配原编译来源，见`voice-c-v1/current-read-reuse-complete-20261019`。原始样例文件/官方/C106读取与12个typed refusal/canary，以及legacy稀疏读取/拒绝已复算。`project-singers-v1/current-reuse-v2-20261019`核工程绑定聚合/wire owner，复用GUI-worker、容量不足输出保持和exact name membership；五个工程名字不代表安装/激活。原SDK/DLL从归档按原ownership/hash核对。
+
+改变过的共享setter owner没有直接按旧矩阵签核。本次`revalidation-20261019/voice-current/live`通过当前worker C Track full与extra Ref sparse声学写入、两种database setter、mask选中spacing/无效UTF8的实际C拒绝、官方完整acoustic/mode字典及C descriptor读回、四轮undo-redo-undo。完整捕获模型的其它字段保持，调用者descriptor被覆盖后数据仍正确，最终释放观察句柄并原生重开字节一致副本，模型与history0/0恢复。`replay-final`独立复算原始请求/响应、GUI/加载字节、全模型/继承/history/句柄及caller覆盖；四个当前owner对象重编译与SDK archive相同。public/private wrappers、full/fields别名、mask值和validation保持；不扩大到旧完整matrix、equal、任意pending/stale/detached、原子引用或可听结果。
+
+静态门禁完整函数再次与权威IDA/原镜像核对，追加旁注保存读回见`voice-current/ida-{gate,notes,checkpoint}.json`。读取replay前两版分别误比mutable archive、误用proof的built键；project query首版也误比mutable archive；current replay-v1误将Track wrapper归到sv_live（实在sv_cores）。失败/异常工具目录保留，最终按真实归档/argv输出/函数owner校正；未发生宿主失败或重跑业务。更新voice skill的旧placeholder描述与归档/精确ownership流程。下一步真实inventory/F0缺口，详见PROGRESS。
+
 ## 当前关闭：模型导航的当前适用性
 
 `parent-navigation-v1/current-reuse-complete-20261019`独立重放原实际C/官方/文件指针导航：Project→Track、Track→主/额外Ref、Ref→Group、mainGroup、Mixer及Axis；正常返回指针、子对象RTTI、worker完整GUI链、索引/NULL/错误receiver拒绝和观察句柄释放保持。当前wrapper、helpers、callback struct、public声明和所用字段/签名/guard与原测试源码相同；完整callback只移除追加的Editor arm，该分支对六个固定模型操作不可达，原enum序号保持。目录固定arity、返回对象类及slot2完整字节已核。新增负向控制保证相邻可达改动和receiver条件变化不能被忽略。

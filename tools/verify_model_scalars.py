@@ -26,7 +26,7 @@ def compare_scalar_consumers(frozen, selected, check):
             current=function_tokens(ROOT/relative,name)
             check('unchanged scalar consumer '+name,current,previous)
             used.update(previous)
-            if relative in ('sdk/backend/live/sv_access.c','sdk/backend/live/sv_live.c') and name.startswith('sv_'):
+            if relative in ('sdk/backend/live/sv_access.c','sdk/backend/live/sv_live.c','sdk/backend/live/sv_voice.c','sdk/backend/live/sv_cores.c') and name.startswith('sv_'):
                 def declaration(path):
                     code=without_comments(path.read_text(encoding='utf-8-sig'))
                     return re.search(r'^[^\r\n;{}]*\b'+name+r'\s*\([^;{}]*\)',code,re.M).group().split()

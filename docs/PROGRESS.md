@@ -43,10 +43,18 @@
 | Automation.clone | 普通及临时状态的 owned 两代结果、独立树及 base-only 复制；空／非空源代表性克隆 CRUD | 克隆CRUD及源／sibling隔离、释放、恢复通过；新产品C／bridge／legacy删除门禁与history也已通过 |
 | Mixer 与 FX | 混音五setter的当前wrapper/可达owner与旧实机/history/拒绝证据已核；完整FX v2 C读写通过 | bounced按官方非undo验收；四Mixer setter保持26FX；旧FX合同迁移v2；不声明可听DSP证明 |
 | Playback | 五C读取/seek/play/pause的当前适用性已签核；原实际C、活动head区间、拒绝/history保持及恢复已复用 | loop0/pauseBehavior0；seek消费至document/display已证，非逐callback/像素/音频波形或其它模式证明 |
-| Voice／database | 工程绑定、声学和数据库的读取／写入／history | 工程引用不证明安装／激活；真实 inventory 仍未解决 |
-| 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位当前未就绪分支 | 全样例缓存A8=2/AC=0，当前持锁manager无注册条目、无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论 |
+| Voice／database | 四typed C读取及工程绑定查询已核当前适用性；当前worker C声学参数与数据库绑定、C拒绝、history及完整恢复通过 | full/fields别名和validation保持；改变的共享owner已补代表性验收，旧完整matrix不自动升级；工程绑定不证明安装／激活，真实inventory未解决 |
+| 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位所捕获的未就绪分支 | 前次只读捕获全样例A8=2/AC=0、持锁manager无注册条目，无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论，本批未重复空registry探测 |
 
-## 当前关闭：Playback 当前适用性
+## 当前关闭：Voice／database 当前产品
+
+`voice-c-v1/current-read-reuse-complete-20261019`复用四typed C getter的文件/官方/GUI-worker及typed refusal/输出canary证据，当前reader、callback/public布局、声明和所用ABI保持。`project-singers-v1/current-reuse-v2-20261019`复用五个工程名字、42 effective Ref、容量/输出保持和exact membership；聚合/wire owner保持。归档DLL/SDK按原build哈希核对，未拿当前产品覆盖旧时点。
+
+共享setter owner后来改变，故用`revalidation-20261019/voice-current/live`补当前worker C：Track full、额外Ref sparse声学参数和Track/Ref两种数据库绑定，实际C拒绝、官方声学/C descriptor读回、undo-redo-undo、调用者descriptor覆盖及完整捕获模型恢复通过。`replay-final`独立复算原始请求/响应、加载完整函数字节、全模型/history和观察句柄释放，并重编译四owner对象匹配当前SDK。源/副本不变，最终history0/0、inactive；没有新equal/atomic/detached/pending或音频保证。读取和别名/validation保持的证据可复用，旧写入完整矩阵不自动认定适用。
+
+ABI旁注、IDA保存读回及声库skill过期占位表描述已同步；产品DLL未改。下一步真正installed/activated来源与F0已完成参考，避免重复空registry观察；其它公开接口按总表继续。
+
+## 此前关闭：Playback 当前适用性
 
 `playback-v1/current-control-reuse-final-v2-20261019`核对五public wrapper、完整read/control/dependency/session函数、callback/default布局、所用ABI和五条目录；seek共用owner仅TimeAxis删除guard不可达、fixed1准入等价。旧getter guard后来迁移/重命名并增加active concrete-sample跨度检查：paused前缀保持，active路径采用后续control/head证据，未假称整旧helper完全相同。
 
