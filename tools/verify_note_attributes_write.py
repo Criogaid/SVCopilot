@@ -38,8 +38,8 @@ def main():
         result['phonemes']=[{k:raw_value(v) for k,v in zip(('leftOffset','position','activity','strength'),row) if not math.isnan(raw_value(v))} for row in raw['phonemes']]
         return result
     try:
-        live=read(a.live);matrix=live.get('matrix','basic');check('known matrix',matrix in ('basic','clear','bounds','reject'))
-        statuses={'basic':'passed_fixed_attribute_setter_matrix','clear':'passed_attribute_nonempty_clear_matrix','bounds':'passed_attribute_numeric_matrix','reject':'passed_attribute_rejection_matrix'}
+        live=read(a.live);matrix=live.get('matrix','basic');check('known matrix',matrix in ('basic','clear','bounds','reject','coercions'))
+        statuses={'basic':'passed_fixed_attribute_setter_matrix','clear':'passed_attribute_nonempty_clear_matrix','bounds':'passed_attribute_numeric_matrix','reject':'passed_attribute_rejection_matrix','coercions':'passed_attribute_coercion_matrix'}
         check('closed setter matrix',live['status']==statuses[matrix] and live['mode']=='setter' and live['restored'] and not live['pending_remote_completion'])
         r['matrix']=matrix
         if matrix=='clear':r['limits'][0]='Selected attached Note: real2->0 clear, missing array preservation and undo/redo. No bounds/NaN/type/temporary proof.'
@@ -48,6 +48,8 @@ def main():
                          'Native getter bits retain NaN strength; existing bridge JSON reports encoding failure. No wire contract change or per-observer callback trace.']
         if matrix=='reject':r['limits']=['Seven actual Lua root/arity rejections inside official pcall; all-before/all-after model/history snapshots only.',
                                       'No direct invalid MinGW thunk call, pending/foreign self, malformed native Var, coercion or per-observer callback proof.']
+        if matrix=='coercions':r['limits']=['Fixed NUMBER/BOOL/STRING/VOID field conversions and nonarray/mixed/filtered phonemes on one attached Note.',
+                                         'No arbitrary String grammar, malformed native tag/pointee, pending/temporary, per-observer callback or audio proof.']
         check('controller checks passed',all(row['passed'] for row in live['checks']))
         sources=[read(row['path'],row['sha256']) for row in live['inputs']]
         readgate=next(v for v in sources if v.get('status')=='passed_raw_attribute_read_baseline')
@@ -82,6 +84,49 @@ def main():
                 return result
             check(label+' full captured model',projection(s['tracks'])==projection(wanted_model))
         compare('baseline before',states['baseline'][1]['before'],original,model);compare('baseline after',states['baseline'][1]['after'],original,model)
+        if matrix=='coercions':
+            admitted=next(v for v in sources if v.get('status')=='passed_raw_attribute_coercion_admission')
+            check('independently admitted fixed coercions',all(v['passed'] for v in admitted['checks']))
+            for row in admitted['inputs']:check('coercion retained '+row['path'],sha(row['path'])==row['sha256'])
+            converted=copy.deepcopy(original);converted.update(overrideBits=[bits(v) for v in (-7.,1.,-.625,0.,9.,0.,2.75,.5)],muted=1,evenSyllableDuration=0,
+                languageOverride='42',phonesetOverride='',phonemes=[[bits(v) for v in row]+[0] for row in ((-2.,1.,.25,0.),(.375,1.,0.,-1.))])
+            seeded=copy.deepcopy(original);seeded.update(overrideBits=[bits(v) for v in (.125,-.25,.375,-.5,.625,-.75,.875,1.25)],muted=1,evenSyllableDuration=0,
+                languageOverride='mandarin',phonesetOverride='xsampa',phonemes=[[bits(v) for v in row]+[0] for row in ((-.125,.25,.5,-.75),(.375,.625,.875,1.))])
+            mixed=copy.deepcopy(seeded);mixed['phonemes']=[[0x7fc00000]*3+[bits(1.),0]]
+            filtered=copy.deepcopy(seeded);filtered['phonemes']=[]
+            converted_model=copy.deepcopy(model);seed_model=copy.deepcopy(model)
+            for target_model,text in ((converted_model,'42'),(seed_model,'mandarin')):
+                for track in target_model:
+                    for ref in track['refs']:
+                        if ref['uuid']==live['target_uuid']:ref['notes'][0]['language']=text
+            transitions=[('typed-coercions','attribute-write','typed-coercions',original,converted,model,converted_model,0,1),
+                         ('typed-undo','undo',None,converted,original,converted_model,model,1,0),
+                         ('typed-redo','redo',None,original,converted,model,converted_model,0,1),
+                         ('typed-undo-again','undo',None,converted,original,converted_model,model,1,0),
+                         ('seed-full','attribute-write','full',original,seeded,model,seed_model,0,1),
+                         ('nonarray-preserves','attribute-write','nonarray-phonemes',seeded,seeded,seed_model,seed_model,1,1),
+                         ('mixed','attribute-write','mixed-phonemes',seeded,mixed,seed_model,seed_model,1,2),
+                         ('mixed-undo','undo',None,mixed,seeded,seed_model,seed_model,2,1),
+                         ('mixed-redo','redo',None,seeded,mixed,seed_model,seed_model,1,2),
+                         ('mixed-undo-again','undo',None,mixed,seeded,seed_model,seed_model,2,1),
+                         ('filtered','attribute-write','filtered-phonemes',seeded,filtered,seed_model,seed_model,1,2),
+                         ('filtered-undo','undo',None,filtered,seeded,seed_model,seed_model,2,1),
+                         ('filtered-redo','redo',None,seeded,filtered,seed_model,seed_model,1,2),
+                         ('filtered-undo-again','undo',None,filtered,seeded,seed_model,seed_model,2,1),
+                         ('seed-undo','undo',None,seeded,original,seed_model,model,1,0)]
+            for label,action,mode,before,wanted,before_model,after_model,bc,ac in transitions:
+                expected_steps.append(label);q,v=states[label];check(label+' fixed action',q['action']==action and q.get('attributeInput')==mode and not q['explicit'])
+                compare(label+' before',v['before'],before,before_model);compare(label+' after',v['after'],wanted,after_model)
+                check(label+' cursor and dirty',[v['before']['history']['cursor'],v['after']['history']['cursor']]==[bc,ac] and v['after']['history']['stampMismatch']==(ac!=0))
+                if mode:
+                    info=v['attributeWrite'];check(label+' actual VOID/GUI',info['called'] and info['resultTag']==0x1415C0CC0 and info['status']==info['finishStatus']==0 and info['gui']==v['guiBefore'])
+                    keys,strings={'typed-coercions':(21,5),'full':(21,2),'nonarray-phonemes':(1,0),'mixed-phonemes':(2,0),'filtered-phonemes':(1,0)}[mode]
+                    check(label+' own refs and input lifetime',[info[k] for k in ('keysCreated','keysReleased','stringsCreated','stringsReleased')]==[keys,keys,strings,strings] and info['inputUnchanged'] and info['inputPoisoned'])
+                    check(label+' implicit completion',info['implicitSessionOwned'] and not info['activeAfter'] and info['commitsAfter']-info['commitsBefore']==2)
+                    r['counts']['setter']+=1
+                else:r['counts']['history']+=1
+                if mode=='nonarray-phonemes':check('nonarray keeps complete history',v['before']['history']==v['after']['history'])
+                expected_wires.append(canon(wanted))
         if matrix=='reject':
             static=next(v for v in sources if v.get('status')=='passed_attribute_rejection_static')
             check('independent rejection static gate',all(row['passed'] for row in static['checks']))
@@ -229,10 +274,10 @@ def main():
                 wires.append({'error':frame['error']} if expected_error else frame['result']);encoding_errors+=int(expected_error)
             if request['method']=='ui.open_project':opens+=1;check('only exact disposable reopen',Path(request['params']['path']).resolve()==Path(final['after']['path']).resolve())
         check('all official getters in order',wires==expected_wires);r['counts']['official_getters']=len(wires)
-        expected_counts={'basic':{'setter':5,'history':9,'official_getters':15},'clear':{'setter':3,'history':4,'official_getters':8},'bounds':{'setter':2,'history':4,'official_getters':7},'reject':{'setter':0,'history':0,'official_getters':1}}[matrix]
+        expected_counts={'basic':{'setter':5,'history':9,'official_getters':15},'clear':{'setter':3,'history':4,'official_getters':8},'bounds':{'setter':2,'history':4,'official_getters':7},'reject':{'setter':0,'history':0,'official_getters':1},'coercions':{'setter':5,'history':10,'official_getters':16}}[matrix]
         check('one native project reopen',opens==1);check('counts',r['counts']==expected_counts)
         check('classified wire encoding errors',encoding_errors==(2 if matrix=='bounds' else 0));r['wire_encoding_errors']=encoding_errors
-        r['status']={'basic':'passed_raw_fixed_attribute_setter_matrix','clear':'passed_raw_attribute_nonempty_clear_matrix','bounds':'passed_raw_attribute_numeric_matrix','reject':'passed_raw_attribute_rejection_matrix'}[matrix]
+        r['status']={'basic':'passed_raw_fixed_attribute_setter_matrix','clear':'passed_raw_attribute_nonempty_clear_matrix','bounds':'passed_raw_attribute_numeric_matrix','reject':'passed_raw_attribute_rejection_matrix','coercions':'passed_raw_attribute_coercion_matrix'}[matrix]
     finally:(out/'report.json').write_text(json.dumps(r,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({'status':r['status'],'checks':len(r['checks']),'counts':r['counts']}))
 

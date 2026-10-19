@@ -178,6 +178,17 @@
  * No malformed native tag/pointee, invalid self, pending, field coercion or
  * per-rejection model snapshot proof. First controller failed on English-only
  * text expectation; original seven Chinese errors and native state retained. */
+/* SCOPED LIVE build131585 coercions-live-v1/coercions-replay-v1 (958):
+ *5 official setters,10 C history steps,16 official reads on same selected
+ * attached Note. Fixed NUMBER/BOOL/STRING/VOID fields convert as admitted:
+ * top8[-7,1,-.625,0,9,0,2.75,.5], muted(String yes)=1, even(NUMBER0)=0,
+ * language(NUMBER42)="42", phoneset(VOID)=""; owned String persists after
+ * input refs release/poison and through undo/redo. Two converted phonemes
+ * apply existing bounds. Nonarray BOOL phonemes preserves2 and full history;
+ * mixed NUMBER+object input produces1 defaulted record (NaN,NaN,NaN,1;word4=0);
+ * NUMBER+VOID array clears2->0. Each change undo/redo/undo passes, seed undo
+ * and native reopen restore file baseline/clean history. No arbitrary text
+ * grammar, malformed native tag/pointee, pending/temporary or callback trace. */
 #define SV_VA_NOTE_SET_ATTRIBUTES       0x140bba3b0ULL
 
 #define SV_VA_GROUP_GET_NAME            0x140bb26b0ULL /* RV PARTIAL: BODY, host String; G1 NoteGroup_getName, L2 28 library + 11 main groups. */
@@ -2349,6 +2360,19 @@ typedef void* (*SvHostVarArrayAccessFn)(const uintptr_t* value_slot);
  * and returns output. SCOPED LIVE same batch:33 doubles,4 bools,4 String
  * copies (including CJK+supplementary Unicode),own copy/reference release.
  * No per-atomic/free trace or arbitrary tag/coercion acceptance follows. */
+/* RV STATIC+SCOPED LIVE build131585 note-attributes-v1/coercions-static-v2,
+ * coercions-static-replay-v3 (75) and coercions-admission-replay-v1 (376):
+ * same signatures apply to selected NUMBER/BOOL/STRING/VOID slots. NUMBER
+ * double reads signed int32; BOOL double tests low byte, yields0/1; STRING
+ * double parses a copied text-pointer cell; VOID double returns0. NUMBER
+ * bool tests int32 nonzero; fixed String "yes" ->true. NUMBER String42 ->
+ * independently owned "42" via format/span allocation; VOID String ->empty
+ * singleton. Output slots are released after synchronous native conversion.
+ * Live17 numeric/3bool/2String conversions and3 array admissions preserve
+ * borrowed storage/model/history/session. Fixed literals only, not arbitrary
+ * locale/grammar/overflow, native array retain or per-atomic ownership proof.
+ * Setter/history remains a separate gate; metadata+0A is not a strict
+ * Number/BOOL/STRING identity discriminator. */
 typedef double (*SvHostVarDoubleFn)(const uintptr_t* value_slot);
 typedef uint8_t (*SvHostVarBoolFn)(const uintptr_t* value_slot);
 typedef uintptr_t* (*SvHostVarStringFn)(uintptr_t* out, const uintptr_t* value_slot);

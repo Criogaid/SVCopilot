@@ -1,0 +1,8 @@
+{
+  "va": "0x1409e5c38",
+  "end_va": "0x1409e5c3d",
+  "bytes_hex": "e9d3faffff",
+  "disassembly": [
+    "jmp     operator_new"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "va": "0x1407fd580",
+  "end_va": "0x1407fd5d2",
+  "bytes_hex": "40534883ec60488b0533850a014833c448894424508b12488bd948894c2428488d4c2450e847fe70004c8d44244f488bd04c2bc0488bcbe814f9ffff488bc3488b4c24504833cce8847e1e004883c4605bc3",
+  "disassembly": [
+    "push    rbx",
+    "sub     rsp, 60h",
+    "mov     rax, cs:__security_cookie",
+    "xor     rax, rsp",
+    "mov     [rsp+68h+var_18], rax",
+    "mov     edx, [rdx]",
+    "mov     rbx, rcx",
+    "mov     [rsp+68h+var_40], rcx",
+    "lea     rcx, [rsp+68h+var_18]",
+    "call    sub_140F0D3F0",
+    "lea     r8, [rsp+68h+var_19]",
+    "mov     rdx, rax",
+    "sub     r8, rax",
+    "mov     rcx, rbx",
+    "call    sub_1407FCED0",
+    "mov     rax, rbx",
+    "mov     rcx, [rsp+68h+var_18]",
+    "xor     rcx, rsp",
+    "call    sub_1409E5450",
+    "add     rsp, 60h",
+    "pop     rbx",
+    "retn"
+  ]
+}

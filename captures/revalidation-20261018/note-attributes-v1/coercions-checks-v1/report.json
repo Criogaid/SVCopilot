@@ -1,0 +1,59 @@
+{
+  "status": "passed",
+  "commands": [
+    {
+      "argv": [
+        "C:\\Users\\Kripto\\AppData\\Local\\mise\\installs\\python\\3.14.8\\python.exe",
+        "-X",
+        "utf8",
+        "sdk/tests/run_native_regressions.py"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-checks-v1\\0-stdout.log",
+        "sha256": "fe9bf313ca221cc5c74222e31c199b9c490fa4aae878908964cbcbd755482299"
+      },
+      "stderr": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-checks-v1\\0-stderr.log",
+        "sha256": "5c1d467e8d873935aeeb4381cf201a0184904831597db5e3fb92ea4e378a8ab7"
+      }
+    },
+    {
+      "argv": [
+        "C:\\Users\\Kripto\\AppData\\Local\\mise\\installs\\python\\3.14.8\\python.exe",
+        "-X",
+        "utf8",
+        "tools/build_track_removal_probe.py",
+        "--notes",
+        "--out",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-checks-v1\\notes-build"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-checks-v1\\1-stdout.log",
+        "sha256": "9de7b64859f45c0293c435c5edcadf9df9cfb1dfd22c21fd0a0eb6cffda0efe2"
+      },
+      "stderr": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-checks-v1\\1-stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "C:\\Users\\Kripto\\AppData\\Local\\mise\\installs\\python\\3.14.8\\python.exe",
+        "-X",
+        "utf8",
+        "tools/check_re_free.py"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-checks-v1\\2-stdout.log",
+        "sha256": "f3d744cf1636da71f228b2af6c4f24f6863d58dbdaec05db182c451f092f17af"
+      },
+      "stderr": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-checks-v1\\2-stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ]
+}

@@ -130,3 +130,23 @@ python -X utf8 tools/verify_attribute_rejections_static.py --out captures/revali
 python -X utf8 tools/verify_note_attributes_write.py --live captures/revalidation-20261018/note-attributes-v1/rejections-live-v2/report.json --out captures/revalidation-20261018/note-attributes-v1/rejections-replay-new
 python -X utf8 tools/verify_attribute_rejection_failure.py --out captures/revalidation-20261018/note-attributes-v1/rejections-failure-replay-new
 ```
+
+## 固定字段类型转换与 phoneme 元素过滤
+
+`coercions-static-v2` 经 IDA MCP 捕获14个完整函数和8处 tag/常量数据，`coercions-static-replay-v3`75检查确认 NUMBER/BOOL/STRING/VOID 转换槽、有效签名、String分配/空singleton以及非数组跳过和非对象元素过滤分支。NUMBER→double读取signed int32，BOOL→double为0/1，STRING→double通过本地text指针cell解析，VOID→double为0。NUMBER→bool测试int32非零；固定String `yes` 转true。NUMBER→String经格式化、span构造及 `9E5C38→9E5710` 分配；VOID→String为空singleton。首版复算器误把分配trampoline当直接入口，失败保留在static-replay-v1，捕获原始jmp后才通过；不是宿主ABI失败。
+
+固定输入增加 `typed-coercions`、`nonarray-phonemes`、`mixed-phonemes`、`filtered-phonemes` 四种模式，最多5个独立owned String，保持13键/3字典/2元素上限。`coercions-native-build-v1` 冻结helper和全部构建依赖，独立进程11模式/124 acquisition失败清理通过。`coercions-admission-live-v1`6个终态步骤，`coercions-admission-replay-v1`独立376检查，验证7typed字典、17次数值/3bool/2String转换和3array，借用输入及捕获模型/history/session保持。真实String转换结果的临时owner分别释放；数组只借用，从不native owning cleanup。
+
+`coercions-live-v1` 在精确自有PID66412/FILETIME134368673029754368上完成17个load/run/unload终态步骤，5setter、10实际C history、16official getter，`coercions-replay-v1`独立958检查。typed输入将top8写为 `[-7,1,-.625,0,9,0,2.75,.5]`，String yes→muted1，NUMBER0→even0，NUMBER42→language `"42"`，VOID→空phoneset。两个phoneme转换后为 `[-2,1,.25,0]` 和 `[.375,1,0,-1]`，仍执行既有有限clamp。释放输入refs并poison后，String和数值持续正确，undo/redo/undo恢复相应状态。
+
+随后full官方setter seed两条已知phoneme。非array BOOL `phonemes` 保留2条及完整历史；mixed数组的NUMBER元素跳过，唯一object只设strength=NUMBER2，最终一条20B记录为 `[NaN,NaN,NaN,1,word4=0]`，official getter输出 `{strength:1}`。filtered数组的NUMBER42和VOID两元素均跳过，将2条清为0。mixed和filtered均undo/redo/undo，最后seed undo回样例基线，native reopen恢复clean history。除预期language和属性外，所有捕获业务字段保持；源/副本字节保持一致。
+
+新common verifier对旧basic/clear/bounds/rejections原件分别离线868/526/507/281检查通过，没有重复旧实机矩阵。layout转换签名与setter定义旁已补范围注释。10条IDA函数注释保存10/10读回，`ida-coercions-v1/checkpoint.json` IDB SHA256为 `d828d48c2c4c0f8148c3cb9101e9ee281687cff696113db911d83835f09a7e7b`。`host-after-coercions-v1`确认同一精确宿主、inactive/commits51、无probe、源/副本/DLL保持及10秒存活。native regressions、旧notes构建、guard终态见 `coercions-checks-v1/report.json`；最终冻结见 `coercions-checkpoint-v1/report.json`。没有产品构建、部署或重启，无未知native终态。
+
+此批只覆盖上述固定文字/数值和两个元素的schema，不证明任意String语法、locale/overflow、非规范BOOL、malformed native tag/pointee、per-atomic refcount/free、detached/真实pending/临时态、逐observer回调或音频。没有新增公共typed属性API。下一项复核合法factory拥有的detached Note属性路径，再继续parent/pending、临时读取及其余ABI/完整CRUD；完整goal active。
+
+```powershell
+python -X utf8 tools/verify_attribute_coercions_static.py --out captures/revalidation-20261018/note-attributes-v1/coercions-static-replay-new
+python -X utf8 tools/verify_attribute_coercion_admission.py --live captures/revalidation-20261018/note-attributes-v1/coercions-admission-live-v1/report.json --out captures/revalidation-20261018/note-attributes-v1/coercions-admission-replay-new
+python -X utf8 tools/verify_note_attributes_write.py --live captures/revalidation-20261018/note-attributes-v1/coercions-live-v1/report.json --out captures/revalidation-20261018/note-attributes-v1/coercions-replay-new
+```

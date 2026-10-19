@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## 固定属性字段转换与 phoneme 过滤
+
+22832b8之后，75项原字节检查、11模式/124 acquisition失败清理及376独立输入准入检查建立前提；17个native终态步骤完成5setter/10实际C history/16official getter，独立958检查。NUMBER/BOOL/STRING/VOID固定字段转换、输入释放后的owned String、nonarray保留和mixed/filtered phonemes的1条/0条结果及undo/redo/clean reopen通过。layout旁注和10条IDA保存读回，host inactive/commits51、无probe/源副本DLL保持。旧basic/clear/bounds/rejections原件868/526/507/281回放通过；原始trampoline预期错误保留。仅本轮源码、证据、冻结与新增台账段落提交，无产品部署，离线/最终冻结依coercions-checks-v1/coercions-checkpoint-v1实际report。detached/parent/pending/临时态与其余ABI/完整CRUD继续。
+
 ## Note 属性参数个数与根类型拒绝
 
 9ac77ea之后，39项原字节检查确认验证顺序、Lua错误slot7及真实ThrowInfo类型链。专用C诊断通过已验证sv_session_eval和官方Lua pcall，4个终态步骤完成7种真实拒绝/继续执行及clean reopen，独立281检查；整批前后属性/完整捕获模型/history保持。首轮英文文案误判保留failed原件，独立46检查确认工具问题；两次静态工具预期错误也保留。layout旁注、2条IDA保存读回、host inactive/commits40、无probe及源/副本/DLL保持。旧basic/clear/bounds原件868/526/507回放通过，离线/最终冻结依rejections-checks-v1/rejections-checkpoint-v1实际report。只提交本批源码、证据和新增台账段落，无产品部署；字段转换/临时态/其它ABI和完整目标继续。

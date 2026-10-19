@@ -57,7 +57,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('owned-report','helpers','out'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--read-only',action='store_true');p.add_argument('--read-report',type=Path);p.add_argument('--read-gate',type=Path)
-    p.add_argument('--matrix',choices=('basic','clear','bounds','reject'),default='basic')
+    p.add_argument('--matrix',choices=('basic','clear','bounds','reject','coercions'),default='basic')
     a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(BATCH) and not out.exists()
     if not a.read_only and not(a.read_report and a.read_gate):p.error('Setter requires separate raw/official/file read admission')
     out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
@@ -180,6 +180,36 @@ def main():
         check('independently admitted raw/file/official reads',reads['status']=='passed_attribute_read_baseline' and reads['restored'] and not reads['pending_remote_completion'] and
               readgate['status']=='passed_raw_attribute_read_baseline' and all(r['passed'] for r in readgate['checks']) and reads['creation_filetime']==report['creation_filetime'] and reads['original']==original)
         for row in readgate['inputs']:same('read gate input '+row['path'],sha(row['path']),row['sha256'])
+        if a.matrix=='coercions':
+            coercion=evidence(BATCH/'coercions-admission-live-v1/report.json');coercion_gate=evidence(BATCH/'coercions-admission-replay-v1/report.json')
+            check('closed coercion admission',coercion['status']=='passed_coercion_attribute_input_admission' and coercion['restored'] and not coercion['pending_remote_completion'] and
+                  coercion_gate['status']=='passed_raw_attribute_coercion_admission' and all(row['passed'] for row in coercion_gate['checks']))
+            same('same coercion creation',coercion['creation_filetime'],report['creation_filetime'])
+            for row in coercion_gate['inputs']:same('coercion admitted source '+row['path'],sha(row['path']),row['sha256'])
+            coercion_build=evidence(BATCH/'coercions-native-build-v1/report.json')
+            for relative in ('adapter/tests/attribute_input_tree.h','adapter/tests/probe_attribute_input.h','sdk/backend/live/sv_thunk.c'):
+                same('same admitted code '+relative,next(r['sha256'] for r in coercion_build['sources'] if r['path']==relative),next(r['sha256'] for r in build['sources'] if r['path']==relative))
+            same('fresh coercion history',[first['before']['history']['count'],first['before']['history']['cursor']],[0,0])
+            converted=copy.deepcopy(original);converted.update(overrideBits=[bits(v) for v in (-7.,1.,-.625,0.,9.,0.,2.75,.5)],muted=1,evenSyllableDuration=0,
+                   languageOverride='42',phonesetOverride='',phonemes=[[bits(v) for v in row]+[0] for row in ((-2.,1.,.25,0.),(.375,1.,0.,-1.))])
+            converted_model=copy.deepcopy(baseline);seed_model=copy.deepcopy(baseline)
+            for target_model,text in ((converted_model,'42'),(seed_model,'mandarin')):
+                for track in target_model:
+                    for ref in track['refs']:
+                        if ref['uuid']==selected['uuid']:ref['notes'][0]['language']=text
+            write_checked('typed-coercions','typed-coercions',original,converted,baseline,converted_model)
+            for action,label,wanted,model in [('undo','typed-undo',original,baseline),('redo','typed-redo',converted,converted_model),('undo','typed-undo-again',original,baseline)]:
+                v=native(label,action);preserved(label,v['after'],wanted,model);official(wanted)
+            seeded=full_attributes(original);write_checked('seed-full','full',original,seeded,baseline,seed_model)
+            unchanged=write_checked('nonarray-preserves','nonarray-phonemes',seeded,seeded,seed_model,seed_model)
+            same('nonarray preserves entire history',unchanged['before']['history'],unchanged['after']['history'])
+            mixed=copy.deepcopy(seeded);mixed['phonemes']=[[0x7fc00000]*3+[bits(1.),0]]
+            filtered=copy.deepcopy(seeded);filtered['phonemes']=[]
+            for prefix,mode,wanted in [('mixed','mixed-phonemes',mixed),('filtered','filtered-phonemes',filtered)]:
+                write_checked(prefix,mode,seeded,wanted,seed_model,seed_model)
+                for action,suffix,expected in [('undo','undo',seeded),('redo','redo',wanted),('undo','undo-again',seeded)]:
+                    v=native(prefix+'-'+suffix,action);preserved(prefix+'-'+suffix,v['after'],expected,seed_model);official(expected)
+            v=native('seed-undo','undo');preserved('seed-undo',v['after'],original,baseline);official(original)
         if a.matrix=='reject':
             same('fresh rejection history',[first['before']['history']['count'],first['before']['history']['cursor']],[0,0])
             for mode in ('capability','reject'):
@@ -267,7 +297,7 @@ def main():
                 same(label+' '+action+' cursor',step['after']['history']['cursor'],step['before']['history']['cursor']+(-1 if action=='undo' else 1));official(expected)
         finish();rpc('ui.open_project',{'path':owner['fixture']['copy']});final=native('final-restored');preserved('final reopened',final['after'],original,baseline)
         same('history restored',final['after']['history']['cursor'],0)
-        status={'basic':'passed_fixed_attribute_setter_matrix','clear':'passed_attribute_nonempty_clear_matrix','bounds':'passed_attribute_numeric_matrix','reject':'passed_attribute_rejection_matrix'}[a.matrix]
+        status={'basic':'passed_fixed_attribute_setter_matrix','clear':'passed_attribute_nonempty_clear_matrix','bounds':'passed_attribute_numeric_matrix','reject':'passed_attribute_rejection_matrix','coercions':'passed_attribute_coercion_matrix'}[a.matrix]
         report.update(status=status,restored=True);mutated=False
     except Exception as exc:report.update(status='failed',failure=repr(exc));raise
     finally:

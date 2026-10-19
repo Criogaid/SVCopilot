@@ -1,0 +1,13 @@
+{
+  "va": "0x1407fd900",
+  "end_va": "0x1407fd912",
+  "bytes_hex": "8039007409f20f100583dcde00c30f57c0c3",
+  "disassembly": [
+    "cmp     byte ptr [rcx], 0",
+    "jz      short loc_1407FD90E",
+    "movsd   xmm0, cs:qword_1415EB590",
+    "retn",
+    "xorps   xmm0, xmm0",
+    "retn"
+  ]
+}

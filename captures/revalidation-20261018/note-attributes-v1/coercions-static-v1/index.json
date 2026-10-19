@@ -1,0 +1,106 @@
+{
+  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "tool_sha256": "88aad1ab5d1129487358fd286b66a95ecd6eb14450fe7e168a0766e1f7d133ee",
+  "functions": [
+    {
+      "label": "setter",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v1\\setter.json",
+      "sha256": "b54a80a052164da6a0df8a8f3ff619c8377200223f8ccf7608b9cf5d17082b52"
+    },
+    {
+      "label": "numberDouble",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v1\\numberDouble.json",
+      "sha256": "359fbdc1298b39f5804873b87518a0f382c0dc06b78f0681bac385dea2dc87e7"
+    },
+    {
+      "label": "boolDouble",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v1\\boolDouble.json",
+      "sha256": "89cbad6615c0d8fee1b4b256a42025d00771c1d55141e3376f0ad2f1bb51f280"
+    },
+    {
+      "label": "stringDouble",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v1\\stringDouble.json",
+      "sha256": "3697a23769e5380f24016ae46d7efa3534691fd51fb2b7149bcb6d8b7f7f6bcc"
+    },
+    {
+      "label": "voidDouble",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v1\\voidDouble.json",
+      "sha256": "0f02c108a7affabd916e094f718534e64352c3315e41907c9eacb451abd761c9"
+    },
+    {
+      "label": "numberBool",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v1\\numberBool.json",
+      "sha256": "2a2bc6342f45488eb7f042e7ba4e6995396308f98ebc8a08e94d0b88d1902e0b"
+    },
+    {
+      "label": "stringBool",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v1\\stringBool.json",
+      "sha256": "255e5b970515143127c6f0395aa7d87ac7b178103cce9cb28519f3ff252d3182"
+    },
+    {
+      "label": "numberString",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v1\\numberString.json",
+      "sha256": "a9661edba9769460d047d4d93a138d7ffe3ebec8d4f4907dfe97ab3261f00173"
+    },
+    {
+      "label": "voidString",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v1\\voidString.json",
+      "sha256": "d088d9f85dda43e69410a868513dc7ddf6de9a07cebd57303c5cca1b88ea1384"
+    },
+    {
+      "label": "nullObject",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v1\\nullObject.json",
+      "sha256": "c52e5eca68c38111ed4fdc3dd9156eee8ba7141dc769683772e06d017bc596a7"
+    },
+    {
+      "label": "parseDouble",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v1\\parseDouble.json",
+      "sha256": "6ab9395226c47db9de39c347fa9d96f812882d248b60e2764bb3574dd240793d"
+    },
+    {
+      "label": "formatInt",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v1\\formatInt.json",
+      "sha256": "809d2a857ce7315020b690ca4e4923eefb4658b30f25fa719e8344b14eebed79"
+    },
+    {
+      "label": "stringFromSpan",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v1\\stringFromSpan.json",
+      "sha256": "4fd600cbe8dc3e24df76d7bd9887c825dedbc362e9619c3702a80cd88b72538c"
+    }
+  ],
+  "data": [
+    {
+      "va": "0x1415c0f80",
+      "bytes_hex": "0000010000000000000000010000000050d57f400100000060d57f400100000070d57f400100000080d57f4001000000e0d57f4001000000909a704001000000909a704001000000909a70400100000090d47f4001000000d067704001000000c0d47f4001000000f0d57f4001000000"
+    },
+    {
+      "va": "0x1415c3930",
+      "bytes_hex": "00000000010000000000000100000000f0d87f4001000000f0d87f400100000000d97f400100000020d97f400100000050d97f4001000000909a704001000000909a704001000000909a70400100000090d47f4001000000d067704001000000c0d47f400100000060d97f4001000000"
+    },
+    {
+      "va": "0x1415c3a50",
+      "bytes_hex": "00000000000001000000000100000000c0d97f4001000000d0d97f4001000000e0d97f400100000000da7f400100000020da7f4001000000909a704001000000909a704001000000909a70400100000090d47f4001000000609970400100000000db7f400100000020db7f4001000000"
+    },
+    {
+      "va": "0x1415c0cc0",
+      "bytes_hex": "01000000000000000000000100000000909a704001000000909a704001000000e08078400100000080d47f4001000000a03a714001000000909a704001000000909a704001000000909a70400100000090d47f4001000000d067704001000000c0d47f4001000000d0d47f4001000000"
+    },
+    {
+      "va": "0x1415eb590",
+      "bytes_hex": "000000000000f03f"
+    },
+    {
+      "va": "0x1418ad770",
+      "bytes_hex": "000000000000000001000000000000000000000000000000"
+    },
+    {
+      "va": "0x141596508",
+      "bytes_hex": "7472756500"
+    },
+    {
+      "va": "0x1415976e4",
+      "bytes_hex": "79657300"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "va": "0x1407fd480",
+  "end_va": "0x1407fd48e",
+  "bytes_hex": "488d05f9020b01488901488bc1c3",
+  "disassembly": [
+    "lea     rax, byte_1418AD780",
+    "mov     [rcx], rax",
+    "mov     rax, rcx",
+    "retn"
+  ]
+}

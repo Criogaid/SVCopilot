@@ -8,7 +8,7 @@ static void attr_write_main(void* parameter) {
     AttrWrite* c=parameter;Capture* capture=c->capture;yyjson_mut_doc* d=capture->doc;yyjson_mut_val* out=c->out;
     c->gui=GetCurrentThreadId();c->status=SV_ERR_INVALID_ARG;c->finish=SV_OK;
     const char* mode=yyjson_get_str(yyjson_obj_get(c->request,"attributeInput"));
-    if(!mode||(strcmp(mode,"sparse")&&strcmp(mode,"full")&&strcmp(mode,"empty-object")&&strcmp(mode,"empty-array")&&strcmp(mode,"finite-bounds")&&strcmp(mode,"quiet-nan")))return;
+    if(!mode||(strcmp(mode,"sparse")&&strcmp(mode,"full")&&strcmp(mode,"empty-object")&&strcmp(mode,"empty-array")&&strcmp(mode,"finite-bounds")&&strcmp(mode,"quiet-nan")&&strcmp(mode,"typed-coercions")&&strcmp(mode,"nonarray-phonemes")&&strcmp(mode,"mixed-phonemes")&&strcmp(mode,"filtered-phonemes")))return;
     unsigned mxcsr=_mm_getcsr();yyjson_mut_obj_add_uint(d,out,"mxcsr",mxcsr);
     if(!strcmp(mode,"quiet-nan")&&!(mxcsr&_MM_MASK_INVALID)){c->status=SV_ERR_NOT_READY;return;}
     NoteTarget t={.project=capture->project,.query=yyjson_obj_get(c->request,"attributeTarget")};note_target_main(&t);

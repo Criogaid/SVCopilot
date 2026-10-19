@@ -1,0 +1,1579 @@
+{
+  "status": "passed_coercion_attribute_input_admission",
+  "utc": "2026-10-19T08:44:42.232087+00:00",
+  "steps": [
+    {
+      "label": "baseline",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-admission-live-v1\\000-request.json",
+      "request_sha256": "951999f26dca47fad08eb8134b57ff46310c8c03f08440267e47c35504932df2",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 42664\nload terminal 4118937600\nrun thread 45284\nrun terminal 0\nunload thread 72124\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-admission-live-v1\\000-native.json",
+      "output_sha256": "dd25d20d3cf864dfbe64784cad002414c21f38acfe6e8b8ffde15dd2c4c26777"
+    },
+    {
+      "label": "typed-coercions",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-admission-live-v1\\001-request.json",
+      "request_sha256": "195598f51db1089825a20fe9cb496f0234c01e8a6cf6c732748e84ac0d996fc8",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 80900\nload terminal 4118937600\nrun thread 57156\nrun terminal 0\nunload thread 59432\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-admission-live-v1\\001-native.json",
+      "output_sha256": "1decfb6e08b4b51cdd871849f2c49f8daef88824d9fa59687cdea65ba3017949"
+    },
+    {
+      "label": "nonarray-phonemes",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-admission-live-v1\\002-request.json",
+      "request_sha256": "9bb9982797b40b4ec824b6fcf44a67a30666039a998cb9ded02a46abda691c92",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 53628\nload terminal 4118937600\nrun thread 38088\nrun terminal 0\nunload thread 45868\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-admission-live-v1\\002-native.json",
+      "output_sha256": "d80dcf52b0660b449d0ecf3c24b27c31ee58767c21bfc677ed0b39825a1afc5a"
+    },
+    {
+      "label": "mixed-phonemes",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-admission-live-v1\\003-request.json",
+      "request_sha256": "40254d38d47469495a1fe42bcff77bbbf597d79dd6413a0fe497236b7f669563",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 77120\nload terminal 4118937600\nrun thread 45348\nrun terminal 0\nunload thread 58084\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-admission-live-v1\\003-native.json",
+      "output_sha256": "7cf169ad6e06bcbe2c5083c2cf57bf883804c2ac279ee53b2c5998ed3c7e94c0"
+    },
+    {
+      "label": "filtered-phonemes",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-admission-live-v1\\004-request.json",
+      "request_sha256": "1d3d9ea017dde71729341e44bad1448e9ce1da6542668d54a6ab193622929314",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 17272\nload terminal 4118937600\nrun thread 14124\nrun terminal 0\nunload thread 86752\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-admission-live-v1\\004-native.json",
+      "output_sha256": "33f0b59ff7e9ddf7950d5b3046597b9e146cc5ce626b03c11f646815d10a7380"
+    },
+    {
+      "label": "final",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-admission-live-v1\\005-request.json",
+      "request_sha256": "a510a4a2b496b1bc704478df6eea577b220ee7b3d41aec65ae837b00c9a15e8f",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 70116\nload terminal 4118937600\nrun thread 86120\nrun terminal 0\nunload thread 62560\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-admission-live-v1\\005-native.json",
+      "output_sha256": "e4a1bd3a764475e6f7c848b63beb82789eaa1e8e6142334c021de641029e632d"
+    }
+  ],
+  "calls": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "sv_get_project_info",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"fileName\":\"E:\\\\Github\\\\SV2\\\\captures\\\\revalidation-20261018\\\\group-scale-v1\\\\deployment-v1\\\\fixture\\\\Sample Project.svp\",\"durationBlick\":249182796800,\"trackCount\":11,\"playbackStatus\":\"STOPPED\",\"playheadSeconds\":0.000}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"active\":false,\"commits\":40}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"active\":false,\"commits\":40}}"
+    }
+  ],
+  "checks": [
+    {
+      "label": "detached owned deployment",
+      "passed": true
+    },
+    {
+      "label": "exact listener",
+      "passed": true
+    },
+    {
+      "label": "closed reference exact creation",
+      "passed": true
+    },
+    {
+      "label": "owned executable",
+      "passed": true
+    },
+    {
+      "label": "unchanged fixture E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "unchanged fixture E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "deployed DLL E:\\Github\\SV2\\adapter\\dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "deployed DLL C:\\Program Files\\Synthesizer V Studio 2 Pro\\dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "static gate",
+      "passed": true
+    },
+    {
+      "label": "static evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\index.json",
+      "passed": true
+    },
+    {
+      "label": "static evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\arrayAccess.json",
+      "passed": true
+    },
+    {
+      "label": "static evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\stringCopy.json",
+      "passed": true
+    },
+    {
+      "label": "static evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\doubleRead.json",
+      "passed": true
+    },
+    {
+      "label": "static evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\boolRead.json",
+      "passed": true
+    },
+    {
+      "label": "static evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\attributeBuilder.json",
+      "passed": true
+    },
+    {
+      "label": "static evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\arrayCopy.json",
+      "passed": true
+    },
+    {
+      "label": "coercion static gate",
+      "passed": true
+    },
+    {
+      "label": "coercion static source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v2\\index.json",
+      "passed": true
+    },
+    {
+      "label": "coercion static source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v2\\setter.json",
+      "passed": true
+    },
+    {
+      "label": "coercion static source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v2\\numberDouble.json",
+      "passed": true
+    },
+    {
+      "label": "coercion static source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v2\\boolDouble.json",
+      "passed": true
+    },
+    {
+      "label": "coercion static source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v2\\stringDouble.json",
+      "passed": true
+    },
+    {
+      "label": "coercion static source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v2\\voidDouble.json",
+      "passed": true
+    },
+    {
+      "label": "coercion static source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v2\\numberBool.json",
+      "passed": true
+    },
+    {
+      "label": "coercion static source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v2\\stringBool.json",
+      "passed": true
+    },
+    {
+      "label": "coercion static source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v2\\numberString.json",
+      "passed": true
+    },
+    {
+      "label": "coercion static source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v2\\voidString.json",
+      "passed": true
+    },
+    {
+      "label": "coercion static source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v2\\nullObject.json",
+      "passed": true
+    },
+    {
+      "label": "coercion static source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v2\\parseDouble.json",
+      "passed": true
+    },
+    {
+      "label": "coercion static source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v2\\formatInt.json",
+      "passed": true
+    },
+    {
+      "label": "coercion static source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v2\\stringFromSpan.json",
+      "passed": true
+    },
+    {
+      "label": "coercion static source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-v2\\allocateThunk.json",
+      "passed": true
+    },
+    {
+      "label": "frozen native helper",
+      "passed": true
+    },
+    {
+      "label": "helper adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "helper adapter/tests/probe_attribute_input.h",
+      "passed": true
+    },
+    {
+      "label": "helper adapter/tests/attribute_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "helper adapter/tests/test_attribute_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "helper sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "helper adapter/tests/probe_attribute_state.h",
+      "passed": true
+    },
+    {
+      "label": "helper adapter/tests/probe_attribute_write.h",
+      "passed": true
+    },
+    {
+      "label": "helper adapter/tests/attribute_result_bits.h",
+      "passed": true
+    },
+    {
+      "label": "helper adapter/tests/probe_attribute_rejections.h",
+      "passed": true
+    },
+    {
+      "label": "helper E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-native-build-v1\\test_attribute_input_tree.exe",
+      "passed": true
+    },
+    {
+      "label": "helper E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-native-build-v1\\probe_track_removal_native.dll",
+      "passed": true
+    },
+    {
+      "label": "helper E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-native-build-v1\\probe_track_removal_native.exe",
+      "passed": true
+    },
+    {
+      "label": "RPC sv_get_project_info",
+      "passed": true
+    },
+    {
+      "label": "loaded test copy",
+      "passed": true
+    },
+    {
+      "label": "RPC session.status",
+      "passed": true
+    },
+    {
+      "label": "initial session inactive",
+      "passed": true
+    },
+    {
+      "label": "exact listener before baseline",
+      "passed": true
+    },
+    {
+      "label": "alive before baseline",
+      "passed": true
+    },
+    {
+      "label": "baseline bounded load/run/unload",
+      "passed": true
+    },
+    {
+      "label": "baseline snapshot/statuses",
+      "passed": true
+    },
+    {
+      "label": "baseline GUI affinity",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded stringCopy",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded setter",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded numberDouble",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded boolDouble",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded stringDouble",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded voidDouble",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded numberBool",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded stringBool",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded numberString",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded voidString",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded nullObject",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded parseDouble",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded formatInt",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded stringFromSpan",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded allocateThunk",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1415c0f80",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1415c0cc0",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1415eb590",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1418ad770",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x141596508",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded data-0x1415976e4",
+      "passed": true
+    },
+    {
+      "label": "baseline unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "baseline unchanged history",
+      "passed": true
+    },
+    {
+      "label": "baseline unchanged current",
+      "passed": true
+    },
+    {
+      "label": "prior closed baseline tracks",
+      "passed": true
+    },
+    {
+      "label": "prior closed baseline history",
+      "passed": true
+    },
+    {
+      "label": "prior closed baseline current",
+      "passed": true
+    },
+    {
+      "label": "exact listener before typed-coercions",
+      "passed": true
+    },
+    {
+      "label": "alive before typed-coercions",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions bounded load/run/unload",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions snapshot/statuses",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions GUI affinity",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded stringCopy",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded setter",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded numberDouble",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded boolDouble",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded stringDouble",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded voidDouble",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded numberBool",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded stringBool",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded numberString",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded voidString",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded nullObject",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded parseDouble",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded formatInt",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded stringFromSpan",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded allocateThunk",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded data-0x1415c0f80",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded data-0x1415c0cc0",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded data-0x1415eb590",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded data-0x1418ad770",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded data-0x141596508",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions loaded data-0x1415976e4",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions unchanged history",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions unchanged current",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions admission GUI/status",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions key cleanup",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions String cleanup",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions input borrowed/poisoned",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions root fields",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions stable baseline tracks",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions stable baseline history",
+      "passed": true
+    },
+    {
+      "label": "typed-coercions stable baseline current",
+      "passed": true
+    },
+    {
+      "label": "exact listener before nonarray-phonemes",
+      "passed": true
+    },
+    {
+      "label": "alive before nonarray-phonemes",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes bounded load/run/unload",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes snapshot/statuses",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes GUI affinity",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded stringCopy",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded setter",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded numberDouble",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded boolDouble",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded stringDouble",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded voidDouble",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded numberBool",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded stringBool",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded numberString",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded voidString",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded nullObject",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded parseDouble",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded formatInt",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded stringFromSpan",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded allocateThunk",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded data-0x1415c0f80",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded data-0x1415c0cc0",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded data-0x1415eb590",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded data-0x1418ad770",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded data-0x141596508",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes loaded data-0x1415976e4",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes unchanged history",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes unchanged current",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes admission GUI/status",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes key cleanup",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes String cleanup",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes input borrowed/poisoned",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes root fields",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes stable baseline tracks",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes stable baseline history",
+      "passed": true
+    },
+    {
+      "label": "nonarray-phonemes stable baseline current",
+      "passed": true
+    },
+    {
+      "label": "exact listener before mixed-phonemes",
+      "passed": true
+    },
+    {
+      "label": "alive before mixed-phonemes",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes bounded load/run/unload",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes snapshot/statuses",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes GUI affinity",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded stringCopy",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded setter",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded numberDouble",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded boolDouble",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded stringDouble",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded voidDouble",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded numberBool",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded stringBool",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded numberString",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded voidString",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded nullObject",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded parseDouble",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded formatInt",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded stringFromSpan",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded allocateThunk",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded data-0x1415c0f80",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded data-0x1415c0cc0",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded data-0x1415eb590",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded data-0x1418ad770",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded data-0x141596508",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes loaded data-0x1415976e4",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes unchanged history",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes unchanged current",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes admission GUI/status",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes key cleanup",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes String cleanup",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes input borrowed/poisoned",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes root fields",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes stable baseline tracks",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes stable baseline history",
+      "passed": true
+    },
+    {
+      "label": "mixed-phonemes stable baseline current",
+      "passed": true
+    },
+    {
+      "label": "exact listener before filtered-phonemes",
+      "passed": true
+    },
+    {
+      "label": "alive before filtered-phonemes",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes bounded load/run/unload",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes snapshot/statuses",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes GUI affinity",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded stringCopy",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded setter",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded numberDouble",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded boolDouble",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded stringDouble",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded voidDouble",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded numberBool",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded stringBool",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded numberString",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded voidString",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded nullObject",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded parseDouble",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded formatInt",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded stringFromSpan",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded allocateThunk",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded data-0x1415c0f80",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded data-0x1415c0cc0",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded data-0x1415eb590",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded data-0x1418ad770",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded data-0x141596508",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes loaded data-0x1415976e4",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes unchanged history",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes unchanged current",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes admission GUI/status",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes key cleanup",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes String cleanup",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes input borrowed/poisoned",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes root fields",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes stable baseline tracks",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes stable baseline history",
+      "passed": true
+    },
+    {
+      "label": "filtered-phonemes stable baseline current",
+      "passed": true
+    },
+    {
+      "label": "exact listener before final",
+      "passed": true
+    },
+    {
+      "label": "alive before final",
+      "passed": true
+    },
+    {
+      "label": "final bounded load/run/unload",
+      "passed": true
+    },
+    {
+      "label": "final snapshot/statuses",
+      "passed": true
+    },
+    {
+      "label": "final GUI affinity",
+      "passed": true
+    },
+    {
+      "label": "final loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "final loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "final loaded stringCopy",
+      "passed": true
+    },
+    {
+      "label": "final loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "final loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "final loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "final loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "final loaded setter",
+      "passed": true
+    },
+    {
+      "label": "final loaded numberDouble",
+      "passed": true
+    },
+    {
+      "label": "final loaded boolDouble",
+      "passed": true
+    },
+    {
+      "label": "final loaded stringDouble",
+      "passed": true
+    },
+    {
+      "label": "final loaded voidDouble",
+      "passed": true
+    },
+    {
+      "label": "final loaded numberBool",
+      "passed": true
+    },
+    {
+      "label": "final loaded stringBool",
+      "passed": true
+    },
+    {
+      "label": "final loaded numberString",
+      "passed": true
+    },
+    {
+      "label": "final loaded voidString",
+      "passed": true
+    },
+    {
+      "label": "final loaded nullObject",
+      "passed": true
+    },
+    {
+      "label": "final loaded parseDouble",
+      "passed": true
+    },
+    {
+      "label": "final loaded formatInt",
+      "passed": true
+    },
+    {
+      "label": "final loaded stringFromSpan",
+      "passed": true
+    },
+    {
+      "label": "final loaded allocateThunk",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1415c0f80",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1415c0cc0",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1415eb590",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1418ad770",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x141596508",
+      "passed": true
+    },
+    {
+      "label": "final loaded data-0x1415976e4",
+      "passed": true
+    },
+    {
+      "label": "final unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "final unchanged history",
+      "passed": true
+    },
+    {
+      "label": "final unchanged current",
+      "passed": true
+    },
+    {
+      "label": "final baseline tracks",
+      "passed": true
+    },
+    {
+      "label": "final baseline history",
+      "passed": true
+    },
+    {
+      "label": "final baseline current",
+      "passed": true
+    },
+    {
+      "label": "RPC session.status",
+      "passed": true
+    },
+    {
+      "label": "session unchanged",
+      "passed": true
+    },
+    {
+      "label": "final fixture E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "final fixture E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "survived10 seconds",
+      "passed": true
+    },
+    {
+      "label": "final listener",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "sha256": "1655aeaa1de156b9c2f64c065f53fa8ea02606b70e9ccd929e823fe45a3fdff2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\rejections-live-v2\\report.json",
+      "sha256": "cfcc90d789e08fb1c8f9bc7bca04f08daf7b18dc2fa1f603a73f98e42f3f2297"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-replay-v1\\report.json",
+      "sha256": "6c90222edbe82e92cc614f193fddfec1378dd1f2caebcf6380beb2f2d3016118"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-native-build-v1\\report.json",
+      "sha256": "4feaf3baa74d7d92dd99d82bdda95728615cf523c23e3475b8adc2c5ee3315e6"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\coercions-static-replay-v2\\report.json",
+      "sha256": "8b15f5bf7ca15d29fe67d488bef8cfed2634a681b65a4ffa1e0e50588e5cf3e1"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\rejections-live-v2\\003-native.json",
+      "sha256": "3d434f00f64a31c3754b4a8b52e7232f3874e59fa736453f3d06fcba74a9a8ff"
+    }
+  ],
+  "matrix": "coercions",
+  "pending_remote_completion": false,
+  "restored": true,
+  "limits": [
+    "Fixed borrowed graph admission via actual RTTI and selected tag conversions only; no official attribute setter or public C writer.",
+    "Own key/String/copy releases observed at call level; no per-atomic refcount, arbitrary escape, native array cleanup or OOM-in-host proof.",
+    "Complete existing snapshot fields preserved; no observer/dirty, audio, notification or undo behavior exercised."
+  ],
+  "pid": 66412,
+  "identity": {
+    "pid": 66412,
+    "name": "synthv-studio.exe",
+    "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+    "started": "2026-10-19T07:08:22.9754360Z",
+    "address": "127.0.0.1"
+  },
+  "creation_filetime": 134368673029754368
+}
