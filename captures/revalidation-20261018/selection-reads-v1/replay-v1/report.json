@@ -1,0 +1,2541 @@
+{
+  "status": "passed_partial_raw_selection_reads",
+  "checks": [
+    {
+      "label": "closed terminal live evidence",
+      "passed": true
+    },
+    {
+      "label": "retained live input",
+      "passed": true
+    },
+    {
+      "label": "retained live input",
+      "passed": true
+    },
+    {
+      "label": "retained live input",
+      "passed": true
+    },
+    {
+      "label": "retained live input",
+      "passed": true
+    },
+    {
+      "label": "retained live input",
+      "passed": true
+    },
+    {
+      "label": "exact owner",
+      "passed": true
+    },
+    {
+      "label": "PID/FILETIME",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy",
+      "passed": true
+    },
+    {
+      "label": "static gate",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw response hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal/unloaded",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "worker/GUI boundary",
+      "passed": true
+    },
+    {
+      "label": "immutable gate requested",
+      "passed": true
+    },
+    {
+      "label": "all loaded bytes match",
+      "passed": true
+    },
+    {
+      "label": "whole model/current unchanged",
+      "passed": true
+    },
+    {
+      "label": "same original sample",
+      "passed": true
+    },
+    {
+      "label": "read only other steps",
+      "passed": true
+    },
+    {
+      "label": "read history unchanged",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw response hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal/unloaded",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "worker/GUI boundary",
+      "passed": true
+    },
+    {
+      "label": "immutable gate requested",
+      "passed": true
+    },
+    {
+      "label": "all loaded bytes match",
+      "passed": true
+    },
+    {
+      "label": "whole model/current unchanged",
+      "passed": true
+    },
+    {
+      "label": "same original sample",
+      "passed": true
+    },
+    {
+      "label": "only one matrix",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw response hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal/unloaded",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "worker/GUI boundary",
+      "passed": true
+    },
+    {
+      "label": "immutable gate requested",
+      "passed": true
+    },
+    {
+      "label": "all loaded bytes match",
+      "passed": true
+    },
+    {
+      "label": "whole model/current unchanged",
+      "passed": true
+    },
+    {
+      "label": "same original sample",
+      "passed": true
+    },
+    {
+      "label": "read only other steps",
+      "passed": true
+    },
+    {
+      "label": "read history unchanged",
+      "passed": true
+    },
+    {
+      "label": "three native steps",
+      "passed": true
+    },
+    {
+      "label": "one matrix found",
+      "passed": true
+    },
+    {
+      "label": "extra library ref",
+      "passed": true
+    },
+    {
+      "label": "file group UUID",
+      "passed": true
+    },
+    {
+      "label": "target source case",
+      "passed": true
+    },
+    {
+      "label": "12 actual source notes",
+      "passed": true
+    },
+    {
+      "label": "four actual source points",
+      "passed": true
+    },
+    {
+      "label": "selection embedded object",
+      "passed": true
+    },
+    {
+      "label": "OBJECT tag/vtable",
+      "passed": true
+    },
+    {
+      "label": "selection callback GUI",
+      "passed": true
+    },
+    {
+      "label": "navigation target differs and restored",
+      "passed": true
+    },
+    {
+      "label": "native owner released",
+      "passed": true
+    },
+    {
+      "label": "borrowed stage header unchanged",
+      "passed": true
+    },
+    {
+      "label": "actual no-shift undo",
+      "passed": true
+    },
+    {
+      "label": "no action left applied",
+      "passed": true
+    },
+    {
+      "label": "all intended phase records",
+      "passed": true
+    },
+    {
+      "label": "four ARRAY operations",
+      "passed": true
+    },
+    {
+      "label": "first two selections from file",
+      "passed": true
+    },
+    {
+      "label": "last removal first file key",
+      "passed": true
+    },
+    {
+      "label": "third selection source-defined",
+      "passed": true
+    },
+    {
+      "label": "phase GUI",
+      "passed": true
+    },
+    {
+      "label": "live weak ref current target",
+      "passed": true
+    },
+    {
+      "label": "live weak token alive",
+      "passed": true
+    },
+    {
+      "label": "official selected Note indices",
+      "passed": true
+    },
+    {
+      "label": "official selected Blick keys",
+      "passed": true
+    },
+    {
+      "label": "official Note/content/pending BOOLs",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "getter kept this already-existing set list",
+      "passed": true
+    },
+    {
+      "label": "four native trees vs original file",
+      "passed": true
+    },
+    {
+      "label": "real history no-shift commit and undo",
+      "passed": true
+    },
+    {
+      "label": "phase GUI",
+      "passed": true
+    },
+    {
+      "label": "live weak ref current target",
+      "passed": true
+    },
+    {
+      "label": "live weak token alive",
+      "passed": true
+    },
+    {
+      "label": "official selected Note indices",
+      "passed": true
+    },
+    {
+      "label": "official selected Blick keys",
+      "passed": true
+    },
+    {
+      "label": "official Note/content/pending BOOLs",
+      "passed": true
+    },
+    {
+      "label": "official wrapper equals canonical actual Note",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file pitch",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file onset",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file duration",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file lyrics",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "getter kept this already-existing set list",
+      "passed": true
+    },
+    {
+      "label": "four native trees vs original file",
+      "passed": true
+    },
+    {
+      "label": "real history no-shift commit and undo",
+      "passed": true
+    },
+    {
+      "label": "phase GUI",
+      "passed": true
+    },
+    {
+      "label": "live weak ref current target",
+      "passed": true
+    },
+    {
+      "label": "live weak token alive",
+      "passed": true
+    },
+    {
+      "label": "official selected Note indices",
+      "passed": true
+    },
+    {
+      "label": "official selected Blick keys",
+      "passed": true
+    },
+    {
+      "label": "official Note/content/pending BOOLs",
+      "passed": true
+    },
+    {
+      "label": "official wrapper equals canonical actual Note",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file pitch",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file onset",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file duration",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file lyrics",
+      "passed": true
+    },
+    {
+      "label": "official wrapper equals canonical actual Note",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file pitch",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file onset",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file duration",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file lyrics",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "getter kept this already-existing set list",
+      "passed": true
+    },
+    {
+      "label": "four native trees vs original file",
+      "passed": true
+    },
+    {
+      "label": "real history no-shift commit and undo",
+      "passed": true
+    },
+    {
+      "label": "phase GUI",
+      "passed": true
+    },
+    {
+      "label": "live weak ref current target",
+      "passed": true
+    },
+    {
+      "label": "live weak token alive",
+      "passed": true
+    },
+    {
+      "label": "official selected Note indices",
+      "passed": true
+    },
+    {
+      "label": "official selected Blick keys",
+      "passed": true
+    },
+    {
+      "label": "official Note/content/pending BOOLs",
+      "passed": true
+    },
+    {
+      "label": "official wrapper equals canonical actual Note",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file pitch",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file onset",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file duration",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file lyrics",
+      "passed": true
+    },
+    {
+      "label": "official wrapper equals canonical actual Note",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file pitch",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file onset",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file duration",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file lyrics",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "getter kept this already-existing set list",
+      "passed": true
+    },
+    {
+      "label": "four native trees vs original file",
+      "passed": true
+    },
+    {
+      "label": "real history no-shift commit and undo",
+      "passed": true
+    },
+    {
+      "label": "phase GUI",
+      "passed": true
+    },
+    {
+      "label": "live weak ref current target",
+      "passed": true
+    },
+    {
+      "label": "live weak token alive",
+      "passed": true
+    },
+    {
+      "label": "official selected Note indices",
+      "passed": true
+    },
+    {
+      "label": "official selected Blick keys",
+      "passed": true
+    },
+    {
+      "label": "official Note/content/pending BOOLs",
+      "passed": true
+    },
+    {
+      "label": "official wrapper equals canonical actual Note",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file pitch",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file onset",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file duration",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file lyrics",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "getter kept this already-existing set list",
+      "passed": true
+    },
+    {
+      "label": "four native trees vs original file",
+      "passed": true
+    },
+    {
+      "label": "real history no-shift commit and undo",
+      "passed": true
+    },
+    {
+      "label": "phase GUI",
+      "passed": true
+    },
+    {
+      "label": "live weak ref current target",
+      "passed": true
+    },
+    {
+      "label": "live weak token alive",
+      "passed": true
+    },
+    {
+      "label": "official selected Note indices",
+      "passed": true
+    },
+    {
+      "label": "official selected Blick keys",
+      "passed": true
+    },
+    {
+      "label": "official Note/content/pending BOOLs",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "getter kept this already-existing set list",
+      "passed": true
+    },
+    {
+      "label": "four native trees vs original file",
+      "passed": true
+    },
+    {
+      "label": "real history no-shift commit and undo",
+      "passed": true
+    },
+    {
+      "label": "phase GUI",
+      "passed": true
+    },
+    {
+      "label": "live weak ref current target",
+      "passed": true
+    },
+    {
+      "label": "live weak token alive",
+      "passed": true
+    },
+    {
+      "label": "official selected Note indices",
+      "passed": true
+    },
+    {
+      "label": "official selected Blick keys",
+      "passed": true
+    },
+    {
+      "label": "official Note/content/pending BOOLs",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "getter kept this already-existing set list",
+      "passed": true
+    },
+    {
+      "label": "four native trees vs original file",
+      "passed": true
+    },
+    {
+      "label": "real history no-shift commit and undo",
+      "passed": true
+    },
+    {
+      "label": "phase GUI",
+      "passed": true
+    },
+    {
+      "label": "live weak ref current target",
+      "passed": true
+    },
+    {
+      "label": "live weak token alive",
+      "passed": true
+    },
+    {
+      "label": "official selected Note indices",
+      "passed": true
+    },
+    {
+      "label": "official selected Blick keys",
+      "passed": true
+    },
+    {
+      "label": "official Note/content/pending BOOLs",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "getter kept this already-existing set list",
+      "passed": true
+    },
+    {
+      "label": "four native trees vs original file",
+      "passed": true
+    },
+    {
+      "label": "real history no-shift commit and undo",
+      "passed": true
+    },
+    {
+      "label": "phase GUI",
+      "passed": true
+    },
+    {
+      "label": "live weak ref current target",
+      "passed": true
+    },
+    {
+      "label": "live weak token alive",
+      "passed": true
+    },
+    {
+      "label": "official selected Note indices",
+      "passed": true
+    },
+    {
+      "label": "official selected Blick keys",
+      "passed": true
+    },
+    {
+      "label": "official Note/content/pending BOOLs",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "getter kept this already-existing set list",
+      "passed": true
+    },
+    {
+      "label": "four native trees vs original file",
+      "passed": true
+    },
+    {
+      "label": "real history no-shift commit and undo",
+      "passed": true
+    },
+    {
+      "label": "phase GUI",
+      "passed": true
+    },
+    {
+      "label": "live weak ref current target",
+      "passed": true
+    },
+    {
+      "label": "live weak token alive",
+      "passed": true
+    },
+    {
+      "label": "official selected Note indices",
+      "passed": true
+    },
+    {
+      "label": "official selected Blick keys",
+      "passed": true
+    },
+    {
+      "label": "official Note/content/pending BOOLs",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "getter kept this already-existing set list",
+      "passed": true
+    },
+    {
+      "label": "four native trees vs original file",
+      "passed": true
+    },
+    {
+      "label": "real history no-shift commit and undo",
+      "passed": true
+    },
+    {
+      "label": "phase GUI",
+      "passed": true
+    },
+    {
+      "label": "live weak ref current target",
+      "passed": true
+    },
+    {
+      "label": "live weak token alive",
+      "passed": true
+    },
+    {
+      "label": "official selected Note indices",
+      "passed": true
+    },
+    {
+      "label": "official selected Blick keys",
+      "passed": true
+    },
+    {
+      "label": "official Note/content/pending BOOLs",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "getter kept this already-existing set list",
+      "passed": true
+    },
+    {
+      "label": "four native trees vs original file",
+      "passed": true
+    },
+    {
+      "label": "real history no-shift commit and undo",
+      "passed": true
+    },
+    {
+      "label": "phase GUI",
+      "passed": true
+    },
+    {
+      "label": "live weak ref current target",
+      "passed": true
+    },
+    {
+      "label": "live weak token alive",
+      "passed": true
+    },
+    {
+      "label": "official selected Note indices",
+      "passed": true
+    },
+    {
+      "label": "official selected Blick keys",
+      "passed": true
+    },
+    {
+      "label": "official Note/content/pending BOOLs",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "getter kept this already-existing set list",
+      "passed": true
+    },
+    {
+      "label": "four native trees vs original file",
+      "passed": true
+    },
+    {
+      "label": "real history no-shift commit and undo",
+      "passed": true
+    },
+    {
+      "label": "phase GUI",
+      "passed": true
+    },
+    {
+      "label": "live weak ref current target",
+      "passed": true
+    },
+    {
+      "label": "live weak token alive",
+      "passed": true
+    },
+    {
+      "label": "official selected Note indices",
+      "passed": true
+    },
+    {
+      "label": "official selected Blick keys",
+      "passed": true
+    },
+    {
+      "label": "official Note/content/pending BOOLs",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "getter kept this already-existing set list",
+      "passed": true
+    },
+    {
+      "label": "four native trees vs original file",
+      "passed": true
+    },
+    {
+      "label": "real history no-shift commit and undo",
+      "passed": true
+    },
+    {
+      "label": "phase GUI",
+      "passed": true
+    },
+    {
+      "label": "live weak ref current target",
+      "passed": true
+    },
+    {
+      "label": "live weak token alive",
+      "passed": true
+    },
+    {
+      "label": "official selected Note indices",
+      "passed": true
+    },
+    {
+      "label": "official selected Blick keys",
+      "passed": true
+    },
+    {
+      "label": "official Note/content/pending BOOLs",
+      "passed": true
+    },
+    {
+      "label": "official wrapper equals canonical actual Note",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file pitch",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file onset",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file duration",
+      "passed": true
+    },
+    {
+      "label": "actual C Note data vs untouched file lyrics",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "getter kept this already-existing set list",
+      "passed": true
+    },
+    {
+      "label": "four native trees vs original file",
+      "passed": true
+    },
+    {
+      "label": "real history no-shift commit and undo",
+      "passed": true
+    },
+    {
+      "label": "phase GUI",
+      "passed": true
+    },
+    {
+      "label": "live weak ref current target",
+      "passed": true
+    },
+    {
+      "label": "live weak token alive",
+      "passed": true
+    },
+    {
+      "label": "official selected Note indices",
+      "passed": true
+    },
+    {
+      "label": "official selected Blick keys",
+      "passed": true
+    },
+    {
+      "label": "official Note/content/pending BOOLs",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "bounded current point set container",
+      "passed": true
+    },
+    {
+      "label": "unique ParamIDs",
+      "passed": true
+    },
+    {
+      "label": "one target point set",
+      "passed": true
+    },
+    {
+      "label": "canonical native key list",
+      "passed": true
+    },
+    {
+      "label": "other point selections empty",
+      "passed": true
+    },
+    {
+      "label": "getter kept this already-existing set list",
+      "passed": true
+    },
+    {
+      "label": "four native trees vs original file",
+      "passed": true
+    },
+    {
+      "label": "real history no-shift commit and undo",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "BOOL says no edit committed although selection changed",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "BOOL says no edit committed although selection changed",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real borrowed ARRAY admission and storage stable",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real borrowed ARRAY admission and storage stable",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real borrowed ARRAY admission and storage stable",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real borrowed ARRAY admission and storage stable",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "BOOL says no edit committed although selection changed",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "real method status",
+      "passed": true
+    },
+    {
+      "label": "typed native result tag",
+      "passed": true
+    },
+    {
+      "label": "89 actual selection method calls",
+      "passed": true
+    },
+    {
+      "label": "15phase getter calls",
+      "passed": true
+    },
+    {
+      "label": "source-derived Note operation sequence",
+      "passed": true
+    },
+    {
+      "label": "complete independent sample projection",
+      "passed": true
+    },
+    {
+      "label": "complete independent sample projection",
+      "passed": true
+    },
+    {
+      "label": "full model/current/history restored",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "raw successful RPC",
+      "passed": true
+    },
+    {
+      "label": "only expected native controller methods",
+      "passed": true
+    },
+    {
+      "label": "one native sample reopen",
+      "passed": true
+    },
+    {
+      "label": "final session inactive",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\selection-reads-v1\\live-v1\\report.json",
+      "sha256": "a8aaf3d6862f4729ac30fd70b7a4dd694caa6de19c8be3bc3f4dc86ac5c24806"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\deployment-v1\\report.json",
+      "sha256": "f551b89325a259a8f1cc177fa6e91de3bfeff24bc92f5c943e77ffe81e23b041"
+    },
+    {
+      "path": "E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\selection-reads-v1\\static-replay-v1\\report.json",
+      "sha256": "e187b51e590734635f3f7ab983f411c1a4335330543d175ccc69b65de86337f9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\selection-reads-v1\\live-v1\\baseline-request.json",
+      "sha256": "643f9ee5f53dc1c3e099e8dc622aefaa5439ec9384a907fb7d31bca8b04f9313"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\selection-reads-v1\\live-v1\\baseline-native.json",
+      "sha256": "517a8189c91a7031edda1f8cf9b4d85eb103e255fe3f32d0119c57c881be2d6b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\selection-reads-v1\\live-v1\\matrix-request.json",
+      "sha256": "a4df77b3a97d218ad6293f94c9c5f99ffbe8c7ef0e9ce43cdd1cca2bdb53fa24"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\selection-reads-v1\\live-v1\\matrix-native.json",
+      "sha256": "94b67c6ba4e8faad1ef008a0ba4e6c82cbd88d448b514c39ae6bf8d189fa2c04"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\selection-reads-v1\\live-v1\\restored-request.json",
+      "sha256": "bb0725959ec2897217cf16f2fb353149610e407b507bdf65d6a45d4112456fd1"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\selection-reads-v1\\live-v1\\restored-native.json",
+      "sha256": "c6e82c9b6f0b84dad6fd755a80db49dfb47a417cfb21638a805a062c60f1e529"
+    }
+  ],
+  "counts": {
+    "phases": 15,
+    "methodCalls": 89,
+    "nonemptyNoteArrays": 5,
+    "nonemptyPointArrays": 6,
+    "unfinishedTrue": 1
+  },
+  "limits": [
+    "Positive Note/current-group and existing int64 keys; no arbitrary coercion/validation, Note/pitch pending, full GUI edit controller or individual free tracing."
+  ],
+  "session_states": {
+    "initial": {
+      "active": false,
+      "commits": 50
+    },
+    "final": {
+      "active": false,
+      "commits": 53
+    }
+  },
+  "complete_point_removal_case": false,
+  "coverage_gap": "First live helper labels points4/points3 were intentions; commit notification cleared old keys. Actual third selection and missing-key removal left two points. Rebuild all four to cover successful 4->3 removal."
+}

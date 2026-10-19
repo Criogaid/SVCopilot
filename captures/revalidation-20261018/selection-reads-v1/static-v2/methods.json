@@ -1,0 +1,66 @@
+{
+  "catalogue": "E:\\Github\\SV2\\captures\\thunk-tables.json",
+  "sha256": "fbf04a3fa54fe3163d4248aa21009783c9b86980218e0a13771919bb509ccd44",
+  "methods": {
+    "MainEditorView.getSelection": {
+      "table": "0x14159c260",
+      "entry": "0x140b917c0",
+      "body": "0x140b970c0"
+    },
+    "TrackInnerSelectionState.getSelectedNotes": {
+      "table": "0x14159b648",
+      "entry": "0x140b90690",
+      "body": "0x140b9c130"
+    },
+    "TrackInnerSelectionState.getSelectedPoints": {
+      "table": "0x14159bee0",
+      "entry": "0x140b90950",
+      "body": "0x140b9b230"
+    },
+    "TrackInnerSelectionState.hasSelectedNotes": {
+      "table": "0x141599a18",
+      "entry": "0x140b905e0",
+      "body": "0x140b9c480"
+    },
+    "TrackInnerSelectionState.hasSelectedContent": {
+      "table": "0x14159abe8",
+      "entry": "0x140b8ffb0",
+      "body": "0x140b9e980"
+    },
+    "TrackInnerSelectionState.hasUnfinishedEdits": {
+      "table": "0x14159b1b0",
+      "entry": "0x140b8ff00",
+      "body": "0x140b9ebb0"
+    },
+    "TrackInnerSelectionState.selectNote": {
+      "table": "0x14159bc08",
+      "entry": "0x140b90740",
+      "body": "0x140b9bc40"
+    },
+    "TrackInnerSelectionState.unselectNote": {
+      "table": "0x14159b5a0",
+      "entry": "0x140b907f0",
+      "body": "0x140b9b7d0"
+    },
+    "TrackInnerSelectionState.clearNotes": {
+      "table": "0x14159ab40",
+      "entry": "0x140b908a0",
+      "body": "0x140b9b5a0"
+    },
+    "TrackInnerSelectionState.selectPoints": {
+      "table": "0x141598fe8",
+      "entry": "0x140b90a00",
+      "body": "0x140b9ae60"
+    },
+    "TrackInnerSelectionState.unselectPoints": {
+      "table": "0x14159a538",
+      "entry": "0x140b90ab0",
+      "body": "0x140b9aa90"
+    },
+    "TrackInnerSelectionState.clearAll": {
+      "table": "0x141599c80",
+      "entry": "0x140b90060",
+      "body": "0x140b9e740"
+    }
+  }
+}

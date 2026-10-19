@@ -1,0 +1,53 @@
+{
+  "label": "TrackInnerSelectionState_unselectPoints_closure",
+  "va": "0x140b90ab0",
+  "end_va": "0x140b90acb",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec304883c108488bdae8ce9f0000488bc34883c4305bc3",
+  "inherited_type": "_QWORD *__rust(__int64, _QWORD *, __int64)",
+  "instructions": [
+    {
+      "ea": "0x140b90ab0",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140b90ab2",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140b90ab6",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140b90aba",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140b90abd",
+      "text": "call    sub_140B9AA90"
+    },
+    {
+      "ea": "0x140b90ac2",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140b90ac5",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140b90ac9",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140b90aca",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "_QWORD *__rust sub_140B90AB0(__int64 a1, _QWORD *a2, __int64 a3)",
+    "{",
+    "  sub_140B9AA90(a1: (_QWORD *)(a1 + 8), a2, a3);",
+    "  return a2;",
+    "}"
+  ]
+}

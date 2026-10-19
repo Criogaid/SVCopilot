@@ -1,0 +1,487 @@
+{
+  "label": "pointLookup",
+  "va": "0x140763550",
+  "end_va": "0x140763687",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "4889542410535556574154415641574883ec30488bf24c8be1488b194863410c4c8d34c3493bde7432448b3a0f1f4000488b3b44393f751a488b6e0848396f087473488bd5488b4f08e8f23a080085c074634883c308493bde75d5b920000000e85b212800488bf848894424708b0e488b4608488d50f04c8d35a2a11401bbffffffff33ed493bd67442f0ff02890f48894708488d48f0f0ff0148896f1048896f188bc3f00fc101ffc83bc3752ce889232800eb25488d4df04c8d3560a11401493bce7460bbffffffffeb49890f4889470848896f1048896f18488d442470488984248000000048896c2470488bd7498bcce87975fdff90488b4c24704885c97406e899cafaff90488b4e084883c1f0493bce7410f00fc119ffcb83fbff7505e817232800488bc74883c430415f415e415c5f5e5d5bc3",
+  "inherited_type": "_DWORD *__rust(__int64, int *)",
+  "instructions": [
+    {
+      "ea": "0x140763550",
+      "text": "mov     [rsp+arg_8], rdx"
+    },
+    {
+      "ea": "0x140763555",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140763556",
+      "text": "push    rbp"
+    },
+    {
+      "ea": "0x140763557",
+      "text": "push    rsi"
+    },
+    {
+      "ea": "0x140763558",
+      "text": "push    rdi"
+    },
+    {
+      "ea": "0x140763559",
+      "text": "push    r12"
+    },
+    {
+      "ea": "0x14076355b",
+      "text": "push    r14"
+    },
+    {
+      "ea": "0x14076355d",
+      "text": "push    r15"
+    },
+    {
+      "ea": "0x14076355f",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140763563",
+      "text": "mov     rsi, rdx"
+    },
+    {
+      "ea": "0x140763566",
+      "text": "mov     r12, rcx"
+    },
+    {
+      "ea": "0x140763569",
+      "text": "mov     rbx, [rcx]"
+    },
+    {
+      "ea": "0x14076356c",
+      "text": "movsxd  rax, dword ptr [rcx+0Ch]"
+    },
+    {
+      "ea": "0x140763570",
+      "text": "lea     r14, [rbx+rax*8]"
+    },
+    {
+      "ea": "0x140763574",
+      "text": "cmp     rbx, r14"
+    },
+    {
+      "ea": "0x140763577",
+      "text": "jz      short loc_1407635AB"
+    },
+    {
+      "ea": "0x140763579",
+      "text": "mov     r15d, [rdx]"
+    },
+    {
+      "ea": "0x14076357c",
+      "text": "nop     dword ptr [rax+00h]"
+    },
+    {
+      "ea": "0x140763580",
+      "text": "mov     rdi, [rbx]"
+    },
+    {
+      "ea": "0x140763583",
+      "text": "cmp     [rdi], r15d"
+    },
+    {
+      "ea": "0x140763586",
+      "text": "jnz     short loc_1407635A2"
+    },
+    {
+      "ea": "0x140763588",
+      "text": "mov     rbp, [rsi+8]"
+    },
+    {
+      "ea": "0x14076358c",
+      "text": "cmp     [rdi+8], rbp"
+    },
+    {
+      "ea": "0x140763590",
+      "text": "jz      short loc_140763605"
+    },
+    {
+      "ea": "0x140763592",
+      "text": "mov     rdx, rbp"
+    },
+    {
+      "ea": "0x140763595",
+      "text": "mov     rcx, [rdi+8]"
+    },
+    {
+      "ea": "0x140763599",
+      "text": "call    String_compare; RV20261019 build131585 scale-coercions-v1 static72/read643/write1938: STATIC exact decoded UTF8 scalar compare without normalization. INDIRECT LIVE canonical A# accepted; lower g#,flat Db,Unicode sharp and spaced G# do not match the canonical root vector. No standalone entry/register tracing. PID66412/FILETIME134368673029754368 GUI86872. Main Group means main-reference target,not physical Group embedding."
+    },
+    {
+      "ea": "0x14076359e",
+      "text": "test    eax, eax"
+    },
+    {
+      "ea": "0x1407635a0",
+      "text": "jz      short loc_140763605"
+    },
+    {
+      "ea": "0x1407635a2",
+      "text": "add     rbx, 8"
+    },
+    {
+      "ea": "0x1407635a6",
+      "text": "cmp     rbx, r14"
+    },
+    {
+      "ea": "0x1407635a9",
+      "text": "jnz     short loc_140763580"
+    },
+    {
+      "ea": "0x1407635ab",
+      "text": "mov     ecx, 20h ; ' '"
+    },
+    {
+      "ea": "0x1407635b0",
+      "text": "call    operator_new"
+    },
+    {
+      "ea": "0x1407635b5",
+      "text": "mov     rdi, rax"
+    },
+    {
+      "ea": "0x1407635b8",
+      "text": "mov     [rsp+68h+arg_0], rax"
+    },
+    {
+      "ea": "0x1407635bd",
+      "text": "mov     ecx, [rsi]"
+    },
+    {
+      "ea": "0x1407635bf",
+      "text": "mov     rax, [rsi+8]"
+    },
+    {
+      "ea": "0x1407635c3",
+      "text": "lea     rdx, [rax-10h]"
+    },
+    {
+      "ea": "0x1407635c7",
+      "text": "lea     r14, g_DatabaseManager"
+    },
+    {
+      "ea": "0x1407635ce",
+      "text": "mov     ebx, 0FFFFFFFFh"
+    },
+    {
+      "ea": "0x1407635d3",
+      "text": "xor     ebp, ebp"
+    },
+    {
+      "ea": "0x1407635d5",
+      "text": "cmp     rdx, r14"
+    },
+    {
+      "ea": "0x1407635d8",
+      "text": "jz      short loc_14076361C"
+    },
+    {
+      "ea": "0x1407635da",
+      "text": "lock inc dword ptr [rdx]"
+    },
+    {
+      "ea": "0x1407635dd",
+      "text": "mov     [rdi], ecx"
+    },
+    {
+      "ea": "0x1407635df",
+      "text": "mov     [rdi+8], rax"
+    },
+    {
+      "ea": "0x1407635e3",
+      "text": "lea     rcx, [rax-10h]"
+    },
+    {
+      "ea": "0x1407635e7",
+      "text": "lock inc dword ptr [rcx]"
+    },
+    {
+      "ea": "0x1407635ea",
+      "text": "mov     [rdi+10h], rbp"
+    },
+    {
+      "ea": "0x1407635ee",
+      "text": "mov     [rdi+18h], rbp"
+    },
+    {
+      "ea": "0x1407635f2",
+      "text": "mov     eax, ebx"
+    },
+    {
+      "ea": "0x1407635f4",
+      "text": "lock xadd [rcx], eax"
+    },
+    {
+      "ea": "0x1407635f8",
+      "text": "dec     eax"
+    },
+    {
+      "ea": "0x1407635fa",
+      "text": "cmp     eax, ebx"
+    },
+    {
+      "ea": "0x1407635fc",
+      "text": "jnz     short loc_14076362A"
+    },
+    {
+      "ea": "0x1407635fe",
+      "text": "call    sub_1409E598C"
+    },
+    {
+      "ea": "0x140763603",
+      "text": "jmp     short loc_14076362A"
+    },
+    {
+      "ea": "0x140763605",
+      "text": "lea     rcx, [rbp-10h]"
+    },
+    {
+      "ea": "0x140763609",
+      "text": "lea     r14, g_DatabaseManager"
+    },
+    {
+      "ea": "0x140763610",
+      "text": "cmp     rcx, r14"
+    },
+    {
+      "ea": "0x140763613",
+      "text": "jz      short loc_140763675"
+    },
+    {
+      "ea": "0x140763615",
+      "text": "mov     ebx, 0FFFFFFFFh"
+    },
+    {
+      "ea": "0x14076361a",
+      "text": "jmp     short loc_140763665"
+    },
+    {
+      "ea": "0x14076361c",
+      "text": "mov     [rdi], ecx"
+    },
+    {
+      "ea": "0x14076361e",
+      "text": "mov     [rdi+8], rax"
+    },
+    {
+      "ea": "0x140763622",
+      "text": "mov     [rdi+10h], rbp"
+    },
+    {
+      "ea": "0x140763626",
+      "text": "mov     [rdi+18h], rbp"
+    },
+    {
+      "ea": "0x14076362a",
+      "text": "lea     rax, [rsp+68h+arg_0]"
+    },
+    {
+      "ea": "0x14076362f",
+      "text": "mov     [rsp+68h+arg_10], rax"
+    },
+    {
+      "ea": "0x140763637",
+      "text": "mov     [rsp+68h+arg_0], rbp"
+    },
+    {
+      "ea": "0x14076363c",
+      "text": "mov     rdx, rdi"
+    },
+    {
+      "ea": "0x14076363f",
+      "text": "mov     rcx, r12"
+    },
+    {
+      "ea": "0x140763642",
+      "text": "call    sub_14073ABC0"
+    },
+    {
+      "ea": "0x140763647",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140763648",
+      "text": "mov     rcx, [rsp+68h+arg_0]"
+    },
+    {
+      "ea": "0x14076364d",
+      "text": "test    rcx, rcx"
+    },
+    {
+      "ea": "0x140763650",
+      "text": "jz      short loc_140763658"
+    },
+    {
+      "ea": "0x140763652",
+      "text": "call    sub_1407100F0"
+    },
+    {
+      "ea": "0x140763657",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140763658",
+      "text": "mov     rcx, [rsi+8]"
+    },
+    {
+      "ea": "0x14076365c",
+      "text": "add     rcx, 0FFFFFFFFFFFFFFF0h"
+    },
+    {
+      "ea": "0x140763660",
+      "text": "cmp     rcx, r14"
+    },
+    {
+      "ea": "0x140763663",
+      "text": "jz      short loc_140763675"
+    },
+    {
+      "ea": "0x140763665",
+      "text": "lock xadd [rcx], ebx"
+    },
+    {
+      "ea": "0x140763669",
+      "text": "dec     ebx"
+    },
+    {
+      "ea": "0x14076366b",
+      "text": "cmp     ebx, 0FFFFFFFFh"
+    },
+    {
+      "ea": "0x14076366e",
+      "text": "jnz     short loc_140763675"
+    },
+    {
+      "ea": "0x140763670",
+      "text": "call    sub_1409E598C"
+    },
+    {
+      "ea": "0x140763675",
+      "text": "mov     rax, rdi"
+    },
+    {
+      "ea": "0x140763678",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x14076367c",
+      "text": "pop     r15"
+    },
+    {
+      "ea": "0x14076367e",
+      "text": "pop     r14"
+    },
+    {
+      "ea": "0x140763680",
+      "text": "pop     r12"
+    },
+    {
+      "ea": "0x140763682",
+      "text": "pop     rdi"
+    },
+    {
+      "ea": "0x140763683",
+      "text": "pop     rsi"
+    },
+    {
+      "ea": "0x140763684",
+      "text": "pop     rbp"
+    },
+    {
+      "ea": "0x140763685",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140763686",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "_DWORD *__rust sub_140763550(__int64 a1, int *a2)",
+    "{",
+    "  _DWORD **v4; // rbx",
+    "  __int64 v5; // r14",
+    "  int v6; // r15d",
+    "  _DWORD *v7; // rdi",
+    "  __int64 v8; // rbp",
+    "  int v9; // ecx",
+    "  __int64 v10; // rax",
+    "  volatile signed __int32 *v11; // rcx",
+    "  _DWORD *v13; // [rsp+70h] [rbp+8h] BYREF",
+    "  int *v14; // [rsp+78h] [rbp+10h]",
+    "  _QWORD *v15; // [rsp+80h] [rbp+18h]",
+    "",
+    "  v14 = a2;",
+    "  v4 = *(_DWORD ***)a1;",
+    "  v5 = *(_QWORD *)a1 + 8LL * *(int *)(a1 + 12);",
+    "  if ( *(_QWORD *)a1 == v5 )",
+    "  {",
+    "LABEL_7:",
+    "    v7 = (_DWORD *)operator_new(a1: 32);",
+    "    v13 = v7;",
+    "    v9 = *a2;",
+    "    v10 = *((_QWORD *)a2 + 1);",
+    "    if ( (_UNKNOWN *)(v10 - 16) == &g_DatabaseManager )",
+    "    {",
+    "      *v7 = v9;",
+    "      *((_QWORD *)v7 + 1) = v10;",
+    "      *((_QWORD *)v7 + 2) = 0;",
+    "      *((_QWORD *)v7 + 3) = 0;",
+    "    }",
+    "    else",
+    "    {",
+    "      _InterlockedIncrement((volatile signed __int32 *)(v10 - 16));",
+    "      *v7 = v9;",
+    "      *((_QWORD *)v7 + 1) = v10;",
+    "      _InterlockedIncrement((volatile signed __int32 *)(v10 - 16));",
+    "      *((_QWORD *)v7 + 2) = 0;",
+    "      *((_QWORD *)v7 + 3) = 0;",
+    "      if ( _InterlockedDecrement((volatile signed __int32 *)(v10 - 16)) == -1 )",
+    "        sub_1409E598C(a1: v10 - 16);",
+    "    }",
+    "    v15 = &v13;",
+    "    v13 = nullptr;",
+    "    sub_14073ABC0(a1, a2: v7);",
+    "    if ( v13 != nullptr )",
+    "      sub_1407100F0();",
+    "    v11 = (volatile signed __int32 *)(*((_QWORD *)a2 + 1) - 16LL);",
+    "    if ( v11 != (volatile signed __int32 *)&g_DatabaseManager )",
+    "    {",
+    "LABEL_16:",
+    "      if ( _InterlockedDecrement(v11) == -1 )",
+    "        sub_1409E598C(a1: v11);",
+    "    }",
+    "  }",
+    "  else",
+    "  {",
+    "    v6 = *a2;",
+    "    while ( 1 )",
+    "    {",
+    "      v7 = *v4;",
+    "      if ( **v4 == v6 )",
+    "      {",
+    "        v8 = *((_QWORD *)a2 + 1);",
+    "        if ( *((_QWORD *)v7 + 1) == v8",
+    "          || (unsigned int)String_compare(a1: *((_QWORD *)v7 + 1), a2: *((_QWORD *)a2 + 1)) == 0 )",
+    "        {",
+    "          break;",
+    "        }",
+    "      }",
+    "      if ( ++v4 == (_DWORD **)v5 )",
+    "        goto LABEL_7;",
+    "    }",
+    "    v11 = (volatile signed __int32 *)(v8 - 16);",
+    "    if ( (_UNKNOWN *)(v8 - 16) != &g_DatabaseManager )",
+    "      goto LABEL_16;",
+    "  }",
+    "  return v7;",
+    "}"
+  ]
+}

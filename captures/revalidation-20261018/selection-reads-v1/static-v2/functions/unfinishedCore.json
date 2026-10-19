@@ -1,0 +1,305 @@
+{
+  "label": "unfinishedCore",
+  "va": "0x140bf9410",
+  "end_va": "0x140bf94ea",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec30488bd9488b51404863414c4c8d04c2493bd0741f660f1f440000488b0280b818010000000f85a20000004883c208493bd075e7488b8998000000486383a4000000488d14c1483bca7415488b0180b8e80100000075764883c108483bca75eb488d8bf8000000488d542420e81aa4b6ff4c8b442420498bc8486344242c498d14c04c3bc274170f1f4000488b01488378580075274883c108483bca75edc744242c00000000498bc8e88dcce1ff90488bcb4883c4305be93ffeffffc744242c00000000498bc8e86fcce1ff90b0014883c4305bc3",
+  "inherited_type": "char __rust(__int64)",
+  "instructions": [
+    {
+      "ea": "0x140bf9410",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140bf9412",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140bf9416",
+      "text": "mov     rbx, rcx"
+    },
+    {
+      "ea": "0x140bf9419",
+      "text": "mov     rdx, [rcx+40h]"
+    },
+    {
+      "ea": "0x140bf941d",
+      "text": "movsxd  rax, dword ptr [rcx+4Ch]"
+    },
+    {
+      "ea": "0x140bf9421",
+      "text": "lea     r8, [rdx+rax*8]"
+    },
+    {
+      "ea": "0x140bf9425",
+      "text": "cmp     rdx, r8"
+    },
+    {
+      "ea": "0x140bf9428",
+      "text": "jz      short loc_140BF9449"
+    },
+    {
+      "ea": "0x140bf942a",
+      "text": "nop     word ptr [rax+rax+00h]"
+    },
+    {
+      "ea": "0x140bf9430",
+      "text": "mov     rax, [rdx]"
+    },
+    {
+      "ea": "0x140bf9433",
+      "text": "cmp     byte ptr [rax+118h], 0"
+    },
+    {
+      "ea": "0x140bf943a",
+      "text": "jnz     loc_140BF94E2"
+    },
+    {
+      "ea": "0x140bf9440",
+      "text": "add     rdx, 8"
+    },
+    {
+      "ea": "0x140bf9444",
+      "text": "cmp     rdx, r8"
+    },
+    {
+      "ea": "0x140bf9447",
+      "text": "jnz     short loc_140BF9430"
+    },
+    {
+      "ea": "0x140bf9449",
+      "text": "mov     rcx, [rcx+98h]"
+    },
+    {
+      "ea": "0x140bf9450",
+      "text": "movsxd  rax, dword ptr [rbx+0A4h]"
+    },
+    {
+      "ea": "0x140bf9457",
+      "text": "lea     rdx, [rcx+rax*8]"
+    },
+    {
+      "ea": "0x140bf945b",
+      "text": "cmp     rcx, rdx"
+    },
+    {
+      "ea": "0x140bf945e",
+      "text": "jz      short loc_140BF9475"
+    },
+    {
+      "ea": "0x140bf9460",
+      "text": "mov     rax, [rcx]"
+    },
+    {
+      "ea": "0x140bf9463",
+      "text": "cmp     byte ptr [rax+1E8h], 0"
+    },
+    {
+      "ea": "0x140bf946a",
+      "text": "jnz     short loc_140BF94E2"
+    },
+    {
+      "ea": "0x140bf946c",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140bf9470",
+      "text": "cmp     rcx, rdx"
+    },
+    {
+      "ea": "0x140bf9473",
+      "text": "jnz     short loc_140BF9460"
+    },
+    {
+      "ea": "0x140bf9475",
+      "text": "lea     rcx, [rbx+0F8h]"
+    },
+    {
+      "ea": "0x140bf947c",
+      "text": "lea     rdx, [rsp+38h+var_18]"
+    },
+    {
+      "ea": "0x140bf9481",
+      "text": "call    sub_1407638A0"
+    },
+    {
+      "ea": "0x140bf9486",
+      "text": "mov     r8, [rsp+38h+var_18]"
+    },
+    {
+      "ea": "0x140bf948b",
+      "text": "mov     rcx, r8"
+    },
+    {
+      "ea": "0x140bf948e",
+      "text": "movsxd  rax, [rsp+38h+var_C]"
+    },
+    {
+      "ea": "0x140bf9493",
+      "text": "lea     rdx, [r8+rax*8]"
+    },
+    {
+      "ea": "0x140bf9497",
+      "text": "cmp     r8, rdx"
+    },
+    {
+      "ea": "0x140bf949a",
+      "text": "jz      short loc_140BF94B3"
+    },
+    {
+      "ea": "0x140bf949c",
+      "text": "nop     dword ptr [rax+00h]"
+    },
+    {
+      "ea": "0x140bf94a0",
+      "text": "mov     rax, [rcx]"
+    },
+    {
+      "ea": "0x140bf94a3",
+      "text": "cmp     qword ptr [rax+58h], 0"
+    },
+    {
+      "ea": "0x140bf94a8",
+      "text": "jnz     short loc_140BF94D1"
+    },
+    {
+      "ea": "0x140bf94aa",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140bf94ae",
+      "text": "cmp     rcx, rdx"
+    },
+    {
+      "ea": "0x140bf94b1",
+      "text": "jnz     short loc_140BF94A0"
+    },
+    {
+      "ea": "0x140bf94b3",
+      "text": "mov     [rsp+38h+var_C], 0"
+    },
+    {
+      "ea": "0x140bf94bb",
+      "text": "mov     rcx, r8"
+    },
+    {
+      "ea": "0x140bf94be",
+      "text": "call    sub_140A16150; RV 2026-10-18 build131585 selected-points-controller-v1: STATIC+LIVE: effective input buffer pointer, return ignored. Used by native key-array cleanup. live-v3 observer restricted to exact transferred buffer within selection call onGUI50972; one matching free for each2/4key argument. Unrelated global/background frees are not this ownership proof. General allocator ABI/failure/other allocation families not certified. Evidence argument-static-v1/host_free.json; live-v3/report.json; verification-live-v4.json."
+    },
+    {
+      "ea": "0x140bf94c3",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140bf94c4",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140bf94c7",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140bf94cb",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140bf94cc",
+      "text": "jmp     sub_140BF9310; RV 2026-10-18 build131585 selected-points-controller-v1: STATIC: resolve self+180h bound Ref, group+200h curve pointer array48h/count54h, return bool if any curve selected count68h nonzero. Used by BF9410, whose positive curve cases are live observed. Helper entry itself not directly hooked or invoked in this batch; no empty/base-count equivalence. Evidence selection-static-v2/curve_has_unfinished.json; live-v3/report.json; verification-live-v4.json."
+    },
+    {
+      "ea": "0x140bf94d1",
+      "text": "mov     [rsp+38h+var_C], 0"
+    },
+    {
+      "ea": "0x140bf94d9",
+      "text": "mov     rcx, r8"
+    },
+    {
+      "ea": "0x140bf94dc",
+      "text": "call    sub_140A16150; RV 2026-10-18 build131585 selected-points-controller-v1: STATIC+LIVE: effective input buffer pointer, return ignored. Used by native key-array cleanup. live-v3 observer restricted to exact transferred buffer within selection call onGUI50972; one matching free for each2/4key argument. Unrelated global/background frees are not this ownership proof. General allocator ABI/failure/other allocation families not certified. Evidence argument-static-v1/host_free.json; live-v3/report.json; verification-live-v4.json."
+    },
+    {
+      "ea": "0x140bf94e1",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140bf94e2",
+      "text": "mov     al, 1"
+    },
+    {
+      "ea": "0x140bf94e4",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140bf94e8",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140bf94e9",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "char __rust sub_140BF9410(__int64 a1)",
+    "{",
+    "  __int64 v2; // rdx",
+    "  __int64 v3; // r8",
+    "  __int64 v4; // rcx",
+    "  __int64 v5; // rdx",
+    "  __int64 v6; // rcx",
+    "  __int64 v7; // rdx",
+    "  __int64 v9; // [rsp+20h] [rbp-18h] BYREF",
+    "  int v10; // [rsp+2Ch] [rbp-Ch]",
+    "",
+    "  v2 = *(_QWORD *)(a1 + 64);",
+    "  v3 = v2 + 8LL * *(int *)(a1 + 76);",
+    "  if ( v2 == v3 )",
+    "  {",
+    "LABEL_4:",
+    "    v4 = *(_QWORD *)(a1 + 152);",
+    "    v5 = v4 + 8LL * *(int *)(a1 + 164);",
+    "    if ( v4 == v5 )",
+    "    {",
+    "LABEL_7:",
+    "      sub_1407638A0(a1: a1 + 248, a2: &v9);",
+    "      v6 = v9;",
+    "      v7 = v9 + 8LL * v10;",
+    "      if ( v9 == v7 )",
+    "      {",
+    "LABEL_10:",
+    "        v10 = 0;",
+    "        sub_140A16150(a1: v9);",
+    "        return sub_140BF9310(a1);",
+    "      }",
+    "      while ( *(_QWORD *)(*(_QWORD *)v6 + 88LL) == 0 )",
+    "      {",
+    "        v6 += 8;",
+    "        if ( v6 == v7 )",
+    "          goto LABEL_10;",
+    "      }",
+    "      v10 = 0;",
+    "      sub_140A16150(a1: v9);",
+    "    }",
+    "    else",
+    "    {",
+    "      while ( *(_BYTE *)(*(_QWORD *)v4 + 488LL) == 0 )",
+    "      {",
+    "        v4 += 8;",
+    "        if ( v4 == v5 )",
+    "          goto LABEL_7;",
+    "      }",
+    "    }",
+    "  }",
+    "  else",
+    "  {",
+    "    while ( *(_BYTE *)(*(_QWORD *)v2 + 280LL) == 0 )",
+    "    {",
+    "      v2 += 8;",
+    "      if ( v2 == v3 )",
+    "        goto LABEL_4;",
+    "    }",
+    "  }",
+    "  return 1;",
+    "}"
+  ]
+}

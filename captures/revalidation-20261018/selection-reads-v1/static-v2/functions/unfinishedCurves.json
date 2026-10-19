@@ -1,0 +1,203 @@
+{
+  "label": "unfinishedCurves",
+  "va": "0x140bf9310",
+  "end_va": "0x140bf9395",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "4883ec38488b81800100004885c07467488b48284885c9740f837908007409488b4010488b08eb0233c94c8d0d3f4ecb00c7442420000000004c8d05b04ecb0033d2e89921e1ff4885c0742b488b8800020000488b414848634954488d14c8483bc27413488b08488379680075104883c008483bc275ed32c04883c438c3b0014883c438c3",
+  "inherited_type": "char __rust(__int64)",
+  "instructions": [
+    {
+      "ea": "0x140bf9310",
+      "text": "sub     rsp, 38h"
+    },
+    {
+      "ea": "0x140bf9314",
+      "text": "mov     rax, [rcx+180h]"
+    },
+    {
+      "ea": "0x140bf931b",
+      "text": "test    rax, rax"
+    },
+    {
+      "ea": "0x140bf931e",
+      "text": "jz      short loc_140BF9387"
+    },
+    {
+      "ea": "0x140bf9320",
+      "text": "mov     rcx, [rax+28h]"
+    },
+    {
+      "ea": "0x140bf9324",
+      "text": "test    rcx, rcx"
+    },
+    {
+      "ea": "0x140bf9327",
+      "text": "jz      short loc_140BF9338"
+    },
+    {
+      "ea": "0x140bf9329",
+      "text": "cmp     dword ptr [rcx+8], 0"
+    },
+    {
+      "ea": "0x140bf932d",
+      "text": "jz      short loc_140BF9338"
+    },
+    {
+      "ea": "0x140bf932f",
+      "text": "mov     rax, [rax+10h]"
+    },
+    {
+      "ea": "0x140bf9333",
+      "text": "mov     rcx, [rax]"
+    },
+    {
+      "ea": "0x140bf9336",
+      "text": "jmp     short loc_140BF933A"
+    },
+    {
+      "ea": "0x140bf9338",
+      "text": "xor     ecx, ecx"
+    },
+    {
+      "ea": "0x140bf933a",
+      "text": "lea     r9, S5f2B0vcAhFbdbOYPg `RTTI Type Descriptor'"
+    },
+    {
+      "ea": "0x140bf9341",
+      "text": "mov     [rsp+38h+var_18], 0"
+    },
+    {
+      "ea": "0x140bf9349",
+      "text": "lea     r8, r7qoipadqv5mZ3kD56JciQ `RTTI Type Descriptor'"
+    },
+    {
+      "ea": "0x140bf9350",
+      "text": "xor     edx, edx"
+    },
+    {
+      "ea": "0x140bf9352",
+      "text": "call    sub_140A0B4F0; RV20261018 build131585 fx-setters-v1: SCOPED LIVE INPUT ADMISSION build131585 tree-admission-live-v1 and tree-admission-replay-v1, 7 native load/run/unload steps and97345 independent raw"
+    },
+    {
+      "ea": "0x140bf9357",
+      "text": "test    rax, rax"
+    },
+    {
+      "ea": "0x140bf935a",
+      "text": "jz      short loc_140BF9387"
+    },
+    {
+      "ea": "0x140bf935c",
+      "text": "mov     rcx, [rax+200h]"
+    },
+    {
+      "ea": "0x140bf9363",
+      "text": "mov     rax, [rcx+48h]"
+    },
+    {
+      "ea": "0x140bf9367",
+      "text": "movsxd  rcx, dword ptr [rcx+54h]"
+    },
+    {
+      "ea": "0x140bf936b",
+      "text": "lea     rdx, [rax+rcx*8]"
+    },
+    {
+      "ea": "0x140bf936f",
+      "text": "cmp     rax, rdx"
+    },
+    {
+      "ea": "0x140bf9372",
+      "text": "jz      short loc_140BF9387"
+    },
+    {
+      "ea": "0x140bf9374",
+      "text": "mov     rcx, [rax]"
+    },
+    {
+      "ea": "0x140bf9377",
+      "text": "cmp     qword ptr [rcx+68h], 0"
+    },
+    {
+      "ea": "0x140bf937c",
+      "text": "jnz     short loc_140BF938E"
+    },
+    {
+      "ea": "0x140bf937e",
+      "text": "add     rax, 8"
+    },
+    {
+      "ea": "0x140bf9382",
+      "text": "cmp     rax, rdx"
+    },
+    {
+      "ea": "0x140bf9385",
+      "text": "jnz     short loc_140BF9374"
+    },
+    {
+      "ea": "0x140bf9387",
+      "text": "xor     al, al"
+    },
+    {
+      "ea": "0x140bf9389",
+      "text": "add     rsp, 38h"
+    },
+    {
+      "ea": "0x140bf938d",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140bf938e",
+      "text": "mov     al, 1"
+    },
+    {
+      "ea": "0x140bf9390",
+      "text": "add     rsp, 38h"
+    },
+    {
+      "ea": "0x140bf9394",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "char __rust sub_140BF9310(__int64 a1)",
+    "{",
+    "  __int64 v1; // rax",
+    "  __int64 v2; // rcx",
+    "  _QWORD *v3; // rcx",
+    "  char *v4; // rax",
+    "  __int64 v5; // rcx",
+    "  __int64 v6; // rax",
+    "  __int64 v7; // rdx",
+    "",
+    "  v1 = *(_QWORD *)(a1 + 384);",
+    "  if ( v1 == 0 )",
+    "    return 0;",
+    "  v2 = *(_QWORD *)(v1 + 40);",
+    "  if ( v2 != 0 && *(_DWORD *)(v2 + 8) != 0 )",
+    "    v3 = **(_QWORD ***)(v1 + 16);",
+    "  else",
+    "    v3 = nullptr;",
+    "  v4 = sub_140A0B4F0(",
+    "         a1: v3,",
+    "         a2: 0,",
+    "         a3: (__int64)&r7qoipadqv5mZ3kD56JciQ `RTTI Type Descriptor',",
+    "         a4: (__int64)&S5f2B0vcAhFbdbOYPg `RTTI Type Descriptor',",
+    "         a5: 0);",
+    "  if ( v4 == nullptr )",
+    "    return 0;",
+    "  v5 = *((_QWORD *)v4 + 64);",
+    "  v6 = *(_QWORD *)(v5 + 72);",
+    "  v7 = v6 + 8LL * *(int *)(v5 + 84);",
+    "  if ( v6 == v7 )",
+    "    return 0;",
+    "  while ( *(_QWORD *)(*(_QWORD *)v6 + 104LL) == 0 )",
+    "  {",
+    "    v6 += 8;",
+    "    if ( v6 == v7 )",
+    "      return 0;",
+    "  }",
+    "  return 1;",
+    "}"
+  ]
+}

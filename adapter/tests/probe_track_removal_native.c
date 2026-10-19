@@ -84,6 +84,11 @@ void* g_sessionEnv;
 #else
 #define AUTOMATION_APIS(X)
 #endif
+#ifdef SV_PROBE_SELECTION_READS
+#define SELECTION_APIS(X) X(sv_editor_set_current_group) X(sv_editor_get_current_group)
+#else
+#define SELECTION_APIS(X)
+#endif
 #ifdef SV_PROBE_PLAYBACK
 #define PLAYBACK_APIS(X) X(sv_get_playback_control) X(sv_playback_get_status) X(sv_playback_get_playhead) X(sv_playback_seek) X(sv_playback_play) X(sv_playback_pause) X(sv_session_commit_count)
 #else
@@ -96,6 +101,7 @@ ATTRIBUTE_APIS(DECLARE)
 PITCH_APIS(DECLARE)
 PITCH_PENDING_APIS(DECLARE)
 AUTOMATION_APIS(DECLARE)
+SELECTION_APIS(DECLARE)
 MIXER_APIS(DECLARE)
 NAME_APIS(DECLARE)
 PLAYBACK_APIS(DECLARE)
@@ -110,6 +116,7 @@ static bool load_api(void) {
     PITCH_APIS(RESOLVE)
     PITCH_PENDING_APIS(RESOLVE)
     AUTOMATION_APIS(RESOLVE)
+    SELECTION_APIS(RESOLVE)
     MIXER_APIS(RESOLVE)
     NAME_APIS(RESOLVE)
     PLAYBACK_APIS(RESOLVE)
@@ -599,6 +606,9 @@ static int automation_write(yyjson_val* request,Capture* before,yyjson_mut_val* 
     return status==SV_OK?curve.status:status;
 }
 #include "probe_automation_transient.h"
+#ifdef SV_PROBE_SELECTION_READS
+#include "probe_selection_reads.h"
+#endif
 #endif
 #ifdef SV_PROBE_NOTES
 typedef struct { uintptr_t env,document; DWORD gui; bool active,valid; } NoteEnvironment;
@@ -1369,6 +1379,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #ifdef SV_PROBE_AUTOMATION
        &&strcmp(action,"automation")&&strcmp(action,"automation-transient")
 #endif
+#ifdef SV_PROBE_SELECTION_READS
+       &&strcmp(action,"selection-reads")
+#endif
 #ifdef SV_PROBE_FX
        &&strcmp(action,"fx")
 #endif
@@ -1494,6 +1507,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #ifdef SV_PROBE_AUTOMATION
             else if(!strcmp(action,"automation"))status=automation_write(request,&before,root);
             else if(!strcmp(action,"automation-transient"))status=automation_transient(&before,root);
+#endif
+#ifdef SV_PROBE_SELECTION_READS
+            else if(!strcmp(action,"selection-reads"))status=selection_reads(&before,root);
 #endif
 #ifdef SV_PROBE_FX
             else if(!strcmp(action,"fx"))status=fx_write(request,&before,root);

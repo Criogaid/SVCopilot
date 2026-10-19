@@ -1168,6 +1168,13 @@ typedef void* (*SvHostNoteCollectionAtFn)(void* collection, int32_t index);
  * Embedded borrowed object, not a pointer slot. LIVE inspection-live-v1/
  * live-v3: official cast + GUI50972 address equality with editor+C8h;
  * bridge editor/selection owners held. Multiwindow/lifetime races untested. */
+/* RV STATIC + no-hook SCOPED LIVE build131585 selection-reads-v1:
+ * static-v2/static-replay-v1 rederive getSelection closure/env+8/BODY and
+ * typed selection cast; live-v2/replay-v2 hold the true owned OBJECT while
+ * all reads run on GUI. Raw result equals editor+C8, primary vptr below.
+ * 15 phases: Note0/2, duplicates, point2/4/3, mixed and clear; not arbitrary
+ * receiver/lifetime or invalid-input proof. Historical Frida leads above
+ * are not the basis of this new verification. */
 #define SV_EDITOR_FIELD_SELECTION       0xC8
 #define SV_TD_TRACK_SELECTION           0x1418AF768ULL
 /* RV STATIC same batch selection-static-v1/v2: primary COL141617960
@@ -1176,6 +1183,11 @@ typedef void* (*SvHostNoteCollectionAtFn)(void* collection, int32_t index);
  * Clear may COMMIT pending edits; bool result is not selection emptiness.
  * LIVE primary vptr identity checked on GUI50972; slots9/11 and clearAll
  * cleanup remain static-only. No direct virtual calls were used. */
+/* Same new batch: ctor installs primary table; original slots9/10/11 are
+ * BF93A0/BF9410/BF5460. Official virtual calls return real BOOL. clearAll,
+ * clearNotes and unselectNote return whether edits were committed, not
+ * whether selection changed: tested no-pending clears/removal return false
+ * while actual Note/point arrays change. No direct virtual call admitted. */
 #define SV_VT_TRACK_SELECTION           0x14159D2A8ULL
 /* RV STATIC selection-static-v1/has_unfinished + v2/curve_has_unfinished:
  * bool(selection*) in AL, primary slot10. Includes note/pitch snapshots,
@@ -1183,12 +1195,20 @@ typedef void* (*SvHostNoteCollectionAtFn)(void* collection, int32_t index);
  * LIVE live-v3/verification-live-v4: direct bool0/1/1/0 during partial2/all4
  * curve edits, official getter false before/after; Note/pitch/other cases
  * remain static-only. No parent unfinished-counter inference. */
+/* RV STATIC + indirect no-hook LIVE same batch: effective bool(selection*)
+ * AL, official virtual slot10; freshly rederived Note+118 and tail BF9310.
+ * Official getter false/true/false around native Automation stage/commit
+ * with unchanged values. Current-group curve selected count68 is tested;
+ * Note/pitch/other pending branches and a direct diagnostic call are not. */
 #define SV_VA_SELECTION_HAS_UNFINISHED  0x140BF9410ULL
 /* RV STATIC static-v1/bind_current_ref + selection-static-v2/ctor:
  * owned weak-handle pointer slot; resolve cell+10h only if token+28h
  * exists and token+8 alive is nonzero. LIVE inspection-live-v1/live-v3:
  * GUI resolves actual C-selected Ref track6/ref1 vs file UUID/offset.
  * Owners held throughout; expiry/concurrent invalidation not exercised. */
+/* Same fresh batch: native GUI weak token+28/alive+8,cell+10 resolves actual
+ * C current Ref track6/ref1 through all15 phases; previous navigation restored.
+ * No expired token or concurrent lifetime case. */
 #define SV_SELECTION_FIELD_REF_HANDLE   0x180
 /* RV STATIC ctor/763550/getSelectedPoints in this batch: 16B owned
  * pointer array {data, int32 capacity, int32 count}. 32B pointed set:
@@ -1198,6 +1218,11 @@ typedef void* (*SvHostNoteCollectionAtFn)(void* collection, int32_t index);
  * type8 empty suffix, partial2/all4 lists ->empty while staged ->moved keys
  * after commit, vs official getter/file+16. 12 sets before first commit,
  * 9 rebuilt sets after; never assume fixed container count or set pointers. */
+/* Same fresh batch: canonical E8/F4 pointer/count vs official INT64 ARRAY
+ * in15 phases. getSelectedPoints may allocate missing set (763550), but all
+ * sampled sets already exist. No fixed set count/lifetime contract. Native
+ * curve commit notification clears the selected list even with no shift;
+ * explicit reselection supplies actual4->3 removal after undo. */
 #define SV_SELECTION_FIELD_POINT_SETS   0xE8
 #define SV_SELECTION_FIELD_SET_COUNT    0xF4
 /* RV STATIC selection-parent-counters-v1/static-v1: embedded Note-selection
@@ -1206,6 +1231,11 @@ typedef void* (*SvHostNoteCollectionAtFn)(void* collection, int32_t index);
  * LIVE live-v4 official selectNote/getSelectedNotes supply real1/2 Note
  * selections; GUI traversal agrees with actual C group-note objects and
  * independent file values. Owners held, no concurrent invalidation proof. */
+/* Same fresh batch: Note-selection38, data+8/count+14 match owned official
+ * ARRAY children OBJECT wrappers while outer owner lives. Actual C Note
+ * pitch/onset/duration/lyrics match independent sample12Note group (indices
+ * 0/2); duplicate selection stays unique, unselect/clear reflected in reads.
+ * Pure selection records no model action; no pending Note edits exercised. */
 #define SV_SELECTION_FIELD_NOTES        0x38
 #define SV_NOTE_SELECTION_FIELD_DATA    0x08
 #define SV_NOTE_SELECTION_FIELD_COUNT   0x14
@@ -1231,6 +1261,10 @@ typedef void* (*SvHostNoteCollectionAtFn)(void* collection, int32_t index);
  * commit. Synchronous per-Note notifications observed. Negative/boundary/
  * overlap/preference branches remain unverified; not a public setter API. */
 #define SV_VA_NOTE_SELECTION_MOVE        0x140BFA7F0ULL
+/* selection-reads-v1 no-hook native replay: type uint32/suffix owned String,
+ * key header data/capacity/count at10. Positive mouthOpening ParamID8/empty
+ * suffix and actual0/2/4/3 keys vs file positions; other sampled sets empty.
+ * Reading these borrowed fields does not retain any native owner. */
 #define SV_POINT_SET_FIELD_TYPE         0x00
 #define SV_POINT_SET_FIELD_SUFFIX       0x08
 #define SV_POINT_SET_FIELD_KEYS         0x10
@@ -1260,6 +1294,12 @@ typedef void* (*SvHostNoteCollectionAtFn)(void* collection, int32_t index);
  * Model points unchanged by selection, official selected-key getter agrees.
  * Official selectPoints BODY was NOT invoked (bridge list input -32602);
  * only native positive keys, empty suffix and bounded allocations covered. */
+/* RV fresh STATIC+indirect no-hook LIVE selection-reads-v1: B9AE60 arity2
+ * official selectPoints copies borrowed real-layout ARRAY INT64 children
+ * through733020/tag60, converts tag18, cleans temp tag58, builds native-owned
+ * consumed buffer before calling this core.4 official select/unselect calls
+ * retain input bytes/admit via tag40 and return VOID. Core not directly
+ * diagnostic-called in this batch; no generic ARRAY copy/escape promise. */
 #define SV_VA_SELECTION_SELECT_POINTS   0x140BFE400ULL
 #define SV_VA_BLICK_ARRAY_SET_CAPACITY   0x140703490ULL
 #define SV_VA_HOST_FREE                 0x140A16150ULL
