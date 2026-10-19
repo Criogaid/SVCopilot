@@ -2,7 +2,15 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：Project 历史／GUI 派发
+## 2026-10-19 当前接续：目录发布链／会话凭据存在性
+
+`inventory-source/catalogue-publication-static`八完整函数及IDA bounds核对通过：AECA40克隆/消费64B type-erased completion并启动112B请求job；7318B0分页page/page_size100，以AF3FA0的Authorization Bearer+registry30 String请求；response731C80→AF6900解析，7317E0 deep-copy到registryB8，再mandatory job+68 completion slot2与C8 listeners，释放job。NULL completion到9E6A08错误分支，不可用空std::function试填表。入口完整异步/异常/取消ABI未核验，没调用任何请求/refresh/init。四处追加IDA注释save/readback+diskhash见catalogue-publication-ida-{notes,checkpoint}.json，不能把新目录链当安装/激活证明。
+
+新`probe_voice_inventory.py --session-presence`、strict `session-presence-helpers`及actual-helper privacy/refusal隔离回归后，`session-presence-live`只读GUI85336获得hasSessionCredential=false、phase0/gate0，无token内容/地址、cache/HTTP/manager/文件重扫。before==after/inactive、driver run0/unload1、restored=true/pending=false。`verify_voice_registry_source.py --catalogue-publication --live <run> --out <newcaptures>`独立重放为catalogue-publication-replay-final通过。presence不是validity；匿名服务器是否接收仍未知，不唯一归因旧空表。
+
+最新closed native reference改为`inventory-source/session-presence-live/report.json`；postflight同目录session-presence-postflight.json确认sameowner PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0、inactive/commits52，无probe，源/副本hash不变与10s存活。ownership仍timeaxis-final/deployment/report.json。没有产品重建/部署、无未完成remote/compiler调用。下一步核对目录load completion复制/释放/终态安全，以决定能否正常发起目录请求；不触碰授权cache、伪造记录或重测空manager。真实inventory/F0及其余总表项继续，goal active。
+
+## 2026-10-19 此前接续：Project 历史／GUI 派发
 
 `history-current/reuse-complete`经`verify_notification_chain.py --historical --artifact captures/revalidation-20261018/fx-sdk-v1/deployment-v1/installed-before.dll --dispatch-run captures/revalidation-20261019/automation-clear/live --out <new-captures>`复算通过。完整history/finish函数、签名/状态/observer和used ABI保持notification-chain-v1 compiled来源；原worker C边界/拒绝/空false及undo/redo/undo保持，原Note listener观察仍限原build/action。factory-arity-v1/build-v2整段生产派发、固定测试及提取/编译/执行方式保持，原完成/取消回归有效；dispatch-completion-v2退出0是旧bug复现，不是fixed通过。现产品clear原实际C GUI完成/worker及terminal释放亦复算；不新增任意宿主繁忙、paint、音频或业务成功保证。三条完整原函数/IDA bounds与保存读回见`history-current/ida-{bytes,notes,checkpoint}.json`。仅注释和证据复用工具变化，无新宿主操作/产品重建。
 

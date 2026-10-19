@@ -2435,6 +2435,15 @@ typedef int64_t (*SvHostProjectDurationFn)(void* project);
  * so current0 does not establish startup/reset history or account status. */
 #define SV_APP_FIELD_REGISTRY_PHASE    0x60 /* int32 raw state-machine phase, no SDK enum mapping */
 #define SV_APP_FIELD_TIMER_GATE        0x90 /* byte timer gate only; in-flight semantics NOT established; canonical0/1 */
+/* RV STATIC build131585 inventory-source/catalogue-publication-static:
+ * AF3FA0 builds Authorization from "Bearer " + the String at registry+30h.
+ * Diagnostic presence reads only its first byte and emits a boolean, never
+ * credential bytes/address. Nonempty is not account/license validity and
+ * empty does not explain startup history, installation or activation.
+ * RV LIVE READ session-presence-live: false, phase0/gate0 on GUI85336;
+ * before/after match, inactive, terminal unload, no cache/network operations.
+ * Catalogue callback/anonymous server acceptance remain runtime-unverified. */
+#define SV_APP_FIELD_SESSION_CREDENTIAL 0x30
 #define SV_DB_MANAGER_FIELD_ENTRIES    0x10
 #define SV_DB_MANAGER_FIELD_LOCK       0x30
 #define SV_DB_ENTRY_FIELD_NAME         0x10

@@ -143,7 +143,7 @@ typedef struct {
     sv_project_t* project;
     sv_track_t* argument;
     DWORD gui;
-    bool valid, active, extended, voice_state, inventory, inventory_header_only, registry_state, project_singers, local_database, playback_read, playback_observation, playback_transport, playback_init, group_scale, pitch_controls;
+    bool valid, active, extended, voice_state, inventory, inventory_header_only, registry_state, registry_session_presence_only, project_singers, local_database, playback_read, playback_observation, playback_transport, playback_init, group_scale, pitch_controls;
     sv_playback_t* playback;
     yyjson_val* singer_queries;
     yyjson_val* automation_query;
@@ -477,10 +477,22 @@ static bool inventory_registry_state(yyjson_mut_doc* d,yyjson_mut_val* out,uintp
     yyjson_mut_obj_add_bool(d,state,"timerGate",gate!=0);hex_value(d,state,"timerGateHex",&gate,sizeof(gate));
     return true;
 }
+static bool inventory_session_presence(yyjson_mut_doc* d,yyjson_mut_val* out,uintptr_t app) {
+    uintptr_t value=0;unsigned char first=0;
+    if(!read_host(app+SV_APP_FIELD_SESSION_CREDENTIAL,&value,sizeof(value))||!value||
+       !read_host(value,&first,sizeof(first)))return false;
+    yyjson_mut_obj_add_bool(d,out,"hasSessionCredential",first!=0);
+    return inventory_registry_state(d,out,app);
+}
 static bool inventory_read(Capture* c,yyjson_mut_val* snapshot) {
     uintptr_t manager=0,table=0,app=0,init=0,enter=0,leave=0;SvVoiceArrayHeader header,after;
     yyjson_mut_doc* d=c->doc;yyjson_mut_val* result=yyjson_mut_obj(d),*entries=yyjson_mut_arr(d);
     yyjson_mut_obj_add_val(d,snapshot,"voiceInventory",result);
+    if(c->registry_session_presence_only) {
+        return read_host(SV_VA_APPLICATION,&app,sizeof(app))&&app&&
+               read_host(app,&table,sizeof(table))&&table==SV_TAG_PRODUCT_REGISTRY&&
+               inventory_session_presence(d,result,app);
+    }
     if(!read_host(SV_VA_VOICE_DB_MANAGER_SLOT,&manager,sizeof(manager))||!manager||
        !read_host(manager,&table,sizeof(table))||table!=SV_TAG_VOICE_DB_MANAGER||
        !read_host(SV_VA_DB_LOCK_INIT_SLOT,&init,sizeof(init))||
@@ -1537,6 +1549,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     yyjson_val* singer_queries=yyjson_obj_get(request,"singerQueries");
     bool playback=yyjson_get_bool(yyjson_obj_get(request,"playbackRead"));
     Capture before={.doc=d,.extended=extended,.voice_state=voice_state,.inventory=inventory,.inventory_header_only=inventory_header_only,.registry_state=registry_state,.project_singers=project_singers,.singer_queries=singer_queries,.local_database=local_database,.playback_read=playback}, after={.doc=d,.extended=extended,.voice_state=voice_state,.inventory=inventory,.inventory_header_only=inventory_header_only,.registry_state=registry_state,.project_singers=project_singers,.singer_queries=singer_queries,.local_database=local_database,.playback_read=playback};
+    before.registry_session_presence_only=after.registry_session_presence_only=yyjson_get_bool(yyjson_obj_get(request,"registrySessionPresenceOnly"));
     before.playback_observation=after.playback_observation=yyjson_get_bool(yyjson_obj_get(request,"playbackObservation"));
     before.playback_transport=after.playback_transport=yyjson_get_bool(yyjson_obj_get(request,"playbackTransportRead"));
     before.playback_init=after.playback_init=yyjson_get_bool(yyjson_obj_get(request,"playbackInitRead"));

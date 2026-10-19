@@ -392,6 +392,11 @@ def render():
                     source += '；captures/revalidation-20261019/history-current/reuse-complete/report.json；captures/revalidation-20261018/factory-arity-v1/build-v2/report.json'
                     gap = '完整生产dispatch、回归测试/提取/执行方式保持；复用修复后完成/取消测试，另复算现产品C GUI完成/terminal释放；旧bug复现退出0不是通过'
                     done = '借用参数保留至回调返回；30s只取消未开始请求，已开始必须等待；非业务成功或任意host busy/paint保证'
+                if name in ('SV_APP_FIELD_SESSION_CREDENTIAL','SV_APP_FIELD_REGISTRY_PHASE','SV_APP_FIELD_TIMER_GATE'):
+                    status = '限定通过；registry只读存在性/原始状态'
+                    source += '；captures/revalidation-20261019/inventory-source/catalogue-publication-replay-final/report.json；captures/revalidation-20261019/inventory-source/session-presence-live/report.json'
+                    gap = '凭据只读首字节并仅输出boolean，false/phase0/gate0；当前compiled helper/typed GUI/完整loaded字节保持；非session有效性或安装/激活证明'
+                    done = '完整AF3FA0与IDA bounds、当前helper privacy/refusal/释放已核；不读取cache或凭据内容，不用空std::function尝试目录请求'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

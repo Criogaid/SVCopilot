@@ -15,20 +15,21 @@ The Synthesizer V engine has no ASLR (base `0x140000000`). All global root struc
 Document Ownership Chain:
 [0x14191CB80] (Tree Root)
   └── +0x08 -> TreeNode
-        └── +0x28 -> DocumentObject (0x4cb9fc50)
+        └── +0x28 -> DocumentObject
               ├── +0x0E8 -> PlaybackControl (inlined struct)
-              └── +0x2718 -> ProjectObject (0x498e3210)
-                    ├── +0x010 -> TimeAxis
-                    ├── +0x038 -> UndoManager
+              └── +0x2718 -> ProjectObject
+                    ├── +0x048 -> TimeAxis (embedded)
+                    ├── +0x038 -> UndoManager* (borrowed)
                     ├── +0x0C0 -> TrackPtrsArray (void**)
                     ├── +0x0CC -> TrackCount (int32)
                     └── +0x178 -> FileName (juce::String*)
 
-Application Ownership Chain:
-[0x14191CD28] (Application Instance)
-  ├── +0x98  -> NetworkAuthClient
-  ├── +0xA8  -> InstalledVoiceArray (VoiceDescriptor**)
-  └── +0xB4  -> InstalledVoiceCount (int32)
+Product Registry (historical global name: Application):
+[0x14191CD28] (ProductRegistry*, verified vtable 0x141592E80)
+  ├── +0x30 -> in-memory session credential String (not license validity)
+  ├── +0xA8 -> Array<ProductRecord> (280-byte records)
+  ├── +0xB4 -> product-record count, not installed-voice count
+  └── +0xB8 -> catalogue records, not installed inventory
 
 UI Window Ownership Chain:
 0x140ac65c0() (getActiveMainWindow)
@@ -36,6 +37,14 @@ UI Window Ownership Chain:
         ├── +0x48  -> CurrentTrack
         └── +0x268 -> CurrentGroupRef
 ```
+
+These build131585 diagrams are navigation clues; use the current definitions
+and typed consumers in `sdk/backend/live/sv_layout.h`. Product/manager root and
+empty-container reads do not validate nonempty items. Installed/activated
+inventory remains unresolved; see [voice management](../sv2-voice-management/SKILL.md).
+The credential presence diagnostic emits only a boolean and raw phase/gate,
+never credential contents or a credential address. Nonempty does not prove
+validity; do not invoke refresh, authentication or cache parsing as a getter.
 
 ## 2. Reconstructing Object Offsets from Native Getters
 
@@ -65,22 +74,25 @@ The host engine uses two primary container implementations:
 
 ### C. `juce::String` (8 bytes)
 - Points directly to the UTF-8 char buffer on the heap.
-- **Header is stored at `text - 0x10`**:
-  * `*(int32_t*)(text - 0x10)`: buffer size
-  * `*(int32_t*)(text - 0x08)`: atomic reference count
+- The atomic reference count used by the verified retain/release paths is
+  `*(int32_t*)(text - 0x10)`. The old skill reversed its meaning with buffer size.
+  Other header fields need their own evidence; do not infer them from a JUCE
+  version's source. `inventory-source/catalogue-publication-static` includes
+  AF3FA0's complete String retain/release instructions for this build.
 - The empty string singleton is located at `0x1418ad780`.
 
 ## 4. Recovering Class RTTI from Vtables
 
-MSVC RTTI is structurally intact in this binary. Every genuine vtable start is preceded by a
-pointer to its RTTI Complete Object Locator (COL). **Always validate the COL** before trusting a
-name, and use `vtable[-1]` to classify what you actually found:
+MSVC RTTI is structurally intact in this binary. Validate a candidate RTTI Complete Object Locator (COL) before using its class
+identity. A valid COL supports an RTTI-associated table; an absent COL does not
+prove that a type-erased function table is invalid. Check the table consumer
+and neighboring entries as well:
 
-- `vtable[-1]` -> COL with `signature == 1` and `self RVA == COL RVA`: genuine primary vtable of an
-  RTTI class. Read `TypeDescriptor` at `COL+0x0C` (RVA), name at `+0x10`.
-- anything else (a **code pointer** or garbage in front): NOT a table start — you are looking at
-  an interior slice of a plain function-pointer array. Any VA found there is just one entry among
-  thunks/helpers, which instantly kills "which class owns this method" guesses. (Do NOT derive a
+- `vtable[-1]` -> COL with `signature == 1` and `self RVA == COL RVA`: RTTI-associated vtable. COL offset0 is primary; a nonzero offset
+  requires checking the secondary subobject. Read `TypeDescriptor` at `COL+0x0C` (RVA), name at `+0x10`.
+- anything else (a **code pointer** or garbage in front): no RTTI table-start proof. It can be an interior slice or a
+  type-erased function table; function/data usage must decide. Do not infer a
+  C++ class name from such a pointer alone. (Do NOT derive a
   `.text` range from section flags for this test: the unpacked image has exec flags dropped on its
   main code section, so flag-based ranges misfire.)
 
@@ -98,7 +110,7 @@ def classify_vtable(vtable_va):
     sig, off_, cd, td_rva, chd_rva, self_rva = struct.unpack_from('<IIIIII', data, c)
     if sig == 1 and self_rva == c:                    # self-consistent COL => genuine table start
         end = data.find(b'\x00', td_rva + 0x10)
-        return ('primary-vtable', data[td_rva + 0x10:end].decode('ascii', 'replace'))
+        return ('rtti-associated-vtable', data[td_rva + 0x10:end].decode('ascii', 'replace'))
     return ('not-a-vtable-start', None)               # prev is a thunk/code ptr or garbage
 ```
 
@@ -107,7 +119,7 @@ def classify_vtable(vtable_va):
 names give you no semantics, but they still give you:
 1. **Class identity/clustering**: identical mangled name = identical class. Two objects with the
    same name share a layout, whatever it is.
-2. **Primary vs secondary discrimination** (the `vtable[-1]` test above).
+2. **Primary vs secondary discrimination** requires COL offset and a verified receiver adjustment; COL presence alone is insufficient.
 3. **Inheritance recovery**: `COL+0x10` holds the ClassHierarchyDescriptor RVA; walking its
    BaseClassArray recovers the full base-class tree even under obfuscated names.
 
@@ -116,54 +128,15 @@ pointer-scan hits `0x1415c7440`/`0x1415c7528` (which misled the undo investigati
 slices of a thunk array — the `vtable[-1]` test rejects them in one step.
 ## Complete Runnable Examples
 
-### Example A: Live Full Document Tree Walk (Doc -> Project -> Track -> Group -> Note)
-```bash
-python -X utf8 - <<'EOF'
-import frida, time, json
-pid = [p.pid for p in frida.enumerate_devices()[0].enumerate_processes() if p.name == "synthv-studio.exe"][0]
-s = frida.attach(pid)
-sc = s.create_script(r"""
-function rp(p){try{return p.readPointer();}catch(e){return null;}}
-const hdr = rp(ptr('0x14191CB80'));
-const node = hdr ? rp(hdr.add(8)) : null;
-const doc = node ? rp(node.add(0x28)) : null;
-const proj = doc ? rp(doc.add(0x2718)) : null;
-let info = {doc: doc?doc.toString():null, proj: proj?proj.toString():null};
-if (proj) {
-  info.trackCount = proj.add(0xCC).readS32();
-  const arr = rp(proj.add(0xC0));
-  const t0 = arr ? rp(arr) : null;
-  info.t0 = t0 ? t0.toString() : null;
-  if (t0) {
-    info.refCount = t0.add(0x614).readS32();
-    const refArr = rp(t0.add(0x608));
-    const r0 = refArr ? rp(refArr) : null;
-    info.r0 = r0 ? r0.toString() : null;
-    if (r0) {
-      const grp = rp(r0.add(0x200));
-      info.grp = grp ? grp.toString() : null;
-      if (grp) {
-        info.noteCount = grp.add(0x94).readS32();
-        const notesArr = rp(grp.add(0x88));
-        const n0 = notesArr ? rp(notesArr) : null;
-        info.n0 = n0 ? n0.toString() : null;
-        if (n0) {
-          info.n0_pitch = n0.add(0x64).readS32();
-          info.n0_onset = n0.add(0x70).readS64().toString();
-          info.n0_duration = n0.add(0x78).readS64().toString();
-        }
-      }
-    }
-  }
-}
-send(info);
-""")
-res = []
-sc.on('message', lambda m,d: res.append(m.get('payload')))
-sc.load(); time.sleep(1); s.detach()
-print(json.dumps(res[0], indent=2))
-EOF
-```
+### Live layout observations
+
+Use the existing exact-owner native diagnostic transport and GUI snapshot
+readers. Revalidate PID/creation FILETIME, fixture and deployed module first;
+keep getters and mutation owners separate. Read only the fields needed to
+discriminate the current hypothesis. Historical Frida/PID-by-name examples
+are not runnable workflows for this task. No model field writes or input
+simulation. See [current state](../../../docs/SESSION_STATE.md) and the
+[lifecycle workflow](../sv2-adapter-lifecycle/SKILL.md).
 
 ### Example B: Recover Demangled C++ Class Name from Vtable in One Shot
 ```bash
@@ -187,7 +160,8 @@ EOF
 
 The host statically links JUCE. When a derived object layout belongs to a JUCE class, pull the
 real class declaration from the JUCE GitHub repo and map members to offsets instead of trusting
-guesswork — an open-source dependency converts layout inference into layout *verification*.
+guesswork. Source provides a layout hypothesis; the linked version, compiler ABI
+and complete host instructions still need independent verification.
 
 Worked case: the UndoManager layout derived by disassembly (`sv2-re-static-binding` Example D)
 was validated member-by-member against `juce_UndoManager.h`:
@@ -223,9 +197,15 @@ alignment) are reusable for any other JUCE class in this binary.
 
 Rule: after deriving a layout from disassembly, search the class/member names you believe in
 against the linked open-source library (JUCE is on GitHub). A full member-by-member match is
-near-conclusive; a mismatch pinpoints exactly which assumption was wrong.
+supporting evidence; a mismatch identifies an assumption to investigate. The
+authoritative build bytes and actual consumers decide applicability.
 
 ## 6. Raw Object vs. Wrapper Distinction
 - **Raw Object**: Internal C++ engine model without Lua binding metadata (e.g. `Track`, `Note`, `NoteGroup`).
 - **Handle / Userdata**: 64-byte wrapper created by `0x140f360e0` containing closure vtables.
-- **Universal unwrapping**: `0x140a0b4f0(obj, 0, typekeyA, typekeyB)` unwraps a handle to its underlying raw C++ pointer. If called on an already raw pointer, it returns the pointer unchanged.
+- `0x140A0B4F0` is the five-input RTTI dynamic cast boundary
+  `(object, vf_delta, source_type, target_type, flags)`, not a universal Lua
+  unwrap. Type/source and adjusted receiver matter; a failed cast can return
+  NULL. Use the verified wrapper probe and typed receiver helpers in the
+  current backend. Readable storage alone does not establish object type or
+  lifetime; never call this with guessed type descriptors.

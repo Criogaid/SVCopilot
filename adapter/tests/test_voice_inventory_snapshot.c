@@ -71,6 +71,20 @@ int main(void) {
     registry[0x90]=2;assert(!inventory_registry_state(d,value,(uintptr_t)registry));
     yyjson_mut_doc_free(d);
 
+    /* Presence must not serialize credential contents or its borrowed pointer. */
+    registry[0x90]=0;pointer_at(registry,0x30,"private-fixture-never-serialize");
+    d=yyjson_mut_doc_new(NULL);value=yyjson_mut_obj(d);
+    assert(inventory_session_presence(d,value,(uintptr_t)registry));
+    assert(yyjson_mut_get_bool(yyjson_mut_obj_get(value,"hasSessionCredential")));
+    assert(yyjson_mut_obj_size(value)==2);
+    json=yyjson_mut_val_write(value,0,&length);assert(json&&!strstr(json,"private-fixture-never-serialize"));
+    free(json);yyjson_mut_doc_free(d);
+    pointer_at(registry,0x30,"");d=yyjson_mut_doc_new(NULL);value=yyjson_mut_obj(d);
+    assert(inventory_session_presence(d,value,(uintptr_t)registry));
+    assert(!yyjson_mut_get_bool(yyjson_mut_obj_get(value,"hasSessionCredential")));yyjson_mut_doc_free(d);
+    pointer_at(registry,0x30,(void*)1);d=yyjson_mut_doc_new(NULL);value=yyjson_mut_obj(d);
+    assert(!inventory_session_presence(d,value,(uintptr_t)registry));yyjson_mut_doc_free(d);
+
     vector.end=vector.begin+1;memcpy(entry+0x130,&vector,sizeof(vector));
     assert(!capture_entry(entry,&d,&list));yyjson_mut_doc_free(d);
     vector.end=vector.begin+sizeof(versions);vector.capacity=vector.end;memcpy(entry+0x130,&vector,sizeof(vector));

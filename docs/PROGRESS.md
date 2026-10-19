@@ -15,7 +15,7 @@
 | 清单 | 数量 | 含义 |
 | --- | ---: | --- |
 | 公开 C 函数声明 | 130 | 当前头文件的函数数；已有符号检查证明 adapter 全部导出，不能据此认定行为全部通过 |
-| layout 定义 | 530 | 最近清单包含地址、字段、槽位、尺寸等，不能全部当成独立函数 |
+| layout 定义 | 531 | 最近清单包含地址、字段、槽位、尺寸等，不能全部当成独立函数 |
 | 其中 VA 项 | 182 | 待与函数、数据、闭包和消费者逐项对应 |
 | 生成的闭包目录 | 373 | 登记数量；不等于 373 项都已实机验证 |
 | 原样例 | 11 轨／42 引用／28 库组／451 音符 | 已建立主要内容的文件预期和实际读取比较 |
@@ -48,7 +48,15 @@
 | Voice／database | 四typed C读取及工程绑定查询已核当前适用性；当前worker C声学参数与数据库绑定、C拒绝、history及完整恢复通过 | full/fields别名和validation保持；改变的共享owner已补代表性验收，旧完整matrix不自动升级；工程绑定不证明安装／激活，真实inventory未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位所捕获的未就绪分支 | 前次只读捕获全样例A8=2/AC=0、持锁manager无注册条目，无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论，本批未重复空registry探测 |
 
-## 当前关闭：Project 历史与 GUI 派发消费者
+## 当前推进：目录发布路径与会话凭据存在性
+
+`inventory-source/catalogue-publication-static`确定AECA40→7318B0分页请求→731C80/AF6900→7317E0将目录写入registry+B8并通知listener。header构造AF3FA0使用“Bearer ”+registry+30 String；publication必须有completion target，NULL走错误分支。完整原函数字节/IDA bounds一致，旁注已保存读回。此路径是网络与registry修改，不是独立本地安装枚举；callback完整异步所有权仍未核验，未调用它。
+
+`session-presence-live`仅在GUI读取凭据存在性布尔和phase/gate：false、0/false，两快照一致，inactive且terminal卸载；没有凭据内容/地址、cache、网络或manager/文件重扫。严格helper与privacy/refusal回归、独立`catalogue-publication-replay-final`通过；`session-presence-postflight.json`同PID/FILETIME、commits52、无probe、源/副本/DLL保持。凭据空不等于授权失效，也不能唯一解释旧空registry；未验证匿名服务器响应。产品DLL未改。
+
+memory-layout skill中错误的InstalledVoiceArray、TimeAxis+10、String header、通用unwrap断言及旧Frida入口已纠正；保留原触发范围。下一步核对正常目录加载completion的复制/释放/完成路径，再决定是否能以正常请求取得有效非空参考。真实installed/activated与F0 DOUBLE/VOID仍开放。
+
+## 此前关闭：Project 历史与 GUI 派发消费者
 
 `history-current/reuse-complete`复算原worker C的边界记录、NULL/错类型、空历史false及undo/redo/undo；完整当前history/finish消费者、私有状态/签名和used ABI与原compiled sources保持。newUndo只标记下一动作边界，不新增action或flush。三条完整原函数及IDA bounds一致，注释保存读回；原Note四同步监听观察保持原build/action范围。
 

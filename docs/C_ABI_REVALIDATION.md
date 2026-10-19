@@ -1440,3 +1440,12 @@ python -X utf8 tools/verify_notification_chain.py --live --checkpoint --content 
 生产派发完整section、completion/cancellation测试、生产切片提取及编译/执行方式与factory-arity-v1/build-v2保持，冻结源和原构建日志SHA均核；复用其中修复后回归。dispatch-completion-v2仅捕获早期提前返回bug，退出0不算fixed验收。另对当前automation-clear/live保留的实际C output/request/输入SHA、GUI前后与worker线程、terminal卸载及restored/pending标记复算；业务history与完整模型恢复沿用该域独立验收，不为派发重复修改样例。公开注释明确true只表示cb返回，借用param保留到return，30s只取消未开始回调，已运行必须等待。
 
 `ida-bytes.json`三条完整new-boundary/undo/redo函数原字节及IDA bounds一致；三处旁注追加保留原文并保存读回，`ida-checkpoint.json`留磁盘hash。无本批新宿主调用/产品DLL变化；不证明任意host busy、stale Project、模型回滚、音频或像素完成。
+
+
+## 2026-10-19 目录发布链与只读会话凭据存在性
+
+`inventory-source/catalogue-publication-static`及`catalogue-publication-ida-bounds.json`保存AECA40、7318B0、731C80、AF6900、7317E0、AF3FA0、7310F0、735FD0的完整原函数/IDA边界。目录请求分页page/page_size100，AF3FA0以registry+30 String构造Authorization Bearer；解析结果最终经7317E0 deep-copy至registry+B8并通知C8 listener，不是physical installed扫描。完成target为job+68，调用slot2后释放；NULL跳错误分支。AECA40克隆/消费输入completion；异步/异常/取消生命周期未核验，禁止凭函数名或清零callback调用。静态表141592FA8为保存的五槽prefix，不凭它宣称完整调用ABI已通过。
+
+`session-presence-live`在exact owned PID78672/FILETIME134369063356404978上运行严格冻结helper：两次GUI85336只读snapshot得到hasSessionCredential=false、phase0/raw00000000、gatefalse/raw00；只读取String首字节以生成boolean，不输出credential字节/地址。前后模型/session snapshot相同、inactive、run0/unload1、源/副本不变；未扫描manager/文件、未调用网络/refresh/init或授权cache。actual-helper回归覆盖nonempty/empty/坏指针及不序列化private fixture，独立catalogue-publication-replay-final按原请求/原字节/loaded完整范围/原输出复算通过。postflight确认同owner/DLL、commits52、无probe、10s存活。产品DLL未改。
+
+此观测不能唯一解释旧空registry，也不证明account/license无效或匿名请求失败；下一条可区分路径是先核正常目录加载completion的复制/释放/完成，再判定是否能正常请求非空参考。真实installed/activated与F0 DOUBLE/VOID仍未验收。四条IDA追加保存读回及磁盘hash在catalogue-publication-ida-checkpoint.json。memory-layout skill已删除与既有原字节证据冲突的inventory/TimeAxis/String/unwrap断言及本任务禁用的Frida工作流，未更名/迁移或新增skill。

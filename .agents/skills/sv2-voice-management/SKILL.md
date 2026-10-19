@@ -105,3 +105,14 @@ ownership, compiled-source applicability and complete cleanup.
   count zero only describes that registry. It does not establish an installed
   count or activation failure. Consult the inventory RE ledger for the next
   source to investigate; do not repeat empty-registry probes as inventory proof.
+- Catalogue loading has a separate request/publication path:
+  AECA40 -> 7318B0 (paged request) -> 731C80/AF6900 -> 7317E0 writes
+  registry+B8 and notifies listeners. It is network/mutation work, not local
+  installed enumeration. The completion target is mandatory; passing an empty
+  function object reaches an error path. Async ownership is not yet callable.
+  AF3FA0 builds Authorization from `Bearer ` plus registry+30's String.
+  `inventory-source/session-presence-live` observed only a false presence
+  boolean, phase0/gate0; no credential value/address, cache or HTTP request.
+  This does not establish invalid account/activation, anonymous server
+  rejection, or the historical empty-registry cause. Next investigate the
+  request callback lifetime; do not bypass authentication or manufacture data.

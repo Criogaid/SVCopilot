@@ -69,3 +69,15 @@ def capture_state_machine(db, output):
         'productSessionRefreshRequest': 0x140AE5E00}, {0x14158F160: 3})
     (out / 'extractor.py').write_bytes(Path(__file__).read_bytes())
     return {'output': str(out), 'functions': len(result['functions'])}
+
+
+def capture_catalogue_publication(db, output):
+    """Catalogue request/response publication, separate from local installation."""
+    targets={'catalogueRequest':0x140AECA40,'cataloguePageRequest':0x1407318B0,
+             'catalogueResponse':0x140731C80,'catalogueParse':0x140AF6900,
+             'cataloguePublish':0x1407317E0,'registryRequestHeaders':0x140AF3FA0,
+             'cataloguePageState':0x1407310F0,'catalogueResponseThunk':0x140735FD0}
+    result=capture_functions(db,output,targets,{0x141592FA8:5})
+    out=Path(output).resolve()
+    (out/'extractor.py').write_bytes(Path(__file__).read_bytes())
+    return {'output':str(out),'functions':len(result['functions'])}

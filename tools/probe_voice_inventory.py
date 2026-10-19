@@ -37,9 +37,11 @@ def main():
     modes=parser.add_mutually_exclusive_group()
     modes.add_argument('--registry-state', action='store_true', help='Also observe raw registry phase/flag in the publication batch; never invokes its callbacks')
     modes.add_argument('--project-singers',action='store_true',help='Observe public project-binding C queries on GUI, including exact/substring counterexamples')
+    modes.add_argument('--session-presence',action='store_true',help='Read only the presence boolean of the in-memory registry credential and raw phase/gate; no manager/filesystem/cache/network work')
     args = parser.parse_args()
     output_batch = ROOT/'captures/revalidation-20261018/voice-registry-publish-v1' if args.registry_state else BATCH
     if args.project_singers:output_batch=ROOT/'captures/revalidation-20261018/project-singers-v1'
+    if args.session_presence:output_batch=ROOT/'captures/revalidation-20261019/inventory-source'
     out = args.out.resolve()
     if out.exists() or not out.is_relative_to(output_batch):
         raise ValueError('Use NEW inventory live batch output')
@@ -113,6 +115,9 @@ def main():
             paths += [source_batch/'callbacks-static-v1/productRegistryTimer.json',source_batch/'state-static-v1/productRegistryStateStep.json']
             paths += [output_batch/'publish-static-v1'/f'{name}.json' for name in ('productsResponse','productsResponseParser','productsArraySwap','registryChangedCallback','listenerDispatch','registryReset')]
             paths += [output_batch/'parse-static-v1/productsJsonParse.json']
+        if args.session_presence:
+            paths=[output_batch/'catalogue-publication-static'/f'{name}.json' for name in
+                   ('registryRequestHeaders','cataloguePageRequest','cataloguePublish','catalogueRequest')]
         image = (ROOT / 'captures/synthv-unpacked-fixed.exe').read_bytes()
         report['static_evidence'] = []
         ranges = []
@@ -135,6 +140,7 @@ def main():
                    'voiceState': False, 'sdkVoice': False, 'inventory': True, 'expectedPath': str(fixture),
                    'output': str(target), 'ranges': ranges}
         if args.registry_state:request['registryState']=True
+        if args.session_presence:request['registrySessionPresenceOnly']=True
         if args.project_singers:
             saved=load(fixture)
             names=list(dict.fromkeys(ref['database']['name'] for track in saved['tracks'] for ref in [track['mainRef']]+track['groups'] if ref['database']['name']))
@@ -186,6 +192,13 @@ def main():
         check('read action status', native['status'] == native['setupStatus'] == native['cleanupStatus'] == 0)
         check('no model/session change', native['before'] == native['after'] and native['before']['sessionActive'] is False)
         inventory = native['before']['voiceInventory']
+        if args.session_presence:
+            check('presence payload contains only boolean and raw phase/gate',set(inventory)=={'hasSessionCredential','registryState'} and type(inventory['hasSessionCredential']) is bool)
+            report['registry_prerequisite']=inventory
+            report['restored']=True
+            check('inactive after',rpc('session.status')['active'] is False)
+            report['status']='checks_passed_cleanup_pending'
+            return
         check('manager lock gated and released', inventory['lockApiMatches'] and inventory['lockAcquired'] and inventory['lockReleased'])
         report['counts'] = {'manager_entries': len(inventory['entries']), 'versions': sum(len(e['versions']) for e in inventory['entries']),
                             'products': len(inventory['products']), 'catalogue': len(inventory['catalogue'])}
