@@ -706,6 +706,18 @@
  * generated catalogue/public legacy support unchanged. */
 #define SV_DIAG_FX_SETTER_CLOSURE_TABLE 0x14159B5D8ULL
 
+/* CURRENT 2026-10-19 build131585 playback-v1/current-control-reuse-final-v2-20261019:
+ * exact current C read/control/dependency/session consumers and ABI match the
+ * compiled control capture. Shared seek owner differs only by unreachable
+ * TimeAxis deletion guard and equivalent fixed1 catalogue admission.
+ * current-read-replay-v3-20261019/current-seek-replay-v2-20261019 replay
+ * actual stopped C reads and seek/history/refusals/restoration against the
+ * archived deployed DLL. Earlier getter guard moved into this header;
+ * paused prefix is equivalent; added concrete-sample span is active-only.
+ * current-head-replay-20261019 reuses active sample-counter brackets, and
+ * current-observer-replay-20261019 reuses actual document/display consumption.
+ * No new transport calls; loop0/pauseBehavior0, no waveform/pixels/every
+ * callback, arbitrary audio lifetime or other mode coverage is asserted. */
 #define SV_VA_PLAYBACK_PLAY             0x140b94d60ULL
 #define SV_VA_PLAYBACK_PAUSE            0x140b94b30ULL
 /* RV SCOPED LIVE build131585 playback-v1/{seek-live-v2,seek-live-replay-v1}:
@@ -1621,7 +1633,8 @@ typedef void* (*SvHostActiveWindowFn)(void);
  * model/seeded undo action retained. head-bracket-live-v1/replay adds one
  * play/pause pair and8 bracketed active reads. DL0/loop0 only; no audible
  * waveform, every callback, disposal-count or general audio-lifetime proof.
- * Original before-v2 and after-v7 failures retained. */
+ * Original before-v2 and after-v7 failures retained.
+ * CURRENT bounded source/ABI + raw control reuse: above Playback note. */
 #define SV_VA_PLAYBACK_PLAY_NATIVE      0x140ab6d20ULL
 /* RV STATIC build131585 playback-v1/static-v1/playBody supplies DL0;
  * AB6D20 consumes RCX/DL, caller ignores result. Not an inferred XMM return. */
@@ -1642,7 +1655,8 @@ typedef void (*SvHostPlaybackPlayFn)(void* playback, uint8_t mode);
  * checks,8 active GUI reads bracket actual C getter by int64 sample reads;
  * samplesBefore/48000 <= C head <= samplesAfter/48000. Samples move between
  * reads: snapshots are not atomic. No live override/NULL-stream/zero-rate,
- * loop or arbitrary lifetime proof. */
+ * loop or arbitrary lifetime proof.
+ * CURRENT unchanged reader/guard + raw read/active brackets: above note. */
 #define SV_VA_PLAYBACK_HEAD_NATIVE      0x140ab7910ULL
 typedef double (*SvHostPlaybackHeadFn)(void* playback);
 /* RV STATIC same batch: effective ignored-return(typed Playback*), RCX;
@@ -1654,7 +1668,8 @@ typedef double (*SvHostPlaybackHeadFn)(void* playback);
  *2 refusals,3 paused no-ops and2 active stop-to-start pauses, with session
  * and history preserved; head-bracket-live-v1 adds another active pause.
  * byte95h=0, start0 only; flag1, loop, per-callback completion, audible stop
- * and concurrent object lifetime remain unproved. */
+ * and concurrent object lifetime remain unproved.
+ * CURRENT unchanged control dependencies + raw C replay: above note. */
 #define SV_VA_PLAYBACK_PAUSE_NATIVE     0x140ab7370ULL
 /* RV STATIC same batch pauseBody: RCX only, ignored result; byte+95h==0
  * tail-calls AB7260. No invented play(mode1) equivalence. */

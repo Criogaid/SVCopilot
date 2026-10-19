@@ -1,8 +1,20 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：模型七标量读取、混音五setter、Track/Group名称及共享组证据已核复用；Note、Track创建/挂接、Project/editor及TimeAxis已闭环。F0前置状态2且当前manager无注册条目，真实数据阻塞。真实音高数据、声库inventory及其它域仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Playback五C读取/控制已核当前适用性，复用原实际C、活动head/seek/消费状态和恢复；此前模型标量/名称、Note、Track创建/挂接、Project/editor及TimeAxis已闭环。F0真实样本、声库inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：模型标量与名称签核
+## 2026-10-19 当前接续：Playback 当前适用性签核
+
+`playback-v1/current-control-reuse-final-v2-20261019`核对当前五public C wrapper、完整read/control/dependency/session函数、Playback/HostSetter/RAII布局、所用常量/签名及五条生成目录；fixed0读/play/pause和fixed1 seek保持。共用seek owner仅新增TimeAxis guard不可达、旧exact与inclusive1/1等价。旧`seek-live-final-sources-v1`的read helper迁至header/重命名并增加active concrete-sample span；paused前缀与其顺序保持，active依赖采用后续control编译来源/原实机head bracket。不是简单忽略整个helper差异。
+
+原实机数据重算：`current-read-replay-v3-20261019`暂停三round/文件预期；`current-seek-replay-v2-20261019`真实C seek/精确caches及四sample position/拒绝/隐显式和cold/history保持及恢复；`current-head-replay-20261019`活动C head在native sample counter区间内；`current-control-reuse-final-v2-20261019`play创建/复用wrapper、pause/no-op及模型/seeded history保持；`current-observer-replay-20261019`document/display消费4.25/8.5/equal/reject并恢复。都是旧原始请求/输出/loaded bytes/ownership重放，不是新运行或每callback/painting/audio证明；范围loop0/pauseBehavior0/常规receiver生命周期。
+
+read/seek/observer verifier新增--artifact，显式归档DLL必须在captures下并等于原owner安装hash，历史数据不再错误要求当前新版产品磁盘hash。旧默认检查失败和read首次漏传--stream-state的范围失败保留，均为离线验证器调用/时点问题，未重跑宿主。共用guard token裁剪从model verifier内部提取给seek复用；保留Playback条件，仅裁剪不可达TimeAxis，原负向门禁仍通过。共享invoker类型迁移复用Note签核。ABI旁注/总表、工具/守卫及IDA保存读回完成，见`playback-v1/current-ida-notes-v2-20261019.json`与`current-ida-checkpoint-v2-20261019.json`；v1新增单行后缀被IDA截去22字符，v2只将新后缀按160列分行，旧注释保持，全部内容已读回。
+
+本批无宿主模型/控制写入和产品构建。ownership/reference仍TimeAxis部署PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0，reference为`note-collection-setters-v1/scalar-live-v2-20261019/report.json`；`playback-v1/current-host-reuse-20261019.json`确认inactive/commits37、无probe、原文件hash和同进程存活。继续live前重核。
+
+下一步Ref偏移写入：`rg --files --no-ignore captures`可找到原`sdk-offsets-live-76348-20261018T091344616957Z.json`（11轨样例，passed、RPC/history保留）及20956空项目版本，另有`captures/ref-offset-abi.json`指令线索；旧报告缺FILETIME/byte-exact fixture hash/编译来源/完整model-history恢复，尚不够当前签核。当前两个public wrapper在sv_access.c，经host_set_ref_offset→共用GUI owner；实际生产RPC为sv_set_group_ref_{time,pitch}_offset。可扩展已维护`tools/probe_sdk_product.py`（支持生产RPC与全C快照/安全恢复），补少量代表性实际C路径，勿执行旧Frida工具或只用旧suite名称认定通过。static BODY线索BAD450/BAD150见ref-offset-abi.json，须IDA独立核对完整函数/参数/事务后准入。F0真实数据与installed/activated inventory仍开放，完整goal active。
+
+## 2026-10-19 上一批：模型标量与名称签核
 
 `model-scalars-v1/current-reuse-final-20261019`复用Ref time/pitch、Mixer gain/pan、Track bounced/mute/solo七C读取的正常/GUI-worker/NULL/错类型结果与文件预期；bounced没有序列化预期，仅官方/C一致。当前读取函数、回调enum-union-struct、所用ABI和公开声明精确保持。`mixer-setters-v1/current-reuse-final-20261019`与`current-boolean-reuse-final-20261019`重算旧实际C changed/equal/拒绝/history/26FX保持及显式bool正反向；bounced不记录官方undo，以C恢复，不能套用四Mixer setter的history合同。
 

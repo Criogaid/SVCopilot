@@ -20,6 +20,7 @@ def number(value):return struct.unpack('<d',struct.pack('<Q',value))[0]
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('live','out'):p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--artifact',type=Path,help='Archived deployed DLL for historical replay, checked against captured ownership')
     a=p.parse_args();live,out=a.live.resolve(),a.out.resolve()
     assert live.is_relative_to(BATCH) and out.is_relative_to(BATCH) and not out.exists()
     out.mkdir(parents=True);(out/'tool.py').write_bytes(Path(__file__).read_bytes())
@@ -54,7 +55,12 @@ def main():
         check('host identity',row['pid']==owner['new_pid'] and row['identity']==owner['after'])
         check('detached ownership',owner['status']=='deployed_and_open_readback_passed' and owner['creation_flags']=='DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP')
         for name in ('source','copy'):check('fixture '+name,sha(owner['fixture'][name])==owner['fixture']['sha256'])
-        for path in (ROOT/'adapter/dwmapi.dll',Path(owner['after']['path']).with_name('dwmapi.dll')):
+        artifacts=(ROOT/'adapter/dwmapi.dll',Path(owner['after']['path']).with_name('dwmapi.dll'))
+        if a.artifact:
+            artifact=a.artifact.resolve();check('historical artifact under captures',artifact.is_relative_to(ROOT/'captures'))
+            artifacts=(artifact,);report['inputs'].append({'path':str(artifact),'sha256':sha(artifact)})
+            report['limits'].append('Historical DLL supplied; original identity/loaded bytes replayed, current process observed separately.')
+        for path in artifacts:
             check('current DLL '+str(path),sha(path)==owner['installed_after_sha256'])
         read_gate=retained(row['read_gate']['path']);check('read gate hash',sha(row['read_gate']['path'])==row['read_gate']['sha256'])
         check('independent file/read gate',read_gate['status']=='passed_raw_playback_read_replay' and not read_gate['pending'])

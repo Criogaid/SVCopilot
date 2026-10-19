@@ -5,8 +5,12 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
 import shutil
 import struct
+from audit_c_abi_ida import without_comments
+from verify_track_removal_native import function_tokens
+from verify_model_scalars import compare_scalar_consumers,compare_scalar_abi,drop_guard_tokens
 
 ROOT=Path(__file__).resolve().parents[1]
 BATCH=ROOT/'captures/revalidation-20261018/playback-v1';BASE=0x140000000
@@ -18,6 +22,7 @@ def history(state):return {k:v for k,v in state['history'].items() if k!='window
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--live',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--reuse-current',action='store_true',help='Require current Playback wrappers, dependencies and equivalent shared seek owner')
     a=p.parse_args();live=a.live.resolve();out=a.out.resolve()
     assert live.is_relative_to(BATCH) and out.is_relative_to(BATCH) and not out.exists()
     out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
@@ -28,6 +33,72 @@ def main():
     def retained(path):report['inputs'].append({'path':str(path),'sha256':sha(path)});return load(path)
     try:
         row=retained(live/'report.json');bracket_mode=row.get('mode')=='head-bracket'
+        if a.reuse_current:
+            frozen=BATCH/'control-live-final-sources-v2'
+            manifest={entry['path']:entry['sha256'] for entry in retained(frozen/'manifest.json')}
+            selected={
+                'sdk/backend/live/sv_live.c':['playback_read_main','sv_playback_get_status','sv_playback_get_playhead','sv_playback_seek','sv_playback_play','sv_playback_pause'],
+                'sdk/backend/live/sv_scalar_setters.cpp':['playback_virtual_method','playback_position_method','playback_seek_ready','playback_root_link','playback_root',
+                    'playback_stream_control_ready','playback_audio_init_ready','playback_sample_target_ready','playback_loop_seconds','playback_channels',
+                    'playback_control_ready','playback_control_main','host_playback_control','set_values','host_set_values'],
+                'sdk/backend/live/sv_cores.c':['session_wire_gui','session_begin_gui','session_finish_gui','session_call_main','session_call'],
+                'sdk/backend/live/sv_layout.h':['sv_memory_readable','sv_is_host_object','sv_playback_head_dependencies_readable','sv_playback_sample_getter_readable'],
+            }
+            for path in [*selected,'sdk/include/sv_sdk.h','sdk/backend/live/sv_thunk_tables.c']:
+                check('frozen compiled Playback source '+path,sha(frozen/path)==manifest[path])
+            def same(label,actual,wanted):check(label,actual==wanted)
+            compare_scalar_consumers(frozen,selected,same)
+            for relative,kind,name in (
+                ('sdk/backend/live/sv_live.c','enum','PlaybackReadOperation'),('sdk/backend/live/sv_live.c','struct','PlaybackRead'),
+                ('sdk/backend/live/sv_scalar_setters.cpp','struct','PlaybackControlCall'),
+            ):
+                pattern=(r'typedef\s+'+kind+r'\s*\{[^}]*\}\s*'+name+r'\s*;' if relative.endswith('.c') else kind+r' '+name+r'\s*\{[^}]*\}\s*;')
+                def aggregate(path):return re.search(pattern,without_comments(path.read_text()),re.S).group().split()
+                same('Playback callback layout '+name,aggregate(ROOT/relative),aggregate(frozen/relative))
+            relative='sdk/backend/live/sv_scalar_setters.cpp'
+            for kind,name in (('class','SessionFinish'),('struct','HostSetter')):
+                def aggregate(path):return re.search(kind+r' '+name+r'\s*\{.*?\n\};',without_comments(path.read_text()),re.S).group().split()
+                same('Playback session/default owner '+name,aggregate(ROOT/relative),aggregate(frozen/relative))
+            def seek_owner(path):
+                tokens=function_tokens(path,'set_main')
+                # Playback guards remain intact. Only the new TimeAxis guard
+                # is unreachable for this fixed Playback receiver/method.
+                drop_guard_tokens(tokens,'if (type == SV_TD_TIMEAXIS && call.method &&')
+                return ' '.join(tokens).replace('! sv_thunk_arity_known_accepts ( entry , call . count )','entry - > arity ! = call . count')
+            same('reachable current seek owner',seek_owner(ROOT/relative),seek_owner(frozen/relative))
+            compare_scalar_abi(frozen,set(function_tokens(frozen/relative,'set_main')),same)
+            # The earlier seek capture predates moving the getter guard into
+            # the shared header. Its paused prefix is unchanged; the added
+            # concrete-sample span check is on the active branch only.
+            prior=BATCH/'seek-live-final-sources-v1'
+            prior_manifest={entry['path']:entry['sha256'] for entry in retained(prior/'manifest.json')}
+            for path in ('sdk/backend/live/sv_live.c','sdk/backend/live/sv_scalar_setters.cpp','sdk/backend/live/sv_layout.h'):
+                check('prior seek compiled source '+path,sha(prior/path)==prior_manifest[path])
+            same('prior seek owner still applicable',seek_owner(ROOT/relative),seek_owner(prior/relative))
+            old_read=function_tokens(prior/'sdk/backend/live/sv_live.c','playback_read_main')
+            old_read=['sv_playback_head_dependencies_readable' if token=='playback_head_dependencies_readable' else token for token in old_read]
+            same('prior seek reader helper rename only',function_tokens(ROOT/'sdk/backend/live/sv_live.c','playback_read_main'),old_read)
+            old_head=' '.join(function_tokens(prior/'sdk/backend/live/sv_live.c','playback_head_dependencies_readable'))
+            old_head=old_head.replace('playback_head_dependencies_readable (','sv_playback_head_dependencies_readable (',1).replace('const char * bytes = playback ;','const char * bytes = ( const char * ) playback ;',1)
+            current_head=' '.join(function_tokens(ROOT/'sdk/backend/live/sv_layout.h','sv_playback_head_dependencies_readable'))
+            stop='SV_PLAYBACK_STATE_NATIVE_PAUSED ) return true ;'
+            check('paused prefix present in both guard versions',stop in old_head and stop in current_head)
+            same('prior paused getter guard equivalent',current_head.split(stop)[0],old_head.split(stop)[0])
+            note=retained(ROOT/'captures/revalidation-20261018/note-text-setters-v1/current-reuse-final-v2-20261019/report.json')
+            check('current shared invoker accepted',note['status']=='passed' and all(entry['passed'] for entry in note['checks']))
+            representative=retained(note['current_representative']['path'])
+            check('accepted representative hash',sha(note['current_representative']['path'])==note['current_representative']['sha256'])
+            same('same accepted typed invoker',sha(ROOT/'sdk/backend/live/sv_thunk.c'),representative['product_sources']['sdk/backend/live/sv_thunk.c'])
+            tables=retained(ROOT/'captures/thunk-tables.json');arities=retained(ROOT/'captures/thunk-arities.json')
+            old=(frozen/'sdk/backend/live/sv_thunk_tables.c').read_text();current=(ROOT/'sdk/backend/live/sv_thunk_tables.c').read_text()
+            for name,count in (('PlaybackControl.seek',1),('PlaybackControl.getStatus',0),('PlaybackControl.getPlayhead',0),('PlaybackControl.play',0),('PlaybackControl.pause',0)):
+                original=re.search(r'\{ "'+name+r'", (0x[0-9a-f]+)ULL, '+str(count)+r', NULL \}',old)
+                check('original fixed Playback catalogue '+name,original is not None)
+                same('same Playback table '+name,tables[name],original[1]);same('fixed Playback arity '+name,arities[name],count)
+                check('current fixed Playback catalogue '+name,re.search(r'\{ "'+name+r'", '+original[1]+r'ULL, '+str(count)+', '+str(count)+r', NULL \}',current) is not None)
+            report['applicability_tool']={'path':'tools/verify_model_scalars.py','sha256':sha(ROOT/'tools/verify_model_scalars.py')}
+            report['reuse_limits']=['Exact current Playback wrappers/read/control/dependency/session paths match the retained compiled implementation. Seek owner only differs by unreachable TimeAxis guard and equivalent fixed1 arity admission.',
+                'Retained stopped/active head, seek, loop0 play/pause behavior0 and chosen consumer-state observations only. No new audio waveform, every callback, painting, other loop/pause modes or universal lifetime claim.']
         check('closed controller',row['status']==('passed_actual_c_head_bracket_scoped' if bracket_mode else 'passed_actual_c_playback_control_scoped') and row['restored'] is True and row['pending_remote_completion'] is False)
         owner=retained(row['ownership']['path']);check('ownership hash',sha(row['ownership']['path'])==row['ownership']['sha256'])
         check('same detached owned host',owner['status']=='deployed_and_open_readback_passed' and owner['creation_flags']=='DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP' and row['pid']==owner['new_pid'] and row['identity']==owner['after'])

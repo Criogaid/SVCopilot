@@ -202,6 +202,20 @@ def render():
                     gap = '七个读取正常/拒绝、文件时长及Unicode保留已核；cold wiring采用后续编译源码与GUI环境重建；不含宿主启动/多窗口/删除后生命周期或setter'
                     done = '当前相关函数/回调布局/签名/常量/FLS及七条目录接线相符；旧C和文件证据重放，不重复实机同机制'
                 if name in {
+                    *[f'sv_playback_{method}' for method in ('get_status','get_playhead','seek','play','pause')],
+                    *[f'PlaybackControl.{method}' for method in ('getStatus','getPlayhead','seek','play','pause')],
+                    *[f'SV_VA_PLAYBACK_{method}' for method in ('GET_STATUS','GET_PLAYHEAD','SEEK','PLAY','PAUSE','HEAD_NATIVE','PLAY_NATIVE','PAUSE_NATIVE')],
+                    'SvHostPlaybackHeadFn','SvHostPlaybackPlayFn','SvHostPlaybackPauseFn',
+                    'SV_PLAYBACK_ACCESS_BYTES','SV_PLAYBACK_HEAD_ACCESS_BYTES','SV_PLAYBACK_FIELD_STATUS',
+                    'SV_PLAYBACK_FIELD_HEAD_OVERRIDE','SV_PLAYBACK_FIELD_START_HEAD','SV_PLAYBACK_FIELD_OVERRIDE_HEAD',
+                    'SV_PLAYBACK_FIELD_PAUSED_HEAD','SV_PLAYBACK_FIELD_STREAM','SV_PLAYBACK_FIELD_SAMPLE_INTERFACE',
+                    'SV_PLAYBACK_STREAM_FIELD_SAMPLE_RATE','SV_PLAYBACK_SAMPLE_FIELD_POSITION','SV_PLAYBACK_SAMPLE_SLOT_GET_POSITION',
+                }:
+                    status = '限定通过；Playback有效证据复用'
+                    source += '；captures/revalidation-20261018/playback-v1/current-control-reuse-final-v2-20261019/report.json；captures/revalidation-20261018/playback-v1/current-read-replay-v3-20261019/report.json；captures/revalidation-20261018/playback-v1/current-seek-replay-v2-20261019/report.json；captures/revalidation-20261018/playback-v1/current-head-replay-20261019/report.json；captures/revalidation-20261018/playback-v1/current-observer-replay-20261019/report.json'
+                    gap = '实际C停止/活动读取、seek/拒绝/非undo、loop0的play/pause及恢复已复用；document/display消费已证，非逐callback或像素/波形证明'
+                    done = '当前consumer/依赖/布局/ABI相符；seek新增TimeAxis guard不可达、固定1参准入等价；旧paused guard前缀等价，active span增强由后续control/bracket覆盖'
+                if name in {
                     'sv_group_ref_get_time_offset','sv_group_ref_get_pitch_offset','sv_mixer_get_gain_db','sv_mixer_get_pan',
                     'sv_track_is_bounced','sv_track_is_muted','sv_track_is_solo',
                     'NoteGroupReference.getTimeOffset','NoteGroupReference.getPitchOffset','TrackMixer.getGainDecibel',

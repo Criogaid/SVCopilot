@@ -44,6 +44,20 @@ def compare_scalar_abi(frozen,used,check):
         check('used scalar signature '+name,declaration(ROOT/layout),declaration(frozen/layout))
 
 
+def drop_guard_tokens(tokens,prefix):
+    """Discard one explicitly reviewed conditional block, preserving neighbors."""
+    needle=re.findall(r'"(?:\\.|[^"\\])*"|\w+|[^\w\s]',prefix)
+    starts=[i for i in range(len(tokens)) if tokens[i:i+len(needle)]==needle]
+    if not starts:return
+    if len(starts)!=1:raise ValueError('Ambiguous model guard '+prefix)
+    start=starts[0];body=tokens.index('{',start);depth=1;end=body+1
+    while depth:
+        if tokens[end]=='{':depth+=1
+        elif tokens[end]=='}':depth-=1
+        end+=1
+    del tokens[start:end]
+
+
 def model_setter_owner_tokens(path, mixer=False):
     """Reachable common callback for Track/Group names or Track/Mixer scalars.
 
@@ -52,17 +66,6 @@ def model_setter_owner_tokens(path, mixer=False):
     and HostSetter defaults must be checked separately before using this.
     """
     tokens=function_tokens(path,'set_main')
-    def drop_guard(prefix):
-        needle=re.findall(r'"(?:\\.|[^"\\])*"|\w+|[^\w\s]',prefix)
-        starts=[i for i in range(len(tokens)) if tokens[i:i+len(needle)]==needle]
-        if not starts:return
-        if len(starts)!=1:raise ValueError('Ambiguous model guard '+prefix)
-        start=starts[0];body=tokens.index('{',start);depth=1;end=body+1
-        while depth:
-            if tokens[end]=='{':depth+=1
-            elif tokens[end]=='}':depth-=1
-            end+=1
-        del tokens[start:end]
     # Remove only this known pure declaration. An intervening reachable
     # statement must survive comparison, even if a future edit adds one.
     declaration='const bool playback_seek = type = = SV_TD_PLAYBACK & & call . method & & ! std : : strcmp ( call . method , "PlaybackControl.seek" ) ;'.split()
@@ -70,9 +73,9 @@ def model_setter_owner_tokens(path, mixer=False):
         start=tokens.index('playback_seek')-2
         if tokens[start:start+len(declaration)]!=declaration:raise ValueError('Changed playback discriminator')
         del tokens[start:start+len(declaration)]
-    drop_guard('if (playback_seek)')
-    drop_guard('if (type == SV_TD_TIMEAXIS && call.method &&')
-    if mixer:drop_guard('if (type == SV_TD_NOTE_GROUP && !sv_memory_readable(object, SV_GROUP_ACCESS_BYTES))')
+    drop_guard_tokens(tokens,'if (playback_seek)')
+    drop_guard_tokens(tokens,'if (type == SV_TD_TIMEAXIS && call.method &&')
+    if mixer:drop_guard_tokens(tokens,'if (type == SV_TD_NOTE_GROUP && !sv_memory_readable(object, SV_GROUP_ACCESS_BYTES))')
     body=' '.join(tokens)
     body=body.replace('bounced | | playback_seek ?','bounced ?')
     return body.replace('! sv_thunk_arity_known_accepts ( entry , call . count )','entry - > arity ! = call . count')

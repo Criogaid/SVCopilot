@@ -1,5 +1,13 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：Playback 当前适用性
+
+`playback-v1/current-control-reuse-final-v2-20261019`核对五个public C wrapper、read/control/依赖/session函数、callback/default布局、实际使用的ABI和五条目录；完整seek owner仅新增不可达TimeAxis删除guard及等价fixed1准入。此前暂停getter guard迁至header并重命名，其paused前缀不变，新增concrete-sample跨度只在active分支；此差异明确由后续control/head-bracket覆盖，未声称整旧helper未变。
+
+`current-read-replay-v3-20261019`、`current-seek-replay-v2-20261019`、`current-head-replay-20261019`、`current-observer-replay-20261019`复算原实际C停止/活动读取、seek精确cache/四position/拒绝/history保持、loop0/pauseBehavior0的play/pause、document/display消费和完整恢复。归档DLL按原ownership哈希核对；当前source应用范围另由上述consumer/ABI检查限定。旧consumer状态证明不升级为逐listener entry/exit、painting或音频证明，无新live控制/构建。IDA原始完整函数及注释保存读回见`playback-v1/current-ida-{notes,checkpoint}-v2-20261019.json`；初次长单行后缀被截断的记录保留，v2分行并核对全部内容。
+
+Ref偏移历史`sdk-offsets-live-76348-20261018T091344616957Z.json`等保留成功RPC/history轨迹，但缺对应编译来源和完整恢复证据，不能直接并为当前闭环；下一步补当前产品实机。F0真实样本与真实installed/activated inventory仍开放。
+
 ## 当前关闭：模型标量与名称
 
 `model-scalars-v1/current-reuse-final-20261019`复用七个C标量读取的文件/官方/GUI-worker/NULL-错类型原始结果；当前函数、回调enum-union-struct、所用字段/跨度/RTTI签名和公开声明保持。bounced未序列化，仅官方/C一致。`mixer-setters-v1/current-{boolean-}reuse-final-20261019`复用五个setter：gain/pan/mute/solo的changed/equal、history、拒绝及26FX保持，bounced按官方非undo证明history不变并C恢复。

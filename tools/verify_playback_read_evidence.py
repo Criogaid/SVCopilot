@@ -25,6 +25,7 @@ def main():
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--source-state', action='store_true', help='Replay extended read-only sample/source observations')
     p.add_argument('--stream-state', action='store_true', help='Replay stream and embedded source observations and whole ranges')
+    p.add_argument('--artifact',type=Path,help='Archived deployed DLL for historical replay, checked against captured ownership')
     a = p.parse_args();a.source_state=a.source_state or a.stream_state
     live, out = a.live.resolve(), a.out.resolve()
     assert live.is_relative_to(BATCH) and out.is_relative_to(BATCH) and not out.exists()
@@ -61,7 +62,12 @@ def main():
         fixture = retained(owner['fixture']['copy']); retained(owner['fixture']['source'])
         for name in ('source','copy'):
             check('fixture hash '+name, sha(owner['fixture'][name])==owner['fixture']['sha256'])
-        for path in (ROOT/'adapter/dwmapi.dll', Path(owner['after']['path']).with_name('dwmapi.dll')):
+        artifacts=(ROOT/'adapter/dwmapi.dll', Path(owner['after']['path']).with_name('dwmapi.dll'))
+        if a.artifact:
+            artifact=a.artifact.resolve();check('historical artifact under captures',artifact.is_relative_to(ROOT/'captures'))
+            artifacts=(artifact,);report['inputs'].append({'path':str(artifact),'sha256':sha(artifact)})
+            report['limits'].append('Historical DLL supplied; original identity/loaded bytes replayed, current process observed separately.')
+        for path in artifacts:
             check('DLL hash '+str(path), sha(path)==owner['installed_after_sha256'])
         helper = retained(row['helper_build']['path'])
         check('helper report hash',sha(row['helper_build']['path'])==row['helper_build']['sha256'])

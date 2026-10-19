@@ -18,6 +18,7 @@ def bits(value):return struct.unpack('<Q',struct.pack('<d',value))[0]
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--live',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--artifact',type=Path,help='Archived deployed DLL for historical replay; excludes current installed-file checks')
     a=p.parse_args();live,out=a.live.resolve(),a.out.resolve()
     assert live.is_relative_to(BATCH) and out.is_relative_to(BATCH) and not out.exists()
     out.mkdir(parents=True);(out/'tool.py').write_bytes(Path(__file__).read_bytes())
@@ -37,10 +38,14 @@ def main():
         check('same detached host',owner['status']=='deployed_and_open_readback_passed' and owner['creation_flags']=='DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP' and row['pid']==owner['new_pid'] and row['identity']==owner['after'])
         for key in ('source','copy'):check('fixture hash '+key,sha(owner['fixture'][key])==owner['fixture']['sha256'])
         artifact=ROOT/'adapter/dwmapi.dll'
-        if 'deployed_artifact' in row:
+        if a.artifact:
+            artifact=a.artifact.resolve()
+            check('historical deployed artifact',artifact.is_relative_to(ROOT/'captures') and sha(artifact)==owner['installed_after_sha256'])
+            report['limits'].append('Historical artifact supplied: original loaded-byte/identity evidence is replayed; current process/DLL is observed separately.')
+        elif 'deployed_artifact' in row:
             artifact=Path(row['deployed_artifact']['path'])
             check('captured owned deployed artifact',transport_read and artifact.is_relative_to(ROOT/'captures') and sha(artifact)==row['deployed_artifact']['sha256']==owner['installed_after_sha256'])
-        for path in (artifact,Path(owner['after']['path']).with_name('dwmapi.dll')):check('DLL '+str(path),sha(path)==owner['installed_after_sha256'])
+        for path in ((artifact,) if a.artifact else (artifact,Path(owner['after']['path']).with_name('dwmapi.dll'))):check('DLL '+str(path),sha(path)==owner['installed_after_sha256'])
         fixture=retained(owner['fixture']['copy']);tempos=fixture['time']['tempo'];meters=fixture['time']['meter']
         check('independent sample time domain',len(tempos)==len(meters)==1 and tempos[0]['position']==meters[0]['index']==0 and tempos[0]['bpm']==160 and fixture['time']['startTimeSeconds']==0)
         original=number(row['original_head_bits'])

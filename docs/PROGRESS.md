@@ -41,11 +41,19 @@
 | Automation 读取与基本写入 | 点集、闭区间、标量／数组求值、linear／cosine／cubic、临时态；公开 C 新增／覆盖／按索引删除及 history | 已测场景通过；原生区间删除和清空的完整验收未完成 |
 | Automation.clone | 普通及临时状态的 owned 两代结果、独立树及 base-only 复制；空／非空源代表性克隆 CRUD | 克隆CRUD及源／sibling隔离、释放、恢复通过；新产品C／bridge／legacy删除门禁与history也已通过 |
 | Mixer 与 FX | 混音五setter的当前wrapper/可达owner与旧实机/history/拒绝证据已核；完整FX v2 C读写通过 | bounced按官方非undo验收；四Mixer setter保持26FX；旧FX合同迁移v2；不声明可听DSP证明 |
-| Playback | play／pause／seek 已有限定范围实际 C 验证及恢复 | 循环、其它暂停模式、音频波形等未覆盖，不能引用旧段落认定 play/pause 从未实测 |
+| Playback | 五C读取/seek/play/pause的当前适用性已签核；原实际C、活动head区间、拒绝/history保持及恢复已复用 | loop0/pauseBehavior0；seek消费至document/display已证，非逐callback/像素/音频波形或其它模式证明 |
 | Voice／database | 工程绑定、声学和数据库的读取／写入／history | 工程引用不证明安装／激活；真实 inventory 仍未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位当前未就绪分支 | 全样例缓存A8=2/AC=0，当前持锁manager无注册条目、无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论 |
 
-## 当前关闭：模型标量与名称
+## 当前关闭：Playback 当前适用性
+
+`playback-v1/current-control-reuse-final-v2-20261019`核对五public wrapper、完整read/control/dependency/session函数、callback/default布局、所用ABI和五条目录；seek共用owner仅TimeAxis删除guard不可达、fixed1准入等价。旧getter guard后来迁移/重命名并增加active concrete-sample跨度检查：paused前缀保持，active路径采用后续control/head证据，未假称整旧helper完全相同。
+
+`current-read-replay-v3-20261019`、`current-seek-replay-v2-20261019`、`current-head-replay-20261019`与`current-observer-replay-20261019`独立重算原始C停止/活动读取、seek/拒绝/history保持、loop0 play/pause、document/display消费及完整恢复；历史DLL与当时ownership哈希匹配，不要求等于当前新产品。各报告均在playback-v1内。没有新宿主控制或新产品构建；不扩称其它mode、逐callback、像素/波形或通用生命周期。
+
+ABI旁注/总表及IDA保存读回完成，工具/负向门禁和公共层检查通过；`current-host-reuse-20261019.json`确认同owner、inactive/commits37、无probe及源/副本hash保持。Ref偏移旧SDK记录已找到，但缺构建归属与完整模型/history恢复证明，尚未签核；下一步补当前产品代表性偏移写入验收。真实F0与installed/activated inventory继续开放。
+
+## 上一批关闭：模型标量与名称
 
 `model-scalars-v1/current-reuse-final-20261019`签核Ref time/pitch、Mixer gain/pan、Track bounced/mute/solo七个读取：当前函数/回调布局/ABI/声明保持，原GUI/worker、NULL/错类型和文件预期重算通过；bounced仅官方/C一致，没有虚构文件值。`mixer-setters-v1/current-{boolean-}reuse-final-20261019`复用实际C changed/equal/拒绝/history和完整26FX保持；bounced保持官方非undo行为，以C恢复。
 
