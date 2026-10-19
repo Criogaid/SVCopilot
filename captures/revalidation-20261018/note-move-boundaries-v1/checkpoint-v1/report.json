@@ -1,0 +1,1491 @@
+{
+  "status": "passed_note_move_boundaries_checkpoint",
+  "python": "3.14.8 (main, Oct  3 2026, 01:05:10) [MSC v.1944 64 bit (AMD64)]",
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\static-replay-v2\\report.json",
+      "sha256": "6a0c9a28bdfe220061c2540296fdb354335f6c54769abe73d133b402557e8371"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\admission-replay-v2\\report.json",
+      "sha256": "c8bf4fd1e3e372967e19d76b2a558505d004f7f8334e15e2655d687a43eabbdf"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\first-replay-v1\\report.json",
+      "sha256": "66901e99e7896609f0e71f59e45016958b3244acc0069ac7e106bcc275ddcbf4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\replay-v1\\report.json",
+      "sha256": "505ccdb1aa69efa81cf77e1a4bab987aaee2c25c656c55ea4a64a38c9fbfe71b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\product-v1\\compare\\report.json",
+      "sha256": "5aa549935e5688b7c5672b9d290c41948242f68ccce4666792f0fd8b683294f1"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\replay-v1\\report.json",
+      "sha256": "505ccdb1aa69efa81cf77e1a4bab987aaee2c25c656c55ea4a64a38c9fbfe71b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\helper-v1\\report.json",
+      "sha256": "3d844a0e26b830feadb96cc83a51f0f4b7e31aad95780129275d1fe786b2d7d2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\helper-v2\\report.json",
+      "sha256": "b61d4876026b516ff9c461bd5234ddb4d6d3e33ecce054579f74c7292a06d00f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\admission-live-v1\\report.json",
+      "sha256": "e55b82ca096ee30afee4dbd352d23d10d35f4148a2ff2e26ca9d5f612c327006"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\first-live-v1\\report.json",
+      "sha256": "a73aa00d631c83392fd170b07486fbb9100c5154546fafdc263bbc0422c6ac17"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\live-v1\\report.json",
+      "sha256": "13f72bcd5b24750d8a174870766ee27c5b82c38ab27241806e8f7981afa08b3e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\ida-v1\\annotations.json",
+      "sha256": "d474eb52c455ef7512d071e019e7262c7bf54fb0ce4ddf6747f2f1892391963e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\ida-v1\\checkpoint.json",
+      "sha256": "e996d787ea5dad958b4a025e52293a2fef90d54ef49602864b334bdd96b43b7e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\inventory-v1\\inventory.json",
+      "sha256": "e926620067503a8f26ebc0100a3f5d1539d2b6116a242b72fc4edbd351463624"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\host-after-v1.json",
+      "sha256": "bc76cafe778d8262b6d1160a31369a59e6564f547c74e4a9ce0edd3708c024e6"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\host-before-v1.json",
+      "sha256": "d83d78014cf28941f520a64fcc0345021fba5f5974d59ae053f6a21ae1886439"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\static-replay-v1\\report.json",
+      "sha256": "6a2339f2577b944f9023c73c952c3a777d763cefc354a10ca99312c8155f2b09"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\admission-replay-v1\\report.json",
+      "sha256": "88e88890f4346a8f70c7b132b0e70c19026b9b581a6bbee96fa1b6239de3608b"
+    }
+  ],
+  "checks": [
+    {
+      "label": "independent proof static-replay-v2/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "independent proof admission-replay-v2/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "independent proof first-replay-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "independent proof replay-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "independent proof product-v1/compare/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "exact exercised scope",
+      "passed": true
+    },
+    {
+      "label": "native compiled helper",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "native binaries retained",
+      "passed": true
+    },
+    {
+      "label": "native binaries retained",
+      "passed": true
+    },
+    {
+      "label": "helper builder retained",
+      "passed": true
+    },
+    {
+      "label": "native compiled helper",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "native binaries retained",
+      "passed": true
+    },
+    {
+      "label": "native binaries retained",
+      "passed": true
+    },
+    {
+      "label": "helper builder retained",
+      "passed": true
+    },
+    {
+      "label": "closed restored controller admission-live-v1",
+      "passed": true
+    },
+    {
+      "label": "controller gate-only admission revision",
+      "passed": true
+    },
+    {
+      "label": "reviewed helper supplied",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "dedicated move action",
+      "passed": true
+    },
+    {
+      "label": "helper1 only readonly admission",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "dedicated move action",
+      "passed": true
+    },
+    {
+      "label": "helper1 only readonly admission",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "closed restored controller first-live-v1",
+      "passed": true
+    },
+    {
+      "label": "controller gate-only admission revision",
+      "passed": true
+    },
+    {
+      "label": "reviewed helper supplied",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "dedicated move action",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup / flag0 / move2",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "closed restored controller live-v1",
+      "passed": true
+    },
+    {
+      "label": "controller gate-only admission revision",
+      "passed": true
+    },
+    {
+      "label": "reviewed helper supplied",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "dedicated move action",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup / flag0 / move2",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "dedicated move action",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup / flag0 / move2",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "dedicated move action",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup / flag0 / move2",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "dedicated move action",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup / flag0 / move2",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "dedicated move action",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup / flag0 / move2",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "dedicated move action",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup / flag0 / move2",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "dedicated move action",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup / flag0 / move2",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "dedicated move action",
+      "passed": true
+    },
+    {
+      "label": "normal cleanup / flag0 / move2",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "native terminal and unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request/response bytes",
+      "passed": true
+    },
+    {
+      "label": "current independent verifier retained",
+      "passed": true
+    },
+    {
+      "label": "current independent verifier retained",
+      "passed": true
+    },
+    {
+      "label": "current independent verifier retained",
+      "passed": true
+    },
+    {
+      "label": "static verifier retained",
+      "passed": true
+    },
+    {
+      "label": "product verifier retained",
+      "passed": true
+    },
+    {
+      "label": "eight saved notes preserve prior contents",
+      "passed": true
+    },
+    {
+      "label": "saved IDB/annotation/tool hashes",
+      "passed": true
+    },
+    {
+      "label": "retained annotation evidence",
+      "passed": true
+    },
+    {
+      "label": "retained annotation evidence",
+      "passed": true
+    },
+    {
+      "label": "retained annotation evidence",
+      "passed": true
+    },
+    {
+      "label": "retained annotation evidence",
+      "passed": true
+    },
+    {
+      "label": "no new runtime definitions or lexical leakage",
+      "passed": true
+    },
+    {
+      "label": "no byte mismatch",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "current inventoried source",
+      "passed": true
+    },
+    {
+      "label": "same exact owner",
+      "passed": true
+    },
+    {
+      "label": "inactive sessions150->179",
+      "passed": true
+    },
+    {
+      "label": "latest host reference",
+      "passed": true
+    },
+    {
+      "label": "no diagnostic module left",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy/product",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy/product",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy/product",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy/product",
+      "passed": true
+    },
+    {
+      "label": "static tool failure retained",
+      "passed": true
+    },
+    {
+      "label": "early replay failure retained honestly",
+      "passed": true
+    },
+    {
+      "label": "generator failure retained",
+      "passed": true
+    }
+  ],
+  "sources": [
+    {
+      "path": "adapter/tests/probe_track_removal_native.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_track_removal_native.c",
+      "sha256": "3bc7a7ce491500b4c8fd2fb6fa74c5874985a8e028cadaa9d5983186ff688a05"
+    },
+    {
+      "path": "adapter/tests/probe_note_resize_write.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_note_resize_write.h",
+      "sha256": "f4435219136fe623623231a84dc756826d8da40bcda9c1dbd6dff9fc550c9d3d"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_layout.h",
+      "sha256": "dfcdcdd0af2189c0d8eaa593d25cfb2adf3f958d2e8e10b8d08c2af250368164"
+    },
+    {
+      "path": "tools/extract_note_move_boundaries_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\checkpoint-v1\\sources\\tools\\extract_note_move_boundaries_ida.py",
+      "sha256": "1dc0225c4a2b15a20b943d3cdc210fb25011edf1154f1f073ce828caf45ca441"
+    },
+    {
+      "path": "tools/verify_note_move_boundaries_static.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\checkpoint-v1\\sources\\tools\\verify_note_move_boundaries_static.py",
+      "sha256": "285a3c5cb071911e39924d097f59566d28ea23fe56be26fbc36d9f5a657333c3"
+    },
+    {
+      "path": "tools/note_move_boundary_cases.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\checkpoint-v1\\sources\\tools\\note_move_boundary_cases.py",
+      "sha256": "ef6828a67486562f22acf99b4064b92e1df5c3db271a8276b26321aa0155045f"
+    },
+    {
+      "path": "tools/note_move_boundary_oracle.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\checkpoint-v1\\sources\\tools\\note_move_boundary_oracle.py",
+      "sha256": "498147da51c085efec3b26959edb3729d9e2244e5e40d53c17209d30b3a7a1ca"
+    },
+    {
+      "path": "tools/probe_note_move_boundaries.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\checkpoint-v1\\sources\\tools\\probe_note_move_boundaries.py",
+      "sha256": "cbb989b0f02715f01ad6e25e0529bd9a9103319fdded07de14d3254e9af44616"
+    },
+    {
+      "path": "tools/verify_note_move_boundaries_live.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\checkpoint-v1\\sources\\tools\\verify_note_move_boundaries_live.py",
+      "sha256": "8a7e60bc339f86a1ce6950501b000443a9d9cda6015daff09a7cb50922570f32"
+    },
+    {
+      "path": "tools/annotate_note_move_boundaries_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\checkpoint-v1\\sources\\tools\\annotate_note_move_boundaries_ida.py",
+      "sha256": "1fce190ab84e9d25476f15a47f75a2cce0d7faa279dad76fc385cd98f93304b8"
+    },
+    {
+      "path": "tools/checkpoint_note_move_boundaries.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\checkpoint-v1\\sources\\tools\\checkpoint_note_move_boundaries.py",
+      "sha256": "f2aac1bbcc8f418faa28547e38d1cbd9b1cf570e3bc76d1761d6331481b3ed89"
+    },
+    {
+      "path": "docs/NOTE_MOVE_BOUNDARIES_REVALIDATION.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\checkpoint-v1\\sources\\docs\\NOTE_MOVE_BOUNDARIES_REVALIDATION.md",
+      "sha256": "bfe9c00f41da0fe12825a1ab0c782a83329ce5c7cbee7b3c3e565538a1bc5262"
+    },
+    {
+      "path": "docs/MILESTONE_COMMITS.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\checkpoint-v1\\sources\\docs\\MILESTONE_COMMITS.md",
+      "sha256": "73924d22acee0114aff5a00c3010743b986a5c6c66537c9055d8e916d79457d2"
+    }
+  ],
+  "limits": [
+    "Eight direct flag0 move cases with original placement1 and source Refs, legal pitch0..127 only. No direction reversal/invalid pitch/disabled settings/full UI/per-free/render/audio proof. Product regressions reused. Three tool failures retained; early replay mutable input report bytes not captured. Full ABI goal active."
+  ],
+  "counts": {
+    "cases": 8,
+    "phases": 64,
+    "methodCalls": 2698,
+    "moveCalls": 16,
+    "noteRecords": 776,
+    "officialNoteValues": 2328,
+    "sdkNoteValues": 2328,
+    "activeClones": 35,
+    "unfinishedTrue": 24,
+    "divergentOnsetReads": 20,
+    "divergentDurationReads": 8,
+    "adjacentPhases": 8,
+    "aliasCNoteRecords": 880,
+    "aliasCValues": 2640,
+    "negativeCanonicalNotes": 4,
+    "negativeVisibleNotes": 2,
+    "offsetSensitiveTimes": 2,
+    "preparedZeroDurations": 0,
+    "zeroOriginalCopies": 0,
+    "divergentPitchReads": 12,
+    "pitchEndpoints": 7,
+    "originClamps": 4,
+    "floorNotes": 8
+  }
+}

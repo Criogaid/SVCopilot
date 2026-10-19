@@ -1395,6 +1395,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #ifdef SV_PROBE_NOTE_RESIZE
        &&strcmp(action,"note-resize-read")
        &&strcmp(action,"note-resize")
+       &&strcmp(action,"note-move-boundaries")
 #endif
 #ifdef SV_PROBE_FX
        &&strcmp(action,"fx")
@@ -1531,6 +1532,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #ifdef SV_PROBE_NOTE_RESIZE
             else if(!strcmp(action,"note-resize-read"))status=note_resize_read(&before,root);
             else if(!strcmp(action,"note-resize"))status=note_resize(&before,root);
+            else if(!strcmp(action,"note-move-boundaries"))status=note_move_boundaries(&before,root);
 #endif
 #ifdef SV_PROBE_FX
             else if(!strcmp(action,"fx"))status=fx_write(request,&before,root);

@@ -1,0 +1,2145 @@
+{
+  "status": "passed_note_move_boundaries_admission",
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\deployment-v1\\report.json",
+      "sha256": "f551b89325a259a8f1cc177fa6e91de3bfeff24bc92f5c943e77ffe81e23b041"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-prepare-clear-v1\\live-v1\\report.json",
+      "sha256": "0bda548ca4464a4e309b3e977f2f3cb065abf20f480eb6c7ae62f377409a1eff"
+    },
+    {
+      "path": "E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\static-replay-v2\\report.json",
+      "sha256": "6a0c9a28bdfe220061c2540296fdb354335f6c54769abe73d133b402557e8371"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\read-replay-v1\\report.json",
+      "sha256": "0f1453627c5c335b54e562b2ad6fd69cf757d1b51b5bc19a4e4077ae3332ee42"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\helper-v1\\report.json",
+      "sha256": "3d844a0e26b830feadb96cc83a51f0f4b7e31aad95780129275d1fe786b2d7d2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\tools\\note_move_boundary_cases.py",
+      "sha256": "ef6828a67486562f22acf99b4064b92e1df5c3db271a8276b26321aa0155045f"
+    }
+  ],
+  "checks": [
+    {
+      "label": "closed owned process",
+      "passed": true
+    },
+    {
+      "label": "exact identity",
+      "passed": true
+    },
+    {
+      "label": "exact FILETIME",
+      "passed": true
+    },
+    {
+      "label": "product hash",
+      "passed": true
+    },
+    {
+      "label": "product hash",
+      "passed": true
+    },
+    {
+      "label": "fixture hash",
+      "passed": true
+    },
+    {
+      "label": "fixture hash",
+      "passed": true
+    },
+    {
+      "label": "static gate",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "independent input read admission",
+      "passed": true
+    },
+    {
+      "label": "retained independent read evidence",
+      "passed": true
+    },
+    {
+      "label": "retained independent read evidence",
+      "passed": true
+    },
+    {
+      "label": "retained independent read evidence",
+      "passed": true
+    },
+    {
+      "label": "retained independent read evidence",
+      "passed": true
+    },
+    {
+      "label": "retained independent read evidence",
+      "passed": true
+    },
+    {
+      "label": "retained independent read evidence",
+      "passed": true
+    },
+    {
+      "label": "retained independent read evidence",
+      "passed": true
+    },
+    {
+      "label": "retained independent read evidence",
+      "passed": true
+    },
+    {
+      "label": "retained independent read evidence",
+      "passed": true
+    },
+    {
+      "label": "retained independent read evidence",
+      "passed": true
+    },
+    {
+      "label": "retained independent read evidence",
+      "passed": true
+    },
+    {
+      "label": "retained independent read evidence",
+      "passed": true
+    },
+    {
+      "label": "retained independent read evidence",
+      "passed": true
+    },
+    {
+      "label": "retained independent read evidence",
+      "passed": true
+    },
+    {
+      "label": "retained independent read evidence",
+      "passed": true
+    },
+    {
+      "label": "retained independent read evidence",
+      "passed": true
+    },
+    {
+      "label": "built helper",
+      "passed": true
+    },
+    {
+      "label": "helper features",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "loaded owned copy",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "exact listener",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "baseline terminal",
+      "passed": true
+    },
+    {
+      "label": "baseline GUI",
+      "passed": true
+    },
+    {
+      "label": "baseline statuses",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded bytes",
+      "passed": true
+    },
+    {
+      "label": "baseline whole model/current preserved",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "full file track/reference/note projection",
+      "passed": true
+    },
+    {
+      "label": "initial clean history",
+      "passed": true
+    },
+    {
+      "label": "exact listener",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "right-adjacent terminal",
+      "passed": true
+    },
+    {
+      "label": "right-adjacent GUI",
+      "passed": true
+    },
+    {
+      "label": "right-adjacent statuses",
+      "passed": true
+    },
+    {
+      "label": "right-adjacent loaded bytes",
+      "passed": true
+    },
+    {
+      "label": "right-adjacent whole model/current preserved",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "phase count",
+      "passed": true
+    },
+    {
+      "label": "no move invoked",
+      "passed": true
+    },
+    {
+      "label": "clean history after admission",
+      "passed": true
+    },
+    {
+      "label": "navigation restored",
+      "passed": true
+    },
+    {
+      "label": "selection owner released",
+      "passed": true
+    },
+    {
+      "label": "real grid preserved",
+      "passed": true
+    },
+    {
+      "label": "same admitted grid/preference vtable",
+      "passed": true
+    },
+    {
+      "label": "same admitted grid/preference scale",
+      "passed": true
+    },
+    {
+      "label": "same admitted grid/preference rawDivision",
+      "passed": true
+    },
+    {
+      "label": "same admitted grid/preference snapEnabled",
+      "passed": true
+    },
+    {
+      "label": "same admitted grid/preference automaticDivision",
+      "passed": true
+    },
+    {
+      "label": "same admitted grid/preference minimum",
+      "passed": true
+    },
+    {
+      "label": "same admitted grid/preference overlaplessPlacement",
+      "passed": true
+    },
+    {
+      "label": "same admitted grid/preference overlaplessResizing",
+      "passed": true
+    },
+    {
+      "label": "exact listener",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "shared-origin terminal",
+      "passed": true
+    },
+    {
+      "label": "shared-origin GUI",
+      "passed": true
+    },
+    {
+      "label": "shared-origin statuses",
+      "passed": true
+    },
+    {
+      "label": "shared-origin loaded bytes",
+      "passed": true
+    },
+    {
+      "label": "shared-origin whole model/current preserved",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "phase count",
+      "passed": true
+    },
+    {
+      "label": "no move invoked",
+      "passed": true
+    },
+    {
+      "label": "clean history after admission",
+      "passed": true
+    },
+    {
+      "label": "navigation restored",
+      "passed": true
+    },
+    {
+      "label": "selection owner released",
+      "passed": true
+    },
+    {
+      "label": "real grid preserved",
+      "passed": true
+    },
+    {
+      "label": "same admitted grid/preference vtable",
+      "passed": true
+    },
+    {
+      "label": "same admitted grid/preference scale",
+      "passed": true
+    },
+    {
+      "label": "same admitted grid/preference rawDivision",
+      "passed": true
+    },
+    {
+      "label": "same admitted grid/preference snapEnabled",
+      "passed": true
+    },
+    {
+      "label": "same admitted grid/preference automaticDivision",
+      "passed": true
+    },
+    {
+      "label": "same admitted grid/preference minimum",
+      "passed": true
+    },
+    {
+      "label": "same admitted grid/preference overlaplessPlacement",
+      "passed": true
+    },
+    {
+      "label": "same admitted grid/preference overlaplessResizing",
+      "passed": true
+    },
+    {
+      "label": "exact listener",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "preserved terminal",
+      "passed": true
+    },
+    {
+      "label": "preserved GUI",
+      "passed": true
+    },
+    {
+      "label": "preserved statuses",
+      "passed": true
+    },
+    {
+      "label": "preserved loaded bytes",
+      "passed": true
+    },
+    {
+      "label": "preserved whole model/current preserved",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "full source/current final",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "full file track/reference/note projection",
+      "passed": true
+    },
+    {
+      "label": "clean final history",
+      "passed": true
+    },
+    {
+      "label": "final fixture hash",
+      "passed": true
+    },
+    {
+      "label": "final fixture hash",
+      "passed": true
+    },
+    {
+      "label": "10s survival",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    }
+  ],
+  "calls": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "sv_get_project_info",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"fileName\":\"E:\\\\Github\\\\SV2\\\\captures\\\\revalidation-20261018\\\\factory-arity-v1\\\\deployment-v1\\\\fixture\\\\Sample Project.svp\",\"durationBlick\":249182796800,\"trackCount\":11,\"playbackStatus\":\"STOPPED\",\"playheadSeconds\":0.000}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"active\":false,\"commits\":150}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"active\":false,\"commits\":150}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{\"active\":false,\"commits\":150}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":{\"active\":false,\"commits\":150}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":6,\"result\":{\"active\":false,\"commits\":150}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"active\":false,\"commits\":150}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":8,\"result\":{\"active\":false,\"commits\":150}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":9,\"result\":{\"active\":false,\"commits\":150}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":10,\"result\":{\"active\":false,\"commits\":151}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 11,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":11,\"result\":{\"active\":false,\"commits\":151}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 12,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":12,\"result\":{\"active\":false,\"commits\":151}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 13,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":13,\"result\":{\"active\":false,\"commits\":151}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 14,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":14,\"result\":{\"active\":false,\"commits\":152}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 15,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":15,\"result\":{\"active\":false,\"commits\":152}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 16,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":16,\"result\":{\"active\":false,\"commits\":152}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 17,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":17,\"result\":{\"active\":false,\"commits\":152}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 18,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":18,\"result\":{\"active\":false,\"commits\":152}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 19,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":19,\"result\":{\"active\":false,\"commits\":152}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 20,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":20,\"result\":{\"active\":false,\"commits\":152}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 21,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":21,\"result\":{\"active\":false,\"commits\":152}}"
+    }
+  ],
+  "steps": [
+    {
+      "label": "baseline",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\admission-live-v1\\baseline-request.json",
+      "request_sha256": "e7f25ebaf90199bbef34ae6ef560603d9edaca9981e94c412ed6127608c20715",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 69176\nload terminal 1048707072\nrun thread 79196\nrun terminal 0\nunload thread 6980\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\admission-live-v1\\baseline-native.json",
+      "output_sha256": "948ef441985685b874332047b52921fac166d7f3c6337291ae434c8335b0890c"
+    },
+    {
+      "label": "right-adjacent",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\admission-live-v1\\right-adjacent-request.json",
+      "request_sha256": "3b654db9e2157b89e201986643a49865a0b1600736317aeebc5d96f2e474bb27",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 3492\nload terminal 1048707072\nrun thread 62892\nrun terminal 0\nunload thread 39504\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\admission-live-v1\\right-adjacent-native.json",
+      "output_sha256": "ea8bd4b7aebb5c9fda1753cd0159507dcdfc2ef2ec4420eba2b773579ee1e404"
+    },
+    {
+      "label": "shared-origin",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\admission-live-v1\\shared-origin-request.json",
+      "request_sha256": "df207d81b3119c8ca0e10f561fa0c949a0502eeae4d3c42415e89102450f99e1",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 73356\nload terminal 1048707072\nrun thread 36464\nrun terminal 0\nunload thread 22940\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\admission-live-v1\\shared-origin-native.json",
+      "output_sha256": "e3b592086f73426f3ad28f7b96bf04911b68dc8be69577eea368ea9977ceb2c2"
+    },
+    {
+      "label": "preserved",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\admission-live-v1\\preserved-request.json",
+      "request_sha256": "89601b6f3fc4b525010c5ad8a335b6afe36c3e8702f3b02435c0d59e79828edf",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 72428\nload terminal 1048707072\nrun thread 65592\nrun terminal 0\nunload thread 69644\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\admission-live-v1\\preserved-native.json",
+      "output_sha256": "ce7a9f5b1931d7802c1870cc3b4af91429dbc68ccd4467c1f269d5947d3eb3be"
+    }
+  ],
+  "restored": true,
+  "pending_remote_completion": false,
+  "limits": [
+    "Actual source12/13Note groups; direct move with flag0/actual Ref and existing placement1. No invalid resulting pitch, settings writes or full UI event/per-free/render/audio proof."
+  ],
+  "pid": 64984,
+  "identity": {
+    "pid": 64984,
+    "name": "synthv-studio.exe",
+    "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+    "started": "2026-10-19T11:13:15.9163190Z",
+    "address": "127.0.0.1"
+  },
+  "creation_filetime": 134368819959163195,
+  "cases": [
+    {
+      "track": 6,
+      "ref": 1,
+      "uuid": "f414bf62-a074-4a67-9d48-041c6cb08bd0",
+      "type": "mouthOpening",
+      "expectedNotes": 12,
+      "referenceAliases": [
+        {
+          "track": 6,
+          "ref": 1
+        }
+      ],
+      "label": "right-adjacent",
+      "noteIndices": [
+        1
+      ],
+      "moveDeltas": [
+        16,
+        32
+      ],
+      "pitchDeltas": [
+        1,
+        2
+      ],
+      "prepareFlag": 0
+    },
+    {
+      "track": 8,
+      "ref": 2,
+      "uuid": "23a53e2c-cfc7-4cc5-ad96-3049ebf396ab",
+      "type": "mouthOpening",
+      "expectedNotes": 13,
+      "referenceAliases": [
+        {
+          "track": 8,
+          "ref": 1
+        },
+        {
+          "track": 8,
+          "ref": 2
+        }
+      ],
+      "label": "shared-origin",
+      "noteIndices": [
+        0
+      ],
+      "moveDeltas": [
+        -88872409908,
+        -88872409924
+      ],
+      "pitchDeltas": [
+        1,
+        2
+      ],
+      "prepareFlag": 0
+    }
+  ]
+}

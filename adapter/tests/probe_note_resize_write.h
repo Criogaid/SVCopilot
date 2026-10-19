@@ -36,15 +36,22 @@ static bool nr_phase(SelectionRead* s,uintptr_t curve,yyjson_mut_val* phases,con
 static void note_resize_main(void* parameter) {
     SelectionRead* s=parameter;Capture* c=&s->capture;yyjson_mut_doc* d=c->doc;
     yyjson_val* indices=yyjson_obj_get(c->automation_query,"noteIndices"),*moves=yyjson_obj_get(c->automation_query,"pixels"),*edge=yyjson_obj_get(c->automation_query,"left");size_t selected=yyjson_arr_size(indices);
+    /* note-move-boundaries-v1: reuse admitted real selection/alias/history
+     * reader. Move has signed64 time and signed32 pitch inputs, no grid arg.
+     * Only resulting MIDI0..127 is admitted, never infer a native clamp. */
+    yyjson_val* move_deltas=yyjson_obj_get(c->automation_query,"moveDeltas"),*pitch_deltas=yyjson_obj_get(c->automation_query,"pitchDeltas");bool move_mode=move_deltas!=NULL;
+    int64_t deltas[2]={0};int32_t pitches[2]={0};
+    if(move_mode){if(!yyjson_is_arr(move_deltas)||yyjson_arr_size(move_deltas)!=2||!yyjson_is_arr(pitch_deltas)||yyjson_arr_size(pitch_deltas)!=2){s->status=SV_ERR_INVALID_ARG;return;}for(int i=0;i<2;i++){yyjson_val* dt=yyjson_arr_get(move_deltas,i),*dp=yyjson_arr_get(pitch_deltas,i);if(!yyjson_is_int(dt)||yyjson_get_sint(dt)<-1024*SV_BLICK_PER_QUARTER||yyjson_get_sint(dt)>1024*SV_BLICK_PER_QUARTER||!yyjson_is_int(dp)||yyjson_get_sint(dp)<-127||yyjson_get_sint(dp)>127){s->status=SV_ERR_INVALID_ARG;return;}deltas[i]=yyjson_get_sint(dt);pitches[i]=(int32_t)yyjson_get_sint(dp);}}
     yyjson_val* expected=yyjson_obj_get(c->automation_query,"expectedNotes"),*admission=yyjson_obj_get(c->automation_query,"admissionOnly");int count=12;
     if(expected){if(!yyjson_is_int(expected)||yyjson_get_sint(expected)<1||yyjson_get_sint(expected)>128){s->status=SV_ERR_INVALID_ARG;return;}count=(int)yyjson_get_sint(expected);}
     if(admission&&!yyjson_is_bool(admission)){s->status=SV_ERR_INVALID_ARG;return;}
     yyjson_val* flag=yyjson_obj_get(c->automation_query,"prepareFlag");int prepare_flag=0;
     if(flag){if(!yyjson_is_int(flag)||yyjson_get_sint(flag)<0||yyjson_get_sint(flag)>1){s->status=SV_ERR_INVALID_ARG;return;}prepare_flag=(int)yyjson_get_sint(flag);}
+    if(move_mode&&prepare_flag){s->status=SV_ERR_INVALID_ARG;return;}
     bool admission_only=yyjson_get_bool(admission),did_resize=false;int chosen[2]={0},pixels[2]={0};int status=SV_ERR_INVALID_ARG;
-    if(!yyjson_is_arr(indices)||selected<1||selected>2||!yyjson_is_arr(moves)||yyjson_arr_size(moves)!=2||!yyjson_is_bool(edge)){s->status=status;return;}
+    if(!yyjson_is_arr(indices)||selected<1||selected>2||(!move_mode&&(!yyjson_is_arr(moves)||yyjson_arr_size(moves)!=2||!yyjson_is_bool(edge)))){s->status=status;return;}
     for(size_t i=0;i<selected;i++){yyjson_val* v=yyjson_arr_get(indices,i);if(!yyjson_is_int(v)||yyjson_get_sint(v)<0||yyjson_get_sint(v)>=count||(i&&yyjson_get_sint(v)<=chosen[i-1])){s->status=status;return;}chosen[i]=(int)yyjson_get_sint(v);}
-    for(int i=0;i<2;i++){yyjson_val* v=yyjson_arr_get(moves,i);if(!yyjson_is_int(v)||yyjson_get_sint(v)<-4096||yyjson_get_sint(v)>4096){s->status=status;return;}pixels[i]=(int)yyjson_get_sint(v);}
+    for(int i=0;!move_mode&&i<2;i++){yyjson_val* v=yyjson_arr_get(moves,i);if(!yyjson_is_int(v)||yyjson_get_sint(v)<-4096||yyjson_get_sint(v)>4096){s->status=status;return;}pixels[i]=(int)yyjson_get_sint(v);}
     bool left=yyjson_get_bool(edge),owned=!api_sv_session_is_active(),prepared=false,applied=false,have_selection=false;void* grid=NULL;
     sv_editor_t* editor=api_sv_get_main_editor();sv_group_ref_t* previous=editor?api_sv_editor_get_current_group(editor):NULL;
     s->calls=yyjson_mut_arr(d);yyjson_mut_obj_add_val(d,s->out,"calls",s->calls);yyjson_mut_val* phases=yyjson_mut_arr(d),*metadata=yyjson_mut_obj(d);yyjson_mut_obj_add_val(d,s->out,"phases",phases);yyjson_mut_obj_add_val(d,s->out,"gridBefore",metadata);yyjson_mut_obj_add_uint(d,s->out,"gui",GetCurrentThreadId());yyjson_mut_obj_add_uint(d,s->out,"previousRef",(uintptr_t)previous);yyjson_mut_obj_add_bool(d,s->out,"left",left);
@@ -52,10 +59,12 @@ static void note_resize_main(void* parameter) {
     /* The fixed-mode input was independently read before admitting this call.
      * Other modes/settings remain outside this diagnostic's mutation scope. */
     if(yyjson_mut_get_sint(yyjson_mut_obj_get(metadata,"rawDivision"))!=8||yyjson_mut_get_uint(yyjson_mut_obj_get(metadata,"snapEnabled"))!=1||yyjson_mut_get_uint(yyjson_mut_obj_get(metadata,"overlaplessResizing"))!=1||yyjson_mut_get_sint(yyjson_mut_obj_get(metadata,"minimum"))!=SV_NOTE_SELECTION_ADJACENT_MIN_BLICK){s->status=SV_ERR_NOT_READY;return;}
+    if(move_mode&&yyjson_mut_get_uint(yyjson_mut_obj_get(metadata,"overlaplessPlacement"))!=1){s->status=SV_ERR_NOT_READY;return;}
     status=api_sv_session_begin();if(status==SV_OK)status=api_sv_session_wire();g_sessionEnv=api_sv_session_env();
     CurveHandle curve={.project=c->project,.query=c->automation_query};if(status==SV_OK){curve_open_main(&curve);status=curve.status;}
     int ti=(int)yyjson_get_sint(yyjson_obj_get(c->automation_query,"track")),ri=(int)yyjson_get_sint(yyjson_obj_get(c->automation_query,"ref"));sv_track_t* track=status==SV_OK?api_sv_project_get_track(c->project,ti):NULL;s->ref=track?api_sv_track_get_group_ref(track,ri):NULL;s->group=s->ref?api_sv_group_ref_get_target(s->ref):NULL;
     if(status==SV_OK&&(!s->group||api_sv_note_group_get_num_notes(s->group)!=count))status=SV_ERR_NOT_READY;
+    for(size_t i=0;move_mode&&status==SV_OK&&i<selected;i++){sv_note_t* n=api_sv_note_group_get_note(s->group,chosen[i]);double pitch=n?api_sv_note_get_pitch(n):-1;for(int j=0;j<2;j++)if(pitch<0||pitch>127||pitch+pitches[j]<0||pitch+pitches[j]>127)status=SV_ERR_INVALID_ARG;}
     for(int i=0;status==SV_OK&&i<count;i++){sv_note_t* n=api_sv_note_group_get_note(s->group,i);if(!n||api_sv_note_get_onset(n)<-1024*SV_BLICK_PER_QUARTER||api_sv_note_get_onset(n)>1024*SV_BLICK_PER_QUARTER||api_sv_note_get_duration(n)<=0||api_sv_note_get_duration(n)>1024*SV_BLICK_PER_QUARTER)status=SV_ERR_NOT_READY;}
     if(status==SV_OK&&!nr_reference_reads(s))status=SV_ERR_NOT_READY;
     if(status==SV_OK){yyjson_mut_obj_add_sint(d,s->out,"referenceOffset",api_sv_group_ref_get_time_offset(s->ref));status=api_sv_editor_set_current_group(editor,s->ref);}
@@ -72,8 +81,13 @@ static void note_resize_main(void* parameter) {
     uintptr_t ns=s->raw+SV_SELECTION_FIELD_NOTES;
     if(status==SV_OK){yyjson_mut_obj_add_int(d,s->out,"prepareFlagUsed",prepare_flag);((SvHostNoteSelectionPrepareFn)SV_VA_NOTE_SELECTION_PREPARE)((void*)ns,(uint8_t)prepare_flag);prepared=true;}
     NR_PHASE("prepared");
-    yyjson_mut_val* operations=yyjson_mut_arr(d);yyjson_mut_obj_add_val(d,s->out,"resizeCalls",operations);
-    for(int i=0;status==SV_OK&&i<2;i++){yyjson_mut_val* op=yyjson_mut_obj(d);yyjson_mut_arr_add_val(operations,op);yyjson_mut_obj_add_uint(d,op,"receiver",ns);yyjson_mut_obj_add_uint(d,op,"grid",(uintptr_t)grid);yyjson_mut_obj_add_uint(d,op,"reference",(uintptr_t)s->ref);yyjson_mut_obj_add_bool(d,op,"left",left);yyjson_mut_obj_add_int(d,op,"pixels",pixels[i]);yyjson_mut_obj_add_uint(d,op,"gui",GetCurrentThreadId());((SvHostNoteSelectionResizeFn)SV_VA_NOTE_SELECTION_RESIZE)((void*)ns,left,pixels[i],grid,s->ref);did_resize=true;if(!nr_phase(s,(uintptr_t)curve.curve,phases,i?"resized2":"resized1"))status=SV_ERR_INTERNAL;}
+    yyjson_mut_val* operations=yyjson_mut_arr(d);yyjson_mut_obj_add_val(d,s->out,move_mode?"moveCalls":"resizeCalls",operations);
+    for(int i=0;status==SV_OK&&i<2;i++){
+        yyjson_mut_val* op=yyjson_mut_obj(d);yyjson_mut_arr_add_val(operations,op);yyjson_mut_obj_add_uint(d,op,"receiver",ns);yyjson_mut_obj_add_uint(d,op,"reference",(uintptr_t)s->ref);yyjson_mut_obj_add_uint(d,op,"gui",GetCurrentThreadId());
+        if(move_mode){yyjson_mut_obj_add_sint(d,op,"delta",deltas[i]);yyjson_mut_obj_add_int(d,op,"pitchDelta",pitches[i]);yyjson_mut_obj_add_uint(d,op,"reserved",0);((SvHostNoteSelectionMoveFn)SV_VA_NOTE_SELECTION_MOVE)((void*)ns,deltas[i],pitches[i],0,s->ref);}
+        else{yyjson_mut_obj_add_uint(d,op,"grid",(uintptr_t)grid);yyjson_mut_obj_add_bool(d,op,"left",left);yyjson_mut_obj_add_int(d,op,"pixels",pixels[i]);((SvHostNoteSelectionResizeFn)SV_VA_NOTE_SELECTION_RESIZE)((void*)ns,left,pixels[i],grid,s->ref);did_resize=true;}
+        if(!nr_phase(s,(uintptr_t)curve.curve,phases,move_mode?(i?"moved2":"moved1"):(i?"resized2":"resized1")))status=SV_ERR_INTERNAL;
+    }
     /* If a diagnostic read fails immediately after flag1 cleared duration,
      * complete the verified right-resize minimum before commit/undo. Never
      * expose a zero canonical duration by committing that intermediate state.
@@ -98,6 +112,10 @@ selection_cleanup:
 #undef NR_PHASE
 }
 static int note_resize(Capture* before,yyjson_mut_val* root) {
-    if(!before->automation_query)return SV_ERR_INVALID_ARG;
+    if(!before->automation_query||yyjson_obj_get(before->automation_query,"moveDeltas"))return SV_ERR_INVALID_ARG;
     SelectionRead s={.capture=*before,.out=yyjson_mut_obj(before->doc),.status=SV_ERR_NOT_READY};yyjson_mut_obj_add_val(before->doc,root,"noteResize",s.out);return api_sv_run_on_main_thread(note_resize_main,&s)?s.status:SV_ERR_NOT_READY;
+}
+static int note_move_boundaries(Capture* before,yyjson_mut_val* root) {
+    if(!before->automation_query||!yyjson_obj_get(before->automation_query,"moveDeltas"))return SV_ERR_INVALID_ARG;
+    SelectionRead s={.capture=*before,.out=yyjson_mut_obj(before->doc),.status=SV_ERR_NOT_READY};yyjson_mut_obj_add_val(before->doc,root,"noteMove",s.out);return api_sv_run_on_main_thread(note_resize_main,&s)?s.status:SV_ERR_NOT_READY;
 }

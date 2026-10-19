@@ -1,0 +1,55 @@
+{
+  "status": "incomplete",
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\tools\\note_move_boundary_oracle.py",
+      "sha256": "498147da51c085efec3b26959edb3729d9e2244e5e40d53c17209d30b3a7a1ca"
+    },
+    {
+      "path": "E:\\Github\\SV2\\tools\\note_move_boundary_cases.py",
+      "sha256": "ef6828a67486562f22acf99b4064b92e1df5c3db271a8276b26321aa0155045f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\tools\\note_prepare_clear_cases.py",
+      "sha256": "1489ad77e8107f07f16a97480585a9bcb5233ec505888e48ef1ceb70bef8b2be"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-move-boundaries-v1\\admission-live-v1\\report.json",
+      "sha256": "40762ef495e34cdcbc6b25085635e950503a71750ee22dc9cf6023520a001427"
+    }
+  ],
+  "checks": [
+    {
+      "label": "terminal restored native controller",
+      "passed": false
+    }
+  ],
+  "counts": {
+    "cases": 0,
+    "phases": 0,
+    "methodCalls": 0,
+    "moveCalls": 0,
+    "noteRecords": 0,
+    "officialNoteValues": 0,
+    "sdkNoteValues": 0,
+    "activeClones": 0,
+    "unfinishedTrue": 0,
+    "divergentOnsetReads": 0,
+    "divergentDurationReads": 0,
+    "adjacentPhases": 0,
+    "aliasCNoteRecords": 0,
+    "aliasCValues": 0,
+    "negativeCanonicalNotes": 0,
+    "negativeVisibleNotes": 0,
+    "offsetSensitiveTimes": 0,
+    "preparedZeroDurations": 0,
+    "zeroOriginalCopies": 0,
+    "divergentPitchReads": 0,
+    "pitchEndpoints": 0,
+    "originClamps": 0,
+    "floorNotes": 0
+  },
+  "limits": [
+    "Flag0 original-relative move and placement1; real Ref origin bound, valid pitch endpoints only. Full UI events, disabled settings/per-free/render/audio unproved."
+  ]
+}

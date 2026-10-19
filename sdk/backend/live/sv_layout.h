@@ -1313,6 +1313,20 @@ typedef void (*SvHostNoteSelectionCommitFn)(void* selection);
  * commit. Synchronous per-Note notifications observed. Negative/boundary/
  * overlap/preference branches remain unverified; not a public setter API. */
 #define SV_VA_NOTE_SELECTION_MOVE        0x140BFA7F0ULL
+/* Fresh STATIC note-move-boundaries-v1/static-v1/static-replay-v2(25):
+ * delta=max(requested,-(minimum saved onset+optional actual Ref offset)).
+ * Contiguous source reads original312B onset/pitch, adds int64 delta and
+ * int32 pitchDelta, writes canonical70/64: NO pitch clamp in this core.
+ * Placement descriptor141365FF8 chooses saved-onset/end extremum and may
+ * snapshot/trim one neighbour; both directions retain fixed44100000 floor.
+ * Caller BF71F0 forwards actual Ref fifth and original time/pitch deltas.
+ * SCOPED LIVE replay-v1(14328):8cases/16move/64phases,776Note records,
+ *2328official+2328actual C scalars plus2640alias C values match file and
+ * integer oracle.4origin clamps,2offset-sensitive times,4negative canonical/
+ *2visible local onsets,7legal0/127pitch records;35active clones hide20onset/
+ *12pitch/8duration differences.8commit/16undo/8redo and8sample reopens
+ * restore captured model/current/history. Never pass invalid resulting
+ * pitch based on an inferred UI clamp. Direct return remains ignored. */
 /* RV fresh STATIC same batch: RCX=NoteSelection*,RDX=int64 local time delta,
  * R8D=int32 pitch delta. Entry R9 is homed but not consumed; caller places
  * actual GroupRef* in fifth stack input, consumed with Ref time offset58.
@@ -1364,6 +1378,10 @@ typedef void (*SvHostNoteSelectionMoveFn)(void* selection,int64_t delta,
  * left/right neighbour bounds leave duration one snap unit88200000. This
  * fixed44100000 floor comparison itself was not reached below that quantum. */
 #define SV_NOTE_SELECTION_ADJACENT_MIN_BLICK 44100000
+/* Later note-move-boundaries-v1/replay-v1 exercises this numerical floor
+ * in both move trim directions: only16/32blick would remain, actual host
+ * keeps44100000.8canonical records across resize-free moved/commit/redo
+ * phases; this can retain overlap. Not public C setter clamping. */
 typedef void (*SvHostNoteSelectionResizeFn)(void* selection,uint8_t left,
                                           int32_t pixels,void* grid,void* reference);
 /* Same fresh static: UIA passes real editor+B8 pointer; normal UI resize
@@ -1419,6 +1437,9 @@ typedef int64_t (*SvHostTimeGridSnapFn)(void* grid,int64_t value,int64_t minimum
 #define SV_VA_PREFERENCES_GET           0x140703A40ULL
 #define SV_VA_PREFERENCES_BOOL          0x140707410ULL
 #define SV_VA_PREF_OVERLAPLESS_PLACEMENT 0x141365FF8ULL
+/* note-move-boundaries-v1: original initialized descriptor AL1 and pointer
+ * identity preserved;4left/right neighbour cases corroborate placement
+ * trim,2floor cases among them. No preference writes/persistence proof. */
 #define SV_VA_PREF_OVERLAPLESS_RESIZING  0x141366010ULL
 typedef void* (*SvHostPreferencesGetFn)(void);
 typedef uint8_t (*SvHostPreferencesBoolFn)(void* preferences,const void* descriptor);
