@@ -76,7 +76,7 @@ typedef struct sv_playback_s     sv_playback_t;
  * native DSP storage or the official FX contract. Live legacy get/set return
  * UNSUPPORTED. In particular, native room size is not this model's[0,1],
  * and the complete native EQ/reverb cannot be projected into these fields.
- * Use sv_fx_params_v2_t for the verified complete live read snapshot. */
+ * Use sv_fx_params_v2_t for complete live reads and writes. */
 /** Spatial stereo positioning DSP parameters (legacy schema) */
 typedef struct {
     bool  enabled;
@@ -127,7 +127,8 @@ typedef struct {
  * EQ contains exactly three ordered filters in this contract.
  * Numeric fields are double projections of stored float32 values; e.g. a
  * preDelay endpoint written as0.2 reads as0.20000000298023224. Getter names
- * and filter-array representation are not directly valid setter input.
+ * and filter-array representation differ from the native script setter;
+ * the C v2 setter translates them internally.
  * Evidence: build131585 fx-setters-v1/tree-setter-live-v2/replay-v1. */
 #define SV_FX_EQ_FILTER_COUNT 3
 typedef struct { double freq, gain, q; } sv_fx_filter_t;
@@ -496,6 +497,22 @@ void        sv_fx_params_init_defaults(sv_fx_params_t* params);
  * If no environment exists, it begins and retains one; the caller's session
  * lifecycle must finish/end it after the last read. */
 sv_error_t  sv_mixer_get_fx_params_v2(sv_mixer_t* mixer, sv_fx_params_v2_t* out_params);
+/** Replace all FX parameters through the official undoable setter on GUI.
+ * Accepts the same v2 representation as the getter; translates setter keys,
+ * filter objects and reverb type internally. Values must be finite. Ranges:
+ * room size [5,30], reflectionGain [-15,15]; positionX/Y within finite float32;
+ * filter freq [25,19500], gain [-24,24], q [.1,18]; lowShelf freq [20,20000],
+ * gain [-24,24]; compressor attack [0,.5], ratio [1,40], threshold [-70,12];
+ * reverb preDelay [0,.2], decay [.1,10], dryWetRatio [0,1], type CLEAN..ROOM.
+ * Exact float32 projections of interval endpoints are also valid, allowing
+ * getter-to-setter roundtrips. Other out-of-range/NaN/Inf values -> INVALID_ARG
+ * before host mutation. Native float32 storage determines readback precision.
+ * NULL -> NULL_PTR; wrong object type -> INVALID_ARG; pending mixer edits or
+ * unavailable dispatch -> NOT_READY. Model must stay alive during the call.
+ * A successful call records one undo action, even for equal values. Finishes
+ * notifications only for its implicit session; explicit sessions stay open.
+ * Mock does not model this schema and returns UNSUPPORTED for valid inputs. */
+sv_error_t  sv_mixer_set_fx_params_v2(sv_mixer_t* mixer, const sv_fx_params_v2_t* in_params);
 
 /* --- PlaybackControl & Transport --- */
 sv_playback_status_t sv_playback_get_status(sv_playback_t* playback);

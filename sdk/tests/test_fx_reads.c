@@ -16,7 +16,48 @@ static struct { uintptr_t vt, refs; SvThunkVar* values; int32_t capacity, count;
 static SvThunkVar filter_values[SV_FX_EQ_FILTER_COUNT];
 static SvThunkVar native_root;
 static int malformed;
+static int key_calls, key_owners, fail_key, write_calls;
+static sv_error_t write_status;
 #define CHECK(c) do { if (!(c)) { fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #c); failed++; } } while (0)
+
+uintptr_t sv_thunk_intern_id(const char* key) {
+    CHECK(on_main);
+    if (++key_calls == fail_key) return 0;
+    key_owners++;
+    return (uintptr_t)key;
+}
+static void release_key(uintptr_t* key) {
+    CHECK(on_main && key && *key && key_owners > 0);
+    key_owners--; *key = 0;
+}
+static SvThunkVar field(SvThunkVar value, const char* name) {
+    CHECK(value.tag == SV_THUNK_TAG_OBJECT);
+    const SvThunkRawWrapper* node = (void*)value.value;
+    const SvThunkEntry* entries = (void*)node->entries;
+    CHECK(node->vt == SV_VA_WRAPPER_VT);
+    for (int i = 0; i < node->count; i++)
+        if (!strcmp((const char*)entries[i].id, name)) return (SvThunkVar){entries[i].tag, entries[i].value};
+    CHECK(false); return (SvThunkVar){0};
+}
+static double number(SvThunkVar value) {
+    double result; CHECK(value.tag == SV_THUNK_TAG_DOUBLE);
+    memcpy(&result, &value.value, sizeof(result)); return result;
+}
+sv_error_t host_set_values(void* mixer, const char* method, uintptr_t type, const SvThunkVar* values, int count) {
+    CHECK(on_main && mixer == object && type == SV_TD_MIXER && count == 1);
+    CHECK(!strcmp(method, "TrackMixer.setFxParams") && key_owners == 35);
+    SvThunkVar eq = field(values[0], "eq"), filters = field(eq, "filters");
+    CHECK(number(field(field(filters, "1"), "freq")) == 125);
+    CHECK(number(field(field(filters, "2"), "gain")) == .75);
+    CHECK(number(field(field(filters, "3"), "q")) == .75);
+    CHECK(number(field(field(eq, "lowShelf"), "freq")) == 35);
+    SvThunkVar reverb = field(values[0], "reverb"), mode = field(reverb, "type");
+    CHECK(mode.tag == SV_THUNK_TAG_NUMBER && mode.value == 0);
+    CHECK(number(field(reverb, "dryWet")) == .75);
+    CHECK(field(field(values[0], "room"), "enabled").tag == SV_THUNK_TAG_BOOL);
+    CHECK(number(field(field(values[0], "compressor"), "threshold")) == -11);
+    write_calls++; return write_status;
+}
 
 static SvThunkVar num(double value) {
     SvThunkVar result = {SV_THUNK_TAG_DOUBLE, 0};
@@ -119,6 +160,12 @@ static void map_cast(void) {
     DWORD old;
     CHECK(VirtualProtect(page, 65536, PAGE_EXECUTE_READ, &old));
     CHECK(FlushInstructionCache(GetCurrentProcess(), (void*)address, sizeof(jump)));
+    address = SV_VA_JUCE_STRING_RELEASE; target = (uintptr_t)release_key;
+    page = (void*)(address & ~(uintptr_t)65535);
+    CHECK(VirtualAlloc(page, 65536, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE) == page);
+    memcpy(jump+2, &target, sizeof(target)); memcpy((void*)address, jump, sizeof(jump));
+    CHECK(VirtualProtect(page, 65536, PAGE_EXECUTE_READ, &old));
+    CHECK(FlushInstructionCache(GetCurrentProcess(), (void*)address, sizeof(jump)));
 }
 static void rejected(sv_mixer_t* input, sv_error_t expected) {
     sv_fx_params_v2_t output, before;
@@ -158,6 +205,35 @@ int main(void) {
           out.compressor.threshold == -11);
     CHECK(!out.reverb.enabled && out.reverb.type == SV_FX_REVERB_CLEAN &&
           out.reverb.preDelay == 0.015 && out.reverb.decay == 2.5 && out.reverb.dryWetRatio == 0.75);
+    const sv_fx_params_v2_t input = out;
+    CHECK(sv_mixer_set_fx_params_v2(NULL, &input) == SV_ERR_NULL_PTR);
+    CHECK(sv_mixer_set_fx_params_v2(mixer, NULL) == SV_ERR_NULL_PTR);
+    CHECK(sv_mixer_set_fx_params_v2(mixer, &input) == SV_OK && write_calls == 1 && !key_owners);
+    CHECK(!memcmp(&out, &input, sizeof(input)));
+    for (fail_key = 1; fail_key <= 35; fail_key++) {
+        key_calls = 0;
+        CHECK(sv_mixer_set_fx_params_v2(mixer, &input) == SV_ERR_NOT_READY && !key_owners && write_calls == 1);
+    }
+    fail_key = 0; write_status = SV_ERR_INTERNAL;
+    CHECK(sv_mixer_set_fx_params_v2(mixer, &input) == SV_ERR_INTERNAL && !key_owners);
+    write_status = SV_OK; dispatch_enabled = false;
+    CHECK(sv_mixer_set_fx_params_v2(mixer, &input) == SV_ERR_NOT_READY);
+    dispatch_enabled = true;
+    const int prior_writes = write_calls;
+    out = input; out.reverb.preDelay = nextafter((double)(float).2, INFINITY);
+    CHECK(sv_mixer_set_fx_params_v2(mixer, &out) == SV_ERR_INVALID_ARG);
+    out = input; out.postRoomEq.filters[1].q = nextafter(.1, -INFINITY);
+    CHECK(sv_mixer_set_fx_params_v2(mixer, &out) == SV_ERR_INVALID_ARG);
+    out = input; out.room.positionX = DBL_MAX;
+    CHECK(sv_mixer_set_fx_params_v2(mixer, &out) == SV_ERR_INVALID_ARG);
+    out = input; out.compressor.attack = NAN;
+    CHECK(sv_mixer_set_fx_params_v2(mixer, &out) == SV_ERR_INVALID_ARG);
+    out = input; out.reverb.type = (sv_fx_reverb_type_t)-1;
+    CHECK(sv_mixer_set_fx_params_v2(mixer, &out) == SV_ERR_INVALID_ARG && prior_writes == write_calls && !key_owners);
+    out = input; out.reverb.preDelay = (double)(float).2;
+    out.reverb.decay = (double)(float).1;
+    out.postRoomEq.filters[0].q = (double)(float).1;
+    CHECK(sv_mixer_set_fx_params_v2(mixer, &out) == SV_OK && !key_owners);
     for (int i = 1; i <= 17; i++) { malformed = i; rejected(mixer, SV_ERR_INTERNAL); }
     for (int i = 1; i <= 2; i++) {
         malformed = -i;

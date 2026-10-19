@@ -362,6 +362,7 @@
  "TrackMixer.isMuted": 0,
  "TrackMixer.isSolo": 0,
  "TrackMixer.removeScriptData": 1,
+ "TrackMixer.setFxParams": 1,
  "TrackMixer.setGainDecibel": 1,
  "TrackMixer.setMuted": 1,
  "TrackMixer.setPan": 1,

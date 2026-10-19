@@ -115,11 +115,21 @@ def render():
                 if kind == 'Generated closure catalogue':
                     gap = '目录存在不证明 BODY 签名、参数或结果所有权'
                     done = '实际调用项核对注册→slot2→BODY、参数范围和结果类型'
-                if name in ('sv_mixer_get_fx_params', 'sv_mixer_set_fx_params', 'sv_acoustics_sample_f0',
+                if name in ('sv_acoustics_sample_f0',
                             'sv_list_installed_singers', 'sv_project_remove_track'):
                     status = '缺口'
                     gap = ('唯一轨删除失败未闭环' if name == 'sv_project_remove_track' else
                            '公开合同／真实宿主路径未完成，UNSUPPORTED 不算通过')
+                if name in ('sv_mixer_get_fx_params', 'sv_mixer_set_fx_params'):
+                    status = '旧合同不兼容；完整v2已接入'
+                    source += '；sdk/include/sv_sdk.h；captures/revalidation-20261019/fx-public/static/index.json；captures/revalidation-20261019/fx-public/live/report.json'
+                    gap = '旧单EQ/缺失或合成字段无法无损表示宿主；保留mock兼容，live明确拒绝'
+                    done = '使用完整v2 get/set；不虚构旧字段映射或改变旧结构ABI'
+                if name in ('sv_mixer_set_fx_params_v2', 'TrackMixer.setFxParams', 'SV_VA_MIXER_SET_FX_PARAMS'):
+                    status = '限定通过'
+                    source += '；captures/revalidation-20261019/fx-public/static/index.json；captures/revalidation-20261019/fx-public/live/report.json'
+                    gap = '完整公开C写入、stored端点/equal回写、官方/C读回、history/session与拒绝恢复已闭环；不扩称音频DSP证明'
+                    done = '完整v2写入替代不兼容legacy；flat RPC无嵌套输入合同而明确拒绝'
                 if name == 'Automation.remove':
                     status = '限定通过'
                     source += '；captures/revalidation-20261019/automation-remove/static/index.json；captures/revalidation-20261019/automation-remove/product-live/report.json'

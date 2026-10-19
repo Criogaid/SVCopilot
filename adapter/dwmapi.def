@@ -102,6 +102,7 @@ EXPORTS
     sv_mixer_set_pan
     sv_mixer_get_fx_params
     sv_mixer_get_fx_params_v2
+    sv_mixer_set_fx_params_v2
     sv_mixer_set_fx_params
     sv_fx_params_init_defaults
     sv_playback_get_status

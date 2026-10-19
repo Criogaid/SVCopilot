@@ -1,4 +1,4 @@
-/* Auto-generated from thunk-tables/arities/returns (372 tables).
+/* Auto-generated from thunk-tables/arities/returns (373 tables).
  * table = method-closure vtable; arity_min/max = -1 unknown; ret = returned
  * object class for handle-typed results (null string when scalar). */
 #include "sv_thunk_tables.h"
@@ -366,6 +366,7 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "TrackMixer.isMuted", 0x14159c298ULL, 0, 0, NULL },
     { "TrackMixer.isSolo", 0x14159a398ULL, 0, 0, NULL },
     { "TrackMixer.removeScriptData", 0x14159aed0ULL, 1, 1, NULL },
+    { "TrackMixer.setFxParams", 0x14159b5d8ULL, 1, 1, NULL },
     { "TrackMixer.setGainDecibel", 0x14159bdc8ULL, 1, 1, NULL },
     { "TrackMixer.setMuted", 0x14159be00ULL, 1, 1, NULL },
     { "TrackMixer.setPan", 0x14159af40ULL, 1, 1, NULL },
@@ -377,4 +378,4 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "WidgetValue.setValue", 0x141599d40ULL, 1, 1, NULL },
     { "WidgetValue.setValueChangeCallback", 0x141599b68ULL, 1, 1, NULL },
 };
-const int sv_thunk_table_count = 372;
+const int sv_thunk_table_count = 373;

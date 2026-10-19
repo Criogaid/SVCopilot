@@ -631,7 +631,22 @@
  * finish-only1/0. v1 failed that tool assertion; original+recovery retained.
  * Public legacy setter remains UNSUPPORTED; fixed diagnostic input only.
  * No invalid ARRAY, arbitrary copy/escape, pending/stale, signalingNaN,
- * per-callback notification, painting or audible DSP parity proof. */
+ * per-callback notification, painting or audible DSP parity proof.
+ * RV 2026-10-19 fx-public/static: fresh complete BODY, slot2 and table bytes
+ * match the original image. Generated catalogue now includes arity1 method.
+ * sv_mixer_set_fx_params_v2 translates the complete getter-shaped snapshot
+ * into the same verified fixed input graph (sv_fx_input.h); shared C++
+ * setter owner supplies GUI type/span/pending admission, undo boundary and
+ * implicit notification finish. Exact stored float32 endpoints are valid
+ * C inputs; other invalid bounds/nonfinite values are rejected before entry.
+ * SCOPED LIVE fx-public/live/report.json: deployed exported C worker writes
+ * full26 fields, stored-endpoint input and equal getter roundtrip; official
+ * and C readbacks, undo/redo/undo and explicit/implicit session ownership
+ * pass. Range/adjacent-outside-endpoint/NaN/NULL/wrong-type refusals preserve
+ * model/history. Native sample reopen restores full captured model and clean
+ * history; owned fixture files stay unchanged. Legacy schema remains
+ * incompatible; flat RPC routes reject this method before native entry.
+ * Earlier diagnostic-only scope remains historical. */
 #define SV_VA_MIXER_SET_FX_PARAMS       0x140ba42a0ULL
 /* Diagnostic-only closure identity, STATIC fx-setters-v1/static-v2 and
  * registrations-v1; prefix3, slot2 B8ED20 -> BODY above. Not an addition to

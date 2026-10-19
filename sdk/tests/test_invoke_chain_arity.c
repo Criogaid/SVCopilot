@@ -37,11 +37,14 @@ static void run(const char* method,int count,int want) {
     if(want) {
         CHECK(last_count==count);
         yyjson_doc* d=yyjson_read(ctx.out,ctx.len,0);CHECK(d!=NULL);yyjson_doc_free(d);
+    } else if (!strcmp(method,"TrackMixer.setFxParams")) {
+        CHECK(strstr(ctx.err,"requires typed FX parameters") != NULL && !strchr(ctx.err,'"'));
     } else CHECK(strstr(ctx.err,(!strcmp(method,"SV.create") || !strcmp(method,"Automation.remove"))?"wants 1..2 args":"wants 0 args")!=NULL);
 }
 int main(void) {
     for(int count=0;count<=4;count++)run("SV.create",count,count==1||count==2);
     run("Note.getPitch",0,1);run("Note.getPitch",1,0);
     for(int count=0;count<=3;count++)run("Automation.remove",count,count==1||count==2);
+    run("TrackMixer.setFxParams",1,0);
     printf("Legacy chain arity: %d failures\n",failed);return failed?1:0;
 }

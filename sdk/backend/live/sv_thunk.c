@@ -203,7 +203,7 @@ sv_error_t sv_thunk_invoke(const void* method_table,
 /* SV_VA_POOL_GET / SV_VA_POOL_ENTER / SV_VA_POOL_INTERN: sv_layout.h */
 
 
-static uintptr_t sv_thunk_intern_id(const char* name) {
+uintptr_t sv_thunk_intern_id(const char* name) {
     const char* sp = name;
     /* RV STATIC C2/pool_get, build131585: no effective incoming arguments.
      * The inherited two-argument explanation contradicted its instructions. */

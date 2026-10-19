@@ -1,6 +1,20 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Automation产品删除已部署验收；计算音高C已实现并部署，真实发声数据验收仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：完整公开FX v2写入已部署验收；唯一轨删除、真实音高样本和声库inventory仍未完成。
+
+## 2026-10-19 当前接续：完整公开 FX v2 写入闭环
+
+本轮在HEAD456eea3基础上补`sv_mixer_set_fx_params_v2`，保留不兼容legacy ABI。完整getter结构直接回写，内部转换官方不对称schema，拒绝非法值并精确接受stored float32端点。复用现有host_set_values的GUI／pending／session／undo／finish，以及原诊断输入树和Identifier owner；完整树移至私有`sv_fx_input.h`供产品和诊断共用。目录由生成器补arity1，flat bridge／legacy显式拒绝，未开放任意嵌套JSON。
+
+`fx-public/static`新BODY／slot2／table原始字节相符，旧完整native树／事务／边界证据按未变机制复用。`sdk-v3.log`全量SDK／mock／native回归和`adapter-v2.log`通过；`sdk.log`是错误cwd的编译前失败，`sdk-v2.log`是未开放内部intern符号的编译失败，原件保留。修正后仅部署最终构建。`flat-rejection/test.exe`对当前实际legacy回调补拒绝分支回归通过。
+
+`fx-public/live/report.json`终态passed_exported_fx_v2_setter、restored=true、pending=false：真实C worker完整修改／stored端点／equal回写，官方与C getter、undo-redo-undo、显式保留／隐式finish、range／端点邻值／NaN／NULL／错类型及两条flat RPC拒绝通过。内部重开恢复全捕获模型和clean history，源和副本均未改。没有新增pending远程操作或宿主故障；可听DSP、任意stale／pending生命周期不在本批证明内。
+
+当前ownership是`captures/revalidation-20261019/fx-public/deployment/report.json`：PID71656，FILETIME134369048436366803，启动2026-10-19T17:34:03.6366800Z，产品DLL `ae98d982cb7ec5ec1eca65ca0ff3776ad008feba88d79c8bceb440cba3ae8bf6`。副本位于该deployment/fixture/Sample Project.svp，源／副本SHA577adfb…56098。最新只读收尾为`fx-public/host-after.json`。旧PID51732已按exact ownership替换，不能再附着。继续前仍重新确认mutable状态。
+
+收尾`source-equivalence-v2`确认当前sv_fx／sv_thunk对象与已部署来源SDK archive逐字节相同，晚加旁注未改变执行代码。首个`source-equivalence`失败来自Windows `ar p` stdout把二进制LF扩为CRLF（对象无法由objdump解析），不是产品不一致；改用`ar x`文件提取后通过，失败原件保留。
+
+下一项唯一轨删除。真实音高数据和安装／激活inventory仍阻塞于可用宿主参考；旧空注册表／物理文件／工程绑定不是安装激活证明。本轮核对旧声库调查后切换可完成的FX合同，没有重跑同一空表或改授权缓存。总表其它待核项继续，不标全目标完成。
 
 ## 2026-10-19 当前接续：产品删除闭环，计算音高C未就绪边界通过
 

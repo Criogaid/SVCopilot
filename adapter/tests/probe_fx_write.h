@@ -131,3 +131,45 @@ static int fx_write(yyjson_val* request,Capture* capture,yyjson_mut_val* root) {
     yyjson_mut_obj_add_int(capture->doc,result,"commitsAfter",api_sv_session_commit_count());
     return call.status;
 }
+
+typedef struct { Capture* capture; int track; sv_mixer_t* mixer; } FxTarget;
+static void fx_target_main(void* raw) {
+    FxTarget* target=raw;
+    sv_track_t* track=api_sv_project_get_track(target->capture->project,target->track);
+    if(track)target->mixer=api_sv_track_get_mixer(track);
+}
+/* Resolve on GUI, invoke the deployed exported C setter from the worker.
+ * Input validation intentionally belongs to the C API, not this diagnostic. */
+static int fx_public_request(yyjson_val* request,Capture* before,yyjson_mut_val* root) {
+    yyjson_val* query=yyjson_obj_get(request,"fxWrite"),*array=yyjson_obj_get(query,"values");
+    if(!yyjson_is_arr(array)||yyjson_arr_size(array)!=FX_TREE_FIELDS)return SV_ERR_INVALID_ARG;
+    double v[FX_TREE_FIELDS];
+    for(int i=0;i<FX_TREE_FIELDS;i++) {
+        yyjson_val* x=yyjson_arr_get(array,(size_t)i);
+        if(!yyjson_is_num(x)&&!yyjson_is_bool(x))return SV_ERR_INVALID_ARG;
+        v[i]=yyjson_is_bool(x)?yyjson_get_bool(x):yyjson_get_num(x);
+    }
+    if(v[22]<INT32_MIN||v[22]>INT32_MAX||!isfinite(v[22]))return SV_ERR_INVALID_ARG;
+    sv_fx_params_v2_t value={0};
+    value.room.enabled=v[0]!=0;value.room.positionX=v[1];value.room.positionY=v[2];value.room.size=v[3];value.room.reflectionGain=v[4];
+    value.postRoomEq.enabled=v[5]!=0;
+    for(int i=0;i<SV_FX_EQ_FILTER_COUNT;i++)value.postRoomEq.filters[i]=(sv_fx_filter_t){v[6+3*i],v[7+3*i],v[8+3*i]};
+    value.postRoomEq.lowShelf=(sv_fx_shelf_t){v[15],v[16]};
+    value.compressor.enabled=v[17]!=0;value.compressor.attack=v[18];value.compressor.ratio=v[19];value.compressor.threshold=v[20];
+    value.reverb.enabled=v[21]!=0;value.reverb.type=(sv_fx_reverb_type_t)(int)v[22];value.reverb.preDelay=v[23];value.reverb.decay=v[24];value.reverb.dryWetRatio=v[25];
+    const char* invalid=yyjson_get_str(yyjson_obj_get(query,"invalid"));
+    if(invalid&&!strcmp(invalid,"nan"))value.compressor.attack=NAN;
+    FxTarget target={before,0,NULL};
+    if(!api_sv_run_on_main_thread(fx_target_main,&target)||!target.mixer)return SV_ERR_NOT_READY;
+    const char* special=yyjson_get_str(yyjson_obj_get(query,"target"));
+    if(special&&!strcmp(special,"null"))target.mixer=NULL;
+    if(special&&!strcmp(special,"wrong"))target.mixer=(sv_mixer_t*)before->project;
+    sv_fx_params_v2_t saved=value;
+    bool active=api_sv_session_is_active();int commits=api_sv_session_commit_count();
+    int status=api_sv_mixer_set_fx_params_v2(target.mixer,special&&!strcmp(special,"nullparams")?NULL:&value);
+    yyjson_mut_doc* d=before->doc;yyjson_mut_val* out=yyjson_mut_obj(d);yyjson_mut_obj_add_val(d,root,"fxPublic",out);
+    yyjson_mut_obj_add_int(d,out,"status",status);yyjson_mut_obj_add_bool(d,out,"inputUnchanged",!memcmp(&saved,&value,sizeof(value)));
+    yyjson_mut_obj_add_bool(d,out,"activeBefore",active);yyjson_mut_obj_add_bool(d,out,"activeAfter",api_sv_session_is_active());
+    yyjson_mut_obj_add_int(d,out,"commitsBefore",commits);yyjson_mut_obj_add_int(d,out,"commitsAfter",api_sv_session_commit_count());
+    memset(&value,0xa5,sizeof(value));return SV_OK;
+}

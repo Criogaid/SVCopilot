@@ -60,7 +60,7 @@ void* g_sessionEnv;
 #define NAME_APIS(X)
 #endif
 #ifdef SV_PROBE_FX
-#define FX_APIS(X) X(sv_project_new_undo_record) X(sv_session_commit_count) X(sv_mixer_set_fx_params)
+#define FX_APIS(X) X(sv_project_new_undo_record) X(sv_session_commit_count) X(sv_mixer_set_fx_params) X(sv_mixer_set_fx_params_v2)
 #else
 #define FX_APIS(X)
 #endif
@@ -1410,7 +1410,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
        &&strcmp(action,"note-move-boundaries")
 #endif
 #ifdef SV_PROBE_FX
-       &&strcmp(action,"fx")
+       &&strcmp(action,"fx")&&strcmp(action,"fx-public")
 #endif
 #ifdef SV_PROBE_F0
        &&strcmp(action,"f0")
@@ -1554,6 +1554,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_FX
             else if(!strcmp(action,"fx"))status=fx_write(request,&before,root);
+            else if(!strcmp(action,"fx-public"))status=fx_public_request(request,&before,root);
 #endif
 #ifdef SV_PROBE_ATTRIBUTES
             else if(!strcmp(action,"attributes"))status=attr_admission(request,&before,root);

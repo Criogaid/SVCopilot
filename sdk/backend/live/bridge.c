@@ -321,7 +321,7 @@ static void bridge_call_main_cb(void* param) {
     for (int i = 0; i < sv_thunk_table_count; i++) {
         if (strcmp(sv_thunk_tables[i].name, full) == 0) { entry = &sv_thunk_tables[i]; break; }
     }
-    if (!entry) {
+    if (!entry || !sv_thunk_flat_args_allowed(entry->name)) {
         bc->rc_code = -32601;
         snprintf(bc->rc_msg, sizeof(bc->rc_msg), "unknown method %.120s", full);
         return;

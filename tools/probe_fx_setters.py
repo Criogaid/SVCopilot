@@ -13,6 +13,7 @@ from pathlib import Path
 import shutil
 import struct
 import subprocess
+import math
 
 import probe_track_removal_native as transport
 from probe_track_retention import fx_values
@@ -59,10 +60,13 @@ def fx_ranges():
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    for name in ('owned-report','helpers','reads','read-gate','out'):p.add_argument('--'+name,type=Path,required=True)
+    for name in ('owned-report','helpers','out'):p.add_argument('--'+name,type=Path,required=True)
+    for name in ('reads','read-gate'):p.add_argument('--'+name,type=Path)
+    p.add_argument('--public',action='store_true',help='Accept the deployed complete v2 C setter; reuse the native schema evidence')
     p.add_argument('--read-only',action='store_true');p.add_argument('--admission-report',type=Path);p.add_argument('--admission-gate',type=Path)
-    a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(BATCH) and not out.exists()
-    if not a.read_only and not(a.admission_report and a.admission_gate):p.error('Mutation requires completed independent tree admission report and gate')
+    a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(ROOT/'captures' if a.public else BATCH) and not out.exists()
+    if not a.public and not(a.reads and a.read_gate):p.error('Native diagnostic mode requires reads/read-gate')
+    if not a.public and not a.read_only and not(a.admission_report and a.admission_gate):p.error('Mutation requires completed independent tree admission report and gate')
     out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
     report={'status':'incomplete','mode':'read-only' if a.read_only else 'scoped-native-matrix','checks':[],'steps':[],'calls':[],
             'limits':['Fixed diagnostic native closure input, not public legacy C FX setter support.',
@@ -75,15 +79,18 @@ def main():
     def check(label,value,wanted=True):
         ok=value==wanted;report['checks'].append({'label':label,'passed':ok})
         if not ok:report['difference']={'label':label,'actual':value,'expected':wanted};save();raise AssertionError(label)
-    def rpc(method,params=None):
+    def rpc(method,params=None,error=None):
+        nonlocal pending
         check('exact owned process alive',process.state(),(True,None))
         q={'jsonrpc':'2.0','id':len(report['calls'])+1,'method':method,'params':params or {}};row={'request':q};report['calls'].append(row)
         connection=http.client.HTTPConnection('127.0.0.1',28765,timeout=60 if method=='ui.open_project' else 5)
+        pending=True;save()
         try:
             connection.request('POST','/',json.dumps(q).encode(),{'Content-Type':'application/json'})
             response=connection.getresponse();raw=response.read(65537);row.update(http_status=response.status,response=raw.decode())
-            frame=json.loads(raw);check('RPC '+method,response.status==200 and len(raw)<=65536 and frame.get('id')==q['id'] and 'error' not in frame)
-            return frame['result']
+            frame=json.loads(raw);check('RPC envelope '+method,response.status==200 and len(raw)<=65536 and frame.get('id')==q['id'])
+            pending=False;check('RPC error '+method,frame.get('error',{}).get('code'),error)
+            return frame['result'] if error is None else frame['error']
         finally:
             connection.close()
             with (out/'rpc.jsonl').open('a',encoding='utf-8') as log:log.write(json.dumps(row)+'\n')
@@ -98,7 +105,7 @@ def main():
            'explicit':explicit,'extended':True,'voiceState':True,'localDatabase':True,'ranges':ranges}
         if query is not None:q['fxWrite']=query
         request.write_text(json.dumps(q)+'\n',encoding='utf-8');row={'label':label,'request':str(request),'request_sha256':sha(request)};report['steps'].append(row)
-        pending=True;mutated=mutated or action=='fx' and query['mode']=='invoke';save()
+        pending=True;mutated=mutated or action=='fx-public' or action=='fx' and query['mode']=='invoke';save()
         run=subprocess.run([str(helpers/'probe_track_removal_native.exe'),str(report['pid']),str(process.path),str(report['creation_filetime']),
                             str(helpers/'probe_track_removal_native.dll'),str(request)],capture_output=True,text=True,encoding='utf-8',timeout=110)
         row.update(driver_exit=run.returncode,driver_stdout=run.stdout,driver_stderr=run.stderr)
@@ -134,14 +141,15 @@ def main():
         fixture_path=Path(owner['fixture']['copy']);fixture=load(fixture_path)
         for path in (fixture_path,Path(owner['fixture']['source'])):check('fixture '+str(path),sha(path),owner['fixture']['sha256'])
         for path in (ROOT/'adapter/dwmapi.dll',process.path.with_name('dwmapi.dll')):check('deployed DLL '+str(path),sha(path),owner['installed_after_sha256'])
-        reads=load(a.reads);gate=load(a.read_gate)
-        check('independent earlier C/file gate',reads['status']=='passed' and reads['pid']==report['pid'] and reads['creation_filetime']==report['creation_filetime'] and
-              reads['pending_remote_completion'] is False and gate['status']=='passed_raw_playback_read_replay' and not gate['pending'] and all(c['passed'] for c in gate['checks']))
-        report['reads']={'path':str(a.reads.resolve()),'sha256':sha(a.reads)};report['read_gate']={'path':str(a.read_gate.resolve()),'sha256':sha(a.read_gate)}
+        if not a.public:
+            reads=load(a.reads);gate=load(a.read_gate)
+            check('independent earlier C/file gate',reads['status']=='passed' and reads['pid']==report['pid'] and reads['creation_filetime']==report['creation_filetime'] and
+                  reads['pending_remote_completion'] is False and gate['status']=='passed_raw_playback_read_replay' and not gate['pending'] and all(c['passed'] for c in gate['checks']))
+            report['reads']={'path':str(a.reads.resolve()),'sha256':sha(a.reads)};report['read_gate']={'path':str(a.read_gate.resolve()),'sha256':sha(a.read_gate)}
         helpers=a.helpers.resolve();build=load(helpers/'report.json');check('frozen helper build',build['status']=='passed' and build['features']==['fx'])
         for row in build['sources']+build['outputs']:check('helper source/output '+row['path'],sha(row.get('snapshot',row['path'])),row['sha256'])
         report['helper_build']={'path':str(helpers/'report.json'),'sha256':sha(helpers/'report.json')}
-        if not a.read_only:
+        if not a.read_only and not a.public:
             admission=load(a.admission_report);admission_gate=load(a.admission_gate)
             check('closed independently replayed tree admission',admission['status']=='passed_readonly_fixed_fx_tree' and admission['restored'] and not admission['pending_remote_completion'] and
                   admission_gate['status']=='passed_raw_fixed_fx_tree_admission' and all(c['passed'] for c in admission_gate['checks']) and
@@ -151,13 +159,51 @@ def main():
             report['admission_gate']={'path':str(a.admission_gate.resolve()),'sha256':sha(a.admission_gate)}
         ranges,report['static_evidence']=fx_ranges();admitted=True
         first=native('baseline');baseline=copy.deepcopy(first['before']['tracks']);report['baseline']=baseline
-        check('fresh complete model equals independently file-backed gate',baseline,reads['baseline'])
+        if a.public:
+            from probe_factory_arities import file_projection
+            file_projection(first['before'],fixture,lambda label,ok:check(label,ok))
+        else:check('fresh complete model equals independently file-backed gate',baseline,reads['baseline'])
         model('baseline after',first['after'],baseline)
         check('fresh empty history',[first['before']['history']['count'],first['before']['history']['cursor']],[0,0])
         for index,track in enumerate(fixture['tracks']):
             check('file FX exact float projection '+str(index),baseline[index]['mixer']['fxValues'],stored(fx_values(track['mixer']['fxParams'])))
         original=baseline[0]['mixer']['fxValues']
         official_fx(original)
+        if a.public:
+            report['mode']='exported-v2-C'
+            report['limits']=['Complete exported C v2 writes, reads, captured model/history and official getter; no audible DSP or arbitrary stale/lifetime proof.',
+                              'Legacy schema is incompatible; flat bridge/legacy arguments cannot carry the nested native setter input.']
+            report['sources']={str(path):sha(path) for path in (
+                ROOT/'sdk/backend/live/sv_fx.c',ROOT/'sdk/backend/live/sv_fx_input.h',
+                ROOT/'sdk/backend/live/sv_scalar_setters.cpp',ROOT/'sdk/core/sv_fx_contract.h',ROOT/'sdk/include/sv_sdk.h')}
+            changed=[True,-.375,.625,22.25,-3.125,True,241.75,3.25,1.125,1234.5,-2.5,2.25,8765.25,4.75,.875,88.5,-1.25,True,.125,7.5,-18.25,True,2,.075,2.75,.375]
+            endpoints=changed.copy();endpoints[8]=endpoints[24]=f32(.1);endpoints[23]=f32(.2)
+            for label,values,explicit in [('C-full-change',changed,False),('C-stored-endpoints',endpoints,True),('C-equal-roundtrip',original,False)]:
+                wanted=copy.deepcopy(baseline);wanted[0]['mixer']['fxValues']=stored(values)
+                item=native(label,'fx-public',query(values),explicit=explicit);info=item['fxPublic']
+                check(label+' C success/input ownership',[info['status'],info['inputUnchanged']],[0,True])
+                check(label+' session ownership',[info['activeBefore'],info['activeAfter']],[explicit,explicit])
+                check(label+' undo/finish bookkeeping',info['commitsAfter']-info['commitsBefore'],1 if explicit else 2)
+                model(label+' before',item['before'],baseline);model(label+' after',item['after'],wanted)
+                check(label+' history action',item['after']['history']['cursor'],item['before']['history']['cursor']+1)
+                official_fx(wanted[0]['mixer']['fxValues'])
+                for action,expected in [('undo',baseline),('redo',wanted),('undo',baseline)]:
+                    value=native(label+'-'+action,action);model(label+' '+action,value['after'],expected)
+                    check(label+' '+action+' cursor',value['after']['history']['cursor'],value['before']['history']['cursor']+(-1 if action=='undo' else 1))
+            for label,update,code in [('range',{'values':original[:3]+[4.99]+original[4:]},-3),
+                                      ('endpoint-neighbor',{'values':original[:23]+[math.nextafter(f32(.2),math.inf)]+original[24:]},-3),
+                                      ('nan',{'invalid':'nan'},-3),('null',{'target':'null'},-2),('wrong',{'target':'wrong'},-3)]:
+                item=native('C-reject-'+label,'fx-public',{**query(original),**update});info=item['fxPublic']
+                check(label+' C rejection/input preserved',[info['status'],info['inputUnchanged']],[code,True])
+                check(label+' no session/history bookkeeping',info['commitsBefore'],info['commitsAfter'])
+                model(label+' unchanged',item['after'],baseline);check(label+' unchanged history',history(item['before']),history(item['after']))
+            # Flat RPCs cannot safely express the nested DynamicObject schema.
+            rpc('bridge.call',{'method':'TrackMixer.setFxParams','args':[1]},error=-32601)
+            rpc('invoke.chain',{'steps':'TrackMixer.setFxParams:d=1'},error=-32001)
+            finish('C matrix restore');rpc('ui.open_project',{'path':str(fixture_path)})
+            final=native('C-final-restored');model('C full native reopen',final['after'],baseline)
+            check('C restored clean history',[final['after']['history']['count'],final['after']['history']['cursor']],[0,0])
+            restored=True;mutated=False;report['status']='passed_exported_fx_v2_setter';return
         if a.read_only:
             for label,mask in [('full-tree',ALL),('room-one',1<<3),('filter-one',1<<10),('reverb-one',1<<22),('empty-tree',0)]:
                 item=native(label,'fx',query(original,mask,'admit'));model(label+' before',item['before'],baseline);model(label+' after',item['after'],baseline)

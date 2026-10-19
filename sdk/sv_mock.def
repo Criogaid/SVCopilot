@@ -33,6 +33,7 @@ EXPORTS
     sv_is_voice_valid
     sv_mixer_get_fx_params
     sv_mixer_get_fx_params_v2
+    sv_mixer_set_fx_params_v2
     sv_mixer_get_gain_db
     sv_mixer_get_pan
     sv_mixer_set_fx_params

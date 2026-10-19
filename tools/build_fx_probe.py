@@ -21,6 +21,7 @@ def main():
     try:
         files=('adapter/tests/probe_track_removal_native.c','adapter/tests/probe_fx_write.h',
                'adapter/tests/fx_input_tree.h','adapter/tests/test_fx_input_tree.c',
+               'sdk/backend/live/sv_fx_input.h',
                'sdk/include/sv_sdk.h','sdk/backend/live/sv_layout.h','sdk/backend/live/sv_internal.h',
                'sdk/backend/live/sv_thunk.c','sdk/backend/live/sv_thunk_tables.c','sdk/backend/live/sv_thunk_tables.h',
                'sdk/core/sv_voice_contract.h','sdk/third_party/yyjson/yyjson.c','sdk/third_party/yyjson/yyjson.h')

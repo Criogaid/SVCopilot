@@ -14,10 +14,10 @@
 
 | 清单 | 数量 | 含义 |
 | --- | ---: | --- |
-| 公开 C 函数声明 | 129 | 当前头文件的函数数；已有符号检查证明 adapter 全部导出，不能据此认定行为全部通过 |
+| 公开 C 函数声明 | 130 | 当前头文件的函数数；已有符号检查证明 adapter 全部导出，不能据此认定行为全部通过 |
 | layout 定义 | 523 | 最近清单包含地址、字段、槽位、尺寸等，不能全部当成独立函数 |
 | 其中 VA 项 | 182 | 待与函数、数据、闭包和消费者逐项对应 |
-| 生成的闭包目录 | 372 | 登记数量；不等于 372 项都已实机验证 |
+| 生成的闭包目录 | 373 | 登记数量；不等于 372 项都已实机验证 |
 | 原样例 | 11 轨／42 引用／28 库组／451 音符 | 已建立主要内容的文件预期和实际读取比较 |
 | 样例自动化 | 351 条曲线／84 个控制点 | 正常点集及多批区间、插值、临时态证据 |
 
@@ -40,10 +40,19 @@
 | Track | 创建、多轨删除、内容保留及 undo／redo | 唯一轨道删除曾导致官方参考失败，仍未闭环 |
 | Automation 读取与基本写入 | 点集、闭区间、标量／数组求值、linear／cosine／cubic、临时态；公开 C 新增／覆盖／按索引删除及 history | 已测场景通过；原生区间删除和清空的完整验收未完成 |
 | Automation.clone | 普通及临时状态的 owned 两代结果、独立树及 base-only 复制；空／非空源代表性克隆 CRUD | 克隆CRUD及源／sibling隔离、释放、恢复通过；新产品C／bridge／legacy删除门禁与history也已通过 |
-| Mixer 与 FX | 混音标量；完整 FX v2 C getter／官方结构读取；限定原生 FX setter 矩阵 | 旧 `sv_fx_params_t` get/set 仍 UNSUPPORTED；原生诊断 setter 不代表完整公开 C 写入支持 |
+| Mixer 与 FX | 混音标量；完整 FX v2 C get/set、官方读回、undo/redo及恢复 | 公开C完整写入已通过；旧结构不兼容且无法无损映射，保留旧ABI并迁移v2；不声明可听DSP证明 |
 | Playback | play／pause／seek 已有限定范围实际 C 验证及恢复 | 循环、其它暂停模式、音频波形等未覆盖，不能引用旧段落认定 play/pause 从未实测 |
 | Voice／database | 工程绑定、声学和数据库的读取／写入／history | 工程引用不证明安装／激活；真实 inventory 仍未解决 |
 | 计算音高 | C路径已实现，静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝分支通过 | 样例组官方返回空数组；真实发声／无声样本的实机数据验收尚未完成，不能用NOT_READY验收代替 |
+
+## 当前关闭与剩余：公开 FX v2 写入
+
+- `sv_mixer_set_fx_params_v2` 已通过官方 arity1闭包和现有GUI／C++事务owner实现，与完整getter共用公开结构；内部转换eq／dryWet／filter1..3对象及整数reverb.type。固定输入树移至私有backend并由诊断复用，Identifier intern／release复用原有owner。旧结构缺少滤波器、带有宿主无对应字段，不能无损映射；保留旧ABI和mock兼容，完整live操作使用v2。
+- C合同拒绝非法范围、NaN／Inf，精确接受getter的float32端点投影以支持回写；不接受端点外相邻double。共享setter完成pending/type校验、undo和隐式finish，显式session保留。mock未建模完整schema，valid输入仍明确UNSUPPORTED，不作为live证明。生成目录增加setFxParams，但flat bridge／legacy不具备嵌套输入合同，拒绝进入该闭包。
+- `captures/revalidation-20261019/fx-public/live/report.json` 已完成实际导出C worker的完整字段修改、stored端点、equal getter回写、官方／C读回、undo/redo/undo、session所有权及range／端点邻值／NaN／NULL／错类型拒绝。内部重开恢复完整捕获模型、history0/0 clean，源／副本字节保持。此前诊断矩阵的借用树／native准备提交机制证据直接复用。
+- SDK全量构建／mock／native回归 `sdk-v3.log`、adapter `adapter-v2.log`通过；新增C输入树／部分key失败释放／端点拒绝测试、实际legacy拒绝回归通过。`sdk.log`为错误工作目录在编译前失败，`sdk-v2.log`为intern仍static时的编译失败，均保留；产品修正后部署，无宿主故障。
+- 当前宿主来自`fx-public/deployment/report.json`：自有PID71656／FILETIME134369048436366803，部署DLL SHA256 `ae98d982cb7ec5ec1eca65ca0ff3776ad008feba88d79c8bceb440cba3ae8bf6`。最终身份／模块／session和源副本哈希见`host-after.json`；先前PID51732已被替换。IDA补注保存读回，layout旁注同步。
+- 剩余：唯一轨道删除、计算音高真实发声／VOID样本、真实安装／激活inventory，以及总表中未签核项。声库旧证据是空注册表与物理文件存在，不能推断有效安装或激活；本轮不重复空表调查。下一步处理唯一轨删除的失败路径。
 
 ## 当前关闭与剩余：产品删除验收、计算音高接入
 

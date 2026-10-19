@@ -290,6 +290,11 @@ static void invoke_chain_main_cb(void* param) {
         for (int i = 0; i < sv_thunk_table_count; i++) {
             if (strcmp(sv_thunk_tables[i].name, cursor) == 0) { entry = &sv_thunk_tables[i]; break; }
         }
+        if (entry && !sv_thunk_flat_args_allowed(entry->name)) {
+            ic->ok = false;
+            snprintf(ic->err, sizeof(ic->err), "step %.60s requires typed FX parameters", cursor);
+            return;
+        }
         if (argErr || !entry) {
             ic->ok = false;
             snprintf(ic->err, sizeof(ic->err), "bad step \"%.60s\"", cursor);

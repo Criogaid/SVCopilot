@@ -19,6 +19,7 @@
 #include "../../core/sv_database_contract.h"
 #include "../../core/sv_automation_contract.h"
 #include "../../core/sv_f0_contract.h"
+#include "../../core/sv_fx_contract.h"
 
 #define MAX_MOCK_NOTES      1024
 #define MAX_MOCK_GROUPS     64
@@ -1146,6 +1147,12 @@ sv_error_t sv_mixer_get_fx_params_v2(sv_mixer_t* mixer, sv_fx_params_v2_t* out_p
     if (!mixer || !out_params) return SV_ERR_NULL_PTR;
     /* The legacy mock DSP state is not the complete official dictionary. */
     return SV_ERR_UNSUPPORTED;
+}
+
+sv_error_t sv_mixer_set_fx_params_v2(sv_mixer_t* mixer, const sv_fx_params_v2_t* in_params) {
+    if (!mixer || !in_params) return SV_ERR_NULL_PTR;
+    const sv_error_t status = sv_fx_validate(in_params);
+    return status == SV_OK ? SV_ERR_UNSUPPORTED : status;
 }
 
 sv_error_t sv_mixer_set_fx_params(sv_mixer_t* mixer, const sv_fx_params_t* in_params) {

@@ -4,6 +4,7 @@
 #include "sv_sdk.h"
 #include "sv_layout.h"
 #include <windows.h>
+#include <string.h>
 #ifndef is_valid_ptr
 #define is_valid_ptr sv_is_valid_ptr
 #endif
@@ -54,6 +55,13 @@ static inline bool sv_thunk_array_view(const SvThunkVar* value, const SvThunkVar
     return true;
 }
 sv_error_t host_set_values(void* object, const char* method, uintptr_t type, const SvThunkVar* values, int count);
+/* GUI only; returns one owned Identifier String. Release even duplicate keys.
+ * Shared by verified fixed voice/FX trees; never exposed by the public ABI. */
+uintptr_t sv_thunk_intern_id(const char* name);
+/* Flat RPC arguments cannot construct the verified nested FX setter tree. */
+static inline bool sv_thunk_flat_args_allowed(const char* method) {
+    return strcmp(method, "TrackMixer.setFxParams") != 0;
+}
 /* GUI owner resolves typed Track->embedded Mixer and rejects pending edits. */
 sv_error_t host_set_track_mixer_value(sv_track_t* track, const char* method, const SvThunkVar* value);
 sv_error_t host_set_note_value(sv_note_t* note, sv_note_group_t* required_group,

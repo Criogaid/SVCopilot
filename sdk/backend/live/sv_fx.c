@@ -10,6 +10,12 @@
 #include "sv_internal.h"
 #include "sv_thunk_tables.h"
 #include <string.h>
+#include "../../core/sv_fx_contract.h"
+#define FX_TREE_INTERN(name) sv_thunk_intern_id(name)
+#define FX_TREE_RELEASE(key) ((SvHostStringReleaseFn)SV_VA_JUCE_STRING_RELEASE)(key)
+#include "sv_fx_input.h"
+#undef FX_TREE_INTERN
+#undef FX_TREE_RELEASE
 
 typedef struct {
     sv_mixer_t* mixer;
@@ -150,5 +156,43 @@ sv_error_t sv_mixer_get_fx_params_v2(sv_mixer_t* mixer, sv_fx_params_v2_t* out_p
     FxRead call = {.mixer = mixer, .status = SV_ERR_NOT_READY};
     if (!sv_run_on_main_thread(fx_read_main, &call)) return SV_ERR_NOT_READY;
     if (call.status == SV_OK) *out_params = call.value;
+    return call.status;
+}
+
+/* Only call-local DynamicObjects are built here. The shared setter owner
+ * performs GUI type/pending checks, native undo, owned result cleanup and
+ * implicit-session finish; the official closure owns prepare/commit/dirty.
+ * Full tree borrow/copy semantics: fx-setters-v1/tree-setter-replay-v1.
+ * Build131585 complete BODY/table byte recheck: fx-public/static.
+ * SCOPED LIVE fx-public/live: exported worker C full/endpoint/equal writes,
+ * official/C readback, history, refusals, session ownership and full restore.
+ * No arbitrary stale/pending lifecycle or audible DSP proof. */
+static void fx_write_main(void* parameter) {
+    FxRead* call = parameter;
+    const sv_fx_params_v2_t* p = &call->value;
+    const double values[FX_TREE_FIELDS] = {
+        p->room.enabled, p->room.positionX, p->room.positionY, p->room.size, p->room.reflectionGain,
+        p->postRoomEq.enabled,
+        p->postRoomEq.filters[0].freq, p->postRoomEq.filters[0].gain, p->postRoomEq.filters[0].q,
+        p->postRoomEq.filters[1].freq, p->postRoomEq.filters[1].gain, p->postRoomEq.filters[1].q,
+        p->postRoomEq.filters[2].freq, p->postRoomEq.filters[2].gain, p->postRoomEq.filters[2].q,
+        p->postRoomEq.lowShelf.freq, p->postRoomEq.lowShelf.gain,
+        p->compressor.enabled, p->compressor.attack, p->compressor.ratio, p->compressor.threshold,
+        p->reverb.enabled, p->reverb.type, p->reverb.preDelay, p->reverb.decay, p->reverb.dryWetRatio
+    };
+    FxInputTree tree;
+    if (fx_tree_build(&tree, values, FX_TREE_ALL_FIELDS)) {
+        const SvThunkVar argument = {SV_THUNK_TAG_OBJECT, (uintptr_t)&tree.nodes[0]};
+        call->status = host_set_values(call->mixer, "TrackMixer.setFxParams", SV_TD_MIXER, &argument, 1);
+    } else call->status = SV_ERR_NOT_READY;
+    fx_tree_clear(&tree);
+}
+
+sv_error_t sv_mixer_set_fx_params_v2(sv_mixer_t* mixer, const sv_fx_params_v2_t* in_params) {
+    if (!mixer || !in_params) return SV_ERR_NULL_PTR;
+    FxRead call = {.mixer = mixer, .value = *in_params, .status = SV_ERR_NOT_READY};
+    const sv_error_t validation = sv_fx_validate(&call.value);
+    if (validation != SV_OK) return validation;
+    if (!sv_run_on_main_thread(fx_write_main, &call)) return SV_ERR_NOT_READY;
     return call.status;
 }
