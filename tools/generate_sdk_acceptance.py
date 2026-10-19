@@ -233,6 +233,14 @@ def render():
                     source += '；captures/revalidation-20261019/root-reuse/reads-v5/report.json；captures/revalidation-20261018/root-reads-v1/static-v1/index.json；captures/revalidation-20261018/session-foundation-v1/sdk-live-v5/report.json'
                     gap = '七个读取正常/拒绝、文件时长及Unicode保留已核；cold wiring采用后续编译源码与GUI环境重建；不含宿主启动/多窗口/删除后生命周期或setter'
                     done = '当前相关函数/回调布局/签名/常量/FLS及七条目录接线相符；旧C和文件证据重放，不重复实机同机制'
+                if name in {'sv_editor_set_current_track','sv_editor_set_current_group',
+                            'SV_VA_EDITOR_SET_CURRENT_TRACK','SV_VA_EDITOR_SET_CURRENT_GROUP',
+                            'SV_VA_PROJECT_SET_CURRENT_TRACK','SV_VA_EDITOR_FOCUS_GROUP',
+                            'MainEditorView.setCurrentTrack','MainEditorView.setCurrentGroup'}:
+                    status = '限定通过；有效证据已复用'
+                    source += '；captures/revalidation-20261019/editor-current/reuse-final.json；captures/revalidation-20261019/editor-current/ida-readback.json；captures/revalidation-20261019/editor-current/boundaries/report.json'
+                    gap = '正常跨轨/主与额外引用、NULL/错类型及恢复已核；保留官方instrumental忽略/聚焦限制，foreign/stale仅隔离；不证明pending edit终结或全局绘制'
+                    done = '当前入口/归属检查、固定arity1及双borrowed wrapper/VOID cleanup保持；原实际C/官方/文件及完整恢复重放，原字节/IDA完整bounds相符'
                 if name in {
                     *[f'sv_playback_{method}' for method in ('get_status','get_playhead','seek','play','pause')],
                     *[f'PlaybackControl.{method}' for method in ('getStatus','getPlayhead','seek','play','pause')],

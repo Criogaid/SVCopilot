@@ -2,7 +2,15 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：正常目录请求完成／仍无非空参考
+## 2026-10-19 当前接续：编辑器选择证据复用
+
+`editor-current/reuse-final.json`为当前消费者准入与原始证据重放：五selection函数（仅fixed1 guard等价变换）、完整公开签名/回调aggregate、used旧宏、固定两个closure接线，以及旧setter与现object_method+setter的wrapper/invoke/alias/cleanup组合相符。`__ptr__`固定specialization及invoke typed aliases逐项比较，当前完整thunk/aggregate/签名准入复用note-attributes-v1/pending-native-build-v1已编译源；未引用可变当前archive冒充旧build。原build-source-check-v3冻结源/三个COFF成员digest与保留DLL note-numeric-setters-v1/deployment-v1/installed-before.dll的4dc40e…7fb61相符。root/navigation/session已签核共用owner仍适用。
+
+原live-v2全部raw C/GUI事件、官方/file UUID+offset和restored-content-v1完整恢复独立重放；两现有生产代码隔离回归通过。`ida-readback.json`原body/trampoline/注册/focus及下层document/editor全函数原bytes与权威bounds相符，已有选择注释保留，无新IDA变更需保存。本批脚本开发失败reuse-v1/v2/v3保留，均无host操作；reuse-final为完成结果。没有新增业务或将旧controller静态路径升级。
+
+本轮没有host调用、编译产品或部署；最新真实owner/native reference仍是下节catalogue-postflight时点，不能宣称本轮重查PID。无本轮remote/compiler未完成任务。保留instrumental/no-op与focus限制，foreign/stale仅隔离，pending编辑终结未验。下一步按总表处理尚未签核公开C，含Automation add接线、detached/pitch-mode限制、math/init/mock等；真实inventory/F0继续开放，goal active。
+
+## 2026-10-19 此前接续：正常目录请求完成／仍无非空参考
 
 `inventory-source/catalogue-live-v2`实际AECA40 normal catalogue请求完成：GUI85336，copies1/moves2/destroys4/invokes1，sourceConsumed、refs0、后续GUI barrier后run0/unload1；records0，basic project/session before==after/inactive。只用private typed inline callable64 owner，不用跨编译器C++库对象。host native pipeline网络线程→96B CallbackMessage→731C80 response→7317E0发布/完成/释放；`.pdata`原项恢复权威IDB缺失run72F680..72FF9D，仅分析定义无字节修改。完整13body/tables及IDA bounds、五注释保存读回见catalogue-callback-{static,ida-bounds.json,ida-notes.json,ida-checkpoint.json}。不是HTTP成功、授权失效或零installed结论。
 

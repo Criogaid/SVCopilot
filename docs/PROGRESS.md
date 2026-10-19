@@ -44,11 +44,18 @@
 | Mixer 与 FX | 混音五setter的当前wrapper/可达owner与旧实机/history/拒绝证据已核；完整FX v2 C读写通过 | bounced按官方非undo验收；四Mixer setter保持26FX；旧FX合同迁移v2；不声明可听DSP证明 |
 | Playback | 五C读取/seek/play/pause的当前适用性已签核；原实际C、活动head区间、拒绝/history保持及恢复已复用 | loop0/pauseBehavior0；seek消费至document/display已证，非逐callback/像素/音频波形或其它模式证明 |
 | Project history／GUI派发 | 当前完整history/finish及used ABI、修复后生产派发/测试适用性已核；原实际worker C和当前产品正常GUI完成复算 | 边界不等于action/flush；空false、active-only finish保持；不扩大旧Note监听到所有setter或任意host busy/paint |
+| Editor Track／Group 选择 | 当前入口、类型/工程归属、固定arity及双wrapper/VOID清理已核；原实际C、官方/文件读回与完整恢复已复用 | 保留instrumental激活忽略及聚焦当前歌声主引用的官方限制；foreign/stale仅隔离，不扩大到pending编辑终结/全局绘制 |
 | Session／Lua | 原worker C生命周期、只读eval、三类错误后释放/重建、长源码/拒绝与finish已核当前适用性 | 当前wrapper/dispatch/observer与所用ABI保持；新增discard cleanup仅按空C工厂owner表准入；非async/并发/模型回滚或通用UI证明 |
 | Voice／database | 四typed C读取及工程绑定查询已核当前适用性；当前worker C声学参数与数据库绑定、C拒绝、history及完整恢复通过 | full/fields别名和validation保持；改变的共享owner已补代表性验收，旧完整matrix不自动升级；工程绑定不证明安装／激活，真实inventory未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位所捕获的未就绪分支 | 前次只读捕获全样例A8=2/AC=0、持锁manager无注册条目，无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论，本批未重复空registry探测 |
 
-## 当前关闭：正常目录请求的 inline callback 生命周期
+## 当前关闭：编辑器选择的当前适用性
+
+`editor-current/reuse-final.json`复用原`selection-controller-v1/live-v2`：入口与类型/当前工程成员校验不变，精确arity1目录等价；提取后的共用对象方法保留独立self/argument wrapper、borrowed alias拒绝与VOID结果释放。早退新增清理只作用于零值本地Var，不调用宿主。固定`__ptr__` interner和三指针closure调用的类型集中化已逐项核对，并重用当前共享thunk/session/导航域证据。
+
+原实际C选择、文件/官方名称UUID/offset、native GUI事件与完整模型恢复独立重放通过；相关完整原字节、权威IDA bounds及已有注释仍一致。现有生产片段选择回归与完整thunk nested/alias/owner回归通过。本轮没有新host调用或产品重建；不把离线stub当成新的实机验收。instrumental、foreign/stale和pending-edit限制如表；下一步核对总表剩余公开C项。
+
+## 此前关闭：正常目录请求的 inline callback 生命周期
 
 `inventory-source/catalogue-live-v2`实际GUI85336调用正常AECA40目录请求：completion copy1/move2/destroy4、源被消费、invoke1在GUI、refs0及后续GUI barrier后卸载通过。发布记录数仍为0，basic project/session snapshot相同、inactive，源/副本及产品DLL不变。`catalogue-postflight.json`同owner/FILETIME、commits52、无probe与10s存活；没有授权cache、认证操作或凭据内容读取。请求完成不等于HTTP成功，零目录也不是零安装/激活，真实inventory/F0继续开放；不重复同一请求。
 

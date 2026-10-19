@@ -559,15 +559,15 @@
  * in single/mixed fixtures; no repeated official fatal call or new hook trace. */
 #define SV_VA_PROJECT_SET_CURRENT_TRACK 0x140a853b0ULL
 
-/* RV STATIC same batch: BODY(&env,result,CallContext*) with one wrapped
- * Track/Ref argument and typed MainEditor self, NOT native scalar setters.
- * One-arg closures14159BB60/14159A650 registered by B972F0; generated
- * catalogue owns them. Group setter verifies project membership, switches
- * parent track if needed, then focuses reference through AA30D0. LIVE same
- * batch live-v2:59 actual C setters,11 tracks/42refs, two cold setups and
- * sixNULL/wrong-type rejections; GUI entries see distinct self/argument
- * wrappers, C/file/official UUID+offset agree. Instrumental activation/focus
- * limits retained; outside-project/stale targets only isolated coverage. */
+/* RV STATIC same batch: BODY(&env,result,CallContext*), one wrapped Track/Ref
+ * and typed MainEditor self, NOT native scalars. B972F0 registers generated
+ * closures14159BB60/14159A650. Group verifies project/activates parent track,
+ * then AA30D0 focus. LIVE live-v2:59 C calls/11 tracks/42refs, two cold setups,
+ * sixNULL/wrong-type rejections, distinct GUI self/argument wrapper/cells;
+ * C/file/official UUID+offset agree. Instrumental activation/focus limits stay.
+ * RV CURRENT 2026-10-19 editor-current: whole bytes/IDA bounds/notes agree;
+ * unchanged selection, fixed arity1 and extracted OBJECT/VOID owner admit
+ * old C/readback/restore. Foreign/stale only isolated; no pending-edit proof. */
 #define SV_VA_EDITOR_SET_CURRENT_TRACK  0x140b964f0ULL
 #define SV_VA_EDITOR_SET_CURRENT_GROUP  0x140b96010ULL
 #define SV_VA_EDITOR_GET_CURRENT_TRACK  0x140b96e70ULL
