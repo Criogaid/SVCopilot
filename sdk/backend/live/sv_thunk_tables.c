@@ -1,4 +1,4 @@
-/* Auto-generated from thunk-tables/arities/returns (368 tables).
+/* Auto-generated from thunk-tables/arities/returns (371 tables).
  * table = method-closure vtable; arity = -1 unknown; ret = returned
  * object class for handle-typed results (null string when scalar). */
 #include "sv_thunk_tables.h"
@@ -71,6 +71,8 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "MainEditorView.getParent", 0x14159ba10ULL, 0, "NestedObject" },
     { "MainEditorView.getSelection", 0x14159c260ULL, 0, "TrackInnerSelectionState" },
     { "MainEditorView.isMemoryManaged", 0x14159bd58ULL, 0, NULL },
+    { "MainEditorView.setCurrentGroup", 0x14159a650ULL, 1, NULL },
+    { "MainEditorView.setCurrentTrack", 0x14159bb60ULL, 1, NULL },
     { "NestedObject.getIndexInParent", 0x14159a210ULL, 0, NULL },
     { "NestedObject.getParent", 0x14159ba10ULL, 0, "NestedObject" },
     { "NestedObject.isMemoryManaged", 0x14159bd58ULL, 0, NULL },
@@ -351,6 +353,7 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "TrackInnerSelectionState.unselectPitchControls", 0x14159a820ULL, 1, NULL },
     { "TrackInnerSelectionState.unselectPoints", 0x14159a538ULL, 2, NULL },
     { "TrackMixer.clearScriptData", 0x141599138ULL, 0, NULL },
+    { "TrackMixer.getFxParams", 0x141599090ULL, 0, NULL },
     { "TrackMixer.getGainDecibel", 0x14159bc78ULL, 0, NULL },
     { "TrackMixer.getIndexInParent", 0x14159bf88ULL, 0, NULL },
     { "TrackMixer.getPan", 0x14159b700ULL, 0, NULL },
@@ -373,4 +376,4 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "WidgetValue.setValue", 0x141599d40ULL, 1, NULL },
     { "WidgetValue.setValueChangeCallback", 0x141599b68ULL, 1, NULL },
 };
-const int sv_thunk_table_count = 368;
+const int sv_thunk_table_count = 371;

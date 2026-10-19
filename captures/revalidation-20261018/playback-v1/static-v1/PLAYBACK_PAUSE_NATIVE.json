@@ -1,0 +1,204 @@
+{
+  "label": "PLAYBACK_PAUSE_NATIVE",
+  "va": "0x140ab7370",
+  "end_va": "0x140ab740a",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec2080b99500000000488bd9750a4883c4205be9d4feffff83b99000000004746fe876050000488b8398000000f20f1143684885c07411c6401800488b8b98000000488b01ff5050b920000000c7839000000004000000e840e3f2ff8b8b9000000033d24533c0488944243089500848895010488d152a84ad00488910488bd0894818488bcb4883c4205be91c3d2e004883c4205bc3",
+  "inherited_type": "double __rust(__int64)",
+  "instructions": [
+    {
+      "ea": "0x140ab7370",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140ab7372",
+      "text": "sub     rsp, 20h"
+    },
+    {
+      "ea": "0x140ab7376",
+      "text": "cmp     byte ptr [rcx+95h], 0"
+    },
+    {
+      "ea": "0x140ab737d",
+      "text": "mov     rbx, rcx"
+    },
+    {
+      "ea": "0x140ab7380",
+      "text": "jnz     short loc_140AB738C"
+    },
+    {
+      "ea": "0x140ab7382",
+      "text": "add     rsp, 20h"
+    },
+    {
+      "ea": "0x140ab7386",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140ab7387",
+      "text": "jmp     sub_140AB7260"
+    },
+    {
+      "ea": "0x140ab738c",
+      "text": "cmp     dword ptr [rcx+90h], 4"
+    },
+    {
+      "ea": "0x140ab7393",
+      "text": "jz      short loc_140AB7404"
+    },
+    {
+      "ea": "0x140ab7395",
+      "text": "call    Transport_getPlayheadSeconds"
+    },
+    {
+      "ea": "0x140ab739a",
+      "text": "mov     rax, [rbx+98h]"
+    },
+    {
+      "ea": "0x140ab73a1",
+      "text": "movsd   qword ptr [rbx+68h], xmm0"
+    },
+    {
+      "ea": "0x140ab73a6",
+      "text": "test    rax, rax"
+    },
+    {
+      "ea": "0x140ab73a9",
+      "text": "jz      short loc_140AB73BC"
+    },
+    {
+      "ea": "0x140ab73ab",
+      "text": "mov     byte ptr [rax+18h], 0"
+    },
+    {
+      "ea": "0x140ab73af",
+      "text": "mov     rcx, [rbx+98h]"
+    },
+    {
+      "ea": "0x140ab73b6",
+      "text": "mov     rax, [rcx]"
+    },
+    {
+      "ea": "0x140ab73b9",
+      "text": "call    qword ptr [rax+50h]"
+    },
+    {
+      "ea": "0x140ab73bc",
+      "text": "mov     ecx, 20h ; ' '"
+    },
+    {
+      "ea": "0x140ab73c1",
+      "text": "mov     dword ptr [rbx+90h], 4"
+    },
+    {
+      "ea": "0x140ab73cb",
+      "text": "call    operator_new"
+    },
+    {
+      "ea": "0x140ab73d0",
+      "text": "mov     ecx, [rbx+90h]"
+    },
+    {
+      "ea": "0x140ab73d6",
+      "text": "xor     edx, edx"
+    },
+    {
+      "ea": "0x140ab73d8",
+      "text": "xor     r8d, r8d"
+    },
+    {
+      "ea": "0x140ab73db",
+      "text": "mov     [rsp+28h+arg_0], rax"
+    },
+    {
+      "ea": "0x140ab73e0",
+      "text": "mov     [rax+8], edx"
+    },
+    {
+      "ea": "0x140ab73e3",
+      "text": "mov     [rax+10h], rdx"
+    },
+    {
+      "ea": "0x140ab73e7",
+      "text": "lea     rdx, off_14158F818"
+    },
+    {
+      "ea": "0x140ab73ee",
+      "text": "mov     [rax], rdx"
+    },
+    {
+      "ea": "0x140ab73f1",
+      "text": "mov     rdx, rax"
+    },
+    {
+      "ea": "0x140ab73f4",
+      "text": "mov     [rax+18h], ecx"
+    },
+    {
+      "ea": "0x140ab73f7",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140ab73fa",
+      "text": "add     rsp, 20h"
+    },
+    {
+      "ea": "0x140ab73fe",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140ab73ff",
+      "text": "jmp     sub_140D9B120; Document/transport op poster (many op codes). Receives host-built op descriptors; posted by meter edits, tempo ops, seek and the audio callback stream (playhead doubles at +24 during playback). Not directly callable."
+    },
+    {
+      "ea": "0x140ab7404",
+      "text": "add     rsp, 20h"
+    },
+    {
+      "ea": "0x140ab7408",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140ab7409",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "double __rust sub_140AB7370(__int64 a1)",
+    "{",
+    "  double result; // xmm0_8",
+    "  double PlayheadSeconds; // xmm0_8",
+    "  __int64 v4; // rax",
+    "  __int64 v5; // rax",
+    "  int v6; // ecx",
+    "",
+    "  if ( *(_BYTE *)(a1 + 149) != 0 )",
+    "  {",
+    "    if ( *(_DWORD *)(a1 + 144) != 4 )",
+    "    {",
+    "      PlayheadSeconds = Transport_getPlayheadSeconds(a1);",
+    "      v4 = *(_QWORD *)(a1 + 152);",
+    "      *(double *)(a1 + 104) = PlayheadSeconds;",
+    "      if ( v4 != 0 )",
+    "      {",
+    "        *(_BYTE *)(v4 + 24) = 0;",
+    "        (*(void (__rust **)(_QWORD))(**(_QWORD **)(a1 + 152) + 80LL))(a1: *(_QWORD *)(a1 + 152));",
+    "      }",
+    "      *(_DWORD *)(a1 + 144) = 4;",
+    "      v5 = operator_new(a1: 32);",
+    "      v6 = *(_DWORD *)(a1 + 144);",
+    "      *(_DWORD *)(v5 + 8) = 0;",
+    "      *(_QWORD *)(v5 + 16) = 0;",
+    "      *(_QWORD *)v5 = off_14158F818;",
+    "      *(_DWORD *)(v5 + 24) = v6;",
+    "      return sub_140D9B120(a1, a2: (void (__rust ***)(_QWORD, __int64))v5, a3: 0);",
+    "    }",
+    "  }",
+    "  else",
+    "  {",
+    "    sub_140AB7260(a1);",
+    "  }",
+    "  return result;",
+    "}"
+  ]
+}

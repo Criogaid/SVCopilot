@@ -30,8 +30,8 @@ static void release(uintptr_t* value) {
     }
 }
 
-static void construct(uintptr_t* value, const char* utf8) {
-    if (!utf8[0]) { *value = (uintptr_t)empty.text; return; }
+static uintptr_t* construct(uintptr_t* value, const char* utf8) {
+    if (!utf8[0]) { *value = (uintptr_t)empty.text; return value; }
     for (size_t i = 0; i < sizeof(owned) / sizeof(*owned); i++) {
         if (!owned[i]) {
             owned[i] = calloc(1, sizeof(String));
@@ -40,7 +40,7 @@ static void construct(uintptr_t* value, const char* utf8) {
             strcpy(owned[i]->text, utf8);
             *value = (uintptr_t)owned[i]->text;
             allocations++;
-            return;
+            return value;
         }
     }
     abort();

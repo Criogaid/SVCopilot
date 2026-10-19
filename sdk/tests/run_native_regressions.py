@@ -3,11 +3,13 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import importlib.util
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def main():
+    subprocess.run([sys.executable, "-X", "utf8", "tools/run_playback_read_boundaries.py"], cwd=ROOT, check=True)
     for compiler, standard in (("gcc", "c11"), ("g++", "c++20")):
         subprocess.run([compiler, f"-std={standard}", "-Wall", "-Wextra", "-Werror",
                         "-fsyntax-only", "-I", "sdk/include", "-I", "sdk/backend/live",
@@ -16,6 +18,97 @@ def main():
                        text=True, cwd=ROOT, check=True)
 
     with tempfile.TemporaryDirectory(prefix="sv2-regressions-") as directory:
+        control_spec = importlib.util.spec_from_file_location("playback_controls", ROOT / "tools/run_playback_control_boundaries.py")
+        control_module = importlib.util.module_from_spec(control_spec)
+        control_spec.loader.exec_module(control_module)
+        if control_module.run(Path(directory) / "playback-controls"):
+            raise RuntimeError("Playback control admission failed")
+        database=Path(directory)/"test_database_contract.exe"
+        database_mock=Path(directory)/"database_mock.o"
+        # Match the production mock flags: this legacy TU has pre-existing
+        # initializer/unused-function warnings. Keep the new test itself strict.
+        subprocess.run(["gcc","-std=c11","-O2","-Wall","-Wextra","-I","sdk/include","-c",
+                        "sdk/backend/mock/sv_mock.c","-o",str(database_mock)],cwd=ROOT,check=True)
+        subprocess.run(["gcc","-std=c11","-O2","-Wall","-Wextra","-Werror","-I","sdk/include",
+                        "sdk/tests/test_database_contract.c",str(database_mock),"-o",str(database)],cwd=ROOT,check=True)
+        subprocess.run([str(database)],cwd=directory,check=True,timeout=30)
+        automation_contract=Path(directory)/"test_automation_contract.exe"
+        subprocess.run(["gcc","-std=c11","-O2","-Wall","-Wextra","-Werror","-I","sdk/include",
+                        "sdk/tests/test_automation_contract.c",str(database_mock),"-o",str(automation_contract)],cwd=ROOT,check=True)
+        subprocess.run([str(automation_contract)],cwd=directory,check=True,timeout=30)
+        note_contract=Path(directory)/"test_mock_note_contract.exe"
+        subprocess.run(["gcc","-std=c11","-O2","-Wall","-Wextra","-Werror","-I","sdk/include",
+                        "sdk/tests/test_mock_note_contract.c",str(database_mock),"-o",str(note_contract)],cwd=ROOT,check=True)
+        subprocess.run([str(note_contract)],cwd=directory,check=True,timeout=30)
+        for name,extra in (("project_singers",[]),("rpc_singers",["sdk/core/sv_rpc_singers.c","sdk/core/sv_bridge_json.c","sdk/third_party/yyjson/yyjson.c"])):
+            target=Path(directory)/("test_"+name+".exe")
+            subprocess.run(["gcc","-std=c11","-O2","-Wall","-Wextra","-Werror","-I","sdk/include",
+                            "sdk/tests/test_"+name+".c",*extra,"-o",str(target)],cwd=ROOT,check=True)
+            subprocess.run([str(target)],cwd=directory,check=True,timeout=30)
+        voice = Path(directory) / "test_voice_reads.exe"
+        subprocess.run(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                        "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_voice_reads.c", "-o", str(voice)], cwd=ROOT, check=True)
+        subprocess.run([str(voice)], cwd=directory, check=True, timeout=30)
+        voice_arguments=Path(directory)/"test_voice_arguments.exe"
+        subprocess.run(["gcc","-std=c11","-O2","-Wall","-Wextra","-Werror","-Wl,--disable-dynamicbase,--image-base,0x140000000","-I","sdk/include","-I","sdk/backend/live",
+                        "sdk/tests/test_voice_arguments.c","-o",str(voice_arguments)],cwd=ROOT,check=True)
+        subprocess.run([str(voice_arguments)],cwd=directory,check=True,timeout=30)
+        selection_source = (ROOT / "sdk/backend/live/sv_live.c").read_text(encoding="utf-8")
+        selection_start = selection_source.index("/* Editor selection ABI:")
+        selection_end = selection_source.index("/* End Editor selection ABI. */", selection_start)
+        (Path(directory) / "editor_selection_under_test.c").write_text(selection_source[selection_start:selection_end], encoding="utf-8")
+        for test, extra in (("editor_selection", ["sdk/backend/live/sv_thunk_tables.c"]), ("thunk_object_setter", []),
+                            ("track_creation", ["sdk/backend/live/sv_thunk_tables.c"])):
+            target = Path(directory) / ("test_"+test+".exe")
+            subprocess.run(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                            "-Wl,--disable-dynamicbase,--image-base,0x140000000", "-I", directory,
+                            "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_"+test+".c", *extra, "-o", str(target)], cwd=ROOT, check=True)
+            subprocess.run([str(target)], cwd=directory, check=True, timeout=30)
+        session_source = (ROOT / "sdk/backend/live/sv_cores.c").read_text(encoding="utf-8")
+        history_start = session_source.index("/* Project history ABI:")
+        history_end = session_source.index("/* End Project history ABI. */", history_start)
+        (Path(directory) / "history_under_test.c").write_text(session_source[history_start:history_end], encoding="utf-8")
+        history_exe = Path(directory) / "test_history_boundary.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-Wl,--disable-dynamicbase,--image-base,0x140000000",
+            "-I", directory, "-I", "sdk/include", "-I", "sdk/backend/live",
+            "sdk/tests/test_history_boundary.c", "-o", str(history_exe),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(history_exe)], cwd=directory, check=True, timeout=30)
+        session_start = session_source.index("/* Script session ABI lives in sv_layout.h.")
+        session_end = session_source.index("/* ---- end script session ABI", session_start)
+        (Path(directory) / "session_under_test.c").write_text(session_source[session_start:session_end], encoding="utf-8")
+        session_exe = Path(directory) / "test_session_lifecycle.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-I", directory, "-I", "sdk/include", "-I", "sdk/backend/live",
+            "sdk/tests/test_session_lifecycle.c", "-o", str(session_exe),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(session_exe)], cwd=directory, check=True, timeout=30)
+
+        # Compile the actual JSON boundary separately from unrelated legacy RPCs.
+        project_source = (ROOT / "sdk/backend/live/sv_rpc_legacy.c").read_text(encoding="utf-8")
+        project_start = project_source.index("static void project_open_rpc(")
+        project_end = project_source.index("/* Track-add JSON boundary:", project_start)
+        (Path(directory) / "project_open_under_test.c").write_text(
+            project_source[project_start:project_end], encoding="utf-8")
+        project_json = Path(directory) / "test_rpc_project.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-I", directory, "-I", "sdk/include", "sdk/tests/test_rpc_project.c",
+            "sdk/core/sv_bridge_json.c", "sdk/third_party/yyjson/yyjson.c", "-o", str(project_json),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(project_json)], cwd=directory, check=True, timeout=30)
+        add_start = project_source.index("typedef struct { const char* name; int index; sv_error_t status; } AddTrackRpc;")
+        add_end = project_source.index("\nint sv_rpc_dispatch(", add_start)
+        (Path(directory) / "track_add_under_test.c").write_text(project_source[add_start:add_end], encoding="utf-8")
+        track_json = Path(directory) / "test_rpc_track_add.exe"
+        subprocess.run(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                        "-I", directory, "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_rpc_track_add.c",
+                        "sdk/core/sv_bridge_json.c", "sdk/third_party/yyjson/yyjson.c", "-o", str(track_json)], cwd=ROOT, check=True)
+        subprocess.run([str(track_json)], cwd=directory, check=True, timeout=30)
+
         executable = Path(directory) / "test_bridge_json.exe"
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
@@ -34,6 +127,42 @@ def main():
         ], cwd=ROOT, check=True)
         subprocess.run([str(strings)], cwd=directory, check=True, timeout=30)
 
+        values = Path(directory) / "test_thunk_values.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-Wl,--disable-dynamicbase,--image-base,0x140000000",
+            "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_thunk_values.c",
+            "-o", str(values),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(values)], cwd=directory, check=True, timeout=30)
+
+        automation = Path(directory) / "test_automation_reads.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-Wl,--disable-dynamicbase,--image-base,0x140000000",
+            "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_automation_reads.c",
+            "sdk/backend/live/sv_thunk_tables.c", "-o", str(automation),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(automation)], cwd=directory, check=True, timeout=30)
+
+        fx = Path(directory) / "test_fx_reads.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-Wl,--disable-dynamicbase,--image-base,0x140000000",
+            "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_fx_reads.c",
+            "sdk/backend/live/sv_thunk_tables.c", "-o", str(fx),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(fx)], cwd=directory, check=True, timeout=30)
+
+        note_text = Path(directory) / "test_note_text_reads.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-Wl,--disable-dynamicbase,--image-base,0x140000000",
+            "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_note_text_reads.c",
+            "-o", str(note_text),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(note_text)], cwd=directory, check=True, timeout=30)
+
         ref_offsets = Path(directory) / "sv_scalar_setters.o"
         subprocess.run([
             "g++", "-std=c++20", "-fno-exceptions", "-fno-rtti",
@@ -42,32 +171,89 @@ def main():
             "-o", str(ref_offsets),
         ], cwd=ROOT, check=True)
 
-        names = Path(directory) / "test_native_names.exe"
-        subprocess.run([
-            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-            "-Wl,--disable-dynamicbase,--image-base,0x140000000",
-            "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_native_names.c",
-            "sdk/backend/live/sv_access.c", "sdk/backend/live/sv_cores.c", "sdk/backend/live/sv_live.c",
-            "sdk/backend/live/sv_thunk.c", "sdk/backend/live/sv_thunk_tables.c", str(ref_offsets),
-            "-o", str(names),
-        ], cwd=ROOT, check=True)
-        subprocess.run([str(names)], cwd=directory, check=True, timeout=30)
+        numeric_source = (ROOT / "sdk/backend/live/sv_access.c").read_text(encoding="utf-8")
+        start = numeric_source.index("static sv_error_t note_set_pitch(")
+        end = numeric_source.index("/* ---- Note text setter entrypoints ---- */", start)
+        numeric = numeric_source[start:end]
+        for signature in ("sv_error_t sv_note_set_pitch(", "sv_error_t sv_note_set_onset(",
+                          "sv_error_t sv_note_set_duration(", "sv_error_t sv_note_set_pitch_direct("):
+            start = numeric_source.index(signature)
+            numeric += numeric_source[start:numeric_source.index("\n}", start)+3]
+        start = numeric_source.index("static sv_error_t note_set_text(")
+        end = numeric_source.index("sv_error_t sv_note_set_pitch(", start)
+        numeric += numeric_source[start:end]
+        for signature in ("sv_error_t sv_note_set_lyrics(", "sv_error_t sv_note_set_phonemes("):
+            start = numeric_source.index(signature)
+            numeric += numeric_source[start:numeric_source.index("\n}", start)+3]
+        for signature in ("sv_error_t sv_note_group_add_note(", "sv_error_t sv_note_group_remove_note("):
+            start = numeric_source.index(signature)
+            numeric += numeric_source[start:numeric_source.index("\n}", start)+3]
+        for signature in ("sv_error_t sv_track_set_muted(", "sv_error_t sv_track_set_solo(",
+                          "sv_error_t sv_track_set_bounced(", "sv_error_t sv_track_set_name(",
+                          "sv_error_t sv_note_group_set_name("):
+            start = numeric_source.index(signature)
+            numeric += numeric_source[start:numeric_source.index("\n}", start)+3]
+        timeaxis_source = (ROOT / "sdk/backend/live/sv_live.c").read_text(encoding="utf-8")
+        for signature in ("sv_error_t sv_timeaxis_add_tempo_mark(", "sv_error_t sv_timeaxis_remove_tempo_mark(",
+                          "sv_error_t sv_timeaxis_add_meter_mark(", "sv_error_t sv_timeaxis_remove_meter_mark(",
+                          "sv_error_t sv_group_ref_set_database(","sv_error_t sv_track_set_database(",
+                          "sv_error_t sv_playback_seek("):
+            start = timeaxis_source.index(signature)
+            numeric += timeaxis_source[start:timeaxis_source.index("\n}", start)+3]
+        for signature in ("sv_error_t sv_automation_add_point(", "sv_error_t sv_automation_remove_point("):
+            start = timeaxis_source.index(signature)
+            numeric += timeaxis_source[start:timeaxis_source.index("\n}", start)+3]
+        for signature in ("sv_error_t sv_mixer_set_gain_db(", "sv_error_t sv_mixer_set_pan("):
+            start = timeaxis_source.index(signature)
+            numeric += timeaxis_source[start:timeaxis_source.index("\n}", start)+3]
+        thunk_source = (ROOT / "sdk/backend/live/sv_thunk.c").read_text(encoding="utf-8")
+        start = thunk_source.index("void sv_thunk_var_double(")
+        numeric += thunk_source[start:thunk_source.index("\n}", start)+3]
+        (Path(directory)/"note_numeric_under_test.c").write_text(numeric, encoding="utf-8")
+        numeric_exe = Path(directory)/"test_note_numeric_setters.exe"
+        subprocess.run(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                        "-Wl,--disable-dynamicbase,--image-base,0x140000000", "-I", directory,
+                        "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_note_numeric_setters.c",
+                        "sdk/backend/live/sv_thunk_tables.c", str(ref_offsets), "-o", str(numeric_exe)], cwd=ROOT, check=True)
+        subprocess.run([str(numeric_exe)], cwd=directory, check=True, timeout=30)
 
+        # Track/Group names are tested above through the exact public wrappers
+        # and shared production C++ owner. The old raw-core fixture is archived
+        # under captures/revalidation-20261018/name-setters-v1/before-v1/.
         offsets = Path(directory) / "test_native_offsets.exe"
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
             "-Wl,--disable-dynamicbase,--image-base,0x140000000",
             "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_native_offsets.c",
             "sdk/backend/live/sv_access.c", "sdk/backend/live/sv_cores.c", "sdk/backend/live/sv_live.c",
+            "sdk/backend/live/sv_voice.c",
+            "sdk/backend/live/sv_automation.c",
             "sdk/backend/live/sv_thunk_tables.c", str(ref_offsets), "-o", str(offsets),
         ], cwd=ROOT, check=True)
         subprocess.run([str(offsets)], cwd=directory, check=True, timeout=30)
+
+        semantics = Path(directory) / "test_layout_semantics.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-Wl,--disable-dynamicbase,--image-base,0x140000000",
+            "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_layout_semantics.c",
+            "sdk/backend/live/sv_access.c", "sdk/backend/live/sv_cores.c", "sdk/backend/live/sv_live.c",
+            "sdk/backend/live/sv_voice.c",
+            "sdk/backend/live/sv_automation.c",
+            "sdk/backend/live/sv_thunk_tables.c", str(ref_offsets), "-o", str(semantics),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(semantics)], cwd=directory, check=True, timeout=30)
 
         mock = Path(directory) / "sv_mock.o"
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-I", "sdk/include",
             "-c", "sdk/backend/mock/sv_mock.c", "-o", str(mock),
         ], cwd=ROOT, check=True)
+        voice_rpc = Path(directory) / "test_rpc_voice.exe"
+        subprocess.run(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-I", "sdk/include",
+                        "sdk/tests/test_rpc_voice.c", str(mock), "sdk/third_party/yyjson/yyjson.c",
+                        "-o", str(voice_rpc)], cwd=ROOT, check=True)
+        subprocess.run([str(voice_rpc)], cwd=directory, check=True, timeout=30)
         rpc_offsets = Path(directory) / "test_rpc_ref.exe"
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
@@ -81,7 +267,7 @@ def main():
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
             "-I", "sdk/include", "sdk/tests/test_mock_bridge.c", str(mock),
             "sdk/backend/mock/sv_mock_bridge.c", "sdk/core/sv_bridge_json.c",
-            "sdk/core/sv_rpc_scalar.c", "sdk/third_party/yyjson/yyjson.c",
+            "sdk/core/sv_rpc_scalar.c", "sdk/core/sv_rpc_singers.c", "sdk/third_party/yyjson/yyjson.c",
             "-o", str(mock_bridge),
         ], cwd=ROOT, check=True)
         subprocess.run([str(mock_bridge)], cwd=directory, check=True, timeout=30)
@@ -106,6 +292,17 @@ def main():
             "-I", directory, "-I", "sdk/backend/live", "adapter/tests/test_crash_log.c", "-o", str(veh),
         ], cwd=ROOT, check=True)
         subprocess.run([str(veh)], cwd=directory, check=True, timeout=30)
+
+        start = source.index("static HWND g_hMainWindow = NULL;")
+        end = source.index("__declspec(dllexport) HRESULT WINAPI Proxy_DwmExtendFrameIntoClientArea", start)
+        (Path(directory) / "dispatch_under_test.c").write_text(source[start:end], encoding="utf-8")
+        dispatch = Path(directory) / "test_dispatch_completion.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function",
+            "-I", directory, "adapter/tests/test_dispatch_completion.c", "-o", str(dispatch),
+            "-luser32", "-lshell32",
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(dispatch)], cwd=directory, check=True, timeout=80)
 
     subprocess.run([sys.executable, "-X", "utf8", "-m", "unittest", "discover",
                     "-s", "sdk/tests", "-p", "test_bridge_live_harness.py"],

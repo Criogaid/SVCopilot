@@ -15,16 +15,32 @@ static sv_error_t invoke_status = SV_OK, wrap_status = SV_OK;
 static uintptr_t result_tag = SV_THUNK_TAG_VOID;
 static bool lose_session;
 #define CHECK(c) do { if (!(c)) { fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #c); failures++; } } while (0)
+sv_error_t sv_thunk_invoke_voice_fields(const void* table,const SvThunkVar* self,const sv_voice_info_t* voice,uint32_t mask,SvThunkVar* out){
+    (void)table;(void)self;(void)voice;(void)mask;(void)out;CHECK(false);return SV_ERR_INTERNAL;
+}
 
 static unsigned char document[0x3000];
-static uintptr_t env[24], env_vtable[16], project[16], project_vtable[16];
+static uintptr_t env[24], env_vtable[16], project[64], project_vtable[16];
+static unsigned char history_manager[SV_UNDO_MANAGER_ACCESS_BYTES];
 static void finish(void* self) { CHECK(on_main && self == env); finishes++; }
 static void bracket(void* self) { CHECK(on_main && self == project); brackets++; }
 
 bool sv_run_on_main_thread(void (*callback)(void*), void* param) {
     if (!dispatch_enabled) return false;
-    on_main = true; callback(param); on_main = false;
+    bool previous = on_main;
+    on_main = true; callback(param); on_main = previous;
     return true;
+}
+/* This offset-only executable does not exercise editor navigation. */
+/* No factory objects in this isolated offset fixture; lifetime has its own test. */
+sv_error_t host_created_models_clear(void) { return SV_OK; }
+sv_error_t host_created_note_discard(sv_note_t* note) { (void)note; CHECK(false); return SV_ERR_INTERNAL; }
+int32_t sv_thunk_number_value(const SvThunkVar* value) { return (int32_t)value->value; }
+sv_error_t sv_thunk_invoke_object_method(const void* table,void* self,void* target,SvThunkVar* out) {
+    (void)table; (void)self; (void)target; (void)out; CHECK(false); return SV_ERR_INTERNAL;
+}
+sv_error_t sv_thunk_invoke_object_setter(const void* table, void* self, void* target) {
+    (void)table; (void)self; (void)target; return SV_ERR_UNSUPPORTED;
 }
 sv_error_t sv_thunk_wrap_object(SvThunkVar* self, void* raw) {
     CHECK(on_main && (raw == reference || raw == track || raw == (char*)track + 0x50));
@@ -71,6 +87,7 @@ sv_error_t sv_thunk_invoke(const void* table, const SvThunkVar* self,
     return SV_OK;
 }
 static void* parent(void* object) { CHECK(on_main && object == reference); return track; }
+sv_error_t sv_thunk_native_release(SvThunkVar* value) { value->tag=0; value->value=0; return SV_OK; }
 static void* cast(void* object, int delta, const void* source, const void* target, int flags) {
     (void)delta; (void)source; (void)target; (void)flags; CHECK(on_main); return object;
 }
@@ -94,6 +111,7 @@ int main(void) {
     *(uintptr_t*)(document + SV_DOC_FIELD_PROJECT) = (uintptr_t)project;
     project_vtable[8] = (uintptr_t)bracket;
     project[0] = (uintptr_t)project_vtable;
+    *(void**)((char*)project + SV_PROJECT_FIELD_UNDO_MANAGER) = history_manager;
     g_sessionEnv = env;
     reference_vtable[3] = (uintptr_t)parent;
     reference[0] = (uintptr_t)reference_vtable;

@@ -107,9 +107,11 @@ class MockServerTest(unittest.TestCase):
         for text in ('你好 🎵 "quoted" \\ line\nnext', "x" * 255):
             self.server.call("setLyrics", [text], note)
             self.assertEqual(self.server.call("getLyrics", [], note), text)
-        for pitch in (0, 60.5, 127):
+        # note-numeric-setters-v1 live-v2 verifies official integer-semitone
+        # conversion; a floating wire value need not round-trip unchanged.
+        for pitch, expected in ((0, 0), (60.5, 60), (127, 127)):
             self.server.call("setPitch", [pitch], note)
-            self.assertEqual(self.server.call("getPitch", [], note), pitch)
+            self.assertEqual(self.server.call("getPitch", [], note), expected)
         self.assertEqual(self.server.rpc("bridge.call", {"handle": note, "method": "setPitch", "args": [-1]})["error"]["code"], -32005)
         self.assertEqual(self.server.call("getPitch", [], note), 127)
         for value in ("bad\0tail", "x" * 256):

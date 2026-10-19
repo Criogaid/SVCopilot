@@ -6,8 +6,12 @@
 #include <string.h>
 #include "../third_party/yyjson/yyjson.h"
 #define sv_thunk_invoke unused_live_invoke
+#define sv_thunk_native_copy unused_native_copy
+#define sv_thunk_native_release unused_native_release
 #include "../backend/live/sv_thunk.c"
 #undef sv_thunk_invoke
+#undef sv_thunk_native_copy
+#undef sv_thunk_native_release
 #include "../backend/live/bridge.c"
 
 void* g_sessionEnv;
@@ -16,6 +20,10 @@ static SvThunkVar captured[8];
 static SvThunkVar returned;
 static bool echo_argument;
 static int failed;
+static int native_copies, native_releases, gui_depth;
+static bool dispatch_available = true;
+static uintptr_t probe_object, probe_array, probe_dictionary;
+static int probe_refs, probe_array_released;
 #define CHECK(condition) do { if (!(condition)) { \
     fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #condition); failed++; \
 } } while (0)
@@ -23,7 +31,28 @@ static int failed;
 void* sv_session_env(void) { return NULL; }
 sv_error_t sv_session_begin(void) { return SV_ERR_NOT_READY; }
 sv_error_t sv_session_wire(void) { return SV_ERR_NOT_READY; }
-bool sv_run_on_main_thread(void (*cb)(void*), void* param) { cb(param); return true; }
+bool sv_run_on_main_thread(void (*cb)(void*), void* param) {
+    if (!dispatch_available) return false;
+    gui_depth++; cb(param); gui_depth--; return true;
+}
+sv_error_t sv_thunk_native_copy(SvThunkVar* out, const SvThunkVar* source) {
+    CHECK(gui_depth > 0);
+    native_copies++; *out = *source;
+    if (source->tag == SV_THUNK_TAG_OBJECT && source->value == probe_object) probe_refs++;
+    return SV_OK;
+}
+sv_error_t sv_thunk_native_release(SvThunkVar* owned) {
+    CHECK(gui_depth > 0);
+    native_releases++;
+    if (owned->value == probe_object && owned->tag == SV_THUNK_TAG_OBJECT) probe_refs--;
+    if (owned->value == probe_array && owned->tag == SV_THUNK_TAG_ARRAY) {
+        probe_array_released++; probe_refs--; /* sole child owned by array */
+    }
+    if (owned->value == probe_dictionary && owned->tag == SV_THUNK_TAG_OBJECT)
+        probe_refs--; /* sole model-wrapper child owned by dictionary */
+    *owned = (SvThunkVar){0};
+    return SV_OK;
+}
 sv_error_t sv_thunk_invoke(const void* table, const SvThunkVar* self,
                            const SvThunkVar* args, int argc, SvThunkVar* result) {
     (void)table; (void)self;
@@ -129,6 +158,74 @@ static void test_arrays(void) {
     yyjson_doc* doc = call("{\"handle\":1,\"method\":\"getScriptDataKeys\",\"args\":[]}");
     CHECK(yyjson_arr_size(yyjson_obj_get(yyjson_doc_get_root(doc), "result")) == 512);
     yyjson_doc_free(doc);
+
+    /* Official getAllPoints returns nested [int64 blick, double value] pairs. */
+    SvThunkVar pair_values[2][2] = {
+        {{SV_THUNK_TAG_INT64, 2822400000ULL}, {0}},
+        {{SV_THUNK_TAG_INT64, 5644800000ULL}, {0}}
+    };
+    sv_thunk_var_double(&pair_values[0][1], -0.25, 0);
+    sv_thunk_var_double(&pair_values[1][1], 0.5, 0);
+    struct ArrayFixture pairs[2] = {
+        {{0}, pair_values[0], 2, 2}, {{0}, pair_values[1], 2, 2}
+    };
+    SvThunkVar point_values[2] = {
+        {SV_THUNK_TAG_ARRAY, (uintptr_t)&pairs[0]},
+        {SV_THUNK_TAG_ARRAY, (uintptr_t)&pairs[1]}
+    };
+    struct ArrayFixture points = {{0}, point_values, 2, 2};
+    returned = (SvThunkVar){SV_THUNK_TAG_ARRAY, (uintptr_t)&points};
+    doc = call("{\"handle\":1,\"method\":\"getScriptDataKeys\",\"args\":[]}");
+    yyjson_val* result = yyjson_obj_get(yyjson_doc_get_root(doc), "result");
+    CHECK(yyjson_arr_size(result) == 2);
+    CHECK(yyjson_get_sint(yyjson_arr_get(yyjson_arr_get(result, 0), 0)) == 2822400000LL);
+    CHECK(yyjson_get_real(yyjson_arr_get(yyjson_arr_get(result, 0), 1)) == -0.25);
+    CHECK(yyjson_get_sint(yyjson_arr_get(yyjson_arr_get(result, 1), 0)) == 5644800000LL);
+    CHECK(yyjson_get_real(yyjson_arr_get(yyjson_arr_get(result, 1), 1)) == 0.5);
+    yyjson_doc_free(doc);
+
+    /* A cycle must stop without unbounded recursion or a partial JSON reply. */
+    points.count = 1;
+    point_values[0].value = (uintptr_t)&points;
+    doc = call("{\"handle\":1,\"method\":\"getScriptDataKeys\",\"args\":[]}");
+    CHECK(yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc), "error"), "code")) == -32006);
+    yyjson_doc_free(doc);
+
+    /* The 512-element budget covers the result tree, not each nested array. */
+    fixture.count = 511;
+    point_values[0].value = (uintptr_t)&fixture;
+    doc = call("{\"handle\":1,\"method\":\"getScriptDataKeys\",\"args\":[]}");
+    CHECK(yyjson_arr_size(yyjson_arr_get(yyjson_obj_get(yyjson_doc_get_root(doc), "result"), 0)) == 511);
+    yyjson_doc_free(doc);
+    fixture.count = 512;
+    point_values[0].value = (uintptr_t)&fixture;
+    doc = call("{\"handle\":1,\"method\":\"getScriptDataKeys\",\"args\":[]}");
+    CHECK(yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc), "error"), "code")) == -32006);
+    yyjson_doc_free(doc);
+
+    struct ArrayFixture chain[9];
+    SvThunkVar chain_values[9];
+    for (int i = 0; i < 9; i++) {
+        chain[i] = (struct ArrayFixture){{0}, &chain_values[i], 1, 1};
+        chain_values[i] = i < 8 ? (SvThunkVar){SV_THUNK_TAG_ARRAY, (uintptr_t)&chain[i+1]}
+                                : (SvThunkVar){SV_THUNK_TAG_NUMBER, 7};
+    }
+    chain_values[7] = (SvThunkVar){SV_THUNK_TAG_NUMBER, 7};
+    returned = (SvThunkVar){SV_THUNK_TAG_ARRAY, (uintptr_t)&chain[0]};
+    doc = call("{\"handle\":1,\"method\":\"getScriptDataKeys\",\"args\":[]}");
+    result = yyjson_obj_get(yyjson_doc_get_root(doc), "result");
+    for (int i = 0; i < 8; i++) {
+        CHECK(yyjson_arr_size(result) == 1);
+        result = yyjson_arr_get(result, 0);
+    }
+    CHECK(yyjson_get_int(result) == 7);
+    yyjson_doc_free(doc);
+    chain_values[7] = (SvThunkVar){SV_THUNK_TAG_ARRAY, (uintptr_t)&chain[8]};
+    doc = call("{\"handle\":1,\"method\":\"getScriptDataKeys\",\"args\":[]}");
+    CHECK(yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc), "error"), "code")) == -32006);
+    yyjson_doc_free(doc);
+
+    returned = (SvThunkVar){SV_THUNK_TAG_ARRAY, (uintptr_t)&fixture};
     fixture.count = 513;
     doc = call("{\"handle\":1,\"method\":\"getScriptDataKeys\",\"args\":[]}");
     yyjson_val* error = yyjson_obj_get(yyjson_doc_get_root(doc), "error");
@@ -177,14 +274,310 @@ static void test_envelope(void) {
     echo_argument = false;
 }
 
+static void test_dictionaries(void) {
+    SvThunkEntry entries[] = {
+        {(uintptr_t)"number", SV_THUNK_TAG_NUMBER, 17},
+        {(uintptr_t)"quoted\"\n", SV_THUNK_TAG_STRING, (uintptr_t)"\xe4\xbd\xa0\xe5\xa5\xbd"}
+    };
+    SvThunkRawWrapper dictionary = {SV_VA_WRAPPER_VT, 1, (uintptr_t)entries, 2, 2};
+    returned = (SvThunkVar){SV_THUNK_TAG_OBJECT, (uintptr_t)&dictionary};
+    yyjson_doc* doc = call("{\"handle\":1,\"method\":\"getAttributes\",\"args\":[]}");
+    yyjson_val* result = yyjson_obj_get(yyjson_doc_get_root(doc), "result");
+    CHECK(yyjson_is_obj(result) && yyjson_obj_size(result) == 2);
+    CHECK(yyjson_get_int(yyjson_obj_get(result, "number")) == 17);
+    CHECK(yyjson_equals_str(yyjson_obj_get(result, "quoted\"\n"), "\xe4\xbd\xa0\xe5\xa5\xbd"));
+    CHECK(!yyjson_obj_get(result, "__handle__"));
+    yyjson_doc_free(doc);
+
+    /* A plain __ptr__ string is dictionary data, not a weak model handle. */
+    entries[1].id = (uintptr_t)"__ptr__";
+    doc = call("{\"handle\":1,\"method\":\"TrackMixer.getFxParams\",\"args\":[]}");
+    result = yyjson_obj_get(yyjson_doc_get_root(doc), "result");
+    CHECK(yyjson_equals_str(yyjson_obj_get(result, "__ptr__"), "\xe4\xbd\xa0\xe5\xa5\xbd"));
+    yyjson_doc_free(doc);
+
+    dictionary.count = 0;
+    doc = call("{\"handle\":1,\"method\":\"getAttributes\",\"args\":[]}");
+    CHECK(yyjson_obj_size(yyjson_obj_get(yyjson_doc_get_root(doc), "result")) == 0);
+    yyjson_doc_free(doc);
+    dictionary.count = 2;
+    entries[1].id = entries[0].id;
+    doc = call("{\"handle\":1,\"method\":\"getAttributes\",\"args\":[]}");
+    CHECK(yyjson_is_obj(yyjson_obj_get(yyjson_doc_get_root(doc), "error")));
+    yyjson_doc_free(doc);
+
+    entries[1].id = (uintptr_t)"other"; /* valid keys isolate the bad capacity */
+    dictionary.capacity = 1;
+    doc = call("{\"handle\":1,\"method\":\"getAttributes\",\"args\":[]}");
+    CHECK(yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc), "error"), "code")) == -32603);
+    yyjson_doc_free(doc);
+    dictionary.capacity = 2;
+
+    /* Dictionary properties and array elements share one tree budget. */
+    SvThunkVar zeros[512];
+    for (int i = 0; i < 512; i++) zeros[i] = (SvThunkVar){SV_THUNK_TAG_NUMBER, 0};
+    struct { uintptr_t header[2]; SvThunkVar* elements; int32_t capacity, count; }
+        array = {{0}, zeros, 512, 511};
+    entries[0] = (SvThunkEntry){(uintptr_t)"values", SV_THUNK_TAG_ARRAY, (uintptr_t)&array};
+    dictionary.count = 1;
+    doc = call("{\"handle\":1,\"method\":\"getAttributes\",\"args\":[]}");
+    result = yyjson_obj_get(yyjson_doc_get_root(doc), "result");
+    CHECK(yyjson_arr_size(yyjson_obj_get(result, "values")) == 511);
+    yyjson_doc_free(doc);
+    array.count = 512;
+    doc = call("{\"handle\":1,\"method\":\"getAttributes\",\"args\":[]}");
+    CHECK(yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc), "error"), "code")) == -32006);
+    yyjson_doc_free(doc);
+
+    SvThunkRawWrapper chain[9];
+    SvThunkEntry fields[9];
+    for (int i = 0; i < 9; i++) {
+        chain[i] = (SvThunkRawWrapper){SV_VA_WRAPPER_VT, 1, (uintptr_t)&fields[i], 1, 1};
+        fields[i] = (SvThunkEntry){(uintptr_t)"x", SV_THUNK_TAG_OBJECT, (uintptr_t)&chain[(i+1)%9]};
+    }
+    fields[7].tag = SV_THUNK_TAG_NUMBER; fields[7].value = 3;
+    returned.value = (uintptr_t)&chain[0];
+    doc = call("{\"handle\":1,\"method\":\"getAttributes\",\"args\":[]}");
+    result = yyjson_obj_get(yyjson_doc_get_root(doc), "result");
+    for (int i = 0; i < 8; i++) result = yyjson_obj_get(result, "x");
+    CHECK(yyjson_get_int(result) == 3);
+    yyjson_doc_free(doc);
+    fields[7].tag = SV_THUNK_TAG_OBJECT; fields[7].value = (uintptr_t)&chain[8];
+    doc = call("{\"handle\":1,\"method\":\"getAttributes\",\"args\":[]}");
+    CHECK(yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc), "error"), "code")) == -32006);
+    yyjson_doc_free(doc);
+    fields[0].value = (uintptr_t)&chain[0]; /* direct dictionary cycle */
+    doc = call("{\"handle\":1,\"method\":\"getAttributes\",\"args\":[]}");
+    CHECK(yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc), "error"), "code")) == -32006);
+    yyjson_doc_free(doc);
+    returned = (SvThunkVar){SV_THUNK_TAG_VOID, 0};
+}
+
+static void free_handle(int handle) {
+    char request[128], response[1024];
+    snprintf(request, sizeof(request), "{\"id\":1,\"params\":{\"handle\":%d}}", handle);
+    bridge_dispatch("free", request, response, sizeof(response));
+    yyjson_doc* doc = yyjson_read(response, strlen(response), 0);
+    CHECK(yyjson_get_bool(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc), "result"), "freed")));
+    yyjson_doc_free(doc);
+}
+
+static void test_result_lifetime(void) {
+    int object = 0;
+    probe_object = (uintptr_t)&object;
+    SvThunkVar elements[] = {{SV_THUNK_TAG_OBJECT, probe_object}, {SV_THUNK_TAG_VOID, 0}};
+    struct { uintptr_t header[2]; SvThunkVar* elements; int32_t capacity, count; }
+        array = {{0}, elements, 2, 1};
+    probe_array = (uintptr_t)&array;
+    probe_refs = 1; probe_array_released = 0;
+    returned = (SvThunkVar){SV_THUNK_TAG_ARRAY, probe_array};
+    yyjson_doc* doc = call("{\"handle\":1,\"method\":\"getScriptDataKeys\",\"args\":[]}");
+    int h = yyjson_get_int(yyjson_obj_get(yyjson_arr_get(yyjson_obj_get(yyjson_doc_get_root(doc), "result"), 0), "__handle__"));
+    CHECK(h > 2 && probe_refs == 1 && probe_array_released == 1);
+    int slot = bridge_handle_slot(h);
+    CHECK(bridge_handle_lookup(h) && s_handles[slot].value == probe_object);
+    yyjson_doc_free(doc);
+
+    /* A second owned result of the same wrapper reuses the handle without
+     * retaining again; its own result reference must still be released. */
+    probe_refs++;
+    returned = (SvThunkVar){SV_THUNK_TAG_OBJECT, probe_object};
+    int copies_before = native_copies;
+    doc = call("{\"handle\":1,\"method\":\"getScriptDataKeys\",\"args\":[]}");
+    CHECK(yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc), "result"), "__handle__")) == h);
+    CHECK(native_copies == copies_before && probe_refs == 1);
+    yyjson_doc_free(doc);
+    free_handle(h);
+    CHECK(!s_handles[slot].used && probe_refs == 0);
+    int releases_before = native_releases;
+    free_handle(h);
+    CHECK(native_releases == releases_before); /* repeated free is harmless */
+
+    /* Failed encoding must release newly retained registry references too. */
+    probe_refs = 1;
+    elements[1].tag = 0; array.count = 2;
+    returned = (SvThunkVar){SV_THUNK_TAG_ARRAY, probe_array};
+    doc = call("{\"handle\":1,\"method\":\"getScriptDataKeys\",\"args\":[]}");
+    CHECK(yyjson_is_obj(yyjson_obj_get(yyjson_doc_get_root(doc), "error")));
+    CHECK(probe_refs == 0 && probe_array_released == 2 && !s_handles[slot].used);
+    yyjson_doc_free(doc);
+
+    /* Registry reset must dispatch, and keep state if GUI dispatch fails. */
+    probe_refs = 1;
+    returned = (SvThunkVar){SV_THUNK_TAG_OBJECT, probe_object};
+    doc = call("{\"handle\":1,\"method\":\"getScriptDataKeys\",\"args\":[]}");
+    h = yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc), "result"), "__handle__"));
+    yyjson_doc_free(doc);
+    CHECK(bridge_handle_lookup(h) && probe_refs == 1);
+    dispatch_available = false;
+    bridge_handles_reset();
+    CHECK(bridge_handle_lookup(h) && probe_refs == 1);
+    dispatch_available = true;
+    bridge_handles_reset();
+    CHECK(!bridge_handle_lookup(h) && probe_refs == 0);
+    probe_object = probe_array = 0;
+}
+
+static void test_dictionary_lifetime(void) {
+    SvThunkHandle weak = {.vt = SV_VA_HANDLE_VTABLE};
+    SvThunkEntry ptr = {(uintptr_t)"__ptr__", SV_THUNK_TAG_OBJECT, (uintptr_t)&weak};
+    SvThunkRawWrapper model = {SV_VA_WRAPPER_VT, 1, (uintptr_t)&ptr, 1, 1};
+    SvThunkEntry fields[] = {{(uintptr_t)"child", SV_THUNK_TAG_OBJECT, (uintptr_t)&model},
+                            {(uintptr_t)"bad", 0, 0}};
+    SvThunkRawWrapper dictionary = {SV_VA_WRAPPER_VT, 1, (uintptr_t)fields, 2, 1};
+    probe_object = (uintptr_t)&model; probe_dictionary = (uintptr_t)&dictionary;
+    probe_refs = 1;
+    returned = (SvThunkVar){SV_THUNK_TAG_OBJECT, probe_dictionary};
+    yyjson_doc* doc = call("{\"handle\":1,\"method\":\"getAttributes\",\"args\":[]}");
+    CHECK(invoked == 1);
+    yyjson_val* child = yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc), "result"), "child");
+    int handle = yyjson_get_int(yyjson_obj_get(child, "__handle__"));
+    int slot = bridge_handle_slot(handle);
+    CHECK(handle > 2 && probe_refs == 1 && s_handles[slot].value == probe_object);
+    yyjson_doc_free(doc);
+    free_handle(handle);
+    CHECK(probe_refs == 0 && !s_handles[slot].used);
+    probe_refs = 1; dictionary.count = 2;
+    doc = call("{\"handle\":1,\"method\":\"getAttributes\",\"args\":[]}");
+    CHECK(yyjson_is_obj(yyjson_obj_get(yyjson_doc_get_root(doc), "error")));
+    CHECK(probe_refs == 0 && !s_handles[slot].used);
+    yyjson_doc_free(doc);
+    probe_object = probe_dictionary = 0;
+    returned = (SvThunkVar){SV_THUNK_TAG_VOID, 0};
+}
+
+static void receiver_check(int token, const char* method, int expected_error) {
+    char params[256];
+    snprintf(params, sizeof(params), "{\"handle\":%d,\"method\":\"%s\",\"args\":[]}", token, method);
+    yyjson_doc* doc = call(params);
+    yyjson_val* root = yyjson_doc_get_root(doc);
+    if (expected_error) {
+        CHECK(invoked == 0);
+        CHECK(yyjson_get_int(yyjson_obj_get(yyjson_obj_get(root, "error"), "code")) == expected_error);
+    } else {
+        CHECK(invoked == 1);
+        CHECK(!yyjson_obj_get(root, "error"));
+    }
+    yyjson_doc_free(doc);
+}
+
+static void test_handle_identity(void) {
+    returned = (SvThunkVar){SV_THUNK_TAG_VOID, 0};
+    gui_depth++;
+    int old = bridge_handle_new(0x123450, "Note");
+    gui_depth--;
+    free_handle(old);
+    gui_depth++;
+    int fresh = bridge_handle_new(0x234560, "Note");
+    gui_depth--;
+    CHECK(old != fresh && bridge_handle_slot(old) == bridge_handle_slot(fresh));
+    receiver_check(old, "getPitch", -32004);
+    receiver_check(old, "Note.getPitch", -32004);
+    free_handle(old);
+    receiver_check(fresh, "getPitch", 0);
+    receiver_check(fresh, "Note.getPitch", 0);
+    char params[256];
+    snprintf(params, sizeof(params), "{\"handle\":%d,\"method\":\"setTimeRange\",\"args\":[{\"__handle__\":%d},{\"__handle__\":%d}]}", fresh, old, fresh);
+    reject(params); /* stale object arguments cannot reach the host */
+    snprintf(params, sizeof(params), "{\"handle\":%d,\"method\":\"setTimeRange\",\"args\":[{\"__handle__\":%d},{\"__handle__\":%d}]}", fresh, fresh, fresh);
+    yyjson_doc* doc = call(params);
+    CHECK(invoked == 1 && captured[0].value == 0x234560 && captured[1].value == 0x234560);
+    yyjson_doc_free(doc);
+
+    bridge_handles_reset();
+    gui_depth++;
+    int reloaded = bridge_handle_new(0x234560, "Note"); /* same address still gets a new ID */
+    gui_depth--;
+    CHECK(reloaded != fresh);
+    receiver_check(fresh, "getPitch", -32004);
+    free_handle(fresh);
+    receiver_check(reloaded, "getPitch", 0);
+    free_handle(reloaded);
+
+    /* Lifetime allocation count is not the simultaneous-slot limit. */
+    int previous = reloaded;
+    for (int i = 0; i < BRIDGE_MAX_HANDLES + 8; i++) {
+        gui_depth++;
+        int token = bridge_handle_new(0x123450, "Note");
+        CHECK(token > previous);
+        CHECK(bridge_handle_new(0x123450, "Note") == token); /* active dedup */
+        gui_depth--;
+        free_handle(previous);
+        receiver_check(previous, "Note.getPitch", -32004);
+        receiver_check(token, "getPitch", 0);
+        free_handle(token);
+        previous = token;
+    }
+
+    /* All 512 slots remain simultaneously usable after extensive reuse. */
+    int tokens[BRIDGE_MAX_HANDLES];
+    gui_depth++;
+    for (int i = 0; i < BRIDGE_MAX_HANDLES; i++) {
+        tokens[i] = bridge_handle_new(0x100000 + (uintptr_t)i * 16, "Note");
+        CHECK(tokens[i] > 0 && bridge_handle_lookup(tokens[i]));
+    }
+    CHECK(bridge_handle_new(0x800000, "Note") == -1);
+    gui_depth--;
+    bridge_handles_reset();
+    for (int i = 0; i < BRIDGE_MAX_HANDLES; i++) CHECK(!bridge_handle_lookup(tokens[i]));
+
+    /* Simulate the last generation without billions of allocations. Every
+     * slot must issue its largest congruent int32 token once, then retire. */
+    for (int slot = 1; slot <= BRIDGE_MAX_HANDLES; slot++) {
+        int last = BRIDGE_MAX_HANDLE_ID -
+            (BRIDGE_MAX_HANDLE_ID - slot) % BRIDGE_MAX_HANDLES;
+        s_handles[slot].token = last - BRIDGE_MAX_HANDLES;
+    }
+    gui_depth++;
+    for (int slot = 1; slot <= BRIDGE_MAX_HANDLES; slot++) {
+        int token = bridge_handle_new(0x800000 + (uintptr_t)slot * 16, "Note");
+        CHECK(token > BRIDGE_MAX_HANDLE_ID - BRIDGE_MAX_HANDLES);
+        CHECK(bridge_handle_slot(token) == slot);
+        bridge_handle_free(token);
+        CHECK(bridge_handle_next_token(slot, token) == -1);
+    }
+    CHECK(bridge_handle_new(0x900000, "Note") == -1);
+    gui_depth--;
+    bridge_handles_reset();
+    gui_depth++;
+    CHECK(bridge_handle_new(0x900000, "Note") == -1); /* reset must not revive retired slots */
+    gui_depth--;
+}
+
+static void test_handle_numbers(void) {
+    const char* invalid[] = {"0", "-1", "1.5", "2147483648", "9007199254740992", "\"1\"", "true", "null"};
+    for (size_t i = 0; i < sizeof(invalid) / sizeof(*invalid); i++) {
+        yyjson_doc* doc = yyjson_read(invalid[i], strlen(invalid[i]), 0);
+        CHECK(bridge_json_get_handle(yyjson_doc_get_root(doc)) == -1);
+        yyjson_doc_free(doc);
+    }
+    const char* valid[] = {"1", "513", "2147483647", "2147483647.0"};
+    const int expected[] = {1, 513, INT32_MAX, INT32_MAX};
+    for (size_t i = 0; i < sizeof(valid) / sizeof(*valid); i++) {
+        yyjson_doc* doc = yyjson_read(valid[i], strlen(valid[i]), 0);
+        CHECK(bridge_json_get_handle(yyjson_doc_get_root(doc)) == expected[i]);
+        yyjson_doc_free(doc);
+    }
+    /* Nonfinite numbers are forbidden even in an already-parsed document. */
+    yyjson_doc* doc = yyjson_read("1.0", 3, 0);
+    yyjson_set_real(yyjson_doc_get_root(doc), NAN);
+    CHECK(bridge_json_get_handle(yyjson_doc_get_root(doc)) == -1);
+    yyjson_set_real(yyjson_doc_get_root(doc), INFINITY);
+    CHECK(bridge_json_get_handle(yyjson_doc_get_root(doc)) == -1);
+    yyjson_doc_free(doc);
+}
+
 int main(void) {
+    gui_depth++;
     CHECK(bridge_handle_new(0x123450, "Note") == 1);
     CHECK(bridge_handle_new(0x234560, "NoteGroupReference") == 2);
+    gui_depth--;
     returned = (SvThunkVar){SV_THUNK_TAG_VOID, 0};
     test_strings();
     test_argument_scope();
     test_invalid_json();
     test_arrays();
+    test_dictionaries();
     test_envelope();
     for (int truth = 0; truth <= 1; truth++) {
         returned = (SvThunkVar){SV_THUNK_TAG_BOOL, (uintptr_t)(0x100 | truth)};
@@ -194,6 +587,10 @@ int main(void) {
         CHECK(yyjson_get_bool(value) == (truth != 0));
         yyjson_doc_free(doc);
     }
+    test_dictionary_lifetime();
+    test_result_lifetime(); /* registry-reset cases invalidate the base handles */
+    test_handle_numbers();
+    test_handle_identity();
     printf("Bridge JSON: %d failures\n", failed);
     return failed ? 1 : 0;
 }

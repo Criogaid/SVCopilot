@@ -4,12 +4,13 @@
  * commands: {op:"root"} / {op:"call",handle?,method,args} / {op:"free",
  * handle} / {op:"ping"}. This module implements them on top of the generic
  * invoker (sv_thunk.c) with an in-process handle registry: handles are
- * registry slots holding object var values returned by thunks.
+ * opaque generation tokens for slots holding object var values from thunks.
  *
  * Mapping rules:
  *  - args numbers -> int32 var when representable, otherwise double var
  *  - args strings -> borrowed UTF-8; sv_thunk_invoke owns native String copies
- *  - returned object vars -> {__handle__: id, __type__: class} records
+ *  - returned model objects -> {__handle__: id, __type__: class} records
+ *  - untyped native dictionaries -> recursively encoded JSON objects
  *  - number/int64/double/string/array results -> plain JSON values
  */
 #include "sv_internal.h"
@@ -22,43 +23,83 @@
 #include "../../core/sv_bridge_json.h"
 
 typedef struct {
-    uintptr_t value;      /* object wrapper pointer (var.value) */
+    uintptr_t value;      /* one owned native OBJECT reference */
     char type[40];        /* "Class" from the method table name */
     bool used;
+    int token;           /* last issued ID; survives free/reset/rollback */
 } BridgeHandle;
 
-/* Handles are 1-based positive safe integers; slot 0 is reserved/unused
- * because SVCopilot validates handleId >= 1 (host-session.ts:295). */
+/* RV LIVE-READ build131585: captures/revalidation-20261018/handle-identity-v1/
+ * baseline-v1 reproduces stale reads/free after reuse/reload; live-v1 verifies
+ * stale bare/qualified receivers, stale args and harmless stale free across
+ * 520 allocation lifetimes and same-copy reload (3143 RPC, 2105 checks).
+ * Tokens distinguish registry allocations; exhaustion/full512 capacity have
+ * isolated test_bridge_json.c coverage, not live maximum-capacity evidence;
+ * native weak target validity after model deletion remains unverified.
+ * Registry lookup and native ownership operations stay on the GUI thread. */
 static BridgeHandle s_handles[BRIDGE_MAX_HANDLES + 1];
 static char s_argStrings[BRIDGE_MAX_ARGS][BRIDGE_ARG_STRING_BYTES];
+
+static BridgeHandle* bridge_handle_lookup(int token) {
+    int slot = bridge_handle_slot(token);
+    if (slot < 1 || !s_handles[slot].used || s_handles[slot].token != token) return NULL;
+    return &s_handles[slot];
+}
 
 static int bridge_handle_new(uintptr_t value, const char* type) {
     /* reuse if already mapped */
     for (int i = 1; i <= BRIDGE_MAX_HANDLES; i++) {
         if (s_handles[i].used && s_handles[i].value == value) {
             if (type && type[0]) snprintf(s_handles[i].type, sizeof(s_handles[i].type), "%s", type);
-            return i;
+            return s_handles[i].token;
         }
     }
     for (int i = 1; i <= BRIDGE_MAX_HANDLES; i++) {
         if (!s_handles[i].used) {
+            int token = bridge_handle_next_token(i, s_handles[i].token);
+            if (token < 1) continue; /* this slot's generation is exhausted */
+            SvThunkVar source = {SV_THUNK_TAG_OBJECT, value}, owned = {0};
+            if (sv_thunk_native_copy(&owned, &source) != SV_OK) return -1;
             s_handles[i].used = true;
-            s_handles[i].value = value;
+            s_handles[i].value = owned.value;
+            s_handles[i].token = token;
             snprintf(s_handles[i].type, sizeof(s_handles[i].type), "%s", type ? type : "Unknown");
-            return i;
+            return token;
         }
     }
     return -1;
 }
 
-/* Project replacement invalidates every live bridge object; call after open. */
-void bridge_handles_reset(void) {
-    memset(s_handles, 0, sizeof(s_handles));
+/* Internal cleanup takes a slot; wire free must pass exact token lookup. Never
+ * erase the last-issued token on native release, project reset or rollback. */
+static void bridge_handle_free_slot(int h) {
+    if (!s_handles[h].used) return;
+    SvThunkVar owned = {SV_THUNK_TAG_OBJECT, s_handles[h].value};
+    if (sv_thunk_native_release(&owned) == SV_OK) {
+        s_handles[h].used = false;
+        s_handles[h].value = 0;
+        s_handles[h].type[0] = 0;
+    }
 }
 
+static void bridge_handle_free(int token) {
+    if (bridge_handle_lookup(token)) bridge_handle_free_slot(bridge_handle_slot(token));
+}
+
+static void bridge_reset_main(void* unused) {
+    (void)unused;
+    for (int h = 1; h <= BRIDGE_MAX_HANDLES; h++) bridge_handle_free_slot(h);
+}
+
+/* Project replacement invalidates every live bridge object. Native wrapper
+ * destruction and registry access must remain on the GUI thread. */
+void bridge_handles_reset(void) {
+    sv_run_on_main_thread(bridge_reset_main, NULL);
+}
 
 static yyjson_mut_val* bridge_result_value(yyjson_mut_doc* doc, const SvThunkVar* r,
-                                          const char* ret_class, bool allow_array, bool* too_large) {
+                                          const char* ret_class, unsigned depth,
+                                          size_t* remaining_elements, bool* too_large) {
     switch (sv_thunk_result_kind(r)) {
     case SV_THUNK_BOOL: return yyjson_mut_bool(doc, sv_thunk_bool_value(r));
     case SV_THUNK_NUMBER:
@@ -72,25 +113,83 @@ static yyjson_mut_val* bridge_result_value(yyjson_mut_doc* doc, const SvThunkVar
         return yyjson_mut_strn(doc, chars, len);
     }
     case SV_THUNK_OBJECT: {
+        /* RV build131585: ordinary dictionaries and model wrappers share
+         * SV_VA_WRAPPER_VT. Structured-reads native evidence verifies the
+         * 24B property entries; BC2FA0 identifies raw models through __ptr__.
+         * Known model return classes keep their handle contract. For untyped
+         * results, detect the weak-handle property before treating a shared
+         * DynamicObject as a dictionary. Read only while its owner is alive. */
+        /* The catalogue's absent return class reaches this encoder as the
+         * literal "Unknown" at the top level, and NULL in nested values. */
+        if ((!ret_class || !strcmp(ret_class, "Unknown")) &&
+            sv_memory_readable((void*)r->value, SV_WRAPPER_ACCESS_BYTES) &&
+            *(const uintptr_t*)r->value == SV_VA_WRAPPER_VT) {
+            const SvThunkRawWrapper* object = (const SvThunkRawWrapper*)r->value;
+            int32_t count = object->count;
+            if (count < 0 || object->capacity < count) return NULL;
+            if (count > BRIDGE_RESULT_MAX_ELEMENTS) { *too_large = true; return NULL; }
+            if (count && !sv_memory_readable((void*)object->entries, sizeof(SvThunkEntry) * (size_t)count)) return NULL;
+            const SvThunkEntry* entries = (const SvThunkEntry*)object->entries;
+            bool model_wrapper = false;
+            for (int32_t i = 0; i < count; i++) {
+                const char* key = (const char*)entries[i].id;
+                if (!key) return NULL;
+                size_t bytes = strnlen(key, BRIDGE_RESULT_MAX_BYTES + 1);
+                if (bytes > BRIDGE_RESULT_MAX_BYTES) { *too_large = true; return NULL; }
+                if (bytes == sizeof("__ptr__") - 1 && !memcmp(key, "__ptr__", bytes) &&
+                    entries[i].tag == SV_THUNK_TAG_OBJECT &&
+                    sv_memory_readable((void*)entries[i].value, sizeof(uintptr_t)) &&
+                    *(const uintptr_t*)entries[i].value == SV_VA_HANDLE_VTABLE) {
+                    model_wrapper = true;
+                    break;
+                }
+            }
+            if (!model_wrapper) {
+                if (depth >= BRIDGE_RESULT_MAX_DEPTH || (size_t)count > *remaining_elements) {
+                    *too_large = true; return NULL;
+                }
+                *remaining_elements -= (size_t)count;
+                yyjson_mut_val* value = yyjson_mut_obj(doc);
+                if (!value) return NULL;
+                for (int32_t i = 0; i < count; i++) {
+                    const char* key = (const char*)entries[i].id;
+                    if (yyjson_mut_obj_get(value, key)) return NULL;
+                    SvThunkVar field = {entries[i].tag, entries[i].value};
+                    yyjson_mut_val* name = yyjson_mut_str(doc, key);
+                    yyjson_mut_val* child = bridge_result_value(doc, &field, NULL, depth + 1,
+                                                               remaining_elements, too_large);
+                    if (!name || !child || !yyjson_mut_obj_add(value, name, child)) return NULL;
+                }
+                return value;
+            }
+        }
         int h = bridge_handle_new(r->value, ret_class ? ret_class : "Unknown");
         if (h < 0) return NULL;
         yyjson_mut_val* value = yyjson_mut_obj(doc);
         if (!yyjson_mut_obj_add_int(doc, value, "__handle__", h)) return NULL;
-        if (ret_class && !yyjson_mut_obj_add_str(doc, value, "__type__", s_handles[h].type)) return NULL;
+        if (ret_class && !yyjson_mut_obj_add_str(doc, value, "__type__", bridge_handle_lookup(h)->type)) return NULL;
         return value;
     }
     case SV_THUNK_ARRAY: {
-        if (!allow_array || !sv_memory_readable((void*)r->value, SV_ARRAY_ACCESS_BYTES)) return NULL;
+        /* RV 2026-10-18: official getAllPoints returns arrays of [blick,value].
+         * The previous flat-only encoder rejected all7 nonempty sample curves
+         * (sample-curves-v1). Bound recursion and total work, including cycles;
+         * preserve the byte limit applied after full JSON escaping. */
+        if (depth >= BRIDGE_RESULT_MAX_DEPTH) { *too_large = true; return NULL; }
+        if (!sv_memory_readable((void*)r->value, SV_ARRAY_ACCESS_BYTES)) return NULL;
         uintptr_t els = *(uintptr_t*)(r->value + SV_ARRAY_FIELD_ELEMENTS);
         int32_t count = *(int32_t*)(r->value + SV_ARRAY_FIELD_COUNT);
-        if (count > BRIDGE_RESULT_MAX_ELEMENTS) { *too_large = true; return NULL; }
+        if (count > BRIDGE_RESULT_MAX_ELEMENTS ||
+            (count >= 0 && (size_t)count > *remaining_elements)) { *too_large = true; return NULL; }
         if (count < 0 || (count && !sv_memory_readable((void*)els, sizeof(SvThunkVar) * (size_t)count))) return NULL;
+        *remaining_elements -= (size_t)count;
         yyjson_mut_val* array = yyjson_mut_arr(doc);
         if (!array) return NULL;
         for (int32_t i = 0; i < count; i++) {
             SvThunkVar element;
             memcpy(&element, (const void*)(els + sizeof(element) * (size_t)i), sizeof(element));
-            yyjson_mut_val* value = bridge_result_value(doc, &element, NULL, false, too_large);
+            yyjson_mut_val* value = bridge_result_value(doc, &element, NULL, depth + 1,
+                                                       remaining_elements, too_large);
             if (!value || !yyjson_mut_arr_append(array, value)) return NULL;
         }
         return array;
@@ -105,10 +204,17 @@ static size_t bridge_encode_result(char* out, size_t max, const SvThunkVar* r,
     yyjson_mut_doc* doc = yyjson_mut_doc_new(NULL);
     if (!doc) return BRIDGE_ENCODING_ERROR;
     bool too_large = false;
-    yyjson_mut_val* value = bridge_result_value(doc, r, ret_class, true, &too_large);
+    bool existing[BRIDGE_MAX_HANDLES + 1];
+    for (int h = 1; h <= BRIDGE_MAX_HANDLES; h++) existing[h] = s_handles[h].used;
+    size_t remaining_elements = BRIDGE_RESULT_MAX_ELEMENTS;
+    yyjson_mut_val* value = bridge_result_value(doc, r, ret_class, 0, &remaining_elements, &too_large);
     size_t len = value ? bridge_write_json(out, max, value)
                        : too_large ? BRIDGE_OVERFLOW : BRIDGE_ENCODING_ERROR;
     yyjson_mut_doc_free(doc);
+    /* An error response exposes no new handles; roll back their references. */
+    if (len == BRIDGE_OVERFLOW || len == BRIDGE_ENCODING_ERROR)
+        for (int h = 1; h <= BRIDGE_MAX_HANDLES; h++)
+            if (!existing[h] && s_handles[h].used) bridge_handle_free_slot(h);
     return len;
 }
 
@@ -135,8 +241,9 @@ static int bridge_parse_args(yyjson_val* params, SvThunkVar* args, int max_args)
                 sv_thunk_var_double(&args[i], number, (int)i);
         } else if (yyjson_is_obj(value)) {
             int handle = bridge_json_get_handle(yyjson_obj_get(value, "__handle__"));
-            if (handle < 1 || !s_handles[handle].used) return -1;
-            sv_thunk_var_object(&args[i], (void*)s_handles[handle].value);
+            BridgeHandle* entry = bridge_handle_lookup(handle);
+            if (!entry) return -1;
+            sv_thunk_var_object(&args[i], (void*)entry->value);
         } else {
             return -1;
         }
@@ -173,13 +280,24 @@ static bool bridge_ensure_session_ready(void) {
 static void bridge_call_main_cb(void* param) {
     BridgeCallCtx* bc = (BridgeCallCtx*)param;
     const SvThunkTableEntry* entry = NULL;
+    BridgeHandle* receiver = bridge_handle_lookup(bc->handle);
+    if (bc->handle >= 0 && !receiver) {
+        bc->rc_code = -32004;
+        snprintf(bc->rc_msg, sizeof(bc->rc_msg), "bad handle %d", bc->handle);
+        return;
+    }
     char full[160];               /* type(40) + '.' + method(96) fits whole */
     /* SVCopilot sends bare method names with a handle; resolve "Class.method"
      * from the handle's registered type. No handle -> "SV." prefix or a
      * caller-supplied full name both work. */
-    if (bc->handle >= 1 && bc->handle <= BRIDGE_MAX_HANDLES && s_handles[bc->handle].used
-        && !strchr(bc->method, '.')) {
-        snprintf(full, sizeof(full), "%s.%s", s_handles[bc->handle].type, bc->method);
+    if (receiver && !strchr(bc->method, '.')) {
+        if (strcmp(receiver->type, "Unknown") == 0) {
+            bc->rc_code = -32606;
+            snprintf(bc->rc_msg, sizeof(bc->rc_msg),
+                     "handle %d class unknown; use the full 'Class.method' name", bc->handle);
+            return;
+        }
+        snprintf(full, sizeof(full), "%s.%s", receiver->type, bc->method);
     } else {
         snprintf(full, sizeof(full), "%.95s", bc->method);
         if (!strchr(full, '.')) snprintf(full, sizeof(full), "SV.%s", bc->method);
@@ -209,14 +327,13 @@ static void bridge_call_main_cb(void* param) {
         if (!sv) { bc->rc_code = -32003; snprintf(bc->rc_msg, sizeof(bc->rc_msg), "no SV wrapper"); return; }
         sv_thunk_var_object(&selfVar, sv);
     } else {
-        if (bc->handle < 1 || bc->handle > BRIDGE_MAX_HANDLES || !s_handles[bc->handle].used) {
+        if (!receiver) {
             bc->rc_code = -32004;
             snprintf(bc->rc_msg, sizeof(bc->rc_msg), "bad handle %d", bc->handle);
             return;
         }
-        /* rebuild a synthetic wrapper for the stored raw object: handles store
-         * var values (wrapper pointers); pass them straight through. */
-        sv_thunk_var_object(&selfVar, (void*)s_handles[bc->handle].value);
+        /* Registry owns a native wrapper; self borrows it for this call. */
+        sv_thunk_var_object(&selfVar, (void*)receiver->value);
     }
     SvThunkVar result = { 0, 0 };
     sv_error_t rc = sv_thunk_invoke((const void*)entry->table, &selfVar, bc->args, bc->argc, &result);
@@ -224,6 +341,7 @@ static void bridge_call_main_cb(void* param) {
         bc->rc_code = -32005;
         snprintf(bc->rc_msg, sizeof(bc->rc_msg), "invoke rc=%d tag=%llx",
                  (int)rc, (unsigned long long)result.tag);
+        sv_thunk_native_release(&result); /* recognized partial result only */
         return;
     }
     /* returned class for typing: use catalog "Class." prefix of the SAME class
@@ -233,6 +351,13 @@ static void bridge_call_main_cb(void* param) {
     if (entry->ret) snprintf(cls, sizeof(cls), "%s", entry->ret);
     else if (bc->ret_type) snprintf(cls, sizeof(cls), "%s", bc->ret_type);
     bc->len = bridge_encode_result(bc->out, sizeof(bc->out), &result, cls);
+    /* JSON owns encoded text; object handles retained their own reference,
+     * including objects inside an array. Only release the owned outer result. */
+    if (sv_thunk_native_release(&result) != SV_OK) {
+        bc->rc_code = -32603;
+        snprintf(bc->rc_msg, sizeof(bc->rc_msg), "result cleanup failed");
+        return;
+    }
     if (bc->len == BRIDGE_OVERFLOW) {
         bc->rc_code = -32006;
         snprintf(bc->rc_msg, sizeof(bc->rc_msg), "resultTooLarge");
@@ -242,7 +367,7 @@ static void bridge_call_main_cb(void* param) {
     }
 }
 
-void bridge_dispatch_parsed(const char* op, yyjson_val* params,
+static void bridge_dispatch_main(const char* op, yyjson_val* params,
                                    char* out_response, size_t max_response_len, const char* req_id) {
     if (strcmp(op, "ping") == 0) {
         bridge_ok(out_response, max_response_len, req_id, "{\"pong\":true}");
@@ -254,7 +379,7 @@ void bridge_dispatch_parsed(const char* op, yyjson_val* params,
             bridge_err(out_response, max_response_len, req_id, -32004, "bad handle");
             return;
         }
-        s_handles[h].used = false;
+        bridge_handle_free(h);
         bridge_ok(out_response, max_response_len, req_id, "{\"freed\":true}");
         return;
     }
@@ -320,7 +445,7 @@ void bridge_dispatch_parsed(const char* op, yyjson_val* params,
         yyjson_val* handle = yyjson_obj_get(params, "handle");
         if (handle) {
             bc.handle = bridge_json_get_handle(handle);
-            if (bc.handle < 1 || !s_handles[bc.handle].used) {
+            if (!bridge_handle_lookup(bc.handle)) {
                 bridge_err(out_response, max_response_len, req_id, -32004, "bad handle");
                 return;
             }
@@ -337,4 +462,26 @@ void bridge_dispatch_parsed(const char* op, yyjson_val* params,
         return;
     }
     bridge_err(out_response, max_response_len, req_id, -32601, "unknown bridge op");
+}
+
+typedef struct {
+    const char* op;
+    yyjson_val* params;
+    char* response;
+    size_t capacity;
+    const char* id;
+} BridgeDispatch;
+
+static void bridge_dispatch_main_cb(void* param) {
+    BridgeDispatch* call = (BridgeDispatch*)param;
+    bridge_dispatch_main(call->op, call->params, call->response, call->capacity, call->id);
+}
+
+void bridge_dispatch_parsed(const char* op, yyjson_val* params,
+                           char* response, size_t capacity, const char* id) {
+    /* This also serializes root/free/argument lookup with project replacement.
+     * The parsed document remains alive until synchronous dispatch completes. */
+    BridgeDispatch call = {op, params, response, capacity, id};
+    if (!sv_run_on_main_thread(bridge_dispatch_main_cb, &call))
+        bridge_err(response, capacity, id, -32000, "dispatchFailed");
 }

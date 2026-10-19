@@ -15,7 +15,7 @@ _Static_assert(sizeof(SvThunkHandle) == 48 && SV_THUNK_HANDLE_FIELD_WORD8 == 8 &
 _Static_assert(sizeof(SvThunkContext) == 24 && offsetof(SvThunkContext, args_p) == 8 &&
                offsetof(SvThunkContext, argc) == 16, "host call context ABI");
 _Static_assert(sizeof(SvThunkClosure) == 16 && offsetof(SvThunkClosure, env) == 8, "host closure ABI");
-_Static_assert(sizeof(sv_auto_point_t) == SV_AUTO_POINT_BYTES, "host point stride matches SDK copy");
+_Static_assert(sizeof(sv_auto_point_t) == 16, "public point size; not proof of host tree storage");
 
 static void method(void) {}
 static void (*table[])(void) = {method};

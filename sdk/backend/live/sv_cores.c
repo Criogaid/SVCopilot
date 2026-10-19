@@ -15,37 +15,6 @@ sv_project_t*  g_activeProject = NULL;
 sv_editor_t*   g_activeEditor = NULL;
 sv_playback_t* g_activePlayback = NULL;
 
-typedef struct {
-    void* object;
-    const char* name;
-    uintptr_t core;
-    sv_error_t status;
-} HostNameContext;
-
-static void host_set_name_main(void* param) {
-    HostNameContext* context = param;
-    sv_project_t* project = sv_get_current_project();
-    if (project) {
-        context->status = sv_project_new_undo_record(project);
-        if (context->status != SV_OK) return;
-    }
-    uintptr_t temporary;
-    ((void (*)(uintptr_t*, const char*))SV_VA_JUCE_STRING_FROM_UTF8)(&temporary, context->name);
-    /* Both cores consume the by-value String, including its release; no second release. */
-    ((void (*)(void*, uintptr_t*, uint8_t))context->core)(context->object, &temporary, 1);
-    context->status = SV_OK;
-}
-
-sv_error_t host_set_name(void* object, const char* name, uintptr_t core) {
-    if (!object || !is_valid_ptr(object)) return SV_ERR_NULL_PTR;
-    if (!name) name = "";
-    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name, -1, NULL, 0))
-        return SV_ERR_INVALID_ARG;
-    HostNameContext context = {object, name, core, SV_ERR_NOT_READY};
-    if (!sv_run_on_main_thread(host_set_name_main, &context)) return SV_ERR_NOT_READY;
-    return context.status;
-}
-
 /* Session-model state (forward-declared: object resolution below lazily wires the env). */
 
 sv_error_t sv_init(void) {
@@ -63,176 +32,127 @@ sv_error_t sv_init(void) {
     return SV_OK;
 }
 
-sv_editor_t* sv_get_main_editor(void) {
-    typedef void* (*fn_getActiveWindow_t)(void);
-    void* win = ((fn_getActiveWindow_t)SV_VA_GET_ACTIVE_WINDOW)();
-    if (win && is_valid_ptr(win)) {
-        void* ed = *(void**)((uintptr_t)win + SV_WIN_FIELD_MAIN_EDITOR);
-        if (ed && is_valid_ptr(ed)) {
-            g_activeEditor = (sv_editor_t*)ed;
-            return g_activeEditor;
-        }
-    }
-    return g_activeEditor;
-}
+/* Root/editor and Project read snapshots belong to sv_access.c. */
 
 /* ============================================================================
  * Project & History Implementation
  * ============================================================================ */
 /* SV_PROJECT_FIELD_* and SV_VA_EMPTY_STRING_SINGLETON come from sv_layout.h */
 
-const char* sv_project_get_file_name(sv_project_t* project) {
-    if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return "";
-    uintptr_t s = *(uintptr_t*)((uintptr_t)project + SV_PROJECT_FIELD_FILE_NAME);
-    if (!s || s == SV_VA_EMPTY_STRING_SINGLETON || !is_valid_ptr((void*)s)) return "";
-    /* juce-style string: chars either inline at the object or behind a heap ptr */
-    const char* direct = (const char*)s;
-    if (direct[0] >= 0x20 && direct[0] < 0x7f) return direct;
-    uintptr_t inner = *(uintptr_t*)s;
-    if (inner && is_valid_ptr((void*)inner)) {
-        const char* indirect = (const char*)inner;
-        if (indirect[0] >= 0x20 && indirect[0] < 0x7f) return indirect;
-    }
-    return "";
-}
-
-int64_t sv_project_get_duration(sv_project_t* project) {
-    if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return 0;
-    return *(int64_t*)((uintptr_t)project + SV_PROJECT_FIELD_DURATION);
-}
-
 /* Verified live (fresh host, getNumTracks C entry 0x140ba0f10):
  *   trackCount = int32 [project+0xCC]; trackPtrs = [[project+0xC0] + i*8]
  *   fileName   = String* [project+0x178] (0x1418ad780 = empty-string singleton) */
 
-int sv_project_get_track_count(sv_project_t* project) {
-    if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return 0;
-    int n = *(int*)((uintptr_t)project + SV_PROJECT_FIELD_TRACK_COUNT);
-    if (n < 0 || n > 4096) return 0;
-    return n;
-}
+/* Track count is a GUI/type-checked read owned by sv_access.c. */
 
-sv_track_t* sv_project_get_track(sv_project_t* project, int track_index) {
-    if (!project || track_index < 0 || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return NULL;
-    if (track_index >= sv_project_get_track_count(project)) return NULL;
-    uintptr_t arr = *(uintptr_t*)((uintptr_t)project + SV_PROJECT_FIELD_TRACK_ARRAY);
-    if (!is_valid_ptr((void*)arr)) return NULL;
-    sv_track_t* t = ((sv_track_t**)arr)[track_index];
-    return (t && is_valid_ptr(t)) ? t : NULL;
-}
+/* Project->Track navigation is owned by sv_access.c with its GUI/type boundary. */
 
-sv_error_t sv_project_add_track(sv_project_t* project, sv_track_t* track) {
-    (void)project; (void)track;
-    /* Lua thunk 0x140b9f300 builds a host command object (juce String "addTrack" + closure
-     * payload) then dispatches virtually; not callable with plain ABI. */
-    return SV_ERR_UNSUPPORTED;
-}
+/* Track factory/attachment and its detached owners belong to sv_track.c. */
 
-sv_error_t sv_project_remove_track(sv_project_t* project, int track_index) {
-    if (!project || track_index < 0 || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return SV_ERR_INVALID_ARG;
-    /* native core unwrapped from Lua thunk 0x140b9f060: (project, idx, undoFlag) */
-    typedef void (*fn_Proj_removeTrack_t)(void* pProj, int idx, uint8_t undo);
-    ((fn_Proj_removeTrack_t)SV_VA_PROJ_REMOVE_TRACK_NATIVE)(project, track_index, 1);
-    return SV_OK;
-}
+/* RV track-removal-v1: the unsafe caller-thread raw removal was removed.
+ * Checked GUI/session/official-closure deletion belongs to sv_track.c. */
 
-/* Session bookkeeping globals (commit counter is the single native commit signal) */
+/* SDK session bookkeeping; counter is not a native notification proof. */
 void* g_sessionEnv = NULL;
 int   g_sessionCommitCount = 0;
 bool  g_sessionActive = false;
 
-sv_error_t sv_project_new_undo_record(sv_project_t* project) {
-    if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
-    void** vtable = *(void***)project;
-    if (vtable && is_valid_ptr(vtable) && vtable[SV_PROJECT_SLOT_NEW_UNDO_RECORD] && is_valid_ptr(vtable[SV_PROJECT_SLOT_NEW_UNDO_RECORD])) {
-        typedef void (*fn_newUndoRecord_t)(void* pThis);
-        ((fn_newUndoRecord_t)vtable[SV_PROJECT_SLOT_NEW_UNDO_RECORD])(project);
-        /* Native commit point: every undo-record bracket counts as one commit.
-         * (The old Lua-env session.finish route crashes the host -- poisoned path.) */
+/* Project history ABI: all model resolution and native calls stay on GUI.
+ * RV STATIC notification-chain-v1/static-v1: newUndo only sets the next-action
+ * boundary; actual notifications are inside native action perform/undo. */
+typedef enum { HISTORY_NEW_RECORD, HISTORY_UNDO, HISTORY_REDO } HistoryOperation;
+typedef struct { sv_project_t* project; HistoryOperation operation; sv_error_t status; bool applied; } HistoryCall;
+
+static void history_main(void* parameter) {
+    HistoryCall* call = parameter;
+    if (!sv_is_host_object(call->project, SV_PROJECT_ACCESS_BYTES)) { call->status = SV_ERR_INVALID_ARG; return; }
+    void* project = ((SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST)(call->project, 0,
+                    (void*)SV_TD_NESTED_OBJECT, (void*)SV_TD_PROJECT, 0);
+    if (!project || !sv_memory_readable(project, SV_PROJECT_ACCESS_BYTES)) { call->status = SV_ERR_INVALID_ARG; return; }
+    void* manager = *(void**)((uintptr_t)project + SV_PROJECT_FIELD_UNDO_MANAGER);
+    if (!manager || !sv_memory_readable(manager, SV_UNDO_MANAGER_ACCESS_BYTES)) return;
+    if (call->operation == HISTORY_NEW_RECORD) {
+        void** vt = *(void***)project;
+        if (!sv_memory_readable(vt, (SV_PROJECT_SLOT_NEW_UNDO_RECORD+1)*sizeof(void*)) ||
+            !sv_memory_readable(vt[SV_PROJECT_SLOT_NEW_UNDO_RECORD], 1)) return;
+        ((SvHostProjectUndoBoundaryFn)vt[SV_PROJECT_SLOT_NEW_UNDO_RECORD])(project);
+        /* Preserve historical SDK bookkeeping, separate from model changes. */
         g_sessionCommitCount++;
-        return SV_OK;
+    } else {
+        SvHostUndoManagerStepFn step = (SvHostUndoManagerStepFn)(call->operation == HISTORY_UNDO
+                                      ? SV_VA_UNDO_MANAGER_UNDO : SV_VA_UNDO_MANAGER_REDO);
+        call->applied = step(manager);
+        /* Preserve native bool; actual model effects require readback. Finishing
+         * an active SDK session is separate, not a notification substitute.
+         * RV LIVE notification-chain-v1/history-worker-v2: worker calls/native
+         * Project cast/manager/boundary and -1/+1/-1 cursor on GUI40392; empty
+         * native false and active-only finish verified for one onset history. */
+        if (call->applied && sv_session_is_active()) sv_session_finish();
     }
-    return SV_OK;
+    call->status = SV_OK;
 }
 
-/* project+0x38 is a juce::UndoManager*; undo()/redo() take it directly and return bool in al. */
-static bool undo_manager_step(sv_project_t* project, uintptr_t fn_va) {
-    if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return false;
-    void* undoMgr = *(void**)((uintptr_t)project + SV_PROJECT_FIELD_UNDO_MANAGER);
-    if (!undoMgr || !is_valid_ptr(undoMgr)) return false;
-    typedef bool (*fn_step_t)(void* mgr);
-    bool ok = ((fn_step_t)fn_va)(undoMgr);
-    if (ok) sv_session_finish();
-    return ok;
+sv_error_t sv_project_new_undo_record(sv_project_t* project) {
+    if (!project) return SV_ERR_NULL_PTR;
+    HistoryCall call = {.project=project, .operation=HISTORY_NEW_RECORD, .status=SV_ERR_NOT_READY};
+    return sv_run_on_main_thread(history_main, &call) ? call.status : SV_ERR_NOT_READY;
 }
-
-bool sv_project_undo(sv_project_t* project) { return undo_manager_step(project, SV_VA_UNDO_MANAGER_UNDO); }
-
-bool sv_project_redo(sv_project_t* project) { return undo_manager_step(project, SV_VA_UNDO_MANAGER_REDO); }
-
-/* ============================================================================
- * Native "create group reference" pipeline (2026-10-16, ledger S15).
- * Official creation sequence extracted from Register_ObjectFactory's
- * "NoteGroupReference" factory (0x140BCAB97..0x140BCABB3, instruction level):
- *   ngr = operator_new(0x218); NGR::NGR(ngr, targetGroup, 0)   [0x140C11930]
- * Track append core extracted from Track::addGroupReference thunk (0x140BA88D0):
- *   off = sub_140C11F40(track, &ngr, 0, undoable=1); newIndex = refCount + off
- * ==========================================================================*/
-
-/* SV_VA_HOST_OPERATOR_NEW / SV_VA_NGR_CTOR / SV_VA_TRACK_ADD_REF / SV_NGR_SIZE: sv_layout.h */
-
-int sv_track_add_main_group_ref(sv_track_t* track) {
-    if (!track || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return -1;
-    sv_note_group_t* grp = sv_track_get_main_group(track);
-    if (!grp) return -2;
-
-    void* (*fnNew)(size_t) = (void* (*)(size_t))SV_VA_HOST_OPERATOR_NEW;
-    void* ngr = fnNew(SV_NGR_SIZE);
-    if (!ngr || !is_valid_ptr(ngr)) return -3;
-    ((void (*)(void*, void*, int))SV_VA_NGR_CTOR)(ngr, grp, 0);
-
-    void* holder = ngr;                      /* core takes &ngr (holder slot) */
-    int off = (int)((int (*)(void*, void*, int, uint8_t))SV_VA_TRACK_ADD_REF)(track, &holder, 0, 1);
-    return sv_track_get_num_groups(track) + off;   /* thunk computes count + offset */
+static bool history_step(sv_project_t* project, HistoryOperation operation) {
+    if (!project) return false;
+    HistoryCall call = {.project=project, .operation=operation, .status=SV_ERR_NOT_READY};
+    return sv_run_on_main_thread(history_main, &call) && call.status == SV_OK && call.applied;
 }
+bool sv_project_undo(sv_project_t* project) { return history_step(project, HISTORY_UNDO); }
+bool sv_project_redo(sv_project_t* project) { return history_step(project, HISTORY_REDO); }
+/* End Project history ABI. */
 
-sv_error_t sv_track_get_voice(sv_track_t* track, sv_voice_info_t* out_voice) {
-    if (!track || !out_voice || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
-    sv_group_ref_t* r0 = sv_track_get_main_ref(track);
-    if (!r0) return SV_ERR_NOT_READY;
-    return sv_group_ref_get_voice(r0, out_voice);
-}
+/* The disproved raw add-main-ref allocation/count+index path was removed.
+ * sv_track.c uses the validated official factory/method and typed rejection. */
+
+/* Voice/database reads share the single typed GUI snapshot in sv_voice.c. */
 
 sv_error_t sv_track_set_voice(sv_track_t* track, const sv_voice_info_t* in_voice) {
     return sv_track_set_voice_fields(track, in_voice, SV_VOICE_F_ALL);
 }
 
 sv_error_t sv_track_set_voice_fields(sv_track_t* track, const sv_voice_info_t* in_voice, uint32_t mask) {
-    if (!track || !in_voice || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
-    sv_group_ref_t* r0 = sv_track_get_main_ref(track);
-    if (!r0) return SV_ERR_NOT_READY;
-    return sv_group_ref_set_voice_fields(r0, in_voice, mask);
+    return host_set_track_voice_params(track,in_voice,mask);
 }
 
 /* Script session ABI lives in sv_layout.h. The source-execution slot is not
  * a session-begin method; session.eval remains disabled at the RPC boundary. */
 
-typedef void* (*sv_host_new_fn)(size_t size);
-typedef void  (*sv_env_vt_fn)(void* env);
-
 /* SV_ENV_FIELD_DOCUMENT / SV_DOC_FIELD_PROJECT: single definition in sv_layout.h */
 
 
-/* Minimal observer: the host calls vt[1](observer, env) on commit and
- * vt[0](observer, 1) on release. We only count commits; the host-side UI
- * refresh rides on the host's own repaint triggered by the same notification. */
-static void sv_observer_release(void* self, int flags) { (void)self; (void)flags; }
+/* RV STATIC build131585 session-foundation-v1/static-v1/baseCtor initializes
+ * env+78h to NULL; the Lua skill's uninitialized-observer claim is disproved.
+ * Observer is borrowed from its runner: Lua/base dtors do not release it;
+ * dependencies-static-v1/baseDtor and completion-static-v1 show the official
+ * finish schedules env disposal, not a universal UI repaint. This SDK callback
+ * counts only; complete error callbacks record C failure without a modal UI.
+ * The five observed callback signatures are centralized in sv_layout.h. */
+static sv_error_t s_eval_status = SV_OK;
+static void sv_observer_release(void* self, uint32_t flags) { (void)self; (void)flags; }
 static void sv_observer_on_finish(void* self, void* env) {
     (void)self; (void)env;
     g_sessionCommitCount++;
+    g_sessionActive = false;
 }
-static void* s_svObserverVtable[SV_OBSERVER_VTABLE_SLOTS] = { (void*)sv_observer_release, (void*)sv_observer_on_finish };
-static struct { void* vt[SV_OBSERVER_STORAGE_WORDS]; } s_svObserver = { { (void*)s_svObserverVtable, NULL } };
+static void sv_observer_runtime_error(void* self, void* env, const uintptr_t* message, const void* location) {
+    (void)self; (void)env; (void)message; (void)location; s_eval_status = SV_ERR_INTERNAL;
+}
+static void sv_observer_compile_error(void* self, void* env, const uintptr_t* message) {
+    (void)self; (void)env; (void)message; s_eval_status = SV_ERR_INTERNAL;
+}
+static void sv_observer_invocation_error(void* self, void* env, const void* error, const void* location) {
+    (void)self; (void)env; (void)error; (void)location; s_eval_status = SV_ERR_INTERNAL;
+}
+static const SvHostScriptObserverVtable s_svObserverVtable = {
+    sv_observer_release, sv_observer_on_finish, sv_observer_runtime_error,
+    sv_observer_compile_error, sv_observer_invocation_error
+};
+static struct { const SvHostScriptObserverVtable* vtable; void* reserved; } s_svObserver = { &s_svObserverVtable, NULL };
 
 bool sv_session_is_active(void) { return g_sessionActive; }
 int  sv_session_commit_count(void) { return g_sessionCommitCount; }
@@ -244,137 +164,176 @@ void* sv_session_env(void) { return g_sessionEnv; }
 
 static void* sv_resolve_document_from_tree(void) {
     uintptr_t hdr = *(uintptr_t*)SV_VA_DOC_TREE_ROOT;
-    if (!hdr || !is_valid_ptr((void*)hdr)) return NULL;
+    if (!hdr || !sv_memory_readable((void*)hdr, SV_DOC_TREE_FIELD_NODE + sizeof(uintptr_t))) return NULL;
     uintptr_t node = *(uintptr_t*)(hdr + SV_DOC_TREE_FIELD_NODE);
-    if (!node || !is_valid_ptr((void*)node)) return NULL;
+    if (!node || !sv_memory_readable((void*)node, SV_DOC_NODE_VALUE_OFF + sizeof(uintptr_t))) return NULL;
     uintptr_t doc = *(uintptr_t*)(node + SV_DOC_NODE_VALUE_OFF);
     return (doc && is_valid_ptr((void*)doc)) ? (void*)doc : NULL;
 }
 
-void* sv_session_document(void) {
-    if (g_sessionEnv && is_valid_ptr(g_sessionEnv)) {
+static void* session_document_gui(void) {
+    if (g_sessionEnv && sv_memory_readable(g_sessionEnv, SV_ENV_FIELD_DOCUMENT + sizeof(uintptr_t))) {
         void* doc = *(void**)((uintptr_t)g_sessionEnv + SV_ENV_FIELD_DOCUMENT);
         if (doc && is_valid_ptr(doc)) return doc;
     }
     return sv_resolve_document_from_tree();
 }
 
-/* Fill env+8 from the verified document tree — mirrors what the env base ctor
- * does (slot lookup). Never calls the engine wire-up 0x140bd0cd0 on a self-made
- * env: it half-registers script context state and crashes the host later. */
-sv_error_t sv_session_wire(void) {
+/* Fill env+8 from the verified document tree. The base ctor instead uses the
+ * official runner global/fallback and can leave this NULL for an SDK env.
+ * Full native runner registration is outside this document-slot operation. */
+static sv_error_t session_wire_gui(void) {
     if (!g_sessionEnv) return SV_ERR_NOT_INITIALIZED;
+    if (!sv_memory_readable(g_sessionEnv, SV_LUA_ENV_SIZE)) return SV_ERR_NOT_READY;
     void* doc = sv_resolve_document_from_tree();
     if (!doc) return SV_ERR_NOT_READY;
     *(void**)((uintptr_t)g_sessionEnv + SV_ENV_FIELD_DOCUMENT) = doc;
     return SV_OK;
 }
 
-sv_error_t sv_session_begin(void) {
+static sv_error_t session_discard_gui(void);
+static sv_error_t session_begin_gui(void) {
+    /* A failed disposal must not allow a later begin/eval to reuse dead Lua. */
+    if (g_sessionEnv && s_eval_status != SV_OK) {
+        sv_error_t cleanup = session_discard_gui();
+        if (cleanup != SV_OK) return cleanup;
+    }
     if (g_sessionActive) return SV_OK;             /* nested begin: keep current bracket */
     if (!g_sessionEnv) {
-        sv_host_new_fn fnNew = (sv_host_new_fn)SV_VA_HOST_OPERATOR_NEW;
+        SvHostAllocateFn fnNew = (SvHostAllocateFn)SV_VA_HOST_OPERATOR_NEW;
         void* env = fnNew(SV_LUA_ENV_SIZE);
-        if (!env || !is_valid_ptr(env)) return SV_ERR_INTERNAL;
-        sv_env_vt_fn fnCtor = (sv_env_vt_fn)SV_VA_LUA_ENV_CTOR;
-        fnCtor(env);
-        if (*(uintptr_t*)env != SV_VA_LUA_ENV_VTABLE) {   /* Lua env vtable signature check */
+        if (!env || !sv_memory_readable(env, SV_LUA_ENV_SIZE)) return SV_ERR_INTERNAL;
+        SvHostLuaEnvCtorFn fnCtor = (SvHostLuaEnvCtorFn)SV_VA_LUA_ENV_CTOR;
+        void* constructed = fnCtor(env);
+        if (constructed != env || *(uintptr_t*)env != SV_VA_LUA_ENV_VTABLE) {
             return SV_ERR_INTERNAL;
         }
         *(void**)((uintptr_t)env + SV_ENV_FIELD_OBSERVER) = &s_svObserver;   /* install commit observer */
         g_sessionEnv = env;
+        s_eval_status = SV_OK;
     }
     g_sessionActive = true;
     return SV_OK;
 }
 
-sv_error_t sv_session_finish(void) {
+static sv_error_t session_finish_gui(void) {
     if (!g_sessionActive || !g_sessionEnv) return SV_ERR_NOT_INITIALIZED;
+    if (!sv_memory_readable(g_sessionEnv, SV_LUA_ENV_SIZE)) return SV_ERR_NOT_READY;
     void** vt = *(void***)g_sessionEnv;
-    sv_env_vt_fn fnFinish = (sv_env_vt_fn)vt[SV_ENV_SLOT_FINISH];
+    if (!sv_memory_readable(vt, (SV_ENV_SLOT_FINISH + 1) * sizeof(void*)) ||
+        !sv_memory_readable(vt[SV_ENV_SLOT_FINISH], 1)) return SV_ERR_NOT_READY;
+    SvHostEnvFinishFn fnFinish = (SvHostEnvFinishFn)vt[SV_ENV_SLOT_FINISH];
     fnFinish(g_sessionEnv);
     g_sessionActive = false;
     return SV_OK;
 }
 
-sv_error_t sv_session_end(void) {
-    sv_error_t err = g_sessionActive ? sv_session_finish() : SV_OK;
+static sv_error_t session_discard_gui(void) {
+    g_sessionActive = false;
+    /* C factories retain native wrappers until transfer or environment discard.
+     * Includes end, project open and error disposal; finish keeps them alive.
+     * RV object-creation-v1/c-live-v4/c-replay-v1 observes each actual C owner
+     * released/deleted once per constructor lifetime, including address reuse
+     * during reload. This is not universal raw-pointer generation protection. */
+    sv_error_t owned_cleanup = host_created_models_clear();
+    if (owned_cleanup != SV_OK) return owned_cleanup;
     if (g_sessionEnv) {
+        if (!sv_memory_readable(g_sessionEnv, SV_LUA_ENV_SIZE)) return SV_ERR_NOT_READY;
         void** vt = *(void***)g_sessionEnv;
-        ((void (*)(void*, int))vt[SV_ENV_SLOT_RELEASE])(g_sessionEnv, 1);   /* host release (dtor slot) */
+        if (!sv_memory_readable(vt, (SV_ENV_SLOT_RELEASE + 1) * sizeof(void*)) ||
+            !sv_memory_readable(vt[SV_ENV_SLOT_RELEASE], 1)) return SV_ERR_NOT_READY;
+        ((SvHostEnvReleaseFn)vt[SV_ENV_SLOT_RELEASE])(g_sessionEnv, 1);
         g_sessionEnv = NULL;
     }
-    g_sessionActive = false;
-    return err;
+    return SV_OK;
+}
+
+static sv_error_t session_end_gui(void) {
+    sv_error_t status = g_sessionActive ? session_finish_gui() : SV_OK;
+    return status == SV_OK ? session_discard_gui() : status;
 }
 
 /* ============================================================================
  * Engine-Native Script Evaluation (session.eval)
  *
- * env+0x80 IS the live lua_State (tt=8/LUA_TTHREAD, top/stack/l_G verified in
- * a running host). vtable slot 9 is runScriptSource(env, char** src, int* out):
- * it compiles and executes source in that state with the full registered API
- * surface and the engine's own validation. Scripts write results to
- * %LOCALAPPDATA%\SVCopilot\runtime\eval-out.json by convention.
+ * RV STATIC+LIVE session-foundation-v1: env+80h holds lua_State*. Slot9
+ * compiles and resumes source; source errors can leave a dead coroutine.
+ * SDK disposes failed environments as the official runner does. Read-only
+ * source/validation was tested; model mutations and asynchronous script APIs
+ * require their own session/transaction/notification verification.
  * ============================================================================ */
 /* SV_ENV_SLOT_RUN_SOURCE: sv_layout.h (+0x48 runScriptSource) */
 
-sv_error_t sv_session_eval(const char* source) {
-    if (!source || !source[0]) return SV_ERR_INVALID_ARG;
-    if (!g_sessionEnv) sv_session_begin();
-    if (!g_sessionEnv) return SV_ERR_NOT_INITIALIZED;
-    if (!sv_session_document()) {
-        sv_session_wire();
-        if (!sv_session_document()) return SV_ERR_NOT_READY;
+static sv_error_t session_eval_gui(const char* source) {
+    sv_error_t status = session_begin_gui();
+    if (status != SV_OK) return status;
+    if (!sv_memory_readable(g_sessionEnv, SV_LUA_ENV_SIZE)) return SV_ERR_NOT_READY;
+    void* doc = *(void**)((uintptr_t)g_sessionEnv + SV_ENV_FIELD_DOCUMENT);
+    if (!doc || !is_valid_ptr(doc)) {
+        status = session_wire_gui();
+        if (status != SV_OK) return status;
     }
-    static char evalSource[16384];
-    snprintf(evalSource, sizeof(evalSource), "%s", source);
-    const char* srcPtr = evalSource;
-    int runStatus = 0;
     void** vt = *(void***)g_sessionEnv;
-    ((void (*)(void*, const char**, int*))vt[SV_ENV_SLOT_RUN_SOURCE])(g_sessionEnv, &srcPtr, &runStatus);
-    return runStatus == 0 ? SV_OK : SV_ERR_INTERNAL;
-}
-
-/* ---- note mutation pipeline (host-exact, ledger SS14) ---- */
-
-sv_error_t host_note_mutate_in_group(sv_note_t* note, sv_note_group_t* grp,
-                                            void (*mutate_fn)(sv_note_t*, void*), void* arg) {
-    if (!note || !is_valid_ptr(note) || !grp || !is_valid_ptr(grp)) return SV_ERR_NULL_PTR;
-    if (*(int32_t*)((uintptr_t)grp + SV_GROUP_FIELD_UNFINISHED_EDITS) != 0) return SV_ERR_NOT_READY;  /* unfinished edits (group+0x2C0) */
-
-    /* Index source: linear search of the group's note array (group+0x88).
-     * The provider object at note+0x28 (vt[4](provider,note), the host's own
-     * path) returns STALE indices after repeated mutations -- observed writing
-     * index 1 when note 0 was addressed and swapping arr[0] between two note
-     * buffers (B-layer regression). Array search is authoritative. */
-    int idx = -1;
-    {
-        uintptr_t* arr = *(uintptr_t**)((uintptr_t)grp + SV_GROUP_FIELD_NOTE_ARRAY);
-        int cnt = *(int32_t*)((uintptr_t)grp + SV_GROUP_FIELD_NOTE_COUNT);
-        if (arr && is_valid_ptr((void*)arr) && cnt > 0 && cnt < 100000) {
-            for (int i = 0; i < cnt; i++) {
-                if (arr[i] == (uintptr_t)note) { idx = i; break; }
-            }
-        }
+    if (!sv_memory_readable(vt, (SV_ENV_SLOT_RUN_SOURCE + 1) * sizeof(void*)) ||
+        !sv_memory_readable(vt[SV_ENV_SLOT_RUN_SOURCE], 1)) return SV_ERR_NOT_READY;
+    /* RV STATIC build131585 session-foundation-v1: slot9 has two effective
+     * inputs; compile/runtime errors arrive through borrowed observer3/2/4.
+     * Source remains caller-owned throughout synchronous dispatch; no shared
+     * truncating buffer. sdk-live-v5 verifies all three error callback sites,
+     * source preservation and post-error reconstruction on GUI35004. */
+    s_eval_status = SV_OK;
+    ((SvHostLuaSourceFn)vt[SV_ENV_SLOT_RUN_SOURCE])(g_sessionEnv, &source);
+    /* RV STATIC dependencies-static-v1/runner1 BD3341..BD335F discards an
+     * environment after source errors, without finish. RV LIVE sdk-live-v4:
+     * runtime failure leaves status=2 and a non-base CallInfo; merely restoring
+     * top cannot make it reusable. Dispose only after source returns. Next eval
+     * constructs a fresh environment; this does not undo earlier model writes. */
+    if (s_eval_status != SV_OK) {
+        sv_error_t cleanup = session_discard_gui();
+        if (cleanup != SV_OK) return cleanup;
     }
-    typedef void (*fn_prepare_t)(void* grp, int idx);
-    typedef void (*fn_dirty_t)(void* nt);
-    typedef void (*fn_commit_t)(void* grp, int idx, int a3, uint8_t a4);
-    ((fn_prepare_t)SV_VA_NOTE_UNDO_PREPARE)(grp, idx);
-    mutate_fn(note, arg);
-    ((fn_dirty_t)SV_VA_NOTE_MARK_DIRTY)(note);
-    ((fn_commit_t)SV_VA_NOTE_UNDO_COMMIT)(grp, idx, -1, 1);
-    return SV_OK;
+    return s_eval_status;
 }
 
-
-
-void host_note_mutate_bare(sv_note_t* note, void (*mutate_fn)(sv_note_t*, void*), void* arg) {
-    mutate_fn(note, arg);
-    typedef void (*fn_dirty_t)(void* nt);
-    ((fn_dirty_t)SV_VA_NOTE_MARK_DIRTY)(note);
+typedef enum { SESSION_BEGIN, SESSION_FINISH, SESSION_END, SESSION_WIRE,
+               SESSION_DOCUMENT, SESSION_EVAL } SessionOperation;
+typedef struct { SessionOperation operation; const char* source; void* document; sv_error_t status; } SessionCall;
+static void session_call_main(void* parameter) {
+    SessionCall* call = parameter;
+    switch (call->operation) {
+    case SESSION_BEGIN: call->status = session_begin_gui(); break;
+    case SESSION_FINISH: call->status = session_finish_gui(); break;
+    case SESSION_END: call->status = session_end_gui(); break;
+    case SESSION_WIRE: call->status = session_wire_gui(); break;
+    case SESSION_DOCUMENT: call->document = session_document_gui(); call->status = SV_OK; break;
+    case SESSION_EVAL: call->status = session_eval_gui(call->source); break;
+    }
 }
+static sv_error_t session_call(SessionOperation operation, const char* source) {
+    SessionCall call = {.operation = operation, .source = source, .status = SV_ERR_NOT_READY};
+    return sv_run_on_main_thread(session_call_main, &call) ? call.status : SV_ERR_NOT_READY;
+}
+/* RV STATIC session-foundation-v1: complete lifecycle action is synchronous
+ * GUI work, including private globals/observer installation and native calls.
+ * sdk-live-v5 verifies worker APIs/cold init/three error callbacks and recovery;
+ * dispatch/allocation/slot failures are isolated tests, not live fault injection. */
+sv_error_t sv_session_begin(void) { return session_call(SESSION_BEGIN, NULL); }
+sv_error_t sv_session_finish(void) { return session_call(SESSION_FINISH, NULL); }
+sv_error_t sv_session_end(void) { return session_call(SESSION_END, NULL); }
+sv_error_t sv_session_wire(void) { return session_call(SESSION_WIRE, NULL); }
+void* sv_session_document(void) {
+    SessionCall call = {.operation = SESSION_DOCUMENT, .status = SV_ERR_NOT_READY};
+    return sv_run_on_main_thread(session_call_main, &call) ? call.document : NULL;
+}
+sv_error_t sv_session_eval(const char* source) {
+    if (!source || !source[0] || !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source, -1, NULL, 0))
+        return SV_ERR_INVALID_ARG;
+    return session_call(SESSION_EVAL, source);
+}
+
+/* ---- end script session ABI ----
+ * RV note-numeric-setters-v1: removed legacy raw Note callbacks/brackets.
+ * Numeric setters now share the official closure owner in sv_scalar_setters.cpp. */
 
 
 

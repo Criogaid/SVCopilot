@@ -27,10 +27,12 @@ EXPORTS
     sv_group_ref_set_pitch_offset
     sv_group_ref_set_time_offset
     sv_group_ref_set_voice
+    sv_group_ref_set_voice_fields
     sv_init
     sv_is_ready
     sv_is_voice_valid
     sv_mixer_get_fx_params
+    sv_mixer_get_fx_params_v2
     sv_mixer_get_gain_db
     sv_mixer_get_pan
     sv_mixer_set_fx_params
@@ -104,14 +106,15 @@ EXPORTS
     sv_session_finish
     sv_session_is_active
     sv_session_wire
-    sv_singers_get_installed_count
-    sv_singers_scan_installed
+    sv_singers_get_project_count
+    sv_singers_scan_project
     sv_timeaxis_add_meter_mark
     sv_timeaxis_add_tempo_mark
     sv_timeaxis_get_meter
     sv_timeaxis_get_meter_count
     sv_timeaxis_get_tempo
     sv_timeaxis_get_tempo_count
+    sv_timeaxis_remove_meter_mark
     sv_timeaxis_remove_tempo_mark
     sv_track_add_main_group_ref
     sv_track_create
@@ -133,3 +136,4 @@ EXPORTS
     sv_track_set_name
     sv_track_set_solo
     sv_track_set_voice
+    sv_track_set_voice_fields

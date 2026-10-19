@@ -18,23 +18,33 @@ sv_playback_t* sv_get_playback_control(void);
 /* sv_live.c (L3) shared internals */
 sv_group_ref_t* sv_track_get_main_ref(sv_track_t* track);
 
-/* sv_cores.c (L2) */
-sv_error_t host_set_name(void* object, const char* name, uintptr_t core);
-sv_error_t host_note_mutate_in_group(sv_note_t* note, sv_note_group_t* grp,
-                                     void (*mutate_fn)(sv_note_t*, void*), void* arg);
-void host_note_mutate_bare(sv_note_t* note, void (*mutate_fn)(sv_note_t*, void*), void* arg);
-
 /* sv_scalar_setters.cpp (L2): C-callable host transaction orchestration. */
+/* Private typed name owner; type is Track/NoteGroup RTTI, not a native VA. */
+sv_error_t host_set_name(void* object, const char* name, uintptr_t type);
+/* GUI typed transport owner; native play/pause, no model undo boundary. */
+sv_error_t host_playback_control(sv_playback_t* playback, bool play);
 sv_error_t host_set_ref_offset(sv_group_ref_t* ref, int64_t value, bool pitch);
 sv_error_t host_bind_database(sv_group_ref_t* ref, const sv_database_desc_t* desc);
+sv_error_t host_bind_track_database(sv_track_t* track, const sv_database_desc_t* desc);
 sv_error_t host_set_voice_params(sv_group_ref_t* ref, const sv_voice_info_t* voice, uint32_t mask);
+sv_error_t host_set_track_voice_params(sv_track_t* track, const sv_voice_info_t* voice, uint32_t mask);
+sv_error_t host_remove_automation_point(sv_automation_t* curve, int index);
+sv_error_t host_add_note(sv_note_group_t* group, sv_note_t* note);
+sv_error_t host_remove_note(sv_note_group_t* group, int index);
+/* GUI-only typed receiver/wired env precondition; owns getDefinition result.
+ * No session/history changes. The caller supplies the adjusted raw curve. */
+sv_error_t host_automation_validate_value(sv_automation_t* curve, double value);
 
 /* sv_thunk.c (L2) — generic host method-closure invoker (ledger §18) */
 typedef enum {
     SV_THUNK_VOID = 0, SV_THUNK_NUMBER, SV_THUNK_OBJECT, SV_THUNK_STRING,
     SV_THUNK_ARRAY, SV_THUNK_BOOL, SV_THUNK_UNKNOWN
 } SvThunkKind;
-sv_error_t host_set_value(void* object, const char* method, uintptr_t type, SvThunkVar value);
+sv_error_t host_set_values(void* object, const char* method, uintptr_t type, const SvThunkVar* values, int count);
+/* GUI owner resolves typed Track->embedded Mixer and rejects pending edits. */
+sv_error_t host_set_track_mixer_value(sv_track_t* track, const char* method, const SvThunkVar* value);
+sv_error_t host_set_note_value(sv_note_t* note, sv_note_group_t* required_group,
+                               const char* method, const SvThunkVar* value);
 void sv_thunk_var_number(SvThunkVar* v, int32_t n);
 void sv_thunk_var_object(SvThunkVar* v, void* wrapper);
 void sv_thunk_var_double(SvThunkVar* v, double d, int slot);
@@ -43,12 +53,36 @@ bool sv_thunk_bool_value(const SvThunkVar* r);
 SvThunkKind sv_thunk_result_kind(const SvThunkVar* r);
 int32_t sv_thunk_number_value(const SvThunkVar* r);
 void* sv_thunk_env_sv_wrapper(void);
+void* sv_thunk_probe_wrapper(void* wrapper);
 /* Main-thread boundary: STRING args borrow NUL-terminated UTF-8 C strings,
  * which are copied into native reference-counted Strings for this call.
  * Results retain the host's native representation and ownership. */
 sv_error_t sv_thunk_invoke(const void* method_table, const SvThunkVar* self,
                            const SvThunkVar* args, int argc, SvThunkVar* out_result);
+/* GUI-only: scalar-only setVoice's audited synchronous, non-retaining input.
+ * Own Identifier keys across invocation, borrow the call-local dictionary.
+ * No generic dictionary/preset/model input or escaping ownership support. */
+sv_error_t sv_thunk_invoke_voice_fields(const void* table,const SvThunkVar* self,
+                                       const sv_voice_info_t* voice,uint32_t mask,SvThunkVar* out);
 sv_error_t sv_thunk_wrap_object(SvThunkVar* out_var, void* raw);
+/* GUI-only, synchronous VOID setter with a single raw-object argument.
+ * Caller validates both model types/membership. Uses separate call-local
+ * borrowed wrappers, so wrapping the argument cannot overwrite self. */
+sv_error_t sv_thunk_invoke_object_setter(const void* method_table, void* self, void* argument);
+/* Same call-local borrowed shells; caller owns the returned native value,
+ * including recognized partial results on failure. No borrowed shell escapes. */
+sv_error_t sv_thunk_invoke_object_method(const void* method_table, void* self, void* argument, SvThunkVar* out);
+/* GUI-only C detached Note/Track owners; discard releases these before env.
+ * Transfer to a host container must complete before releasing that owner. */
+sv_error_t host_created_models_clear(void);
+sv_error_t host_created_track_discard(sv_track_t* track);
+sv_error_t host_created_note_discard(sv_note_t* note);
+/* Native Var ownership, GUI thread only. copy initializes an unowned output;
+ * release consumes one owned native value and clears it (zero is harmless).
+ * Never pass borrowed STRING args or synthetic wrappers. Unknown tags reject
+ * without calling through their tables. Source ownership survives a copy. */
+sv_error_t sv_thunk_native_copy(SvThunkVar* out, const SvThunkVar* source);
+sv_error_t sv_thunk_native_release(SvThunkVar* owned);
 extern void* g_sessionEnv;
 extern int   g_sessionCommitCount;
 extern bool  g_sessionActive;

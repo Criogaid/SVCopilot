@@ -18,6 +18,13 @@ extern "C" {
 /* Mock text storage includes NUL; setters reject overflow instead of truncating. */
 #define SV_MOCK_TEXT_BYTES 256
 
+/* Note membership, default fields, sorted insertion, actual-parent assertions
+ * and recorded-position value history model the verified C subset. Memory
+ * remains registry/reset-owned: removal/undo do not emulate native deletion
+ * and replacement identity. Reacquire Notes after history. Equal sort keys use
+ * a stable mock policy; this is not proof of native tie ordering or session,
+ * observer, dirty, real pending-edit or host ABI parity. */
+
 /**
  * @brief Reset the offline mock environment to a clean initial state
  */

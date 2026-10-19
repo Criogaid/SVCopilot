@@ -13,6 +13,7 @@
 #include <math.h>
 #include "sv_internal.h"
 #include "../../third_party/yyjson/yyjson.h"
+#include "../../core/sv_bridge_json.h"
 #include <limits.h>
 
 /* bridge.c: SVCopilot HostBridge ops (root/call/free/ping) */
@@ -198,7 +199,7 @@ static void invoke_chain_main_cb(void* param) {
                 snprintf(msg, sizeof(msg), "wrap failed");
             } else {
                 stage = "cast";
-                void* base = ((void*(*)(void*,int,void*,void*,int))SV_VA_DYNAMIC_CAST)(
+                void* base = ((SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST)(
                                 (void*)wv.value, 0, (void*)SV_TD_JEFUHNTJ, (void*)SV_TD_MIDUYS, 0);
                 if (!base) {
                     snprintf(msg, sizeof(msg), "cast1 failed");
@@ -216,6 +217,9 @@ static void invoke_chain_main_cb(void* param) {
                     uint32_t tok8 = (htok > SV_DIAG_PTR_FLOOR && htok < SV_DIAG_PTR_CEILING) ? *(uint32_t*)(htok + SV_THUNK_TOKEN_FIELD_ALIVE) : 0;
                     uintptr_t hcell = (handle_p > SV_DIAG_PTR_FLOOR && handle_p < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)(handle_p + SV_THUNK_HANDLE_FIELD_CELL) : 0;
                     uintptr_t cellv = (hcell > SV_DIAG_PTR_FLOOR && hcell < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)hcell : 0;
+                    /* layout-inventory-v2: inherited inline unwrap signature,
+                     * shared with sv_thunk.c; this diagnostic is not live ABI
+                     * admission or proof that arbitrary wrappers are safe. */
                     void* got = ((void*(*)(void*,void*))SV_VA_BINDING_UNWRAP)(base, NULL);
                     snprintf(msg, sizeof(msg), "%s->%llx base-wv=%lld cnt=%d id=%llx var.tag=%llx h=%llx cell=%llx",
                              stage, (unsigned long long)(uintptr_t)got,
@@ -642,6 +646,135 @@ static void track_name_rpc(const char* request, bool setter, char* out, size_t c
     yyjson_doc_free(input);
 }
 
+/* Project replacement accepts decoded UTF-8, never raw JSON escape bytes.
+ * RV project-open-json-v1: root-reads-v1/retention-live-v1 reproduces the old
+ * Unicode failure; v2's literal UTF-8 succeeds on the same SDK/native ABI.
+ * JSON structure/decoding and bounded NUL-free copy reuse the shared owner.
+ * Validation completes before sv_open_project or bridge handle invalidation.
+ * LIVE build131585 project-open-json-v1/{escaped-retention-v1,rejections-live-v1}:
+ * escaped Unicode/emoji path loads, caller filename copies survive replacement
+ * and restoration;12 invalid JSON params never enter SDK, missing file enters
+ * SDK only. All13 reject without native loader entry or handle invalidation.
+ * Method extraction elsewhere remains legacy; not all-RPC JSON parity. */
+static void project_open_rpc(const char* request, char* out, size_t capacity) {
+    yyjson_doc* input = yyjson_read(request, strlen(request), 0);
+    if (!input) {
+        bridge_err(out, capacity, "null", -32700, "invalid JSON");
+        return;
+    }
+    yyjson_val* root = yyjson_doc_get_root(input);
+    yyjson_val* id = yyjson_obj_get(root, "id");
+    bool valid_id = !id || yyjson_is_str(id) || yyjson_is_num(id) || yyjson_is_null(id);
+    char* encoded_id = id && valid_id ? yyjson_val_write(id, 0, NULL) : NULL;
+    const char* req_id = encoded_id ? encoded_id : "null";
+    char path[512];
+    yyjson_val* params = yyjson_obj_get(root, "params");
+    if (!yyjson_is_obj(root) || !valid_id ||
+        !yyjson_equals_str(yyjson_obj_get(root, "jsonrpc"), "2.0") ||
+        !yyjson_equals_str(yyjson_obj_get(root, "method"), "ui.open_project")) {
+        bridge_err(out, capacity, req_id, -32600, "invalid request method, version or id");
+    } else if (id && !encoded_id) {
+        bridge_err(out, capacity, "null", -32603, "id encoding failed");
+    } else if (!yyjson_is_obj(params) ||
+               !bridge_copy_string(yyjson_obj_get(params, "path"), path, sizeof(path)) || !path[0]) {
+        bridge_err(out, capacity, req_id, -32602,
+                   "params.path must be nonempty UTF-8 without NUL, shorter than 512 bytes");
+    } else {
+        sv_error_t rc = sv_open_project(path);
+        if (rc != SV_OK) {
+            char error[80];
+            snprintf(error, sizeof(error), "open failed (sdkCode %d)", (int)rc);
+            bridge_err(out, capacity, req_id, -32000, error);
+        } else {
+            bridge_handles_reset(); /* Replaced model objects are dead. */
+            sv_project_t* project = sv_get_current_project();
+            const char* filename = project ? sv_project_get_file_name(project) : "";
+            yyjson_mut_doc* output = yyjson_mut_doc_new(NULL);
+            yyjson_mut_val* result = yyjson_mut_obj(output);
+            bool ok = yyjson_mut_obj_add_str(output, result, "status", "ok")
+                && yyjson_mut_obj_add_int(output, result, "trackCount",
+                                         project ? sv_project_get_track_count(project) : 0)
+                && yyjson_mut_obj_add_str(output, result, "fileName", filename);
+            size_t length = 0;
+            char* encoded = ok ? yyjson_mut_val_write(result, 0, &length) : NULL;
+            if (encoded) bridge_ok(out, capacity, req_id, encoded);
+            else bridge_err(out, capacity, req_id, -32603, "result encoding failed");
+            free(encoded);
+            yyjson_mut_doc_free(output);
+        }
+    }
+    free(encoded_id);
+    yyjson_doc_free(input);
+}
+
+/* Track-add JSON boundary: preserve decoded UTF-8/IDs and propagate C failures.
+ * The prior branch ignored both creation and attachment errors and fabricated
+ * success using count-1. Singer identity is not an acoustic or name field. */
+typedef struct { const char* name; int index; sv_error_t status; } AddTrackRpc;
+static void add_track_rpc_main(void* parameter) {
+    AddTrackRpc* call = parameter;
+    bool own_session = !sv_session_is_active();
+    sv_project_t* project = sv_get_current_project();
+    sv_track_t* track = project ? sv_track_create(call->name) : NULL;
+    call->status = !project ? SV_ERR_NOT_READY : !track ? SV_ERR_INTERNAL : sv_project_add_track(project, track);
+    if (call->status == SV_OK) {
+        call->index = sv_track_get_index(track);
+        if (call->index < 0) call->status = SV_ERR_INTERNAL;
+    }
+    if (call->status != SV_OK && track) host_created_track_discard(track);
+    if (own_session && sv_session_is_active()) {
+        sv_error_t finish = sv_session_finish();
+        if (call->status == SV_OK) call->status = finish;
+    }
+}
+
+static void add_track_rpc(const char* request, char* out, size_t capacity) {
+    yyjson_doc* input = yyjson_read(request, strlen(request), 0);
+    if (!input) { bridge_err(out, capacity, "null", -32700, "invalid JSON"); return; }
+    yyjson_val* root = yyjson_doc_get_root(input);
+    yyjson_val* id = yyjson_obj_get(root, "id");
+    bool valid_id = !id || yyjson_is_str(id) || yyjson_is_num(id) || yyjson_is_null(id);
+    char* encoded_id = id && valid_id ? yyjson_val_write(id, 0, NULL) : NULL;
+    const char* req_id = encoded_id ? encoded_id : "null";
+    yyjson_val* params = yyjson_obj_get(root, "params");
+    yyjson_val* name = yyjson_obj_get(params, "name");
+    yyjson_val* singer = yyjson_obj_get(params, "singer");
+    if (!yyjson_is_obj(root) || !valid_id ||
+        !yyjson_equals_str(yyjson_obj_get(root, "jsonrpc"), "2.0") ||
+        !yyjson_equals_str(yyjson_obj_get(root, "method"), "sv_add_track")) {
+        bridge_err(out, capacity, req_id, -32600, "invalid request method, version or id");
+    } else if (id && !encoded_id) {
+        bridge_err(out, capacity, "null", -32603, "id encoding failed");
+    } else if ((params && !yyjson_is_obj(params)) ||
+               (name && (!yyjson_is_str(name) || strlen(yyjson_get_str(name)) != yyjson_get_len(name))) ||
+               (singer && (!yyjson_is_str(singer) || strlen(yyjson_get_str(singer)) != yyjson_get_len(singer)))) {
+        bridge_err(out, capacity, req_id, -32602, "name and singer must be UTF-8 strings without NUL");
+    } else if (singer && yyjson_get_len(singer)) {
+        bridge_err(out, capacity, req_id, -32000, "singer binding unsupported here; use the database descriptor API");
+    } else {
+        AddTrackRpc call = {.name = name ? yyjson_get_str(name) : "Track 1", .index = -1, .status = SV_ERR_NOT_READY};
+        if (!sv_run_on_main_thread(add_track_rpc_main, &call)) call.status = SV_ERR_NOT_READY;
+        if (call.status != SV_OK) {
+            char error[80];
+            snprintf(error, sizeof(error), "add track failed (sdkCode %d)", (int)call.status);
+            bridge_err(out, capacity, req_id, -32000, error);
+        } else {
+            yyjson_mut_doc* output = yyjson_mut_doc_new(NULL);
+            yyjson_mut_val* result = yyjson_mut_obj(output);
+            bool ok = yyjson_mut_obj_add_str(output, result, "status", "ok")
+                   && yyjson_mut_obj_add_int(output, result, "trackIndex", call.index)
+                   && yyjson_mut_obj_add_str(output, result, "trackName", call.name);
+            char* encoded = ok ? yyjson_mut_val_write(result, 0, NULL) : NULL;
+            if (encoded) bridge_ok(out, capacity, req_id, encoded);
+            else bridge_err(out, capacity, req_id, -32603, "result encoding failed");
+            free(encoded);
+            yyjson_mut_doc_free(output);
+        }
+    }
+    free(encoded_id);
+    yyjson_doc_free(input);
+}
+
 int sv_rpc_dispatch(const char* json_request, char* out_response, size_t max_response_len) {
     if (!json_request || !out_response || max_response_len < 64) return -1;
 
@@ -669,7 +802,8 @@ int sv_rpc_dispatch(const char* json_request, char* out_response, size_t max_res
         track_name_rpc(json_request, !strcmp(method, "sv_set_track_name"), out_response, max_response_len);
         return 0;
     }
-    if (sv_rpc_scalar(json_request, method, out_response, max_response_len)) {
+    if (sv_rpc_singers(json_request, method, out_response, max_response_len) ||
+        sv_rpc_scalar(json_request, method, out_response, max_response_len)) {
         return 0;
     }
 
@@ -781,6 +915,10 @@ untime\eval-out.json; we return that file. */
         for (int i = 0; i < total && i < max_n; i++) {
             sv_note_t* n = sv_note_group_get_note_direct(grp, i);
             if (!n) continue;
+            /* RV build131585 note-text-v1: text getters have independent
+             * caller-thread/fiber slots; all three views coexist through this
+             * expression. Navigation and this legacy encoder's bounds/escaping
+             * are separate audit scope, not proved by the Note text evidence. */
             used += (size_t)snprintf(items + used, sizeof(items) - used,
                 "%s{\"p\":%d,\"on\":%lld,\"d\":%lld,\"dt\":%d,\"l\":\"%s\",\"ph\":\"%s\",\"lang\":\"%s\"}",
                 used ? "," : "",
@@ -915,31 +1053,7 @@ untime\eval-out.json; we return that file. */
     /* Native project open: replaces the project without saving or prompting.
      * Only for disposable host state; see sv_open_project in sv_sdk.h. */
     if (strcmp(method, "ui.open_project") == 0) {
-        char path[512] = {0};
-        if (!json_get_string(json_request, "path", path, sizeof(path)) || !path[0]) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"path required\"}}", req_id);
-            return 0;
-        }
-        sv_error_t rc = sv_open_project(path);
-        if (rc != SV_OK) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32000,\"message\":\"open failed (sdkCode %d): active session, unsupported path or unreadable file\"}}",
-                     req_id, (int)rc);
-            return 0;
-        }
-        bridge_handles_reset();   /* objects of the replaced project are dead */
-        sv_project_t* proj = sv_get_current_project();
-        char name[600] = {0};
-        const char* fname = proj ? sv_project_get_file_name(proj) : "";
-        size_t n = 0;
-        for (const char* p = fname; p && *p && n + 4 < sizeof(name); p++) {
-            if (*p == '\\' || *p == '"') name[n++] = '\\';
-            name[n++] = *p;
-        }
-        snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"trackCount\":%d,\"fileName\":\"%s\"}}",
-                 req_id, proj ? sv_project_get_track_count(proj) : 0, name);
+        project_open_rpc(json_request, out_response, max_response_len);
         return 0;
     }
 
@@ -1032,10 +1146,10 @@ untime\eval-out.json; we return that file. */
                      "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"source required\"}}", req_id);
             return 0;
         }
-        /* Poisoned path (ledger SS12.3): executing Lua in a self-made env crashes
-         * the host (reproduced). Fail fast instead of killing the process; the
-         * native RPC surface covers everything eval was used for. Do NOT remove
-         * the method name yet -- the legacy pipe bridge may still call it. */
+        /* Historical disabled response retained for legacy callers. The direct
+         * C source ABI was revalidated in session-foundation-v1/sdk-live-v5;
+         * that does not validate this fixed-buffer legacy JSON source decoder.
+         * Its historical "poisoned path" wording is not current C ABI evidence. */
         snprintf(out_response, max_response_len,
                  "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32001,\"message\":\"session.eval is disabled (poisoned path; use native RPCs)\"}}",
                  req_id);
@@ -1105,29 +1219,8 @@ untime\eval-out.json; we return that file. */
         return 0;
     }
 
-    /* Method: sv_add_track */
-    /* Method: sv_add_track */
     if (strcmp(method, "sv_add_track") == 0) {
-        char name[128] = "Track 1";
-        char singer[128] = "";
-        json_get_string(json_request, "name", name, sizeof(name));
-        json_get_string(json_request, "singer", singer, sizeof(singer));
-        sv_project_t* proj = sv_get_current_project();
-        int idx = 0;
-        if (proj) {
-            sv_track_t* trk = sv_track_create(name);
-            sv_project_add_track(proj, trk);
-            idx = sv_project_get_track_count(proj) - 1;
-        }
-        if (singer[0] != '\0') {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"trackIndex\":%d,\"trackName\":\"%s\",\"singer\":\"%s\"}}",
-                     req_id, idx, name, singer);
-        } else {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"trackIndex\":%d,\"trackName\":\"%s\"}}",
-                     req_id, idx, name);
-        }
+        add_track_rpc(json_request, out_response, max_response_len);
         return 0;
     }
 
@@ -1176,10 +1269,11 @@ untime\eval-out.json; we return that file. */
         double seconds = 0.0;
         json_get_double(json_request, "seconds", &seconds);
         sv_playback_t* pb = sv_get_playback_control();
-        sv_playback_seek(pb, seconds);
+        sv_error_t prc = sv_playback_seek(pb, seconds);
+        double head = prc == SV_OK ? sv_playback_get_playhead(pb) : seconds;
         snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"playheadSeconds\":%.3f}}",
-                 req_id, seconds);
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"%s\",\"playheadSeconds\":%.3f}}",
+                 req_id, prc == SV_OK ? "ok" : "invalid-seconds", head);
         return 0;
     }
 
@@ -1246,56 +1340,10 @@ untime\eval-out.json; we return that file. */
         return 0;
     }
 
-    /* 9. Method: sv_list_singers */
-    /* 9. Method: sv_list_singers / sv_list_installed_singers */
-    if (strcmp(method, "sv_list_singers") == 0 || strcmp(method, "sv_list_installed_singers") == 0) {
-        sv_singer_info_t singers[16];
-        int count = sv_singers_scan_installed(singers, 16);
-        char list_buf[8192] = "[";
-        for (int i = 0; i < count; i++) {
-            char item[512];
-            snprintf(item, sizeof(item), "%s{\"name\":\"%.60s\",\"vendor\":\"%.60s\",\"version\":\"%.30s\",\"lang\":\"%.30s\",\"pitchRange\":\"%.30s\",\"vdbUri\":\"%.200s\"}",
-                     (i > 0 ? "," : ""), singers[i].name, singers[i].vendor, singers[i].version, singers[i].language, singers[i].pitchRange, singers[i].vdbUri);
-            strncat(list_buf, item, sizeof(list_buf) - strlen(list_buf) - 1);
-        }
-        strncat(list_buf, "]", sizeof(list_buf) - strlen(list_buf) - 1);
+    /* Project lists and the unsupported installed-inventory operation are
+     * owned by the shared structured JSON boundary above. */
 
-        snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"count\":%d,\"singers\":%s}}",
-                 req_id, count, list_buf);
-        return 0;
-    }
-
-    /* Method: sv_get_voice */
-    if (strcmp(method, "sv_get_voice") == 0) {
-        int track_idx = 0;
-        json_get_int(json_request, "trackIndex", &track_idx);
-        sv_project_t* proj = sv_get_current_project();
-        sv_track_t* trk = proj ? sv_project_get_track(proj, track_idx) : NULL;
-        if (!trk) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Track not found\"}}", req_id);
-            return 0;
-        }
-        sv_voice_info_t vi;
-        sv_error_t err = sv_track_get_voice(trk, &vi);
-        if (err != SV_OK) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Failed to get track voice\"}}", req_id);
-            return 0;
-        }
-        sv_database_desc_t db;
-        sv_track_get_database(trk, &db);
-        /* the descriptor read in this same request is authoritative; a failed
-         * nested warm-up dispatch must not leave vdbUri inconsistent */
-        if (db.name[0]) snprintf(vi.vdbUri, sizeof(vi.vdbUri), "%s", db.name);
-        sv_track_get_database(trk, &db);
-        snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"vdbUri\":\"%s\",\"database\":{\"name\":\"%s\",\"language\":\"%s\",\"phoneset\":\"%s\",\"backend\":\"%s\",\"version\":\"%s\"},\"tension\":%.2f,\"breathiness\":%.2f,\"gender\":%.2f,\"toneShift\":%.2f,\"consonantStrength\":%.2f,\"singers\":%d,\"spacing\":%.2f}}",
-                 req_id, vi.vdbUri, db.name, db.language, db.phoneset, db.backend, db.version,
-                 vi.tension, vi.breathiness, vi.gender, vi.toneShift, vi.consonantStrength, vi.numSingers, vi.stereoSpacing);
-        return 0;
-    }
+    /* sv_get_voice is handled by the shared validated JSON owner above. */
 
     /* Bind a track's voicebank identity by copying a descriptor already present
      * in this project (never the online catalog). Undoable via the host path. */
@@ -1360,8 +1408,13 @@ untime\eval-out.json; we return that file. */
                      "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Track not found\"}}", req_id);
             return 0;
         }
-        sv_voice_info_t vi;
-        sv_track_get_voice(trk, &vi);
+        sv_voice_info_t vi = {0};
+        sv_error_t read_status = sv_track_get_voice(trk, &vi);
+        if (read_status != SV_OK) {
+            snprintf(out_response, max_response_len,
+                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32000,\"message\":\"Failed to read voice before mutation\",\"sdkCode\":%d}}", req_id, read_status);
+            return 0;
+        }
         uint32_t vmask = 0;
         char uri[256] = {0};
         if (json_get_string(json_request, "vdbUri", uri, sizeof(uri))) {
@@ -1598,6 +1651,70 @@ untime\eval-out.json; we return that file. */
                  req_id, track_idx, vibrato, tension, breathiness, pitch_shift);
         return 0;
     }
+    /* Method: sv_timeaxis_* (tempo/meter marks through the verified SDK path) */
+    if (strcmp(method, "sv_timeaxis_info") == 0) {
+        sv_project_t* proj = sv_get_current_project();
+        if (!proj) { snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32001,\"message\":\"No active project\"}}", req_id); return 0; }
+        sv_timeaxis_t* ta = sv_project_get_time_axis(proj);
+        snprintf(out_response, max_response_len,
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"tempoCount\":%d,\"meterCount\":%d}}",
+                 req_id, sv_timeaxis_get_tempo_count(ta), sv_timeaxis_get_meter_count(ta));
+        return 0;
+    }
+    if (strcmp(method, "sv_timeaxis_get_tempo") == 0) {
+        int index = -1;
+        json_get_int(json_request, "index", &index);
+        sv_tempo_mark_t t = {0};
+        sv_error_t rc = sv_timeaxis_get_tempo(sv_project_get_time_axis(sv_get_current_project()), index, &t);
+        if (rc != SV_OK) { snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32002,\"message\":\"get tempo failed (sdkCode %d)\"}}", req_id, (int)rc); return 0; }
+        snprintf(out_response, max_response_len,
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"index\":%d,\"blick\":%lld,\"bpm\":%.4f}}",
+                 req_id, index, (long long)t.blick, t.bpm);
+        return 0;
+    }
+    if (strcmp(method, "sv_timeaxis_get_meter") == 0) {
+        int index = -1;
+        json_get_int(json_request, "index", &index);
+        sv_meter_mark_t m = {0};
+        sv_error_t rc = sv_timeaxis_get_meter(sv_project_get_time_axis(sv_get_current_project()), index, &m);
+        if (rc != SV_OK) { snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32002,\"message\":\"get meter failed (sdkCode %d)\"}}", req_id, (int)rc); return 0; }
+        snprintf(out_response, max_response_len,
+                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"index\":%d,\"blick\":%lld,\"measure\":%d,\"numerator\":%d,\"denominator\":%d}}",
+                 req_id, index, (long long)m.blick, m.measure, m.numerator, m.denominator);
+        return 0;
+    }
+    if (strcmp(method, "sv_add_tempo_mark") == 0) {
+        long long blick = 0; double bpm = 0;
+        json_get_int64(json_request, "blick", (int64_t*)&blick);
+        json_get_double(json_request, "bpm", &bpm);
+        sv_error_t rc = sv_timeaxis_add_tempo_mark(sv_project_get_time_axis(sv_get_current_project()), (int64_t)blick, bpm);
+        snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"%s\"}}", req_id, rc == SV_OK ? "ok" : "error");
+        return 0;
+    }
+    if (strcmp(method, "sv_remove_tempo_mark") == 0) {
+        long long blick = 0;
+        json_get_int64(json_request, "blick", (int64_t*)&blick);
+        sv_error_t rc = sv_timeaxis_remove_tempo_mark(sv_project_get_time_axis(sv_get_current_project()), (int64_t)blick);
+        snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"%s\"}}", req_id, rc == SV_OK ? "ok" : "error");
+        return 0;
+    }
+    if (strcmp(method, "sv_add_meter_mark") == 0) {
+        int measure = -1, num = 0, den = 0;
+        json_get_int(json_request, "measure", &measure);
+        json_get_int(json_request, "num", &num);
+        json_get_int(json_request, "den", &den);
+        sv_error_t rc = sv_timeaxis_add_meter_mark(sv_project_get_time_axis(sv_get_current_project()), measure, num, den);
+        snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"%s\"}}", req_id, rc == SV_OK ? "ok" : "error");
+        return 0;
+    }
+    if (strcmp(method, "sv_remove_meter_mark") == 0) {
+        int measure = -1;
+        json_get_int(json_request, "measure", &measure);
+        sv_error_t rc = sv_timeaxis_remove_meter_mark(sv_project_get_time_axis(sv_get_current_project()), measure);
+        snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"%s\"}}", req_id, rc == SV_OK ? "ok" : "error");
+        return 0;
+    }
+
     /* 11. Method: tools/list (MCP standard tool catalog discovery) */
     if (strcmp(method, "tools/list") == 0 || strcmp(method, "rpc.discover") == 0) {
         snprintf(out_response, max_response_len,
@@ -1613,7 +1730,14 @@ untime\eval-out.json; we return that file. */
                  "{\"name\":\"sv_playback_seek\",\"description\":\"Seek playhead to specified seconds\"},"
                  "{\"name\":\"sv_playback_status\",\"description\":\"Query playback status and playhead position\"},"
                  "{\"name\":\"sv_set_mixer_params\",\"description\":\"Set track volume, pan and reverb parameters\"},"
-                 "{\"name\":\"sv_list_singers\",\"description\":\"Query available installed voice databases\"},"
+                 "{\"name\":\"sv_list_singers\",\"description\":\"List voice databases referenced by the current project (bindings, not installed-inventory proof)\"},"
+                 "{\"name\":\"sv_timeaxis_info\",\"description\":\"Query tempo/meter mark counts\"},"
+                 "{\"name\":\"sv_timeaxis_get_tempo\",\"description\":\"Read a tempo mark by index\"},"
+                 "{\"name\":\"sv_timeaxis_get_meter\",\"description\":\"Read a meter mark by index\"},"
+                 "{\"name\":\"sv_add_tempo_mark\",\"description\":\"Add a tempo mark at a blick\"},"
+                 "{\"name\":\"sv_remove_tempo_mark\",\"description\":\"Remove the tempo mark at a blick\"},"
+                 "{\"name\":\"sv_add_meter_mark\",\"description\":\"Add a meter mark at a measure (0-based)\"},"
+                 "{\"name\":\"sv_remove_meter_mark\",\"description\":\"Remove the meter mark at a measure\"},"
                  "{\"name\":\"sv_new_undo_record\",\"description\":\"Commit current state to undo history\"}"
                  "]}}", req_id);
         return 0;

@@ -89,22 +89,39 @@ static WNDPROC g_pfnOrigWndProc = NULL;
 
 typedef void (*MainThreadCallback_t)(void* param);
 
-typedef struct {
+typedef struct SvMtDispatchCtx {
     MainThreadCallback_t cb;
     void* param;
-    volatile LONG done;
+    HANDLE completed;
+    UINT_PTR token;
+    bool running;
+    struct SvMtDispatchCtx* next;
 } SvMtDispatchCtx;
+
+/* Messages carry a token, never a pointer to caller-owned storage. Removing a
+ * pending entry makes a timed-out message harmless even if delivered later. */
+static SRWLOCK g_svDispatchLock = SRWLOCK_INIT;
+static SvMtDispatchCtx* g_svPendingDispatches;
+static volatile LONG64 g_svDispatchToken;
+
+static void SvExecuteDispatch(UINT_PTR token) {
+    AcquireSRWLockExclusive(&g_svDispatchLock);
+    SvMtDispatchCtx* ctx = g_svPendingDispatches;
+    while (ctx && ctx->token != token) ctx = ctx->next;
+    if (!ctx || ctx->running) {
+        ReleaseSRWLockExclusive(&g_svDispatchLock);
+        return;
+    }
+    ctx->running = true;
+    ReleaseSRWLockExclusive(&g_svDispatchLock);
+    ctx->cb(ctx->param);
+    /* Last access to ctx: the waiting caller may now unregister its stack. */
+    SetEvent(ctx->completed);
+}
 
 static LRESULT CALLBACK SvHostWindowProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     if (msg == WM_SV_MAIN_THREAD_DISPATCH) {
-        SvMtDispatchCtx* ctx = (SvMtDispatchCtx*)wParam;
-        if (ctx && ctx->cb) {
-            /* claim semantics: exactly-once even if the same ctx is delivered twice
-             * (SendMessageTimeoutW may time out while the message is still queued) */
-            if (InterlockedCompareExchange(&ctx->done, 1, 0) == 0) {
-                ctx->cb(ctx->param);
-            }
-        }
+        SvExecuteDispatch((UINT_PTR)wParam);
         return 1;
     }
     return CallWindowProcW(g_pfnOrigWndProc, hWnd, msg, wParam, lParam);
@@ -145,10 +162,7 @@ static LRESULT CALLBACK SvCwpHook(int nCode, WPARAM wParam, LPARAM lParam) {
     if (nCode == HC_ACTION) {
         CWPSTRUCT* cwp = (CWPSTRUCT*)lParam;
         if (cwp && cwp->message == g_svDispatchMsg) {
-            SvMtDispatchCtx* ctx = (SvMtDispatchCtx*)cwp->wParam;
-            /* claim semantics: exactly-once (see SvHostWindowProc) */
-            if (ctx && ctx->cb && InterlockedCompareExchange(&ctx->done, 1, 0) == 0)
-                ctx->cb(ctx->param);
+            SvExecuteDispatch((UINT_PTR)cwp->wParam);
         }
     }
     return CallNextHookEx(NULL, nCode, wParam, lParam);
@@ -195,6 +209,11 @@ bool sv_send_drop_file(const wchar_t* wpath) {
     return res == 0;
 }
 
+/* RV 2026-10-18: previous early-success failure is captured in
+ * dispatch-completion-v2/observation.json. Pending requests can be cancelled
+ * after30s; once started, the synchronous API must wait for completion to keep
+ * caller-owned params alive. No callback is retried or run off the UI thread.
+ * Replacement requires isolated regression + deployed-host validation. */
 bool sv_run_on_main_thread(void (*cb)(void*), void* param) {
     if (!cb) return false;
     if (!g_svDispatchMsg) g_svDispatchMsg = RegisterWindowMessageW(L"SVCopilotMTDispatch");
@@ -204,7 +223,6 @@ bool sv_run_on_main_thread(void (*cb)(void*), void* param) {
      * splash; the host makes no further dwmapi calls to revive it).
      * The old inline fallback caused double execution (a timed-out send is still
      * delivered later) and thread-affinity crashes -- removed. */
-    SvMtDispatchCtx ctx = { cb, param, 0 };
     UINT msg = 0;
     HWND hWnd = SubclassedMainWindow();
     if (hWnd) {
@@ -222,15 +240,36 @@ bool sv_run_on_main_thread(void (*cb)(void*), void* param) {
         }
         msg = g_svDispatchMsg;
     }
-    DWORD waited = 0;
-    while (waited < SV_MT_DISPATCH_TOTAL_MS) {
-        DWORD_PTR res = 0;
-        SendMessageTimeoutW(hWnd, msg, (WPARAM)&ctx, 0,
-                            SMTO_NORMAL, SV_MT_DISPATCH_TIMEOUT_MS, &res);
-        if (ctx.done) return true;   /* claim guard makes re-sends exactly-once */
-        waited += SV_MT_DISPATCH_TIMEOUT_MS;
+    HANDLE completed = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (!completed) return false;
+    SvMtDispatchCtx ctx = { cb, param, completed,
+        (UINT_PTR)InterlockedIncrement64(&g_svDispatchToken), false, NULL };
+    AcquireSRWLockExclusive(&g_svDispatchLock);
+    ctx.next = g_svPendingDispatches;
+    g_svPendingDispatches = &ctx;
+    ReleaseSRWLockExclusive(&g_svDispatchLock);
+
+    const ULONGLONG start = GetTickCount64();
+    DWORD_PTR res = 0;
+    SendMessageTimeoutW(hWnd, msg, (WPARAM)ctx.token, 0,
+                        SMTO_NORMAL, SV_MT_DISPATCH_TIMEOUT_MS, &res);
+    ULONGLONG elapsed = GetTickCount64() - start;
+    DWORD remaining = elapsed < SV_MT_DISPATCH_TOTAL_MS
+        ? (DWORD)(SV_MT_DISPATCH_TOTAL_MS - elapsed) : 0;
+    DWORD wait = WaitForSingleObject(completed, remaining);
+    AcquireSRWLockExclusive(&g_svDispatchLock);
+    if (wait != WAIT_OBJECT_0 && ctx.running) {
+        ReleaseSRWLockExclusive(&g_svDispatchLock);
+        /* A running callback cannot be cancelled while it owns param. */
+        wait = WaitForSingleObject(completed, INFINITE);
+        AcquireSRWLockExclusive(&g_svDispatchLock);
     }
-    return false;
+    SvMtDispatchCtx** link = &g_svPendingDispatches;
+    while (*link != &ctx) link = &(*link)->next;
+    *link = ctx.next;
+    ReleaseSRWLockExclusive(&g_svDispatchLock);
+    CloseHandle(completed);
+    return wait == WAIT_OBJECT_0;
 }
 
 __declspec(dllexport) HRESULT WINAPI Proxy_DwmExtendFrameIntoClientArea(HWND hWnd, const void* pMargins) {

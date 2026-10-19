@@ -50,8 +50,21 @@ bool bridge_copy_string(yyjson_val* value, char* out, size_t max) {
 int bridge_json_get_handle(yyjson_val* value) {
     if (!yyjson_is_num(value)) return -1;
     double number = yyjson_get_num(value);
-    if (number < 1 || number > BRIDGE_MAX_HANDLES || trunc(number) != number) return -1;
+    if (!isfinite(number) || number < 1 || number > BRIDGE_MAX_HANDLE_ID || trunc(number) != number) return -1;
     return (int)number;
+}
+
+int bridge_handle_slot(int token) {
+    if (token < 1 || token > BRIDGE_MAX_HANDLE_ID) return -1;
+    return (token - 1) % BRIDGE_MAX_HANDLES + 1;
+}
+
+int bridge_handle_next_token(int slot, int previous_token) {
+    if (slot < 1 || slot > BRIDGE_MAX_HANDLES) return -1;
+    if (!previous_token) return slot;
+    if (bridge_handle_slot(previous_token) != slot ||
+        previous_token > BRIDGE_MAX_HANDLE_ID - BRIDGE_MAX_HANDLES) return -1;
+    return previous_token + BRIDGE_MAX_HANDLES;
 }
 
 void bridge_dispatch(const char* op, const char* request, char* out, size_t capacity) {

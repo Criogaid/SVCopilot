@@ -14,6 +14,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include "../../core/sv_project_singers.h"
+#include "../../core/sv_voice_contract.h"
+#include "../../core/sv_database_contract.h"
+#include "../../core/sv_automation_contract.h"
 
 #define MAX_MOCK_NOTES      1024
 #define MAX_MOCK_GROUPS     64
@@ -22,6 +26,7 @@
 #define MAX_MOCK_TEMPOS     64
 #define MAX_MOCK_METERS     64
 
+typedef struct MockGroup MockGroup;
 typedef struct {
     char lyrics[SV_MOCK_TEXT_BYTES];
     char phonemes[SV_MOCK_TEXT_BYTES];
@@ -30,16 +35,15 @@ typedef struct {
     int64_t onset;
     int64_t duration;
     double  pitch;
-    bool    detached;
-    sv_pitch_mode_t pitch_mode;
+    MockGroup* parent;             /* Membership is independent of reset ownership. */
 } MockNote;
 
-typedef struct {
+struct MockGroup {
     char name[SV_MOCK_TEXT_BYTES];
     char uuid[40];                /* NoteGroup.getUUID parity (stable per instance) */
     MockNote* notes[MAX_MOCK_NOTES];
     int num_notes;
-} MockGroup;
+};
 
 typedef struct {
     MockGroup* target;
@@ -92,7 +96,6 @@ typedef struct {
 
 typedef struct {
     char file_name[MAX_PATH];
-    int64_t duration;
     MockTrack* tracks[MAX_MOCK_TRACKS];
     int num_tracks;
     MockTimeAxis timeaxis;
@@ -122,6 +125,17 @@ static MockGroup*    s_allGroups[MAX_MOCK_GROUPS];   static int s_numGroups;
 static MockGroupRef* s_allRefs[MAX_MOCK_GROUPS];     static int s_numRefs;
 static MockTrack*    s_allTracks[MAX_MOCK_TRACKS];   static int s_numTracks;
 
+/* Identity checks before interpreting Note/Group memory. These describe only
+ * the current offline registry, not host RTTI or stale-pointer safety. */
+static MockNote* mock_note(void* pointer) {
+    for (int i = 0; i < s_numNotes; ++i) if (s_allNotes[i] == pointer) return s_allNotes[i];
+    return NULL;
+}
+static MockGroup* mock_group(void* pointer) {
+    for (int i = 0; i < s_numGroups; ++i) if (s_allGroups[i] == pointer) return s_allGroups[i];
+    return NULL;
+}
+
 static const sv_singer_info_t kMockSingers[] = {
     {"AVER AI 2", "Bushiroad Music Inc.", "201", "japanese", "A3 - G5", "vdb:?name=AVER%20AI%202&vendor=Bushiroad%20Music%20Inc.&version=100"},
     {"Kasane Teto AI 2", "AHS Co., Ltd.", "201", "japanese", "C3 - A4", "vdb:?name=Kasane%20Teto%20AI%202&vendor=AHS%20Co.%2C%20Ltd.&version=100"},
@@ -133,7 +147,7 @@ static const int kMockSingerCount = (int)(sizeof(kMockSingers) / sizeof(kMockSin
 static void sv_mock_voice_default(sv_voice_info_t* v) {
     memset(v, 0, sizeof(*v));
     snprintf(v->vdbUri, sizeof(v->vdbUri), "%s", kMockSingers[0].vdbUri);
-    snprintf(v->vocalMode, sizeof(v->vocalMode), "Default");
+    v->loudnessDb = v->tension = v->breathiness = v->gender = v->toneShift = v->consonantStrength = NAN;
     v->numSingers = 1;
     v->stereoSpacing = 0.7f;
 }
@@ -148,16 +162,23 @@ static void sv_mock_registry_remove_note(MockNote* n) {
 }
 
 
-/* ---- real undo/redo: inverse ops with value snapshots (host Ctrl+Z granularity).
- * Removed entities stay registered (freed only at teardown), so op pointers
- * remain valid across undo/redo interleavings. */
+/* Offline inverse operations. Removed entities stay registered until reset;
+ * content/index/membership history is modeled, native destruction and fresh
+ * object identity are not. Reacquire after history even in mock callers. */
 #define MAX_UNDO_OPS 256
 typedef enum { MU_NOTE_FIELD, MU_NOTE_ADDED, MU_NOTE_REMOVED, MU_TRACK_ADDED, MU_TRACK_REMOVED } MockUndoKind;
-typedef struct { double pitch; int64_t onset; int64_t duration; char lyrics[SV_MOCK_TEXT_BYTES]; char phonemes[SV_MOCK_TEXT_BYTES]; } MockNoteSnap;
+typedef struct {
+    double pitch;
+    int64_t onset, duration;
+    char lyrics[SV_MOCK_TEXT_BYTES], phonemes[SV_MOCK_TEXT_BYTES];
+    char language_override[32];
+    int detune;
+} MockNoteSnap;
 typedef struct {
     MockUndoKind kind;
     MockNote* note; MockGroup* group; MockTrack* track;
     MockNoteSnap old, neu;
+    int note_index;
 } MockUndoOp;
 static MockUndoOp s_undoStack[MAX_UNDO_OPS]; static int s_undoTop;
 static MockUndoOp s_redoStack[MAX_UNDO_OPS]; static int s_redoTop;
@@ -166,12 +187,16 @@ static void sv_mock_snap_note(MockNote* n, MockNoteSnap* s) {
     s->pitch = n->pitch; s->onset = n->onset; s->duration = n->duration;
     memcpy(s->lyrics, n->lyrics, sizeof(s->lyrics));
     memcpy(s->phonemes, n->phonemes, sizeof(s->phonemes));
+    memcpy(s->language_override, n->language_override, sizeof(s->language_override));
+    s->detune = n->detune;
 }
 
 static void sv_mock_apply_note_snap(MockNote* n, const MockNoteSnap* s) {
     n->pitch = s->pitch; n->onset = s->onset; n->duration = s->duration;
     memcpy(n->lyrics, s->lyrics, sizeof(n->lyrics));
     memcpy(n->phonemes, s->phonemes, sizeof(n->phonemes));
+    memcpy(n->language_override, s->language_override, sizeof(n->language_override));
+    n->detune = s->detune;
 }
 
 static void sv_mock_push_op(MockUndoOp* op) {
@@ -184,7 +209,8 @@ static void sv_mock_push_op(MockUndoOp* op) {
 }
 
 static void sv_mock_note_field_before(MockNote* n, const MockNoteSnap* neu) {
-    MockUndoOp op = { MU_NOTE_FIELD, n, NULL, NULL, {{0}}, {{0}} };
+    if (!n->parent) return; /* Official detached setters do not record a group action. */
+    MockUndoOp op = {.kind = MU_NOTE_FIELD, .note = n};
     sv_mock_snap_note(n, &op.old);
     op.neu = *neu;
     sv_mock_push_op(&op);
@@ -195,18 +221,19 @@ static void mock_group_remove_ptr(MockGroup* g, MockNote* n) {
         if (g->notes[i] == n) {
             for (int j = i; j < g->num_notes - 1; j++) g->notes[j] = g->notes[j + 1];
             g->num_notes--;
+            g->notes[g->num_notes] = NULL;
+            n->parent = NULL;
             return;
         }
     }
 }
 
 static void mock_group_insert_at(MockGroup* g, MockNote* n, int idx) {
-    if (g->num_notes >= MAX_MOCK_NOTES) return;
-    if (idx < 0) idx = 0;
-    if (idx > g->num_notes) idx = g->num_notes;
+    if (g->num_notes >= MAX_MOCK_NOTES || idx < 0 || idx > g->num_notes || n->parent) return;
     for (int i = g->num_notes; i > idx; i--) g->notes[i] = g->notes[i - 1];
     g->notes[idx] = n;
     g->num_notes++;
+    n->parent = g;
 }
 
 
@@ -235,7 +262,6 @@ sv_project_t* sv_mock_create_project(const char* name) {
     if (!proj) return NULL;
 
     snprintf(proj->file_name, sizeof(proj->file_name), "%s", name ? name : "MockProject.svp");
-    proj->duration = 100 * SV_BLICK_PER_QUARTER;
     
     proj->timeaxis.num_tempos = 1;
     proj->timeaxis.tempos[0].blick = 0;
@@ -243,6 +269,7 @@ sv_project_t* sv_mock_create_project(const char* name) {
 
     proj->timeaxis.num_meters = 1;
     proj->timeaxis.meters[0].blick = 0;
+    proj->timeaxis.meters[0].measure = 0;
     proj->timeaxis.meters[0].numerator = 4;
     proj->timeaxis.meters[0].denominator = 4;
 
@@ -269,6 +296,7 @@ sv_track_t* sv_track_create(const char* name) {
 }
 
 sv_note_group_t* sv_mock_create_group(const char* name) {
+    if (s_numGroups >= MAX_MOCK_GROUPS) return NULL;
     MockGroup* grp = (MockGroup*)calloc(1, sizeof(MockGroup));
     if (!grp) return NULL;
     snprintf(grp->name, sizeof(grp->name), "%s", name ? name : "Main Group");
@@ -296,6 +324,7 @@ sv_group_ref_t* sv_mock_create_group_ref(sv_note_group_t* target) {
 }
 
 sv_note_t* sv_mock_create_note(double pitch, int64_t onset, int64_t duration, const char* lyrics, const char* phonemes) {
+    if (s_numNotes >= MAX_MOCK_NOTES) return NULL;
     MockNote* n = (MockNote*)calloc(1, sizeof(MockNote));
     if (!n) return NULL;
     n->pitch = pitch;
@@ -303,8 +332,6 @@ sv_note_t* sv_mock_create_note(double pitch, int64_t onset, int64_t duration, co
     n->duration = duration;
     snprintf(n->lyrics, sizeof(n->lyrics), "%s", lyrics ? lyrics : "la");
     snprintf(n->phonemes, sizeof(n->phonemes), "%s", phonemes ? phonemes : "l aa");
-    n->detached = false;
-    n->pitch_mode = SV_PITCH_MODE_AUTO;
     sv_mock_registry_add_note(n);
     return (sv_note_t*)n;
 }
@@ -321,7 +348,7 @@ void sv_mock_playback_tick(double delta_seconds) {
     MockPlayback* pb = &g_mock_project->playback;
     if (pb->status == SV_PLAYBACK_PLAYING || pb->status == SV_PLAYBACK_LOOPING) {
         pb->playhead += delta_seconds;
-        double max_sec = sv_blick_to_seconds(g_mock_project->duration, 120.0);
+        double max_sec = sv_blick_to_seconds(sv_project_get_duration((sv_project_t*)g_mock_project), 120.0);
         if (pb->playhead >= max_sec) {
             if (pb->status == SV_PLAYBACK_LOOPING) {
                 pb->playhead = 0.0;
@@ -364,34 +391,40 @@ sv_playback_t* sv_get_playback_control(void) {
 
 /* --- Note --- */
 sv_note_t* sv_note_create(void) {
+    /* RV note-collection-setters-v1/{cold-live-v1,live-replay-v2}: canonical
+     * factory fields are pitch60, time0, empty text, detached. Offline memory
+     * remains reset-owned; this does not model native session disposal. */
+    if (s_numNotes >= MAX_MOCK_NOTES) return NULL;
     MockNote* n = (MockNote*)calloc(1, sizeof(MockNote));
     if (n) {
-        n->duration = SV_BLICK_PER_QUARTER;
         n->pitch = 60.0;
-        snprintf(n->lyrics, sizeof(n->lyrics), "la");
         sv_mock_registry_add_note(n);
     }
     return (sv_note_t*)n;
 }
 double sv_note_get_pitch(sv_note_t* note) {
-    return note ? ((MockNote*)note)->pitch : 0.0;
+    MockNote* n = mock_note(note);
+    return n ? n->pitch : 0.0;
 }
 
 sv_error_t sv_note_set_pitch(sv_note_t* note, double pitch) {
     if (!note) return SV_ERR_NULL_PTR;
+    if (!mock_note(note)) return SV_ERR_INVALID_ARG;
     if (pitch < 0.0 || pitch > 127.0 || isnan(pitch)) return SV_ERR_INVALID_ARG;   /* live parity */
-    MockNoteSnap neu; sv_mock_snap_note((MockNote*)note, &neu); neu.pitch = pitch;
+    MockNoteSnap neu; sv_mock_snap_note((MockNote*)note, &neu); neu.pitch = (int)pitch;
     sv_mock_note_field_before((MockNote*)note, &neu);
-    ((MockNote*)note)->pitch = pitch;
+    ((MockNote*)note)->pitch = neu.pitch;
     return SV_OK;
 }
 
 int64_t sv_note_get_onset(sv_note_t* note) {
-    return note ? ((MockNote*)note)->onset : 0;
+    MockNote* n = mock_note(note);
+    return n ? n->onset : 0;
 }
 
 sv_error_t sv_note_set_onset(sv_note_t* note, int64_t onset_blick) {
     if (!note) return SV_ERR_NULL_PTR;
+    if (!mock_note(note)) return SV_ERR_INVALID_ARG;
     if (onset_blick < 0) return SV_ERR_INVALID_ARG;   /* live parity: reject, never clamp */
     MockNoteSnap neu; sv_mock_snap_note((MockNote*)note, &neu); neu.onset = onset_blick;
     sv_mock_note_field_before((MockNote*)note, &neu);
@@ -400,11 +433,13 @@ sv_error_t sv_note_set_onset(sv_note_t* note, int64_t onset_blick) {
 }
 
 int64_t sv_note_get_duration(sv_note_t* note) {
-    return note ? ((MockNote*)note)->duration : 0;
+    MockNote* n = mock_note(note);
+    return n ? n->duration : 0;
 }
 
 sv_error_t sv_note_set_duration(sv_note_t* note, int64_t duration_blick) {
     if (!note) return SV_ERR_NULL_PTR;
+    if (!mock_note(note)) return SV_ERR_INVALID_ARG;
     if (duration_blick <= 0) return SV_ERR_INVALID_ARG;
     MockNoteSnap neu; sv_mock_snap_note((MockNote*)note, &neu); neu.duration = duration_blick;
     sv_mock_note_field_before((MockNote*)note, &neu);
@@ -413,11 +448,13 @@ sv_error_t sv_note_set_duration(sv_note_t* note, int64_t duration_blick) {
 }
 
 const char* sv_note_get_lyrics(sv_note_t* note) {
-    return note ? ((MockNote*)note)->lyrics : "";
+    MockNote* n = mock_note(note);
+    return n ? n->lyrics : "";
 }
 
 sv_error_t sv_note_set_lyrics(sv_note_t* note, const char* lyrics) {
     if (!note) return SV_ERR_NULL_PTR;
+    if (!mock_note(note)) return SV_ERR_INVALID_ARG;
     if (!mock_text_valid(lyrics)) return SV_ERR_INVALID_ARG;
     MockNoteSnap neu; sv_mock_snap_note((MockNote*)note, &neu);
     snprintf(neu.lyrics, sizeof(neu.lyrics), "%s", lyrics ? lyrics : "");
@@ -427,11 +464,13 @@ sv_error_t sv_note_set_lyrics(sv_note_t* note, const char* lyrics) {
 }
 
 const char* sv_note_get_phonemes(sv_note_t* note) {
-    return note ? ((MockNote*)note)->phonemes : "";
+    MockNote* n = mock_note(note);
+    return n ? n->phonemes : "";
 }
 
 sv_error_t sv_note_set_phonemes(sv_note_t* note, const char* phonemes) {
     if (!note) return SV_ERR_NULL_PTR;
+    if (!mock_note(note)) return SV_ERR_INVALID_ARG;
     if (!mock_text_valid(phonemes)) return SV_ERR_INVALID_ARG;
     MockNoteSnap neu; sv_mock_snap_note((MockNote*)note, &neu);
     snprintf(neu.phonemes, sizeof(neu.phonemes), "%s", phonemes ? phonemes : "");
@@ -441,52 +480,65 @@ sv_error_t sv_note_set_phonemes(sv_note_t* note, const char* phonemes) {
 }
 
 bool sv_note_is_detached(sv_note_t* note) {
-    return note ? ((MockNote*)note)->detached : false;
+    MockNote* n = mock_note(note);
+    return n && !n->parent;
 }
 
 sv_pitch_mode_t sv_note_get_pitch_auto_mode(sv_note_t* note) {
-    return note ? ((MockNote*)note)->pitch_mode : SV_PITCH_MODE_MANUAL;
+    /* Live parity: this build's official getter is a constant true. */
+    return mock_note(note) ? SV_PITCH_MODE_AUTO : SV_PITCH_MODE_MANUAL;
 }
 
 sv_error_t sv_note_set_pitch_auto_mode(sv_note_t* note, sv_pitch_mode_t mode) {
     if (!note) return SV_ERR_NULL_PTR;
-    ((MockNote*)note)->pitch_mode = mode;
-    return SV_OK;
+    if (!mock_note(note)) return SV_ERR_INVALID_ARG;
+    if (mode != SV_PITCH_MODE_MANUAL && mode != SV_PITCH_MODE_AUTO) return SV_ERR_INVALID_ARG;
+    return SV_ERR_UNSUPPORTED; /* live parity: build 131585 registers no setter */
 }
 
 /* Note-layer extras: field accessors mirroring the live offsets (detune, lang). */
 int sv_note_get_detune(sv_note_t* note) {
-    return note ? ((MockNote*)note)->detune : 0;
+    MockNote* n = mock_note(note);
+    return n ? n->detune : 0;
 }
 
 const char* sv_note_get_language_override(sv_note_t* note) {
-    return note ? ((MockNote*)note)->language_override : "";
+    MockNote* n = mock_note(note);
+    return n ? n->language_override : "";
 }
 
-/* in-group variants: the mock has no separate undo bracket, group is implicit. */
+/* Match the explicit actual-parent assertion, not a separate mock bracket. */
+static sv_error_t mock_note_parent(sv_note_t* note, sv_note_group_t* group) {
+    if (!note || !group) return SV_ERR_NULL_PTR;
+    MockNote* n = mock_note(note);
+    MockGroup* g = mock_group(group);
+    return n && g && n->parent == g ? SV_OK : SV_ERR_INVALID_ARG;
+}
 sv_error_t sv_note_set_pitch_in_group(sv_note_t* note, sv_note_group_t* grp, double pitch) {
-    (void)grp;
-    return sv_note_set_pitch(note, pitch);
+    sv_error_t status = mock_note_parent(note, grp);
+    return status == SV_OK ? sv_note_set_pitch(note, pitch) : status;
 }
 
 sv_error_t sv_note_set_onset_in_group(sv_note_t* note, sv_note_group_t* grp, int64_t onset_blick) {
-    (void)grp;
-    return sv_note_set_onset(note, onset_blick);
+    sv_error_t status = mock_note_parent(note, grp);
+    return status == SV_OK ? sv_note_set_onset(note, onset_blick) : status;
 }
 
 sv_error_t sv_note_set_duration_in_group(sv_note_t* note, sv_note_group_t* grp, int64_t duration_blick) {
-    (void)grp;
-    return sv_note_set_duration(note, duration_blick);
+    sv_error_t status = mock_note_parent(note, grp);
+    return status == SV_OK ? sv_note_set_duration(note, duration_blick) : status;
 }
 
 sv_error_t sv_note_set_lyrics_in_group(sv_note_t* note, sv_note_group_t* grp, const char* lyrics) {
-    (void)grp;
-    return sv_note_set_lyrics(note, lyrics);
+    if (!lyrics) return SV_ERR_NULL_PTR;
+    sv_error_t status = mock_note_parent(note, grp);
+    return status == SV_OK ? sv_note_set_lyrics(note, lyrics) : status;
 }
 
 sv_error_t sv_note_set_phonemes_in_group(sv_note_t* note, sv_note_group_t* grp, const char* phonemes) {
-    (void)grp;
-    return sv_note_set_phonemes(note, phonemes);
+    if (!phonemes) return SV_ERR_NULL_PTR;
+    sv_error_t status = mock_note_parent(note, grp);
+    return status == SV_OK ? sv_note_set_phonemes(note, phonemes) : status;
 }
 
 /* --- NoteGroup --- */
@@ -503,40 +555,48 @@ sv_error_t sv_note_group_set_name(sv_note_group_t* group, const char* name) {
 }
 
 int sv_note_group_get_num_notes(sv_note_group_t* group) {
-    return group ? ((MockGroup*)group)->num_notes : 0;
+    MockGroup* g = mock_group(group);
+    return g ? g->num_notes : 0;
 }
 
 sv_note_t* sv_note_group_get_note(sv_note_group_t* group, int index) {
     if (!group || index < 0) return NULL;
-    MockGroup* g = (MockGroup*)group;
+    MockGroup* g = mock_group(group);
+    if (!g) return NULL;
     if (index >= g->num_notes) return NULL;
     return (sv_note_t*)g->notes[index];
 }
 
 sv_error_t sv_note_group_add_note(sv_note_group_t* group, sv_note_t* note) {
     if (!group || !note) return SV_ERR_NULL_PTR;
-    MockGroup* g = (MockGroup*)group;
+    /* RV note-collection-setters-v1/static-v1..v4 and live-v2: detached
+     * validation, signed onset/duration ordering and saved-position history.
+     * Equal keys use a stable offline policy, not proven host tie ordering. */
+    MockGroup* g = mock_group(group);
+    MockNote* n = mock_note(note);
+    if (!g || !n || n->parent) return SV_ERR_INVALID_ARG;
     if (g->num_notes >= MAX_MOCK_NOTES) return SV_ERR_INTERNAL;
-    g->notes[g->num_notes++] = (MockNote*)note;
-    MockUndoOp op = { MU_NOTE_ADDED, (MockNote*)note, g, NULL, {{0}}, {{0}} };
+    int index = 0;
+    while (index < g->num_notes && (g->notes[index]->onset < n->onset ||
+           (g->notes[index]->onset == n->onset && g->notes[index]->duration <= n->duration))) ++index;
+    MockUndoOp op = {.kind = MU_NOTE_ADDED, .note = n, .group = g, .note_index = index};
+    sv_mock_snap_note(n, &op.old);
+    mock_group_insert_at(g, n, index);
     sv_mock_push_op(&op);
     return SV_OK;
 }
 
 sv_error_t sv_note_group_remove_note(sv_note_group_t* group, int index) {
-    if (!group || index < 0) return SV_ERR_INVALID_ARG;
-    MockGroup* g = (MockGroup*)group;
-    if (index >= g->num_notes) return SV_ERR_INVALID_ARG;
+    if (!group) return SV_ERR_NULL_PTR;
+    if (index < 0) return SV_ERR_INVALID_ARG;
+    MockGroup* g = mock_group(group);
+    if (!g) return SV_ERR_INVALID_ARG;
+    if (index >= g->num_notes) return SV_ERR_OUT_OF_RANGE;
     MockNote* removed = g->notes[index];
-    for (int i = index; i < g->num_notes - 1; i++) {
-        g->notes[i] = g->notes[i + 1];
-    }
-    g->num_notes--;
-    /* keep the note registered: undo must be able to resurrect it; teardown frees */
-    if (removed) {
-        MockUndoOp op = { MU_NOTE_REMOVED, removed, g, NULL, {{0}}, {{0}} };
-        sv_mock_push_op(&op);
-    }
+    MockUndoOp op = {.kind = MU_NOTE_REMOVED, .note = removed, .group = g, .note_index = index};
+    sv_mock_snap_note(removed, &op.old);
+    mock_group_remove_ptr(g, removed);
+    sv_mock_push_op(&op);
     return SV_OK;
 }
 
@@ -684,7 +744,7 @@ int sv_automation_get_points_count(sv_automation_t* auto_curve) {
 sv_error_t sv_automation_get_point(sv_automation_t* auto_curve, int index, sv_auto_point_t* out_point) {
     if (!auto_curve || !out_point || index < 0) return SV_ERR_INVALID_ARG;
     MockAutomation* a = (MockAutomation*)auto_curve;
-    if (index >= a->num_points) return SV_ERR_INVALID_ARG;
+    if (index >= a->num_points) return SV_ERR_OUT_OF_RANGE;
     *out_point = a->points[index];
     return SV_OK;
 }
@@ -692,17 +752,38 @@ sv_error_t sv_automation_get_point(sv_automation_t* auto_curve, int index, sv_au
 sv_error_t sv_automation_add_point(sv_automation_t* auto_curve, int64_t blick, double value) {
     if (!auto_curve) return SV_ERR_NULL_PTR;
     MockAutomation* a = (MockAutomation*)auto_curve;
+    /* Offline definition snapshot, build131585 automation-setters-v1 native
+     * table. Live obtains its actual bounds from official getDefinition.
+     * Unknown IDs use the first native row; vocal modes use their shared row. */
+    static const struct { const char* type; double lower, upper; } definitions[] = {
+        {"pitchDelta",-1200,1200},{"vibratoEnv",0,2},{"loudness",-48,24},
+        {"tension",-2,2},{"breathiness",-2,2},{"voicing",0,1},{"gender",-2,2},
+        {"toneShift",-800,800},{"mouthOpening",-1,1},{"vocalMode",-150,150},{"rapIntonation",0,1}
+    };
+    size_t definition = 0;
+    for (size_t i = 0; i < sizeof(definitions)/sizeof(definitions[0]); i++)
+        if (!strcmp(a->type, definitions[i].type) || (i == 9 && !strncmp(a->type,"vocalMode_",10))) { definition=i; break; }
+    sv_error_t status = sv_automation_value_validate(value,definitions[definition].lower,definitions[definition].upper);
+    if (status != SV_OK) return status;
+    int index = 0;
+    while (index < a->num_points && a->points[index].blick < blick) index++;
+    if (index < a->num_points && a->points[index].blick == blick) {
+        a->points[index].value = (double)(float)value;
+        return SV_OK;
+    }
     if (a->num_points >= MAX_MOCK_POINTS) return SV_ERR_INTERNAL;
-    a->points[a->num_points].blick = blick;
-    a->points[a->num_points].value = value;
+    memmove(&a->points[index+1], &a->points[index], (size_t)(a->num_points-index)*sizeof(a->points[0]));
+    a->points[index].blick = blick;
+    a->points[index].value = (double)(float)value;
     a->num_points++;
     return SV_OK;
 }
 
 sv_error_t sv_automation_remove_point(sv_automation_t* auto_curve, int index) {
-    if (!auto_curve || index < 0) return SV_ERR_INVALID_ARG;
+    if (!auto_curve) return SV_ERR_NULL_PTR;
+    if (index < 0) return SV_ERR_INVALID_ARG;
     MockAutomation* a = (MockAutomation*)auto_curve;
-    if (index >= a->num_points) return SV_ERR_INVALID_ARG;
+    if (index >= a->num_points) return SV_ERR_OUT_OF_RANGE;
     for (int i = index; i < a->num_points - 1; i++) {
         a->points[i] = a->points[i + 1];
     }
@@ -727,10 +808,23 @@ sv_error_t sv_timeaxis_get_tempo(sv_timeaxis_t* timeaxis, int index, sv_tempo_ma
     return SV_OK;
 }
 
+/* Host parity: marks are keyed and sorted by blick; adding at an existing
+ * blick replaces the mark instead of appending a duplicate. */
 sv_error_t sv_timeaxis_add_tempo_mark(sv_timeaxis_t* timeaxis, int64_t blick, double bpm) {
     if (!timeaxis) return SV_ERR_NULL_PTR;
-    if (bpm <= 0.0) return SV_ERR_INVALID_ARG;
+    if (!isfinite(bpm) || bpm <= 0.0) return SV_ERR_INVALID_ARG;
     MockTimeAxis* ta = (MockTimeAxis*)timeaxis;
+    for (int i = 0; i < ta->num_tempos; i++) {
+        if (ta->tempos[i].blick == blick) { ta->tempos[i].bpm = bpm; return SV_OK; }
+        if (ta->tempos[i].blick > blick) {
+            if (ta->num_tempos >= MAX_MOCK_TEMPOS) return SV_ERR_INTERNAL;
+            memmove(&ta->tempos[i + 1], &ta->tempos[i], sizeof(sv_tempo_mark_t) * (size_t)(ta->num_tempos - i));
+            ta->tempos[i].blick = blick;
+            ta->tempos[i].bpm = bpm;
+            ta->num_tempos++;
+            return SV_OK;
+        }
+    }
     if (ta->num_tempos >= MAX_MOCK_TEMPOS) return SV_ERR_INTERNAL;
     ta->tempos[ta->num_tempos].blick = blick;
     ta->tempos[ta->num_tempos].bpm = bpm;
@@ -765,16 +859,64 @@ sv_error_t sv_timeaxis_get_meter(sv_timeaxis_t* timeaxis, int index, sv_meter_ma
     return SV_OK;
 }
 
-sv_error_t sv_timeaxis_add_meter_mark(sv_timeaxis_t* timeaxis, int64_t blick, int num, int den) {
+/* Official semantics: a mark's blick is derived by walking the meter map
+ * (4/4 by default before the first mark). */
+static void mock_meter_recompute(MockTimeAxis* ta) {
+    int64_t blick = 0;
+    int prev_measure = 0, num = 4, den = 4;
+    for (int i = 0; i < ta->num_meters; i++) {
+        sv_meter_mark_t* m = &ta->meters[i];
+        blick += ((int64_t)num * 4 * SV_BLICK_PER_QUARTER / den) * (m->measure - prev_measure);
+        m->blick = blick;
+        prev_measure = m->measure; num = m->numerator; den = m->denominator;
+    }
+}
+
+sv_error_t sv_timeaxis_add_meter_mark(sv_timeaxis_t* timeaxis, int measure, int num, int den) {
     if (!timeaxis) return SV_ERR_NULL_PTR;
-    if (num <= 0 || den <= 0) return SV_ERR_INVALID_ARG;
+    if (measure < 0 || num <= 0 || den <= 0) return SV_ERR_INVALID_ARG;
     MockTimeAxis* ta = (MockTimeAxis*)timeaxis;
+    for (int i = 0; i < ta->num_meters; i++) {
+        if (ta->meters[i].measure == measure) {
+            ta->meters[i].numerator = num;
+            ta->meters[i].denominator = den;
+            mock_meter_recompute(ta);
+            return SV_OK;
+        }
+        if (ta->meters[i].measure > measure) {
+            if (ta->num_meters >= MAX_MOCK_METERS) return SV_ERR_INTERNAL;
+            memmove(&ta->meters[i + 1], &ta->meters[i], sizeof(sv_meter_mark_t) * (size_t)(ta->num_meters - i));
+            ta->meters[i].measure = measure;
+            ta->meters[i].numerator = num;
+            ta->meters[i].denominator = den;
+            ta->num_meters++;
+            mock_meter_recompute(ta);
+            return SV_OK;
+        }
+    }
     if (ta->num_meters >= MAX_MOCK_METERS) return SV_ERR_INTERNAL;
-    ta->meters[ta->num_meters].blick = blick;
+    ta->meters[ta->num_meters].measure = measure;
     ta->meters[ta->num_meters].numerator = num;
     ta->meters[ta->num_meters].denominator = den;
     ta->num_meters++;
+    mock_meter_recompute(ta);
     return SV_OK;
+}
+
+sv_error_t sv_timeaxis_remove_meter_mark(sv_timeaxis_t* timeaxis, int measure) {
+    if (!timeaxis) return SV_ERR_NULL_PTR;
+    if (measure < 0) return SV_ERR_INVALID_ARG;
+    MockTimeAxis* ta = (MockTimeAxis*)timeaxis;
+    for (int i = 0; i < ta->num_meters; i++) {
+        if (ta->meters[i].measure == measure) {
+            memmove(&ta->meters[i], &ta->meters[i + 1],
+                    sizeof(sv_meter_mark_t) * (size_t)(ta->num_meters - i - 1));
+            ta->num_meters--;
+            mock_meter_recompute(ta);
+            return SV_OK;
+        }
+    }
+    return SV_OK; /* absence is a no-op, like the official boolean */
 }
 
 /* --- Project --- */
@@ -783,7 +925,23 @@ const char* sv_project_get_file_name(sv_project_t* project) {
 }
 
 int64_t sv_project_get_duration(sv_project_t* project) {
-    return project ? ((MockProject*)project)->duration : 0;
+    /* Live parity: the official getter computes the extent of all note
+     * content; there is no stored duration field. */
+    MockProject* p = (MockProject*)project;
+    if (!p) return 0;
+    int64_t end = 0;
+    for (int t = 0; t < p->num_tracks; t++) {
+        for (int g = 0; g < p->tracks[t]->num_groups; g++) {
+            MockGroupRef* ref = p->tracks[t]->groups[g];
+            if (!ref || !ref->target) continue;
+            for (int i = 0; i < ref->target->num_notes; i++) {
+                MockNote* n = ref->target->notes[i];
+                int64_t note_end = ref->time_offset + n->onset + n->duration;
+                if (note_end > end) end = note_end;
+            }
+        }
+    }
+    return end;
 }
 
 int sv_project_get_track_count(sv_project_t* project) {
@@ -803,7 +961,7 @@ sv_error_t sv_project_add_track(sv_project_t* project, sv_track_t* track) {
     if (p->num_tracks >= MAX_MOCK_TRACKS) return SV_ERR_INTERNAL;
     ((MockTrack*)track)->index = p->num_tracks;
     p->tracks[p->num_tracks++] = (MockTrack*)track;
-    MockUndoOp op = { MU_TRACK_ADDED, NULL, NULL, (MockTrack*)track, {{0}}, {{0}} };
+    MockUndoOp op = {.kind = MU_TRACK_ADDED, .track = (MockTrack*)track};
     sv_mock_push_op(&op);
     return SV_OK;
 }
@@ -819,7 +977,7 @@ sv_error_t sv_project_remove_track(sv_project_t* project, int track_index) {
     }
     p->num_tracks--;
     if (removed) {
-        MockUndoOp op = { MU_TRACK_REMOVED, NULL, NULL, removed, {{0}}, {{0}} };
+        MockUndoOp op = {.kind = MU_TRACK_REMOVED, .track = removed};
         sv_mock_push_op(&op);
     }
     return SV_OK;
@@ -835,7 +993,9 @@ static void sv_mock_apply_inverse(MockUndoOp* op) {
     switch (op->kind) {
     case MU_NOTE_FIELD: sv_mock_apply_note_snap(op->note, &op->old); break;
     case MU_NOTE_ADDED: mock_group_remove_ptr(op->group, op->note); break;
-    case MU_NOTE_REMOVED: mock_group_insert_at(op->group, op->note, 0); break;
+    case MU_NOTE_REMOVED:
+        sv_mock_apply_note_snap(op->note, &op->old);
+        mock_group_insert_at(op->group, op->note, op->note_index); break;
     case MU_TRACK_ADDED: {
         MockProject* p = g_mock_project;
         for (int i = 0; i < p->num_tracks; i++) {
@@ -862,7 +1022,9 @@ static void sv_mock_apply_inverse(MockUndoOp* op) {
 static void sv_mock_apply_forward(MockUndoOp* op) {
     switch (op->kind) {
     case MU_NOTE_FIELD: sv_mock_apply_note_snap(op->note, &op->neu); break;
-    case MU_NOTE_ADDED: mock_group_insert_at(op->group, op->note, op->group->num_notes); break;
+    case MU_NOTE_ADDED:
+        sv_mock_apply_note_snap(op->note, &op->old);
+        mock_group_insert_at(op->group, op->note, op->note_index); break;
     case MU_NOTE_REMOVED: mock_group_remove_ptr(op->group, op->note); break;
     case MU_TRACK_ADDED: {
         MockProject* p = g_mock_project;
@@ -979,6 +1141,12 @@ sv_error_t sv_mixer_get_fx_params(sv_mixer_t* mixer, sv_fx_params_t* out_params)
     return SV_OK;
 }
 
+sv_error_t sv_mixer_get_fx_params_v2(sv_mixer_t* mixer, sv_fx_params_v2_t* out_params) {
+    if (!mixer || !out_params) return SV_ERR_NULL_PTR;
+    /* The legacy mock DSP state is not the complete official dictionary. */
+    return SV_ERR_UNSUPPORTED;
+}
+
 sv_error_t sv_mixer_set_fx_params(sv_mixer_t* mixer, const sv_fx_params_t* in_params) {
     if (!mixer || !in_params) return SV_ERR_NULL_PTR;
     ((MockMixer*)mixer)->fx = *in_params;
@@ -1002,13 +1170,15 @@ sv_error_t sv_playback_play(sv_playback_t* playback) {
 
 sv_error_t sv_playback_pause(sv_playback_t* playback) {
     if (!playback) return SV_ERR_NULL_PTR;
-    ((MockPlayback*)playback)->status = SV_PLAYBACK_PAUSED;
+    /* Live parity: the official status vocabulary has no paused state; the
+     * real pause core leaves status "stopped" with the playhead retained. */
+    ((MockPlayback*)playback)->status = SV_PLAYBACK_STOPPED;
     return SV_OK;
 }
 
 sv_error_t sv_playback_seek(sv_playback_t* playback, double seconds) {
     if (!playback) return SV_ERR_NULL_PTR;
-    if (seconds < 0.0) seconds = 0.0;
+    if (!isfinite(seconds) || seconds < 0.0) return SV_ERR_INVALID_ARG;
     ((MockPlayback*)playback)->playhead = seconds;
     return SV_OK;
 }
@@ -1077,39 +1247,33 @@ int64_t sv_blick_round_div(int64_t val, int64_t unit) {
  * ============================================================================ */
 /* kMockSingers lives at the top of the file (shared with the ref default voice). */
 
-int sv_singers_get_installed_count(void) {
-    return kMockSingerCount;
+int sv_singers_get_project_count(void) {
+    SvProjectSingers snapshot;sv_error_t status=sv_project_singers_snapshot(sv_get_current_project(),&snapshot);
+    if(status!=SV_OK)return status;
+    int count=snapshot.count;free(snapshot.items);return count;
 }
 
-int sv_singers_scan_installed(sv_singer_info_t* out_singers, int max_singers) {
-    if (!out_singers || max_singers <= 0) return 0;
-    int to_copy = max_singers < kMockSingerCount ? max_singers : kMockSingerCount;
-    for (int i = 0; i < to_copy; i++) {
-        out_singers[i] = kMockSingers[i];
-    }
-    return to_copy;
+/* Live parity: list the project's own bindings (see sv_sdk.h - a binding is
+ * not an installation proof). kMockSingers stays the simulated catalogue for
+ * sv_is_voice_valid and factory defaults. */
+int sv_singers_scan_project(sv_singer_info_t* out_singers, int max_singers) {
+    if(!out_singers)return SV_ERR_NULL_PTR;
+    if(max_singers<=0)return SV_ERR_INVALID_ARG;
+    SvProjectSingers snapshot;sv_error_t status=sv_project_singers_snapshot(sv_get_current_project(),&snapshot);
+    if(status!=SV_OK)return status;
+    int count=sv_project_singers_copy(&snapshot,out_singers,max_singers);free(snapshot.items);return count;
 }
 
 bool sv_is_voice_valid(const char* vdb_uri) {
     if (!vdb_uri || !vdb_uri[0]) return false;
     for (int i = 0; i < kMockSingerCount; i++) {
         if (strcmp(kMockSingers[i].vdbUri, vdb_uri) == 0 ||
-            strstr(vdb_uri, kMockSingers[i].name) != NULL) {
+            strcmp(vdb_uri, kMockSingers[i].name) == 0) {
             return true;
         }
     }
-    return false;
-}
-
-/* live-parity range validation shared by both set_voice entry points */
-static bool sv_voice_params_valid(const sv_voice_info_t* v) {
-    if (v->numSingers < 1 || v->numSingers > 16) return false;
-    if (v->numSingers < 1 || v->numSingers > 16) return false;
-    if (v->tension < -1.0f || v->tension > 1.0f ||
-        v->breathiness < -1.0f || v->breathiness > 1.0f ||
-        v->gender < -1.0f || v->gender > 1.0f ||
-        v->stereoSpacing < 0.0f || v->stereoSpacing > 1.0f) return false;
-    return true;
+    SvProjectSingers snapshot;if(sv_project_singers_snapshot(sv_get_current_project(),&snapshot)!=SV_OK)return false;
+    bool valid=sv_project_singers_contains(&snapshot,vdb_uri);free(snapshot.items);return valid;
 }
 
 sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voice) {
@@ -1123,17 +1287,8 @@ sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voic
 
 sv_error_t sv_group_ref_set_voice_fields(sv_group_ref_t* ref, const sv_voice_info_t* in_voice, uint32_t mask) {
     if (!ref || !in_voice) return SV_ERR_NULL_PTR;
-    if (!mask || (mask & ~SV_VOICE_F_ALL)) return SV_ERR_INVALID_ARG;
-    if ((mask & SV_VOICE_F_SINGERS) && (in_voice->numSingers < 1 || in_voice->numSingers > 16))
-        return SV_ERR_INVALID_ARG;
-    if ((mask & SV_VOICE_F_TENSION) && (in_voice->tension < -1.0f || in_voice->tension > 1.0f))
-        return SV_ERR_INVALID_ARG;
-    if ((mask & SV_VOICE_F_BREATHINESS) && (in_voice->breathiness < -1.0f || in_voice->breathiness > 1.0f))
-        return SV_ERR_INVALID_ARG;
-    if ((mask & SV_VOICE_F_GENDER) && (in_voice->gender < -1.0f || in_voice->gender > 1.0f))
-        return SV_ERR_INVALID_ARG;
-    if ((mask & SV_VOICE_F_SPACING) && (in_voice->stereoSpacing < 0.0f || in_voice->stereoSpacing > 1.0f))
-        return SV_ERR_INVALID_ARG;
+    sv_error_t status=sv_voice_fields_validate(in_voice,mask);
+    if(status!=SV_OK)return status;
     MockGroupRef* r = (MockGroupRef*)ref;
     if (in_voice->vdbUri[0] && strcmp(in_voice->vdbUri, r->database.name) != 0)
         return SV_ERR_INVALID_ARG;   /* identity change: bind via set_database */
@@ -1178,22 +1333,17 @@ sv_error_t sv_group_ref_get_database(sv_group_ref_t* ref, sv_database_desc_t* ou
 
 sv_error_t sv_group_ref_set_database(sv_group_ref_t* ref, const sv_database_desc_t* in) {
     if (!ref || !in) return SV_ERR_NULL_PTR;
-    if (!in->name[0]) return SV_ERR_INVALID_ARG;
-    /* Bind only to descriptors already present in the mock project (live parity:
-     * binding by arbitrary name is not verified against any catalog). */
-    sv_project_t* proj = sv_get_current_project();
-    if (proj) {
-        int tracks = sv_project_get_track_count(proj);
-        for (int i = 0; i < tracks; i++) {
-            MockGroupRef* donor = NULL;
-            MockTrack* t = (MockTrack*)sv_project_get_track(proj, i);
-            for (int g = 0; t && g < t->num_groups; g++) {
-                if (strcmp(t->groups[g]->database.name, in->name) == 0) { donor = t->groups[g]; break; }
-            }
-            if (donor) { ((MockGroupRef*)ref)->database = donor->database; return SV_OK; }
-        }
-    }
-    return SV_ERR_INVALID_ARG;
+    const sv_database_desc_t copy=*in;
+    sv_error_t status=sv_database_desc_validate(&copy);
+    if(status!=SV_OK)return status;
+    const char* fields[]={copy.name,copy.language,copy.phoneset,copy.language_override,
+                         copy.phoneset_override,copy.backend,copy.version};
+    for(size_t i=0;i<sizeof(fields)/sizeof(fields[0]);i++)
+        if(!mock_text_valid(fields[i]))return SV_ERR_INVALID_ARG;
+    /* Preserve all caller fields as the live descriptor setter does. This is
+     * model assignment, not a claim that any named voice is installed. */
+    ((MockGroupRef*)ref)->database=copy;
+    return SV_OK;
 }
 
 sv_error_t sv_track_get_database(sv_track_t* track, sv_database_desc_t* out) {

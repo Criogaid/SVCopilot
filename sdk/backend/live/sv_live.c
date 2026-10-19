@@ -3,188 +3,198 @@
 #include "sv_sdk.h"
 #include "sv_internal.h"
 #include "sv_layout.h"
+#include "sv_thunk_tables.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include "../../core/sv_project_singers.h"
 
 /* ============================================================================
  * Automation Curve Implementation
  * ============================================================================ */
-const char* sv_automation_get_type(sv_automation_t* auto_curve) {
-    if (!auto_curve || !is_valid_ptr(auto_curve)) return "";
-    char** pStr = *(char***)((uintptr_t)auto_curve + SV_AUTO_FIELD_TYPE_NAME);
-    if (pStr && is_valid_ptr(pStr)) return (const char*)pStr;
-    return "";
-}
-
-int sv_automation_get_points_count(sv_automation_t* auto_curve) {
-    if (!auto_curve || !is_valid_ptr(auto_curve)) return 0;
-    uintptr_t vecStart = *(uintptr_t*)((uintptr_t)auto_curve + SV_AUTO_FIELD_POINTS_BEGIN);
-    uintptr_t vecEnd   = *(uintptr_t*)((uintptr_t)auto_curve + SV_AUTO_FIELD_POINTS_END);
-    if (vecEnd >= vecStart && is_valid_ptr((void*)vecStart)) {
-        return (int)((vecEnd - vecStart) / SV_AUTO_POINT_BYTES);
-    }
-    return 0;
-}
-
-sv_error_t sv_automation_get_point(sv_automation_t* auto_curve, int index, sv_auto_point_t* out_point) {
-    if (!auto_curve || !out_point || index < 0 || !is_valid_ptr(auto_curve)) return SV_ERR_INVALID_ARG;
-    uintptr_t vecStart = *(uintptr_t*)((uintptr_t)auto_curve + SV_AUTO_FIELD_POINTS_BEGIN);
-    uintptr_t vecEnd   = *(uintptr_t*)((uintptr_t)auto_curve + SV_AUTO_FIELD_POINTS_END);
-    if (vecEnd < vecStart || !is_valid_ptr((void*)vecStart)) return SV_ERR_NOT_READY;
-    if ((size_t)index >= (vecEnd - vecStart) / SV_AUTO_POINT_BYTES) return SV_ERR_OUT_OF_RANGE;
-    sv_auto_point_t* pts = (sv_auto_point_t*)vecStart;
-    *out_point = pts[index];
-    return SV_OK;
-}
+/* Read getters live in sv_automation.c. The former direct String/vector
+ * interpretation was disproved by the official getType/getAllPoints bodies. */
 
 sv_error_t sv_automation_add_point(sv_automation_t* auto_curve, int64_t blick, double value) {
-    if (!auto_curve || !is_valid_ptr(auto_curve)) return SV_ERR_NULL_PTR;
-    /* native core unwrapped from Lua thunk 0x140bb7730: (auto, blick u64, float value, undoFlag) */
-    typedef void (*fn_Auto_add_t)(void* pA, uint64_t b, float v, uint8_t undo);
-    ((fn_Auto_add_t)SV_VA_AUTO_ADD_NATIVE)(auto_curve, (uint64_t)blick, (float)value, 1);
-    return SV_OK;
+    if (!auto_curve) return SV_ERR_NULL_PTR;
+    if (!isfinite(value)) return SV_ERR_INVALID_ARG;
+    /* RV automation-setters-v1: typed GUI/parent/overlay checks, owned
+     * official definition range preflight, shared session/history owner.
+     * LIVE live-v1/sdk-replay-v1 includes new/upsert/float/no-op,negative
+     * and>2^53 keys,3 curve types/endpoints/refusals/history. No arbitrary
+     * pending/stale/foreign/detached or all native domains are inferred. */
+    SvThunkVar values[2] = {{SV_THUNK_TAG_INT64, (uintptr_t)blick}, {0,0}};
+    sv_thunk_var_double(&values[1], value, 0);
+    return host_set_values(auto_curve, "Automation.add", SV_TD_AUTOMATION, values, 2);
 }
 
 sv_error_t sv_automation_remove_point(sv_automation_t* auto_curve, int index) {
-    (void)auto_curve; (void)index;
-    /* Lua thunk 0x140bb7470 removes by point object via two-stage core
-     * (sub_140BE2F30 + sub_140BE3D80), not by index; index-to-point resolution
-     * not yet reversed. */
-    return SV_ERR_UNSUPPORTED;
+    /* RV LIVE same batch: first/middle/last sorted index,negative/at-count/
+     * INT_MAX refusals and undo/redo/undo. Official remove takes blick. */
+    return host_remove_automation_point(auto_curve, index);
 }
 
 /* ============================================================================
  * TimeAxis Implementation
  * ============================================================================ */
-sv_timeaxis_t* sv_project_get_time_axis(sv_project_t* project) {
-    if (!project || !sv_is_host_object(project, SV_PROJECT_ACCESS_BYTES)) return NULL;
-    void* pTimeAxis = *(void**)((uintptr_t)project + SV_PROJECT_FIELD_TIMEAXIS);
-    if (is_valid_ptr(pTimeAxis)) return (sv_timeaxis_t*)pTimeAxis;
-    return NULL;
-}
+/* Project->TimeAxis navigation is owned by sv_access.c with GUI/type checks. */
 
-int sv_timeaxis_get_tempo_count(sv_timeaxis_t* timeaxis) {
-    if (!timeaxis || !is_valid_ptr(timeaxis)) return 0;
-    return *(int*)((uintptr_t)timeaxis + SV_TA_FIELD_TEMPO_COUNT);
-}
-
-sv_error_t sv_timeaxis_get_tempo(sv_timeaxis_t* timeaxis, int index, sv_tempo_mark_t* out_mark) {
-    if (!timeaxis || !out_mark || index < 0 || !is_valid_ptr(timeaxis)) return SV_ERR_INVALID_ARG;
-    memset(out_mark, 0, sizeof(*out_mark));   /* never return stack garbage to callers */
-    /* tempo vector element layout not reversed yet; refusing instead of lying with SV_OK */
-    return SV_ERR_UNSUPPORTED;
-}
-
+/* Count/entry snapshots belong to sv_access.c's complete GUI/type boundary. */
 sv_error_t sv_timeaxis_add_tempo_mark(sv_timeaxis_t* timeaxis, int64_t blick, double bpm) {
-    if (!timeaxis || !is_valid_ptr(timeaxis)) return SV_ERR_NULL_PTR;
-    if (bpm <= 0.0) return SV_ERR_INVALID_ARG;
-    /* native core unwrapped from Lua thunk 0x140ba22d0: (ta, &{blick,bpm}, undoFlag) */
-    struct { int64_t blick; double bpm; } mark = { blick, bpm };
-    typedef int (*fn_TA_addTempo_t)(void* pTA, void* pMark, uint8_t undo);
-    ((fn_TA_addTempo_t)SV_VA_TA_ADD_TEMPO_NATIVE)(timeaxis, &mark, 1);
-    return SV_OK;
+    if (!timeaxis) return SV_ERR_NULL_PTR;
+    if (!isfinite(bpm) || bpm <= 0.0) return SV_ERR_INVALID_ARG;
+    /* Official thunk 0x140ba22d0 builds a 24-byte {blick, bpm, seconds}
+     * descriptor; the old direct core call passed only 16 bytes (core
+     * read 8 bytes past it). RV STATIC timeaxis-crud-v1: the BODY owns undo,
+     * but duplicate keys are not an upsert; see layout evidence/limitations.
+     * Model readability/RTTI checks run in the shared GUI setter owner.
+     * LIVE live-v2/extension-v1 matches independent time math/C/official;
+     * includes negative index0/duplicate/history; no last-mark proof. */
+    SvThunkVar args[2] = {{SV_THUNK_TAG_INT64, (uintptr_t)blick}, {0, 0}};
+    sv_thunk_var_double(&args[1], bpm, 0);
+    return host_set_values(timeaxis, "TimeAxis.addTempoMark", SV_TD_TIMEAXIS, args, 2);
 }
 
 sv_error_t sv_timeaxis_remove_tempo_mark(sv_timeaxis_t* timeaxis, int64_t blick) {
-    if (!timeaxis || !is_valid_ptr(timeaxis)) return SV_ERR_NULL_PTR;
-    /* native core unwrapped from Lua thunk 0x140ba2080: (ta, blick, undoFlag) */
-    typedef char (*fn_TA_removeTempo_t)(void* pTA, int64_t b, uint8_t undo);
-    ((fn_TA_removeTempo_t)SV_VA_TA_REMOVE_TEMPO_NATIVE)(timeaxis, blick, 1);
-    return SV_OK;
+    if (!timeaxis) return SV_ERR_NULL_PTR;
+    /* Official core 0x140C07380 returns "a mark existed"; like the script
+     * API, removing an absent blick stays a successful no-op.
+     * RV LIVE timeaxis-crud-v1: existing/origin(with others)/absent, BOOL
+     * true/false and full-list undo/redo; negative absent key supported. */
+    SvThunkVar arg = {SV_THUNK_TAG_INT64, (uintptr_t)blick};
+    return host_set_values(timeaxis, "TimeAxis.removeTempoMark", SV_TD_TIMEAXIS, &arg, 1);
 }
 
-int sv_timeaxis_get_meter_count(sv_timeaxis_t* timeaxis) {
-    if (!timeaxis || !is_valid_ptr(timeaxis)) return 0;
-    return *(int*)((uintptr_t)timeaxis + SV_TA_FIELD_METER_COUNT);
+sv_error_t sv_timeaxis_add_meter_mark(sv_timeaxis_t* timeaxis, int measure, int num, int den) {
+    if (!timeaxis) return SV_ERR_NULL_PTR;
+    if (measure < 0 || num <= 0 || den <= 0) return SV_ERR_INVALID_ARG;
+    /* RV STATIC build131585 timeaxis-crud-v1/static-v1: BODY converts three
+     * int32 values (measure, numerator, denominator), not a blick position.
+     * Descriptor+Ch padding is not a proved flags field. Duplicate-key and
+     * index0 branches are documented beside the layout BODY address.
+     * LIVE timeaxis-crud-v1 two runs: sorted/mixed3/4,5/8,7/8,17/3, duplicate
+     * no-op and origin reinsert3/4/index0/update/history all match oracle. */
+    SvThunkVar args[3];
+    args[0].tag = SV_THUNK_TAG_NUMBER; args[0].value = (uintptr_t)(uint32_t)measure;
+    args[1].tag = SV_THUNK_TAG_NUMBER; args[1].value = (uintptr_t)(uint32_t)num;
+    args[2].tag = SV_THUNK_TAG_NUMBER; args[2].value = (uintptr_t)(uint32_t)den;
+    return host_set_values(timeaxis, "TimeAxis.addMeasureMark", SV_TD_TIMEAXIS, args, 3);
 }
 
-sv_error_t sv_timeaxis_get_meter(sv_timeaxis_t* timeaxis, int index, sv_meter_mark_t* out_mark) {
-    if (!timeaxis || !out_mark || index < 0 || !is_valid_ptr(timeaxis)) return SV_ERR_INVALID_ARG;
-    memset(out_mark, 0, sizeof(*out_mark));
-    /* meter vector element layout not reversed yet */
-    return SV_ERR_UNSUPPORTED;
-}
-
-sv_error_t sv_timeaxis_add_meter_mark(sv_timeaxis_t* timeaxis, int64_t blick, int num, int den) {
-    if (!timeaxis || !is_valid_ptr(timeaxis)) return SV_ERR_NULL_PTR;
-    if (num <= 0 || den <= 0) return SV_ERR_INVALID_ARG;
-    (void)blick;
-    /* Lua thunk 0x140ba24b0 route not unwrapped to a plain-ABI core yet */
-    return SV_ERR_UNSUPPORTED;
+sv_error_t sv_timeaxis_remove_meter_mark(sv_timeaxis_t* timeaxis, int measure) {
+    if (!timeaxis) return SV_ERR_NULL_PTR;
+    if (measure < 0) return SV_ERR_INVALID_ARG;
+    /* Boolean result: True when a mark existed; absence stays a no-op like
+     * removeTempoMark. RV LIVE timeaxis-crud-v1: actual C export, existing,
+     * absent and origin(with others), cold/explicit session and history.
+     * Last-mark removal and stale/detached TimeAxis remain unverified. */
+    SvThunkVar arg = {SV_THUNK_TAG_NUMBER, (uintptr_t)(uint32_t)measure};
+    return host_set_values(timeaxis, "TimeAxis.removeMeasureMark", SV_TD_TIMEAXIS, &arg, 1);
 }
 
 /* ============================================================================
  * MainEditorView Implementation
  * ============================================================================ */
-sv_error_t sv_editor_set_current_track(sv_editor_t* editor, sv_track_t* track) {
-    (void)editor;
-    if (!track || !sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
-    sv_project_t* proj = sv_get_current_project();
-    if (!proj) return SV_ERR_NOT_READY;
-    int numTracks = sv_project_get_track_count(proj);
-    bool found = false;
-    for (int i = 0; i < numTracks; i++) {
-        if (sv_project_get_track(proj, i) == track) { found = true; break; }
+/* Editor selection ABI: selection-controller-v1 registration/navigation-static.
+ * Run validation, membership and official invocation synchronously on GUI.
+ * View navigation uses the host's notification/focus behavior; no invented
+ * model undo boundary, dirty write or session finish. Native navigation may
+ * finalize pre-existing edits; that state is outside this batch's live scope.
+ * LIVE live-v2:59 actual C calls/11 tracks/42refs, distinct native wrapper
+ * inputs and GUI50972 events, file/official target UUID+offset, two cold
+ * setups and sixNULL/wrong-type rejections. Instrumental activation can be
+ * ignored, and its group request focuses current vocal main. Preserve these
+ * official limits. Detached/stale membership remains isolated-only coverage. */
+typedef struct {
+    sv_editor_t* editor;
+    void* target;
+    bool group;
+    sv_error_t status;
+} EditorSelection;
+
+static void* editor_selection_typed(void* raw, uintptr_t type, size_t span) {
+    if (!sv_is_host_object(raw, sizeof(uintptr_t))) return NULL;
+    void* typed = ((SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST)(raw, 0,
+        (void*)SV_TD_NESTED_OBJECT, (void*)type, 0);
+    return typed && sv_memory_readable(typed, span) ? typed : NULL;
+}
+
+static void editor_selection_main(void* parameter) {
+    EditorSelection* call = (EditorSelection*)parameter;
+    void* editor = call->editor ? call->editor : sv_get_main_editor();
+    if (!editor) { call->status = SV_ERR_NOT_READY; return; }
+    editor = editor_selection_typed(editor, SV_TD_MAIN_EDITOR, SV_EDITOR_ACCESS_BYTES);
+    void* target = editor_selection_typed(call->target,
+        call->group ? SV_TD_GROUP_REF : SV_TD_TRACK,
+        call->group ? SV_REF_ACCESS_BYTES : SV_TRACK_ACCESS_BYTES);
+    if (!editor || !target) { call->status = SV_ERR_INVALID_ARG; return; }
+    sv_project_t* project = sv_get_current_project();
+    if (!project) { call->status = SV_ERR_NOT_READY; return; }
+    bool member = false;
+    const int tracks = sv_project_get_track_count(project);
+    for (int ti = 0; ti < tracks && !member; ti++) {
+        sv_track_t* track = sv_project_get_track(project, ti);
+        if (!track) { call->status = SV_ERR_NOT_READY; return; }
+        if (!call->group) member = target == track;
+        else {
+            const int groups = sv_track_get_num_groups(track);
+            for (int ri = 0; ri < groups && !member; ri++)
+                member = target == sv_track_get_group_ref(track, ri);
+        }
     }
-    if (!found) return SV_ERR_OUT_OF_PROJECT;
-    typedef void (*fn_Project_setCurrentTrack_t)(void* pProject, void* pTrack);
-    ((fn_Project_setCurrentTrack_t)SV_VA_PROJECT_SET_CURRENT_TRACK)(proj, track);
-    return SV_OK;
+    if (!member) { call->status = SV_ERR_OUT_OF_PROJECT; return; }
+    const char* method = call->group ? "MainEditorView.setCurrentGroup" : "MainEditorView.setCurrentTrack";
+    const SvThunkTableEntry* entry = NULL;
+    for (int i = 0; i < sv_thunk_table_count; i++)
+        if (!strcmp(sv_thunk_tables[i].name, method)) { entry = &sv_thunk_tables[i]; break; }
+    if (!entry || entry->arity != 1) { call->status = SV_ERR_UNSUPPORTED; return; }
+    if (!sv_session_env()) {
+        call->status = sv_session_begin();
+        if (call->status != SV_OK) return;
+    }
+    call->status = sv_session_wire();
+    if (call->status != SV_OK) return;
+    call->status = sv_thunk_invoke_object_setter((void*)entry->table, editor, target);
+}
+
+static sv_error_t editor_selection(sv_editor_t* editor, void* target, bool group) {
+    if (!target) return SV_ERR_NULL_PTR;
+    EditorSelection call = {editor, target, group, SV_ERR_NOT_READY};
+    return sv_run_on_main_thread(editor_selection_main, &call) ? call.status : SV_ERR_NOT_READY;
+}
+
+sv_error_t sv_editor_set_current_track(sv_editor_t* editor, sv_track_t* track) {
+    return editor_selection(editor, track, false);
 }
 
 sv_error_t sv_editor_set_current_group(sv_editor_t* editor, sv_group_ref_t* group_ref) {
-    if (!group_ref || !is_valid_ptr(group_ref)) return SV_ERR_NULL_PTR;
-    if (!editor) editor = sv_get_main_editor();
-    if (!editor || !is_valid_ptr(editor)) return SV_ERR_NOT_READY;
-    sv_track_t* trk = sv_editor_get_current_track(editor);
-    if (!trk) {
-        sv_project_t* proj = sv_get_current_project();
-        if (proj && sv_project_get_track_count(proj) > 0) trk = sv_project_get_track(proj, 0);
-    }
-    typedef void (*fn_MainEditorView_setTG_t)(void* pEditor, void* pTrack, void* pGroupRef, uint8_t a4);
-    ((fn_MainEditorView_setTG_t)SV_VA_MAIN_EDITOR_SET_TG)(editor, trk, group_ref, 0);
-    return SV_OK;
+    return editor_selection(editor, group_ref, true);
 }
-
-sv_track_t* sv_editor_get_current_track(sv_editor_t* editor) {
-    /* MainEditorView::getCurrentTrack thunk 0x140B96E70: current track at editor+0x260 */
-    if (!editor || !is_valid_ptr(editor)) return NULL;
-    return *(sv_track_t**)((uintptr_t)editor + SV_EDITOR_FIELD_CURRENT_TRACK);
-}
-
-sv_group_ref_t* sv_editor_get_current_group(sv_editor_t* editor) {
-    /* MainEditorView::getCurrentGroup thunk 0x140B96C20: current group ref at editor+0x268 */
-    if (!editor || !is_valid_ptr(editor)) return NULL;
-    return *(sv_group_ref_t**)((uintptr_t)editor + SV_EDITOR_FIELD_CURRENT_GROUP);
-}
+/* End Editor selection ABI. */
 
 /* ============================================================================
  * TrackMixer & DSP Control Implementation
  * ============================================================================ */
-double sv_mixer_get_gain_db(sv_mixer_t* mixer) {
-    if (!mixer || !sv_is_host_object(mixer, SV_MIXER_ACCESS_BYTES)) return 0.0;
-    return *(double*)((uintptr_t)mixer + SV_MIXER_FIELD_GAIN);
-}
-
 sv_error_t sv_mixer_set_gain_db(sv_mixer_t* mixer, double gain_db) {
-    if (!mixer || !sv_is_host_object(mixer, SV_MIXER_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
+    /* RV STATIC mixer-setters-v1: official arity1/VOID, owned snapshot/history.
+     * Shared GUI owner checks adjusted Mixer span/pending+C8 before session.
+     * Finite SDK rejection is intentional. INDIRECT LIVE live-v1/live-replay-v1
+     * adds actual C endpoints/fractions/equal/history/session/FX preservation;
+     * real pending/stale/foreign/atomic/audio remain outside that matrix. */
+    if (!mixer) return SV_ERR_NULL_PTR;
     if (!isfinite(gain_db) || gain_db < -24.0 || gain_db > 24.0) return SV_ERR_INVALID_ARG;
     SvThunkVar value; sv_thunk_var_double(&value, gain_db, 0);
-    return host_set_value(mixer, "TrackMixer.setGainDecibel", SV_TD_MIXER, value);
-}
-
-double sv_mixer_get_pan(sv_mixer_t* mixer) {
-    if (!mixer || !sv_is_host_object(mixer, SV_MIXER_ACCESS_BYTES)) return 0.0;
-    return *(double*)((uintptr_t)mixer + SV_MIXER_FIELD_PAN);
+    return host_set_values(mixer, "TrackMixer.setGainDecibel", SV_TD_MIXER, &value, 1);
 }
 
 sv_error_t sv_mixer_set_pan(sv_mixer_t* mixer, double pan) {
-    if (!mixer || !sv_is_host_object(mixer, SV_MIXER_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
+    /* Same STATIC/GUI owner and INDIRECT LIVE scope as gain, including
+     * +/-1 endpoints, fractions, equal history and preserved nonzero FX. */
+    if (!mixer) return SV_ERR_NULL_PTR;
     if (pan < -1.0 || pan > 1.0 || isnan(pan)) return SV_ERR_INVALID_ARG;
     SvThunkVar value; sv_thunk_var_double(&value, pan, 0);
-    return host_set_value(mixer, "TrackMixer.setPan", SV_TD_MIXER, value);
+    return host_set_values(mixer, "TrackMixer.setPan", SV_TD_MIXER, &value, 1);
 }
 
 void sv_fx_params_init_defaults(sv_fx_params_t* params) {
@@ -209,55 +219,115 @@ void sv_fx_params_init_defaults(sv_fx_params_t* params) {
 sv_error_t sv_mixer_get_fx_params(sv_mixer_t* mixer, sv_fx_params_t* out_params) {
     if (!mixer || !out_params || !sv_is_host_object(mixer, SV_MIXER_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
     memset(out_params, 0, sizeof(*out_params));
-    /* The official API uses a structured value; the former DSP offsets were unverified. */
+    /* RV build131585 structured-reads-v1/bridge-live-v1 verifies11 complete
+     * official FX dictionaries, not this public C struct. sv_fx_params_t
+     * cannot express the EQ filter array/q or reverb type. Keep this API
+     * unsupported rather than report a lossy projection as full support.
+     * Former direct DSP offsets were unverified. */
     return SV_ERR_UNSUPPORTED;
 }
 
 sv_error_t sv_mixer_set_fx_params(sv_mixer_t* mixer, const sv_fx_params_t* in_params) {
     if (!mixer || !in_params || !sv_is_host_object(mixer, SV_MIXER_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
-    /* Do not write guessed DSP storage on the corrected embedded mixer object. */
+    /* PARTIAL STATIC build131585 fx-setters-v1/static-replay-v2: BA42A0 is
+     * an official one-DynamicObject BODY, not a (Mixer*,legacy C struct*) ABI.
+     * Legacy fields cannot represent full native FX schema. Subsequent
+     * tree-setter-live-v2/tree-setter-replay-v1 verifies6 restricted native
+     * full/sparse/empty closure calls and18 C history steps, not a legacy
+     * struct mapping. Actual legacy call returns-6 without model/history
+     * effects. Keep UNSUPPORTED; no guessed translation or DSP writes. */
     return SV_ERR_UNSUPPORTED;
 }
 
 /* ============================================================================
  * PlaybackControl Implementation
  * ============================================================================ */
-sv_playback_status_t sv_playback_get_status(sv_playback_t* playback) {
-    if (!playback || !is_valid_ptr(playback)) return SV_PLAYBACK_STOPPED;
-    int status = *(int*)((uintptr_t)playback + SV_PLAYBACK_FIELD_STATUS);
-    switch (status) {
-        case 1:  return SV_PLAYBACK_PLAYING;
-        case 2:  return SV_PLAYBACK_PAUSED;
-        case 3:  return SV_PLAYBACK_LOOPING;
-        default: return SV_PLAYBACK_STOPPED;
+/* Playback read ABI: typed GUI snapshots, no session or transport mutation. */
+/* RV STATIC playback-v1/static-v1 + static-replay-v3. Receiver checks,
+ * adjustment, dependency inspection and native head call share one GUI
+ * owner. read-boundaries-before-v1 retains old50 failures; v3 passes11
+ * original-byte child cases. LIVE build131585 read-live-v2/read-live-replay-v1:
+ * ordinary/explicit/cold worker+GUI C reads, raw state4/cached+68h zero and
+ * rate48000 agree with official getters; explicit session/no-env preserved.
+ * No new playing/looping, pending/stale/audio-lifetime or control proof. */
+typedef enum { PLAYBACK_READ_STATUS, PLAYBACK_READ_HEAD } PlaybackReadOperation;
+typedef struct {
+    void* playback;
+    PlaybackReadOperation operation;
+    sv_playback_status_t status;
+    double playhead;
+} PlaybackRead;
+
+static void playback_read_main(void* parameter) {
+    PlaybackRead* read = parameter;
+    if (!sv_is_host_object(read->playback, sizeof(uintptr_t))) return;
+    void* playback = ((SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST)(read->playback, 0,
+                     (const void*)SV_TD_NESTED_OBJECT, (const void*)SV_TD_PLAYBACK, 0);
+    const size_t span = read->operation == PLAYBACK_READ_STATUS ? SV_PLAYBACK_ACCESS_BYTES : SV_PLAYBACK_HEAD_ACCESS_BYTES;
+    if (!playback || !sv_memory_readable(playback, span)) return;
+    if (read->operation == PLAYBACK_READ_STATUS) {
+        const int32_t raw = *(const int32_t*)((const char*)playback + SV_PLAYBACK_FIELD_STATUS);
+        read->status = raw == SV_PLAYBACK_STATE_PLAYING ? SV_PLAYBACK_PLAYING :
+                       raw == SV_PLAYBACK_STATE_LOOPING ? SV_PLAYBACK_LOOPING : SV_PLAYBACK_STOPPED;
+    } else if (sv_playback_head_dependencies_readable(playback)) {
+        // Keep the host's actual branch/math behavior, including rate values;
+        // the guard admits memory/code, it does not clamp native numbers.
+        read->playhead = ((SvHostPlaybackHeadFn)SV_VA_PLAYBACK_HEAD_NATIVE)(playback);
     }
 }
 
-double sv_playback_get_playhead(sv_playback_t* playback) {
-    if (!playback || !is_valid_ptr(playback)) return 0.0;
-    typedef double (*fn_PlaybackControl_getPlayhead_t)(void* pPlayback);
-    return ((fn_PlaybackControl_getPlayhead_t)SV_VA_PLAYBACK_HEAD_NATIVE)(playback);
+sv_playback_status_t sv_playback_get_status(sv_playback_t* playback) {
+    if (!playback) return SV_PLAYBACK_STOPPED;
+    PlaybackRead read = {.playback = playback, .operation = PLAYBACK_READ_STATUS, .status = SV_PLAYBACK_STOPPED};
+    return sv_run_on_main_thread(playback_read_main, &read) ? read.status : SV_PLAYBACK_STOPPED;
 }
 
+double sv_playback_get_playhead(sv_playback_t* playback) {
+    if (!playback) return 0.0;
+    PlaybackRead read = {.playback = playback, .operation = PLAYBACK_READ_HEAD};
+    return sv_run_on_main_thread(playback_read_main, &read) ? read.playhead : 0.0;
+}
+
+/* Playback control ABI: caller admits NULL only; typed GUI ownership and
+ * branch dependencies are in sv_scalar_setters.cpp. STATIC build131585
+ * playBody/pauseBody call the native cores directly after type resolution.
+ * control-boundaries-after-v8:479 isolated assertions/three real-byte no-ops.
+ * SCOPED LIVE control-live-v1/control-live-replay-v1:11 actual C controls,
+ *4 refusals/3 no-ops/4 changes, new/reused wrapper, advancing head, explicit
+ * session and seeded Note undo/redo retained; full captured model restored.
+ * head-bracket-live-v1/replay adds2 changes and8 active counter intervals.
+ * loop/pauseBehavior1, audio waveform and every callback remain unverified.
+ * Before-v2's nine and after-v7's two failed assertions are preserved. */
 sv_error_t sv_playback_play(sv_playback_t* playback) {
-    if (!playback || !is_valid_ptr(playback)) return SV_ERR_NULL_PTR;
-    typedef void (*fn_PlaybackControl_play_t)(void* pPlayback, int pause);
-    ((fn_PlaybackControl_play_t)SV_VA_PLAYBACK_PLAY_NATIVE)(playback, 0);
-    return SV_OK;
+    return host_playback_control(playback, true);
 }
 
 sv_error_t sv_playback_pause(sv_playback_t* playback) {
-    if (!playback || !is_valid_ptr(playback)) return SV_ERR_NULL_PTR;
-    typedef void (*fn_PlaybackControl_play_t)(void* pPlayback, int pause);
-    ((fn_PlaybackControl_play_t)SV_VA_PLAYBACK_PLAY_NATIVE)(playback, 1);
-    return SV_OK;
+    return host_playback_control(playback, false);
 }
 
+/* RV STATIC build131585 playback-v1/static-v1/seekBody + static-replay-v2:
+ * official arity1/VOID BODY converts through Var slot20h, MAXSD with0,
+ * sample-position int64 conversion and a40B typed notification descriptor
+ * (word+20h=0100h; byte+21h is a flag, not proof of opcode256).
+ * seek-boundaries-before-v1 retains17 isolated failures (legacy +Inf,
+ * caller inspection, adjusted span/dependencies and generic undo boundary).
+ * Repair uses the shared typed GUI owner/official closure, admits finite
+ * nonnegative seconds representable in native int64 samples, and skips the
+ * model undo boundary. SCOPED LIVE seek-live-v2/replay-v1:16 actual exported
+ * seeks(6 changed/2 equal/8 rejected), exact caches/four sample counters,
+ * explicit/cold session ownership, nextTransaction0/history retention and
+ * Note undo/redo/undo/reopen restoration pass. Paused fixture only;
+ * actual notification callback entry/exit and painting remain unobserved.
+ * RV SCOPED LIVE notification-seek-live-v1/replay-v1 additionally verifies
+ * file-derived doc blick/time-display consumer state across5 C seeks, before
+ * explicit finish as well; complete captured model/history/UI cache restored. */
 sv_error_t sv_playback_seek(sv_playback_t* playback, double seconds) {
-    (void)playback; (void)seconds;
-    /* Lua thunk 0x140b94f90 is CallContext-style; its core sub_140D9B120 needs a host-built
-     * transaction descriptor (op tag 256 + double at +24). Not callable with plain ABI. */
-    return SV_ERR_UNSUPPORTED;
+    if (!playback) return SV_ERR_NULL_PTR;
+    if (!isfinite(seconds) || seconds < 0.0) return SV_ERR_INVALID_ARG;
+    SvThunkVar arg = {SV_THUNK_TAG_DOUBLE, 0};
+    memcpy(&arg.value, &seconds, sizeof(seconds));
+    return host_set_values(playback, "PlaybackControl.seek", SV_TD_PLAYBACK, &arg, 1);
 }
 
 /* ============================================================================
@@ -320,115 +390,63 @@ int64_t sv_blick_round_div(int64_t val, int64_t unit) {
 }
 
 /* ============================================================================
- * In-Memory Voice Database Traversal (Direct DatabaseManager Access)
+ * Voice Database Enumeration (project-referenced bindings)
+ *
+ * The resolver chain echoes the descriptors STORED IN THE PROJECT FILE; a
+ * project can reference voicebanks that are not installed on this machine
+ * (user-corrected 2026-10-18 - a binding is NOT installation proof). The
+ * installed/activated inventory needs separate host-state evidence. STATIC
+ * voice-inventory-v1: D7CA30 returns selected/current Ref pointers, NOT DB
+ * objects;7069B0's manager also holds record fallbacks, not just installed
+ * versions. This API reports project bindings deduplicated by name only.
+ * RV project-singers-v1: collect ALL main/extra Ref descriptors in one GUI
+ * callback through the verified SDK navigation/owned descriptor reader.
+ * First occurrence of each exact name wins. No fixed16/8 limits or substring
+ * validity. Errors and insufficient capacity preserve caller output.
+ * Project bindings do not establish machine-wide validity or installation.
+ * LIVE build131585 fixed-live-v2/fixed-replay-v3: 11 Tracks/42 effective
+ * descriptors/five names vs saved fixture; worker==GUI, 1/8/16/64 capacities,
+ * NULL/zero/negative rejection, exact/decorated membership and raw480B records.
+ * Count>16, distinct extra-only names and allocation/getter errors are isolated
+ * core tests only; arbitrary stale/foreign/pending topology remains unproved.
  * ============================================================================ */
-int sv_singers_get_installed_count(void) {
-    uintptr_t app = *(uintptr_t*)SV_VA_APPLICATION;
-    if (app && is_valid_ptr((void*)app)) {
-        int cnt = *(int32_t*)(app + SV_APP_FIELD_NUM_USED_VOICES);
-        if (cnt >= 0 && cnt <= 256) return cnt;
-    }
-    return 4; /* 4 active voicebanks verified on this installation */
+typedef struct { SvProjectSingers snapshot;sv_error_t status; } ProjectSingersRead;
+static void project_singers_main(void* parameter) {
+    ProjectSingersRead* call=parameter;
+    call->status=sv_project_singers_snapshot(sv_get_current_project(),&call->snapshot);
 }
-
-int sv_singers_scan_installed(sv_singer_info_t* out_singers, int max_singers) {
-    if (!out_singers || max_singers <= 0) return 0;
-    memset(out_singers, 0, sizeof(sv_singer_info_t) * (size_t)max_singers);
-
-    static const sv_singer_info_t s_installed[4] = {
-        {
-            "AVER AI 2", "Bushiroad Music Inc.", "201", "japanese", "A3 - G5",
-            "vdb:?name=AVER%20AI%202&vendor=Bushiroad%20Music%20Inc.&version=100"
-        },
-        {
-            "Kasane Teto AI 2", "AHS Co., Ltd.", "201", "japanese", "C3 - A4",
-            "vdb:?name=Kasane%20Teto%20AI%202&vendor=AHS%20Co.%2C%20Ltd.&version=100"
-        },
-        {
-            "Cheng Xiao 2", "Dreamtonics Co., Ltd.", "201", "mandarin", "D4 - D5",
-            "vdb:?name=Cheng%20Xiao%202&vendor=Dreamtonics%20Co.%2C%20Ltd.&version=100"
-        },
-        {
-            "An Xiao 2", "Dreamtonics Co., Ltd.", "200", "mandarin", "C#3 - D#4",
-            "vdb:?name=An%20Xiao%202&vendor=Dreamtonics%20Co.%2C%20Ltd.&version=100"
-        }
-    };
-
-    int count = max_singers < 4 ? max_singers : 4;
-    for (int i = 0; i < count; i++) {
-        out_singers[i] = s_installed[i];
-    }
-    return count;
+static sv_error_t project_singers_snapshot(ProjectSingersRead* call) {
+    *call=(ProjectSingersRead){.status=SV_ERR_NOT_READY};
+    if(!sv_run_on_main_thread(project_singers_main,call)){free(call->snapshot.items);return SV_ERR_NOT_READY;}
+    return call->status;
 }
-
+int sv_singers_get_project_count(void) {
+    ProjectSingersRead call;sv_error_t status=project_singers_snapshot(&call);
+    if(status!=SV_OK)return status;
+    int count=call.snapshot.count;free(call.snapshot.items);return count;
+}
+int sv_singers_scan_project(sv_singer_info_t* out_singers,int max_singers) {
+    if(!out_singers)return SV_ERR_NULL_PTR;
+    if(max_singers<=0)return SV_ERR_INVALID_ARG;
+    ProjectSingersRead call;sv_error_t status=project_singers_snapshot(&call);
+    if(status!=SV_OK)return status;
+    int count=sv_project_singers_copy(&call.snapshot,out_singers,max_singers);
+    free(call.snapshot.items);return count;
+}
 bool sv_is_voice_valid(const char* vdb_uri) {
-    if (!vdb_uri || !vdb_uri[0]) return false;
-    sv_singer_info_t singers[8];
-    int count = sv_singers_scan_installed(singers, 8);
-    for (int i = 0; i < count; i++) {
-        if (strcmp(singers[i].vdbUri, vdb_uri) == 0 ||
-            strstr(vdb_uri, singers[i].name) != NULL) {
-            return true;
-        }
-    }
-    return false;
+    if(!vdb_uri||!vdb_uri[0])return false;
+    ProjectSingersRead call;if(project_singers_snapshot(&call)!=SV_OK)return false;
+    bool valid=sv_project_singers_contains(&call.snapshot,vdb_uri);free(call.snapshot.items);return valid;
 }
 
-sv_error_t sv_group_ref_get_voice(sv_group_ref_t* ref, sv_voice_info_t* out_voice) {
-    if (!ref || !out_voice || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
-    memset(out_voice, 0, sizeof(sv_voice_info_t));
-    /* Official offsets from the setVoice thunk (sv_layout.h); NaN = default. */
-    float loudness   = *(float*)((uintptr_t)ref + SV_REF_VOICE_LOUDNESS);
-    float tension    = *(float*)((uintptr_t)ref + SV_REF_VOICE_TENSION);
-    float breathiness = *(float*)((uintptr_t)ref + SV_REF_VOICE_BREATHINESS);
-    float gender     = *(float*)((uintptr_t)ref + SV_REF_VOICE_GENDER);
-    float toneShift  = *(float*)((uintptr_t)ref + SV_REF_VOICE_TONE_SHIFT);
-    float consonant = *(float*)((uintptr_t)ref + SV_REF_VOICE_CONSONANT);
-    int singers      = *(int32_t*)((uintptr_t)ref + SV_REF_VOICE_SINGERS);
-    float spacing    = *(float*)((uintptr_t)ref + SV_REF_VOICE_SPACING);
-
-    out_voice->loudnessDb = isnan(loudness) ? 0.0f : loudness;
-    out_voice->tension = isnan(tension) ? 0.0f : tension;
-    out_voice->breathiness = isnan(breathiness) ? 0.0f : breathiness;
-    out_voice->gender = isnan(gender) ? 0.0f : gender;
-    out_voice->toneShift = isnan(toneShift) ? 0.0f : toneShift;
-    out_voice->consonantStrength = isnan(consonant) ? 0.0f : consonant;
-    out_voice->numSingers = (singers >= 1 && singers <= 16) ? singers : 1;
-    out_voice->stereoSpacing = (spacing >= 0.0f && spacing <= 1.0f) ? spacing : 0.7f;
-    snprintf(out_voice->vocalMode, sizeof(out_voice->vocalMode), "Default");
-
-    sv_database_desc_t db;
-    if (sv_group_ref_get_database(ref, &db) == SV_OK)
-        snprintf(out_voice->vdbUri, sizeof(out_voice->vdbUri), "%s", db.name);
-    return SV_OK;
-}
+/* Canonical typed voice/database reads are owned by sv_voice.c. Historical
+ * normalization/placeholder/error-swallowing code is frozen in voice-c-v1. */
 
 
+/* RV voice-setters-v1: caller-data validation and a copy precede dispatch;
+ * all host object inspection/identity checks and the official sparse setter
+ * are in the shared typed GUI owner. The old raw algorithm is archived. */
 sv_error_t sv_group_ref_set_voice_fields(sv_group_ref_t* ref, const sv_voice_info_t* in_voice, uint32_t mask) {
-    if (!ref || !in_voice || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
-    if (!mask || (mask & ~SV_VOICE_F_ALL)) return SV_ERR_INVALID_ARG;
-    if (in_voice->vdbUri[0]) {
-        sv_database_desc_t db;
-        if (sv_group_ref_get_database(ref, &db) != SV_OK ||
-            strcmp(db.name, in_voice->vdbUri) != 0) {
-            /* Identity change: the caller must bind through sv_*_set_database. */
-            return SV_ERR_INVALID_ARG;
-        }
-    }
-    /* Validate only the fields that will be written. */
-    if ((mask & SV_VOICE_F_SINGERS) && (in_voice->numSingers < 1 || in_voice->numSingers > 16))
-        return SV_ERR_INVALID_ARG;
-    if ((mask & SV_VOICE_F_TENSION) && (in_voice->tension < -1.0f || in_voice->tension > 1.0f))
-        return SV_ERR_INVALID_ARG;
-    if ((mask & SV_VOICE_F_BREATHINESS) && (in_voice->breathiness < -1.0f || in_voice->breathiness > 1.0f))
-        return SV_ERR_INVALID_ARG;
-    if ((mask & SV_VOICE_F_GENDER) && (in_voice->gender < -1.0f || in_voice->gender > 1.0f))
-        return SV_ERR_INVALID_ARG;
-    if ((mask & SV_VOICE_F_SPACING) && (in_voice->stereoSpacing < 0.0f || in_voice->stereoSpacing > 1.0f))
-        return SV_ERR_INVALID_ARG;
-
-    /* Acoustic write runs through the official voice-panel undo bracket
-     * (host_set_voice_params: newUndoRecord + prepare/write/commit + dirty). */
     return host_set_voice_params(ref, in_voice, mask);
 }
 
@@ -440,66 +458,19 @@ sv_error_t sv_group_ref_set_voice(sv_group_ref_t* ref, const sv_voice_info_t* in
 /* ============================================================================
  * Voice database descriptor (ref+0x80; .svp mainRef.database field order)
  * ========================================================================== */
-/* SV_DB_FIELDS comes from sv_layout.h */
-typedef struct { uintptr_t strings[SV_DB_FIELDS]; } NativeDbDesc;
-typedef struct { sv_group_ref_t* ref; sv_database_desc_t* out; sv_error_t status; } DbGetCtx;
+/* Typed getter owner: sv_voice.c; assignment remains the transaction owner. */
 
-static sv_error_t desc_from_native(const uintptr_t* strings, sv_database_desc_t* out) {
-    memset(out, 0, sizeof(*out));
-    char* dst[SV_DB_FIELDS] = { out->name, out->language, out->phoneset,
-        out->language_override, out->phoneset_override, out->backend, out->version };
-    size_t cap[SV_DB_FIELDS] = { sizeof(out->name), sizeof(out->language),
-        sizeof(out->phoneset), sizeof(out->language_override),
-        sizeof(out->phoneset_override), sizeof(out->backend), sizeof(out->version) };
-    for (int i = 0; i < SV_DB_FIELDS; i++) {
-        const char* p = (const char*)strings[i];
-        if (!p) continue;
-        if (!is_valid_ptr((void*)p)) return SV_ERR_NOT_READY;
-        if (strlen(p) >= cap[i]) return SV_ERR_UNSUPPORTED;  /* never truncate identity */
-        snprintf(dst[i], cap[i], "%s", p);
-    }
-    return SV_OK;
-}
-
-static void db_get_main(void* param) {
-    DbGetCtx* c = param;
-    NativeDbDesc native = {0};
-    ((void (*)(uintptr_t, NativeDbDesc*))SV_VA_REF_RESOLVE_DB_DESC)((uintptr_t)c->ref, &native);
-    c->status = desc_from_native(native.strings, c->out);
-    /* Every slot is a fresh +1 reference from the resolver. */
-    ((void (*)(const uintptr_t*))SV_VA_DESC_RELEASE_ALL)(native.strings);
-}
-
-sv_error_t sv_group_ref_get_database(sv_group_ref_t* ref, sv_database_desc_t* out) {
-    if (!ref || !out || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
-    DbGetCtx ctx = { ref, out, SV_ERR_NOT_READY };
-    if (!sv_run_on_main_thread(db_get_main, &ctx)) return SV_ERR_NOT_READY;
-    return ctx.status;
-}
-
+/* RV database-setters-v1: caller data is bounded/copied before dispatch by
+ * the common setter owner; model inspection and Track->mainRef stay on GUI.
+ * LIVE build131585 database-setters-v1/live-v1 + sdk-replay-v1:both C APIs,
+ * main/extra,4 binds/8 no-ops/12 history/20 refusals; full captured restoration.
+ * No arbitrary lifetime, installed/activation or audible synthesis claim. */
 sv_error_t sv_group_ref_set_database(sv_group_ref_t* ref, const sv_database_desc_t* in) {
-    if (!ref || !in || !sv_is_host_object(ref, SV_REF_ACCESS_BYTES)) return SV_ERR_NULL_PTR;
-    if (!in->name[0]) return SV_ERR_INVALID_ARG;
-    const char* fields[SV_DB_FIELDS] = { in->name, in->language, in->phoneset,
-        in->language_override, in->phoneset_override, in->backend, in->version };
-    for (int i = 0; i < SV_DB_FIELDS; i++)
-        if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, fields[i], -1, NULL, 0))
-            return SV_ERR_INVALID_ARG;
-    return host_bind_database(ref, in);   /* undo bracket lives in the C++ slice */
-}
-
-sv_error_t sv_track_get_database(sv_track_t* track, sv_database_desc_t* out) {
-    if (!track || !out) return SV_ERR_NULL_PTR;
-    sv_group_ref_t* ref = sv_track_get_main_ref(track);
-    if (!ref) return SV_ERR_NOT_READY;
-    return sv_group_ref_get_database(ref, out);
+    return host_bind_database(ref, in);
 }
 
 sv_error_t sv_track_set_database(sv_track_t* track, const sv_database_desc_t* in) {
-    if (!track || !in) return SV_ERR_NULL_PTR;
-    sv_group_ref_t* ref = sv_track_get_main_ref(track);
-    if (!ref) return SV_ERR_NOT_READY;
-    return sv_group_ref_set_database(ref, in);
+    return host_bind_track_database(track, in);
 }
 
 /* Resolve through the same zero-based API as every other reference reader. */
@@ -510,17 +481,32 @@ sv_group_ref_t* sv_track_get_main_ref(sv_track_t* track) {
 /* ============================================================================
  * Native project open (no input simulation, no unsaved-changes prompt)
  * ========================================================================== */
-typedef struct { uintptr_t doc; const char* path; } OpenProjectCtx;
+typedef struct { const char* path; sv_error_t status; } OpenProjectCtx;
 
 static void open_project_main(void* param) {
     OpenProjectCtx* ctx = param;
+    /* Environment finish/release and document resolution belong on the same
+     * GUI thread as project replacement. A prior read can leave an env active. */
+    ctx->status = sv_session_end();
+    if (ctx->status != SV_OK) return;
+    void* doc = sv_session_document();
+    if (!doc || !is_valid_ptr(doc)) { ctx->status = SV_ERR_NOT_READY; return; }
     /* FROM_UTF8 returns a +1 reference consumed by host_open_project_path. */
     uintptr_t native_path = 0;
-    ((void (*)(uintptr_t*, const char*))SV_VA_JUCE_STRING_FROM_UTF8)(&native_path, ctx->path);
-    ((void (*)(uintptr_t, uintptr_t*))SV_VA_HOST_OPEN_PROJECT_PATH)(ctx->doc, &native_path);
+    ((SvHostUtf8StringCtorFn)SV_VA_JUCE_STRING_FROM_UTF8)(&native_path, ctx->path);
+    /* layout-inventory-v2: effective ignored-return open signature remains
+     * inline; native String ownership is the existing open-path contract,
+     * not established merely by moving its address to layout. */
+    ((void (*)(void*, uintptr_t*))SV_VA_HOST_OPEN_PROJECT_PATH)(doc, &native_path);
+    ctx->status = SV_OK; /* Caller must read back filename/content to confirm load. */
 }
 
 sv_error_t sv_open_project(const char* utf8_path) {
+    /* RV STATIC+LIVE build131585 read-fixes-v1 plus project-open-json-v1:
+     * native load on GUI after UTF-8/suffix/file checks; ASCII and escaped-JSON
+     * Unicode exact sample copies load/read back11 tracks. Wire decoding now
+     * belongs to project_open_rpc; missing file rejected before native entry.
+     * Only disposable host state, returns OK require filename/content readback. */
     if (!utf8_path || !utf8_path[0]) return SV_ERR_NULL_PTR;
     size_t bytes = strlen(utf8_path);
     if (bytes >= 512) return SV_ERR_INVALID_ARG;
@@ -534,21 +520,7 @@ sv_error_t sv_open_project(const char* utf8_path) {
     DWORD attrs = GetFileAttributesW(wide);
     if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_DIRECTORY))
         return SV_ERR_INVALID_ARG;
-    /* Replacing the project invalidates anything an open bracket could cover;
-     * implicit read sessions left open by sv_get_current_project end here. */
-    sv_session_end();
-    if (!sv_session_document()) {
-        /* warm up the env wiring and main-thread dispatch like the access layer */
-        (void)sv_get_current_project();
-        sv_session_end();
-    }
-    void* doc = sv_session_document();
-    if (!doc) {
-        sv_session_wire();
-        doc = sv_session_document();
-    }
-    if (!doc || !is_valid_ptr(doc)) return SV_ERR_NOT_READY;
-    OpenProjectCtx ctx = { (uintptr_t)doc, utf8_path };
+    OpenProjectCtx ctx = { utf8_path, SV_ERR_NOT_READY };
     if (!sv_run_on_main_thread(open_project_main, &ctx)) return SV_ERR_NOT_READY;
-    return SV_OK;
+    return ctx.status;
 }

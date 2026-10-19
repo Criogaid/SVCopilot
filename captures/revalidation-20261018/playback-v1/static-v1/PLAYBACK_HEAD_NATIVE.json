@@ -1,0 +1,147 @@
+{
+  "label": "PLAYBACK_HEAD_NATIVE",
+  "va": "0x140ab7910",
+  "end_va": "0x140ab7981",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "4883ec3880797800740af20f1041704883c438c3488b81980000004885c075080f57c04883c438c383b990000000040f29742420660f6e7014f30fe6f6750ff20f1041680f287424204883c438c3488b89a0000000488b01ff50280f57c0f2480f2ac0f20f5ec60f287424204883c438c3",
+  "inherited_type": "double __rust(__int64)",
+  "instructions": [
+    {
+      "ea": "0x140ab7910",
+      "text": "sub     rsp, 38h"
+    },
+    {
+      "ea": "0x140ab7914",
+      "text": "cmp     byte ptr [rcx+78h], 0"
+    },
+    {
+      "ea": "0x140ab7918",
+      "text": "jz      short loc_140AB7924"
+    },
+    {
+      "ea": "0x140ab791a",
+      "text": "movsd   xmm0, qword ptr [rcx+70h]"
+    },
+    {
+      "ea": "0x140ab791f",
+      "text": "add     rsp, 38h"
+    },
+    {
+      "ea": "0x140ab7923",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140ab7924",
+      "text": "mov     rax, [rcx+98h]"
+    },
+    {
+      "ea": "0x140ab792b",
+      "text": "test    rax, rax"
+    },
+    {
+      "ea": "0x140ab792e",
+      "text": "jnz     short loc_140AB7938"
+    },
+    {
+      "ea": "0x140ab7930",
+      "text": "xorps   xmm0, xmm0"
+    },
+    {
+      "ea": "0x140ab7933",
+      "text": "add     rsp, 38h"
+    },
+    {
+      "ea": "0x140ab7937",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140ab7938",
+      "text": "cmp     dword ptr [rcx+90h], 4"
+    },
+    {
+      "ea": "0x140ab793f",
+      "text": "movaps  [rsp+38h+var_18], xmm6"
+    },
+    {
+      "ea": "0x140ab7944",
+      "text": "movd    xmm6, dword ptr [rax+14h]"
+    },
+    {
+      "ea": "0x140ab7949",
+      "text": "cvtdq2pd xmm6, xmm6"
+    },
+    {
+      "ea": "0x140ab794d",
+      "text": "jnz     short loc_140AB795E"
+    },
+    {
+      "ea": "0x140ab794f",
+      "text": "movsd   xmm0, qword ptr [rcx+68h]"
+    },
+    {
+      "ea": "0x140ab7954",
+      "text": "movaps  xmm6, [rsp+38h+var_18]"
+    },
+    {
+      "ea": "0x140ab7959",
+      "text": "add     rsp, 38h"
+    },
+    {
+      "ea": "0x140ab795d",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140ab795e",
+      "text": "mov     rcx, [rcx+0A0h]"
+    },
+    {
+      "ea": "0x140ab7965",
+      "text": "mov     rax, [rcx]"
+    },
+    {
+      "ea": "0x140ab7968",
+      "text": "call    qword ptr [rax+28h]"
+    },
+    {
+      "ea": "0x140ab796b",
+      "text": "xorps   xmm0, xmm0"
+    },
+    {
+      "ea": "0x140ab796e",
+      "text": "cvtsi2sd xmm0, rax"
+    },
+    {
+      "ea": "0x140ab7973",
+      "text": "divsd   xmm0, xmm6"
+    },
+    {
+      "ea": "0x140ab7977",
+      "text": "movaps  xmm6, [rsp+38h+var_18]"
+    },
+    {
+      "ea": "0x140ab797c",
+      "text": "add     rsp, 38h"
+    },
+    {
+      "ea": "0x140ab7980",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "double __rust Transport_getPlayheadSeconds(__int64 a1)",
+    "{",
+    "  __int64 v2; // rax",
+    "  double v3; // xmm6_8",
+    "",
+    "  if ( *(_BYTE *)(a1 + 120) != 0 )",
+    "    return *(double *)(a1 + 112);",
+    "  v2 = *(_QWORD *)(a1 + 152);",
+    "  if ( v2 == 0 )",
+    "    return 0.0;",
+    "  if ( *(_DWORD *)(a1 + 144) == 4 )",
+    "    return *(double *)(a1 + 104);",
+    "  v3 = (double)*(int *)(v2 + 20);",
+    "  return (double)(*(__int64 (__rust **)(_QWORD))(**(_QWORD **)(a1 + 160) + 40LL))(a1: *(_QWORD *)(a1 + 160)) / v3;",
+    "}"
+  ]
+}

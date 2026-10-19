@@ -3,17 +3,28 @@
  * Drives the host's Lua-facing method closures exactly like the engine glue:
  *   invoke = methodTable[2](&closure, &result, &ctx)
  *   closure = { methodTable, env }   — both thunk forms read env at closure+8
- *   ctx = { var* self, var* args..., int32 argc } (argc trails the slot array)
+ *   ctx = { var* self, var* args, int32 argc, int32 pad }
  *   var / result = { typeTag, 8-byte value }
  * Number var: int32 value (tag 0x1415C0F80, tag+0x10 = identity toInt).
  * Object var: refcounted wrapper pointer (tag 0x1415C38B0, tag+0x38 = identity
- * getObject). Object results arrive with a reference held by the caller; we
- * keep them for the lifetime of the chain and let process teardown reclaim
- * (deliberate: never risk a wrong free on a host object). */
+ * getObject). Results own a native reference; use native_copy/native_release
+ * on the GUI thread. Borrowed arguments and synthetic self wrappers are not
+ * owned results. Some older consumers still leak results pending conversion. */
 
 #include "sv_internal.h"
 
 #define SV_THUNK_MAX_ARGS 4
+
+/* Static self wrapper is borrowed and must never enter native refcount code. */
+static SvThunkRawWrapper s_synthetic_wrapper;
+/* SDK-owned link storage, never a host allocation or native owner. */
+typedef struct {
+    SvThunkEntry entry;
+    SvThunkHandle handle;
+    uintptr_t cell;
+    uint64_t token[SV_THUNK_TOKEN_WORDS];
+} SvThunkObjectLinks;
+static uintptr_t s_ptrId;
 
 static bool sv_thunk_host_code_ptr(uintptr_t p) {
     return p >= SV_HOST_CODE_BEGIN && p < SV_HOST_CODE_LIMIT;
@@ -63,6 +74,38 @@ SvThunkKind sv_thunk_result_kind(const SvThunkVar* r) {
     return SV_THUNK_UNKNOWN;
 }
 
+/* RV STATIC V1/build131585: tag+0x58 cleanup(&value), tag+0x60
+ * copy(&destination.value, &source.value). See layout and V1 instruction
+ * captures; do not dispatch arbitrary tags or the SDK's borrowed wrapper. */
+static uintptr_t sv_thunk_native_operation(const SvThunkVar* v, size_t offset) {
+    if (!v || sv_thunk_result_kind(v) == SV_THUNK_UNKNOWN ||
+        (v->tag == SV_THUNK_TAG_STRING && !v->value) ||
+        (v->tag == SV_THUNK_TAG_OBJECT && v->value == (uintptr_t)&s_synthetic_wrapper) ||
+        !sv_memory_readable((void*)v->tag, offset + sizeof(uintptr_t))) return 0;
+    uintptr_t operation = *(const uintptr_t*)(v->tag + offset);
+    return sv_thunk_host_code_ptr(operation) ? operation : 0;
+}
+
+sv_error_t sv_thunk_native_copy(SvThunkVar* out, const SvThunkVar* source) {
+    if (!out || !source || out == source) return SV_ERR_INVALID_ARG;
+    uintptr_t operation = sv_thunk_native_operation(source, SV_VAR_COPY_OFFSET);
+    if (!operation) return SV_ERR_INVALID_ARG;
+    SvThunkVar copy = {source->tag, 0};
+    ((SvHostVarCopyFn)operation)(&copy.value, &source->value);
+    *out = copy;
+    return SV_OK;
+}
+
+sv_error_t sv_thunk_native_release(SvThunkVar* owned) {
+    if (!owned) return SV_ERR_NULL_PTR;
+    if (!owned->tag && !owned->value) return SV_OK;
+    uintptr_t operation = sv_thunk_native_operation(owned, SV_VAR_CLEANUP_OFFSET);
+    if (!operation) return SV_ERR_INVALID_ARG;
+    ((SvHostVarCleanupFn)operation)(&owned->value);
+    owned->tag = owned->value = 0;
+    return SV_OK;
+}
+
 int32_t sv_thunk_number_value(const SvThunkVar* r) {
     return (int32_t)(uint32_t)(r ? r->value : 0);
 }
@@ -77,18 +120,20 @@ void* sv_thunk_env_sv_wrapper(void) {
  * state, so thunks must never be allowed to raise: the cast probe below
  * pre-validates every wrapper read-only (the host cast helper returns NULL
  * on failure without raising), and callers guard args/arity up front. */
-typedef void* (*sv_thunk_cast_fn)(void*, int, void*, void*, int);
 /* SV_VA_DYNAMIC_CAST (0x140A0B4F0), SV_VA_WRAPPER_VT, SV_TD_JEFUHNTJ, SV_TD_MIDUYS: sv_layout.h */
 
-/* returns the __ptr__ raw pointer if the wrapper survives the same cast
- * chain thunks use; NULL otherwise. Never raises. */
+/* Returns the __ptr__ raw pointer for the represented binding lookup.
+ * Protection checks do not establish arbitrary raw-pointer/RTTI lifetime;
+ * this is not a universal exception-free or stale-object guarantee. */
 void* sv_thunk_probe_wrapper(void* wrapper) {
     if (!wrapper || !sv_memory_readable(wrapper, SV_WRAPPER_ACCESS_BYTES)) return NULL;
     if (*(uintptr_t*)wrapper != SV_VA_WRAPPER_VT) return NULL;
-    sv_thunk_cast_fn cast = (sv_thunk_cast_fn)SV_VA_DYNAMIC_CAST;
+    SvHostDynamicCastFn cast = (SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST;
     void* base = cast(wrapper, 0, (void*)SV_TD_JEFUHNTJ, (void*)SV_TD_MIDUYS, 0);
     if (!base) return NULL;
-    /* sub_140BC2FA0 unwrap: reads the binding entry (never raises) */
+    /* layout-inventory-v2: this inherited two-argument signature remains
+     * outside layout; only a NULL second argument is used here. Keep its
+     * signature/ownership review separate from the closure ABI above. */
     typedef void* (*unwrap_fn)(void*, void*);
     return ((unwrap_fn)SV_VA_BINDING_UNWRAP)(base, NULL);
 }
@@ -114,11 +159,15 @@ sv_error_t sv_thunk_invoke(const void* method_table,
             (!args[i].value || !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
                 (const char*)args[i].value, -1, NULL, 0))) return SV_ERR_INVALID_ARG;
     }
+    /* RV STATIC+LIVE build131585 note-text-setters-v1/live-v4: ctor ABI
+     * returns the out slot; checked for Unicode/empty/long native arguments.
+     * Caller-buffer clearing after the C setter cannot change stored text.
+     * Type, VA and precise evidence live in sv_layout.h. */
     SvThunkVar native_args[SV_THUNK_MAX_ARGS];
     for (int i = 0; i < argc; i++) {
         native_args[i] = args[i];
         if (args[i].tag == SV_THUNK_TAG_STRING) {
-            ((void(*)(uintptr_t*, const char*))SV_VA_JUCE_STRING_FROM_UTF8)(
+            ((SvHostUtf8StringCtorFn)SV_VA_JUCE_STRING_FROM_UTF8)(
                 &native_args[i].value, (const char*)args[i].value);
         }
     }
@@ -133,12 +182,15 @@ sv_error_t sv_thunk_invoke(const void* method_table,
     out_result->tag = 0;
     out_result->value = 0;
 
-    typedef void* (*sv_thunk_invoke_fn)(void*, SvThunkVar*, void*);
-    sv_thunk_invoke_fn fn = (sv_thunk_invoke_fn)*(uintptr_t*)(tbl + SV_THUNK_METHOD_INVOKE_OFFSET);  /* slot 2 */
+    /* The typed slot2 ABI is layout-owned, separate from a method BODY. */
+    SvHostClosureInvokeFn fn = (SvHostClosureInvokeFn)*(uintptr_t*)(tbl + SV_THUNK_METHOD_INVOKE_OFFSET);
     fn(&closure, out_result, &ctx);
+    /* Same batch: one SDK release of each tested text argument, observed at
+     * the native LOCK XADD, not by subtracting concurrent total refs. Other
+     * model/history/notification owners may still retain the text. */
     for (int i = 0; i < argc; i++) {
         if (native_args[i].tag == SV_THUNK_TAG_STRING)
-            ((void(*)(uintptr_t*))SV_VA_JUCE_STRING_RELEASE)(&native_args[i].value);
+            ((SvHostStringReleaseFn)SV_VA_JUCE_STRING_RELEASE)(&native_args[i].value);
     }
     return sv_thunk_result_kind(out_result) != SV_THUNK_UNKNOWN ? SV_OK : SV_ERR_INTERNAL;
 }
@@ -153,53 +205,140 @@ sv_error_t sv_thunk_invoke(const void* method_table,
 /* SV_VA_POOL_GET / SV_VA_POOL_ENTER / SV_VA_POOL_INTERN: sv_layout.h */
 
 
-static uintptr_t sv_thunk_intern_ptr_id(void* wrapper_base) {
-    const char* s = "__ptr__";
-    const char* sp = s;
-    /* real signature sub_140F08AF0(binding_base, aux): the base comes from
-     * cast1(wrapper -> jefuHnTj); calling it argless returns a wrong pool. */
-    uintptr_t pool = ((uintptr_t(*)(void*, void*))SV_VA_POOL_GET)(wrapper_base, NULL);
+static uintptr_t sv_thunk_intern_id(const char* name) {
+    const char* sp = name;
+    /* RV STATIC C2/pool_get, build131585: no effective incoming arguments.
+     * The inherited two-argument explanation contradicted its instructions. */
+    /* layout-inventory-v2 tracks these four inline signatures: pool getter,
+     * pool entry and two imported lock/unlock calls. Their addresses already
+     * have layout owners; signature centralization/review remains separate.
+     * The lock slots are imports, not direct host code entry addresses. */
+    uintptr_t pool = ((uintptr_t(*)(void))SV_VA_POOL_GET)();
     if (!pool || !sv_is_valid_ptr((void*)pool)) return 0;
     ((void(*)(uintptr_t))*(uintptr_t*)SV_IAT_POOL_LOCK)(pool + SV_POOL_FIELD_LOCK);   /* pool lock */
     ((void(*)(uintptr_t))SV_VA_POOL_ENTER)(pool);
     uintptr_t out = 0;
-    ((uintptr_t(*)(uintptr_t*, uintptr_t, const char**))SV_VA_POOL_INTERN)(&out, pool, &sp);
+    ((SvHostIdentifierInternFn)SV_VA_POOL_INTERN)(&out, pool, &sp);
     ((void(*)(uintptr_t))*(uintptr_t*)SV_IAT_POOL_UNLOCK)(pool + SV_POOL_FIELD_LOCK);   /* pool unlock */
     return out;
 }
 
-sv_error_t sv_thunk_wrap_object(SvThunkVar* out_var, void* raw) {
-    static SvThunkEntry entry;        /* must outlive the thunk call */
-    static SvThunkRawWrapper wrap;
-    static SvThunkHandle handle;
-    static uintptr_t cell;          /* raw holder: handle.cell -> {raw} */
-    static uint64_t token[SV_THUNK_TOKEN_WORDS] = {0, 1};  /* weak-alive flag: *(token+8) != 0 */
-    static uintptr_t s_ptrId = 0;
+/* RV STATIC build131585 voice-setters-v1/static-v1,v2/input-static-v1,v2:
+ * scalar-only BAB510 input is read synchronously as an ordinary DynamicObject.
+ * TAG_OBJECT+38 is701470: load [value-slot], no retain. Sparse scalar branches
+ * only search Identifier/Var entries and convert numbers. No dictionary/key
+ * escapes. Identifier intern returns an independent String owner. Keep keys,
+ * entries and shell alive through the actual closure and release keys after.
+ * LIVE live-v2/sdk-replay-v2:14 writes,13 refusals,42 history steps; all42
+ * restored official voices/mode dictionaries match file. All255 masks and
+ * partial-key cleanup are isolated-test covered, not live refcount traces.
+ * This is not permission to pass arbitrary borrowed dictionaries to host APIs. */
+sv_error_t sv_thunk_invoke_voice_fields(const void* table,const SvThunkVar* self,
+                                      const sv_voice_info_t* voice,uint32_t mask,SvThunkVar* out) {
+    static const char* keys[]={"paramLoudness","paramTension","paramBreathiness","paramGender",
+                              "paramToneShift","consonantStrength","singers","spacing"};
+    static const uint32_t flags[]={SV_VOICE_F_LOUDNESS,SV_VOICE_F_TENSION,SV_VOICE_F_BREATHINESS,SV_VOICE_F_GENDER,
+                                   SV_VOICE_F_TONE_SHIFT,SV_VOICE_F_CONSONANT,SV_VOICE_F_SINGERS,SV_VOICE_F_SPACING};
+    const float values[]={voice->loudnessDb,voice->tension,voice->breathiness,voice->gender,
+                          voice->toneShift,voice->consonantStrength,0.0f,voice->stereoSpacing};
+    SvThunkEntry entries[sizeof(flags)/sizeof(flags[0])];
+    int count=0;sv_error_t status=SV_ERR_NOT_READY;
+    for(size_t i=0;i<sizeof(flags)/sizeof(flags[0]);i++) {
+        if(!(mask&flags[i]))continue;
+        uintptr_t key=sv_thunk_intern_id(keys[i]);
+        if(!key)goto done;
+        SvThunkVar value;
+        if(flags[i]==SV_VOICE_F_SINGERS)sv_thunk_var_number(&value,voice->numSingers);
+        else sv_thunk_var_double(&value,(double)values[i],0);
+        entries[count++]=(SvThunkEntry){key,value.tag,value.value};
+    }
+    {
+        SvThunkRawWrapper dictionary={SV_VA_WRAPPER_VT,0,(uintptr_t)entries,count,count};
+        void* typed=((SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST)(&dictionary,0,(void*)SV_TD_JEFUHNTJ,(void*)SV_TD_MIDUYS,0);
+        if(typed!=&dictionary){status=SV_ERR_INTERNAL;goto done;}
+        SvThunkVar argument={SV_THUNK_TAG_OBJECT,(uintptr_t)&dictionary};
+        status=sv_thunk_invoke(table,self,&argument,1,out);
+    }
+done:
+    for(int i=count-1;i>=0;i--)((SvHostStringReleaseFn)SV_VA_JUCE_STRING_RELEASE)(&entries[i].id);
+    return status;
+}
+
+static sv_error_t sv_thunk_wrap_at(SvThunkVar* out_var, void* raw,
+                                 SvThunkRawWrapper* wrap, SvThunkObjectLinks* links) {
     if (!raw || !sv_is_host_object(raw, sizeof(uintptr_t)) || !out_var) return SV_ERR_INVALID_ARG;
     /* build the full shell first so cast1 can yield the binding base */
-    handle.vt = SV_VA_HANDLE_VTABLE;
-    handle.f8 = 0; handle.pad8 = 0;
-    handle.cell = (uintptr_t)&cell;
-    handle.f24 = 0;
-    handle.f32 = 0;
-    handle.token = (uintptr_t)token;
-    cell = (uintptr_t)raw;
+    links->handle = (SvThunkHandle){0};
+    links->handle.vt = SV_VA_HANDLE_VTABLE;
+    links->handle.cell = (uintptr_t)&links->cell;
+    links->token[0] = 0; links->token[1] = 1;
+    links->handle.token = (uintptr_t)links->token;
+    links->cell = (uintptr_t)raw;
     /* 24B entry layout from pushEntry24: {id, var.tag, var.value} - the value
      * field holds the handle pointer directly; getObject reads it in place. */
-    entry.id = 0;
-    entry.tag = SV_THUNK_TAG_OBJECT;
-    entry.value = (uintptr_t)&handle;
-    wrap.vt = SV_VA_WRAPPER_VT;
-    wrap.f8 = 0;
-    wrap.entries = (uintptr_t)&entry;
-    wrap.capacity = 1;
-    wrap.count = 1;
-    sv_thunk_cast_fn cast = (sv_thunk_cast_fn)SV_VA_DYNAMIC_CAST;
-    void* base = cast(&wrap, 0, (void*)SV_TD_JEFUHNTJ, (void*)SV_TD_MIDUYS, 0);
+    links->entry = (SvThunkEntry){0, SV_THUNK_TAG_OBJECT, (uintptr_t)&links->handle};
+    wrap->vt = SV_VA_WRAPPER_VT;
+    wrap->f8 = 0;
+    wrap->entries = (uintptr_t)&links->entry;
+    wrap->capacity = 1;
+    wrap->count = 1;
+    SvHostDynamicCastFn cast = (SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST;
+    void* base = cast(wrap, 0, (void*)SV_TD_JEFUHNTJ, (void*)SV_TD_MIDUYS, 0);
     if (!base) return SV_ERR_INTERNAL;
-    if (!s_ptrId) s_ptrId = sv_thunk_intern_ptr_id(base);
+    if (!s_ptrId) s_ptrId = sv_thunk_intern_id("__ptr__");
     if (!s_ptrId) return SV_ERR_INTERNAL;
-    entry.id = s_ptrId;
-    sv_thunk_var_object(out_var, &wrap);
+    links->entry.id = s_ptrId;
+    sv_thunk_var_object(out_var, wrap);
     return SV_OK;
+}
+
+sv_error_t sv_thunk_wrap_object(SvThunkVar* out_var, void* raw) {
+    static SvThunkObjectLinks links;
+    return sv_thunk_wrap_at(out_var, raw, &s_synthetic_wrapper, &links);
+}
+
+/* RV build131585 selection-controller-v1: official MainEditorView setters
+ * need distinct self and target wrappers at the same time. Calling the legacy
+ * single static-shell helper twice aliases them. The shared initializer above
+ * now also supports call-local storage; no host heap/refcount ownership is
+ * assigned to either borrowed argument, and neither can escape this call.
+ * The method helper transfers its owned result to its caller. The setter
+ * helper below accepts only VOID and cleans unexpected owned results. */
+/* LIVE same batch live-v2:53 normal C calls see distinct wrapper/cell and
+ * raw self/target onGUI50972, including two cold SDK env setups. Isolated
+ * production test covers a nested call plus legacy wrap without aliasing,
+ * unexpected result cleanup and rejection of borrowed-result aliases.
+ * This does not migrate the older single-static-wrapper consumers.
+ * RV object-creation-v1/c-live-v4 + c-replay-v1 additionally covers NUMBER
+ * addTrack/addGroupReference results and successful consumed model transfer.
+ * Borrowed self/argument shells are valid only for non-copying input paths;
+ * SV.create copies optional argv[1] and requires a real owned host wrapper. */
+sv_error_t sv_thunk_invoke_object_method(const void* table, void* raw_self, void* raw_argument, SvThunkVar* out) {
+    if (!out) return SV_ERR_NULL_PTR;
+    *out = (SvThunkVar){0};
+    SvThunkRawWrapper wrappers[2] = {0};
+    SvThunkObjectLinks links[2] = {0};
+    SvThunkVar self = {0}, argument = {0}, result = {0};
+    sv_error_t status = sv_thunk_wrap_at(&self, raw_self, &wrappers[0], &links[0]);
+    if (status != SV_OK) return status;
+    status = sv_thunk_wrap_at(&argument, raw_argument, &wrappers[1], &links[1]);
+    if (status != SV_OK) return status;
+    status = sv_thunk_invoke(table, &self, &argument, 1, &result);
+    /* An unexpected borrowed-argument alias is never an owned result. */
+    if (result.tag == SV_THUNK_TAG_OBJECT &&
+        (result.value == (uintptr_t)&wrappers[0] || result.value == (uintptr_t)&wrappers[1]))
+    {
+        /* A borrowed stack shell must never escape or enter native cleanup. */
+        return SV_ERR_INTERNAL;
+    }
+    *out = result;
+    return status;
+}
+
+sv_error_t sv_thunk_invoke_object_setter(const void* table, void* raw_self, void* raw_argument) {
+    SvThunkVar result = {0};
+    sv_error_t status = sv_thunk_invoke_object_method(table, raw_self, raw_argument, &result);
+    if (status == SV_OK && result.tag != SV_THUNK_TAG_VOID) status = SV_ERR_INTERNAL;
+    const sv_error_t cleanup = sv_thunk_native_release(&result);
+    return status == SV_OK ? cleanup : status;
 }

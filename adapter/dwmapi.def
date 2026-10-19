@@ -23,19 +23,27 @@ EXPORTS
     sv_open_project
     sv_note_create
     sv_note_get_pitch
+    sv_note_get_detune
+    sv_note_get_language_override
     sv_note_set_pitch
+    sv_note_set_pitch_in_group
     sv_note_get_onset
     sv_note_set_onset
+    sv_note_set_onset_in_group
     sv_note_get_duration
     sv_note_set_duration
+    sv_note_set_duration_in_group
     sv_note_get_lyrics
     sv_note_set_lyrics
+    sv_note_set_lyrics_in_group
     sv_note_get_phonemes
     sv_note_set_phonemes
+    sv_note_set_phonemes_in_group
     sv_note_is_detached
     sv_note_get_pitch_auto_mode
     sv_note_set_pitch_auto_mode
     sv_note_group_get_name
+    sv_note_group_get_uuid
     sv_note_group_set_name
     sv_note_group_get_num_notes
     sv_note_group_get_note
@@ -49,6 +57,8 @@ EXPORTS
     sv_group_ref_get_pitch_offset
     sv_group_ref_set_pitch_offset
     sv_track_get_name
+    sv_track_create
+    sv_track_add_main_group_ref
     sv_track_set_name
     sv_track_get_index
     sv_track_get_num_groups
@@ -71,6 +81,7 @@ EXPORTS
     sv_timeaxis_get_meter_count
     sv_timeaxis_get_meter
     sv_timeaxis_add_meter_mark
+    sv_timeaxis_remove_meter_mark
     sv_project_get_file_name
     sv_project_get_duration
     sv_project_get_time_axis
@@ -90,6 +101,7 @@ EXPORTS
     sv_mixer_get_pan
     sv_mixer_set_pan
     sv_mixer_get_fx_params
+    sv_mixer_get_fx_params_v2
     sv_mixer_set_fx_params
     sv_fx_params_init_defaults
     sv_playback_get_status
@@ -105,8 +117,8 @@ EXPORTS
     sv_quarter_to_blick
     sv_blick_to_quarter
     sv_blick_round_div
-    sv_singers_scan_installed
-    sv_singers_get_installed_count
+    sv_singers_scan_project
+    sv_singers_get_project_count
     sv_is_voice_valid
     sv_group_ref_get_voice
     sv_group_ref_set_voice

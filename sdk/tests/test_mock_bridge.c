@@ -6,6 +6,43 @@
 #include <stdio.h>
 #include <string.h>
 
+static yyjson_doc* rpc(const char* method, const char* params) {
+    char request[512], out[4096];
+    snprintf(request, sizeof(request), "{\"method\":\"bridge.%s\",\"params\":%s}", method, params);
+    assert(sv_rpc_dispatch(request, out, sizeof(out)) == 0);
+    yyjson_doc* doc = yyjson_read(out, strlen(out), 0);
+    assert(doc);
+    return doc;
+}
+
+static int acquire_project(void) {
+    yyjson_doc* doc = rpc("call", "{\"method\":\"getProject\"}");
+    int token = yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc), "result"), "__handle__"));
+    assert(token > 0);
+    yyjson_doc_free(doc);
+    return token;
+}
+
+static void free_token(int token) {
+    char params[64]; snprintf(params, sizeof(params), "{\"handle\":%d}", token);
+    yyjson_doc* doc = rpc("free", params);
+    assert(yyjson_get_bool(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc), "result"), "freed")));
+    yyjson_doc_free(doc);
+}
+
+static void check_project(int token, bool stale) {
+    const char* methods[] = {"getNumTracks", "Project.getNumTracks"};
+    for (size_t i = 0; i < sizeof(methods) / sizeof(*methods); i++) {
+        char params[128];
+        snprintf(params, sizeof(params), "{\"handle\":%d,\"method\":\"%s\"}", token, methods[i]);
+        yyjson_doc* doc = rpc("call", params);
+        yyjson_val* root = yyjson_doc_get_root(doc);
+        if (stale) assert(yyjson_get_int(yyjson_obj_get(yyjson_obj_get(root, "error"), "code")) == -32004);
+        else assert(yyjson_is_int(yyjson_obj_get(root, "result")) && !yyjson_obj_get(root, "error"));
+        yyjson_doc_free(doc);
+    }
+}
+
 int main(void) {
     sv_mock_reset();
     sv_note_t* note = sv_note_create();
@@ -41,6 +78,32 @@ int main(void) {
     assert(doc);
     assert(yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc), "error"), "code")) == -32004);
     yyjson_doc_free(doc);
+    int fresh = acquire_project();
+    assert(fresh != handle);
+    check_project(handle, true); /* validate after replacement has reused the slot */
+    free_token(handle);
+    check_project(fresh, false);
+    for (int i = 0; i < 520; i++) {
+        int previous = fresh;
+        free_token(previous);
+        fresh = acquire_project();
+        assert(fresh != previous && fresh > 512);
+        assert(acquire_project() == fresh); /* live dedup remains stable */
+        check_project(previous, true);
+        free_token(previous);
+        check_project(fresh, false);
+    }
+    /* Reset invalidates old IDs even if the allocator reuses a model address. */
+    for (int i = 0; i < 3; i++) {
+        int previous = fresh;
+        sv_mock_reset();
+        fresh = acquire_project();
+        assert(fresh != previous);
+        free_token(previous);
+        check_project(previous, true);
+        check_project(fresh, false);
+    }
+    free_token(fresh);
     puts("Mock bridge lifetime and text checks passed");
     return 0;
 }

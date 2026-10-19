@@ -13,9 +13,18 @@ typedef enum { ROOT, PROJECT, TRACK, REF, GROUP, NOTE, MIXER, EDITOR, PLAYBACK }
 static const char* const type_names[] = {
     "SV", "Project", "Track", "NoteGroupReference", "NoteGroup", "Note", "TrackMixer", "MainEditorView", "PlaybackControl"
 };
-typedef struct { void* object; ObjectKind kind; } Handle;
+/* Offline identity contract: test_mock_bridge.c covers 520 free/reuse cycles,
+ * reset/reallocation, qualified receivers and stale free. Model allocation
+ * ownership remains independent of bridge references; no host ABI proof. */
+typedef struct { void* object; ObjectKind kind; int token; } Handle;
 static Handle handles[BRIDGE_MAX_HANDLES + 1];
 static unsigned long long generation;
+
+static Handle* handle_lookup(int token) {
+    int slot = bridge_handle_slot(token);
+    if (slot < 1 || !handles[slot].object || handles[slot].token != token) return NULL;
+    return &handles[slot];
+}
 
 typedef enum { NONE, INDEX, REAL, TEXT } ArgumentKind;
 typedef enum {
@@ -51,12 +60,13 @@ static yyjson_mut_val* object_result(yyjson_mut_doc* doc, void* object, ObjectKi
     int slot = 0;
     for (int i = 1; i <= BRIDGE_MAX_HANDLES; i++) {
         if (handles[i].object == object && handles[i].kind == kind) { slot = i; break; }
-        if (!slot && !handles[i].object) slot = i;
+        if (!slot && !handles[i].object && bridge_handle_next_token(i, handles[i].token) > 0) slot = i;
     }
     if (!slot) return NULL;
-    handles[slot] = (Handle){object, kind};
+    if (!handles[slot].object)
+        handles[slot] = (Handle){object, kind, bridge_handle_next_token(slot, handles[slot].token)};
     yyjson_mut_val* result = yyjson_mut_obj(doc);
-    if (!yyjson_mut_obj_add_int(doc, result, "__handle__", slot) ||
+    if (!yyjson_mut_obj_add_int(doc, result, "__handle__", handles[slot].token) ||
         !yyjson_mut_obj_add_str(doc, result, "__type__", type_names[kind])) return NULL;
     return result;
 }
@@ -121,14 +131,19 @@ static yyjson_mut_val* invoke(yyjson_mut_doc* doc, Operation op, void* self,
 
 void bridge_dispatch_parsed(const char* op, yyjson_val* params, char* out, size_t capacity, const char* id) {
     if (generation != sv_mock_generation()) {
-        memset(handles, 0, sizeof(handles));
+        /* Allocation identity persists even when the mock frees all models. */
+        for (int i = 1; i <= BRIDGE_MAX_HANDLES; i++) handles[i].object = NULL;
         generation = sv_mock_generation();
     }
     if (!strcmp(op, "ping")) { bridge_ok(out, capacity, id, "{\"pong\":true}"); return; }
     if (!strcmp(op, "free")) {
         int handle = bridge_json_get_handle(yyjson_obj_get(params, "handle"));
         if (handle < 1) bridge_err(out, capacity, id, -32004, "bad handle");
-        else { handles[handle].object = NULL; bridge_ok(out, capacity, id, "{\"freed\":true}"); }
+        else {
+            Handle* entry = handle_lookup(handle);
+            if (entry) entry->object = NULL; /* stale free is idempotent */
+            bridge_ok(out, capacity, id, "{\"freed\":true}");
+        }
         return;
     }
     if (!strcmp(op, "index")) {
@@ -152,12 +167,13 @@ void bridge_dispatch_parsed(const char* op, yyjson_val* params, char* out, size_
     } else if (!strcmp(op, "call")) {
         char method[BRIDGE_METHOD_BYTES];
         char text[BRIDGE_ARG_STRING_BYTES];
-        Handle receiver = {NULL, ROOT};
+        Handle receiver = {NULL, ROOT, 0};
         yyjson_val* handle = yyjson_obj_get(params, "handle");
         if (handle) {
             int h = bridge_json_get_handle(handle);
-            if (h < 1 || !handles[h].object) { code = -32004; error = "bad handle"; }
-            else receiver = handles[h];
+            Handle* entry = handle_lookup(h);
+            if (!entry) { code = -32004; error = "bad handle"; }
+            else receiver = *entry;
         }
         if (!bridge_copy_string(yyjson_obj_get(params, "method"), method, sizeof(method)) || !method[0]) {
             code = -32602; error = "params.method must be a bounded string without NUL";
@@ -211,7 +227,7 @@ int sv_rpc_dispatch(const char* request, char* out, size_t capacity) {
     else if (!bridge_copy_string(yyjson_obj_get(root, "method"), method, sizeof(method)) || !method[0])
         bridge_err(out, capacity, "null", -32600, "request.method must be a nonempty bounded string");
     else if (!strncmp(method, "bridge.", 7)) bridge_dispatch(method + 7, request, out, capacity);
-    else if (!sv_rpc_scalar(request, method, out, capacity)) {
+    else if (!sv_rpc_singers(request, method, out, capacity) && !sv_rpc_scalar(request, method, out, capacity)) {
         yyjson_val* id = yyjson_obj_get(root, "id");
         bool valid_id = !id || yyjson_is_str(id) || yyjson_is_num(id) || yyjson_is_null(id);
         char* encoded = id && valid_id ? yyjson_val_write(id, 0, NULL) : NULL;

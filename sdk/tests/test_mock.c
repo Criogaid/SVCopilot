@@ -2,8 +2,8 @@
  * @file test_mock.c
  * @brief Standalone Offline Mock Pipeline Test
  *
- * Verifies the full feature surface of the SDK using the standalone in-memory
- * mock engine without requiring the Synthesizer V host process.
+ * Exercises the supported offline subset without the Synthesizer V host.
+ * This runner is not a complete SDK feature or host ABI/parity verification.
  */
 
 #include "../include/sv_sdk.h"
@@ -28,14 +28,15 @@ int main(void) {
     /* 2. In-memory track creation and attachment */
     sv_track_t* track = sv_mock_create_track("Lead Vocal AI");
     sv_project_add_track(proj, track);
+    assert(sv_track_add_main_group_ref(track) >= 0);   /* content host for duration */
     assert(sv_project_get_track_count(proj) == 1);
     printf("[2] Added Track: '%s' (Total Tracks: %d)\n", sv_track_get_name(track), sv_project_get_track_count(proj));
 
     /* 3. In-memory NoteGroup and Note sequence creation (Do Re Mi) */
-    sv_note_group_t* group = sv_mock_create_group("Verse Main");
-    sv_note_t* n1 = sv_mock_create_note(60.0, 0, 705600, "Do", "d ow");
-    sv_note_t* n2 = sv_mock_create_note(62.0, 705600, 705600, "Re", "r ey");
-    sv_note_t* n3 = sv_mock_create_note(64.0, 1411200, 705600, "Mi", "m iy");
+    sv_note_group_t* group = sv_track_get_main_group(track);
+    sv_note_t* n1 = sv_mock_create_note(60.0, 0, SV_BLICK_PER_QUARTER, "Do", "d ow");
+    sv_note_t* n2 = sv_mock_create_note(62.0, SV_BLICK_PER_QUARTER, SV_BLICK_PER_QUARTER, "Re", "r ey");
+    sv_note_t* n3 = sv_mock_create_note(64.0, 2 * SV_BLICK_PER_QUARTER, SV_BLICK_PER_QUARTER, "Mi", "m iy");
 
     sv_note_group_add_note(group, n1);
     sv_note_group_add_note(group, n2);
@@ -56,6 +57,13 @@ int main(void) {
     assert(sv_track_is_muted(track) == false);
 
     sv_mixer_t* mixer = sv_track_get_mixer(track);
+    sv_fx_params_v2_t complete_fx, unchanged_fx;
+    memset(&complete_fx, 0x5a, sizeof(complete_fx));
+    memcpy(&unchanged_fx, &complete_fx, sizeof(complete_fx));
+    assert(sv_mixer_get_fx_params_v2(NULL, &complete_fx) == SV_ERR_NULL_PTR);
+    assert(sv_mixer_get_fx_params_v2(mixer, NULL) == SV_ERR_NULL_PTR);
+    assert(sv_mixer_get_fx_params_v2(mixer, &complete_fx) == SV_ERR_UNSUPPORTED);
+    assert(!memcmp(&complete_fx, &unchanged_fx, sizeof(complete_fx)));
     sv_mixer_set_gain_db(mixer, -2.5);
     sv_mixer_set_pan(mixer, 0.15);
     assert(fabs(sv_mixer_get_gain_db(mixer) - (-2.5)) < 0.001);
@@ -81,8 +89,8 @@ int main(void) {
     sv_timeaxis_t* ta = sv_project_get_time_axis(proj);
     sv_timeaxis_add_tempo_mark(ta, 0, 128.0);
     sv_timeaxis_add_meter_mark(ta, 0, 3, 4);
-    assert(sv_timeaxis_get_tempo_count(ta) == 2);
-    assert(sv_timeaxis_get_meter_count(ta) == 2);
+    assert(sv_timeaxis_get_tempo_count(ta) == 1);   /* same blick replaces the mark */
+    assert(sv_timeaxis_get_meter_count(ta) == 1);
     printf("[5] TimeAxis: Configured Tempos (%d marks), Meters (%d marks)\n",
            sv_timeaxis_get_tempo_count(ta), sv_timeaxis_get_meter_count(ta));
 
@@ -98,7 +106,14 @@ int main(void) {
     assert(fabs(cur_head - 1.25) < 0.001);
 
     sv_playback_pause(pb);
-    assert(sv_playback_get_status(pb) == SV_PLAYBACK_PAUSED);
+    assert(sv_playback_get_status(pb) == SV_PLAYBACK_STOPPED);   /* official pause -> stopped */
+    assert(sv_playback_seek(pb, -1.0) == SV_ERR_INVALID_ARG);
+    assert(sv_playback_seek(pb, NAN) == SV_ERR_INVALID_ARG);
+    assert(sv_playback_seek(pb, INFINITY) == SV_ERR_INVALID_ARG);
+    assert(sv_playback_seek(pb, -INFINITY) == SV_ERR_INVALID_ARG);
+    assert(sv_playback_get_playhead(pb) == cur_head);
+    assert(sv_playback_seek(pb, 4.25) == SV_OK);
+    assert(sv_playback_get_playhead(pb) == 4.25);
 
     /* 7. Musical Blick unit conversions */
     int64_t blick_1s = sv_seconds_to_blick(1.0, 120.0);
@@ -176,9 +191,22 @@ int main(void) {
     assert(sv_note_get_pitch(sv_note_group_get_note(ug, 0)) == 60.0);   /* values survive the cycle */
     printf("[12] Real undo/redo roundtrip verified.\n");
 
+    /* Public curve read errors preserve the caller's output on failure. */
+    sv_automation_t* curve = sv_mock_create_automation("pitchDelta");
+    sv_auto_point_t point = {-17, 0.125};
+    assert(sv_automation_get_points_count(curve) == 0);
+    assert(sv_automation_get_point(curve, 0, &point) == SV_ERR_OUT_OF_RANGE);
+    assert(point.blick == -17 && point.value == 0.125);
+    assert(sv_automation_add_point(curve, 705600000, -0.25) == SV_OK);
+    assert(sv_automation_get_point(curve, 0, &point) == SV_OK);
+    assert(point.blick == 705600000 && point.value == -0.25);
+    assert(sv_automation_get_point(curve, -1, &point) == SV_ERR_INVALID_ARG);
+    assert(sv_automation_get_point(curve, 1, &point) == SV_ERR_OUT_OF_RANGE);
+    assert(point.blick == 705600000 && point.value == -0.25);
+
     printf("\n============================================================\n");
-    printf("100%% SUCCESS! Offline Mock Library is complete and verified.\n");
-    printf("No host process needed; any tool can be developed against it.\n");
+    printf("Offline mock scenarios passed; native behavior requires live evidence.\n");
+    printf("Coverage is limited to the supported mock subset.\n");
     printf("============================================================\n");
     return 0;
 }
