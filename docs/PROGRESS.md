@@ -10,7 +10,15 @@
 
 目前不报告逐 ABI 完成百分比。总表以当前维护源码和调用者为准；后续按功能域复用适用证据及关闭具体缺口，不扩展平行台账。
 
-## 本轮：Automation 暂存状态检查的当前适用性
+## 本轮：修复数据库绑定 RPC 的参数与响应
+
+`sv_bind_singer`／`sv_set_database` 不再用全文字符串搜索提取参数。JSON转义名称正确解码；显式非法索引、重复成员、NUL及过长名称在GUI调用前拒绝，缺省轨道0兼容保持。返回的名称／language／phoneset使用JSON编码。donor查找、完整七字段绑定、读回和session收尾在同一GUI回调；读回或finish失败不再返回假成功。这仍只复制工程主轨绑定，不是安装／激活枚举。
+
+旧代码在专项测试首个正常返回中产生非法JSON，保留于`bind-database-json/baseline.json`（独立测试进程断言，非宿主崩溃）。修复后的专项及完整SDK／adapter构建、离线回归通过。`live/report.json`实际验证转义名称绑定、别名no-op、拒绝不改模型/history、undo／redo／undo及完整工程恢复；`postflight.json`确认精确owner、inactive、无probe、双DLL和源／副本哈希及存活。当前owned PID36072；详情见SESSION_STATE。
+
+剩余真实inventory／F0及其它未签核消费者保持开放。下一步核`sv_set_voice`的旧JSON数字／文本解析及错误传播，复用已验收的C声学setter。
+
+## 此前：Automation 暂存状态检查的当前适用性
 
 已核 setter 实际读取的三个 uint64 暂存计数及90h最小读跨度。ctor／stage／shift／commit完整字节与权威IDA一致，部分／全选、提交与history的旧证据按原始请求／结果和未变样例独立复算；当前GUI setter、getter、thunk及所用ABI与已验收add消费者保持。任一暂存计数非零在session／history／官方增删闭包前返回SDK NOT_READY；这是SDK拒绝合同，不能推成官方闭包的pending分支。真实pending setter仍仅有隔离测试证据，不新增实机覆盖。
 

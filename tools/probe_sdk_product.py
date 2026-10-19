@@ -42,6 +42,7 @@ def main():
     mode.add_argument('--math',action='store_true')
     mode.add_argument('--initialization',action='store_true')
     mode.add_argument('--rpc-dispatch',action='store_true')
+    mode.add_argument('--database-rpc',action='store_true')
     parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
     args = parser.parse_args()
     if args.expect_math_mismatch and not args.math:parser.error('--expect-math-mismatch requires --math')
@@ -77,7 +78,7 @@ def main():
         report['inputs'].append({'path': str(Path(path).resolve()), 'sha256': sha(path)})
         return load(path)
 
-    def rpc(method, params=None, error=None):
+    def rpc(method, params=None, error=None, escape_name=False):
         same('held process alive', process.state(), (True, None))
         request = {'jsonrpc': '2.0', 'id': len(report['calls']) + 1, 'method': method, 'params': params or {}}
         row = {'request': request}
@@ -88,7 +89,17 @@ def main():
         save()
         connection = http.client.HTTPConnection('127.0.0.1', 28765, timeout=60 if method == 'ui.open_project' else 8)
         try:
-            connection.request('POST', '/', json.dumps(request).encode('utf-8'), {'Content-Type': 'application/json'})
+            wire = json.dumps(request)
+            if escape_name:
+                name = params['name']; units = name.encode('utf-16-be')
+                escaped = '"' + ''.join('\\u%04x' % int.from_bytes(units[i:i+2], 'big') for i in range(0, len(units), 2)) + '"'
+                original_name = json.dumps(name)
+                same('unique encoded binding name', wire.count(original_name), 1)
+                wire = wire.replace(original_name, escaped, 1)
+                same('escaped request meaning', json.loads(wire), request)
+                row['wire_json'] = wire
+                save()
+            connection.request('POST', '/', wire.encode('utf-8'), {'Content-Type': 'application/json'})
             response = connection.getresponse()
             body = response.read(262145)
             row.update(http_status=response.status, response=body.decode('utf-8'))
@@ -195,7 +206,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.math or args.initialization or args.rpc_dispatch):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.math or args.initialization or args.rpc_dispatch):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -256,7 +267,7 @@ def main():
                     same('readiness static original bytes', body['bytes_hex'], image[address - 0x140000000:end - 0x140000000].hex())
                     if not any(x['address'] == address for x in gate['ranges']):
                         gate['ranges'].append({'label': 'readiness-' + body['label'], 'address': address, 'hex': body['bytes_hex']})
-        if args.voice_bindings:
+        if args.voice_bindings or args.database_rpc:
             proof = retain(ROOT/'captures/revalidation-20261019/voice-current/ida-gate.json')
             same('Voice/DB complete IDA functions', proof['status'], 'complete_original_functions_match_authoritative_IDA')
             image = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
@@ -276,6 +287,51 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.database_rpc:
+            report['limits'] = ['Live aliases copy an existing main-track descriptor; no installed/activated inventory or extra-reference donor lookup.',
+                                'One changed binding, alias no-op, wire refusals, actual C snapshots and undo/redo/undo; no synthesis or arbitrary concurrent/stale lifetime proof.']
+            baseline = native('database-rpc-baseline')['after']
+            file_projection(baseline, fixture, check)
+            same('initial binding history', [baseline['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
+            donor = next(t['refs'][0]['database'] for t in baseline['tracks']
+                         if t['refs'][0]['database']['name'] and t['refs'][0]['database']['name'] != baseline['tracks'][0]['refs'][0]['database']['name'])
+            refused = [dict(name=donor['name'], trackIndex=value) for value in (-1, 0.5, 4294967296, '0', True)]
+            refused += [dict(name=donor['name']+'\0suffix'), dict(name='x'*64), dict(name=False),
+                        dict(shadow=dict(name=donor['name']), name='__missing_binding__')]
+            needs_restore = True
+            for params in refused: rpc('sv_bind_singer', params, -32602)
+            same('wire refusals preserve complete model/history', native('database-rpc-refused')['after'], baseline)
+            bound = rpc('sv_bind_singer', dict(trackIndex=0, name=donor['name']), escape_name=True)
+            same('bound wire readback', bound, dict(status='ok', trackIndex=0, name=donor['name'], language=donor['language'], phoneset=donor['phoneset']))
+            same('binding notification session complete', rpc('session.status')['active'], False)
+            expected = copy.deepcopy(baseline['tracks'])
+            expected[0]['refs'][0]['localDatabase'] = copy.deepcopy(donor)
+            for i, ref in enumerate(expected[0]['refs']):
+                local = ref['localDatabase']; db = copy.deepcopy(local)
+                if i and not local['name']:
+                    db = copy.deepcopy(expected[0]['refs'][0]['localDatabase'])
+                    if local['languageOverride']: db.update(languageOverride=local['languageOverride'], phonesetOverride=local['phonesetOverride'])
+                    if local['version'] != '-2': db['version'] = local['version']
+                if db['version'] == '-2': db['version'] = '-1'
+                ref['database'] = db
+            changed = native('database-rpc-bound')['after']
+            same('all C binding/model fields', changed['tracks'], expected)
+            same('binding history', [changed['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [1, 1, True])
+            same('alias no-op readback', rpc('sv_set_database', dict(trackIndex=0, name=donor['name']), escape_name=True), bound)
+            same('alias notification session complete', rpc('session.status')['active'], False)
+            same('alias no-op complete model/history', native('database-rpc-alias')['after'], changed)
+            for i, (action, dirty) in enumerate((('undo', False), ('redo', True), ('undo', False))):
+                state = native('database-rpc-history-'+str(i), action)['after']
+                same(action+' complete C model', state['tracks'], expected if dirty else baseline['tracks'])
+                same(action+' history', [state['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [1, int(dirty), dirty])
+            rpc('ui.open_project', dict(path=str(fixture_path)))
+            final = native('database-rpc-final')['after']
+            same('final complete model/history restored', final, baseline)
+            needs_restore = False
+            for path in (fixture_path, Path(owner['fixture']['source'])): same('binding fixture unchanged', sha(path), owner['fixture']['sha256'])
+            same('binding bounded survival', process.state(10000), (True, None))
+            report.update(status='passed_deployed_database_binding_rpc', restored=True)
+            save(); print(json.dumps(dict(status=report['status'], restored=True))); return 0
         if args.rpc_dispatch:
             report['limits']=['Actual public C RPC export from a native worker, guarded buffers and read-only/rejected requests; no universal legacy payload or audio proof.']
             body=retain(ROOT/'captures/revalidation-20261019/initialization/static/playBody.json')
@@ -764,7 +820,7 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:

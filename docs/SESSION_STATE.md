@@ -2,7 +2,17 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：Automation 暂存计数消费者已核
+## 2026-10-19 当前接续：数据库绑定RPC参数/GUI读回已修复
+
+**最新owner：`bind-database-json/deployment/report.json`，PID36072，启动2026-10-19T22:50:55.6000790Z，FILETIME134369238556000797。** 本地/安装DLL SHA256 **eb1cec249b1f4a9ed2060dda2eae8f11dee86f8a60710d8942f1d0c197ae9dcc**。副本`bind-database-json/deployment/fixture/Sample Project.svp`，源/副本577adf…6098保持。旧PID9248已按exact-owned流程终止。`live/report.json`状态passed_deployed_database_binding_rpc、restored=true、pending=false，全部native run0/unload1终态；`postflight.json`同owner/FILETIME、inactive、无probe、双DLL/fixture相同及10秒存活。无遗留编译/native remote job。
+
+live两个别名`sv_bind_singer`／`sv_set_database`改为yyjson解析params，复用bridge_copy_string与rpc_json_result；name为解码后非空、无NUL、<64 UTF8字节，trackIndex缺省0，显式须非负int32整数，known key重复拒绝。只从工程主轨读取donor，全部七字段通过原C setter绑定；同一GUI回调完成查找/finish旧session/绑定/读回/finish读session。读回或收尾错误返回失败，动作已完成时不回滚。没有新增host ABI、公共C合同或mock方法，inventory/F0仍开放。
+
+`baseline.json`保留旧代码产生非法JSON的独立C测试断言失败；不是host crash。`targeted/report.json`为修复初版专项，新增超长名称及显式session保留检查由最终完整SDK回归覆盖；`build.json`保留SDK/adapter真实exit0与日志。`test_rpc_bind_database.c`编译实际生产endpoint/GUI callback，控制SDK结果验证JSON/完整描述复制/调用顺序/拒绝和失败传播；完整public C入口另验两别名拒绝在GUI之前。实机新`probe_sdk_product.py --database-rpc`以完整C模型/独立文件预期核escaped名称绑定、alias no-op、wire拒绝及undo/redo/undo；最后native加载恢复原副本，模型/history完整相同。
+
+本批为progress，goal active。下一步核`sv_set_voice`旧JSON数字／文本解析及错误传播，复用原C声学参数setter及ABI证据；不重复空registry/目录请求或已经签核的绑定矩阵。
+
+## 2026-10-19 前轮：Automation 暂存计数消费者已核
 
 `automation-private-current/report.json`核三个生产uint64暂存计数及90h最小读跨度；四个原函数的IDA bounds／原字节一致。当前add的完整可达GUI owner／定义验证／getter／thunk及used ABI保持；`consumer.json`复用现有specialization检查，不以整份sv_live.c哈希不同判已验收add失效。旧overlay partial/all、C读数／释放／提交history和源恢复已从原始资料复算通过，输出`automation-overlay-v1/verification-private-fields-20261019.json`。无新host调用；pending setter仍仅现有隔离测试，非新实机覆盖或官方pending分支。IDA两处追加保存读回，layout及总表同步。产品和最后owned host未动，实际使用前仍重新核身份。
 

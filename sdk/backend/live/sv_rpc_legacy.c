@@ -811,6 +811,92 @@ static void rpc_json_result(yyjson_mut_doc* document, yyjson_mut_val* result,
     yyjson_mut_doc_free(document);
 }
 
+/* Bind only a descriptor already readable from a main track in this project.
+ * This RPC commits separately, as the legacy endpoint did. No inventory claim. */
+typedef struct {
+    int track_index, code;
+    char name[sizeof(((sv_database_desc_t*)0)->name)];
+    sv_database_desc_t result;
+    sv_error_t status;
+} RpcBindDatabase;
+
+static void bind_database_main(void* parameter) {
+    RpcBindDatabase* call = parameter;
+    sv_project_t* project = sv_get_current_project();
+    sv_track_t* target = project ? sv_project_get_track(project, call->track_index) : NULL;
+    if (!target) { call->code = -32002; call->status = SV_ERR_OUT_OF_PROJECT; return; }
+    bool was_active = sv_session_is_active(), found = false;
+    sv_database_desc_t donor = {0};
+    int count = sv_project_get_track_count(project);
+    for (int i = 0; i < count && !found; ++i) {
+        sv_track_t* track = sv_project_get_track(project, i);
+        sv_database_desc_t candidate;
+        if (track && sv_track_get_database(track, &candidate) == SV_OK && !strcmp(candidate.name, call->name)) {
+            donor = candidate; found = true;
+        }
+    }
+    if (!found) {
+        call->code = -32602; call->status = SV_ERR_INVALID_ARG;
+        if (!was_active && sv_session_is_active()) {
+            sv_error_t cleanup = sv_session_finish();
+            if (cleanup != SV_OK) { call->status = cleanup; call->code = -32000; }
+        }
+        return;
+    }
+    if (sv_session_is_active()) {
+        call->status = sv_session_finish();
+        if (call->status != SV_OK) return;
+    }
+    call->status = sv_track_set_database(target, &donor);
+    if (call->status == SV_OK) call->status = sv_track_get_database(target, &call->result);
+    if (sv_session_is_active()) {
+        sv_error_t cleanup = sv_session_finish();
+        if (call->status == SV_OK) call->status = cleanup;
+    }
+    if (call->status == SV_OK) call->code = 0;
+}
+
+static int bind_database_rpc(const char* request, char* out, size_t capacity, const char* id) {
+    yyjson_doc* input = yyjson_read(request, strlen(request), 0);
+    yyjson_val* params = yyjson_obj_get(yyjson_doc_get_root(input), "params");
+    RpcBindDatabase call = {.code = -32000, .status = SV_ERR_NOT_READY};
+    bool valid = yyjson_is_obj(params);
+    unsigned names = 0, indices = 0;
+    if (valid) {
+        yyjson_obj_iter iter = yyjson_obj_iter_with(params);
+        yyjson_val* key;
+        while ((key = yyjson_obj_iter_next(&iter))) {
+            if (yyjson_equals_str(key, "name") && ++names != 1) valid = false;
+            if (yyjson_equals_str(key, "trackIndex") && ++indices != 1) valid = false;
+        }
+        valid = valid && bridge_copy_string(yyjson_obj_get(params, "name"), call.name, sizeof(call.name)) && call.name[0];
+        yyjson_val* index = yyjson_obj_get(params, "trackIndex");
+        if (index) {
+            valid = valid && yyjson_is_int(index) && yyjson_get_sint(index) >= 0 && yyjson_get_uint(index) <= INT_MAX;
+            if (valid) call.track_index = (int)yyjson_get_sint(index);
+        }
+    }
+    yyjson_doc_free(input);
+    if (!valid) { bridge_err(out, capacity, id, -32602, "params require a nonempty name and an optional nonnegative int32 trackIndex"); return 0; }
+    if (!sv_run_on_main_thread(bind_database_main, &call)) call.status = SV_ERR_NOT_READY;
+    if (call.code) {
+        char message[128];
+        snprintf(message, sizeof(message), "%s (sdkCode %d)",
+                 call.code == -32002 ? "track index out of range" :
+                 call.code == -32602 ? "no matching readable main-track binding in this project" : "bind or readback failed", (int)call.status);
+        bridge_err(out, capacity, id, call.code, message); return 0;
+    }
+    yyjson_mut_doc* document = yyjson_mut_doc_new(NULL);
+    yyjson_mut_val* result = document ? yyjson_mut_obj(document) : NULL;
+    bool ok = result && yyjson_mut_obj_add_str(document, result, "status", "ok") &&
+        yyjson_mut_obj_add_int(document, result, "trackIndex", call.track_index) &&
+        yyjson_mut_obj_add_strcpy(document, result, "name", call.result.name) &&
+        yyjson_mut_obj_add_strcpy(document, result, "language", call.result.language) &&
+        yyjson_mut_obj_add_strcpy(document, result, "phoneset", call.result.phoneset);
+    rpc_json_result(document, ok ? result : NULL, id, out, capacity);
+    return 0;
+}
+
 static int rpc_dispatch_legacy(const char* json_request, char* out_response, size_t max_response_len,
                                const char* method, const char* req_id) {
     if (!strcmp(method, "sv_set_track_name") || !strcmp(method, "sv_get_track_name")) {
@@ -1360,57 +1446,8 @@ untime\eval-out.json; we return that file. */
 
     /* sv_get_voice is handled by the shared validated JSON owner above. */
 
-    /* Bind a track's voicebank identity by copying a descriptor already present
-     * in this project (never the online catalog). Undoable via the host path. */
-    if (strcmp(method, "sv_bind_singer") == 0 || strcmp(method, "sv_set_database") == 0) {
-        int track_idx = 0;
-        char name[128] = {0};
-        json_get_int(json_request, "trackIndex", &track_idx);
-        if (!json_get_string(json_request, "name", name, sizeof(name)) || !name[0]) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"name required\"}}", req_id);
-            return 0;
-        }
-        sv_project_t* proj = sv_get_current_project();
-        sv_track_t* target = proj ? sv_project_get_track(proj, track_idx) : NULL;
-        if (!target) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32002,\"message\":\"Track index out of range\"}}", req_id);
-            return 0;
-        }
-        sv_database_desc_t donor = {0};
-        bool found = false;
-        int tracks = proj ? sv_project_get_track_count(proj) : 0;
-        for (int i = 0; i < tracks && !found; i++) {
-            sv_track_t* t = sv_project_get_track(proj, i);
-            sv_database_desc_t d;
-            if (t && sv_track_get_database(t, &d) == SV_OK && strcmp(d.name, name) == 0) {
-                donor = d;
-                found = true;
-            }
-        }
-        if (!found) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"no reference binding named '%.80s' in this project\"}}",
-                     req_id, name);
-            return 0;
-        }
-        /* an implicit read session from earlier info calls must not swallow
-         * the bind's commit bracket (same policy as the scalar RPCs) */
-        if (sv_session_is_active()) sv_session_finish();
-        sv_error_t rc = sv_track_set_database(target, &donor);
-        if (rc != SV_OK) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32000,\"message\":\"bind failed (sdkCode %d)\"}}", req_id, (int)rc);
-            return 0;
-        }
-        sv_database_desc_t back = {0};
-        sv_track_get_database(target, &back);
-        snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"trackIndex\":%d,\"name\":\"%s\",\"language\":\"%s\",\"phoneset\":\"%s\"}}",
-                 req_id, track_idx, back.name, back.language, back.phoneset);
-        return 0;
-    }
+    if (!strcmp(method, "sv_bind_singer") || !strcmp(method, "sv_set_database"))
+        return bind_database_rpc(json_request, out_response, max_response_len, req_id);
 
     /* Method: sv_set_voice */
     if (strcmp(method, "sv_set_voice") == 0) {

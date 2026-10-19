@@ -53,7 +53,10 @@ legacy `sv_get_track_info` 与 `sv_get_notes` 改用JSON编码器并立即复制
 
 `voice-setters-v1` 修复的是其下游公共 C acoustic setters：full 写八个 scalar，masked 只传选中键；未选值（包括 NaN／非法数值）不参与数字验证或覆盖。spacing 合同为0.5..2、consonant为0..2、singers为1..16；前两者 ordered 越界包括 Inf 拒绝，NaN 交官方转换，前五 float 无旧 UI 范围。非空 vdbUri 是有效绑定名称的 exact assertion；vocalMode 不被这些 setter 写入，换库仍走独立数据库绑定 API。
 
-`database-setters-v1` 另修复公共 C `sv_track_set_database`／`sv_group_ref_set_database`：复制完整七字段并逐字段有界UTF8验证，在同一GUI回调完成类型／mainRef解析及session/history；不会用同名donor丢弃其它字段。已实测4绑定／8no-op／12history／20拒绝及完整恢复。API调用者提供known-good非空name描述；它不查询安装／激活。legacy `sv_bind_singer` 仍从工程寻找donor再调用这条C路径；本批没有重写其旧JSON解析／转义／错误映射，也未将C实机结果当作完整wire写入覆盖。
+`database-setters-v1` 另修复公共 C `sv_track_set_database`／`sv_group_ref_set_database`：复制完整七字段并逐字段有界UTF8验证，在同一GUI回调完成类型／mainRef解析及session/history；不会用同名donor丢弃其它字段。已实测4绑定／8no-op／12history／20拒绝及完整恢复。API调用者提供known-good非空name描述；它不查询安装／激活。legacy `sv_bind_singer`／`sv_set_database` 从当前工程的主轨绑定寻找同名donor，再调用这条C路径；它不查询installed inventory，也不搜索额外Ref作为donor。
+
+这两个live别名现在按JSON对象解析`params`：`name`解码后必须非空、无NUL且小于64 UTF-8字节；`trackIndex`缺省0，显式值须为非负int32整数。重复的name／trackIndex、嵌套同名诱饵、超长文本、小数／字符串／超范围索引不会被截断或代用为0。参数错误-32602，找不到目标轨-32002，无匹配可读主轨绑定-32602；SDK绑定、读回或session收尾失败-32000。成功schema保持`{status,trackIndex,name,language,phoneset}`，所有文本通过JSON编码。校验完成后在同一GUI回调查donor、复制完整七字段、执行setter与读回；成功绑定仍独立提交，已存在的session会先finish，读回产生的session也完成通知。失败不会撤销已完成的模型写入。专项和完整SDK离线回归通过；`bind-database-json/live/report.json`实际覆盖转义名称绑定、alias no-op、拒绝、C读回、undo／redo／undo与完整工程/history恢复。mock方法集合未新增这些live别名。
+
 
 实际 C Track/Ref 四入口的14写／13拒绝／42 history及恢复后的42完整官方voice已在 [独立重放](../captures/revalidation-20261018/voice-setters-v1/sdk-replay-v2/report.json)核对。此批未测试 legacy `sv_set_voice` 的写入 wire 合同：它仍在 `sv_rpc_legacy.c`，使用旧数字／字符串提取器、double→int singers 转换，且没有 loudness 输入键。本批没有改造这些解析、错误映射和 JSON 编码，也不声称 Inf 可经 JSON 传输。`bridge.call` 的通用 dictionary 输入、preset／mode 参数写入与完整合成不在本批证明范围。
 

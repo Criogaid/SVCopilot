@@ -334,6 +334,16 @@ def main():
                         'sdk/core/sv_bridge_json.c', 'sdk/third_party/yyjson/yyjson.c', '-o', str(legacy_reads)], cwd=ROOT, check=True)
         subprocess.run([str(legacy_reads)], cwd=directory, check=True, timeout=30)
 
+        bind_start = project_source.index("/* Bind only a descriptor already readable")
+        bind_end = project_source.index("static int rpc_dispatch_legacy(", bind_start)
+        bind_source = legacy_function('static void rpc_json_result(') + '\n' + project_source[bind_start:bind_end]
+        (Path(directory) / 'bind_database_under_test.c').write_text(bind_source, encoding='utf-8')
+        bind = Path(directory) / 'test_rpc_bind_database.exe'
+        subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-I', directory,
+                        '-I', 'sdk/include', 'sdk/tests/test_rpc_bind_database.c',
+                        'sdk/core/sv_bridge_json.c', 'sdk/third_party/yyjson/yyjson.c', '-o', str(bind)], cwd=ROOT, check=True)
+        subprocess.run([str(bind)], cwd=directory, check=True, timeout=30)
+
         for backend, sources in (("mock", [str(mock), "sdk/backend/mock/sv_mock_bridge.c"]),
                                  ("live", ["-DTEST_LIVE_DISPATCH", "sdk/backend/live/sv_rpc_legacy.c",
                                            "sdk/lib/libsv_live.a", "-luser32"])):

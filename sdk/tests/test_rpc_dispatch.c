@@ -70,6 +70,9 @@ int main(void) {
     CHECK(sv_rpc_dispatch("{}", small, 0) == -1);
     CHECK(sv_rpc_dispatch("{}", small, 1) == -1 && !small[0]);
 #ifdef TEST_LIVE_DISPATCH
+    request("{\"method\":\"sv_bind_singer\",\"params\":{\"name\":\"x\",\"trackIndex\":0.5},\"id\":31}", "31", -32602, 4096);
+    request("{\"method\":\"sv_set_database\",\"params\":{\"name\":false},\"id\":32}", "32", -32602, 4096);
+    request("{\"method\":\"sv_bind_singer\",\"params\":{\"name\":\"x\",\"name\":\"y\"},\"id\":33}", "33", -32602, 4096);
     CHECK(gui_calls == 0);
 #endif
     printf("Public RPC envelope/ID/guard/response contract: %d failures\n", failures);
