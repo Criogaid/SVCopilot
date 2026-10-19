@@ -34,10 +34,12 @@ def main():
     mode.add_argument('--computed-pitch', action='store_true')
     mode.add_argument('--timeaxis-final', action='store_true')
     mode.add_argument('--f0-readiness', action='store_true')
+    mode.add_argument('--track-creation', action='store_true')
     args = parser.parse_args()
     out = args.out.resolve()
     assert out.is_relative_to(ROOT / 'captures') and not out.exists()
     out.mkdir(parents=True)
+    (out / 'tool.py').write_bytes(Path(__file__).read_bytes())
     report = {'status': 'incomplete', 'restored': False, 'pending_remote_completion': False,
               'calls': [], 'steps': [], 'checks': [], 'inputs': [],
               'limits': ['One attached sample curve; clone CRUD evidence is reused separately.',
@@ -157,7 +159,8 @@ def main():
         report['sources'] = {path: sha(ROOT / path) for path in (
             'sdk/backend/live/sv_live.c', 'sdk/backend/live/sv_internal.h',
             'sdk/backend/live/sv_automation.c', 'sdk/core/sv_f0_contract.h',
-            'sdk/include/sv_sdk.h', 'tools/probe_sdk_product.py')}
+            'sdk/include/sv_sdk.h', 'sdk/backend/live/sv_track.c',
+            'sdk/backend/live/sv_rpc_legacy.c', 'tools/probe_sdk_product.py')}
         owner = retain(args.owned_report)
         check('owned detached deployment', owner['status'] == 'deployed_and_open_readback_passed'
               and owner['creation_flags'] == 'DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP')
@@ -177,11 +180,22 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not args.timeaxis_final:
+        if not (args.timeaxis_final or args.track_creation):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
                 same('retained ABI gate', sha(row['path']), row['sha256'])
+        if args.track_creation:
+            image = (ROOT / 'captures/synthv-unpacked-fixed.exe').read_bytes()
+            previous = retain(ROOT / 'captures/revalidation-20261018/object-creation-v1/c-live-v4/report.json')
+            for key in ('factory', 'body', 'trackCtor', 'defaultRefCtor', 'handleCtor', 'handleDtor',
+                        'trackDtor', 'addTrackBody', 'addTrackCore'):
+                item = previous['static_evidence'][key]
+                body = retain(Path(item['path']))
+                same('retained Track ABI ' + key, sha(item['path']), item['sha256'])
+                address, end = int(body['va'], 16), int(body['end_va'], 16)
+                same('complete Track original bytes ' + key, body['bytes_hex'], image[address - 0x140000000:end - 0x140000000].hex())
+                gate['ranges'].append({'label': key, 'address': address, 'hex': body['bytes_hex']})
         if args.timeaxis_final:
             image = (ROOT / 'captures/synthv-unpacked-fixed.exe').read_bytes()
             for directory in ('revalidation-20261019/timeaxis-final/static',
@@ -227,6 +241,61 @@ def main():
                     if not any(x['address'] == address for x in gate['ranges']):
                         gate['ranges'].append({'label': 'readiness-' + body['label'], 'address': address, 'hex': body['bytes_hex']})
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.track_creation:
+            report['limits'] = ['Production sv_add_track RPC calls public C create/add on GUI; native helper independently reads the C model and history.',
+                                'One ordinary Unicode Track and pre-native input refusal; not a direct worker factory call, atomic lifetime trace or all Track/Ref topologies.']
+            baseline = native('track-baseline')['after']
+            file_projection(baseline, fixture, check)
+            same('initial Track history', [baseline['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
+            name = 'SDK Track 复核🎵'
+            count = len(fixture['tracks'])
+            def track_state(label, state, present):
+                same(label + ' Track count', len(state['tracks']), count + int(present))
+                same(label + ' existing full model', state['tracks'][:count], baseline['tracks'])
+                if present:
+                    created = state['tracks'][-1]
+                    same(label + ' C Track name/index', [created['name'], created['index']], [name, count])
+                    same(label + ' embedded main Ref only', len(created['refs']), 1)
+                    main = created['refs'][0]
+                    same(label + ' default main Ref', [main['offset'], main['pitchOffset'], main['notes']], [0, 0, []])
+                same(label + ' dirty reflects addition', state['history']['stampMismatch'], present)
+                same(label + ' history cursor', state['history']['cursor'], int(present))
+            def official_track(state, present):
+                ph = obj('getProject')
+                same('official Track count', bridge('getNumTracks', ph), count + int(present))
+                if present:
+                    th = obj('getTrack', ph, [count + 1])
+                    same('official Track name', bridge('getName', th), name)
+                    same('official main Ref count', bridge('getNumGroups', th), 1)
+                    rh = obj('getGroupReference', th, [1]); gh = obj('getTarget', rh)
+                    same('official empty main', bridge('getNumNotes', gh), 0)
+                    same('official/C main UUID', bridge('getUUID', gh), state['tracks'][-1]['refs'][0]['uuid'])
+                for token in reversed(handles):
+                    same('free Track observation owner', rpc('bridge.free', {'handle': token})['freed'], True)
+                handles.clear(); finish()
+            rpc('sv_add_track', {'name': 12}, -32602)
+            refused = native('track-rejected')['after']
+            track_state('refusal', refused, False)
+            same('refusal full history unchanged', refused['history'], baseline['history'])
+            needs_restore = True
+            same('C creation/attachment wire result', rpc('sv_add_track', {'name': name}),
+                 {'status': 'ok', 'trackIndex': count, 'trackName': name})
+            same('production C implicit session finished', rpc('session.status')['active'], False)
+            changed = native('track-added')['after']
+            track_state('added', changed, True); official_track(changed, True)
+            for i, (action, present) in enumerate((('undo', False), ('redo', True), ('undo', False))):
+                state = native('track-history-' + str(i) + '-' + action, action)['after']
+                track_state(action, state, present); official_track(state, present)
+            rpc('ui.open_project', {'path': str(fixture_path)})
+            final = native('track-final')['after']
+            track_state('final restored', final, False)
+            same('final Track clean history', [final['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
+            needs_restore = False
+            for path in (fixture_path, Path(owner['fixture']['source'])):
+                same('final Track source/copy bytes', sha(path), owner['fixture']['sha256'])
+            same('Track bounded survival', process.state(10000), (True, None))
+            report.update(status='passed_production_C_track_creation_and_history', restored=True)
+            return
         if args.timeaxis_final:
             report['limits'] = ['Final-mark C containment and representative normal removal/history.',
                                 'No unsafe empty-axis Lua removal; prior unchanged normal/read matrix is separate evidence.']
@@ -433,7 +502,10 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.timeaxis_final:
+                    if args.track_creation:
+                        same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
+                        same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
+                    elif args.timeaxis_final:
                         axis_state('recovery restored', recovery, baseline['timeaxis'])
                         same('recovery clean history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     else:

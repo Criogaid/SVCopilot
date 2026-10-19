@@ -214,6 +214,21 @@ def render():
                     source += '；captures/revalidation-20261018/note-collection-setters-v1/current-replay-complete-20261019/report.json；captures/revalidation-20261018/note-collection-setters-v1/current-live-20261019/report.json；captures/revalidation-20261018/note-collection-setters-v1/current-cleanup-20261019/report.json'
                     gap = '样例读取/Note工厂/排序增删/history及attached/index==count拒绝通过；构造/集合核心ABI仅静态加间接C，不扩称直接调用/原子owner/任意pending或stale安全'
                     done = '当前产品实机与独立文件/RPC重放、完整恢复history0/0；空组/sole-child等旧矩阵保留原范围，不当成本轮新增覆盖'
+                if name in ('sv_track_create','sv_project_add_track','Project.addTrack','SV_VA_PROJECT_ADD_TRACK'):
+                    status = '限定通过；当前生产C创建/挂接'
+                    source += '；captures/revalidation-20261018/object-creation-v1/current-product-live-20261019/report.json；captures/revalidation-20261018/object-creation-v1/current-product-replay-final-20261019/report.json'
+                    gap = '生产RPC在GUI括号内调用公开C；Unicode名称/main Ref/完整C及官方读回/history与clean恢复通过；未作直接worker工厂或单原子owner追踪'
+                    done = '泛化Track分支由当前产品验收；旧其它factory/attached/foreign/pending情形保留各自证据范围'
+                if name in ('sv_track_add_main_group_ref','Track.addGroupReference','SV_VA_TRACK_ADD_REF'):
+                    status = '限定通过；main-ref有效证据复用'
+                    source += '；captures/revalidation-20261018/object-creation-v1/current-main-ref-reuse-20261019/report.json；captures/revalidation-20261018/object-creation-v1/c-live-v4/report.json'
+                    gap = '固定C参数/表地址/相关常量与helpers保持；attachment仅owner函数改名，main_ref分支跳过该清理；原C正向/拒绝/恢复已重算，不是新实机'
+                    done = '当前创建/所有权转移另由生产C验收；不扩称任意Ref排序、拓扑、pending或生命周期'
+                if name == 'SV.create':
+                    status = '范围静态通过；Note/Track C限定通过'
+                    source += '；captures/revalidation-20261018/factory-arity-v1/live-v2/report.json；captures/revalidation-20261018/object-creation-v1/current-product-replay-final-20261019/report.json；captures/revalidation-20261018/note-collection-setters-v1/current-replay-complete-20261019/report.json'
+                    gap = '1..2目录/拒绝及实际Note/Track C路径有证据；其它工厂类型按各域验收，不从同一入口推全类型parity'
+                    done = '固定C两参保持准入；factory结果持有/转移/释放按实际类型证明'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

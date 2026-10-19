@@ -1,5 +1,12 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：Track 创建与挂接
+
+当前生产RPC→公开C的Track创建/Project挂接、Unicode名称、C及官方读回、undo/redo/undo、完整model/history0/0恢复通过；输入类型拒绝在C工厂前生效。`object-creation-v1/current-product-replay-final-20261019`独立重放，未作新直接worker工厂或单原子ownership追踪。main-ref按`current-main-ref-reuse-20261019`复用旧实际C：相关helpers/常量/固定参数保持，attachment仅owner函数改名且main_ref分支跳过该清理；不把旧其它案例扩称当前全类型/拓扑。
+
+ABI旁注、总表与IDA已同步并保存读回，产品DLL保持。当前reference为本批current-product-live报告，ownership仍TimeAxis部署PID78672；具体恢复状态见SESSION_STATE.md当前接续。下一步处理Note数值/文本和模型标量的有效证据适用性；F0真实数据、真实installed/activated inventory仍阻塞。
+
+
 ## 当前关闭：Note 工厂与集合 CRUD
 
 当前部署产品的实际C Note创建/配置/排序增删、读回、undo/redo/undo、隐式/显式session及attached/index==count拒绝通过；完整样例读取与文件预期相符。`note-collection-setters-v1/current-replay-complete-20261019`独立重算原始输出/RPC，并验收单独的`current-cleanup-20261019`内部reopen后完整模型与history0/0 clean。第一次代表运行留下redo的事实保留；未来representative清理自动重开副本。直接读取别名共用已验owner；构造/集合核心仅静态加间接C，不冒充直接ABI追踪或任意pending/stale/equal-key证明。

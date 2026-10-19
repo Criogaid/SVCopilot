@@ -463,6 +463,11 @@
  * redo C175D0 reconstructs Track/main group with fresh UUID (redo-uuid-static-v3).
  * No arbitrary clone/project/lifetime/notification-render coverage. */
 #define SV_VA_PROJECT_ADD_TRACK         0x140b9f300ULL
+/* RV CURRENT LIMITED C object-creation-v1/current-product-live-20261019:
+ * production sv_add_track calls public C create/add inside its GUI bracket;
+ * Unicode Track, C/official main-ref readback, undo/redo/undo and complete
+ * reopen/model/history0/0 restoration pass (current-product-replay-final-20261019).
+ * This is not a direct worker factory or individual ownership/register trace. */
 /* RV STATIC build131585 track-removal-v1/static-v1: BODY(env-cell,Var*out,
  * CallContext*), exactly one index; typed Project, subtract env indexBase,
  * require0<=index<Project+CC count, core BEF3E0(project,index,history1), VOID.
@@ -2964,6 +2969,12 @@ typedef struct {
  * rejected before core. Later c-live-v4/c-replay-v1 covers actual C detached
  * add_main_group_ref return1, holder consumption and disposal; an attached
  * main target is rejected before factory/BODY. No duplicate-key/stale proof. */
+/* RV REUSE object-creation-v1/current-main-ref-reuse-20261019: old c-live-v4
+ * main-ref C attachment/rejection is applicable to unchanged helpers and
+ * fixed arguments under current inclusive catalogue. Attachment body differs
+ * only by owner cleanup rename (skipped for main_ref); aggregate/body retain
+ * semantics under explicit names. No new live direct-core call or arbitrary
+ * topology/pending/lifetime proof; current Track creation is separate above. */
 #define SV_VA_TRACK_ADD_REF           0x140C11F40ULL
 /* RV STATIC build131585 object-creation-v1/sorted-ref-static-v1..v5:
  * 7742F0 inserts Ref* in extras array and returns its zero-based slot;

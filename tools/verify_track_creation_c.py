@@ -18,6 +18,84 @@ ROOT = reads.ROOT
 BATCH = ROOT / 'captures/revalidation-20261018/object-creation-v1'
 
 
+def verify_product(directory, report, load, check):
+    """Production RPC calls C factories; native snapshots supply C readback."""
+    run=load(directory/'report.json');owner=load(run['inputs'][0]['path'])
+    fixture=load(owner['fixture']['source']);count=len(fixture['tracks'])
+    check('closed current Track product run',run['status']=='passed_production_C_track_creation_and_history' and run['restored'] and not run['pending_remote_completion'])
+    check('exact captured owner',run['identity']==owner['after'] and run['pid']==owner['new_pid'] and owner['creation_flags']=='DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP')
+    for row in run['inputs']:check('retained product input '+row['path'],reads.sha(Path(row['path']))==row['sha256'])
+    for path,digest in run['sources'].items():
+        retained=directory/'tool.py' if path=='tools/probe_sdk_product.py' else ROOT/path
+        check('product source/controller provenance '+path,reads.sha(retained)==digest)
+    for path in (ROOT/'adapter/dwmapi.dll',Path(run['identity']['path']).with_name('dwmapi.dll')):
+        check('current product DLL '+str(path),reads.sha(path)==owner['installed_after_sha256'])
+    for path in (Path(owner['fixture']['source']),Path(owner['fixture']['copy'])):
+        check('current byte-exact fixture',reads.sha(path)==owner['fixture']['sha256'])
+    # Bind the wire operation to the actual public C calls. The old compiled
+    # RPC owner was already observed calling those exports; it remains equal.
+    from verify_track_removal_native import function_tokens
+    built=BATCH/'c-built-sources-v2';manifest=load(built/'manifest.json')
+    relative='sdk/backend/live/sv_rpc_legacy.c'
+    check('compiled RPC owner retained',reads.sha(built/relative)==next(row['sha256'] for row in manifest if row['path']==relative))
+    for name in ('add_track_rpc','add_track_rpc_main'):
+        check('production C wire owner '+name,function_tokens(ROOT/relative,name)==function_tokens(built/relative,name))
+    calls=[];opens=[];counts=[];names=[];active={}
+    for row in run['calls']:
+        q=row['request'];v=json.loads(row['response']);method=q['method'];params=q['params']
+        check('raw Track RPC envelope',row['http_status']==200 and v.get('id')==q['id'])
+        if method=='sv_add_track':calls.append((params,v))
+        else:check('nonmutation RPC success','error' not in v)
+        if method=='ui.open_project':opens.append(params)
+        if method=='bridge.call':
+            result=v['result'];op=params['method']
+            if isinstance(result,dict) and '__handle__' in result:
+                check('distinct owned observation token',result['__handle__'] not in active);active[result['__handle__']]=op
+            elif op=='getNumTracks':counts.append(result)
+            elif op=='getName':names.append(result)
+            elif op=='getNumGroups':check('official default main Ref',result==1)
+            elif op=='getNumNotes':check('official empty default main',result==0)
+        elif method=='bridge.free':check('observation owner freed',active.pop(params['handle'],None) is not None)
+    check('one pre-C refusal and one C creation',len(calls)==2 and calls[0][0]=={'name':12} and calls[0][1]['error']['code']==-32602 and 'error' not in calls[1][1])
+    name=calls[1][0]['name']
+    check('actual C creation response',calls[1][1]['result']=={'status':'ok','trackIndex':count,'trackName':name})
+    check('official independent count sequence',counts==[count+1,count,count+1,count])
+    check('official Unicode names',names==[name,name])
+    check('no retained observation tokens',not active)
+    check('one exact owned reopen',opens==[{'path':owner['fixture']['copy']}])
+    check('final inactive',run['calls'][-1]['request']['method']=='session.status' and json.loads(run['calls'][-1]['response'])['result']['active'] is False)
+    labels=['track-baseline','track-rejected','track-added','track-history-0-undo','track-history-1-redo','track-history-2-undo','track-final']
+    check('representative native sequence',[row['label'] for row in run['steps']]==labels)
+    image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes();baseline=None
+    before_presence=[False,False,True,True,False,True,False];after_presence=[False,False,True,False,True,False,False]
+    for index,step in enumerate(run['steps']):
+        query,value=load(step['request']),load(step['output'])
+        check('retained native request/output',reads.sha(Path(step['request']))==step['request_sha256'] and reads.sha(Path(step['output']))==step['output_sha256'])
+        check('native terminal and GUI',step['driver_exit']==0 and 'run terminal 0\n' in step['driver_stdout'] and step['driver_stdout'].endswith('unload terminal 1\n') and
+              value['pid']==run['pid'] and value['guiBefore']==value['guiAfter']!=value['worker'] and value['snapshotValid'] and all(value[k]==0 for k in ('setupStatus','status','cleanupStatus')))
+        check('native fixture identity',Path(query['expectedPath']).resolve()==Path(owner['fixture']['copy']).resolve())
+        check('native operation sequence',query['action']==(['read']*3+['undo','redo','undo','read'])[index])
+        check('native complete ABI range count',len(query['ranges'])==len(value['loadedByteChecks'])==9)
+        for wanted,actual in zip(query['ranges'],value['loadedByteChecks']):
+            address=wanted['address']-0x140000000
+            check('native original full range '+wanted['label'],actual['match'] and actual['actualHex']==wanted['hex']==image[address:address+len(wanted['hex'])//2].hex())
+        if baseline is None:
+            baseline=value['before'];from probe_factory_arities import file_projection
+            file_projection(baseline,fixture,check)
+        for phase,present in (('before',before_presence[index]),('after',after_presence[index])):
+            state=value[phase];prefix=step['label']+'/'+phase
+            check(prefix+' count and existing whole model',len(state['tracks'])==count+int(present) and state['tracks'][:count]==baseline['tracks'])
+            check(prefix+' history/dirty',state['history']['cursor']==int(present) and state['history']['stampMismatch']==present)
+            if present:
+                track=state['tracks'][-1];ref=track['refs'][0]
+                check(prefix+' C Track defaults/name',[track['name'],track['index'],len(track['refs']),ref['offset'],ref['pitchOffset'],ref['notes']]==[name,count,1,0,0,[]])
+        if index in (0,1):check('initial/refused history preserved',value['before']['history']==value['after']['history']==baseline['history'])
+        if index==len(labels)-1:check('final clean full history',[value['after']['history'][k] for k in ('count','cursor','stampMismatch')]==[0,0,False])
+    report['counts']={'creations':1,'history':3,'refusals':1,'native_snapshots':len(run['steps'])}
+    report['limits']=['Production RPC -> public C create/add; C readback/official/history/cleanup. No direct worker factory or atomic lifetime trace.',
+                      'This current product run does not newly cover main-ref attachment or all Track inputs/topologies.']
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--live', type=Path, required=True)
@@ -26,7 +104,11 @@ def main():
     parser.add_argument('--sources', type=Path)
     parser.add_argument('--built-sources', type=Path)
     parser.add_argument('--checkpoint', type=Path)
+    parser.add_argument('--product',action='store_true',help='Replay current production C Track path and native readback/history')
+    parser.add_argument('--historical',action='store_true',help='Replay old C cases and sign unchanged main-ref consumers, without current process/global-build identity')
     args = parser.parse_args()
+    if args.product and any((args.historical,args.built_sources,args.sources,args.checkpoint,args.content)):parser.error('Product replay is separate from historical/source/checkpoint replay')
+    if args.historical and (args.product or not args.built_sources or args.sources or args.checkpoint):parser.error('Historical reuse requires --built-sources and excludes product/current-source/IDB checks')
     out = args.out.resolve()
     if out.exists() or not out.is_relative_to(BATCH):
         raise SystemExit('Use NEW output below object-creation-v1')
@@ -43,14 +125,19 @@ def main():
         return json.loads(path.read_bytes().rstrip(b'\0'))
 
     try:
+        if args.product:
+            verify_product(args.live,report,load,check)
+            report['status']='passed_current_production_C_track_creation' if all(c['passed'] for c in report['checks']) else 'failed'
+            print(json.dumps({'status':report['status'],'counts':report['counts']}))
+            return report['status']!='passed_current_production_C_track_creation'
         live = load(args.live / 'report.json')
         owned = load(live['ownership'])
         source = load(reads.FIXTURE)
         check('probe terminal', live['status'] == 'passed' and live['c_sdk'] and not live['messages'] and all(c['passed'] for c in live['checks']))
-        check('exact current owner', owned['after'] == live['before'] == live['after'] == snapshot() and owned['new_pid'] == live['before']['pid'] and owned['creation_flags'] == 'DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP')
+        check('exact captured owner', owned['after'] == live['before'] == live['after'] and (args.historical or live['after'] == snapshot()) and owned['new_pid'] == live['before']['pid'] and owned['creation_flags'] == 'DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP')
         check('owner report retained', reads.sha(Path(live['ownership'])) == live['ownership_sha256'])
         check('source/copy exact', reads.sha(reads.FIXTURE) == owned['fixture']['sha256'] == reads.sha(Path(owned['fixture']['copy'])))
-        check('adapter exact', reads.sha(ROOT / 'adapter/dwmapi.dll') == reads.sha(Path(owned['after']['path']).with_name('dwmapi.dll')) == owned['installed_after_sha256'])
+        if not args.historical:check('adapter exact', reads.sha(ROOT / 'adapter/dwmapi.dll') == reads.sha(Path(owned['after']['path']).with_name('dwmapi.dll')) == owned['installed_after_sha256'])
         check('actual C helper source', reads.sha(args.live / 'c_cases.py') == live['c_cases_sha256'])
         check('actual executed probe source', reads.sha(args.live / 'tool.py') == reads.sha(ROOT / 'tools/probe_object_factory.py'))
         check('actual executed cases current', reads.sha(args.live / 'c_cases.py') == reads.sha(ROOT / 'tools/probe_track_creation_cases.py'))
@@ -228,12 +315,14 @@ def main():
         def macros(text):
             return {m[1]: m[2].strip() for m in re.finditer(r'^#define[ \t]+(SV_\w+)[ \t]+([^\r\n]+)', without_comments(text), re.M)}
         old, new = macros(old_header), macros(current_header)
-        check('original macro values retained', all(new.get(k) == v for k, v in old.items()))
-        check('one reviewed target UUID macro', {k: v for k, v in new.items() if k not in old} == {'SV_REF_FIELD_TARGET_UUID': '0x48'})
+        if not args.historical:
+            check('original macro values retained', all(new.get(k) == v for k, v in old.items()))
+            check('one reviewed target UUID macro', {k: v for k, v in new.items() if k not in old} == {'SV_REF_FIELD_TARGET_UUID': '0x48'})
         def tokens(text):
             return re.findall(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|\S', without_comments(text))
-        check('public noncomment ABI unchanged', tokens((BATCH / 'c-before-v1/sdk/include/sv_sdk.h').read_text(encoding='utf-8')) == tokens((ROOT / 'sdk/include/sv_sdk.h').read_text(encoding='utf-8')))
-        check('generated catalogue unchanged', reads.sha(BATCH / 'c-before-v1/sdk/backend/live/sv_thunk_tables.c') == reads.sha(ROOT / 'sdk/backend/live/sv_thunk_tables.c'))
+        if not args.historical:
+            check('public noncomment ABI unchanged', tokens((BATCH / 'c-before-v1/sdk/include/sv_sdk.h').read_text(encoding='utf-8')) == tokens((ROOT / 'sdk/include/sv_sdk.h').read_text(encoding='utf-8')))
+            check('generated catalogue unchanged', reads.sha(BATCH / 'c-before-v1/sdk/backend/live/sv_thunk_tables.c') == reads.sha(ROOT / 'sdk/backend/live/sv_thunk_tables.c'))
         import pefile
         public = set(re.findall(r'\b(sv_[A-Za-z0-9_]+)\s*\(', without_comments((ROOT / 'sdk/include/sv_sdk.h').read_text(encoding='utf-8'))))
         report['exports'] = {}
@@ -250,11 +339,43 @@ def main():
                 archived = args.built_sources / item['path']
                 check('retained build snapshot ' + item['path'], reads.sha(archived) == item['sha256'])
                 relative = Path(item['path'])
-                if (relative.parts[0] in ('sdk', 'adapter') and relative.suffix in ('.c', '.cpp', '.h', '.def', '.bat')):
+                if not args.historical and (relative.parts[0] in ('sdk', 'adapter') and relative.suffix in ('.c', '.cpp', '.h', '.def', '.bat')):
                     check('live-tested product tokens ' + item['path'], tokens(archived.read_text(encoding='utf-8')) ==
                           tokens((ROOT / relative).read_text(encoding='utf-8')))
-                elif relative.suffix in ('.dll', '.a'):
+                elif not args.historical and relative.suffix in ('.dll', '.a'):
                     check('live-tested binary exact ' + item['path'], reads.sha(ROOT / relative) == item['sha256'])
+            if args.historical:
+                from verify_track_removal_native import function_tokens
+                path='sdk/backend/live/sv_track.c';previous=args.built_sources/path;current=ROOT/path
+                check('historical compiled adapter',reads.sha(args.built_sources/'adapter/dwmapi.dll')==owned['installed_after_sha256'])
+                names=('track_typed','track_invoke','track_release','track_session_begin','track_session_finish',
+                       'track_factory','track_main_target','sv_track_add_main_group_ref')
+                for name in names:check('unchanged main-ref consumer '+name,function_tokens(previous,name)==function_tokens(current,name))
+                # The attachment body changed only the owner name. In the
+                # main_ref branch that cleanup is skipped; the factory owner
+                # implementation is also equal under these explicit renames.
+                renames={'track_owner_remove':'created_owner_remove','TrackOwner':'CreatedOwner','s_created_tracks':'s_created_models'}
+                for before,after in (('track_attach_main','track_attach_main'),('track_owner_remove','created_owner_remove')):
+                    expected=[renames.get(t,t) for t in function_tokens(previous,before)]
+                    check('renamed owner only '+after,expected==function_tokens(current,after))
+                declarations=[]
+                for name,file in (('TrackOwner',previous),('CreatedOwner',current)):
+                    source=without_comments(file.read_text(encoding='utf-8'))
+                    declaration=re.search(r'typedef struct '+name+r'\s*\{[^}]*\}\s*'+name+r';',source)[0]
+                    declarations.append(tokens(declaration.replace(name,'ModelOwner')))
+                check('owner aggregate preserved',declarations[0]==declarations[1])
+                needed=set(t for name in names+('track_attach_main',) for t in function_tokens(previous,name) if t.startswith('SV_'))
+                retained_macros=macros((args.built_sources/'sdk/backend/live/sv_layout.h').read_text(encoding='utf-8'))
+                check('main-ref constants preserved',all(new.get(k)==v for k,v in retained_macros.items() if k in needed))
+                previous_table=(args.built_sources/'sdk/backend/live/sv_thunk_tables.c').read_text(encoding='utf-8')
+                current_table=(ROOT/'sdk/backend/live/sv_thunk_tables.c').read_text(encoding='utf-8')
+                for name,argc in (('SV.create',2),('Track.getGroupReference',1),('NoteGroupReference.getTarget',0),('Track.addGroupReference',1)):
+                    before=re.search(r'\{\s*"'+re.escape(name)+r'",\s*(0x[0-9a-f]+)ULL,\s*(\d+),',previous_table,re.I)
+                    after=re.search(r'\{\s*"'+re.escape(name)+r'",\s*(0x[0-9a-f]+)ULL,\s*(\d+),\s*(\d+),',current_table,re.I)
+                    check('same main-ref table/admission '+name,before and after and int(before[1],16)==int(after[1],16) and int(before[2])==argc and int(after[2])<=argc<=int(after[3]))
+                check('known inclusive C admission','sv_thunk_arity_known_accepts' in function_tokens(current,'track_method'))
+                report['limits']=['Retained C matrix is historical evidence. Current applicability signed for main-ref attachment consumers and compatible fixed arguments only.',
+                                  'Current Track factory/RPC and owner transfer are accepted by the separate current-product report; no new atomic lifetime or all-topology proof.']
         if args.content:
             content = load(args.content / 'report.json')
             check('restored content terminal', content['status'] == 'passed' and all(c['passed'] for c in content['checks']) and content['before'] == content['after'] == live['after'])

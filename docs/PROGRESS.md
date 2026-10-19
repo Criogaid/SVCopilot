@@ -37,13 +37,19 @@
 | Note 选择、移动与缩放 | 暂存快照、邻接处理、非零引用偏移、共享组、合法音高端点、undo／redo | 主要场景通过，见 [移动](NOTE_MOVE_BOUNDARIES_REVALIDATION.md)、[缩放](NOTE_RESIZE_REVALIDATION.md) |
 | PitchControl | 读取、工厂、集合增删、五个 setter、排序及差异临时态 | 主要场景通过，见 [音高控制](PITCH_CONTROL_REVALIDATION.md) |
 | TimeAxis | 文件／官方／C读取、四个增删入口、原点重插、重复键与 history；最后标记保护 | 旧正常路径已核对复用；新产品最后存在键返回NOT_READY、absent成功no-op、普通删除/history及恢复通过；不扩大到任意极值和非整除分母 |
-| Track | 创建、多轨删除、内容保留及 undo／redo；无剩余歌声轨时的C保护拒绝 | 最后一条歌声轨删除定案为build131585宿主限制：官方菜单禁用、Lua已有fatal证据；SDK返回NOT_READY，不宣称删至零成功 |
+| Track | 当前泛化工厂/Project挂接及history通过；main-ref已核复用；多轨删除及最后歌声轨保护 | 最后一条歌声轨删除定案为build131585宿主限制：官方菜单禁用、Lua已有fatal证据；SDK返回NOT_READY，不宣称删至零成功 |
 | Automation 读取与基本写入 | 点集、闭区间、标量／数组求值、linear／cosine／cubic、临时态；公开 C 新增／覆盖／按索引删除及 history | 已测场景通过；原生区间删除和清空的完整验收未完成 |
 | Automation.clone | 普通及临时状态的 owned 两代结果、独立树及 base-only 复制；空／非空源代表性克隆 CRUD | 克隆CRUD及源／sibling隔离、释放、恢复通过；新产品C／bridge／legacy删除门禁与history也已通过 |
 | Mixer 与 FX | 混音标量；完整 FX v2 C get/set、官方读回、undo/redo及恢复 | 公开C完整写入已通过；旧结构不兼容且无法无损映射，保留旧ABI并迁移v2；不声明可听DSP证明 |
 | Playback | play／pause／seek 已有限定范围实际 C 验证及恢复 | 循环、其它暂停模式、音频波形等未覆盖，不能引用旧段落认定 play/pause 从未实测 |
 | Voice／database | 工程绑定、声学和数据库的读取／写入／history | 工程引用不证明安装／激活；真实 inventory 仍未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位当前未就绪分支 | 全样例缓存A8=2/AC=0，当前持锁manager无注册条目、无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论 |
+
+## 当前关闭：Track 创建与挂接
+
+当前生产RPC→公开C的Track创建/Project挂接、Unicode名称、C及官方读回、undo/redo/undo、完整model/history0/0恢复通过；输入类型拒绝在C工厂前生效。`object-creation-v1/current-product-replay-final-20261019`独立重放，未作新直接worker工厂或单原子ownership追踪。main-ref按`current-main-ref-reuse-20261019`复用旧实际C：相关helpers/常量/固定参数保持，attachment仅owner函数改名且main_ref分支跳过该清理；不把旧其它案例扩称当前全类型/拓扑。
+
+ABI旁注、总表与IDA已同步并保存读回，产品DLL保持。当前reference为本批current-product-live报告，ownership仍TimeAxis部署PID78672；具体恢复状态见SESSION_STATE.md当前接续。下一步处理Note数值/文本和模型标量的有效证据适用性；F0真实数据、真实installed/activated inventory仍阻塞。
 
 ## 当前关闭：Note 工厂与集合 CRUD
 

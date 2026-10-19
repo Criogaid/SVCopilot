@@ -1,8 +1,18 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：TimeAxis修复已提交；当前Note工厂/集合CRUD验收通过并清history；Project/editor七个读取已复用签核；F0前置状态2且当前manager无注册条目，真实数据阻塞。真实音高数据、声库inventory及其它域仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：TimeAxis修复已提交；Track创建/Project挂接已补当前生产C验收，main-ref旧证据已复用；Note集合已通过并清history；Project/editor七个读取已复用签核；F0前置状态2且当前manager无注册条目，真实数据阻塞。真实音高数据、声库inventory及其它域仍未完成。
 
-## 2026-10-19 当前接续：当前产品 Note 工厂与集合 CRUD 验收
+## 2026-10-19 当前接续：Track 泛化工厂与挂接签核
+
+当前产品`object-creation-v1/current-product-live-20261019`通过：生产sv_add_track的GUI owner直接调用公开sv_track_create/sv_project_add_track；Unicode名称的新Track具有一条main Ref、零offset和空main group，C快照与官方getter一致；undo/redo/undo、原11轨全部捕获内容保持、内部reopen后model及history0/0 clean通过。name为数字的输入在C工厂前拒绝。`current-product-replay-final-20261019`独立核对源文件预期、原始请求/响应、实际C快照、全部完整loaded ABI字节、观察handle释放与恢复。该范围是生产RPC括号内C路径，不是新直接worker工厂或单原子owner跟踪。
+
+main-ref不重复实机：`current-main-ref-reuse-20261019`重算原c-live-v4实际C正向/拒绝/恢复，核对旧编译源及DLL归属；当前factory/main-target/getter/session/helpers相同，attachment仅track_owner_remove改名created_owner_remove，该调用在main_ref分支跳过；owner aggregate/body在明确改名后保持。四条使用的closure地址与固定参数仍被当前inclusive目录准入。旧全矩阵的其它案例仍是历史材料，不能据此外推当前全工厂/拓扑/pending/stale/atomic覆盖。当前泛化Track创建/Project所有权转移由上段新产品验收补齐。
+
+未改产品行为或重建部署。当前sv_track已由Note批次current-object-20261019与同一SDK archive逐字节核对，RPC owner与原已编译观察入口tokens一致；工具语法/public-core/总表及差异检查通过。当前执行controller从与执行时digest相同的源码留存，未来运行自动保存单一tool.py；不保存整套新产品源码。IDA四处追加注释保存读回，见current-ida-notes-20261019/current-ida-checkpoint-20261019。layout和总表区分当前生产C与历史main-ref范围。
+
+ownership仍TimeAxis部署PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0；最新reference为`captures/revalidation-20261018/object-creation-v1/current-product-live-20261019/report.json`，只读current-host-after-20261019：inactive/commits32，无probe，源/副本原hash、确切进程存活。继续live前重核。下一步按Note数值/文本与模型标量域复用当前消费者的旧有效读取/写入/history证据，只有实现差异才补实机。真实F0/installed-activated inventory及其余未签核项仍开放，完整goal active。
+
+## 2026-10-19 上一批：当前产品 Note 工厂与集合 CRUD 验收
 
 共用setter较旧Note批次已新增组跨度检查、mixer/playback/TimeAxis分支及范围arity准入；不能用旧整文件签核当前路径。本批复用原始完整ABI字节链，扩展现Note controller的representative模式，在TimeAxis已部署产品上实际调用C工厂、排序add、index0 remove、官方/C读回及undo/redo/undo；覆盖隐式finish、显式session保持、attached Note和index==count拒绝、detached discard。样例全部Note读取仍按独立文件比较；共用getNumNotes/getNote BODY/invoker/locked helper原字节重新核对。直接getter别名委托同一已验函数，不重复矩阵。
 
