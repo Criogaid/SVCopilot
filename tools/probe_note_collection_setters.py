@@ -34,16 +34,18 @@ def main():
                         help='One remove/add/history path, attached-note and end-index refusals; reuse unchanged historical boundaries separately')
     parser.add_argument('--reset-history', action='store_true',
                         help='Cleanup-only: reopen the owned byte-exact fixture before verifying clean history')
+    parser.add_argument('--scalar-setters', action='store_true',help='Current attached Note numeric/text setters, history and a bounds refusal')
     args = parser.parse_args()
     if args.cleanup_only and args.cold_factory_only: parser.error('Choose only one restricted mode')
     if args.representative and (args.cleanup_only or args.cold_factory_only): parser.error('Representative mode is a mutation run')
     if args.reset_history and not args.cleanup_only: parser.error('--reset-history requires --cleanup-only')
+    if args.scalar_setters and (args.cleanup_only or args.cold_factory_only or args.representative):parser.error('Scalar setters is a separate mutation mode')
     out = args.out.resolve()
     assert out.is_relative_to(BATCH) and not out.exists()
     out.mkdir(parents=True)
     (out/'tool.py').write_bytes(Path(__file__).read_bytes())
     report = {'status': 'incomplete', 'utc': datetime.now(timezone.utc).isoformat(),
-              'mode': 'cleanup_only' if args.cleanup_only else 'cold_factory_only' if args.cold_factory_only else 'representative' if args.representative else 'matrix',
+              'mode': 'cleanup_only' if args.cleanup_only else 'cold_factory_only' if args.cold_factory_only else 'scalar_setters' if args.scalar_setters else 'representative' if args.representative else 'matrix',
               'calls': [], 'steps': [], 'checks': [], 'counts': {'changes': 0, 'history': 0, 'refusals': 0},
               'limits': ['Sample attached groups and detached C-created Notes only; no arbitrary stale/foreign/pending or live atomic lifetime proof.',
                          'Captured voice/FX fields are preservation checks, not a new complete oracle or audible synthesis test.']}
@@ -183,15 +185,24 @@ def main():
         report['helper_build'] = {'path': str(helpers/'report.json'), 'sha256': sha(helpers/'report.json')}
         image = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
         report['static_evidence'] = []
-        for phase in range(1, 7):
-            for path in sorted((BATCH/f'static-v{phase}').glob('*.json')):
-                if path.stem in ('index', 'methods'): continue
-                e = load(path)
-                start, end = int(e['va'], 16), int(e['end_va'], 16)
-                same('static '+e['label'], e['bytes_hex'], image[start-0x140000000:end-0x140000000].hex())
-                ranges.append({'label': e['label'], 'address': start, 'hex': e['bytes_hex']})
-                report['static_evidence'].append({'path': str(path), 'sha256': sha(path)})
-        same('32 whole loaded ranges', len(ranges), 32)
+        evidence_paths=[]
+        if args.scalar_setters:
+            for folder,keys in (
+                ('note-numeric-setters-v1/live-v2',('pitchBody','onsetBody','durationBody','pitchInvoker','onsetInvoker','durationInvoker','prepare','commit','newUndo','notify','finish')),
+                ('note-text-setters-v1/live-v4',('lyricsBody','phonemesBody','lyricsInvoker','phonemesInvoker','stringCtor','stringRelease','stringCopy')),
+            ):
+                prior=load(ROOT/'captures/revalidation-20261018'/folder/'report.json')
+                evidence_paths.extend(Path(prior['static_evidence'][key]['path']) for key in keys)
+        else:
+            for phase in range(1,7):evidence_paths.extend(path for path in sorted((BATCH/f'static-v{phase}').glob('*.json')) if path.stem not in ('index','methods'))
+        for path in evidence_paths:
+            e = load(path)
+            label=e.get('label',path.stem)
+            start, end = int(e['va'], 16), int(e['end_va'], 16)
+            same('static '+label, e['bytes_hex'], image[start-0x140000000:end-0x140000000].hex())
+            ranges.append({'label': label, 'address': start, 'hex': e['bytes_hex']})
+            report['static_evidence'].append({'path': str(path), 'sha256': sha(path)})
+        same('whole loaded range count', len(ranges), 18 if args.scalar_setters else 32)
         admitted = True
         if args.reset_history:
             rpc('ui.open_project', {'path': fixture_path.as_posix()})
@@ -232,6 +243,28 @@ def main():
         nonempty = next((t, r) for t, track in enumerate(baseline) for r, ref in enumerate(track['refs']) if ref['notes'])
         query = {'track': nonempty[0], 'ref': nonempty[1]}
         original = baseline[query['track']]['refs'][query['ref']]['notes']
+        if args.scalar_setters:
+            pitch=original[0]['pitch']+(1.5 if original[0]['pitch']<126 else -1.5)
+            for field,value,in_group in (('pitch',pitch,False),('lyrics','标量复核🎵',True)):
+                q=dict(query,operation='set',index=0,field=field,value=value,inGroup=in_group)
+                changed=copy.deepcopy(original);changed[0][field]=int(value) if field=='pitch' else value
+                mutated=True
+                result=native('note','scalar-'+field,q,explicit=in_group)
+                state('scalar before',result['before']);state('scalar after',result['after'],q,changed)
+                same('scalar session ownership',result['noteWrite']['activeAfterCall'],in_group)
+                same('scalar history advances',result['after']['history']['cursor'],result['before']['history']['cursor']+1)
+                official(q,changed);report['counts']['changes']+=1
+                for action,wanted in (('undo',original),('redo',changed),('undo',original)):
+                    result=native(action,field+'-'+action+'-'+str(report['counts']['history']),q)
+                    state('scalar '+action,result['after'],q,wanted);official(q,wanted)
+                    report['counts']['history']+=1
+                mutated=False
+            result=native('note','scalar-invalid-pitch',dict(query,operation='set',index=0,field='pitch',value=-1),wanted=-3)
+            state('scalar refusal content',result['after'])
+            same('scalar refusal history',result['after']['history'],result['before']['history'])
+            report['counts']['refusals']+=1
+            finish_read_session('scalar setters');report['status']='checks_passed_cleanup_pending'
+            return
         for i, index in enumerate((0,) if args.representative else (0, len(original)//2, len(original)-1)):
             q = dict(query, operation='remove', index=index)
             changed = copy.deepcopy(original)
@@ -328,7 +361,7 @@ def main():
                 if pending: report['cleanup_unavailable'] = 'Unobserved remote completion: no retry or reload.'
                 elif admitted:
                     same('cleanup exact listener', snapshot(), owner['after'])
-                    if mutated or (args.representative and report['counts']['changes']):
+                    if mutated or ((args.representative or args.scalar_setters) and report['counts']['changes']):
                         rpc('ui.open_project', {'path': fixture_path.as_posix()})
                         report['history_reset'] = True
                     final = native('read', 'final restored read')

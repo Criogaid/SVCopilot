@@ -42,6 +42,17 @@
 #define SV_DIAG_PTR_FLOOR              0x10000
 #define SV_DIAG_PTR_CEILING            0x7FFFFFFFFFFF
 #define SV_VA_NOTE_GET_PITCH            0x140bbee50ULL /* RV PARTIAL: BODY, int32 MIDI result; G1 Note_getPitch, L2 451 notes. */
+/* RV 2026-10-19 build131585 CURRENT Note scalar/read acceptance:
+ * note-collection-setters-v1/scalar-live-v2-20261019 + scalar-replay-v2-20261019:
+ * actual exported C bare fractional pitch and in-group Unicode lyrics,
+ * official/C readback, implicit/explicit session, undo/redo/undo, invalid
+ * pitch refusal and complete captured sample/history0/0 restoration pass.
+ * Numeric/text old raw matrices independently replayed with unchanged
+ * wrappers/read callbacks/used ABI and fixed1 closure slot2 catalogue.
+ * Shared owner/intern changed: current representative covers that path;
+ * old pending/notification/atomic observations retain their original scope.
+ * Note seven-field reads match the complete sample; no arbitrary stale,
+ * detached/reorder/extreme, rendering or universal lifetime claim. */
 /* RV STATIC build131585 note-numeric-setters-v1/static-v1/set_pitch.json:
  * BODY(&env,result,CallContext*) -> result*, one int32-convertible Var.
  * Unsigned pitch<=127; parent vt[3]/RTTI, group+2C0 guard, actual provider
@@ -63,7 +74,8 @@
  * real index prepare/notify/commit, four listener returns and history pass.
  * C onset>=0 is an explicit SDK contract; BODY itself lacks this rejection.
  * Negative/NULL/type/parent/pending C rejects precede native entry/history.
- * No live detached/reorder/collision or >2^53 input proof (width isolated). */
+ * No live detached/reorder/collision or >2^53 input proof (width isolated).
+ * Current wrapper/ABI reuse: numeric current-reuse-final-v2-20261019; above. */
 #define SV_VA_NOTE_SET_ONSET            0x140bbce80ULL
 /* Same BODY contract/scope, secondary slot2 returns signed int64 duration. */
 #define SV_VA_NOTE_GET_DURATION         0x140bbe590ULL
@@ -71,7 +83,8 @@
  * one positive int64 Var; same parent/index/pending/official transaction.
  * Actual C bare/group -16 on two indices, implicit/explicit session and
  * undo/redo/undo pass; zero/type/parent/pending C rejects covered.
- * No live detached/collision/resize-controller/extreme-duration proof. */
+ * No live detached/collision/resize-controller/extreme-duration proof.
+ * Current wrapper/ABI reuse: numeric current-reuse-final-v2-20261019; above. */
 #define SV_VA_NOTE_SET_DURATION         0x140bbcad0ULL
 #define SV_VA_NOTE_GET_LYRICS           0x140bbfbd0ULL /* RV PARTIAL: BODY, host String result; G1 Note_getLyrics, L2 451; ownership not live-tested. */
 /* RV STATIC build131585 note-text-setters-v1/{static-v1,static-v2}:
@@ -85,7 +98,9 @@
  * history steps, whole12-Note C/official/file delta and listener returns.
  * Wrong group/type/UTF8/NULL and real pending rejection before native entry;
  * native String remains correct after caller buffer is cleared. Attached
- * sample only, no detached/reentrant/rendering or universal lifetime proof. */
+ * sample only, no detached/reentrant/rendering or universal lifetime proof.
+ * Current in-group C + bounded old matrix reuse: text
+ * current-reuse-final-v2-20261019 and scalar-live-v2-20261019; above. */
 #define SV_VA_NOTE_SET_LYRICS           0x140bbdff0ULL
 #define SV_VA_NOTE_GET_PHONEMES         0x140bbf990ULL /* RV PARTIAL: BODY, host String; G1 Note_getPhonemes, L2 450 empty/1 nonempty; ownership untested. */
 /* RV STATIC same batch: BODY(&env,result,CallContext*) -> result*, one
@@ -93,7 +108,9 @@
  * index/String transfer/notification path; writes Note+50h. No validation of
  * phoneme vocabulary observed in BODY; C verifies UTF-8. RV LIVE same text
  * batch/coverage: actual C bare/group writes, seeded empty/NULL clearing,
- * long phoneme text and undo/redo; not phoneme validity or synthesis proof. */
+ * long phoneme text and undo/redo; not phoneme validity or synthesis proof.
+ * Current unchanged wrapper/UTF8 owner reuse: text current-reuse-final-v2-20261019;
+ * current shared-owner representative is lyrics, not a new phoneme matrix. */
 #define SV_VA_NOTE_SET_PHONEMES         0x140bbd1b0ULL
 /* RV STATIC build131585, curve-load-v1/properties-static-v1:
  * zero-arg BODY (&env,result,CallContext*); closure14159B770 slot2=B8A910

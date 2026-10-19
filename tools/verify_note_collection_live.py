@@ -40,8 +40,9 @@ def main():
     try:
         live = a.live.resolve()
         run = load(live/'report.json')
-        representative = run.get('mode') == 'representative'
-        check('terminal live matrix', run['status'] == 'passed' and run.get('mode') in ('matrix','representative') and not run['pending_remote_completion'])
+        scalars = run.get('mode') == 'scalar_setters'
+        representative = scalars or run.get('mode') == 'representative'
+        check('terminal live matrix', run['status'] == 'passed' and run.get('mode') in ('matrix','representative','scalar_setters') and not run['pending_remote_completion'])
         frozen = BATCH/'final-implementation-v1'
         manifest = {row['path']: row['sha256'] for row in load(frozen/'manifest.json')}
         if representative:
@@ -104,9 +105,9 @@ def main():
         for row in run['static_evidence']:
             evidence = load(row['path'])
             start, end = int(evidence['va'], 16), int(evidence['end_va'], 16)
-            check('full static contract '+evidence['label'], sha(row['path']) == row['sha256'] and evidence['bytes_hex'] == raw[start-0x140000000:end-0x140000000].hex())
+            check('full static contract '+evidence.get('label',Path(row['path']).stem), sha(row['path']) == row['sha256'] and evidence['bytes_hex'] == raw[start-0x140000000:end-0x140000000].hex())
             contracts[start] = evidence['bytes_hex']
-        same('32 unique native ranges', len(contracts), 32)
+        same('unique native ranges', len(contracts), 18 if scalars else 32)
         baseline = run['baseline']
         handles = {}
         official_fields = {'getPitch': 'pitch', 'getOnset': 'onset', 'getDuration': 'duration', 'getLyrics': 'lyrics',
@@ -192,6 +193,13 @@ def main():
                     current[key].append(new)
                     current[key].sort(key=lambda note: (note['onset'], note['duration']))
                     same(label+' configured detached input', value['noteWrite']['configured'], dict(new, detached=True))
+                elif operation == 'set':
+                    field,scalar=query['field'],query['value']
+                    index=query['index']
+                    if field=='pitch' and not 0<=scalar<=127:status=-3
+                    elif field=='onset' and scalar<0:status=-3
+                    elif field=='duration' and scalar<=0:status=-3
+                    else:current[key][index][field]=int(scalar) if field in ('pitch','onset','duration') else scalar
                 elif operation != 'discard': raise AssertionError('Unknown operation '+operation)
                 if operation == 'discard' or 'created' in value['noteWrite']:
                     same(label+' factory canonical defaults', value['noteWrite']['created'], {'pitch': 60, 'onset': 0, 'duration': 0, 'lyrics': '', 'phonemes': '', 'detune': 0, 'language': '', 'detached': True})
@@ -199,7 +207,7 @@ def main():
                 same(label+' actual C status matches outer', value['noteWrite']['callStatus'], status)
                 if operation == 'discard':
                     same(label+' detached factory implicit finish', value['noteWrite']['activeAfterCall'], False)
-                if status == 0 and operation in ('add', 'remove'):
+                if status == 0 and operation in ('add', 'remove','set'):
                     undo.append((before, copy.deepcopy(current)))
                     redo.clear()
                     cursor += 1
@@ -227,7 +235,10 @@ def main():
         same('final history cursor', cursor, 0)
         same('no retained bridge tokens', handles, {})
         same('independent transition counts', report['counts'], run['counts'])
-        same('required exercised matrix scope', report['counts'], {'changes': 2, 'history': 6, 'refusals': 2} if representative else {'changes': 6, 'history': 16, 'refusals': 8})
+        same('required exercised matrix scope', report['counts'], {'changes':2,'history':6,'refusals':1} if scalars else {'changes': 2, 'history': 6, 'refusals': 2} if representative else {'changes': 6, 'history': 16, 'refusals': 8})
+        if scalars:
+            final=load(run['steps'][-1]['output'])['after']
+            same('scalar final clean history',[final['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
         check('cleanup finishes read-created session', any(
             row['request']['method'] == 'session.finish' and json.loads(row['response'])['result']['ok'] is True
             for row in run['calls'][run['steps'][-2]['rpc_cursor']:]))
@@ -318,7 +329,7 @@ def main():
             last=cleanup['calls'][-1]
             check('cleanup final inactive',last['request']['method']=='session.status' and json.loads(last['response'])['result']['active'] is False)
             report['clean_history_continuation']='passed_exact_owned_reopen_and_full_model_history_restoration'
-        report['status'] = 'passed_sample_note_collection_C_and_history'
+        report['status'] = 'passed_sample_note_scalar_C_and_history' if scalars else 'passed_sample_note_collection_C_and_history'
     except Exception as error:
         report.update(status='failed', failure=repr(error))
         raise

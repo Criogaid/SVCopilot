@@ -9,9 +9,111 @@ import pefile
 import revalidate_sample_reads as reads
 from audit_c_abi_ida import without_comments
 from revalidate_live_readonly import snapshot
+from verify_track_removal_native import function_tokens
 
 ROOT=reads.ROOT
 BATCH=ROOT/'captures/revalidation-20261018/note-numeric-setters-v1'
+
+
+def current_note_applicability(frozen, check, load, report, representative, text=False):
+    """Bounded reuse of Note consumers; shared owner is covered by current C.
+
+    The common callback has acquired other model branches. This deliberately
+    does not assert that its whole implementation or old instrumentation is
+    current. Preserve the old raw edge observations as historical evidence.
+    """
+    rel='sdk/backend/live/'
+    names=['sv_note_get_pitch','note_read_main','note_read_scalar','note_read_text',
+           'sv_note_get_onset','sv_note_get_duration','sv_note_get_lyrics',
+           'sv_note_get_phonemes','sv_note_get_language_override','sv_note_get_detune']
+    fields=('lyrics','phonemes') if text else ('pitch','onset','duration')
+    names += ['note_set_text'] if text else ['note_set_pitch','note_set_time','sv_note_set_pitch_direct']
+    names += [f'sv_note_set_{field}{suffix}' for field in fields for suffix in ('','_in_group')]
+    consumers={'sv_access.c':names,'sv_scalar_setters.cpp':['set_values','host_set_note_value']}
+    if text:
+        consumers['sv_access.c'].append('copy_host_text_field')
+        consumers['sv_thunk.c']=['sv_thunk_invoke','sv_thunk_native_release','sv_thunk_native_operation',
+                                'sv_thunk_result_kind','sv_thunk_wrap_object','sv_thunk_wrap_at']
+    used=set()
+    for name in ('NoteReadOperation','NoteRead'):
+        pattern=r'typedef\s+(?:enum|struct)\s*\{[^}]*\}\s*'+name+r'\s*;'
+        aggregate=lambda file:re.sub(r'\s+','',re.search(pattern,without_comments(Path(file).read_text(encoding='utf-8-sig'))).group())
+        check('unchanged Note callback layout '+name,aggregate(frozen/rel/'sv_access.c')==aggregate(ROOT/rel/'sv_access.c'))
+    if text:
+        check('unchanged caller text lifetime owner',without_comments((frozen/rel/'sv_caller_text.h').read_text())==without_comments((ROOT/rel/'sv_caller_text.h').read_text()))
+    for file,functions in consumers.items():
+        for name in functions:
+            old=function_tokens(frozen/rel/file,name);new=function_tokens(ROOT/rel/file,name)
+            if text and name=='sv_thunk_invoke':
+                # Only unused pointer return/typed pointer parameters changed;
+                # retain every executable token in this shared string owner.
+                declaration='typedef void * ( * sv_thunk_invoke_fn ) ( void * , SvThunkVar * , void * ) ;'.split()
+                offset=old.index('typedef')
+                check('old invoker pointer ABI',old[offset:offset+len(declaration)]==declaration)
+                old=old[:offset]+old[offset+len(declaration):]
+                old=['SvHostClosureInvokeFn' if t=='sv_thunk_invoke_fn' else t for t in old]
+                check('current typed closure ABI',re.search(r'typedef\s+SvThunkVar\*\s*\(\*SvHostClosureInvokeFn\)\(SvThunkClosure\* closure,\s*SvThunkVar\* out,\s*SvThunkContext\* context\)',(ROOT/rel/'sv_layout.h').read_text()) is not None)
+            if text and name=='sv_thunk_wrap_at':
+                old_call='sv_thunk_intern_ptr_id ( base )'.split()
+                offset=old.index('sv_thunk_intern_ptr_id')
+                check('old intern call',old[offset:offset+len(old_call)]==old_call)
+                old=old[:offset]+['sv_thunk_intern_id','(','"__ptr__"',')']+old[offset+len(old_call):]
+            check('unchanged Note consumer '+name,old==new)
+            used.update(t for t in old if t.startswith('SV_'))
+    # Include the old shared owner's constants. Added model-specific gates
+    # are reviewed separately and exercised by the current representative.
+    used.update(t for t in function_tokens(frozen/rel/'sv_scalar_setters.cpp','set_main') if t.startswith('SV_'))
+    def macros(path):return dict(re.findall(r'^#define[ \t]+(SV_\w+)[ \t]+([^\r\n]+)',without_comments(path.read_text(encoding='utf-8-sig')),re.M))
+    old,new=macros(frozen/rel/'sv_layout.h'),macros(ROOT/rel/'sv_layout.h')
+    for name in sorted(used & old.keys()):check('unchanged used ABI '+name,old[name].split()==new.get(name,'').split())
+    old_header=without_comments((frozen/'sdk/include/sv_sdk.h').read_text(encoding='utf-8-sig'))
+    new_header=without_comments((ROOT/'sdk/include/sv_sdk.h').read_text(encoding='utf-8-sig'))
+    for name in names:
+        if not name.startswith('sv_'):continue
+        declaration=lambda source:re.search(r'^[^\r\n;{}]*\b'+name+r'\s*\([^;{}]*\)',source,re.M).group().split()
+        check('unchanged public declaration '+name,declaration(old_header)==declaration(new_header))
+    old_layout=without_comments((frozen/rel/'sv_layout.h').read_text(encoding='utf-8-sig'))
+    new_layout=without_comments((ROOT/rel/'sv_layout.h').read_text(encoding='utf-8-sig'))
+    for name in ('SvHostDynamicCastFn','SvHostParentQueryFn','SvHostNotePitchFn','SvHostNoteTimeFn')+(('SvHostUtf8StringCtorFn','SvHostStringReleaseFn') if text else ()):
+        declaration=lambda source:re.search(r'typedef[^;]*\(\*'+name+r'\)[^;]*;',source).group().split()
+        check('unchanged host signature '+name,declaration(old_layout)==declaration(new_layout))
+    tables=json.loads((ROOT/'captures/thunk-tables.json').read_text())
+    arities=json.loads((ROOT/'captures/thunk-arities.json').read_text())
+    for field in fields:
+        name='Note.set'+field.title()
+        check('fixed one-argument Note catalogue '+name,name in tables and arities[name]==1)
+    current=load(representative/'report.json')
+    check('current shared owner C representative',current['status']=='passed' and current['mode']=='scalar_setters' and
+          current['restored'] and not current['pending_remote_completion'] and current['counts']=={'changes':2,'history':6,'refusals':1})
+    helper=load(current['helper_build']['path'])
+    check('current representative helper manifest',reads.sha(Path(current['helper_build']['path']))==current['helper_build']['sha256'])
+    for path,digest in current['product_sources'].items():
+        if reads.sha(ROOT/path)==digest:check('current representative source '+path,True)
+        else:
+            retained=next(row for row in helper['sources'] if row['path']==path)
+            check('retained executed header '+path,reads.sha(Path(retained['snapshot']))==retained['sha256']==digest)
+            tokens=lambda file:re.findall(r'"(?:\\.|[^"\\])*"|\w+|[^\w\s]',without_comments(Path(file).read_text(encoding='utf-8-sig')))
+            check('only representative header comments changed '+path,tokens(ROOT/path)==tokens(retained['snapshot']))
+    raw=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+    invokers={}
+    for row in current['static_evidence']:
+        evidence=load(row['path']);begin,end=int(evidence['va'],16),int(evidence['end_va'],16)
+        check('current original host bytes '+str(row['path']),reads.sha(Path(row['path']))==row['sha256'] and evidence['bytes_hex']==raw[begin-0x140000000:end-0x140000000].hex())
+        if Path(row['path']).stem.endswith('_invoker'):invokers[Path(row['path']).stem.removesuffix('_invoker')]=begin
+    generated=(ROOT/rel/'sv_thunk_tables.c').read_text()
+    for field in fields:
+        name='Note.set'+field.title();table=int(tables[name],16);offset=table-0x140000000
+        check('catalogue to verified slot2 '+name,int.from_bytes(raw[offset+16:offset+24],'little')==invokers[field])
+        check('generated fixed C catalogue '+name,re.search(r'\{ "'+name+r'", '+re.escape(tables[name])+r'ULL, 1, 1, NULL \}',generated) is not None)
+    report['reuse_limits']=[
+        'Old raw boundary/pending/notification/String observations retain their original build/time scope; no new hooks are executed.',
+        'Shared set_main changed: added Playback/Track/Mixer/TimeAxis/Automation/collection paths are gated away for a Note with default HostSetter fields; fixed Note arity remains one.',
+        'Note parent/type/pending validation and official closure dispatch reviewed; current pitch bare + Unicode lyrics in-group verify the changed common owner, sessions and history.',
+        'Text invoker only replaces an unused pointer-return function type with the layout-owned typed pointer ABI; wrapper only replaces the constant __ptr__ intern call. New shared intern is exercised by current C, not claimed identical to the old helper.',
+        'No current universal pending/stale/detached/atomic lifetime or audible/rendering claim.'
+    ]
+    report['current_representative']={'path':str(representative/'report.json'),'sha256':reads.sha(representative/'report.json')}
+    report['applicability_tool']={'path':str(Path(__file__).resolve()),'sha256':reads.sha(Path(__file__))}
 
 
 def main():
@@ -20,6 +122,8 @@ def main():
     p.add_argument('--content',type=Path)
     p.add_argument('--checkpoint',type=Path)
     p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--historical',action='store_true',help='Replay retained raw evidence without calling the old process')
+    p.add_argument('--current-scalars',type=Path,help='Current attached Note C representative required for historical reuse')
     a=p.parse_args();out=a.out.resolve()
     if out.exists() or not out.is_relative_to(ROOT/'captures'):raise SystemExit('Use new captures output')
     out.mkdir(parents=True);(out/'tool.py').write_bytes(Path(__file__).read_bytes())
@@ -37,7 +141,9 @@ def main():
         check('independent file expected',expected==live['expected'])
         check('fixture hash',reads.sha(reads.FIXTURE)==live['source_sha256'])
         deployment=load(Path(live['ownership']));check('deployment',deployment['status']=='deployed_and_open_readback_passed' and live['before']==live['after']==deployment['after'])
-        check('current identity',snapshot()==live['after']);check('DLL identity',reads.sha(ROOT/'adapter/dwmapi.dll')==live['adapter_sha256']==deployment['installed_after_sha256']==reads.sha(Path(live['before']['path']).with_name('dwmapi.dll')))
+        if not a.historical:
+            check('current identity',snapshot()==live['after']);check('DLL identity',reads.sha(ROOT/'adapter/dwmapi.dll')==live['adapter_sha256']==deployment['installed_after_sha256']==reads.sha(Path(live['before']['path']).with_name('dwmapi.dll')))
+        else:check('historical deployed DLL',live['adapter_sha256']==deployment['installed_after_sha256'])
         check('copy unchanged',reads.sha(Path(deployment['fixture']['copy']))==reads.sha(reads.FIXTURE))
         check('ownership hash',reads.sha(Path(live['ownership']))==live['ownership_sha256'])
         raw=Path(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
@@ -110,20 +216,25 @@ def main():
         check('independent raw official replay',official_actual==official_expected)
         def macros(text):return {k:v.strip() for k,v in re.findall(r'^#define[ \t]+(SV_\w+)[ \t]+([^\r\n]+)',without_comments(text),re.M)}
         before=macros((BATCH/'before-v1/sdk/backend/live/sv_layout.h').read_text(encoding='utf-8'));after=macros((ROOT/'sdk/backend/live/sv_layout.h').read_text(encoding='utf-8'))
-        check('layout macro values unchanged',before==after);report['layout_macro_count']=len(after)
+        if not a.historical:check('layout macro values unchanged',before==after)
+        report['layout_macro_count']=len(after)
         consumer=(ROOT/'sdk/backend/live/sv_scalar_setters.cpp').read_text(encoding='utf-8');access=(ROOT/'sdk/backend/live/sv_access.c').read_text(encoding='utf-8');core=(ROOT/'sdk/backend/live/sv_cores.c').read_text(encoding='utf-8')
         check('legacy raw Note writers removed',not any(t in access+core for t in ('mutate_pitch_cb','mutate_onset_cb','mutate_duration_cb','host_note_mutate_in_group','host_note_mutate_bare')))
         check('parent signature owner','reinterpret_cast<SvHostParentQueryFn>' in consumer and 'typedef void* (*SvHostParentQueryFn)' in (ROOT/'sdk/backend/live/sv_layout.h').read_text(encoding='utf-8'))
         normalize=lambda path:without_comments(path.read_text(encoding='utf-8')).split()
-        check('public signatures unchanged',normalize(ROOT/'sdk/include/sv_sdk.h')==normalize(BATCH/'before-v1/sdk/include/sv_sdk.h'))
+        if not a.historical:check('public signatures unchanged',normalize(ROOT/'sdk/include/sv_sdk.h')==normalize(BATCH/'before-v1/sdk/include/sv_sdk.h'))
         built_sources=load(BATCH/'verification-live-v1/report.json')['sources']
         for item in built_sources:
             rel=item['path'];saved=BATCH/'verification-live-v1/sources'/rel
             check('live snapshot '+rel,reads.sha(saved)==item['sha256'])
-            if rel.startswith(('sdk/','adapter/')) and saved.suffix in {'.h','.c','.cpp','.def'}:check('built semantics '+rel,normalize(ROOT/rel)==normalize(saved))
+            if not a.historical and rel.startswith(('sdk/','adapter/')) and saved.suffix in {'.h','.c','.cpp','.def'}:check('built semantics '+rel,normalize(ROOT/rel)==normalize(saved))
+        if a.historical:
+            if not a.current_scalars:raise ValueError('--historical requires --current-scalars')
+            current_note_applicability(BATCH/'verification-live-v1/sources',check,load,report,a.current_scalars)
         olddef=(BATCH/'adapter-exports-before-v1.def').read_text(encoding='utf-8');newdef=(ROOT/'adapter/dwmapi.def').read_text(encoding='utf-8')
         def exports(text):return set(re.findall(r'^\s+(sv_\w+)\s*$',text,re.M))
-        added={f'sv_note_set_{k}_in_group' for k in ('pitch','onset','duration')};check('exact repaired export additions',exports(newdef)-exports(olddef)==added and exports(olddef)<=exports(newdef))
+        added={f'sv_note_set_{k}_in_group' for k in ('pitch','onset','duration')}
+        check('repaired export additions',added<=exports(newdef) and exports(olddef)<=exports(newdef) if a.historical else exports(newdef)-exports(olddef)==added and exports(olddef)<=exports(newdef))
         pe=pefile.PE(str(ROOT/'adapter/dwmapi.dll'));actual={s.name.decode() for s in pe.DIRECTORY_ENTRY_EXPORT.symbols if s.name};pe.close();check('real DLL repaired exports',added<=actual)
         public=set(re.findall(r'\b(sv_\w+)\s*\(',without_comments((ROOT/'sdk/include/sv_sdk.h').read_text(encoding='utf-8'))));report['remaining_missing_adapter_exports']=sorted(public-actual)
         for rel,marker in [('sdk-build-v2.log','SDK Build SUCCESS:'),('adapter-build-v2.log','Build SUCCESS:')]:check(rel,marker in record(BATCH/rel).read_text(encoding='utf-8',errors='replace'))
@@ -148,7 +259,7 @@ def main():
             check('IDA notes hash',reads.sha(Path(cp['notes_path']))==cp['notes_sha256'] and cp['readback_count']==8)
         snapshots=out/'sources';sources=['sdk/backend/live/sv_layout.h','sdk/backend/live/sv_access.c','sdk/backend/live/sv_cores.c','sdk/backend/live/sv_scalar_setters.cpp','sdk/backend/live/sv_internal.h','sdk/backend/live/AGENTS.md','sdk/include/sv_sdk.h','sdk/tests/run_native_regressions.py','sdk/tests/test_note_numeric_setters.c','adapter/dwmapi.def','tools/probe_note_numeric_setters.py','tools/verify_note_numeric_setters.py','docs/C_ABI_REVALIDATION.md','docs/REVALIDATION.md','docs/SESSION_STATE.md']
         report['sources']=[]
-        for rel in sources:
+        for rel in ([] if a.historical else sources):
             dest=snapshots/rel;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/rel,dest);report['sources'].append({'path':rel,'sha256':reads.sha(dest)})
         report['status']='passed' if all(c['passed'] for c in report['checks']) else 'failed'
     except Exception as exc:report.update(status='failed',failure=repr(exc));raise

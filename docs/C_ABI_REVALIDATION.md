@@ -1,5 +1,13 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：Note 标量与读取
+
+实际当前C裸小数pitch和组内Unicode lyrics、官方/C读回、session、undo/redo/undo、非法pitch及全部捕获模型/history0/0恢复通过，见`note-collection-setters-v1/scalar-live-v2-20261019`与`scalar-replay-v2-20261019`。七字段读取按完整样例文件核对；旧effective pitch/time快照、worker/类型拒绝及文本读取分别由`note-read-boundary-v1/current-replay-20261019`、`note-time-v1/current-replay-v2-20261019`、`note-text-v1/current-replay-20261019`重算。
+
+`note-{numeric,text}-setters-v1/current-reuse-final-v2-20261019`签核当前相关wrapper、读取回调/enum/struct、常量、签名、FLS和固定1参目录→已核slot2；旧编译源码hash及原始数值/文本C矩阵重算通过。shared owner新增的其它域分支对默认Note输入不可达；invoker仅迁移至同寄存器指针ABI，未使用返回值，wrapper常量intern调用的变化单列并由当前C代表验证。旧pending/notify/String atomic观察保留原构建时点，不宣称整owner未变、当前新原子追踪或任意detached/stale/reorder/极值/渲染保证。
+
+原始与loaded完整ABI范围重新核对；layout/总表同步，IDA五个setter BODY追加注释保存读回见`scalar-ida-notes-20261019.json`与`scalar-ida-checkpoint-20261019.json`。产品行为及DLL未改。当前接续以SESSION_STATE.md首节为准；模型标量/名称等域未签核项、真实F0及inventory继续开放。
+
 ## 当前关闭：Track 创建与挂接
 
 当前生产RPC→公开C的Track创建/Project挂接、Unicode名称、C及官方读回、undo/redo/undo、完整model/history0/0恢复通过；输入类型拒绝在C工厂前生效。`object-creation-v1/current-product-replay-final-20261019`独立重放，未作新直接worker工厂或单原子ownership追踪。main-ref按`current-main-ref-reuse-20261019`复用旧实际C：相关helpers/常量/固定参数保持，attachment仅owner函数改名且main_ref分支跳过该清理；不把旧其它案例扩称当前全类型/拓扑。

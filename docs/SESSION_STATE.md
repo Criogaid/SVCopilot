@@ -1,8 +1,18 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：TimeAxis修复已提交；Track创建/Project挂接已补当前生产C验收，main-ref旧证据已复用；Note集合已通过并清history；Project/editor七个读取已复用签核；F0前置状态2且当前manager无注册条目，真实数据阻塞。真实音高数据、声库inventory及其它域仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Note标量/七字段读取已签核，当前产品代表写入/history及旧有效矩阵复用通过；Track创建/挂接、Note集合、Project/editor七读取及TimeAxis已闭环。F0前置状态2且当前manager无注册条目，真实数据阻塞。真实音高数据、声库inventory及其它域仍未完成。
 
-## 2026-10-19 当前接续：Track 泛化工厂与挂接签核
+## 2026-10-19 当前接续：Note 标量与读取签核
+
+`note-collection-setters-v1/scalar-live-v2-20261019`实际导出C裸小数pitch及组内Unicode lyrics、官方/C读回、隐式finish/显式保持、undo/redo/undo和非法pitch拒绝通过；内部重开未改字节副本后完整捕获模型及history0/0 clean。`scalar-replay-v2-20261019`独立重算原请求/输出/RPC/文件，18个完整native范围原始/loaded字节保持。源/副本原hash，所有remote已终态且probe卸载。
+
+`note-{numeric,text}-setters-v1/current-reuse-final-v2-20261019`重算原实际C矩阵并核对冻结源码hash、当前wrapper、读取callback/enum/struct、常量/签名/FLS和目录→slot2。common owner新增其它域分支，对默认Note不可达；invoker改为typed指针签名、wrapper改常量intern调用，仅这两处明确归一后其余token相同。新shared owner/intern由当前C代表补齐，不冒充整owner未变。旧pending/notify/atomic引用证据保持原时点；没有新hooks，也不外推任意detached/stale/reorder/极值/渲染。七字段当前完整文件/C读取通过，旧读取细节重算见`note-read-boundary-v1/current-replay-20261019`、`note-time-v1/current-replay-v2-20261019`、`note-text-v1/current-replay-20261019`。
+
+诊断复用原Notes helper/controller，新增set动作及scalar-setters模式；strict helper构建通过。首次helper把_in_group参数写反而编译失败；首次controller因旧证据无label在preflight退出、steps0/pendingfalse；修正后新目录运行通过，旧失败保留。首次text/time历史验证器的全局旧consumer/导出/macro门禁不适用，已改为限定消费者/原始历史范围；没有改变产品来满足旧全文件比较。工具语法、公共层guard和总表检查通过；产品行为/DLL保持。五个setter BODY追加注释保存读回，见scalar-ida-notes-20261019与scalar-ida-checkpoint-20261019。
+
+ownership仍`captures/revalidation-20261019/timeaxis-final/deployment/report.json`，PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0；最新reference为`captures/revalidation-20261018/note-collection-setters-v1/scalar-live-v2-20261019/report.json`。`scalar-host-after-20261019.json`：inactive/commits37，无probe，同进程及源/副本hash保持、10s存活；下一次live前重核。下一步模型标量/名称等域按相同适用性复用，只为实现差异补必要实机；真实F0/installed-activated inventory及其它未签核项仍开放，完整goal active。
+
+## 2026-10-19 上一批：Track 泛化工厂与挂接签核
 
 当前产品`object-creation-v1/current-product-live-20261019`通过：生产sv_add_track的GUI owner直接调用公开sv_track_create/sv_project_add_track；Unicode名称的新Track具有一条main Ref、零offset和空main group，C快照与官方getter一致；undo/redo/undo、原11轨全部捕获内容保持、内部reopen后model及history0/0 clean通过。name为数字的输入在C工厂前拒绝。`current-product-replay-final-20261019`独立核对源文件预期、原始请求/响应、实际C快照、全部完整loaded ABI字节、观察handle释放与恢复。该范围是生产RPC括号内C路径，不是新直接worker工厂或单原子owner跟踪。
 

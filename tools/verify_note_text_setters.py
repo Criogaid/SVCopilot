@@ -9,6 +9,7 @@ import pefile
 from audit_c_abi_ida import without_comments
 import revalidate_sample_reads as reads
 from revalidate_live_readonly import snapshot
+from verify_note_numeric_setters import current_note_applicability
 
 ROOT=reads.ROOT
 BATCH=ROOT/'captures/revalidation-20261018/note-text-setters-v1'
@@ -18,6 +19,8 @@ FIELDS=('pitch','onset','duration','lyrics','phonemes')
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--live',type=Path,required=True);p.add_argument('--content',type=Path);p.add_argument('--checkpoint',type=Path);p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--historical',action='store_true',help='Replay retained raw evidence without calling the old process')
+    p.add_argument('--current-scalars',type=Path,help='Current Note numeric/text C representative')
     a=p.parse_args();out=a.out.resolve()
     if out.exists() or not out.is_relative_to(ROOT/'captures'):raise SystemExit('Use new captures output')
     out.mkdir(parents=True);(out/'tool.py').write_bytes(Path(__file__).read_bytes())
@@ -31,9 +34,10 @@ def main():
         live=load(a.live/'report.json');source=load(reads.FIXTURE);group=next(g for g in source['library'] if g['uuid']==live['target']['uuid'])
         expected=[{'pitch':n['pitch'],'onset':str(n['onset']),'duration':str(n['duration']),'lyrics':n.get('lyrics',''),'phonemes':n.get('phonemes','')} for n in group['notes']]
         check('independent file values',live['expected']==expected);check('live terminal result',live['status']=='passed' and all(c['passed'] for c in live['checks']) and not live['messages'])
-        owned=load(live['ownership']);check('ownership',owned['status']=='deployed_and_open_readback_passed' and owned['after']==live['before']==live['after']==snapshot() and owned['creation_flags']=='DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP')
+        owned=load(live['ownership']);check('ownership',owned['status']=='deployed_and_open_readback_passed' and owned['after']==live['before']==live['after'] and (a.historical or live['after']==snapshot()) and owned['creation_flags']=='DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP')
         check('ownership hash',reads.sha(Path(live['ownership']))==live['ownership_sha256']);check('source/copy unchanged',reads.sha(reads.FIXTURE)==live['source_sha256']==reads.sha(Path(owned['fixture']['copy'])))
-        check('current DLL',reads.sha(ROOT/'adapter/dwmapi.dll')==reads.sha(Path(live['before']['path']).with_name('dwmapi.dll'))==live['adapter_sha256']==owned['installed_after_sha256'])
+        if not a.historical:check('current DLL',reads.sha(ROOT/'adapter/dwmapi.dll')==reads.sha(Path(live['before']['path']).with_name('dwmapi.dll'))==live['adapter_sha256']==owned['installed_after_sha256'])
+        else:check('historical deployed DLL',live['adapter_sha256']==owned['installed_after_sha256'])
         raw=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
         for name,item in live['static_evidence'].items():
             e=load(item['path']);begin,end=int(e['va'],16),int(e['end_va'],16);check('static '+name,reads.sha(Path(item['path']))==item['sha256'] and e['bytes_equal_flat_rva'] and raw[begin-0x140000000:end-0x140000000]==bytes.fromhex(e['bytes_hex']))
@@ -111,11 +115,14 @@ def main():
         check('real pending capture',len(live['selection_cast'])==1 and live['selection_cast'][0]['tid'] in live['gui'])
         check('cleanup',not live.get('cleanup_failure') and not live.get('cleanup_failures') and not live['cleanup']['pendingSelection'])
         def macros(path):return {k:v.strip() for k,v in re.findall(r'^#define[ \t]+(SV_\w+)[ \t]+([^\r\n]+)',without_comments(path.read_text(encoding='utf-8-sig')),re.M)}
-        old=macros(BATCH/'before-v1/sdk/backend/live/sv_layout.h');new=macros(ROOT/'sdk/backend/live/sv_layout.h');check('layout macro values unchanged',old==new);report['layout_macros']=len(new)
+        old=macros(BATCH/'before-v1/sdk/backend/live/sv_layout.h');new=macros(ROOT/'sdk/backend/live/sv_layout.h')
+        if not a.historical:check('layout macro values unchanged',old==new)
+        report['layout_macros']=len(new)
         normalize=lambda path:without_comments(path.read_text(encoding='utf-8-sig')).split()
-        check('public signatures unchanged',normalize(ROOT/'sdk/include/sv_sdk.h')==normalize(BATCH/'before-v1/sdk/include/sv_sdk.h'))
+        if not a.historical:check('public signatures unchanged',normalize(ROOT/'sdk/include/sv_sdk.h')==normalize(BATCH/'before-v1/sdk/include/sv_sdk.h'))
         exports=lambda path:set(re.findall(r'^\s+(sv_\w+)\s*$',path.read_text(encoding='utf-8'),re.M))
-        added={'sv_note_set_lyrics_in_group','sv_note_set_phonemes_in_group'};olddef=exports(BATCH/'before-v1/adapter/dwmapi.def');newdef=exports(ROOT/'adapter/dwmapi.def');check('exact export additions',newdef-olddef==added and olddef<=newdef)
+        added={'sv_note_set_lyrics_in_group','sv_note_set_phonemes_in_group'};olddef=exports(BATCH/'before-v1/adapter/dwmapi.def');newdef=exports(ROOT/'adapter/dwmapi.def')
+        check('repaired export additions',added<=newdef and olddef<=newdef if a.historical else newdef-olddef==added and olddef<=newdef)
         pe=pefile.PE(str(ROOT/'adapter/dwmapi.dll'));actual_exports={s.name.decode() for s in pe.DIRECTORY_ENTRY_EXPORT.symbols if s.name};pe.close();check('real new exports',added<=actual_exports)
         public=set(re.findall(r'\b(sv_\w+)\s*\(',without_comments((ROOT/'sdk/include/sv_sdk.h').read_text(encoding='utf-8'))));report['remaining_missing_exports']=sorted(public-actual_exports)
         if a.content:
@@ -137,12 +144,17 @@ def main():
             path=record(item['path']);check('deployed build log '+path.name,reads.sha(path)==item['sha256'] and marker in path.read_text(encoding='utf-8',errors='replace'))
         if Path(owned['build_logs'][0]['path']).name=='sdk-build-v3.log':
             for item in load(BATCH/'built-sources-v1/manifest.json'):
-                saved=BATCH/'built-sources-v1'/item['path'];check('built snapshot '+item['path'],reads.sha(saved)==item['sha256']);check('built semantics '+item['path'],normalize(saved)==normalize(ROOT/item['path']))
+                saved=BATCH/'built-sources-v1'/item['path'];check('built snapshot '+item['path'],reads.sha(saved)==item['sha256'])
+                if not a.historical:check('built semantics '+item['path'],normalize(saved)==normalize(ROOT/item['path']))
             check('String constructor type centralized','typedef uintptr_t* (*SvHostUtf8StringCtorFn)' in (ROOT/'sdk/backend/live/sv_layout.h').read_text(encoding='utf-8'))
-            for name in ('sv_thunk.c','sv_scalar_setters.cpp','sv_cores.c','sv_live.c'):check('String type consumer '+name,'SvHostUtf8StringCtorFn' in (ROOT/'sdk/backend/live'/name).read_text(encoding='utf-8'))
+            for name in (('sv_thunk.c',) if a.historical else ('sv_thunk.c','sv_scalar_setters.cpp','sv_cores.c','sv_live.c')):check('String type consumer '+name,'SvHostUtf8StringCtorFn' in (ROOT/'sdk/backend/live'/name).read_text(encoding='utf-8'))
         check('failed test evidence preserved','Note text production boundaries: 12 failures;' in record(BATCH/'sdk-build-v1.log').read_text(encoding='utf-8',errors='replace'))
+        if a.historical:
+            if not a.current_scalars:raise ValueError('--historical requires --current-scalars')
+            current_note_applicability(BATCH/'built-sources-v1',check,load,report,a.current_scalars,text=True)
         report['sources']=[]
         for rel in ['sdk/backend/live/sv_access.c','sdk/backend/live/sv_layout.h','sdk/backend/live/sv_scalar_setters.cpp','sdk/backend/live/sv_thunk.c','sdk/backend/live/sv_cores.c','sdk/backend/live/sv_live.c','sdk/backend/live/AGENTS.md','sdk/include/sv_sdk.h','sdk/tests/run_native_regressions.py','sdk/tests/test_note_numeric_setters.c','sdk/tests/test_thunk_strings.c','sdk/tests/test_native_names.c','adapter/dwmapi.def','tools/probe_note_text_setters.py','tools/probe_note_numeric_setters.py','tools/verify_note_text_setters.py','tools/annotate_note_text_ida.py','tools/verify_sdk_signature_equivalence.py','docs/C_ABI_REVALIDATION.md','docs/REVALIDATION.md','docs/SESSION_STATE.md']:
+            if a.historical:continue
             dest=out/'sources'/rel;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/rel,dest);report['sources'].append({'path':rel,'sha256':reads.sha(dest)})
         report['status']='passed' if all(c['passed'] for c in report['checks']) else 'failed'
     except Exception as exc:report.update(status='failed',failure=repr(exc));raise

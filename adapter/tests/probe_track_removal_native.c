@@ -59,6 +59,11 @@ void* g_sessionEnv;
 #else
 #define NAME_APIS(X)
 #endif
+#ifdef SV_PROBE_NOTES
+#define NOTE_GROUP_APIS(X) X(sv_note_set_pitch_in_group) X(sv_note_set_onset_in_group) X(sv_note_set_duration_in_group) X(sv_note_set_lyrics_in_group) X(sv_note_set_phonemes_in_group)
+#else
+#define NOTE_GROUP_APIS(X)
+#endif
 #ifdef SV_PROBE_FX
 #define FX_APIS(X) X(sv_project_new_undo_record) X(sv_session_commit_count) X(sv_mixer_set_fx_params) X(sv_mixer_set_fx_params_v2)
 #else
@@ -109,6 +114,7 @@ AUTOMATION_APIS(DECLARE)
 SELECTION_APIS(DECLARE)
 MIXER_APIS(DECLARE)
 NAME_APIS(DECLARE)
+NOTE_GROUP_APIS(DECLARE)
 PLAYBACK_APIS(DECLARE)
 TIMEAXIS_APIS(DECLARE)
 #undef DECLARE
@@ -125,6 +131,7 @@ static bool load_api(void) {
     SELECTION_APIS(RESOLVE)
     MIXER_APIS(RESOLVE)
     NAME_APIS(RESOLVE)
+    NOTE_GROUP_APIS(RESOLVE)
     PLAYBACK_APIS(RESOLVE)
     TIMEAXIS_APIS(RESOLVE)
 #undef RESOLVE
@@ -741,6 +748,29 @@ static int note_write(yyjson_val* request,Capture* before,yyjson_mut_val* root) 
         yyjson_val* index=yyjson_obj_get(query,"index");
         if(!yyjson_is_int(index)||yyjson_get_sint(index)<INT32_MIN||yyjson_get_sint(index)>INT32_MAX)status=SV_ERR_INVALID_ARG;
         else status=api_sv_note_group_remove_note(group,(int)yyjson_get_sint(index));
+    } else if(!strcmp(operation,"set")) {
+        yyjson_val* index=yyjson_obj_get(query,"index"),*value=yyjson_obj_get(query,"value");
+        const char* field=yyjson_get_str(yyjson_obj_get(query,"field"));
+        bool in_group=yyjson_get_bool(yyjson_obj_get(query,"inGroup"));
+        if(!field||!yyjson_is_int(index)||yyjson_get_sint(index)<0||yyjson_get_sint(index)>INT32_MAX)return SV_ERR_INVALID_ARG;
+        int i=(int)yyjson_get_sint(index);
+        if(i>=api_sv_note_group_get_num_notes(target.group))return SV_ERR_OUT_OF_RANGE;
+        note=api_sv_note_group_get_note(target.group,i);
+        if(!note)return SV_ERR_NOT_READY;
+        if(!strcmp(field,"pitch")) {
+            if(!yyjson_is_num(value))return SV_ERR_INVALID_ARG;
+            status=in_group?api_sv_note_set_pitch_in_group(note,group,yyjson_get_num(value)):api_sv_note_set_pitch(note,yyjson_get_num(value));
+        } else if(!strcmp(field,"onset")||!strcmp(field,"duration")) {
+            if(!yyjson_is_int(value))return SV_ERR_INVALID_ARG;
+            bool onset=!strcmp(field,"onset");int64_t scalar=yyjson_get_sint(value);
+            status=onset?(in_group?api_sv_note_set_onset_in_group(note,group,scalar):api_sv_note_set_onset(note,scalar)):
+                         (in_group?api_sv_note_set_duration_in_group(note,group,scalar):api_sv_note_set_duration(note,scalar));
+        } else if(!strcmp(field,"lyrics")||!strcmp(field,"phonemes")) {
+            if(!yyjson_is_str(value)&&!yyjson_is_null(value))return SV_ERR_INVALID_ARG;
+            bool lyrics=!strcmp(field,"lyrics");const char* string=yyjson_get_str(value);
+            status=lyrics?(in_group?api_sv_note_set_lyrics_in_group(note,group,string):api_sv_note_set_lyrics(note,string)):
+                          (in_group?api_sv_note_set_phonemes_in_group(note,group,string):api_sv_note_set_phonemes(note,string));
+        } else return SV_ERR_INVALID_ARG;
     } else return SV_ERR_INVALID_ARG;
     yyjson_mut_obj_add_bool(d,result,"activeAfterCall",api_sv_session_is_active());
     yyjson_mut_obj_add_int(d,result,"callStatus",status);

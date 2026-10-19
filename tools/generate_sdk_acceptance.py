@@ -214,6 +214,27 @@ def render():
                     source += '；captures/revalidation-20261018/note-collection-setters-v1/current-replay-complete-20261019/report.json；captures/revalidation-20261018/note-collection-setters-v1/current-live-20261019/report.json；captures/revalidation-20261018/note-collection-setters-v1/current-cleanup-20261019/report.json'
                     gap = '样例读取/Note工厂/排序增删/history及attached/index==count拒绝通过；构造/集合核心ABI仅静态加间接C，不扩称直接调用/原子owner/任意pending或stale安全'
                     done = '当前产品实机与独立文件/RPC重放、完整恢复history0/0；空组/sole-child等旧矩阵保留原范围，不当成本轮新增覆盖'
+                note_scalars={f'sv_note_set_{field}{suffix}' for field in ('pitch','onset','duration','lyrics','phonemes') for suffix in ('','_in_group')}
+                note_scalars.update({'sv_note_set_pitch_direct',*[f'Note.set{field}' for field in ('Pitch','Onset','Duration','Lyrics','Phonemes')],
+                                     *[f'SV_VA_NOTE_SET_{field}' for field in ('PITCH','ONSET','DURATION','LYRICS','PHONEMES')]})
+                if name in note_scalars:
+                    status = '限定通过；当前代表路径及有效证据复用'
+                    source += '；captures/revalidation-20261018/note-collection-setters-v1/scalar-replay-v2-20261019/report.json；captures/revalidation-20261018/note-numeric-setters-v1/current-reuse-final-v2-20261019/report.json；captures/revalidation-20261018/note-text-setters-v1/current-reuse-final-v2-20261019/report.json'
+                    gap = '当前裸小数pitch及组内Unicode lyrics、session/history/拒绝与完整clean恢复通过；其余固定setter复用相同wrapper/ABI旧矩阵，旧pending/atomic观察保留原时点范围'
+                    done = '源码/声明/所用常量与slot2接线核对；shared owner/intern变化由当前C代表补齐；不扩称任意detached/stale/reorder/极值或渲染'
+                if name in {
+                    *[f'sv_note_get_{field}' for field in ('pitch','onset','duration','lyrics','phonemes','detune','language_override')],
+                    *[f'Note.get{field}' for field in ('Pitch','Onset','Duration','Lyrics','Phonemes','Detune','LanguageOverride')],
+                    *[f'SV_VA_NOTE_GET_{field}' for field in ('PITCH','ONSET','DURATION','LYRICS','PHONEMES','DETUNE','LANGUAGE')],
+                    'SV_VA_NOTE_PITCH_NATIVE','SvHostNotePitchFn','SvHostNoteTimeFn','SV_VA_NOTE_TIME_ONSET','SV_VA_NOTE_TIME_DURATION',
+                    'SV_NOTE_FIELD_DETUNE','SV_NOTE_FIELD_LYRICS','SV_NOTE_FIELD_PHONEMES','SV_NOTE_FIELD_LANGUAGE',
+                    'SV_NOTE_FIELD_PITCH_SNAPSHOT','SV_NOTE_FIELD_TIME_SNAPSHOT_ACTIVE',
+                    'SV_NOTE_FIELD_SNAPSHOT_ONSET','SV_NOTE_FIELD_SNAPSHOT_DURATION',
+                }:
+                    status = '限定通过；样例C读取及旧临时态证据复用'
+                    source += '；captures/revalidation-20261018/note-collection-setters-v1/scalar-replay-v2-20261019/report.json；captures/revalidation-20261018/note-read-boundary-v1/current-replay-20261019/report.json；captures/revalidation-20261018/note-time-v1/current-replay-v2-20261019/report.json；captures/revalidation-20261018/note-text-v1/current-replay-20261019/report.json'
+                    gap = '当前七字段按完整文件预期；旧effective pitch/time快照、worker/typed拒绝及文本读取重放；读取回调/布局/FLS与已编译源保持，不含任意悬空receiver'
+                    done = '读取独立预期/字节/消费者已核；所有权为caller文本副本，旧临时态不宣称当前新仪器观测或通用atomic lifetime'
                 if name in ('sv_track_create','sv_project_add_track','Project.addTrack','SV_VA_PROJECT_ADD_TRACK'):
                     status = '限定通过；当前生产C创建/挂接'
                     source += '；captures/revalidation-20261018/object-creation-v1/current-product-live-20261019/report.json；captures/revalidation-20261018/object-creation-v1/current-product-replay-final-20261019/report.json'

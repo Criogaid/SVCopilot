@@ -22,7 +22,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--checkpoint", action="store_true")
+    parser.add_argument("--historical", action="store_true", help="Replay historical raw evidence; current consumer applicability is signed separately")
     args = parser.parse_args()
+    if args.historical and args.checkpoint:parser.error('Historical replay does not checkpoint the current process')
     out = args.out.resolve()
     if out.exists() or not out.is_relative_to(ROOT / "captures"):
         raise SystemExit("Output must be new below captures")
@@ -134,14 +136,15 @@ def main():
         check("worker.return in adapter", module["BaseAddress"] <= int(row["returnAddress"], 16) < module["BaseAddress"] + module["ModuleMemorySize"], True)
     for report in (fixed, all_notes, worker):
         check("new deployment", [report["before"], report["adapter_sha256"]], [deploy["after"], deploy["installed_after_sha256"]])
-    check("exports unchanged", exports(ROOT / "adapter/dwmapi.dll"), exports(batch / "deployment-v1/installed-before.dll"))
+    if not args.historical:check("exports unchanged", exports(ROOT / "adapter/dwmapi.dll"), exports(batch / "deployment-v1/installed-before.dll"))
     def macros(path):
         text = re.sub(r"/\*.*?\*/", "", path.read_text(encoding="utf-8"), flags=re.S)
         return {k: v.strip() for k, v in re.findall(r"^#define[ \t]+(\w+)[ \t]+([^\r\n]+)", text, re.M)}
     old_macros, current_macros = macros(batch / "before/sv_layout.h"), macros(ROOT / "sdk/backend/live/sv_layout.h")
-    check("layout.old values", {k: current_macros.get(k) for k in old_macros}, old_macros)
+    if not args.historical:check("layout.old values", {k: current_macros.get(k) for k in old_macros}, old_macros)
     additions = {"SV_NOTE_FIELD_TIME_INTERFACE": "0x38", "SV_VA_NOTE_TIME_VTABLE": "0x14159CCA8ULL", "SV_NOTE_TIME_SLOT_ONSET": "1", "SV_NOTE_TIME_SLOT_DURATION": "2", "SV_VA_NOTE_TIME_ONSET": "0x140BE9350ULL", "SV_VA_NOTE_TIME_DURATION": "0x140BE9330ULL", "SV_NOTE_FIELD_TIME_SNAPSHOT_ACTIVE": "0x118", "SV_NOTE_FIELD_SNAPSHOT_ONSET": "0x120", "SV_NOTE_FIELD_SNAPSHOT_DURATION": "0x128"}
-    check("layout.nine additions", {k: current_macros[k] for k in current_macros.keys() - old_macros.keys()}, additions)
+    if not args.historical:check("layout.nine additions", {k: current_macros[k] for k in current_macros.keys() - old_macros.keys()}, additions)
+    else:check('used time ABI constants', {k:current_macros.get(k) for k in additions}, additions)
     image = (ROOT / "captures/synthv-unpacked-fixed.exe").read_bytes()
     for path in sorted((batch / "static-v1").glob("0x*.json")):
         item = read(path)

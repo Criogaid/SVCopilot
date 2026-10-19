@@ -32,7 +32,7 @@
 | 历史材料与 MCP | 42 份历史材料归档；IDA MCP 配置及调用 | 归档与连接完成；旧材料和 skills 的技术断言仍需按证据处理 |
 | 布局与调用边界 | layout 集中管理；已修正多项签名、线程、文本和 owned 结果处理 | 已建立逐项总表；Project/editor七读取已签核复用，其它域继续 |
 | 工程与模型读取 | 样例轨道、引用、库组、音符、时间轴、混音等主要读取通过；补充非零场景 | 已有样例及派生场景通过，具体限制见 [ABI 台账](C_ABI_REVALIDATION.md) |
-| Note 基础增删改 | 当前产品工厂/排序增删/history、隐式/显式session和代表拒绝实机通过；清理恢复history0/0 | 集合与共用读取已签核；数值/文本其余旧证据继续核对，任意pending/stale不扩称 |
+| Note 基础增删改 | 当前产品工厂/排序增删，以及裸小数pitch/组内Unicode lyrics与history实机通过；七字段文件/C读取和数值/文本旧矩阵已核复用 | 完整捕获模型/history0/0恢复；旧pending/原子引用观察保留其时点范围，不扩称任意stale/detached/reorder |
 | Note 属性与组音阶 | 属性转换、缺省、清空、拒绝、detached、pending；音阶根音、写入组合及 history | 多批通过，见 [属性](NOTE_ATTRIBUTES_REVALIDATION.md) 与 [音阶](GROUP_SCALE_REVALIDATION.md) |
 | Note 选择、移动与缩放 | 暂存快照、邻接处理、非零引用偏移、共享组、合法音高端点、undo／redo | 主要场景通过，见 [移动](NOTE_MOVE_BOUNDARIES_REVALIDATION.md)、[缩放](NOTE_RESIZE_REVALIDATION.md) |
 | PitchControl | 读取、工厂、集合增删、五个 setter、排序及差异临时态 | 主要场景通过，见 [音高控制](PITCH_CONTROL_REVALIDATION.md) |
@@ -45,7 +45,15 @@
 | Voice／database | 工程绑定、声学和数据库的读取／写入／history | 工程引用不证明安装／激活；真实 inventory 仍未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位当前未就绪分支 | 全样例缓存A8=2/AC=0，当前持锁manager无注册条目、无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论 |
 
-## 当前关闭：Track 创建与挂接
+## 当前关闭：Note 标量写入与读取证据签核
+
+当前产品`note-collection-setters-v1/scalar-live-v2-20261019`通过实际导出C的裸小数pitch、组内Unicode lyrics、官方/C读回、隐式finish/显式保持、undo/redo/undo及非法pitch拒绝；内部重开字节一致样例后，全部捕获模型及history0/0 clean恢复。`scalar-replay-v2-20261019`按原始请求/响应和独立文件预期重算；完整原始及loaded函数范围核对。七字段读取覆盖完整样例，非任意编辑态的新观测。
+
+`note-{numeric,text}-setters-v1/current-reuse-final-v2-20261019`核对旧编译源码hash、当前wrapper/读取回调及布局/所用常量/签名/FLS、固定1参目录→slot2，重算原数值/文本实际C边界、history与通知数据。共用owner新增其它域分支、invoker类型迁移和intern调用变化已单独检查，由当前代表性C路径补齐；不宣称整个旧owner未变。旧pending和String原子观察仍属原时点，没有新hooks或任意生命周期证明。`note-read-boundary-v1/current-replay-20261019`、`note-time-v1/current-replay-v2-20261019`、`note-text-v1/current-replay-20261019`重算有效快照/worker/文本读取，失败历史保留。
+
+本批仅诊断与证据接线，无产品行为修改/重建部署。严格helper构建、工具/边界/总表检查通过；IDA五处追加注释已保存读回。首次helper参数顺序编译失败、首次controller旧产物缺label预检退出及旧全文件历史门禁失败均保留，未执行不明原生重试。当前reference为scalar-live-v2，ownership仍TimeAxis部署PID78672；`scalar-host-after-20261019.json`确认inactive、无probe、源/副本hash保持与同一进程存活。下一步复用模型标量/名称等域的适用证据；真实F0、installed/activated inventory及总表未签核项仍开放。
+
+## 上一批关闭：Track 创建与挂接
 
 当前生产RPC→公开C的Track创建/Project挂接、Unicode名称、C及官方读回、undo/redo/undo、完整model/history0/0恢复通过；输入类型拒绝在C工厂前生效。`object-creation-v1/current-product-replay-final-20261019`独立重放，未作新直接worker工厂或单原子ownership追踪。main-ref按`current-main-ref-reuse-20261019`复用旧实际C：相关helpers/常量/固定参数保持，attachment仅owner函数改名且main_ref分支跳过该清理；不把旧其它案例扩称当前全类型/拓扑。
 
