@@ -59,3 +59,9 @@ python -X utf8 tools/verify_ntdll_lock_imports.py --out captures/revalidation-20
 ## 音阶非零根音
 
 沿用已部署产物，无重建部署重启。IDA初始化栈数据独立194检查解出12root；两份fixture另140次官方读取／5个native终态步骤，独立100790检查确认文件/typed pair/official一致，15type混合、11个非零root主组和样例恢复。4条IDA注释保存读回，host审计完成。只提交本批旁注、矩阵工具扩展、静态提取/复算、证据及新台账段；不夹带其它历史dirty内容，不宣告全部180组合、异名/非法root、临时态或setter/undo已通过。详见 `GROUP_SCALE_REVALIDATION.md` 非零根音扩展。
+
+提交：`d1af622`。
+
+## Note属性setter静态复核
+
+独立106检查重新核对绑定、字段转换、phoneme数组及prepare/通知/commit调用点，补layout限定旁注和两条IDA注释保存读回。仅静态与transport只读审计，没有setter实机准入、模型修改、构建部署或新公共writer。提交静态提取/复算工具、原始证据和本次新台账段；详见 `NOTE_ATTRIBUTES_REVALIDATION.md`。下一批继续固定输入准入、官方写入及undo验证，完整ABI/CRUD目标保持。

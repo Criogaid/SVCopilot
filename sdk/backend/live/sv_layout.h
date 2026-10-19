@@ -118,6 +118,23 @@
  * or general validation-boundary/undo proof.
  * No public structured SDK getter or complete leak/default/overlay proof. */
 #define SV_VA_NOTE_GET_ATTRIBUTES       0x140bbe350ULL
+/* RV STATIC ONLY build131585 note-attributes-v1/{static-v2,
+ * registrations-v1,static-replay-v2}: BODY(env-cell,Var*out,CallContext*)
+ * ->out; arity1/VOID, closure14159A2F0 slot2 B8B0A0 adds8 to closure.
+ * Requires Note and DynamicObject input. Resolves actual parent Group,
+ * rejects pending group+2C0 before writes; attached path prepares C109B0,
+ * then BEA700 posts a host-built op viaD9B120, commits C104F0(index,-1,1).
+ * Detached path skips group undo. Actual completion/undo remains unverified.
+ * Eight scalar overrides rTone..cPitchDispersion use tag.slot+20 ->float32,
+ * stored Note+80..9C with no intervening BODY bounds; missing keys skip.
+ * Guard metadata+0A==0 is not strict Number/String identity. Boolean flags
+ * use slot+30 at+B1/+B0; language/phoneset Strings use slot+28 and owned
+ * pointer swap at+B8/+C0. Detailed accepted-type behavior not live-proven.
+ * phonemes uses array metadata+8 and slot+40, clears count then rebuilds20B
+ * entries from DynamicObject elements; finite position/activity clamp0..1,
+ * strength-1..1, leftOffset directly converts. Missing phonemes preserves.
+ * Not a public C attrs struct setter; scalar/tree/array admission, aliases,
+ * NaNs/bounds/error paths/temporary states and setter live parity still open. */
 #define SV_VA_NOTE_SET_ATTRIBUTES       0x140bba3b0ULL
 
 #define SV_VA_GROUP_GET_NAME            0x140bb26b0ULL /* RV PARTIAL: BODY, host String; G1 NoteGroup_getName, L2 28 library + 11 main groups. */

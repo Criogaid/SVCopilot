@@ -1,5 +1,7 @@
 # 当前验证台账
 
+**2026-10-19：Note.setAttributes静态里程碑。** 新IDA捕获与106项独立检查确认BODY/env/result/context、arity1/VOID、12个scalar/String字段和phonemesArray转换。八个顶层float32无转换后BODY边界，与phoneme有限值clamp不同；metadata+0A不能当严格类型验证。parent/pending/prepare→BEA700→commit只是静态调用点，输入准入、实际写值、通知完成和undo仍未验证。已有getAttributes正常/非零读取范围不重复声称新增覆盖。layout旁注和2条IDA注释已保存，host仅只读审计通过，无产品构建部署／模型操作。详细范围与下一步见 `docs/NOTE_ATTRIBUTES_REVALIDATION.md`；static-checkpoint-v1以实际终态为准，完整goal active。
+
 **2026-10-19：音阶根音读取补核。** group-roots-v1/static-replay-v1独立194检查确认12个名称的初始化顺序及parser/getter共同vector。read-live-v1另140次官方getter、5个native终态步骤；read-replay-v1独立100790检查覆盖root0..11、15type混合、11个非零root内嵌主组，文件/typed字段/official一致，捕获模型/历史保持、源/字节副本恢复。4条IDA注释保存读回，收尾inactive/commits5、无probe、哈希和10秒存活。沿用90157fe产物，无重建部署重启；layout/诊断处仅更新旁注。全部180组合、异名/非法root、临时态和setter/undo未覆盖，完整目标active。详情 `docs/GROUP_SCALE_REVALIDATION.md`，最终冻结依group-roots-v1/final-checkpoint-v1实际report。
 
 **2026-10-19：音阶 getter 里程碑。** `group-scale-v1/static-replay-v3`97检查、完整SDK/adapter/native regressions与build-replay-v2的489检查通过，仅目录member改变。只新增NoteGroup.getScale目录，372项；layout和诊断调用点标明BODY签名／owned字典／typed int32 pair。setter的String-only旧推断已被tag原字节反证纠正，仍只静态部分确认，未开放writer。

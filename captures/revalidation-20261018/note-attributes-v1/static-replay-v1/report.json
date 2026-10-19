@@ -1,0 +1,519 @@
+{
+  "status": "passed_static_note_attribute_binding_schema_and_transaction_sites",
+  "checks": [
+    {
+      "label": "authority",
+      "passed": true
+    },
+    {
+      "label": "IDA authority",
+      "passed": true
+    },
+    {
+      "label": "captured function digest",
+      "passed": true
+    },
+    {
+      "label": "original body setAttributes",
+      "passed": true
+    },
+    {
+      "label": "captured function digest",
+      "passed": true
+    },
+    {
+      "label": "original body getAttributes",
+      "passed": true
+    },
+    {
+      "label": "captured function digest",
+      "passed": true
+    },
+    {
+      "label": "original body setClosure",
+      "passed": true
+    },
+    {
+      "label": "captured function digest",
+      "passed": true
+    },
+    {
+      "label": "original body getClosure",
+      "passed": true
+    },
+    {
+      "label": "captured function digest",
+      "passed": true
+    },
+    {
+      "label": "original body attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "captured function digest",
+      "passed": true
+    },
+    {
+      "label": "original body noteNotify",
+      "passed": true
+    },
+    {
+      "label": "original data 0x14159a2f0",
+      "passed": true
+    },
+    {
+      "label": "original data 0x14159b770",
+      "passed": true
+    },
+    {
+      "label": "original data 0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "original data 0x1415c38b0",
+      "passed": true
+    },
+    {
+      "label": "original data 0x1415c0f80",
+      "passed": true
+    },
+    {
+      "label": "original data 0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "original data 0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "original data 0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "original data 0x1415c0cc0",
+      "passed": true
+    },
+    {
+      "label": "original data 0x1415ec6b0",
+      "passed": true
+    },
+    {
+      "label": "original data 0x1415eb1b8",
+      "passed": true
+    },
+    {
+      "label": "original data 0x1415ec0e8",
+      "passed": true
+    },
+    {
+      "label": "registration authority",
+      "passed": true
+    },
+    {
+      "label": "setAttributes registration mapping",
+      "passed": true
+    },
+    {
+      "label": "setAttributes slot2 original",
+      "passed": true
+    },
+    {
+      "label": "setAttributes closure adds8 then calls BODY",
+      "passed": true
+    },
+    {
+      "label": "setAttributes maintained table agrees",
+      "passed": true
+    },
+    {
+      "label": "setAttributes maintained arity agrees",
+      "passed": true
+    },
+    {
+      "label": "getAttributes registration mapping",
+      "passed": true
+    },
+    {
+      "label": "getAttributes slot2 original",
+      "passed": true
+    },
+    {
+      "label": "getAttributes closure adds8 then calls BODY",
+      "passed": true
+    },
+    {
+      "label": "getAttributes maintained table agrees",
+      "passed": true
+    },
+    {
+      "label": "getAttributes maintained arity agrees",
+      "passed": true
+    },
+    {
+      "label": "0x140bba3ef mov esi, dword ptr [r8 + 0x10]",
+      "passed": true
+    },
+    {
+      "label": "0x140bba3f3 cmp esi, 1",
+      "passed": true
+    },
+    {
+      "label": "0x140bba3f6 je 0x140bba473",
+      "passed": true
+    },
+    {
+      "label": "0x140bba513 je 0x140bbbde0",
+      "passed": true
+    },
+    {
+      "label": "0x140bba55a cmp dword ptr [rax + 0x2c0], 0",
+      "passed": true
+    },
+    {
+      "label": "0x140bba561 je 0x140bba5c2",
+      "passed": true
+    },
+    {
+      "label": "0x140bba5e6 call 0x140c109b0",
+      "passed": true
+    },
+    {
+      "label": "0x140bbbdb4 call 0x140bea700",
+      "passed": true
+    },
+    {
+      "label": "0x140bbbdc2 mov r9b, 1",
+      "passed": true
+    },
+    {
+      "label": "0x140bbbdc5 mov r8d, esi",
+      "passed": true
+    },
+    {
+      "label": "0x140bbbdcb call 0x140c104f0",
+      "passed": true
+    },
+    {
+      "label": "0x140bbbdd7 mov qword ptr [r12], rax",
+      "passed": true
+    },
+    {
+      "label": "VOID descriptor result",
+      "passed": true
+    },
+    {
+      "label": "0x140bbe453 lea rcx, [rax + 0x80]",
+      "passed": true
+    },
+    {
+      "label": "0x140bbe45a call 0x140bccce0",
+      "passed": true
+    },
+    {
+      "label": "0x140bbe476 lock inc dword ptr [rax + 8]",
+      "passed": true
+    },
+    {
+      "label": "rTone conversion directly precedes float32 store",
+      "passed": true
+    },
+    {
+      "label": "rIntonation conversion directly precedes float32 store",
+      "passed": true
+    },
+    {
+      "label": "dF0VbrMod conversion directly precedes float32 store",
+      "passed": true
+    },
+    {
+      "label": "expValueX conversion directly precedes float32 store",
+      "passed": true
+    },
+    {
+      "label": "expValueY conversion directly precedes float32 store",
+      "passed": true
+    },
+    {
+      "label": "cTimeDispersion conversion directly precedes float32 store",
+      "passed": true
+    },
+    {
+      "label": "cPhraseTailDispersion conversion directly precedes float32 store",
+      "passed": true
+    },
+    {
+      "label": "cPitchDispersion conversion directly precedes float32 store",
+      "passed": true
+    },
+    {
+      "label": "muted bool slot30 before byte store",
+      "passed": true
+    },
+    {
+      "label": "evenSyllableDuration bool slot30 before byte store",
+      "passed": true
+    },
+    {
+      "label": "languageOverride String slot28 before pointer transfer",
+      "passed": true
+    },
+    {
+      "label": "phonesetOverride String slot28 before pointer transfer",
+      "passed": true
+    },
+    {
+      "label": "all12 scalar/string fields mapped",
+      "passed": true
+    },
+    {
+      "label": "distinct sampled tags share metadata+0A zero",
+      "passed": true
+    },
+    {
+      "label": "0x140bba6cf cmp byte ptr [rcx + 0xa], 0",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb175 cmp byte ptr [rax + 8], 0",
+      "passed": true
+    },
+    {
+      "label": "sampled ARRAY metadata+8 set",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb181 mov dword ptr [r14 + 0xac], ebx",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb18f mov rdx, qword ptr [rax + 0x40]",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb199 movsxd rax, dword ptr [rax + 0xc]",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb19d shl rax, 4",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb754 lea rcx, [rcx + rcx*4]",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb764 movups xmmword ptr [rax + rcx*4], xmm0",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb76a mov dword ptr [rax + rcx*4 + 0x10], ebx",
+      "passed": true
+    },
+    {
+      "label": "phoneme default bits NaN/NaN/NaN/zero",
+      "passed": true
+    },
+    {
+      "label": "clamp constants original+1/-1",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb31e movss dword ptr [rsp + 0x60], xmm1",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb460 movss dword ptr [rsp + 0x64], xmm0",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb5a2 movss dword ptr [rsp + 0x68], xmm0",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb6ec movss dword ptr [rsp + 0x6c], xmm0",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb44f comiss xmm6, xmm1",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb45c minss xmm0, xmm1",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb591 comiss xmm6, xmm1",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb59e minss xmm0, xmm1",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb6d9 comiss xmm8, xmm1",
+      "passed": true
+    },
+    {
+      "label": "0x140bbb6e8 minss xmm0, xmm1",
+      "passed": true
+    },
+    {
+      "label": "notification ends in host op poster",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe",
+      "sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\index.json",
+      "sha256": "00d67eb6fb7ad599e9d823da3e8289dafdc12de031a30a81b3c9bcb53a436ca9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\setAttributes.json",
+      "sha256": "5ba0f508e497449a55bfe2848e8274a31dd04363b6fded47256b9a8e003950d4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\getAttributes.json",
+      "sha256": "466a1cb6af92baee2e2cfe27e53110f029e78453ca66ce1c12a6688b820103ee"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\setClosure.json",
+      "sha256": "65c13fe91165a042a2550e7451f5555fa541edfce26a020c31774ef9924ed459"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\getClosure.json",
+      "sha256": "b4d9a1a7c8ad7ce2bffe5873018fb591797087d1f1ba54a9edb63043c17ff723"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\attributeBuilder.json",
+      "sha256": "996ed7e5e510cf92bc555965ebd110271428d37239c671d621ff13fb9a5b4e29"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\noteNotify.json",
+      "sha256": "33451449da920ca1596acab3f89bcf198caedca28f4bd390b34da9e38075754b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\registrations-v1\\registrations.json",
+      "sha256": "eef93e30a18450569dc586b60ebd2984d3e367dfd41f5da54658ebbc1c73c96f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\thunk-tables.json",
+      "sha256": "fbf04a3fa54fe3163d4248aa21009783c9b86980218e0a13771919bb509ccd44"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\thunk-arities.json",
+      "sha256": "7fad542c0e7fb97713af45fa18b21718afd872b08545285d5bef69155180183b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\thunk-tables.json",
+      "sha256": "fbf04a3fa54fe3163d4248aa21009783c9b86980218e0a13771919bb509ccd44"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\thunk-arities.json",
+      "sha256": "7fad542c0e7fb97713af45fa18b21718afd872b08545285d5bef69155180183b"
+    }
+  ],
+  "scalar_fields": [
+    {
+      "key": "rTone",
+      "note_offset": "0x80",
+      "store_va": "0x140bba6fc",
+      "conversion": "tag.slot+20 numeric ->float32; no intervening BODY bound"
+    },
+    {
+      "key": "rIntonation",
+      "note_offset": "0x84",
+      "store_va": "0x140bba829",
+      "conversion": "tag.slot+20 numeric ->float32; no intervening BODY bound"
+    },
+    {
+      "key": "dF0VbrMod",
+      "note_offset": "0x88",
+      "store_va": "0x140bba959",
+      "conversion": "tag.slot+20 numeric ->float32; no intervening BODY bound"
+    },
+    {
+      "key": "expValueX",
+      "note_offset": "0x8c",
+      "store_va": "0x140bbaa89",
+      "conversion": "tag.slot+20 numeric ->float32; no intervening BODY bound"
+    },
+    {
+      "key": "expValueY",
+      "note_offset": "0x90",
+      "store_va": "0x140bbac04",
+      "conversion": "tag.slot+20 numeric ->float32; no intervening BODY bound"
+    },
+    {
+      "key": "cTimeDispersion",
+      "note_offset": "0x94",
+      "store_va": "0x140bbad84",
+      "conversion": "tag.slot+20 numeric ->float32; no intervening BODY bound"
+    },
+    {
+      "key": "cPhraseTailDispersion",
+      "note_offset": "0x98",
+      "store_va": "0x140bbaeb9",
+      "conversion": "tag.slot+20 numeric ->float32; no intervening BODY bound"
+    },
+    {
+      "key": "cPitchDispersion",
+      "note_offset": "0x9c",
+      "store_va": "0x140bbb034",
+      "conversion": "tag.slot+20 numeric ->float32; no intervening BODY bound"
+    },
+    {
+      "key": "muted",
+      "note_offset": "0xb1",
+      "store_va": "0x140bbb8de",
+      "conversion": "tag.slot+30 ->byte"
+    },
+    {
+      "key": "evenSyllableDuration",
+      "note_offset": "0xb0",
+      "store_va": "0x140bbba4e",
+      "conversion": "tag.slot+30 ->byte"
+    },
+    {
+      "key": "languageOverride",
+      "note_offset": "0xb8",
+      "store_va": "0x140bbbbce",
+      "conversion": "tag.slot+28 ->owned String swapped; old reference released"
+    },
+    {
+      "key": "phonesetOverride",
+      "note_offset": "0xc0",
+      "store_va": "0x140bbbd6e",
+      "conversion": "tag.slot+28 ->owned String swapped; old reference released"
+    }
+  ],
+  "phoneme_fields": [
+    {
+      "key": "leftOffset",
+      "entry_offset": 0,
+      "store_va": "0x140bbb31e"
+    },
+    {
+      "key": "position",
+      "entry_offset": 4,
+      "store_va": "0x140bbb460"
+    },
+    {
+      "key": "activity",
+      "entry_offset": 8,
+      "store_va": "0x140bbb5a2"
+    },
+    {
+      "key": "strength",
+      "entry_offset": 12,
+      "store_va": "0x140bbb6ec"
+    }
+  ],
+  "limits": [
+    "Static selected ABI only, no setter live invocation, input admission, notification completion or undo proof.",
+    "No public attribute C struct contract; metadata guards do not establish exact accepted input types."
+  ]
+}

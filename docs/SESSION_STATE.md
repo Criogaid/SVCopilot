@@ -1,5 +1,9 @@
 # Session state — host layout consolidation
 
+**2026-10-19 当前接续：Note属性setter静态复核。** 上轮d1af622为实质进展。本轮核对已有451/12属性读取范围后转入未旁注的setAttributes；note-attributes-v1/static-replay-v2独立106检查确认getter/setter绑定、八个顶层数值直接float32、两bool/两String字段、phoneme20B元素及有限值范围、parent/pending/prepare→BEA700→commit调用点。tag+0A为存在/转换门槛，不是严格类型身份。layout已标STATIC ONLY；尚未固定树/Array/String实机准入或调用setter，不宣称通知完成/undo通过。目录原已有两方法，未修改。
+
+同一精确自有PID66412／FILETIME134368673029754368，group-scale-v1/deployment-v1归属不变；host-after-static-v1审计inactive/commits5、无probe、源/副本/DLL哈希及10秒存活通过。无模型写、native probe、加载、构建部署重启。2条IDA旁注保存2/2读回，最新IDB SHA700e7f54df95c7c9c1aff19d82aeac5bd5ab3165acaa605fb4d6fa37c26bd20a。最终冻结note-attributes-v1/static-checkpoint-v1以实际report为准，详情docs/NOTE_ATTRIBUTES_REVALIDATION.md。所有已知工具终态，无pending。下一项固定属性输入树/Array/String准入，然后官方setter稀疏/完整/空值/错误/undo和恢复；FX固定输入的已验证范围不能直接当任意字典安全。其它读取/临时态/CRUD及完整goal继续active。
+
 **2026-10-19 当前接续：音阶12根音补核。** 上轮90157fe为实质进展。group-roots-v1静态194检查从初始化栈写入独立解出C,C#,D,D#,E,F,F#,G,G#,A,A#,B及同vector索引。沿用同一已部署DLL/SDK和native helper，另140次official读取/5个native终态步骤，独立100790检查覆盖12root、15type混合及11个非零root内嵌主组，文件/私有诊断字段/official一致，捕获模型/历史保持并恢复字节一致样例。未覆盖180组合、异名/非法root、临时态、setter/undo；没有新增公共typed C scale getter。
 
 精确自有PID66412／FILETIME134368673029754368与group-scale-v1/deployment-v1归属保持；DLL SHA4f7c1aebb6805492b8f0f0de55a3acad92e1c08a9d0fb56a4439bda877d9d2e1、源/副本577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098保持。postlive-host-v1 inactive/commits5、无probe、10秒存活通过。4条IDA旁注保存4/4读回，最新IDB SHA214cf5b660835c641cf0ed385145b9784516b43fc288ecb148cc90306ca4a6de。layout/诊断仅注释变更，需与编译snapshot有效token一致；工具已加入roots矩阵和独立root解码/回放。最终冻结group-roots-v1/final-checkpoint-v1实际report；详情docs/GROUP_SCALE_REVALIDATION.md。全部已知宿主操作终态，无pending。下一项继续其它读取/属性与临时状态、再推进有可靠读取支持的CRUD，完整goal active。

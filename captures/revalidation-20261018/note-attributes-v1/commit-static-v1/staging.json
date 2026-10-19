@@ -1,0 +1,208 @@
+{
+  "status": "passed_scoped_index_and_raw_bytes",
+  "files_verified": 47,
+  "files": [
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/commit-static-v1/C_ABI_REVALIDATION.md",
+      "sha256": "f167f18a652d3c3ec2f564eb5171d8de277b9b34341073db7f1e43599be18a65"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/commit-static-v1/REVALIDATION.md",
+      "sha256": "bf917c8c04e3d7d1c1f12d179b203a2d9aa995a3d65f3aebd38e48ac7a8b4372"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/commit-static-v1/SESSION_STATE.md",
+      "sha256": "a3b57b7d225c8c96853b43fe78635d544b39c3f4845a84d6fd8bbce017338445"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/commit-static-v1/stage.py",
+      "sha256": "b4adf71f1dd949debf11a6bae9f48a15184dcbcca0de901d09fa51f15e69e44b"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/host-after-static-v1.json",
+      "sha256": "0d5034437b9ee46994fd9507ec2202f10fe81f25972d4090529e224dbd1144f6"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/ida-static-v1/annotations.json",
+      "sha256": "c11cb701fe98a3c750cf072028db55df1db5a98e163d1b9f1b4b0548c89fac85"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/ida-static-v1/checkpoint.json",
+      "sha256": "4485b5d8d194a364a70005f40a73f5883c8032abb41ca358d5be6835cdc30701"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/registrations-v1/registrations.json",
+      "sha256": "eef93e30a18450569dc586b60ebd2984d3e367dfd41f5da54658ebbc1c73c96f"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-checkpoint-v1/report.json",
+      "sha256": "60651eaa292c03769e16bc51e9a7abc5861aef63a38c2a8da814a4e4996adb2c"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-checkpoint-v1/sources/docs/MILESTONE_COMMITS.md",
+      "sha256": "d72d4e9528f4f797481fb71ad9ccc8bb6ae66ec5017313b936b47b4384fa0898"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-checkpoint-v1/sources/docs/NOTE_ATTRIBUTES_REVALIDATION.md",
+      "sha256": "827048674f6dc2bc9c32ebba3fa62c883f884e14552d5d64a1370d086126fd62"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-checkpoint-v1/sources/sdk/backend/live/sv_layout.h",
+      "sha256": "e01a6c36d2ecb8f3e4a78951b6c5b3bc6a36bac044c0291610af03bb43d70a88"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-checkpoint-v1/sources/tools/annotate_note_attributes_ida.py",
+      "sha256": "2568b69d79c3efa2622ca79f8251a6f6bf02c7536d2cf18bff2baa18d4544c3e"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-checkpoint-v1/sources/tools/checkpoint_note_attributes.py",
+      "sha256": "2c60d6f007bf0da7834296165bf6f9750277290af77f3ed12764c7f1b7b8a6d1"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-checkpoint-v1/sources/tools/extract_note_attributes_ida.py",
+      "sha256": "4015ae23c8f04ff6e66436849dd5e3d84f545c49a6d8942e902cd4e1a4365da9"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-checkpoint-v1/sources/tools/verify_note_attributes_static.py",
+      "sha256": "503ab225a0cf22ca4e3e3a9ebd10a28b848d66f7578dc1fb03e6197b19f8edba"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-checkpoint-v1/tool.py",
+      "sha256": "2c60d6f007bf0da7834296165bf6f9750277290af77f3ed12764c7f1b7b8a6d1"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-replay-v1/report.json",
+      "sha256": "b782a42192469b1ab711b256c17b743368b01dc61f6b11844f480b32585829c1"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-replay-v1/source-after-run.py",
+      "sha256": "fb2578145662d60015a10341c76d76aa81a0668b15ad47d2cd12db8e1ac4e143"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-replay-v1/tool.py",
+      "sha256": "fb2578145662d60015a10341c76d76aa81a0668b15ad47d2cd12db8e1ac4e143"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-replay-v2/report.json",
+      "sha256": "ccfe97a61b4cfbb513194b96a02b9bb2cba164e06b3a5766c601e0a8b8cb1dc3"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-replay-v2/tool.py",
+      "sha256": "503ab225a0cf22ca4e3e3a9ebd10a28b848d66f7578dc1fb03e6197b19f8edba"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-v1/attributeBuilder.json",
+      "sha256": "996ed7e5e510cf92bc555965ebd110271428d37239c671d621ff13fb9a5b4e29"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-v1/getAttributes.json",
+      "sha256": "466a1cb6af92baee2e2cfe27e53110f029e78453ca66ce1c12a6688b820103ee"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-v1/getClosure.json",
+      "sha256": "b4d9a1a7c8ad7ce2bffe5873018fb591797087d1f1ba54a9edb63043c17ff723"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-v1/index.json",
+      "sha256": "b8293a271dd6df42838dc6e05289796e4a7818611478b81083924bb7380fe56a"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-v1/noteNotify.json",
+      "sha256": "33451449da920ca1596acab3f89bcf198caedca28f4bd390b34da9e38075754b"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-v1/setAttributes.json",
+      "sha256": "5ba0f508e497449a55bfe2848e8274a31dd04363b6fded47256b9a8e003950d4"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-v1/setClosure.json",
+      "sha256": "65c13fe91165a042a2550e7451f5555fa541edfce26a020c31774ef9924ed459"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-v1/tool.py",
+      "sha256": "95281ebf34c0faf3115c2943054a1712023ccc542794f87a86f2889ebca682dc"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-v2/attributeBuilder.json",
+      "sha256": "996ed7e5e510cf92bc555965ebd110271428d37239c671d621ff13fb9a5b4e29"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-v2/getAttributes.json",
+      "sha256": "466a1cb6af92baee2e2cfe27e53110f029e78453ca66ce1c12a6688b820103ee"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-v2/getClosure.json",
+      "sha256": "b4d9a1a7c8ad7ce2bffe5873018fb591797087d1f1ba54a9edb63043c17ff723"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-v2/index.json",
+      "sha256": "00d67eb6fb7ad599e9d823da3e8289dafdc12de031a30a81b3c9bcb53a436ca9"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-v2/noteNotify.json",
+      "sha256": "33451449da920ca1596acab3f89bcf198caedca28f4bd390b34da9e38075754b"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-v2/setAttributes.json",
+      "sha256": "5ba0f508e497449a55bfe2848e8274a31dd04363b6fded47256b9a8e003950d4"
+    },
+    {
+      "path": "captures/revalidation-20261018/note-attributes-v1/static-v2/setClosure.json",
+      "sha256": "65c13fe91165a042a2550e7451f5555fa541edfce26a020c31774ef9924ed459"
+    },
+    {
+      "path": "docs/C_ABI_REVALIDATION.md",
+      "sha256": "f167f18a652d3c3ec2f564eb5171d8de277b9b34341073db7f1e43599be18a65"
+    },
+    {
+      "path": "docs/MILESTONE_COMMITS.md",
+      "sha256": "d72d4e9528f4f797481fb71ad9ccc8bb6ae66ec5017313b936b47b4384fa0898"
+    },
+    {
+      "path": "docs/NOTE_ATTRIBUTES_REVALIDATION.md",
+      "sha256": "827048674f6dc2bc9c32ebba3fa62c883f884e14552d5d64a1370d086126fd62"
+    },
+    {
+      "path": "docs/REVALIDATION.md",
+      "sha256": "bf917c8c04e3d7d1c1f12d179b203a2d9aa995a3d65f3aebd38e48ac7a8b4372"
+    },
+    {
+      "path": "docs/SESSION_STATE.md",
+      "sha256": "a3b57b7d225c8c96853b43fe78635d544b39c3f4845a84d6fd8bbce017338445"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "sha256": "e01a6c36d2ecb8f3e4a78951b6c5b3bc6a36bac044c0291610af03bb43d70a88"
+    },
+    {
+      "path": "tools/annotate_note_attributes_ida.py",
+      "sha256": "2568b69d79c3efa2622ca79f8251a6f6bf02c7536d2cf18bff2baa18d4544c3e"
+    },
+    {
+      "path": "tools/checkpoint_note_attributes.py",
+      "sha256": "2c60d6f007bf0da7834296165bf6f9750277290af77f3ed12764c7f1b7b8a6d1"
+    },
+    {
+      "path": "tools/extract_note_attributes_ida.py",
+      "sha256": "4015ae23c8f04ff6e66436849dd5e3d84f545c49a6d8942e902cd4e1a4365da9"
+    },
+    {
+      "path": "tools/verify_note_attributes_static.py",
+      "sha256": "503ab225a0cf22ca4e3e3a9ebd10a28b848d66f7578dc1fb03e6197b19f8edba"
+    }
+  ],
+  "ledgers": {
+    "docs/C_ABI_REVALIDATION.md": {
+      "working_sha256": "d6e6691dc5b773c6f5db2c56be3b758b2e4faf32b71666f2d5c5d74137a77ba9",
+      "staged_sha256": "f167f18a652d3c3ec2f564eb5171d8de277b9b34341073db7f1e43599be18a65"
+    },
+    "docs/REVALIDATION.md": {
+      "working_sha256": "974c897046411a754af7065f894741ea361b1fb432a149e7affebaf96563314f",
+      "staged_sha256": "bf917c8c04e3d7d1c1f12d179b203a2d9aa995a3d65f3aebd38e48ac7a8b4372"
+    },
+    "docs/SESSION_STATE.md": {
+      "working_sha256": "6635d6e0c6d8fc5a883221f380c555d1eb16b111a9e8c67615a58b4c654adaab",
+      "staged_sha256": "a3b57b7d225c8c96853b43fe78635d544b39c3f4845a84d6fd8bbce017338445"
+    }
+  }
+}
