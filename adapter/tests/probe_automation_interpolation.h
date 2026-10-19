@@ -8,9 +8,10 @@ static const SvThunkTableEntry* curve_eval_entry(const char* name,int arity) {
     for(int i=0;i<sv_thunk_table_count;i++)if(!strcmp(sv_thunk_tables[i].name,name))return sv_thunk_arity_is_exact(&sv_thunk_tables[i],arity)?&sv_thunk_tables[i]:NULL;
     return NULL;
 }
+#include "probe_automation_vectors.h"
 static bool curve_evaluation_snapshot(Capture* c,sv_automation_t* curve,yyjson_mut_val* parent) {
-    yyjson_val* queries=yyjson_obj_get(c->automation_query,"evaluationQueries");if(!queries)return true;
-    if(!yyjson_is_arr(queries)||yyjson_arr_size(queries)>256)return false;
+    yyjson_val* queries=yyjson_obj_get(c->automation_query,"evaluationQueries");if(!queries&&!yyjson_obj_get(c->automation_query,"vectorQueries"))return true;
+    if(queries&&(!yyjson_is_arr(queries)||yyjson_arr_size(queries)>256))return false;
     const SvThunkTableEntry* get=curve_eval_entry("Automation.get",1),*linear=curve_eval_entry("Automation.getLinear",1),*method=curve_eval_entry("Automation.getInterpolationMethod",0);
     void* typed=((SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST)(curve,0,(void*)SV_TD_NESTED_OBJECT,(void*)SV_TD_AUTOMATION,0);
     int32_t mode=-1;uint32_t type=UINT32_MAX;uint64_t base=0,working=0;
@@ -51,6 +52,8 @@ static bool curve_evaluation_snapshot(Capture* c,sv_automation_t* curve,yyjson_m
             cleanup=sv_thunk_native_release(&value);yyjson_mut_obj_add_int(c->doc,item,"releaseStatus",cleanup);if(status==SV_OK)status=cleanup;
         }
     }
+    if(status==SV_OK)status=curve_vector_reads(c,&self,parent);
+    if(status==SV_OK)status=curve_vector_lua(c,parent);
     if(created){int finish=api_sv_session_finish();if(status==SV_OK)status=finish;g_sessionEnv=NULL;}
     yyjson_mut_obj_add_int(c->doc,parent,"evaluationStatus",status);return status==SV_OK;
 }

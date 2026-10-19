@@ -1,0 +1,937 @@
+{
+  "status": "passed_automation_vectors_checkpoint",
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\static-replay-v2\\report.json",
+      "sha256": "df50ce37ff9da16e8cefbc0fc02f7dea35f681ac0c218e77c2438837317adfc0"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\replay-v2\\report.json",
+      "sha256": "41d611c9370861447164540c19e22adefb77c8d4b6d2b431987d14076edf04b4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\static-replay-v2\\report.json",
+      "sha256": "df50ce37ff9da16e8cefbc0fc02f7dea35f681ac0c218e77c2438837317adfc0"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\static-replay-v1\\report.json",
+      "sha256": "0a18fbe2b93c47019e8a6cdd9643e59aa073a8ce38818929fa3cc2a0f73cc94a"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\helper-v1\\report.json",
+      "sha256": "2c61780cd953289d8f886f404c55a79d093af19e0f79c1d4802531151f07bf86"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\helper-v2\\report.json",
+      "sha256": "3b4e49ee01cc382ee22d1c0d05a09fe2eef8c38fb487b19a9c7cf9f5543c2dbd"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\live-v1\\report.json",
+      "sha256": "1debcf753681fa825497da6bff945825dd7c27b3208ca7de008f9ace5a73751c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\replay-v2\\report.json",
+      "sha256": "41d611c9370861447164540c19e22adefb77c8d4b6d2b431987d14076edf04b4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\ida-v1\\annotations.json",
+      "sha256": "31f843b0e3221453c128f3b24d85289205bcb1d6b887be609c172b7198de8cda"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\ida-v1\\checkpoint.json",
+      "sha256": "eaa635d92dac8044fd2c1e4034b5113473cbc01d6be124567320e43b780d11b3"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\checks-v1\\report.json",
+      "sha256": "7e1d9df05382e34c29372f9efc3aaee139808cd5509243213f584f3ce71ecba2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\report.json",
+      "sha256": "36cfed23bbb71f4e5c540d3de1304a3ef29726d4e954a6d609103380b8096c2f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\host-after-v1.json",
+      "sha256": "e764ac6a156e50880e4f899b9f2882f1b1e85ea973d4a992be066b5206338fc1"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\host-before-v1.json",
+      "sha256": "a8a6e0ac56e586d7c2da2662dbf72f472f2c14e6c7282fb72f4d4303db2e9a4b"
+    }
+  ],
+  "checks": [
+    {
+      "label": "independent proof static-replay-v2/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "independent proof replay-v2/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "static scope",
+      "passed": true
+    },
+    {
+      "label": "preserved verifier failure",
+      "passed": true
+    },
+    {
+      "label": "preserved diagnostic compilation failure",
+      "passed": true
+    },
+    {
+      "label": "helper compiled",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen helper source",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "helper binary retained",
+      "passed": true
+    },
+    {
+      "label": "helper binary retained",
+      "passed": true
+    },
+    {
+      "label": "closed preserved live",
+      "passed": true
+    },
+    {
+      "label": "exact coverage",
+      "passed": true
+    },
+    {
+      "label": "current evidence tool tools/probe_automation_vectors.py",
+      "passed": true
+    },
+    {
+      "label": "current evidence tool tools/verify_automation_vectors_live.py",
+      "passed": true
+    },
+    {
+      "label": "current evidence tool tools/verify_automation_vectors_static.py",
+      "passed": true
+    },
+    {
+      "label": "seven preserved saved annotations",
+      "passed": true
+    },
+    {
+      "label": "IDA hash checkpoint",
+      "passed": true
+    },
+    {
+      "label": "native and guards",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "14 product sources code unchanged",
+      "passed": true
+    },
+    {
+      "label": "comment-only product sdk/backend/live/sv_access.c",
+      "passed": true
+    },
+    {
+      "label": "retained product snapshots",
+      "passed": true
+    },
+    {
+      "label": "comment-only product sdk/backend/live/sv_cores.c",
+      "passed": true
+    },
+    {
+      "label": "retained product snapshots",
+      "passed": true
+    },
+    {
+      "label": "comment-only product sdk/backend/live/sv_track.c",
+      "passed": true
+    },
+    {
+      "label": "retained product snapshots",
+      "passed": true
+    },
+    {
+      "label": "comment-only product sdk/backend/live/sv_scalar_setters.cpp",
+      "passed": true
+    },
+    {
+      "label": "retained product snapshots",
+      "passed": true
+    },
+    {
+      "label": "comment-only product sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "retained product snapshots",
+      "passed": true
+    },
+    {
+      "label": "comment-only product sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "retained product snapshots",
+      "passed": true
+    },
+    {
+      "label": "comment-only product sdk/backend/live/bridge.c",
+      "passed": true
+    },
+    {
+      "label": "retained product snapshots",
+      "passed": true
+    },
+    {
+      "label": "comment-only product sdk/backend/live/sv_live.c",
+      "passed": true
+    },
+    {
+      "label": "retained product snapshots",
+      "passed": true
+    },
+    {
+      "label": "comment-only product sdk/backend/live/sv_automation.c",
+      "passed": true
+    },
+    {
+      "label": "retained product snapshots",
+      "passed": true
+    },
+    {
+      "label": "comment-only product sdk/backend/live/sv_fx.c",
+      "passed": true
+    },
+    {
+      "label": "retained product snapshots",
+      "passed": true
+    },
+    {
+      "label": "comment-only product sdk/backend/live/sv_voice.c",
+      "passed": true
+    },
+    {
+      "label": "retained product snapshots",
+      "passed": true
+    },
+    {
+      "label": "comment-only product sdk/backend/live/sv_rpc_legacy.c",
+      "passed": true
+    },
+    {
+      "label": "retained product snapshots",
+      "passed": true
+    },
+    {
+      "label": "comment-only product adapter/src/main.c",
+      "passed": true
+    },
+    {
+      "label": "retained product snapshots",
+      "passed": true
+    },
+    {
+      "label": "comment-only product sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "retained product snapshots",
+      "passed": true
+    },
+    {
+      "label": "retained assembly gate",
+      "passed": true
+    },
+    {
+      "label": "13 prior consumers assembly equal",
+      "passed": true
+    },
+    {
+      "label": "product source same as assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "product source same as assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "product source same as assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "product source same as assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "product source same as assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "product source same as assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "product source same as assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "product source same as assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "product source same as assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "product source same as assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "product source same as assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "product source same as assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "product source same as assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "retained assembly",
+      "passed": true
+    },
+    {
+      "label": "exact host",
+      "passed": true
+    },
+    {
+      "label": "inactive completed Lua sessions commits41",
+      "passed": true
+    },
+    {
+      "label": "no probe remains",
+      "passed": true
+    },
+    {
+      "label": "unchanged fixture/product hash",
+      "passed": true
+    },
+    {
+      "label": "unchanged fixture/product hash",
+      "passed": true
+    },
+    {
+      "label": "unchanged fixture/product hash",
+      "passed": true
+    },
+    {
+      "label": "unchanged fixture/product hash",
+      "passed": true
+    },
+    {
+      "label": "same process and exactly eight Lua completion callbacks",
+      "passed": true
+    },
+    {
+      "label": "all existing product outputs unchanged",
+      "passed": true
+    },
+    {
+      "label": "all existing product outputs unchanged",
+      "passed": true
+    },
+    {
+      "label": "all existing product outputs unchanged",
+      "passed": true
+    },
+    {
+      "label": "all existing product outputs unchanged",
+      "passed": true
+    }
+  ],
+  "sources": [
+    {
+      "path": "adapter/tests/probe_track_removal_native.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_track_removal_native.c",
+      "sha256": "073b6f6bf0b9e039bd46a505a26b96ab8b2cf78a41e783cbd63f6e1fb258e89d"
+    },
+    {
+      "path": "adapter/tests/probe_automation_interpolation.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_automation_interpolation.h",
+      "sha256": "71fed2c56df258111b787b425bce38cb7ed955b28104bbdc12416a082c3f802d"
+    },
+    {
+      "path": "adapter/tests/probe_automation_vectors.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_automation_vectors.h",
+      "sha256": "5cc540ae6b91e1b4ee59d86b8397eb432f0c53645cc9ed7782126e114d6d71a4"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_layout.h",
+      "sha256": "6e777970b540e28f51cb68f8a0c82302ad8679647e1b7c921b13073427fc70de"
+    },
+    {
+      "path": "tools/build_automation_probe.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\checkpoint-v1\\sources\\tools\\build_automation_probe.py",
+      "sha256": "79ccb2ca2d6dc555525a6d6f007f6d5b2c76fc1828caff812d13091825641843"
+    },
+    {
+      "path": "tools/extract_automation_vectors_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\checkpoint-v1\\sources\\tools\\extract_automation_vectors_ida.py",
+      "sha256": "2141b012934a108d683aafce02e46b78c7e3cae732ea15b1c0ec8dd06e87d61d"
+    },
+    {
+      "path": "tools/verify_automation_vectors_static.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\checkpoint-v1\\sources\\tools\\verify_automation_vectors_static.py",
+      "sha256": "0d312dd93a77862b4b6876ee98d84c5c43dab941ed2279b9e71754da85031b76"
+    },
+    {
+      "path": "tools/probe_automation_vectors.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\checkpoint-v1\\sources\\tools\\probe_automation_vectors.py",
+      "sha256": "e2bdaac8336d50ff065de40cdb3dee0e3735bfd9d47f8ab6afe95c79fd86d735"
+    },
+    {
+      "path": "tools/verify_automation_vectors_live.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\checkpoint-v1\\sources\\tools\\verify_automation_vectors_live.py",
+      "sha256": "fc0b004aa3082e1b1614bbb5963ba2e6ab232f09fa96e36350d2e2087afebe16"
+    },
+    {
+      "path": "tools/annotate_automation_vectors_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\checkpoint-v1\\sources\\tools\\annotate_automation_vectors_ida.py",
+      "sha256": "49243184ac7042110577ecd16877ed746391ead45775305bdfc76182320e75d1"
+    },
+    {
+      "path": "tools/checkpoint_automation_vectors.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\checkpoint-v1\\sources\\tools\\checkpoint_automation_vectors.py",
+      "sha256": "1150c7644ea3b27e5b33c1ae24c04ea01633f91f80f129fdc6691eb80cb78cad"
+    },
+    {
+      "path": "docs/AUTOMATION_VECTORS_REVALIDATION.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\checkpoint-v1\\sources\\docs\\AUTOMATION_VECTORS_REVALIDATION.md",
+      "sha256": "775c848dd705e2f1e1f86477b8e29d4d19712f0430cf64890b5c3544b89bd651"
+    },
+    {
+      "path": "docs/MILESTONE_COMMITS.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\checkpoint-v1\\sources\\docs\\MILESTONE_COMMITS.md",
+      "sha256": "a8832449d725963c1010a600eae8ce283c6717ed811c6f5e1ca19a3b9026395c"
+    }
+  ],
+  "limits": [
+    "Normal cubic/forced-linear INT64 arrays through513 only. Mixed nested owners/escape/cosine/working/huge values/per-free/observer/audio and full ABI goal unverified."
+  ]
+}

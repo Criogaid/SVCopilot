@@ -369,9 +369,20 @@
  * plus1002 native getLinear/1002 bridge scalar values match source-only
  * captured-precision oracle bit-exactly.216 positions differ cubic/linear;
  * endpoints/singleton/empty default0 pass. Working count0 throughout.
- * Mode1 cosine,ARRAY input,working-overlay/huge limits remain unproved;
+ * Mode1 cosine,working-overlay/huge limits remain unproved;
  * original live-v1 was blocked by wrongly gating mutable definitionString
  * pointers before any GUI/business call. getLinear/method VAs are BODYs. */
+/* RV STATIC+SCOPED LIVE build131585 automation-vectors-v1:
+ * static-v1/static-replay-v2 prove ARRAY tag40 header access,733020 element
+ * copy via tag60 and temporary cleanup via tag58. Integer copy is a qword
+ * move, integer cleanup is ret. live-v1/replay-v1 cover8 saved curves,
+ * empty/singleton/all/reverse/duplicates/513-element INT64 arrays:
+ *192 native vector results/20648 values and192 real Lua table results/
+ *20648 values match independent file oracle and previous scalar results.
+ * Native result ARRAY owners/storage are distinct, released once; borrowed
+ * input header/children stay byte-identical.32 bridge ARRAY args rejected
+ * with -32602 are wire parse_args limits, not host ABI failures. No mixed
+ * child ownership, escape, concurrent lifetime or individual-free proof. */
 #define SV_VA_AUTO_GET                  0x140bb89a0ULL
 #define SV_VA_AUTO_GET_LINEAR           0x140BB85F0ULL
 /* Same BODY(env-cell,Var*out,CallContext*)->out, but arity0. Returns owned
@@ -2661,9 +2672,15 @@ typedef uintptr_t* (*SvHostIdentifierInternFn)(uintptr_t* out,uintptr_t pool,con
  * views pass slot40 admission and actual setPoints/history; selected child
  * Vars come from a retained native getPoints owner. BODY copies children
  * via733020/tag60, ARRAY retains refs+8; tag58 destroys at oldrefs1. Never
- * supply borrowed stack children or release the borrowed outer.6 setter
+ * supply borrowed stack owner-bearing children or release the borrowed outer.6 setter
  * calls/12undo/6redo and native result cleanup pass, not per-free tracing,
  * arbitrary arrays, malformed input, reentrancy or retention after return. */
+/* RV SCOPED LIVE build131585 automation-vectors-v1/static-replay-v2,
+ * live-v1/replay-v1: integer-only synchronous get/getLinear uses borrowed
+ * INT64 Var children after proving trivial tag60 copy/tag58 cleanup.
+ * Actual tag40 RTTI returns &borrowed.elements; header refs0/cap=count,
+ * count0/dataNULL admitted. Do not copy/cleanup borrowed outer or extend
+ * this exception to owned String/OBJECT/ARRAY children or retained inputs. */
 #define SV_VA_VAR_ARRAY_VTABLE        0x1415C6048ULL
 #define SV_TD_VAR_ARRAY               0x1418C2258ULL
 #define SV_VAR_TAG_TO_DOUBLE_OFFSET  0x20
@@ -2677,6 +2694,9 @@ typedef uintptr_t* (*SvHostIdentifierInternFn)(uintptr_t* out,uintptr_t pool,con
  * setScale's field guard. Not a String-only discriminator or setter-wide
  * input validation policy; the root is separately a typed DynamicObject. */
 #define SV_VAR_TAG_TO_BOOL_OFFSET    0x30
+/* Same vector evidence: value-slot pointer -> typed object+10 header/null;
+ *96 admissions across6 batch shapes and8 curves/before-after snapshots.
+ * Returned header is borrowed, not an independently releasable owner. */
 #define SV_VAR_TAG_TO_ARRAY_OFFSET   0x40
 typedef void* (*SvHostVarArrayAccessFn)(const uintptr_t* value_slot);
 /* Same STATIC evidence: selected DOUBLE slot20 reads qword to XMM0,

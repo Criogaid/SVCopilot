@@ -1,0 +1,8 @@
+{
+  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "tool_sha256": "2141b012934a108d683aafce02e46b78c7e3cae732ea15b1c0ec8dd06e87d61d",
+  "limits": [
+    "Static-only vector INT64 elements. Borrowed outer/input elements are never passed to cleanup as owners."
+  ]
+}

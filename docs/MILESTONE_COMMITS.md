@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## Automation 数组读取与官方Lua table
+
+automation-vectors-v1静态37检查/32immutable ranges，live-v1十native终态/191RPC/43980控制器检查，replay-v2独立64237检查。全8curve/84源点，empty/one/all/reverse/duplicates/513六批，192native vector/20648值及192官方Lua table/20648值逐位匹配纯文件oracle和留存scalar响应；96真实RTTI admission，借用INT64输入清理后字节保持，真正返回owner/storage分离并释放。32bridge ARRAY输入-32602归类wire限制，40handle释放。static-replay-v1误要求直接call[tag60]、helper-v1无效错误枚举编译失败原件保留，未误试宿主ABI。7条IDA追加保存读回，IDB SHA 8e7562a556ece541165a19fb3173fddac06bfa6e1dd10dc1b4373dc77b442ae0。完整native regressions/guards通过，13产品消费者+layout与d9ebdde代码tokens相同并复用其汇编证据，产品未重建部署。模型/history/source/copy/全部product保持；PID64984/FILETIME134368819959163195 inactive/commits41（8个owned Lua session完成回调从33递增；实际model history始终0/0、stamp不变）无probe/10s存活，owner仍factory-arity-v1/deployment-v1/report.json，最新reference本批live-v1/report.json。cosine/working/混合嵌套owner/逃逸/巨大值/逐free/observer/audio未覆盖，完整ABI目标active。 只提交本批checkpoint源码/证据及三台账新前缀。
+
 ## Automation 标量cubic/linear插值
 
 2d5ff6c之后，automation-interpolation-v1静态53、10native终态/1169RPC及独立10656检查，501文件位置/8curve/84源点，2004native及1002bridge scalar逐位匹配SS/SD oracle，216位置区分cubic/linear，单点/外延/空默认0通过。IDA漏mode的旧2参类型改三参保存读回，9注释保存，13消费者汇编一致、完整回归/guards通过。模型/history/source/copy/product保持，PID64984 inactive/commits33无probe/10s存活。缺IDA依赖和mutable String整段准入错误原件保留，未误试错误业务ABI。只提交本批checkpoint源码/证据及三台账新前缀；vector/cosine/working/任意numeric/巨大值/observer/audio及完整ABI目标继续active。

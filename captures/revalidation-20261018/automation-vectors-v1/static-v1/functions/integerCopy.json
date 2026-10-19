@@ -1,0 +1,32 @@
+{
+  "label": "integerCopy",
+  "va": "0x1407fd4c0",
+  "end_va": "0x1407fd4c7",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "488b02488901c3",
+  "inherited_type": "__int64 __rust(__int64 *, __int64 *)",
+  "instructions": [
+    {
+      "ea": "0x1407fd4c0",
+      "text": "mov     rax, [rdx]"
+    },
+    {
+      "ea": "0x1407fd4c3",
+      "text": "mov     [rcx], rax"
+    },
+    {
+      "ea": "0x1407fd4c6",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_1407FD4C0(__int64 *a1, __int64 *a2)",
+    "{",
+    "  __int64 result; // rax",
+    "",
+    "  result = *a2;",
+    "  *a1 = *a2;",
+    "  return result;",
+    "}"
+  ]
+}

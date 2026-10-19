@@ -1,0 +1,50 @@
+Playback production reads: 0 failures; 46 GUI casts; 5 native head calls; 11 real-byte cases
+Database mock caller contract: passed
+Automation actual mock domains/order/upsert/remove/capacity: passed
+Mock Note defaults/membership/signed sorting/bounds/actual parent/history: passed
+Project binding collection: 0 failures
+Project binding JSON: 0 failures
+Canonical voice/database boundary: 0 failures
+Voice sparse arguments: 0 failures, 256 invocations
+Editor selection: 0 failures; 5 official invocations
+Object setter wrappers: 0 failures; 6 native calls/4 result cleanups
+Track/Note C ownership: 0 failures; 15 models/15 deletions, 2 attachments/2 library lookups
+History GUI/type/ownership boundaries: 0 failures; 2 native boundaries, 4 steps
+Session lifecycle boundaries: 0 failures; 8/8 environments released; 11 source calls
+Legacy chain arity: 0 failures
+Project-open JSON boundary: 0 failures; 8 SDK calls, 7 handle resets
+Track-add JSON: 0 failures; 6 creations/5 adds/1 discarded
+Bridge JSON: 0 failures
+Thunk string ownership: 0 failures
+Native Var ownership: 0 failures
+SDK Automation reads: 0 failures; owned text 6/6 freed
+FX reader: 0 failures; 23 invocations/23 owned releases
+Model/Note text production reads: 0 failures, 57/57 copies freed; 85 GUI casts
+Note numeric production boundaries: 0 failures; 15 invocations/15 cleanups
+Note text production boundaries: 0 failures; 20 text invocations
+TimeAxis production boundaries: 0 failures; 9 invocations
+Voice production GUI boundaries: 0 failures, 512 invocations
+Database production GUI boundaries: 0 failures, 12 consumed descriptors
+Automation production GUI boundaries: 0 failures; 2 preflights/4 index reads
+Note collection production GUI boundaries: 0 failures; 7 object calls/3 ownership transfers
+Mixer/bounced production GUI boundaries: 0 failures; 39 invocations
+Track/Group name production GUI boundaries: 0 failures; 18 invocations
+Playback seek production GUI boundaries: 0 failures; 5 invocations
+Native reference offsets and scalar setters: 0 failures
+Navigation scalar boundaries: provider calls 1; 0 failures so far
+Note navigation: 9 locked lookups; 0 failures so far
+Parent navigation pointer boundaries: 0 failures so far
+Model scalar boundaries: 0 failures so far
+TimeAxis read boundaries: 0 failures so far
+Root/project/editor read boundaries: 0 failures so far
+Native layout semantics: 0 failures
+Canonical voice JSON: passed
+SDK reference offset JSON: passed
+Mock bridge lifetime and text checks passed
+Memory boundary guards: passed
+VEH concurrency and failure retry: 0 failures
+Running callback completed after deadline; caller output retained.
+Dispatch completion/cancellation: 0 failures
+[1] bridge.call 'getLyrics'
+Fixture inventory: [{'track': 0, 'name': 'Track 1', 'notesPerRef': [1]}]
+Playback control production admission: 0 failures; 479 checks; 103 casts; 21 play/5 pause stub calls; 0 caller reads; sessions 26/22/23; 3 original-byte no-op cases

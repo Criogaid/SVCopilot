@@ -1,0 +1,124 @@
+{
+  "status": "passed_comment_only_product_sources",
+  "sources": [
+    {
+      "path": "sdk/backend/live/sv_access.c",
+      "before": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\before\\sdk\\backend\\live\\sv_access.c",
+      "before_sha256": "abd67df0515f8cee7630dd00157b70035df1acc287aee5b467b6b006cb4c767f",
+      "current": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\current\\sdk\\backend\\live\\sv_access.c",
+      "sha256": "abd67df0515f8cee7630dd00157b70035df1acc287aee5b467b6b006cb4c767f",
+      "tokens_equal": true
+    },
+    {
+      "path": "sdk/backend/live/sv_cores.c",
+      "before": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\before\\sdk\\backend\\live\\sv_cores.c",
+      "before_sha256": "3fe5f0b724ab6a4452193e2432b1d7157d408e623d9ea6064dbdcbf1ade8424e",
+      "current": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\current\\sdk\\backend\\live\\sv_cores.c",
+      "sha256": "3fe5f0b724ab6a4452193e2432b1d7157d408e623d9ea6064dbdcbf1ade8424e",
+      "tokens_equal": true
+    },
+    {
+      "path": "sdk/backend/live/sv_track.c",
+      "before": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\before\\sdk\\backend\\live\\sv_track.c",
+      "before_sha256": "90aefbbbc1e73bd686be55e32bf521f7e5dc1a444ca905205510c3a73764c74e",
+      "current": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\current\\sdk\\backend\\live\\sv_track.c",
+      "sha256": "90aefbbbc1e73bd686be55e32bf521f7e5dc1a444ca905205510c3a73764c74e",
+      "tokens_equal": true
+    },
+    {
+      "path": "sdk/backend/live/sv_scalar_setters.cpp",
+      "before": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\before\\sdk\\backend\\live\\sv_scalar_setters.cpp",
+      "before_sha256": "72ad85eece4417f546e5239b4160fdb3500e8c1a062b217897246e0c7b5b10bf",
+      "current": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\current\\sdk\\backend\\live\\sv_scalar_setters.cpp",
+      "sha256": "72ad85eece4417f546e5239b4160fdb3500e8c1a062b217897246e0c7b5b10bf",
+      "tokens_equal": true
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk.c",
+      "before": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\before\\sdk\\backend\\live\\sv_thunk.c",
+      "before_sha256": "ea266b0cac89affa70e6a0584c3f053813b913513d02b74efa41179690884db6",
+      "current": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\current\\sdk\\backend\\live\\sv_thunk.c",
+      "sha256": "ea266b0cac89affa70e6a0584c3f053813b913513d02b74efa41179690884db6",
+      "tokens_equal": true
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk_tables.c",
+      "before": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\before\\sdk\\backend\\live\\sv_thunk_tables.c",
+      "before_sha256": "dce985e37f7cd75408d3a5a0a7ae49bf1952866704fdcf3675841b0dac907745",
+      "current": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\current\\sdk\\backend\\live\\sv_thunk_tables.c",
+      "sha256": "0d10fedb5c59d6ad5585fad47c9faad5615149cd18cfff3fabdcb54e93ee3989",
+      "tokens_equal": true
+    },
+    {
+      "path": "sdk/backend/live/bridge.c",
+      "before": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\before\\sdk\\backend\\live\\bridge.c",
+      "before_sha256": "40eead838adc5ba8c881bcf0010fd61b1e02563aa94291671bfb55a2a94a9971",
+      "current": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\current\\sdk\\backend\\live\\bridge.c",
+      "sha256": "de17ec8777d5916af9d648f89a6ba1d663cb71d61cb5cb8fd11058c00ad786ce",
+      "tokens_equal": true
+    },
+    {
+      "path": "sdk/backend/live/sv_live.c",
+      "before": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\before\\sdk\\backend\\live\\sv_live.c",
+      "before_sha256": "08e1f0622c635bc229679660f49f40cce5a85ebe0612e8a8350c0eb9adf80e83",
+      "current": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\current\\sdk\\backend\\live\\sv_live.c",
+      "sha256": "08e1f0622c635bc229679660f49f40cce5a85ebe0612e8a8350c0eb9adf80e83",
+      "tokens_equal": true
+    },
+    {
+      "path": "sdk/backend/live/sv_automation.c",
+      "before": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\before\\sdk\\backend\\live\\sv_automation.c",
+      "before_sha256": "5613708880cfa1f0ce23e6735fbacce80bba25438cb4e0272907395a5f2fa5fc",
+      "current": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\current\\sdk\\backend\\live\\sv_automation.c",
+      "sha256": "5613708880cfa1f0ce23e6735fbacce80bba25438cb4e0272907395a5f2fa5fc",
+      "tokens_equal": true
+    },
+    {
+      "path": "sdk/backend/live/sv_fx.c",
+      "before": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\before\\sdk\\backend\\live\\sv_fx.c",
+      "before_sha256": "dce7c990d5a8a6ad56387556733537b92bb0417e1efef349f9b2983a617a2a21",
+      "current": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\current\\sdk\\backend\\live\\sv_fx.c",
+      "sha256": "dce7c990d5a8a6ad56387556733537b92bb0417e1efef349f9b2983a617a2a21",
+      "tokens_equal": true
+    },
+    {
+      "path": "sdk/backend/live/sv_voice.c",
+      "before": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\before\\sdk\\backend\\live\\sv_voice.c",
+      "before_sha256": "f90a3bc06f9bdb8e78e0a3f147656ddc0b1c65416cf4e39743e0024168e39ebf",
+      "current": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\current\\sdk\\backend\\live\\sv_voice.c",
+      "sha256": "f90a3bc06f9bdb8e78e0a3f147656ddc0b1c65416cf4e39743e0024168e39ebf",
+      "tokens_equal": true
+    },
+    {
+      "path": "sdk/backend/live/sv_rpc_legacy.c",
+      "before": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\before\\sdk\\backend\\live\\sv_rpc_legacy.c",
+      "before_sha256": "cf92990be0f19a8929a5fb7d65fce4247ef60dcdddd5f9af545daafce38b0cab",
+      "current": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\current\\sdk\\backend\\live\\sv_rpc_legacy.c",
+      "sha256": "cf92990be0f19a8929a5fb7d65fce4247ef60dcdddd5f9af545daafce38b0cab",
+      "tokens_equal": true
+    },
+    {
+      "path": "adapter/src/main.c",
+      "before": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\before\\adapter\\src\\main.c",
+      "before_sha256": "edf7ed846f792b71b6bb1c22fb071a822d2213867a7540ee55c7726ecb0335ab",
+      "current": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\current\\adapter\\src\\main.c",
+      "sha256": "edf7ed846f792b71b6bb1c22fb071a822d2213867a7540ee55c7726ecb0335ab",
+      "tokens_equal": true
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "before": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\before\\sdk\\backend\\live\\sv_layout.h",
+      "before_sha256": "927fb82b4d293fcc022d25d3ea5372eac9461457a166469c45e43a588a6546c5",
+      "current": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-vectors-v1\\product-source-v1\\current\\sdk\\backend\\live\\sv_layout.h",
+      "sha256": "6e777970b540e28f51cb68f8a0c82302ad8679647e1b7c921b13073427fc70de",
+      "tokens_equal": true
+    }
+  ],
+  "limits": [
+    "Comment-only product change sinced9ebdde; reuse that milestone assembly equivalence. No new product build or runtime ABI proof from token equivalence."
+  ],
+  "prior_assembly": {
+    "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-interpolation-v1\\product-assembly-v1\\compare\\report.json",
+    "sha256": "c949634da536c09bc8cf04eab00cec8de7071fa80786eecd1da2ddb957d536fb"
+  }
+}

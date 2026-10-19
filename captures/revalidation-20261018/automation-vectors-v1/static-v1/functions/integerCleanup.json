@@ -1,0 +1,20 @@
+{
+  "label": "integerCleanup",
+  "va": "0x1407067d0",
+  "end_va": "0x1407067d3",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "c20000",
+  "inherited_type": "void()",
+  "instructions": [
+    {
+      "ea": "0x1407067d0",
+      "text": "retn    0"
+    }
+  ],
+  "pseudocode": [
+    "void nullsub_29()",
+    "{",
+    "  ;",
+    "}"
+  ]
+}
