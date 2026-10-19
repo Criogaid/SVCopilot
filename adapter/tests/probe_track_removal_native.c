@@ -65,7 +65,7 @@ void* g_sessionEnv;
 #define FX_APIS(X)
 #endif
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
-#define ATTRIBUTE_APIS(X) X(sv_project_new_undo_record) X(sv_session_commit_count)
+#define ATTRIBUTE_APIS(X) X(sv_project_new_undo_record) X(sv_session_commit_count) X(sv_session_eval)
 #else
 #define ATTRIBUTE_APIS(X)
 #endif
@@ -1291,6 +1291,7 @@ static sv_error_t database_write(yyjson_val* request,Capture* before,yyjson_mut_
 #endif
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
 #include "probe_attribute_write.h"
+#include "probe_attribute_rejections.h"
 #endif
 static DWORD read_request(const wchar_t* path, char** data) {
     HANDLE file=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,0,NULL);
@@ -1332,7 +1333,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
        &&strcmp(action,"attributes")
 #endif
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
-       &&strcmp(action,"attribute-write")
+       &&strcmp(action,"attribute-write")&&strcmp(action,"attribute-reject")
 #endif
 #ifdef SV_PROBE_NOTES
        &&strcmp(action,"note")
@@ -1451,6 +1452,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
             else if(!strcmp(action,"attribute-write"))status=attr_write(request,&before,root);
+            else if(!strcmp(action,"attribute-reject"))status=attr_reject(request,&before,root);
 #endif
 #ifdef SV_PROBE_NOTES
             else if(!strcmp(action,"note"))status=note_write(request,&before,root);

@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## Note 属性参数个数与根类型拒绝
+
+9ac77ea之后，39项原字节检查确认验证顺序、Lua错误slot7及真实ThrowInfo类型链。专用C诊断通过已验证sv_session_eval和官方Lua pcall，4个终态步骤完成7种真实拒绝/继续执行及clean reopen，独立281检查；整批前后属性/完整捕获模型/history保持。首轮英文文案误判保留failed原件，独立46检查确认工具问题；两次静态工具预期错误也保留。layout旁注、2条IDA保存读回、host inactive/commits40、无probe及源/副本/DLL保持。旧basic/clear/bounds原件868/526/507回放通过，离线/最终冻结依rejections-checks-v1/rejections-checkpoint-v1实际report。只提交本批源码、证据和新增台账段落，无产品部署；字段转换/临时态/其它ABI和完整目标继续。
+
 ## 属性有限越界值、quiet NaN 与 getter 编码边界
 
 dadbe29完成非空清空后，50原字节/自身进程算术检查、94 acquisition失败清理和248输入准入检查为前提；8native终态步骤完成2setter/4实际C history/7桥接getter另2native getter位记录，独立507检查。有限top8/leftOffset原样、其它phoneme clamp、canonical qNaN重置、undo/redo/clean reopen通过。NaN strength仍为官方native DOUBLE，现有JSON两次编码失败明确保留为wire限制，无假成功。layout旁注/5条IDA保存读回、host inactive/commits35、无probe及源/副本/DLL保持。旧raw回放311/868/526通过；仅本批源码/原件/冻结和新增台账段落提交，无产品部署，离线/最终冻结以bounds-checks-v1/bounds-checkpoint-v1实际report为准。其它NaN/类型/临时态和完整目标继续，详情 `NOTE_ATTRIBUTES_REVALIDATION.md`。

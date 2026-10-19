@@ -1,5 +1,7 @@
 # 当前验证台账
 
+**2026-10-19：Note属性真实拒绝及Lua错误边界。** 原始指令/ThrowInfo39检查；专用C诊断通过verified eval调用官方Lua pcall，七种arity/根输入错误被真实捕获，中文原文及继续标记保留。四个native终态步骤与281独立检查确认整批前后attrs/model/current/history保持、source/finish及clean native reopen完成。首次English-only文案预期失败未改写，46检查确认实际七个拒绝均执行且模型保持。layout旁注、2条IDA保存读回、host inactive/commits40/无probe/源副本DLL保持；旧basic/clear/bounds原件868/526/507回放通过。无产品部署，详情docs/NOTE_ATTRIBUTES_REVALIDATION.md与rejections-checks-v1/rejections-checkpoint-v1实际report。字段转换、临时态及其余ABI继续，完整goal active。
+
 **2026-10-19：Note属性数值边界与quiet NaN。** 50静态/自身进程原字节算术检查、248原生只读准入后，8个native终态步骤完成2setter/4 C history/7 bridge getter另加2native getter位记录，独立507检查。有限top8和leftOffset无BODY clamp，phoneme其它3字段按预期clamp；canonical qNaN重置与undo/redo恢复通过。strength NaN仍为native DOUBLE，现有JSON两次明确编码失败，记录为wire限制而非setter失败。最终模型/clean history恢复，host inactive/commits35、无probe、哈希和10秒存活；5条IDA保存读回及layout旁注。无产品部署，离线/最终冻结依bounds-checks-v1/bounds-checkpoint-v1；其它NaN/payload/live infinity、invalid tags/转换和临时态继续，详情 `docs/NOTE_ATTRIBUTES_REVALIDATION.md`，完整goal active。
 
 **2026-10-19：Note属性非空数组清空补核。** 9个native终态步骤覆盖3setter/4 C history/8official getter，独立525检查；缺少phonemes保留2条且无undo新增，显式空数组清2→0并可undo/redo，撤销seed和native reopen恢复文件/clean history。其它属性及捕获业务模型保持。2条IDA保存读回与layout旁注，host inactive/commits30、无probe、哈希和10秒存活。无C运行时代码变动或重建部署，旧raw矩阵经新版verifier867检查；clear-checkpoint-v1实际report为最终冻结。finite bounds/NaN/type/pending/临时态尚未完成，详情 `docs/NOTE_ATTRIBUTES_REVALIDATION.md`，完整goal active。

@@ -1,0 +1,9 @@
+{
+  "va": "0x140e56a80",
+  "end_va": "0x140e56a89",
+  "bytes_hex": "4883ec28e8f771ffff",
+  "disassembly": [
+    "sub     rsp, 28h",
+    "call    sub_140E4DC80"
+  ]
+}

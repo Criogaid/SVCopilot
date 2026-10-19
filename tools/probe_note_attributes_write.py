@@ -57,7 +57,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('owned-report','helpers','out'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--read-only',action='store_true');p.add_argument('--read-report',type=Path);p.add_argument('--read-gate',type=Path)
-    p.add_argument('--matrix',choices=('basic','clear','bounds'),default='basic')
+    p.add_argument('--matrix',choices=('basic','clear','bounds','reject'),default='basic')
     a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(BATCH) and not out.exists()
     if not a.read_only and not(a.read_report and a.read_gate):p.error('Setter requires separate raw/official/file read admission')
     out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
@@ -114,7 +114,9 @@ def main():
         i=len(report['steps']);request=out/f'{i:03d}-request.json';output=out/f'{i:03d}-native.json'
         q={'action':action,'argument':'project','index':0,'expectedPath':owner['fixture']['copy'],'output':str(output),
            'extended':True,'voiceState':True,'localDatabase':True,'groupScaleRead':True,'ranges':ranges,'attributeTarget':target,'explicit':explicit}
-        if mode:q['attributeInput']=mode
+        if mode:
+            if action=='attribute-reject':q.update(rejectionMode=mode,luaOutput=(out/f'{i:03d}-lua.tsv').as_posix())
+            else:q['attributeInput']=mode
         request.write_text(json.dumps(q)+'\n',encoding='utf-8');row={'label':label,'request':str(request),'request_sha256':sha(request)};report['steps'].append(row)
         report['pending_remote_completion']=True;mutated=mutated or action=='attribute-write';save()
         run=subprocess.run([str(helpers/'probe_track_removal_native.exe'),str(report['pid']),str(process.path),str(report['creation_filetime']),
@@ -127,6 +129,8 @@ def main():
         check(label+' GUI',v['pid']==report['pid'] and v['guiBefore']==v['guiAfter']!=v['worker'])
         same(label+' range count',len(v['loadedByteChecks']),len(ranges))
         for expected,actual in zip(ranges,v['loadedByteChecks']):check(label+' original '+expected['label'],actual['match'] and actual['actualHex']==expected['hex'])
+        if action=='attribute-reject':
+            lua=Path(q['luaOutput']);row.update(lua_output=str(lua),lua_sha256=sha(lua));save()
         finish();print(label+' terminal/readback checked',flush=True);return v
     def preserved(label,v,wanted,model):
         same(label+' raw attrs',semantic(v['noteAttributes']),wanted);same(label+' full captured model',model_semantic(v['tracks']),model_semantic(model))
@@ -161,6 +165,12 @@ def main():
         for row in load(BATCH/'static-v2/index.json')['functions']:
             f=evidence(row['path']);address=int(f['va'],16)
             if address not in {r['address'] for r in ranges}:ranges.append({'address':address,'label':row['label'],'hex':f['bytes_hex']})
+        if a.matrix=='reject':
+            rejection_gate=evidence(BATCH/'rejections-static-replay-v2/report.json')
+            check('rejection error delivery static gate',rejection_gate['status']=='passed_attribute_rejection_static' and all(r['passed'] for r in rejection_gate['checks']))
+            for row in rejection_gate['inputs']:same('rejection static input '+row['path'],sha(row['path']),row['sha256'])
+            for row in rejection_gate['ranges']:
+                if row['address'] not in {r['address'] for r in ranges}:ranges.append(row)
         same('loaded sample copy',str(Path(rpc('sv_get_project_info')['fileName']).resolve()),str(Path(owner['fixture']['copy']).resolve()))
         admitted=True;first=native('baseline');baseline=copy.deepcopy(first['before']['tracks']);original=semantic(first['before']['noteAttributes']);report['baseline']=baseline;report['original']=original
         same('file-backed raw baseline',original,report['file_expected']);preserved('baseline after',first['after'],original,baseline);official(original)
@@ -170,6 +180,29 @@ def main():
         check('independently admitted raw/file/official reads',reads['status']=='passed_attribute_read_baseline' and reads['restored'] and not reads['pending_remote_completion'] and
               readgate['status']=='passed_raw_attribute_read_baseline' and all(r['passed'] for r in readgate['checks']) and reads['creation_filetime']==report['creation_filetime'] and reads['original']==original)
         for row in readgate['inputs']:same('read gate input '+row['path'],sha(row['path']),row['sha256'])
+        if a.matrix=='reject':
+            same('fresh rejection history',[first['before']['history']['count'],first['before']['history']['cursor']],[0,0])
+            for mode in ('capability','reject'):
+                v=native(mode,'attribute-reject',mode)
+                preserved(mode+' before',v['before'],original,baseline);preserved(mode+' after',v['after'],original,baseline)
+                same(mode+' history',v['after']['history'],v['before']['history'])
+                same(mode+' current',v['after']['current'],v['before']['current'])
+                info=v['attributeRejection']
+                check(mode+' eval finish',info['status']==info['finishStatus']==0 and not info['activeAfter'] and info['gui']==v['guiBefore'])
+                same(mode+' commit count',info['commitsAfter']-info['commitsBefore'],1)
+                rows=Path(report['steps'][-1]['lua_output']).read_text(encoding='utf-8').splitlines()
+                decoded=[]
+                for line in rows:
+                    fields=line.split('\t');check(mode+' raw fields',len(fields)==7)
+                    decoded.append([*fields[:2],*[bytes.fromhex(s).decode('utf-8') for s in fields[2:]]])
+                report['steps'][-1]['lua_rows']=decoded;save()
+                same(mode+' labels',[r[0] for r in decoded],['capability'] if mode=='capability' else ['capability','arity0','arity2','nil','false','true','number','string','continued'])
+                for row in decoded[1:-1]:
+                    same(row[0]+' rejected',row[1:5],['false','table','InvocationError','setAttributes'])
+                    messages=({'arity0':('1 argument(s) expected, got 0.','预期 1 个参数，实际得到 0 个。'),
+                               'arity2':('1 argument(s) expected, got 2.','预期 1 个参数，实际得到 2 个。')}.get(row[0]) or
+                              ('Invalid input type.','无效的输入类型。'))
+                    check(row[0]+' localized message',row[5] in messages)
         if a.matrix=='bounds':
             numeric_admission=evidence(BATCH/'bounds-admission-live-v1/report.json');numeric_gate=evidence(BATCH/'bounds-admission-replay-v1/report.json')
             check('closed independently verified numeric admission',numeric_admission['status']=='passed_numeric_attribute_input_admission' and numeric_admission['restored'] and
@@ -234,7 +267,7 @@ def main():
                 same(label+' '+action+' cursor',step['after']['history']['cursor'],step['before']['history']['cursor']+(-1 if action=='undo' else 1));official(expected)
         finish();rpc('ui.open_project',{'path':owner['fixture']['copy']});final=native('final-restored');preserved('final reopened',final['after'],original,baseline)
         same('history restored',final['after']['history']['cursor'],0)
-        status={'basic':'passed_fixed_attribute_setter_matrix','clear':'passed_attribute_nonempty_clear_matrix','bounds':'passed_attribute_numeric_matrix'}[a.matrix]
+        status={'basic':'passed_fixed_attribute_setter_matrix','clear':'passed_attribute_nonempty_clear_matrix','bounds':'passed_attribute_numeric_matrix','reject':'passed_attribute_rejection_matrix'}[a.matrix]
         report.update(status=status,restored=True);mutated=False
     except Exception as exc:report.update(status='failed',failure=repr(exc));raise
     finally:

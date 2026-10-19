@@ -38,14 +38,16 @@ def main():
         result['phonemes']=[{k:raw_value(v) for k,v in zip(('leftOffset','position','activity','strength'),row) if not math.isnan(raw_value(v))} for row in raw['phonemes']]
         return result
     try:
-        live=read(a.live);matrix=live.get('matrix','basic');check('known matrix',matrix in ('basic','clear','bounds'))
-        statuses={'basic':'passed_fixed_attribute_setter_matrix','clear':'passed_attribute_nonempty_clear_matrix','bounds':'passed_attribute_numeric_matrix'}
+        live=read(a.live);matrix=live.get('matrix','basic');check('known matrix',matrix in ('basic','clear','bounds','reject'))
+        statuses={'basic':'passed_fixed_attribute_setter_matrix','clear':'passed_attribute_nonempty_clear_matrix','bounds':'passed_attribute_numeric_matrix','reject':'passed_attribute_rejection_matrix'}
         check('closed setter matrix',live['status']==statuses[matrix] and live['mode']=='setter' and live['restored'] and not live['pending_remote_completion'])
         r['matrix']=matrix
         if matrix=='clear':r['limits'][0]='Selected attached Note: real2->0 clear, missing array preservation and undo/redo. No bounds/NaN/type/temporary proof.'
         if matrix=='bounds':
             r['limits']=['Selected attached Note, fixed finite values and canonical positive quiet NaN only; no sNaN, payloads, live infinity, subnormal/rounding, invalid tags or temporary state proof.',
                          'Native getter bits retain NaN strength; existing bridge JSON reports encoding failure. No wire contract change or per-observer callback trace.']
+        if matrix=='reject':r['limits']=['Seven actual Lua root/arity rejections inside official pcall; all-before/all-after model/history snapshots only.',
+                                      'No direct invalid MinGW thunk call, pending/foreign self, malformed native Var, coercion or per-observer callback proof.']
         check('controller checks passed',all(row['passed'] for row in live['checks']))
         sources=[read(row['path'],row['sha256']) for row in live['inputs']]
         readgate=next(v for v in sources if v.get('status')=='passed_raw_attribute_read_baseline')
@@ -80,6 +82,35 @@ def main():
                 return result
             check(label+' full captured model',projection(s['tracks'])==projection(wanted_model))
         compare('baseline before',states['baseline'][1]['before'],original,model);compare('baseline after',states['baseline'][1]['after'],original,model)
+        if matrix=='reject':
+            static=next(v for v in sources if v.get('status')=='passed_attribute_rejection_static')
+            check('independent rejection static gate',all(row['passed'] for row in static['checks']))
+            for row in static['inputs']:check('rejection static retained '+row['path'],sha(row['path'])==row['sha256'])
+            for mode in ('capability','reject'):
+                expected_steps.append(mode);q,v=states[mode]
+                check(mode+' fixed action',q['action']=='attribute-reject' and q['rejectionMode']==mode and not q['explicit'])
+                compare(mode+' before',v['before'],original,model);compare(mode+' after',v['after'],original,model)
+                check(mode+' exact captured preservation',v['before']==v['after'])
+                check(mode+' clean history',v['after']['history']['count']==v['after']['history']['cursor']==0 and not v['after']['history']['stampMismatch'])
+                info=v['attributeRejection'];check(mode+' native eval/finish',info['status']==info['finishStatus']==0 and not info['activeAfter'] and info['gui']==v['guiBefore'] and info['commitsAfter']-info['commitsBefore']==1)
+                check(mode+' retained source',info['mode']==mode and info['luaOutput']==q['luaOutput'] and 'local REJECT='+('true' if mode=='reject' else 'false') in info['source'] and "pcall(c[2])" in info['source'])
+                step=bylabel[mode];path=Path(step['lua_output']);check(mode+' raw Lua output hash',sha(path)==step['lua_sha256'] and path==Path(q['luaOutput']))
+                r['inputs'].append({'path':str(path),'sha256':sha(path)})
+                decoded=[]
+                for line in path.read_bytes().decode('utf-8').splitlines():
+                    fields=line.split('\t');check(mode+' raw field count',len(fields)==7)
+                    decoded.append([*fields[:2],*[bytes.fromhex(s).decode('utf-8') for s in fields[2:]]])
+                check(mode+' decoded retention',decoded==step['lua_rows'])
+                check(mode+' complete order',[row[0] for row in decoded]==(['capability'] if mode=='capability' else ['capability','arity0','arity2','nil','false','true','number','string','continued']))
+                check(mode+' capability succeeded',decoded[0]==['capability','true','string','nil','nil','nil','pcall/io/open/target'])
+                if mode=='reject':
+                    for row in decoded[1:-1]:
+                        check(row[0]+' actual invocation error',row[1:5]==['false','table','InvocationError','setAttributes'])
+                        # The observed host locale is Chinese; retain exact UTF-8.
+                        message={'arity0':'预期 1 个参数，实际得到 0 个。','arity2':'预期 1 个参数，实际得到 2 个。'}.get(row[0],'无效的输入类型。')
+                        check(row[0]+' exact localized text',row[5]==message and row[6]=='InvocationError in setAttributes: '+message)
+                    check('Lua continued after seven errors',decoded[-1]==['continued','true','string','nil','nil','nil','all seven caught'])
+                    r['rejected']=7
         if matrix=='bounds':
             numeric_gate=next(v for v in sources if v.get('status')=='passed_raw_numeric_attribute_input_admission')
             check('numeric input independently admitted',all(row['passed'] for row in numeric_gate['checks']))
@@ -198,10 +229,10 @@ def main():
                 wires.append({'error':frame['error']} if expected_error else frame['result']);encoding_errors+=int(expected_error)
             if request['method']=='ui.open_project':opens+=1;check('only exact disposable reopen',Path(request['params']['path']).resolve()==Path(final['after']['path']).resolve())
         check('all official getters in order',wires==expected_wires);r['counts']['official_getters']=len(wires)
-        expected_counts={'basic':{'setter':5,'history':9,'official_getters':15},'clear':{'setter':3,'history':4,'official_getters':8},'bounds':{'setter':2,'history':4,'official_getters':7}}[matrix]
+        expected_counts={'basic':{'setter':5,'history':9,'official_getters':15},'clear':{'setter':3,'history':4,'official_getters':8},'bounds':{'setter':2,'history':4,'official_getters':7},'reject':{'setter':0,'history':0,'official_getters':1}}[matrix]
         check('one native project reopen',opens==1);check('counts',r['counts']==expected_counts)
         check('classified wire encoding errors',encoding_errors==(2 if matrix=='bounds' else 0));r['wire_encoding_errors']=encoding_errors
-        r['status']={'basic':'passed_raw_fixed_attribute_setter_matrix','clear':'passed_raw_attribute_nonempty_clear_matrix','bounds':'passed_raw_attribute_numeric_matrix'}[matrix]
+        r['status']={'basic':'passed_raw_fixed_attribute_setter_matrix','clear':'passed_raw_attribute_nonempty_clear_matrix','bounds':'passed_raw_attribute_numeric_matrix','reject':'passed_raw_attribute_rejection_matrix'}[matrix]
     finally:(out/'report.json').write_text(json.dumps(r,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({'status':r['status'],'checks':len(r['checks']),'counts':r['counts']}))
 

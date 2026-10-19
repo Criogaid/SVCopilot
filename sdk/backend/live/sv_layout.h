@@ -163,6 +163,21 @@
  * detached/real pending, aliases, signalingNaN/payloads/infinity/rounding/
  * subnormals/invalid tags,
  * failure/OOM/temporary-state behavior remain open. */
+/* RV STATIC+SCOPED LIVE build131585 note-attributes-v1/rejections-static-v1,
+ * rejections-static-replay-v2 (30), extended original throw RTTI chain in
+ * rejections-static-v3/rejections-static-replay-v4 (39),
+ * rejections-live-v2/rejections-replay-v1
+ * (281): arity0/2 and nil/false/true/number/String root inputs reject inside
+ * official Lua pcall with InvocationError(methodName=setAttributes). Exact
+ * Chinese messages retained. All-before/all-after selected raw attributes,
+ * captured model/current/history remain identical; Lua continues, SDK source
+ * returns OK and explicit finish completes. Root validation precedes prepare.
+ * This is not a callable MinGW exception boundary: Lua env slot7 constructs
+ * the error table and ultimately uses MSVC C++ lua_longjmp* throw. Never call
+ * this invalid-input path directly through the diagnostic thunk ABI.
+ * No malformed native tag/pointee, invalid self, pending, field coercion or
+ * per-rejection model snapshot proof. First controller failed on English-only
+ * text expectation; original seven Chinese errors and native state retained. */
 #define SV_VA_NOTE_SET_ATTRIBUTES       0x140bba3b0ULL
 
 #define SV_VA_GROUP_GET_NAME            0x140bb26b0ULL /* RV PARTIAL: BODY, host String; G1 NoteGroup_getName, L2 28 library + 11 main groups. */
@@ -2122,6 +2137,13 @@ typedef struct {
  * failed env only after source returns, without finish; subsequent eval rebuilds.
  * 26 actual C operations/260 checks include three error classes, >17KB source,
  * saved-file project reads and SV:finish; no model mutation/async-script proof. */
+/* RV STATIC+SCOPED LIVE build131585 note-attributes-v1/rejections-*:
+ * slot7=140B84D30 builds InvocationError(name/methodName/message/etc), calls
+ * E56A80 -> E4DC80 -> E4D820(status2); active Lua error boundary uses a
+ * C++ lua_longjmp* throw. Seven actual errors caught within Lua pcall leave
+ * source successful and reusable through continuation/finish. This does not
+ * make direct invalid MinGW closure calls safe; callback7 has no ordinary
+ * return guarantee. The observer table14159C420 is a distinct five-slot ABI. */
 #define SV_ENV_SLOT_RUN_SOURCE        9      /* RV STATIC+LIVE build131585 session-foundation-v1/{static-v1,sdk-live-v5}: void(env*, const char* const*); R8 overwritten with private result-count storage. No caller statusOut. Exact UTF-8 borrowed synchronously, no truncation. */
 /* RV STATIC+LIVE build131585 note-time-v1: slot15=140B852E0, effective
  * void(env*), return unused. Sets env+90h then callback(observer,env) slot1.

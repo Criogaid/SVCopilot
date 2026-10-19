@@ -110,3 +110,23 @@ python -X utf8 tools/verify_attribute_bounds_static.py --out captures/revalidati
 python -X utf8 tools/verify_attribute_input_admission.py --live captures/revalidation-20261018/note-attributes-v1/bounds-admission-live-v1/report.json --out captures/revalidation-20261018/note-attributes-v1/bounds-admission-replay-new
 python -X utf8 tools/verify_note_attributes_write.py --live captures/revalidation-20261018/note-attributes-v1/bounds-live-v1/report.json --out captures/revalidation-20261018/note-attributes-v1/bounds-replay-new
 ```
+
+## 参数个数与根输入类型拒绝
+
+`rejections-static-v1` 经 IDA MCP 捕获 setter、Lua InvocationError 槽及三层报错函数的完整字节。`rejections-static-replay-v2` 30检查确认 arity0/2 与非 DynamicObject 根输入在 parent prepare 之前进入错误分支。Lua 环境表 `1415974A0` 的 slot7 为 `140B84D30`，与五槽 observer 表 `14159C420` 区分。该槽构造错误对象，最终经 `E56A80 → E4DC80 → E4D820(status2)` 报错。`rejections-static-v3/rejections-static-replay-v4` 从原始 RIP、ThrowInfo、catchable type 数组和 `.PEAUlua_longjmp@@` 类型描述符字节扩展复算，共39检查；没有用 IDA 类型名称代替证据。因此使用官方 Lua `pcall` 捕获真实错误，不从 MinGW 直接调用无效输入的 closure。
+
+`rejections-native-build-v1` 冻结专用 helper，沿用已独立验证的两参数 `sv_session_eval` → source slot9，在 GUI 上执行固定脚本。先单独验证 pcall、io.open 和目标 UUID，再测试 arity0、arity2、nil、false、true、42、String 七种输入。脚本只向本批新 captures 文件记录错误字段的 UTF-8 字节，不修改工程文件。错误均为 `InvocationError`、`methodName=setAttributes`；中文文案为“预期 1 个参数，实际得到 0 个。”“预期 1 个参数，实际得到 2 个。”和“无效的输入类型。”。捕获七次后脚本继续，source 返回 SV_OK，随后正常 finish。
+
+`rejections-live-v2` 在精确自有 PID66412／FILETIME134368673029754368 上完成4个 load/run/unload 终态步骤：baseline、capability、reject 和 final-restored；独立 `rejections-replay-v1` 281检查。每批执行前后全部捕获快照完全一致，包括原生属性、模型、当前轨道及 history/dirty；没有新增 undo action。最终 verified native open 重载样例副本，确认干净历史和基线属性。这里只有整批前后快照，不能称为逐条错误后的独立模型快照。
+
+首轮 `rejections-live-v1` 三个原生步骤完成，七个错误均已捕获，控制器随后因仅接受英文文案停止；原报告保持 failed/restored=false。`rejections-failure-replay-v1` 独立46检查确认实际中文错误、继续标记、不变快照和无未知终态。修正限定文案预期后才运行 v2。静态复算首版误把 slot load+register call 当成单条间接 call；扩展类型证据首版少捕获字符串终止符；失败分别留在 static-replay-v1、static-v2/static-replay-v3，后续版本修正通过。
+
+新版 common verifier 对旧 basic/clear/bounds 原件分别离线回放868/526/507检查通过，没有重复旧实机写矩阵。layout setter 和 source/error 边界已加旁注；两条 IDA 函数注释保存2/2读回，`ida-rejections-v1/checkpoint.json` IDB SHA256 为 `594452d64b24990ec8906d51943432bb1ae2b400c5a50dc6493e1e330e2921ac`。`host-after-rejections-v1` 确认同一宿主、inactive/commits40、无 probe、源/副本/DLL哈希保持及10秒存活。native regressions、旧 notes feature 构建和 guard 终态见 `rejections-checks-v1/report.json`；最终冻结见 `rejections-checkpoint-v1/report.json`。没有产品构建、部署或重启。
+
+未覆盖 malformed native tag/pointee、invalid self、字段转换、真实 pending、detached/临时态、逐 observer 回调或音频。尤其 ARRAY tag 配错误 pointee 不属于安全的类型测试：静态 setter 清 count 后会直接解引用 slot40 返回值，无 NULL 检查；本批未执行。没有新增公共 typed attributes API。下一项固定字段转换准入、官方 setter/undo/恢复，以及其余 ABI 缺口；完整目标保持 active。
+
+```powershell
+python -X utf8 tools/verify_attribute_rejections_static.py --out captures/revalidation-20261018/note-attributes-v1/rejections-static-replay-new
+python -X utf8 tools/verify_note_attributes_write.py --live captures/revalidation-20261018/note-attributes-v1/rejections-live-v2/report.json --out captures/revalidation-20261018/note-attributes-v1/rejections-replay-new
+python -X utf8 tools/verify_attribute_rejection_failure.py --out captures/revalidation-20261018/note-attributes-v1/rejections-failure-replay-new
+```
