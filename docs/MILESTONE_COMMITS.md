@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## 音阶 setter、库组／主组全规范组合及历史
+
+266c24f之后，8完整函数/2表/68检查，复用已准入字典/String原语；先读4终态步骤/340检查后才调用setter。live-v1十二终态步骤、379官方setter/394owned getter经3180独立检查，库组与内嵌主组各180规范组合、缺key保持、固定未知名回落、真实Note pending1允许、与Note undo/redo独立及native clean reopen通过。history.count是事务数而非action数，未伪造scale undo；源副本和产品不变。layout旁注、4条IDA保存读回、host inactive/commits91无probe、完整native regressions/旧NOTES构建/guard通过。仅本批源码、证据和新台账前缀提交，依group-scale-setters-v1/checkpoint-v1；未新增公共scale writer或产品部署，字段coercion／异常输入及完整目标继续。
+
 ## 真实 pending 事务内属性读取与拒绝
 
 fb49538之后，7完整函数/50原字节检查确认prepare/commit有效签名，新增layout-owned类型。pending-native-build-v1完成11模式124失败清理，真实无raw写GUI括号0/1/0经先读3终态步骤/245检查准入。pending-live-v2三终态步骤经276检查，2有效对象pending拒绝、1Lua空表先行类型拒绝、1 C pitch NOT_READY、4owned getter、clone/flag/counter关闭和history/dirty保持、native clean reopen通过。首轮控制器错误地将Lua空表当作native空object，错误消息预期失败和完整原始终态保留。layout旁注、4条IDA追加保存读回、host inactive/commits79无probe、源副本DLL不变；native regressions/旧notes构建/guard通过。仅本批源码、证据和新增台账前缀提交，依pending-checkpoint-v1实际冻结；不同canonical/clone属性的临时态及完整目标继续。

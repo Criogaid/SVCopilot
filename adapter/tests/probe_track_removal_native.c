@@ -1296,6 +1296,9 @@ static sv_error_t database_write(yyjson_val* request,Capture* before,yyjson_mut_
 #include "probe_attribute_rejections.h"
 #include "probe_attribute_detached.h"
 #include "probe_attribute_pending.h"
+#ifdef SV_PROBE_SCALE
+#include "probe_scale_setters.h"
+#endif
 #endif
 static DWORD read_request(const wchar_t* path, char** data) {
     HANDLE file=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,0,NULL);
@@ -1338,6 +1341,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
        &&strcmp(action,"attribute-write")&&strcmp(action,"attribute-reject")&&strcmp(action,"attribute-detached")&&strcmp(action,"attribute-pending")
+#ifdef SV_PROBE_SCALE
+       &&strcmp(action,"scale")
+#endif
 #endif
 #ifdef SV_PROBE_NOTES
        &&strcmp(action,"note")
@@ -1459,6 +1465,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
             else if(!strcmp(action,"attribute-reject"))status=attr_reject(request,&before,root);
             else if(!strcmp(action,"attribute-detached"))status=attr_detached(request,&before,root);
             else if(!strcmp(action,"attribute-pending"))status=attr_pending(request,&before,root);
+#ifdef SV_PROBE_SCALE
+            else if(!strcmp(action,"scale"))status=scale_request(request,&before,root);
+#endif
 #endif
 #ifdef SV_PROBE_NOTES
             else if(!strcmp(action,"note"))status=note_write(request,&before,root);

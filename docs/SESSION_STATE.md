@@ -1,5 +1,11 @@
 # Session state — host layout consolidation
 
+**2026-10-19 当前接续：音阶setter实机矩阵通过。** 前一HEAD266c24f完成属性pending。本轮group-scale-setters-v1/static-v1捕获8完整函数/2表，68检查补核；SV_VA_GROUP_SET_SCALE_TABLE是诊断24B closure表而非入口，slot2=B8CB70→closure+8→BB1460。原语复用AttributeInput的own String/Identifier；build --write --scale，实际使用native-build-v2，v1成功但未用于实机。reads-live-v1三步骤完成库组，随后主动扩展主组为reads-live-v2四步骤，reads-replay-v1的340检查确认10图/12String转换、4owned getter及fixture/完整快照保持。
+
+live-v1在PID66412/FILETIME134368673029754368/GUI86872完成12load/run/unload终态步骤，replay-v1独立3180检查。库组及内嵌主组各180规范pair；共379arity1/VOID setter、394owned getter，refs释放/poison后值正确。缺key跳过所有写；固定not-a-scale→type0、not-a-root→root0、empty→Major/C。真实Note pending1/clone/flag允许HarmonicMinor/A，commit清Note状态后scale保持，再official restore。C Note pitch seed59→60的undo/redo/undo仅动Note，Dorian/F#保持；history.count/cursor是事务而非逐action计数，旧label action不能据此扩大覆盖。最终native sample reopen恢复完整模型/Note attrs和clean事务，源副本产品保持。
+
+最新reference为group-scale-setters-v1/live-v1/report.json；host-after-v1.json确认同一精确owner inactive/commits91、无probe、哈希及10秒存活。IDA4条追加保存4/4读回，IDB SHA c4fbefab086fcb66674ca092f4b36265606a918d30b72517b1ac88b729b4b8f6。完整native regressions、旧NOTES构建、RE-free自测/guard终态通过，原始日志checks-v1，冻结checkpoint-v1。未新增public C scale writer或维护目录setter，无产品部署重启；后续仍先重验身份。其它tag/coercion、alias／异常／OOM／stale、逐observer/audio及其余ABI/CRUD继续active。
+
 **2026-10-19 当前接续：真实pending属性核验通过。** 前一HEAD fb49538为detached属性。当前pending-static-v1七完整函数经50字节检查，SvHostNoteUndoPrepareFn/CommitFn集中layout。pending-native-build-v1实际使用，11模式124失败清理通过。pending-reads-live-v1三终态步骤/reads-replay-v1的245检查先证明真实Group+2C0和Note flag/owned clone0/1/0期间C/raw/owned getter与fixture相同，+2C4保持0；空commit没有留下真实history/dirty，nextTransaction保持1。
 
 pending-live-v1因控制器错误预期Lua空表也应unfinished-edit失败，原始三错误、GUI状态和清理终态全部保留，模型/history无变化、没有pending远程请求。Lua空表{}不是已证明的native空DynamicObject，其InvocationError/setAttributes消息为无效的输入类型；sparse和phoneme-array有效对象消息为目标音符组有未完成的编辑操作。修正逐case预期后pending-live-v2三终态步骤/276独立检查完成，2pending拒绝+1先行类型拒绝、1 C pitch NOT_READY、4native getter、counter/flag/clone关闭和native clean reopen恢复。两次括号canonical与clone属性始终相同，未覆盖二者属性不同的临时态。

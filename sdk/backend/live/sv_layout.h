@@ -249,7 +249,29 @@
  * No undo preparation/action construction in this BODY; notification-side
  * effects, pending edits and actual undo/validation behavior remain unverified.
  * Not a raw(Track/Group*,C struct*) setter or an admitted public C writer. */
+/* RV SCOPED LIVE build131585 group-scale-setters-v1/{static-replay-v1(68),
+ * reads-replay-v1(340),replay-v1(3180)}:379 arity1/VOID diagnostic closure
+ * calls;360 canonical pairs cover all15 types x12 roots on one library and
+ * one inline main Group. Fixed two-key owned String input released/poisoned
+ * before394 official native getter results. Missing either key skips all;
+ * unknown type/root independently fall back0,empty Strings giveMajor/C.
+ * No action/stamp change for tested scale calls; a separate C Note pitch
+ * action undo/redo/undo leaves Dorian/F# unchanged. Do not invent scale undo.
+ * Real Note pending1 allows HarmonicMinor/A; commit clears Note clone/flag/
+ * counter,scale persists until official restore. Final sample native reopen
+ * and source/copy hashes pass. Not arbitrary field coercions,malformed root,
+ * callback/render/audio/OOM/lifetime proof; no public C writer promoted. */
 #define SV_VA_GROUP_SET_SCALE           0x140bb1460ULL
+/* Diagnostic-only closure TABLE, not a callable entry or catalogue addition.
+ * RV STATIC build131585 group-scale-setters-v1/static-v1:24 original bytes,
+ * slot2=B8CB70 adjusts closure+8 before BB1460(env-cell,out,context).
+ * Fixed typed DynamicObject/String admission required before live setter;
+ * malformed nonobjects are not safe error probes. Generated SDK catalogue
+ * deliberately does not expose this setter yet. */
+#define SV_VA_GROUP_SET_SCALE_TABLE     0x141599628ULL
+/* Same live batch: direct sv_thunk_invoke uses this TABLE only after separate
+ * fixed RTTI/String admission. Actual VOID/cleanup and getter/history states
+ * verified; table is still absent from the maintained public bridge catalogue. */
 /* RV STATIC+LIVE-READ build131585 group-scale-v1/{static-replay-v3,
  * read-live-v2,read-replay-v1}: BODY(env-cell,Var*out,CallContext*)
  * -> out, arity0; closure14159BC40 slot2 B8CAC0 adds8 to closure.
@@ -266,6 +288,11 @@
  * File/native pair/official dictionary agree; sample restored. This is not
  * all180 pairs or alias/invalid-root/temporary-edit/allocation-failure proof.
  * No new public typed C scale getter; setter remains separately unverified. */
+/* RV SCOPED LIVE same scale-setters batch:4 admission +394 write/history
+ * owned results, enum/file/input parity incl all180 canonical pairs on two
+ * Group ownership paths,unknown-name fallbacks and real pending1 readback.
+ * Each result is decoded and released on GUI86872. No arbitrary invalid
+ * stored enum, arbitrary String conversion or general stale-object proof. */
 #define SV_VA_GROUP_GET_SCALE           0x140bb1a60ULL
 
 #define SV_VA_TRACK_GET_NAME            0x140baa490ULL /* RV PARTIAL: BODY, host String; G1 Track_getName, L2 11 tracks. */
@@ -1556,6 +1583,11 @@ typedef int32_t (*SvHostNoteGroupAddFn)(void* group, void** consumed_note,
  * file/official/5 native GUI snapshots, including inline main groups.
  * Not all180 pairs, aliases/invalid roots or temporary edits. Private
  * diagnostic reads only; neither field is a pointer or owned String slot. */
+/* RV SCOPED LIVE group-scale-setters-v1/replay-v1(3180),build131585:
+ * both int32 members compare against input/official getter for360 canonical
+ * writes (all180 pairs per library/inline main Group), fixed fallback/no-op
+ * paths and pending1. Six missing-key calls preserve both. Never raw-written
+ * by diagnostics; Group-owned scalar pair is not Note's undo snapshot. */
 #define SV_GROUP_FIELD_SCALE_TYPE     0x298
 #define SV_GROUP_FIELD_SCALE_ROOT     0x29C
 #define SV_TRACK_FIELD_NAME           0x38 /* RV STATIC+LIVE-READ: canonical String; model-text-v1 plus name-setters-v1 worker C UTF8/empty/NULL/equal/1536B edits/history and colors preserved. Caller buffer freed before fresh read; not stale-object proof. */

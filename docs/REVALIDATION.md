@@ -1,5 +1,7 @@
 # 当前验证台账
 
+**2026-10-19：音阶setter完整规范矩阵。** 68静态、340先读准入、3180独立实机检查；12native终态步骤，库组与内嵌主组共360规范组合、379setter/394owned getter。缺key保持、固定未知名回落，真实Note pending1可写，Note undo/redo不回退音阶；捕获transaction count/cursor/stamps保持，不据此虚报action数量或给scale补undo。最终native clean reopen、源副本产品保持，layout旁注/4条IDA保存读回，host inactive/commits91无probe、完整离线回归/旧NOTES构建/guard通过。详见GROUP_SCALE_REVALIDATION及group-scale-setters-v1/checkpoint-v1；无公共C writer或部署，任意coercion/异常/alias和其它ABI/CRUD继续。
+
 **2026-10-19：真实pending内属性读取及拒绝。** 50静态、先读245、拒绝276独立检查，实际verified prepare/commit在GUI创建并闭合计数/flag/owned clone，无raw模型写。两个有效属性对象拒绝为unfinished edit，Lua空表先因input type拒绝，合法C pitch返回NOT_READY且无boundary；4native getter保持，空事务真实history/dirty不变，native clean reopen恢复。首轮same-message错误预期及所有原件保留；layout旁注、4条IDA保存读回、host inactive/commits79无probe/源副本DLL保持，完整离线回归、旧notes构建、guard通过。详情NOTE_ATTRIBUTES_REVALIDATION及pending-checkpoint-v1；不同canonical/clone属性的临时态及完整goal继续。
 
 **2026-10-19：SDK-owned detached Note属性与转交历史。** 54静态检查、3终态步骤/228只读检查后，10终态步骤/679独立检查覆盖2factory/2full属性setter/6native getter/1 C add/3 C history。默认值、detached写入与discard保持、附着及redo新解析Note的完整属性和最终clean native reopen通过；旧裸指针未跨undo使用。layout旁注/7条IDA保存读回，host inactive/commits75/无probe/源副本DLL保持。原编译/门禁和sessionActive、SDK bookkeeping错误预期保留，业务状态与session重建分开；修正后离线复放而无写矩阵重跑。无产品部署，详见docs/NOTE_ATTRIBUTES_REVALIDATION.md及detached-checks-v1/detached-checkpoint-v1实际report。真实pending/临时态及完整goal继续。

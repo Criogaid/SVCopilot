@@ -1,4 +1,6 @@
-# NoteGroup 音阶读取复核
+# NoteGroup 音阶 ABI 复核
+
+最新扩展为 `group-scale-setters-v1`：先读／输入准入340检查后，12个native终态步骤、379次官方setter和394次owned原生getter经3180独立检查通过，含库组和内嵌主组各15×12规范组合。测试音阶没有新增记录的undo事务，且不随Note undo／redo回退；真实Note pending1允许写入。缺key和固定未知名称行为见文末。原先“setter未核验”为早期状态，本节新证据只覆盖列出的固定输入和状态，不表示开放公共C writer。
 
 适用 Synthesizer V Studio 2 Pro 2.2.1 / build 131585。证据根目录为 `captures/revalidation-20261018/group-scale-v1/`，只为本页列出的范围背书。
 
@@ -44,4 +46,41 @@ layout和诊断消费点已补范围注释，仅注释变化，与已编译snaps
 ```powershell
 python -X utf8 tools/verify_group_roots_static.py --out captures/revalidation-20261018/group-roots-v1/static-replay-new
 python -X utf8 tools/verify_group_scale_reads.py --live captures/revalidation-20261018/group-roots-v1/read-live-v1 --out captures/revalidation-20261018/group-roots-v1/read-replay-new
+```
+
+## 官方 setter、历史与真实 pending
+
+`captures/revalidation-20261018/group-scale-setters-v1/static-v1` 经IDA MCP重取8个完整函数（setter/getter/closure、type/root parser、type normalizer、通知route/dispatch）和2处24B表，逐字节匹配权威image。`static-replay-v1`68检查补核有效closure、String转换及独立引用、64位成对存储、24B通知、BODY无Note pending检查及无prepare/commit/newUndoRecord直接调用。是否产生历史不能单靠BODY没有这些call判定，以下实机分别检查事务状态和真实undo效果。
+
+`SV_VA_GROUP_SET_SCALE_TABLE=141599628` 是layout-owned诊断closure表，slot2=B8CB70，closure+8进入BB1460；不是可直接调用的函数地址。没有手改生成目录、增加public C API、重建部署产品或给未保护的非object根输入做探测。借用字典复用已核验的AttributeInput原语，只添加type/root两字段，字段String和Identifier各自持有引用；native setter前确认DynamicObject RTTI。两个parser消费独立String引用，输入自己的引用在调用后释放，整个输入poison后再读结果。
+
+`native-build-v2` 是本批实机使用的冻结helper，保留11模式/124 acquisition失败清理的已有原语检查及GCC Werror构建。v1成功但尚无clone/time flag观测，未用于实机。`reads-live-v1`三个终态步骤已通过库组准入，随后主动扩充内嵌主组读取，使用新的 `reads-live-v2` 四终态步骤和 `reads-replay-v1`340独立检查作为完整门禁；没有覆盖旧结果或把范围扩展说成旧失败。
+
+门禁分别读取样例track0/ref1非空库组和track0/ref0空内嵌主组；4个owned getScale结果、raw pair及完整C模型快照与fixture投影匹配。10个借用输入图（每组5个mask为3/3/1/2/0）经真实RTTI；12次String conversion返回正确text、output位置和独立copy引用释放，所有调用方输入保持，自己的IDs/Strings释放计数匹配。此时无setter调用、history和整个快照保持。
+
+`live-v1` 在精确自有PID66412/FILETIME134368673029754368、GUI86872完成12个load/run/unload终态步骤，独立 `replay-v1`3180检查通过。规范矩阵在同一个库组和一个内嵌主组各覆盖全部15 types×12 roots，共360对；含各自恢复、下表固定case、真实pending及历史seed，共379次arity1/VOID setter，394个owned native getter。原始请求、raw output、载入函数与表字节、RPC响应、输入和编译源快照均保留。
+
+| 固定输入／状态 | 实机结果 |
+| --- | --- |
+| 15个规范type名称×12个规范root | 库组和内嵌主组各180对，raw int32 pair及官方字典与输入一致 |
+| 缺type、缺root、空原生DynamicObject | 共6次，两个字段均保持种下的Dorian/F#，返回VOID |
+| type=`not-a-scale`、root=`G` | Major/G，未知type回落0，合法root保持 |
+| type=`NaturalMinor`、root=`not-a-root` | NaturalMinor/C，未知root回落0，合法type保持 |
+| 两个空String | Major/C |
+| 真实Note pending1 | HarmonicMinor/A成功，getter读到新pair；Note commit后pair仍保持，再通过官方setter恢复 |
+
+未知名称和空String是有效String输入的宿主parser回落行为；这里没有public C契约，也没有添加SDK静默clamp或raw字段写。Lua空表不能当作原生空DynamicObject，本批直接构造并独立RTTI准入借用字典，不复用上批错误假设。
+
+两组matrix及pending的完整before/after捕获模型、Note属性、当前轨道、history／dirty stamps保持；每个矩阵内部逐setter读取type/root、官方字典和history，并没有逐次重取全工程其它字段。actual owned getter结果均在GUI解码后释放。真实pending用已核验C109B0(group,0)建立，setter阶段Group+2C0=1、Note clone非NULL/time flag1，commit(group,0,-1,1)清为0/NULL/0；此处Group音阶不属于Note快照。清理后用官方setter恢复音阶，再finish，没有raw快照或counter写。
+
+历史专项先以实际C pitch setter将首Note59→60，再setScale(Dorian/F#)。只有记录的undo transaction count/cursor增到1；随后实际C undo／redo／undo恢复59／60／59，而每次重新定位Group后的官方getScale仍为Dorian/F#。这证明测试音阶不随该Note历史回退，支持官方非undoable行为；不人为为其构造undo。`history.count`读取的是transaction数，**不是逐action计数**；旧诊断label中action字样不能扩大成已观察action对象个数。普通scale回调的SDK commits因finish增1；含C Note seed回调增2（boundary+finish），不是2个真实事务。没有逐observer或action入口钩子。
+
+最终通过已核验native GUI open重载字节一致样例副本，完整捕获模型和Note属性恢复、count/cursor清0，所有自有bridge handles释放，源／副本SHA保持577adfb…，产品DLL／SDK archive不变。`host-after-v1.json`确认同一精确进程、inactive/commits91、无probe及另10秒存活。layout/body/table/字段及实际消费者均补范围旁注；`ida-v1`4条repeatable注释保存4/4读回，IDB SHA `c4fbefab086fcb66674ca092f4b36265606a918d30b72517b1ac88b729b4b8f6`。完整native regressions、旧NOTES构建和RE-free自测／guard终态通过，原始stdout/stderr和exit code见checks-v1，最终冻结依checkpoint-v1。
+
+未覆盖其它字段tag转换、malformed根对象／pointee、任意alias／Unicode规范化／root别名、invalid stored enum、OOM／异常展开、跨线程／stale生命周期或逐通知／绘制／音频。setter仍无公共typed C入口，维护桥接目录也未加入setter；完整其它ABI／CRUD目标继续。
+
+```powershell
+python -X utf8 tools/verify_scale_setters_static.py --out captures/revalidation-20261018/group-scale-setters-v1/static-replay-new
+python -X utf8 tools/verify_scale_setters_live.py --live captures/revalidation-20261018/group-scale-setters-v1/reads-live-v2/report.json --out captures/revalidation-20261018/group-scale-setters-v1/reads-replay-new
+python -X utf8 tools/verify_scale_setters_live.py --live captures/revalidation-20261018/group-scale-setters-v1/live-v1/report.json --out captures/revalidation-20261018/group-scale-setters-v1/replay-new
 ```
