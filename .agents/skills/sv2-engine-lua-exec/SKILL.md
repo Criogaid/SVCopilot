@@ -3,119 +3,96 @@ name: sv2-engine-lua-exec
 description: Execute Lua scripts and snippets inside Synthesizer V Studio 2 Pro's native engine lua_State, construct transient IScriptEnvironment sessions, and avoid memory-corruption pitfalls. Use when running Lua automation or debugging engine-native script behavior.
 ---
 
-# Engine-Native Lua Script Execution & Session Pitfall Guide
+# Engine-native Lua execution through the C SDK
 
-Use this workflow to safely run Lua source code directly within Synthesizer V Studio 2's embedded Lua interpreter (`lua_State` at `env + 0x80`) without manual GUI clicking.
+Use the exported `sv_session_eval` API in the host process. It synchronously
+dispatches the entire lifecycle/source call to GUI, borrows the caller's
+NUL-terminated UTF-8 without truncation, and reports script errors through the
+SDK observer. The wire endpoint `session.eval` remains disabled; do not assume
+that an exported C function is also an enabled RPC operation.
 
-## 1. Minimal Transient Environment Construction
+Read `docs/PROGRESS.md`, `docs/SESSION_STATE.md`, `sdk/include/sv_sdk.h` and the
+lifecycle skill before a live run. Use an exactly owned PID/creation FILETIME,
+the deployed DLL hash, and a byte-identical sample-project copy loaded through
+`ui.open_project`. RPC availability and process age alone do not establish model
+or arrangement readiness. Never use input simulation or the historical Frida
+probe as a fallback.
 
-To execute script code with full host API access (including `SV:create`, `SV:getProject`, `Note:setPitch`, etc.):
+## Session ownership
 
-```javascript
-// 1. Allocate and construct IScriptEnvironment (size: 0xB8 for Lua)
-const fnNew  = new NativeFunction(ptr('0x1409e5710'), 'pointer', ['uint']);
-const fnCtor = new NativeFunction(ptr('0x140b85860'), 'pointer', ['pointer']);
-const env = fnNew(0xB8);
-fnCtor(env);
+- A cold eval creates an SDK environment and wires its document slot. Explicit
+  `sv_session_begin` is idempotent. `sv_session_wire` requires an environment.
+- Successful eval leaves the session active unless source called `SV:finish()`.
+  A caller that owns the session finishes/ends it; nested callers preserve the
+  enclosing caller's bracket. `finish` retains the environment; `end` disposes it.
+- NULL, empty or invalid UTF-8 source returns `SV_ERR_INVALID_ARG` before native
+  execution. Keep valid source alive throughout synchronous dispatch.
+- Compile/runtime/invocation errors return `SV_ERR_INTERNAL`. After source
+  returns, SDK discards the failed environment without a finish callback. The
+  next eval reconstructs it. Errors do not roll back preceding model writes.
+- C factory objects retained by SDK survive `finish` and are released at
+  environment discard unless transferred into their host parent. Do not retain
+  their raw pointers across `end`, error disposal or project replacement.
 
-// 2. Wire document tree root
-function rp(p){ try { return p.readPointer(); } catch(e){ return null; } }
-const hdr = rp(ptr('0x14191CB80'));
-const node = hdr ? rp(hdr.add(8)) : null;
-const doc = node ? rp(node.add(0x28)) : null;
-env.add(8).writePointer(doc);
+For an isolated **read-only** call, require an initially absent environment and
+exclusive lifecycle ownership. Within that precondition, the in-process C flow is:
 
-// 3. CRITICAL: Zero out the observer slot (+0x78)
-// Host operator new does NOT zero memory. If env+0x78 contains leftover heap bytes,
-// SV:finish() will treat it as an observer object and jump to [garbage + 8], crashing the host.
-env.add(0x78).writePointer(ptr(0));
-
-// 4. Compile & Run via vtable slot 9 (runScriptSource)
-// Signature: run(env, const char** srcPtr, int* statusOut) — THREE arguments.
-const src = Memory.allocAnsiString(luaSource);
-const srcPtr = Memory.alloc(8);
-srcPtr.writePointer(src);
-const status = Memory.alloc(8); status.writeS32(0); // receives the script exit status
-const fnRun = new NativeFunction(env.readPointer().add(9 * 8).readPointer(), 'void', ['pointer', 'pointer', 'pointer']);
-fnRun(env, srcPtr, status);
-// Always read back `status` (0 == clean). Omitting the 3rd argument leaves r8 undefined
-// and crashes intermittently — see Pitfall D.
+```c
+sv_error_t result = sv_session_eval("return 7");
+if (result == SV_OK && sv_session_is_active())
+    result = sv_session_finish();
+sv_error_t cleanup = sv_session_end();
+if (result == SV_OK) result = cleanup;
 ```
 
-## 2. Key Pitfalls & Hard Lessons
+This API returns a status, not Lua return values. Prefer assertions against
+independent fixture expectations for diagnostics. If a caller needs structured
+results, design an explicit result channel; no global output file is implied.
+For model writes, first verify that domain's setter, validation, transaction and
+notification path. A successful read-only source call proves none of those.
 
-### A. The Observer Garbage Pointer Crash
-- `operator new(0xB8)` returns uninitialized heap memory.
-- `0x140b82010 (finish_body)` checks `mov r8, [env + 0x78]; test r8, r8; jne call [rax + 8]`.
-- If `env + 0x78` is not zeroed or given a valid vtable, calling `SV:finish()` triggers an access violation (`0xC0000005`) and terminates the host process immediately.
-- **Rule**: Always explicitly write `ptr(0)` or a valid observer vtable at `env + 0x78`.
+## Verified native ABI and rejected assumptions
 
-### B. UI Thread Requirement
-- Engine mutations (`addGroupReference`, `commitUndo`, `newUndoRecord`) access thread-local state and the JUCE message queue.
-- Running them on background worker threads causes SEH exception `0xE06D7363` (MSVC C++ exception).
-- **Rule**: Always route script execution through `sv_run_on_main_thread`.
+Build131585 evidence is in `captures/revalidation-20261018/session-foundation-v1`
+and `captures/revalidation-20261019/session-current`:
 
-### C. Creating and Attaching Note Groups in an Empty Project
-In an untitled/empty project, track 0 has 0 group references by default. To create a populated group:
-```lua
-local pr = SV:getProject()
-local t = pr:getTrack(1)
+- Lua environment allocation is 0xB8; constructor B85860 returns self. Base
+  constructor BD11E0 initializes observer `+0x78` to NULL. The old claim of an
+  uninitialized observer was disproved; SDK installs its borrowed five-slot
+  observer after construction.
+- Source vtable slot9 is `void(env*, const char* const*)`, **two inputs**. Its
+  native helper overwrites R8 with private result-count storage; there is no
+  caller `statusOut`. Use `SvHostLuaSourceFn` in `sv_layout.h`, not the old
+  three-argument example or its unsupported intermittent-crash explanation.
+- Observer slots1/3/2/4 are finish/compile/runtime/invocation. Message, error and
+  location arguments remain borrowed/opaque. Callback return values are unused.
+- Finish slot15 targets B852E0, sets environment `+0x90`, then calls observer
+  slot1. SDK's observer increments bookkeeping and deactivates; this is not proof
+  of universal repaint, model changes or undo. B82010 has identical bytes but is
+  not this vtable slot's target.
+- Runtime errors can leave a dead coroutine. Resetting Lua stack top does not
+  repair its status/call frame. Dispose after source returns, as the official
+  runner does; do not reuse the failed Lua state.
 
--- 1. Create NoteGroup and populate notes
-local ng = SV:create("NoteGroup")
-local n1 = SV:create("Note")
-n1:setPitch(60)
-n1:setOnset(0)
-n1:setDuration(705600000)
-n1:setLyrics("Do")
-ng:addNote(n1)
+Runtime definitions belong in `sv_layout.h`; the live implementation owner is
+`sdk/backend/live/sv_cores.c`. Do not reconstruct an alternate environment with
+raw field writes or invented native signatures.
 
--- 2. Register group into Project library
-pr:addNoteGroup(ng)
+## Verification and stopping point
 
--- 3. Create Reference and bind to Track
-local r = SV:create("NoteGroupReference")
-r:setTarget(ng)
-t:addGroupReference(r)
+The retained actual worker-C lifecycle/eval sequence covers cold construction,
+document wiring, nested begin, source retention, compile/runtime/invocation
+errors and recovery, long UTF-8 source, explicit Lua finish and invalid inputs.
+`verify_session_abi_evidence.py --historical --artifact <retained-dll> --out <new-captures-dir>`
+replays those raw records after comparing current consumers and used ABI. It
+does not attach to the host. See `docs/C_ABI_REVALIDATION.md` for exact provenance.
+The old `probe_session_lifecycle.py` uses Frida; retained records may be reviewed,
+but do not run that probe under this workspace's current constraints.
 
--- 4. Flush dirty flags & repaint
-SV:finish()
-```
-
-### D. The run() Third-Argument Trap (intermittent crash)
-- `run` at vtable slot 9 takes `(env, srcPtr, statusOut)`. Calling it with only two arguments does
-  NOT fail immediately: the third register (`r8`) simply carries whatever garbage was left there,
-  so the call works when `r8` happens to point at writable memory and crashes the host when it
-  does not — a classic ~50% flaky failure that looks like a timing problem but is not.
-- **Rule**: always allocate an 8-byte status buffer, zero it, and pass it. Read it back: 0 means
-  the script ran to completion.
-
-### E. Startup Warm-Up Before Mutating Project Structure
-- The host builds its arrangement UI (per-track lane items) asynchronously after the RPC server is
-  already answering. Calling `t:addGroupReference(r)` before that build finishes reaches a UI-tree
-  listener that looks up the lane item past the end of its sibling array, gets NULL, and passes it
-  as `this` — access violation reading `[NULL + 0x270]` at `0x140b59cd6` (see
-  `sv2-re-fault-localization` for the full dissection).
-- Observed on this machine: crashes when run <10 s after process start, clean from 15 s on.
-  CPU% never settles during warm-up, so there is no passive readiness signal.
-- **Rule**: gate on host process age, not on RPC availability:
-```python
-def host_age_s():
-    cmd = "((Get-Date) - (Get-Process synthv-studio | Select-Object -First 1).StartTime).TotalSeconds"
-    out = subprocess.run(["powershell","-NoProfile","-Command",cmd],
-                         capture_output=True, text=True).stdout.strip()
-    return float(out) if out else 0.0
-```
-  `sdk/tests/verify_parity.py` waits `HOST_WARMUP_S = 20` this way; an already-running host passes
-  instantly because its age far exceeds the threshold.
-
-## 3. Results Communication Channel
-
-By convention, when communicating with external runners, scripts write their structured JSON outcome to:
-`C:\Users\Kripto\AppData\Local\SVCopilot\runtime\eval-out.json`
-```lua
-local fh = io.open([[C:\Users\Kripto\AppData\Local\SVCopilot\runtime\eval-out.json]], "w")
-fh:write('{"ok":true,"notesCount":', tostring(n), '}')
-fh:close()
-```
-The caller reads back `eval-out.json` to inspect the execution result.
+Scope is serialized synchronous read/error/finish with an empty retained C
+factory list. Async/yield/modal scripting, arbitrary stale/concurrent objects,
+audible output and universal observer/undo behavior remain separate questions.
+For new live uncertainty, extend the existing native WinAPI diagnostic transport,
+record exact process/ABI identity and terminal completion, then independently
+verify outputs and restoration. Do not repeat already verified script cases
+solely to increase coverage.

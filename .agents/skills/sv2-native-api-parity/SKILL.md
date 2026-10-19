@@ -47,9 +47,9 @@ The C API must reject illegal parameters identically to the host's C++ invokers 
 ## 3. UI Refresh & Session Commit
 
 At the end of a mutation sequence (or within `sv_session_finish`), call:
-1. `env->vtable[15](env)` (`0x140b82010`): Sets `env + 0x90 = 1` and calls `observer->vtable[1]()`.
+1. `env->vtable[15](env)` (slot target `0x140b852e0`): Sets `env + 0x90 = 1` and calls `observer->vtable[1](observer, env)`.
 2. `Project::newUndoRecord(project)` (`0x140d9a9f0`): Anchors the undo group.
-3. This triggers JUCE window repainting and real-time piano roll updates.
+3. SDK's observer counts/deactivates the session. Neither that counter nor the undo boundary proves repaint: verify the domain's actual setter notifications and final model/history separately. See `session-foundation-v1` and the engine Lua skill; the byte-identical `0x140b82010` is not this vtable slot's target.
 
 ## 4. Verification Gate
 
@@ -70,7 +70,7 @@ runners take `--pid <exact-host-pid>`, check the DLL hash and preserve evidence.
 
 Pitfalls when running the suites:
 - A fresh host crashes if a group reference is added before its arrangement UI finishes building (fault at `0x140b59cd6`, null lane item). The legacy suite waits `HOST_WARMUP_S`; do not bypass readiness to make a test run.
-- The engine env's `run` slot takes three arguments `(env, srcPtr, statusOut)`. Omitting `statusOut` leaves `r8` undefined.
+- The source slot takes two inputs `(env, const char* const*)`; there is no caller `statusOut`. Errors arrive through the five-slot observer. Use `sv_session_eval` and `SvHostLuaSourceFn`; the former three-argument explanation was disproved by complete original bytes and actual C evidence.
 
 ## Layout-only refactors
 

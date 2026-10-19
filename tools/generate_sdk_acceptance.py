@@ -120,6 +120,16 @@ def render():
                     source += '；captures/revalidation-20261019/inventory-state/static/index.json；captures/revalidation-20261019/inventory-state/replay-v1/report.json'
                     gap = '历史STATE/state命名保留；实际为signed int32授权类型trial1/permanent2/other0，不能判断安装或激活；真实非空产品尚未验收'
                     done = '原解析器栈位移与trial/permanent字节、复制和UI消费者已闭环；字段静态调查停止，真实inventory另行验收'
+                if name in ('sv_session_begin','sv_session_finish','sv_session_end','sv_session_is_active',
+                            'sv_session_commit_count','sv_session_env','sv_session_document','sv_session_wire','sv_session_eval',
+                            'SV_LUA_ENV_SIZE','SV_VA_LUA_ENV_CTOR','SV_VA_LUA_ENV_VTABLE','SV_VA_HOST_OPERATOR_NEW',
+                            'SV_ENV_FIELD_DOCUMENT','SV_ENV_FIELD_OBSERVER','SV_ENV_SLOT_RUN_SOURCE','SV_ENV_SLOT_FINISH',
+                            'SV_ENV_SLOT_RELEASE','SV_OBSERVER_VTABLE_SLOTS','SV_OBSERVER_STORAGE_WORDS',
+                            'SvHostAllocateFn','SvHostLuaEnvCtorFn','SvHostEnvFinishFn','SvHostEnvReleaseFn','SvHostLuaSourceFn','SvHostScriptObserverVtable'):
+                    status = '限定通过；会话消费者证据复用'
+                    source += '；captures/revalidation-20261019/session-current/reuse-complete/report.json；captures/revalidation-20261019/session-current/ida-bytes.json'
+                    gap = '原worker C创建/接线/嵌套begin、只读eval、三类错误/重建、长源码/拒绝/finish已复算；仅空C工厂owner表，非async/并发/模型回滚或通用UI证明'
+                    done = '当前wrapper/dispatch/observer类型及used ABI保持；仅新增discard空表cleanup准入，非空owner另按工厂域验收；历史DLL按原owner哈希核对'
                 if name in ('sv_acoustics_sample_f0',
                             'sv_list_installed_singers'):
                     status = '缺口'

@@ -10,6 +10,8 @@ from revalidate_live_readonly import snapshot
 from probe_root_reads import file_reference_ends
 from audit_c_abi_ida import without_comments
 from verify_structured_boundary_evidence import exports
+from verify_track_removal_native import function_tokens
+from verify_model_scalars import compare_scalar_consumers, compare_scalar_abi
 
 ROOT, sha = reads.ROOT, reads.sha
 BATCH = ROOT / 'captures/revalidation-20261018/session-foundation-v1'
@@ -17,6 +19,60 @@ BATCH = ROOT / 'captures/revalidation-20261018/session-foundation-v1'
 
 def load(path):
     return json.loads(path.read_text(encoding='utf-8-sig').rstrip('\0'))
+
+
+def session_discard_tokens(path):
+    """Compare the pre-existing disposal path with an empty C-factory owner list.
+
+    Remove only this exact new guard. Any changed guard or adjacent statement
+    stays visible. Nonempty retained-owner disposal is a separate acceptance.
+    """
+    tokens=function_tokens(path,'session_discard_gui')
+    needle=re.findall(r'\w+|[^\w\s]',
+        'sv_error_t owned_cleanup = host_created_models_clear(); '
+        'if (owned_cleanup != SV_OK) return owned_cleanup;')
+    sites=[i for i in range(len(tokens)) if tokens[i:i+len(needle)]==needle]
+    if len(sites)>1:raise ValueError('Ambiguous session owner cleanup')
+    if sites:del tokens[sites[0]:sites[0]+len(needle)]
+    return tokens
+
+
+def compare_session_consumers(check):
+    frozen=BATCH/'built-sources-v2'
+    names=('sv_observer_release','sv_observer_on_finish','sv_observer_runtime_error',
+           'sv_observer_compile_error','sv_observer_invocation_error',
+           'sv_session_is_active','sv_session_commit_count','sv_session_env',
+           'sv_resolve_document_from_tree','session_document_gui','session_wire_gui',
+           'session_begin_gui','session_finish_gui','session_end_gui','session_eval_gui',
+           'session_call_main','session_call','sv_session_begin','sv_session_finish',
+           'sv_session_end','sv_session_wire','sv_session_document','sv_session_eval')
+    private=tuple(n for n in names if n.startswith('sv_') and not n.startswith('sv_session_'))
+    relative='sdk/backend/live/sv_cores.c'
+    for name in names+('session_discard_gui',):
+        def signature(path):
+            code=without_comments(path.read_text(encoding='utf-8'))
+            return re.search(r'^[^\r\n;{}]*\b'+name+r'\s*\([^;{}]*\)\s*\{',code,re.M).group().split()
+        check('complete session definition signature '+name,signature(ROOT/relative),signature(frozen/relative))
+    for name in private:
+        check('unchanged private session consumer '+name,function_tokens(ROOT/relative,name),function_tokens(frozen/relative,name))
+    compare_scalar_consumers(frozen,{relative:tuple(n for n in names if n not in private),
+        'sdk/backend/live/sv_layout.h':('sv_memory_readable','sv_is_valid_ptr')},check)
+    check('empty-owner discard path',session_discard_tokens(ROOT/relative),session_discard_tokens(frozen/relative))
+    compare_scalar_abi(frozen,set(function_tokens(frozen/relative,'session_discard_gui')),check)
+    old=without_comments((frozen/relative).read_text(encoding='utf-8'))
+    current=without_comments((ROOT/relative).read_text(encoding='utf-8'))
+    for pattern in (r'typedef enum \{ SESSION_BEGIN,.*?\} SessionOperation;',
+                    r'typedef struct \{ SessionOperation.*?\} SessionCall;',
+                    r'static sv_error_t s_eval_status = .*?;',
+                    r'static const SvHostScriptObserverVtable.*?s_svObserver = .*?;'):
+        check('session private dispatch/observer layout',re.search(pattern,current,re.S).group().split(),re.search(pattern,old,re.S).group().split())
+    pattern=r'typedef struct \{[^{}]*\} SvHostScriptObserverVtable;'
+    check('complete five-slot observer type',re.search(pattern,without_comments((ROOT/'sdk/backend/live/sv_layout.h').read_text(encoding='utf-8')),re.S).group().split(),
+          re.search(pattern,without_comments((frozen/'sdk/backend/live/sv_layout.h').read_text(encoding='utf-8')),re.S).group().split())
+    track=without_comments((ROOT/'sdk/backend/live/sv_track.c').read_text(encoding='utf-8'))
+    check('C-factory owner list initially empty','static CreatedOwner* s_created_models;' in track,True)
+    expected='host_created_models_clear(void) { while (s_created_models) { sv_error_t status = created_owner_remove(s_created_models->raw); if (status != SV_OK) return status; } return SV_OK; }'
+    check('empty list has no calls or effects',function_tokens(ROOT/'sdk/backend/live/sv_track.c','host_created_models_clear'),re.findall(r'\w+|[^\w\s]',expected))
 
 
 def main():
@@ -27,7 +83,10 @@ def main():
     p.add_argument('--content', type=Path)
     p.add_argument('--live', action='store_true')
     p.add_argument('--checkpoint', action='store_true')
+    p.add_argument('--historical', action='store_true', help='Reuse unchanged scoped session consumers; no host calls')
+    p.add_argument('--artifact',type=Path,help='Retained DLL matching the historical deployment')
     args = p.parse_args(); out = args.out.resolve()
+    if args.historical and (args.live or args.checkpoint or not args.artifact):p.error('Historical replay requires --artifact and no live/checkpoint')
     if out.exists() or not out.is_relative_to(ROOT/'captures'):
         raise SystemExit('Use new captures output')
     out.mkdir(parents=True); checks = []
@@ -136,13 +195,28 @@ def main():
                 check('native bytes '+str(path.relative_to(BATCH)),data['bytes_hex'],image[int(data['va'],16)-0x140000000:int(data['end_va'],16)-0x140000000].hex())
     def macros(path):
         return {m[1]:m[2].split('/*')[0].strip() for m in re.finditer(r'^#define[ \t]+(SV_\w+)[ \t]+([^\r\n]+)',path.read_text(encoding='utf-8'),re.M)}
-    old=macros(BATCH/'before-v1/sdk/backend/live/sv_layout.h'); new=macros(ROOT/'sdk/backend/live/sv_layout.h')
-    old['SV_OBSERVER_VTABLE_SLOTS']='5'; check('macros only observer2->5', new,old)
     normalize=lambda path:re.sub(r'\s+','',without_comments(path.read_text(encoding='utf-8')))
-    check('public code stable',normalize(ROOT/'sdk/include/sv_sdk.h'),normalize(BATCH/'before-v1/sdk/include/sv_sdk.h'))
-    check('exports stable',exports(ROOT/'adapter/dwmapi.dll'),exports(BATCH/'deployment-v1/installed-before.dll'))
+    if args.historical:
+        compare_session_consumers(check)
+        artifact=args.artifact.resolve()
+        check('captured DLL under captures',artifact.is_relative_to(ROOT/'captures'),True)
+        check('captured historical DLL',sha(artifact),owned['installed_after_sha256'])
+        check('session exports present',all(name in exports(artifact) and name in exports(ROOT/'adapter/dwmapi.dll') for name in
+              ('sv_session_begin','sv_session_finish','sv_session_end','sv_session_wire','sv_session_eval','sv_session_env','sv_session_document','sv_session_is_active','sv_session_commit_count')),True)
+        # No C factory owners are created in these retained read/error scripts.
+        check('fixed non-mutating eval sources',[r['source'] for r in evals],['return 7','session_marker = 123; return 1, 2','assert(session_marker == 123)','local =',
+              'assert(1 + 1 == 2); assert(session_marker == nil)','error("session-runtime-marker")','assert(SV:getProject():getNumTracks() == 11)',
+              'SV:getProject():getTrack(2147483647)','assert(SV:getProject():getNumTracks() == 11)',
+              '-- '+'x'*17000+'\nerror("long-source-tail-marker")',
+              'assert(SV:getProject():getNumTracks() == 11); assert(math.abs(SV:getProject():getDuration() - 249182796799) <= 1)','SV:finish()'])
+    else:
+        old=macros(BATCH/'before-v1/sdk/backend/live/sv_layout.h'); new=macros(ROOT/'sdk/backend/live/sv_layout.h')
+        old['SV_OBSERVER_VTABLE_SLOTS']='5'; check('macros only observer2->5', new,old)
+        check('public code stable',normalize(ROOT/'sdk/include/sv_sdk.h'),normalize(BATCH/'before-v1/sdk/include/sv_sdk.h'))
+        check('exports stable',exports(ROOT/'adapter/dwmapi.dll'),exports(BATCH/'deployment-v1/installed-before.dll'))
     for row in load(BATCH/'built-sources-v2.json'):
-        path=BATCH/'built-sources-v2'/row['path']; check('build snapshot '+row['path'],sha(path),row['sha256']); check('compiled code '+row['path'],normalize(ROOT/row['path']),normalize(path))
+        path=BATCH/'built-sources-v2'/row['path']; check('build snapshot '+row['path'],sha(path),row['sha256'])
+        if not args.historical:check('compiled code '+row['path'],normalize(ROOT/row['path']),normalize(path))
     for name, marker in (('sdk-build-v3.log','SDK Build SUCCESS:'),('adapter-build-v2.log','Build SUCCESS:')):
         check('build '+name,marker in (BATCH/name).read_text(encoding='utf-8',errors='replace'),True)
     check('isolated regression','Session lifecycle boundaries: 0 failures; 7/7 environments released; 11 source calls' in (BATCH/'sdk-build-v3.log').read_text(encoding='utf-8',errors='replace'),True)
@@ -167,9 +241,12 @@ def main():
         checkpoint=load(BATCH/'ida-checkpoint-v1.json');check('IDA saved',checkpoint['status'],'saved_and_readback_passed');check('IDA disk',sha(Path(checkpoint['idb_path'])),checkpoint['idb_sha256']);check('IDA readback count',checkpoint['readback_count'],15);check('IDA notes',sha(Path(checkpoint['notes_path'])),checkpoint['notes_sha256'])
     sources=[]
     for name in ('sdk/backend/live/sv_cores.c','sdk/backend/live/sv_access.c','sdk/backend/live/sv_layout.h','sdk/backend/live/sv_rpc_legacy.c','sdk/include/sv_sdk.h','sdk/tests/test_session_lifecycle.c','sdk/tests/run_native_regressions.py','tools/probe_session_lifecycle.py','tools/verify_session_abi_evidence.py','tools/annotate_session_abi_ida.py','docs/C_ABI_REVALIDATION.md','docs/REVALIDATION.md','docs/SESSION_STATE.md'):
-        path=out/'sources'/name;path.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,path);sources.append(dict(path=name,sha256=sha(path)))
+        path=ROOT/name if args.historical else out/'sources'/name
+        if not args.historical:path.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,path)
+        sources.append(dict(path=name,sha256=sha(path)))
     # Convert Path values before persisting the check ledger.
-    report=dict(status='passed' if all(c['passed'] for c in checks) else 'failed',checks=checks,sources=sources,tool_sha256=sha(Path(__file__)))
+    report=dict(status='passed' if all(c['passed'] for c in checks) else 'failed',checks=checks,sources=sources,tool_sha256=sha(Path(__file__)),
+                limits=['Historical read-only lifecycle/error/finish with empty retained C-factory owner list; no new host calls, async/yield or repaint/model-undo proof.'] if args.historical else [])
     (out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2,default=str)+'\n',encoding='utf-8')
     print(json.dumps(dict(status=report['status'],checks=len(checks),failures=[c['path'] for c in checks if not c['passed']])))
     return 0 if report['status']=='passed' else 1

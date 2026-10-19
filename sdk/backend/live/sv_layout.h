@@ -2995,6 +2995,16 @@ typedef struct {
 #define SV_DOC_TREE_FIELD_NODE         8    /* root header -> node pointer */
 
 /* Transient Lua IScriptEnvironment (host script lifecycle parity) */
+/* RV CURRENT APPLICABILITY build131585 session-current/reuse-complete (2026-10-19):
+ * original worker-C lifecycle/read-only eval/error/finish records replayed;
+ * complete source/release/finish/observer/runner functions again match IDA.
+ * Current wrappers, dispatch/observer layouts, UTF-8 validation and used ABI
+ * match their compiled source. Discard only adds C-factory owner cleanup;
+ * for this fixed sequence the list is empty and cleanup has no calls/effects.
+ * Retained nonempty factory disposal has separate domain evidence, not an
+ * inference from this sequence. Historical DLL is hash-matched to its owner.
+ * No new host calls or hooks; no async/yield/concurrency/modal scripting,
+ * model-write rollback or universal repaint/undo proof. */
 #define SV_VA_LUA_ENV_CTOR            0x140b85860ULL /* RV STATIC+LIVE build131585 session-foundation-v1/{static-v1,baseline-v1,sdk-live-v5}: effective env*(env*), base BD11E0 zeros observer+78h. GUI35004 observes cold/worker/post-error reconstructions, self return and Lua/non-NULL vtable. No startup/allocation-failure live proof. */
 #define SV_VA_LUA_ENV_VTABLE          0x1415974a0ULL /* env vtable signature check */
 #define SV_LUA_ENV_SIZE               0xB8

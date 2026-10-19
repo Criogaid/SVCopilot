@@ -7,6 +7,11 @@ description: Reverse-engineer and implement host mutation pipelines with full un
 
 Use this methodology when replacing raw memory field writes with legitimate, host-native function calls to ensure data validation, acoustic inference re-evaluation, UI view repainting, and `Ctrl+Z` undoability.
 
+Current workspace constraints require the native WinAPI diagnostic transport on
+an exactly owned test process. The historical Frida and raw-socket examples
+below are not runnable workflows here. Reuse the maintained domain probes and
+HTTP/RPC owners; see `docs/PROGRESS.md` for verified source and build scope.
+
 ## 1. The 6-Phase Host Mutation Protocol
 
 Any state change in Synthesizer V Studio 2 Pro (pitch, onset, duration, lyrics, voice assignments, mixer parameters) must participate in the host's 6-phase transaction protocol:
@@ -54,15 +59,15 @@ if (arr && count > 0 && count < 100000 && is_valid_ptr(arr)) {
 ## 4. UI Repaint & Session Commit Synchronization
 
 After the transaction is committed:
-- Invoke the session finish routine (`0x140b82010` / `env->vtable[15]`):
+- Invoke the session finish routine (slot15 target `0x140b852e0`):
   * Sets `env + 0x90 = 1` (session dirty flag).
-  * Calls `observer->vtable[1](observer, env)` which schedules the asynchronous JUCE window invalidate.
+  * Calls `observer->vtable[1](observer, env)`. SDK's observer increments bookkeeping and deactivates; the official runner observer schedules environment completion, not a universal window invalidate. See `session-foundation-v1` and the engine Lua skill.
 - Call `0x140d9a9f0(project)` to guarantee the undo history entry is anchored.
 
 ## 5. Verification Matrix
-- **Data Validation Test**: Pass negative and out-of-bounds parameters; verify the API returns `-32602` (`SV_ERR_INVALID_ARG`) and the host state remains untouched.
+- **Data Validation Test**: Check the typed C error in `sv_sdk.h` (`SV_ERR_INVALID_ARG` is -3); JSON-RPC error codes are a separate wire contract. Rejected inputs must preserve model/history.
 - **Forward Mutation Test**: Pass a valid parameter; verify the field updates and read-back confirms the new value.
-- **UI Refresh Test**: Verify `commits` counter in `session.status` increments and observer callback fires.
+- **Notification Test**: Verify the domain's official setter notification chain and readback/history. A `commits` counter increment proves session bookkeeping only.
 - **Rollback Test**: do NOT rely on synthesized `Ctrl+Z` (`keybd_event`/`SendInput`) — observed to
   reach none of the hooked undo functions in this headless-launch context. Use the native path
   instead: `sv_project_undo`/`sv_project_redo` (`UndoManager::undo` `0x140f4a640` / `redo`

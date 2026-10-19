@@ -1,14 +1,14 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：附着Automation清空/空清空/history及恢复已验收；此前Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Session/Lua当前适用性已签核；此前Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：附着 Automation 清空
+## 2026-10-19 当前接续：Session／Lua 当前适用性
 
-`automation-clear/live`为当前产品bridge→official removeAll，附着样例mouthOpening四点BASE→空，VOID/官方/C读回、空清空不新增完整history和undo-redo-undo通过。原生重开字节一致副本后完整捕获模型及history0/0恢复。`replay-v2`独立重算原始请求/响应、文件点集、GUI/加载字节、C读取/历史、全部观察句柄释放和同副本重开；v1也通过，v2补冻结helper身份与允许layout仅旁注变化，不是失败后重跑实机。严格helper build、完整原BODY/closure/core的IDA再核；两处注释保存读回与磁盘hash见`ida-checkpoint.json`。未改产品DLL，无overlay/pending/任意生命周期保证。
+`session-current/reuse-complete`离线重放原`session-foundation-v1/sdk-live-v5`的worker C/read-only eval、三类错误/重建、长源码/拒绝、begin/wire/finish/end与原RPC/回调顺序。当前函数/public声明、guard、enum/struct/observer初始化/五slot类型及所用ABI保持。只在discard排除精确新增C-owner cleanup语句，并核实其静态NULL初值和空表无调用；脚本固定无factory。非空C owner清理、模型脚本/rollback、async/yield/并发/通用UI不是这份复用范围。原DLL来自`notification-chain-v1/deployment-v1/installed-before.dll`，SHA ad7ad1…7cffe5与原deployment-v2一致；没有调用旧Frida probe。
 
-最新reference改为`automation-clear/live/report.json`，restored=true/pending=false；ownership仍`timeaxis-final/deployment/report.json`，PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0。`automation-clear/postflight.json`确认inactive/commits52、无probe、源/副本/DLL哈希保持与10s存活。已知remote和compiler会话均terminal；继续live前重核。
+`ida-bytes.json`重核完整原函数，`tables`核env槽0..15和official observer前五槽的原始字节，不声称完整表长。三处追加注释分行、保存读回与磁盘hash见`ida-{notes,checkpoint}.json`。现有session隔离测试及新增精确trim负向控制通过；Lua skill改为已验证C生命周期流程，native-parity/transaction skill同步finish目标与counter不等于UI等结论，metadata/语言保持。reuse-v1因将private sv_observer helper误作public声明而异常，原件保留；v2/final修正消费者分类后通过，未重跑宿主。
 
-inventory-source本批只做静态：AF8A70完整原始字节确认+110h is_trialable、+111h show_download_button_in_editor、+112h nonempty upgrade_to_version；AFBE10 catalogue-only准入是trialable且非upgrade，与安装无关。`inventory-source/catalogue-static`、flag-sites与IDA保存读回留存；没有实际catalogue/cache/refresh调用。前批license_type定案保持，D7CA30已被排除为selected/current Ref集合，voice skill残留已纠正。当前没有真实非空宿主产品参考，真实installed/activated及F0 DOUBLE/VOID仍开放。转向会话执行／通知消费者适用性，避免再走上述已排除路线，goal active。
+本批无宿主调用/产品重建。最新live reference仍`automation-clear/live/report.json`，restored=true/pending=false、完整捕获模型/history0/0恢复；ownership仍`timeaxis-final/deployment/report.json`，PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0。上次`automation-clear/postflight.json`为inactive/commits52、无probe、源/副本/DLL哈希保持与10s存活，不能冒充本批新观察；继续live前重核。下一步Note属性／组音阶消费者适用性。真实installed/activated inventory与F0 DOUBLE/VOID继续阻塞于非空有效宿主参考；已排除license_type/catalogue flags/D7CA30/空表作为安装激活证明，不重走这些路线。goal active。
 
 ## 2026-10-19 此前接续：Voice／database 当前产品
 

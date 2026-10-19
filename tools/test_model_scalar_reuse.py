@@ -5,6 +5,7 @@ import unittest
 
 from verify_model_scalars import ROOT,model_setter_owner_tokens
 from verify_parent_navigation import pointer_owner_tokens
+from verify_session_abi_evidence import session_discard_tokens
 
 
 class ModelOwnerReuseTests(unittest.TestCase):
@@ -59,6 +60,26 @@ class NavigationOwnerReuseTests(unittest.TestCase):
     def test_editor_body_is_unreachable_for_fixed_model_operations(self):
         self.changed('bool track = read->operation == NAV_EDITOR_TRACK;', 'bool track = false;')
         self.assertEqual(pointer_owner_tokens(self.path),self.reference)
+
+
+class SessionOwnerReuseTests(unittest.TestCase):
+    def setUp(self):
+        self.source=(ROOT/'sdk/backend/live/sv_cores.c').read_text(encoding='utf-8')
+        self.folder=tempfile.TemporaryDirectory(prefix='sv2-session-reuse-')
+        self.addCleanup(self.folder.cleanup)
+        self.path=Path(self.folder.name)/'session.c'
+        self.reference=session_discard_tokens(ROOT/'sdk/backend/live/sv_cores.c')
+
+    def test_changed_cleanup_guard_is_not_ignored(self):
+        needle='if (owned_cleanup != SV_OK) return owned_cleanup;'
+        self.assertEqual(self.source.count(needle),1)
+        self.path.write_text(self.source.replace(needle,'if (owned_cleanup == SV_OK) return owned_cleanup;'),encoding='utf-8')
+        self.assertNotEqual(session_discard_tokens(self.path),self.reference)
+
+    def test_adjacent_reachable_disposal_statement_is_preserved(self):
+        needle='if (owned_cleanup != SV_OK) return owned_cleanup;'
+        self.path.write_text(self.source.replace(needle,needle+'\n    g_sessionEnv = NULL;'),encoding='utf-8')
+        self.assertNotEqual(session_discard_tokens(self.path),self.reference)
 
 
 if __name__=='__main__':unittest.main()

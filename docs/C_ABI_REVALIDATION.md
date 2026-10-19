@@ -1,5 +1,11 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：Session／Lua 消费者适用性
+
+`revalidation-20261019/session-current/reuse-complete`复用原`session-foundation-v1/sdk-live-v5`的实际worker C冷创建、document接线/嵌套begin、只读source/长源码、编译/运行/调用错误与释放后重建、拒绝和Lua finish。当前wrapper、guard、dispatch/observer类型/初始化、公有声明和所用ABI保持；discard仅新增精确C factory owner cleanup，在本固定无factory序列中为空表无调用。非空owner释放独立按工厂域验收，不扩称模型脚本/rollback、async/yield/并发或通用UI/undo。历史DLL以`notification-chain-v1/deployment-v1/installed-before.dll`的原owner SHA ad7ad1…7cffe5核对；没有新Frida或宿主调用。
+
+完整原函数再次与IDA核对；`tables`核env前16槽/official observer前5槽的原始字节，不认定全表长。旁注保存读回、Lua/native-parity/transaction技能纠错及session隔离/trim负向门禁完成。复用首版误将private callback当作public声明而异常，失败保留后按真实分类修正。finish计数仅证明SDK bookkeeping；slot9两个输入、base ctor初始化observer=NULL等事实不再沿用旧skill错误。最新live reference与剩余项见PROGRESS/SESSION_STATE。
+
 ## 当前关闭：附着 Automation.removeAll
 
 `revalidation-20261019/automation-clear/live`经当前产品bridge清空样例非空BASE，官方VOID/实际C空点集、重复空清空不新增完整history、undo/redo/undo及完整捕获模型/history0/0恢复通过；`replay-v2`独立重算原始请求/响应、GUI/加载字节、文件点集/C、历史和句柄释放。原BODY/closure/core完整字节又与IDA核对，旁注保存读回；没有新增公开C clear入口、产品DLL修改或overlay/pending保证。区间删除沿用已通过的automation-remove/product-live。最新owned参考与postflight见SESSION_STATE。
