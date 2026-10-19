@@ -335,7 +335,12 @@ static sv_error_t track_instrumental(void* track, bool* instrumental) {
  * Reject that fatal state before undo/mutation, including count>1 with only
  * instrumental survivors. Do not fabricate a successful zero-track state or
  * change selection. This explicit NOT_READY differs from the crashing Lua
- * boundary; UI command availability and other listener paths remain unproved.
+ * boundary. RV 2026-10-19 track-final-contract/static: official track-header
+ * menu C7C100 counts Track+441h==0 entries and enables Delete Track only for
+ * an instrumental target or vocal count>1 (and its mode gate). Its callback
+ * C7A040 calls this same BEF3E0 core; no replacement Track branch exists.
+ * The guard contains the host bug and reflects that structural UI limit;
+ * it is not a successful zero-vocal transition. Other UI paths remain unproved.
  * LIVE boundary-native-live-v2/replay-v1: single vocal and vocal+instrumental
  * current removals rejected in implicit/explicit sessions without Track/Ref/
  * Note changes; ordinary C0/6/10 and mixed noncurrent instrumental removal

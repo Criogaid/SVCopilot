@@ -17,7 +17,7 @@
 | 公开 C 函数声明 | 130 | 当前头文件的函数数；已有符号检查证明 adapter 全部导出，不能据此认定行为全部通过 |
 | layout 定义 | 523 | 最近清单包含地址、字段、槽位、尺寸等，不能全部当成独立函数 |
 | 其中 VA 项 | 182 | 待与函数、数据、闭包和消费者逐项对应 |
-| 生成的闭包目录 | 373 | 登记数量；不等于 372 项都已实机验证 |
+| 生成的闭包目录 | 373 | 登记数量；不等于 373 项都已实机验证 |
 | 原样例 | 11 轨／42 引用／28 库组／451 音符 | 已建立主要内容的文件预期和实际读取比较 |
 | 样例自动化 | 351 条曲线／84 个控制点 | 正常点集及多批区间、插值、临时态证据 |
 
@@ -37,7 +37,7 @@
 | Note 选择、移动与缩放 | 暂存快照、邻接处理、非零引用偏移、共享组、合法音高端点、undo／redo | 主要场景通过，见 [移动](NOTE_MOVE_BOUNDARIES_REVALIDATION.md)、[缩放](NOTE_RESIZE_REVALIDATION.md) |
 | PitchControl | 读取、工厂、集合增删、五个 setter、排序及差异临时态 | 主要场景通过，见 [音高控制](PITCH_CONTROL_REVALIDATION.md) |
 | TimeAxis | 四个公开 tempo／meter 增删入口，含原点、重复值、拒绝和 history | 已测矩阵通过；不扩大到任意极值和异常路径 |
-| Track | 创建、多轨删除、内容保留及 undo／redo | 唯一轨道删除曾导致官方参考失败，仍未闭环 |
+| Track | 创建、多轨删除、内容保留及 undo／redo；无剩余歌声轨时的C保护拒绝 | 最后一条歌声轨删除定案为build131585宿主限制：官方菜单禁用、Lua已有fatal证据；SDK返回NOT_READY，不宣称删至零成功 |
 | Automation 读取与基本写入 | 点集、闭区间、标量／数组求值、linear／cosine／cubic、临时态；公开 C 新增／覆盖／按索引删除及 history | 已测场景通过；原生区间删除和清空的完整验收未完成 |
 | Automation.clone | 普通及临时状态的 owned 两代结果、独立树及 base-only 复制；空／非空源代表性克隆 CRUD | 克隆CRUD及源／sibling隔离、释放、恢复通过；新产品C／bridge／legacy删除门禁与history也已通过 |
 | Mixer 与 FX | 混音标量；完整 FX v2 C get/set、官方读回、undo/redo及恢复 | 公开C完整写入已通过；旧结构不兼容且无法无损映射，保留旧ABI并迁移v2；不声明可听DSP证明 |
@@ -45,7 +45,15 @@
 | Voice／database | 工程绑定、声学和数据库的读取／写入／history | 工程引用不证明安装／激活；真实 inventory 仍未解决 |
 | 计算音高 | C路径已实现，静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝分支通过 | 样例组官方返回空数组；真实发声／无声样本的实机数据验收尚未完成，不能用NOT_READY验收代替 |
 
-## 当前关闭与剩余：公开 FX v2 写入
+## 当前定案：最后歌声轨删除合同
+
+- 新静态证据`captures/revalidation-20261019/track-final-contract/static`：官方轨道菜单C7C100遍历Project轨道，目标为歌声轨时要求歌声轨总数>1，另有mode gate；Delete Track回调C7A040直接调用原BEF3E0核心，没有补轨分支。完整函数、action表与原始镜像字节相符。该菜单明确不提供最后歌声轨删除；不推断所有UI路径。
+- SDK既有`NOT_READY`是对宿主fault边界的保护，不是零歌声轨删除成功。保留原Lua单轨失败／VEH和终止观察的限制，不再制造同一故障。公开合同补充结构性限制，等待不会使该删除变为有效。
+- `boundary-reuse-20261019-v5`复用原native实机基线／普通删除／undo-redo和single／mixed无vocal survivor拒绝。当前九个删除相关函数去注释tokens相同，两条固定目录入口／arity语义相同；完整原始文件投影和history重放通过，没有重跑业务。`current-object`确认当前Track对象与已部署来源SDK archive逐字节相同，不为旁注重建部署。
+- 复用验证器改为核对当时冻结的实际helper源码，避免维护后的当前源码哈希误拒绝旧证据。原reuse-v1失败、v3中验证器变量名假设错误均保留；v5为最终适用性结果。IDA补注保存读回；当前进程仍归`fx-public/deployment`所有，见本批`host-before.json`，无新模型修改。
+- 此项以**宿主限制和已验收保护合同**收口，未修复宿主二进制或提供零轨结果。剩余真实计算音高样本、真实安装／激活inventory和总表待签核域；继续按未完成接口复用有效域证据，补实际缺失功能。
+
+## 上一里程碑：公开 FX v2 写入
 
 - `sv_mixer_set_fx_params_v2` 已通过官方 arity1闭包和现有GUI／C++事务owner实现，与完整getter共用公开结构；内部转换eq／dryWet／filter1..3对象及整数reverb.type。固定输入树移至私有backend并由诊断复用，Identifier intern／release复用原有owner。旧结构缺少滤波器、带有宿主无对应字段，不能无损映射；保留旧ABI和mock兼容，完整live操作使用v2。
 - C合同拒绝非法范围、NaN／Inf，精确接受getter的float32端点投影以支持回写；不接受端点外相邻double。共享setter完成pending/type校验、undo和隐式finish，显式session保留。mock未建模完整schema，valid输入仍明确UNSUPPORTED，不作为live证明。生成目录增加setFxParams，但flat bridge／legacy不具备嵌套输入合同，拒绝进入该闭包。

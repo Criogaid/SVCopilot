@@ -20,9 +20,24 @@ def load(path):return json.loads(Path(path).read_text(encoding='utf-8'))
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def function_tokens(path,name):
+    source=without_comments(Path(path).read_text(encoding='utf-8'))
+    match=re.search(r'\b'+re.escape(name)+r'\s*\([^;{}]*\)\s*\{',source)
+    if not match:raise ValueError('Missing function '+name)
+    tokens=re.findall(r'"(?:\\.|[^"\\])*"|\w+|[^\w\s]',source[match.start():])
+    depth=0;started=False
+    for index,token in enumerate(tokens):
+        if token=='{':depth+=1;started=True
+        elif token=='}':
+            depth-=1
+            if started and depth==0:return tokens[:index+1]
+    raise ValueError('Unclosed function '+name)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--live',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
     p.add_argument('--content',type=Path);p.add_argument('--built-sources',type=Path);p.add_argument('--sources',type=Path);p.add_argument('--checkpoint',type=Path)
+    p.add_argument('--reuse-current-removal',action='store_true',help='Require unchanged removal functions and equivalent catalogue admission for the two used methods')
     a=p.parse_args();live=a.live.resolve();out=a.out.resolve()
     if not live.is_relative_to(BATCH) or not out.is_relative_to(BATCH) or out.exists():raise ValueError('Use retained live evidence and NEW output below batch')
     out.mkdir(parents=True);(out/'tool.py').write_bytes(Path(__file__).read_bytes())
@@ -49,12 +64,45 @@ def main():
             expected=copy.deepcopy(source);expected['tracks']=[copy.deepcopy(source['tracks'][i]) for i in f['track_source_indices']]
             check('derivative source-only selection '+f['name'],fixture==expected and sha(path)==f['sha256'])
             fixtures[str(path)]=fixture
-        for h in r['helpers']:check('helper hash '+h['path'],sha(h['path'])==h['sha256'])
         builder=retained(Path(r['helpers'][0]['path']).parent/'report.json')
         check('native build complete',builder['status']=='passed' and all(c['exit']==0 for c in builder['commands']))
+        # Source paths in the old runner identify what was compiled then;
+        # maintenance since that run must not substitute today's source.
+        frozen={str((ROOT/item['path']).resolve()):item for item in builder['sources']}
+        report['executed_helper_sources']=[]
+        for h in r['helpers']:
+            source=frozen.get(str(Path(h['path']).resolve()))
+            if source:
+                check('executed helper source '+h['path'],source['sha256']==h['sha256'] and sha(source['snapshot'])==h['sha256'])
+                report['executed_helper_sources'].append(source)
+            else:check('helper binary hash '+h['path'],sha(h['path'])==h['sha256'])
         for item in builder['sources']:
             check('native frozen source '+item['path'],sha(item['snapshot'])==item['sha256'])
         for item in builder['outputs']:check('native binary '+item['path'],sha(item['path'])==item['sha256'])
+        if a.reuse_current_removal:
+            built=BATCH/'last-track-built-sources-v1'
+            manifest=retained(built/'manifest.json')
+            for name in ('sv_track.c','sv_thunk_tables.c'):
+                relative='sdk/backend/live/'+name
+                expected=next(item['sha256'] for item in manifest if item['path']==relative)
+                check('built historical source '+relative,sha(built/relative)==expected)
+            old=built/'sdk/backend/live/sv_track.c';current=ROOT/'sdk/backend/live/sv_track.c'
+            for name in ('track_removal_ready','track_remove_main','sv_project_remove_track','track_instrumental',
+                         'track_typed','track_invoke','track_release','track_session_begin','track_session_finish'):
+                check('unchanged removal consumer '+name,function_tokens(old,name)==function_tokens(current,name))
+            # The factory work changed catalogue arity storage to inclusive
+            # bounds. These fixed removal/getter calls remain exactly1/0.
+            previous=(built/'sdk/backend/live/sv_thunk_tables.c').read_text(encoding='utf-8')
+            present=(ROOT/'sdk/backend/live/sv_thunk_tables.c').read_text(encoding='utf-8')
+            for name,argc in (('Project.removeTrack',1),('NoteGroupReference.isInstrumental',0)):
+                row=re.search(r'\{\s*"'+re.escape(name)+r'",\s*(0x[0-9a-f]+)ULL,\s*(\d+),\s*NULL\s*\}',previous,re.I)
+                now=re.search(r'\{\s*"'+re.escape(name)+r'",\s*(0x[0-9a-f]+)ULL,\s*(\d+),\s*(\d+),\s*NULL\s*\}',present,re.I)
+                check('equivalent generated method '+name,row and now and int(row[1],16)==int(now[1],16) and int(row[2])==int(now[2])==int(now[3])==argc)
+            check('catalogue admission consumer', 'sv_thunk_arity_known_accepts' in function_tokens(current,'track_method'))
+            helper=(ROOT/'sdk/backend/live/sv_thunk_tables.h').read_text(encoding='utf-8')
+            check('known inclusive arity policy','e->arity_min >= 0' in helper and 'count >= e->arity_min' in helper and 'count <= e->arity_max' in helper)
+            report['current_removal_applicability']={'source':str(current),'sha256':sha(current),
+                'limits':['Removal/getter consumer and catalogue admission equivalence only; not a new host business execution or all Track factories.']}
         image_path=ROOT/'captures/synthv-unpacked-fixed.exe';image=image_path.read_bytes()
         check('static image identity',sha(image_path)=='a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3')
         static={}

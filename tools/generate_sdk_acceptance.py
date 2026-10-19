@@ -116,7 +116,7 @@ def render():
                     gap = '目录存在不证明 BODY 签名、参数或结果所有权'
                     done = '实际调用项核对注册→slot2→BODY、参数范围和结果类型'
                 if name in ('sv_acoustics_sample_f0',
-                            'sv_list_installed_singers', 'sv_project_remove_track'):
+                            'sv_list_installed_singers'):
                     status = '缺口'
                     gap = ('唯一轨删除失败未闭环' if name == 'sv_project_remove_track' else
                            '公开合同／真实宿主路径未完成，UNSUPPORTED 不算通过')
@@ -125,6 +125,11 @@ def render():
                     source += '；sdk/include/sv_sdk.h；captures/revalidation-20261019/fx-public/static/index.json；captures/revalidation-20261019/fx-public/live/report.json'
                     gap = '旧单EQ/缺失或合成字段无法无损表示宿主；保留mock兼容，live明确拒绝'
                     done = '使用完整v2 get/set；不虚构旧字段映射或改变旧结构ABI'
+                if name in ('sv_project_remove_track', 'Project.removeTrack', 'SV_VA_PROJECT_REMOVE_TRACK', 'SV_VA_PROJ_REMOVE_TRACK_NATIVE'):
+                    status = '限定通过；宿主零歌声轨限制'
+                    source += '；captures/revalidation-20261019/track-final-contract/static/index.json；captures/revalidation-20261018/track-removal-v1/boundary-reuse-20261019-v5/report.json'
+                    gap = '官方菜单禁删最后歌声轨；Lua路径已有fatal证据，SDK的NOT_READY为已验收保护，不提供删至零歌声轨'
+                    done = '普通删除/history与无vocal survivor拒绝证据复用；未修改宿主二进制，不宣称零轨成功'
                 if name in ('sv_mixer_set_fx_params_v2', 'TrackMixer.setFxParams', 'SV_VA_MIXER_SET_FX_PARAMS'):
                     status = '限定通过'
                     source += '；captures/revalidation-20261019/fx-public/static/index.json；captures/revalidation-20261019/fx-public/live/report.json'

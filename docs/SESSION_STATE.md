@@ -1,6 +1,20 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：完整公开FX v2写入已部署验收；唯一轨删除、真实音高样本和声库inventory仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：最后歌声轨删除定案为宿主限制，SDK保护已验收；真实音高样本、声库inventory及其它域仍未完成。
+
+## 2026-10-19 当前接续：最后歌声轨删除合同定案
+
+HEAD07ebac1之后，仅静态／旧证据复用与合同旁注，没有模型修改、产品重建部署或新删轨。`track-final-contract/static`完整函数／table字节核对确认官方轨道header菜单C7C100在目标vocal时只允许vocalCount>1，instrumental分支另论，mode/header-state还有额外门禁；C7C507把availability传10BAFC0并写144B item+84，C7A040 callback直接调用BEF3E0(history1)。没有补轨分支；不从此推断所有UI事件路径。
+
+这与先前Lua单轨remove/finish的真实fatal边界一致。现有C `NOT_READY` guard是containment，保留其限制：不提供删至零歌声轨，不会因等待变得ready。没有为消除保护而raw改current slot、补假轨或重放旧fatal参考。原失败没有最终exit code／验证展开，仍不扩大归因。
+
+原native完整文件投影、普通删除/history与single／mixed fatal-before-mutation拒绝由`track-removal-v1/boundary-reuse-20261019-v5`独立重放通过。九个当前删除消费者tokens等价；两条目录table及固定arity1/0等价，当前known inclusive owner已核；这不是新实机调用或所有factory通用证明。`current-object`重编译当前sv_track并经ar x对比当前SDK archive逐字节相同，后者是已部署FX产品来源。
+
+验证器`verify_track_removal_native.py`修正helper source provenance：记录原始source路径时应核对build report冻结的实际执行副本，而非维护后的现文件。v1因旧设计失败；v2重放通过；v3新增arity owner检查错误假设变量名entry/argc而失败；v4改为实际e/count通过，v5在最终旁注后记录适用性。均保留原件。没有宿主故障或pending remote。
+
+ownership仍为`fx-public/deployment/report.json` PID71656／FILETIME134369048436366803，DLL SHA ae98d982…e8bf6，源副本SHA577adfb…56098。本批`track-final-contract/host-before.json`确认身份、inactive／commits8、无probe和10秒存活，之后只有静态工作；继续live前重查mutable状态。IDA补注已保存读回，见本批checkpoint。
+
+下一项：计算音高真实样本、installed/activated inventory仍缺可用host参考；总表其它接口按域核实已有证据并补缺。此项只将宿主限制及SDK保护合同定案，完整goal保持active。
 
 ## 2026-10-19 当前接续：完整公开 FX v2 写入闭环
 

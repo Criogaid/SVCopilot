@@ -482,7 +482,17 @@
  * boundary-native-live-v2/replay-v1: single/mixed no-vocal-survivor C removal
  * rejected implicit/explicit,9 total rejects;4 valid C removals and12 history
  * steps pass.34 steps/68 snapshots/23332 Note fields vs file; all loaded BODY/
- * core/listener/activate/getter bytes match. No hooks/dirty/FX/render proof. */
+ * core/listener/activate/getter bytes match. No hooks/dirty/FX/render proof.
+ * RV 2026-10-19 track-final-contract/static, whole bytes match original:
+ * C7C100 track-header context menu C7C423..478: instrumental target enables
+ * Delete Track, otherwise count Track+441h==0 and require count>1; additional
+ * mode byte/header-state gates may disable/omit the command. C7C507 passes
+ * availability in R8B to 10BAFC0, stored in144B menu item+84h and preserved
+ * by10B9F90; action table1415A13D8 slot2 C7A040 calls BEF3E0 with history1.
+ * This path supplies no replacement Track and disables the last vocal case.
+ * Existing SDK NOT_READY guard is containment of the host's fatal Lua
+ * boundary, not support for zero-vocal transitions. Reused native boundary
+ * evidence and unchanged removal consumers: boundary-reuse-20261019-v4. */
 #define SV_VA_PROJECT_REMOVE_TRACK      0x140b9f060ULL
 #define SV_VA_PROJECT_NEW_UNDO_RECORD   0x140ba1370ULL
 /* RV STATIC build131585 selection-controller-v1/navigation-static-v2:

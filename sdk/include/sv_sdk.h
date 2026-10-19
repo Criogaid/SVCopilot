@@ -438,7 +438,10 @@ sv_error_t  sv_project_add_track(sv_project_t* project, sv_track_t* track);
  * NULL project/negative index/wrong type: INVALID_ARG; index>=count:
  * OUT_OF_RANGE; unavailable dispatch/selected/current Track: NOT_READY.
  * Removing the current Track requires a remaining vocal Track; otherwise
- * NOT_READY avoids a fatal host notification boundary without mutation. Explicit
+ * NOT_READY avoids a fatal host notification boundary without mutation. Build
+ * 131585's Delete Track menu also disables a vocal target when only one vocal
+ * Track remains. This structural limit does not become ready by waiting.
+ * The SDK does not offer a successful zero-vocal transition here. Explicit
  * sessions stay open; an implicit session is finished. Removed model pointers
  * become invalid. Undo reconstructs models: reacquire pointers and UUIDs. */
 sv_error_t  sv_project_remove_track(sv_project_t* project, int track_index);

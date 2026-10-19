@@ -1,5 +1,8 @@
 # C ABI 独立复核：先读
 
+**2026-10-19：最后歌声轨删除定案为宿主限制，保护合同已核。** `track-final-contract/static`通过完整原始字节确认官方Delete Track菜单对vocal目标要求vocalCount>1，C7A040回调直接调用原BEF3E0，无补轨分支。先前Lua的fatal失败保留；SDK既有NOT_READY保护不宣称零歌声轨成功，等待也不会改变结构性条件。`boundary-reuse-20261019-v5`核对当前九个删除函数tokens、等价目录入口与固定arity，独立复算旧native普通删除/history及single/mixed保护拒绝；当前Track对象与已部署来源SDK archive相同。不重跑已完成业务，不修改宿主二进制；所有UI命令或零轨成功未证明。验证器helper来源改为当时冻结副本，避免维护后哈希误拒绝旧证据，旧失败保留。完整目标仍有真实F0、安装激活inventory及总表未签核域。
+
+
 **2026-10-19：公开完整 FX v2 写入完成。** 新增`sv_mixer_set_fx_params_v2`，以完整getter结构替代无法无损映射的legacy合同；官方arity1／VOID、借用树和事务证据复用并新核对BODY／slot2／table字节。私有输入树由产品／诊断共用，C范围拒绝与精确float32端点回写、shared GUI/type/pending/session/history owner接线完成。`captures/revalidation-20261019/fx-public/live/report.json`真实导出C完整改值／stored端点／equal回写、官方/C读回、undo/redo/undo、显式／隐式session和拒绝通过，样例内部重开恢复完整捕获模型／clean history；源／副本未改。SDK全量／mock／native与adapter构建通过，IDA注释保存读回，最新ownership PID71656／FILETIME134369048436366803，见deployment及host-after。旧结构保留ABI但live拒绝；mock不建模v2，flat RPC不支持该嵌套输入并明确拒绝。可听DSP、任意stale/pending未证明。唯一轨删除、真实F0数据、真实installed/activated inventory及其余总表项仍未完成。
 
 

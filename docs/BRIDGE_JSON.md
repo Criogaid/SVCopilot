@@ -90,3 +90,6 @@ legacy `sv_add_track` 现使用yyjson解码name并编码响应，按真实C `sv_
 最新[Var所有权核验](../captures/revalidation-20261018/curve-sdk-v1/ownership-v1/verification-v1.json)后，live registry每个槽位独立持有一个原生OBJECT引用，编码完成清理返回值；嵌套数组对象先retain，重复映射不重复retain，编码失败回滚新增handles。free/reset在GUI线程释放，root和registry查找也统一GUI线程。完整内容／曲线比较重新通过；原生跟踪观察到OBJECT 1->2->1和free后析构、String cleanup及嵌套ARRAY析构，扩展root／裸方法解析检查通过。详情和失败工具预期见[C ABI专项](C_ABI_REVALIDATION.md)。这不证明handle编号重用后的generation/ABA安全、所有消费者均无泄漏或reset派发失败后的完整恢复。
 
 公开SDK曲线getter现通过官方thunk读取，但不受桥接的512元素／2048字节限制。[600点mouthOpening fixture](../captures/revalidation-20261018/curve-sdk-v2/boundary-v2/report.json)中SDK完整读出600点，bridge getAllPoints返回-32006的原响应保留，官方逐点get值另与文件核对。不要把该预期编码限制归因于宿主getter失败，也不要把SDK读取测试称为扩大了桥接wire容量。该fixture结束后已恢复示例副本并完整内容读回通过。
+
+
+最后歌声轨删除的build131585合同补充：官方轨道菜单要求vocal目标删除后仍有vocal轨，回调仍调用原删除核心。Lua在无vocal survivor时已有fatal证据；SDK的NOT_READY是已验收保护，不能以等待消除，也不表示成功删除至零。`track-final-contract/static`与`track-removal-v1/boundary-reuse-20261019-v5`分别保存新UI静态事实和旧实机证据的当前适用性；没有重放已知fatal操作。
