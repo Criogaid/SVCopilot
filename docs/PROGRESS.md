@@ -32,7 +32,7 @@
 | 历史材料与 MCP | 42 份历史材料归档；IDA MCP 配置及调用 | 归档与连接完成；旧材料和 skills 的技术断言仍需按证据处理 |
 | 布局与调用边界 | layout 集中管理；已修正多项签名、线程、文本和 owned 结果处理 | 已建立逐项总表；Project/editor七读取已签核复用，其它域继续 |
 | 工程与模型读取 | 样例轨道、引用、库组、音符、时间轴、混音等主要读取通过；补充非零场景 | 已有样例及派生场景通过，具体限制见 [ABI 台账](C_ABI_REVALIDATION.md) |
-| Note 基础增删改 | 创建／挂接／删除、数值和文本修改及 history；GUI 与输出所有权修正 | 主要场景通过；剩余合同边界应进入逐项总表 |
+| Note 基础增删改 | 当前产品工厂/排序增删/history、隐式/显式session和代表拒绝实机通过；清理恢复history0/0 | 集合与共用读取已签核；数值/文本其余旧证据继续核对，任意pending/stale不扩称 |
 | Note 属性与组音阶 | 属性转换、缺省、清空、拒绝、detached、pending；音阶根音、写入组合及 history | 多批通过，见 [属性](NOTE_ATTRIBUTES_REVALIDATION.md) 与 [音阶](GROUP_SCALE_REVALIDATION.md) |
 | Note 选择、移动与缩放 | 暂存快照、邻接处理、非零引用偏移、共享组、合法音高端点、undo／redo | 主要场景通过，见 [移动](NOTE_MOVE_BOUNDARIES_REVALIDATION.md)、[缩放](NOTE_RESIZE_REVALIDATION.md) |
 | PitchControl | 读取、工厂、集合增删、五个 setter、排序及差异临时态 | 主要场景通过，见 [音高控制](PITCH_CONTROL_REVALIDATION.md) |
@@ -44,6 +44,12 @@
 | Playback | play／pause／seek 已有限定范围实际 C 验证及恢复 | 循环、其它暂停模式、音频波形等未覆盖，不能引用旧段落认定 play/pause 从未实测 |
 | Voice／database | 工程绑定、声学和数据库的读取／写入／history | 工程引用不证明安装／激活；真实 inventory 仍未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位当前未就绪分支 | 全样例缓存A8=2/AC=0，当前持锁manager无注册条目、无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论 |
+
+## 当前关闭：Note 工厂与集合 CRUD
+
+当前部署产品的实际C Note创建/配置/排序增删、读回、undo/redo/undo、隐式/显式session及attached/index==count拒绝通过；完整样例读取与文件预期相符。`note-collection-setters-v1/current-replay-complete-20261019`独立重算原始输出/RPC，并验收单独的`current-cleanup-20261019`内部reopen后完整模型与history0/0 clean。第一次代表运行留下redo的事实保留；未来representative清理自动重开副本。直接读取别名共用已验owner；构造/集合核心仅静态加间接C，不冒充直接ABI追踪或任意pending/stale/equal-key证明。
+
+当前sv_track/C++ owner与实际SDK archive对象相同，产品DLL保持；IDA注释保存读回、工具/边界检查通过。当前ownership仍TimeAxis部署PID78672，最新reference为本批current-cleanup报告，最新只读状态current-host-after-20261019。详细链见SESSION_STATE.md当前接续。下一步核对Track泛化工厂的创建/挂接；F0真实数据和真实inventory阻塞仍开放。
 
 ## 已关闭：Project/editor 七个读取的当前适用性
 

@@ -201,6 +201,19 @@ def render():
                     source += '；captures/revalidation-20261019/root-reuse/reads-v5/report.json；captures/revalidation-20261018/root-reads-v1/static-v1/index.json；captures/revalidation-20261018/session-foundation-v1/sdk-live-v5/report.json'
                     gap = '七个读取正常/拒绝、文件时长及Unicode保留已核；cold wiring采用后续编译源码与GUI环境重建；不含宿主启动/多窗口/删除后生命周期或setter'
                     done = '当前相关函数/回调布局/签名/常量/FLS及七条目录接线相符；旧C和文件证据重放，不重复实机同机制'
+                if name in {
+                    'sv_note_create','sv_note_group_add_note','sv_note_group_remove_note',
+                    'sv_note_group_get_num_notes','sv_note_group_get_note',
+                    'sv_note_group_get_num_notes_direct','sv_note_group_get_note_direct',
+                    'SV_VA_NOTE_CTOR','SvHostNoteCtorFn','SV_VA_NG_ADD_NOTE_NATIVE','SvHostNoteGroupAddFn',
+                    'SV_VA_NG_REMOVE_NOTE_NATIVE','SvHostNoteGroupRemoveFn',
+                    'SV_VA_NOTE_COLLECTION_GET','SvHostNoteCollectionAtFn','SV_GROUP_FIELD_NOTE_COLLECTION',
+                    'NoteGroup.addNote','NoteGroup.removeNote','NoteGroup.getNumNotes','NoteGroup.getNote',
+                }:
+                    status = '限定通过；当前C集合路径'
+                    source += '；captures/revalidation-20261018/note-collection-setters-v1/current-replay-complete-20261019/report.json；captures/revalidation-20261018/note-collection-setters-v1/current-live-20261019/report.json；captures/revalidation-20261018/note-collection-setters-v1/current-cleanup-20261019/report.json'
+                    gap = '样例读取/Note工厂/排序增删/history及attached/index==count拒绝通过；构造/集合核心ABI仅静态加间接C，不扩称直接调用/原子owner/任意pending或stale安全'
+                    done = '当前产品实机与独立文件/RPC重放、完整恢复history0/0；空组/sole-child等旧矩阵保留原范围，不当成本轮新增覆盖'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

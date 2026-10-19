@@ -30,14 +30,20 @@ def main():
                         help='Read/verify restored sample and finish read-created sessions; no Note mutations')
     parser.add_argument('--cold-factory-only', action='store_true',
                         help='End probe-owned environment, directly create/discard Note, verify full restoration')
+    parser.add_argument('--representative', action='store_true',
+                        help='One remove/add/history path, attached-note and end-index refusals; reuse unchanged historical boundaries separately')
+    parser.add_argument('--reset-history', action='store_true',
+                        help='Cleanup-only: reopen the owned byte-exact fixture before verifying clean history')
     args = parser.parse_args()
     if args.cleanup_only and args.cold_factory_only: parser.error('Choose only one restricted mode')
+    if args.representative and (args.cleanup_only or args.cold_factory_only): parser.error('Representative mode is a mutation run')
+    if args.reset_history and not args.cleanup_only: parser.error('--reset-history requires --cleanup-only')
     out = args.out.resolve()
     assert out.is_relative_to(BATCH) and not out.exists()
     out.mkdir(parents=True)
     (out/'tool.py').write_bytes(Path(__file__).read_bytes())
     report = {'status': 'incomplete', 'utc': datetime.now(timezone.utc).isoformat(),
-              'mode': 'cleanup_only' if args.cleanup_only else 'cold_factory_only' if args.cold_factory_only else 'matrix',
+              'mode': 'cleanup_only' if args.cleanup_only else 'cold_factory_only' if args.cold_factory_only else 'representative' if args.representative else 'matrix',
               'calls': [], 'steps': [], 'checks': [], 'counts': {'changes': 0, 'history': 0, 'refusals': 0},
               'limits': ['Sample attached groups and detached C-created Notes only; no arbitrary stale/foreign/pending or live atomic lifetime proof.',
                          'Captured voice/FX fields are preservation checks, not a new complete oracle or audible synthesis test.']}
@@ -153,6 +159,11 @@ def main():
             for handle in reversed(handles): rpc('bridge.free', {'handle': handle})
     try:
         owner_path = args.owned_report.resolve()
+        report['tool_sha256'] = sha(Path(__file__))
+        report['product_sources'] = {path: sha(ROOT/path) for path in (
+            'sdk/backend/live/sv_access.c','sdk/backend/live/sv_track.c','sdk/backend/live/sv_cores.c',
+            'sdk/backend/live/sv_scalar_setters.cpp','sdk/backend/live/sv_thunk.c','sdk/backend/live/sv_thunk_tables.c',
+            'sdk/backend/live/sv_thunk_tables.h','sdk/backend/live/sv_layout.h','sdk/include/sv_sdk.h')}
         owner = load(owner_path)
         check('dedicated ownership', owner_path.is_relative_to(ROOT/'captures') and owner['status'] == 'deployed_and_open_readback_passed' and
               owner['creation_flags'] == 'DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP')
@@ -182,6 +193,9 @@ def main():
                 report['static_evidence'].append({'path': str(path), 'sha256': sha(path)})
         same('32 whole loaded ranges', len(ranges), 32)
         admitted = True
+        if args.reset_history:
+            rpc('ui.open_project', {'path': fixture_path.as_posix()})
+            report['history_reset'] = True
         active = rpc('session.status')['active']
         initial = native('finish' if active else 'read', 'initial')
         baseline = copy.deepcopy(initial['after']['tracks'])
@@ -218,7 +232,7 @@ def main():
         nonempty = next((t, r) for t, track in enumerate(baseline) for r, ref in enumerate(track['refs']) if ref['notes'])
         query = {'track': nonempty[0], 'ref': nonempty[1]}
         original = baseline[query['track']]['refs'][query['ref']]['notes']
-        for i, index in enumerate((0, len(original)//2, len(original)-1)):
+        for i, index in enumerate((0,) if args.representative else (0, len(original)//2, len(original)-1)):
             q = dict(query, operation='remove', index=index)
             changed = copy.deepcopy(original)
             changed.pop(index)
@@ -239,7 +253,8 @@ def main():
                 report['counts']['history'] += 1
             mutated = False
             print(f'remove {i} restored', flush=True)
-        for i, q in enumerate((dict(query, operation='add'), {'track': 0, 'ref': 0, 'operation': 'add'})):
+        add_queries = (dict(query, operation='add'),) if args.representative else (dict(query, operation='add'), {'track': 0, 'ref': 0, 'operation': 'add'})
+        for i, q in enumerate(add_queries):
             old = baseline[q['track']]['refs'][q['ref']]['notes']
             onset = 17 if i == 0 else 23
             value = {'pitch': 62+i, 'onset': onset, 'duration': 705600000, 'lyrics': '复核🎵"\\', 'phonemes': 'hh ah'}
@@ -248,12 +263,13 @@ def main():
             check('unique sort key', not any((n['onset'], n['duration']) == (onset, value['duration']) for n in old))
             changed = sorted(copy.deepcopy(old)+[note], key=lambda n: (n['onset'], n['duration']))
             mutated = True
-            result = native('note', f'add-{i}', q, explicit=bool(i%2))
+            explicit = args.representative or bool(i%2)
+            result = native('note', f'add-{i}', q, explicit=explicit)
             state('add before', result['before'])
             state('add after', result['after'], q, changed)
             same('created canonical default', result['noteWrite']['created'], {'pitch': 60, 'onset': 0, 'duration': 0, 'lyrics': '', 'phonemes': '', 'detune': 0, 'language': '', 'detached': True})
             same('configured detached values', result['noteWrite']['configured'], dict(note, detached=True))
-            same('add session retention', result['noteWrite']['activeAfterCall'], bool(i%2))
+            same('add session retention', result['noteWrite']['activeAfterCall'], explicit)
             same('add history advances', result['after']['history']['cursor'], result['before']['history']['cursor']+1)
             check('add marks dirty', result['after']['history']['stampMismatch'])
             official(q, changed)
@@ -285,13 +301,15 @@ def main():
                     report['counts']['history'] += 1
             mutated = False
             print(f'add {i} restored', flush=True)
-        for i, (q, wanted) in enumerate((
+        refusals = (
                 (dict(query, operation='add', noteTarget='attached'), -3),
                 (dict(query, operation='add', noteTarget='null'), -2),
                 (dict(query, operation='add', noteTarget='wrong'), -3),
                 (dict(query, operation='remove', index=0, target='null'), -2),
                 (dict(query, operation='remove', index=0, target='wrong'), -3),
-                *[(dict(query, operation='remove', index=index), status) for index, status in ((-1, -3), (len(original), -7), (2147483647, -7))])):
+                *[(dict(query, operation='remove', index=index), status) for index, status in ((-1, -3), (len(original), -7), (2147483647, -7))])
+        if args.representative: refusals = (refusals[0], refusals[-2])
+        for i, (q, wanted) in enumerate(refusals):
             item = native('note', f'refusal-{i}', q, wanted=wanted)
             state('refusal', item['after'])
             same('refusal history unchanged', item['after']['history'], item['before']['history'])
@@ -310,10 +328,15 @@ def main():
                 if pending: report['cleanup_unavailable'] = 'Unobserved remote completion: no retry or reload.'
                 elif admitted:
                     same('cleanup exact listener', snapshot(), owner['after'])
-                    if mutated: rpc('ui.open_project', {'path': fixture_path.as_posix()})
+                    if mutated or (args.representative and report['counts']['changes']):
+                        rpc('ui.open_project', {'path': fixture_path.as_posix()})
+                        report['history_reset'] = True
                     final = native('read', 'final restored read')
                     if baseline is not None: state('final restored', final['after'])
+                    if report.get('history_reset'):
+                        same('final clean history', [final['after']['history'][k] for k in ('count','cursor','stampMismatch')], [0,0,False])
                     finish_read_session('cleanup')
+                    report['restored'] = True
                 else: report['cleanup_not_admitted'] = 'Preflight failed; no native helper or reload executed.'
                 same('10s survival', process.state(10000), (True, None))
                 for path in (fixture_path, Path(owner['fixture']['source'])): same('retained fixture '+str(path), sha(path), owner['fixture']['sha256'])

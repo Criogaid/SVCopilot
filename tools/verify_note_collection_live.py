@@ -8,6 +8,8 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+import re
+from audit_c_abi_ida import without_comments
 
 ROOT = Path(__file__).resolve().parents[1]
 BATCH = ROOT/'captures/revalidation-20261018/note-collection-setters-v1'
@@ -20,6 +22,7 @@ def main():
     p.add_argument('--live', type=Path, required=True)
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--cold', type=Path, help='Optional separate cold factory/discard continuation')
+    p.add_argument('--cleanup', type=Path, help='Separate exact-owned reopen/read/clean-history continuation')
     a = p.parse_args()
     out = a.out.resolve()
     assert out.is_relative_to(BATCH) and not out.exists()
@@ -37,11 +40,27 @@ def main():
     try:
         live = a.live.resolve()
         run = load(live/'report.json')
-        check('terminal live matrix', run['status'] == 'passed' and run.get('mode') == 'matrix' and not run['pending_remote_completion'])
+        representative = run.get('mode') == 'representative'
+        check('terminal live matrix', run['status'] == 'passed' and run.get('mode') in ('matrix','representative') and not run['pending_remote_completion'])
         frozen = BATCH/'final-implementation-v1'
         manifest = {row['path']: row['sha256'] for row in load(frozen/'manifest.json')}
-        same('captured matrix controller version', sha(live/'tool.py'), manifest['tools/probe_note_collection_setters.py'])
-        same('frozen matrix controller version', sha(frozen/'tools/probe_note_collection_setters.py'), sha(live/'tool.py'))
+        if representative:
+            same('captured representative controller', sha(live/'tool.py'), run['tool_sha256'])
+            helper=load(run['helper_build']['path'])
+            same('representative helper provenance',sha(run['helper_build']['path']),run['helper_build']['sha256'])
+            for path,digest in run['product_sources'].items():
+                if sha(ROOT/path)==digest: same('current representative consumer '+path,sha(ROOT/path),digest)
+                else:
+                    # Helper headers retain the exact executed declarations.
+                    # Permit later evidence comments only, preserving literals.
+                    item=next(row for row in helper['sources'] if row['path']==path)
+                    same('retained representative header '+path,sha(item['snapshot']),digest)
+                    def tokens(file):return re.findall(r'"(?:\\.|[^"\\])*"|\w+|[^\w\s]',without_comments(Path(file).read_text(encoding='utf-8')))
+                    same('unchanged representative header code '+path,tokens(ROOT/path),tokens(item['snapshot']))
+            report['limits'].append('Representative current C paths only; original full-matrix edge coverage is a separate historical result.')
+        else:
+            same('captured matrix controller version', sha(live/'tool.py'), manifest['tools/probe_note_collection_setters.py'])
+            same('frozen matrix controller version', sha(frozen/'tools/probe_note_collection_setters.py'), sha(live/'tool.py'))
         owner = load(run['ownership']['path'])
         fixture = load(run['fixture']['path'])
         same('ownership report hash', sha(run['ownership']['path']), run['ownership']['sha256'])
@@ -71,6 +90,16 @@ def main():
         undo, redo = [], []
         cursor = 0
         raw = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+        if representative:
+            report['reader_static_inputs']=[]
+            for relative in (
+                'navigation-v1/static-v2/noteCount.json','navigation-v1/static-v2/noteCountInvoker.json',
+                'navigation-v1/static-v2/note.json','navigation-v1/static-v2/noteInvoker.json',
+                'navigation-pointers-v1/helper-static-v1/noteIndexedHelper.json',
+            ):
+                path=ROOT/'captures/revalidation-20261018'/relative;e=load(path)
+                same('shared Note reader original bytes '+relative,e['bytes_hex'],raw[int(e['va'],16)-0x140000000:int(e['end_va'],16)-0x140000000].hex())
+                report['reader_static_inputs'].append({'path':str(path),'sha256':sha(path)})
         contracts = {}
         for row in run['static_evidence']:
             evidence = load(row['path'])
@@ -198,7 +227,7 @@ def main():
         same('final history cursor', cursor, 0)
         same('no retained bridge tokens', handles, {})
         same('independent transition counts', report['counts'], run['counts'])
-        same('required exercised matrix scope', report['counts'], {'changes': 6, 'history': 16, 'refusals': 8})
+        same('required exercised matrix scope', report['counts'], {'changes': 2, 'history': 6, 'refusals': 2} if representative else {'changes': 6, 'history': 16, 'refusals': 8})
         check('cleanup finishes read-created session', any(
             row['request']['method'] == 'session.finish' and json.loads(row['response'])['result']['ok'] is True
             for row in run['calls'][run['steps'][-2]['rpc_cursor']:]))
@@ -258,6 +287,37 @@ def main():
             final = cold['calls'][-1]
             check('cold final inactive', final['request']['method'] == 'session.status' and json.loads(final['response'])['result']['active'] is False)
             report['cold_factory'] = 'passed_NULL_env_create_wire_implicit_finish_discard'
+        if a.cleanup:
+            cleanup_path=a.cleanup.resolve();cleanup=load(cleanup_path/'report.json')
+            check('closed cleanup continuation',cleanup['status']=='passed' and cleanup['mode']=='cleanup_only' and
+                  cleanup['history_reset'] and cleanup['restored'] and not cleanup['pending_remote_completion'])
+            same('cleanup exact identity/fixture',[cleanup['identity'],cleanup['ownership'],cleanup['fixture']],[run['identity'],run['ownership'],run['fixture']])
+            same('cleanup controller provenance',sha(cleanup_path/'tool.py'),cleanup['tool_sha256'])
+            same('cleanup zero mutations',cleanup['counts'],{'changes':0,'history':0,'refusals':0})
+            for step in cleanup['steps']:
+                query,value=load(step['request']),load(step['output'])
+                same('cleanup retained request',sha(step['request']),step['request_sha256'])
+                same('cleanup retained output',sha(step['output']),step['output_sha256'])
+                same('cleanup exact fixture request',Path(query['expectedPath']).resolve(),Path(run['fixture']['path']).resolve())
+                check('cleanup only GUI reads/finish',query['action'] in ('read','finish') and step['driver_exit']==0 and
+                      'run terminal 0\n' in step['driver_stdout'] and
+                      step['driver_stdout'].endswith('unload terminal 1\n') and value['guiBefore']==value['guiAfter']!=value['worker'] and
+                      value['pid']==cleanup['pid'] and value['snapshotValid'] and value['status']==value['setupStatus']==value['cleanupStatus']==0)
+                same('cleanup loaded contract count',len(value['loadedByteChecks']),len(contracts))
+                for actual,wanted in zip(value['loadedByteChecks'],query['ranges']):
+                    check('cleanup loaded original '+wanted['label'],actual['match'] and actual['actualHex']==wanted['hex']==contracts[wanted['address']])
+                content('cleanup full file before',value['before'],initial)
+                content('cleanup full file content',value['after'],initial)
+                same('cleanup clean history',[value['after']['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
+            opens=[]
+            for row in cleanup['calls']:
+                response=json.loads(row['response']);q=row['request']
+                check('cleanup raw RPC',row['http_status']==200 and response.get('id')==q['id'] and 'result' in response and 'error' not in response)
+                if q['method']=='ui.open_project':opens.append(q['params'])
+            same('cleanup exact owned native reopen',opens,[{'path':Path(run['fixture']['path']).as_posix()}])
+            last=cleanup['calls'][-1]
+            check('cleanup final inactive',last['request']['method']=='session.status' and json.loads(last['response'])['result']['active'] is False)
+            report['clean_history_continuation']='passed_exact_owned_reopen_and_full_model_history_restoration'
         report['status'] = 'passed_sample_note_collection_C_and_history'
     except Exception as error:
         report.update(status='failed', failure=repr(error))

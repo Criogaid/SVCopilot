@@ -1,5 +1,12 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：Note 工厂与集合 CRUD
+
+当前部署产品的实际C Note创建/配置/排序增删、读回、undo/redo/undo、隐式/显式session及attached/index==count拒绝通过；完整样例读取与文件预期相符。`note-collection-setters-v1/current-replay-complete-20261019`独立重算原始输出/RPC，并验收单独的`current-cleanup-20261019`内部reopen后完整模型与history0/0 clean。第一次代表运行留下redo的事实保留；未来representative清理自动重开副本。直接读取别名共用已验owner；构造/集合核心仅静态加间接C，不冒充直接ABI追踪或任意pending/stale/equal-key证明。
+
+当前sv_track/C++ owner与实际SDK archive对象相同，产品DLL保持；IDA注释保存读回、工具/边界检查通过。当前ownership仍TimeAxis部署PID78672，最新reference为本批current-cleanup报告，最新只读状态current-host-after-20261019。详细链见SESSION_STATE.md当前接续。下一步核对Track泛化工厂的创建/挂接；F0真实数据和真实inventory阻塞仍开放。
+
+
 ## 2026-10-19 当前接续：Project/editor 七个读取签核
 
 `root-reuse/reads-v5/report.json`复用原始root-reads-v1实际C GUI/worker结果与官方RPC、样例独立时长预期、NULL/wrong-type拒绝及ASCII/Unicode文件名保留：工程/编辑器/Playback根、当前Track/Ref、fileName、duration七个公开读取已限定通过。时长取42个Ref实际clip/last-note/audio结束，音频转换容差1blick；不把朴素最大note end当工程总时长。

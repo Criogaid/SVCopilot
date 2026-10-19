@@ -715,6 +715,12 @@
  * whole core bytes match. Core signature remains static instruction evidence,
  * not register tracing. Real pending/arbitrary lifetime remain unproved. */
 #define SV_VA_NG_REMOVE_NOTE_NATIVE    0x140c12660ULL
+/* RV CURRENT INDIRECT C build131585 note-collection-setters-v1/
+ * current-live-20261019 + current-replay-complete-20261019: index0 remove,
+ * count-end refusal, implicit finish and undo/redo/undo pass. Reacquired
+ * Notes after history; original core bytes remain equal. A separate owned
+ * native reopen restores full model/history0/0 (current-cleanup-20261019).
+ * This does not establish direct-core register or arbitrary lifetime safety. */
 typedef void (*SvHostNoteGroupRemoveFn)(void* group, int32_t index, uint8_t history);
 /* RV STATIC build131585 track-removal-v1/static-v1: effective inputs
  * (Project*,int32 zero-based index,uint8 history); return ignored by BODY.
@@ -1202,6 +1208,10 @@ typedef int32_t (*SvHostIndexProviderFn)(void* provider, void* indexed_object);
  * unsigned bounds, changed count under lock and adjusted Group receiver.
  * Keep group and child alive; this ABI does not retain returned Note. */
 #define SV_VA_NOTE_COLLECTION_GET       0x14070EB40ULL
+/* RV CURRENT C note-collection-setters-v1/current-replay-complete-20261019:
+ * file-derived Note count/order/fields read across the complete sample and
+ * representative CRUD/history. Original count/getNote BODY/invoker/helper
+ * bytes rechecked; no new atomic lock or stale-pointer claim. */
 #define SV_GROUP_FIELD_NOTE_COLLECTION 0x58
 typedef void* (*SvHostNoteCollectionAtFn)(void* collection, int32_t index);
 /* RV PARTIAL build131585 navigation-pointers-v1/{helper-static-v1,
@@ -2104,6 +2114,9 @@ typedef struct { float left_offset, position, activity, strength; int32_t word4;
  * redo instance is resolved from Group rather than reusing old pointers.
  * No individual allocator/refcount/destructor trace or pending-state proof. */
 #define SV_VA_NOTE_CTOR               0x140beacd0ULL
+/* RV CURRENT INDIRECT C current-live-20261019: official factory default
+ * Note, configured Unicode text, transfer on sorted add and detached discard
+ * pass. Signature/allocation remain STATIC; no direct ctor/dtor tracing. */
 typedef void* (*SvHostNoteCtorFn)(void* uninitialized_this);
 /* RV STATIC build131585 note-collection-setters-v1/static-v1/{addCore,
  * addNoteBody},static-v2..v4: int32(NoteGroup*,Note** consumed,int32 index,
@@ -2122,6 +2135,10 @@ typedef void* (*SvHostNoteCtorFn)(void* uninitialized_this);
  * core loaded bytes match; no register/atomic, equal-key, real pending or
  * arbitrary stale/foreign proof. Matrix covers6 changes/16 history/8 refusals. */
 #define SV_VA_NG_ADD_NOTE_NATIVE      0x140c12840ULL
+/* RV CURRENT INDIRECT C current-live-20261019/current-replay-complete-20261019:
+ * populated-group sorted add, explicit session retention, official/C readback,
+ * history and attached-Note rejection pass through the current shared owner.
+ * Empty/sole-child remain historical; equal-key/pending are not newly proved. */
 typedef int32_t (*SvHostNoteGroupAddFn)(void* group, void** consumed_note,
                                      int32_t index, uint8_t history);
 

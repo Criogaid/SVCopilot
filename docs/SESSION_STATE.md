@@ -1,8 +1,18 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：TimeAxis修复已提交；Project/editor七个读取已复用签核；F0前置状态2且当前manager无注册条目，真实数据阻塞。真实音高数据、声库inventory及其它域仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：TimeAxis修复已提交；当前Note工厂/集合CRUD验收通过并清history；Project/editor七个读取已复用签核；F0前置状态2且当前manager无注册条目，真实数据阻塞。真实音高数据、声库inventory及其它域仍未完成。
 
-## 2026-10-19 当前接续：Project/editor 七个读取签核
+## 2026-10-19 当前接续：当前产品 Note 工厂与集合 CRUD 验收
+
+共用setter较旧Note批次已新增组跨度检查、mixer/playback/TimeAxis分支及范围arity准入；不能用旧整文件签核当前路径。本批复用原始完整ABI字节链，扩展现Note controller的representative模式，在TimeAxis已部署产品上实际调用C工厂、排序add、index0 remove、官方/C读回及undo/redo/undo；覆盖隐式finish、显式session保持、attached Note和index==count拒绝、detached discard。样例全部Note读取仍按独立文件比较；共用getNumNotes/getNote BODY/invoker/locked helper原字节重新核对。直接getter别名委托同一已验函数，不重复矩阵。
+
+`note-collection-setters-v1/current-live-20261019`通过，`current-replay-complete-20261019`从原始请求、输出和官方RPC独立重算通过。首次代表运行恢复model且history cursor0，但仍留一条redo；没有将其宣称clean history。已用同owner的`current-cleanup-20261019`通过内部open字节一致副本，完整model及history0/0 clean通过独立重放，最终inactive，无pending。controller新增cleanup-only --reset-history，并让未来representative成功后在最终读前重开清history；不重跑已过业务来掩盖原状态。
+
+`current-object-20261019`重编译sv_track和C++ shared owner，与实际SDK archive逐字节相同；access/cores沿用上一批root-reuse/current-object对应同archive。产品源码未改行为、DLL未重建部署。helper严格编译、工具语法/public-core/总表检查通过。构造与集合核心签名仍是静态加间接C证据，没有直接ctor/atomic lifetime追踪；旧空组/sole-child矩阵保留原时点，未新增任意pending/stale/equal-key证明。IDA三处追加注释保存读回，见current-ida-notes-20261019/current-ida-checkpoint-20261019。
+
+ownership仍`captures/revalidation-20261019/timeaxis-final/deployment/report.json`，PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0。最新reference改为`captures/revalidation-20261018/note-collection-setters-v1/current-cleanup-20261019/report.json`；最新只读状态current-host-after-20261019.json：inactive/commits28，无probe、源及副本hash保持、精确进程存活。继续live前重核。下一步核对Track工厂泛化后的创建/挂接分支；旧Track实机对应track-only owner，不直接外推当前泛化owner。F0真实数据和installed/activated inventory阻塞仍开放，完整goal active。
+
+## 2026-10-19 上一批：Project/editor 七个读取签核
 
 `root-reuse/reads-v5/report.json`复用原始root-reads-v1实际C GUI/worker结果与官方RPC、样例独立时长预期、NULL/wrong-type拒绝及ASCII/Unicode文件名保留：工程/编辑器/Playback根、当前Track/Ref、fileName、duration七个公开读取已限定通过。时长取42个Ref实际clip/last-note/audio结束，音频转换容差1blick；不把朴素最大note end当工程总时长。
 
