@@ -40,6 +40,7 @@ def main():
     mode.add_argument('--voice-bindings', action='store_true')
     mode.add_argument('--automation-clear', action='store_true')
     mode.add_argument('--math',action='store_true')
+    mode.add_argument('--initialization',action='store_true')
     parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
     args = parser.parse_args()
     if args.expect_math_mismatch and not args.math:parser.error('--expect-math-mismatch requires --math')
@@ -193,7 +194,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.math):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.math or args.initialization):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -274,6 +275,22 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.initialization:
+            report['limits']=['Actual C initialization/GUI readiness, not universal ABI, project or acoustic readiness. Failure paths are isolated offline.']
+            body=retain(ROOT/'captures/revalidation-20261019/initialization/static/playBody.json')
+            start,end=int(body['start'],16),int(body['end'],16)
+            image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            same('original complete initialization fingerprint',body['bytes_hex'],image[start-0x140000000:end-0x140000000].hex())
+            gate['ranges'].append(dict(label='initialization-code',address=start,hex=body['bytes_hex']))
+            value=native('initialization','initialization');baseline=value['before']
+            file_projection(baseline,fixture,check)
+            same('complete initialization model/history unchanged',value['after'],baseline)
+            same('C initialization worker/GUI',[value['initializationWorkerStatus'],value['initializationGuiStatus']],[0,0])
+            same('C readiness worker/GUI',[value['readyWorker'],value['readyGui']],[True,True])
+            same('C readiness actual GUI',value['initializationGui'],value['guiBefore'])
+            same('production ping readiness',rpc('ping')['ready'],True)
+            report.update(status='passed_deployed_initialization',restored=True)
+            save();print(json.dumps(dict(status=report['status'],restored=True)));return 0
         if args.math:
             report['limits']=['Read-only C exports against official numeric closures with typed DOUBLE/INT64 inputs; no Lua parser or FP-status/exhaustive CRT parity claim.']
             value=native('math','math');baseline=value['before']

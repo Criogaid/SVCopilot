@@ -18,6 +18,23 @@ def main():
                        text=True, cwd=ROOT, check=True)
 
     with tempfile.TemporaryDirectory(prefix="sv2-regressions-") as directory:
+        cores=(ROOT/'sdk/backend/live/sv_cores.c').read_text(encoding='utf-8')
+        start=cores.index('static volatile LONG s_initialized;')
+        end=cores.index('/* Root/editor and Project read snapshots',start)
+        (Path(directory)/'init_under_test.c').write_text('#include "sv_internal.h"\n'+cores[start:end],encoding='utf-8')
+        adapter=(ROOT/'adapter/src/main.c').read_text(encoding='utf-8')
+        start=adapter.index('static DWORD WINAPI AdapterInitThread(')
+        end=adapter.index('/* ============================================================================',start)
+        (Path(directory)/'adapter_init_under_test.c').write_text(adapter[start:end],encoding='utf-8')
+        for label,source in (('live','sdk/tests/test_initialization.c'),('adapter','adapter/tests/test_initialization.c'),
+                             ('mock','sdk/tests/test_mock_initialization.c')):
+            target=Path(directory)/('test_initialization_'+label+'.exe')
+            command=['gcc','-std=c11','-O2','-Wall','-Wextra','-Werror','-I',directory,
+                     '-I','sdk/include','-I','sdk/backend/live',source,'-o',str(target)]
+            if label=='mock':command[1:1]=['-Wno-unused-function','-Wno-missing-field-initializers']
+            subprocess.run(command,cwd=ROOT,check=True)
+            subprocess.run([str(target)]+([str(ROOT/'captures/synthv-unpacked-fixed.exe')] if label=='live' else []),
+                           cwd=directory,check=True,timeout=30)
         control_spec = importlib.util.spec_from_file_location("playback_controls", ROOT / "tools/run_playback_control_boundaries.py")
         control_module = importlib.util.module_from_spec(control_spec)
         control_spec.loader.exec_module(control_module)

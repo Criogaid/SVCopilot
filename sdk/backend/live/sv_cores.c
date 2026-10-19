@@ -10,7 +10,7 @@
 /* ============================================================================
  * Internal State and Singletons
  * ============================================================================ */
-bool g_initialized = false;
+static volatile LONG s_initialized;
 sv_project_t*  g_activeProject = NULL;
 sv_editor_t*   g_activeEditor = NULL;
 sv_playback_t* g_activePlayback = NULL;
@@ -18,18 +18,31 @@ sv_playback_t* g_activePlayback = NULL;
 /* Session-model state (forward-declared: object resolution below lazily wires the env). */
 
 sv_error_t sv_init(void) {
+    if (InterlockedCompareExchange(&s_initialized, 0, 0)) return SV_OK;
+    if ((uintptr_t)GetModuleHandleW(NULL) != SV_HOST_IMAGE_BASE) return SV_ERR_UNSUPPORTED;
+    const unsigned char* code = (const unsigned char*)SV_VA_PLAYBACK_PLAY;
     MEMORY_BASIC_INFORMATION mbi;
-    if (VirtualQuery((void*)SV_VA_PLAYBACK_PLAY, &mbi, sizeof(mbi))) {
-        if (mbi.State == MEM_COMMIT && (mbi.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE))) {
-            uint8_t firstByte = *(uint8_t*)SV_VA_PLAYBACK_PLAY;
-            if (firstByte != 0x00 && firstByte != 0xCC) {
-                g_initialized = true;
-                return SV_OK;
-            }
-        }
-    }
-    g_initialized = true;
+    if (!sv_memory_readable(code, SV_HOST_INIT_CODE_BYTES) || !sv_memory_executable(code) ||
+        VirtualQuery(code, &mbi, sizeof(mbi)) != sizeof(mbi)) return SV_ERR_NOT_READY;
+    if (mbi.Type != MEM_IMAGE || (uintptr_t)mbi.AllocationBase != SV_HOST_IMAGE_BASE)
+        return SV_ERR_UNSUPPORTED;
+    /* The packed startup image can be committed before its code is unpacked.
+     * Compare a whole verified body, without calling it or touching a model.
+     * FNV is a startup fingerprint, not authentication or proof of all ABIs. */
+    uint64_t fingerprint = UINT64_C(14695981039346656037);
+    for (size_t i = 0; i < SV_HOST_INIT_CODE_BYTES; ++i)
+        fingerprint = (fingerprint ^ code[i]) * UINT64_C(1099511628211);
+    if (fingerprint != SV_HOST_INIT_CODE_FNV1A64) return SV_ERR_NOT_READY;
+    InterlockedExchange(&s_initialized, 1);
     return SV_OK;
+}
+
+static void ready_main(void* parameter) { *(bool*)parameter = true; }
+
+bool sv_is_ready(void) {
+    if (!InterlockedCompareExchange(&s_initialized, 0, 0)) return false;
+    bool completed = false;
+    return sv_run_on_main_thread(ready_main, &completed) && completed;
 }
 
 /* Root/editor and Project read snapshots belong to sv_access.c. */

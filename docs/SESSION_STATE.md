@@ -2,7 +2,21 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：数学缺陷与错误闭包表已修复
+## 2026-10-19 当前接续：初始化／ready缺陷已修复
+
+当前owner为`initialization/deployment/report.json`：PID **80132**，启动 **2026-10-19T21:48:04.8825800Z**，FILETIME **134369200848825802**，DLL SHA **dcf077d56528797c85e9e1ed762f2ba356490c6e517a88e6bee513f3f7f6d9f0**。fixture=`initialization/deployment/fixture/Sample Project.svp`，原件/副本仍577adf…6098。仅在identity/ownership/文件核对后终止前一数学测试PID81460；新host使用两个detached flags且内部open/readback通过。最新closed native reference=`initialization/live/report.json`；postflight同owner/FILETIME、inactive/commits1、无probe、文件/DLL及10s存活通过。没有pending remote或compiler任务，goal active。
+
+真实旧C在普通进程仍init=OK/ready=true，见foreign-before（DLL与本轮installed-before相同）；新DLL foreign-after为-6/false。live init改为私有Interlocked状态和固定main image、readable/executable、MEM_IMAGE allocation owner与完整B94D60..B94F73指纹（531B/FNV1a64 7ce86f833329a87e）；所有运行时定义集中layout。失败不置成功，NOT_READY可重试，错误base/owner为UNSUPPORTED。指纹为启动代码准入，不认证所有ABI/任意版本；不调用Playback方法。ready迁到同owner，只有成功初始化和实际GUI callback完成才true，不产生session/model调用。adapter复用sv_init有界重试，失败不启动RPC，去掉另一个首字节判断。
+
+mock ready按工程存在性；init分配失败返回INTERNAL，lazy Editor/Playback失败返回NULL，session begin失败不假激活。三个维护测试执行实际live初始化片段、adapter启动函数和完整mock源，覆盖权限/guard/末字节错、retry、GUI不可用、allocation fail/root/reset及adapter拒绝。regressions-first.log和最终sdk-build.log均工具实际exit0；adapter-build.log实际exit0。sdk-objects重编三C对象与当前两个归档相同；header后来只有注释精确化，无ABI变化。
+
+initialization/live新真实C worker81160/GUI7320均init0/readytrue，生产ping readytrue，full captured before/after模型/history相同，源/副本不变。replay.json独立核对raw hashes/driver terminal unload、冻结helper及当前语义、original/loaded完整gate、FNV、前后foreign实际C及对应部署DLL、对象与postflight。runtime-admission-before只读旧owned映像确认MEM_IMAGE/owner/完整字节，无native业务调用。IDA追加当前指纹用途，保留原Playback注释并保存/readback/diskhash见ida-notes/ida-checkpoint.json。没有新可听/dirty-pixel/通用busy状态或F0/installed证明。
+
+生命周期skill按当前维护工具、实际派发和新初始化合同更新；名字/描述/语言/触发范围保持。旧按进程名kill、inline fallback、void返回与重复fence已去掉；host_ctl只launch不记录PID/ownership，不能据launch/RPC认领宿主。当前工具路径/结构/边界作静态核对，实际部署/拒绝/派发证据如上；不声明模型路由行为已实测。
+
+下一步复核`sv_open_project`当前适用性及其余mock/共享接口（验收总表仍有待核证项）；真实inventory、计算F0实样继续开放，不因新PID重复旧空registry路线。
+
+## 2026-10-19 此前接续：数学缺陷与错误闭包表已修复
 
 当前真实owner为`math/deployment-signed/report.json`：PID **81460**，启动 **2026-10-19T21:38:28.7138980Z**，FILETIME **134369195087138984**，本地/安装DLL SHA **9b4456b940206bae7a87233edfe4e3f024eca6c83d1884baa2f99c2bd3ff1f98**。fixture=`math/deployment-signed/fixture/Sample Project.svp`，源/副本hash仍577adf…6098。前一数学部署PID63928在identity/ownership/fixture核对后终止；最初PID78672的替换见math/deployment。新host DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP，内部open/readback通过。最新closed native reference为`math/after-signed/report.json`；`postflight-signed.json`确认同owner/FILETIME、inactive、无probe模块、DLL/fixture及10s存活。没有pending remote/compiler任务，goal active。
 

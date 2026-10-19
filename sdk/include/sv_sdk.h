@@ -228,10 +228,18 @@ typedef struct {
  * 5. Public SDK Function Prototypes (Standard C ABI)
  * ============================================================================ */
 
-/** Initialize the selected SDK backend */
+/** Initialize the selected backend, idempotently. Live checks the fixed host
+ * image/code. Unexpected image base/owner returns UNSUPPORTED; unavailable or
+ * mismatching code returns NOT_READY (startup may be retried). This does not
+ * create a script session or wait for GUI/project/acoustic readiness. Mock
+ * creates its default project and returns INTERNAL on allocation failure. */
 sv_error_t sv_init(void);
 
-/** Check whether the SDK is fully initialized and ready */
+/** Live: initialization succeeded and a synchronous GUI callback completes now.
+ * False before successful sv_init or when GUI dispatch is unavailable. Uses the
+ * same completion/wait policy as sv_run_on_main_thread; no session/model calls.
+ * Project objects, voices and synthesis have their own readiness checks.
+ * Mock: its project exists (including after explicit create/reset). */
 bool sv_is_ready(void);
 
 /* --- Root Singleton Accessors --- */

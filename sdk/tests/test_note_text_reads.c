@@ -37,7 +37,6 @@ static BOOL set_slot(DWORD slot, PVOID value) {
 /* Link-only boundaries for unrelated sv_access.c operations. These must never
  * execute in this read-only test; no simulated setter can make it pass. */
 void* g_sessionEnv;
-bool g_initialized;
 sv_project_t* g_activeProject;
 sv_editor_t* g_activeEditor;
 sv_playback_t* g_activePlayback;

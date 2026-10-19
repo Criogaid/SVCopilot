@@ -366,14 +366,12 @@ void sv_mock_playback_tick(double delta_seconds) {
  * Standard SDK Interface Implementation (In-Memory Mock)
  * ============================================================================ */
 sv_error_t sv_init(void) {
-    if (!g_mock_project) {
-        sv_mock_create_project("MockProject.svp");
-    }
+    if (!g_mock_project && !sv_mock_create_project("MockProject.svp")) return SV_ERR_INTERNAL;
     return SV_OK;
 }
 
 bool sv_is_ready(void) {
-    return true;
+    return g_mock_project != NULL;
 }
 
 sv_project_t* sv_get_current_project(void) {
@@ -383,12 +381,12 @@ sv_project_t* sv_get_current_project(void) {
 
 sv_editor_t* sv_get_main_editor(void) {
     if (!g_mock_project) sv_init();
-    return (sv_editor_t*)&g_mock_project->editor;
+    return g_mock_project ? (sv_editor_t*)&g_mock_project->editor : NULL;
 }
 
 sv_playback_t* sv_get_playback_control(void) {
     if (!g_mock_project) sv_init();
-    return (sv_playback_t*)&g_mock_project->playback;
+    return g_mock_project ? (sv_playback_t*)&g_mock_project->playback : NULL;
 }
 
 /* --- Note --- */
@@ -1390,9 +1388,9 @@ bool sv_session_is_active(void) { return g_mockSessionActive; }
 int  sv_session_commit_count(void) { return g_mockSessionCommits; }
 
 sv_error_t sv_session_begin(void) {
-    if (!g_mock_project) sv_init();
+    if (!g_mock_project && sv_init() != SV_OK) return SV_ERR_INTERNAL;
     g_mockSessionActive = true;
-    return g_mock_project ? SV_OK : SV_ERR_INTERNAL;
+    return SV_OK;
 }
 
 sv_error_t sv_session_finish(void) {

@@ -16,11 +16,9 @@ C++ slice adds no C++ runtime DLL imports. It does not catch host MSVC exception
 
 Always verify SDK mock tests before deploying:
 ```bash
-# Compile SDK static libraries and run offline unit verification
-cd E:/Github/SV2/sdk && ./build_sdk.bat && cd ..
-
-# Compile in-process dwmapi.dll
-cd E:/Github/SV2/adapter && ./build.bat && cd ..
+# From the repository root in Git Bash; retain logs and actual exit codes.
+MSYS2_ARG_CONV_EXCL='*' cmd.exe /c "cd sdk && build_sdk.bat"
+MSYS2_ARG_CONV_EXCL='*' cmd.exe /c "cd adapter && build.bat"
 ```
 
 Output files:
@@ -28,30 +26,33 @@ Output files:
 - `sdk/lib/libsv_live.a`: Static library linking directly to 0x140000000 host routines.
 - `sdk/lib/libsv_mock.a`: Standalone offline mock library for local development.
 
-## 2. Windows NTFS Locked DLL Hot-Replacement
+## 2. Replace only an owned test host
 
-When `synthv-studio.exe` is running, `C:\Program Files\Synthesizer V Studio 2 Pro\dwmapi.dll` is locked and direct overwriting fails with `Access is denied`.
+Read `docs/SESSION_STATE.md`, then revalidate the current PID, executable path,
+creation FILETIME, installed DLL hash and byte-exact disposable fixture. The
+ledger alone does not prove that a process is still the same owner. Never stop
+hosts by image name or manage an unowned user session.
 
-**NTFS Atomic Renaming Pattern**:
-Windows prohibits overwriting an open file, but **allows renaming/moving it within the same filesystem volume**:
-```powershell
-powershell -NoProfile -Command "
-Move-Item -Path 'C:\Program Files\Synthesizer V Studio 2 Pro\dwmapi.dll' -Destination 'C:\Program Files\Synthesizer V Studio 2 Pro\dwmapi.dll.old' -Force
-Copy-Item -Path 'E:\Github\SV2\adapter\dwmapi.dll' -Destination 'C:\Program Files\Synthesizer V Studio 2 Pro\dwmapi.dll' -Force
-Stop-Process -Name synthv-studio -Force -ErrorAction SilentlyContinue
-Start-Sleep -Seconds 2
-Remove-Item -Path 'C:\Program Files\Synthesizer V Studio 2 Pro\dwmapi.dll.old' -Force -ErrorAction SilentlyContinue
-"
-```
+Use [deploy_abi_read_fixes.py](../../../tools/deploy_abi_read_fixes.py) with the
+exact `--pid`, prior `--owned-report`, successful `--sdk-log`/`--adapter-log`,
+and a NEW `--out` below captures. It checks ownership and clean fixture state,
+waits for the exact terminated host before replacing the locked DLL, launches
+detached, opens a byte-exact sample copy internally, and checks content and
+installed/local hashes. Keep real command exit codes as well as success logs.
+
+A timeout or RPC disconnect is not process exit. Keep the existing pending
+operation under observation; do not retry termination, reopen or redeploy over
+it. The tool's resume/exited-owner modes require its explicit terminal and
+ownership gates. Consult the tool before using those modes.
 
 ## 3. Host Process Lifecycle & Detached Spawning
 
-When launching `synthv-studio.exe` from a script, Windows will terminate child processes when the parent shell closes unless detached process flags are set:
+Launch dedicated test hosts with both required creation flags. Resolve `exe`
+from verified installation configuration or the owned process record:
 
 ```python
 import subprocess, os
 
-exe = r"C:\Program Files\Synthesizer V Studio 2 Pro\synthv-studio.exe"
 DETACHED_PROCESS = 0x00000008
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 subprocess.Popen([exe], cwd=os.path.dirname(exe),
@@ -66,13 +67,16 @@ python -X utf8 tools/host_ctl.py start
 
 # Block until adapter RPC port 28765 answers session.status
 python -X utf8 tools/host_ctl.py waitrpc 60
-```bash
-# Start host in detached mode
-python -X utf8 tools/host_ctl.py start
-
-# Block until adapter RPC port 28765 answers session.status
-python -X utf8 tools/host_ctl.py waitrpc 60
 ```
+
+`host_ctl.py start` launches detached but does not retain the child PID or an
+ownership report. Do not infer test ownership from its launch message or RPC
+response. For integration replacement, prefer the exact-owner deployment tool.
+An RPC listener or `session.status` response alone does not prove GUI readiness.
+Live `sv_init` checks the fixed image and complete unpacked-code fingerprint;
+adapter startup retries for up to 15 seconds and does not start business RPC
+after failure. `sv_is_ready` additionally completes a synchronous GUI callback.
+These checks do not prove that a project, voice or acoustic result is ready.
 
 ## 3b. Zero-human project loading (internal method only)
 
@@ -100,9 +104,22 @@ project's objects die. The offline mock returns `SV_ERR_UNSUPPORTED`.
 Host engine operations (undo, project mutations, view repaint) **must execute on the host UI thread**. `adapter/src/main.c` subclasses the host's main window (`JUCE_...` window class) and routes calls:
 
 ```c
-void sv_run_on_main_thread(void (*cb)(void*), void* param);
+bool sv_run_on_main_thread(void (*cb)(void*), void* param);
 ```
 
-- Dispatches via `SendMessageTimeoutW(hWnd, WM_SV_MAIN_THREAD_DISPATCH, &ctx, 0, SMTO_NORMAL, 5000, &res)`.
-- If the window is uninitialized or destroyed, falls back to inline execution with timeout guard.
-- Verify status online via JSON-RPC `{"method": "session.diag"}` -> `mainThreadDispatch: true`.
+- Dispatch uses a registered token, window subclass or GUI-thread call hook,
+  and a completion event. Missing dispatch returns false; it never falls back
+  to executing a host callback on the worker thread.
+- The 30-second deadline cancels only a callback that has not started. Once a
+  callback starts, the caller waits for completion to preserve borrowed data.
+  The return value reports callback completion; inspect its business result.
+- Finish sessions after the last read that may lazily initialize one. Use
+  [revalidate_live_readonly.py](../../../tools/revalidate_live_readonly.py) with
+  exact ownership and a closed native reference to confirm inactive state,
+  fixture/DLL hashes, no leftover probe and bounded process survival.
+
+Evidence: build131585 `captures/revalidation-20261019/initialization` and the
+current lifecycle/dispatch owners in `adapter/src/main.c`, `sv_cores.c` and
+`sv_sdk.h`. Offline startup-failure tests and real foreign/host C calls cover
+the stated admission/completion behavior; arbitrary host-busy/paint/audio or
+other host builds remain outside that evidence.

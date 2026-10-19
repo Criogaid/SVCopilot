@@ -15,7 +15,7 @@
 | 清单 | 数量 | 含义 |
 | --- | ---: | --- |
 | 公开 C 函数声明 | 130 | 当前头文件的函数数；已有符号检查证明 adapter 全部导出，不能据此认定行为全部通过 |
-| layout 定义 | 534 | 最近清单包含地址、字段、槽位、尺寸等，不能全部当成独立函数 |
+| layout 定义 | 536 | 最近清单包含地址、字段、槽位、尺寸等，不能全部当成独立函数 |
 | 其中 VA 项 | 183 | 待与函数、数据、闭包和消费者逐项对应 |
 | 生成的闭包目录 | 374 | 登记数量；不等于 374 项都已实机验证 |
 | 原样例 | 11 轨／42 引用／28 库组／451 音符 | 已建立主要内容的文件预期和实际读取比较 |
@@ -35,7 +35,7 @@
 | Note 基础增删改 | 当前产品工厂/排序增删，以及裸小数pitch/组内Unicode lyrics与history实机通过；七字段文件/C读取和数值/文本旧矩阵已核复用 | 完整捕获模型/history0/0恢复；旧pending/原子引用观察保留其时点范围，不扩称任意stale/detached/reorder |
 | Note detached／auto-mode | 当前读取/GUI/RTTI保持，原grouped与detached→attached C/provider证据已核；完整Note及继承注册和官方恒true getter已核 | AUTO为本版官方固定结果；MANUAL/false也表示读取失败。官方无mode setter，live有效输入返回UNSUPPORTED；非stale安全 |
 | 数学换算 | 修复roundDiv返回对齐blick、负值与溢出、float32舍入、BPM fallback和秒数运算顺序；live/mock共用纯C规则，新版真实C与官方闭包代表结果一致 | 零unit保留SDK特有fallback；不宣称穷举CRT末位/FP状态/Lua解析，常数BPM不代替工程tempo map |
-| 初始化／ready | 已定位live失败探测仍置true、ready仅标志及mock恒true | 初始化与实际可用性合同仍待修正/验收，不用该标志证明宿主、GUI或工程可用 |
+| 初始化／ready | 修复live无条件成功、mock恒true及分配失败；adapter失败后不启动RPC；真实C foreign拒绝、worker/GUI和ping通过 | ready为初始化成功及当前GUI barrier完成；工程、声库和计算结果各自检查，不把启动指纹当全部ABI或任意版本认证 |
 | Ref 时间／音高偏移 | 当前产品RPC→公开C，非空额外Ref的宽int64时间、小数音高截断、官方/C读回及undo／redo通过 | 完整捕获模型和history0/0恢复，源/副本不变；直接C拒绝为离线，实机拒绝在wire；不新增detached/worker setter/equal/reorder证明 |
 | Note 属性与组音阶 | 字典/owned结果及thunk当前适用性已核；原属性读写/清空/转换/history和音阶pair/转换/非undo关系已复算 | 原生诊断路径通过，非新增public typed C或nested JSON输入合同；pending/detached旧C-owner范围不自动升级；见 [属性](NOTE_ATTRIBUTES_REVALIDATION.md) 与 [音阶](GROUP_SCALE_REVALIDATION.md) |
 | Note 选择、移动与缩放 | 暂存快照、邻接处理、非零引用偏移、共享组、合法音高端点、undo／redo | 主要场景通过，见 [移动](NOTE_MOVE_BOUNDARIES_REVALIDATION.md)、[缩放](NOTE_RESIZE_REVALIDATION.md) |
@@ -52,7 +52,15 @@
 | Voice／database | 四typed C读取及工程绑定查询已核当前适用性；当前worker C声学参数与数据库绑定、C拒绝、history及完整恢复通过 | full/fields别名和validation保持；改变的共享owner已补代表性验收，旧完整matrix不自动升级；工程绑定不证明安装／激活，真实inventory未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位所捕获的未就绪分支 | 前次只读捕获全样例A8=2/AC=0、持锁manager无注册条目，无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论，本批未重复空registry探测 |
 
-## 当前关闭：数学结果及错误闭包目录
+## 当前关闭：初始化失败及真实就绪判断
+
+旧真实DLL在普通进程中`sv_init`返回OK并令ready为true，已保留`initialization/foreign-before`。live现由一个owner检查固定main image、readable/executable与MEM_IMAGE归属及已核完整函数指纹；失败保持未初始化并返回typed错误，支持启动重试。`sv_is_ready`实际等待GUI barrier，不创建session。adapter只在SDK准入成功后启动业务RPC，保留有界启动重试；普通进程的新真实C返回UNSUPPORTED/ready=false。
+
+mock不再恒true，按工程是否存在返回ready；分配失败的init返回INTERNAL，lazy Editor/Playback返回NULL，session begin不假激活。生产代码的权限/guard/字节/GUI/分配失败及重试回归、SDK完整构建和adapter构建通过。新版实际worker/GUI init、ready及生产ping通过，完整捕获模型/history、源/副本保持；独立raw/编译产物重放见`initialization/replay.json`，IDA指纹旁注已保存读回，`postflight.json`确认最终owner/inactive/无probe/文件及存活。生命周期skill同步当前owner部署、初始化和派发合同，去掉进程名终止与worker inline旧说法。
+
+下一步签核公开工程打开C入口及其余mock/共享接口；真实inventory和F0仍开放，继续保留现有阻塞，不重复空registry探测。
+
+## 此前关闭：数学结果及错误闭包目录
 
 `math/before-corrected`保留真实旧C差异：roundDiv(15,10)返回20而官方为2；seconds2Blick(0.3,93.234)少一blick；pitch/frequency缺少官方float32舍入，非正BPM擅自回退120。`sv_math_contract.h`现在统一两后端规则，保持原生运算顺序与明确的整数转换结果。修复quotient同时保留宿主负值分支/64位wrap；零unit的SDK原有安全fallback单独写入合同。产品数学实现使用纯C算式；诊断调用官方数字闭包，没有模型写入。
 

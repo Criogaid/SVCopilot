@@ -107,7 +107,6 @@ sv_error_t sv_thunk_native_release(SvThunkVar* owned);
 extern void* g_sessionEnv;
 extern int   g_sessionCommitCount;
 extern bool  g_sessionActive;
-extern bool  g_initialized;
 extern sv_project_t*  g_activeProject;
 extern sv_editor_t*   g_activeEditor;
 extern sv_playback_t* g_activePlayback;

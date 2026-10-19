@@ -979,12 +979,6 @@ static void* root_read(RootReadOp operation) {
 }
 
 
-bool sv_is_ready(void) {
-    return g_initialized;
-}
-
-
-
 sv_project_t* sv_get_current_project(void) {
     /* RV STATIC+LIVE build131585 root-reads-v1/{static-v1,sdk-live-v1,
      * retention-live-v2}: env doc+2718h Project*, worker resolution/RTTI on

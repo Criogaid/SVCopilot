@@ -735,6 +735,11 @@
  * No new transport calls; loop0/pauseBehavior0, no waveform/pixels/every
  * callback, arbitrary audio lifetime or other mode coverage is asserted. */
 #define SV_VA_PLAYBACK_PLAY             0x140b94d60ULL
+/* RV 2026-10-19 initialization/static/playBody.json: whole B94D60..B94F73
+ * matches authoritative IDA/original PE. Startup fingerprint only, no call or
+ * universal ABI/voice/project readiness proof; FNV is not authentication. */
+#define SV_HOST_INIT_CODE_BYTES        531u
+#define SV_HOST_INIT_CODE_FNV1A64       UINT64_C(0x7ce86f833329a87e)
 #define SV_VA_PLAYBACK_PAUSE            0x140b94b30ULL
 /* RV SCOPED LIVE build131585 playback-v1/{seek-live-v2,seek-live-replay-v1}:
  * actual exported C seek uses official arity1/VOID BODY(env-cell,Var*out,

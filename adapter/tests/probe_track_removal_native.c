@@ -110,6 +110,12 @@ void* g_sessionEnv;
 #define TIMEAXIS_APIS(X)
 #endif
 #define DECLARE(name) static __typeof__(&name) api_##name;
+#ifdef SV_PROBE_INITIALIZATION
+#define INITIALIZATION_APIS(X) X(sv_init) X(sv_is_ready)
+#else
+#define INITIALIZATION_APIS(X)
+#endif
+INITIALIZATION_APIS(DECLARE)
 #ifdef SV_PROBE_MATH
 #define MATH_APIS(X) X(sv_pitch_to_freq) X(sv_freq_to_pitch) X(sv_quarter_to_blick) X(sv_blick_to_quarter) X(sv_seconds_to_blick) X(sv_blick_to_seconds) X(sv_blick_round_div)
 #else
@@ -134,6 +140,7 @@ static bool load_api(void) {
     if (!adapter) return false;
 #define RESOLVE(name) api_##name = (__typeof__(&name))(uintptr_t)GetProcAddress(adapter, #name); if (!api_##name) return false;
     APIS(RESOLVE)
+    INITIALIZATION_APIS(RESOLVE)
     MATH_APIS(RESOLVE)
     FX_APIS(RESOLVE)
     ATTRIBUTE_APIS(RESOLVE)
@@ -1152,6 +1159,9 @@ static int playback_seed_request(yyjson_val* request,Capture* before,yyjson_mut_
 #ifdef SV_PROBE_MATH
 #include "probe_math.h"
 #endif
+#ifdef SV_PROBE_INITIALIZATION
+#include "probe_initialization.h"
+#endif
 static void snapshot_main(void* parameter) {
     Capture* c = parameter;
     yyjson_mut_doc* d = c->doc;
@@ -1475,6 +1485,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #ifdef SV_PROBE_MATH
        &&strcmp(action,"math")
 #endif
+#ifdef SV_PROBE_INITIALIZATION
+       &&strcmp(action,"initialization")
+#endif
 #ifdef SV_PROBE_AUTOMATION
        &&strcmp(action,"automation")&&strcmp(action,"automation-transient")
 #endif
@@ -1623,6 +1636,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
             else if(!strcmp(action,"finish"))status=api_sv_session_finish();
 #ifdef SV_PROBE_MATH
             else if(!strcmp(action,"math"))status=math_probe(&before,root);
+#endif
+#ifdef SV_PROBE_INITIALIZATION
+            else if(!strcmp(action,"initialization"))status=initialization_probe(&before,root);
 #endif
 #ifdef SV_PROBE_CATALOGUE
             else if(!strcmp(action,"catalogue-fetch"))status=catalogue_request(d,root);

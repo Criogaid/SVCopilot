@@ -602,23 +602,22 @@ static DWORD WINAPI AdapterInitThread(LPVOID param) {
     (void)param;
     LogAdapterEvent("SVCopilot In-Process MCP Adapter attached. Waiting for host engine memory commitment...");
 
-    /* Wait for host engine initialization and memory commitment (up to 15s) */
+    /* The SDK owns code admission; a committed packed page is not ready.
+     * Do not publish business RPCs if the bounded startup attempts fail. */
+    sv_error_t status = SV_ERR_NOT_READY;
     for (int i = 0; i < 150; i++) {
+        status = sv_init();
+        if (status == SV_OK) break;
         Sleep(100);
-        MEMORY_BASIC_INFORMATION mbi;
-        if (VirtualQuery((void*)SV_VA_PLAYBACK_PLAY, &mbi, sizeof(mbi)) && (mbi.State == MEM_COMMIT)) {
-            uint8_t b = *(uint8_t*)SV_VA_PLAYBACK_PLAY;
-            if (b != 0x00 && b != 0xCC) {
-                char msg[128];
-                snprintf(msg, sizeof(msg), "Host code page 0x140b94d60 verified committed (first byte: 0x%02X).", b);
-                LogAdapterEvent(msg);
-                break;
-            }
-        }
+    }
+    if (status != SV_OK) {
+        char message[128];
+        snprintf(message, sizeof(message), "Native SDK initialization failed (%d); RPC server not started.", status);
+        LogAdapterEvent(message);
+        return 0;
     }
 
     AddVectoredExceptionHandler(1, SvCrashVeh);
-    sv_init();
     LogAdapterEvent("Native Audio SDK subsystem initialized.");
 
     /* Start in-process JSON-RPC server thread on port 28765 */

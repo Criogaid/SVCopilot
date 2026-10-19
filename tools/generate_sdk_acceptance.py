@@ -205,9 +205,11 @@ def render():
                     source += '；sdk/core/sv_math_contract.h；captures/revalidation-20261019/math/replay-signed-final/report.json；captures/revalidation-20261019/math/after-signed/report.json；captures/revalidation-20261019/math/ida-signed-checkpoint.json'
                     gap = '修复quotient/负值/wrap、float32舍入、BPM fallback与运算顺序；保留零unit的SDK特有fallback，不宣称穷举CRT末位/FP flags或Lua解析'
                     done = '实际旧C差异保留；新版C/官方结果与原字节/正确注册接线、模型/history保持、SDK/adapter构建和live/mock回归通过；两后端共用纯C规则'
-                if name in {'sv_init','sv_is_ready'}:
-                    gap = 'live init失败分支仍无条件置initialized=true；ready只读该标志，mock恒true；初始化与实际可用性合同尚需修正/验收'
-                    done = '明确并验证初始化/未就绪/错误宿主及真实adapter启动路径，保留独立对象/session就绪检查；不能拿常量true作可用性证明'
+                if name in {'sv_init','sv_is_ready','SV_HOST_INIT_CODE_BYTES','SV_HOST_INIT_CODE_FNV1A64'}:
+                    status = '已修复；初始化拒绝/重试及当前GUI就绪'
+                    source += '；captures/revalidation-20261019/initialization/foreign-before/report.json；captures/revalidation-20261019/initialization/foreign-after/report.json；captures/revalidation-20261019/initialization/static/playBody.json；captures/revalidation-20261019/initialization/live/report.json'
+                    gap = 'Live固定映像/完整code fingerprint准入，ready实际GUI barrier；Mock工程存在/分配失败；不是全部ABI、工程、声库或计算就绪，也不认证任意宿主版本'
+                    done = '旧真实C错误成功保留；foreign新版拒绝，隔离权限/字节/GUI/分配失败与retry、adapter失败不启动RPC；真实C worker/GUI/ping和样例/模型/history保持通过'
                 if name in {'sv_note_is_detached','sv_note_get_pitch_auto_mode','Note.getPitchAutoMode'}:
                     status = '限定通过；Note便利读取/恒定AUTO'
                     source += '；captures/revalidation-20261019/note-capabilities/replay-complete/report.json；captures/revalidation-20261019/note-capabilities/ida-checkpoint.json；captures/revalidation-20261018/note-attributes-v1/detached-capabilities-replay2-20261019/report.json'
