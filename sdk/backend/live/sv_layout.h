@@ -2440,7 +2440,16 @@ typedef int64_t (*SvHostProjectDurationFn)(void* project);
 #define SV_APP_FIELD_PRODUCTS          0xA8 /* same16B Array header as historical B4 count */
 #define SV_APP_FIELD_CATALOGUE         0xB8
 #define SV_PRODUCT_RECORD_BYTES        0x118 /* contiguous280B records, not pointer entries */
-#define SV_PRODUCT_FIELD_STATE         0x30 /* raw status; separate from physical version readiness */
+/* RV STATIC build131585 inventory-state/static (2026-10-19), plus original
+ * voice-registry-publish-v1/parse-static-v1/productsJsonParse: AF7290 maps
+ * license_type trial->1, permanent->2, other->0 into record+30h. AB0AF0
+ * consumes it with editor class AFD180 to select note limits, not activation.
+ * AFD180 scans the editor product ID and maps type1->1, other present->2,
+ * absent->0. Thus even its nonzero result is not a general activation test.
+ * Static/UI text agreement only: no real nonempty product record observed.
+ * Macro/diagnostic JSON retain historical STATE/"state" names for this
+ * signed int32 license_type, not a generic activation enum. */
+#define SV_PRODUCT_FIELD_STATE         0x30
 #define SV_PRODUCT_FIELD_TRIAL_EXPIRED 0x40
 typedef struct { uintptr_t data; int32_t capacity, count; } SvVoiceArrayHeader;
 typedef struct { uintptr_t object, control; } SvVoiceSharedPair;

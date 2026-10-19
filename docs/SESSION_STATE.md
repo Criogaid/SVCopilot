@@ -2,7 +2,13 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Voice/DB读取与工程绑定查询已核当前适用性，改变过的共享写入owner已补当前C/history/完整恢复；此前模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：Voice／database 当前产品
+## 2026-10-19 当前接续：Product license_type 语义定案
+
+`inventory-state/static`保存 AFD180/AA0C40/CF8CE0/CF9190 完整原始函数及 trial/permanent/warning RIP literals，`replay-v1`复用原 AF7290/AB0AF0/CF9470 全函数并独立核对机器编码：trial写RBP+90=1，permanent写2否则0，AF88BB复制源RBP+60，因此ProductRecord+30是license_type。AFD180只对编译内Editor产品ID分类，absent0、trial1、其它已有2；AB0AF0返回note limit（-1/40/1000/0）；CF9470是warning上下文分类，均非通用激活predicate。未解析授权缓存/实际响应，未调用宿主或状态刷新。
+
+保留历史STATE宏和state诊断键，修正旁注；diagnostic去注释代码完全保持，严格helper构建与Python编译通过。IDA四处保留旧注释并追加分行结论，全部读回一致，保存与磁盘hash见`inventory-state/ida-checkpoint.json`。真实安装/激活与F0 DOUBLE/VOID仍开放；下一条是实际安装元素的权威来源，不重复空manager或已闭环字段静态调查。没有新宿主观察，ownership/reference沿用下节，继续live前须重核，goal active。
+
+## 2026-10-19 此前接续：Voice／database 当前产品
 
 `voice-c-v1/current-read-reuse-complete-20261019`复算四typed C getter文件/官方/worker/refusal-canary，reader/public布局/声明/used ABI保持；`project-singers-v1/current-reuse-v2-20261019`复用五个工程名字/42 effective Ref、容量/输出保持和exact membership，aggregation/wire owner保持。归档DLL和SDK按原hash核对。早期复算的mutable archive/proof键错误保留失败原件，非宿主失败。
 

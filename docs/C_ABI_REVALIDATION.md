@@ -1,6 +1,10 @@
 # C ABI 独立复核：先读
 
-## 当前关闭：Voice／database 读取复用和当前写入
+## 当前关闭：ProductRecord 授权类型字段
+
+`SV_PRODUCT_FIELD_STATE`保留历史名字，语义修正为signed int32 `license_type`：trial1、permanent2、其它0。`revalidation-20261019/inventory-state/static`的完整消费者/文本字节，以及`replay-v1`复用完整AF7290解析器并独立核对RBP+90赋值、RBP+60复制，闭合+30位移。AFD180的Editor产品分类和AB0AF0的note-limit/CF9470的warning分类不能作为安装或激活谓词；非trial已有记录也会归入Editor class2。没有非空真实产品验收、授权缓存/网络读取或宿主调用。旁注、总表和IDA保存读回完成，执行代码保持；真实inventory及F0仍开放。
+
+## 此前关闭：Voice／database 读取复用和当前写入
 
 四typed C读取的当前实现、callback/public布局、public声明、字符串容量与所用ABI匹配原编译来源，见`voice-c-v1/current-read-reuse-complete-20261019`。原始样例文件/官方/C106读取与12个typed refusal/canary，以及legacy稀疏读取/拒绝已复算。`project-singers-v1/current-reuse-v2-20261019`核工程绑定聚合/wire owner，复用GUI-worker、容量不足输出保持和exact name membership；五个工程名字不代表安装/激活。原SDK/DLL从归档按原ownership/hash核对。
 

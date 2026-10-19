@@ -53,3 +53,35 @@ def capture_contracts(db, output):
     (out/'literals.json').write_text(json.dumps({'input_sha256':db.sha256,'rows':rows},indent=2)+'\n',encoding='utf-8')
     (out/'extractor.py').write_bytes(Path(__file__).read_bytes())
     return {'literals':len(rows),'output':str(out)}
+
+
+def capture_license_consumers(db, output):
+    """Follow record license_type to note limits and warning text, statically."""
+    import ida_bytes
+    import idautils
+    import idc
+    targets = {'editorLicenseClass':0x140AFD180, 'voiceLimitView':0x140AA0C40,
+               'trialWarningText':0x140CF8CE0, 'trialWarningTitle':0x140CF9190}
+    result = capture_functions(db, output, targets)
+    expected = {0x140AF7290:('trial','permanent'),
+                0x140CF9190:('Voice Trial Expired','Voice Trial Limits','Editor Trial Limits')}
+    raw = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+    literals = []
+    for function, values in expected.items():
+        found = set()
+        for ea in idautils.FuncItems(function):
+            if idc.print_insn_mnem(ea) != 'lea':continue
+            va = idc.get_operand_value(ea,1)
+            if not 0x140000000 <= va < 0x140000000+len(raw):continue
+            for value in values:
+                body = value.encode()+b'\0'
+                if ida_bytes.get_bytes(va,len(body)) != body:continue
+                if raw[va-0x140000000:va-0x140000000+len(body)] != body:raise ValueError('Literal mismatch')
+                found.add(value)
+                literals.append(dict(site=hex(ea),site_hex=ida_bytes.get_bytes(ea,idc.get_item_size(ea)).hex(),
+                                     va=hex(va),value=value,bytes_hex=body.hex()))
+        if found != set(values):raise ValueError('Missing license consumer literal')
+    out = Path(output)
+    (out/'literals.json').write_text(json.dumps(literals,indent=2)+'\n',encoding='utf-8')
+    (out/'extractor.py').write_bytes(Path(__file__).read_bytes())
+    return {'functions':len(result['functions']),'literals':len(literals)}

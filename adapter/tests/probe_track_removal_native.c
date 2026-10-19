@@ -411,6 +411,7 @@ static bool inventory_records(yyjson_mut_doc* d,yyjson_mut_val* out,const char* 
         memcpy(&state,raw+SV_PRODUCT_FIELD_STATE,sizeof(state));
         yyjson_mut_val* value=yyjson_mut_obj(d);yyjson_mut_arr_add_val(records,value);
         yyjson_mut_obj_add_uint(d,value,"object",record);hex_value(d,value,"rawHex",raw,sizeof(raw));
+        /* Historical raw key; this is license_type, not an activation enum. */
         yyjson_mut_obj_add_int(d,value,"state",state);yyjson_mut_obj_add_uint(d,value,"trialExpired",raw[SV_PRODUCT_FIELD_TRIAL_EXPIRED]);
         const char* fields[]={"path","productId","name","vendor","kind","version"};
         for(size_t j=0;j<sizeof(fields)/sizeof(fields[0]);j++)

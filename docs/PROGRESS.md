@@ -46,7 +46,13 @@
 | Voice／database | 四typed C读取及工程绑定查询已核当前适用性；当前worker C声学参数与数据库绑定、C拒绝、history及完整恢复通过 | full/fields别名和validation保持；改变的共享owner已补代表性验收，旧完整matrix不自动升级；工程绑定不证明安装／激活，真实inventory未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位所捕获的未就绪分支 | 前次只读捕获全样例A8=2/AC=0、持锁manager无注册条目，无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论，本批未重复空registry探测 |
 
-## 当前关闭：Voice／database 当前产品
+## 当前关闭：产品字段的授权类型语义
+
+build131585 的完整解析器及消费者原始字节确认：`SV_PRODUCT_FIELD_STATE`（ProductRecord+0x30）来自 JSON `license_type`，trial=1、permanent=2、其它=0；不是激活状态。解析器的 RBP+0x90 写入与 RBP+0x60 记录复制独立核对，UI warning 文本和 note-limit 消费者一致。Editor 产品分类函数把非 trial 的任意已有记录都映射为2，因此不能用其非零返回判断激活。
+
+证据为 `captures/revalidation-20261019/inventory-state/{static,replay-v1}`，ABI 旁注、诊断注释、总表和 IDA 保存读回已同步；保留历史宏名/JSON键，诊断执行代码未变。严格 helper 构建通过；本批没有宿主调用、缓存或网络访问。真实非空产品、安装／激活清单及 F0 DOUBLE/VOID 仍未验收。下一步找实际安装元素的权威来源；不再把授权类型、warning selector 或空 manager 当作激活证明。
+
+## 此前关闭：Voice／database 当前产品
 
 `voice-c-v1/current-read-reuse-complete-20261019`复用四typed C getter的文件/官方/GUI-worker及typed refusal/输出canary证据，当前reader、callback/public布局、声明和所用ABI保持。`project-singers-v1/current-reuse-v2-20261019`复用五个工程名字、42 effective Ref、容量/输出保持和exact membership；聚合/wire owner保持。归档DLL/SDK按原build哈希核对，未拿当前产品覆盖旧时点。
 

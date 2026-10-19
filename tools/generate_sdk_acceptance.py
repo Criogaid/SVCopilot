@@ -115,6 +115,11 @@ def render():
                 if kind == 'Generated closure catalogue':
                     gap = '目录存在不证明 BODY 签名、参数或结果所有权'
                     done = '实际调用项核对注册→slot2→BODY、参数范围和结果类型'
+                if name == 'SV_PRODUCT_FIELD_STATE':
+                    status = '静态通过；license_type 字段'
+                    source += '；captures/revalidation-20261019/inventory-state/static/index.json；captures/revalidation-20261019/inventory-state/replay-v1/report.json'
+                    gap = '历史STATE/state命名保留；实际为signed int32授权类型trial1/permanent2/other0，不能判断安装或激活；真实非空产品尚未验收'
+                    done = '原解析器栈位移与trial/permanent字节、复制和UI消费者已闭环；字段静态调查停止，真实inventory另行验收'
                 if name in ('sv_acoustics_sample_f0',
                             'sv_list_installed_singers'):
                     status = '缺口'
