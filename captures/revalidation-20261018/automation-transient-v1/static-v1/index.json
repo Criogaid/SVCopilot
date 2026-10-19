@@ -1,8 +1,0 @@
-{
-  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
-  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
-  "tool_sha256": "75001695549382575f0a5b3355382c2f1bcaa32a53003dffd32c86fb4f579702",
-  "limits": [
-    "Static input/ownership/transaction and four-tree reads; inherited names are not proof. No host calls in extraction."
-  ]
-}

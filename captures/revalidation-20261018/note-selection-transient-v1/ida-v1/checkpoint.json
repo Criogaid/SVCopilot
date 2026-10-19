@@ -1,8 +1,0 @@
-{
-  "status": "saved_and_readback_passed",
-  "readback": 39,
-  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
-  "idb_sha256": "3b5f0ec943c2d616b7db45e06f07e86a0eb8ecc22f579358edcd628f1a0dbd41",
-  "notes_sha256": "d4420563e6607b670bc19571bd5fb533af9d12e2a59fa69abb4bf19cdf55b367",
-  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3"
-}

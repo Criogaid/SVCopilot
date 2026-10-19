@@ -1,8 +1,0 @@
-{
-  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
-  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
-  "tool_sha256": "7ecd1718298ade5076b4622839924e590e317e2953743b11d3852b6d3307c950",
-  "limits": [
-    "Static only; finite scalarINT64 queries, existing normal curves. No setters or raw model writes."
-  ]
-}

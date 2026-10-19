@@ -1,6 +1,0 @@
-{
-  "status": "failed_annotation_readback",
-  "batch": "ida-v1",
-  "host_operation": false,
-  "followup": "Inspect exact actual comment bytes; preserve pre-annotation comments and recorded notes before resuming."
-}

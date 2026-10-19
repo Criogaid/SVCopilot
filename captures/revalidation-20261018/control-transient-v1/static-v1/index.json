@@ -1,8 +1,0 @@
-{
-  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
-  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
-  "tool_sha256": "831d28aa87c7dd3c76e1cf6243b02d4a208342d0e546dd0c38cca3b140cc0c46",
-  "limits": [
-    "Static only. Complete model receiver and six float32 coefficients; return ignored. No arbitrary matrix or controller admission."
-  ]
-}

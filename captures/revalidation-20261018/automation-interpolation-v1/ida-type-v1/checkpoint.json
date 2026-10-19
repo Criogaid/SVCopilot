@@ -1,7 +1,0 @@
-{
-  "status": "type_saved_and_readback_passed",
-  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
-  "idb_sha256": "eecdc43f8666271a0443f580eb968e62c109058f763008f47fade68ffdcb8a2a",
-  "type_sha256": "0291a35cacb9c23dae9274801e36c2a28abb9b7c73a714a1cb51fa9991680e3c",
-  "after": "float __fastcall(void *curve, __int64 blick, int interpolation_mode)"
-}

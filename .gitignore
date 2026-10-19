@@ -19,6 +19,12 @@ adapter/version.dll*
 !/captures/thunk-returns.json
 !/captures/source-index.json
 
+# Historical prose snapshots and agent-local state remain local.
+/docs/archive/**
+!/docs/archive/2026-10-18-inherited-records/
+!/docs/archive/2026-10-18-inherited-records/README.md
+/.serena/
+
 # Memory dumps and raw targets
 *.dmp
 *.bin

@@ -1,7 +1,0 @@
-{
-  "status": "disproved_static_candidate_no_host_call",
-  "assumption": "Curve complete vtable14159CE40",
-  "evidence": "curveCtor at140BEC8B0..140BEC8C1 stores14159CF00 at complete+0,14159CE40 at complete+8; CE40 is NestedObject secondary table",
-  "consequence": "curveClone candidate140A0ACC4 in this initial extraction is not the clone method; preserve capture, use static-v2 with CF00+58",
-  "limits": "No native ABI attempted from the disproved table."
-}

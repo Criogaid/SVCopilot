@@ -1,9 +1,0 @@
-{
-  "va": "0x1407880e0",
-  "end_va": "0x1407880e4",
-  "bytes_hex": "0f57c0c3",
-  "disassembly": [
-    "xorps   xmm0, xmm0",
-    "retn"
-  ]
-}

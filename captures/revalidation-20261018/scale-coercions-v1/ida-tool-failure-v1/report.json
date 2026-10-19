@@ -1,8 +1,0 @@
-{
-  "status": "failed_before_annotations",
-  "error": "AttributeError: str object has no attribute read_bytes",
-  "error_file": "captures\\revalidation-20261018\\scale-coercions-v1\\ida-tool-failure-v1\\error.txt",
-  "tool_sha256": "549bf82eb1b13b89b6f36e39dd6733e78a29ea8031d804fa15276eed127b48fd",
-  "annotations_directory_exists": false,
-  "host_operation": false
-}

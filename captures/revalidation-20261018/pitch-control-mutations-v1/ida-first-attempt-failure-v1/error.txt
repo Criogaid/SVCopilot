@@ -1,3 +1,0 @@
-AssertionError
-<ida-mcp> line2 -> annotate_pitch_control_mutations_ida.py line31
-set_comment succeeded, get_comment roundtrip differed; partial IDB annotations must be inspected before any retry.

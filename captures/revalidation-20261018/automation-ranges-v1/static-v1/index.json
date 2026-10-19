@@ -1,8 +1,0 @@
-{
-  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
-  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
-  "tool_sha256": "93329b9ddafb8212576d75408f86c2507354cc97f7ea6f33d31370b309fc1fc5",
-  "limits": [
-    "Static only; normal finite INT64 range queries, typed attached Automation. No arbitrary Var or overlay admission."
-  ]
-}

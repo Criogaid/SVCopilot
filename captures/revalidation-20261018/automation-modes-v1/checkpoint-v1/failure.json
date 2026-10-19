@@ -1,5 +1,0 @@
-{
-  "status": "checkpoint_tool_path_error_no_new_host_call",
-  "error": "FileNotFoundError: static-replay-v2/tool.py; actual static gate is static-replay-v1",
-  "correction": "Current checkpoint uses static-replay-v1/tool.py; previous tool/report remain unchanged."
-}

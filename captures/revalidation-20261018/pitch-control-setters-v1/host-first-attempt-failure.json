@@ -1,6 +1,0 @@
-{
-  "status": "failed_before_report_persist",
-  "command": "python -X utf8 tools/revalidate_live_readonly.py --out captures/revalidation-20261018/pitch-control-setters-v1/host-before-v1.json --owned-report captures/revalidation-20261018/factory-arity-v1/deployment-v1/report.json --reference-report captures/revalidation-20261018/factory-arity-v1/live-v2/report.json",
-  "failure": "FileNotFoundError: output parent directory did not exist; persist at line105 failed",
-  "action": "Created missing evidence directory; rerun read-only audit, no native business call was attempted."
-}
