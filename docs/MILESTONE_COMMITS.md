@@ -35,3 +35,5 @@ python -X utf8 tools/verify_ntdll_lock_imports.py --out captures/revalidation-20
 两次失败保留：v1 错误假设重建 PE 导入目录能命名原 IAT 槽位；v2 的 MinGW printf `%zu` 编译错误。修正的是证据工具和独立测试打印格式。这些失败不归因于 SDK 或宿主。旁注明确原槽位身份来自限定运行时证据；两个 IDA 数据地址的 repeatable comment 追加保留旧注，保存与读回结果见 `ida-imports-v1/checkpoint.json`。
 
 本里程碑只提交独立测试、工具和证据。消费者中的签名归位和单参数 unwrap 修改仍需产品构建、部署及相关实机回归，继续留在工作区；尚未证明宿主 pool 生命周期、并发竞争、异常路径或全部 ABI。
+
+提交：`b0ee304`。三个台账仅将本轮新增接续段落单独暂存提交，既往未提交细项继续保留在工作区，按后续里程碑审查。

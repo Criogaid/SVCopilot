@@ -1,5 +1,11 @@
 # Session state — host layout consolidation
 
+**2026-10-19 接续：开始按用户要求分里程碑提交。** `7e963fb` 仅包含 Mixer 静态 arity 提取器、三份原始记录、独立回放工具及 67 检查报告。`inline-signatures-v1/import-abi-v3` 新通过 25 检查：独立进程 ntdll 锁状态0/0/0/0、递归1/2/1/0；只读核对自有宿主 PID60736 / FILETIME134368610581586621 两个 IAT 槽位为实际 ntdll 导出，文件身份保持且另存活10秒。无宿主代码调用、RPC、注入、写内存、构建产品或部署。v1 导入目录假设错误、v2 printf 编译失败均保留原件；重建 PE 导入目录不能单独命名这些原槽位。
+
+两个 IDA 数据地址旁注已追加、保存并2/2读回；`ida-imports-v1/checkpoint.json` 的 IDB SHA 为 `b2a67d54f4af7a8d4e5ce11d1af04ae019ba0b43b8f01323c943512e5f5f15f8`。第二个提交 `b0ee304` 范围为独立锁测试、证据工具、限定运行时证据和提交记录；详见 `docs/MILESTONE_COMMITS.md`。旧台账中的“无commit”仅描述历史阶段。
+
+7处签名对应的5种layout类型和消费者修改仍为未提交／未构建产品候选，移除unwrap第二个NULL会改变机器码；不能沿用旧对象相同结论，下一产品里程碑须完整构建、精确归属部署、文件/C/official读取及实际C factory unwrap路径回归。其它历史改动、删除fixture、README和skills没有混入上述提交；完整ABI／CRUD目标继续。所有本轮exec已终态，没有待完成的宿主远程调用。
+
 ## Objective and constraints
 
 Complete layout-consolidation Tasks8–10 as a behavior-preserving refactor. Keep
