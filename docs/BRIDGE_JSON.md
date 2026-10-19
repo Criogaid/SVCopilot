@@ -60,6 +60,18 @@ legacy `sv_get_track_info` 与 `sv_get_notes` 改用JSON编码器并立即复制
 
 实际 C Track/Ref 四入口的14写／13拒绝／42 history及恢复后的42完整官方voice已在 [独立重放](../captures/revalidation-20261018/voice-setters-v1/sdk-replay-v2/report.json)核对。上述C-only批次没有覆盖当时legacy `sv_set_voice` 的旧数字／字符串提取、double→int singers 转换和响应编码；以下为后续独立修复的live wire合同。`bridge.call` 的通用 dictionary 输入、preset／mode 参数写入与完整合成不在本批证明范围。
 
+### `sv_add_notes` / `sv_batch_edit_notes` 批量插入
+
+两个live别名均向指定轨道主组插入新音符；`sv_batch_edit_notes` 不修改已有音符。`params.notes` 必须为非空对象数组；`trackIndex` 默认0，显式值须为非负int32整数。完整数组在GUI派发前验证，已移除64音符截断。known字段重复、错误类型、非法pitch/time、嵌入NUL整单拒绝，返回`-32602`且不创建或插入音符。
+
+音符字段默认pitch60、onset为前一输入音符的结尾（首个0）、duration为一拍、lyrics为`la`、phonemes为空。pitch接受有限0..127数值，通过原C setter保留官方转换；官方pitch getter为整数，小数不承诺存储为微分音。lyrics/phonemes使用JSON解码文本，不再截为31字节。
+
+推荐显式`timeUnit:"blick"`，onset/duration须为非负signed-int64范围内的JSON整数，duration须大于0，且结尾不得溢出。不传timeUnit保留旧兼容转换：小于100乘每拍blick，小于10000000乘1000，其余直接视作blick；转换检查溢出，正浮点值截去小数部分。其他显式timeUnit拒绝。例：`{"method":"sv_add_notes","params":{"timeUnit":"blick","notes":[{"pitch":60,"onset":0,"duration":705600000,"lyrics":"歌"}]}}`。
+
+GUI内先创建并设置所有独立音符，再通过官方addNote路径一次事务插入。只释放本批保留的工厂wrapper；隐式session负责finish，已有session留给caller完成。成功保留status/diagStatus/trackIndex/added/notesCount/durationBlick/refreshed；durationBlick为本批最大结尾，refreshed表示本次隐式session已成功finish。实际宿主中途插入／释放／finish失败返回SDK错误与cleanupCode、实际added和请求notesCount，不能假报整批成功，也不承诺自动回滚已插入前缀。
+
+`batch-notes-json/live/report.json`验证非法尾项不改模型/history、Unicode及小blick的三音符C读回、单次undo/redo/undo、alias插入、显式session保留和完整工程恢复；离线覆盖65音符及受控工厂／setter／附加／finish失败。mock方法集合未新增此live endpoint；`sv_edit_note` 的旧字段解析另待修复。
+
 ### `sv_set_voice` 的声学参数写入
 
 live要求`params`为对象，trackIndex缺省0，显式值须为非负int32整数；至少提供一个声学字段。`loudness/tension/breathiness/gender/toneShift`接受有限且在float32范围内的JSON数字，按C合同不添加UI滑杆范围；`consonantStrength`为0..2，`spacing`为0.5..2，均在float转换前按原double检查。`singers`要求JSON整数1..16。重复的已知成员、错误类型、NUL／超长字符串、小数singers及float32溢出整单返回-32602，校验全部通过后才进入GUI／SDK；未知键忽略，不从嵌套对象提取参数。

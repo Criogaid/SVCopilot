@@ -168,6 +168,8 @@ def render():
                     gap += '；两个live数据库绑定别名已补严格params、文本编码和GUI读回/收尾，实际绑定/alias no-op/history及恢复通过'
                     source += '；sdk/tests/test_rpc_set_voice.c；captures/revalidation-20261019/set-voice-json/live/report.json'
                     gap += '；live声学写入已拒绝小数singers/错误字段/溢出，补loudness、完整读回及session所有权，C位值/history和恢复通过；非preset选择'
+                    source += '；sdk/tests/test_rpc_add_notes.c；captures/revalidation-20261019/batch-notes-json/live/report.json；captures/revalidation-20261019/batch-notes-json/owner-preservation.json'
+                    gap += '；live批量插入别名已完整验证数组/精确blick，移除64/文本截断，实际C三音符单次history及显式session保留通过；native晚失败诚实报告前缀，既有sv_edit_note解析仍待修复'
                 if name in ('sv_mock_reset', 'sv_mock_create_project', 'sv_mock_create_track',
                             'sv_mock_create_group', 'sv_mock_create_group_ref', 'sv_mock_create_note',
                             'sv_mock_create_automation', 'sv_mock_playback_tick'):

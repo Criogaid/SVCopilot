@@ -217,13 +217,22 @@ int main(void) {
     sv_note_t* first=sv_note_create();
     CHECK(first&&model(first)->note&&model(first)->alive&&!g_sessionActive&&s_created_models);
     CHECK(sv_session_end()==SV_OK&&!model(first)->alive&&!s_created_models);
-    gui=true;CHECK(sv_session_begin()==SV_OK);gui=false;
+    /* Selective batch cleanup must preserve another caller's detached owner
+     * and skip an already transferred wrapper. */
     first=sv_note_create();sv_note_t* second=sv_note_create();
+    gui=true;
+    CHECK(host_created_note_discard_if_owned(first)==SV_OK&&!model(first)->alive);
+    CHECK(host_created_note_discard_if_owned(first)==SV_OK&&model(second)->alive);
+    gui=false;
+    CHECK(sv_session_end()==SV_OK&&!model(second)->alive&&!s_created_models);
+    gui=true;CHECK(sv_session_begin()==SV_OK);gui=false;
+    first=sv_note_create();second=sv_note_create();
     CHECK(first&&second&&first!=second&&g_sessionActive&&model(first)->alive&&model(second)->alive);
     gui=true;CHECK(sv_session_finish()==SV_OK);gui=false;
     CHECK(model(first)->alive&&model(second)->alive);
     *(void**)((char*)first+SV_NESTED_FIELD_INDEX_PROVIDER)=library;
-    gui=true;CHECK(host_created_note_discard(first)==SV_OK);gui=false;
+    gui=true;CHECK(host_created_note_discard(first)==SV_OK);
+    CHECK(host_created_note_discard_if_owned(first)==SV_OK);gui=false;
     CHECK(model(first)->alive&&sv_session_end()==SV_OK&&!model(second)->alive&&model(first)->alive);
     first=sv_note_create();cleanup_fail=true;
     CHECK(sv_session_end()==SV_ERR_INTERNAL&&model(first)->alive&&s_created_models);

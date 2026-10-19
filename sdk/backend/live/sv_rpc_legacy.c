@@ -424,18 +424,6 @@ static const char* playback_status_str(void) {
 
 typedef struct {
     int trackIndex;
-    int noteCount;
-    int pitch[64];
-    int64_t onset[64];
-    int64_t duration[64];
-    char lyrics[64][32];
-    char phonemes[64][32];
-    int status;   /* 0=ok 1=noProj 2=noTrack 3=noMainGroup 99=ran-no-status */
-    int added;
-} RpcAddNotesParam;
-
-typedef struct {
-    int trackIndex;
     int refIndex;
     int noteIndex;
     double pitch;
@@ -543,36 +531,6 @@ static void MainThreadEditNoteCallback(void* param) {
     if (err == SV_OK && p->hasLyrics)   err = sv_note_set_lyrics_in_group(n, grp, p->lyrics);
     if (err == SV_OK && p->hasPhonemes) err = sv_note_set_phonemes_in_group(n, grp, p->phonemes);
     if (err != SV_OK) { p->status = 5; return; }
-    sv_project_new_undo_record(proj);
-    p->status = 0;
-}
-
-static void MainThreadAddNotesCallback(void* param) {
-    RpcAddNotesParam* p = (RpcAddNotesParam*)param;
-    p->status = 99; /* proof-of-run marker */
-    sv_project_t* proj = sv_get_current_project();
-    if (!proj) { p->status = 1; return; }
-
-    if (p && p->noteCount > 0) {
-        sv_track_t* trk = sv_project_get_track(proj, p->trackIndex);
-        if (!trk) { p->status = 2; return; }
-        sv_note_group_t* grp = sv_track_get_main_group(trk);
-        if (!grp) { p->status = 3; return; }
-        for (int i = 0; i < p->noteCount; i++) {
-            sv_note_t* n = sv_note_create();
-            if (!n) continue;
-            p->added++;
-            sv_note_set_pitch(n, (double)p->pitch[i]);
-            sv_note_set_onset(n, p->onset[i]);
-            sv_note_set_duration(n, p->duration[i]);
-            sv_note_set_lyrics(n, p->lyrics[i]);
-            if (p->phonemes[i][0] != '\0') {
-                sv_note_set_phonemes(n, p->phonemes[i]);
-            }
-            sv_note_group_add_note(grp, n);
-        }
-    }
-
     sv_project_new_undo_record(proj);
     p->status = 0;
 }
@@ -817,6 +775,164 @@ static bool rpc_track_index(yyjson_val* params, int* out) {
     if (!index) { *out = 0; return true; }
     if (!yyjson_is_int(index) || yyjson_get_sint(index) < 0 || yyjson_get_uint(index) > INT_MAX) return false;
     *out = (int)yyjson_get_sint(index); return true;
+}
+
+/* Batch insertion RPC: retain the parsed document until synchronous GUI
+ * completion; text remains borrowed only until each native setter copies it. */
+typedef struct {
+    double pitch;
+    int64_t onset, duration;
+    const char* lyrics;
+    const char* phonemes;
+} RpcBatchNote;
+typedef struct {
+    int track_index, count, added;
+    RpcBatchNote* notes;
+    int64_t duration;
+    sv_error_t status, cleanup;
+    bool refreshed;
+} RpcAddNotes;
+
+static bool rpc_unique_fields(yyjson_val* object, const char* const* names, size_t count) {
+    if (!yyjson_is_obj(object)) return false;
+    unsigned seen = 0;
+    yyjson_obj_iter iter = yyjson_obj_iter_with(object);
+    yyjson_val* key;
+    while ((key = yyjson_obj_iter_next(&iter))) {
+        for (size_t i = 0; i < count; ++i) {
+            if (!yyjson_equals_str(key, names[i])) continue;
+            if (seen & (1u << i)) return false;
+            seen |= 1u << i;
+        }
+    }
+    return true;
+}
+
+static bool rpc_note_time(yyjson_val* value, bool blick, int64_t* out) {
+    if (yyjson_is_int(value)) {
+        if (yyjson_get_sint(value) < 0 || yyjson_get_uint(value) > INT64_MAX) return false;
+        int64_t number = yyjson_get_sint(value);
+        int64_t factor = blick ? 1 : number < 100 ? SV_BLICK_PER_QUARTER : number < 10000000 ? 1000 : 1;
+        if (number > INT64_MAX / factor) return false;
+        *out = number * factor; return true;
+    }
+    if (blick || !yyjson_is_num(value)) return false;
+    double number = yyjson_get_num(value);
+    if (!isfinite(number) || number < 0) return false;
+    double scaled = number * (number < 100 ? SV_BLICK_PER_QUARTER : number < 10000000 ? 1000 : 1);
+    if (!isfinite(scaled) || scaled >= 0x1p63) return false;
+    *out = (int64_t)scaled; return true;
+}
+
+static bool rpc_note_text(yyjson_val* value, const char** out) {
+    if (!yyjson_is_str(value)) return false;
+    const char* text = yyjson_get_str(value);
+    if (strlen(text) != yyjson_get_len(value)) return false;
+    *out = text; return true;
+}
+
+static void add_notes_main(void* parameter) {
+    RpcAddNotes* call = parameter;
+    sv_project_t* project = sv_get_current_project();
+    sv_track_t* track = project ? sv_project_get_track(project, call->track_index) : NULL;
+    sv_note_group_t* group = track ? sv_track_get_main_group(track) : NULL;
+    if (!group) { call->status = SV_ERR_OUT_OF_PROJECT; return; }
+    sv_note_t** created = calloc((size_t)call->count, sizeof(*created));
+    if (!created) { call->status = SV_ERR_INTERNAL; return; }
+    const bool own_session = !sv_session_is_active();
+    call->status = own_session ? sv_session_begin() : SV_OK;
+    int prepared = 0;
+    for (int i = 0; call->status == SV_OK && i < call->count; ++i) {
+        RpcBatchNote* input = &call->notes[i];
+        sv_note_t* note = created[i] = sv_note_create();
+        if (!note) { call->status = SV_ERR_INTERNAL; break; }
+        ++prepared;
+        call->status = sv_note_set_pitch(note, input->pitch);
+        if (call->status == SV_OK) call->status = sv_note_set_onset(note, input->onset);
+        if (call->status == SV_OK) call->status = sv_note_set_duration(note, input->duration);
+        if (call->status == SV_OK) call->status = sv_note_set_lyrics(note, input->lyrics);
+        if (call->status == SV_OK && input->phonemes[0]) call->status = sv_note_set_phonemes(note, input->phonemes);
+    }
+    if (call->status == SV_OK) call->status = host_add_notes(group, created, call->count, &call->added);
+    // Only this batch's retained factory wrappers are eligible for cleanup.
+    // Already transferred wrappers are skipped; model membership is untouched.
+    for (int i = 0; i < prepared; ++i) {
+        sv_error_t cleanup = host_created_note_discard_if_owned(created[i]);
+        if (call->cleanup == SV_OK) call->cleanup = cleanup;
+    }
+    if (call->status == SV_OK) call->status = call->cleanup;
+    if (own_session && sv_session_is_active()) {
+        sv_error_t cleanup = sv_session_finish();
+        if (call->cleanup == SV_OK) call->cleanup = cleanup;
+        if (call->status == SV_OK) call->status = cleanup;
+        call->refreshed = cleanup == SV_OK;
+    }
+    free(created);
+}
+
+static int add_notes_rpc(const char* request, char* out, size_t capacity, const char* id) {
+    yyjson_doc* input = yyjson_read(request, strlen(request), 0);
+    yyjson_val* params = yyjson_obj_get(yyjson_doc_get_root(input), "params");
+    const char* root_keys[] = {"trackIndex", "notes", "timeUnit"};
+    const char* note_keys[] = {"pitch", "onset", "duration", "lyrics", "phonemes"};
+    RpcAddNotes call = {.status = SV_ERR_INVALID_ARG};
+    bool valid = rpc_unique_fields(params, root_keys, sizeof(root_keys)/sizeof(*root_keys)) && rpc_track_index(params, &call.track_index);
+    yyjson_val* notes = yyjson_obj_get(params, "notes"), *unit = yyjson_obj_get(params, "timeUnit");
+    bool blick = unit && yyjson_equals_str(unit, "blick");
+    if (unit && !blick) valid = false;
+    size_t count = yyjson_arr_size(notes);
+    valid = valid && yyjson_is_arr(notes) && count && count <= INT_MAX && count <= SIZE_MAX/sizeof(*call.notes);
+    if (valid) {
+        call.count = (int)count;
+        call.notes = calloc(count, sizeof(*call.notes));
+        if (!call.notes) { valid = false; call.status = SV_ERR_INTERNAL; }
+    }
+    int64_t running = 0;
+    for (int i = 0; valid && i < call.count; ++i) {
+        yyjson_val* object = yyjson_arr_get(notes, (size_t)i);
+        RpcBatchNote* note = &call.notes[i];
+        note->pitch = 60; note->onset = running; note->duration = SV_BLICK_PER_QUARTER;
+        note->lyrics = "la"; note->phonemes = "";
+        valid = rpc_unique_fields(object, note_keys, sizeof(note_keys)/sizeof(*note_keys));
+        yyjson_val* value = yyjson_obj_get(object, "pitch");
+        if (valid && value) {
+            note->pitch = yyjson_get_num(value);
+            valid = yyjson_is_num(value) && isfinite(note->pitch) && note->pitch >= 0 && note->pitch <= 127;
+        }
+        value = yyjson_obj_get(object, "onset");
+        if (valid && value) valid = rpc_note_time(value, blick, &note->onset);
+        value = yyjson_obj_get(object, "duration");
+        if (valid && value) valid = rpc_note_time(value, blick, &note->duration);
+        value = yyjson_obj_get(object, "lyrics");
+        if (valid && value) valid = rpc_note_text(value, &note->lyrics);
+        value = yyjson_obj_get(object, "phonemes");
+        if (valid && value) valid = rpc_note_text(value, &note->phonemes);
+        valid = valid && note->duration > 0 && note->onset <= INT64_MAX - note->duration;
+        if (valid) {
+            running = note->onset + note->duration;
+            if (running > call.duration) call.duration = running;
+        }
+    }
+    if (valid && !sv_run_on_main_thread(add_notes_main, &call)) call.status = SV_ERR_NOT_READY;
+    yyjson_doc_free(input);
+    free(call.notes);
+    if (call.status != SV_OK) {
+        int code = call.status == SV_ERR_INVALID_ARG || call.status == SV_ERR_OUT_OF_PROJECT ? -32602 : -32000;
+        snprintf(out, capacity, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":%d,\"message\":\"note batch failed\",\"sdkCode\":%d,\"cleanupCode\":%d,\"added\":%d,\"notesCount\":%d}}",
+                 id, code, (int)call.status, (int)call.cleanup, call.added, call.count);
+        return 0;
+    }
+    yyjson_mut_doc* document = yyjson_mut_doc_new(NULL);
+    yyjson_mut_val* result = document ? yyjson_mut_obj(document) : NULL;
+    bool ok = result && yyjson_mut_obj_add_str(document, result, "status", "ok") &&
+        yyjson_mut_obj_add_int(document, result, "diagStatus", 0) &&
+        yyjson_mut_obj_add_int(document, result, "trackIndex", call.track_index) &&
+        yyjson_mut_obj_add_int(document, result, "added", call.added) &&
+        yyjson_mut_obj_add_int(document, result, "notesCount", call.count) &&
+        yyjson_mut_obj_add_sint(document, result, "durationBlick", call.duration) &&
+        yyjson_mut_obj_add_bool(document, result, "refreshed", call.refreshed);
+    rpc_json_result(document, ok ? result : NULL, id, out, capacity);
+    return 0;
 }
 
 /* Acoustic scalar RPC: validate the whole patch before any GUI/SDK work.
@@ -1611,138 +1727,8 @@ untime\eval-out.json; we return that file. */
         return 0;
     }
 
-    /* Method: sv_batch_edit_notes / sv_add_notes */
-    /* Method: sv_batch_edit_notes / sv_add_notes */
-    /* Method: sv_batch_edit_notes / sv_add_notes */
-    if (strcmp(method, "sv_batch_edit_notes") == 0 || strcmp(method, "sv_add_notes") == 0) {
-        int track_idx = 0;
-        json_get_int(json_request, "trackIndex", &track_idx);
-        if (track_idx < 0) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Invalid params: trackIndex must be >= 0\"}}", req_id);
-            return 0;
-        }
-
-        const char* p = strstr(json_request, "\"notes\"");
-        if (!p) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Invalid params: 'notes' array required\"}}", req_id);
-            return 0;
-        }
-
-        RpcAddNotesParam task_param;
-        memset(&task_param, 0, sizeof(task_param));
-        task_param.trackIndex = track_idx;
-
-        /* Parse and validate notes from JSON */
-        const char* cur = p;
-        int idx = 0;
-        int64_t running_onset = 0;
-        while ((cur = strstr(cur, "{")) != NULL && idx < 64) {
-            const char* end_obj = strstr(cur, "}");
-            if (!end_obj) break;
-
-            int pitch = 60;
-            const char* p_pitch = strstr(cur, "\"pitch\"");
-            if (p_pitch && p_pitch < end_obj) {
-                const char* colon = strchr(p_pitch, ':');
-                if (colon) pitch = atoi(colon + 1);
-            }
-            if (pitch < 0 || pitch > 127) {
-                snprintf(out_response, max_response_len,
-                         "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Invalid params: pitch must be between 0 and 127 (got %d)\"}}", req_id, pitch);
-                return 0;
-            }
-
-            int64_t duration = SV_BLICK_PER_QUARTER;
-            const char* p_dur = strstr(cur, "\"duration\"");
-            if (p_dur && p_dur < end_obj) {
-                const char* colon = strchr(p_dur, ':');
-                if (colon) {
-                    double val = atof(colon + 1);
-                    if (val > 0.0 && val < 100.0) duration = (int64_t)(val * (double)SV_BLICK_PER_QUARTER);
-                    else if (val > 0.0 && val < 10000000.0) duration = (int64_t)(val * 1000.0);
-                    else if (val > 0.0) duration = (int64_t)val;
-                }
-            }
-
-            int64_t onset = running_onset;
-            const char* p_onset = strstr(cur, "\"onset\"");
-            if (p_onset && p_onset < end_obj) {
-                const char* colon = strchr(p_onset, ':');
-                if (colon) {
-                    double val = atof(colon + 1);
-                    if (val < 100.0) onset = (int64_t)(val * (double)SV_BLICK_PER_QUARTER);
-                    else if (val < 10000000.0) onset = (int64_t)(val * 1000.0);
-                    else onset = (int64_t)val;
-                }
-            }
-
-            char lyrics[32] = "la";
-            const char* p_lyr = strstr(cur, "\"lyrics\"");
-            if (p_lyr && p_lyr < end_obj) {
-                const char* q1 = strchr(p_lyr, ':');
-                if (q1) {
-                    q1 = strchr(q1, '\"');
-                    if (q1 && q1 < end_obj) {
-                        const char* q2 = strchr(q1 + 1, '\"');
-                        if (q2 && q2 <= end_obj) {
-                            size_t l_len = q2 - (q1 + 1);
-                            if (l_len >= sizeof(lyrics)) l_len = sizeof(lyrics) - 1;
-                            strncpy(lyrics, q1 + 1, l_len);
-                            lyrics[l_len] = '\0';
-                        }
-                    }
-                }
-            }
-
-            char phones[32] = "";
-            const char* p_pho = strstr(cur, "\"phonemes\"");
-            if (p_pho && p_pho < end_obj) {
-                const char* q1 = strchr(p_pho, ':');
-                if (q1) {
-                    q1 = strchr(q1, '\"');
-                    if (q1 && q1 < end_obj) {
-                        const char* q2 = strchr(q1 + 1, '\"');
-                        if (q2 && q2 <= end_obj) {
-                            size_t l_len = q2 - (q1 + 1);
-                            if (l_len >= sizeof(phones)) l_len = sizeof(phones) - 1;
-                            strncpy(phones, q1 + 1, l_len);
-                            phones[l_len] = '\0';
-                        }
-                    }
-                }
-            }
-
-            task_param.pitch[idx] = pitch;
-            task_param.onset[idx] = onset;
-            task_param.duration[idx] = duration;
-            strncpy(task_param.lyrics[idx], lyrics, sizeof(task_param.lyrics[idx]) - 1);
-            strncpy(task_param.phonemes[idx], phones, sizeof(task_param.phonemes[idx]) - 1);
-
-            running_onset = onset + duration;
-            idx++;
-            cur = end_obj + 1;
-        }
-
-        task_param.noteCount = idx;
-        if (task_param.noteCount == 0) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Invalid params: 'notes' array cannot be empty\"}}", req_id);
-            return 0;
-        }
-
-        int64_t total_duration = running_onset;
-
-        /* Dispatch native note insertion & undo checkpoint on Host Main Thread */
-        bool dispatched = sv_run_on_main_thread(MainThreadAddNotesCallback, &task_param);
-        const char* add_status = dispatched ? "ok" : "dispatchFailed";
-
-        snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"%s\",\"diagStatus\":%d,\"added\":%d,\"trackIndex\":%d,\"notesCount\":%d,\"durationBlick\":%lld,\"refreshed\":true}}",
-                 req_id, add_status, task_param.status, task_param.added, track_idx, task_param.noteCount, (long long)total_duration);
-        return 0;
-    }
+    if (!strcmp(method, "sv_add_notes") || !strcmp(method, "sv_batch_edit_notes"))
+        return add_notes_rpc(json_request, out_response, max_response_len, req_id);
 
     /* Method: sv_tune_track / sv_tune */
     if (strcmp(method, "sv_tune_track") == 0 || strcmp(method, "sv_tune") == 0) {

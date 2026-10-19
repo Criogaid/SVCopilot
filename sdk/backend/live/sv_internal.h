@@ -31,6 +31,10 @@ sv_error_t host_set_voice_params(sv_group_ref_t* ref, const sv_voice_info_t* voi
 sv_error_t host_set_track_voice_params(sv_track_t* track, const sv_voice_info_t* voice, uint32_t mask);
 sv_error_t host_remove_automation_point(sv_automation_t* curve, int index);
 sv_error_t host_add_note(sv_note_group_t* group, sv_note_t* note);
+/* Requires an active session. One transaction for the attached prefix;
+ * on failure, added reports actual attachments, including a late SDK error.
+ * Caller owns preparation, remaining factory wrappers and session finish. */
+sv_error_t host_add_notes(sv_note_group_t* group, sv_note_t* const* notes, int count, int* added);
 sv_error_t host_remove_note(sv_note_group_t* group, int index);
 /* GUI-only typed receiver/wired env precondition; owns getDefinition result.
  * No session/history changes. The caller supplies the adjusted raw curve. */
@@ -98,6 +102,9 @@ sv_error_t sv_thunk_invoke_object_method(const void* method_table, void* self, v
 sv_error_t host_created_models_clear(void);
 sv_error_t host_created_track_discard(sv_track_t* track);
 sv_error_t host_created_note_discard(sv_note_t* note);
+/* GUI-only: release this factory wrapper if still retained. Attachment may
+ * already have transferred it; this never removes the model from its group. */
+sv_error_t host_created_note_discard_if_owned(sv_note_t* note);
 /* Native Var ownership, GUI thread only. copy initializes an unowned output;
  * release consumes one owned native value and clears it (zero is harmless).
  * Never pass borrowed STRING args or synthetic wrappers. Unknown tags reject

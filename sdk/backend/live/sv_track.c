@@ -179,6 +179,13 @@ sv_error_t host_created_note_discard(sv_note_t* note) {
     return created_owner_remove(note);
 }
 
+sv_error_t host_created_note_discard_if_owned(sv_note_t* note) {
+    if (!note) return SV_ERR_NULL_PTR;
+    for (CreatedOwner* owner = s_created_models; owner; owner = owner->next)
+        if (owner->raw == note) return created_owner_remove(note);
+    return SV_OK;
+}
+
 sv_note_t* sv_note_create(void) {
     ModelCreate call = {.note = true};
     return sv_run_on_main_thread(model_create_main, &call) ? call.result : NULL;

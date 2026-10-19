@@ -2,6 +2,14 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-19：批量插入RPC修复
+
+`sv_add_notes` / `sv_batch_edit_notes`已移除64音符和31字节文本截断，先验证完整数组再GUI派发；非法尾项、类型/重复字段、pitch与时间溢出不再部分应用或假成功。显式`timeUnit:"blick"`保留int64精度，省略时保留旧量级转换。全部独立工厂准备后通过原官方addNote路径一次事务附加，只释放本批wrapper；保留caller已有session，晚native/清理失败诚实报告实际前缀。
+
+`batch-notes-json`保留旧假成功断言失败、默认true共享owner执行token保持证明、严格离线失败/65音符/选择性所有权测试、SDK/adapter构建exit0。新部署实际C完整模型验证三音符小blick/长Unicode、单次undo/redo/undo、alias插入与显式session保留，工程/history/source副本最终恢复。当前owner见SESSION_STATE；原Note factory/collection ABI和普通C setter证据按限定变换复用。
+
+下一项为`sv_edit_note`/`sv_remove_note`旧解析与错误处理；inventory安装/激活及F0真实非空样本仍未完成。此次未将这些缺口升级为通过。
+
 ## 目标与执行状态
 
 目标是独立核实并修正现有 SDK／宿主 ABI，交付可实际使用、结论可追溯的接口。范围以现有 layout、公开 C 合同及实际消费者为依据，按读取、增加、删除、修改验证；每项记录 ABI 旁注、证据、拒绝语义和官方支持的事务／通知／undo 行为。

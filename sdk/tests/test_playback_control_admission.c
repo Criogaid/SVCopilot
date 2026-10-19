@@ -23,6 +23,7 @@ sv_error_t sv_project_new_undo_record(sv_project_t* p){(void)p;CHECK(false);retu
 sv_error_t sv_group_ref_get_database(sv_group_ref_t* p,sv_database_desc_t* d){(void)p;(void)d;CHECK(false);return SV_ERR_INTERNAL;}
 sv_error_t sv_automation_get_point(sv_automation_t* p,int i,sv_auto_point_t* d){(void)p;(void)i;(void)d;CHECK(false);return SV_ERR_INTERNAL;}
 sv_error_t host_created_note_discard(sv_note_t* p){(void)p;CHECK(false);return SV_ERR_INTERNAL;}
+int sv_note_group_get_num_notes_direct(sv_note_group_t* p){(void)p;CHECK(false);return -1;}
 sv_error_t host_automation_validate_value(sv_automation_t* p,double d){(void)p;(void)d;CHECK(false);return SV_ERR_INTERNAL;}
 int32_t sv_thunk_number_value(const SvThunkVar* v){(void)v;CHECK(false);return 0;}
 sv_error_t sv_thunk_wrap_object(SvThunkVar* v,void* p){(void)v;(void)p;CHECK(false);return SV_ERR_INTERNAL;}

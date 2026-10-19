@@ -2,6 +2,18 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
+## 2026-10-19 当前接续：批量音符插入已修复
+
+**最新owner：`batch-notes-json/deployment/report.json`，PID83408，启动2026-10-19T23:24:45.4007120Z，FILETIME134369258854007128。** 本地/安装DLL SHA256 **35164b3eb82f03b0ea81e0ec2041793ad1255b432dfd26f0f5d5e8c46bb5744a**。副本`batch-notes-json/deployment/fixture/Sample Project.svp`，源/副本577adf…6098保持；旧PID17620已按owned流程终止。`live/report.json`为passed_deployed_batch_notes_rpc、restored=true、pending=false，native全部run0/unload1终态。`postflight.json`确认同owner/FILETIME、inactive、无probe、双DLL/fixture哈希一致及有界存活；当前无遗留build/native remote job。
+
+`sv_add_notes`与历史别名`sv_batch_edit_notes`均为插入：先完整解析params/全部notes再GUI派发；移除64个和31字节截断，JSON解码文本、NUL/type/重复known字段拒绝、pitch原double范围、时间精确int64及溢出保护。显式timeUnit blick使用整数，省略时保留旧数值量级转换。先独立工厂准备全部音符，再由新私有host_add_notes复用原addNote setter，在本次session内仅第一个附加开启新事务。隐式session完成通知；caller已有session保留。晚native/清理失败报告实际前缀及错误，不做不可靠回滚。
+
+`baseline/report.json`保留旧代码对pitch127.5截断并假成功的独立C断言失败，非宿主崩溃。`targeted/report.json`及完整SDK回归覆盖数组/类型/时间/Unicode/65音符和受控失败；`targeted/ownership.json`直接编译当前工厂owner，验证选择性释放保留另一调用者及跳过已转移wrapper。完整C++原owner测试覆盖单boundary和native前/后失败的added语义。`owner-preservation.json`核对除新增私有批量helper、默认true尾字段和唯一边界条件外，整个旧C++源码执行token不变；普通公开C setter默认仍开启各自事务。原Note collection/factory/thunk ABI证据复用并核对原PE与当前加载字节，无新host ABI。
+
+`build.json`记录SDK/adapter exit0；首个构建因独立Playback完整TU测试新增count getter缺失链接桩失败，原日志保留failed-v1，补fail-on-use桩后通过。工厂补充测试在该完整构建已跑过原版本后另行严格编译运行，通过17模型/17删除。真实宿主覆盖无效尾项不创建/history不变，三音符长Unicode/小blick完整C读回，单次undo/redo/undo，alias显式session保留/finish/undo，最终内部重新载入并全模型/history恢复。官方pitch getter为整数，60.25写入按官方转换读60，未承诺微分音。
+
+下一步修复独立的`sv_edit_note`/`sv_remove_note`参数路径：旧实现会忽略无效字段而应用其余字段，歌词/音素截断，索引仍由全文数字扫描；先验证明确合同再复用已有C setter与事务证据。真实安装/激活inventory与F0非空样本仍开放，不能以本次音符插入验收代替。
+
 ## 2026-10-19 当前接续：声学参数RPC严格解析/所有权已修复
 
 **最新owner：`set-voice-json/deployment/report.json`，PID17620，启动2026-10-19T23:02:35.0910130Z，FILETIME134369245550910130。** 本地/安装DLL SHA256 **cdc6392ff4308a36c8c2bda668b15a0e96989541ff2a5de6272435740185122e**。副本`set-voice-json/deployment/fixture/Sample Project.svp`，源/副本577adf…6098保持；旧PID36072已按owned流程终止。`live/report.json`为passed_deployed_acoustic_voice_rpc、restored=true、pending=false，所有native run0/unload1终态；`postflight.json`同owner/FILETIME、inactive、无probe、双DLL/fixture相同且10秒存活。无遗留编译/native remote job。

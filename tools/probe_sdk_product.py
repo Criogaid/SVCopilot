@@ -44,6 +44,7 @@ def main():
     mode.add_argument('--rpc-dispatch',action='store_true')
     mode.add_argument('--database-rpc',action='store_true')
     mode.add_argument('--voice-rpc',action='store_true')
+    mode.add_argument('--batch-notes',action='store_true')
     parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
     args = parser.parse_args()
     if args.expect_math_mismatch and not args.math:parser.error('--expect-math-mismatch requires --math')
@@ -208,7 +209,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.math or args.initialization or args.rpc_dispatch):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.math or args.initialization or args.rpc_dispatch):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -289,6 +290,61 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.batch_notes:
+            report['limits'] = ['Batch insertion through production C setters/factory and one host transaction; historical alias inserts new notes.',
+                                'No atomic rollback promise after native insertion/cleanup failure, concurrent or OOM proof. Legacy magnitude-based time conversion retained; explicit blick is exact integer.']
+            image = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            same('Note collection image', sha(ROOT/'captures/synthv-unpacked-fixed.exe'), 'a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3')
+            for phase in range(1, 8):
+                directory = ROOT/'captures/revalidation-20261018/note-collection-setters-v1'/('static-v'+str(phase))
+                index = retain(directory/'index.json')
+                same('Note authoritative database', Path(index['idb_path']).resolve(), ROOT/'captures/synthv-unpacked-fixed.exe.i64')
+                for entry in index['functions']:
+                    body = retain(directory/(entry['label']+'.json')); a,b=int(body['va'],16),int(body['end_va'],16)
+                    same('Note whole function original bytes',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                    if not any(x['address']==a for x in gate['ranges']):gate['ranges'].append(dict(label=body['label'],address=a,hex=body['bytes_hex']))
+                for table in index.get('tables',[]):
+                    a=int(table['va'],16);body=table['bytes_hex']
+                    same('Note whole table original bytes',body,image[a-0x140000000:a-0x140000000+len(body)//2].hex())
+                    if not any(x['address']==a for x in gate['ranges']):gate['ranges'].append(dict(label='table-'+table['va'],address=a,hex=body))
+            baseline=native('batch-baseline')['after'];file_projection(baseline,fixture,check)
+            same('initial batch history',[baseline['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
+            same('sample empty main group',baseline['tracks'][0]['refs'][0]['notes'],[])
+            needs_restore=True
+            for method,notes in [('sv_add_notes',[{},dict(duration=0)]),('sv_batch_edit_notes',[dict(pitch=127.5)]),('sv_add_notes',[{}]*64+[dict(lyrics=False)])]:
+                rpc(method,dict(notes=notes),-32602)
+            same('batch refusal session',rpc('session.status')['active'],False)
+            same('batch refusals entire model/history',native('batch-refused')['after'],baseline)
+            notes=[dict(pitch=60.25,onset=10,duration=3,lyrics='歌 "\\\n🎵 {decoded} '+('long text '*8),phonemes='t a'),
+                   dict(pitch=62,onset=20,duration=4,lyrics='second'),dict(pitch=64,onset=30,duration=5)]
+            params=dict(trackIndex=0,timeUnit='blick',notes=notes)
+            result=rpc('sv_add_notes',params)
+            same('batch insertion response',result,dict(status='ok',diagStatus=0,trackIndex=0,added=3,notesCount=3,durationBlick=35,refreshed=True))
+            same('implicit batch session complete',rpc('session.status')['active'],False)
+            expected=copy.deepcopy(baseline['tracks'])
+            expected[0]['refs'][0]['notes']=[dict(pitch=int(n['pitch']),onset=n['onset'],duration=n['duration'],lyrics=n.get('lyrics','la'),phonemes=n.get('phonemes',''),detune=0,language='') for n in notes]
+            changed=native('batch-changed')['after']
+            same('batch complete C model',changed['tracks'],expected)
+            same('single batch undo record',[changed['history'][k] for k in ('count','cursor','stampMismatch')],[1,1,True])
+            for i,(action,dirty) in enumerate((('undo',False),('redo',True),('undo',False))):
+                state=native('batch-history-'+str(i),action)['after']
+                same(action+' complete batch model',state['tracks'],expected if dirty else baseline['tracks'])
+                same(action+' batch history',[state['history'][k] for k in ('count','cursor','stampMismatch')],[1,int(dirty),dirty])
+            same('explicit batch begin',rpc('session.begin')['ok'],True)
+            alias=rpc('sv_batch_edit_notes',dict(timeUnit='blick',notes=[dict(onset=50,duration=3)]))
+            same('alias insertion result',alias,dict(status='ok',diagStatus=0,trackIndex=0,added=1,notesCount=1,durationBlick=53,refreshed=False))
+            same('caller batch session retained',rpc('session.status')['active'],True);finish()
+            expected=copy.deepcopy(baseline['tracks']);expected[0]['refs'][0]['notes']=[dict(pitch=60,onset=50,duration=3,lyrics='la',phonemes='',detune=0,language='')]
+            changed=native('batch-alias')['after'];same('alias C inserted model',changed['tracks'],expected)
+            same('alias single undo record',[changed['history'][k] for k in ('count','cursor','stampMismatch')],[1,1,True])
+            same('alias undo C model',native('batch-alias-undo','undo')['after']['tracks'],baseline['tracks'])
+            rpc('ui.open_project',dict(path=str(fixture_path)))
+            same('batch final complete restore',native('batch-final')['after'],baseline)
+            needs_restore=False
+            for path in (fixture_path,Path(owner['fixture']['source'])):same('batch fixture unchanged',sha(path),owner['fixture']['sha256'])
+            same('batch bounded survival',process.state(10000),(True,None))
+            report.update(status='passed_deployed_batch_notes_rpc',restored=True)
+            save();print(json.dumps(dict(status=report['status'],restored=True)));return 0
         if args.voice_rpc:
             report['limits'] = ['Live acoustic scalar RPC through existing public C masked setter. Project binding/preset labels are assertions; no preset selection or inventory/synthesis proof.',
                                 'One full scalar patch, refusals, implicit/explicit sessions, C snapshots and undo/redo/undo; no arbitrary concurrent/stale lifetime proof.']
@@ -869,7 +925,7 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:

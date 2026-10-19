@@ -9,7 +9,9 @@
 
 static int failures, invocations, begins, finishes, wires, boundaries, releases;
 static bool on_main, dispatch_enabled=true, detached;
-static uintptr_t table[16], note[64], group[128], other_group[128], wrong[128], alias[64], group_alias[128], env[24];
+static uintptr_t table[16], note[64], note2[64], group[128], other_group[128], wrong[128], alias[64], group_alias[128], env[24];
+static bool batch_insert;
+static int batch_calls, batch_fail_after=-1;
 static uintptr_t axis[16], axis_alias[16];
 static uintptr_t curve[32],curve_alias[4];
 static uintptr_t playback[32],playback_alias[4],seek_stream[8],seek_sample[3],seek_methods[6],seek_stream_methods[6];
@@ -82,7 +84,7 @@ static void* parent(void* p){
 static void* cast(void* p,int delta,const void* source,const void* target,int flags){
     CHECK(on_main&&!delta&&!flags);
     CHECK((uintptr_t)source==SV_TD_NESTED_OBJECT||(uintptr_t)source==SV_TD_PARENT_OBJECT);
-    if((uintptr_t)target==SV_TD_NOTE)return p==note||p==alias?note:NULL;
+    if((uintptr_t)target==SV_TD_NOTE)return p==note||p==alias?note:p==note2?note2:NULL;
     if((uintptr_t)target==SV_TD_NOTE_GROUP)return p==group?group:p==group_alias?(short_group?short_group:group):p==other_group?other_group:NULL;
     if((uintptr_t)target==SV_TD_TIMEAXIS)return p==axis||p==axis_alias?axis:p==short_axis?short_axis:NULL;
     if((uintptr_t)target==SV_TD_GROUP_REF)return p==reference||p==ref_alias?reference:p==(char*)track+SV_TRACK_FIELD_MAIN_REF?p:NULL;
@@ -111,14 +113,21 @@ sv_error_t sv_thunk_wrap_object(SvThunkVar* out,void* raw){
 sv_error_t sv_thunk_native_release(SvThunkVar* value){CHECK(on_main);releases++;value->tag=value->value=0;return cleanup_error;}
 int32_t sv_thunk_number_value(const SvThunkVar* value){return (int32_t)value->value;}
 sv_error_t host_created_note_discard(sv_note_t* p){
-    CHECK(on_main&&p==(void*)note);note_transfers++;return transfer_error;
+    CHECK(on_main&&(p==(void*)note||p==(void*)note2));note_transfers++;return transfer_error;
+}
+int sv_note_group_get_num_notes_direct(sv_note_group_t* p){
+    CHECK(on_main&&p==(void*)group);return *(int32_t*)((char*)group+SV_GROUP_FIELD_NOTE_COUNT);
 }
 sv_error_t sv_thunk_invoke_object_method(const void* method,void* self,void* argument,SvThunkVar* out){
     const SvThunkTableEntry* entry=NULL;
     for(int i=0;i<sv_thunk_table_count;i++)if(!strcmp(sv_thunk_tables[i].name,"NoteGroup.addNote"))entry=&sv_thunk_tables[i];
-    CHECK(on_main&&self==group&&argument==note&&entry&&(uintptr_t)method==entry->table);
+    CHECK(on_main&&self==group&&(argument==note||argument==note2)&&entry&&(uintptr_t)method==entry->table);
+    if(batch_insert && batch_calls++==batch_fail_after)return SV_ERR_INTERNAL;
     object_calls++;out->tag=result_tag;out->value=(uint32_t)object_index;
-    if(invoke_error==SV_OK)*(void**)((char*)note+SV_NESTED_FIELD_INDEX_PROVIDER)=group;
+    if(invoke_error==SV_OK){
+        *(void**)((char*)argument+SV_NESTED_FIELD_INDEX_PROVIDER)=group;
+        if(batch_insert)out->value=(uint32_t)++*(int32_t*)((char*)group+SV_GROUP_FIELD_NOTE_COUNT);
+    }
     return invoke_error;
 }
 sv_error_t sv_thunk_invoke(const void* method,const SvThunkVar* self,const SvThunkVar* args,int argc,SvThunkVar* out){
@@ -624,6 +633,22 @@ int main(void){
     CHECK(sv_note_group_add_note((void*)group,(void*)note)==SV_ERR_UNSUPPORTED&&note_transfers==old_transfers+1);
     transfer_error=SV_OK;
     printf("Note collection production GUI boundaries: %d failures; %d object calls/%d ownership transfers\n",failures,object_calls,note_transfers);
+    /* Batch owner uses the same production setter and only suppresses the
+     * second boundary. Native failure and post-insert cleanup differ. */
+    memcpy(note2,note,sizeof(note2));batch_insert=true;
+    sv_note_t* batch_notes[]={(void*)note,(void*)note2};int added=-1;
+    CHECK(host_add_notes((void*)group,batch_notes,2,&added)==SV_ERR_NOT_READY&&added==0);
+    for(int scenario=0;scenario<3;scenario++){
+        *(void**)((char*)note+SV_NESTED_FIELD_INDEX_PROVIDER)=NULL;
+        *(void**)((char*)note2+SV_NESTED_FIELD_INDEX_PROVIDER)=NULL;
+        *(int32_t*)((char*)group+SV_GROUP_FIELD_NOTE_COUNT)=4;
+        batch_calls=0;batch_fail_after=scenario==1?1:-1;
+        cleanup_error=scenario==2?SV_ERR_INTERNAL:SV_OK;
+        g_sessionActive=true;int b=boundaries,f=finishes;
+        CHECK(host_add_notes((void*)group,batch_notes,2,&added)==(scenario?SV_ERR_INTERNAL:SV_OK));
+        CHECK(added==(scenario?1:2)&&boundaries==b+1&&finishes==f&&g_sessionActive);
+    }
+    batch_insert=false;cleanup_error=SV_OK;g_sessionActive=false;
     /* Five actual C wrappers + shared production C++ owner. Guard pages and
      * adjusted aliases exercise rejected access; native effects are stubbed. */
     mixer[0]=mixer_alias[0]=(uintptr_t)table;

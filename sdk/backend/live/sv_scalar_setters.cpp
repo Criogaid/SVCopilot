@@ -38,6 +38,7 @@ struct HostSetter {
     void* note_argument = nullptr;
     int note_index = -1;
     bool track_mixer = false;
+    bool start_transaction = true; // Only host_add_notes suppresses later boundaries.
 };
 
 bool playback_virtual_method(void* object, size_t slot, uintptr_t& method) {
@@ -513,7 +514,7 @@ void set_main(void* param) {
     // Preserve an explicit caller's next-action transaction boundary.
     sv_project_t* project = bounced || playback_seek ? nullptr : sv_get_current_project();
     if(call.database && !project){call.status=SV_ERR_NOT_READY;return;}
-    if (project) call.status = sv_project_new_undo_record(project);
+    if (project && call.start_transaction) call.status = sv_project_new_undo_record(project);
     if (call.status != SV_OK) return;
     if(call.database) {
         // All fallible SDK checks precede native ownership construction. C0F490
@@ -625,6 +626,45 @@ sv_error_t host_add_note(sv_note_group_t* group, sv_note_t* note) {
     call.note_argument = note;
     if (!sv_run_on_main_thread(set_main, &call)) return SV_ERR_NOT_READY;
     return call.status;
+}
+
+namespace {
+struct AddNotes {
+    sv_note_group_t* group;
+    sv_note_t* const* notes;
+    int count, added;
+    sv_error_t status;
+};
+void add_notes_main(void* parameter) {
+    auto& batch = *static_cast<AddNotes*>(parameter);
+    if (!sv_session_is_active()) return;
+    for (int i = 0; i < batch.count; ++i) {
+        if (!batch.notes[i]) { batch.status = SV_ERR_NULL_PTR; return; }
+        const int before = sv_note_group_get_num_notes_direct(batch.group);
+        HostSetter call{batch.group, "NoteGroup.addNote", SV_TD_NOTE_GROUP, nullptr, 1, nullptr, SV_ERR_NOT_READY};
+        call.note_argument = batch.notes[i];
+        call.start_transaction = i == 0;
+        set_main(&call);
+        batch.status = call.status;
+        if (call.status == SV_OK) { ++batch.added; continue; }
+        // Result decoding / wrapper release can fail after the host inserted.
+        // Inspect the count on GUI before reporting the actual prefix.
+        const int after = sv_note_group_get_num_notes_direct(batch.group);
+        if (before >= 0 && before < INT_MAX && after == before + 1) ++batch.added;
+        return;
+    }
+}
+}
+
+sv_error_t host_add_notes(sv_note_group_t* group, sv_note_t* const* notes, int count, int* added) {
+    if (!added) return SV_ERR_NULL_PTR;
+    *added = 0;
+    if (!group || !notes) return SV_ERR_NULL_PTR;
+    if (count <= 0) return SV_ERR_INVALID_ARG;
+    AddNotes batch{group, notes, count, 0, SV_ERR_NOT_READY};
+    if (!sv_run_on_main_thread(add_notes_main, &batch)) return SV_ERR_NOT_READY;
+    *added = batch.added;
+    return batch.status;
 }
 
 sv_error_t host_remove_note(sv_note_group_t* group, int index) {

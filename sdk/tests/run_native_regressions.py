@@ -345,6 +345,16 @@ def main():
         subprocess.run([str(bind)], cwd=directory, check=True, timeout=30)
 
         voice_start = project_source.index("/* Acoustic scalar RPC:")
+        batch_start = project_source.index("/* Batch insertion RPC:")
+        batch_source = legacy_function('static void rpc_json_result(') + '\n' + legacy_function('static bool rpc_track_index(') + '\n'
+        batch_source += project_source[batch_start:voice_start]
+        (Path(directory) / 'add_notes_under_test.c').write_text(batch_source, encoding='utf-8')
+        batch_write = Path(directory) / 'test_rpc_add_notes.exe'
+        subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-I', directory,
+                        '-I', 'sdk/include', 'sdk/tests/test_rpc_add_notes.c',
+                        'sdk/core/sv_bridge_json.c', 'sdk/third_party/yyjson/yyjson.c', '-o', str(batch_write)], cwd=ROOT, check=True)
+        subprocess.run([str(batch_write)], cwd=directory, check=True, timeout=30)
+
         voice_source = legacy_function('static void rpc_json_result(') + '\n' + legacy_function('static bool rpc_track_index(') + '\n'
         voice_source += project_source[voice_start:bind_start]
         (Path(directory) / 'set_voice_under_test.c').write_text(voice_source, encoding='utf-8')
