@@ -1449,3 +1449,12 @@ python -X utf8 tools/verify_notification_chain.py --live --checkpoint --content 
 `session-presence-live`在exact owned PID78672/FILETIME134369063356404978上运行严格冻结helper：两次GUI85336只读snapshot得到hasSessionCredential=false、phase0/raw00000000、gatefalse/raw00；只读取String首字节以生成boolean，不输出credential字节/地址。前后模型/session snapshot相同、inactive、run0/unload1、源/副本不变；未扫描manager/文件、未调用网络/refresh/init或授权cache。actual-helper回归覆盖nonempty/empty/坏指针及不序列化private fixture，独立catalogue-publication-replay-final按原请求/原字节/loaded完整范围/原输出复算通过。postflight确认同owner/DLL、commits52、无probe、10s存活。产品DLL未改。
 
 此观测不能唯一解释旧空registry，也不证明account/license无效或匿名请求失败；下一条可区分路径是先核正常目录加载completion的复制/释放/完成，再判定是否能正常请求非空参考。真实installed/activated与F0 DOUBLE/VOID仍未验收。四条IDA追加保存读回及磁盘hash在catalogue-publication-ida-checkpoint.json。memory-layout skill已删除与既有原字节证据冲突的inventory/TimeAxis/String/unwrap断言及本任务禁用的Frida工作流，未更名/迁移或新增skill。
+
+
+## 2026-10-19 正常目录请求 inline completion 验收
+
+`inventory-source/catalogue-callback-static`保存13完整函数/三个table prefix，IDA bounds与原字节一致。权威IDB原缺72F680，按原PE exception directory runtime-function 72F680..72FF9D恢复分析定义；没有字节patch。710CB0 inline move通过local callable再交destination并销毁moved-from；请求线程run将response callable和String置96B message经F50920入宿主队列，732710执行response再删除744B request thread；7317E0最终完成/释放112B catalogue job。公开布局与shared core未混入host callable；私有layout集中VA、计数字段、storage与typed input。RTTI slot3不调用，不宣称通用MSVC std::function支持。
+
+`catalogue-live-v2`用严格catalogue-helpers-v2发起一次正常AECA40请求，native/consumer完整loaded bytes匹配：GUI85336 copy1/move2/destroy4、sourceConsumed、invoke1、refs0、后续GUI barrier，driver run0/unload1；published records0，basic project/session snapshot保持/inactive。ctx由worker持有至最后destroy与GUI barrier，超时不能释放代码/重发。最初helper内的completion-test验证原target覆盖销毁后clone/move仍持有借用ctx、invoke不等于可释放、final destroy才signal；当前owner header及layout保持，独立重放复用该隔离证据。builder --catalogue现自动运行测试，auto-test新构建通过但没有重跑host请求。非任意heap/取消/shutdown或HTTP成功证明。
+
+首次catalogue-live在diagnostic action gate拒绝，terminal20/unload1，无native snapshot或host调用；old report pending=true是控制器错误，原件保留，catalogue-request-replay-final按冻结入口和真实终态明确关闭。source whitelist及终态标记已修正。独立最终重放检查当前编译消费者、原始loaded范围/文件/终态、callback balance和旧拒绝归属；postflight同owner/DLL/FILETIME、commits52、无probe/10s存活。五条IDA追加注释保存读回及hash在catalogue-callback-ida-checkpoint.json。正常目录完成仍0，没有提供真实installed/activated或F0参考；不猜HTTP/account原因，不重做同一空表/请求。转向编辑器选择等剩余公开接口，完整goal未完成。

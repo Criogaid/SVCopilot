@@ -15,7 +15,7 @@ ADDED = {'SV_VA_VOICE_DB_REFRESH_NOTIFY': '0x140718420ULL',
          'SV_VA_PRODUCT_REGISTRY_TIMER': '0x140AE6C80ULL'}
 
 
-def verify_catalogue_publication(out,live):
+def verify_catalogue_publication(out,live,request_mode=False):
     """Replay actual presence bytes/GUI completion; never inspect credentials."""
     assert not out.exists() and out.is_relative_to(ROOT/'captures')
     out.mkdir(parents=True);checks=[];inputs=[]
@@ -33,6 +33,18 @@ def verify_catalogue_publication(out,live):
         check('complete body '+row['label'],bytes.fromhex(row['bytes_hex'])==raw[start-0x140000000:end-0x140000000])
     check('eight separate functions',{int(r['va'],16) for r in index['functions']}==
           {0x140AECA40,0x1407318B0,0x140731C80,0x140AF6900,0x1407317E0,0x140AF3FA0,0x1407310F0,0x140735FD0})
+    if request_mode:
+        callbacks=static.with_name('catalogue-callback-static');callback_index=load(callbacks/'index.json')
+        check('callback original identity',callback_index['input_sha256']==index['input_sha256'])
+        for item in callback_index['functions']:
+            row=load(callbacks/(item['label']+'.json'));a,z=int(row['va'],16)-0x140000000,int(row['end_va'],16)-0x140000000
+            check('complete callback body '+row['label'],bytes.fromhex(row['bytes_hex'])==raw[a:z])
+        for row in callback_index['tables']:
+            a=int(row['va'],16)-0x140000000;body=bytes.fromhex(row['bytes_hex'])
+            check('callback table prefix '+row['va'],raw[a:a+len(body)]==body)
+        check('native no-op invoke is retn0',raw[0xAE0B40:0xAE0B43]==bytes.fromhex('c20000'))
+        pe=struct.unpack_from('<I',raw,0x3C)[0];rva,size=struct.unpack_from('<II',raw,pe+24+112+3*8)
+        check('missing run body recovered from pdata',(0x72F680,0x72FF9D) in [struct.unpack_from('<III',raw,p)[:2] for p in range(rva,rva+size,12)])
     def exact(va,body,label):check(label,raw[va-0x140000000:va-0x140000000+len(body)]==body)
     def call(va,target):
         body=raw[va-0x140000000:va-0x140000000+5]
@@ -52,20 +64,27 @@ def verify_catalogue_publication(out,live):
     check('owned identity',run['identity']==owner['after'] and run['pid']==owner['new_pid'])
     check('unmutated files',sha(run['fixture']['path'])==sha(owner['fixture']['source'])==owner['fixture']['sha256'])
     check('completed observation',run['status']=='passed' and run['restored'] is True and run['pending_remote_completion'] is False)
-    check('one read-only native action',len(run['steps'])==1 and 'cold_session_finish' not in run)
+    check('one native action and no cold session',len(run['steps'])==1 and 'cold_session_finish' not in run)
     helper=load(run['helper_build']['path'])
     check('strict helper build',helper['status']=='passed' and all(r['exit']==0 for r in helper['commands']))
+    if request_mode:check('catalogue build feature','catalogue' in helper['features'] and '-DSV_PROBE_CATALOGUE' in helper['commands'][0]['argv'])
     for row in helper['sources']+helper['outputs']:check('frozen helper '+row['path'],sha(row.get('snapshot',row['path']))==row['sha256'])
     for row in helper['sources']:
         current=ROOT/row['path'];frozen=Path(row['snapshot'])
         check('current compiled helper consumer '+row['path'],without_comments(current.read_text(encoding='utf-8')).split()==without_comments(frozen.read_text(encoding='utf-8')).split())
-    test=load(Path(run['helper_build']['path']).with_name('synthetic-test.json'))
-    check('actual-helper privacy/refusal regression',test['status']=='passed' and len(test['commands'])==2 and all(c['exit']==0 for c in test['commands']))
+    test_path=Path(run['helper_build']['path']).with_name('completion-test.json' if request_mode else 'synthetic-test.json')
+    if request_mode and not test_path.exists():
+        test_path=ROOT/'captures/revalidation-20261019/inventory-source/catalogue-helpers/completion-test.json'
+    test=load(test_path)
+    check('actual-helper completion lifetime regression' if request_mode else 'actual-helper privacy/refusal regression',test['status']=='passed' and len(test['commands'])==2 and all(c['exit']==0 for c in test['commands']))
     for row in test['sources']:check('privacy test source',sha(row['path'])==row['sha256'])
     check('tested executable',sha(test['commands'][-1]['argv'][0])==test['output_sha256'])
+    if request_mode:
+        check('unchanged tested callable owner',sha(test_path.parent/'src/probe_catalogue.h')==sha(ROOT/'adapter/tests/probe_catalogue.h'))
+        check('tested private layout contract',without_comments((test_path.parent/'src/sv_layout.h').read_text(encoding='utf-8')).split()==without_comments((ROOT/'sdk/backend/live/sv_layout.h').read_text(encoding='utf-8')).split())
     step=run['steps'][0];request=load(step['request']);native=load(step['output'])
     check('native provenance',sha(step['request'])==step['request_sha256'] and sha(step['output'])==step['output_sha256'])
-    check('no write action or broad inventory scan',request['action']=='read' and request['registrySessionPresenceOnly'] is True)
+    check('scoped action, no broad inventory scan',request['action']==('catalogue-fetch' if request_mode else 'read') and request['registrySessionPresenceOnly'] is True)
     check('loaded consumer contracts present',{'registryRequestHeaders','cataloguePageRequest','cataloguePublish','catalogueRequest'}<=set(r['label'] for r in request['ranges']))
     check('completed/unloaded driver',step['driver_exit']==0 and 'run terminal 0\nunload thread ' in step['driver_stdout'] and step['driver_stdout'].endswith('unload terminal 1\n'))
     check('GUI snapshots',native['pid']==run['pid'] and native['guiBefore']==native['guiAfter']!=native['worker'] and native['snapshotValid'])
@@ -77,9 +96,31 @@ def verify_catalogue_publication(out,live):
     presence=native['before']['voiceInventory'];state=presence['registryState']
     check('only boolean/raw phase/gate payload',set(presence)=={'hasSessionCredential','registryState'} and type(presence['hasSessionCredential']) is bool)
     check('phase/gate decoding',set(state)=={'phase','phaseHex','timerGate','timerGateHex'} and struct.unpack('<i',bytes.fromhex(state['phaseHex']))[0]==state['phase'] and bytes.fromhex(state['timerGateHex'])==bytes([state['timerGate']]))
+    completion=None;rejection=None
+    if request_mode:
+        completion=native['catalogueFetch']
+        check('completion on original GUI',completion['gui']==completion['callbackThread']==native['guiBefore'])
+        check('owned callback complete/consumed/barrier',all(completion[k] is True for k in ('started','sourceConsumed','barrier')) and completion['fault']==completion['remaining']==0 and completion['invokes']==1)
+        check('inline owner balance',completion['copies']>0 and completion['moves']>0 and completion['destroys']==1+completion['copies']+completion['moves'])
+        check('published count represented',type(completion['records']) is int and completion['records']>=0)
+        failed=load(ROOT/'captures/revalidation-20261019/inventory-source/catalogue-live/report.json');failure=failed['steps'][0]
+        old_build=load(failed['helper_build']['path'])
+        check('prior rejected build identity',sha(failed['helper_build']['path'])==failed['helper_build']['sha256'])
+        for row in old_build['sources']+old_build['outputs']:check('prior rejected build '+row['path'],sha(row.get('snapshot',row['path']))==row['sha256'])
+        check('prior attempt terminal rejection/unload',failure['driver_exit']==9 and 'run terminal 20\nunload thread ' in failure['driver_stdout'] and failure['driver_stdout'].endswith('unload terminal 1\n'))
+        prior=ROOT/'captures/revalidation-20261019/inventory-source/catalogue-helpers/src/probe_track_removal_native.c'
+        code=without_comments(prior.read_text(encoding='utf-8'));start=code.index('DWORD WINAPI sv_probe_run(')
+        check('prior action rejected before snapshot/load API','"catalogue-fetch"' not in code[start:code.index('yyjson_mut_doc* d=',start)])
+        rejection=dict(status='closed_action_rejection_before_host_call',original_report_pending_flag=failed['pending_remote_completion'],remote_pending=False,
+                       evidence='run terminal20, unload1, exact host alive, frozen entry rejects catalogue-fetch before load_api/snapshot')
     report=dict(status='passed_catalogue_publication_and_presence_inventory_unresolved' if all(c['passed'] for c in checks) else 'failed',checks=checks,inputs=inputs,presence=presence,tool_sha256=sha(__file__),
                 limits=['Presence is not account/license validity. No HTTP request was made; anonymous server acceptance and the historical empty-registry cause are unproven.',
                         'No credential content/address, cache reads, native catalogue/refresh/init calls, filesystem scan or model mutation. Installed/activated inventory and real F0 remain open.'])
+    if request_mode:
+        report.update(completion=completion,prior_rejection=rejection,
+                      limits=['One normal native catalogue request completed; callback lifetime/GUI barrier and unchanged basic project/session snapshot, not HTTP success or all cancellation/shutdown cases.',
+                              'Zero published records is not zero installed/activated or proof of anonymous rejection. No authentication/cache operation, credential content/address or model setter. Real inventory/F0 remain open.'])
+        if all(c['passed'] for c in checks):report['status']='passed_normal_catalogue_request_completed_inventory_unresolved'
     (out/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(dict(status=report['status'],failures=[c for c in checks if not c['passed']])))
     return int(report['status']=='failed')
@@ -90,12 +131,13 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--sources', type=Path)
     parser.add_argument('--catalogue-publication',action='store_true')
+    parser.add_argument('--catalogue-request',action='store_true',help='Replay the normal request completion and scoped callback owner')
     parser.add_argument('--live',type=Path,help='Retained presence-only observation; no new host calls')
     args = parser.parse_args()
     out = args.out.resolve()
-    if args.catalogue_publication:
-        if not args.live:parser.error('--catalogue-publication requires --live')
-        return verify_catalogue_publication(out,args.live.resolve())
+    if args.catalogue_publication or args.catalogue_request:
+        if not args.live:parser.error('Catalogue replay requires --live')
+        return verify_catalogue_publication(out,args.live.resolve(),args.catalogue_request)
     assert out.is_relative_to(BATCH) and not out.exists()
     out.mkdir(parents=True)
     (out / 'tool.py').write_bytes(Path(__file__).read_bytes())

@@ -544,6 +544,9 @@ done:
     return inventory_records(d,result,"products",app,SV_APP_FIELD_PRODUCTS)&&
            inventory_records(d,result,"catalogue",app,SV_APP_FIELD_CATALOGUE);
 }
+#ifdef SV_PROBE_CATALOGUE
+#include "probe_catalogue.h"
+#endif
 #ifdef SV_PROBE_AUTOMATION
 typedef struct { sv_project_t* project; yyjson_val* query; SvThunkVar owned; sv_automation_t* curve; int status; } CurveHandle;
 static void curve_cache_clear_main(void* parameter) {
@@ -1478,6 +1481,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #ifdef SV_PROBE_TIMEAXIS
        &&strcmp(action,"timeaxis")
 #endif
+#ifdef SV_PROBE_CATALOGUE
+       &&strcmp(action,"catalogue-fetch")
+#endif
 #ifdef SV_PROBE_ATTRIBUTES
        &&strcmp(action,"attributes")
 #endif
@@ -1597,6 +1603,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
             else if(!strcmp(action,"undo"))status=api_sv_project_undo(project)?SV_OK:SV_ERR_INTERNAL;
             else if(!strcmp(action,"redo"))status=api_sv_project_redo(project)?SV_OK:SV_ERR_INTERNAL;
             else if(!strcmp(action,"finish"))status=api_sv_session_finish();
+#ifdef SV_PROBE_CATALOGUE
+            else if(!strcmp(action,"catalogue-fetch"))status=catalogue_request(d,root);
+#endif
 #ifdef SV_PROBE_F0
             else if(!strcmp(action,"f0"))status=f0_request(request,&before,root);
             else if(!strcmp(action,"f0-readiness"))status=f0_readiness_request(&before,root);

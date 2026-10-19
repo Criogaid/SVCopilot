@@ -2,7 +2,15 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：目录发布链／会话凭据存在性
+## 2026-10-19 当前接续：正常目录请求完成／仍无非空参考
+
+`inventory-source/catalogue-live-v2`实际AECA40 normal catalogue请求完成：GUI85336，copies1/moves2/destroys4/invokes1，sourceConsumed、refs0、后续GUI barrier后run0/unload1；records0，basic project/session before==after/inactive。只用private typed inline callable64 owner，不用跨编译器C++库对象。host native pipeline网络线程→96B CallbackMessage→731C80 response→7317E0发布/完成/释放；`.pdata`原项恢复权威IDB缺失run72F680..72FF9D，仅分析定义无字节修改。完整13body/tables及IDA bounds、五注释保存读回见catalogue-callback-{static,ida-bounds.json,ida-notes.json,ida-checkpoint.json}。不是HTTP成功、授权失效或零installed结论。
+
+首次catalogue-live因诊断入口漏action白名单，在host/API前terminal20/unload1；旧pending=true标记错误，原件不改，catalogue-request-replay-final按旧raw终态及冻结入口源判为closed rejection。白名单/控制器pending判定已修复。catalogue-helpers-v2为实际live构建；最初catalogue-helpers的completion-test.json验证源销毁后copy/move context仍活、最终destroy才signal，owner header/layout保持所以复用。builder --catalogue现自动编译执行该测试，catalogue-helpers-auto-test通过；没有为builder改动重复实机请求。
+
+最新closed native reference改为catalogue-live-v2/report.json；catalogue-postflight.json同PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0、inactive/commits52、无probe、源/副本hash及10s存活。ownership仍timeaxis-final/deployment/report.json。所有本批remote/compiler终态，无授权cache/认证操作、无产品重建部署。正常请求records0未提供可解析声库参考，inventory/F0保持开放，不重复相同空结果；下一步复核sv_editor_set_current_track/current_group的当前ABI、选择与恢复，余下公开C/math/mock/初始化等仍按总表处理，goal active。
+
+## 2026-10-19 此前接续：目录发布链／会话凭据存在性
 
 `inventory-source/catalogue-publication-static`八完整函数及IDA bounds核对通过：AECA40克隆/消费64B type-erased completion并启动112B请求job；7318B0分页page/page_size100，以AF3FA0的Authorization Bearer+registry30 String请求；response731C80→AF6900解析，7317E0 deep-copy到registryB8，再mandatory job+68 completion slot2与C8 listeners，释放job。NULL completion到9E6A08错误分支，不可用空std::function试填表。入口完整异步/异常/取消ABI未核验，没调用任何请求/refresh/init。四处追加IDA注释save/readback+diskhash见catalogue-publication-ida-{notes,checkpoint}.json，不能把新目录链当安装/激活证明。
 

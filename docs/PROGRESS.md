@@ -15,8 +15,8 @@
 | 清单 | 数量 | 含义 |
 | --- | ---: | --- |
 | 公开 C 函数声明 | 130 | 当前头文件的函数数；已有符号检查证明 adapter 全部导出，不能据此认定行为全部通过 |
-| layout 定义 | 531 | 最近清单包含地址、字段、槽位、尺寸等，不能全部当成独立函数 |
-| 其中 VA 项 | 182 | 待与函数、数据、闭包和消费者逐项对应 |
+| layout 定义 | 534 | 最近清单包含地址、字段、槽位、尺寸等，不能全部当成独立函数 |
+| 其中 VA 项 | 183 | 待与函数、数据、闭包和消费者逐项对应 |
 | 生成的闭包目录 | 373 | 登记数量；不等于 373 项都已实机验证 |
 | 原样例 | 11 轨／42 引用／28 库组／451 音符 | 已建立主要内容的文件预期和实际读取比较 |
 | 样例自动化 | 351 条曲线／84 个控制点 | 正常点集及多批区间、插值、临时态证据 |
@@ -48,7 +48,17 @@
 | Voice／database | 四typed C读取及工程绑定查询已核当前适用性；当前worker C声学参数与数据库绑定、C拒绝、history及完整恢复通过 | full/fields别名和validation保持；改变的共享owner已补代表性验收，旧完整matrix不自动升级；工程绑定不证明安装／激活，真实inventory未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位所捕获的未就绪分支 | 前次只读捕获全样例A8=2/AC=0、持锁manager无注册条目，无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论，本批未重复空registry探测 |
 
-## 当前推进：目录发布路径与会话凭据存在性
+## 当前关闭：正常目录请求的 inline callback 生命周期
+
+`inventory-source/catalogue-live-v2`实际GUI85336调用正常AECA40目录请求：completion copy1/move2/destroy4、源被消费、invoke1在GUI、refs0及后续GUI barrier后卸载通过。发布记录数仍为0，basic project/session snapshot相同、inactive，源/副本及产品DLL不变。`catalogue-postflight.json`同owner/FILETIME、commits52、无probe与10s存活；没有授权cache、认证操作或凭据内容读取。请求完成不等于HTTP成功，零目录也不是零安装/激活，真实inventory/F0继续开放；不重复同一请求。
+
+`catalogue-callback-static`与IDA完整bounds核对复制/移动/释放、网络线程→宿主消息队列→response callback→线程销毁。权威IDB缺失的72F680由原PE .pdata的72F680..72FF9D恢复，未改字节；旁注保存读回。严格helper和inline borrowed-context隔离回归通过，`build_track_removal_probe.py --catalogue`现自动冻结并运行该回归。`catalogue-request-replay-final`独立复算原始loaded bytes、当前编译消费者、callback balance/终态、文件与拒绝记录；不扩大至heap target/RTTI slot3/取消/shutdown。
+
+首次`catalogue-live`漏入口action白名单，返回20后卸载1，未进入宿主请求；旧report的pending=true是控制器标记错误，原件保留，最终重放按terminal20/unload1明确判为已结束。白名单及此标记已修正。
+
+缺少可解析声库参考仍影响真实inventory/F0。本轮已判定正常目录请求也未提供参考；下一步转向总表尚待核的编辑器Track/Group选择C接口，不以已签核域代替完整SDK完成。
+
+## 此前推进：目录发布路径与会话凭据存在性
 
 `inventory-source/catalogue-publication-static`确定AECA40→7318B0分页请求→731C80/AF6900→7317E0将目录写入registry+B8并通知listener。header构造AF3FA0使用“Bearer ”+registry+30 String；publication必须有completion target，NULL走错误分支。完整原函数字节/IDA bounds一致，旁注已保存读回。此路径是网络与registry修改，不是独立本地安装枚举；callback完整异步所有权仍未核验，未调用它。
 

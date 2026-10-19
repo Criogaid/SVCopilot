@@ -38,10 +38,11 @@ def main():
     modes.add_argument('--registry-state', action='store_true', help='Also observe raw registry phase/flag in the publication batch; never invokes its callbacks')
     modes.add_argument('--project-singers',action='store_true',help='Observe public project-binding C queries on GUI, including exact/substring counterexamples')
     modes.add_argument('--session-presence',action='store_true',help='Read only the presence boolean of the in-memory registry credential and raw phase/gate; no manager/filesystem/cache/network work')
+    modes.add_argument('--catalogue-fetch',action='store_true',help='Run the verified normal host catalogue request once, with retained completion ownership; mutates catalogue, no authentication/cache operation')
     args = parser.parse_args()
     output_batch = ROOT/'captures/revalidation-20261018/voice-registry-publish-v1' if args.registry_state else BATCH
     if args.project_singers:output_batch=ROOT/'captures/revalidation-20261018/project-singers-v1'
-    if args.session_presence:output_batch=ROOT/'captures/revalidation-20261019/inventory-source'
+    if args.session_presence or args.catalogue_fetch:output_batch=ROOT/'captures/revalidation-20261019/inventory-source'
     out = args.out.resolve()
     if out.exists() or not out.is_relative_to(output_batch):
         raise ValueError('Use NEW inventory live batch output')
@@ -115,9 +116,17 @@ def main():
             paths += [source_batch/'callbacks-static-v1/productRegistryTimer.json',source_batch/'state-static-v1/productRegistryStateStep.json']
             paths += [output_batch/'publish-static-v1'/f'{name}.json' for name in ('productsResponse','productsResponseParser','productsArraySwap','registryChangedCallback','listenerDispatch','registryReset')]
             paths += [output_batch/'parse-static-v1/productsJsonParse.json']
-        if args.session_presence:
+        if args.session_presence or args.catalogue_fetch:
             paths=[output_batch/'catalogue-publication-static'/f'{name}.json' for name in
                    ('registryRequestHeaders','cataloguePageRequest','cataloguePublish','catalogueRequest')]
+        if args.catalogue_fetch:
+            check('helper catalogue feature enabled','catalogue' in build['features'])
+            index=load(output_batch/'catalogue-callback-static/index.json')
+            paths += [output_batch/'catalogue-callback-static'/(row['label']+'.json') for row in index['functions']]
+            report['limits']=['Normal native catalogue request, not a local installed/activated inventory query.',
+                              'Callback completion does not prove HTTP success; count is the published catalogue record count.',
+                              'No credential contents, cache parsing/modification, authentication request or model setter.',
+                              'Native completion owns context/code until final destroy and a later GUI barrier; never unload/retry over a pending call.']
         image = (ROOT / 'captures/synthv-unpacked-fixed.exe').read_bytes()
         report['static_evidence'] = []
         ranges = []
@@ -140,7 +149,8 @@ def main():
                    'voiceState': False, 'sdkVoice': False, 'inventory': True, 'expectedPath': str(fixture),
                    'output': str(target), 'ranges': ranges}
         if args.registry_state:request['registryState']=True
-        if args.session_presence:request['registrySessionPresenceOnly']=True
+        if args.session_presence or args.catalogue_fetch:request['registrySessionPresenceOnly']=True
+        if args.catalogue_fetch:request['action']='catalogue-fetch'
         if args.project_singers:
             saved=load(fixture)
             names=list(dict.fromkeys(ref['database']['name'] for track in saved['tracks'] for ref in [track['mainRef']]+track['groups'] if ref['database']['name']))
@@ -183,6 +193,10 @@ def main():
                 capture_output=True, text=True, encoding='utf-8', timeout=110)
         row.update(driver_exit=result.returncode, driver_stdout=result.stdout, driver_stderr=result.stderr)
         (out / '000-driver.log').write_text(result.stdout+result.stderr, encoding='utf-8')
+        # A typed setup/action rejection can still terminate and unload cleanly.
+        # Preserve that evidence without inventing an outstanding remote call.
+        if 'run terminal ' in result.stdout and result.stdout.endswith('unload terminal 1\n'):
+            pending=False
         check('driver terminal/unload', result.returncode == 0 and 'run terminal 0\nunload thread ' in result.stdout and result.stdout.endswith('unload terminal 1\n'))
         pending = False
         native = load(target)
@@ -192,8 +206,13 @@ def main():
         check('read action status', native['status'] == native['setupStatus'] == native['cleanupStatus'] == 0)
         check('no model/session change', native['before'] == native['after'] and native['before']['sessionActive'] is False)
         inventory = native['before']['voiceInventory']
-        if args.session_presence:
+        if args.session_presence or args.catalogue_fetch:
             check('presence payload contains only boolean and raw phase/gate',set(inventory)=={'hasSessionCredential','registryState'} and type(inventory['hasSessionCredential']) is bool)
+            if args.catalogue_fetch:
+                call=native['catalogueFetch'];report['catalogue_fetch']=call
+                check('native completion/owner released',call['started'] and call['sourceConsumed'] and call['barrier'] and call['fault']==0 and call['remaining']==0 and call['invokes']==1)
+                check('native completion GUI',call['gui']==call['callbackThread']==native['guiBefore'])
+                check('copy/move ownership balanced',call['copies']>0 and call['moves']>0 and call['destroys']==1+call['copies']+call['moves'])
             report['registry_prerequisite']=inventory
             report['restored']=True
             check('inactive after',rpc('session.status')['active'] is False)

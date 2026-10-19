@@ -397,6 +397,12 @@ def render():
                     source += '；captures/revalidation-20261019/inventory-source/catalogue-publication-replay-final/report.json；captures/revalidation-20261019/inventory-source/session-presence-live/report.json'
                     gap = '凭据只读首字节并仅输出boolean，false/phase0/gate0；当前compiled helper/typed GUI/完整loaded字节保持；非session有效性或安装/激活证明'
                     done = '完整AF3FA0与IDA bounds、当前helper privacy/refusal/释放已核；不读取cache或凭据内容，不用空std::function尝试目录请求'
+                if name in ('SV_VA_PRODUCT_CATALOGUE_LOAD','SV_CATALOGUE_JOB_FIELD_RECORD_COUNT','SV_HOST_CATALOGUE_CALLABLE_STORAGE',
+                            'SvHostProductCatalogueLoadFn','SvHostCatalogueCallable','SvHostCatalogueCallableVtable'):
+                    status = '限定通过；正常目录请求inline callback'
+                    source += '；captures/revalidation-20261019/inventory-source/catalogue-request-replay-final/report.json；captures/revalidation-20261019/inventory-source/catalogue-live-v2/report.json'
+                    gap = '当前严格helper实际GUI调用；copy1/move2/destroy4、invoke1、refs0/GUI barrier与卸载通过，发布记录0；非installed/activated或HTTP成功'
+                    done = '完整原字节/IDA bounds与pdata恢复run已核；限制为空目录/phase0/inactive、inline target；RTTI slot3/heap/取消/shutdown不外推'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

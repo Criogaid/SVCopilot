@@ -109,10 +109,19 @@ ownership, compiled-source applicability and complete cleanup.
   AECA40 -> 7318B0 (paged request) -> 731C80/AF6900 -> 7317E0 writes
   registry+B8 and notifies listeners. It is network/mutation work, not local
   installed enumeration. The completion target is mandatory; passing an empty
-  function object reaches an error path. Async ownership is not yet callable.
+  function object reaches an error path. The scoped inline target is now
+  verified by `inventory-source/catalogue-live-v2`: one copy, two moves, four
+  destroys, one GUI callback, refs0 and a later GUI barrier before DLL unload.
+  `probe_voice_inventory.py --catalogue-fetch` requires a strict helper built
+  with `build_track_removal_probe.py --catalogue`, exact ownership and empty
+  catalogue/phase0/inactive state. Do not retry or unload over a pending call.
+  This does not certify generic heap targets, cancellation/shutdown or HTTP
+  success. The completed request published zero records; do not repeat it
+  just to reproduce the empty result.
   AF3FA0 builds Authorization from `Bearer ` plus registry+30's String.
   `inventory-source/session-presence-live` observed only a false presence
   boolean, phase0/gate0; no credential value/address, cache or HTTP request.
   This does not establish invalid account/activation, anonymous server
-  rejection, or the historical empty-registry cause. Next investigate the
-  request callback lifetime; do not bypass authentication or manufacture data.
+  rejection, or the historical empty-registry cause. Normal request completion
+  also does not supply a valid installed/activated reference. Do not bypass
+  authentication, manufacture records or operate license/session caches.

@@ -2444,6 +2444,33 @@ typedef int64_t (*SvHostProjectDurationFn)(void* project);
  * before/after match, inactive, terminal unload, no cache/network operations.
  * Catalogue callback/anonymous server acceptance remain runtime-unverified. */
 #define SV_APP_FIELD_SESSION_CREDENTIAL 0x30
+/* RV STATIC build131585 inventory-source/catalogue-callback-static:
+ * AECA40(registry*, callable64*) consumes its source callable and clones/moves
+ * the inline target into a112B catalogue job. The used target slots are copy,
+ * move, invoke(self,job*), reserved type query, destroy(self,heap). This is a
+ * scoped private diagnostic boundary, not a generic MSVC std::function ABI.
+ * 7317E0 invokes completion on the response message path, then destroys it;
+ * a later GUI barrier is required before releasing callback code/context.
+ * RV LIVE catalogue-live-v2: actual GUI85336 request, copy1/move2/destroy4,
+ * source consumed, invoke1 on GUI, refs0 then later barrier and DLL unload.
+ * phase0/empty catalogue/inactive session only; published count0. This does
+ * not prove HTTP success, installed/activated, heap targets, RTTI slot3,
+ * arbitrary concurrent requests, cancellation or post/shutdown failure. */
+#define SV_VA_PRODUCT_CATALOGUE_LOAD           0x140AECA40ULL
+#define SV_CATALOGUE_JOB_FIELD_RECORD_COUNT    0x0C
+#define SV_HOST_CATALOGUE_CALLABLE_STORAGE     0x38
+typedef struct {
+    void* (*copy)(void* self,void* storage);
+    void* (*move)(void* self,void* storage);
+    void (*invoke)(void* self,void* job);
+    void* reserved_type_query; /* not called by this scoped workflow */
+    void (*destroy)(void* self,bool heap);
+} SvHostCatalogueCallableVtable;
+typedef struct {
+    unsigned char storage[SV_HOST_CATALOGUE_CALLABLE_STORAGE];
+    void* target;
+} SvHostCatalogueCallable;
+typedef void (*SvHostProductCatalogueLoadFn)(void* registry,SvHostCatalogueCallable* completion);
 #define SV_DB_MANAGER_FIELD_ENTRIES    0x10
 #define SV_DB_MANAGER_FIELD_LOCK       0x30
 #define SV_DB_ENTRY_FIELD_NAME         0x10

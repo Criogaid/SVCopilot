@@ -81,3 +81,31 @@ def capture_catalogue_publication(db, output):
     out=Path(output).resolve()
     (out/'extractor.py').write_bytes(Path(__file__).read_bytes())
     return {'output':str(out),'functions':len(result['functions'])}
+
+
+def capture_catalogue_callbacks(db, output):
+    """Recover the missing run body from .pdata, then capture owned delivery."""
+    import hashlib
+    import struct
+    import ida_auto
+    import ida_funcs
+    import ida_ua
+    raw=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+    assert Path(db.path).resolve()==ROOT/'captures/synthv-unpacked-fixed.exe' and hashlib.sha256(raw).hexdigest()==db.sha256
+    pe=struct.unpack_from('<I',raw,0x3C)[0]
+    rva,size=struct.unpack_from('<II',raw,pe+24+112+3*8)
+    assert (0x72F680,0x72FF9D) in [struct.unpack_from('<III',raw,pos)[:2] for pos in range(rva,rva+size,12)]
+    if not ida_funcs.get_func(0x14072F680):
+        assert ida_ua.create_insn(0x14072F680)
+        assert ida_funcs.add_func(0x14072F680,0x14072FF9D)
+        ida_auto.auto_wait()
+    targets={'callableTransfer':0x140710CB0,'requestDispatch':0x14072F180,
+             'requestThreadCtor':0x14072FFA0,'requestThreadRun':0x14072F680,
+             'requestThreadDtor':0x1407302B0,'responseMessageInvoke':0x140732710,
+             'responseMessageDtor':0x140733220,'messagePost':0x140F50920,
+             'noopCompletionCopy':0x140AE0B00,'noopCompletionMove':0x140AE0B20,
+             'noopCompletionInvoke':0x140AE0B40,'noopCompletionType':0x140AE0B50,
+             'noopCompletionDestroy':0x140AE0B70}
+    result=capture_functions(db,output,targets,{0x141592C08:5,0x141592E98:2,0x141592F58:2})
+    out=Path(output).resolve();(out/'extractor.py').write_bytes(Path(__file__).read_bytes())
+    return {'output':str(out),'functions':len(result['functions'])}
