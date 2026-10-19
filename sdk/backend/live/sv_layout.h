@@ -773,6 +773,41 @@ typedef void* (*SvHostDynamicCastFn)(void* object, int vf_delta,
  * test_layout_semantics.c coverage, not arbitrary stale-pointer safety. */
 #define SV_TD_NOTE                      0x1418B0878ULL
 #define SV_TD_NOTE_GROUP                0x1418AFDF0ULL
+/* RV STATIC+SCOPED LIVE build131585 pitch-controls-v1/static-v2(57 checks),
+ * legacy-replay-v2(1335)/fixed-replay-v1(1329): getter RTTI targets,
+ * distinct siblings from NestedObject.28 library+42 reference groups,
+ *38 returned controls; actual Curve must not be labelled Point. New bridge
+ * uses these casts on the owned wrapper's borrowed model before handle copy.
+ * No setter/pending/interpolation/stale-lifetime/other-subclass proof. */
+#define SV_TD_PITCH_CONTROL_POINT       0x1418ADFD8ULL
+#define SV_TD_PITCH_CONTROL_CURVE       0x1418AE000ULL
+/* RV STATIC same batch: getPitchControl calls70EB40(Group+180h,index),
+ * which loads pointer-vector+30h/count+3Ch while holding its native lock.
+ * Count getter reads Group+1BCh. Diagnostic reads stay on GUI, no ownership.
+ * Child pointer is complete object; host wraps NestedObject at child+8.
+ * Point/Curve getters load int64 local blick+40h and float32 semitones+48h;
+ * Curve.getPoints iterates tree+60h, node int64+20h/float32+28h into owned
+ * nested [blick,value] arrays. Scoped GUI native read in both runs observes
+ * vector capacity/count and curve uint64 count+68h consistent with all208
+ * file points and4 owned native getter/cleanup calls per run. All saved
+ * float decimals are rounded to float32 for exact comparisons. These direct
+ * reads are diagnostics; concurrent/pending container lifetime is unproved.
+ * Not a public C getter/setter, no temporary-state/CRUD proof. */
+#define SV_GROUP_FIELD_PITCH_CONTROL_DATA     0x1B0
+#define SV_GROUP_FIELD_PITCH_CONTROL_CAPACITY 0x1B8
+#define SV_GROUP_FIELD_PITCH_CONTROL_COUNT    0x1BC
+#define SV_PITCH_CONTROL_NESTED_OFFSET        0x08
+#define SV_PITCH_CONTROL_FIELD_POSITION       0x40
+#define SV_PITCH_CONTROL_FIELD_PITCH          0x48
+#define SV_PITCH_CURVE_FIELD_TREE             0x60
+#define SV_PITCH_CURVE_FIELD_COUNT            0x68
+/* RV STATIC same batch: closure slot2 B8C1D0 adjusts+8 to BB4790;
+ * BODY(env-cell,Var*out,CallContext*)->out,arity0/owned ARRAY of [int64,
+ * double-from-float32]. Clean only native result after synchronous decode.
+ * SCOPED LIVE same reports decode all208 saved points; unchanged model/history.
+ * Bridge getPoints still returns -32006 for this curve due shared512 element/
+ *2048 byte limits; not a failed native getter or new public C curve API. */
+#define SV_VA_PITCH_CURVE_GET_POINTS_TABLE 0x14159A018ULL
 /* RV STATIC+LIVE build131585 parent-navigation-v1: typed official gain /
  * all-tempo leaf receivers plus fixed C worker Track->Mixer/Project->Axis
  * onGUI32696. These TDs do not certify scalar/FX setters or stale objects. */

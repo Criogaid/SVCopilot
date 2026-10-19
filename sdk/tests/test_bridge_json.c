@@ -8,10 +8,15 @@
 #define sv_thunk_invoke unused_live_invoke
 #define sv_thunk_native_copy unused_native_copy
 #define sv_thunk_native_release unused_native_release
+#define sv_thunk_probe_wrapper unused_live_probe_wrapper
 #include "../backend/live/sv_thunk.c"
 #undef sv_thunk_invoke
 #undef sv_thunk_native_copy
 #undef sv_thunk_native_release
+#undef sv_thunk_probe_wrapper
+static void* pitch_cast_stub(void*, int, const void*, const void*, int);
+#undef SV_VA_DYNAMIC_CAST
+#define SV_VA_DYNAMIC_CAST ((uintptr_t)pitch_cast_stub)
 #include "../backend/live/bridge.c"
 
 void* g_sessionEnv;
@@ -24,9 +29,44 @@ static int native_copies, native_releases, gui_depth;
 static bool dispatch_available = true;
 static uintptr_t probe_object, probe_array, probe_dictionary;
 static int probe_refs, probe_array_released;
+static int pitch_kind, pitch_casts;
+static uintptr_t pitch_model;
 #define CHECK(condition) do { if (!(condition)) { \
     fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #condition); failed++; \
 } } while (0)
+
+void* sv_thunk_probe_wrapper(void* wrapper) {
+    return wrapper == (void*)&pitch_model && pitch_kind != -1 ? &pitch_model : NULL;
+}
+static void* pitch_cast_stub(void* model, int ignored, const void* source, const void* target, int flags) {
+    (void)ignored; (void)flags;
+    CHECK(gui_depth > 0 && model == &pitch_model && source == (void*)SV_TD_NESTED_OBJECT);
+    pitch_casts++;
+    return ((target == (void*)SV_TD_PITCH_CONTROL_POINT && (pitch_kind & 1)) ||
+            (target == (void*)SV_TD_PITCH_CONTROL_CURVE && (pitch_kind & 2))) ? model : NULL;
+}
+
+static void test_pitch_control_types(void) {
+    /* Encode the real product branch with a fake RTTI boundary: both valid
+     * siblings, no model, neither type and ambiguous type. No host calls. */
+    for (pitch_kind = -1; pitch_kind <= 3; pitch_kind++) {
+        SvThunkVar value = {SV_THUNK_TAG_OBJECT, (uintptr_t)&pitch_model};
+        char encoded[256]; pitch_casts = 0;
+        gui_depth++;
+        size_t result = bridge_encode_result(encoded, sizeof(encoded), &value, "PitchControl");
+        gui_depth--;
+        if (pitch_kind == 1 || pitch_kind == 2) {
+            CHECK(result != BRIDGE_ENCODING_ERROR && result != BRIDGE_OVERFLOW);
+            yyjson_doc* doc = yyjson_read(encoded, strlen(encoded), 0);
+            yyjson_val* root = yyjson_doc_get_root(doc);
+            CHECK(yyjson_equals_str(yyjson_obj_get(root, "__type__"), pitch_kind == 1 ? "PitchControlPoint" : "PitchControlCurve"));
+            int h = yyjson_get_int(yyjson_obj_get(root, "__handle__"));
+            gui_depth++; bridge_handle_free(h); gui_depth--;
+            yyjson_doc_free(doc);
+        } else CHECK(result == BRIDGE_ENCODING_ERROR);
+        CHECK(pitch_casts == (pitch_kind == -1 ? 0 : 2));
+    }
+}
 
 void* sv_session_env(void) { return NULL; }
 sv_error_t sv_session_begin(void) { return SV_ERR_NOT_READY; }
@@ -579,6 +619,7 @@ int main(void) {
     test_arrays();
     test_dictionaries();
     test_envelope();
+    test_pitch_control_types();
     for (int truth = 0; truth <= 1; truth++) {
         returned = (SvThunkVar){SV_THUNK_TAG_BOOL, (uintptr_t)(0x100 | truth)};
         yyjson_doc* doc = call("{\"handle\":2,\"method\":\"isMain\",\"args\":[]}");

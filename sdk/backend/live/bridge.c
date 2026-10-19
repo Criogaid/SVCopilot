@@ -113,6 +113,22 @@ static yyjson_mut_val* bridge_result_value(yyjson_mut_doc* doc, const SvThunkVar
         return yyjson_mut_strn(doc, chars, len);
     }
     case SV_THUNK_OBJECT: {
+        /* RV build131585 pitch-controls-v1: getPitchControl returns a family
+         * of siblings. Resolve the live model, never infer its subtype from
+         * the caller or the catalogue's former fixed Point label. Result and
+         * its weak model wrapper stay owned throughout this GUI callback.
+         * legacy-live-v2 reproduces2 mistyped Curve returns; fixed-live-v2 /
+         * fixed-replay-v1 validates38 return types and bare scalar getters.
+         * Curve getPoints still exceeds the existing shared wire limits. */
+        if (ret_class && !strcmp(ret_class, "PitchControl")) {
+            void* model = sv_thunk_probe_wrapper((void*)r->value);
+            if (!model || !sv_memory_readable(model, sizeof(uintptr_t))) return NULL;
+            SvHostDynamicCastFn cast = (SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST;
+            void* point = cast(model, 0, (void*)SV_TD_NESTED_OBJECT, (void*)SV_TD_PITCH_CONTROL_POINT, 0);
+            void* curve = cast(model, 0, (void*)SV_TD_NESTED_OBJECT, (void*)SV_TD_PITCH_CONTROL_CURVE, 0);
+            if ((point != NULL) == (curve != NULL)) return NULL;
+            ret_class = curve ? "PitchControlCurve" : "PitchControlPoint";
+        }
         /* RV build131585: ordinary dictionaries and model wrappers share
          * SV_VA_WRAPPER_VT. Structured-reads native evidence verifies the
          * 24B property entries; BC2FA0 identifies raw models through __ptr__.

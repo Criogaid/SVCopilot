@@ -19,7 +19,7 @@
  "NoteGroup.getNote": "Note",
  "NoteGroup.getParameter": "Automation",
  "NoteGroup.getParent": "NestedObject",
- "NoteGroup.getPitchControl": "PitchControlPoint",
+ "NoteGroup.getPitchControl": "PitchControl",
  "NoteGroupReference.clone": "NoteGroupReference",
  "NoteGroupReference.getParent": "NestedObject",
  "NoteGroupReference.getTarget": "NoteGroup",

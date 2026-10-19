@@ -18,7 +18,7 @@
 #include "sv_sdk.h"
 #include "sv_layout.h"
 #include "yyjson.h"
-#if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX) || defined(SV_PROBE_ATTRIBUTES)
+#if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX) || defined(SV_PROBE_ATTRIBUTES) || defined(SV_PROBE_PITCH_READS)
 #include <limits.h>
 #include "sv_internal.h"
 #include "sv_thunk_tables.h"
@@ -101,7 +101,7 @@ typedef struct {
     sv_project_t* project;
     sv_track_t* argument;
     DWORD gui;
-    bool valid, active, extended, voice_state, inventory, registry_state, project_singers, local_database, playback_read, playback_observation, playback_transport, playback_init, group_scale;
+    bool valid, active, extended, voice_state, inventory, registry_state, project_singers, local_database, playback_read, playback_observation, playback_transport, playback_init, group_scale, pitch_controls;
     sv_playback_t* playback;
     yyjson_val* singer_queries;
     yyjson_val* automation_query;
@@ -1022,6 +1022,9 @@ static int playback_seed_request(yyjson_val* request,Capture* before,yyjson_mut_
     yyjson_mut_obj_add_real(d,value,"afterPitch",api_sv_note_get_pitch(note));return status;
 }
 #endif
+#ifdef SV_PROBE_PITCH_READS
+#include "probe_pitch_control_reads.h"
+#endif
 static void snapshot_main(void* parameter) {
     Capture* c = parameter;
     yyjson_mut_doc* d = c->doc;
@@ -1082,6 +1085,9 @@ static void snapshot_main(void* parameter) {
                 yyjson_mut_obj_add_uint(d,scale,"typed",(uintptr_t)typed);
                 yyjson_mut_obj_add_val(d,r,"musicalScaleRaw",scale);
             }
+#ifdef SV_PROBE_PITCH_READS
+            if(c->pitch_controls&&!pitch_controls_read(c,group,r))return;
+#endif
             if(c->extended&&!database_read(c,ref,r))return;
             if(c->local_database&&!local_database_read(c,ref,r))return;
             if(c->voice_state&&!voice_state_read(c,ref,r))return;
@@ -1407,6 +1413,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     before.playback_transport=after.playback_transport=yyjson_get_bool(yyjson_obj_get(request,"playbackTransportRead"));
     before.playback_init=after.playback_init=yyjson_get_bool(yyjson_obj_get(request,"playbackInitRead"));
     before.group_scale=after.group_scale=yyjson_get_bool(yyjson_obj_get(request,"groupScaleRead"));
+    before.pitch_controls=after.pitch_controls=yyjson_get_bool(yyjson_obj_get(request,"pitchControlsRead"));
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
     before.attribute_query=after.attribute_query=yyjson_obj_get(request,"attributeTarget");
 #endif
@@ -1505,6 +1512,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
     if(!api_sv_run_on_main_thread(attr_cache_clear_main,NULL))return 24;
+#endif
+#ifdef SV_PROBE_PITCH_READS
+    if(!api_sv_run_on_main_thread(pitch_cache_clear_main,NULL))return 25;
 #endif
     size_t length=0;char* payload=yyjson_mut_write(d,0,&length);
     bool saved=payload&&write_report(output,payload,length);

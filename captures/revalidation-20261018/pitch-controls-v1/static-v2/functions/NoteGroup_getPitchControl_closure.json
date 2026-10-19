@@ -1,0 +1,53 @@
+{
+  "label": "NoteGroup_getPitchControl_closure",
+  "va": "0x140b8ce30",
+  "end_va": "0x140b8ce4b",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec304883c108488bdae83e390200488bc34883c4305bc3",
+  "inherited_type": null,
+  "instructions": [
+    {
+      "ea": "0x140b8ce30",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140b8ce32",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8ce36",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140b8ce3a",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140b8ce3d",
+      "text": "call    sub_140BB0780"
+    },
+    {
+      "ea": "0x140b8ce42",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140b8ce45",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8ce49",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140b8ce4a",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "_QWORD *__rust sub_140B8CE30(__int64 a1, _QWORD *a2, __int64 a3)",
+    "{",
+    "  sub_140BB0780(a1: (_QWORD *)(a1 + 8), a2, a3);",
+    "  return a2;",
+    "}"
+  ]
+}

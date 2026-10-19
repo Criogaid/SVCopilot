@@ -1,0 +1,3009 @@
+{
+  "status": "passed_pitch_control_reads_checkpoint",
+  "checks": [
+    {
+      "label": "static-replay-v2 passed",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\index.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\registrations\\registrations.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\NoteGroup_getNumPitchControls.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\NoteGroup_getNumPitchControls_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\NoteGroup_getPitchControl.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\NoteGroup_getPitchControl_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlPoint_getPitch.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlPoint_getPitch_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlPoint_getPosition.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlPoint_getPosition_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlCurve_getPitch.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlCurve_getPitch_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlCurve_getPosition.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlCurve_getPosition_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlCurve_getPoints.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlCurve_getPoints_closure.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\containerIndex.json",
+      "passed": true
+    },
+    {
+      "label": "legacy-replay-v2 passed",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\legacy-live-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\legacy-live-v2\\baseline-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\legacy-live-v2\\baseline-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\legacy-live-v2\\final-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\legacy-live-v2\\final-native.json",
+      "passed": true
+    },
+    {
+      "label": "fixed-replay-v1 passed",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\fixed-live-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\fixed-live-v2\\baseline-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\fixed-live-v2\\baseline-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\fixed-live-v2\\final-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\fixed-live-v2\\final-native.json",
+      "passed": true
+    },
+    {
+      "label": "current exercised verify_pitch_control_reads_static.py static-replay-v2",
+      "passed": true
+    },
+    {
+      "label": "current exercised verify_pitch_control_reads_live.py fixed-replay-v1",
+      "passed": true
+    },
+    {
+      "label": "current exercised verify_pitch_control_reads_live.py legacy-replay-v2",
+      "passed": true
+    },
+    {
+      "label": "current exercised probe_pitch_control_reads.py fixed-live-v2",
+      "passed": true
+    },
+    {
+      "label": "current exercised build_pitch_control_probe.py native-build-v2",
+      "passed": true
+    },
+    {
+      "label": "current exercised build_pitch_control_probe.py native-build-v3",
+      "passed": true
+    },
+    {
+      "label": "preserved legacy controller and fresh-session extension",
+      "passed": true
+    },
+    {
+      "label": "current extractor",
+      "passed": true
+    },
+    {
+      "label": "native-build-v1 successful",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic adapter/tests/probe_pitch_control_reads.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic binary E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\native-build-v1\\probe_track_removal_native.dll",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic binary E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\native-build-v1\\probe_track_removal_native.exe",
+      "passed": true
+    },
+    {
+      "label": "native-build-v2 successful",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic adapter/tests/probe_pitch_control_reads.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic binary E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\native-build-v2\\probe_track_removal_native.dll",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic binary E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\native-build-v2\\probe_track_removal_native.exe",
+      "passed": true
+    },
+    {
+      "label": "native-build-v3 successful",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic adapter/tests/probe_pitch_control_reads.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic binary E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\native-build-v3\\probe_track_removal_native.dll",
+      "passed": true
+    },
+    {
+      "label": "retained diagnostic binary E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\native-build-v3\\probe_track_removal_native.exe",
+      "passed": true
+    },
+    {
+      "label": "current diagnostic tokens adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "current diagnostic tokens adapter/tests/probe_pitch_control_reads.h",
+      "passed": true
+    },
+    {
+      "label": "current diagnostic tokens sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "current diagnostic tokens sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "current diagnostic tokens sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "current diagnostic tokens sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "current diagnostic tokens sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "current diagnostic tokens sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "current diagnostic tokens sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "current diagnostic tokens sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "current diagnostic tokens sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "complete build",
+      "passed": true
+    },
+    {
+      "label": "retained build log",
+      "passed": true
+    },
+    {
+      "label": "retained build log",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/live/bridge.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/live/bridge.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/live/sv_access.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/live/sv_access.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/live/sv_automation.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/live/sv_automation.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/live/sv_caller_text.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/live/sv_caller_text.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/live/sv_cores.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/live/sv_cores.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/live/sv_fx.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/live/sv_fx.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/live/sv_live.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/live/sv_live.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/live/sv_rpc_legacy.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/live/sv_rpc_legacy.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/live/sv_scalar_setters.cpp",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/live/sv_scalar_setters.cpp",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/live/sv_track.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/live/sv_track.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/live/sv_voice.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/live/sv_voice.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/mock/server.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/mock/sv_mock.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/mock/sv_mock.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/mock/sv_mock_bridge.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/mock/sv_mock_bridge.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/backend/mock/sv_mock_internal.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/backend/mock/sv_mock_internal.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/build_sdk.bat",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/build_sdk.bat",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/core/sv_automation_contract.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/core/sv_automation_contract.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/core/sv_bridge_json.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/core/sv_bridge_json.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/core/sv_bridge_json.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/core/sv_bridge_json.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/core/sv_database_contract.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/core/sv_database_contract.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/core/sv_project_singers.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/core/sv_project_singers.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/core/sv_rpc_scalar.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/core/sv_rpc_scalar.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/core/sv_rpc_singers.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/core/sv_rpc_singers.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/gen_mock_def.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/include/sv_mock.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/include/sv_mock.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/include/sv_rpc_dispatcher.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/include/sv_rpc_dispatcher.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/sv_mock.def",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/sv_mock.def",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/fx_numeric_fragment_call.S",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/fx_numeric_fragment_call.S",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/fx_snapshot_layout.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/fx_snapshot_layout.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/run_native_regressions.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_automation_contract.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_automation_contract.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_automation_reads.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_automation_reads.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_bridge_json.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_bridge_json.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_bridge_live.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_bridge_live_harness.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_conformance.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_database_contract.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_database_contract.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_editor_selection.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_editor_selection.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_fx_numeric_fragments.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_fx_numeric_fragments.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_fx_reads.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_fx_reads.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_history_boundary.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_history_boundary.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_layout_semantics.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_layout_semantics.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_live_rpc.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_memory.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_memory.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_mock.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_mock.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_mock_bridge.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_mock_bridge.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_mock_note_contract.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_mock_note_contract.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_mock_server.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_native_offsets.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_native_offsets.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_note_numeric_setters.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_note_numeric_setters.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_note_text_reads.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_note_text_reads.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_ntdll_critical_section.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_ntdll_critical_section.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_playback_control_admission.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_playback_control_admission.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_playback_reads.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_playback_reads.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_project_singers.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_project_singers.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_rpc_client.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_rpc_project.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_rpc_project.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_rpc_ref.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_rpc_ref.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_rpc_singers.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_rpc_singers.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_rpc_track_add.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_rpc_track_add.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_rpc_voice.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_rpc_voice.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_sdk_names_live.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_sdk_offsets_live.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_sdk_scalars_live.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_sdk_voices_live.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_session_lifecycle.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_session_lifecycle.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_thunk_object_setter.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_thunk_object_setter.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_thunk_strings.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_thunk_strings.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_thunk_values.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_thunk_values.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_track_creation.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_track_creation.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_voice_arguments.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_voice_arguments.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/test_voice_reads.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/tests/test_voice_reads.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/tests/verify_parity.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/build.bat",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/build.bat",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/deploy.bat",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/deploy.bat",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/dwmapi.def",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/dwmapi.def",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/src/main.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/src/main.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/attribute_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/attribute_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/attribute_result_bits.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/attribute_result_bits.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/fx_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/fx_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/probe_attribute_detached.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/probe_attribute_detached.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/probe_attribute_input.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/probe_attribute_input.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/probe_attribute_pending.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/probe_attribute_pending.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/probe_attribute_rejections.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/probe_attribute_rejections.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/probe_attribute_state.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/probe_attribute_state.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/probe_attribute_write.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/probe_attribute_write.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/probe_dispatch_completion.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/probe_dispatch_completion.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/probe_fx_write.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/probe_fx_write.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/probe_pitch_control_reads.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/probe_pitch_control_reads.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/probe_scale_setters.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/probe_scale_setters.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/scale_coercion_input.h",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/scale_coercion_input.h",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/test_attribute_clamp_bytes.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/test_attribute_clamp_bytes.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/test_attribute_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/test_attribute_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/test_crash_log.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/test_crash_log.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/test_dispatch_completion.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/test_dispatch_completion.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/test_fx_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/test_fx_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/test_probe_transport.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/tests/test_voice_inventory_snapshot.c",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/tests/test_voice_inventory_snapshot.c",
+      "passed": true
+    },
+    {
+      "label": "retained build source adapter/version.def",
+      "passed": true
+    },
+    {
+      "label": "current compiled tokens adapter/version.def",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/analyze_core_helpers.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_attribute_coercions_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_attribute_input_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_attribute_numeric_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_attribute_pending_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_attribute_rejections_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_automation_implementation_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_automation_overlay_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_automation_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_automation_setters_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_database_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_database_setters_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_detached_attributes_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_editor_selection_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_fx_sdk_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_fx_setter_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_group_roots_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_group_scale_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_inline_signature_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_lock_imports_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_mixer_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_mixer_setters_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_name_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_note_attributes_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_note_attributes_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_note_collection_implementation_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_note_collection_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_note_numeric_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_note_selection_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_note_text_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_notification_chain_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_object_creation_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_playback_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_project_singers_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_scale_coercions_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_scale_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_selected_points_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_session_abi_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_timeaxis_mutations_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_track_creation_c_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_track_removal_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_track_retention_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_voice_c_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_voice_inventory_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_voice_inventory_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_voice_registry_publish_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_voice_registry_source_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_voice_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_voice_setters_live_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/annotate_voice_state_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/archive_legacy_records.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/audit_c_abi_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/audit_foundation_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/audit_object_creation_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/bisect_lua_chain.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/build_api_catalog.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/build_attribute_input_probe.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/build_automation_probe.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/build_fx_probe.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/build_inline_signature_milestone.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/build_pitch_control_probe.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/build_track_removal_probe.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/capture_callctx.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/capture_engine_call.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/capture_track_removal_failure.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/carve_pe_from_dump.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/catch_fault.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/check_editor_build.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/check_re_free.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/checkpoint_attribute_coercions.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/checkpoint_attribute_input.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/checkpoint_attribute_pending.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/checkpoint_attribute_rejections.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/checkpoint_detached_attributes.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/checkpoint_fx_contract_gap.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/checkpoint_fx_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/checkpoint_group_roots.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/checkpoint_group_scale.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/checkpoint_inline_signatures.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/checkpoint_note_attributes.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/checkpoint_note_attributes_write.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/checkpoint_scale_coercions.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/checkpoint_scale_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/checkpoint_structured_reads.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/deploy_abi_read_fixes.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/disas_function.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/disas_registration.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/disas_window.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/eval_via_rpc.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_all_21_hidden_apis.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_all_invokers.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_attribute_bounds_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_attribute_coercions_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_attribute_input_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_attribute_pending_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_attribute_rejections_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_automation_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_bound_functions.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_database_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_detached_attributes_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_exhaustive_catalog.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_full_class_hierarchy.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_group_roots_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_hidden_api_signatures.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_lua_binding_tables.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_mixer_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_model_scalars_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_model_text_reads_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_name_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_navigation_reads_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_note_attributes_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_note_collection_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_note_read_boundaries_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_pitch_control_reads_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_playback_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_playback_notification_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_root_reads_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_scalar_boundaries_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_scale_coercions_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_scale_setters_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_structured_bindings_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_structured_boundaries_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_voice_registry_publish_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/extract_voice_registry_source_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/finish_track_retention.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/fix_pe_rawptrs.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/fresh_env_eval.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/frida_hook_probe.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/gen_ghidra_seeds.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/generate_pitch_control_catalogue.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/generate_thunk_catalogue.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/get_crash.ps1",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/ghidra/DecompileTargets.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/ghidra/ghidra_run.bat",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/host_ctl.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/inspect_dnni.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/inspect_pe.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/inspect_svp.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/list_installed_singers.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/locate_image_in_dump.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/memdump.ps1",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/open_project.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/pin_fault.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/pin_notes_array.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/prepare_verified_product_baseline.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_attribute_input_admission.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_automation_definitions.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_automation_overlay.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_automation_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_bridge_handle_identity.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_curve_load_matrix.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_database_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_dispatch_completion.ps1",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_document.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_editor_selection.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_fx_numeric_fragments.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_fx_sdk_reads.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_fx_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_group_scale_reads.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_lua_api.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_mixer_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_model_scalars.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_model_text_reads.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_name_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_navigation_scalars.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_note_attributes_write.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_note_collection_reads.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_note_collection_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_note_numeric_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_note_read_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_note_selection_counters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_note_text_reads.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_note_text_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_note_time_snapshots.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_notification_chain.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_object_factory.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_parent_navigation.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_pitch_control_reads.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_playback_control.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_playback_observation.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_playback_reads.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_playback_seek.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_project_anchor.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_project_by_content.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_project_chain.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_project_layout.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_project_open_json.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_root_reads.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_scalar_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_scale_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_selected_points_controller.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_session_lifecycle.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_structured_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_structured_reads.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_timeaxis_mutations.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_timeaxis_reads.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_track_creation_cases.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_track_removal.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_track_removal_native.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_track_retention.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_var_lifetimes.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_voice_inventory.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_voice_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/probe_voice_state.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/rebuild_luareg.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/resolve_env_vtable.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/revalidate_ida.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/revalidate_live_readonly.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/revalidate_sample_curves.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/revalidate_sample_reads.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/revalidate_sdk_curves.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/revalidate_workspace.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/run_eval.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/run_ghidra_decompile.ps1",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/run_playback_control_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/run_playback_read_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/scan_vtables.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/set_svp_singer.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/shift_note0.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/test_deploy_resume.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/test_os_channel.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/test_track_retention_compare.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/trace_closure_tables.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/trace_engine.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/ui_click_notes.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/ui_create_notes.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/ui_draw_notes.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/ui_drive_capture.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/ui_open_project.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/ui_thread_call.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/ui_trace_setpitch.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_adapter_rebuild.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_attribute_bounds_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_attribute_coercion_admission.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_attribute_coercions_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_attribute_input_admission.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_attribute_input_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_attribute_pending_live.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_attribute_pending_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_attribute_rejection_failure.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_attribute_rejections_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_attribute_write_reads.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_automation_overlay.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_automation_restoration.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_automation_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_automation_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_bridge_handle_identity.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_curve_boundary_fixture.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_curve_load_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_database_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_database_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_detached_attributes_live.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_detached_attributes_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_editor_selection.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_fx_contract_gap.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_fx_input_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_fx_sdk_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_fx_setter_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_fx_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_group_roots_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_group_scale_build.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_group_scale_load_failure.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_group_scale_reads.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_group_scale_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_inline_signature_build.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_inline_signature_live.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_inline_signature_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_mixer_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_mixer_live.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_mixer_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_model_scalars.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_model_text_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_name_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_name_setters_live.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_name_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_navigation_scalars.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_note_attributes_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_note_attributes_write.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_note_collection_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_note_collection_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_note_collection_live.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_note_collection_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_note_numeric_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_note_read_boundaries.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_note_selection_counters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_note_text_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_note_text_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_note_time_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_notification_chain.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_ntdll_lock_imports.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_object_factory.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_parent_navigation.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_pitch_control_reads_live.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_pitch_control_reads_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_playback_control.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_playback_control_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_playback_control_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_playback_notification_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_playback_observation.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_playback_position_pipeline.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_playback_read_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_playback_read_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_playback_seek_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_playback_seek_implementation.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_playback_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_project_reload.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_project_singers.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_root_reads.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_scalar_boundary_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_scale_coercions_live.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_scale_coercions_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_scale_setters_live.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_scale_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_sdk_curve_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_sdk_signature_equivalence.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_selected_points_controller.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_session_abi_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_structured_binding_arity.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_structured_boundary_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_structured_reads_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_timeaxis_mutations.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_timeaxis_reads.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_track_creation_c.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_track_removal.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_track_removal_native.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_track_retention.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_var_ownership_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_voice_inventory.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_voice_inventory_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_voice_registry_publish.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_voice_registry_source.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_voice_setters.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_voice_setters_static.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/verify_voice_state.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/visual_pitch_test.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/voice_bits_probe.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/voice_tx_probe.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/wait_project_open.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/wasapi_recorder.py",
+      "passed": true
+    },
+    {
+      "label": "retained build source tools/write_test.py",
+      "passed": true
+    },
+    {
+      "label": "current built output adapter/dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "current built output sdk/lib/libsv_live.a",
+      "passed": true
+    },
+    {
+      "label": "current built output sdk/lib/libsv_mock.a",
+      "passed": true
+    },
+    {
+      "label": "current built output sdk/lib/sv_mock.dll",
+      "passed": true
+    },
+    {
+      "label": "baseline maps recovered E:\\Github\\SV2\\captures\\thunk-tables.json",
+      "passed": true
+    },
+    {
+      "label": "baseline maps recovered E:\\Github\\SV2\\captures\\thunk-arities.json",
+      "passed": true
+    },
+    {
+      "label": "baseline maps recovered E:\\Github\\SV2\\captures\\thunk-returns.json",
+      "passed": true
+    },
+    {
+      "label": "baseline exact generator",
+      "passed": true
+    },
+    {
+      "label": "unchanged table addresses and arities",
+      "passed": true
+    },
+    {
+      "label": "only verified family marker changed",
+      "passed": true
+    },
+    {
+      "label": "current generated C exact",
+      "passed": true
+    },
+    {
+      "label": "129 public symbol surface",
+      "passed": true
+    },
+    {
+      "label": "current public input sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "current public input adapter/dwmapi.def",
+      "passed": true
+    },
+    {
+      "label": "current public input sdk/sv_mock.def",
+      "passed": true
+    },
+    {
+      "label": "current public input adapter/dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "current public input sdk/lib/sv_mock.dll",
+      "passed": true
+    },
+    {
+      "label": "current public input sdk/lib/libsv_live.a",
+      "passed": true
+    },
+    {
+      "label": "initial-layout-inventory-v1 bounded clean entries",
+      "passed": true
+    },
+    {
+      "label": "initial exact source sdk/backend/live/bridge.c",
+      "passed": true
+    },
+    {
+      "label": "initial exact source sdk/backend/live/sv_access.c",
+      "passed": true
+    },
+    {
+      "label": "initial exact source sdk/backend/live/sv_automation.c",
+      "passed": true
+    },
+    {
+      "label": "initial exact source sdk/backend/live/sv_caller_text.h",
+      "passed": true
+    },
+    {
+      "label": "initial exact source sdk/backend/live/sv_cores.c",
+      "passed": true
+    },
+    {
+      "label": "initial exact source sdk/backend/live/sv_fx.c",
+      "passed": true
+    },
+    {
+      "label": "initial exact source sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "initial exact source sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "initial exact source sdk/backend/live/sv_live.c",
+      "passed": true
+    },
+    {
+      "label": "initial exact source sdk/backend/live/sv_rpc_legacy.c",
+      "passed": true
+    },
+    {
+      "label": "initial exact source sdk/backend/live/sv_scalar_setters.cpp",
+      "passed": true
+    },
+    {
+      "label": "initial exact source sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "initial exact source sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "initial exact source sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "initial exact source sdk/backend/live/sv_track.c",
+      "passed": true
+    },
+    {
+      "label": "initial exact source sdk/backend/live/sv_voice.c",
+      "passed": true
+    },
+    {
+      "label": "initial exact source adapter/src/main.c",
+      "passed": true
+    },
+    {
+      "label": "layout-inventory-v2 bounded clean entries",
+      "passed": true
+    },
+    {
+      "label": "current inventory source sdk/backend/live/bridge.c",
+      "passed": true
+    },
+    {
+      "label": "current inventory source sdk/backend/live/sv_access.c",
+      "passed": true
+    },
+    {
+      "label": "current inventory source sdk/backend/live/sv_automation.c",
+      "passed": true
+    },
+    {
+      "label": "current inventory source sdk/backend/live/sv_caller_text.h",
+      "passed": true
+    },
+    {
+      "label": "current inventory source sdk/backend/live/sv_cores.c",
+      "passed": true
+    },
+    {
+      "label": "current inventory source sdk/backend/live/sv_fx.c",
+      "passed": true
+    },
+    {
+      "label": "current inventory source sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "current inventory source sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "current inventory source sdk/backend/live/sv_live.c",
+      "passed": true
+    },
+    {
+      "label": "current inventory source sdk/backend/live/sv_rpc_legacy.c",
+      "passed": true
+    },
+    {
+      "label": "current inventory source sdk/backend/live/sv_scalar_setters.cpp",
+      "passed": true
+    },
+    {
+      "label": "current inventory source sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "current inventory source sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "current inventory source sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "current inventory source sdk/backend/live/sv_track.c",
+      "passed": true
+    },
+    {
+      "label": "current inventory source sdk/backend/live/sv_voice.c",
+      "passed": true
+    },
+    {
+      "label": "current inventory source adapter/src/main.c",
+      "passed": true
+    },
+    {
+      "label": "retained static assertion failure",
+      "passed": true
+    },
+    {
+      "label": "retained bridge overflow failure",
+      "passed": true
+    },
+    {
+      "label": "fresh session refusal before native",
+      "passed": true
+    },
+    {
+      "label": "retained float-width assertion",
+      "passed": true
+    },
+    {
+      "label": "new exact owned host survives",
+      "passed": true
+    },
+    {
+      "label": "inactive commits1",
+      "passed": true
+    },
+    {
+      "label": "no leftover probe",
+      "passed": true
+    },
+    {
+      "label": "current fixture/product E:\\Github\\SV2\\adapter\\dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "current fixture/product C:\\Program Files\\Synthesizer V Studio 2 Pro\\dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "current fixture/product E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "current fixture/product E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "7 saved IDA notes",
+      "passed": true
+    },
+    {
+      "label": "current annotation tool",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-replay-v2\\report.json",
+      "sha256": "e1ed948e3cf878e8060f2e2e909c1a0eab87fa620ac7e6cdcb15d8399c5a96d8"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\legacy-replay-v2\\report.json",
+      "sha256": "7b83c12d9191f7443b91a5c1452737d2e46db0304825ade59f439cdcac7da3af"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\fixed-replay-v1\\report.json",
+      "sha256": "81d9ebf130bae7005c2807480e3884f35dadd85475bf6b9e448b67b8a29e87ae"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\index.json",
+      "sha256": "e4267e3b0165a9bcffc755730ceb284a12cb7d664ec582205e09989ef70c7616"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\native-build-v1\\report.json",
+      "sha256": "019bde9c8e14352807753fe42afad4293350408dcc817ab3c5e66f39bd0f7d20"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\native-build-v2\\report.json",
+      "sha256": "778ccc60ffa96fe99498aa97637f9ecb6239932af4ec0a860feeda4689691868"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\native-build-v3\\report.json",
+      "sha256": "c3a59a1c0498cad11fefca3d5da0f151aff6b123b1d52e2654091da7dccd14bc"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\build-v1\\report.json",
+      "sha256": "78e5919059c3e4e8398d39709f0fa1c0234ed56b5d8310b32fd21e82a9cbfc59"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\catalogue-v1\\baseline-recovery.json",
+      "sha256": "abfd937e5b63af41ff6b3bf2caaf5987857325fe84b70ad0043c4d42151a5a5e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\public-surface-v1\\report.json",
+      "sha256": "b33fe3ad6d25b2848d1602dc1035e8bc0aba5d45ee9d5b8c54118029bab5f980"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\initial-layout-inventory-v1\\inventory.json",
+      "sha256": "e0d508a72d70a9231df58e5b2f626cfbae2d2238c1d375bae58f658ab3e537c8"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\initial-layout-inventory-v1\\snapshot-report.json",
+      "sha256": "44059d1b0cf16eb525f8200f17ed180dcc695095464b617f2d03939f6cbd7930"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\layout-inventory-v2\\inventory.json",
+      "sha256": "5cb53796992ccbe0559987e20f36e5aa0e897da926b616e67ded6bc19281c905"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-replay-v1\\report.json",
+      "sha256": "07285d3b7adc9743aa8f5a9b8af9ec04322cd73e04ba55c7c7556d45903e7bc5"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\legacy-live-v1\\report.json",
+      "sha256": "c05592ca4605748bdf17035c660d078de2d5429e6aae7f2a0b2c82677216f3a1"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\fixed-live-v1\\report.json",
+      "sha256": "b5ee5fdb183e2d0f35121a79163089cd49bd050f92caaa03fc79d6dc063748d6"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\legacy-replay-v1\\report.json",
+      "sha256": "f24acb05917ae17c66c567d74c0b3dfc57aeeee03554acdc35b959f8c478eb23"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\fixed-live-v2\\report.json",
+      "sha256": "51bf5348ac493c03282884d6086ea3e647a91746b1cb70a5c697b6d5a7edbf05"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\host-after-v1.json",
+      "sha256": "fa634c70a0d20a3b2096844e20582d3d6513e097de0c67ec60ab196f19c629ed"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\deployment-v1\\report.json",
+      "sha256": "3f6818054a1f0c9bda8eb3e65946f48527d96420eda282e692faf27a9f4c21de"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\ida-v1\\checkpoint.json",
+      "sha256": "62571f8cce3c86010e96edc2207f900c474176f7b52fdec6248701126337813f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\ida-v1\\annotations.json",
+      "sha256": "1973b423f48cccfc64ece5c7e51b8eeaa65eef0334d8f664f4cc6aab88d7cf64"
+    }
+  ],
+  "sources": [
+    {
+      "path": "adapter/tests/probe_track_removal_native.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_track_removal_native.c",
+      "sha256": "770e883c529340fd781a49dddb0d4ccd89d41a82f22d3af84dd18aa4f0340383"
+    },
+    {
+      "path": "adapter/tests/probe_pitch_control_reads.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_pitch_control_reads.h",
+      "sha256": "c4e387b61cb5cb1a7a7eaae76b9c523a954005edd6082b79de45ea2ea26c62a2"
+    },
+    {
+      "path": "sdk/backend/live/bridge.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\bridge.c",
+      "sha256": "9b41abdce9e7de8e0dd77e958a6eb93eefc383666db1ce00127f02b7c122fd37"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_layout.h",
+      "sha256": "37779faf212301487a1b8cc32aee83fe2f2d42e64baba4115922ed2dd7045576"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk_tables.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_thunk_tables.c",
+      "sha256": "f3ae594295c753bbfc0a7e039a3828d98fff7abd8dc2e53782d740418898fdc8"
+    },
+    {
+      "path": "sdk/backend/live/sv_thunk_tables.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_thunk_tables.h",
+      "sha256": "81611b04720c170ea60be5e91dc7922b0adb7e1674d675b0c4b391565565d51a"
+    },
+    {
+      "path": "sdk/tests/test_bridge_json.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\sdk\\tests\\test_bridge_json.c",
+      "sha256": "82c378163ec275f1892a4d3c7cedc4ff50e997059f5afc7af9fd37ca60365258"
+    },
+    {
+      "path": "captures/thunk-tables.json",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\captures\\thunk-tables.json",
+      "sha256": "fbf04a3fa54fe3163d4248aa21009783c9b86980218e0a13771919bb509ccd44"
+    },
+    {
+      "path": "captures/thunk-arities.json",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\captures\\thunk-arities.json",
+      "sha256": "7fad542c0e7fb97713af45fa18b21718afd872b08545285d5bef69155180183b"
+    },
+    {
+      "path": "captures/thunk-returns.json",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\captures\\thunk-returns.json",
+      "sha256": "6a3a814854941bc38e23c7905054c032c58d14532e0158766249ace805681632"
+    },
+    {
+      "path": "tools/extract_pitch_control_reads_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\tools\\extract_pitch_control_reads_ida.py",
+      "sha256": "4c313864507a11572d61472f8a54e2c63856edf5c785b7ea2d6929e7b1cdde8d"
+    },
+    {
+      "path": "tools/verify_pitch_control_reads_static.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\tools\\verify_pitch_control_reads_static.py",
+      "sha256": "ffe7f69474b72416bcc676431f536ea760662c8cc33024030ebb163ef1996501"
+    },
+    {
+      "path": "tools/build_pitch_control_probe.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\tools\\build_pitch_control_probe.py",
+      "sha256": "f8feae326fa50ad0f33a3211b732e73174d855bdd5642d8c19194547fb049cf0"
+    },
+    {
+      "path": "tools/probe_pitch_control_reads.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\tools\\probe_pitch_control_reads.py",
+      "sha256": "0fbf4cb2e40dbd06cf4398538161707fb1b06ec8c8b6c55fbdf90f8a947af6c6"
+    },
+    {
+      "path": "tools/verify_pitch_control_reads_live.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\tools\\verify_pitch_control_reads_live.py",
+      "sha256": "e1b593b35e74f798709990084f99463e6dc4fa117a9feafe3fe5799ebcbe7173"
+    },
+    {
+      "path": "tools/generate_pitch_control_catalogue.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\tools\\generate_pitch_control_catalogue.py",
+      "sha256": "8b3556b244a9a0c6f6b60a8f0bfca156757dc17950e447c2916ecd331920a85d"
+    },
+    {
+      "path": "tools/annotate_pitch_control_reads_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\tools\\annotate_pitch_control_reads_ida.py",
+      "sha256": "be11c67c71ef7d1df2cd23960c9cacc7af9cd04078c2deed7a14e43bb0c85acf"
+    },
+    {
+      "path": "tools/audit_sdk_surface.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\tools\\audit_sdk_surface.py",
+      "sha256": "c0ec81bff9a74c149b45696d35f09b59f1c578ddc77cb283c63a39b21b8690e7"
+    },
+    {
+      "path": "tools/checkpoint_pitch_control_reads.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\tools\\checkpoint_pitch_control_reads.py",
+      "sha256": "7dc677c98f6c8b2acfd399fb12d6fe523215f3c2ad6a40bfb3f0aa7c8c7c0e8c"
+    },
+    {
+      "path": "docs/PITCH_CONTROL_REVALIDATION.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\docs\\PITCH_CONTROL_REVALIDATION.md",
+      "sha256": "3bf8177134909beda546ef2f15e07d6120135a73485094a58016f85ff3f70e1c"
+    },
+    {
+      "path": "docs/MILESTONE_COMMITS.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\checkpoint-v1\\sources\\docs\\MILESTONE_COMMITS.md",
+      "sha256": "87f84a4e036a419887af261482a46f28e2ca3f03a27206c2e983fe1bb37dd470"
+    }
+  ],
+  "limits": [
+    "This milestone proves normal read coverage/type repair, not control CRUD, interpolation or full ABI completion."
+  ]
+}

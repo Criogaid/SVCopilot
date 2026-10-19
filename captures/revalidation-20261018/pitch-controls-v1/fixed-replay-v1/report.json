@@ -1,0 +1,5360 @@
+{
+  "status": "passed_raw_pitch_control_reads_fixed",
+  "checks": [
+    {
+      "label": "terminal report",
+      "passed": true
+    },
+    {
+      "label": "controller checks",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-replay-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\native-build-v3\\report.json",
+      "passed": true
+    },
+    {
+      "label": "fixture source/copy",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "read only request",
+      "passed": true
+    },
+    {
+      "label": "output hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal and GUI",
+      "passed": true
+    },
+    {
+      "label": "native read preserved",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded image ranges",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "owned official getter full curve file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "owned official getter full curve file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "read only request",
+      "passed": true
+    },
+    {
+      "label": "output hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal and GUI",
+      "passed": true
+    },
+    {
+      "label": "native read preserved",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded image ranges",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "owned official getter full curve file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "owned official getter full curve file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "native fields file",
+      "passed": true
+    },
+    {
+      "label": "native count file",
+      "passed": true
+    },
+    {
+      "label": "two unchanged snapshots",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official library count",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "only expected curve errors",
+      "passed": true
+    },
+    {
+      "label": "bounded curve response",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official UUID file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "only expected curve errors",
+      "passed": true
+    },
+    {
+      "label": "bounded curve response",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw returned class",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official control field file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "new handle record",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "official count file",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "free known handle",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "all handles freed",
+      "passed": true
+    },
+    {
+      "label": "complete library/reference group order",
+      "passed": true
+    },
+    {
+      "label": "complete bridge objects",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\fixed-live-v2\\report.json",
+      "sha256": "51bf5348ac493c03282884d6086ea3e647a91746b1cb70a5c697b6d5a7edbf05"
+    },
+    {
+      "path": "E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\fixed-live-v2\\baseline-request.json",
+      "sha256": "79cc13f693a3ef0a251cd3a8bd251d7286fd94fde916e0b5cf1671ab15a1bac1"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\fixed-live-v2\\baseline-native.json",
+      "sha256": "cb83ee3e023bff18316624b4222579e63c9d551564bb3b467710034428282510"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\fixed-live-v2\\final-request.json",
+      "sha256": "d45f5f6f8e5cf0df8eac81d980c87fba0eb1296b2f99c3a8bf6a9df8608217ef"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\fixed-live-v2\\final-native.json",
+      "sha256": "7d5e1bc86aff9d972012dfed790cd9f8340acc3bef80ca20d1db2d42f60173c5"
+    }
+  ],
+  "counts": {
+    "native_curve_getters": 4,
+    "native_point_reads": 84,
+    "bridge_controls": 38,
+    "bridge_curve_overflows": 2,
+    "safe_legacy_lookup_errors": 0
+  },
+  "limits": [
+    "Normal saved sample; no mutation, interpolation, ID or pending-state proof.",
+    "Bridge curve overflow is retained, not declared ABI failure."
+  ],
+  "groups": 70,
+  "rpc_calls": 508
+}

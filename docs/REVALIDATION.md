@@ -1,5 +1,7 @@
 # 当前验证台账
 
+**2026-10-19：音高控制对象与桥接具体类型。** 正常样例17控制对象/208点曲线新增独立读取证据。静态57、旧版回放1335、新版回放1329通过，分别70库组/引用目标读取与38返回；owned原生getPoints完整结果通过，桥接完整曲线按既有容量合同返回-32006。旧版两次curve被错标Point，新版统一PitchControl家族标记+RTTI分派修正。build-v1完整SDK/native/mock/guard/adapter终态0，部署自有PID64904/FILETIME134368799652264756；源副本SHA不变，host inactive/commits1无probe并存活10秒。7条IDA保存读回，失败原件及未覆盖项见docs/PITCH_CONTROL_REVALIDATION.md。仅本里程碑源码、证据和新增台账前缀提交；音高控制增删改/插值/临时态及完整goal继续。
+
 **2026-10-19：音阶field与String槽扩展。** 72静态、643先读、1938写入独立检查，8类tag的metadata0A均0；INT64 full64、NUMBER/DOUBLE/BOOL/VOID/OBJECT/ARRAY固定转换文本和parser fallback确认。64case各seedDorian/F#，130setter/134owned getter后事务/Note/全快照保持和native sample restore通过。200直接转换，13IDA保存读回，host inactive/commits96无probe、源副本产品不变；IDA Path错误写前失败保留，修正后完成，无额外宿主重试。旧材料340/3180及离线检查通过。详见GROUP_SCALE_REVALIDATION和scale-coercions-v1/checkpoint-v1；下一项回全量layout/消费者剩余缺口，完整goal active。
 
 **2026-10-19：音阶setter完整规范矩阵。** 68静态、340先读准入、3180独立实机检查；12native终态步骤，库组与内嵌主组共360规范组合、379setter/394owned getter。缺key保持、固定未知名回落，真实Note pending1可写，Note undo/redo不回退音阶；捕获transaction count/cursor/stamps保持，不据此虚报action数量或给scale补undo。最终native clean reopen、源副本产品保持，layout旁注/4条IDA保存读回，host inactive/commits91无probe、完整离线回归/旧NOTES构建/guard通过。详见GROUP_SCALE_REVALIDATION及group-scale-setters-v1/checkpoint-v1；无公共C writer或部署，任意coercion/异常/alias和其它ABI/CRUD继续。

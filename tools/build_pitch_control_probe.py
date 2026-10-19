@@ -1,0 +1,33 @@
+"""Freeze/build read-only pitch-control native getter diagnostic, no deployment."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+ROOT=Path(__file__).resolve().parents[1]
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
+    a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(ROOT/'captures') and not out.exists()
+    out.mkdir(parents=True);src=out/'src';shutil.copyfile(__file__,out/'tool.py')
+    r={'status':'incomplete','features':['pitch-controls-read'],'sources':[],'commands':[]}
+    try:
+        for relative in ('adapter/tests/probe_track_removal_native.c','adapter/tests/probe_pitch_control_reads.h',
+                         'sdk/include/sv_sdk.h','sdk/backend/live/sv_layout.h','sdk/backend/live/sv_internal.h',
+                         'sdk/backend/live/sv_thunk.c','sdk/backend/live/sv_thunk_tables.c','sdk/backend/live/sv_thunk_tables.h',
+                         'sdk/core/sv_voice_contract.h','sdk/third_party/yyjson/yyjson.c','sdk/third_party/yyjson/yyjson.h'):
+            target=src/relative;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/relative,target)
+            r['sources'].append({'path':relative,'snapshot':str(target),'sha256':hashlib.sha256(target.read_bytes()).hexdigest()})
+        r['compiler']=subprocess.run(['gcc','--version'],capture_output=True,text=True,check=True).stdout
+        common=['gcc','-std=c11','-O2','-Wall','-Wextra','-Werror','-static-libgcc']
+        inc=['-I',str(src/'sdk/include'),'-I',str(src/'sdk/backend/live'),'-I',str(src/'sdk/third_party/yyjson')]
+        source=src/'adapter/tests/probe_track_removal_native.c'
+        for command in (common+inc+['-shared','-DSV_PROBE_DLL','-DSV_PROBE_PITCH_READS',str(source),str(src/'sdk/third_party/yyjson/yyjson.c'),'-o',str(out/'probe_track_removal_native.dll')],
+                        common+['-municode',str(source),'-o',str(out/'probe_track_removal_native.exe')]):
+            v=subprocess.run(command,capture_output=True,text=True,timeout=60);r['commands'].append({'argv':command,'exit':v.returncode,'stdout':v.stdout,'stderr':v.stderr});v.check_returncode()
+        r['outputs']=[{'path':str(p),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in (out/'probe_track_removal_native.dll',out/'probe_track_removal_native.exe')]
+        r['status']='passed'
+    finally:(out/'report.json').write_text(json.dumps(r,indent=2)+'\n',encoding='utf-8')
+    print(json.dumps({'status':r['status']}))
+if __name__=='__main__':main()

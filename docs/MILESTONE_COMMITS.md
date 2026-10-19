@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## 音高控制读取与桥接返回类型修正
+
+4b9511f之后，pitch-controls-v1以静态57、旧版1335与修正版1329独立检查覆盖70库组/引用目标读取、38控制对象返回和完整208点原生曲线。修正getPitchControl固定Point标签，generator重生成一个PitchControl家族标记，bridge在owned结果上按RTTI选择Point/Curve；不扩大wire限制，不把容量错误算ABI失败。完整SDK/native/mock/guard/adapter通过并部署自有PID64904，7条IDA注释保存读回，源副本保持、无probe/10秒存活。失败、浮点宽度、session准入和范围见docs/PITCH_CONTROL_REVALIDATION.md；本里程碑明确未执行控制对象增删改，下一项先查其工厂/事务ABI。仅checkpoint列出的源码证据及三台账新增前缀提交，完整goal active。
+
 ## 音阶字段8类Var转换与固定文本语法
 
 c99b40e之后，13完整函数/8tag前缀经72检查，先读4终态步骤/643独立检查后才写入。两种Group上下文的64个typed/alias case各有distinct Dorian/F#种子，共130setter/134owned getter经1938检查；nonString经String转换后fallback、INT64全64位、10文本case语法、全部记录的事务/Note/全模型保持和native clean reopen通过。200直接转换、13条IDA保存读回、host inactive/commits96无probe、源副本产品保持；IDA工具Path错误写前失败原件保留。旧340/3180材料离线复放及完整native regressions/旧NOTES构建/guard通过。仅本批源码证据及新增台账前缀，依scale-coercions-v1/checkpoint-v1；无公共C writer/部署。下一步回到全量layout/消费者清单的剩余路径，完整goal active。

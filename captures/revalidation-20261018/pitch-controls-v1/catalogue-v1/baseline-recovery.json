@@ -1,0 +1,23 @@
+{
+  "status": "baseline_bytes_recovered_and_hash_matched",
+  "sources": [
+    {
+      "original": "E:\\Github\\SV2\\captures\\thunk-tables.json",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\catalogue-v1\\baseline\\thunk-tables.json",
+      "sha256": "fbf04a3fa54fe3163d4248aa21009783c9b86980218e0a13771919bb509ccd44",
+      "source": "HEAD blob independently hash-matched to generation input"
+    },
+    {
+      "original": "E:\\Github\\SV2\\captures\\thunk-arities.json",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\catalogue-v1\\baseline\\thunk-arities.json",
+      "sha256": "7fad542c0e7fb97713af45fa18b21718afd872b08545285d5bef69155180183b",
+      "source": "HEAD blob independently hash-matched to generation input"
+    },
+    {
+      "original": "E:\\Github\\SV2\\captures\\thunk-returns.json",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\catalogue-v1\\baseline\\thunk-returns.json",
+      "sha256": "91a3af8c68fb465b9bcd7d9ffae4cb16272af3eefe934680fff7b4765855c79d",
+      "source": "HEAD blob independently hash-matched to generation input"
+    }
+  ]
+}

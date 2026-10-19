@@ -1,0 +1,34 @@
+{
+  "status": "generated_verified_pitch_control_family",
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-replay-v2\\report.json",
+      "sha256": "e1ed948e3cf878e8060f2e2e909c1a0eab87fa620ac7e6cdcb15d8399c5a96d8"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\legacy-replay-v2\\report.json",
+      "sha256": "7b83c12d9191f7443b91a5c1452737d2e46db0304825ade59f439cdcac7da3af"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\thunk-tables.json",
+      "sha256": "fbf04a3fa54fe3163d4248aa21009783c9b86980218e0a13771919bb509ccd44"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\thunk-arities.json",
+      "sha256": "7fad542c0e7fb97713af45fa18b21718afd872b08545285d5bef69155180183b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\thunk-returns.json",
+      "sha256": "91a3af8c68fb465b9bcd7d9ffae4cb16272af3eefe934680fff7b4765855c79d"
+    }
+  ],
+  "changes": [
+    {
+      "method": "NoteGroup.getPitchControl",
+      "before": "PitchControlPoint",
+      "after": "PitchControl",
+      "meaning": "bridge RTTI chooses Point or Curve"
+    }
+  ],
+  "baseline_exact": true
+}

@@ -1,0 +1,53 @@
+{
+  "label": "NoteGroup_getNumPitchControls_closure",
+  "va": "0x140b8cee0",
+  "end_va": "0x140b8cefb",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec304883c108488bdae85e360200488bc34883c4305bc3",
+  "inherited_type": null,
+  "instructions": [
+    {
+      "ea": "0x140b8cee0",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140b8cee2",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8cee6",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140b8ceea",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140b8ceed",
+      "text": "call    sub_140BB0550"
+    },
+    {
+      "ea": "0x140b8cef2",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140b8cef5",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8cef9",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140b8cefa",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140B8CEE0(__int64 a1, __int64 a2, _DWORD *a3)",
+    "{",
+    "  sub_140BB0550(a1: (_QWORD *)(a1 + 8), a2, a3);",
+    "  return a2;",
+    "}"
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "tool_sha256": "be11c67c71ef7d1df2cd23960c9cacc7af9cd04078c2deed7a14e43bb0c85acf",
+  "rows": [
+    {
+      "va": "0x140bb0550",
+      "before": "",
+      "after": "RV20261019 build131585 pitch-controls-v1 STATIC+SCOPED LIVE: BODY(env-cell,Var*out,CallContext*)->out; closure adjusts+8, not a scalar C core. Typed Group int32 count+1BC, NUMBER result, arity0. Reads cover28 library+42 reference groups,38 returned controls against saved fixture and typed native fields; fixed bridge bare reads classify both siblings. No setter, pending, interpolation, stale lifetime or full CRUD proof. Evidence static-v2,legacy-live-v2,fixed-live-v2 and independent replays.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\NoteGroup_getNumPitchControls.json",
+      "sha256": "03df72fe36f00dbbe85c31c4eefaf3a3e3dfc6fbb58e3cb06337d07dbf1c0631"
+    },
+    {
+      "va": "0x140bb0780",
+      "before": "",
+      "after": "RV20261019 build131585 pitch-controls-v1 STATIC+SCOPED LIVE: BODY(env-cell,Var*out,CallContext*)->out; closure adjusts+8, not a scalar C core. Arity1, index conversion minus env index base, rejects outside count; 70EB40(Group+180,index) returns complete child, env wrapper receives child+8 NestedObject. Owned OBJECT may represent Point OR Curve; catalogue fixed Point was WRONG for saved Curve. Bridge now uses PitchControl family marker and typed RTTI, never file/caller inference. Reads cover28 library+42 reference groups,38 returned controls against saved fixture and typed native fields; fixed bridge bare reads classify both siblings. No setter, pending, interpolation, stale lifetime or full CRUD proof. Evidence static-v2,legacy-live-v2,fixed-live-v2 and independent replays.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\NoteGroup_getPitchControl.json",
+      "sha256": "9772156ca3c91c98cb1976c55c35da895a48a7b1aae23d3e17dc884e3200f62a"
+    },
+    {
+      "va": "0x140bb6720",
+      "before": "",
+      "after": "RV20261019 build131585 pitch-controls-v1 STATIC+SCOPED LIVE: BODY(env-cell,Var*out,CallContext*)->out; closure adjusts+8, not a scalar C core. Arity0, target TD1418ADFD8, float32+48 promoted DOUBLE semitones. Reads cover28 library+42 reference groups,38 returned controls against saved fixture and typed native fields; fixed bridge bare reads classify both siblings. No setter, pending, interpolation, stale lifetime or full CRUD proof. Evidence static-v2,legacy-live-v2,fixed-live-v2 and independent replays.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlPoint_getPitch.json",
+      "sha256": "ab647a9a980ef9a43cdb2d0ec179d38c84a10dc297de700b9e36d7009662f671"
+    },
+    {
+      "va": "0x140bb6950",
+      "before": "",
+      "after": "RV20261019 build131585 pitch-controls-v1 STATIC+SCOPED LIVE: BODY(env-cell,Var*out,CallContext*)->out; closure adjusts+8, not a scalar C core. Arity0, target TD1418ADFD8, int64+40 -> INT64 local blick. Reads cover28 library+42 reference groups,38 returned controls against saved fixture and typed native fields; fixed bridge bare reads classify both siblings. No setter, pending, interpolation, stale lifetime or full CRUD proof. Evidence static-v2,legacy-live-v2,fixed-live-v2 and independent replays.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlPoint_getPosition.json",
+      "sha256": "2c2e84e2046c4e2a1483d2c175b836eef460adf247ef9fb83860257eae3b27c8"
+    },
+    {
+      "va": "0x140bb5240",
+      "before": "",
+      "after": "RV20261019 build131585 pitch-controls-v1 STATIC+SCOPED LIVE: BODY(env-cell,Var*out,CallContext*)->out; closure adjusts+8, not a scalar C core. Arity0, target TD1418AE000, float32+48 promoted DOUBLE semitones. Reads cover28 library+42 reference groups,38 returned controls against saved fixture and typed native fields; fixed bridge bare reads classify both siblings. No setter, pending, interpolation, stale lifetime or full CRUD proof. Evidence static-v2,legacy-live-v2,fixed-live-v2 and independent replays.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlCurve_getPitch.json",
+      "sha256": "9179203472aeb33823e193d8ea616b1ae4c41c8040c27cbaade0b25a1cf4bf6c"
+    },
+    {
+      "va": "0x140bb5470",
+      "before": "",
+      "after": "RV20261019 build131585 pitch-controls-v1 STATIC+SCOPED LIVE: BODY(env-cell,Var*out,CallContext*)->out; closure adjusts+8, not a scalar C core. Arity0, target TD1418AE000, int64+40 -> INT64 local blick. Reads cover28 library+42 reference groups,38 returned controls against saved fixture and typed native fields; fixed bridge bare reads classify both siblings. No setter, pending, interpolation, stale lifetime or full CRUD proof. Evidence static-v2,legacy-live-v2,fixed-live-v2 and independent replays.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlCurve_getPosition.json",
+      "sha256": "686dc127ead2a34bbca9ce97cbe1004715160b971a898a45be205e0a463c06c4"
+    },
+    {
+      "va": "0x140bb4790",
+      "before": "",
+      "after": "RV20261019 build131585 pitch-controls-v1 STATIC+SCOPED LIVE: BODY(env-cell,Var*out,CallContext*)->out; closure adjusts+8, not a scalar C core. Arity0, target TD1418AE000, tree+60; node key+20 int64, value+28 float32 promoted DOUBLE; owned ARRAY of owned [blick,value] ARRAYs. 4 native owned getter/cleanup observations per run decode all208 file points. Full bridge result correctly exceeds shared512 total elements/2048 bytes; -32006 is wire limit, not ABI failure. Reads cover28 library+42 reference groups,38 returned controls against saved fixture and typed native fields; fixed bridge bare reads classify both siblings. No setter, pending, interpolation, stale lifetime or full CRUD proof. Evidence static-v2,legacy-live-v2,fixed-live-v2 and independent replays.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-v2\\functions\\PitchControlCurve_getPoints.json",
+      "sha256": "00814e087acc97ab6a56472c7e642720531f870e85f5a4960280ab712a5dc94b"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\static-replay-v2\\report.json",
+      "sha256": "e1ed948e3cf878e8060f2e2e909c1a0eab87fa620ac7e6cdcb15d8399c5a96d8"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\legacy-replay-v2\\report.json",
+      "sha256": "7b83c12d9191f7443b91a5c1452737d2e46db0304825ade59f439cdcac7da3af"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-controls-v1\\fixed-replay-v1\\report.json",
+      "sha256": "81d9ebf130bae7005c2807480e3884f35dadd85475bf6b9e448b67b8a29e87ae"
+    }
+  ]
+}

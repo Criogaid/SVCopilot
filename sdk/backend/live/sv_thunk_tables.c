@@ -121,7 +121,7 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "NoteGroup.getNumPitchControls", 0x14159c308ULL, 0, NULL },
     { "NoteGroup.getParameter", 0x14159bf18ULL, 1, "Automation" },
     { "NoteGroup.getParent", 0x14159ba10ULL, 0, "NestedObject" },
-    { "NoteGroup.getPitchControl", 0x14159aa18ULL, 1, "PitchControlPoint" },
+    { "NoteGroup.getPitchControl", 0x14159aa18ULL, 1, "PitchControl" },
     { "NoteGroup.getScale", 0x14159bc40ULL, 0, NULL },
     { "NoteGroup.getScriptData", 0x14159a490ULL, 1, NULL },
     { "NoteGroup.getScriptDataKeys", 0x14159ae60ULL, 0, NULL },

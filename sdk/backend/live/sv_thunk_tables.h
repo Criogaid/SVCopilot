@@ -6,7 +6,10 @@ typedef struct {
     const char* name;      /* "Class.method" */
     uintptr_t   table;     /* method-closure vtable base */
     int         arity;     /* argument count; -1 = unknown */
-    const char* ret;       /* returned object class, NULL for scalar results */
+    const char* ret;       /* returned object class, NULL for scalar results;
+                           * PitchControl is a verified Point/Curve family
+                           * marker resolved by bridge RTTI before handle copy.
+                           * pitch-controls-v1/fixed-replay-v1, build131585. */
 } SvThunkTableEntry;
 
 #ifdef __cplusplus
