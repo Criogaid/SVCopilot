@@ -1,0 +1,6 @@
+# Workspace-local IDA MCP, matching .pi/mcp.json.
+[mcp_servers.ida]
+command = "uvx"
+args = ["--exclude-newer=1s", "ida-mcp", "stdio"]
+enabled = true
+startup_timeout_sec = 60
