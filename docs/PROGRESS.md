@@ -33,6 +33,7 @@
 | 布局与调用边界 | layout 集中管理；已修正多项签名、线程、文本和 owned 结果处理 | 已建立逐项总表；Project/editor七读取已签核复用，其它域继续 |
 | 工程与模型读取 | Project/editor、Note七字段、Ref/Mixer/Track七标量及名称读取证据已核当前适用性；样例与部分非零场景 | 标量GUI/worker与类型拒绝已复用；bounced没有文件序列化值；其它域按总表继续 |
 | Note 基础增删改 | 当前产品工厂/排序增删，以及裸小数pitch/组内Unicode lyrics与history实机通过；七字段文件/C读取和数值/文本旧矩阵已核复用 | 完整捕获模型/history0/0恢复；旧pending/原子引用观察保留其时点范围，不扩称任意stale/detached/reorder |
+| Ref 时间／音高偏移 | 当前产品RPC→公开C，非空额外Ref的宽int64时间、小数音高截断、官方/C读回及undo／redo通过 | 完整捕获模型和history0/0恢复，源/副本不变；直接C拒绝为离线，实机拒绝在wire；不新增detached/worker setter/equal/reorder证明 |
 | Note 属性与组音阶 | 属性转换、缺省、清空、拒绝、detached、pending；音阶根音、写入组合及 history | 多批通过，见 [属性](NOTE_ATTRIBUTES_REVALIDATION.md) 与 [音阶](GROUP_SCALE_REVALIDATION.md) |
 | Note 选择、移动与缩放 | 暂存快照、邻接处理、非零引用偏移、共享组、合法音高端点、undo／redo | 主要场景通过，见 [移动](NOTE_MOVE_BOUNDARIES_REVALIDATION.md)、[缩放](NOTE_RESIZE_REVALIDATION.md) |
 | PitchControl | 读取、工厂、集合增删、五个 setter、排序及差异临时态 | 主要场景通过，见 [音高控制](PITCH_CONTROL_REVALIDATION.md) |

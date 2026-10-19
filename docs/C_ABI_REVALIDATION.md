@@ -1,12 +1,20 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：Ref 偏移写入
+
+`captures/revalidation-20261019/ref-offsets/static`完整核对官方两个setter BODY、slot2 invoker和Track Ref准备/提交、索引/dirty函数与原始平面镜像字节。BODY参数数目固定1，Ref RTTI后查询真实Track父对象，拒绝+618h未完成编辑；C118F0取主/额外引用索引，C10350快照，时间写signed64 +58h／音高写signed32 +60h，C0D1D0通知先于C0F780提交。提交可对额外Ref重排并把快照交给undo action；它不是Note事务链。
+
+`ref-offsets/live`使用当前部署产品RPC→公开C setter，样例track0/ref1含23音符，时间4294967297、小数pitch2.75→2，两项各经官方/C读回和undo-redo-undo。仅目标字段改变，完整捕获模型的其它Ref/Note/名称/声库/混音/FX保持；释放观察句柄，原生重开同一副本后模型和history0/0恢复，源/副本hash不变，进程继续存活。`replay-final`独立复算原始RPC、请求/结果、GUI线程、加载字节、全捕获模型和history；重新编译wrapper及共享owner对象与当前SDK archive逐字节相同。直接C拒绝沿用离线边界；本次两个实机拒绝在wire准入，不扩称worker setter/detached/equal/reorder。
+
+ABI旁注在`sv_layout.h`；IDA追加注释分行保存并读回，见`ref-offsets/ida-{notes,checkpoint}.json`。产品行为和DLL未修改，读取沿用已签核标量证据。下一步核Ref/Group等余下生命周期消费者的有效历史证据；真实F0与installed/activated inventory仍开放。
+
 ## 当前关闭：Playback 当前适用性
 
 `playback-v1/current-control-reuse-final-v2-20261019`核对五个public C wrapper、read/control/依赖/session函数、callback/default布局、实际使用的ABI和五条目录；完整seek owner仅新增不可达TimeAxis删除guard及等价fixed1准入。此前暂停getter guard迁至header并重命名，其paused前缀不变，新增concrete-sample跨度只在active分支；此差异明确由后续control/head-bracket覆盖，未声称整旧helper未变。
 
 `current-read-replay-v3-20261019`、`current-seek-replay-v2-20261019`、`current-head-replay-20261019`、`current-observer-replay-20261019`复算原实际C停止/活动读取、seek精确cache/四position/拒绝/history保持、loop0/pauseBehavior0的play/pause、document/display消费和完整恢复。归档DLL按原ownership哈希核对；当前source应用范围另由上述consumer/ABI检查限定。旧consumer状态证明不升级为逐listener entry/exit、painting或音频证明，无新live控制/构建。IDA原始完整函数及注释保存读回见`playback-v1/current-ida-{notes,checkpoint}-v2-20261019.json`；初次长单行后缀被截断的记录保留，v2分行并核对全部内容。
 
-Ref偏移历史`sdk-offsets-live-76348-20261018T091344616957Z.json`等保留成功RPC/history轨迹，但缺对应编译来源和完整恢复证据，不能直接并为当前闭环；下一步补当前产品实机。F0真实样本与真实installed/activated inventory仍开放。
+Ref偏移历史`sdk-offsets-live-76348-20261018T091344616957Z.json`等保留成功RPC/history轨迹，但缺对应编译来源和完整恢复证据；当前产品闭环已在上节另补，未追认旧日志为完整验收。F0真实样本与真实installed/activated inventory仍开放。
 
 ## 当前关闭：模型标量与名称
 

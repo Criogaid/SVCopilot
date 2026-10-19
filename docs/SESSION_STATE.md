@@ -1,6 +1,12 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Playback五C读取/控制已核当前适用性，复用原实际C、活动head/seek/消费状态和恢复；此前模型标量/名称、Note、Track创建/挂接、Project/editor及TimeAxis已闭环。F0真实样本、声库inventory与其它域仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Ref偏移当前产品写入/history/完整恢复通过；此前Playback、模型标量/名称、Note、Track创建/挂接、Project/editor及TimeAxis已闭环。F0真实样本、声库inventory与其它域仍未完成。
+
+## 2026-10-19 当前接续：Ref 时间／音高偏移
+
+`captures/revalidation-20261019/ref-offsets/static`保存两个BODY/invoker及Ref index/prepare/dirty/commit完整字节，均匹配原始镜像；Track/Ref事务有别于Note。`live`为当前产品scalar RPC→公开C setter，非空extra Ref（track0/ref1，23音符）时间4294967297与pitch2.75→2，官方/C读回、undo-redo-undo通过；两个wire拒绝前置，直接C边界为离线，不混称。完整捕获模型保持其余内容，观察句柄释放，原生重开同一副本后history0/0/clean且模型恢复。`replay-final`独立复算原始调用、GUI、加载字节、模型/history及fixture hash，并重新编译wrapper和共享owner对象匹配当前SDK archive。无需重跑读取矩阵，不新增equal/reorder/detached/worker setter证明。
+
+IDA分行追加4处证据，保存读回和磁盘hash见`ref-offsets/ida-{notes,checkpoint}.json`。只改诊断/旁注/文档，产品DLL不变。ownership仍`timeaxis-final/deployment/report.json`，PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0；最新恢复参考为`ref-offsets/live/report.json`（status为passed_production_C_reference_offsets_and_history，restored=true，pending=false，ref-final原生结果history0/0）。`ref-offsets/postflight.json`已用此参考确认同一FILETIME、inactive、无probe、源/副本和DLL哈希保持及10s存活。继续live前仍须重核mutable状态。下一步Ref/Group生命周期历史证据适用性；真实F0与installed/activated inventory仍阻塞，goal active。
 
 ## 2026-10-19 当前接续：Playback 当前适用性签核
 

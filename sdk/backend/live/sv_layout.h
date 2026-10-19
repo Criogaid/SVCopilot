@@ -851,7 +851,14 @@ typedef uint8_t (*SvHostAutomationAddFn)(void* automation,int64_t blick,float va
 /* Official per-ref undo bracket (verified static+runtime 2026-10-17):
  * prepare 0x140C10350(track, idx) snapshots the ref onto its ref+0x210 undo
  * chain (idx 0 = inline mainRef at track+0x3F0); commit 0x140C0F780(track, idx,
- * -1, 1) finalizes. This is the bracket the official UI voice panel uses. */
+ * -1, 1) finalizes. This is the bracket the official UI voice panel uses.
+ * RV build131585 ref-offsets/static (2026-10-19): BAD450/BAD150 also use
+ * this distinct Track/Ref bracket, actual index from C118F0; pending +618h
+ * rejects before prepare, dirty C0D1D0 precedes commit. Extra refs may sort.
+ * ref-offsets/live + replay-v2: production RPC -> public C, nonempty extra
+ * Ref wide time/fractional pitch, official/C readback, undo-redo-undo and
+ * full captured model/history0/0 restore. Not new direct-core, detached,
+ * worker-setter, equal-value or reordering coverage. */
 #define SV_VA_TRACK_PREPARE_REF_UNDO    0x140C10350ULL
 #define SV_VA_TRACK_COMMIT_REF_UNDO     0x140C0F780ULL
 /* RV STATIC build131585 voice-setters-v1/static-v1,v2/static-replay-v1:
@@ -939,8 +946,8 @@ typedef uint8_t (*SvHostAutomationAddFn)(void* automation,int64_t blick,float va
  * and public declarations unchanged. Covers Ref time/pitch and Mixer/Track
  * fields below; bounced has official/C agreement, no file oracle. No new
  * mutation/concurrent deletion/transient edit/DSP or lifetime claim. */
-#define SV_REF_FIELD_TIME_OFFSET        0x58 /* RV STATIC+LIVE build131585 scalar-boundary-v1: signed int64 blick offset;42 refs main/extra, actual C int64(Ref*) and official getter match file. model-scalars-v1/{static-v1,sdk-live-v1}:42 normal C/official/file values and worker GUI/Ref RTTI, NULL/wrong type pass. Keep model alive; extremes only isolated. */
-#define SV_REF_FIELD_PITCH_OFFSET       0x60 /* RV STATIC+LIVE build131585 scalar-boundary-v1/matrix-v2: signed int32 semitones, C double return;42 refs incl main/extra and -24,-12,-7,-1,0,1,7,12,24 match file/official. model-scalars-v1/sdk-live-v1 adds42 normal values and worker GUI/Ref RTTI, NULL/wrong type; not setter or stale safety. */
+#define SV_REF_FIELD_TIME_OFFSET        0x58 /* RV STATIC+LIVE build131585 scalar-boundary-v1: signed int64 blick offset;42 refs main/extra, actual C int64(Ref*) and official getter match file. model-scalars-v1/{static-v1,sdk-live-v1}:42 normal C/official/file values and worker GUI/Ref RTTI, NULL/wrong type pass. ref-offsets/static+live+replay-v2: official setter BAD450 writes64 bits via Track Ref transaction; public C time4294967297/history/cleanup pass. Keep model alive; extremes only isolated. */
+#define SV_REF_FIELD_PITCH_OFFSET       0x60 /* RV STATIC+LIVE build131585 scalar-boundary-v1/matrix-v2: signed int32 semitones, C double return;42 refs incl main/extra and -24,-12,-7,-1,0,1,7,12,24 match file/official. model-scalars-v1/sdk-live-v1 adds42 normal values and worker GUI/Ref RTTI, NULL/wrong type. ref-offsets/static+live+replay-v2: BAD150 writes32 bits; C finite/int32 bounds then truncates toward zero, 2.75->2/history/cleanup pass. Overflow refusal live at wire, direct C invalid cases isolated. Not stale safety. */
 /* RV STATIC build131585 selection-parent-counters-v1/static-v5:
  * int32 Track reference-edit count, C10350 increments/C0F780 decrements;
  * separate from NoteGroup+2C0 and selected-child+2C4. live-v4 Note-only

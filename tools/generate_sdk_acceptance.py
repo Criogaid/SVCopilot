@@ -229,6 +229,16 @@ def render():
                     gap = '七个C getter正常/NULL/错类型、GUI/worker及文件预期重算；bounced未序列化，仅官方/C一致，不伪造文件值'
                     done = '当前读取函数/回调enum-union-struct/所用常量及声明一致；不含并发删除、任意编辑临时态或音频DSP'
                 if name in {
+                    'sv_group_ref_set_time_offset', 'sv_group_ref_set_pitch_offset',
+                    'NoteGroupReference.setTimeOffset', 'NoteGroupReference.setPitchOffset',
+                    'SV_REF_FIELD_TIME_OFFSET', 'SV_REF_FIELD_PITCH_OFFSET',
+                    'SV_VA_TRACK_PREPARE_REF_UNDO', 'SV_VA_TRACK_COMMIT_REF_UNDO',
+                }:
+                    status = '限定通过；Ref偏移当前产品验收'
+                    source += '；captures/revalidation-20261019/ref-offsets/static/index.json；captures/revalidation-20261019/ref-offsets/live/report.json；captures/revalidation-20261019/ref-offsets/replay-final/report.json'
+                    gap = '非空extra Ref的宽int64时间、小数pitch截断、官方/C读回、undo/redo及完整捕获模型/history0/0恢复通过；拒绝实机在wire层，直接C边界为离线；core仅经官方setter间接调用'
+                    done = '完整BODY/slot2/Track Ref事务字节相符，当前wrapper和owner对象匹配SDK构建；读取矩阵沿用已签核证据，不扩大到detached/worker setter/equal/reorder'
+                if name in {
                     'sv_mixer_set_gain_db','sv_mixer_set_pan','sv_track_set_muted','sv_track_set_solo','sv_track_set_bounced',
                     'TrackMixer.setGainDecibel','TrackMixer.setPan','TrackMixer.setMuted','TrackMixer.setSolo','Track.setBounced',
                     'SV_VA_MIXER_SET_GAIN_DB','SV_VA_MIXER_SET_PAN','SV_VA_TRACK_SET_BOUNCED','SV_MIXER_FIELD_UNDO_STATE',

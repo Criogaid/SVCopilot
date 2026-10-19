@@ -102,14 +102,168 @@ def compare_model_setter_owner(frozen,methods,check,mixer=False):
         check('compiled fixed scalar catalogue '+name,re.search(r'\{ "'+name+r'", '+re.escape(method['table'])+r'ULL, 1, 1, NULL \}',generated) is not None,True)
 
 
+def verify_offsets(directory, out):
+    """Replay raw production calls and C snapshots without controller checks."""
+    import copy
+    run = load(directory / 'report.json')
+    checks = []
+    def check(label, actual, expected=True):
+        checks.append(dict(path=label, passed=actual == expected))
+    owner = load(Path(run['inputs'][0]['path']))
+    preflight = load(directory.parent / 'preflight')
+    check('held Ref process incarnation', run['creation_filetime'], preflight['creation_filetime'])
+    check('closed Ref product run', [run['status'], run['restored'], run['pending_remote_completion']],
+          ['passed_production_C_reference_offsets_and_history', True, False])
+    check('owned identity', [run['identity'], run['pid']], [owner['after'], owner['new_pid']])
+    for row in run['inputs']:
+        check('retained Ref input ' + row['path'], sha(Path(row['path'])), row['sha256'])
+    for relative, digest in run['sources'].items():
+        path = directory / 'tool.py' if relative == 'tools/probe_sdk_product.py' else ROOT / relative
+        if relative == 'sdk/backend/live/sv_layout.h':
+            # ABI annotations may be added after acceptance; compare all code
+            # to the strict helper's retained header, whose hash is retained.
+            build = next(load(Path(x['path'])) for x in run['inputs'] if x['path'].endswith('helpers\\report.json') or x['path'].endswith('helpers/report.json'))
+            original = next(x for x in build['sources'] if x['path'] == relative)
+            check('retained Ref header', sha(Path(original['snapshot'])), digest)
+            check('Ref header code', without_comments(path.read_text(encoding='utf-8-sig')).split(),
+                  without_comments(Path(original['snapshot']).read_text(encoding='utf-8-sig')).split())
+        else:
+            check('Ref current source ' + relative, sha(path), digest)
+    build = next(load(Path(x['path'])) for x in run['inputs'] if Path(x['path']).parent.name == 'helpers')
+    for row in build['sources'] + build['outputs']:
+        check('retained strict Ref observer', sha(Path(row.get('snapshot', row['path']))), row['sha256'])
+    # Compile the two actual C setter owners with production flags and compare
+    # their complete objects to the SDK archive; do not replace product files.
+    import subprocess
+    objdir = out / 'objects'; objdir.mkdir()
+    archive = ROOT / 'sdk/lib/libsv_live.a'
+    names = ('sv_access.o', 'sv_ref_offsets.o')
+    subprocess.run(['ar', 'x', str(archive), *names], cwd=objdir, check=True, capture_output=True)
+    for name, source, compiler, extra in (
+        ('sv_access.o', 'sv_access.c', 'gcc', []),
+        ('sv_ref_offsets.o', 'sv_scalar_setters.cpp', 'g++', ['-std=c++20', '-fno-exceptions', '-fno-rtti'])):
+        target = objdir / ('current-' + name)
+        command = [compiler, '-c', *extra, '-O2', '-Wall', '-Wextra', '-I', 'include', '-I', 'backend/live',
+                   'backend/live/' + source, '-o', str(target)]
+        subprocess.run(command, cwd=ROOT/'sdk', check=True, capture_output=True)
+        check('compiled Ref owner ' + source, sha(target), sha(objdir/name))
+    for path in (ROOT / 'adapter/dwmapi.dll', Path(run['identity']['path']).with_name('dwmapi.dll')):
+        check('current deployed Ref product', sha(path), owner['installed_after_sha256'])
+    fixture = load(Path(owner['fixture']['source']))
+    for key in ('source', 'copy'):
+        check('unchanged Ref fixture ' + key, sha(Path(owner['fixture'][key])), owner['fixture']['sha256'])
+    # Independently inspect the official closure catalogue and complete bytes.
+    static = ROOT / 'captures/revalidation-20261019/ref-offsets/static'
+    index = load(static / 'index.json'); methods = load(static / 'methods.json')
+    image = (ROOT / 'captures/synthv-unpacked-fixed.exe').read_bytes()
+    ranges = []
+    for row in index['functions']:
+        body = load(static / (row['label'] + '.json')); a, b = int(body['va'], 16), int(body['end_va'], 16)
+        check('complete Ref original ' + row['label'], body['bytes_hex'], image[a-0x140000000:b-0x140000000].hex())
+        ranges.append((a, body['bytes_hex']))
+    catalogue = load(ROOT / 'captures/thunk-tables.json'); arities = load(ROOT / 'captures/thunk-arities.json')
+    generated = (ROOT / 'sdk/backend/live/sv_thunk_tables.c').read_text()
+    for method in methods.values():
+        check('Ref fixed arity', arities[method['name']], 1)
+        check('Ref catalogue', catalogue[method['name']], method['table'])
+        check('Ref generated fixed one argument', re.search(r'\{ "' + method['name'] + '", ' + method['table'] + r'ULL, 1, 1, NULL \}', generated) is not None)
+    for row in index['tables']:
+        a, body = int(row['va'], 16), row['bytes_hex']
+        check('Ref original closure table', body, image[a-0x140000000:a-0x140000000+len(body)//2].hex())
+        check('Ref slot2 invoker', row['slots'][2], next(x['invoker'] for x in methods.values() if x['table'] == row['va']))
+        ranges.append((a, body))
+    labels = ['ref-baseline', 'ref-rejected']
+    for kind in ('time', 'pitch'):
+        labels += ['ref-' + kind + '-changed'] + ['ref-' + kind + '-history-' + str(i) + '-' + action
+                    for i, action in enumerate(('undo', 'redo', 'undo'))]
+    labels += ['ref-final']
+    check('Ref native sequence', [x['label'] for x in run['steps']], labels)
+    states = {}
+    baseline = None
+    for i, step in enumerate(run['steps']):
+        q, v = load(Path(step['request'])), load(Path(step['output']))
+        for key in ('request', 'output'):
+            check('Ref native retained ' + key, sha(Path(step[key])), step[key + '_sha256'])
+        check('Ref terminal unload', step['driver_exit'] == 0 and 'run terminal 0\n' in step['driver_stdout'] and step['driver_stdout'].endswith('unload terminal 1\n'))
+        check('Ref statuses/GUI', all(v[k] == 0 for k in ('setupStatus', 'status', 'cleanupStatus')) and
+              v['snapshotValid'] and v['pid'] == run['pid'] and v['guiBefore'] == v['guiAfter'] != v['worker'])
+        check('Ref native exact fixture', str(Path(q['expectedPath']).resolve()), str(Path(owner['fixture']['copy']).resolve()))
+        check('Ref native action', q['action'], 'read' if i in (0, 1, 2, 6, 10) else ('redo' if i in (4, 8) else 'undo'))
+        check('Ref gated full ranges', [(x['address'], x['hex']) for x in q['ranges']], ranges)
+        check('Ref loaded byte ranges', [x['actualHex'] for x in v['loadedByteChecks']], [x[1] for x in ranges])
+        check('Ref loaded original matches', all(x['match'] for x in v['loadedByteChecks']))
+        if baseline is None:
+            baseline = v['before']
+            from probe_factory_arities import file_projection
+            file_projection(baseline, fixture, lambda label, condition: check('Ref fixture ' + label, condition))
+        states[step['label']] = v
+        if i in (0, 1, 10):
+            conditions = [(None, None), (None, None)]
+        else:
+            phase = (i - 2) % 4; field = 'offset' if i < 6 else 'pitchOffset'; value = 4294967297 if i < 6 else 2
+            conditions = [(field, value), (field, value)] if phase == 0 else (
+                [(field, value), (None, None)] if phase in (1, 3) else [(None, None), (field, value)])
+        for phase, (field, value) in zip(('before', 'after'), conditions):
+            expected = copy.deepcopy(baseline['tracks'])
+            if field: expected[0]['refs'][1][field] = value
+            state = v[phase]
+            check(step['label'] + '/' + phase + ' complete model', state['tracks'], expected)
+            check(step['label'] + '/' + phase + ' history/dirty',
+                  [state['history']['cursor'], state['history']['stampMismatch']], [int(field is not None), field is not None])
+            check(step['label'] + '/' + phase + ' history count', state['history']['count'], 0 if i in (0, 1, 10) else 1)
+        if i in (0, 1): check('Ref refusal no history', v['after']['history'], baseline['history'])
+        if i == 10: check('Ref final clean history', [v['after']['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
+    mutations, observed, opened, active = [], [], [], set()
+    for row in run['calls']:
+        q = row['request']; frame = json.loads(row['response']); method = q['method']; p = q['params']
+        check('Ref raw RPC envelope', [row['http_status'], frame['id']], [200, q['id']])
+        if method.startswith('sv_set_group_ref_'):
+            mutations.append((method, p, frame))
+        else:
+            check('Ref other RPC success', 'error' not in frame)
+        if method == 'bridge.call':
+            value = frame['result']; op = p['method']
+            if isinstance(value, dict) and '__handle__' in value:
+                check('Ref distinct owned handle', value['__handle__'] not in active); active.add(value['__handle__'])
+            elif op in ('getTimeOffset', 'getPitchOffset'): observed.append((op, value))
+            elif op == 'getUUID': check('Ref official target identity', value, baseline['tracks'][0]['refs'][1]['uuid'])
+        elif method == 'bridge.free':
+            check('Ref observation released', p['handle'] in active and frame['result']['freed']); active.discard(p['handle'])
+        elif method == 'ui.open_project': opened.append(p)
+    check('Ref mutation count', len(mutations), 4)
+    for (method, params, frame), (kind, value, result) in zip(mutations, [('time', .5, None), ('pitch', 2147483648, None), ('time', 4294967297, 4294967297), ('pitch', 2.75, 2)]):
+        check('Ref wire request', [method, params], ['sv_set_group_ref_' + kind + '_offset', dict(trackIndex=0, refIndex=1, value=value)])
+        check('Ref wire reply', frame['error']['code'] if result is None else frame['result'], -32602 if result is None else {'value': result})
+    expected_reads = []
+    for kind in ('time', 'pitch'):
+        for suffix in ('changed', 'history-0-undo', 'history-1-redo', 'history-2-undo'):
+            ref = states['ref-' + kind + '-' + suffix]['after']['tracks'][0]['refs'][1]
+            expected_reads.extend([('getTimeOffset', ref['offset']), ('getPitchOffset', ref['pitchOffset'])])
+    check('Ref independent official readback sequence', observed, expected_reads)
+    check('Ref no retained handles', not active)
+    check('Ref one clean reopen', opened, [{'path': owner['fixture']['copy']}])
+    check('Ref final inactive', json.loads(run['calls'][-1]['response'])['result']['active'], False)
+    result = dict(status='passed_reference_offsets_product_replay' if all(x['passed'] for x in checks) else 'failed', checks=checks,
+                  live_sha256=sha(directory/'report.json'), tool_sha256=sha(Path(__file__)),
+                  archive_sha256=sha(archive),
+                  limits=run['limits'])
+    (out/'report.json').write_text(json.dumps(result, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
+    print(json.dumps(dict(status=result['status'], failures=[x for x in checks if not x['passed']])))
+    return int(result['status'] == 'failed')
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',required=True,type=Path);p.add_argument('--live',action='store_true')
     p.add_argument('--checkpoint',action='store_true')
     p.add_argument('--historical',action='store_true',help='Replay old actual C reads and require current consumer applicability')
+    p.add_argument('--offset-live',type=Path,help='Replay current production Ref setter evidence')
     args=p.parse_args();out=args.out.resolve()
     if args.historical and (not args.live or args.checkpoint):p.error('--historical requires --live and excludes --checkpoint')
     if out.exists() or not out.is_relative_to(ROOT/'captures'):raise SystemExit('Use NEW output below captures')
     out.mkdir(parents=True);(out/'tool.py').write_bytes(Path(__file__).read_bytes());checks=[];runs=[]
+    if args.offset_live:
+        if args.live or args.historical or args.checkpoint:p.error('--offset-live is a separate replay')
+        return verify_offsets(args.offset_live.resolve(), out)
     def check(label,actual,expected):checks.append(dict(path=label,actual=actual,expected=expected,passed=actual==expected))
     source=ROOT/'Synthesizer V Studio 2 Pro - Sample Project.svp';fixture=load(source)
     image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()

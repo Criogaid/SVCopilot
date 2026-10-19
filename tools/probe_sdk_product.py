@@ -35,6 +35,7 @@ def main():
     mode.add_argument('--timeaxis-final', action='store_true')
     mode.add_argument('--f0-readiness', action='store_true')
     mode.add_argument('--track-creation', action='store_true')
+    mode.add_argument('--reference-offsets', action='store_true')
     args = parser.parse_args()
     out = args.out.resolve()
     assert out.is_relative_to(ROOT / 'captures') and not out.exists()
@@ -160,6 +161,8 @@ def main():
             'sdk/backend/live/sv_live.c', 'sdk/backend/live/sv_internal.h',
             'sdk/backend/live/sv_automation.c', 'sdk/core/sv_f0_contract.h',
             'sdk/include/sv_sdk.h', 'sdk/backend/live/sv_track.c',
+            'sdk/backend/live/sv_access.c', 'sdk/backend/live/sv_scalar_setters.cpp',
+            'sdk/backend/live/sv_layout.h', 'sdk/core/sv_rpc_scalar.c',
             'sdk/backend/live/sv_rpc_legacy.c', 'tools/probe_sdk_product.py')}
         owner = retain(args.owned_report)
         check('owned detached deployment', owner['status'] == 'deployed_and_open_readback_passed'
@@ -180,7 +183,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -196,10 +199,11 @@ def main():
                 address, end = int(body['va'], 16), int(body['end_va'], 16)
                 same('complete Track original bytes ' + key, body['bytes_hex'], image[address - 0x140000000:end - 0x140000000].hex())
                 gate['ranges'].append({'label': key, 'address': address, 'hex': body['bytes_hex']})
-        if args.timeaxis_final:
+        if args.timeaxis_final or args.reference_offsets:
             image = (ROOT / 'captures/synthv-unpacked-fixed.exe').read_bytes()
-            for directory in ('revalidation-20261019/timeaxis-final/static',
-                              'revalidation-20261018/timeaxis-crud-v1/static-v1'):
+            directories = ('revalidation-20261019/ref-offsets/static',) if args.reference_offsets else (
+                'revalidation-20261019/timeaxis-final/static', 'revalidation-20261018/timeaxis-crud-v1/static-v1')
+            for directory in directories:
                 static_path = ROOT / 'captures' / directory
                 static = retain(static_path / 'index.json')
                 check('TimeAxis static bytes', all(x['bytes_equal_flat_rva'] for x in static['functions']))
@@ -241,6 +245,58 @@ def main():
                     if not any(x['address'] == address for x in gate['ranges']):
                         gate['ranges'].append({'label': 'readiness-' + body['label'], 'address': address, 'hex': body['bytes_hex']})
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.reference_offsets:
+            report['limits'] = ['Production scalar RPC -> public C Ref setters on GUI; native C snapshots and official getters independently observe model/history.',
+                                'Nonempty extra Ref, wide time and fractional pitch; wire refusals precede C. No new worker setter, detached Ref or reordering proof.']
+            baseline = native('ref-baseline')['after']
+            file_projection(baseline, fixture, check)
+            same('initial Ref history', [baseline['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
+            ti, ri = 0, 1
+            target = baseline['tracks'][ti]['refs'][ri]
+            check('representative nonempty extra Ref', bool(target['notes']))
+            def ref_state(label, state, field=None, value=None):
+                expected = copy.deepcopy(baseline['tracks'])
+                if field is not None:
+                    expected[ti]['refs'][ri][field] = value
+                same(label + ' complete captured model', state['tracks'], expected)
+                changed = field is not None and value != target[field]
+                same(label + ' history cursor/dirty', [state['history']['cursor'], state['history']['stampMismatch']], [int(changed), changed])
+            def official_ref(state):
+                ph = obj('getProject'); th = obj('getTrack', ph, [ti + 1])
+                rh = obj('getGroupReference', th, [ri + 1]); gh = obj('getTarget', rh)
+                ref = state['tracks'][ti]['refs'][ri]
+                same('official selected Group UUID', bridge('getUUID', gh), target['uuid'])
+                for method, key in (('getTimeOffset', 'offset'), ('getPitchOffset', 'pitchOffset')):
+                    same('official ' + method, bridge(method, rh), ref[key])
+                for token in reversed(handles):
+                    same('free Ref observation owner', rpc('bridge.free', {'handle': token})['freed'], True)
+                handles.clear(); finish()
+            for method, value in (('time', 0.5), ('pitch', 2147483648)):
+                rpc('sv_set_group_ref_' + method + '_offset', {'trackIndex': ti, 'refIndex': ri, 'value': value}, -32602)
+            refused = native('ref-rejected')['after']
+            ref_state('refused', refused)
+            same('Ref refusal full history', refused['history'], baseline['history'])
+            needs_restore = True
+            for kind, field, value, expected in (('time', 'offset', 4294967297, 4294967297),
+                                                  ('pitch', 'pitchOffset', 2.75, 2)):
+                same('production C Ref result', rpc('sv_set_group_ref_' + kind + '_offset',
+                     {'trackIndex': ti, 'refIndex': ri, 'value': value}), {'value': expected})
+                same('Ref implicit notifications finished', rpc('session.status')['active'], False)
+                changed = native('ref-' + kind + '-changed')['after']
+                ref_state(kind, changed, field, expected); official_ref(changed)
+                for i, (action, present) in enumerate((('undo', False), ('redo', True), ('undo', False))):
+                    state = native('ref-' + kind + '-history-' + str(i) + '-' + action, action)['after']
+                    ref_state(kind + action, state, field if present else None, expected); official_ref(state)
+            rpc('ui.open_project', {'path': str(fixture_path)})
+            final = native('ref-final')['after']
+            ref_state('final Ref restored', final)
+            same('final Ref clean history', [final['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
+            needs_restore = False
+            for path in (fixture_path, Path(owner['fixture']['source'])):
+                same('final Ref source/copy bytes', sha(path), owner['fixture']['sha256'])
+            same('Ref bounded survival', process.state(10000), (True, None))
+            report.update(status='passed_production_C_reference_offsets_and_history', restored=True)
+            return
         if args.track_creation:
             report['limits'] = ['Production sv_add_track RPC calls public C create/add on GUI; native helper independently reads the C model and history.',
                                 'One ordinary Unicode Track and pre-native input refusal; not a direct worker factory call, atomic lifetime trace or all Track/Ref topologies.']
@@ -502,7 +558,7 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation:
+                    if args.track_creation or args.reference_offsets:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:
