@@ -557,6 +557,9 @@ static void curve_close_main(void* parameter) {
 }
 #include "probe_automation_ranges.h"
 #include "probe_automation_interpolation.h"
+#ifdef SV_PROBE_AUTOMATION_CLONE
+static bool curve_clone_snapshot(Capture* c,sv_automation_t* source,yyjson_mut_val* parent);
+#endif
 static bool curve_snapshot(Capture* c,yyjson_mut_val* snapshot) {
     CurveHandle curve={.project=c->project,.query=c->automation_query};curve_open_main(&curve);
     bool valid=curve.status==SV_OK;
@@ -578,6 +581,9 @@ static bool curve_snapshot(Capture* c,yyjson_mut_val* snapshot) {
     }
     if(valid)valid=curve_ranges_snapshot(c,curve.curve,result);
     if(valid)valid=curve_evaluation_snapshot(c,curve.curve,result);
+#ifdef SV_PROBE_AUTOMATION_CLONE
+    if(valid)valid=curve_clone_snapshot(c,curve.curve,result);
+#endif
     yyjson_mut_obj_add_val(c->doc,result,"points",points);curve_close_main(&curve);
     return valid&&curve.status==SV_OK;
 }
@@ -606,6 +612,9 @@ static int automation_write(yyjson_val* request,Capture* before,yyjson_mut_val* 
     return status==SV_OK?curve.status:status;
 }
 #include "probe_automation_transient.h"
+#ifdef SV_PROBE_AUTOMATION_CLONE
+#include "probe_automation_clone.h"
+#endif
 #ifdef SV_PROBE_SELECTION_READS
 #include "probe_selection_reads.h"
 #ifdef SV_PROBE_NOTE_SELECTION

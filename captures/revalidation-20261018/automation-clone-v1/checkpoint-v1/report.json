@@ -1,0 +1,1505 @@
+{
+  "status": "passed_automation_clone_checkpoint",
+  "python": "3.14.8 (main, Oct  3 2026, 01:05:10) [MSC v.1944 64 bit (AMD64)]",
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\static-replay-v2\\report.json",
+      "sha256": "5209cf474230e818590ba5348cf49892d2b4d3831002c6b6d2ec1142f63a603a"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\first-replay-v2\\report.json",
+      "sha256": "5c22ff890be5b4c8e7d5c05287b366ed2dcdd818f4d4de239b8aab7aa86b7fa6"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\first-failure-replay-v2\\report.json",
+      "sha256": "0c9526b638d04ebcaa5e46c3873504116052d82fc12d36ed5a3f22021ce39285"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\reads-replay-v2\\report.json",
+      "sha256": "a641e0129a03a54f769bfccca041f24884ed22ee071418bfc689cecbcee7098a"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\transient-base-replay-v1\\report.json",
+      "sha256": "1d5628f7d790c6343cb7723b3f21b3da5412b18fddaf3632a46d555611df3771"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\transient-replay-v2\\report.json",
+      "sha256": "3955f2268c73c8d394e68436ddc45d8f5f9598aa570da88d85e1deedf9b410f6"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\product-v1\\compare\\report.json",
+      "sha256": "5aa549935e5688b7c5672b9d290c41948242f68ccce4666792f0fd8b683294f1"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\reads-replay-v2\\report.json",
+      "sha256": "a641e0129a03a54f769bfccca041f24884ed22ee071418bfc689cecbcee7098a"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\transient-replay-v2\\report.json",
+      "sha256": "3955f2268c73c8d394e68436ddc45d8f5f9598aa570da88d85e1deedf9b410f6"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\helper-v2\\report.json",
+      "sha256": "691c739fc40a19d3ef6d46056c70a88e827bb23a472229bcf8dd23c997c0a205"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\legacy-helper-v1\\report.json",
+      "sha256": "215a550595c0563ca92488f1116e15a5388e08e4eba207120593c27232671f72"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\first-live-v2\\report.json",
+      "sha256": "6e7e28bb7c10df0ceec074f2aa5d157275b5bf72de18c19c500ba3cac89b5305"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\reads-live-v1\\report.json",
+      "sha256": "ec28050aeca53bd3ca87af99c65dc2faf5623a010c14a64a7076d9728eb4100d"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\transient-live-v1\\report.json",
+      "sha256": "10bfd848ba7591d9c35e37e5aa188de3cd13cc30af7c72617ebe0057881e7fde"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\ida-v1\\annotations.json",
+      "sha256": "84b890b1d2a3827dc1a5946d1cb2831a4a33c2e20b0a00180b0006a53b0e3b26"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\ida-v1\\checkpoint.json",
+      "sha256": "d3b8ebd18d9b9a8c67e27079c92ad86efd5dd490e2dce9f923626d2f672eacea"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\inventory-v1\\inventory.json",
+      "sha256": "906e1924711cbff0764111bfa5b91b49c37500c7a4e4a3531824fc795d981e4b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\host-after-v1.json",
+      "sha256": "b4be03aa1440c9988f9b5b2046e1a03a691aacaa71b44916735ccf2a62c9d424"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\host-before-v1.json",
+      "sha256": "726ca8e8a63964f1bc9ca4142b3238925830efc9c4d94735a33dcf54d2ff5dbb"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\first-live-v1\\report.json",
+      "sha256": "6a847effe19f7fab3cff7e0faca8b9220db1a04a3f57388594a9a248d025de19"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\static-replay-v1\\report.json",
+      "sha256": "d5bab848d3615ff51491b88da89f8842d625164a953f53fbefc774105e8a5009"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\transient-replay-v1\\report.json",
+      "sha256": "b81baa74d85d81fc09a6495d18b9ee224ef97993a8db603cbde896f82f1f176d"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\helper-v1\\report.json",
+      "sha256": "fdbdacf2ccf9c9da25dec5a699f383f88f7861e3855e42da8e8521872d53843b"
+    }
+  ],
+  "checks": [
+    {
+      "label": "independent proof static-replay-v2/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "independent proof first-replay-v2/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "independent proof first-failure-replay-v2/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "independent proof reads-replay-v2/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "independent proof transient-base-replay-v1/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "independent proof transient-replay-v2/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "independent proof product-v1/compare/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "retained independent input",
+      "passed": true
+    },
+    {
+      "label": "exact normal counts",
+      "passed": true
+    },
+    {
+      "label": "exact transient counts",
+      "passed": true
+    },
+    {
+      "label": "compiled feature helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "native binaries retained",
+      "passed": true
+    },
+    {
+      "label": "native binaries retained",
+      "passed": true
+    },
+    {
+      "label": "current builder retained",
+      "passed": true
+    },
+    {
+      "label": "compiled feature legacy-helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "frozen native source",
+      "passed": true
+    },
+    {
+      "label": "current native source tokens",
+      "passed": true
+    },
+    {
+      "label": "native binaries retained",
+      "passed": true
+    },
+    {
+      "label": "native binaries retained",
+      "passed": true
+    },
+    {
+      "label": "current builder retained",
+      "passed": true
+    },
+    {
+      "label": "closed restored live first-live-v2",
+      "passed": true
+    },
+    {
+      "label": "current controller retained",
+      "passed": true
+    },
+    {
+      "label": "only passing clone helper used",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "closed restored live reads-live-v1",
+      "passed": true
+    },
+    {
+      "label": "current controller retained",
+      "passed": true
+    },
+    {
+      "label": "only passing clone helper used",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "closed restored live transient-live-v1",
+      "passed": true
+    },
+    {
+      "label": "current controller retained",
+      "passed": true
+    },
+    {
+      "label": "only passing clone helper used",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "retained controller dependency",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "native run terminal / unloaded",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "raw request/response retained",
+      "passed": true
+    },
+    {
+      "label": "current verifier retained first-replay-v2",
+      "passed": true
+    },
+    {
+      "label": "current verifier retained first-failure-replay-v2",
+      "passed": true
+    },
+    {
+      "label": "current verifier retained reads-replay-v2",
+      "passed": true
+    },
+    {
+      "label": "current verifier retained transient-replay-v2",
+      "passed": true
+    },
+    {
+      "label": "current verifier retained transient-base-replay-v1",
+      "passed": true
+    },
+    {
+      "label": "current verifier retained static-replay-v2",
+      "passed": true
+    },
+    {
+      "label": "current verifier retained product-v1/compare",
+      "passed": true
+    },
+    {
+      "label": "eight saved notes preserve prior text",
+      "passed": true
+    },
+    {
+      "label": "saved IDB/annotations/tool hashes",
+      "passed": true
+    },
+    {
+      "label": "retained annotation evidence",
+      "passed": true
+    },
+    {
+      "label": "retained annotation evidence",
+      "passed": true
+    },
+    {
+      "label": "retained annotation evidence",
+      "passed": true
+    },
+    {
+      "label": "retained annotation evidence",
+      "passed": true
+    },
+    {
+      "label": "retained annotation evidence",
+      "passed": true
+    },
+    {
+      "label": "retained annotation evidence",
+      "passed": true
+    },
+    {
+      "label": "no runtime definition or lexical address leakage",
+      "passed": true
+    },
+    {
+      "label": "no original byte mismatch",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "current inventory source",
+      "passed": true
+    },
+    {
+      "label": "same exact owned process",
+      "passed": true
+    },
+    {
+      "label": "inactive sessions179->215",
+      "passed": true
+    },
+    {
+      "label": "latest reference",
+      "passed": true
+    },
+    {
+      "label": "no diagnostic module left",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy/product",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy/product",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy/product",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy/product",
+      "passed": true
+    },
+    {
+      "label": "failed first controller state retained",
+      "passed": true
+    },
+    {
+      "label": "failed controller still native terminal/unloaded",
+      "passed": true
+    },
+    {
+      "label": "retained failed controller raw bytes",
+      "passed": true
+    },
+    {
+      "label": "retained failed controller raw bytes",
+      "passed": true
+    },
+    {
+      "label": "failed controller still native terminal/unloaded",
+      "passed": true
+    },
+    {
+      "label": "retained failed controller raw bytes",
+      "passed": true
+    },
+    {
+      "label": "retained failed controller raw bytes",
+      "passed": true
+    },
+    {
+      "label": "failed verifier retained static-replay-v1",
+      "passed": true
+    },
+    {
+      "label": "failed verifier retained transient-replay-v1",
+      "passed": true
+    },
+    {
+      "label": "failed build retained",
+      "passed": true
+    },
+    {
+      "label": "generator failure retained",
+      "passed": true
+    }
+  ],
+  "sources": [
+    {
+      "path": "adapter/tests/probe_track_removal_native.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_track_removal_native.c",
+      "sha256": "ec9a15e7781163253262dce83c3c1230ac12f5dcd79ed15e7a3bac3a84c760ae"
+    },
+    {
+      "path": "adapter/tests/probe_automation_clone.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_automation_clone.h",
+      "sha256": "3cb525bb9aa92ee6f7634f4f7eabf615be4048b0f25910e3065302ccfb05eca3"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_layout.h",
+      "sha256": "a5a8ded2e7d252dad5d5032c299c5d79de5cd19843328a0a46c6ec959c3ba242"
+    },
+    {
+      "path": "tools/build_automation_probe.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\checkpoint-v1\\sources\\tools\\build_automation_probe.py",
+      "sha256": "35c949cd05fc0b2390efb2bdd0dcb1828c9b1aa41f826aa22454cc78cd7c048d"
+    },
+    {
+      "path": "tools/extract_automation_clone_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\checkpoint-v1\\sources\\tools\\extract_automation_clone_ida.py",
+      "sha256": "fe577c5f12c2056348b8f8980204339b981954b8b0609ceefa6ecd20defde6b1"
+    },
+    {
+      "path": "tools/verify_automation_clone_static.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\checkpoint-v1\\sources\\tools\\verify_automation_clone_static.py",
+      "sha256": "cc9517e3c8ccd5f53b211fdfa3858758794b57568731aa0fa778ace4c1556368"
+    },
+    {
+      "path": "tools/probe_automation_clone_reads.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\checkpoint-v1\\sources\\tools\\probe_automation_clone_reads.py",
+      "sha256": "942765f32ac150158c51213db36792fe6ae682ec1ad6712f0006f6a2b50b153b"
+    },
+    {
+      "path": "tools/probe_automation_clone_transient.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\checkpoint-v1\\sources\\tools\\probe_automation_clone_transient.py",
+      "sha256": "0a2c2c63b5e710a4d4a58f95e29746eca250d829f9ce2af450721f6545ee7f8c"
+    },
+    {
+      "path": "tools/verify_automation_clone_transient_base.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\checkpoint-v1\\sources\\tools\\verify_automation_clone_transient_base.py",
+      "sha256": "00bdac16d69cd7bb5ecaa08721624e48cbd6c4facd277e35325b86b114240262"
+    },
+    {
+      "path": "tools/verify_automation_clone_live.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\checkpoint-v1\\sources\\tools\\verify_automation_clone_live.py",
+      "sha256": "944e312afdeb1c7305c696b36b8d3cd079a6eb0cd55b3ba197ae29bff00633b2"
+    },
+    {
+      "path": "tools/annotate_automation_clone_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\checkpoint-v1\\sources\\tools\\annotate_automation_clone_ida.py",
+      "sha256": "53db1ac3de6677983fbcab7e40b622ad6aebb953b176d7467f175e8528ffe31c"
+    },
+    {
+      "path": "tools/checkpoint_automation_clone.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\checkpoint-v1\\sources\\tools\\checkpoint_automation_clone.py",
+      "sha256": "a3b25a681e306220544447e9276e9f845835d090c1eb3b0cecd9e29e3165614e"
+    },
+    {
+      "path": "docs/AUTOMATION_CLONE_REVALIDATION.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\checkpoint-v1\\sources\\docs\\AUTOMATION_CLONE_REVALIDATION.md",
+      "sha256": "c15ec4b0fc70da78bde43f7d08722f84102678e0707742d99ff70979051fc32a"
+    },
+    {
+      "path": "docs/MILESTONE_COMMITS.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-clone-v1\\checkpoint-v1\\sources\\docs\\MILESTONE_COMMITS.md",
+      "sha256": "a1ec64af3d48a2ef461363572d4d3d240a3d90f33351f945d08b24d32c068831"
+    }
+  ],
+  "limits": [
+    "Normal source32 and real transient40 owning clones; first/failure-first clones counted separately. Base-only copy, not logical working map. No clone mutation/bridge/invalid/OOM/per-free/lifetime/observer/audio proof. Prior unchanged product regression evidence reused. Full ABI goal active."
+  ],
+  "counts": {
+    "normal": {
+      "curves": 8,
+      "phases": 0,
+      "cloneOperations": 16,
+      "clones": 32,
+      "sourceStates": 32,
+      "clonePointRecords": 336,
+      "sourcePointRecords": 336,
+      "scalarValues": 704,
+      "emptyCloneWorkingSource": 0,
+      "differentScalarValues": 0
+    },
+    "transient": {
+      "curves": 2,
+      "phases": 16,
+      "cloneOperations": 20,
+      "clones": 40,
+      "sourceStates": 40,
+      "clonePointRecords": 124,
+      "sourcePointRecords": 136,
+      "scalarValues": 8960,
+      "emptyCloneWorkingSource": 6,
+      "differentScalarValues": 1206
+    }
+  }
+}

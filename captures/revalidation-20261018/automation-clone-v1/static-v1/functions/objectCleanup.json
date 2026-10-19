@@ -1,0 +1,70 @@
+{
+  "label": "objectCleanup",
+  "va": "0x14070a520",
+  "end_va": "0x14070a543",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "488b094885c9741ab8fffffffff00fc1410883f801750b488b01ba0100000048ff20c3",
+  "inherited_type": "__int64 __rust(__int64 *)",
+  "instructions": [
+    {
+      "ea": "0x14070a520",
+      "text": "mov     rcx, [rcx]"
+    },
+    {
+      "ea": "0x14070a523",
+      "text": "test    rcx, rcx"
+    },
+    {
+      "ea": "0x14070a526",
+      "text": "jz      short locret_14070A542"
+    },
+    {
+      "ea": "0x14070a528",
+      "text": "mov     eax, 0FFFFFFFFh"
+    },
+    {
+      "ea": "0x14070a52d",
+      "text": "lock xadd [rcx+8], eax"
+    },
+    {
+      "ea": "0x14070a532",
+      "text": "cmp     eax, 1"
+    },
+    {
+      "ea": "0x14070a535",
+      "text": "jnz     short locret_14070A542"
+    },
+    {
+      "ea": "0x14070a537",
+      "text": "mov     rax, [rcx]"
+    },
+    {
+      "ea": "0x14070a53a",
+      "text": "mov     edx, 1"
+    },
+    {
+      "ea": "0x14070a53f",
+      "text": "jmp     qword ptr [rax]"
+    },
+    {
+      "ea": "0x14070a542",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_14070A520(__int64 *a1)",
+    "{",
+    "  __int64 v1; // rcx",
+    "  __int64 result; // rax",
+    "",
+    "  v1 = *a1;",
+    "  if ( v1 != 0 )",
+    "  {",
+    "    result = (unsigned int)_InterlockedExchangeAdd((volatile signed __int32 *)(v1 + 8), 0xFFFFFFFF);",
+    "    if ( (_DWORD)result == 1 )",
+    "      return (**(__int64 (__rust ***)(__int64, __int64))v1)(a1: v1, a2: 1);",
+    "  }",
+    "  return result;",
+    "}"
+  ]
+}

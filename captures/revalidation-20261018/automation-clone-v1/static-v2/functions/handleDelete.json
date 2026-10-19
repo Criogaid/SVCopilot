@@ -1,0 +1,83 @@
+{
+  "label": "handleDelete",
+  "va": "0x14075f5a0",
+  "end_va": "0x14075f5d4",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "48895c2408574883ec208bda488bf9e81cfffffff6c301740dba30000000488bcfe8c6632800488b5c2430488bc74883c4205fc3",
+  "inherited_type": "__int64 __fastcall(__int64, char)",
+  "instructions": [
+    {
+      "ea": "0x14075f5a0",
+      "text": "mov     [rsp+arg_0], rbx"
+    },
+    {
+      "ea": "0x14075f5a5",
+      "text": "push    rdi"
+    },
+    {
+      "ea": "0x14075f5a6",
+      "text": "sub     rsp, 20h"
+    },
+    {
+      "ea": "0x14075f5aa",
+      "text": "mov     ebx, edx"
+    },
+    {
+      "ea": "0x14075f5ac",
+      "text": "mov     rdi, rcx"
+    },
+    {
+      "ea": "0x14075f5af",
+      "text": "call    sub_14075F4D0; RV 2026-10-18 build131585 object-creation-v1: Base handle dtor checks handle+28h control strong(+8)==1, handle+18h control strong(+8)==2 and model detached virtual before scalar delete(flags1); releases control owners. LIVE five detached factories each deleted once inside release; attached Ref/Track survive env disposal and are deleted on first undo. Decimal40 is28h, not40h. Evidence handles-static-v4/handle_base_dtor.json; factory-live-v2/attachment-live-v2 and independent replay-v2. No SDK creation implementation, general stale safety or render proof."
+    },
+    {
+      "ea": "0x14075f5b4",
+      "text": "test    bl, 1"
+    },
+    {
+      "ea": "0x14075f5b7",
+      "text": "jz      short loc_14075F5C6"
+    },
+    {
+      "ea": "0x14075f5b9",
+      "text": "mov     edx, 30h ; '0'"
+    },
+    {
+      "ea": "0x14075f5be",
+      "text": "mov     rcx, rdi"
+    },
+    {
+      "ea": "0x14075f5c1",
+      "text": "call    sub_1409E598C"
+    },
+    {
+      "ea": "0x14075f5c6",
+      "text": "mov     rbx, [rsp+28h+arg_0]"
+    },
+    {
+      "ea": "0x14075f5cb",
+      "text": "mov     rax, rdi"
+    },
+    {
+      "ea": "0x14075f5ce",
+      "text": "add     rsp, 20h"
+    },
+    {
+      "ea": "0x14075f5d2",
+      "text": "pop     rdi"
+    },
+    {
+      "ea": "0x14075f5d3",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __fastcall sub_14075F5A0(__int64 a1, char a2)",
+    "{",
+    "  sub_14075F4D0();",
+    "  if ( (a2 & 1) != 0 )",
+    "    sub_1409E598C(a1);",
+    "  return a1;",
+    "}"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "image_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "tool_sha256": "bdcfee418b563f69a978f3a6e9e4778263df401e22754ffd5e16bfb9f8304873",
+  "catalogue": "E:\\Github\\SV2\\captures\\thunk-tables.json",
+  "catalogue_sha256": "fbf04a3fa54fe3163d4248aa21009783c9b86980218e0a13771919bb509ccd44",
+  "methods": {
+    "Automation.clone": {
+      "table": "0x141598d88",
+      "closure": "0x140b8b200",
+      "body": "0x140bb9940"
+    },
+    "Automation.getType": {
+      "table": "0x14159bab8",
+      "closure": "0x140b8b2b0",
+      "body": "0x140bb9700"
+    },
+    "Automation.getAllPoints": {
+      "table": "0x14159a7e8",
+      "closure": "0x140b8b6d0",
+      "body": "0x140bb7c80"
+    },
+    "Automation.getInterpolationMethod": {
+      "table": "0x14159a088",
+      "closure": "0x140b8b410",
+      "body": "0x140bb8d50"
+    }
+  }
+}

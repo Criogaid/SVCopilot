@@ -415,6 +415,25 @@
  * and8 bridge reads cover actual enum2/cubic. automation-modes-v1 adds
  *16 native owned String reads/releases and8 bridge reads for enum0/1. */
 #define SV_VA_AUTO_GET_INTERPOLATION    0x140BB8D50ULL
+/* RV STATIC build131585 automation-clone-v1/static-v2/static-replay-v2(77):
+ * BODY(env-cell,Var*out,CallContext*)->out,arity0,owned Automation OBJECT.
+ * Fresh registration BB9B90 table141598D88/closureB8B200 adds8 to BODY.
+ * Allocates144B then BE39D0 copy: detached provider0/four empty trees;
+ * BE2EA0 copies mode38/type40,retains suffix48,copies BASE50 via76A290/
+ * recursive7698B0 plus metadata30. No overlay/working assignment here.
+ * Native wrapper via env slot1(BCE860), retained OBJECT result; value-slot
+ * cleanup70A520 decrements ref, deletes wrapper via slot0 when last.
+ * Reuse existing catalogue; not raw Automation*(Automation*) or public C
+ * clone API. SCOPED LIVE automation-clone-v1/reads-replay-v2(2530):8source
+ * curves/84points,32clones/two generations,336actual C clone points and704
+ * source/clone scalar values match file; detached typed raw objects and
+ * independent sentinels/roots, owned wrapper releases0 and cleared slots.
+ * transient-base-replay-v1(4099)/transient-replay-v2(19250): partial2/all4
+ * selected keys,16phases/40clones/8960source+clone scalar values. Clones
+ * copy BASE only, not visible selected merge or logical working map;
+ *6empty clones with source working4,1206clone scalar differences.2commit/
+ *4undo/2redo and native clean reopen restore source/model/history. No clone
+ * mutation, bridge-clone, invalid input, per-free or full lifetime proof. */
 #define SV_VA_AUTO_CLONE                0x140bb9940ULL
 #define SV_VA_AUTO_GET_TYPE             0x140bb9700ULL /* RV PARTIAL A1: BODY converts ID at+0x40/+0x48 to String; 351 curve types match via bridge. Not a scalar C getter. */
 
@@ -2280,6 +2299,10 @@ typedef struct { int32_t major; char tag; char padding[3]; int32_t minor; } SvVo
 #define SV_AUTO_DEFINITION_COUNT       11
 #define SV_AUTO_DEFINITION_DEFAULT     0x34
 #define SV_AUTO_FIELD_BASE_TREE        0x50
+/* automation-clone-v1: BE2EA0 copies this tree into a freshly detached
+ * clone, independent sentinels/roots and all saved values verified. During
+ * real partial/all staging it copies only remaining base2/0; clone get()
+ * evaluates that base while source get() prefers full working4. */
 #define SV_AUTO_FIELD_BASE_COUNT       0x58
 /* RV STATIC+LIVE build131585 automation-overlay-v1/{tree-users-static-v1,
  * selection-static-v1,commit-static-v1}: second tree is staged/selected

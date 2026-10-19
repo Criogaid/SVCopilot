@@ -1,0 +1,181 @@
+{
+  "label": "assign",
+  "va": "0x140be2ea0",
+  "end_va": "0x140be2f24",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "48895c2408574883ec208b4238488bfa894138488bd98b4240894140488b4248488d15a9a8cc004883c0f0483bc27403f0ff00488b4f4848874b484883c1f0483bca7415b8fffffffff00fc101ffc883f8ff7505e8932ae0ff488d5750488d4b50e88a73b8ff488d57304533c0488d4b30e8da19bcff488bc3488b5c24304883c4205fc3",
+  "inherited_type": "__int64 __rust(__int64, __int64)",
+  "instructions": [
+    {
+      "ea": "0x140be2ea0",
+      "text": "mov     [rsp+arg_0], rbx"
+    },
+    {
+      "ea": "0x140be2ea5",
+      "text": "push    rdi"
+    },
+    {
+      "ea": "0x140be2ea6",
+      "text": "sub     rsp, 20h"
+    },
+    {
+      "ea": "0x140be2eaa",
+      "text": "mov     eax, [rdx+38h]"
+    },
+    {
+      "ea": "0x140be2ead",
+      "text": "mov     rdi, rdx"
+    },
+    {
+      "ea": "0x140be2eb0",
+      "text": "mov     [rcx+38h], eax"
+    },
+    {
+      "ea": "0x140be2eb3",
+      "text": "mov     rbx, rcx"
+    },
+    {
+      "ea": "0x140be2eb6",
+      "text": "mov     eax, [rdx+40h]"
+    },
+    {
+      "ea": "0x140be2eb9",
+      "text": "mov     [rcx+40h], eax"
+    },
+    {
+      "ea": "0x140be2ebc",
+      "text": "mov     rax, [rdx+48h]"
+    },
+    {
+      "ea": "0x140be2ec0",
+      "text": "lea     rdx, g_DatabaseManager"
+    },
+    {
+      "ea": "0x140be2ec7",
+      "text": "add     rax, 0FFFFFFFFFFFFFFF0h"
+    },
+    {
+      "ea": "0x140be2ecb",
+      "text": "cmp     rax, rdx"
+    },
+    {
+      "ea": "0x140be2ece",
+      "text": "jz      short loc_140BE2ED3"
+    },
+    {
+      "ea": "0x140be2ed0",
+      "text": "lock inc dword ptr [rax]"
+    },
+    {
+      "ea": "0x140be2ed3",
+      "text": "mov     rcx, [rdi+48h]"
+    },
+    {
+      "ea": "0x140be2ed7",
+      "text": "xchg    rcx, [rbx+48h]"
+    },
+    {
+      "ea": "0x140be2edb",
+      "text": "add     rcx, 0FFFFFFFFFFFFFFF0h"
+    },
+    {
+      "ea": "0x140be2edf",
+      "text": "cmp     rcx, rdx"
+    },
+    {
+      "ea": "0x140be2ee2",
+      "text": "jz      short loc_140BE2EF9"
+    },
+    {
+      "ea": "0x140be2ee4",
+      "text": "mov     eax, 0FFFFFFFFh"
+    },
+    {
+      "ea": "0x140be2ee9",
+      "text": "lock xadd [rcx], eax"
+    },
+    {
+      "ea": "0x140be2eed",
+      "text": "dec     eax"
+    },
+    {
+      "ea": "0x140be2eef",
+      "text": "cmp     eax, 0FFFFFFFFh"
+    },
+    {
+      "ea": "0x140be2ef2",
+      "text": "jnz     short loc_140BE2EF9"
+    },
+    {
+      "ea": "0x140be2ef4",
+      "text": "call    sub_1409E598C"
+    },
+    {
+      "ea": "0x140be2ef9",
+      "text": "lea     rdx, [rdi+50h]"
+    },
+    {
+      "ea": "0x140be2efd",
+      "text": "lea     rcx, [rbx+50h]"
+    },
+    {
+      "ea": "0x140be2f01",
+      "text": "call    sub_14076A290; RV 2026-10-18 build131585 automation-overlay-v1: STATIC ONLY: tree assignment(dstTree*,srcTree*) returns dst, deep copies nodes. Used for selected original snapshot70h<-60h, working80h<-50h and commit50h<-80h. End-to-end core tree transitions observed LIVE; no independent direct assignment probe or general allocator/lifetime guarantee. Evidence commit-static-v1/tree_assign.json; live-v3/report.json; verification-live-v2.json."
+    },
+    {
+      "ea": "0x140be2f06",
+      "text": "lea     rdx, [rdi+30h]"
+    },
+    {
+      "ea": "0x140be2f0a",
+      "text": "xor     r8d, r8d"
+    },
+    {
+      "ea": "0x140be2f0d",
+      "text": "lea     rcx, [rbx+30h]"
+    },
+    {
+      "ea": "0x140be2f11",
+      "text": "call    sub_1407A48F0"
+    },
+    {
+      "ea": "0x140be2f16",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140be2f19",
+      "text": "mov     rbx, [rsp+28h+arg_0]"
+    },
+    {
+      "ea": "0x140be2f1e",
+      "text": "add     rsp, 20h"
+    },
+    {
+      "ea": "0x140be2f22",
+      "text": "pop     rdi"
+    },
+    {
+      "ea": "0x140be2f23",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140BE2EA0(__int64 a1, __int64 a2)",
+    "{",
+    "  volatile signed __int32 *v4; // rax",
+    "  volatile signed __int32 *v5; // rcx",
+    "",
+    "  *(_DWORD *)(a1 + 56) = *(_DWORD *)(a2 + 56);",
+    "  *(_DWORD *)(a1 + 64) = *(_DWORD *)(a2 + 64);",
+    "  v4 = (volatile signed __int32 *)(*(_QWORD *)(a2 + 72) - 16LL);",
+    "  if ( v4 != (volatile signed __int32 *)&g_DatabaseManager )",
+    "    _InterlockedIncrement(v4);",
+    "  v5 = (volatile signed __int32 *)(_InterlockedExchange64((volatile __int64 *)(a1 + 72), *(_QWORD *)(a2 + 72)) - 16);",
+    "  if ( v5 != (volatile signed __int32 *)&g_DatabaseManager && _InterlockedDecrement(v5) == -1 )",
+    "    sub_1409E598C(a1: v5);",
+    "  sub_14076A290(a1: (_QWORD *)(a1 + 80), a2: (_QWORD *)(a2 + 80));",
+    "  sub_1407A48F0(a1: a1 + 48, a2: a2 + 48, a3: 0);",
+    "  return a1;",
+    "}"
+  ]
+}
