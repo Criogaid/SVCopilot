@@ -22,7 +22,7 @@ def main():
                          'sdk/include/sv_sdk.h', 'sdk/backend/live/sv_layout.h', 'sdk/backend/live/sv_internal.h',
                          'sdk/backend/live/sv_thunk.c', 'sdk/backend/live/sv_thunk_tables.c', 'sdk/backend/live/sv_thunk_tables.h',
                          'sdk/core/sv_voice_contract.h', 'sdk/third_party/yyjson/yyjson.c', 'sdk/third_party/yyjson/yyjson.h') + \
-                        (('adapter/tests/probe_attribute_state.h', 'adapter/tests/probe_attribute_write.h') if a.write else ()):
+                        (('adapter/tests/probe_attribute_state.h', 'adapter/tests/probe_attribute_write.h', 'adapter/tests/attribute_result_bits.h') if a.write else ()):
             target = src / relative; target.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(ROOT / relative, target)
             report['sources'].append({'path': relative, 'snapshot': str(target), 'sha256': hashlib.sha256(target.read_bytes()).hexdigest()})
         shutil.copyfile(__file__, out / 'tool.py')

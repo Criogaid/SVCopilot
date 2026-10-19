@@ -1,0 +1,1078 @@
+{
+  "status": "passed_raw_numeric_attribute_input_admission",
+  "checks": [
+    {
+      "label": "closed admission report",
+      "passed": true
+    },
+    {
+      "label": "controller checks",
+      "passed": true
+    },
+    {
+      "label": "digest E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "digest E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "digest E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "digest E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-native-build-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "digest E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\008-native.json",
+      "passed": true
+    },
+    {
+      "label": "digest E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-native-build-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "dedicated feature",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output adapter/tests/probe_attribute_input.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output adapter/tests/attribute_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output adapter/tests/test_attribute_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output adapter/tests/probe_attribute_state.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output adapter/tests/probe_attribute_write.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-native-build-v1\\test_attribute_input_tree.exe",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-native-build-v1\\probe_track_removal_native.dll",
+      "passed": true
+    },
+    {
+      "label": "frozen source/output E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-native-build-v1\\probe_track_removal_native.exe",
+      "passed": true
+    },
+    {
+      "label": "standalone failure cleanup passed",
+      "passed": true
+    },
+    {
+      "label": "digest E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "static evidence checks",
+      "passed": true
+    },
+    {
+      "label": "static retained source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\index.json",
+      "passed": true
+    },
+    {
+      "label": "static retained source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\arrayAccess.json",
+      "passed": true
+    },
+    {
+      "label": "static retained source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\stringCopy.json",
+      "passed": true
+    },
+    {
+      "label": "static retained source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\doubleRead.json",
+      "passed": true
+    },
+    {
+      "label": "static retained source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\boolRead.json",
+      "passed": true
+    },
+    {
+      "label": "static retained source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\attributeBuilder.json",
+      "passed": true
+    },
+    {
+      "label": "static retained source E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\arrayCopy.json",
+      "passed": true
+    },
+    {
+      "label": "digest E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\attributeBuilder.json",
+      "passed": true
+    },
+    {
+      "label": "official builder DynamicObject lea opcode",
+      "passed": true
+    },
+    {
+      "label": "official builder DynamicObject vtable target",
+      "passed": true
+    },
+    {
+      "label": "native step order",
+      "passed": true
+    },
+    {
+      "label": "digest E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\000-request.json",
+      "passed": true
+    },
+    {
+      "label": "digest E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\000-native.json",
+      "passed": true
+    },
+    {
+      "label": "baseline action",
+      "passed": true
+    },
+    {
+      "label": "baseline driver terminal",
+      "passed": true
+    },
+    {
+      "label": "baseline status/GUI",
+      "passed": true
+    },
+    {
+      "label": "baseline static loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "baseline exact bytes arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "baseline exact bytes stringCopy",
+      "passed": true
+    },
+    {
+      "label": "baseline exact bytes doubleRead",
+      "passed": true
+    },
+    {
+      "label": "baseline exact bytes boolRead",
+      "passed": true
+    },
+    {
+      "label": "baseline exact bytes attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "baseline exact bytes arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "baseline exact bytes data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "baseline exact bytes data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "baseline exact bytes data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "baseline exact bytes data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "baseline exact bytes data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "baseline exact bytes data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "baseline exact bytes data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "baseline exact bytes data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "baseline before unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "baseline before unchanged history",
+      "passed": true
+    },
+    {
+      "label": "baseline before unchanged current",
+      "passed": true
+    },
+    {
+      "label": "baseline after unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "baseline after unchanged history",
+      "passed": true
+    },
+    {
+      "label": "baseline after unchanged current",
+      "passed": true
+    },
+    {
+      "label": "digest E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\001-request.json",
+      "passed": true
+    },
+    {
+      "label": "digest E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\001-native.json",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds action",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds driver terminal",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds status/GUI",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds static loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact bytes arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact bytes stringCopy",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact bytes doubleRead",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact bytes boolRead",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact bytes attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact bytes arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact bytes data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact bytes data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact bytes data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact bytes data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact bytes data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact bytes data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact bytes data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact bytes data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds before unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds before unchanged history",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds before unchanged current",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds after unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds after unchanged history",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds after unchanged current",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds input GUI/status",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds GUI invalid exception masked",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds owned key/String cleanup",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds borrow lifetime",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds node count",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds DynamicObject header",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds keys unique and exact",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native double rTone",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact native return bits rTone",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native double rIntonation",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact native return bits rIntonation",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native double dF0VbrMod",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact native return bits dF0VbrMod",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native double expValueX",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact native return bits expValueX",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native double expValueY",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact native return bits expValueY",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native double cTimeDispersion",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact native return bits cTimeDispersion",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native double cPhraseTailDispersion",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact native return bits cPhraseTailDispersion",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native double cPitchDispersion",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact native return bits cPitchDispersion",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native bool muted",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native bool evenSyllableDuration",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native String languageOverride",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native String phonesetOverride",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native array header",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds array elements",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds child identity 0",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds child identity 1",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds DynamicObject header",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds keys unique and exact",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native double leftOffset",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact native return bits leftOffset",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native double position",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact native return bits position",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native double activity",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact native return bits activity",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native double strength",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact native return bits strength",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds DynamicObject header",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds keys unique and exact",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native double leftOffset",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact native return bits leftOffset",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native double position",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact native return bits position",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native double activity",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact native return bits activity",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds native double strength",
+      "passed": true
+    },
+    {
+      "label": "finite-bounds exact native return bits strength",
+      "passed": true
+    },
+    {
+      "label": "digest E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\002-request.json",
+      "passed": true
+    },
+    {
+      "label": "digest E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\002-native.json",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan action",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan driver terminal",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan status/GUI",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan static loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact bytes arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact bytes stringCopy",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact bytes doubleRead",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact bytes boolRead",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact bytes attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact bytes arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact bytes data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact bytes data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact bytes data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact bytes data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact bytes data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact bytes data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact bytes data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact bytes data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan before unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan before unchanged history",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan before unchanged current",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan after unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan after unchanged history",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan after unchanged current",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan input GUI/status",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan GUI invalid exception masked",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan owned key/String cleanup",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan borrow lifetime",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan node count",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan DynamicObject header",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan keys unique and exact",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native qNaN bits rTone",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact native return bits rTone",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native qNaN bits rIntonation",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact native return bits rIntonation",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native qNaN bits dF0VbrMod",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact native return bits dF0VbrMod",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native qNaN bits expValueX",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact native return bits expValueX",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native qNaN bits expValueY",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact native return bits expValueY",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native qNaN bits cTimeDispersion",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact native return bits cTimeDispersion",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native qNaN bits cPhraseTailDispersion",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact native return bits cPhraseTailDispersion",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native qNaN bits cPitchDispersion",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact native return bits cPitchDispersion",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native bool muted",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native bool evenSyllableDuration",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native String languageOverride",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native String phonesetOverride",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native array header",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan array elements",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan child identity 0",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan child identity 1",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan DynamicObject header",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan keys unique and exact",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native qNaN bits leftOffset",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact native return bits leftOffset",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native qNaN bits position",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact native return bits position",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native qNaN bits activity",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact native return bits activity",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native qNaN bits strength",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact native return bits strength",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan DynamicObject header",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan keys unique and exact",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native qNaN bits leftOffset",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact native return bits leftOffset",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native qNaN bits position",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact native return bits position",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native qNaN bits activity",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact native return bits activity",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan native qNaN bits strength",
+      "passed": true
+    },
+    {
+      "label": "quiet-nan exact native return bits strength",
+      "passed": true
+    },
+    {
+      "label": "digest E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\003-request.json",
+      "passed": true
+    },
+    {
+      "label": "digest E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\003-native.json",
+      "passed": true
+    },
+    {
+      "label": "final action",
+      "passed": true
+    },
+    {
+      "label": "final driver terminal",
+      "passed": true
+    },
+    {
+      "label": "final status/GUI",
+      "passed": true
+    },
+    {
+      "label": "final static loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "final exact bytes arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "final exact bytes stringCopy",
+      "passed": true
+    },
+    {
+      "label": "final exact bytes doubleRead",
+      "passed": true
+    },
+    {
+      "label": "final exact bytes boolRead",
+      "passed": true
+    },
+    {
+      "label": "final exact bytes attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "final exact bytes arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "final exact bytes data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "final exact bytes data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "final exact bytes data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "final exact bytes data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "final exact bytes data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "final exact bytes data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "final exact bytes data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "final exact bytes data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "final before unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "final before unchanged history",
+      "passed": true
+    },
+    {
+      "label": "final before unchanged current",
+      "passed": true
+    },
+    {
+      "label": "final after unchanged tracks",
+      "passed": true
+    },
+    {
+      "label": "final after unchanged history",
+      "passed": true
+    },
+    {
+      "label": "final after unchanged current",
+      "passed": true
+    },
+    {
+      "label": "expected counts",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\report.json",
+      "sha256": "d3d809cc3b5d0c5ae39e6715addb9169b0bf756e7d96d790f1d9d222d085f382"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "sha256": "1655aeaa1de156b9c2f64c065f53fa8ea02606b70e9ccd929e823fe45a3fdff2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\report.json",
+      "sha256": "9f50baf1ce4e29115d278a95333f1d9c2af85d0fc459e71ba761b8fb5a253fc3"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-replay-v1\\report.json",
+      "sha256": "6c90222edbe82e92cc614f193fddfec1378dd1f2caebcf6380beb2f2d3016118"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-native-build-v1\\report.json",
+      "sha256": "c183fb58c2a2927e4f286196010801afc16ac643cc1e7a6b21869baa2599c01e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\008-native.json",
+      "sha256": "f714543eadfdf1a062e8a74aba29fb4c5c44477e7b8895d2fd33d83220898287"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-native-build-v1\\report.json",
+      "sha256": "c183fb58c2a2927e4f286196010801afc16ac643cc1e7a6b21869baa2599c01e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-replay-v1\\report.json",
+      "sha256": "6c90222edbe82e92cc614f193fddfec1378dd1f2caebcf6380beb2f2d3016118"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\attributeBuilder.json",
+      "sha256": "52ccc1a3a05190b97ff95d698b3e5c34b92f15e7cfbc9023e118ccb68d4a6c6c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\000-request.json",
+      "sha256": "caed3b556b057de2728b3e3ad55d4447c508823e8c765768d002f28a15eefd90"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\000-native.json",
+      "sha256": "6d111424e7ba8a054cd66c01510c980fdbc9aca53e547ca1dc40e5e083889b8e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\001-request.json",
+      "sha256": "e50a283176ac5443c5a94cef83dc6647eb4ec2c7254abf4c490b5c699a563d77"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\001-native.json",
+      "sha256": "212166b3d15de7cdfa159981e609e261c950e6bf4364e9051bf9ff47c3d5addd"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\002-request.json",
+      "sha256": "f647de5be10c40aeccb4b8d53b902941b3d46a2ccd303131754959fc80537253"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\002-native.json",
+      "sha256": "97c9656d1397657fa418bee74af8498ae904c2348e91457559229d58b82d8079"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\003-request.json",
+      "sha256": "9ab946647f6bf7d4b3760f1c8133fecef5bfb3ef5ac8d2f282f9d421cf99294c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\003-native.json",
+      "sha256": "f87feaeb3d3b10f5d30bce5f5d6665e96e19307068e2db78975f0ec793583349"
+    }
+  ],
+  "counts": {
+    "nodes": 6,
+    "doubles": 32,
+    "bools": 4,
+    "strings": 4,
+    "arrays": 2
+  },
+  "limits": [
+    "Scoped raw fixed-input admission only; not setter, undo/dirty, native input-copy lifetime or per-atomic release proof."
+  ],
+  "matrix": "bounds"
+}

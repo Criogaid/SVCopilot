@@ -3,11 +3,14 @@
 #define ATTR_RELEASE(slot) ((SvHostStringReleaseFn)SV_VA_JUCE_STRING_RELEASE)(slot)
 #define ATTR_STRING(slot,text) ((SvHostUtf8StringCtorFn)SV_VA_JUCE_STRING_FROM_UTF8)(slot,text)
 #include "attribute_input_tree.h"
+#include <xmmintrin.h>
 typedef struct { Capture* capture;const char* mode;yyjson_mut_val* out;DWORD gui;int status; } AttrAdmission;
 static uintptr_t attr_slot(uintptr_t tag,size_t offset) {return *(const uintptr_t*)(tag+offset);}
 static void attr_admit_main(void* parameter) {
     AttrAdmission* c=parameter;yyjson_mut_doc* d=c->capture->doc;yyjson_mut_val* out=c->out;
-    c->gui=GetCurrentThreadId();AttributeInput t;bool built=attr_input_build(&t,c->mode);
+    c->gui=GetCurrentThreadId();unsigned mxcsr=_mm_getcsr();yyjson_mut_obj_add_uint(d,out,"mxcsr",mxcsr);
+    if(!strcmp(c->mode,"quiet-nan")&&!(mxcsr&_MM_MASK_INVALID)){c->status=SV_ERR_NOT_READY;return;}
+    AttributeInput t;bool built=attr_input_build(&t,c->mode);
     c->status=built?SV_OK:SV_ERR_INTERNAL;
     yyjson_mut_obj_add_uint(d,out,"keysCreated",t.keys_created);yyjson_mut_obj_add_uint(d,out,"stringsCreated",t.strings_created);
     yyjson_mut_val* nodes=yyjson_mut_arr(d);yyjson_mut_obj_add_val(d,out,"nodes",nodes);
@@ -26,7 +29,9 @@ static void attr_admit_main(void* parameter) {
             text(d,v,"key",(const char*)e->id);yyjson_mut_obj_add_uint(d,v,"tag",e->tag);yyjson_mut_obj_add_uint(d,v,"value",e->value);
             if(e->tag==SV_THUNK_TAG_DOUBLE) {
                 double value=((SvHostVarDoubleFn)attr_slot(e->tag,SV_VAR_TAG_TO_DOUBLE_OFFSET))(&e->value);
-                yyjson_mut_obj_add_real(d,v,"nativeNumber",value);
+                uint64_t word;memcpy(&word,&value,sizeof(word));yyjson_mut_obj_add_uint(d,v,"nativeNumberBits",word);
+                if(isfinite(value))yyjson_mut_obj_add_real(d,v,"nativeNumber",value);
+                else text(d,v,"nativeClass",isnan(value)?"quiet-nan":"infinite");
             } else if(e->tag==SV_THUNK_TAG_BOOL) {
                 uint8_t value=((SvHostVarBoolFn)attr_slot(e->tag,SV_VAR_TAG_TO_BOOL_OFFSET))(&e->value);
                 yyjson_mut_obj_add_uint(d,v,"nativeBool",value);
@@ -56,7 +61,7 @@ static void attr_admit_main(void* parameter) {
 }
 static int attr_admission(yyjson_val* request,Capture* capture,yyjson_mut_val* root) {
     const char* mode=yyjson_get_str(yyjson_obj_get(request,"attributeInput"));
-    if(!mode||(strcmp(mode,"full")&&strcmp(mode,"unicode")&&strcmp(mode,"sparse")&&strcmp(mode,"empty-array")&&strcmp(mode,"empty-object")))return SV_ERR_INVALID_ARG;
+    if(!mode||(strcmp(mode,"full")&&strcmp(mode,"unicode")&&strcmp(mode,"sparse")&&strcmp(mode,"empty-array")&&strcmp(mode,"empty-object")&&strcmp(mode,"finite-bounds")&&strcmp(mode,"quiet-nan")))return SV_ERR_INVALID_ARG;
     yyjson_mut_val* out=yyjson_mut_obj(capture->doc);yyjson_mut_obj_add_val(capture->doc,root,"attributeAdmission",out);
     AttrAdmission call={capture,mode,out,0,SV_ERR_NOT_READY};
     if(!api_sv_run_on_main_thread(attr_admit_main,&call))call.status=SV_ERR_NOT_READY;

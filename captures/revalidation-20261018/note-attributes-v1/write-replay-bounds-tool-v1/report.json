@@ -1,0 +1,3679 @@
+{
+  "status": "passed_raw_fixed_attribute_setter_matrix",
+  "checks": [
+    {
+      "label": "known matrix",
+      "passed": true
+    },
+    {
+      "label": "closed setter matrix",
+      "passed": true
+    },
+    {
+      "label": "controller checks passed",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-replay-v3\\report.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-native-build-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-replay-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\setAttributes.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\getAttributes.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\setClosure.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\getClosure.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\attributeBuilder.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\noteNotify.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-reads-live-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-reads-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "separate read gate",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-reads-live-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-replay-v3\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-native-build-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-replay-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\setAttributes.json",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\getAttributes.json",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\setClosure.json",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\getClosure.json",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\attributeBuilder.json",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\noteNotify.json",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-reads-live-v2\\000-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-reads-live-v2\\000-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-reads-live-v2\\001-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained read evidence E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-reads-live-v2\\001-native.json",
+      "passed": true
+    },
+    {
+      "label": "original file admitted",
+      "passed": true
+    },
+    {
+      "label": "unique labels",
+      "passed": true
+    },
+    {
+      "label": "image authority",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\000-request.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\000-native.json",
+      "passed": true
+    },
+    {
+      "label": "baseline native terminal",
+      "passed": true
+    },
+    {
+      "label": "baseline valid actual GUI",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "baseline original arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "baseline original stringCopy",
+      "passed": true
+    },
+    {
+      "label": "baseline original doubleRead",
+      "passed": true
+    },
+    {
+      "label": "baseline original boolRead",
+      "passed": true
+    },
+    {
+      "label": "baseline original attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "baseline original arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "baseline original data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "baseline original data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "baseline original data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "baseline original data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "baseline original data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "baseline original data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "baseline original data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "baseline original data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "baseline original setAttributes",
+      "passed": true
+    },
+    {
+      "label": "baseline original getAttributes",
+      "passed": true
+    },
+    {
+      "label": "baseline original setClosure",
+      "passed": true
+    },
+    {
+      "label": "baseline original getClosure",
+      "passed": true
+    },
+    {
+      "label": "baseline original noteNotify",
+      "passed": true
+    },
+    {
+      "label": "baseline typed before",
+      "passed": true
+    },
+    {
+      "label": "baseline current retained before",
+      "passed": true
+    },
+    {
+      "label": "baseline typed after",
+      "passed": true
+    },
+    {
+      "label": "baseline current retained after",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\001-request.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\001-native.json",
+      "passed": true
+    },
+    {
+      "label": "sparse native terminal",
+      "passed": true
+    },
+    {
+      "label": "sparse valid actual GUI",
+      "passed": true
+    },
+    {
+      "label": "sparse loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "sparse original arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "sparse original stringCopy",
+      "passed": true
+    },
+    {
+      "label": "sparse original doubleRead",
+      "passed": true
+    },
+    {
+      "label": "sparse original boolRead",
+      "passed": true
+    },
+    {
+      "label": "sparse original attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "sparse original arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "sparse original data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "sparse original data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "sparse original data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "sparse original data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "sparse original data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "sparse original data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "sparse original data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "sparse original data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "sparse original setAttributes",
+      "passed": true
+    },
+    {
+      "label": "sparse original getAttributes",
+      "passed": true
+    },
+    {
+      "label": "sparse original setClosure",
+      "passed": true
+    },
+    {
+      "label": "sparse original getClosure",
+      "passed": true
+    },
+    {
+      "label": "sparse original noteNotify",
+      "passed": true
+    },
+    {
+      "label": "sparse typed before",
+      "passed": true
+    },
+    {
+      "label": "sparse current retained before",
+      "passed": true
+    },
+    {
+      "label": "sparse typed after",
+      "passed": true
+    },
+    {
+      "label": "sparse current retained after",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\002-request.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\002-native.json",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo native terminal",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo valid actual GUI",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original stringCopy",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original doubleRead",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original boolRead",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original setAttributes",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original getAttributes",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original setClosure",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original getClosure",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo original noteNotify",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo typed before",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo current retained before",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo typed after",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo current retained after",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\003-request.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\003-native.json",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo native terminal",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo valid actual GUI",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original stringCopy",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original doubleRead",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original boolRead",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original setAttributes",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original getAttributes",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original setClosure",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original getClosure",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo original noteNotify",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo typed before",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo current retained before",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo typed after",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo current retained after",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\004-request.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\004-native.json",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again native terminal",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again valid actual GUI",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original stringCopy",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original doubleRead",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original boolRead",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original setAttributes",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original getAttributes",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original setClosure",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original getClosure",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again original noteNotify",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again typed before",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again current retained before",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again typed after",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again current retained after",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\005-request.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\005-native.json",
+      "passed": true
+    },
+    {
+      "label": "full native terminal",
+      "passed": true
+    },
+    {
+      "label": "full valid actual GUI",
+      "passed": true
+    },
+    {
+      "label": "full loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "full original arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "full original stringCopy",
+      "passed": true
+    },
+    {
+      "label": "full original doubleRead",
+      "passed": true
+    },
+    {
+      "label": "full original boolRead",
+      "passed": true
+    },
+    {
+      "label": "full original attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "full original arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "full original data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "full original data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "full original data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "full original data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "full original data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "full original data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "full original data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "full original data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "full original setAttributes",
+      "passed": true
+    },
+    {
+      "label": "full original getAttributes",
+      "passed": true
+    },
+    {
+      "label": "full original setClosure",
+      "passed": true
+    },
+    {
+      "label": "full original getClosure",
+      "passed": true
+    },
+    {
+      "label": "full original noteNotify",
+      "passed": true
+    },
+    {
+      "label": "full typed before",
+      "passed": true
+    },
+    {
+      "label": "full current retained before",
+      "passed": true
+    },
+    {
+      "label": "full typed after",
+      "passed": true
+    },
+    {
+      "label": "full current retained after",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\006-request.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\006-native.json",
+      "passed": true
+    },
+    {
+      "label": "full-undo native terminal",
+      "passed": true
+    },
+    {
+      "label": "full-undo valid actual GUI",
+      "passed": true
+    },
+    {
+      "label": "full-undo loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "full-undo original arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "full-undo original stringCopy",
+      "passed": true
+    },
+    {
+      "label": "full-undo original doubleRead",
+      "passed": true
+    },
+    {
+      "label": "full-undo original boolRead",
+      "passed": true
+    },
+    {
+      "label": "full-undo original attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "full-undo original arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "full-undo original data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "full-undo original data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "full-undo original data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "full-undo original data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "full-undo original data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "full-undo original data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "full-undo original data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "full-undo original data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "full-undo original setAttributes",
+      "passed": true
+    },
+    {
+      "label": "full-undo original getAttributes",
+      "passed": true
+    },
+    {
+      "label": "full-undo original setClosure",
+      "passed": true
+    },
+    {
+      "label": "full-undo original getClosure",
+      "passed": true
+    },
+    {
+      "label": "full-undo original noteNotify",
+      "passed": true
+    },
+    {
+      "label": "full-undo typed before",
+      "passed": true
+    },
+    {
+      "label": "full-undo current retained before",
+      "passed": true
+    },
+    {
+      "label": "full-undo typed after",
+      "passed": true
+    },
+    {
+      "label": "full-undo current retained after",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\007-request.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\007-native.json",
+      "passed": true
+    },
+    {
+      "label": "full-redo native terminal",
+      "passed": true
+    },
+    {
+      "label": "full-redo valid actual GUI",
+      "passed": true
+    },
+    {
+      "label": "full-redo loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "full-redo original arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "full-redo original stringCopy",
+      "passed": true
+    },
+    {
+      "label": "full-redo original doubleRead",
+      "passed": true
+    },
+    {
+      "label": "full-redo original boolRead",
+      "passed": true
+    },
+    {
+      "label": "full-redo original attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "full-redo original arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "full-redo original data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "full-redo original data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "full-redo original data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "full-redo original data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "full-redo original data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "full-redo original data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "full-redo original data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "full-redo original data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "full-redo original setAttributes",
+      "passed": true
+    },
+    {
+      "label": "full-redo original getAttributes",
+      "passed": true
+    },
+    {
+      "label": "full-redo original setClosure",
+      "passed": true
+    },
+    {
+      "label": "full-redo original getClosure",
+      "passed": true
+    },
+    {
+      "label": "full-redo original noteNotify",
+      "passed": true
+    },
+    {
+      "label": "full-redo typed before",
+      "passed": true
+    },
+    {
+      "label": "full-redo current retained before",
+      "passed": true
+    },
+    {
+      "label": "full-redo typed after",
+      "passed": true
+    },
+    {
+      "label": "full-redo current retained after",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\008-request.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\008-native.json",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again native terminal",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again valid actual GUI",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original stringCopy",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original doubleRead",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original boolRead",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original setAttributes",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original getAttributes",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original setClosure",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original getClosure",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again original noteNotify",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again typed before",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again current retained before",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again typed after",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again current retained after",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\009-request.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\009-native.json",
+      "passed": true
+    },
+    {
+      "label": "empty-object native terminal",
+      "passed": true
+    },
+    {
+      "label": "empty-object valid actual GUI",
+      "passed": true
+    },
+    {
+      "label": "empty-object loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "empty-object original arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "empty-object original stringCopy",
+      "passed": true
+    },
+    {
+      "label": "empty-object original doubleRead",
+      "passed": true
+    },
+    {
+      "label": "empty-object original boolRead",
+      "passed": true
+    },
+    {
+      "label": "empty-object original attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "empty-object original arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "empty-object original data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "empty-object original data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "empty-object original data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "empty-object original data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "empty-object original data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "empty-object original data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "empty-object original data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "empty-object original data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "empty-object original setAttributes",
+      "passed": true
+    },
+    {
+      "label": "empty-object original getAttributes",
+      "passed": true
+    },
+    {
+      "label": "empty-object original setClosure",
+      "passed": true
+    },
+    {
+      "label": "empty-object original getClosure",
+      "passed": true
+    },
+    {
+      "label": "empty-object original noteNotify",
+      "passed": true
+    },
+    {
+      "label": "empty-object typed before",
+      "passed": true
+    },
+    {
+      "label": "empty-object current retained before",
+      "passed": true
+    },
+    {
+      "label": "empty-object typed after",
+      "passed": true
+    },
+    {
+      "label": "empty-object current retained after",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\010-request.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\010-native.json",
+      "passed": true
+    },
+    {
+      "label": "empty-array native terminal",
+      "passed": true
+    },
+    {
+      "label": "empty-array valid actual GUI",
+      "passed": true
+    },
+    {
+      "label": "empty-array loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "empty-array original arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "empty-array original stringCopy",
+      "passed": true
+    },
+    {
+      "label": "empty-array original doubleRead",
+      "passed": true
+    },
+    {
+      "label": "empty-array original boolRead",
+      "passed": true
+    },
+    {
+      "label": "empty-array original attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "empty-array original arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "empty-array original data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "empty-array original data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "empty-array original data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "empty-array original data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "empty-array original data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "empty-array original data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "empty-array original data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "empty-array original data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "empty-array original setAttributes",
+      "passed": true
+    },
+    {
+      "label": "empty-array original getAttributes",
+      "passed": true
+    },
+    {
+      "label": "empty-array original setClosure",
+      "passed": true
+    },
+    {
+      "label": "empty-array original getClosure",
+      "passed": true
+    },
+    {
+      "label": "empty-array original noteNotify",
+      "passed": true
+    },
+    {
+      "label": "empty-array typed before",
+      "passed": true
+    },
+    {
+      "label": "empty-array current retained before",
+      "passed": true
+    },
+    {
+      "label": "empty-array typed after",
+      "passed": true
+    },
+    {
+      "label": "empty-array current retained after",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\011-request.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\011-native.json",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse native terminal",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse valid actual GUI",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original stringCopy",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original doubleRead",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original boolRead",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original setAttributes",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original getAttributes",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original setClosure",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original getClosure",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse original noteNotify",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse typed before",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse current retained before",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse typed after",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse current retained after",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\012-request.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\012-native.json",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo native terminal",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo valid actual GUI",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original stringCopy",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original doubleRead",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original boolRead",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original setAttributes",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original getAttributes",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original setClosure",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original getClosure",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo original noteNotify",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo typed before",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo current retained before",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo typed after",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo current retained after",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\013-request.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\013-native.json",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo native terminal",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo valid actual GUI",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original stringCopy",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original doubleRead",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original boolRead",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original setAttributes",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original getAttributes",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original setClosure",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original getClosure",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo original noteNotify",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo typed before",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo current retained before",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo typed after",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo current retained after",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\014-request.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\014-native.json",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again native terminal",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again valid actual GUI",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original stringCopy",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original doubleRead",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original boolRead",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original setAttributes",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original getAttributes",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original setClosure",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original getClosure",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again original noteNotify",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again typed before",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again current retained before",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again typed after",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again current retained after",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\015-request.json",
+      "passed": true
+    },
+    {
+      "label": "hash E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\015-native.json",
+      "passed": true
+    },
+    {
+      "label": "final-restored native terminal",
+      "passed": true
+    },
+    {
+      "label": "final-restored valid actual GUI",
+      "passed": true
+    },
+    {
+      "label": "final-restored loaded ranges",
+      "passed": true
+    },
+    {
+      "label": "final-restored original arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "final-restored original stringCopy",
+      "passed": true
+    },
+    {
+      "label": "final-restored original doubleRead",
+      "passed": true
+    },
+    {
+      "label": "final-restored original boolRead",
+      "passed": true
+    },
+    {
+      "label": "final-restored original attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "final-restored original arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "final-restored original data-0x1415c0e50",
+      "passed": true
+    },
+    {
+      "label": "final-restored original data-0x1415c3930",
+      "passed": true
+    },
+    {
+      "label": "final-restored original data-0x1415c1000",
+      "passed": true
+    },
+    {
+      "label": "final-restored original data-0x1415c3a50",
+      "passed": true
+    },
+    {
+      "label": "final-restored original data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "final-restored original data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "final-restored original data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "final-restored original data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "final-restored original setAttributes",
+      "passed": true
+    },
+    {
+      "label": "final-restored original getAttributes",
+      "passed": true
+    },
+    {
+      "label": "final-restored original setClosure",
+      "passed": true
+    },
+    {
+      "label": "final-restored original getClosure",
+      "passed": true
+    },
+    {
+      "label": "final-restored original noteNotify",
+      "passed": true
+    },
+    {
+      "label": "final-restored typed before",
+      "passed": true
+    },
+    {
+      "label": "final-restored current retained before",
+      "passed": true
+    },
+    {
+      "label": "final-restored typed after",
+      "passed": true
+    },
+    {
+      "label": "final-restored current retained after",
+      "passed": true
+    },
+    {
+      "label": "baseline before exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "baseline before full captured model",
+      "passed": true
+    },
+    {
+      "label": "baseline after exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "baseline after full captured model",
+      "passed": true
+    },
+    {
+      "label": "sparse exact action",
+      "passed": true
+    },
+    {
+      "label": "sparse before exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "sparse before full captured model",
+      "passed": true
+    },
+    {
+      "label": "sparse after exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "sparse after full captured model",
+      "passed": true
+    },
+    {
+      "label": "sparse VOID/finish",
+      "passed": true
+    },
+    {
+      "label": "sparse borrowed input/own references",
+      "passed": true
+    },
+    {
+      "label": "sparse session ownership",
+      "passed": true
+    },
+    {
+      "label": "sparse history increment",
+      "passed": true
+    },
+    {
+      "label": "sparse dirty stamp",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo actual C history",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo full captured model",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo cursor",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo actual C history",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo full captured model",
+      "passed": true
+    },
+    {
+      "label": "sparse-redo cursor",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again actual C history",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again full captured model",
+      "passed": true
+    },
+    {
+      "label": "sparse-undo-again cursor",
+      "passed": true
+    },
+    {
+      "label": "full exact action",
+      "passed": true
+    },
+    {
+      "label": "full before exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "full before full captured model",
+      "passed": true
+    },
+    {
+      "label": "full after exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "full after full captured model",
+      "passed": true
+    },
+    {
+      "label": "full VOID/finish",
+      "passed": true
+    },
+    {
+      "label": "full borrowed input/own references",
+      "passed": true
+    },
+    {
+      "label": "full session ownership",
+      "passed": true
+    },
+    {
+      "label": "full history increment",
+      "passed": true
+    },
+    {
+      "label": "full dirty stamp",
+      "passed": true
+    },
+    {
+      "label": "full-undo actual C history",
+      "passed": true
+    },
+    {
+      "label": "full-undo exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "full-undo full captured model",
+      "passed": true
+    },
+    {
+      "label": "full-undo cursor",
+      "passed": true
+    },
+    {
+      "label": "full-redo actual C history",
+      "passed": true
+    },
+    {
+      "label": "full-redo exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "full-redo full captured model",
+      "passed": true
+    },
+    {
+      "label": "full-redo cursor",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again actual C history",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again full captured model",
+      "passed": true
+    },
+    {
+      "label": "full-undo-again cursor",
+      "passed": true
+    },
+    {
+      "label": "empty-object exact action",
+      "passed": true
+    },
+    {
+      "label": "empty-object before exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "empty-object before full captured model",
+      "passed": true
+    },
+    {
+      "label": "empty-object after exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "empty-object after full captured model",
+      "passed": true
+    },
+    {
+      "label": "empty-object VOID/finish",
+      "passed": true
+    },
+    {
+      "label": "empty-object borrowed input/own references",
+      "passed": true
+    },
+    {
+      "label": "empty-object session ownership",
+      "passed": true
+    },
+    {
+      "label": "empty-object history increment",
+      "passed": true
+    },
+    {
+      "label": "empty-object dirty stamp",
+      "passed": true
+    },
+    {
+      "label": "empty-array exact action",
+      "passed": true
+    },
+    {
+      "label": "empty-array before exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "empty-array before full captured model",
+      "passed": true
+    },
+    {
+      "label": "empty-array after exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "empty-array after full captured model",
+      "passed": true
+    },
+    {
+      "label": "empty-array VOID/finish",
+      "passed": true
+    },
+    {
+      "label": "empty-array borrowed input/own references",
+      "passed": true
+    },
+    {
+      "label": "empty-array session ownership",
+      "passed": true
+    },
+    {
+      "label": "empty-array history increment",
+      "passed": true
+    },
+    {
+      "label": "empty-array dirty stamp",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse exact action",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse before exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse before full captured model",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse after exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse after full captured model",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse VOID/finish",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse borrowed input/own references",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse session ownership",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse history increment",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse dirty stamp",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo actual C history",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo full captured model",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo cursor",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo actual C history",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo full captured model",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-redo cursor",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again actual C history",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again full captured model",
+      "passed": true
+    },
+    {
+      "label": "explicit-sparse-undo-again cursor",
+      "passed": true
+    },
+    {
+      "label": "complete step order",
+      "passed": true
+    },
+    {
+      "label": "final reopened exact raw attributes",
+      "passed": true
+    },
+    {
+      "label": "final reopened full captured model",
+      "passed": true
+    },
+    {
+      "label": "restored clean history",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "only exact disposable reopen",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "RPC raw envelope",
+      "passed": true
+    },
+    {
+      "label": "all official getters in order",
+      "passed": true
+    },
+    {
+      "label": "one native project reopen",
+      "passed": true
+    },
+    {
+      "label": "counts",
+      "passed": true
+    },
+    {
+      "label": "classified wire encoding errors",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\report.json",
+      "sha256": "11de740445eb5f887bef3a9d576c6a2416ff55ff4945bd87691483e625c3ae45"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "sha256": "1655aeaa1de156b9c2f64c065f53fa8ea02606b70e9ccd929e823fe45a3fdff2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\report.json",
+      "sha256": "af7cf697b3d37cfd6664cd300f411691c8a55527b59f5b068b562804323e67f5"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-replay-v3\\report.json",
+      "sha256": "fea8e79a6bbf03aeff957daaa487e5d77d9bcebdd406b42037df14cb6ed6835f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-native-build-v2\\report.json",
+      "sha256": "2a7b657b86bee62defd6a04754947632b2a8283407b5f86bbb1835d53c6a247a"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-replay-v2\\report.json",
+      "sha256": "ccfe97a61b4cfbb513194b96a02b9bb2cba164e06b3a5766c601e0a8b8cb1dc3"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\setAttributes.json",
+      "sha256": "5ba0f508e497449a55bfe2848e8274a31dd04363b6fded47256b9a8e003950d4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\getAttributes.json",
+      "sha256": "466a1cb6af92baee2e2cfe27e53110f029e78453ca66ce1c12a6688b820103ee"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\setClosure.json",
+      "sha256": "65c13fe91165a042a2550e7451f5555fa541edfce26a020c31774ef9924ed459"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\getClosure.json",
+      "sha256": "b4d9a1a7c8ad7ce2bffe5873018fb591797087d1f1ba54a9edb63043c17ff723"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\attributeBuilder.json",
+      "sha256": "996ed7e5e510cf92bc555965ebd110271428d37239c671d621ff13fb9a5b4e29"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\noteNotify.json",
+      "sha256": "33451449da920ca1596acab3f89bcf198caedca28f4bd390b34da9e38075754b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-reads-live-v2\\report.json",
+      "sha256": "8e096931c985bf7b940d2917d478b0ba9346da3c08a578ec94032cde2f51b226"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-reads-replay-v1\\report.json",
+      "sha256": "19fb4c40e5f7b206fc76cb59eebd7014f996d40b9a224f2518452d8fc795aa97"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\000-request.json",
+      "sha256": "1e7d418dd54f4e944d84146e209d274616a2c4f6217884c31f7295618a8d0403"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\000-native.json",
+      "sha256": "bc7f25ae7d8c8c0837b99dd328f45281be58f21803fe2076f8fb477d5533356e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\001-request.json",
+      "sha256": "f0bc332e64f2dbf99a65d2e7bf686ae94ac781bd5f6452b121a5dbba6a84e750"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\001-native.json",
+      "sha256": "f34599edb36facc11a44b1fbb843dc0ce0069e282c907f92d5a6151a84d8ea75"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\002-request.json",
+      "sha256": "e1e0872a38c9fbbe10738ac7e50c970a8d73b04b8cac0c4a278ac3cddaaa602a"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\002-native.json",
+      "sha256": "468c5e9e8bcde2b6549227526eb573793ac84569e807a814fe1fcab65830a0d2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\003-request.json",
+      "sha256": "d51f82393d052229d2d195ffa3afd696d42db6743f0f2c0c71b85d042d6f84a6"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\003-native.json",
+      "sha256": "d30c83a0dab49a7d3398abfc9cc61793e89726b335705d21c159fe2f5f1fdf93"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\004-request.json",
+      "sha256": "3557dcc270b7654fe18ef4be5164a36d67d83983316123d66e081dec13faae7d"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\004-native.json",
+      "sha256": "c5fd40dbcb40ebbe3ab93725b446c1bfa8a1ae4590e000fd04b9d550493d1d2e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\005-request.json",
+      "sha256": "a7cccbc9ef5ded29cc0a22fd505409fe1b923a4939733fe575c86b3e2e870b76"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\005-native.json",
+      "sha256": "d6fbef66d1cb79b90f4efcfacdb53ec074cdd21b425364e7be5bf0ac571ccf3f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\006-request.json",
+      "sha256": "e7ce62df36a494da9b4efaacd63e6907be153c74ee5b612e685fc144bcb58516"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\006-native.json",
+      "sha256": "12eab3c6c5c1b68a20eddeddf8719bbab95bcd0715a03e6c614a2badd476ac24"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\007-request.json",
+      "sha256": "8375f14870bf865bbeb67a8f3a4ab489d858d2bc1dde38f28fe2136a88be2b53"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\007-native.json",
+      "sha256": "84899b6195e6e891a4de2eb39669411c4bcb12c959a7f84e1f3a87f433e8444a"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\008-request.json",
+      "sha256": "7a02b5c3fa6f7918e0db60cfe170270da574f00f6bb42d50d1cf2e2d5bb8f8fc"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\008-native.json",
+      "sha256": "f0293a5399dfcbee53d68d7070b8daab09cef8bbe1ffb422d93397328a147ff3"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\009-request.json",
+      "sha256": "7dddf65d5d85848e5d59bc88a939fa8954bed4f6df749b3a1a2f20b8820ab539"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\009-native.json",
+      "sha256": "99dfca2b60e9f2d7e51befe653bf4b7a3ebe9ed4321eba7ae148e7776e2f2554"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\010-request.json",
+      "sha256": "85d9a8346b0f3ce97e02602f1dbabe310f3876b5f0b4876aeb5b706101b5de39"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\010-native.json",
+      "sha256": "0ab813f48139db68e6f36ca0af259482e577c245941f92c5ce49015d67e68bc9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\011-request.json",
+      "sha256": "d252b6bc67f2b8c251ded12cc9e4eefe5d42b9c701d096417cb809749fcdce00"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\011-native.json",
+      "sha256": "3d9bbdc22479c4eccfbdd8fe4d49bff34980e4587dbdf542704b679c2bedd630"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\012-request.json",
+      "sha256": "d6b3de813ef153eb80b6c00d66c98ad5a9a502f884e391a16f304b2a01484635"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\012-native.json",
+      "sha256": "506b0101c3ad6fb9cec12b5b4d6d9a17a9fe41e1212ced84e668c64bc283d3c6"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\013-request.json",
+      "sha256": "85ebe5cd8956844771a33902d4a286c0b162e73ab9038f2ce7e901f5461405cf"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\013-native.json",
+      "sha256": "2d17b20d9cc6bbf56cbe3bcc2cad06efd03b59f7cf9114187cf191afb79f703a"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\014-request.json",
+      "sha256": "c2aa78e894989f47e03d1a78bd0f9923b0a3238d2a9654e12b677f1d933b792c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\014-native.json",
+      "sha256": "eb4fa745432dcd0048edf8f80c66d31ba0e7090084a0b45a9d5a1cd5a764af56"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\015-request.json",
+      "sha256": "6519ec743b6c3986ef72d986b4a3ff530521cffb11b882f1150e039fee272e15"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\015-native.json",
+      "sha256": "8ce5ee11d1ebbe1c8b87599a7568c5a3da896d3c2d6c6844bd921cb75337983e"
+    }
+  ],
+  "counts": {
+    "setter": 5,
+    "history": 9,
+    "official_getters": 15
+  },
+  "limits": [
+    "Attached selected first Note, fixed full/sparse/empty inputs only; empty-array starts already empty, no clearing-nonempty proof.",
+    "No public typed C attribute API, invalid tags/NaN/OOM/temporary or real pending state coverage.",
+    "Session completion/dirty stamp and undo replay, not per-callback notification trace, repaint or audio."
+  ],
+  "matrix": "basic",
+  "wire_encoding_errors": 0
+}

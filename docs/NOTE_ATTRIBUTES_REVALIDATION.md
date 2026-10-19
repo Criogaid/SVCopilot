@@ -1,6 +1,6 @@
 # Note 属性 ABI 复核
 
-适用 Synthesizer V Studio 2 Pro 2.2.1 / build131585。证据根目录 `captures/revalidation-20261018/note-attributes-v1/`。已完成 setter 静态确认、固定输入准入、所选 attached Note 的写入／历史回放及非空 phoneme 清空／恢复。仍无公共 typed C 属性接口，未覆盖项见最后一节。
+适用 Synthesizer V Studio 2 Pro 2.2.1 / build131585。证据根目录 `captures/revalidation-20261018/note-attributes-v1/`。已完成 setter 静态确认、固定输入准入、所选 attached Note 的写入／历史回放、非空 phoneme 清空及固定有限越界值／quiet NaN。仍无公共 typed C 属性接口，未覆盖项见最后一节。
 
 已有 `structured-reads-v1` / `structured-boundary-v1` 独立记录覆盖451份正常态属性字典及12个非零属性音符组合。本次检查了现有源码、台账和原始 getter 指令，沿用这些已验证范围；临时态、完整默认值和所有权仍按原限制记录。没有重新运行使用 Frida 的旧流程。
 
@@ -87,4 +87,26 @@ layout setter定义旁已追加限定实机结论。两条IDA函数注释追加�
 
 ```powershell
 python -X utf8 tools/verify_note_attributes_write.py --live captures/revalidation-20261018/note-attributes-v1/clear-live-v1/report.json --out captures/revalidation-20261018/note-attributes-v1/clear-replay-new
+```
+
+## 固定有限越界值与 quiet NaN
+
+`bounds-static-v1` 经IDA重新捕获setter、属性构造器的完整原始字节、3段纯算术片段和3组原始常量。`bounds-static-replay-v1`50检查复核COMISS/JBE/MINSS分支、两侧寄存器及原字节；独立进程执行3段真实17/17/19B片段（测试末尾加RET，未调用任何宿主函数），30例覆盖负值、负零、端点、越界、canonical quiet NaN和正负infinity。自身进程暂时mask invalid并恢复原MXCSR；这些不等于宿主的infinity/negative-zero写入覆盖。
+
+新增固定 `finite-bounds`、`quiet-nan` 输入沿用同一13键/3字典/2phoneme schema。7种输入、94 acquisition失败点离线清理通过。`bounds-native-build-v1`只读准入helper在GUI上记录MXCSR，固定canonical positive double qNaN为 `0x7ff8000000000000`；诊断不改变宿主浮点模式，invalid mask未开启时拒绝该模式。4个native终态步骤的输入准入经 `bounds-admission-replay-v1`248检查，覆盖6typed字典/32double/4bool/4String/2array，模型/history/session保持。qNaN转换以uint64位记录，避免诊断JSON本身携带非有限数。
+
+随后 `bounds-native-build-v2` 增加官方owned属性结果的限定递归位记录器；输入builder、准入逻辑和thunk源码与准入build逐文件同哈希，不重复执行相同输入准入。新记录器在调用方输入引用释放/poison后调用官方 getAttributes，保留double位模式、数组/字典类型和字段名，最后释放真正owned结果。它不改变产品JSON合同，也不释放借用输入数组。
+
+`bounds-live-v1`8个load/run/unload终态步骤、2setter/4实际C history/7次桥接getter另加2次native getter位记录，`bounds-replay-v1`独立507检查通过。finite输入的顶层八个值 `[-2.25,2.5,-3.75,3.5,-4.25,4.5,-5.75,5.5]`原样存储；leftOffset为±2.5原样存储；position/activity的-2/+2变0/1，strength的-2/+2变-1/1。再用canonical quiet NaN从上述显式值重置8个override及两条phoneme的4个float，原生均为 `0x7fc00000`。undo/redo恢复有限值／NaN状态，撤销finite回文件基线，最终native reopen恢复干净历史。
+
+原生getter与桥接结果严格区分：构造器省略top8 NaN override和phoneme前三个NaN字段，但始终输出strength DOUBLE。两份native结果确认NaN strength为 `0x7ff8000000000000`；现有 `bridge_write_json` 使用标准JSON选项，无法编码它，故qNaN setter后和redo后两次getAttributes均返回 `-32603 / result encoding failed`。这是明确记录的线编码限制，没有改成NaN省略、null、0或伪造getter通过。其它5次桥接读取正常并匹配预期。原始错误响应、原生类型/位模式和所有权清理状态一起保留。
+
+新版verifier对原始输入准入/basic setter/clear三份历史原件分别离线回放311/868/526检查通过。5条IDA注释（2函数/3算术地址）保存5/5读回，`ida-bounds-v1/checkpoint.json` IDB SHA `23b82b4bec11b297f7e8883ec98f2a1a2ed73a6900b74ee56b491836acc02a2c`。layout getter/setter旁已补限定实机事实和wire限制。`host-after-bounds-v1`确认同一精确自有PID66412/FILETIME134368673029754368、inactive/commits35、无probe、源/副本/DLL哈希保持及10秒存活。离线/旧notes构建/guard依bounds-checks-v1实际终态，最终冻结依bounds-checkpoint-v1。
+
+本批无未知native终态，无产品构建部署。未覆盖signaling NaN、其它payload/符号、宿主infinity/negative-zero/溢出/舍入或subnormal、任意invalid tag/转换、detached/真实pending/临时态、逐observer回调及音频。两次预期编码错误不计为native ABI或setter失败。下一项复核固定错误/类型输入的宿主拒绝与转换路径，并持续推进其它ABI和临时状态；完整目标未完成。
+
+```powershell
+python -X utf8 tools/verify_attribute_bounds_static.py --out captures/revalidation-20261018/note-attributes-v1/bounds-static-replay-new
+python -X utf8 tools/verify_attribute_input_admission.py --live captures/revalidation-20261018/note-attributes-v1/bounds-admission-live-v1/report.json --out captures/revalidation-20261018/note-attributes-v1/bounds-admission-replay-new
+python -X utf8 tools/verify_note_attributes_write.py --live captures/revalidation-20261018/note-attributes-v1/bounds-live-v1/report.json --out captures/revalidation-20261018/note-attributes-v1/bounds-replay-new
 ```

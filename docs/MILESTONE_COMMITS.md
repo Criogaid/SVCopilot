@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## 属性有限越界值、quiet NaN 与 getter 编码边界
+
+dadbe29完成非空清空后，50原字节/自身进程算术检查、94 acquisition失败清理和248输入准入检查为前提；8native终态步骤完成2setter/4实际C history/7桥接getter另2native getter位记录，独立507检查。有限top8/leftOffset原样、其它phoneme clamp、canonical qNaN重置、undo/redo/clean reopen通过。NaN strength仍为官方native DOUBLE，现有JSON两次编码失败明确保留为wire限制，无假成功。layout旁注/5条IDA保存读回、host inactive/commits35、无probe及源/副本/DLL保持。旧raw回放311/868/526通过；仅本批源码/原件/冻结和新增台账段落提交，无产品部署，离线/最终冻结以bounds-checks-v1/bounds-checkpoint-v1实际report为准。其它NaN/类型/临时态和完整目标继续，详情 `NOTE_ATTRIBUTES_REVALIDATION.md`。
+
 ## 非空 phoneme 数组清空与缺省字段
 
 沿用4993702的冻结helper，新增clear矩阵：9终态步骤，3setter/4实际C history/8official读取，独立525检查。缺省数组保留2条和历史，显式空数组清2→0并可undo/redo，撤销seed及native reopen恢复文件基线/clean history。layout旁注、2条IDA保存读回；host inactive/commits30、无probe/哈希保持。新版verifier回放旧原件867检查；运行时C有效token未变，沿用已通过的native regressions、notes构建和guard，无产品部署。仅本轮源码、原始证据/冻结和新增台账段落提交。bounds/NaN/type/pending/临时态继续，完整goal active；详情 `NOTE_ATTRIBUTES_REVALIDATION.md` 与clear-checkpoint-v1实际report。

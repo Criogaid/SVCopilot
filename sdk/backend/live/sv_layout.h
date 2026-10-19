@@ -117,6 +117,13 @@
  * attribute reads per run match file projection/native/bridge. No edit overlay
  * or general validation-boundary/undo proof.
  * No public structured SDK getter or complete leak/default/overlay proof. */
+/* SCOPED LIVE build131585 note-attributes-v1/bounds-live-v1/replay-v1:
+ * Native getAttributes after finite/qNaN setters returns top NaN overrides
+ * omitted and phoneme first3 NaN fields omitted, but ALWAYS includes strength
+ * as DOUBLE (positive quiet NaN bits7ff8000000000000 for tested input).
+ * Own result decoded/cleaned after caller input release/poison. Existing
+ * bridge JSON rejects this NaN with -32603/result encoding failed (2 observed
+ * replies across setter/redo). This is a wire limit, not setter failure. */
 #define SV_VA_NOTE_GET_ATTRIBUTES       0x140bbe350ULL
 /* RV STATIC build131585 note-attributes-v1/{static-v2,
  * registrations-v1,static-replay-v2}: BODY(env-cell,Var*out,CallContext*)
@@ -145,7 +152,16 @@
  * explicit empty array clears2->0, undo restores2, redo clears0, undo/seed
  * undo restore baseline. Other attrs/model preserved; final clean reopen.
  * No public C attrs writer, per-observer callback/paint/audio proof;
- * detached/real pending, aliases, NaN/bounds/invalid tags,
+ * SCOPED LIVE bounds-live-v1/bounds-replay-v1 (507 checks):2 setters/4 C
+ * history/7 bridge getters plus2 native getter-bit records. Fixed finite
+ * top8 values within -5.75..5.5 store unchanged; leftOffset +/-2.5 unchanged,
+ * position/activity -2/+2 ->0/1, strength -2/+2 ->-1/1. Canonical positive
+ * qNaN resets8 overrides and4 floats in each of2 records to7fc00000;
+ * GUI invalid exception was masked (MXCSR observed), no host FP-mode change.
+ * Undo/redo and clean reopen pass. Own-process captured SSE bytes also test
+ * +/-infinity and negative zero; those are NOT live mutation coverage.
+ * detached/real pending, aliases, signalingNaN/payloads/infinity/rounding/
+ * subnormals/invalid tags,
  * failure/OOM/temporary-state behavior remain open. */
 #define SV_VA_NOTE_SET_ATTRIBUTES       0x140bba3b0ULL
 

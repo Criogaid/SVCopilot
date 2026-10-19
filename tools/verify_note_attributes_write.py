@@ -38,10 +38,14 @@ def main():
         result['phonemes']=[{k:raw_value(v) for k,v in zip(('leftOffset','position','activity','strength'),row) if not math.isnan(raw_value(v))} for row in raw['phonemes']]
         return result
     try:
-        live=read(a.live);matrix=live.get('matrix','basic');check('known matrix',matrix in ('basic','clear'))
-        check('closed setter matrix',live['status']==('passed_attribute_nonempty_clear_matrix' if matrix=='clear' else 'passed_fixed_attribute_setter_matrix') and live['mode']=='setter' and live['restored'] and not live['pending_remote_completion'])
+        live=read(a.live);matrix=live.get('matrix','basic');check('known matrix',matrix in ('basic','clear','bounds'))
+        statuses={'basic':'passed_fixed_attribute_setter_matrix','clear':'passed_attribute_nonempty_clear_matrix','bounds':'passed_attribute_numeric_matrix'}
+        check('closed setter matrix',live['status']==statuses[matrix] and live['mode']=='setter' and live['restored'] and not live['pending_remote_completion'])
         r['matrix']=matrix
         if matrix=='clear':r['limits'][0]='Selected attached Note: real2->0 clear, missing array preservation and undo/redo. No bounds/NaN/type/temporary proof.'
+        if matrix=='bounds':
+            r['limits']=['Selected attached Note, fixed finite values and canonical positive quiet NaN only; no sNaN, payloads, live infinity, subnormal/rounding, invalid tags or temporary state proof.',
+                         'Native getter bits retain NaN strength; existing bridge JSON reports encoding failure. No wire contract change or per-observer callback trace.']
         check('controller checks passed',all(row['passed'] for row in live['checks']))
         sources=[read(row['path'],row['sha256']) for row in live['inputs']]
         readgate=next(v for v in sources if v.get('status')=='passed_raw_attribute_read_baseline')
@@ -76,6 +80,55 @@ def main():
                 return result
             check(label+' full captured model',projection(s['tracks'])==projection(wanted_model))
         compare('baseline before',states['baseline'][1]['before'],original,model);compare('baseline after',states['baseline'][1]['after'],original,model)
+        if matrix=='bounds':
+            numeric_gate=next(v for v in sources if v.get('status')=='passed_raw_numeric_attribute_input_admission')
+            check('numeric input independently admitted',all(row['passed'] for row in numeric_gate['checks']))
+            for row in numeric_gate['inputs']:check('numeric admission frozen '+row['path'],sha(row['path'])==row['sha256'])
+            finite=copy.deepcopy(original)
+            finite.update(overrideBits=[bits(v) for v in (-2.25,2.5,-3.75,3.5,-4.25,4.5,-5.75,5.5)],muted=1,evenSyllableDuration=0,
+                          languageOverride='mandarin',phonesetOverride='xsampa',phonemes=[[bits(v) for v in row]+[0] for row in ((-2.5,0.,1.,-1.),(2.5,1.,0.,1.))])
+            numeric_model=copy.deepcopy(model)
+            for track in numeric_model:
+                for ref in track['refs']:
+                    if ref['uuid']==live['target_uuid']:ref['notes'][0]['language']='mandarin'
+            nan=copy.deepcopy(finite);nan.update(overrideBits=[0x7fc00000]*8,phonemes=[[0x7fc00000]*4+[0] for _ in range(2)])
+            def native_value(node):
+                tag=node['tag']
+                if tag==0x1415C1000:
+                    number=struct.unpack('<d',struct.pack('<Q',node['bits']))[0]
+                    if math.isnan(number):
+                        check('canonical native getter NaN bits',node['bits']==0x7ff8000000000000);return 'qNaN'
+                    return number
+                if tag==0x1415C3930:
+                    check('native getter boolean byte',node['boolean'] in (0,1));return bool(node['boolean'])
+                if tag==0x1415C3A50:return node['text']
+                if tag==0x1415C0E50:return [native_value(child) for child in node['elements']]
+                check('native getter dictionary tag',tag==0x1415C38B0)
+                keys=[entry['key'] for entry in node['entries']];check('unique native getter keys',len(set(keys))==len(keys))
+                return {entry['key']:native_value(entry['value']) for entry in node['entries']}
+            transitions=[('finite-clamps','attribute-write','finite-bounds',original,finite,model,numeric_model,0,1),
+                         ('quiet-nan-reset','attribute-write','quiet-nan',finite,nan,numeric_model,numeric_model,1,2),
+                         ('nan-undo','undo',None,nan,finite,numeric_model,numeric_model,2,1),
+                         ('nan-redo','redo',None,finite,nan,numeric_model,numeric_model,1,2),
+                         ('nan-undo-again','undo',None,nan,finite,numeric_model,numeric_model,2,1),
+                         ('finite-undo','undo',None,finite,original,numeric_model,model,1,0)]
+            r['native_getters']=0
+            for label,action,mode,before,wanted,before_model,after_model,bc,ac in transitions:
+                expected_steps.append(label);q,v=states[label];check(label+' action/input',q['action']==action and not q['explicit'] and q.get('attributeInput')==mode)
+                compare(label+' before',v['before'],before,before_model);compare(label+' after',v['after'],wanted,after_model)
+                check(label+' history cursor',[v['before']['history']['cursor'],v['after']['history']['cursor']]==[bc,ac]);check(label+' dirty',v['after']['history']['stampMismatch']==(ac!=0))
+                if mode:
+                    info=v['attributeWrite'];check(label+' native VOID/cleanup/GUI',info['called'] and info['resultTag']==0x1415C0CC0 and info['status']==info['finishStatus']==info['getterStatus']==info['getterCleanupStatus']==0 and info['gui']==v['guiBefore'])
+                    check(label+' GUI invalid exception masked',bool(info['mxcsr']&128))
+                    check(label+' own input refs',[info['keysCreated'],info['keysReleased'],info['stringsCreated'],info['stringsReleased']]==[21,21,2,2] and info['inputUnchanged'] and info['inputPoisoned'])
+                    check(label+' implicit finish',info['implicitSessionOwned'] and not info['activeAfter'] and info['commitsAfter']-info['commitsBefore']==2)
+                    getter_expected=canon(wanted)
+                    if mode=='quiet-nan':getter_expected['phonemes']=[{'strength':'qNaN'},{'strength':'qNaN'}]
+                    check(label+' actual native getter output',native_value(info['officialNativeResult'])==getter_expected)
+                    r['counts']['setter']+=1;r['native_getters']+=1
+                else:r['counts']['history']+=1
+                expected_wires.append({'error':{'code':-32603,'message':'result encoding failed'}} if wanted==nan else canon(wanted))
+            check('two native getters',r['native_getters']==2)
         if matrix=='clear':
             seeded=copy.deepcopy(original)
             seeded.update(overrideBits=[bits(v) for v in (.125,-.25,.375,-.5,.625,-.75,.875,1.25)],muted=1,evenSyllableDuration=0,
@@ -136,14 +189,19 @@ def main():
         expected_steps.append('final-restored');check('complete step order',[s['label'] for s in live['steps']]==expected_steps)
         q,final=states['final-restored'];compare('final reopened',final['after'],original,model)
         check('restored clean history',final['after']['history']['count']==final['after']['history']['cursor']==0 and final['after']['history']['stampMismatch'] is False)
-        wires=[];opens=0
+        wires=[];opens=0;encoding_errors=0
         for row in live['calls']:
-            request=row['request'];frame=json.loads(row['response']);check('RPC raw envelope',row['http_status']==200 and frame.get('id')==request['id'] and 'error' not in frame)
-            if request['method']=='bridge.call' and request['params']['method']=='getAttributes':wires.append(frame['result'])
+            request=row['request'];frame=json.loads(row['response'])
+            expected_error=matrix=='bounds' and request['method']=='bridge.call' and request['params']['method']=='getAttributes' and frame.get('error')=={'code':-32603,'message':'result encoding failed'}
+            check('RPC raw envelope',row['http_status']==200 and frame.get('id')==request['id'] and ('error' not in frame or expected_error))
+            if request['method']=='bridge.call' and request['params']['method']=='getAttributes':
+                wires.append({'error':frame['error']} if expected_error else frame['result']);encoding_errors+=int(expected_error)
             if request['method']=='ui.open_project':opens+=1;check('only exact disposable reopen',Path(request['params']['path']).resolve()==Path(final['after']['path']).resolve())
         check('all official getters in order',wires==expected_wires);r['counts']['official_getters']=len(wires)
-        check('one native project reopen',opens==1);check('counts',r['counts']==({'setter':3,'history':4,'official_getters':8} if matrix=='clear' else {'setter':5,'history':9,'official_getters':15}))
-        r['status']='passed_raw_attribute_nonempty_clear_matrix' if matrix=='clear' else 'passed_raw_fixed_attribute_setter_matrix'
+        expected_counts={'basic':{'setter':5,'history':9,'official_getters':15},'clear':{'setter':3,'history':4,'official_getters':8},'bounds':{'setter':2,'history':4,'official_getters':7}}[matrix]
+        check('one native project reopen',opens==1);check('counts',r['counts']==expected_counts)
+        check('classified wire encoding errors',encoding_errors==(2 if matrix=='bounds' else 0));r['wire_encoding_errors']=encoding_errors
+        r['status']={'basic':'passed_raw_fixed_attribute_setter_matrix','clear':'passed_raw_attribute_nonempty_clear_matrix','bounds':'passed_raw_attribute_numeric_matrix'}[matrix]
     finally:(out/'report.json').write_text(json.dumps(r,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({'status':r['status'],'checks':len(r['checks']),'counts':r['counts']}))
 

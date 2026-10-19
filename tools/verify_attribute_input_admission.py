@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import shutil
 import struct
@@ -33,14 +34,15 @@ def main():
         if wanted: check('digest ' + str(path), digest == wanted)
         r['inputs'].append({'path': str(path), 'sha256': digest}); return json.loads(path.read_bytes().rstrip(b'\0'))
     try:
-        live = read(a.live); check('closed admission report', live['status'] == 'passed_fixed_attribute_input_admission' and live['restored'] and live['pending_remote_completion'] is False)
+        live = read(a.live);numeric_matrix=live.get('matrix','basic')=='bounds';r['matrix']='bounds' if numeric_matrix else 'basic'
+        check('closed admission report', live['status'] == ('passed_numeric_attribute_input_admission' if numeric_matrix else 'passed_fixed_attribute_input_admission') and live['restored'] and live['pending_remote_completion'] is False)
         check('controller checks', all(row['passed'] for row in live['checks']))
         for row in live['inputs']: read(row['path'], row['sha256'])
-        build = next(read(row['path'], row['sha256']) for row in live['inputs'] if row['path'].endswith('input-native-build-v1\\report.json'))
-        check('dedicated feature', build['features'] == ['attribute-input-admission'] and build['status'] == 'passed')
+        build = next(read(row['path'], row['sha256']) for row in live['inputs'] if Path(row['path']).parent.name==('bounds-native-build-v1' if numeric_matrix else 'input-native-build-v1'))
+        check('dedicated feature', build['features'] == (['attribute-input-admission','attribute-write'] if numeric_matrix else ['attribute-input-admission']) and build['status'] == 'passed')
         for row in build['sources'] + build['outputs']: check('frozen source/output ' + row['path'], sha(row.get('snapshot', row['path'])) == row['sha256'])
         check('standalone failure cleanup passed', len(build['commands']) == 4 and all(row['exit'] == 0 for row in build['commands']) and
-              '48 acquisition failures; failures=0' in build['commands'][1]['stdout'])
+              ('94 acquisition failures; failures=0' if numeric_matrix else '48 acquisition failures; failures=0') in build['commands'][1]['stdout'])
         static = next(read(row['path'], row['sha256']) for row in live['inputs'] if row['path'].endswith('input-static-replay-v1\\report.json'))
         check('static evidence checks', static['status'] == 'passed_static_attribute_input_abi' and all(row['passed'] for row in static['checks']))
         for row in static['inputs']: check('static retained source ' + row['path'], sha(row['path']) == row['sha256'])
@@ -50,7 +52,7 @@ def main():
         check('official builder DynamicObject lea opcode', code[offset:offset + 3] == b'\x48\x8d\x05')
         dictionary_vt = 0x140BCCD2F + 7 + struct.unpack_from('<i', code, offset + 3)[0]
         check('official builder DynamicObject vtable target', dictionary_vt == 0x1415C55F0)
-        check('seven native steps', [row['label'] for row in live['steps']] == ['baseline', 'full', 'unicode', 'sparse', 'empty-array', 'empty-object', 'final'])
+        check('native step order', [row['label'] for row in live['steps']] == (['baseline','finite-bounds','quiet-nan','final'] if numeric_matrix else ['baseline', 'full', 'unicode', 'sparse', 'empty-array', 'empty-object', 'final']))
         baseline = None
         numeric = dict(zip(('rTone', 'rIntonation', 'dF0VbrMod', 'expValueX', 'expValueY', 'cTimeDispersion', 'cPhraseTailDispersion', 'cPitchDispersion'), (.125, -.25, .375, -.5, .625, -.75, .875, 1.25)))
         pv = [dict(zip(('leftOffset', 'position', 'activity', 'strength'), values)) for values in ((-.125, .25, .5, -.75), (.375, .625, .875, 1.))]
@@ -67,7 +69,14 @@ def main():
                 for key in baseline: check(label + ' ' + side + ' unchanged ' + key, v[side][key] == baseline[key])
             if label in ('baseline', 'final'): continue
             info = v['attributeAdmission']; check(label + ' input GUI/status', info['gui'] == v['guiBefore'] and info['status'] == 0)
-            full = label in ('full', 'unicode')
+            full = label in ('full', 'unicode','finite-bounds','quiet-nan')
+            if numeric_matrix:check(label+' GUI invalid exception masked',bool(info['mxcsr']&128))
+            numbers=numeric;phones=pv
+            if label=='finite-bounds':
+                numbers=dict(zip(numeric,(-2.25,2.5,-3.75,3.5,-4.25,4.5,-5.75,5.5)))
+                phones=[dict(zip(pv[0],row)) for row in ((-2.5,-2.,2.,-2.),(2.5,2.,-2.,2.))]
+            if label=='quiet-nan':
+                numbers={k:float('nan') for k in numeric};phones=[{k:float('nan') for k in p} for p in pv]
             check(label + ' owned key/String cleanup', (info['keysCreated'], info['keysReleased'], info['stringsCreated'], info['stringsReleased']) ==
                   ((21, 21, 2, 2) if full else (0, 0, 0, 0) if label == 'empty-object' else (1, 1, 0, 0)))
             check(label + ' borrow lifetime', info['borrowedInputUnchanged'] and info['borrowedInputPoisoned'])
@@ -76,8 +85,8 @@ def main():
                 r['counts']['nodes'] += 1
                 vt, refs, entries, capacity, count = struct.unpack('<QQQii', bytes.fromhex(node['headerHex']))
                 check(label + ' DynamicObject header', vt == dictionary_vt and refs == 0 and entries != 0 and capacity == 13 and count == len(node['entries']) and node['typed'] == node['address'])
-                expected = dict(numeric, muted=True, evenSyllableDuration=False,
-                                languageOverride='测试-🎵' if label == 'unicode' else 'mandarin', phonesetOverride='xsampa', phonemes=None) if full and node['index'] == 0 else pv[node['index'] - 1] if full else \
+                expected = dict(numbers, muted=True, evenSyllableDuration=False,
+                                languageOverride='测试-🎵' if label == 'unicode' else 'mandarin', phonesetOverride='xsampa', phonemes=None) if full and node['index'] == 0 else phones[node['index'] - 1] if full else \
                            {'rTone': .125} if label == 'sparse' else {'phonemes': None} if label == 'empty-array' else {}
                 check(label + ' keys unique and exact', len(node['entries']) == len(expected) and {e['key'] for e in node['entries']} == set(expected))
                 for e in node['entries']:
@@ -85,7 +94,10 @@ def main():
                     if isinstance(wanted, bool):
                         r['counts']['bools'] += 1; check(label + ' native bool ' + e['key'], e['tag'] == BOOL and e['value'] == int(wanted) and e['nativeBool'] == int(wanted))
                     elif isinstance(wanted, float):
-                        r['counts']['doubles'] += 1; check(label + ' native double ' + e['key'], e['tag'] == DOUBLE and struct.unpack('<d', struct.pack('<Q', e['value']))[0] == wanted and e['nativeNumber'] == wanted)
+                        r['counts']['doubles'] += 1
+                        if math.isnan(wanted):check(label+' native qNaN bits '+e['key'],e['tag']==DOUBLE and e['value']==e['nativeNumberBits']==0x7ff8000000000000 and e['nativeClass']=='quiet-nan' and 'nativeNumber' not in e)
+                        else:check(label + ' native double ' + e['key'], e['tag'] == DOUBLE and struct.unpack('<d', struct.pack('<Q', e['value']))[0] == wanted and e['nativeNumber'] == wanted)
+                        if numeric_matrix:check(label+' exact native return bits '+e['key'],e['nativeNumberBits']==e['value'])
                     elif isinstance(wanted, str):
                         r['counts']['strings'] += 1; check(label + ' native String ' + e['key'], e['tag'] == STRING and e['returnIsOutput'] and e['sameTextPointer'] and e['nativeString'] == wanted and e['copyReleased'])
                     else:
@@ -95,8 +107,8 @@ def main():
                               count == (2 if full else 0) and e['count'] == count and e['capacity'] == capacity and e['nativeArrayHeader'] == e['expectedHeader'] == e['arrayAddress'] + 16)
                         check(label + ' array elements', len(e['elements']) == count)
                         for n, child in enumerate(e['elements']): check(label + ' child identity ' + str(n), child['tag'] == OBJECT and child['value'] == info['nodes'][n + 1]['address'])
-        check('expected counts', r['counts'] == {'nodes': 9, 'doubles': 33, 'bools': 4, 'strings': 4, 'arrays': 3})
-        r['status'] = 'passed_raw_fixed_attribute_input_admission'
+        check('expected counts', r['counts'] == ({'nodes':6,'doubles':32,'bools':4,'strings':4,'arrays':2} if numeric_matrix else {'nodes': 9, 'doubles': 33, 'bools': 4, 'strings': 4, 'arrays': 3}))
+        r['status'] = 'passed_raw_numeric_attribute_input_admission' if numeric_matrix else 'passed_raw_fixed_attribute_input_admission'
     finally: (out / 'report.json').write_text(json.dumps(r, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({'status': r['status'], 'checks': len(r['checks']), 'counts': r['counts']}))
 

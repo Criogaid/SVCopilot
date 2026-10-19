@@ -1,5 +1,11 @@
 # Session state — host layout consolidation
 
+**2026-10-19 当前接续：属性有限越界／quiet NaN实机通过。** 本轮先提交dadbe29非空数组clear闭环（3setter/4 history/8getter，独立525检查）。随后bounds-static-v1捕获2函数/3纯算术片段/3常量，bounds-static-replay-v1的50检查执行自身进程30真实字节算术例。新增finite-bounds/quiet-nan固定输入，7模式/94 acquisition失败清理；bounds-admission-live-v1的4终态步骤经248独立检查，GUI记录invalid exception mask开启但不改变宿主FP模式。
+
+bounds-native-build-v2增加attribute_result_bits.h，在输入释放/poison后捕获官方owned getter的字典/数组/type/double bits并清理；输入/准入/thunk三源码与已准入build-v1同哈希。bounds-live-v1同一精确自有PID66412／FILETIME134368673029754368完成8终态步骤、2setter/4实际C history/7桥接getter另2native getter位记录，bounds-replay-v1独立507检查。top8固定finite值[-2.25,2.5,-3.75,3.5,-4.25,4.5,-5.75,5.5]原样，leftOffset±2.5原样，position/activity -2/+2→0/1、strength→-1/1；再canonical qNaN重置8override+两条4float为7fc00000，undo/redo及native clean reopen通过。getter前3 phoneme NaN字段省略但strength始终输出，native bits7ff8000000000000；setter后/redo后两次bridge -32603/result encoding failed明确是JSON线限制，原始错误和native证据保留，无合同改写。
+
+host-after-bounds-v1 inactive/commits35、无probe、源/副本/DLL哈希及10秒存活；5条IDA注释保存5/5读回，最新IDB SHA23b82b4bec11b297f7e8883ec98f2a1a2ed73a6900b74ee56b491836acc02a2c。旧raw输入/basic/clear经新版工具311/868/526检查。离线regression/旧notes构建/guard依bounds-checks-v1，最终冻结bounds-checkpoint-v1以实际终态为准。无未知native终态、无产品部署，详情docs/NOTE_ATTRIBUTES_REVALIDATION.md。下一项先静态复核固定invalid tag/错误/转换路径，再安全实机验证；sNaN/其它payload/live infinity/rounding/subnormal、detached/pending/临时态/其余ABI及完整CRUD继续，goal active。
+
 **2026-10-19 当前接续：非空phoneme清空及undo通过。** 上轮4993702已提交普通属性setter，fe0b159已提交输入准入。本轮clear-live-v1沿用write-native-build-v2（绝对helper路径），9个load/run/unload终态步骤，3setter/4 C history/8official getter；clear-replay-v1独立525检查确认full seed2条、缺省数组保留/完整历史不变、显式空数组2→0、undo恢复2/redo清0/undo恢复2、seed undo回文件基线，最后native reopen恢复clean history。其它属性和完整捕获业务模型保持；无未知native终态。新版verifier离线重放旧write-live-v2原件867检查，C有效token与冻结helper一致，无产品/诊断重建部署，沿用旧native regressions和notes feature构建/guard。
 
 精确自有PID66412／FILETIME134368673029754368、group-scale-v1/deployment-v1归属保持；host-after-clear-v1 inactive/commits30、无probe、源/副本/DLL哈希及10秒存活通过。2条IDA注释追加保存读回依ida-clear-v1/checkpoint.json，最新IDB哈希依该文件；最终冻结clear-checkpoint-v1以实际report为准。layout已补限定旁注，详情docs/NOTE_ATTRIBUTES_REVALIDATION.md。下一项先从IDA指令细化finite clamp/NaN预期，再新增固定数值输入并做独立准入/官方setter/undo。无效tag/转换、detached/pending/临时态/完整CRUD及其它ABI仍待复核，完整goal active。

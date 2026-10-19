@@ -57,7 +57,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('owned-report','helpers','out'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--read-only',action='store_true');p.add_argument('--read-report',type=Path);p.add_argument('--read-gate',type=Path)
-    p.add_argument('--matrix',choices=('basic','clear'),default='basic')
+    p.add_argument('--matrix',choices=('basic','clear','bounds'),default='basic')
     a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(BATCH) and not out.exists()
     if not a.read_only and not(a.read_report and a.read_gate):p.error('Setter requires separate raw/official/file read admission')
     out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
@@ -74,7 +74,7 @@ def main():
         check(label,actual==wanted)
     def evidence(path):
         path=Path(path).resolve();report['inputs'].append({'path':str(path),'sha256':sha(path)});return load(path)
-    def rpc(method,params=None):
+    def rpc(method,params=None,expected_error=None):
         same('owned process alive',process.state(),(True,None))
         q={'jsonrpc':'2.0','id':len(report['calls'])+1,'method':method,'params':params or {}};row={'request':q};report['calls'].append(row)
         conn=http.client.HTTPConnection('127.0.0.1',28765,timeout=60 if method=='ui.open_project' else 5)
@@ -82,25 +82,29 @@ def main():
         try:
             conn.request('POST','/',json.dumps(q).encode(),{'Content-Type':'application/json'});response=conn.getresponse();raw=response.read(65537)
             row.update(http_status=response.status,response=raw.decode('utf-8'));frame=json.loads(raw)
-            check('RPC '+method,response.status==200 and len(raw)<=65536 and frame.get('id')==q['id'] and 'error' not in frame)
+            check('RPC '+method,response.status==200 and len(raw)<=65536 and frame.get('id')==q['id'] and
+                  (frame.get('error')==expected_error if expected_error else 'error' not in frame))
             if method=='ui.open_project':report['pending_remote_completion']=False
-            return frame['result']
+            return frame['error'] if expected_error else frame['result']
         finally:conn.close();save()
     def finish():
         if rpc('session.status')['active']:check('finish official read session',rpc('session.finish')['ok'])
         same('inactive',rpc('session.status')['active'],False)
     def official(wanted):
         handles=[]
-        def call(method,handle=None,args=None):
+        def call(method,handle=None,args=None,error=None):
             q={'method':method,'args':args or []}
             if handle is not None:q['handle']=handle
-            return rpc('bridge.call',q)
+            return rpc('bridge.call',q,expected_error=error)
         def obj(method,handle=None,args=None):
             h=call(method,handle,args)['__handle__'];handles.append(h);return h
         try:
             pr=obj('getProject');tr=obj('getTrack',pr,[target['track']+1]);ref=obj('getGroupReference',tr,[target['ref']+1]);gr=obj('getTarget',ref)
             same('official target identity',call('getUUID',gr),report['target_uuid']);note=obj('getNote',gr,[1])
-            same('official attribute getter',call('getAttributes',note),canonical(wanted))
+            if any(math.isnan(value(p[3])) for p in wanted['phonemes']):
+                error={'code':-32603,'message':'result encoding failed'}
+                same('official NaN strength wire limitation',call('getAttributes',note,error=error),error)
+            else:same('official attribute getter',call('getAttributes',note),canonical(wanted))
         finally:
             for h in reversed(handles):check('release official handle',rpc('bridge.free',{'handle':h})['freed'])
             finish()
@@ -166,6 +170,32 @@ def main():
         check('independently admitted raw/file/official reads',reads['status']=='passed_attribute_read_baseline' and reads['restored'] and not reads['pending_remote_completion'] and
               readgate['status']=='passed_raw_attribute_read_baseline' and all(r['passed'] for r in readgate['checks']) and reads['creation_filetime']==report['creation_filetime'] and reads['original']==original)
         for row in readgate['inputs']:same('read gate input '+row['path'],sha(row['path']),row['sha256'])
+        if a.matrix=='bounds':
+            numeric_admission=evidence(BATCH/'bounds-admission-live-v1/report.json');numeric_gate=evidence(BATCH/'bounds-admission-replay-v1/report.json')
+            check('closed independently verified numeric admission',numeric_admission['status']=='passed_numeric_attribute_input_admission' and numeric_admission['restored'] and
+                  not numeric_admission['pending_remote_completion'] and numeric_gate['status']=='passed_raw_numeric_attribute_input_admission' and all(row['passed'] for row in numeric_gate['checks']))
+            same('numeric admission exact process',numeric_admission['creation_filetime'],report['creation_filetime'])
+            for row in numeric_gate['inputs']:same('numeric evidence '+row['path'],sha(row['path']),row['sha256'])
+            admitted_build=evidence(BATCH/'bounds-native-build-v1/report.json')
+            for relative in ('adapter/tests/attribute_input_tree.h','adapter/tests/probe_attribute_input.h','sdk/backend/live/sv_thunk.c'):
+                same('identical admitted input source '+relative,next(r['sha256'] for r in admitted_build['sources'] if r['path']==relative),next(r['sha256'] for r in build['sources'] if r['path']==relative))
+            arithmetic=evidence(BATCH/'bounds-static-replay-v1/report.json')
+            check('real-byte own-process arithmetic gate',arithmetic['status']=='passed_static_and_own_process_attribute_clamps' and all(row['passed'] for row in arithmetic['checks']))
+            for row in arithmetic['inputs']:same('arithmetic evidence '+row['path'],sha(row['path']),row['sha256'])
+            same('fresh numeric history',[first['before']['history']['count'],first['before']['history']['cursor']],[0,0])
+            finite=full_attributes(original);finite.update(overrideBits=[bits(v) for v in (-2.25,2.5,-3.75,3.5,-4.25,4.5,-5.75,5.5)],
+                  phonemes=[[bits(v) for v in row]+[0] for row in ((-2.5,0.,1.,-1.),(2.5,1.,0.,1.))])
+            numeric_model=copy.deepcopy(baseline)
+            for track in numeric_model:
+                for ref in track['refs']:
+                    if ref['uuid']==selected['uuid']:ref['notes'][0]['language']='mandarin'
+            write_checked('finite-clamps','finite-bounds',original,finite,baseline,numeric_model)
+            nan=copy.deepcopy(finite);nan.update(overrideBits=[0x7fc00000]*8,phonemes=[[0x7fc00000]*4+[0] for _ in range(2)])
+            write_checked('quiet-nan-reset','quiet-nan',finite,nan,numeric_model,numeric_model)
+            for action,label,expected,expected_model in [('undo','nan-undo',finite,numeric_model),('redo','nan-redo',nan,numeric_model),
+                                                        ('undo','nan-undo-again',finite,numeric_model),('undo','finite-undo',original,baseline)]:
+                step=native(label,action);preserved(label,step['after'],expected,expected_model)
+                same(label+' history cursor',step['after']['history']['cursor'],step['before']['history']['cursor']+(-1 if action=='undo' else 1));official(expected)
         if a.matrix=='clear':
             prior=evidence(BATCH/'write-live-v2/report.json');prior_gate=evidence(BATCH/'write-replay-v1/report.json')
             check('closed earlier full setter/history gate',prior['status']=='passed_fixed_attribute_setter_matrix' and prior['restored'] and not prior['pending_remote_completion'] and
@@ -203,7 +233,9 @@ def main():
                 step=native(label+'-'+suffix,action);preserved(label+' '+suffix,step['after'],expected,expected_model)
                 same(label+' '+action+' cursor',step['after']['history']['cursor'],step['before']['history']['cursor']+(-1 if action=='undo' else 1));official(expected)
         finish();rpc('ui.open_project',{'path':owner['fixture']['copy']});final=native('final-restored');preserved('final reopened',final['after'],original,baseline)
-        same('history restored',final['after']['history']['cursor'],0);report.update(status='passed_attribute_nonempty_clear_matrix' if a.matrix=='clear' else 'passed_fixed_attribute_setter_matrix',restored=True);mutated=False
+        same('history restored',final['after']['history']['cursor'],0)
+        status={'basic':'passed_fixed_attribute_setter_matrix','clear':'passed_attribute_nonempty_clear_matrix','bounds':'passed_attribute_numeric_matrix'}[a.matrix]
+        report.update(status=status,restored=True);mutated=False
     except Exception as exc:report.update(status='failed',failure=repr(exc));raise
     finally:
         if admitted and not report['pending_remote_completion'] and process and process.state()==(True,None):

@@ -1,0 +1,25 @@
+# 当前验证台账
+
+**2026-10-19：Note属性数值边界与quiet NaN。** 50静态/自身进程原字节算术检查、248原生只读准入后，8个native终态步骤完成2setter/4 C history/7 bridge getter另加2native getter位记录，独立507检查。有限top8和leftOffset无BODY clamp，phoneme其它3字段按预期clamp；canonical qNaN重置与undo/redo恢复通过。strength NaN仍为native DOUBLE，现有JSON两次明确编码失败，记录为wire限制而非setter失败。最终模型/clean history恢复，host inactive/commits35、无probe、哈希和10秒存活；5条IDA保存读回及layout旁注。无产品部署，离线/最终冻结依bounds-checks-v1/bounds-checkpoint-v1；其它NaN/payload/live infinity、invalid tags/转换和临时态继续，详情 `docs/NOTE_ATTRIBUTES_REVALIDATION.md`，完整goal active。
+
+**2026-10-19：Note属性非空数组清空补核。** 9个native终态步骤覆盖3setter/4 C history/8official getter，独立525检查；缺少phonemes保留2条且无undo新增，显式空数组清2→0并可undo/redo，撤销seed和native reopen恢复文件/clean history。其它属性及捕获业务模型保持。2条IDA保存读回与layout旁注，host inactive/commits30、无probe、哈希和10秒存活。无C运行时代码变动或重建部署，旧raw矩阵经新版verifier867检查；clear-checkpoint-v1实际report为最终冻结。finite bounds/NaN/type/pending/临时态尚未完成，详情 `docs/NOTE_ATTRIBUTES_REVALIDATION.md`，完整goal active。
+
+**2026-10-19：Note属性setter限定实机里程碑。** raw/official/file只读基线93独立检查后，16个native终态步骤完成5次官方setter、9次C history和15次official getter，独立866检查。8float/2bool/2String/2phoneme及sparse/empty/explicit session通过；无变化输入无undo新增，实际修改按undo/redo/undo恢复，最终native reload恢复clean history。工具首次错误预期和地址比较失败原件保留、恢复独立42检查。layout类型/旁注、2条IDA保存读回；收尾inactive/commits23、无probe、源/副本/DLL保持和10秒存活。无产品部署或公共typed属性API。已空→空不能证明非空清除；bounds/NaN/error/pending等继续，详情 `docs/NOTE_ATTRIBUTES_REVALIDATION.md` 和write-checks-v1/write-checkpoint-v1实际report，完整goal active。
+
+**2026-10-19：Note属性固定输入准入里程碑。** 静态64检查确认ARRAY专用32B类型及slot40 RTTI返回header+10、String retained-copy和double/bool转换签名；实机7次终态步骤覆盖五种固定模式，独立311检查。9字典/3数组/33数值/4bool/4String转换通过，调用方输入不变、自有引用释放；官方setter尚未调用。完整捕获模型/历史/session保持，host收尾inactive/commits5、无probe、源/副本/DLL保持与10秒存活。4条IDA注释保存读回，layout旁注明确限定范围。工具错误和失败原件均保留；详情 `docs/NOTE_ATTRIBUTES_REVALIDATION.md`，input-checks-v1和input-checkpoint-v1以实际report终态为准。未证明native数组owning copy/escape、setter/通知/undo，下一项继续实际属性setter和恢复验证，完整goal active。
+
+**2026-10-19：Note.setAttributes静态里程碑。** 新IDA捕获与106项独立检查确认BODY/env/result/context、arity1/VOID、12个scalar/String字段和phonemesArray转换。八个顶层float32无转换后BODY边界，与phoneme有限值clamp不同；metadata+0A不能当严格类型验证。parent/pending/prepare→BEA700→commit只是静态调用点，输入准入、实际写值、通知完成和undo仍未验证。已有getAttributes正常/非零读取范围不重复声称新增覆盖。layout旁注和2条IDA注释已保存，host仅只读审计通过，无产品构建部署／模型操作。详细范围与下一步见 `docs/NOTE_ATTRIBUTES_REVALIDATION.md`；static-checkpoint-v1以实际终态为准，完整goal active。
+
+**2026-10-19：音阶根音读取补核。** group-roots-v1/static-replay-v1独立194检查确认12个名称的初始化顺序及parser/getter共同vector。read-live-v1另140次官方getter、5个native终态步骤；read-replay-v1独立100790检查覆盖root0..11、15type混合、11个非零root内嵌主组，文件/typed字段/official一致，捕获模型/历史保持、源/字节副本恢复。4条IDA注释保存读回，收尾inactive/commits5、无probe、哈希和10秒存活。沿用90157fe产物，无重建部署重启；layout/诊断处仅更新旁注。全部180组合、异名/非法root、临时态和setter/undo未覆盖，完整目标active。详情 `docs/GROUP_SCALE_REVALIDATION.md`，最终冻结依group-roots-v1/final-checkpoint-v1实际report。
+
+**2026-10-19：音阶 getter 里程碑。** `group-scale-v1/static-replay-v3`97检查、完整SDK/adapter/native regressions与build-replay-v2的489检查通过，仅目录member改变。只新增NoteGroup.getScale目录，372项；layout和诊断调用点标明BODY签名／owned字典／typed int32 pair。setter的String-only旧推断已被tag原字节反证纠正，仍只静态部分确认，未开放writer。
+
+PID66412／FILETIME134368673029754368的自有宿主完成样例与补充15type/root C副本：140次官方getter、5个native终态步骤、独立100622检查，文件/C私有诊断字段/official一致，捕获模型/历史保持且源/字节副本恢复。无新增公共typed C getter；非零root／错误／临时态／setter和undo未覆盖。5条IDA注释保存读回；postlive inactive/commits3、无probe、哈希和10秒存活通过。保留4类工具失败及修正证据，详见 `docs/GROUP_SCALE_REVALIDATION.md`；最终冻结见group-scale-v1/final-checkpoint-v1实际report。完整读取及CRUD目标active，按里程碑提交，历史未提交内容继续保留。
+
+**2026-10-19：七处签名归位、重新构建部署与限定实机回归闭环。** 前置基线已提交 `e7c28d4`，385检查与旧产物一致。新签名43静态检查，完整SDK/adapter/native回归通过；473产物检查仅sv_thunk.o改变。PID21328／FILETIME134368656666765123原生打开字节一致样例副本后，3轮文件/official/C读数独立41694检查（42引用/518音符引用实例），cold实际C Note工厂/unwrap/默认值/释放独立1111检查通过。捕获工程和历史保持，无未完成native调用。
+
+四条IDA函数旁注保存并4/4读回，51项词法清单区分46layout与5个adapter系统/自有声明；不是完整ABI或偏移语义证明。最终host审计确认inactive/commits5、无probe、哈希保持和10秒存活。失败原件与限定覆盖见 `docs/INLINE_SIGNATURE_REVALIDATION.md`；最终冻结依 `inline-signatures-v1/final-checkpoint-v1/report.json` 实际终态。完整读取缺口/临时态/全部CRUD仍待推进，以下待部署/未提交叙述只适用于旧阶段。
+
+**2026-10-19 里程碑提交接续。** 已按用户要求开始逐里程碑提交：`7e963fb` 为10项Mixer注册的静态提取／原始证据／独立67检查；下一独立证据批为ntdll锁导入，`inline-signatures-v1/import-abi-v3` 25检查通过。只读精确自有宿主的两个槽位等于实际ntdll导出RVA；独立进程用Windows SDK结构完成正常递归锁闭环。v1重建PE导入目录映射失败和v2printf编译失败保留，不归因宿主ABI。无宿主锁调用、RPC、注入或产品部署。
+
+IDA两个数据旁注已保存并2/2读回，最新SHA见 `inline-signatures-v1/ida-imports-v1/checkpoint.json`，独立锁证据已提交 `b0ee304`。7处签名产品候选仍待新构建／部署／实际factory unwrap回归；旧代码相同的证据不适用于移除参数后的候选。已有大批未提交内容继续逐里程碑审查，不整仓暂存。详细提交范围见 `docs/MILESTONE_COMMITS.md`；完整读／CRUD复核未完成，旧“无commit”说明只属于原阶段。

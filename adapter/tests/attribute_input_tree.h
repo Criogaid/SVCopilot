@@ -35,6 +35,8 @@ static bool attr_input_build(AttributeInput* t,const char* mode) {
     static const double values[]={.125,-.25,.375,-.5,.625,-.75,.875,1.25};
     static const char* phoneme[]={"leftOffset","position","activity","strength"};
     static const double pv[ATTR_PHONEMES][4]={{-.125,.25,.5,-.75},{.375,.625,.875,1.}};
+    static const double bounds_values[]={-2.25,2.5,-3.75,3.5,-4.25,4.5,-5.75,5.5};
+    static const double bounds_pv[ATTR_PHONEMES][4]={{-2.5,-2.,2.,-2.},{2.5,2.,-2.,2.}};
     static const char* string_keys[]={"languageOverride","phonesetOverride"};
     static const char* strings[]={"mandarin", "xsampa"};
     memset(t,0,sizeof(*t));
@@ -42,9 +44,11 @@ static bool attr_input_build(AttributeInput* t,const char* mode) {
     t->array=(SvThunkBorrowedArray){SV_VA_VAR_ARRAY_VTABLE,0,0,(uintptr_t)t->elements,ATTR_PHONEMES,0};
     if(!strcmp(mode,"empty-object"))return true;
     if(!strcmp(mode,"empty-array"))return attr_entry(t,0,"phonemes",(SvThunkVar){SV_THUNK_TAG_ARRAY,(uintptr_t)&t->array});
-    if(strcmp(mode,"full")&&strcmp(mode,"unicode")&&strcmp(mode,"sparse"))return false;
+    bool bounds=!strcmp(mode,"finite-bounds"),nan=!strcmp(mode,"quiet-nan");
+    if(strcmp(mode,"full")&&strcmp(mode,"unicode")&&strcmp(mode,"sparse")&&!bounds&&!nan)return false;
     if(!strcmp(mode,"sparse"))return attr_entry(t,0,numeric[0],attr_double(values[0]));
-    for(int i=0;i<8;i++)if(!attr_entry(t,0,numeric[i],attr_double(values[i])))return false;
+    const uint64_t nan_bits=UINT64_C(0x7ff8000000000000);double quiet_nan;memcpy(&quiet_nan,&nan_bits,sizeof(quiet_nan));
+    for(int i=0;i<8;i++)if(!attr_entry(t,0,numeric[i],attr_double(nan?quiet_nan:bounds?bounds_values[i]:values[i])))return false;
     if(!attr_entry(t,0,"muted",(SvThunkVar){SV_THUNK_TAG_BOOL,1})||
        !attr_entry(t,0,"evenSyllableDuration",(SvThunkVar){SV_THUNK_TAG_BOOL,0}))return false;
     for(int i=0;i<ATTR_STRINGS;i++) {
@@ -54,7 +58,7 @@ static bool attr_input_build(AttributeInput* t,const char* mode) {
         if(!attr_entry(t,0,string_keys[i],(SvThunkVar){SV_THUNK_TAG_STRING,t->strings[i]}))return false;
     }
     for(int n=0;n<ATTR_PHONEMES;n++) {
-        for(int i=0;i<4;i++)if(!attr_entry(t,n+1,phoneme[i],attr_double(pv[n][i])))return false;
+        for(int i=0;i<4;i++)if(!attr_entry(t,n+1,phoneme[i],attr_double(nan?quiet_nan:bounds?bounds_pv[n][i]:pv[n][i])))return false;
         t->elements[t->array.count++]=(SvThunkVar){SV_THUNK_TAG_OBJECT,(uintptr_t)&t->nodes[n+1]};
     }
     return attr_entry(t,0,"phonemes",(SvThunkVar){SV_THUNK_TAG_ARRAY,(uintptr_t)&t->array});

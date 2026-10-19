@@ -1,0 +1,1135 @@
+{
+  "status": "passed_note_attributes_numeric_checkpoint",
+  "checks": [
+    {
+      "label": "bounds-static-replay-v1/report.json gate",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-static-v1\\index.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-static-v1\\setAttributes.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-static-v1\\attributeBuilder.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\adapter\\tests\\test_attribute_clamp_bytes.c",
+      "passed": true
+    },
+    {
+      "label": "bounds-admission-replay-v1/report.json gate",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-native-build-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\008-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-native-build-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\attributeBuilder.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\000-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\000-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\001-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\001-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\002-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\002-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\003-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\003-native.json",
+      "passed": true
+    },
+    {
+      "label": "bounds-replay-v1/report.json gate",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-replay-v3\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-native-build-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-replay-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\setAttributes.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\getAttributes.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\setClosure.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\getClosure.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\attributeBuilder.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\noteNotify.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-reads-live-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-reads-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-native-build-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-static-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\000-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\000-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\001-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\001-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\002-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\002-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\003-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\003-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\004-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\004-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\005-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\005-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\006-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\006-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\007-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\007-native.json",
+      "passed": true
+    },
+    {
+      "label": "write-replay-bounds-tool-v1/report.json gate",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-replay-v3\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-native-build-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-replay-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\setAttributes.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\getAttributes.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\setClosure.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\getClosure.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\attributeBuilder.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\noteNotify.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-reads-live-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-reads-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\000-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\000-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\001-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\001-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\002-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\002-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\003-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\003-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\004-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\004-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\005-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\005-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\006-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\006-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\007-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\007-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\008-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\008-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\009-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\009-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\010-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\010-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\011-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\011-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\012-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\012-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\013-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\013-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\014-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\014-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\015-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\015-native.json",
+      "passed": true
+    },
+    {
+      "label": "clear-replay-bounds-tool-v1/report.json gate",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-replay-v3\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-native-build-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-replay-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\setAttributes.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\getAttributes.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\setClosure.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\getClosure.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\attributeBuilder.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\static-v2\\noteNotify.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-reads-live-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-reads-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-live-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\000-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\000-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\001-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\001-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\002-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\002-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\003-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\003-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\004-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\004-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\005-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\005-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\006-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\006-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\007-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\007-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\008-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-live-v1\\008-native.json",
+      "passed": true
+    },
+    {
+      "label": "input-replay-bounds-tool-v1/report.json gate",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\004-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\attributeBuilder.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\000-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\000-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\001-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\001-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\002-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\002-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\003-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\003-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\004-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\004-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\005-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\005-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\006-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained input E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\006-native.json",
+      "passed": true
+    },
+    {
+      "label": "complete live matrix",
+      "passed": true
+    },
+    {
+      "label": "raw step digests baseline",
+      "passed": true
+    },
+    {
+      "label": "raw step digests finite-clamps",
+      "passed": true
+    },
+    {
+      "label": "raw step digests quiet-nan-reset",
+      "passed": true
+    },
+    {
+      "label": "raw step digests nan-undo",
+      "passed": true
+    },
+    {
+      "label": "raw step digests nan-redo",
+      "passed": true
+    },
+    {
+      "label": "raw step digests nan-undo-again",
+      "passed": true
+    },
+    {
+      "label": "raw step digests finite-undo",
+      "passed": true
+    },
+    {
+      "label": "raw step digests final-restored",
+      "passed": true
+    },
+    {
+      "label": "current exercised tool probe_note_attributes_write.py",
+      "passed": true
+    },
+    {
+      "label": "current exercised tool verify_note_attributes_write.py",
+      "passed": true
+    },
+    {
+      "label": "current exercised tool verify_attribute_write_reads.py",
+      "passed": true
+    },
+    {
+      "label": "current exercised tool build_attribute_input_probe.py",
+      "passed": true
+    },
+    {
+      "label": "current exercised numeric tool probe_attribute_input_admission.py",
+      "passed": true
+    },
+    {
+      "label": "current exercised numeric tool verify_attribute_input_admission.py",
+      "passed": true
+    },
+    {
+      "label": "current exercised numeric tool verify_attribute_bounds_static.py",
+      "passed": true
+    },
+    {
+      "label": "numeric extractor source",
+      "passed": true
+    },
+    {
+      "label": "frozen build feature",
+      "passed": true
+    },
+    {
+      "label": "frozen source adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "current effective source adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source adapter/tests/probe_attribute_input.h",
+      "passed": true
+    },
+    {
+      "label": "current effective source adapter/tests/probe_attribute_input.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source adapter/tests/attribute_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "current effective source adapter/tests/attribute_input_tree.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source adapter/tests/test_attribute_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "current effective source adapter/tests/test_attribute_input_tree.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "current effective source sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "current effective source sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "current effective source sdk/backend/live/sv_internal.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "current effective source sdk/backend/live/sv_thunk.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "current effective source sdk/backend/live/sv_thunk_tables.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "current effective source sdk/backend/live/sv_thunk_tables.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "current effective source sdk/core/sv_voice_contract.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "current effective source sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "frozen source sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "current effective source sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source adapter/tests/probe_attribute_state.h",
+      "passed": true
+    },
+    {
+      "label": "current effective source adapter/tests/probe_attribute_state.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source adapter/tests/probe_attribute_write.h",
+      "passed": true
+    },
+    {
+      "label": "current effective source adapter/tests/probe_attribute_write.h",
+      "passed": true
+    },
+    {
+      "label": "frozen source adapter/tests/attribute_result_bits.h",
+      "passed": true
+    },
+    {
+      "label": "current effective source adapter/tests/attribute_result_bits.h",
+      "passed": true
+    },
+    {
+      "label": "helper output unchanged",
+      "passed": true
+    },
+    {
+      "label": "helper output unchanged",
+      "passed": true
+    },
+    {
+      "label": "helper output unchanged",
+      "passed": true
+    },
+    {
+      "label": "native regressions/notes feature/guard",
+      "passed": true
+    },
+    {
+      "label": "retained regression log E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checks-v1\\0-stdout.log",
+      "passed": true
+    },
+    {
+      "label": "retained regression log E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checks-v1\\0-stderr.log",
+      "passed": true
+    },
+    {
+      "label": "retained regression log E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checks-v1\\1-stdout.log",
+      "passed": true
+    },
+    {
+      "label": "retained regression log E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checks-v1\\1-stderr.log",
+      "passed": true
+    },
+    {
+      "label": "retained regression log E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checks-v1\\2-stdout.log",
+      "passed": true
+    },
+    {
+      "label": "retained regression log E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checks-v1\\2-stderr.log",
+      "passed": true
+    },
+    {
+      "label": "exact owner transport closed",
+      "passed": true
+    },
+    {
+      "label": "inactive/commits35",
+      "passed": true
+    },
+    {
+      "label": "no residual probe",
+      "passed": true
+    },
+    {
+      "label": "fixture/product preserved E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "fixture/product preserved E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "fixture/product preserved E:\\Github\\SV2\\adapter\\dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "fixture/product preserved C:\\Program Files\\Synthesizer V Studio 2 Pro\\dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "unchanged product output adapter/dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "unchanged product output sdk/lib/libsv_live.a",
+      "passed": true
+    },
+    {
+      "label": "unchanged product output sdk/lib/libsv_mock.a",
+      "passed": true
+    },
+    {
+      "label": "unchanged product output sdk/lib/sv_mock.dll",
+      "passed": true
+    },
+    {
+      "label": "IDA saved/readback",
+      "passed": true
+    },
+    {
+      "label": "annotation source",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-static-replay-v1\\report.json",
+      "sha256": "a067eb252c7e814816711778b2411d4034745313308033f648f98a75e53c4ff2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-admission-replay-v1\\report.json",
+      "sha256": "56466e230892008f94a4385fe850f76b6c17f20e5b1f78ff6c4eee2dda8a348d"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-replay-v1\\report.json",
+      "sha256": "4ec3860b5e0be36f4e8f2c07e4532c98ecf699b46f7db25d9440c6fb0d5d7599"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\write-replay-bounds-tool-v1\\report.json",
+      "sha256": "121dc11947fdaca32f01871be0dbf30a3305ab58e3561fbe5be76b0989f31134"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\clear-replay-bounds-tool-v1\\report.json",
+      "sha256": "1f6b3337bfe6e3c779525b958200e0ad71f08a5a7c09323e9990f93283e6f16d"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-replay-bounds-tool-v1\\report.json",
+      "sha256": "8461789fe0b027cae9d6724084450e1f7e95715aa9c7de069f333f50c8fb3132"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-live-v1\\report.json",
+      "sha256": "d765c6fb9dd4bf596ec92783b6aa7232229aba82d7cc1a58d321bf0f2caee2e7"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-static-v1\\index.json",
+      "sha256": "d5c245fe43a7a620162ea103917c53508491feae4368b026cf355300b542dd10"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-native-build-v2\\report.json",
+      "sha256": "e1606c2d020db53cf87deb7b006431173a8d00741b8ed33a612b3de5282faa91"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checks-v1\\report.json",
+      "sha256": "e4138dff4824b496e0c61a1612517b25b7189e4d2243f07713a8bd7578ac511a"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\host-after-bounds-v1.json",
+      "sha256": "2a39f5913cc6499bea094359b1573ff360cbb8903fc0fab12c6751c6eee7c0db"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\ida-bounds-v1\\checkpoint.json",
+      "sha256": "1928e00a1fb9b6b3daff9d24648e8ee0bbacf1fa382f98d712bd388f797d1958"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\ida-bounds-v1\\annotations.json",
+      "sha256": "5ba90262f287d13fe2f7fab9c998f16a3874072bd7036ba10840fa31c86ed1b5"
+    }
+  ],
+  "sources": [
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\sdk\\backend\\live\\sv_layout.h",
+      "sha256": "bc193ff473520566c35c00e541169da06907f0f747c39cd8899918bb4b2a41e3"
+    },
+    {
+      "path": "adapter/tests/probe_track_removal_native.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\adapter\\tests\\probe_track_removal_native.c",
+      "sha256": "1932b0fbb7fdfbcc24dc24edeefe00a2b5a5dfbafc4ad90cb2b8ffee40ea8fc4"
+    },
+    {
+      "path": "adapter/tests/probe_attribute_state.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\adapter\\tests\\probe_attribute_state.h",
+      "sha256": "020a899b5ec7f11483c6b697682805dcb25a690f3a9920386e36277c6de6c4da"
+    },
+    {
+      "path": "adapter/tests/probe_attribute_write.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\adapter\\tests\\probe_attribute_write.h",
+      "sha256": "d7347a69eb5b8198d8b7551d726c17f701411720c80a6ead230eaf3d06fe0786"
+    },
+    {
+      "path": "tools/build_attribute_input_probe.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\tools\\build_attribute_input_probe.py",
+      "sha256": "5f34bd98f735d6ce745e82d33a92bfec383b189249a4590ea3594dcc93a427e1"
+    },
+    {
+      "path": "tools/probe_note_attributes_write.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\tools\\probe_note_attributes_write.py",
+      "sha256": "cd069f50b82cf572dec9da18dd899a2690e1dfc849bf8d52a5bfaf3dd8bdf36f"
+    },
+    {
+      "path": "tools/verify_attribute_write_reads.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\tools\\verify_attribute_write_reads.py",
+      "sha256": "0c56e5da09e0a81abb4864ddd8bbb654498bcc4ca1aedd8b339940b638e2bd44"
+    },
+    {
+      "path": "tools/verify_note_attributes_write.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\tools\\verify_note_attributes_write.py",
+      "sha256": "e1d9e7812af11f872985fb514dfa93acd14a4e99dd4b281bfbda9554f9463ab2"
+    },
+    {
+      "path": "tools/annotate_note_attributes_live_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\tools\\annotate_note_attributes_live_ida.py",
+      "sha256": "6ebeef389f88f60cf605188ac61486b9e541329a0b026b9089a16f87bf6ea8ba"
+    },
+    {
+      "path": "tools/checkpoint_note_attributes_write.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\tools\\checkpoint_note_attributes_write.py",
+      "sha256": "9e60676684f35d7641574d7eeb11bbed2bc8cf93a70c490e965da973f7e95816"
+    },
+    {
+      "path": "docs/NOTE_ATTRIBUTES_REVALIDATION.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\docs\\NOTE_ATTRIBUTES_REVALIDATION.md",
+      "sha256": "ddd4b2f8133b036c838e225db33e66c3af58fbc9c6246cd239c22d877a911cb2"
+    },
+    {
+      "path": "docs/MILESTONE_COMMITS.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\docs\\MILESTONE_COMMITS.md",
+      "sha256": "341a568fa0b642964935f83852ccd234c31b77ed5927b9ae7fd224caa9500d9f"
+    },
+    {
+      "path": "adapter/tests/attribute_input_tree.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\adapter\\tests\\attribute_input_tree.h",
+      "sha256": "5ca8b0b41a25f6eb2ac8c3726ab0490256e4b1412b3baab73fbad58bdd7a76d5"
+    },
+    {
+      "path": "adapter/tests/probe_attribute_input.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\adapter\\tests\\probe_attribute_input.h",
+      "sha256": "c25386cb6a3c5231eb23685093ebc61da466c547d7639284236cfe033d21e40d"
+    },
+    {
+      "path": "adapter/tests/test_attribute_input_tree.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\adapter\\tests\\test_attribute_input_tree.c",
+      "sha256": "d15714ab2c135c4da8c60aaa9aca53b584ef4e5b3ffb9ed504de78972391e8b3"
+    },
+    {
+      "path": "adapter/tests/attribute_result_bits.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\adapter\\tests\\attribute_result_bits.h",
+      "sha256": "fb575ee8d2e6247e73936877e4f26a36a4c1a0148e36f6e49aaa07d81cb3e4c2"
+    },
+    {
+      "path": "adapter/tests/test_attribute_clamp_bytes.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\adapter\\tests\\test_attribute_clamp_bytes.c",
+      "sha256": "2ab2acf1194c1c1064afe085d3f866e95b4c7bdcc971ed95086a0209ead6590a"
+    },
+    {
+      "path": "tools/extract_attribute_bounds_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\tools\\extract_attribute_bounds_ida.py",
+      "sha256": "9c382804a2b1e59d4198fd4b4e4ce455be1faf1fde1ea96491b6ed2130f9f1a5"
+    },
+    {
+      "path": "tools/verify_attribute_bounds_static.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\tools\\verify_attribute_bounds_static.py",
+      "sha256": "ec7e05c07b78b34bd0b290941ee795bb30ab244c6775dee79fcc072ee1490797"
+    },
+    {
+      "path": "tools/probe_attribute_input_admission.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\tools\\probe_attribute_input_admission.py",
+      "sha256": "c042ec9883289c9081e21722d0622a4b453c4020c9327ad84346aa99c3cf1390"
+    },
+    {
+      "path": "tools/verify_attribute_input_admission.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\tools\\verify_attribute_input_admission.py",
+      "sha256": "86a7756982d53263084853b0d9654c13e4808bdb1a8df3c41d389c8152723439"
+    },
+    {
+      "path": "tools/annotate_attribute_numeric_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\bounds-checkpoint-v1\\sources\\tools\\annotate_attribute_numeric_ida.py",
+      "sha256": "363ae889d7f95b1ed305f5961367ee2558b4a0952e32858ab00c99b54e65b355"
+    }
+  ],
+  "limits": [
+    "Fixed finite values and canonical positive quiet NaN only; existing NaN-strength wire encoding failure is explicitly classified. No sNaN/payload/live infinity/rounding/subnormal/invalid tags/pending/temporary proof."
+  ],
+  "matrix": "bounds"
+}

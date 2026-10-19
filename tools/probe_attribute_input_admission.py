@@ -21,9 +21,10 @@ def load(path): return json.loads(Path(path).read_bytes().rstrip(b'\0'))
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     for name in ('owned-report', 'reference-report', 'helpers', 'static-gate', 'out'): p.add_argument('--' + name, type=Path, required=True)
+    p.add_argument('--matrix', choices=('basic','bounds'), default='basic')
     a = p.parse_args(); out = a.out.resolve(); assert out.is_relative_to(BATCH) and not out.exists()
     out.mkdir(parents=True); shutil.copyfile(__file__, out / 'tool.py')
-    r = {'status': 'incomplete', 'utc': datetime.now(timezone.utc).isoformat(), 'steps': [], 'calls': [], 'checks': [], 'inputs': [],
+    r = {'status': 'incomplete', 'utc': datetime.now(timezone.utc).isoformat(), 'steps': [], 'calls': [], 'checks': [], 'inputs': [], 'matrix': a.matrix,
          'pending_remote_completion': False, 'restored': False,
          'limits': ['Fixed borrowed graph admission via actual RTTI and selected tag conversions only; no official attribute setter or public C writer.',
                     'Own key/String/copy releases observed at call level; no per-atomic refcount, arbitrary escape, native array cleanup or OOM-in-host proof.',
@@ -73,7 +74,7 @@ def main():
             info = v['attributeAdmission']; same(label + ' admission GUI/status', [info['gui'], info['status']], [v['guiBefore'], 0])
             same(label + ' key cleanup', info['keysCreated'], info['keysReleased']); same(label + ' String cleanup', info['stringsCreated'], info['stringsReleased'])
             same(label + ' input borrowed/poisoned', [info['borrowedInputUnchanged'], info['borrowedInputPoisoned']], [True, True])
-            same(label + ' root fields', len(info['nodes'][0]['entries']), 13 if mode in ('full', 'unicode') else 0 if mode == 'empty-object' else 1)
+            same(label + ' root fields', len(info['nodes'][0]['entries']), 13 if mode in ('full', 'unicode','finite-bounds','quiet-nan') else 0 if mode == 'empty-object' else 1)
         print(label + ' terminal/readback passed', flush=True)
         return v
     try:
@@ -81,27 +82,28 @@ def main():
         check('detached owned deployment', owner['status'] == 'deployed_and_open_readback_passed' and owner['creation_flags'] == 'DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP')
         same('exact listener', snapshot(), owner['after']); process = transport.Process(owner['new_pid'])
         r.update(pid=owner['new_pid'], identity=owner['after'], creation_filetime=transport.filetime(process))
-        same('closed reference exact creation', [reference['status'], reference['restored'], reference['pending_remote_completion'], reference['creation_filetime']], ['passed', True, False, r['creation_filetime']])
+        wanted_status='passed_attribute_nonempty_clear_matrix' if a.matrix=='bounds' else 'passed'
+        same('closed reference exact creation', [reference['status'], reference['restored'], reference['pending_remote_completion'], reference['creation_filetime']], [wanted_status, True, False, r['creation_filetime']])
         same('owned executable', process.path.resolve(), Path(owner['after']['path']).resolve())
         for path in (owner['fixture']['copy'], owner['fixture']['source']): same('unchanged fixture ' + path, sha(path), owner['fixture']['sha256'])
         for path in (ROOT / 'adapter/dwmapi.dll', process.path.with_name('dwmapi.dll')): same('deployed DLL ' + str(path), sha(path), owner['installed_after_sha256'])
         check('static gate', gate['status'] == 'passed_static_attribute_input_abi' and all(row['passed'] for row in gate['checks']))
         for row in gate['inputs']: same('static evidence ' + row['path'], sha(row['path']), row['sha256'])
         ranges = gate['ranges']; helpers = a.helpers.resolve(); build = evidence(helpers / 'report.json')
-        check('frozen native helper', build['status'] == 'passed' and build['features'] == ['attribute-input-admission'])
+        check('frozen native helper', build['status'] == 'passed' and build['features'] == (['attribute-input-admission','attribute-write'] if a.matrix=='bounds' else ['attribute-input-admission']))
         for row in build['sources'] + build['outputs']: same('helper ' + row['path'], sha(row.get('snapshot', row['path'])), row['sha256'])
         same('loaded test copy', Path(rpc('sv_get_project_info')['fileName']).resolve(), Path(owner['fixture']['copy']).resolve())
         initial_session = rpc('session.status'); same('initial session inactive', initial_session['active'], False)
         admitted = True; baseline = native('baseline')
         last = evidence(reference['steps'][-1]['output'])
         for key in ('tracks', 'history', 'current'): same('prior closed baseline ' + key, baseline['before'][key], last['after'][key])
-        for mode in ('full', 'unicode', 'sparse', 'empty-array', 'empty-object'):
+        for mode in (('finite-bounds','quiet-nan') if a.matrix=='bounds' else ('full', 'unicode', 'sparse', 'empty-array', 'empty-object')):
             v = native(mode, mode)
             for key in ('tracks', 'history', 'current'): same(mode + ' stable baseline ' + key, v['after'][key], baseline['before'][key])
         final = native('final')
         for key in ('tracks', 'history', 'current'): same('final baseline ' + key, final['after'][key], baseline['before'][key])
         same('session unchanged', rpc('session.status'), initial_session)
-        r['restored'] = True; r['status'] = 'passed_fixed_attribute_input_admission'
+        r['restored'] = True; r['status'] = 'passed_numeric_attribute_input_admission' if a.matrix=='bounds' else 'passed_fixed_attribute_input_admission'
     except Exception as exc: r.update(status='failed', failure=repr(exc)); raise
     finally:
         if admitted and not r['pending_remote_completion'] and process and process.state() == (True, None):

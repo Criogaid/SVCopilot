@@ -15,22 +15,24 @@ static void release(uintptr_t* slot) {CHECK(*slot!=0);if(*slot){free((void*)*slo
 #define ATTR_RELEASE(slot) release(slot)
 #include "attribute_input_tree.h"
 int main(void) {
-    const char* modes[]={"full","unicode","sparse","empty-array","empty-object"};
-    for(int m=0;m<5;m++) {
+    const char* modes[]={"full","unicode","sparse","empty-array","empty-object","finite-bounds","quiet-nan"};
+    unsigned partial=0;
+    for(int m=0;m<7;m++) {
         AttributeInput t;calls=live=fail_at=0;CHECK(attr_input_build(&t,modes[m]));
         unsigned total=calls;CHECK(total==t.keys_created+t.strings_created);
         CHECK(t.array.elements==(uintptr_t)t.elements&&t.array.vt==SV_VA_VAR_ARRAY_VTABLE);
-        if(m<2) {
+        if(m<2||m>=5) {
             CHECK(t.keys_created==21&&t.strings_created==2&&t.nodes[0].count==13&&t.array.count==2);
             for(int k=0;k<2;k++)CHECK(t.elements[k].tag==SV_THUNK_TAG_OBJECT&&t.elements[k].value==(uintptr_t)&t.nodes[k+1]);
         }
         attr_input_clear(&t);CHECK(!live&&t.keys_created==t.keys_released&&t.strings_created==t.strings_released);
         for(unsigned fail=1;fail<=total;fail++) {
+            partial++;
             calls=live=0;fail_at=fail;CHECK(!attr_input_build(&t,modes[m]));
             CHECK(live==fail-1);attr_input_clear(&t);CHECK(!live);
             CHECK(t.keys_created==t.keys_released&&t.strings_created==t.strings_released);
         }
     }
-    printf("Attribute fixed tree:5 modes,48 acquisition failures; failures=%u\n",failures);
+    printf("Attribute fixed tree:7 modes,%u acquisition failures; failures=%u\n",partial,failures);
     return failures?1:0;
 }
