@@ -43,11 +43,20 @@
 | Automation.clone | 普通及临时状态的 owned 两代结果、独立树及 base-only 复制；空／非空源代表性克隆 CRUD | 克隆CRUD及源／sibling隔离、释放、恢复通过；新产品C／bridge／legacy删除门禁与history也已通过 |
 | Mixer 与 FX | 混音五setter的当前wrapper/可达owner与旧实机/history/拒绝证据已核；完整FX v2 C读写通过 | bounced按官方非undo验收；四Mixer setter保持26FX；旧FX合同迁移v2；不声明可听DSP证明 |
 | Playback | 五C读取/seek/play/pause的当前适用性已签核；原实际C、活动head区间、拒绝/history保持及恢复已复用 | loop0/pauseBehavior0；seek消费至document/display已证，非逐callback/像素/音频波形或其它模式证明 |
+| Project history／GUI派发 | 当前完整history/finish及used ABI、修复后生产派发/测试适用性已核；原实际worker C和当前产品正常GUI完成复算 | 边界不等于action/flush；空false、active-only finish保持；不扩大旧Note监听到所有setter或任意host busy/paint |
 | Session／Lua | 原worker C生命周期、只读eval、三类错误后释放/重建、长源码/拒绝与finish已核当前适用性 | 当前wrapper/dispatch/observer与所用ABI保持；新增discard cleanup仅按空C工厂owner表准入；非async/并发/模型回滚或通用UI证明 |
 | Voice／database | 四typed C读取及工程绑定查询已核当前适用性；当前worker C声学参数与数据库绑定、C拒绝、history及完整恢复通过 | full/fields别名和validation保持；改变的共享owner已补代表性验收，旧完整matrix不自动升级；工程绑定不证明安装／激活，真实inventory未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位所捕获的未就绪分支 | 前次只读捕获全样例A8=2/AC=0、持锁manager无注册条目，无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论，本批未重复空registry探测 |
 
-## 当前关闭：Note 属性／组音阶字典消费者
+## 当前关闭：Project 历史与 GUI 派发消费者
+
+`history-current/reuse-complete`复算原worker C的边界记录、NULL/错类型、空历史false及undo/redo/undo；完整当前history/finish消费者、私有状态/签名和used ABI与原compiled sources保持。newUndo只标记下一动作边界，不新增action或flush。三条完整原函数及IDA bounds一致，注释保存读回；原Note四同步监听观察保持原build/action范围。
+
+生产GUI派发整段、修复后的completion/cancellation测试与提取/编译/执行方式均保持，复用`factory-arity-v1/build-v2`原通过结果；早期`dispatch-completion-v2`退出0仅是bug复现，明确排除。另复算`automation-clear/live`实际C的GUI完成、worker区分、terminal卸载和恢复标记，不重做业务。公开注释补清回调完成与业务结果、借用参数及30s只取消未开始请求；不是任意宿主繁忙/paint/audio保证。本批无新宿主操作或产品DLL修改。
+
+下一步返回真实inventory／F0的共同阻塞，寻找非空宿主注册来源及其就绪条件；不重复空manager、license_type或catalogue flag路线。
+
+## 此前关闭：Note 属性／组音阶字典消费者
 
 `revalidation-20261019/{attributes-current,scale-current}/consumers-complete`核对当前字典/owned结果消费者、完整thunk代码、used ABI和原compiled closure指针。只有等价exact0/1 guard与intern可见性变化。原始请求/输出复算通过：Note 属性读取、full/sparse、非空清空、转换/有限边界和history/恢复；音阶规范pair、有效field转换、owned释放/input poison、历史关系及恢复。音阶官方setter不新增undo，Note undo/redo也不回退它，不补造记录。
 

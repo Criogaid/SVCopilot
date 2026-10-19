@@ -679,9 +679,13 @@ int             sv_note_group_get_num_notes_direct(sv_note_group_t* group);
 sv_note_t*      sv_note_group_get_note_direct(sv_note_group_t* group, int note_index);
 sv_error_t      sv_note_set_pitch_direct(sv_note_t* note, int pitch);
 
-/* Returns true after cb finishes on the host GUI thread, exactly once.
+/* Live: returns true after cb finishes on the host GUI thread, exactly once.
+ * This reports callback completion; cb must report its own operation result.
+ * NULL cb returns false. A pending request may be cancelled after 30 seconds;
  * A request cancelled before starting returns false and cannot execute later.
- * Once cb starts this synchronous call waits for it, preserving param lifetime. */
+ * Once cb starts this synchronous call waits for it even past that deadline.
+ * cb and param are borrowed until return; the caller may then release them.
+ * The offline mock invokes non-NULL cb inline on its caller thread. */
 bool sv_run_on_main_thread(void (*cb)(void*), void* param);
 
 #ifdef __cplusplus

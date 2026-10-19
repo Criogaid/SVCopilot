@@ -1431,3 +1431,12 @@ python -X utf8 tools/verify_notification_chain.py --live --checkpoint --content 
 ```
 
 只在重新核对ownership、部署、加载副本的本任务测试宿主复现，输出必须是新目录。
+
+
+## 2026-10-19 Project history／GUI 派发当前适用性
+
+`captures/revalidation-20261019/history-current/reuse-complete/report.json`独立复算notification-chain-v1原始RPC/文件onset、实际worker C记录与native事件。当前五个history消费者及可达session finish/observer、完整签名/私有状态和used ABI与原compiled sources保持；保留原newRecord不产生动作/通知、空历史false、active-only finish和三次cursor方向/模型恢复。归档DLL按原deployment SHA验证，未拿当前DLL代替历史构建。原四同步监听记录只证明该build/Note action，不升级为所有当前setter/async/paint。
+
+生产派发完整section、completion/cancellation测试、生产切片提取及编译/执行方式与factory-arity-v1/build-v2保持，冻结源和原构建日志SHA均核；复用其中修复后回归。dispatch-completion-v2仅捕获早期提前返回bug，退出0不算fixed验收。另对当前automation-clear/live保留的实际C output/request/输入SHA、GUI前后与worker线程、terminal卸载及restored/pending标记复算；业务history与完整模型恢复沿用该域独立验收，不为派发重复修改样例。公开注释明确true只表示cb返回，借用param保留到return，30s只取消未开始回调，已运行必须等待。
+
+`ida-bytes.json`三条完整new-boundary/undo/redo函数原字节及IDA bounds一致；三处旁注追加保留原文并保存读回，`ida-checkpoint.json`留磁盘hash。无本批新宿主调用/产品DLL变化；不证明任意host busy、stale Project、模型回滚、音频或像素完成。

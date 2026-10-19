@@ -1758,6 +1758,11 @@ typedef void (*SvHostNoteUndoCommitFn)(void* group,int32_t index,int32_t target,
  * next recorded action opens a transaction. history-worker-v2 verifies actual
  * C worker -> Project cast/new boundary on GUI40392, pending=1; NULL/wrong
  * receiver reject without native call. Missing slot/dispatch isolated only. */
+/* RV CURRENT 2026-10-19 history-current/reuse-v2: complete current history,
+ * GUI dispatch/finish consumers and used ABI match retained compiled sources.
+ * ida-bytes.json rechecks complete original new-boundary/undo/redo bodies and
+ * IDA bounds. Reuses scoped worker C results above, not a new host execution
+ * or an extension of original listener observations to all current setters. */
 #define SV_VA_PROJECT_NEW_UNDO_NATIVE   0x140d9a9f0ULL
 /* RV STATIC+LIVE build131585 notification-chain-v1/history-worker-v2:
  * bool(manager*) in AL; three actual exported C worker undo/redo/undo steps

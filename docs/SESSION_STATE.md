@@ -1,8 +1,14 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：Note 属性／组音阶字典消费者
+## 2026-10-19 当前接续：Project 历史／GUI 派发
+
+`history-current/reuse-complete`经`verify_notification_chain.py --historical --artifact captures/revalidation-20261018/fx-sdk-v1/deployment-v1/installed-before.dll --dispatch-run captures/revalidation-20261019/automation-clear/live --out <new-captures>`复算通过。完整history/finish函数、签名/状态/observer和used ABI保持notification-chain-v1 compiled来源；原worker C边界/拒绝/空false及undo/redo/undo保持，原Note listener观察仍限原build/action。factory-arity-v1/build-v2整段生产派发、固定测试及提取/编译/执行方式保持，原完成/取消回归有效；dispatch-completion-v2退出0是旧bug复现，不是fixed通过。现产品clear原实际C GUI完成/worker及terminal释放亦复算；不新增任意宿主繁忙、paint、音频或业务成功保证。三条完整原函数/IDA bounds与保存读回见`history-current/ida-{bytes,notes,checkpoint}.json`。仅注释和证据复用工具变化，无新宿主操作/产品重建。
+
+最新live/ownership仍沿用下批记录，不能把历史重放当成当前进程新观察；真实操作前重核PID/FILETIME和DLL。下一步回到installed/activated inventory与F0 DOUBLE/VOID共同缺口，查非空宿主注册来源和就绪条件；不重走空manager、license_type、catalogue flags或D7CA30路线。goal active。
+
+## 2026-10-19 此前接续：Note 属性／组音阶字典消费者
 
 `{attributes-current,scale-current}/consumers-complete`核对当前字典/owned-result headers与各自pending-native-build-v1/scale-coercions-native-build-v2；只有等价exact0/1 arity guard。完整sv_thunk.c仅intern从static变外部可见，其余代码保持；原闭包table、used布局/签名/aggregate保持。`verify_attribute_input_admission.py --current-build <retained-build> --out <new-captures-dir>`复用同owner核对；负向控制拒绝arity改变和相邻可达语句变化。`attributes-current/helpers`当前strict --write --scale构建和既有输入图清理测试通过。
 

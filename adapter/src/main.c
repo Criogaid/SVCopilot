@@ -213,7 +213,11 @@ bool sv_send_drop_file(const wchar_t* wpath) {
  * dispatch-completion-v2/observation.json. Pending requests can be cancelled
  * after30s; once started, the synchronous API must wait for completion to keep
  * caller-owned params alive. No callback is retried or run off the UI thread.
- * Replacement requires isolated regression + deployed-host validation. */
+ * RV CURRENT 2026-10-19 history-current/reuse-v2: entire dispatch section and
+ * test/invocation match factory-arity-v1/build-v2, whose fixed completion and
+ * cancellation regression passed. The earlier v2 observation reproduced the
+ * bug; its zero exit is not a fixed-implementation acceptance. Isolated window
+ * results do not prove arbitrary host-busy behavior or model/paint success. */
 bool sv_run_on_main_thread(void (*cb)(void*), void* param) {
     if (!cb) return false;
     if (!g_svDispatchMsg) g_svDispatchMsg = RegisterWindowMessageW(L"SVCopilotMTDispatch");

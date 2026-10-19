@@ -9,10 +9,69 @@ import revalidate_sample_reads as reads
 from revalidate_live_readonly import snapshot
 from audit_c_abi_ida import without_comments
 from verify_structured_boundary_evidence import exports
+from verify_track_removal_native import function_tokens
+from verify_model_scalars import compare_scalar_consumers
 
 ROOT,sha=reads.ROOT,reads.sha
 BATCH=ROOT/'captures/revalidation-20261018/notification-chain-v1'
 def load(path):return json.loads(path.read_text(encoding='utf-8-sig').rstrip('\0'))
+
+
+def dispatch_section(path):
+    source=without_comments(path.read_text(encoding='utf-8'))
+    start=source.index('static HWND g_hMainWindow = NULL;')
+    end=source.index('__declspec(dllexport) HRESULT WINAPI Proxy_DwmExtendFrameIntoClientArea',start)
+    return re.findall(r'"(?:\\.|[^"\\])*"|\w+|[^\w\s]',source[start:end])
+
+
+def compare_history_consumers(check):
+    frozen=BATCH/'built-sources-v1';relative='sdk/backend/live/sv_cores.c'
+    names=('history_main','sv_project_new_undo_record','history_step','sv_project_undo','sv_project_redo',
+           'sv_session_is_active','sv_session_finish','session_call','session_call_main',
+           'session_finish_gui','sv_observer_on_finish')
+    compare_scalar_consumers(frozen,{relative:tuple(n for n in names if n!='sv_observer_on_finish'),'sdk/backend/live/sv_layout.h':
+                             ('sv_memory_readable','sv_is_valid_ptr','sv_is_host_object')},check)
+    check('unchanged finish observer',function_tokens(ROOT/relative,'sv_observer_on_finish'),function_tokens(frozen/relative,'sv_observer_on_finish'))
+    def code(path):return without_comments(path.read_text(encoding='utf-8'))
+    old,current=code(frozen/relative),code(ROOT/relative)
+    for name in names:
+        pattern=r'^[^\r\n;{}]*\b'+name+r'\s*\([^;{}]*\)\s*\{'
+        check('complete history/finish signature '+name,re.search(pattern,current,re.M).group().split(),re.search(pattern,old,re.M).group().split())
+    for pattern in (r'typedef enum \{ HISTORY_NEW_RECORD,.*?\} HistoryOperation;',
+                    r'typedef struct \{ sv_project_t\* project;.*?\} HistoryCall;',
+                    r'typedef enum \{ SESSION_BEGIN,.*?\} SessionOperation;',
+                    r'typedef struct \{ SessionOperation.*?\} SessionCall;',
+                    r'static const SvHostScriptObserverVtable.*?s_svObserver = .*?;',
+                    r'void\* g_sessionEnv = .*?;',r'int\s+g_sessionCommitCount = .*?;',
+                    r'bool\s+g_sessionActive = .*?;'):
+        check('history dispatch state '+pattern,re.search(pattern,current,re.S).group().split(),re.search(pattern,old,re.S).group().split())
+    pattern=r'typedef struct \{[^{}]*\} SvHostScriptObserverVtable;'
+    check('finish observer layout',re.search(pattern,code(ROOT/'sdk/backend/live/sv_layout.h'),re.S).group().split(),
+          re.search(pattern,code(frozen/'sdk/backend/live/sv_layout.h'),re.S).group().split())
+
+
+def compare_dispatch_consumers(check):
+    """Reuse the fixed production-dispatch regression, never the old bug probe."""
+    build=ROOT/'captures/revalidation-20261018/factory-arity-v1/build-v2'
+    report=load(build/'report.json')
+    check('fixed dispatch build',report['status'],'passed_sdk_and_adapter_builds_sources_frozen')
+    for row in report['sources']:
+        check('dispatch build source '+row['path'],sha(build/'sources'/row['path']),row['sha256'])
+    for row in report['commands']:
+        check('dispatch build exit '+row['argv'][-1],row['exit'],0)
+        check('dispatch build log '+row['argv'][-1],sha(Path(row['log'])),row['log_sha256'])
+    check('fixed completion/cancellation regression','Dispatch completion/cancellation: 0 failures' in (build/'sdk.log').read_text(encoding='utf-8',errors='replace'),True)
+    relative='adapter/src/main.c'
+    check('unchanged complete dispatch owner',dispatch_section(ROOT/relative),dispatch_section(build/'sources'/relative))
+    relative='adapter/tests/test_dispatch_completion.c'
+    normalize=lambda p:re.sub(r'\s+','',without_comments(p.read_text(encoding='utf-8')))
+    check('unchanged completion/cancellation regression',normalize(ROOT/relative),normalize(build/'sources'/relative))
+    relative='sdk/tests/run_native_regressions.py'
+    def invocation(path):
+        source=path.read_text(encoding='utf-8');start=source.index('        start = source.index("static HWND g_hMainWindow = NULL;")')
+        end=source.index('\n\n    subprocess.run',start)
+        return source[start:end].split()
+    check('same production extraction/build/run',invocation(ROOT/relative),invocation(build/'sources'/relative))
 
 
 def main():
@@ -21,7 +80,11 @@ def main():
     parser.add_argument('--content',type=Path)
     parser.add_argument('--live',action='store_true')
     parser.add_argument('--checkpoint',action='store_true')
+    parser.add_argument('--historical',action='store_true',help='Reuse scoped unchanged history and dispatch consumers without host calls')
+    parser.add_argument('--artifact',type=Path,help='Retained DLL matching the historical deployment')
+    parser.add_argument('--dispatch-run',type=Path,help='Retained product C-driver run for normal deployed GUI completion; no host calls')
     args=parser.parse_args();out=args.out.resolve()
+    if args.historical and (args.live or args.checkpoint or not args.artifact):parser.error('Historical replay requires --artifact and no live/checkpoint')
     if out.exists() or not out.is_relative_to(ROOT/'captures'):raise SystemExit('Use new captures output')
     out.mkdir(parents=True);shutil.copyfile(Path(__file__),out/'tool.py');checks=[]
     def persist(status,**extra):
@@ -114,13 +177,19 @@ def main():
             check(label+'finish only after applied active',len([e for e in events if e['kind']=='finish.enter']),int(i>=7 and row['before']['active']))
             if i<7:check(label+'empty state unchanged',row['after'],row['before'])
     def macros(path):return {m[1]:m[2].split('/*')[0].strip() for m in re.finditer(r'^#define[ \t]+(SV_\w+)[ \t]+([^\r\n]+)',path.read_text(encoding='utf-8'),re.M)}
-    old=macros(BATCH/'before-v1/sdk/backend/live/sv_layout.h');now=macros(ROOT/'sdk/backend/live/sv_layout.h');old['SV_UNDO_MANAGER_ACCESS_BYTES']='0x8A';check('only manager span added',now,old)
     normalize=lambda p:re.sub(r'\s+','',without_comments(p.read_text(encoding='utf-8')))
-    check('public C contract unchanged',normalize(ROOT/'sdk/include/sv_sdk.h'),normalize(BATCH/'before-v1/sdk/include/sv_sdk.h'))
-    check('numeric consumer annotations only',normalize(ROOT/'sdk/backend/live/sv_access.c'),normalize(BATCH/'before-v1/sdk/backend/live/sv_access.c'))
-    check('PE exports unchanged',exports(ROOT/'adapter/dwmapi.dll'),exports(BATCH/'deployment-v1/installed-before.dll'))
+    if args.historical:
+        compare_history_consumers(check);compare_dispatch_consumers(check)
+        check('retained historical DLL',sha(args.artifact),owned['installed_after_sha256'])
+        check('historical PE exports',exports(args.artifact),exports(BATCH/'deployment-v1/installed-before.dll'))
+    else:
+        old=macros(BATCH/'before-v1/sdk/backend/live/sv_layout.h');now=macros(ROOT/'sdk/backend/live/sv_layout.h');old['SV_UNDO_MANAGER_ACCESS_BYTES']='0x8A';check('only manager span added',now,old)
+        check('public C contract unchanged',normalize(ROOT/'sdk/include/sv_sdk.h'),normalize(BATCH/'before-v1/sdk/include/sv_sdk.h'))
+        check('numeric consumer annotations only',normalize(ROOT/'sdk/backend/live/sv_access.c'),normalize(BATCH/'before-v1/sdk/backend/live/sv_access.c'))
+        check('PE exports unchanged',exports(ROOT/'adapter/dwmapi.dll'),exports(BATCH/'deployment-v1/installed-before.dll'))
     for row in load(BATCH/'built-sources-v1.json'):
-        saved=BATCH/'built-sources-v1'/row['path'];check('build snapshot '+row['path'],sha(saved),row['sha256']);check('built code '+row['path'],normalize(ROOT/row['path']),normalize(saved))
+        saved=BATCH/'built-sources-v1'/row['path'];check('build snapshot '+row['path'],sha(saved),row['sha256'])
+        if not args.historical:check('built code '+row['path'],normalize(ROOT/row['path']),normalize(saved))
     for name,marker in [('sdk-build-v1.log','SDK Build SUCCESS:'),('adapter-build-v1.log','Build SUCCESS:')]:check(name,marker in (BATCH/name).read_text(encoding='utf-8',errors='replace'),True)
     check('new isolated history','History GUI/type/ownership boundaries: 0 failures; 2 native boundaries, 4 steps' in (BATCH/'sdk-build-v1.log').read_text(encoding='utf-8',errors='replace'),True)
     check('first failure preserved','maybe-uninitialized' in (BATCH/'native-regressions-v1.log').read_text(encoding='utf-8',errors='replace'),True)
@@ -140,10 +209,34 @@ def main():
         check('current identity',snapshot(),owned['after']);check('current DLL',[sha(ROOT/'adapter/dwmapi.dll'),sha(Path(owned['after']['path']).with_name('dwmapi.dll'))],[owned['installed_after_sha256']]*2)
     if args.checkpoint:
         checkpoint=load(BATCH/'ida-checkpoint-v1.json');check('IDA saved',[checkpoint['status'],checkpoint['readback_count']],['saved_and_readback_passed',15]);check('IDA disk',sha(Path(checkpoint['idb_path'])),checkpoint['idb_sha256']);check('IDA annotations',sha(Path(checkpoint['notes_path'])),checkpoint['notes_sha256'])
+    dispatch_run=None
+    if args.dispatch_run:
+        path=args.dispatch_run/'report.json';run=load(path)
+        dispatch_run=dict(path=str(path),sha256=sha(path))
+        check('deployed C run restored/pending',[run['restored'],run['pending_remote_completion']],[True,False])
+        for row in run['inputs']:check('deployed input '+row['path'],sha(Path(row['path'])),row['sha256'])
+        check('deployed C steps present',bool(run['steps']),True)
+        for step in run['steps']:
+            label='deployed '+step['label']+' '
+            check(label+'request',sha(Path(step['request'])),step['request_sha256'])
+            check(label+'output',sha(Path(step['output'])),step['output_sha256'])
+            native=load(Path(step['output']))
+            check(label+'driver exit',step['driver_exit'],0)
+            check(label+'run/unload terminal',bool(re.search(r'run terminal 0\s+unload thread \d+\s+unload terminal 1',step['driver_stdout'])),True)
+            check(label+'host PID',native['pid'],run['pid'])
+            check(label+'GUI completion',native['guiBefore']==native['guiAfter'] and native['guiBefore']>0 and native['worker']!=native['guiBefore'],True)
+            check(label+'snapshot/setup/cleanup',[native['snapshotValid'],native['setupStatus'],native['cleanupStatus']],[True,0,0])
     sources=[]
-    for name in ('sdk/backend/live/sv_cores.c','sdk/backend/live/sv_access.c','sdk/backend/live/sv_layout.h','sdk/include/sv_sdk.h','sdk/tests/run_native_regressions.py','sdk/tests/test_history_boundary.c','sdk/tests/test_native_names.c','sdk/tests/test_native_offsets.c','sdk/tests/test_layout_semantics.c','tools/probe_notification_chain.py','tools/verify_notification_chain.py','tools/annotate_notification_chain_ida.py','docs/C_ABI_REVALIDATION.md','docs/REVALIDATION.md','docs/SESSION_STATE.md'):
-        dest=out/'sources'/name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,dest);sources.append(dict(path=name,sha256=sha(dest)))
-    status='passed' if all(c['passed'] for c in checks) else 'failed';persist(status,sources=sources,tool_sha256=sha(Path(__file__)))
+    for name in ('sdk/backend/live/sv_cores.c','sdk/backend/live/sv_access.c','sdk/backend/live/sv_layout.h','sdk/include/sv_sdk.h','sdk/tests/run_native_regressions.py','sdk/tests/test_history_boundary.c','sdk/tests/test_native_names.c','sdk/tests/test_native_offsets.c','sdk/tests/test_layout_semantics.c','tools/probe_notification_chain.py','tools/verify_notification_chain.py','tools/annotate_notification_chain_ida.py','docs/C_ABI_REVALIDATION.md','docs/REVALIDATION.md','docs/SESSION_STATE.md','adapter/src/main.c','adapter/tests/test_dispatch_completion.c'):
+        if args.historical and not (ROOT/name).exists():continue
+        dest=ROOT/name if args.historical else out/'sources'/name
+        if not args.historical:dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,dest)
+        sources.append(dict(path=name,sha256=sha(dest)))
+    status='passed' if all(c['passed'] for c in checks) else 'failed';persist(status,sources=sources,tool_sha256=sha(Path(__file__)),
+        artifact=dict(path=str(args.artifact),sha256=sha(args.artifact)) if args.artifact else None,dispatch_run=dispatch_run,
+        limits=['No new host calls. Reused actual worker C history/boundary/finish for the original Note action; original listener observations remain scoped to that build/action.',
+                'Fixed production dispatch source, test and invocation unchanged. Isolated message-window completion/cancellation is not host busy/paint/audio or every setter proof.',
+                'No arbitrary stale Project lifetime, async observer delivery, model rollback or guaranteed business success from dispatch completion.'] if args.historical else [])
     print(json.dumps(dict(status=status,checks=len(checks),failures=[c['path'] for c in checks if not c['passed']])))
     return 0 if status=='passed' else 1
 

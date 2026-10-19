@@ -379,6 +379,19 @@ def render():
                     source += '；captures/revalidation-20261018/factory-arity-v1/live-v2/report.json；captures/revalidation-20261018/object-creation-v1/current-product-replay-final-20261019/report.json；captures/revalidation-20261018/note-collection-setters-v1/current-replay-complete-20261019/report.json'
                     gap = '1..2目录/拒绝及实际Note/Track C路径有证据；其它工厂类型按各域验收，不从同一入口推全类型parity'
                     done = '固定C两参保持准入；factory结果持有/转移/释放按实际类型证明'
+                if name in ('sv_project_new_undo_record','sv_project_undo','sv_project_redo',
+                            'SV_VA_PROJECT_NEW_UNDO_NATIVE','SV_VA_UNDO_MANAGER_UNDO','SV_VA_UNDO_MANAGER_REDO',
+                            'SV_PROJECT_FIELD_UNDO_MANAGER','SV_PROJECT_SLOT_NEW_UNDO_RECORD','SV_UNDO_MANAGER_ACCESS_BYTES',
+                            'SvHostProjectUndoBoundaryFn','SvHostUndoManagerStepFn'):
+                    status = '限定通过；当前历史消费者复用'
+                    source += '；captures/revalidation-20261019/history-current/reuse-complete/report.json；captures/revalidation-20261019/history-current/ida-bytes.json'
+                    gap = '完整history/finish消费者、dispatch状态和used ABI保持；原worker C边界/拒绝/空false及undo/redo/undo已复算；原Note同步监听观察保持采集范围'
+                    done = '原完整函数与IDA字节/边界一致；不推任意action/stale Project/async/paint；当前其它域history按各自实机验收'
+                if name == 'sv_run_on_main_thread':
+                    status = '限定通过；生产派发完成/取消及正常C回调'
+                    source += '；captures/revalidation-20261019/history-current/reuse-complete/report.json；captures/revalidation-20261018/factory-arity-v1/build-v2/report.json'
+                    gap = '完整生产dispatch、回归测试/提取/执行方式保持；复用修复后完成/取消测试，另复算现产品C GUI完成/terminal释放；旧bug复现退出0不是通过'
+                    done = '借用参数保留至回调返回；30s只取消未开始请求，已开始必须等待；非业务成功或任意host busy/paint保证'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')
