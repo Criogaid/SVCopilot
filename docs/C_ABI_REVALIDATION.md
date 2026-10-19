@@ -1,5 +1,15 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：共用RTTI身份、签名及wrapper方向
+
+`revalidation-20261019/rtti-current`按原PE和权威IDA核对选定模型类型描述符、官方BODY的实际cast机器码及当前C接线。Win64参数为RCX对象、EDX signed vf_delta、R8 sourceTD、R9 targetTD、caller栈+20h的int reference标志，RAX返回调整指针。wrapper cast原代码的JEFUHNTJ→MIDUYS方向正确，头文件旧注释写反，现已修正；MIDUYS是模型wrapper与普通字典共用DynamicObject，不能据此认定model/弱句柄。`PARENT_OBJECT`是历史宏名，官方getIndexInParent把自身cast到该key后读自身index provider，key不表示返回的父对象指针。
+
+PE异常目录将dynamicCast界定为A0B4F0..A0B655，相邻函数为A0B658..A0B706；IDA旧函数错误延伸到A0B710并继承Rust类型。已按unwind边界拆分、仅为已核cast函数设Win64签名，保留旧有效注释并追加事实，保存读回；最终IDB SHA见`ida-checkpoint.json`。`static`保留修正前过宽捕获，`static-v2`及`ref-static`为当前完整函数证据，不手工改原报告。
+
+`verify_rtti_consumers.py`从整函数机器码复算source/target/flag0，包括非易失寄存器中零值和不会到达cast的arity失败分支；破坏可达零定义的对照会拒绝。descriptor原字节/编码名、当前C来源及header/thunk全部执行token保持通过；初版解析器不认识寄存器零值/失败分支，工具失败报告保留，不是SDK或host失败。flag0只对有效对象的类型不匹配返回NULL，不保证失效RTTI/任意指针安全，原“probe不会raise”泛化注释已缩限。无产品执行代码变化或重新部署；复用既有C模型/history范围，只有只读transport复核。
+
+同步修正现有sv2-reverse-engineering skill：file offset/RVA公式、IDA权威入口、五参dynamicCast与独立unwrap、ProductRegistry非安装清单；不改变触发条件或权限。结构/相对链接及文档中的有界反汇编命令通过；未做模型路由试验。
+
 ## 当前关闭：Automation 暂存计数的生产消费者
 
 `revalidation-20261019/automation-private-current`核当前共享GUI setter所用 `SV_AUTO_FIELD_OVERLAY_COUNT`／`SELECTED_ORIGINAL_COUNT`／`WORKING_COUNT` 的 uint64 宽度与 `SV_AUTO_ACCESS_BYTES` 最小读跨度。完整BE39D0／BE1220／BE0E70／BE09F0原字节及IDA函数边界一致；既有overlay partial/all阶段、实际C读数、owned释放及history按原始证据重新复算，来源文件保持。当前add完整可达owner、定义验证、getter和thunk代码及used ABI与既有验收保持；`sv_live.c`其它函数变化不通过整文件相等冒充未变。

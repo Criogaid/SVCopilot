@@ -2,6 +2,12 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-19：共用RTTI签名与身份闭环
+
+已核选定模型/绑定类型描述符及官方cast实际实参，修正JEFUHNTJ/MIDUYS source/target写反的注释，并移除“flag0使RTTI无异常”的泛化；C调用代码原方向正确。PE unwind独立证明IDA把dynamicCast与邻函数合并，现已拆分、设已核Win64签名、追加注释并保存读回。证据及复算见`rtti-current`与C_ABI_REVALIDATION；总表对应私有项更新为静态通过，未泛化到其它类型/所有native业务。
+
+当前C执行token及所用来源保持，原模型/history验收复用；无重建部署或模型修改，C/C++头文件检查与公共边界守卫通过，仅复核精确owner的transport/session状态。现有RE skill的RVA公式、dynamicCast/unwrap混淆及registry安装清单误导已同步修正，未变更触发和权限。剩余PitchControlCurve/Point等RTTI key、其它私有消费者、真实installed/activated inventory及F0非空样本仍开放；接着核前述具体类型消费者。
+
 ## 2026-10-19：单音符编辑/删除RPC修复
 
 `sv_edit_note` / `sv_remove_note`已去掉全文扫描索引与文本截断；edit整单验证，不再忽略无效字段而应用其余字段。精确int32索引、int64 blick时间及组合结尾溢出、JSON文本/重复字段均检查；GUI目标范围验证后复用原公开C setter。保留逐字段undo边界和caller已有session，仅finish隐式session；实际remaining读回，late SDK错误诚实报告可能已修改。

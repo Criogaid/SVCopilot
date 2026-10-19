@@ -2,6 +2,14 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
+## 2026-10-19 当前接续：共用RTTI静态签核
+
+`rtti-current/replay.json`为passed_selected_rtti_and_current_consumers；选定模型/绑定TD原字节及编码类型名、官方BODY actual R8 source/R9 target/caller stack+20h reference0与中央SvHostDynamicCastFn吻合。原JEFUHNTJ source→MIDUYS target调用正确，旧宏方向注释相反，已修正；MIN_GW调用者不提供MSVC异常边界，flag0不是失效RTTI/stale指针安全保证，sv_thunk.c原泛化说明已缩限。头文件及thunk全部执行token与b6ac222保持，C实现未改。
+
+权威IDA原dynamicCast函数A0B4F0..A0B710合并了两个PE runtime records。按原PE unwind改为主函数..A0B655，增加独立邻函数A0B658..A0B706；主函数设已核Win64签名/host_rtti_dynamic_cast名，TD及主函数保留旧有效注释追加新证据。两次早期静态解析失败为工具未处理nonvolatile零值及不会到达cast的arity失败分支，报告保留。最终按整函数字节和路径复算通过，损坏正常路径零定义的对照拒绝。IDA保存读回与最终hash在ida-checkpoint.json；原过宽static不覆盖，当前static-v2+ref-static。
+
+未新做业务实机矩阵，复用edit-note-json已完成C模型/history及适用实现；仅rtti-current/transport.json重新确认PID77636/FILETIME134369264478235199、同path/DLL/source副本、inactive、无probe与存活。没有模型调用/修改或产品重建/部署；既有DLL c048440d…9f75d9仍适用，当前无遗留远程操作。C/C++严格头文件检查、公共层守卫通过。相关RE skill同步修正RVA公式、IDA优先入口、五参dynamicCast及独立unwrap、ProductRegistry非安装清单；skill-validation.json记录结构/链接/有界命令和未做model routing试验的限制。下一步核PitchControlCurve/Point等其余类型/私有实际消费者；inventory/F0缺口继续保留。
+
 ## 2026-10-19 当前接续：单音符编辑/删除RPC已修复
 
 **最新owner：`edit-note-json/deployment/report.json`，PID77636，启动2026-10-19T23:34:07.8235190Z，FILETIME134369264478235199。** 本地/安装DLL SHA256 **c048440d3154f89c84ac772e46be1f2d6f47479d557f8f1752e2b76c809f75d9**。副本`edit-note-json/deployment/fixture/Sample Project.svp`，源/副本577adf…6098保持；旧PID83408已按owned流程终止。`live/report.json`为passed_deployed_edit_remove_note_rpc、restored=true、pending=false，native全部run0/unload1终态。`postflight.json`确认同owner/FILETIME、inactive、无probe、双DLL/fixture哈希一致及有界存活；当前无遗留build/native remote job。

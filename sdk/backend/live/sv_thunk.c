@@ -116,10 +116,11 @@ void* sv_thunk_env_sv_wrapper(void) {
     return (w && is_valid_ptr(w)) ? w : NULL;
 }
 
-/* gcc (MinGW) has no __try/__except and a VEH+longjmp catch corrupts CRT
- * state, so thunks must never be allowed to raise: the cast probe below
- * pre-validates every wrapper read-only (the host cast helper returns NULL
- * on failure without raising), and callers guard args/arity up front. */
+/* No MSVC exception boundary is provided by this MinGW caller. The probe
+ * checks a still-live host wrapper before lookup, and callers guard known
+ * args/arity. RTTI flag0 handles a valid object's type mismatch with NULL;
+ * readable storage/vptr checks cannot make invalid or stale RTTI safe.
+ * See rtti-current/static-v2; do not use a VEH+longjmp escape as unwinding. */
 /* SV_VA_DYNAMIC_CAST (0x140A0B4F0), SV_VA_WRAPPER_VT, SV_TD_JEFUHNTJ, SV_TD_MIDUYS: sv_layout.h */
 
 /* Returns the __ptr__ raw pointer for the represented binding lookup.

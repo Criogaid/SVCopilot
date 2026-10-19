@@ -10,15 +10,16 @@ Use this workflow to locate, disassemble, and analyze C++ virtual tables, closur
 ## Binary Conventions & Ground Truth
 
 - **Fixed Base Address**: `0x140000000`. The binary has NO ASLR (`IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE` disabled). Every virtual address (VA) is constant across all instances and runs.
-- **Analysis Target**: Always analyze `captures/synthv-unpacked-fixed.exe` (46.9MB unpacked image, `file offset == RVA - 0x140000000`). The disk binary `synthv-studio.exe` is packed.
+- **Analysis Target**: Analyze `captures/synthv-unpacked-fixed.exe`: file offset equals RVA, and RVA equals VA minus `0x140000000`. The installed `synthv-studio.exe` is packed.
+- **Authoritative Database**: Use IDA MCP with `captures/synthv-unpacked-fixed.exe.i64`. Inherited names/types and function bounds need evidence; check actual caller registers and PE runtime-function boundaries when they conflict. See [artifact verification](../../../docs/ARTIFACT_VERIFICATION.md) and the RTTI boundary correction in [C ABI revalidation](../../../docs/C_ABI_REVALIDATION.md).
 - **Avoid Full Ghidra Headless Decompile**: Section alignment gaps cause Ghidra's CFG simplification to hang in an infinite loop. Use linear Capstone scripts in `tools/`.
 
 ## Disassembly Toolchain
 
-Interactive alternative: the REA MCP server (Ghidra-backed) offers xrefs, decompilation, and
-persistent annotation — see `sv2-rea-mcp`. It works well on small artifacts (DLLs), but the full
-98 MB unpacked image outlasts its auto-analysis window, so for the host image keep using the
-Capstone scripts below.
+Use the authoritative IDA database for host xrefs, decompilation and durable
+annotations. Save and verify annotation batches. Capstone scripts below provide
+bounded instruction analysis against the original bytes. For small artifacts
+such as DLLs, the REA MCP server is another option; see `sv2-rea-mcp`.
 
 Disassemble any function by fixed VA:
 ```bash
@@ -48,7 +49,7 @@ Every Lua/script-exposed method is registered via a 24-byte struct:
 - Native STRING vars require a host-allocated reference-counted buffer, not a borrowed C string. `sv_thunk_invoke` owns argument conversion on the main thread.
 - `0x140eee270`: `IdentifierPool::intern` (binary search symbol table with atomic refcount)
 - `0x140bcb9e0`: Common arity validator (`format: "_ argument(s) expected, got _."`)
-- `0x140a0b4f0`: Universal `unwrap(wrapper, 0, typekeyA, typekeyB)`
+- `SV_VA_DYNAMIC_CAST` (`0x140a0b4f0`): Win64 `void*(object, int vf_delta, sourceTD*, targetTD*, int is_reference)`. R8 is source, R9 target; flag0 returns NULL for a valid object's type mismatch and does not make stale/invalid RTTI safe. Wrapper casts use `SV_TD_JEFUHNTJ` source → `SV_TD_MIDUYS` target. Raw-model lookup is the separate `SV_VA_BINDING_UNWRAP` path; follow `sv_thunk_probe_wrapper` and the central declarations in `sdk/backend/live/sv_layout.h`.
 - `0x1409e5710`: `host_operator_new(size_t size)`
 - `0x1409e598c`: `host_operator_delete(void* ptr)`
 - `0x140f08af0`: Meyer's Singleton TLS accessor
@@ -56,5 +57,4 @@ Every Lua/script-exposed method is registered via a 24-byte struct:
 ### 4. Global Anchor Root
 - `0x14191CB80`: Top-level document tree root.
   `hdr = [0x14191CB80]; node = [hdr + 8]; doc = [node + 0x28]; project = [doc + 0x2718];`
-- `0x14191CD28`: Top-level `Application` instance pointer.
-  `app = [0x14191CD28]; installedVoices = [app + 0xa8]; voiceCount = [app + 0xb4];`
+- `0x14191CD28`: ProductRegistry pointer (historical name `Application`). Its +0xA8/+0xB4 container holds 280-byte product records; it is not an installed-voice list. Neither an empty registry/manager nor project bindings prove installation or activation. Follow [voice management](../sv2-voice-management/SKILL.md) and the unresolved inventory evidence in `docs/PROGRESS.md`; do not invoke authentication/cache operations as getters.

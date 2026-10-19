@@ -486,6 +486,14 @@ def render():
                     source += '；captures/revalidation-20261019/inventory-source/catalogue-request-replay-final/report.json；captures/revalidation-20261019/inventory-source/catalogue-live-v2/report.json'
                     gap = '当前严格helper实际GUI调用；copy1/move2/destroy4、invoke1、refs0/GUI barrier与卸载通过，发布记录0；非installed/activated或HTTP成功'
                     done = '完整原字节/IDA bounds与pdata恢复run已核；限制为空目录/phase0/inactive、inline target；RTTI slot3/heap/取消/shutdown不外推'
+                if name in ('SV_VA_DYNAMIC_CAST','SvHostDynamicCastFn','SV_TD_NESTED_OBJECT',
+                            'SV_TD_PARENT_OBJECT','SV_TD_GROUP_REF','SV_TD_TRACK','SV_TD_PROJECT',
+                            'SV_TD_NOTE','SV_TD_NOTE_GROUP','SV_TD_MIXER','SV_TD_TIMEAXIS',
+                            'SV_TD_AUTOMATION','SV_TD_PLAYBACK','SV_TD_JEFUHNTJ','SV_TD_MIDUYS'):
+                    status = '静态通过；当前RTTI接线复用'
+                    source += '；captures/revalidation-20261019/rtti-current/replay.json；captures/revalidation-20261019/rtti-current/static-v2/index.json；captures/revalidation-20261019/rtti-current/ref-static/index.json'
+                    gap = '完整原字节/类型名/官方cast实参及Win64签名已核；修正wrapper方向注释及IDA合并边界，当前C执行token保持；不证明任意指针/RTTI存活或异常安全'
+                    done = 'PE unwind独立分开dynamicCast及邻函数；R8 source/R9 target、stack+20h flag0及对照复算通过；只复用既有C模型/history范围，无新宿主操作'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

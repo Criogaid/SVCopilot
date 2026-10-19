@@ -993,19 +993,32 @@ typedef uint8_t (*SvHostAutomationAddFn)(void* automation,int64_t blick,float va
  * separate from NoteGroup+2C0 and selected-child+2C4. live-v4 Note-only
  * cases observe zero, not a Track reference transaction live proof. */
 #define SV_TRACK_FIELD_UNFINISHED_EDITS 0x618
+/* RV STATIC build131585 rtti-current/static-v2: original bytes and Win64
+ * register/stack arguments independently verified at official call sites.
+ * PE unwind bounds end at A0B655; old IDA analysis incorrectly merged the
+ * adjacent A0B658..A0B706 runtime function. IDB split/prototype saved.
+ * Selected descriptor bytes/names and current C consumers are recorded in
+ * rtti-current/replay.json. No arbitrary-pointer or RTTI lifetime guarantee. */
 #define SV_VA_DYNAMIC_CAST              0x140A0B4F0ULL
 /* RV STATIC C2 and curve-sdk-v2/type-guard, build131585: effective MS x64
  * dynamic_cast(object, vf_delta:int32, sourceTD*, targetTD*, is_reference:int32).
- * is_reference=0 returns NULL for wrong types; do not probe with dead objects.
+ * is_reference=0 returns NULL for a valid object's type mismatch; it does not
+ * make invalid/missing RTTI or a dead object safe. Flag1 can throw.
  * LIVE SDK Automation guard uses these five arguments on the GUI thread. */
 typedef void* (*SvHostDynamicCastFn)(void* object, int vf_delta,
                                    const void* source_type, const void* target_type,
                                    int is_reference);
+/* RV STATIC/current consumers build131585 rtti-current: original encoded
+ * descriptors below through NOTE_GROUP are independently matched to official
+ * getter/addNote R8/R9 operands. Existing scoped C model evidence is reused;
+ * pointer adjustment returns no ownership and requires a live input object. */
 #define SV_TD_NESTED_OBJECT             0x1418AE200ULL
 /* RV STATIC+LIVE build131585 parent-navigation-v1: official getTimeOffset
  * casts raw NestedObject to Ref in baseline-v2; fixed C ref/target/mainGroup
  * worker chains use this exact TD onGUI32696. Wrong receiver rejected. */
 #define SV_TD_GROUP_REF                 0x1418AE180ULL
+/* Historical name: getIndexInParent casts its own receiver to this key and
+ * reads that receiver's index provider; the key is not a parent pointer. */
 #define SV_TD_PARENT_OBJECT             0x1418AE1D8ULL
 #define SV_TD_TRACK                     0x1418AF0D8ULL
 /* RV STATIC+LIVE build131585 scalar-boundary-v1: Project.getTimeAxis BODY
@@ -1153,6 +1166,9 @@ typedef void (*SvHostPitchControlTransformFn)(void* complete,const float coeffic
 /* RV STATIC+LIVE build131585 parent-navigation-v1: typed official gain /
  * all-tempo leaf receivers plus fixed C worker Track->Mixer/Project->Axis
  * onGUI32696. These TDs do not certify scalar/FX setters or stale objects. */
+/* RV STATIC build131585 rtti-current: TrackMixer.getGainDecibel and
+ * TimeAxis.getAllTempoMarks target these original descriptors; same checked
+ * C consumer/ABI, no new host execution or lifetime inference. */
 #define SV_TD_MIXER                     0x1418B6660ULL
 #define SV_TD_TIMEAXIS                  0x1418B6280ULL
 /* RV STATIC+LIVE build131585 root-reads-v1/static-v1/type-operands.json:
@@ -1172,6 +1188,9 @@ typedef void (*SvHostPitchControlTransformFn)(void* complete,const float coeffic
  * RPM-decoded native11-row definition table. 84 points also match file;
  * all20 investigated functions' loaded bytes match image. No new setter,
  * vocalMode/rapIntonation definition getter or arbitrary lifetime proof. */
+/* RV STATIC/current consumers build131585 rtti-current: getType/getStatus
+ * independently confirm Automation/Playback targets and the Nested source;
+ * original descriptor bytes and current C wiring match the retained proof. */
 #define SV_TD_AUTOMATION                0x1418B5630ULL
 #define SV_TD_PLAYBACK                   0x1418AE9E0ULL /* mpMrtjD49ThVl: PlaybackControl model (getStatus reads +0x90 on it) */
 /* Host allocation sizes are independent of minimum readable spans. */
@@ -3211,8 +3230,12 @@ typedef struct {
  * tests cover nested weak-handle model retention and rollback. No general
  * model lifetime/generation or arbitrary DynamicObject contract is inferred. */
 #define SV_VA_WRAPPER_VT              0x1415C55F0ULL
-#define SV_TD_JEFUHNTJ                0x1418C5708ULL /* binding root base (cast1 target) */
-#define SV_TD_MIDUYS                  0x1418B4B80ULL /* wrapper class (cast1 source) */
+/* RV STATIC build131585 rtti-current: official model BODYs put JEFUHNTJ in
+ * R8 (source) and MIDUYS in R9 (target); fifth arg0. The C probe already used
+ * this correct order. Old comments reversed source/target. MIDUYS denotes
+ * the shared DynamicObject container, not proof of a model/weak handle. */
+#define SV_TD_JEFUHNTJ                0x1418C5708ULL /* binding base: cast1 source */
+#define SV_TD_MIDUYS                  0x1418B4B80ULL /* DynamicObject: cast1 target */
 /* RV STATIC build131585, properties-static-v1/0x140bc2fa0.json:
  * first effective input is DynamicObject*. Looks up interned __ptr__, gets
  * OBJECT value, casts to weak-handle TD, checks token+8 int32 nonzero, then
