@@ -17,6 +17,7 @@ static bool clone_curve_state(Capture* c,sv_automation_t* curve,yyjson_mut_val* 
     yyjson_mut_val* official=yyjson_mut_obj(c->doc);yyjson_mut_obj_add_val(c->doc,out,"official",official);yyjson_mut_obj_add_int(c->doc,official,"invokeStatus",status);yyjson_mut_obj_add_uint(c->doc,official,"tag",result.tag);if(status==SV_OK)status=curve_range_pairs(c,&result,official);yyjson_mut_obj_add_int(c->doc,official,"decodeStatus",status);int cleanup=sv_thunk_native_release(&result);yyjson_mut_obj_add_int(c->doc,official,"releaseStatus",cleanup);
     return status==SV_OK&&cleanup==SV_OK&&curve_evaluation_snapshot(c,curve,out);
 }
+#include "probe_automation_clone_crud.h"
 static bool curve_clone_snapshot(Capture* c,sv_automation_t* source,yyjson_mut_val* parent) {
     yyjson_val* request=yyjson_obj_get(c->automation_query,"cloneRead");if(!request)return true;if(!yyjson_is_bool(request)||!yyjson_get_bool(request))return false;
     yyjson_mut_doc* d=c->doc;yyjson_mut_val* out=yyjson_mut_obj(d),*before=yyjson_mut_obj(d),*after=yyjson_mut_obj(d),*copies=yyjson_mut_arr(d);yyjson_mut_obj_add_val(d,parent,"clone",out);yyjson_mut_obj_add_val(d,out,"sourceBefore",before);yyjson_mut_obj_add_val(d,out,"sourceAfter",after);yyjson_mut_obj_add_val(d,out,"copies",copies);yyjson_mut_obj_add_uint(d,out,"gui",GetCurrentThreadId());
@@ -31,6 +32,7 @@ static bool curve_clone_snapshot(Capture* c,sv_automation_t* source,yyjson_mut_v
         sv_automation_t* clone=status==SV_OK&&owner[i].tag==SV_THUNK_TAG_OBJECT?sv_thunk_probe_wrapper((void*)owner[i].value):NULL;
         if(status==SV_OK&&(!clone||clone==source||!clone_curve_state(c,clone,row)))status=SV_ERR_INTERNAL;
     }
+    if(status==SV_OK)status=clone_crud(c,source,owner,out);
     for(int i=1;i>=0;i--){int cleanup=sv_thunk_native_release(&owner[i]);if(records[i]){yyjson_mut_obj_add_int(d,records[i],"releaseStatus",cleanup);yyjson_mut_obj_add_uint(d,records[i],"releasedTag",owner[i].tag);yyjson_mut_obj_add_uint(d,records[i],"releasedValue",owner[i].value);}if(status==SV_OK)status=cleanup;}
     if(status==SV_OK&&!clone_curve_state(c,source,after))status=SV_ERR_INTERNAL;
     if(owned&&api_sv_session_is_active()){int finish=api_sv_session_finish();if(status==SV_OK)status=finish;}yyjson_mut_obj_add_int(d,out,"status",status);return status==SV_OK;

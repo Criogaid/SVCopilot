@@ -28,7 +28,7 @@ def main():
         for relative in ('adapter/tests/probe_track_removal_native.c','adapter/tests/probe_automation_ranges.h','adapter/tests/probe_automation_interpolation.h','adapter/tests/probe_automation_vectors.h','adapter/tests/probe_automation_transient.h','sdk/include/sv_sdk.h','sdk/backend/live/sv_layout.h',
                          'sdk/backend/live/sv_internal.h','sdk/backend/live/sv_thunk.c','sdk/backend/live/sv_thunk_tables.c',
                          'sdk/backend/live/sv_thunk_tables.h','sdk/core/sv_voice_contract.h',
-                         'sdk/third_party/yyjson/yyjson.c','sdk/third_party/yyjson/yyjson.h')+ (('adapter/tests/probe_automation_clone.h',) if a.automation_clone else ())+ (('adapter/tests/probe_selection_reads.h',) if a.selection else ())+ (('adapter/tests/probe_note_selection_transient.h',) if a.note_selection else ())+ (('adapter/tests/probe_note_resize.h','adapter/tests/probe_note_resize_write.h') if a.note_resize else ()):
+                         'sdk/third_party/yyjson/yyjson.c','sdk/third_party/yyjson/yyjson.h')+ (('adapter/tests/probe_automation_clone.h','adapter/tests/probe_automation_clone_crud.h') if a.automation_clone else ())+ (('adapter/tests/probe_selection_reads.h',) if a.selection else ())+ (('adapter/tests/probe_note_selection_transient.h',) if a.note_selection else ())+ (('adapter/tests/probe_note_resize.h','adapter/tests/probe_note_resize_write.h') if a.note_resize else ()):
             source=ROOT/relative;target=src/relative;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,target)
             report['sources'].append({'path':relative,'snapshot':str(target),'sha256':hashlib.sha256(target.read_bytes()).hexdigest()})
         shutil.copyfile(__file__,out/'tool.py')
