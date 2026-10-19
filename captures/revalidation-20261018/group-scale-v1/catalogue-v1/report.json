@@ -1,0 +1,57 @@
+{
+  "status": "generated",
+  "inputs": {
+    "tables": {
+      "path": "E:\\Github\\SV2\\captures\\thunk-tables.json",
+      "sha256": "595c762fb90e4eba2d5c63790fc928002abfe02cddbc504a15dcd1555c6862de"
+    },
+    "arities": {
+      "path": "E:\\Github\\SV2\\captures\\thunk-arities.json",
+      "sha256": "0850c0fdd5041b285a61c94f1395504c01d497eefe0bf8387f8f58d222e9b46f"
+    },
+    "returns": {
+      "path": "E:\\Github\\SV2\\captures\\thunk-returns.json",
+      "sha256": "91a3af8c68fb465b9bcd7d9ffae4cb16272af3eefe934680fff7b4765855c79d"
+    }
+  },
+  "registration": {
+    "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\registrations-v1\\registrations.json",
+    "sha256": "b803668a9c3d26cbf94d3f82fdca9f3b1a40639b85fa5096cfcf3e688c2e0018"
+  },
+  "generator_sha256": "ed92449fc0ba96b741dee675c6d92c71a0fccfde47762c41333a74cfa631afb1",
+  "baseline_exact": true,
+  "additions": {
+    "NoteGroup.getScale": {
+      "table": "0x14159bc40",
+      "invoker": "0x140b8cac0",
+      "body": "0x140bb1a60",
+      "table_site": "0x140bb2e2e",
+      "name_site": "0x140bb2e67",
+      "factory_call": "0x140bb2e98",
+      "arity": 0,
+      "arity_evidence": [
+        {
+          "ea": "0x140bb1a78",
+          "text": "mov     ebx, [r8+10h]"
+        },
+        {
+          "ea": "0x140bb1a7c",
+          "text": "test    ebx, ebx"
+        },
+        {
+          "ea": "0x140bb1a7e",
+          "text": "jz      loc_140BB1B04"
+        }
+      ],
+      "table_hex": "80cab84001000000a0cab84001000000c0cab84001000000",
+      "body_hex": "48895c24084889742410574881ec90000000488bfa488bf1418b581085db0f8480000000488d1555649e00488d8c24b0000000e8b839c5ff448bcb4533c0488d9424b0000000488d4c2448e8309f010090488b0e488b014c8d442448488bd7ff503890488d05c6589e004889442448488b4c24584883c1f0488d3591bccf00bbffffffff483bce74118bc3f00fc101ffc83bc37505e8923ee3ff488b4c2450e951010000498b00488d4808488b00488b5038ffd290c7442420000000004c8d0d5c30d0004c8d05dd3bd10033d2488bc8e8bb99e5ff90488bc8e862140100c7442420000000004c8d0da3e2cf004c8d05acc6cf0033d2488bc8e89299e5ff4885c0742c488d8898020000e891a00100488d0d3a1da10048890f488947084885c00f84e8000000f0ff4008e9df000000488d8424b00000004889442438488d15ed629e00488d8c24b0000000e8a038c5ff90488d1528639e00488d8c24b8000000e88b38c5ff90bbffffffff448bcb4c8d8424b0000000488d9424b8000000488d4c2468e8f89b010090488b0e488b014c8d442468488bd7ff503890488b8c24800000004883c1f0488d3562bbcf00483bce74118bc3f00fc101ffc83bc37505e8683de3ff488d0565579e004889442468488b4c24784883c1f0483bce74128bc3f00fc101ffc883f8ff7505e83c3de3ff488b4c24704883c1f0483bce7410f00fc119ffcb83fbff7505e81e3de3ff488bc74c8d9c2490000000498b5b10498b7318498be35fc3",
+      "body_end": "0x140bb1c86",
+      "bytes_equal_flat_rva": true
+    }
+  },
+  "count": 372,
+  "limits": [
+    "Existing entries preserved, not newly behavior-verified.",
+    "No build, deployment or live registration performed by this generator."
+  ]
+}

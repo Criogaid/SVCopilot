@@ -1,4 +1,4 @@
-/* Auto-generated from thunk-tables/arities/returns (371 tables).
+/* Auto-generated from thunk-tables/arities/returns (372 tables).
  * table = method-closure vtable; arity = -1 unknown; ret = returned
  * object class for handle-typed results (null string when scalar). */
 #include "sv_thunk_tables.h"
@@ -122,6 +122,7 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "NoteGroup.getParameter", 0x14159bf18ULL, 1, "Automation" },
     { "NoteGroup.getParent", 0x14159ba10ULL, 0, "NestedObject" },
     { "NoteGroup.getPitchControl", 0x14159aa18ULL, 1, "PitchControlPoint" },
+    { "NoteGroup.getScale", 0x14159bc40ULL, 0, NULL },
     { "NoteGroup.getScriptData", 0x14159a490ULL, 1, NULL },
     { "NoteGroup.getScriptDataKeys", 0x14159ae60ULL, 0, NULL },
     { "NoteGroup.getUUID", 0x141599c48ULL, 0, NULL },
@@ -376,4 +377,4 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "WidgetValue.setValue", 0x141599d40ULL, 1, NULL },
     { "WidgetValue.setValueChangeCallback", 0x141599b68ULL, 1, NULL },
 };
-const int sv_thunk_table_count = 371;
+const int sv_thunk_table_count = 372;

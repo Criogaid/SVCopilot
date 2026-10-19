@@ -1,0 +1,237 @@
+{
+  "status": "failed",
+  "checks": [
+    {
+      "label": "authority SHA256",
+      "passed": true
+    },
+    {
+      "label": "static-v1 IDA authority",
+      "passed": true
+    },
+    {
+      "label": "getScale whole original bytes",
+      "passed": true
+    },
+    {
+      "label": "setScale whole original bytes",
+      "passed": true
+    },
+    {
+      "label": "noteAttributesGet whole original bytes",
+      "passed": true
+    },
+    {
+      "label": "noteAttributesSet whole original bytes",
+      "passed": true
+    },
+    {
+      "label": "dependencies-v1 IDA authority",
+      "passed": true
+    },
+    {
+      "label": "getScaleClosure whole original bytes",
+      "passed": true
+    },
+    {
+      "label": "setScaleClosure whole original bytes",
+      "passed": true
+    },
+    {
+      "label": "scaleDictionary whole original bytes",
+      "passed": true
+    },
+    {
+      "label": "scaleTypeFromString whole original bytes",
+      "passed": true
+    },
+    {
+      "label": "scaleRootFromString whole original bytes",
+      "passed": true
+    },
+    {
+      "label": "dependencies-v2 IDA authority",
+      "passed": true
+    },
+    {
+      "label": "scaleTypeToString whole original bytes",
+      "passed": true
+    },
+    {
+      "label": "groupLoad whole original bytes",
+      "passed": true
+    },
+    {
+      "label": "groupRegistration whole original bytes",
+      "passed": true
+    },
+    {
+      "label": "registration input identity",
+      "passed": true
+    },
+    {
+      "label": "getScale binding identity",
+      "passed": true
+    },
+    {
+      "label": "getScale closure slot2",
+      "passed": true
+    },
+    {
+      "label": "RIP-relative string address 0x140bb2e67",
+      "passed": true
+    },
+    {
+      "label": "getScale literal registered name",
+      "passed": true
+    },
+    {
+      "label": "getScale native factory registration",
+      "passed": true
+    },
+    {
+      "label": "getScale closure+8 before body call",
+      "passed": true
+    },
+    {
+      "label": "getScale actual argc load/guard",
+      "passed": true
+    },
+    {
+      "label": "setScale binding identity",
+      "passed": true
+    },
+    {
+      "label": "setScale closure slot2",
+      "passed": true
+    },
+    {
+      "label": "RIP-relative string address 0x140bb2ede",
+      "passed": true
+    },
+    {
+      "label": "setScale literal registered name",
+      "passed": true
+    },
+    {
+      "label": "setScale native factory registration",
+      "passed": true
+    },
+    {
+      "label": "setScale closure+8 before body call",
+      "passed": true
+    },
+    {
+      "label": "setScale actual argc load/guard",
+      "passed": true
+    },
+    {
+      "label": "0x140bb1b63 lea rcx, [rax + 0x298]",
+      "passed": true
+    },
+    {
+      "label": "0x140bb1b6a call 0x140bcbc00",
+      "passed": true
+    },
+    {
+      "label": "0x140bb1b79 mov qword ptr [rdi + 8], rax",
+      "passed": true
+    },
+    {
+      "label": "0x140bb1b86 lock inc dword ptr [rax + 8]",
+      "passed": true
+    },
+    {
+      "label": "0x140bcbc32 mov ecx, 0x20",
+      "passed": true
+    },
+    {
+      "label": "0x140bcbc58 mov edx, dword ptr [r15]",
+      "passed": true
+    },
+    {
+      "label": "dictionary reads root second int32",
+      "passed": false
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\tools\\verify_group_scale_static.py",
+      "sha256": "19dec95b8f09d1a250833ed1fbc6efca09d114128ecf70bb43f0133c1a0a3873"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe",
+      "sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\static-v1\\index.json",
+      "sha256": "3eda0c96d4964f9b044f6acd4ae49a9b2ff4a348ba4063ab9bbd7a70b1f14949"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\static-v1\\getScale.json",
+      "sha256": "7858d2dacef5e4862dd5da4f75f79bac1df32497833672a689583b9524711ba7"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\static-v1\\setScale.json",
+      "sha256": "3b56ab4036df3260cab6da481a9396e8656488abd9c02559a4684b0ef81d5f83"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\static-v1\\noteAttributesGet.json",
+      "sha256": "898d24bd0af28ffe69d7af0adf781261f40e32b62411159d7d07d2bbfa4432a6"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\static-v1\\noteAttributesSet.json",
+      "sha256": "c21d1b419d0f614860794109d6a63e7eb214de0cbb16a56f8fb5877fc487a424"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v1\\index.json",
+      "sha256": "1341b71c761c6b188cc97d86ddf61d36851633b0bc88f4b1017e6d68845b5414"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v1\\getScaleClosure.json",
+      "sha256": "1e9de181e8dd90155a45aa9e705609f47c3ffaaa3f0747b8c1006ea30015e9b8"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v1\\setScaleClosure.json",
+      "sha256": "3d409e15f8a6a548dc6710cb6365e4bf7926d5dcc83c4127a2bd00704c1a534a"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v1\\scaleDictionary.json",
+      "sha256": "e892ef22f3b4bcc0ec1116822ad4543b7c06e4dc2a2b5531b802e13b5e667b18"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v1\\scaleTypeFromString.json",
+      "sha256": "c558c2d464e1a9524c56273582841a999603c29e37c920400bb8342adcf3a492"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v1\\scaleRootFromString.json",
+      "sha256": "34889a51875a3ac78b45f66300577cf53168735ddf41a99140ce0915647a2c58"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v2\\index.json",
+      "sha256": "95945dd5d6492f249b94be6812abfbb3b287b0fe1dc6d0954d9976e8259b4276"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v2\\scaleTypeToString.json",
+      "sha256": "639c67fec201526b9e5f322feb53f3b736de3b6473c68ac4474897a27bd88d98"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v2\\groupLoad.json",
+      "sha256": "d3a6e6202e6f46427444d39c1830f724fac2f7ca00c1ecd31e33597b267dae65"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v2\\groupRegistration.json",
+      "sha256": "68dfa30d2b2ee6628e112b7ec9212f07fc86ae4876b1ac9957e68e4dae88f33d"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\registrations-v1\\registrations.json",
+      "sha256": "b803668a9c3d26cbf94d3f82fdca9f3b1a40639b85fa5096cfcf3e688c2e0018"
+    }
+  ],
+  "type_names": [],
+  "limits": [
+    "Static selected bindings/fields/schema only. No runtime call or catalogue promotion.",
+    "Setter indirect notification effects, malformed objects, ownership failures and undo are not live-proven."
+  ],
+  "failure": "AssertionError('dictionary reads root second int32')"
+}

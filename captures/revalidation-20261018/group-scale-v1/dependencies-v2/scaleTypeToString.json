@@ -1,0 +1,573 @@
+{
+  "label": "scaleTypeToString",
+  "va": "0x140c55160",
+  "end_va": "0x140c55308",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec30488bd983fa0e0f877e0100004863c2488d0d84ae3aff8b94810853c5004803d1ffe2488d1519617100488bcbe8b902bbff488bc34883c4305bc3488d15f1607100488bcbe8a102bbff488bc34883c4305bc3488d15c9607100488bcbe88902bbff488bc34883c4305bc3488d15a1607100488bcbe87102bbff488bc34883c4305bc3488d1579607100488bcbe85902bbff488bc34883c4305bc3488d1551607100488bcbe84102bbff488bc34883c4305bc3488d1529607100488bcbe82902bbff488bc34883c4305bc3488d15395f7100488bcbe81102bbff488bc34883c4305bc3488d15155f7100488bcbe8f901bbff488bc34883c4305bc3488d15f15e7100488bcbe8e101bbff488bc34883c4305bc3488d15cd5e7100488bcbe8c901bbff488bc34883c4305bc3488d15a95e7100488bcbe8b101bbff488bc34883c4305bc3488d15895e7100488bcbe89901bbff488bc34883c4305bc3488d15615e7100488bcbe88101bbff488bc34883c4305bc3488d15395e7100488bcbe86901bbff488bc34883c4305bc3488d15f15e7100488bcbe85101bbff488bc34883c4305bc3",
+  "inherited_type": "__int64 __rust(_QWORD, _QWORD)",
+  "instructions": [
+    {
+      "ea": "0x140c55160",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140c55162",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140c55166",
+      "text": "mov     rbx, rcx"
+    },
+    {
+      "ea": "0x140c55169",
+      "text": "cmp     edx, 0Eh; switch 15 cases"
+    },
+    {
+      "ea": "0x140c5516c",
+      "text": "ja      def_140C55186; jumptable 0000000140C55186 default case"
+    },
+    {
+      "ea": "0x140c55172",
+      "text": "movsxd  rax, edx"
+    },
+    {
+      "ea": "0x140c55175",
+      "text": "lea     rcx, cs:140000000h"
+    },
+    {
+      "ea": "0x140c5517c",
+      "text": "mov     edx, ds:(jpt_140C55186 - 140000000h)[rcx+rax*4]"
+    },
+    {
+      "ea": "0x140c55183",
+      "text": "add     rdx, rcx"
+    },
+    {
+      "ea": "0x140c55186",
+      "text": "jmp     rdx; switch jump"
+    },
+    {
+      "ea": "0x140c55188",
+      "text": "lea     rdx, aMajor_2; jumptable 0000000140C55186 case 0"
+    },
+    {
+      "ea": "0x140c5518f",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c55192",
+      "text": "call    juce_String_ctor_narrow"
+    },
+    {
+      "ea": "0x140c55197",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140c5519a",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c5519e",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140c5519f",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140c551a0",
+      "text": "lea     rdx, aNaturalminor_0; jumptable 0000000140C55186 case 1"
+    },
+    {
+      "ea": "0x140c551a7",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c551aa",
+      "text": "call    juce_String_ctor_narrow"
+    },
+    {
+      "ea": "0x140c551af",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140c551b2",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c551b6",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140c551b7",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140c551b8",
+      "text": "lea     rdx, aHarmonicminor_0; jumptable 0000000140C55186 case 2"
+    },
+    {
+      "ea": "0x140c551bf",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c551c2",
+      "text": "call    juce_String_ctor_narrow"
+    },
+    {
+      "ea": "0x140c551c7",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140c551ca",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c551ce",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140c551cf",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140c551d0",
+      "text": "lea     rdx, aMelodicminor_0; jumptable 0000000140C55186 case 3"
+    },
+    {
+      "ea": "0x140c551d7",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c551da",
+      "text": "call    juce_String_ctor_narrow"
+    },
+    {
+      "ea": "0x140c551df",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140c551e2",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c551e6",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140c551e7",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140c551e8",
+      "text": "lea     rdx, aMajorpentatoni_0; jumptable 0000000140C55186 case 4"
+    },
+    {
+      "ea": "0x140c551ef",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c551f2",
+      "text": "call    juce_String_ctor_narrow"
+    },
+    {
+      "ea": "0x140c551f7",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140c551fa",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c551fe",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140c551ff",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140c55200",
+      "text": "lea     rdx, aMinorpentatoni_0; jumptable 0000000140C55186 case 5"
+    },
+    {
+      "ea": "0x140c55207",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c5520a",
+      "text": "call    juce_String_ctor_narrow"
+    },
+    {
+      "ea": "0x140c5520f",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140c55212",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c55216",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140c55217",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140c55218",
+      "text": "lea     rdx, aMajorblues_0; jumptable 0000000140C55186 case 6"
+    },
+    {
+      "ea": "0x140c5521f",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c55222",
+      "text": "call    juce_String_ctor_narrow"
+    },
+    {
+      "ea": "0x140c55227",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140c5522a",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c5522e",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140c5522f",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140c55230",
+      "text": "lea     rdx, aMinorblues_0; jumptable 0000000140C55186 case 7"
+    },
+    {
+      "ea": "0x140c55237",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c5523a",
+      "text": "call    juce_String_ctor_narrow"
+    },
+    {
+      "ea": "0x140c5523f",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140c55242",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c55246",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140c55247",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140c55248",
+      "text": "lea     rdx, aDorian_0; jumptable 0000000140C55186 case 8"
+    },
+    {
+      "ea": "0x140c5524f",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c55252",
+      "text": "call    juce_String_ctor_narrow"
+    },
+    {
+      "ea": "0x140c55257",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140c5525a",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c5525e",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140c5525f",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140c55260",
+      "text": "lea     rdx, aPhrygian_0; jumptable 0000000140C55186 case 9"
+    },
+    {
+      "ea": "0x140c55267",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c5526a",
+      "text": "call    juce_String_ctor_narrow"
+    },
+    {
+      "ea": "0x140c5526f",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140c55272",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c55276",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140c55277",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140c55278",
+      "text": "lea     rdx, aLydian_0; jumptable 0000000140C55186 case 10"
+    },
+    {
+      "ea": "0x140c5527f",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c55282",
+      "text": "call    juce_String_ctor_narrow"
+    },
+    {
+      "ea": "0x140c55287",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140c5528a",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c5528e",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140c5528f",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140c55290",
+      "text": "lea     rdx, aMixolydian_1; jumptable 0000000140C55186 case 11"
+    },
+    {
+      "ea": "0x140c55297",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c5529a",
+      "text": "call    juce_String_ctor_narrow"
+    },
+    {
+      "ea": "0x140c5529f",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140c552a2",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c552a6",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140c552a7",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140c552a8",
+      "text": "lea     rdx, aLocrian_0; jumptable 0000000140C55186 case 12"
+    },
+    {
+      "ea": "0x140c552af",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c552b2",
+      "text": "call    juce_String_ctor_narrow"
+    },
+    {
+      "ea": "0x140c552b7",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140c552ba",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c552be",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140c552bf",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140c552c0",
+      "text": "lea     rdx, aWholetone_0; jumptable 0000000140C55186 case 13"
+    },
+    {
+      "ea": "0x140c552c7",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c552ca",
+      "text": "call    juce_String_ctor_narrow"
+    },
+    {
+      "ea": "0x140c552cf",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140c552d2",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c552d6",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140c552d7",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140c552d8",
+      "text": "lea     rdx, aOctatonic_1; jumptable 0000000140C55186 case 14"
+    },
+    {
+      "ea": "0x140c552df",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c552e2",
+      "text": "call    juce_String_ctor_narrow"
+    },
+    {
+      "ea": "0x140c552e7",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140c552ea",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c552ee",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140c552ef",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140c552f0",
+      "text": "lea     rdx, aMajor_3; jumptable 0000000140C55186 default case"
+    },
+    {
+      "ea": "0x140c552f7",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140c552fa",
+      "text": "call    juce_String_ctor_narrow"
+    },
+    {
+      "ea": "0x140c552ff",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140c55302",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140c55306",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140c55307",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 *__rust sub_140C55160(__int64 *a1, int a2)",
+    "{",
+    "  __int64 *result; // rax",
+    "",
+    "  switch ( a2 )",
+    "  {",
+    "    case 0:",
+    "      juce_String_ctor_narrow(a1, a2: \"Major\");",
+    "      result = a1;",
+    "      break;",
+    "    case 1:",
+    "      juce_String_ctor_narrow(a1, a2: \"NaturalMinor\");",
+    "      result = a1;",
+    "      break;",
+    "    case 2:",
+    "      juce_String_ctor_narrow(a1, a2: \"HarmonicMinor\");",
+    "      result = a1;",
+    "      break;",
+    "    case 3:",
+    "      juce_String_ctor_narrow(a1, a2: \"MelodicMinor\");",
+    "      result = a1;",
+    "      break;",
+    "    case 4:",
+    "      juce_String_ctor_narrow(a1, a2: \"MajorPentatonic\");",
+    "      result = a1;",
+    "      break;",
+    "    case 5:",
+    "      juce_String_ctor_narrow(a1, a2: \"MinorPentatonic\");",
+    "      result = a1;",
+    "      break;",
+    "    case 6:",
+    "      juce_String_ctor_narrow(a1, a2: \"MajorBlues\");",
+    "      result = a1;",
+    "      break;",
+    "    case 7:",
+    "      juce_String_ctor_narrow(a1, a2: \"MinorBlues\");",
+    "      result = a1;",
+    "      break;",
+    "    case 8:",
+    "      juce_String_ctor_narrow(a1, a2: \"Dorian\");",
+    "      result = a1;",
+    "      break;",
+    "    case 9:",
+    "      juce_String_ctor_narrow(a1, a2: \"Phrygian\");",
+    "      result = a1;",
+    "      break;",
+    "    case 10:",
+    "      juce_String_ctor_narrow(a1, a2: \"Lydian\");",
+    "      result = a1;",
+    "      break;",
+    "    case 11:",
+    "      juce_String_ctor_narrow(a1, a2: \"Mixolydian\");",
+    "      result = a1;",
+    "      break;",
+    "    case 12:",
+    "      juce_String_ctor_narrow(a1, a2: \"Locrian\");",
+    "      result = a1;",
+    "      break;",
+    "    case 13:",
+    "      juce_String_ctor_narrow(a1, a2: \"WholeTone\");",
+    "      result = a1;",
+    "      break;",
+    "    case 14:",
+    "      juce_String_ctor_narrow(a1, a2: \"Octatonic\");",
+    "      result = a1;",
+    "      break;",
+    "    default:",
+    "      juce_String_ctor_narrow(a1, a2: \"Major\");",
+    "      result = a1;",
+    "      break;",
+    "  }",
+    "  return result;",
+    "}"
+  ]
+}

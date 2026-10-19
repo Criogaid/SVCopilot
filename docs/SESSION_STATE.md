@@ -1,5 +1,11 @@
 # Session state — host layout consolidation
 
+**2026-10-19 当前接续：NoteGroup 音阶读取里程碑。** `group-scale-v1`静态97检查证明getter BODY/closure/owned字典和两个int32字段+298/+29C，15个type enum独立解出；只将getScale加入维护目录372项。setter String-only推断已用四种tag原字节反证纠正，仍静态部分确认，不能将其视作已验证writer。完整SDK/adapter/native regressions、489产物检查通过，仅sv_thunk_tables.o改变。后续注释改动须保持构建snapshot token等价。
+
+最新精确自有宿主 **PID66412／FILETIME134368673029754368**；ownership `group-scale-v1/deployment-v1/report.json`，DLL SHA `4f7c1aebb6805492b8f0f0de55a3acad92e1c08a9d0fb56a4439bda877d9d2e1`，源/副本SHA仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。read-live-v2两份fixture、140次official getter、5个native终态步骤，read-replay-v1独立100622检查确认15type/root C、文件/私有C诊断字段/official一致及完整捕获模型/历史保持。样例字节副本已内部重载，handles释放、session结束；postlive-host-v1审计inactive/commits3、无probe、哈希及10秒存活通过。没有新的公共typed C scale getter。
+
+实机v1为相对helper DLL路径导致LoadLibrary终态0／未run；旧报告pending保留，load-failure-resolution-v2只读12检查确认无probe、终态、身份、哈希和存活后解除。其它静态movsxd、returns-map和失败工具session.finish遗漏均保留原件并纠正。5条IDA旁注保存5/5读回，最新IDB SHA `912f9e889f48693729144e01aaae918ec65e47c5e1af3f5c8d98c96b694e22af`。最终冻结见group-scale-v1/final-checkpoint-v1实际report；详情 `docs/GROUP_SCALE_REVALIDATION.md`。本轮已知工具均终态，没有悬挂宿主调用。完整goal继续active：下一项非零root及其它读取／临时态缺口；Note attributes静态捕获仅线索，setter／undo未准入，不宣告全部ABI/CRUD完成。
+
 **2026-10-19 当前接续：7处宿主/import调用签名已归位并完成限定构建部署回归。** 前置产品基线提交 `e7c28d4`，隔离重建385检查证明10个SDK对象及完整旧adapter（除3个链接字段）相同。本批5种类型集中layout；unwrap有效单参数／借用返回，project-open消耗路径String／忽略返回，pool辅助状态有副作用，lock按真实函数指针类型读槽位。`static-replay-v3`43检查、`build-v2`完整SDK/adapter/native regressions、`build-replay-v1`473检查均通过，仅sv_thunk.o相对旧归档改变。build-v1严格别名错误和static-replay-v1工具RIP位移错误均保留原件。
 
 新精确自有宿主 **PID21328／FILETIME134368656666765123**，ownership为 `playback-v1/inline-signatures-deployment-v1/report.json`；DLL SHA `72143455f7538d343e7697ff2de7ed4948d46238e6d952e8c9e5d5489575f564`。原生打开字节一致样例副本，3轮文件/official/actual-C读数独立41694检查通过（42引用/518音符引用实例）；cold C Note工厂实际经过产品unwrap，默认值和NULL→连接→NULL释放闭环，独立1111检查证明捕获工程/历史保持。两批各3个native步骤已终态，无pending。

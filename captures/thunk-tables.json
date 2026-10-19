@@ -117,6 +117,7 @@
  "NoteGroup.getParameter": "0x14159bf18",
  "NoteGroup.getParent": "0x14159ba10",
  "NoteGroup.getPitchControl": "0x14159aa18",
+ "NoteGroup.getScale": "0x14159bc40",
  "NoteGroup.getScriptData": "0x14159a490",
  "NoteGroup.getScriptDataKeys": "0x14159ae60",
  "NoteGroup.getUUID": "0x141599c48",

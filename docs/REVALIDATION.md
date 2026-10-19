@@ -1,5 +1,9 @@
 # 当前验证台账
 
+**2026-10-19：音阶 getter 里程碑。** `group-scale-v1/static-replay-v3`97检查、完整SDK/adapter/native regressions与build-replay-v2的489检查通过，仅目录member改变。只新增NoteGroup.getScale目录，372项；layout和诊断调用点标明BODY签名／owned字典／typed int32 pair。setter的String-only旧推断已被tag原字节反证纠正，仍只静态部分确认，未开放writer。
+
+PID66412／FILETIME134368673029754368的自有宿主完成样例与补充15type/root C副本：140次官方getter、5个native终态步骤、独立100622检查，文件/C私有诊断字段/official一致，捕获模型/历史保持且源/字节副本恢复。无新增公共typed C getter；非零root／错误／临时态／setter和undo未覆盖。5条IDA注释保存读回；postlive inactive/commits3、无probe、哈希和10秒存活通过。保留4类工具失败及修正证据，详见 `docs/GROUP_SCALE_REVALIDATION.md`；最终冻结见group-scale-v1/final-checkpoint-v1实际report。完整读取及CRUD目标active，按里程碑提交，历史未提交内容继续保留。
+
 **2026-10-19：七处签名归位、重新构建部署与限定实机回归闭环。** 前置基线已提交 `e7c28d4`，385检查与旧产物一致。新签名43静态检查，完整SDK/adapter/native回归通过；473产物检查仅sv_thunk.o改变。PID21328／FILETIME134368656666765123原生打开字节一致样例副本后，3轮文件/official/C读数独立41694检查（42引用/518音符引用实例），cold实际C Note工厂/unwrap/默认值/释放独立1111检查通过。捕获工程和历史保持，无未完成native调用。
 
 四条IDA函数旁注保存并4/4读回，51项词法清单区分46layout与5个adapter系统/自有声明；不是完整ABI或偏移语义证明。最终host审计确认inactive/commits5、无probe、哈希保持和10秒存活。失败原件与限定覆盖见 `docs/INLINE_SIGNATURE_REVALIDATION.md`；最终冻结依 `inline-signatures-v1/final-checkpoint-v1/report.json` 实际终态。完整读取缺口/临时态/全部CRUD仍待推进，以下待部署/未提交叙述只适用于旧阶段。

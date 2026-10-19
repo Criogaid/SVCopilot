@@ -1,0 +1,40 @@
+{
+  "rows": [
+    {
+      "va": "0x140bb1a60",
+      "before": "",
+      "after": "RV20261019 build131585 group-scale-v1: STATIC BODY(env-cell,Var*out,CallContext*)->out,arity0; closure14159BC40 slot2 B8CAC0 adds8. Typed Group+298 passed to BCBC00; owned OBJECT dictionary {type:String,root:String}, not pitch array. LIVE rebuilt bridge invokes official closure140 times on2 fixtures (28 library+42reference groups each), matches independent file across15 type enums at root C.5 GUI native snapshots read typed pair and preserve captured model/history. Handles freed, source unchanged, byte-exact copy restored. No new public typed C scale getter; nonzero roots, malformed/error cleanup and temporary edits unverified. Evidence static-replay-v3/read-live-v2/read-replay-v1.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\static-v1\\getScale.json",
+      "sha256": "7858d2dacef5e4862dd5da4f75f79bac1df32497833672a689583b9524711ba7"
+    },
+    {
+      "va": "0x140bb1460",
+      "before": "",
+      "after": "RV20261019 build131585 group-scale-v1: STATIC ONLY BODY(env-cell,Var*out,CallContext*)->out,arity1/VOID; closure141599628 slot2 B8CB70 adds8. Requires type/root property keys, tests tag metadata+0A zero then converts through slot+28; NOT a String identity guard: STRING/NUMBER/OBJECT/VOID all zero (tag-flags-v2). Missing keys skip; unchecked DynamicObject cast forbids malformed live probes. Independent owned Strings consumed by C54DD0/C54C40; paired int32 store Group+298/+29C atBB18E9; notification descriptor14159DC40 viaD9B120(...,0). No prepare/action built in BODY. Accepted-type details, notification effects, temporary states and undo remain UNVERIFIED. Setter not promoted in maintained catalogue; not raw(Group*,Cstruct*) or public C writer. Evidence static-replay-v3/read-live-v2/read-replay-v1.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\static-v1\\setScale.json",
+      "sha256": "3b56ab4036df3260cab6da481a9396e8656488abd9c02559a4684b0ef81d5f83"
+    },
+    {
+      "va": "0x140bcbc00",
+      "before": "",
+      "after": "RV20261019 build131585 group-scale-v1: STATIC builder reads int32 type/root at pair+0/+4; owned OBJECT with type/root strings. LIVE indirect official getScale15 canonical types at root C match file; no standalone call ABI or nonzero-root coverage. Evidence static-replay-v3/read-live-v2/read-replay-v1.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v1\\scaleDictionary.json",
+      "sha256": "e892ef22f3b4bcc0ec1116822ad4543b7c06e4dc2a2b5531b802e13b5e667b18"
+    },
+    {
+      "va": "0x140c3cc80",
+      "before": "RV 2026-10-18 build131585 STATIC+LIVE curve-load-v1/{matrix-v5,normalization-v1}: group deserializer effective third arg R8=NoteGroup*. Main callsite C3C108, library callsite C3FAF6. On return observed correct UUID, note count0/12 and all9 curves; inserted main pitchDelta/mouthOpening already have4 points, original failing main pitchDelta has600. Later C33C60 conversion changes main model before official getters. Do not confuse successful parse with final installed layout. Complete general signature/return not independently established.",
+      "after": "RV 2026-10-18 build131585 STATIC+LIVE curve-load-v1/{matrix-v5,normalization-v1}: group deserializer effective third arg R8=NoteGroup*. Main callsite C3C108, library callsite C3FAF6. On return observed correct UUID, note count0/12 and all9 curves; inserted main pitchDelta/mouthOpening already have4 points, original failing main pitchDelta has600. Later C33C60 conversion changes main model before official getters. Do not confuse successful parse with final installed layout. Complete general signature/return not independently established.\nRV20261019 build131585 group-scale-v1: STATIC loader stores musicalScale type/root independently to typed Group+298/+29C at C3D90A/C3D934. LIVE indirect native open: sample and14 changed library musicalScale values covering15 enums at root C. All other fixture content structurally identical; typed reference fields and official getter match file. No setter or arbitrary malformed load proof. Evidence static-replay-v3/read-live-v2/read-replay-v1.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v2\\groupLoad.json",
+      "sha256": "d3a6e6202e6f46427444d39c1830f724fac2f7ca00c1ecd31e33597b267dae65"
+    },
+    {
+      "va": "0x140c55160",
+      "before": "",
+      "after": "RV20261019 build131585 group-scale-v1: STATIC jump table decodes enum0..14 canonical names; LIVE indirect through official getter all15 types at root C match fixture. Invalid enum fallback not live-proven; no independent call-entry signature inference. Evidence static-replay-v3/read-live-v2/read-replay-v1.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v2\\scaleTypeToString.json",
+      "sha256": "639c67fec201526b9e5f322feb53f3b736de3b6473c68ac4474897a27bd88d98"
+    }
+  ],
+  "tool_sha256": "962af852e63d6b2ea9ab20ec306e241022eee6f867928393db2f4d3717e6a2d7"
+}

@@ -47,3 +47,9 @@ python -X utf8 tools/verify_ntdll_lock_imports.py --out captures/revalidation-20
 本次词法工具修正NTAPI/WINAPI漏检后，51命中中46在layout，另外5个是adapter的系统转发和自有callback声明。失败原件、原始请求/响应和未覆盖范围一起留存；详见 `INLINE_SIGNATURE_REVALIDATION.md`。完整读取、临时状态、其它ABI与CRUD工作继续。
 
 原始 objdump/构建日志保留其输出空白。`captures/** -text` 固定捕获文件的 Git 字节语义，避免换行转换破坏报告中的 SHA256；暂存捕获内容逐文件与磁盘原始字节核对，源码和文档另外通过 whitespace 检查。
+
+## NoteGroup 音阶读取
+
+只将静态及实机确认的 `NoteGroup.getScale` 加入维护目录（372项）。97项静态检查、完整SDK/adapter/native regressions、489项产物检查通过；SDK仅sv_thunk_tables.o改变，公共头和adapter imports/exports保持。两份fixture共140次official getter和5个native步骤全部终态，独立100622检查确认15种type/root C的文件/私有诊断字段/official一致、捕获模型/历史保持及样例恢复。新自有宿主PID66412已完成只读收尾；5条IDA旁注保存读回。
+
+提交范围为getter生成目录、layout字段及限定旁注、可选GUI诊断读取、证据与复算工具和本次文档。setter保持静态/部分、未加入目录；无新公共typed C scale getter。失败原件与修正一起留存，三份大台账仅暂存本次新接续段，其余dirty修改保留。详见 `GROUP_SCALE_REVALIDATION.md`。非零root、临时编辑态、setter/undo及完整ABI/CRUD继续。

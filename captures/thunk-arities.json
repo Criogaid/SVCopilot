@@ -117,6 +117,7 @@
  "NoteGroup.getParameter": 1,
  "NoteGroup.getParent": 0,
  "NoteGroup.getPitchControl": 1,
+ "NoteGroup.getScale": 0,
  "NoteGroup.getScriptData": 1,
  "NoteGroup.getScriptDataKeys": 0,
  "NoteGroup.getUUID": 0,

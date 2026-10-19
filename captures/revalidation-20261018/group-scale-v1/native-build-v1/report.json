@@ -1,0 +1,84 @@
+{
+  "status": "passed",
+  "sources": [
+    {
+      "path": "adapter/tests/probe_track_removal_native.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\src\\probe_track_removal_native.c",
+      "sha256": "999e01dc89b189380035e9309fb7c18395edd64986e0044613038bfecef39d6b"
+    },
+    {
+      "path": "sdk/include/sv_sdk.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\src\\sv_sdk.h",
+      "sha256": "d9aeeb4fab4a74bcc4bf7e0b3073de4317cf1b0d60abb784fbbf19d21749cb0b"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\src\\sv_layout.h",
+      "sha256": "659f29d591a40b0d5d74784afd01afbb3cb67a2b511a29d11af488afbe44a705"
+    },
+    {
+      "path": "sdk/third_party/yyjson/yyjson.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\src\\yyjson.c",
+      "sha256": "d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e"
+    },
+    {
+      "path": "sdk/third_party/yyjson/yyjson.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\src\\yyjson.h",
+      "sha256": "ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca"
+    }
+  ],
+  "commands": [
+    {
+      "argv": [
+        "gcc",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-static-libgcc",
+        "-shared",
+        "-DSV_PROBE_DLL",
+        "-I",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\src",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\src\\probe_track_removal_native.c",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\src\\yyjson.c",
+        "-o",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\probe_track_removal_native.dll"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "gcc",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-static-libgcc",
+        "-municode",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\src\\probe_track_removal_native.c",
+        "-o",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\probe_track_removal_native.exe"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "features": [],
+  "compiler": "gcc (x86_64-posix-seh-rev0, Built by MinGW-Builds project) 13.2.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+  "outputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\probe_track_removal_native.dll",
+      "sha256": "259af69aa459a487e4a9e33db691a6bd2db91fa759fdf331372e472e7dc2acb1"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\probe_track_removal_native.exe",
+      "sha256": "b47a483c2376aefc112255e6e407a783faf39afa5936d498c24039c9512891dd"
+    }
+  ]
+}

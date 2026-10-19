@@ -1,0 +1,452 @@
+{
+  "status": "failed",
+  "utc": "2026-10-19T07:08:38.143793+00:00",
+  "checks": [
+    {
+      "label": "exact detached owner",
+      "passed": true
+    },
+    {
+      "label": "current listener identity",
+      "passed": true
+    },
+    {
+      "label": "source/copy unchanged",
+      "passed": true
+    },
+    {
+      "label": "source/copy unchanged",
+      "passed": true
+    },
+    {
+      "label": "adapter identity",
+      "passed": true
+    },
+    {
+      "label": "adapter identity",
+      "passed": true
+    },
+    {
+      "label": "exact process alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope sv_get_project_info",
+      "passed": true
+    },
+    {
+      "label": "current loaded project",
+      "passed": true
+    },
+    {
+      "label": "closed static admission",
+      "passed": true
+    },
+    {
+      "label": "helper built without mutation features",
+      "passed": true
+    },
+    {
+      "label": "helper hash adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "helper hash sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "helper hash sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "helper hash sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "helper hash sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "helper hash E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\probe_track_removal_native.dll",
+      "passed": true
+    },
+    {
+      "label": "helper hash E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\probe_track_removal_native.exe",
+      "passed": true
+    },
+    {
+      "label": "static original getScale",
+      "passed": true
+    },
+    {
+      "label": "static original setScale",
+      "passed": true
+    },
+    {
+      "label": "static original getScaleClosure",
+      "passed": true
+    },
+    {
+      "label": "static original scaleDictionary",
+      "passed": true
+    },
+    {
+      "label": "static original scaleTypeFromString",
+      "passed": true
+    },
+    {
+      "label": "static original scaleRootFromString",
+      "passed": true
+    },
+    {
+      "label": "static original scaleTypeToString",
+      "passed": true
+    },
+    {
+      "label": "static original groupLoad",
+      "passed": true
+    },
+    {
+      "label": "fixture differs only in selected musicalScale",
+      "passed": true
+    },
+    {
+      "label": "all15 type slots available",
+      "passed": true
+    },
+    {
+      "label": "variant roundtrip before open",
+      "passed": true
+    },
+    {
+      "label": "byte exact fixture copy",
+      "passed": true
+    },
+    {
+      "label": "only14 nondefault type changes",
+      "passed": true
+    },
+    {
+      "label": "exact process alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "exact process alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.finish",
+      "passed": true
+    },
+    {
+      "label": "sample before session finish",
+      "passed": true
+    },
+    {
+      "label": "exact process alive before RPC",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope session.status",
+      "passed": true
+    },
+    {
+      "label": "sample before inactive",
+      "passed": true
+    },
+    {
+      "label": "sample-before listener",
+      "passed": true
+    },
+    {
+      "label": "sample-before terminal/unload",
+      "passed": false
+    }
+  ],
+  "calls": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "sv_get_project_info",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"fileName\":\"E:\\\\Github\\\\SV2\\\\captures\\\\revalidation-20261018\\\\group-scale-v1\\\\deployment-v1\\\\fixture\\\\Sample Project.svp\",\"durationBlick\":249182796800,\"trackCount\":11,\"playbackStatus\":\"STOPPED\",\"playheadSeconds\":0.000}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"active\":true,\"commits\":0}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "session.finish",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"ok\":true,\"commits\":1}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{\"active\":false,\"commits\":1}}"
+    }
+  ],
+  "steps": [
+    {
+      "label": "sample-before",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v1\\000-request.json",
+      "request_sha256": "5f3145178eae533b4d684a39cc161eb8e5bc1d29135ad2750b09a4472b2f4936",
+      "rpc_cursor": 4,
+      "driver_exit": 7,
+      "driver_stdout": "load thread 63796\nload terminal 0\nremote probe missing; preserve thread evidence\n",
+      "driver_stderr": ""
+    }
+  ],
+  "cases": [],
+  "restored": false,
+  "limits": [
+    "Read-only getter and file-load normalization, not setScale/undo or arbitrary temporary-state proof.",
+    "All15 canonical type values, root C only; no nonzero root, invalid enum or allocation-failure proof.",
+    "Captured voice/FX/database preservation is not a new complete semantic audit."
+  ],
+  "pid": 66412,
+  "identity": {
+    "pid": 66412,
+    "name": "synthv-studio.exe",
+    "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+    "started": "2026-10-19T07:08:22.9754360Z",
+    "address": "127.0.0.1"
+  },
+  "creation_filetime": 134368673029754368,
+  "ownership": {
+    "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+    "sha256": "1655aeaa1de156b9c2f64c065f53fa8ea02606b70e9ccd929e823fe45a3fdff2"
+  },
+  "helper_build": {
+    "path": "captures\\revalidation-20261018\\group-scale-v1\\native-build-v1\\report.json",
+    "sha256": "bacab54a8d0e53712e6ad8b5e8d8bbab4cbc9c5f5c476894a060c9005aa00ce2"
+  },
+  "static_evidence": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\static-v1\\getScale.json",
+      "sha256": "7858d2dacef5e4862dd5da4f75f79bac1df32497833672a689583b9524711ba7"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\static-v1\\setScale.json",
+      "sha256": "3b56ab4036df3260cab6da481a9396e8656488abd9c02559a4684b0ef81d5f83"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v1\\getScaleClosure.json",
+      "sha256": "1e9de181e8dd90155a45aa9e705609f47c3ffaaa3f0747b8c1006ea30015e9b8"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v1\\scaleDictionary.json",
+      "sha256": "e892ef22f3b4bcc0ec1116822ad4543b7c06e4dc2a2b5531b802e13b5e667b18"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v1\\scaleTypeFromString.json",
+      "sha256": "c558c2d464e1a9524c56273582841a999603c29e37c920400bb8342adcf3a492"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v1\\scaleRootFromString.json",
+      "sha256": "34889a51875a3ac78b45f66300577cf53168735ddf41a99140ce0915647a2c58"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v2\\scaleTypeToString.json",
+      "sha256": "639c67fec201526b9e5f322feb53f3b736de3b6473c68ac4474897a27bd88d98"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\dependencies-v2\\groupLoad.json",
+      "sha256": "d3a6e6202e6f46427444d39c1830f724fac2f7ca00c1ecd31e33597b267dae65"
+    }
+  ],
+  "fixtures": {
+    "source": "E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+    "source_sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098",
+    "baseline": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+    "copy": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v1\\fixtures\\source-byte-exact.svp",
+    "variant": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v1\\fixtures\\scale-types.svp",
+    "variant_sha256": "08ab95f311812096538beacea6584e49b056785dff31edb2832f641f98d0e3e1",
+    "changes": [
+      {
+        "uuid": "103c70f8-3dfb-4b03-a5c7-2cb534399eb6",
+        "before": {
+          "type": "Major",
+          "root": "C"
+        },
+        "after": {
+          "type": "NaturalMinor",
+          "root": "C"
+        }
+      },
+      {
+        "uuid": "e84e94b7-ebf4-4b56-bd0c-da9ba7de2ede",
+        "before": {
+          "type": "Major",
+          "root": "C"
+        },
+        "after": {
+          "type": "HarmonicMinor",
+          "root": "C"
+        }
+      },
+      {
+        "uuid": "aa95158c-76bd-402a-b079-0f8a02da5a83",
+        "before": {
+          "type": "Major",
+          "root": "C"
+        },
+        "after": {
+          "type": "MelodicMinor",
+          "root": "C"
+        }
+      },
+      {
+        "uuid": "641bb58b-9a97-4888-8522-d2b416dcef17",
+        "before": {
+          "type": "Major",
+          "root": "C"
+        },
+        "after": {
+          "type": "MajorPentatonic",
+          "root": "C"
+        }
+      },
+      {
+        "uuid": "cc8b6866-c1eb-4843-a6c5-ed9ccb51f4f0",
+        "before": {
+          "type": "Major",
+          "root": "C"
+        },
+        "after": {
+          "type": "MinorPentatonic",
+          "root": "C"
+        }
+      },
+      {
+        "uuid": "a343a1aa-df2f-4a27-84be-d736b5179734",
+        "before": {
+          "type": "Major",
+          "root": "C"
+        },
+        "after": {
+          "type": "MajorBlues",
+          "root": "C"
+        }
+      },
+      {
+        "uuid": "b4bcfcf3-65ae-4cdc-8e30-2caff832c7c4",
+        "before": {
+          "type": "Major",
+          "root": "C"
+        },
+        "after": {
+          "type": "MinorBlues",
+          "root": "C"
+        }
+      },
+      {
+        "uuid": "1d8e058a-607d-4718-a1f8-5b27be40b6ae",
+        "before": {
+          "type": "Major",
+          "root": "C"
+        },
+        "after": {
+          "type": "Dorian",
+          "root": "C"
+        }
+      },
+      {
+        "uuid": "f414bf62-a074-4a67-9d48-041c6cb08bd0",
+        "before": {
+          "type": "Major",
+          "root": "C"
+        },
+        "after": {
+          "type": "Phrygian",
+          "root": "C"
+        }
+      },
+      {
+        "uuid": "2fef9cc2-72b4-4e7f-9672-a99cf98ba3ad",
+        "before": {
+          "type": "Major",
+          "root": "C"
+        },
+        "after": {
+          "type": "Lydian",
+          "root": "C"
+        }
+      },
+      {
+        "uuid": "090df8f6-21cd-49c0-b70f-e9c59c83b2f6",
+        "before": {
+          "type": "Major",
+          "root": "C"
+        },
+        "after": {
+          "type": "Mixolydian",
+          "root": "C"
+        }
+      },
+      {
+        "uuid": "c19a410e-066c-46bf-9233-c8536c6e92b6",
+        "before": {
+          "type": "Major",
+          "root": "C"
+        },
+        "after": {
+          "type": "Locrian",
+          "root": "C"
+        }
+      },
+      {
+        "uuid": "13b507b8-ac95-47dd-9a67-39d805e35105",
+        "before": {
+          "type": "Major",
+          "root": "C"
+        },
+        "after": {
+          "type": "WholeTone",
+          "root": "C"
+        }
+      },
+      {
+        "uuid": "032abb5e-493e-4f79-b40f-9bd87b38feed",
+        "before": {
+          "type": "Major",
+          "root": "C"
+        },
+        "after": {
+          "type": "Octatonic",
+          "root": "C"
+        }
+      }
+    ]
+  },
+  "failure": "AssertionError('sample-before terminal/unload')",
+  "cleanup_unavailable": "Unobserved native/open completion; no retry/reload.",
+  "pending_remote_completion": true,
+  "counts": {
+    "scale_reads": 0,
+    "native_steps": 0
+  }
+}

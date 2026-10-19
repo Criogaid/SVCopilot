@@ -94,7 +94,7 @@ typedef struct {
     sv_project_t* project;
     sv_track_t* argument;
     DWORD gui;
-    bool valid, active, extended, voice_state, inventory, registry_state, project_singers, local_database, playback_read, playback_observation, playback_transport, playback_init;
+    bool valid, active, extended, voice_state, inventory, registry_state, project_singers, local_database, playback_read, playback_observation, playback_transport, playback_init, group_scale;
     sv_playback_t* playback;
     yyjson_val* singer_queries;
     yyjson_val* automation_query;
@@ -1044,6 +1044,20 @@ static void snapshot_main(void* parameter) {
             yyjson_mut_obj_add_real(d,r,"pitchOffset",api_sv_group_ref_get_pitch_offset(ref));
             text(d,r,"uuid",api_sv_note_group_get_uuid(group));
             text(d,r,"name",api_sv_note_group_get_name(group));
+            /* RV LIVE-READ build131585 group-scale-v1/read-replay-v1:
+             * diagnostic GUI-only typed Group int32 pair, file/official parity
+             * for enums0..14/root C. No public typed getter or field writes. */
+            if(c->group_scale) {
+                if(!sv_is_host_object(group,SV_GROUP_ACCESS_BYTES))return;
+                void* typed=((SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST)(group,0,(void*)SV_TD_NESTED_OBJECT,(void*)SV_TD_NOTE_GROUP,0);
+                if(!typed||!sv_memory_readable(typed,SV_GROUP_FIELD_SCALE_ROOT+sizeof(int32_t)))return;
+                yyjson_mut_val* scale=yyjson_mut_obj(d);
+                yyjson_mut_obj_add_sint(d,scale,"type",*(const int32_t*)((const char*)typed+SV_GROUP_FIELD_SCALE_TYPE));
+                yyjson_mut_obj_add_sint(d,scale,"root",*(const int32_t*)((const char*)typed+SV_GROUP_FIELD_SCALE_ROOT));
+                yyjson_mut_obj_add_uint(d,scale,"model",(uintptr_t)group);
+                yyjson_mut_obj_add_uint(d,scale,"typed",(uintptr_t)typed);
+                yyjson_mut_obj_add_val(d,r,"musicalScaleRaw",scale);
+            }
             if(c->extended&&!database_read(c,ref,r))return;
             if(c->local_database&&!local_database_read(c,ref,r))return;
             if(c->voice_state&&!voice_state_read(c,ref,r))return;
@@ -1347,6 +1361,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     before.playback_observation=after.playback_observation=yyjson_get_bool(yyjson_obj_get(request,"playbackObservation"));
     before.playback_transport=after.playback_transport=yyjson_get_bool(yyjson_obj_get(request,"playbackTransportRead"));
     before.playback_init=after.playback_init=yyjson_get_bool(yyjson_obj_get(request,"playbackInitRead"));
+    before.group_scale=after.group_scale=yyjson_get_bool(yyjson_obj_get(request,"groupScaleRead"));
 #ifdef SV_PROBE_AUTOMATION
     before.automation_query=after.automation_query=yyjson_obj_get(request,"automationWrite");
 #endif

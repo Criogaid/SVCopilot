@@ -1,5 +1,9 @@
 # C ABI 独立复核：先读
 
+**2026-10-19：NoteGroup 音阶读取限定闭环。** `group-scale-v1` 独立静态97检查确认 getScale 返回 `{type,root}` 拥有引用的字典、typed Group 两个 int32 字段+298/+29C，以及15个type枚举。只把 getter 加入生成目录（372项）；setter 的tag+0A检查不能证明String-only，四个不同tag反证已留存并纠正layout旁注，接受类型细节／通知／undo仍仅静态部分确认。
+
+完整SDK/adapter/native regressions及489项产物检查通过，仅sv_thunk_tables.o改变，公共头及imports/exports保持。新精确自有PID66412／FILETIME134368673029754368，deployment-v1原生加载样例字节副本；read-live-v2两份fixture共140次官方getScale、5个native终态步骤，独立raw重放100622检查确认15类/root C与文件一致、捕获模型/历史保持并恢复字节一致样例。无公共typed C scale getter。5条IDA旁注保存5/5读回；host审计inactive/commits3、无probe、哈希及10秒存活通过。全部失败原件保留，实机v1是相对DLL路径加载失败，静态工具、returns-map和失败解读工具错误已分别修正验证，不能归因宿主崩溃。详细证据和未覆盖范围见 `docs/GROUP_SCALE_REVALIDATION.md`；最终冻结依 `group-scale-v1/final-checkpoint-v1/report.json` 实际终态。非零root、临时态、setter及其它ABI/CRUD继续，不代表目标完成。
+
 **2026-10-19：七处调用签名的限定闭环完成。** 前置基线 `e7c28d4` 可重建为原部署产物（385检查）。5种layout类型/7处消费者已完成静态43检查、完整SDK/adapter/native回归；产物473检查只见sv_thunk.o改变。新宿主PID21328／FILETIME134368656666765123上原生加载样例副本，3轮actual C/official/file读取独立41694检查通过，cold实际C Note工厂单参数unwrap/默认值/session_end释放独立1111检查通过，完整捕获工程/历史保持。
 
 新词法清单51命中=46layout+3系统DWM类型+2adapter自有callback，7处宿主签名归位；旧扫描漏识别NTAPI/WINAPI已修正。四条IDA函数注释保存4/4读回；最终host审计inactive/commits5、无probe、哈希保持及10秒存活通过。状态/证据/失败/边界见 `docs/INLINE_SIGNATURE_REVALIDATION.md`；最终冻结见 `inline-signatures-v1/final-checkpoint-v1` 实际report。未将普通factory间接执行扩展为入口寄存器、精确析构计数、强制pruning或全部ABI证明。完整读取/临时态/CRUD目标继续；以下待部署文字为旧阶段。

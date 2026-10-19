@@ -136,7 +136,33 @@
 #define SV_VA_GROUP_GET_NOTE            0x140bb21b0ULL /* RV PARTIAL: BODY, wrapped Note; G1 NoteGroup_getNote, L2 451 valid 1-based indices only. */
 #define SV_VA_GROUP_ADD_NOTE            0x140bb0ce0ULL
 #define SV_VA_GROUP_REMOVE_NOTE         0x140bb0a40ULL
+/* RV STATIC build131585 group-scale-v1/{static-v1,dependencies-v1/v2,
+ * registrations-v1,static-replay-v3}: BODY(env-cell,Var*out,CallContext*)
+ * -> out, arity1/VOID; closure141599628 slot2 B8CB70 adds8 to closure.
+ * Requires BOTH type/root keys; each tag metadata byte+0A must be zero.
+ * This is NOT String identity (STRING/NUMBER/OBJECT/VOID all have zero).
+ * Values pass through String conversion slot+28 before the two parsers;
+ * detailed accepted-type behavior remains unverified (tag-flags-v2 and
+ * static-replay-v3). Missing keys skip. Malformed/nonobject input is not
+ * admitted: code can dereference an unchecked DynamicObject cast.
+ * Consumes independent String references through the two parsers, writes
+ * paired int32 values at Group+298/+29C, emits24B14159DC40 viaD9B120(...,0).
+ * No undo preparation/action construction in this BODY; notification-side
+ * effects, pending edits and actual undo/validation behavior remain unverified.
+ * Not a raw(Track/Group*,C struct*) setter or an admitted public C writer. */
 #define SV_VA_GROUP_SET_SCALE           0x140bb1460ULL
+/* RV STATIC+LIVE-READ build131585 group-scale-v1/{static-replay-v3,
+ * read-live-v2,read-replay-v1}: BODY(env-cell,Var*out,CallContext*)
+ * -> out, arity0; closure14159BC40 slot2 B8CAC0 adds8 to closure.
+ * Resolves typed Group, passes embedded pair+298 to BCBC00, returns owned
+ * OBJECT dictionary {type:String,root:String}, retaining it at object+8.
+ * Not an array of pitches or a scalar C getter. Type names cover enum0..14;
+ * root uses a separate host name vector.140 official closure getter reads
+ * (28 library+42 reference groups per fixture) match file values across all15
+ * type enums at root C.5 GUI native snapshots verify typed fields and captured
+ * model/history preservation; byte-exact sample reloaded, handles freed.
+ * No new public typed C scale getter. Nonzero roots, malformed input,
+ * temporary edits and allocation-failure cleanup remain unverified. */
 #define SV_VA_GROUP_GET_SCALE           0x140bb1a60ULL
 
 #define SV_VA_TRACK_GET_NAME            0x140baa490ULL /* RV PARTIAL: BODY, host String; G1 Track_getName, L2 11 tracks. */
@@ -1352,6 +1378,16 @@ typedef int32_t (*SvHostNoteGroupAddFn)(void* group, void** consumed_note,
  * this does not prove navigation/deletion safety or all mutation semantics. */
 #define SV_GROUP_FIELD_NAME           0x38 /* RV STATIC+LIVE-READ: canonical String; model-text-v1 plus name-setters-v1 main/library/shared C edits and history, caller poison/free then fresh C/official values. Keep receiver alive; SDK returns a caller copy. */
 #define SV_GROUP_FIELD_UUID           0x40 /* RV STATIC+LIVE-READ: String text pointer; G1 NoteGroup_getUUID; L2 39 distinct UUIDs. */
+/* RV STATIC+LIVE-READ build131585 group-scale-v1/{static-replay-v3,
+ * read-live-v2,read-replay-v1}: two embedded
+ * int32 fields, loader C3CC80 stores each; getter BB1A60 passes+298 to the
+ * dictionary builder and setter BB1460 writes the paired8B value. Native
+ * type-name jump table decoded for0..14;5 actual GUI native snapshots of42
+ * typed reference targets match file type enums0..14/root0=C and official
+ * dictionary reads. Nonzero roots/temporary edits not covered. Private
+ * diagnostic reads only; neither field is a pointer or owned String slot. */
+#define SV_GROUP_FIELD_SCALE_TYPE     0x298
+#define SV_GROUP_FIELD_SCALE_ROOT     0x29C
 #define SV_TRACK_FIELD_NAME           0x38 /* RV STATIC+LIVE-READ: canonical String; model-text-v1 plus name-setters-v1 worker C UTF8/empty/NULL/equal/1536B edits/history and colors preserved. Caller buffer freed before fresh read; not stale-object proof. */
 /* RV FAILED build131585 navigation-v1/baseline-v1: all11 C indices from
  * +10h are large non-index values; official returns1..11 via provider+28h.

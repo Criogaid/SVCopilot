@@ -1,0 +1,79 @@
+{
+  "status": "passed_raw_scale_reads_and_restoration",
+  "checks": 100622,
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v2\\report.json",
+      "sha256": "e242aa1317dc3cf381033a1bfb4f795bc8e1e36e4b259a75d9169f38a802a6f1"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "sha256": "1655aeaa1de156b9c2f64c065f53fa8ea02606b70e9ccd929e823fe45a3fdff2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v2\\fixtures\\source-byte-exact.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v2\\fixtures\\scale-types.svp",
+      "sha256": "08ab95f311812096538beacea6584e49b056785dff31edb2832f641f98d0e3e1"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\static-replay-v3\\report.json",
+      "sha256": "45cff087431286af9d7d79c9c2617aba7c095bed6e8ae22c161dbd27f4ee8f5b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe",
+      "sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v2\\000-request.json",
+      "sha256": "8c97328656be63c970a56baad1fe670421cd50d1284035682f4c61f6a8a49017"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v2\\000-native.json",
+      "sha256": "bbcaf3e0d74df189eddc239116fc242ccbfd7b267da9753598fc4196309161f1"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v2\\001-request.json",
+      "sha256": "c16965b58fb744e2817b41b347e8aee7fa84981f3d27aff65255ca839630c355"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v2\\001-native.json",
+      "sha256": "2f1e5a817379a43fe496722bdbe20dcd1ec1f11ac745804d9772345935a4c2a0"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v2\\002-request.json",
+      "sha256": "87b0607768686a6f62fa19f32b011f8b9059ef7f409ff72773caec8e8afe51d6"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v2\\002-native.json",
+      "sha256": "c1fb70a98f0291db1b232e3af12bb9538c789aee74aea092ffe5dff83549d19f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v2\\003-request.json",
+      "sha256": "f57612648994d9024b38ae31ef9ac7096e6a2ef9ac393b5dad94209286e2c028"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v2\\003-native.json",
+      "sha256": "569edff74f6882e05181cb1500ad7877e0d3b1bf6f5e946dac436698ea6387d6"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v2\\004-request.json",
+      "sha256": "7b17e2a275d4d0e3ac345cfe47fecd20f02a89d0d6b6de7ccb65a7699ce92328"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v2\\004-native.json",
+      "sha256": "4df64ff5d76fabf2cec7586d70ea0a9da7e7ec765276bac57d0648c5251167da"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\read-live-v2\\rpc.jsonl",
+      "sha256": "44bcbff91669edc551abac8c04f43265445025f9d0668139144b8dc79474dfbd"
+    }
+  ],
+  "scale_reads": 140,
+  "native_steps": 5,
+  "limits": [
+    "Root C only, no setter/undo, arbitrary temporary edit state, malformed input or new public typed scale API."
+  ]
+}

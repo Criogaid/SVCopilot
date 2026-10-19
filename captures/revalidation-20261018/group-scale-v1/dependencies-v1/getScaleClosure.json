@@ -1,0 +1,53 @@
+{
+  "label": "getScaleClosure",
+  "va": "0x140b8cac0",
+  "end_va": "0x140b8cadb",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec304883c108488bdae88e4f0200488bc34883c4305bc3",
+  "inherited_type": null,
+  "instructions": [
+    {
+      "ea": "0x140b8cac0",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140b8cac2",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8cac6",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140b8caca",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140b8cacd",
+      "text": "call    NoteGroup_getScale"
+    },
+    {
+      "ea": "0x140b8cad2",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140b8cad5",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8cad9",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140b8cada",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "_QWORD *__rust sub_140B8CAC0(__int64 a1, _QWORD *a2, _DWORD *a3)",
+    "{",
+    "  NoteGroup_getScale(a1: (_QWORD *)(a1 + 8), a2, a3);",
+    "  return a2;",
+    "}"
+  ]
+}
