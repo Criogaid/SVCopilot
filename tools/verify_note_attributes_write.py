@@ -38,7 +38,10 @@ def main():
         result['phonemes']=[{k:raw_value(v) for k,v in zip(('leftOffset','position','activity','strength'),row) if not math.isnan(raw_value(v))} for row in raw['phonemes']]
         return result
     try:
-        live=read(a.live);check('closed setter matrix',live['status']=='passed_fixed_attribute_setter_matrix' and live['mode']=='setter' and live['restored'] and not live['pending_remote_completion'])
+        live=read(a.live);matrix=live.get('matrix','basic');check('known matrix',matrix in ('basic','clear'))
+        check('closed setter matrix',live['status']==('passed_attribute_nonempty_clear_matrix' if matrix=='clear' else 'passed_fixed_attribute_setter_matrix') and live['mode']=='setter' and live['restored'] and not live['pending_remote_completion'])
+        r['matrix']=matrix
+        if matrix=='clear':r['limits'][0]='Selected attached Note: real2->0 clear, missing array preservation and undo/redo. No bounds/NaN/type/temporary proof.'
         check('controller checks passed',all(row['passed'] for row in live['checks']))
         sources=[read(row['path'],row['sha256']) for row in live['inputs']]
         readgate=next(v for v in sources if v.get('status')=='passed_raw_attribute_read_baseline')
@@ -47,7 +50,7 @@ def main():
         readreport=next(v for v in sources if v.get('status')=='passed_attribute_read_baseline')
         check('original file admitted',live['original']==readreport['original']==live['file_expected'] and live['creation_filetime']==readreport['creation_filetime'])
         original=live['original'];model=live['baseline'];expected_steps=['baseline'];expected_wires=[canon(original)]
-        plan=[('sparse','sparse',False),('full','full',False),('empty-object','empty-object',False),('empty-array','empty-array',False),('explicit-sparse','sparse',True)]
+        plan=[('sparse','sparse',False),('full','full',False),('empty-object','empty-object',False),('empty-array','empty-array',False),('explicit-sparse','sparse',True)] if matrix=='basic' else []
         bylabel={row['label']:row for row in live['steps']}
         check('unique labels',len(bylabel)==len(live['steps']))
         states={}
@@ -73,6 +76,38 @@ def main():
                 return result
             check(label+' full captured model',projection(s['tracks'])==projection(wanted_model))
         compare('baseline before',states['baseline'][1]['before'],original,model);compare('baseline after',states['baseline'][1]['after'],original,model)
+        if matrix=='clear':
+            seeded=copy.deepcopy(original)
+            seeded.update(overrideBits=[bits(v) for v in (.125,-.25,.375,-.5,.625,-.75,.875,1.25)],muted=1,evenSyllableDuration=0,
+                          languageOverride='mandarin',phonesetOverride='xsampa',phonemes=[[bits(v) for v in row]+[0] for row in ((-.125,.25,.5,-.75),(.375,.625,.875,1.))])
+            seed_model=copy.deepcopy(model)
+            for track in seed_model:
+                for ref in track['refs']:
+                    if ref['uuid']==live['target_uuid']:ref['notes'][0]['language']='mandarin'
+            cleared=copy.deepcopy(seeded);cleared['phonemes']=[]
+            check('nonempty independent precondition',len(seeded['phonemes'])==2)
+            transitions=[('seed-nonempty','attribute-write','full',original,seeded,model,seed_model,0,1),
+                         ('missing-array-preserves','attribute-write','empty-object',seeded,seeded,seed_model,seed_model,1,1),
+                         ('clear-nonempty','attribute-write','empty-array',seeded,cleared,seed_model,seed_model,1,2),
+                         ('clear-undo','undo',None,cleared,seeded,seed_model,seed_model,2,1),
+                         ('clear-redo','redo',None,seeded,cleared,seed_model,seed_model,1,2),
+                         ('clear-undo-again','undo',None,cleared,seeded,seed_model,seed_model,2,1),
+                         ('seed-undo','undo',None,seeded,original,seed_model,model,1,0)]
+            for label,action,mode,before,wanted,before_model,after_model,bc,ac in transitions:
+                expected_steps.append(label);q,v=states[label];check(label+' exact action/input',q['action']==action and not q['explicit'] and q.get('attributeInput')==mode)
+                compare(label+' before',v['before'],before,before_model);compare(label+' after',v['after'],wanted,after_model)
+                check(label+' actual cursor',[v['before']['history']['cursor'],v['after']['history']['cursor']]==[bc,ac])
+                check(label+' dirty stamp',v['after']['history']['stampMismatch']==(ac!=0))
+                if mode is not None:
+                    info=v['attributeWrite'];check(label+' official VOID',info['called'] and info['resultTag']==0x1415C0CC0 and info['status']==info['finishStatus']==0 and info['gui']==v['guiBefore'])
+                    check(label+' own key/String cleanup',[info['keysCreated'],info['keysReleased'],info['stringsCreated'],info['stringsReleased']]==([21,21,2,2] if mode=='full' else [0,0,0,0] if mode=='empty-object' else [1,1,0,0]))
+                    check(label+' borrowed lifetime',info['inputUnchanged'] and info['inputPoisoned'])
+                    check(label+' session completion',info['implicitSessionOwned'] and not info['activeAfter'] and info['commitsAfter']-info['commitsBefore']==2)
+                    r['counts']['setter']+=1
+                else:r['counts']['history']+=1
+                if label=='missing-array-preserves':check('missing array preserves complete history',v['before']['history']==v['after']['history'])
+                if label=='clear-nonempty':check('raw physical count2 to0',len(v['before']['noteAttributes']['phonemes'])==2 and v['after']['noteAttributes']['phonemes']==[])
+                expected_wires.append(canon(wanted))
         for label,mode,explicit in plan:
             wanted=copy.deepcopy(original);wanted_model=copy.deepcopy(model)
             if mode=='sparse':wanted['overrideBits'][0]=bits(.125)
@@ -107,8 +142,8 @@ def main():
             if request['method']=='bridge.call' and request['params']['method']=='getAttributes':wires.append(frame['result'])
             if request['method']=='ui.open_project':opens+=1;check('only exact disposable reopen',Path(request['params']['path']).resolve()==Path(final['after']['path']).resolve())
         check('all official getters in order',wires==expected_wires);r['counts']['official_getters']=len(wires)
-        check('one native project reopen',opens==1);check('counts',r['counts']=={'setter':5,'history':9,'official_getters':15})
-        r['status']='passed_raw_fixed_attribute_setter_matrix'
+        check('one native project reopen',opens==1);check('counts',r['counts']==({'setter':3,'history':4,'official_getters':8} if matrix=='clear' else {'setter':5,'history':9,'official_getters':15}))
+        r['status']='passed_raw_attribute_nonempty_clear_matrix' if matrix=='clear' else 'passed_raw_fixed_attribute_setter_matrix'
     finally:(out/'report.json').write_text(json.dumps(r,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({'status':r['status'],'checks':len(r['checks']),'counts':r['counts']}))
 

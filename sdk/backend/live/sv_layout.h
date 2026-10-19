@@ -140,8 +140,12 @@
  * readback; session finish/retention and dirty stamp follow history. Empty
  * no-change input creates no undo action; sparse/full restore via undo.
  * Source/copy unchanged, final native reopen restores model/clean history.
- * No public C attrs writer, per-observer callback/paint/audio proof; clearing
- * nonempty arrays, detached/real pending, aliases, NaN/bounds/invalid tags,
+ * SCOPED LIVE clear-live-v1/clear-replay-v1 (525 checks):3 setters/4 history/
+ *8 official reads prove missing phonemes preserves2 records without undo;
+ * explicit empty array clears2->0, undo restores2, redo clears0, undo/seed
+ * undo restore baseline. Other attrs/model preserved; final clean reopen.
+ * No public C attrs writer, per-observer callback/paint/audio proof;
+ * detached/real pending, aliases, NaN/bounds/invalid tags,
  * failure/OOM/temporary-state behavior remain open. */
 #define SV_VA_NOTE_SET_ATTRIBUTES       0x140bba3b0ULL
 

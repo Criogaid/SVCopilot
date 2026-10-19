@@ -46,17 +46,23 @@ def expected_file(note):
             'muted':int(attrs.get('muted',False)),'evenSyllableDuration':int(attrs.get('evenSyllableDuration',False)),
             'languageOverride':attrs.get('languageOverride',''),'phonesetOverride':attrs.get('phonesetOverride',''),
             'phonemes':[[bits(p[k]) if k in p else 0 if k=='strength' else 0x7fc00000 for k in PHONEME]+[p.get('alt',0)] for p in attrs.get('phonemes',[])]}
+def full_attributes(original):
+    result=copy.deepcopy(original)
+    result.update(overrideBits=[bits(v) for v in (.125,-.25,.375,-.5,.625,-.75,.875,1.25)],muted=1,evenSyllableDuration=0,
+                  languageOverride='mandarin',phonesetOverride='xsampa',phonemes=[[bits(v) for v in row]+[0] for row in ((-.125,.25,.5,-.75),(.375,.625,.875,1.))])
+    return result
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('owned-report','helpers','out'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--read-only',action='store_true');p.add_argument('--read-report',type=Path);p.add_argument('--read-gate',type=Path)
+    p.add_argument('--matrix',choices=('basic','clear'),default='basic')
     a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(BATCH) and not out.exists()
     if not a.read_only and not(a.read_report and a.read_gate):p.error('Setter requires separate raw/official/file read admission')
     out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
     report={'status':'incomplete','checks':[],'steps':[],'calls':[],'inputs':[],'pending_remote_completion':False,'restored':False,
-            'mode':'read-only' if a.read_only else 'setter',
+            'mode':'read-only' if a.read_only else 'setter','matrix':a.matrix,
             'limits':['Selected attached first Note and fixed full/sparse/empty input only; no public typed C attributes getter/setter.',
                       'C history/getter/model/dirty stamp and session completion, not per-observer callback trace, repaint/audio or arbitrary invalid tags/temporary states.']}
     process=None;admitted=mutated=False;baseline=None
@@ -120,6 +126,13 @@ def main():
         finish();print(label+' terminal/readback checked',flush=True);return v
     def preserved(label,v,wanted,model):
         same(label+' raw attrs',semantic(v['noteAttributes']),wanted);same(label+' full captured model',model_semantic(v['tracks']),model_semantic(model))
+    def write_checked(label,mode,before,wanted,before_model,after_model,explicit=False):
+        v=native(label,'attribute-write',mode,explicit);preserved(label+' before',v['before'],before,before_model);preserved(label+' after',v['after'],wanted,after_model)
+        info=v['attributeWrite'];check(label+' official VOID',info['called'] and info['resultTag']==0x1415C0CC0 and info['status']==info['finishStatus']==0 and info['inputUnchanged'] and info['inputPoisoned'])
+        check(label+' own input released',info['keysCreated']==info['keysReleased'] and info['stringsCreated']==info['stringsReleased'])
+        same(label+' session retention',info['activeAfter'],explicit);same(label+' bookkeeping',info['commitsAfter']-info['commitsBefore'],1 if explicit else 2)
+        same(label+' history',v['after']['history']['cursor'],v['before']['history']['cursor']+int(wanted!=before));official(wanted)
+        return v
     try:
         owner=evidence(a.owned_report);same('owner listener',snapshot(),owner['after'])
         check('detached owned host',owner['status']=='deployed_and_open_readback_passed' and owner['creation_flags']=='DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP')
@@ -153,28 +166,44 @@ def main():
         check('independently admitted raw/file/official reads',reads['status']=='passed_attribute_read_baseline' and reads['restored'] and not reads['pending_remote_completion'] and
               readgate['status']=='passed_raw_attribute_read_baseline' and all(r['passed'] for r in readgate['checks']) and reads['creation_filetime']==report['creation_filetime'] and reads['original']==original)
         for row in readgate['inputs']:same('read gate input '+row['path'],sha(row['path']),row['sha256'])
-        for label,mode,explicit in [('sparse','sparse',False),('full','full',False),('empty-object','empty-object',False),('empty-array','empty-array',False),('explicit-sparse','sparse',True)]:
+        if a.matrix=='clear':
+            prior=evidence(BATCH/'write-live-v2/report.json');prior_gate=evidence(BATCH/'write-replay-v1/report.json')
+            check('closed earlier full setter/history gate',prior['status']=='passed_fixed_attribute_setter_matrix' and prior['restored'] and not prior['pending_remote_completion'] and
+                  prior_gate['status']=='passed_raw_fixed_attribute_setter_matrix' and all(row['passed'] for row in prior_gate['checks']))
+            for row in prior_gate['inputs']:same('earlier setter evidence '+row['path'],sha(row['path']),row['sha256'])
+            same('fresh clear history',[first['before']['history']['count'],first['before']['history']['cursor']],[0,0])
+            seeded=full_attributes(original);seed_model=copy.deepcopy(baseline)
+            for track in seed_model:
+                for ref in track['refs']:
+                    if ref['uuid']==selected['uuid']:ref['notes'][0]['language']='mandarin'
+            write_checked('seed-nonempty','full',original,seeded,baseline,seed_model)
+            unchanged=write_checked('missing-array-preserves','empty-object',seeded,seeded,seed_model,seed_model)
+            same('missing-array keeps entire history',unchanged['after']['history'],unchanged['before']['history'])
+            cleared=copy.deepcopy(seeded);cleared['phonemes']=[]
+            clear=write_checked('clear-nonempty','empty-array',seeded,cleared,seed_model,seed_model)
+            check('actually clear2 to0',len(clear['before']['noteAttributes']['phonemes'])==2 and clear['after']['noteAttributes']['phonemes']==[])
+            for action,label,expected,expected_model in [('undo','clear-undo',seeded,seed_model),('redo','clear-redo',cleared,seed_model),
+                                                        ('undo','clear-undo-again',seeded,seed_model),('undo','seed-undo',original,baseline)]:
+                step=native(label,action);preserved(label,step['after'],expected,expected_model)
+                same(label+' history cursor',step['after']['history']['cursor'],step['before']['history']['cursor']+(-1 if action=='undo' else 1));official(expected)
+        plan=[('sparse','sparse',False),('full','full',False),('empty-object','empty-object',False),('empty-array','empty-array',False),('explicit-sparse','sparse',True)] if a.matrix=='basic' else []
+        for label,mode,explicit in plan:
             wanted=copy.deepcopy(original);model=copy.deepcopy(baseline)
             if mode=='sparse':wanted['overrideBits'][0]=bits(.125)
             if mode=='full':
-                wanted.update(overrideBits=[bits(v) for v in (.125,-.25,.375,-.5,.625,-.75,.875,1.25)],muted=1,evenSyllableDuration=0,
-                              languageOverride='mandarin',phonesetOverride='xsampa',phonemes=[[bits(v) for v in row]+[0] for row in ((-.125,.25,.5,-.75),(.375,.625,.875,1.))])
+                wanted=full_attributes(original)
                 for tr in model:
                     for ref in tr['refs']:
                         if ref['uuid']==selected['uuid']:ref['notes'][0]['language']='mandarin'
             if mode=='empty-array':wanted['phonemes']=[]
-            v=native(label,'attribute-write',mode,explicit);preserved(label+' before',v['before'],original,baseline);preserved(label+' after',v['after'],wanted,model)
-            info=v['attributeWrite'];check(label+' official VOID',info['called'] and info['resultTag']==0x1415C0CC0 and info['status']==info['finishStatus']==0 and info['inputUnchanged'] and info['inputPoisoned'])
-            check(label+' own input released',info['keysCreated']==info['keysReleased'] and info['stringsCreated']==info['stringsReleased'])
-            same(label+' session retention',info['activeAfter'],explicit);same(label+' bookkeeping',info['commitsAfter']-info['commitsBefore'],1 if explicit else 2)
+            write_checked(label,mode,original,wanted,baseline,model,explicit)
             changed=wanted!=original
-            same(label+' history',v['after']['history']['cursor'],v['before']['history']['cursor']+int(changed));official(wanted)
             if not changed:continue
             for action,suffix,expected,expected_model in [('undo','undo',original,baseline),('redo','redo',wanted,model),('undo','undo-again',original,baseline)]:
                 step=native(label+'-'+suffix,action);preserved(label+' '+suffix,step['after'],expected,expected_model)
                 same(label+' '+action+' cursor',step['after']['history']['cursor'],step['before']['history']['cursor']+(-1 if action=='undo' else 1));official(expected)
         finish();rpc('ui.open_project',{'path':owner['fixture']['copy']});final=native('final-restored');preserved('final reopened',final['after'],original,baseline)
-        same('history restored',final['after']['history']['cursor'],0);report.update(status='passed_fixed_attribute_setter_matrix',restored=True);mutated=False
+        same('history restored',final['after']['history']['cursor'],0);report.update(status='passed_attribute_nonempty_clear_matrix' if a.matrix=='clear' else 'passed_fixed_attribute_setter_matrix',restored=True);mutated=False
     except Exception as exc:report.update(status='failed',failure=repr(exc));raise
     finally:
         if admitted and not report['pending_remote_completion'] and process and process.state()==(True,None):

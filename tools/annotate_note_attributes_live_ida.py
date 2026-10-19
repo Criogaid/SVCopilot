@@ -7,11 +7,12 @@ ROOT=Path(__file__).resolve().parents[1]
 BATCH=ROOT/'captures/revalidation-20261018/note-attributes-v1'
 
 
-def annotate(db,output):
+def annotate(db,output,matrix='basic'):
     image,_=identity(db);raw=image.read_bytes();out=Path(output).resolve()
     assert out.is_relative_to(BATCH) and not out.exists()
-    gate_path=BATCH/'write-replay-v1/report.json';gate=json.loads(gate_path.read_bytes())
-    assert gate['status']=='passed_raw_fixed_attribute_setter_matrix' and all(r['passed'] for r in gate['checks'])
+    assert matrix in ('basic','clear')
+    gate_path=BATCH/('clear-replay-v1/report.json' if matrix=='clear' else 'write-replay-v1/report.json');gate=json.loads(gate_path.read_bytes())
+    assert gate['status']==('passed_raw_attribute_nonempty_clear_matrix' if matrix=='clear' else 'passed_raw_fixed_attribute_setter_matrix') and all(r['passed'] for r in gate['checks'])
     for row in gate['inputs']:assert sha(Path(row['path']))==row['sha256']
     notes={
         'setAttributes':'SCOPED LIVE official arity1/VOID closure on attached selected first Note:5 calls '
@@ -26,12 +27,22 @@ def annotate(db,output):
             'numeric NaN overrides omitted, String fields and phoneme array returned. '
             '20B native phoneme fifth word0 remains unnamed; no arbitrary alt semantics inferred. '
             'Extends prior451/12 read evidence without rerunning legacy hook workflow.'}
+    if matrix=='clear':
+        notes={'setAttributes':'SCOPED LIVE actual nonempty phonemes clear.3 setters (seed full, missing array, explicit empty array), '
+               '4 C history steps and8 official reads. Missing array preserves2 records and entire history; empty array '
+               'clears2->0 with separate undo; undo restores2,redo clears0,undo restores2,seed undo returns file baseline. '
+               'All other raw attrs/captured business fields retained. Final native reopen restores clean history. '
+               'No new runtime ABI/helper build; uses exact earlier verified write helper. No NaN/bounds/invalid tag,detached/pending/OOM/temporary or per-callback proof.',
+               'getAttributes':'SCOPED LIVE8 official getters track raw2-record seeded/empty/restored arrays in clear-live-v1. '
+               'Float32 entries/unnamed word4,strings/flags and other attrs retained through array-only edit and C history. '
+               'Distinct from earlier already-empty-array no-op; no arbitrary alt or live edit-overlay inference.'}
     rows=[]
     for label,note in notes.items():
         path=BATCH/'static-v2'/(label+'.json');body=json.loads(path.read_bytes());va,end=int(body['va'],16),int(body['end_va'],16)
         assert db.bytes.get_bytes_at(va,end-va)==bytes.fromhex(body['bytes_hex'])==raw[va-0x140000000:end-0x140000000]
         f=db.functions.get_at(va);before=db.functions.get_comment(f,True) or ''
-        addition='RV20261019 build131585 note-attributes-v1: '+note+' Evidence write-reads-live-v2/replay-v1,write-live-v2/write-replay-v1 (866 checks); PID66412/FILETIME134368673029754368.'
+        evidence='clear-live-v1/clear-replay-v1 (525 checks)' if matrix=='clear' else 'write-reads-live-v2/replay-v1,write-live-v2/write-replay-v1 (866 checks)'
+        addition='RV20261019 build131585 note-attributes-v1: '+note+' Evidence '+evidence+'; PID66412/FILETIME134368673029754368.'
         after=before if addition in before else (before+'\n'+addition).strip();rows.append({'va':hex(va),'before':before,'after':after})
     out.mkdir(parents=True)
     (out/'annotations.json').write_text(json.dumps({'rows':rows,'gate':str(gate_path),'gate_sha256':sha(gate_path),'tool_sha256':sha(Path(__file__))},indent=2)+'\n',encoding='utf-8')

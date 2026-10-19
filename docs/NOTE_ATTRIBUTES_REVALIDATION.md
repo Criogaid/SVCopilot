@@ -1,6 +1,6 @@
 # Note 属性 ABI 复核
 
-适用 Synthesizer V Studio 2 Pro 2.2.1 / build131585。证据根目录 `captures/revalidation-20261018/note-attributes-v1/`。已完成 setter 静态确认、固定输入实机准入和所选 attached Note 的5次官方属性 setter／9次历史回放。仍无公共 typed C 属性接口，未覆盖项见最后一节。
+适用 Synthesizer V Studio 2 Pro 2.2.1 / build131585。证据根目录 `captures/revalidation-20261018/note-attributes-v1/`。已完成 setter 静态确认、固定输入准入、所选 attached Note 的写入／历史回放及非空 phoneme 清空／恢复。仍无公共 typed C 属性接口，未覆盖项见最后一节。
 
 已有 `structured-reads-v1` / `structured-boundary-v1` 独立记录覆盖451份正常态属性字典及12个非零属性音符组合。本次检查了现有源码、台账和原始 getter 指令，沿用这些已验证范围；临时态、完整默认值和所有权仍按原限制记录。没有重新运行使用 Frida 的旧流程。
 
@@ -73,4 +73,18 @@ python -X utf8 tools/verify_attribute_input_admission.py --live captures/revalid
 ```powershell
 python -X utf8 tools/verify_attribute_write_reads.py --live captures/revalidation-20261018/note-attributes-v1/write-reads-live-v2/report.json --out captures/revalidation-20261018/note-attributes-v1/write-reads-replay-new
 python -X utf8 tools/verify_note_attributes_write.py --live captures/revalidation-20261018/note-attributes-v1/write-live-v2/report.json --out captures/revalidation-20261018/note-attributes-v1/write-replay-new
+```
+
+## 非空 phoneme 清空与缺省字段
+
+`clear-live-v1` 沿用 `write-native-build-v2` 的同一冻结 helper，不增加原生入口或模型字段写入。先通过 full 官方 setter 建立两个已知20B phoneme条目；随后空对象保留全部属性和完整历史；显式 `phonemes:[]` 将2条清为0，且其它8float/2bool/2String和所有捕获业务字段保持。清空的undo恢复2条，redo清为0，再undo恢复2条，最后撤销seed回到样例基线。最终native reopen恢复干净历史，源/副本哈希不变。
+
+本批9个load/run/unload终态步骤、3次setter、4次实际C history、8次official getter，`clear-replay-v1` 独立525检查核对原始映像字节、全部请求/响应、真实2→0前提、所有状态转换及session/dirty/history。原setter回放器新增clear分支后，也对4993702原始记录另行离线回放867检查通过（新增1个matrix识别检查）；未重复旧实机矩阵。controller和verifier仅扩展测试时序；运行时C源码与冻结helper有效token保持，沿用上一批完整native regressions/旧notes构建/边界guard证据。
+
+layout setter定义旁已追加限定实机结论。两条IDA函数注释追加保存并读回，见 `ida-clear-v1/checkpoint.json`。`host-after-clear-v1` 确认精确自有PID66412/FILETIME134368673029754368、inactive/commits30、无probe、源/副本/DLL哈希保持及10秒存活。最终冻结依 `clear-checkpoint-v1/report.json`，本批没有失败或未知终态操作。
+
+此前“已空→空不代表非空清空”的缺口已由本批覆盖。有限越界/NaN/无效tag转换、detached/真实pending/临时态、每个observer回调及音频仍待核验。下一项先从原始指令确认边界和NaN预期，再扩展固定数值输入，独立准入后调用官方setter。
+
+```powershell
+python -X utf8 tools/verify_note_attributes_write.py --live captures/revalidation-20261018/note-attributes-v1/clear-live-v1/report.json --out captures/revalidation-20261018/note-attributes-v1/clear-replay-new
 ```

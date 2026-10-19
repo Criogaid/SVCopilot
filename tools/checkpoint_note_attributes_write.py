@@ -23,6 +23,7 @@ def tokens(path):return re.findall(r'\w+|[^\w\s]',without_comments(Path(path).re
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--matrix',choices=('basic','clear'),default='basic')
     a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(BATCH) and not out.exists();out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
     r={'status':'incomplete','checks':[],'inputs':[],'sources':[],
        'limits':['Selected attached Note and fixed full/sparse/empty inputs only; no nonempty clear/NaN/bounds/invalid-tag/pending/temporary or per-observer trace proof.']}
@@ -30,15 +31,21 @@ def main():
     def evidence(relative):
         path=BATCH/relative;r['inputs'].append({'path':str(path),'sha256':sha(path)});return load(path)
     try:
-        for relative,status,count in (('write-reads-replay-v1/report.json','passed_raw_attribute_read_baseline',93),
-                                      ('write-replay-v1/report.json','passed_raw_fixed_attribute_setter_matrix',866),
-                                      ('write-failure-replay-v1/report.json','passed_failed_matrix_noop_and_terminal_recovery_replay',42)):
+        clear=a.matrix=='clear';r['matrix']=a.matrix
+        if clear:r['limits'][0]='Selected attached Note nonempty clear/absent array and history only; no NaN/bounds/invalid-tag/pending/temporary or per-observer trace proof.'
+        gates=[('write-reads-replay-v1/report.json','passed_raw_attribute_read_baseline',93),
+               ('write-failure-replay-v1/report.json','passed_failed_matrix_noop_and_terminal_recovery_replay',42)]
+        gates+=([('clear-replay-v1/report.json','passed_raw_attribute_nonempty_clear_matrix',525),
+                 ('write-replay-clear-tool-v1/report.json','passed_raw_fixed_attribute_setter_matrix',867)] if clear else
+                [('write-replay-v1/report.json','passed_raw_fixed_attribute_setter_matrix',866)])
+        for relative,status,count in gates:
             gate=evidence(relative);check(relative+' gate',gate['status']==status and len(gate['checks'])==count and all(row['passed'] for row in gate['checks']))
             for row in gate['inputs']:check('retained input '+row['path'],sha(row['path'])==row['sha256'])
-        live=evidence('write-live-v2/report.json');check('complete live matrix',live['status']=='passed_fixed_attribute_setter_matrix' and live['restored'] and not live['pending_remote_completion'] and len(live['steps'])==16)
+        live=evidence('clear-live-v1/report.json' if clear else 'write-live-v2/report.json')
+        check('complete live matrix',live['status']==('passed_attribute_nonempty_clear_matrix' if clear else 'passed_fixed_attribute_setter_matrix') and live['restored'] and not live['pending_remote_completion'] and len(live['steps'])==(9 if clear else 16))
         for step in live['steps']:
             check('raw step digests '+step['label'],sha(step['request'])==step['request_sha256'] and sha(step['output'])==step['output_sha256'])
-        for name,folder in (('probe_note_attributes_write.py','write-live-v2'),('verify_note_attributes_write.py','write-replay-v1'),
+        for name,folder in (('probe_note_attributes_write.py','clear-live-v1' if clear else 'write-live-v2'),('verify_note_attributes_write.py','clear-replay-v1' if clear else 'write-replay-v1'),
                             ('verify_attribute_write_reads.py','write-reads-replay-v1'),('build_attribute_input_probe.py','write-native-build-v2')):
             check('current exercised tool '+name,sha(ROOT/'tools'/name)==sha(BATCH/folder/'tool.py'))
         build=evidence('write-native-build-v2/report.json');check('frozen build feature',build['status']=='passed' and build['features']==['attribute-input-admission','attribute-write'])
@@ -48,18 +55,19 @@ def main():
         tests=evidence('write-checks-v1/report.json');check('native regressions/notes feature/guard',tests['status']=='passed' and len(tests['commands'])==3 and all(row['exit_code']==0 for row in tests['commands']))
         for command in tests['commands']:
             for stream in ('stdout','stderr'):check('retained regression log '+command[stream]['path'],sha(command[stream]['path'])==command[stream]['sha256'])
-        host=evidence('host-after-write-v1.json');check('exact owner transport closed',host['status']=='read_only_transport_passed' and host['before']==host['after']==live['identity'] and host['creation_filetime']==live['creation_filetime'])
-        check('inactive/commits23',json.loads(host['calls'][0]['body'])['result']=={'active':False,'commits':23})
+        host=evidence('host-after-clear-v1.json' if clear else 'host-after-write-v1.json');check('exact owner transport closed',host['status']=='read_only_transport_passed' and host['before']==host['after']==live['identity'] and host['creation_filetime']==live['creation_filetime'])
+        commits=30 if clear else 23;check('inactive/commits'+str(commits),json.loads(host['calls'][0]['body'])['result']=={'active':False,'commits':commits})
         modules=json.loads(host['module_observation']['stdout']);check('no residual probe',len(modules)==2 and all(row['ModuleName'].lower()=='dwmapi.dll' for row in modules))
         for row in host['fixture_files']+host['disk_files']:check('fixture/product preserved '+row['path'],sha(row['path'])==row['sha256'])
         for row in load(ROOT/'captures/revalidation-20261018/group-scale-v1/build-v1/report.json')['outputs']:check('unchanged product output '+row['path'],sha(ROOT/row['path'])==row['sha256'])
-        notes=evidence('ida-write-v1/checkpoint.json');annotations=evidence('ida-write-v1/annotations.json')
-        check('IDA saved/2 readback',notes['status']=='saved_and_readback_passed' and notes['readback']==2 and sha(notes['idb_path'])==notes['idb_sha256'] and sha(BATCH/'ida-write-v1/annotations.json')==notes['notes_sha256'])
+        ida_folder='ida-clear-v1' if clear else 'ida-write-v1'
+        notes=evidence(ida_folder+'/checkpoint.json');annotations=evidence(ida_folder+'/annotations.json')
+        check('IDA saved/2 readback',notes['status']=='saved_and_readback_passed' and notes['readback']==2 and sha(notes['idb_path'])==notes['idb_sha256'] and sha(BATCH/ida_folder/'annotations.json')==notes['notes_sha256'])
         check('annotation source',sha(ROOT/'tools/annotate_note_attributes_live_ida.py')==annotations['tool_sha256'])
         for relative in SOURCES:
             target=out/'sources'/relative;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/relative,target)
             r['sources'].append({'path':relative,'snapshot':str(target),'sha256':sha(target)})
-        r['status']='passed_note_attributes_write_checkpoint'
+        r['status']='passed_note_attributes_clear_checkpoint' if clear else 'passed_note_attributes_write_checkpoint'
     finally:(out/'report.json').write_text(json.dumps(r,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({'status':r['status'],'checks':len(r['checks']),'sources':len(r['sources'])}))
 
