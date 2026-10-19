@@ -509,6 +509,9 @@ sv_error_t  sv_mixer_set_pan(sv_mixer_t* mixer, double pan);
 /** Legacy schema cannot represent official FX: live returns UNSUPPORTED. */
 sv_error_t  sv_mixer_get_fx_params(sv_mixer_t* mixer, sv_fx_params_t* out_params);
 sv_error_t  sv_mixer_set_fx_params(sv_mixer_t* mixer, const sv_fx_params_t* in_params);
+/* Initialize the legacy SDK value only; NULL is a no-op. All effects start
+ * disabled. These compatibility defaults are not the host's complete FX
+ * template and do not make the legacy live get/set supported. */
 void        sv_fx_params_init_defaults(sv_fx_params_t* params);
 /** Complete value snapshot; caller owns all output, with no borrowed pointers.
  * Live performs type validation, official getter and owned-result cleanup on

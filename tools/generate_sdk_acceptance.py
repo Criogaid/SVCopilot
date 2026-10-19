@@ -147,6 +147,18 @@ def render():
                     source += '；captures/revalidation-20261019/scale-current/consumers-complete/report.json；captures/revalidation-20261018/group-scale-setters-v1/current-replay-20261019/report.json；captures/revalidation-20261018/scale-coercions-v1/current-replay-20261019/report.json'
                     gap = '原library/main-reference规范pair/有效field转换、owned释放和恢复复算；official setter非undo，不随Note undo/redo回退；没有public C writer/nested wire保证'
                     done = '当前字典/owned结果及thunk/used ABI保持；原始get/set完整字节再核IDA；不新增未承诺的undo或目录项'
+                if name in ('sv_mock_reset', 'sv_mock_create_project', 'sv_mock_create_track',
+                            'sv_mock_create_group', 'sv_mock_create_group_ref', 'sv_mock_create_note',
+                            'sv_mock_create_automation', 'sv_mock_playback_tick'):
+                    status = '离线通过；mock专用合同'
+                    source += '；sdk/tests/test_mock_lifecycle.c；captures/revalidation-20261019/mock-lifecycle/targeted.json；captures/revalidation-20261019/mock-lifecycle/build.json'
+                    gap = '仅离线工厂/registry ownership、容量/UTF8与数值拒绝、失败回滚、reset/session/history清理及constant120BPM tick；不是native ABI/删除身份/tempo-map或音频证明'
+                    done = 'Track/Ref满表先拒绝；Automation纳入reset；便利Note复用setter；替换前复制borrowed文件名；原失败保留，新实际C及SDK构建/回归通过'
+                if name == 'sv_fx_params_init_defaults':
+                    status = '静态通过；legacy纯C初始化'
+                    source += '；sdk/backend/live/sv_live.c；sdk/backend/mock/sv_mock.c；captures/revalidation-20261019/mock-lifecycle/defaults.json'
+                    gap = 'live/mock相同纯C函数，NULL no-op、整struct清零及固定兼容值；不是host完整FX模板或legacy live读写支持'
+                    done = '当前两实现tokens相同，无宿主调用；公开合同明确legacy用途，编译/现有mock消费者通过'
                 if name in ('sv_mixer_get_fx_params', 'sv_mixer_set_fx_params'):
                     status = '旧合同不兼容；完整v2已接入'
                     source += '；sdk/include/sv_sdk.h；captures/revalidation-20261019/fx-public/static/index.json；captures/revalidation-20261019/fx-public/live/report.json'

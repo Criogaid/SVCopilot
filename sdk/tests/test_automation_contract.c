@@ -3,7 +3,6 @@
 #include "sv_mock.h"
 #include <assert.h>
 #include <math.h>
-#include <stdlib.h>
 #include <stdio.h>
 
 int main(void) {
@@ -32,7 +31,6 @@ int main(void) {
         assert(sv_automation_get_point(curve,0,&point)==SV_OK&&point.blick==10);
         assert(sv_automation_remove_point(curve,0)==SV_OK);
         assert(sv_automation_remove_point(curve,0)==SV_ERR_OUT_OF_RANGE);
-        free(curve);
     }
     sv_automation_t* curve=sv_mock_create_automation("mouthOpening");
     assert(sv_automation_add_point(curve,INT64_C(9007199254740993),0.1)==SV_OK);
@@ -41,7 +39,7 @@ int main(void) {
     for(int i=0;i<511;i++)assert(sv_automation_add_point(curve,i,0.2)==SV_OK);
     assert(sv_automation_add_point(curve,0,0.3)==SV_OK); /* update even at mock capacity */
     assert(sv_automation_get_points_count(curve)==512);
-    free(curve);
+    sv_mock_reset();
     puts("Automation actual mock domains/order/upsert/remove/capacity: passed");
     return 0;
 }

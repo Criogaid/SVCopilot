@@ -27,11 +27,12 @@ def main():
         end=adapter.index('/* ============================================================================',start)
         (Path(directory)/'adapter_init_under_test.c').write_text(adapter[start:end],encoding='utf-8')
         for label,source in (('live','sdk/tests/test_initialization.c'),('adapter','adapter/tests/test_initialization.c'),
-                             ('mock','sdk/tests/test_mock_initialization.c')):
+                             ('mock','sdk/tests/test_mock_initialization.c'),
+                             ('mock_lifecycle','sdk/tests/test_mock_lifecycle.c')):
             target=Path(directory)/('test_initialization_'+label+'.exe')
             command=['gcc','-std=c11','-O2','-Wall','-Wextra','-Werror','-I',directory,
                      '-I','sdk/include','-I','sdk/backend/live',source,'-o',str(target)]
-            if label=='mock':command[1:1]=['-Wno-unused-function','-Wno-missing-field-initializers']
+            if label in ('mock','mock_lifecycle'):command[1:1]=['-Wno-unused-function','-Wno-missing-field-initializers']
             subprocess.run(command,cwd=ROOT,check=True)
             subprocess.run([str(target)]+([str(ROOT/'captures/synthv-unpacked-fixed.exe')] if label=='live' else []),
                            cwd=directory,check=True,timeout=30)

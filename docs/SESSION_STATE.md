@@ -2,7 +2,17 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：FX v2 getter 当前适用性已核
+## 2026-10-19 当前接续：mock 工厂所有权与失败路径已修复
+
+`mock-lifecycle/targeted.json`用实际mock实现和仅包裹calloc/free的allocator计数重现旧源码的满表未登记Track/Ref、Automation漏回收、无效文本/Note数值、借用工程文件名UAF、部分main-ref创建残留及invalid tick；原失败保留，当前同一C调用通过。新维护测试`test_mock_lifecycle.c`已接入native runner；mock注册表仍是单一reset owner，Automation用私有侵入链纳管，无新增公开free。Track/Group/Ref/Note保持原32/64/64/1024容量；Automation不人为新增容量。Note便利工厂调用已有create/setter，失败remove registry+free，detached不产生history。GroupRef允许NULL或当前Group，文本均先UTF8及实际存储长度验证，拒绝而不截断。
+
+create_project在teardown前验证并复制输入name，允许借用旧file_name；有效替换仍先销毁旧世界再alloc，失败not-ready，可由init重试。reset去掉重复teardown，单次generation变化并清session/commits/history；main-ref第二次分配失败释放fresh Group及其注册位置。所有factory结果含Automation必须由reset管理，`test_automation_contract.c`移除caller free；mock header补所有权、默认值、错误/capacity及clock适用性。Tick仅忽略负数/NaN/Infinity，其余保持固定120BPM duration/end行为，非audio/tempo-map。
+
+`defaults.json`比较live/mock当前`sv_fx_params_init_defaults`完整tokens、NULL no-op及sizeof全清零，二者相同无native调用；public header明确legacy SDK兼容初始化，不等于host默认FX或legacy live get/set支持。下一步共享RPC入口及其它未核私有消费者，inventory真实installed/activated和F0实样未关闭。没有宿主部署、探针或native业务调用；宿主owner须下次使用前重新核对，前次identity不当作本轮活性证明。
+
+`build.json`记录cmd build_sdk.bat实际exit0；`sdk-build.log`含新factory测试、原Note/Automation/bridge/server及全部native边界回归通过。重建libsv_live.a整体hash由d9889e…734f4变为34493e…d9e，ar -tv显示非零成员时间戳；`live-objects/complete-v2.json`逐对象核对当前代码与已有签核对象或本轮baseline，均相同。第一次`complete.json`给Automation选了过早的20261018对象而失败，已保留；当前sv_automation.c与02be1da字节相同，其baseline源码重编对象hash bd4e60…d4df与当前归档相同，不是SDK故障。`sources.json`保存旧失败/当前测试及产品源码hash；无新的host ABI调查或audio/voice inventory证明。
+
+## 2026-10-19 前轮：FX v2 getter 当前适用性已核
 
 原FX getter的完整native BODY/trampoline/builder/filter及closure141599090，与权威IDA函数边界、loaded字节和原始PE保持。当前7个读取/解码函数仅`fx_read_main`单arity→exact0 guard有语法变化；固定目录min=max0和helper语义已核，其它tokens/used ABI相同。`tools/verify_fx_sdk_evidence.py --reuse-current`明确限定原sdk-live-v4，核frozen来源hash、当前消费者及used ABI、目录、helper与当前实编public descriptor，再复算原始文件/官方/raw200B C结果。保留默认完整header hash严格模式，未以忽略header变化代替布局检查。
 

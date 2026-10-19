@@ -79,10 +79,11 @@ typedef struct {
     int num_meters;
 } MockTimeAxis;
 
-typedef struct {
+typedef struct MockAutomation {
     char type[64];
     sv_auto_point_t points[MAX_MOCK_POINTS];
     int num_points;
+    struct MockAutomation* next;
 } MockAutomation;
 
 typedef struct {
@@ -114,10 +115,13 @@ static int g_mockSessionCommits;
 
 unsigned long long sv_mock_generation(void) { return s_generation; }
 
-static bool mock_text_valid(const char* text) {
+static bool mock_text_fits(const char* text, size_t capacity) {
     if (!text) return true;
-    if (strnlen(text, SV_MOCK_TEXT_BYTES) == SV_MOCK_TEXT_BYTES) return false;
+    if (strnlen(text, capacity) == capacity) return false;
     return MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text, -1, NULL, 0) != 0;
+}
+static bool mock_text_valid(const char* text) {
+    return mock_text_fits(text, SV_MOCK_TEXT_BYTES);
 }
 
 /* Allocation registries: the mock owns everything its factories return;
@@ -126,6 +130,7 @@ static MockNote*     s_allNotes[MAX_MOCK_NOTES];    static int s_numNotes;
 static MockGroup*    s_allGroups[MAX_MOCK_GROUPS];   static int s_numGroups;
 static MockGroupRef* s_allRefs[MAX_MOCK_GROUPS];     static int s_numRefs;
 static MockTrack*    s_allTracks[MAX_MOCK_TRACKS];   static int s_numTracks;
+static MockAutomation* s_allAutomations;
 
 /* Identity checks before interpreting Note/Group memory. These describe only
  * the current offline registry, not host RTTI or stale-pointer safety. */
@@ -247,6 +252,11 @@ static void sv_mock_free_all(void) {
     for (int i = 0; i < s_numRefs; i++)   free(s_allRefs[i]);
     for (int i = 0; i < s_numGroups; i++) free(s_allGroups[i]);
     for (int i = 0; i < s_numTracks; i++) free(s_allTracks[i]);
+    while (s_allAutomations) {
+        MockAutomation* next = s_allAutomations->next;
+        free(s_allAutomations);
+        s_allAutomations = next;
+    }
     free(g_mock_project);
     s_numNotes = s_numGroups = s_numRefs = s_numTracks = 0;
     s_undoTop = s_redoTop = 0;   /* history belongs to the torn-down world */
@@ -254,16 +264,19 @@ static void sv_mock_free_all(void) {
 }
 
 void sv_mock_reset(void) {
-    sv_mock_free_all();
     sv_mock_create_project("MockProject.svp");
 }
 
 sv_project_t* sv_mock_create_project(const char* name) {
+    if (!mock_text_fits(name, sizeof(((MockProject*)0)->file_name))) return NULL;
+    /* The argument may borrow the current project's own filename. */
+    char file_name[MAX_PATH] = {0};
+    snprintf(file_name, sizeof(file_name), "%s", name ? name : "MockProject.svp");
     sv_mock_free_all();   /* replace semantics: release the previous world first */
     MockProject* proj = (MockProject*)calloc(1, sizeof(MockProject));
     if (!proj) return NULL;
 
-    snprintf(proj->file_name, sizeof(proj->file_name), "%s", name ? name : "MockProject.svp");
+    memcpy(proj->file_name, file_name, sizeof(file_name));
     
     proj->timeaxis.num_tempos = 1;
     proj->timeaxis.tempos[0].blick = 0;
@@ -283,6 +296,7 @@ sv_project_t* sv_mock_create_project(const char* name) {
 }
 
 sv_track_t* sv_mock_create_track(const char* name) {
+    if (s_numTracks >= MAX_MOCK_TRACKS || !mock_text_valid(name)) return NULL;
     MockTrack* trk = (MockTrack*)calloc(1, sizeof(MockTrack));
     if (!trk) return NULL;
     snprintf(trk->name, sizeof(trk->name), "%s", name ? name : "Track 1");
@@ -298,7 +312,7 @@ sv_track_t* sv_track_create(const char* name) {
 }
 
 sv_note_group_t* sv_mock_create_group(const char* name) {
-    if (s_numGroups >= MAX_MOCK_GROUPS) return NULL;
+    if (s_numGroups >= MAX_MOCK_GROUPS || !mock_text_valid(name)) return NULL;
     MockGroup* grp = (MockGroup*)calloc(1, sizeof(MockGroup));
     if (!grp) return NULL;
     snprintf(grp->name, sizeof(grp->name), "%s", name ? name : "Main Group");
@@ -308,6 +322,7 @@ sv_note_group_t* sv_mock_create_group(const char* name) {
 }
 
 sv_group_ref_t* sv_mock_create_group_ref(sv_note_group_t* target) {
+    if (s_numRefs >= MAX_MOCK_GROUPS || (target && !mock_group(target))) return NULL;
     MockGroupRef* ref = (MockGroupRef*)calloc(1, sizeof(MockGroupRef));
     if (!ref) return NULL;
     ref->target = (MockGroup*)target;
@@ -326,27 +341,33 @@ sv_group_ref_t* sv_mock_create_group_ref(sv_note_group_t* target) {
 }
 
 sv_note_t* sv_mock_create_note(double pitch, int64_t onset, int64_t duration, const char* lyrics, const char* phonemes) {
-    if (s_numNotes >= MAX_MOCK_NOTES) return NULL;
-    MockNote* n = (MockNote*)calloc(1, sizeof(MockNote));
+    if (!mock_text_valid(lyrics) || !mock_text_valid(phonemes)) return NULL;
+    MockNote* n = (MockNote*)sv_note_create();
     if (!n) return NULL;
-    n->pitch = pitch;
-    n->onset = onset;
-    n->duration = duration;
+    if (sv_note_set_pitch((sv_note_t*)n, pitch) != SV_OK ||
+        sv_note_set_onset((sv_note_t*)n, onset) != SV_OK ||
+        sv_note_set_duration((sv_note_t*)n, duration) != SV_OK) {
+        sv_mock_registry_remove_note(n);
+        free(n);
+        return NULL;
+    }
     snprintf(n->lyrics, sizeof(n->lyrics), "%s", lyrics ? lyrics : "la");
     snprintf(n->phonemes, sizeof(n->phonemes), "%s", phonemes ? phonemes : "l aa");
-    sv_mock_registry_add_note(n);
     return (sv_note_t*)n;
 }
 
 sv_automation_t* sv_mock_create_automation(const char* type) {
+    if (!mock_text_fits(type, sizeof(((MockAutomation*)0)->type))) return NULL;
     MockAutomation* a = (MockAutomation*)calloc(1, sizeof(MockAutomation));
     if (!a) return NULL;
     snprintf(a->type, sizeof(a->type), "%s", type ? type : "tension");
+    a->next = s_allAutomations;
+    s_allAutomations = a;
     return (sv_automation_t*)a;
 }
 
 void sv_mock_playback_tick(double delta_seconds) {
-    if (!g_mock_project) return;
+    if (!g_mock_project || !isfinite(delta_seconds) || delta_seconds < 0.0) return;
     MockPlayback* pb = &g_mock_project->playback;
     if (pb->status == SV_PLAYBACK_PLAYING || pb->status == SV_PLAYBACK_LOOPING) {
         pb->playhead += delta_seconds;
@@ -714,7 +735,12 @@ int sv_track_add_main_group_ref(sv_track_t* track) {
     sv_note_group_t* grp = sv_mock_create_group("Main Group");
     if (!grp) return -3;
     sv_group_ref_t* ref = sv_mock_create_group_ref(grp);
-    if (!ref) return -4;
+    if (!ref) {
+        /* This fresh group has not escaped; failed composition owns rollback. */
+        s_allGroups[--s_numGroups] = NULL;
+        free(grp);
+        return -4;
+    }
     t->groups[t->num_groups++] = (MockGroupRef*)ref;
     return t->num_groups - 1;
 }

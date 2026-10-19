@@ -37,6 +37,7 @@
 | 数学换算 | 修复roundDiv返回对齐blick、负值与溢出、float32舍入、BPM fallback和秒数运算顺序；live/mock共用纯C规则，新版真实C与官方闭包代表结果一致 | 零unit保留SDK特有fallback；不宣称穷举CRT末位/FP状态/Lua解析，常数BPM不代替工程tempo map |
 | 工程打开 | 当前C入口、完整parse/install链、session/UTF8所有权和路径拒绝已核；复用active reload、Unicode/restoration及当前样例C读回 | 先结束session；SV_OK需内容读回。有效当前格式样例限定通过，legacy/corrupt UI与任意stale/direct-C混合bridge生命周期未验 |
 | 初始化／ready | 修复live无条件成功、mock恒true及分配失败；adapter失败后不启动RPC；真实C foreign拒绝、worker/GUI和ping通过 | ready为初始化成功及当前GUI barrier完成；工程、声库和计算结果各自检查，不把启动指纹当全部ABI或任意版本认证 |
+| Mock工厂／生命周期 | 修复满表Track/Ref未登记分配、Automation未释放、失败组合残留、文本截断及借用工程名悬空读取；Note便利工厂复用setter | reset统一持有并释放；新C容量/拒绝/回滚与重置验收通过；tick拒绝无效增量，固定120BPM模拟非tempo-map/音频证明；legacy默认值只初始化旧SDK结构 |
 | Ref 时间／音高偏移 | 当前产品RPC→公开C，非空额外Ref的宽int64时间、小数音高截断、官方/C读回及undo／redo通过 | 完整捕获模型和history0/0恢复，源/副本不变；直接C拒绝为离线，实机拒绝在wire；不新增detached/worker setter/equal/reorder证明 |
 | Note 属性与组音阶 | 字典/owned结果及thunk当前适用性已核；原属性读写/清空/转换/history和音阶pair/转换/非undo关系已复算 | 原生诊断路径通过，非新增public typed C或nested JSON输入合同；pending/detached旧C-owner范围不自动升级；见 [属性](NOTE_ATTRIBUTES_REVALIDATION.md) 与 [音阶](GROUP_SCALE_REVALIDATION.md) |
 | Note 选择、移动与缩放 | 暂存快照、邻接处理、非零引用偏移、共享组、合法音高端点、undo／redo | 主要场景通过，见 [移动](NOTE_MOVE_BOUNDARIES_REVALIDATION.md)、[缩放](NOTE_RESIZE_REVALIDATION.md) |
@@ -53,13 +54,23 @@
 | Voice／database | 四typed C读取及工程绑定查询已核当前适用性；当前worker C声学参数与数据库绑定、C拒绝、history及完整恢复通过 | full/fields别名和validation保持；改变的共享owner已补代表性验收，旧完整matrix不自动升级；工程绑定不证明安装／激活，真实inventory未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位所捕获的未就绪分支 | 前次只读捕获全样例A8=2/AC=0、持锁manager无注册条目，无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论，本批未重复空registry探测 |
 
-## 当前关闭：FX v2 getter 的当前适用性
+## 当前关闭：mock 工厂所有权与失败路径
+
+Track/Ref注册表满后不再返回未登记分配；Automation归入reset释放链，组合main-ref创建失败会回滚未交出的Group。工厂UTF8/容量检查替代静默截断，GroupRef拒绝非当前Group，Note便利工厂复用现有setter验证数值并保持detach无history。工程替换先复制借用文件名，修复从自身文件名重建时的use-after-free；无效工程名先拒绝，分配失败仍按既有替换语义进入not-ready。reset仅替换一次并清空session/history。负数/NaN/Infinity tick不再污染播放头。
+
+`mock-lifecycle/targeted.json`保留旧源码失败和修复后实际C通过结果，覆盖UTF8/数值/容量拒绝、allocation失败、部分创建回滚、reset回收及正常tick/end。公开mock头文件明确registry/reset所有权、默认值、容量及固定120BPM限制；Automation测试迁移为reset释放，不再跨ABI直接free。legacy `sv_fx_params_init_defaults`两实现为相同纯C函数、NULL no-op、整结构清零及固定兼容值，公开注释明确不代表宿主完整FX模板。
+
+SDK完整构建及离线回归通过（`mock-lifecycle/build.json`、`sdk-build.log`）。重建live archive的非零成员时间戳改变整体hash；解包后的代码对象与已有对象／本轮起点源码重编一致，见`live-objects/complete-v2.json`，无需宿主重部署。误用较早Automation对象的比较失败保留，未据此判定产品回归。
+
+下一步核对共享RPC入口及剩余私有ABI消费者；真实installed/activated inventory与F0实样继续开放。本轮仅改离线mock及合同，不升级为宿主行为证明。
+
+## 此前关闭：FX v2 getter 的当前适用性
 
 已核完整getter BODY、trampoline、builder、filter及闭包表与权威IDA/原始PE一致；当前读取/解码函数及used ABI保持，单arity改min/max后固定0参准入等价。公开C描述器重编确认200B、全部字段offset及枚举值保持；原样例/FX变体的文件、官方结果与原始C输出，以及cold env、GUI owned释放、typed拒绝和调用者保留副本均复算通过。当前源码重编FX/thunk对象，与当前SDK归档及已验收`fx-public`真实C读写对象逐字节相同。
 
 证据为`fx-getter-current/{replay,source-objects,ida-checkpoint}.json`；原始实机输入输出沿用`fx-sdk-v1/sdk-live-v4`及`fx-public/live`。只重编公开布局描述器与两个对象，没有产品部署或新增native业务调用；IDA旁注保存读回。范围不扩展为可听DSP、stale/deleted Mixer或pending overlay保证；mock仍无完整v2 schema，不将其拒绝当成宿主限制。
 
-下一步核对剩余mock/共享接口与legacy默认值helper；真实installed/activated inventory、F0实样继续开放，不重复旧空registry路线。
+FX读取范围保持上述限制；真实installed/activated inventory、F0实样继续开放，不重复旧空registry路线。
 
 ## 此前关闭：工程打开的会话／返回合同
 
