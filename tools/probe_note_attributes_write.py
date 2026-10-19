@@ -57,7 +57,8 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('owned-report','helpers','out'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--read-only',action='store_true');p.add_argument('--read-report',type=Path);p.add_argument('--read-gate',type=Path)
-    p.add_argument('--matrix',choices=('basic','clear','bounds','reject','coercions'),default='basic')
+    p.add_argument('--matrix',choices=('basic','clear','bounds','reject','coercions','detached'),default='basic')
+    p.add_argument('--detached-read-report',type=Path);p.add_argument('--detached-read-gate',type=Path)
     a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(BATCH) and not out.exists()
     if not a.read_only and not(a.read_report and a.read_gate):p.error('Setter requires separate raw/official/file read admission')
     out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
@@ -116,9 +117,10 @@ def main():
            'extended':True,'voiceState':True,'localDatabase':True,'groupScaleRead':True,'ranges':ranges,'attributeTarget':target,'explicit':explicit}
         if mode:
             if action=='attribute-reject':q.update(rejectionMode=mode,luaOutput=(out/f'{i:03d}-lua.tsv').as_posix())
+            elif action=='attribute-detached':q['detachedMode']=mode
             else:q['attributeInput']=mode
         request.write_text(json.dumps(q)+'\n',encoding='utf-8');row={'label':label,'request':str(request),'request_sha256':sha(request)};report['steps'].append(row)
-        report['pending_remote_completion']=True;mutated=mutated or action=='attribute-write';save()
+        report['pending_remote_completion']=True;mutated=mutated or action=='attribute-write' or (action=='attribute-detached' and mode=='attach');save()
         run=subprocess.run([str(helpers/'probe_track_removal_native.exe'),str(report['pid']),str(process.path),str(report['creation_filetime']),
                             str(helpers/'probe_track_removal_native.dll'),str(request)],capture_output=True,text=True,encoding='utf-8',timeout=110)
         row.update(driver_exit=run.returncode,driver_stdout=run.stdout,driver_stderr=run.stderr)
@@ -171,15 +173,52 @@ def main():
             for row in rejection_gate['inputs']:same('rejection static input '+row['path'],sha(row['path']),row['sha256'])
             for row in rejection_gate['ranges']:
                 if row['address'] not in {r['address'] for r in ranges}:ranges.append(row)
+        if a.matrix=='detached':
+            detached_static=evidence(BATCH/'detached-static-replay-v1/report.json')
+            check('detached static gate',detached_static['status']=='passed_detached_attribute_static' and all(r['passed'] for r in detached_static['checks']))
+            for row in detached_static['inputs']:same('detached static input '+row['path'],sha(row['path']),row['sha256'])
+            for row in detached_static['ranges']:
+                if row['address'] not in {r['address'] for r in ranges}:ranges.append(row)
         same('loaded sample copy',str(Path(rpc('sv_get_project_info')['fileName']).resolve()),str(Path(owner['fixture']['copy']).resolve()))
         admitted=True;first=native('baseline');baseline=copy.deepcopy(first['before']['tracks']);original=semantic(first['before']['noteAttributes']);report['baseline']=baseline;report['original']=original
         same('file-backed raw baseline',original,report['file_expected']);preserved('baseline after',first['after'],original,baseline);official(original)
         if a.read_only:
+            if a.matrix=='detached':
+                v=native('factory-read','attribute-detached','read');preserved('factory read before',v['before'],original,baseline);preserved('factory read after',v['after'],original,baseline)
+                info=v['attributeDetached'];same('read project history unchanged',v['before']['history'],v['after']['history'])
+                same('factory raw defaults',semantic(info['default']['raw']),detached_static['default_attributes'])
+                for k,wanted in detached_static['default_scalars'].items():same('factory scalar '+k,info['default'][k],wanted)
+                check('factory getter/end',info['default']['getterStatus']==info['default']['getterCleanupStatus']==info['status']==info['endStatus']==0 and not info['activeAfterEnd'] and info['envAfterEnd']==0 and info['default']['provider']==0)
             final=native('final');preserved('final',final['after'],original,baseline);report.update(status='passed_attribute_read_baseline',restored=True);return
         reads=evidence(a.read_report);readgate=evidence(a.read_gate)
         check('independently admitted raw/file/official reads',reads['status']=='passed_attribute_read_baseline' and reads['restored'] and not reads['pending_remote_completion'] and
               readgate['status']=='passed_raw_attribute_read_baseline' and all(r['passed'] for r in readgate['checks']) and reads['creation_filetime']==report['creation_filetime'] and reads['original']==original)
         for row in readgate['inputs']:same('read gate input '+row['path'],sha(row['path']),row['sha256'])
+        if a.matrix=='detached':
+            check('separate detached read evidence provided',a.detached_read_report is not None and a.detached_read_gate is not None)
+            dr=evidence(a.detached_read_report);dg=evidence(a.detached_read_gate)
+            check('closed independent detached reads',dr['status']=='passed_attribute_read_baseline' and dr['restored'] and not dr['pending_remote_completion'] and dr['creation_filetime']==report['creation_filetime'] and
+                  dg['status']=='passed_raw_detached_attribute_reads' and all(v['passed'] for v in dg['checks']))
+            for row in dg['inputs']:same('detached admitted read '+row['path'],sha(row['path']),row['sha256'])
+            same('empty main group',baseline[0]['refs'][0]['notes'],[])
+            configured_model=copy.deepcopy(baseline)
+            configured_model[0]['refs'][0]['notes']=[{'pitch':64.,'onset':0,'duration':705600000,'lyrics':'detached-ABI','phonemes':'a','detune':0,'language':'mandarin'}]
+            default=detached_static['default_attributes'];full=full_attributes(default)
+            for mode in ('discard','attach'):
+                v=native(mode,'attribute-detached',mode);preserved(mode+' selected attrs before',v['before'],original,baseline)
+                preserved(mode+' project after',v['after'],original,configured_model if mode=='attach' else baseline)
+                info=v['attributeDetached'];same(mode+' default attrs',semantic(info['default']['raw']),default);same(mode+' configured attrs',semantic(info['configured']['raw']),full)
+                check(mode+' detached and complete',info['default']['detached'] and info['configured']['detached'] and info['default']['provider']==info['configured']['provider']==0 and info['status']==info['endStatus']==0 and info['envAfterEnd']==0 and not info['activeAfterEnd'])
+                same(mode+' detached history',info['configured']['history'],info['default']['history'])
+                if mode=='discard':same('discard preserves full history',v['after']['history'],v['before']['history'])
+                else:
+                    same('attached attrs',semantic(info['attached']['raw']),full);check('attached provider',not info['attached']['detached'] and info['attached']['provider']!=0)
+                    same('single add action',v['after']['history']['cursor'],1)
+            for action,label,model,count in [('undo','attach-undo',baseline,0),('redo','attach-redo',configured_model,1),('undo','attach-undo-again',baseline,0)]:
+                v=native(label,action);preserved(label,v['after'],original,model)
+                step=native(label+'-inspect','attribute-detached','inspect');preserved(label+' inspect',step['after'],original,model)
+                info=step['attributeDetached'];same(label+' membership count',info['mainCountBefore'],count)
+                if count:same(label+' restored attributes',semantic(info['observed']['raw']),full)
         if a.matrix=='coercions':
             coercion=evidence(BATCH/'coercions-admission-live-v1/report.json');coercion_gate=evidence(BATCH/'coercions-admission-replay-v1/report.json')
             check('closed coercion admission',coercion['status']=='passed_coercion_attribute_input_admission' and coercion['restored'] and not coercion['pending_remote_completion'] and
@@ -297,7 +336,7 @@ def main():
                 same(label+' '+action+' cursor',step['after']['history']['cursor'],step['before']['history']['cursor']+(-1 if action=='undo' else 1));official(expected)
         finish();rpc('ui.open_project',{'path':owner['fixture']['copy']});final=native('final-restored');preserved('final reopened',final['after'],original,baseline)
         same('history restored',final['after']['history']['cursor'],0)
-        status={'basic':'passed_fixed_attribute_setter_matrix','clear':'passed_attribute_nonempty_clear_matrix','bounds':'passed_attribute_numeric_matrix','reject':'passed_attribute_rejection_matrix','coercions':'passed_attribute_coercion_matrix'}[a.matrix]
+        status={'basic':'passed_fixed_attribute_setter_matrix','clear':'passed_attribute_nonempty_clear_matrix','bounds':'passed_attribute_numeric_matrix','reject':'passed_attribute_rejection_matrix','coercions':'passed_attribute_coercion_matrix','detached':'passed_detached_attribute_transfer_matrix'}[a.matrix]
         report.update(status=status,restored=True);mutated=False
     except Exception as exc:report.update(status='failed',failure=repr(exc));raise
     finally:

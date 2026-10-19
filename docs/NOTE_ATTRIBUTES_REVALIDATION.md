@@ -150,3 +150,27 @@ python -X utf8 tools/verify_attribute_coercions_static.py --out captures/revalid
 python -X utf8 tools/verify_attribute_coercion_admission.py --live captures/revalidation-20261018/note-attributes-v1/coercions-admission-live-v1/report.json --out captures/revalidation-20261018/note-attributes-v1/coercions-admission-replay-new
 python -X utf8 tools/verify_note_attributes_write.py --live captures/revalidation-20261018/note-attributes-v1/coercions-live-v1/report.json --out captures/revalidation-20261018/note-attributes-v1/coercions-replay-new
 ```
+
+## SDK-owned detached Note、附着与 redo
+
+`detached-static-v1` 经IDA MCP捕获12个完整函数和3处vtable/singleton数据；`detached-static-replay-v1`54检查从原始字节确认构造默认值、getAttributes直接读取Note+80、parent slot3/provider+28、缺parent跳过prepare和commit、仍执行notify，以及missing-root通知释放分支。Note ctor初始化pitch60、detune/onset/duration0、8个canonical qNaN、even1/muted0、空String和phoneme数组。`D9A550` 在NULL provider时将路径结果word+30置0100，`D9B120`据missing-root字节经descriptor slot0/flags1释放通知对象，跳过工程派发；此处是静态分支和间接实机结果，不是entry/free/observer跟踪。
+
+诊断通过实际 `sv_note_create` 取得SDK owner持有的Note，只在GUI和有效owner范围内读/写；从不直接调用ctor、raw写模型或猜测释放入口。`session_end`负责释放未转交owner并清env；成功C add按已有SDK协议转交给Group。`probe_attribute_state.h`将原读取器提取为explicit-note内部函数，旧选中Note路径复用它。新诊断每个default/configured/attached记录均包含8个C scalar/text/detached读数、provider、72B raw attrs、owned official getter bits和当时的history/dirty。
+
+`detached-native-build-v3`是本批实际使用的冻结helper，11模式/124 acquisition失败清理通过。独立先读：`detached-reads-live-v2`3个load/run/unload终态步骤，`detached-reads-replay-v3`228检查确认一次factory默认值与原始构造指令、C读数和official getter一致，未调用属性setter或add。全部sample track/ref/Note基本字段另与源副本JSON逐项比较；读完SDK end确认envNULL、inactive，模型及记录的history/dirty保持。
+
+随后 `detached-live-v1` 在精确自有PID66412/FILETIME134368673029754368执行10个终态步骤：discard、attach两次factory各配置5个C scalar/text setter和一次full属性setter；一次C add；C undo/redo/undo和各次重新解析Group后的inspect；最终native clean reopen。`detached-replay-v2`679独立检查，计数2factory/2属性setter/6native official getter/1add/3history。配置为pitch64/onset0/duration705600000/lyrics `detached-ABI`/phonemes `a`，属性沿用已准入full模式。两次detached属性setter均VOID；输入Identifier/String refs释放并poison后，8float/2bool/2String/2phoneme仍正确，provider0和C detached=true保持，记录的project/history/dirty不变。discard通过SDK end结束owner范围，未读取失效指针。
+
+附着目标是源样例中track0/ref0的空main group。C add后provider非零、detached=false，仅增加1个真实undo action。undo移除，redo后按Group index0重新解析Note，原生属性和official getter仍与配置一致，再undo移除；没有跨undo复用原始Note裸指针。最终native reopen恢复样例字段、原选中Note属性和clean history，源/副本保持字节一致。这证明固定值的转交/历史保留，不证明逐次allocator/free/refcount或任意copy拓扑。
+
+本批保留工具失败：build-v2因 `-Werror=misleading-indentation` 停止，误提前启动的reads-live-v1在helper门禁失败，0native步骤/无pending；v1 build为未使用的早期helper。reads-replay-v1错误要求sessionActive也逐字一致，实证end之后的快照调用冷 `sv_get_current_project` 会重建SDK session；verifier只从业务相等比较排除此明确字段，另验证end清env和控制器随后finish。该冷root行为也与 `sv_access.c` 的root_read实现相符。detached-replay-v1错误要求SDK commits只增1；实际代码每次newUndoRecord也增加历史bookkeeping计数，故5个scalar边界+finish=6，附加add为7；这不是6/7个真实undo action。修正复算器后离线重放同一实机原件通过，没有重跑已完成的写矩阵。
+
+layout的setter、provider、属性块和ctor定义旁已补限定结论。7条IDA注释追加保存7/7读回，`ida-detached-v1/checkpoint.json` IDB SHA256为 `b8ba4c666c7650618b05d454f6d5b0a23bc1dceb9d2f8a8abcf7008b086b0ee3`。`host-after-detached-v1`确认同一精确宿主、inactive/commits75、无probe、源/副本/DLL保持及10秒存活。离线native regressions、旧notes feature构建和guard终态见 `detached-checks-v1/report.json`，最终冻结依 `detached-checkpoint-v1/report.json`。没有产品构建、部署或重启，无未知native终态。
+
+仍未覆盖真实pending/临时编辑态、任意malformed pointer/tag、逐observer回调、音频或公共typed属性C API。下一项调查由合法宿主入口产生的pending/临时状态，先确认读取语义和进入/退出协议，再做setter拒绝核验；其它ABI及完整CRUD目标保持active。
+
+```powershell
+python -X utf8 tools/verify_detached_attributes_static.py --out captures/revalidation-20261018/note-attributes-v1/detached-static-replay-new
+python -X utf8 tools/verify_detached_attributes_live.py --live captures/revalidation-20261018/note-attributes-v1/detached-reads-live-v2/report.json --out captures/revalidation-20261018/note-attributes-v1/detached-reads-replay-new
+python -X utf8 tools/verify_detached_attributes_live.py --live captures/revalidation-20261018/note-attributes-v1/detached-live-v1/report.json --out captures/revalidation-20261018/note-attributes-v1/detached-replay-new
+```

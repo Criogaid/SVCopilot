@@ -609,7 +609,7 @@ static void note_target_main(void* parameter) {
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
 #include "probe_attribute_state.h"
 #endif
-#ifdef SV_PROBE_NOTES
+#if defined(SV_PROBE_NOTES) || defined(SV_PROBE_ATTRIBUTE_WRITE)
 static void note_values(yyjson_mut_doc* d,yyjson_mut_val* output,sv_note_t* note) {
     yyjson_mut_obj_add_real(d,output,"pitch",api_sv_note_get_pitch(note));
     yyjson_mut_obj_add_sint(d,output,"onset",api_sv_note_get_onset(note));
@@ -619,6 +619,8 @@ static void note_values(yyjson_mut_doc* d,yyjson_mut_val* output,sv_note_t* note
     text(d,output,"language",api_sv_note_get_language_override(note));
     yyjson_mut_obj_add_bool(d,output,"detached",api_sv_note_is_detached(note));
 }
+#endif
+#ifdef SV_PROBE_NOTES
 static int note_write(yyjson_val* request,Capture* before,yyjson_mut_val* root) {
     yyjson_val* query=yyjson_obj_get(request,"noteWrite");
     const char* operation=yyjson_get_str(yyjson_obj_get(query,"operation"));
@@ -1292,6 +1294,7 @@ static sv_error_t database_write(yyjson_val* request,Capture* before,yyjson_mut_
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
 #include "probe_attribute_write.h"
 #include "probe_attribute_rejections.h"
+#include "probe_attribute_detached.h"
 #endif
 static DWORD read_request(const wchar_t* path, char** data) {
     HANDLE file=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,0,NULL);
@@ -1333,7 +1336,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
        &&strcmp(action,"attributes")
 #endif
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
-       &&strcmp(action,"attribute-write")&&strcmp(action,"attribute-reject")
+       &&strcmp(action,"attribute-write")&&strcmp(action,"attribute-reject")&&strcmp(action,"attribute-detached")
 #endif
 #ifdef SV_PROBE_NOTES
        &&strcmp(action,"note")
@@ -1453,6 +1456,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
             else if(!strcmp(action,"attribute-write"))status=attr_write(request,&before,root);
             else if(!strcmp(action,"attribute-reject"))status=attr_reject(request,&before,root);
+            else if(!strcmp(action,"attribute-detached"))status=attr_detached(request,&before,root);
 #endif
 #ifdef SV_PROBE_NOTES
             else if(!strcmp(action,"note"))status=note_write(request,&before,root);

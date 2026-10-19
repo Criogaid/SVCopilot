@@ -189,6 +189,18 @@
  * NUMBER+VOID array clears2->0. Each change undo/redo/undo passes, seed undo
  * and native reopen restore file baseline/clean history. No arbitrary text
  * grammar, malformed native tag/pointee, pending/temporary or callback trace. */
+/* SCOPED LIVE build131585 detached-reads-live-v2/reads-replay-v3(228),
+ * detached-live-v1/detached-replay-v2(679): three SDK factory defaults match
+ * ctor/getter; two valid detached full attribute calls return VOID, preserve
+ * captured project/history/dirty and their own input refs release/poison.
+ * Group prepare/commit are skipped without parent; notify still executes,
+ * statically missing-root path disposes the op descriptor. One configured
+ * Note transfers to the sample's empty main group via actual C add; attached
+ * and redo-resolved Note retain all8 floats,2bools,2Strings,2phoneme records.
+ * C undo/redo/undo and native reopen restore clean sample. SDK end reports
+ * envNULL; subsequent snapshot's cold root read rebuilds a session, then
+ * controller finishes it. No post-discard pointer read, atomic/free trace,
+ * real pending/temporary-state or per-observer/audio proof. */
 #define SV_VA_NOTE_SET_ATTRIBUTES       0x140bba3b0ULL
 
 #define SV_VA_GROUP_GET_NAME            0x140bb26b0ULL /* RV PARTIAL: BODY, host String; G1 NoteGroup_getName, L2 28 library + 11 main groups. */
@@ -1395,6 +1407,11 @@ typedef int64_t (*SvHostNoteTimeFn)(void* secondary_this);
  * resolve through parent query/RTTI. RV INDIRECT LIVE live-v2/live-replay-v1:
  * factory Notes report detached, attached add is refused; configured Note
  * survives transfer/history. No raw-pointer generation or atomic trace. */
+/* SCOPED LIVE build131585 note-attributes-v1/detached-replay-v2: factory
+ * Note provider0/C detached=true before and after detached attributes; C add
+ * gives provider!=0/C detached=false; redo Note resolved anew from Group.
+ * This is an index-provider interface, NOT a typed NoteGroup*; no dangling
+ * reads or general NestedObject subtype/ownership equivalence follows. */
 #define SV_NESTED_FIELD_INDEX_PROVIDER 0x28
 /* RV same batch: BBF090 reads borrowed String text at+0xB8; exported C
  * const char*(Note*) matches451 file/official reads, including12 English
@@ -1415,6 +1432,10 @@ typedef int64_t (*SvHostNoteTimeFn)(void* secondary_this);
  *9 history steps. Strings consumed synchronously, NaN bits retained and
  *20B entries compared incl unnamed fifth word0. No pending/overlay or
  * arbitrary lifetime proof; this diagnostic type does not authorize writes. */
+/* SCOPED LIVE same detached batch: explicit-note diagnostic keeps SDK-owned
+ * factory/Group Note alive on GUI;72B raw block and owned official getter
+ * match constructor defaults and full values across transfer/redo. Values
+ * persist after input release/poison, not across destruction of the Note. */
 #define SV_NOTE_FIELD_ATTRIBUTES      0x80
 typedef struct {
     float overrides[8];
@@ -1434,6 +1455,14 @@ typedef struct { float left_offset, position, activity, strength; int32_t word4;
  * defaults/discard and configured attachment/history pass; constructor
  * signature/138B allocation remain static. cold-live-v1/live-replay-v2 adds
  * actual C NULL-env create/wire/implicit finish/discard, not ctor tracing. */
+/* RV STATIC+INDIRECT LIVE build131585 note-attributes-v1/detached-static-v1,
+ * static-replay-v1(54),reads-replay-v3(228),detached-replay-v2(679): actual C
+ * factory defaults in3 creations: pitch60,detune/onset/duration0,eight
+ * canonical qNaN overrides,even1/muted0,empty native Strings and phonemes.
+ * SDK factory owns Note until transfer/end; constructor is NOT called by the
+ * diagnostic directly. Returned object is read/configured only while owned;
+ * redo instance is resolved from Group rather than reusing old pointers.
+ * No individual allocator/refcount/destructor trace or pending-state proof. */
 #define SV_VA_NOTE_CTOR               0x140beacd0ULL
 typedef void* (*SvHostNoteCtorFn)(void* uninitialized_this);
 /* RV STATIC build131585 note-collection-setters-v1/static-v1/{addCore,

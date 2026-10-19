@@ -1,0 +1,201 @@
+{
+  "status": "failed",
+  "checks": [
+    {
+      "label": "owner listener",
+      "passed": true
+    },
+    {
+      "label": "detached owned host",
+      "passed": true
+    },
+    {
+      "label": "fixture E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "fixture E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "DLL E:\\Github\\SV2\\adapter\\dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "DLL C:\\Program Files\\Synthesizer V Studio 2 Pro\\dwmapi.dll",
+      "passed": true
+    },
+    {
+      "label": "sample has selected Note",
+      "passed": true
+    },
+    {
+      "label": "closed fixed input admission",
+      "passed": true
+    },
+    {
+      "label": "same exact creation",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\group-roots-v1\\read-live-v1\\004-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-native-build-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-v2\\attributeBuilder.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\000-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\000-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\001-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\001-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\002-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\002-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\003-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\003-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\004-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\004-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\005-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\005-native.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\006-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained admission E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\006-native.json",
+      "passed": true
+    },
+    {
+      "label": "dedicated write helper",
+      "passed": false
+    }
+  ],
+  "steps": [],
+  "calls": [],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "sha256": "1655aeaa1de156b9c2f64c065f53fa8ea02606b70e9ccd929e823fe45a3fdff2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-live-v1\\report.json",
+      "sha256": "af7cf697b3d37cfd6664cd300f411691c8a55527b59f5b068b562804323e67f5"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-admission-replay-v3\\report.json",
+      "sha256": "fea8e79a6bbf03aeff957daaa487e5d77d9bcebdd406b42037df14cb6ed6835f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\detached-native-build-v2\\report.json",
+      "sha256": "1bc330ac07a75925549ae3f4216f40332e1e90cf53e1509d4efceea15ce7c939"
+    }
+  ],
+  "pending_remote_completion": false,
+  "restored": false,
+  "mode": "read-only",
+  "matrix": "detached",
+  "limits": [
+    "Selected attached first Note and fixed full/sparse/empty input only; no public typed C attributes getter/setter.",
+    "C history/getter/model/dirty stamp and session completion, not per-observer callback trace, repaint/audio or arbitrary invalid tags/temporary states."
+  ],
+  "pid": 66412,
+  "identity": {
+    "pid": 66412,
+    "name": "synthv-studio.exe",
+    "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+    "started": "2026-10-19T07:08:22.9754360Z",
+    "address": "127.0.0.1"
+  },
+  "creation_filetime": 134368673029754368,
+  "target": {
+    "track": 0,
+    "ref": 1
+  },
+  "target_uuid": "56a3c470-ed6b-4797-aa5c-ae21aa352877",
+  "file_expected": {
+    "overrideBits": [
+      2143289344,
+      2143289344,
+      2143289344,
+      2143289344,
+      2143289344,
+      2143289344,
+      2143289344,
+      2143289344
+    ],
+    "muted": 0,
+    "evenSyllableDuration": 1,
+    "languageOverride": "",
+    "phonesetOverride": "",
+    "phonemes": []
+  },
+  "failure": "AssertionError('dedicated write helper')"
+}

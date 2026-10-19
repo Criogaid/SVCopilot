@@ -1,0 +1,10 @@
+{
+  "va": "0x140d9b110",
+  "end_va": "0x140d9b119",
+  "bytes_hex": "48837928000f94c0c3",
+  "disassembly": [
+    "cmp     qword ptr [rcx+28h], 0",
+    "setz    al",
+    "retn"
+  ]
+}

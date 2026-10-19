@@ -1,5 +1,11 @@
 # Session state — host layout consolidation
 
+**2026-10-19 当前接续：Detached属性／转交历史通过。** HEAD此前9bd9608完成字段转换。本轮detached-static-v1捕获12函数/3数据，54检查确认ctor默认、getter canonical、无parent跳过prepare/commit但notify释放missing-root描述符。detached-native-build-v3实际使用；v1未用于实机，v2编译被缩进Werror挡住，reads-live-v1门禁失败且0native步骤/无pending。detached-reads-live-v2三终态步骤的factory默认值经reads-replay-v3独立228检查，先证明C/raw/official getter与原始构造一致再进入写入。
+
+detached-live-v1在同一精确自有PID66412/FILETIME134368673029754368完成10个load/run/unload终态步骤；detached-replay-v2的679检查验证2factory/2full属性setter/6native getter/1实际C add/3 C undo-redo-undo。配置pitch64/onset0/duration705600000/lyrics detached-ABI/phones a，detached属性和own refs释放/poison后读数正确，provider0及记录的project/history/dirty保持。附着样例track0/ref0空main group，provider非零；undo移除、redo按Group index0重新取得Note保持全部full属性、undo再移除，native reopen恢复源基线/clean history，未跨undo复用旧指针。
+
+两个复算器误判已保留：reads-replay-v1要求sessionActive不变，实际SDK end清env后快照冷root读取重建session，控制器随后finish；detached-replay-v1把SDK commits视作finish数，实际5scalar newUndoRecord边界+finish=6，附加add=7，真实action只有add的1条。修正后只离线重放同一原件。layout旁注和7条IDA已保存7/7读回，最新IDB SHAb8ba4c666c7650618b05d454f6d5b0a23bc1dceb9d2f8a8abcf7008b086b0ee3。host-after-detached-v1确认原deployment归属、inactive/commits75、无probe、源/副本/DLL保持及10秒存活；恢复后仍须重查可变状态。离线/最终冻结依detached-checks-v1/detached-checkpoint-v1实际report，无产品构建部署重启，无未知native终态。下一项调查合法宿主入口的真实pending/临时态、进入/退出与读取协议，再做setter拒绝；其余ABI/完整CRUD及goal继续active。
+
 **2026-10-19 当前接续：固定字段转换／phoneme过滤通过。** HEAD此前22832b8完成真实根输入拒绝。本轮coercions-static-v2捕获14函数/8数据，static-replay-v3的75检查确认转换签名、String分配trampoline与singleton和过滤分支。新增typed-coercions/nonarray-phonemes/mixed-phonemes/filtered-phonemes，最多5owned String，11模式/124 acquisition失败清理。coercions-native-build-v1冻结helper，admission-live-v1六终态步骤经376独立检查，17numeric/3bool/2String/3array准入且输入/model/history/session保持。
 
 coercions-live-v1在同一精确自有PID66412/FILETIME134368673029754368完成17终态步骤、5setter/10 C history/16official getter，coercions-replay-v1独立958检查。固定NUMBER/BOOL/STRING/VOID输入转换top8为[-7,1,-.625,0,9,0,2.75,.5]，String yes→muted1，NUMBER0→even0，NUMBER42→language42，VOID→空phoneset；两phoneme转换并按已有clamp。nonarray BOOL phonemes保留2和完整history；mixed NUMBER+object产1条[NaN,NaN,NaN,1,word4=0]，NUMBER+VOID数组清2→0；undo/redo/undo、seed undo和native clean reopen恢复基线。释放input refs/poison后String有效，其它捕获业务字段保持。无未知native终态；唯一新失败是静态工具将9E5C38 trampoline误当直接9E5710，原件保留并捕获jmp纠正。

@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## Detached Note 属性、owner 范围与转交历史
+
+9bd9608之后，54原字节检查确认factory默认、getter canonical和无parent通知处置；只读3终态步骤经228检查才进入写入。10终态步骤、2factory/2属性setter/6native getter/1 C add/3 C history经679检查，detached值保持、discard不改变工程，附着及redo新解析Note保留全部full属性，undo及native clean reopen恢复。layout旁注/7条IDA保存读回、host inactive/commits75/无probe/源副本DLL保持；native regressions/旧notes构建/guard通过。保留编译警告、0native门禁失败、sessionActive与SDK bookkeeping两项错误预期，修正后复放原件，无写矩阵重跑、产品部署或重启。仅本轮源码、证据、冻结与新增台账段落提交，最终冻结依detached-checkpoint-v1实际report；真实pending/临时态及完整目标继续。
+
 ## 固定属性字段转换与 phoneme 过滤
 
 22832b8之后，75项原字节检查、11模式/124 acquisition失败清理及376独立输入准入检查建立前提；17个native终态步骤完成5setter/10实际C history/16official getter，独立958检查。NUMBER/BOOL/STRING/VOID固定字段转换、输入释放后的owned String、nonarray保留和mixed/filtered phonemes的1条/0条结果及undo/redo/clean reopen通过。layout旁注和10条IDA保存读回，host inactive/commits51、无probe/源副本DLL保持。旧basic/clear/bounds/rejections原件868/526/507/281回放通过；原始trampoline预期错误保留。仅本轮源码、证据、冻结与新增台账段落提交，无产品部署，离线/最终冻结依coercions-checks-v1/coercions-checkpoint-v1实际report。detached/parent/pending/临时态与其余ABI/完整CRUD继续。
