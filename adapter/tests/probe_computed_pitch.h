@@ -21,18 +21,21 @@ static void f0_readiness_main(void* raw) {
         for(int j=0;j<nr;j++) {
             uintptr_t entry=0,phrases=0;int32_t phrase_count=0;
             if(j<ref_count&&!read_host(refs+(size_t)j*sizeof(uintptr_t),&entry,sizeof(entry)))return;
-            yyjson_mut_val* row=yyjson_mut_obj(d),*states=yyjson_mut_arr(d);yyjson_mut_arr_add_val(rows,row);
+            yyjson_mut_val* row=yyjson_mut_obj(d),*states=yyjson_mut_arr(d),*prerequisites=yyjson_mut_arr(d);yyjson_mut_arr_add_val(rows,row);
             yyjson_mut_obj_add_int(d,row,"track",i);yyjson_mut_obj_add_int(d,row,"ref",j);
             yyjson_mut_obj_add_bool(d,row,"cachePresent",entry!=0);yyjson_mut_obj_add_val(d,row,"phraseStates",states);
+            yyjson_mut_obj_add_val(d,row,"prerequisiteStates",prerequisites);
             if(entry) {
                 if(!read_host(entry+SV_COMPUTED_REF_FIELD_PHRASES,&phrases,sizeof(phrases))||
                    !read_host(entry+SV_COMPUTED_REF_FIELD_PHRASE_COUNT,&phrase_count,sizeof(phrase_count))||
                    phrase_count<0||phrase_count>4096||(!phrases&&phrase_count))return;
                 for(int k=0;k<phrase_count;k++) {
-                    uintptr_t phrase=0;int32_t state=0;
+                    uintptr_t phrase=0;int32_t state=0,prerequisite=0;
                     if(!read_host(phrases+(size_t)k*sizeof(uintptr_t),&phrase,sizeof(phrase))||!phrase||
-                       !read_host(phrase+SV_COMPUTED_PHRASE_FIELD_STATE,&state,sizeof(state)))return;
+                       !read_host(phrase+SV_COMPUTED_PHRASE_FIELD_STATE,&state,sizeof(state))||
+                       !read_host(phrase+SV_COMPUTED_PHRASE_FIELD_PREREQUISITE,&prerequisite,sizeof(prerequisite)))return;
                     yyjson_mut_arr_add_int(d,states,state);
+                    yyjson_mut_arr_add_int(d,prerequisites,prerequisite);
                 }
             }
         }

@@ -1877,6 +1877,15 @@ static inline bool sv_is_host_object(const void* ptr, size_t bytes) {
 #define SV_COMPUTED_REF_FIELD_PHRASES         0x20
 #define SV_COMPUTED_REF_FIELD_PHRASE_COUNT    0x2C
 #define SV_COMPUTED_PHRASE_FIELD_STATE        0xAC
+/* RV STATIC computed-pitch/scheduler-context-static/schedulerRun: every
+ * record in the selected range must have +A8==1 before the pitch job runs;
+ * +A8==2 takes its terminal early-return branch. Distinct from +AC sampled
+ * by the official computed-pitch BODY. B359F0 writes 2 on missing engine
+ * with nonempty database name, and on other errors; not a unique cause.
+ * RV LIMITED READ cause-live: all518 records A8=2/AC=0; locked manager
+ * header count0 prevents current descriptor resolution. This does not prove
+ * installed/activated inventory or every historical state transition. */
+#define SV_COMPUTED_PHRASE_FIELD_PREREQUISITE 0xA8
 /* RV PARTIAL STATIC build131585 fx-setters-v1/input-scalar-static-v1 and
  * input-replay-v4 (459 checks): NUMBER+10h=7FD550 int32(const value-slot*),
  * BOOL+30h=7FD950 uint8(const value-slot*), DOUBLE+20h=7FD810

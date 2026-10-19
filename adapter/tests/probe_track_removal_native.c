@@ -136,7 +136,7 @@ typedef struct {
     sv_project_t* project;
     sv_track_t* argument;
     DWORD gui;
-    bool valid, active, extended, voice_state, inventory, registry_state, project_singers, local_database, playback_read, playback_observation, playback_transport, playback_init, group_scale, pitch_controls;
+    bool valid, active, extended, voice_state, inventory, inventory_header_only, registry_state, project_singers, local_database, playback_read, playback_observation, playback_transport, playback_init, group_scale, pitch_controls;
     sv_playback_t* playback;
     yyjson_val* singer_queries;
     yyjson_val* automation_query;
@@ -496,14 +496,17 @@ static bool inventory_read(Capture* c,yyjson_mut_val* snapshot) {
     if(!read_host(manager+SV_DB_MANAGER_FIELD_ENTRIES,&header,sizeof(header))||header.count<0||
        header.capacity<header.count||header.count>512||(header.count&&!header.data))goto done;
     hex_value(d,result,"arrayHeaderHex",&header,sizeof(header));
+    yyjson_mut_obj_add_int(d,result,"count",header.count);
+    yyjson_mut_obj_add_bool(d,result,"headerOnly",c->inventory_header_only);
     yyjson_mut_obj_add_val(d,result,"entries",entries);
-    for(int i=0;i<header.count;i++) {
+    for(int i=0;!c->inventory_header_only&&i<header.count;i++) {
         SvVoiceSharedPair pair;
         if(!read_host(header.data+(size_t)i*sizeof(pair),&pair,sizeof(pair))||!inventory_entry(d,entries,pair))goto done;
     }
     valid=read_host(manager+SV_DB_MANAGER_FIELD_ENTRIES,&after,sizeof(after))&&!memcmp(&header,&after,sizeof(header));
 done:
     LeaveCriticalSection(lock);yyjson_mut_obj_add_bool(d,result,"lockReleased",true);
+    if(c->inventory_header_only)return valid;
     if(!valid||!read_host(SV_VA_APPLICATION,&app,sizeof(app))||!app||
        !read_host(app,&table,sizeof(table))||table!=SV_TAG_PRODUCT_REGISTRY)return false;
     yyjson_mut_obj_add_uint(d,result,"application",app);
@@ -1495,13 +1498,14 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     }
     bool extended=yyjson_get_bool(yyjson_obj_get(request,"extended"));
     bool voice_state=yyjson_get_bool(yyjson_obj_get(request,"voiceState"));
-    bool inventory=yyjson_get_bool(yyjson_obj_get(request,"inventory"));
+    bool inventory_header_only=yyjson_get_bool(yyjson_obj_get(request,"inventoryHeaderOnly"));
+    bool inventory=inventory_header_only||yyjson_get_bool(yyjson_obj_get(request,"inventory"));
     bool registry_state=yyjson_get_bool(yyjson_obj_get(request,"registryState"));
     bool project_singers=yyjson_get_bool(yyjson_obj_get(request,"projectSingers"));
     bool local_database=yyjson_get_bool(yyjson_obj_get(request,"localDatabase"));
     yyjson_val* singer_queries=yyjson_obj_get(request,"singerQueries");
     bool playback=yyjson_get_bool(yyjson_obj_get(request,"playbackRead"));
-    Capture before={.doc=d,.extended=extended,.voice_state=voice_state,.inventory=inventory,.registry_state=registry_state,.project_singers=project_singers,.singer_queries=singer_queries,.local_database=local_database,.playback_read=playback}, after={.doc=d,.extended=extended,.voice_state=voice_state,.inventory=inventory,.registry_state=registry_state,.project_singers=project_singers,.singer_queries=singer_queries,.local_database=local_database,.playback_read=playback};
+    Capture before={.doc=d,.extended=extended,.voice_state=voice_state,.inventory=inventory,.inventory_header_only=inventory_header_only,.registry_state=registry_state,.project_singers=project_singers,.singer_queries=singer_queries,.local_database=local_database,.playback_read=playback}, after={.doc=d,.extended=extended,.voice_state=voice_state,.inventory=inventory,.inventory_header_only=inventory_header_only,.registry_state=registry_state,.project_singers=project_singers,.singer_queries=singer_queries,.local_database=local_database,.playback_read=playback};
     before.playback_observation=after.playback_observation=yyjson_get_bool(yyjson_obj_get(request,"playbackObservation"));
     before.playback_transport=after.playback_transport=yyjson_get_bool(yyjson_obj_get(request,"playbackTransportRead"));
     before.playback_init=after.playback_init=yyjson_get_bool(yyjson_obj_get(request,"playbackInitRead"));

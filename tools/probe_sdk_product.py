@@ -107,6 +107,8 @@ def main():
         if timeaxis is not None:
             request['timeaxis'] = timeaxis
         request['explicit'] = explicit
+        if args.f0_readiness:
+            request['inventoryHeaderOnly'] = True
         path.write_text(json.dumps(request) + '\n', encoding='utf-8')
         row = {'label': label, 'request': str(path), 'request_sha256': sha(path)}
         report['steps'].append(row)
@@ -214,8 +216,12 @@ def main():
                 static_path = ROOT / 'captures/revalidation-20261019/computed-pitch/readiness-static'
                 static = retain(static_path / 'index.json')
                 image = (ROOT / 'captures/synthv-unpacked-fixed.exe').read_bytes()
-                for item in static['functions']:
-                    body = retain(static_path / (item['label'] + '.json'))
+                bodies = [static_path / (item['label'] + '.json') for item in static['functions']]
+                bodies.append(ROOT / 'captures/revalidation-20261019/computed-pitch/scheduler-context-static/schedulerRun.json')
+                bodies.extend(ROOT / 'captures/revalidation-20261018/voice-inventory-v1/manager-static-v1' / (name + '.json')
+                              for name in ('descriptorLookup', 'lookupByNameVersion', 'managerCtor'))
+                for path in bodies:
+                    body = retain(path)
                     address, end = int(body['va'], 16), int(body['end_va'], 16)
                     same('readiness static original bytes', body['bytes_hex'], image[address - 0x140000000:end - 0x140000000].hex())
                     if not any(x['address'] == address for x in gate['ranges']):
@@ -298,6 +304,9 @@ def main():
                                 'Raw phrase status is not a license, installation or activation verdict.']
             value = native('readiness', 'f0-readiness')
             report['readiness'] = value['f0Readiness']
+            report['voice_manager'] = value['after']['voiceInventory']
+            same('voice manager header read is locked', [report['voice_manager'][k] for k in ('headerOnly', 'lockApiMatches', 'lockAcquired', 'lockReleased')], [True] * 4)
+            same('voice manager header stable', value['before']['voiceInventory'], report['voice_manager'])
             expected_refs = [[i, j] for i, t in enumerate(fixture['tracks']) for j in range(1 + len(t['groups']))]
             same('all file reference slots observed', [[r['track'], r['ref']] for r in report['readiness']['references']], expected_refs)
             report['ready_candidates'] = [r for r in report['readiness']['references'] if r['cachePresent'] and r['phraseStates'] and all(s == 1 for s in r['phraseStates'])]

@@ -15,7 +15,7 @@
 | 清单 | 数量 | 含义 |
 | --- | ---: | --- |
 | 公开 C 函数声明 | 130 | 当前头文件的函数数；已有符号检查证明 adapter 全部导出，不能据此认定行为全部通过 |
-| layout 定义 | 529 | 最近清单包含地址、字段、槽位、尺寸等，不能全部当成独立函数 |
+| layout 定义 | 530 | 最近清单包含地址、字段、槽位、尺寸等，不能全部当成独立函数 |
 | 其中 VA 项 | 182 | 待与函数、数据、闭包和消费者逐项对应 |
 | 生成的闭包目录 | 373 | 登记数量；不等于 373 项都已实机验证 |
 | 原样例 | 11 轨／42 引用／28 库组／451 音符 | 已建立主要内容的文件预期和实际读取比较 |
@@ -43,14 +43,17 @@
 | Mixer 与 FX | 混音标量；完整 FX v2 C get/set、官方读回、undo/redo及恢复 | 公开C完整写入已通过；旧结构不兼容且无法无损映射，保留旧ABI并迁移v2；不声明可听DSP证明 |
 | Playback | play／pause／seek 已有限定范围实际 C 验证及恢复 | 循环、其它暂停模式、音频波形等未覆盖，不能引用旧段落认定 play/pause 从未实测 |
 | Voice／database | 工程绑定、声学和数据库的读取／写入／history | 工程引用不证明安装／激活；真实 inventory 仍未解决 |
-| 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位当前未就绪分支 | 全样例Ref缓存存在，但音符缓存state全0，官方要求全1；原因与真实DOUBLE/VOID仍未验收，不能推断安装/激活 |
+| 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位当前未就绪分支 | 全样例缓存A8=2/AC=0，当前持锁manager无注册条目、无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论 |
 
-## 当前缩小的缺口：计算音高缓存状态
+## 当前阻塞：计算音高缺少可解析的声库参考
 
-- `computed-pitch/readiness-static`权威IDA与原始完整字节确认：B33570从document+28E0嵌套数组按track／main0／extra+1查borrowed Ref缓存；BC7670在缓存缺失或任一cache记录+AC状态!=1时提前返回空数组。
-- `readiness-helper`／`readiness-live`只读GUI观察全部样例Ref：42个缓存均存在，518个状态全0，逐Ref数量与独立文件note实例相符。因此旧代表组NOT_READY已缩小到state门禁，排除该采集时点的“缓存缺失”；**尚不能解释state0原因，也不证明声库缺失或激活失效。** 没有发起计算、改状态或重新跑旧采样边界矩阵。
-- `readiness-callers`补核正常状态写入线索：ACB010在结果匹配分支置1；ACBDB0从操作上下文的byte+38写状态并复制72B任务入队。这两者仅静态核验，不是可直接调用的公共recompute ABI；排序helper也按cache+50排序，不扩称调度语义。
-- 产品实现和DLL保持，新增6个诊断偏移集中layout。诊断构建及实际读取／完整捕获模型与history保持通过；最新只读观察`readiness-host-after.json`，ownership仍TimeAxis部署PID78672。IDA注释保存读回。真实DOUBLE/VOID、installed/activated inventory及其它域仍开放；下一步追正常任务生成／调度前置条件，禁止raw置state1或操作授权缓存。
+`computed-pitch/cause-live/report.json`只读GUI采集：42个Ref缓存均存在，518个记录+A8=2、+AC=0；同一宿主数据库manager在已核WinAPI锁内读取count=0，前后header一致。完整捕获模型/history、源及副本hash保持，session inactive、remote pending=false，最新进程观察`cause-host-after.json`通过。它证明当前官方descriptor lookup不能解析样例声库；**不是安装数量0、激活失效结论，也不能唯一解释每次历史state2转移。** 真实DOUBLE/VOID数据仍未验收。
+
+静态完整函数字节链：`scheduler-context-static`的ACD7A0要求每个record+A8==1，2进入terminal分支；AD18F0是656B构造器而非refresh接口。`prerequisite-job-static`的B37460以effective descriptor的7 owned Strings调用70AFD0，只有解析到相应backend才可能取得job+264 engine。`prerequisite-run-static`的B359F0在engine缺失且database name非空时置A8=2，其它错误也可置2；`prerequisite-copy-static`的B32BD0复制A8/AC。旧manager完整原始字节及当前loaded bytes核对：AB0C50遍历manager+10/+1C，count0使普通与fallback lookup都无结果。仅静态分析与持锁只读，没有调用计算/构造/descriptor setter或操作授权缓存。
+
+新增诊断复用现inventory reader的header-only模式，跳过条目/registry/文件扫描。helper严格编译、实际采集及现有positive/malformed inventory隔离回归通过。layout只增未被产品使用的A8定义；`cause-product-equivalence.json`证明其余定义保持、当前C++ shared owner与实际SDK archive对象逐字节相同；产品DLL未重建部署。IDA追加注释保存并读回，见`cause-ida-notes.json`／`cause-ida-checkpoint.json`。当前ownership仍`timeaxis-final/deployment/report.json` PID78672／FILETIME134369063356404978，DLL2fed43…ea0b0，继续live前重新核实。
+
+下一步转向公开Project/editor读取与共用session边界的有效证据复用；不重复空manager实验。真实installed/activated inventory和F0数据保留阻塞，目标active。
 
 ## 已关闭：TimeAxis 最后标记保护与证据复用
 

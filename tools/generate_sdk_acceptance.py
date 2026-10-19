@@ -152,8 +152,8 @@ def render():
                     done = '本轮门禁改变完成实际C回归；其它旧边界按原有效证据复用'
                 if name in ('sv_acoustics_sample_f0', 'SV.getComputedPitchForGroup'):
                     status = '已实现；静态/离线及未就绪实机通过'
-                    source += '；captures/revalidation-20261019/computed-pitch/static/index.json；captures/revalidation-20261019/computed-pitch/live-v3/report.json；captures/revalidation-20261019/computed-pitch/readiness-static/index.json；captures/revalidation-20261019/computed-pitch/readiness-live/report.json'
-                    gap = '当前全部Ref缓存存在，但音符缓存状态全0，触发官方state!=1空数组门禁；原因及真实DOUBLE/VOID数据仍未验收，不归因于安装/激活'
+                    source += '；captures/revalidation-20261019/computed-pitch/static/index.json；captures/revalidation-20261019/computed-pitch/live-v3/report.json；captures/revalidation-20261019/computed-pitch/readiness-static/index.json；captures/revalidation-20261019/computed-pitch/readiness-live/report.json；captures/revalidation-20261019/computed-pitch/cause-live/report.json'
+                    gap = '当前全部Ref缓存存在，前置A8=2/采样AC=0；持锁manager无注册条目，当前无法解析声库描述符；真实DOUBLE/VOID仍阻塞，不等于installed/activated结论'
                     done = '取得宿主已完成计算的参考，验证真实C样本值/坐标/容量与owner释放，保留完整恢复'
                 if name in ('sv_automation_get_type', 'sv_automation_get_points_count', 'sv_automation_get_point'):
                     status = '限定通过'
@@ -179,10 +179,11 @@ def render():
                     done = 'C删除最后一枚存在标记返回NOT_READY，保留至少一枚；不伪造默认标记或重放危险Lua删空'
                 if name in ('SV_DOC_FIELD_COMPUTED_PITCH_CACHE', 'SV_COMPUTED_ARRAY_FIELD_DATA',
                             'SV_COMPUTED_ARRAY_FIELD_COUNT', 'SV_COMPUTED_REF_FIELD_PHRASES',
-                            'SV_COMPUTED_REF_FIELD_PHRASE_COUNT', 'SV_COMPUTED_PHRASE_FIELD_STATE'):
+                            'SV_COMPUTED_REF_FIELD_PHRASE_COUNT', 'SV_COMPUTED_PHRASE_FIELD_STATE',
+                            'SV_COMPUTED_PHRASE_FIELD_PREREQUISITE'):
                     status = '静态通过；限定只读实机'
-                    source += '；captures/revalidation-20261019/computed-pitch/readiness-static/index.json；captures/revalidation-20261019/computed-pitch/readiness-live/report.json'
-                    gap = '全样例Ref缓存及state0只读观察；不证明state1计算完成、触发接口或声库安装/激活'
+                    source += '；captures/revalidation-20261019/computed-pitch/readiness-static/index.json；captures/revalidation-20261019/computed-pitch/readiness-live/report.json；captures/revalidation-20261019/computed-pitch/cause-live/report.json'
+                    gap = '全样例缓存A8=2/AC=0，当前manager无注册条目；不证明计算完成、公共触发接口、installed/activated或每次state2的原因'
                     done = '仅定位当前官方空数组分支，诊断不调用计算/状态setter；真实音高数据另验收'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')

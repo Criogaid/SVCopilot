@@ -1,8 +1,18 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：TimeAxis修复已提交；F0未就绪定位为已有缓存state0。真实音高数据、声库inventory及其它域仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：TimeAxis修复已提交；F0前置状态2且当前manager无注册条目，真实数据阻塞。真实音高数据、声库inventory及其它域仍未完成。
 
-## 2026-10-19 当前接续：计算音高未就绪已定位到缓存状态
+## 2026-10-19 当前接续：F0 前置失败与当前声库注册阻塞
+
+`computed-pitch/cause-live/report.json`只读GUI采集：42个Ref缓存均存在，518个记录+A8=2、+AC=0；同一宿主数据库manager在已核WinAPI锁内读取count=0，前后header一致。完整捕获模型/history、源及副本hash保持，session inactive、remote pending=false，最新进程观察`cause-host-after.json`通过。它证明当前官方descriptor lookup不能解析样例声库；**不是安装数量0、激活失效结论，也不能唯一解释每次历史state2转移。** 真实DOUBLE/VOID数据仍未验收。
+
+静态完整函数字节链：`scheduler-context-static`的ACD7A0要求每个record+A8==1，2进入terminal分支；AD18F0是656B构造器而非refresh接口。`prerequisite-job-static`的B37460以effective descriptor的7 owned Strings调用70AFD0，只有解析到相应backend才可能取得job+264 engine。`prerequisite-run-static`的B359F0在engine缺失且database name非空时置A8=2，其它错误也可置2；`prerequisite-copy-static`的B32BD0复制A8/AC。旧manager完整原始字节及当前loaded bytes核对：AB0C50遍历manager+10/+1C，count0使普通与fallback lookup都无结果。仅静态分析与持锁只读，没有调用计算/构造/descriptor setter或操作授权缓存。
+
+新增诊断复用现inventory reader的header-only模式，跳过条目/registry/文件扫描。helper严格编译、实际采集及现有positive/malformed inventory隔离回归通过。layout只增未被产品使用的A8定义；`cause-product-equivalence.json`证明其余定义保持、当前C++ shared owner与实际SDK archive对象逐字节相同；产品DLL未重建部署。IDA追加注释保存并读回，见`cause-ida-notes.json`／`cause-ida-checkpoint.json`。当前ownership仍`timeaxis-final/deployment/report.json` PID78672／FILETIME134369063356404978，DLL2fed43…ea0b0，继续live前重新核实。
+
+下一步转向公开Project/editor读取与共用session边界的有效证据复用；不重复空manager实验。真实installed/activated inventory和F0数据保留阻塞，目标active。
+
+## 2026-10-19 上一批：计算音高未就绪已定位到缓存状态
 
 TimeAxis里程碑已提交5808450。产品DLL和ownership保持PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0，本轮未重建部署产品、未改模型。
 
