@@ -53,13 +53,21 @@
 | Voice／database | 四typed C读取及工程绑定查询已核当前适用性；当前worker C声学参数与数据库绑定、C拒绝、history及完整恢复通过 | full/fields别名和validation保持；改变的共享owner已补代表性验收，旧完整matrix不自动升级；工程绑定不证明安装／激活，真实inventory未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位所捕获的未就绪分支 | 前次只读捕获全样例A8=2/AC=0、持锁manager无注册条目，无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论，本批未重复空registry探测 |
 
-## 当前关闭：工程打开的会话／返回合同
+## 当前关闭：FX v2 getter 的当前适用性
+
+已核完整getter BODY、trampoline、builder、filter及闭包表与权威IDA/原始PE一致；当前读取/解码函数及used ABI保持，单arity改min/max后固定0参准入等价。公开C描述器重编确认200B、全部字段offset及枚举值保持；原样例/FX变体的文件、官方结果与原始C输出，以及cold env、GUI owned释放、typed拒绝和调用者保留副本均复算通过。当前源码重编FX/thunk对象，与当前SDK归档及已验收`fx-public`真实C读写对象逐字节相同。
+
+证据为`fx-getter-current/{replay,source-objects,ida-checkpoint}.json`；原始实机输入输出沿用`fx-sdk-v1/sdk-live-v4`及`fx-public/live`。只重编公开布局描述器与两个对象，没有产品部署或新增native业务调用；IDA旁注保存读回。范围不扩展为可听DSP、stale/deleted Mixer或pending overlay保证；mock仍无完整v2 schema，不将其拒绝当成宿主限制。
+
+下一步核对剩余mock/共享接口与legacy默认值helper；真实installed/activated inventory、F0实样继续开放，不重复旧空registry路线。
+
+## 此前关闭：工程打开的会话／返回合同
 
 已核当前`sv_open_project`与完整native parse/install链：GUI先end SDK session（active则finish），再构造并转交owned UTF8路径；非空／UTF8／长度／suffix／文件检查先于GUI。原公开头文件“active session时拒绝”与实际实现和重载调用者矛盾，现已改正；`SV_OK`只表明原生调用完成，需读回文件名/内容确认。公开合同补明借用路径、错误、失效指针及legacy/corrupt-file UI限制。
 
 `project-open-current/replay-final.json`复算旧active reload、Unicode/emoji路径及恢复、typed/path拒绝；当前session/JSON owner/reset接线与完整IDA/PE字节保持，最近initialization部署的样例完整C读回可复用。函数指针类型集中化仅改变四条独立mov的调度；无关singer函数声明不影响路径。原两个过宽比对失败保留，不当作SDK失败；IDA旁注保存读回。本轮只改合同/旁注和验收表，无新native加载或产品重建。只读postflight确认当前owner、inactive、无probe、fixture/DLL与存活保持。
 
-下一步核对FX v2公开getter及剩余mock/共享接口；真实installed/activated inventory、F0实样继续开放，不重复旧空registry路线。
+工程打开的后续边界与原有使用限制保持，见上述合同及逐项总表。
 
 ## 此前关闭：初始化失败及真实就绪判断
 

@@ -631,14 +631,14 @@
  * body/trampoline/builder/filter bytes match flat RVA. C56AA0 emits 3 filter
  * objects (loop source+36..72 step12); C4FD10 emits freq/gain/q doubles.
  * Complete public snapshot is sv_fx_params_v2_t; legacy struct is incompatible.
- * RV LIVE fx-sdk-v1/sdk-live-v4: 112 actual C worker export calls across11
- * sample/11 FX-varied mixers. All26 scalar fields/3 filter order/type match
- * independent file, official body and raw200B C output. Native validation,
- * getter and outer cleanup onGUI14388; cold env begin/wire, NULL/wrong Track
- * rejection, output guards and retained caller-owned allocation pass. Raw
- * evidence independently recomputed6519 checks. v1..v3 probe failures retained;
- * v3 only lost the probe's allocation owner, fixed without product changes.
- * No FX setter, undo, effective audio, deleted models or edit-overlay proof. */
+ * RV LIVE fx-sdk-v1/sdk-live-v4: actual C worker exports, sample/FX variations;
+ * all26 fields/filter order/types match file/official/raw200B C; validation,
+ * getter/outer cleanup onGUI14388; cold begin/wire, NULL/wrong Track, guards
+ * and retention pass. v1..v3 probe failures retained; v3 lost its allocation
+ * owner, fixed without product changes. RV CURRENT fx-getter-current:
+ * complete IDA/PE bytes/bounds/table, used ABI and exact0 admission retained;
+ * current compiled public layout/raw C replay and FX/thunk objects equal
+ * accepted fx-public C read/write objects. No stale/deleted/overlay/DSP proof. */
 #define SV_VA_MIXER_GET_FX_PARAMS       0x140ba7750ULL
 /* RV PARTIAL STATIC build131585 fx-setters-v1/{static-v1,static-v2,
  * registrations-v1,static-replay-v2}:55 independent raw-byte/numeric checks.

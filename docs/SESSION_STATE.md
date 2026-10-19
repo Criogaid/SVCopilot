@@ -2,7 +2,15 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：工程打开合同与当前适用性已核
+## 2026-10-19 当前接续：FX v2 getter 当前适用性已核
+
+原FX getter的完整native BODY/trampoline/builder/filter及closure141599090，与权威IDA函数边界、loaded字节和原始PE保持。当前7个读取/解码函数仅`fx_read_main`单arity→exact0 guard有语法变化；固定目录min=max0和helper语义已核，其它tokens/used ABI相同。`tools/verify_fx_sdk_evidence.py --reuse-current`明确限定原sdk-live-v4，核frozen来源hash、当前消费者及used ABI、目录、helper与当前实编public descriptor，再复算原始文件/官方/raw200B C结果。保留默认完整header hash严格模式，未以忽略header变化代替布局检查。
+
+`captures/revalidation-20261019/fx-getter-current/replay.json`通过：当前200B及26字段offset/enum与原描述器一致，原样例+FX变体cold env/GUI owned release/NULL及wrong-type/output guards/跨调用保留均有效。`objects.json`从当前archive用ar x提取；`source-objects.json`重编sv_fx.c、sv_thunk.c，三方hash与已验收fx-public C读写对象相同：FX 9a4b79…a437、thunk80a5b5…001。没有重跑旧Frida探针，没有产品重链/部署或新增模型/native业务调用。最新完整真实C读写仍fx-public/live，最新部署和closed native reference仍initialization/deployment及initialization/live。
+
+IDA追加一处当前复用旁注、保留旧文并save/readback；`ida-notes.json`、`ida-checkpoint.json`，IDB SHA256 **68bde8ca54714eb49aaf9e66486a800ba59f7421964188ca38bd7af0e9bb819b**。只读`postflight.json`确认原PID80132/FILETIME、inactive/commits1、fixture/DLL不变、无残留probe且10秒存活。原生FX setter另有通过证据；getter不声称可听DSP、任意stale/deleted或pending overlay。mock无完整schema而UNSUPPORTED，仅是mock能力限制。下一步剩余mock/共享公开接口与legacy默认值helper；真实inventory和F0实样继续开放。
+
+## 2026-10-19 前轮：工程打开合同与当前适用性已核
 
 本轮没有产品编译、部署或新native打开；最新owner仍为initialization/deployment/report.json，PID80132／启动2026-10-19T21:48:04.8825800Z／FILETIME134369200848825802／DLLdcf077…6d9f0，最新closed native reference仍initialization/live。project-open-current/postflight.json重新确认exact owner、inactive/commits1、无probe、源/副本/DLL及10s存活。没有pending remote/compiler任务，goal active。
 

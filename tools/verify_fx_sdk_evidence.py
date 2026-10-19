@@ -16,11 +16,64 @@ from revalidate_sample_reads import ROOT, sha
 from probe_structured_boundaries import differences
 
 
+def current_getter_layout(run, output, report, result, check, load):
+    """Admit only the reviewed zero-arity migration; recompile the public ABI."""
+    from audit_c_abi_ida import without_comments
+    from verify_track_removal_native import function_tokens
+    from verify_model_scalars import compare_scalar_abi
+
+    batch = ROOT / "captures/revalidation-20261018/fx-sdk-v1"
+    if run != batch / "sdk-live-v4":
+        raise ValueError("Current reuse requires the retained v4 C-byte evidence")
+    frozen = batch / "verification-v1-sources"
+    manifest = load(frozen / "manifest.json")
+    for item in manifest:
+        check("frozen digest " + item["path"], sha(frozen / item["path"]) == item["sha256"])
+    check("captured public header provenance",
+          sha(frozen / "sdk/include/sv_sdk.h") == report["layout_build"]["header_sha256"])
+    relative = "sdk/backend/live/sv_fx.c"
+    used = set()
+    for name in ("fx_key", "fx_object", "fx_double", "fx_enabled", "fx_decode",
+                 "fx_read_main", "sv_mixer_get_fx_params_v2"):
+        old = function_tokens(frozen / relative, name)
+        new = function_tokens(ROOT / relative, name)
+        used.update(old)
+        if name == "fx_read_main":
+            # This exact call is authorized only by the fixed catalogue row below.
+            new = " ".join(new).replace("! sv_thunk_arity_is_exact ( entry , 0 )",
+                                          "! entry | | entry - > arity ! = 0").split()
+        check("current getter consumer " + name, new == old)
+    compare_scalar_abi(frozen, used, lambda name, actual, expected: check(name, actual == expected))
+    tables = without_comments((ROOT / "sdk/backend/live/sv_thunk_tables.c").read_text(encoding="utf-8"))
+    rows = re.findall(r'\{\s*"TrackMixer.getFxParams"\s*,([^}]+)\}', tables)
+    check("fixed zero-argument closure", len(rows) == 1 and
+          re.sub(r"\s", "", rows[0]) == "0x141599090ULL,0,0,NULL")
+    helper = function_tokens(ROOT / "sdk/backend/live/sv_thunk_tables.h", "sv_thunk_arity_is_exact")
+    check("exact arity helper", " ".join(helper) ==
+          "sv_thunk_arity_is_exact ( const SvThunkTableEntry * e , int count ) { return e & & count > = 0 & & e - > arity_min = = count & & e - > arity_max = = count ; }")
+    descriptor = ROOT / "sdk/tests/fx_snapshot_layout.c"
+    check("same public descriptor source", sha(descriptor) == report["layout_build"]["source_sha256"])
+    executable = output.with_suffix(".layout.exe")
+    commands = [["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", "sdk/include",
+                 str(descriptor), "-o", str(executable)], [str(executable)]]
+    result["current_layout_commands"] = []
+    for command in commands:
+        outcome = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
+                                 encoding="utf-8", errors="replace", timeout=60)
+        result["current_layout_commands"].append({"argv": command, "returncode": outcome.returncode,
+                                                  "stdout": outcome.stdout, "stderr": outcome.stderr})
+        if outcome.returncode:
+            raise RuntimeError("Public C layout compile/run failed")
+    check("current compiled public ABI", json.loads(outcome.stdout) == report["public_layout"])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
-    parser.add_argument("--checkpoint", action="store_true", help="Also check current build/exports/identity/IDA and snapshot sources")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--checkpoint", action="store_true", help="Also check current build/exports/identity/IDA and snapshot sources")
+    mode.add_argument("--reuse-current", action="store_true", help="Require retained getter consumers/used ABI and recompile current public layout; no host calls")
     args = parser.parse_args()
     run, output = args.run.resolve(), args.out.resolve()
     if output.exists() or not output.is_relative_to(ROOT / "captures"):
@@ -74,7 +127,10 @@ def main():
         layout = report["public_layout"]
         check("public layout source", sha(run / "fx_snapshot_layout.c") == report["layout_build"]["source_sha256"])
         check("public layout compiler", report["layout_build"]["returncode"] == 0)
-        check("public header identity", sha(ROOT / "sdk/include/sv_sdk.h") == report["layout_build"]["header_sha256"])
+        if args.reuse_current:
+            current_getter_layout(run, output, report, result, check, load)
+        else:
+            check("public header identity", sha(ROOT / "sdk/include/sv_sdk.h") == report["layout_build"]["header_sha256"])
         check("stable C layout", layout["size"] == 200 and len(layout["fields"]) == 26)
         raw_image = (ROOT / "captures/synthv-unpacked-fixed.exe").read_bytes()
         for name, item in report["static_evidence"].items():

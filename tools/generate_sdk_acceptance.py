@@ -157,6 +157,11 @@ def render():
                     source += '；captures/revalidation-20261019/track-final-contract/static/index.json；captures/revalidation-20261018/track-removal-v1/boundary-reuse-20261019-v5/report.json'
                     gap = '官方菜单禁删最后歌声轨；Lua路径已有fatal证据，SDK的NOT_READY为已验收保护，不提供删至零歌声轨'
                     done = '普通删除/history与无vocal survivor拒绝证据复用；未修改宿主二进制，不宣称零轨成功'
+                if name in ('sv_mixer_get_fx_params_v2', 'TrackMixer.getFxParams', 'SV_VA_MIXER_GET_FX_PARAMS'):
+                    status = '限定通过；完整v2读取当前证据复用'
+                    source += '；captures/revalidation-20261019/fx-getter-current/replay.json；captures/revalidation-20261019/fx-getter-current/source-objects.json；captures/revalidation-20261019/fx-getter-current/ida-checkpoint.json；captures/revalidation-20261019/fx-public/live/report.json'
+                    gap = '原样例/FX变体的文件/官方/raw200B C读取、cold env、GUI释放、拒绝及caller retention已复算；mock无完整schema而明确拒绝，非DSP/stale/overlay保证'
+                    done = '当前decoder/used ABI与固定0参准入保持；公开C实编布局相同，FX/thunk对象等于已验收C读写对象；IDA完整字节/边界及closure表已核保存'
                 if name in ('sv_mixer_set_fx_params_v2', 'TrackMixer.setFxParams', 'SV_VA_MIXER_SET_FX_PARAMS'):
                     status = '限定通过'
                     source += '；captures/revalidation-20261019/fx-public/static/index.json；captures/revalidation-20261019/fx-public/live/report.json'
