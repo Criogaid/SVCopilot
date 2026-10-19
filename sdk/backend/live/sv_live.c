@@ -494,10 +494,7 @@ static void open_project_main(void* param) {
     /* FROM_UTF8 returns a +1 reference consumed by host_open_project_path. */
     uintptr_t native_path = 0;
     ((SvHostUtf8StringCtorFn)SV_VA_JUCE_STRING_FROM_UTF8)(&native_path, ctx->path);
-    /* layout-inventory-v2: effective ignored-return open signature remains
-     * inline; native String ownership is the existing open-path contract,
-     * not established merely by moving its address to layout. */
-    ((void (*)(void*, uintptr_t*))SV_VA_HOST_OPEN_PROJECT_PATH)(doc, &native_path);
+    ((SvHostProjectOpenFn)SV_VA_HOST_OPEN_PROJECT_PATH)(doc, &native_path);
     ctx->status = SV_OK; /* Caller must read back filename/content to confirm load. */
 }
 

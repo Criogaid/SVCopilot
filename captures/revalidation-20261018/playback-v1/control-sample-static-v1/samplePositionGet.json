@@ -1,0 +1,28 @@
+{
+  "label": "samplePositionGet",
+  "va": "0x140ab7200",
+  "end_va": "0x140ab7206",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "488b411090c3",
+  "inherited_type": null,
+  "instructions": [
+    {
+      "ea": "0x140ab7200",
+      "text": "mov     rax, [rcx+10h]"
+    },
+    {
+      "ea": "0x140ab7204",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140ab7205",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140AB7200(__int64 a1)",
+    "{",
+    "  return *(_QWORD *)(a1 + 16);",
+    "}"
+  ]
+}

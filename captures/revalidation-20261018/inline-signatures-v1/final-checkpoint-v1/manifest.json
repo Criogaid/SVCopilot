@@ -1,0 +1,122 @@
+[
+  {
+    "path": "adapter/src/main.c",
+    "sha256": "edf7ed846f792b71b6bb1c22fb071a822d2213867a7540ee55c7726ecb0335ab"
+  },
+  {
+    "path": "docs/C_ABI_REVALIDATION.md",
+    "sha256": "5cdd2991659917b998423af7932a440dd0d4b745475208e6a1eea2e06f4cb7ec"
+  },
+  {
+    "path": "docs/INLINE_SIGNATURE_REVALIDATION.md",
+    "sha256": "bacf25278611d8900e7534e5f4ec03d359ff0eb067ac5675a1965d6428105649"
+  },
+  {
+    "path": "docs/REVALIDATION.md",
+    "sha256": "ed1e89bbc039f5539a95d1511b61c2f97f17ee43e59becc1407303887aa2e290"
+  },
+  {
+    "path": "docs/SESSION_STATE.md",
+    "sha256": "0bfd97c063f2b8ba05027bd85dc51cb0fe03cccf64f5d19413a825397984e282"
+  },
+  {
+    "path": "sdk/backend/live/bridge.c",
+    "sha256": "77b4dc52e87bacbdbfd11a26c45e1e10052d67b43bc03818c98d06ebaa9e7f4a"
+  },
+  {
+    "path": "sdk/backend/live/sv_access.c",
+    "sha256": "abd67df0515f8cee7630dd00157b70035df1acc287aee5b467b6b006cb4c767f"
+  },
+  {
+    "path": "sdk/backend/live/sv_automation.c",
+    "sha256": "c6fad3534794d2d85315f08596f4bf0a39a4a3d3bd8d6a1b9aa534eca8710743"
+  },
+  {
+    "path": "sdk/backend/live/sv_caller_text.h",
+    "sha256": "848edd3b5d1b75e1f7ea3ecfa67090839918cb54345aadc5743613bf40c53cd6"
+  },
+  {
+    "path": "sdk/backend/live/sv_cores.c",
+    "sha256": "3fe5f0b724ab6a4452193e2432b1d7157d408e623d9ea6064dbdcbf1ade8424e"
+  },
+  {
+    "path": "sdk/backend/live/sv_fx.c",
+    "sha256": "bc0a67a8e482596ccf42f83e6896215870cfd1b7690a53f608487a4543e0bf4b"
+  },
+  {
+    "path": "sdk/backend/live/sv_internal.h",
+    "sha256": "28a21bdfb9c5c5cdd5edcf150830fa918159677849b0085b535b940e91829f56"
+  },
+  {
+    "path": "sdk/backend/live/sv_layout.h",
+    "sha256": "446ea17960fe269aaa163d4811e9593a87c2d48d6fd0abeaa2caa46fe7d40866"
+  },
+  {
+    "path": "sdk/backend/live/sv_live.c",
+    "sha256": "1470b86e571dc0b84313a1fd741d5057c3ad4713b48317f7032e0337565f3560"
+  },
+  {
+    "path": "sdk/backend/live/sv_rpc_legacy.c",
+    "sha256": "078d2685884f0d26894a89dd5f630fd6c28d089e1392c382a7c282b1ca70cdd2"
+  },
+  {
+    "path": "sdk/backend/live/sv_scalar_setters.cpp",
+    "sha256": "25fd81b99149432fc559e28de4d055626860e4f93e3e74532567f173f25e32da"
+  },
+  {
+    "path": "sdk/backend/live/sv_thunk.c",
+    "sha256": "ea266b0cac89affa70e6a0584c3f053813b913513d02b74efa41179690884db6"
+  },
+  {
+    "path": "sdk/backend/live/sv_thunk_tables.c",
+    "sha256": "5ca7c69dae1dbb1a26d2a66d3d8951c42b5704f317bec3be7983cc4c96870768"
+  },
+  {
+    "path": "sdk/backend/live/sv_thunk_tables.h",
+    "sha256": "77d8fde4cdeed76aaa109c2e049aa3c751fca44aec33b44defaa27d05a363f9e"
+  },
+  {
+    "path": "sdk/backend/live/sv_track.c",
+    "sha256": "098b65966fdcf05121c6ba5c9e705cb0e831e0d3dde3714c6920a8ddfed8dbfb"
+  },
+  {
+    "path": "sdk/backend/live/sv_voice.c",
+    "sha256": "f90a3bc06f9bdb8e78e0a3f147656ddc0b1c65416cf4e39743e0024168e39ebf"
+  },
+  {
+    "path": "sdk/tests/test_voice_arguments.c",
+    "sha256": "451a63e8fb6705b395f9c79f63ce9c4c3df69188b5d08d51b569d685a79a6a30"
+  },
+  {
+    "path": "tools/annotate_inline_signature_live_ida.py",
+    "sha256": "00b9d9f3fe2104996c950cb419ff943a64598c997d88ae73cd17e73ddef9b96a"
+  },
+  {
+    "path": "tools/audit_c_abi_ida.py",
+    "sha256": "ca4dd6b338bf8296afd309a3a3fbc1d03626548e1d2b3a484aa5435e696e64ce"
+  },
+  {
+    "path": "tools/build_inline_signature_milestone.py",
+    "sha256": "d767bf03346d84258e231c94600cb760563f2f23c1556b1dcfde3871d43d6bf5"
+  },
+  {
+    "path": "tools/checkpoint_inline_signatures.py",
+    "sha256": "b5f19ec0c89a648b801852ea0dcc749a30a5a263238f80bebbe267c88ec2cacf"
+  },
+  {
+    "path": "tools/probe_note_collection_setters.py",
+    "sha256": "fad24c1060abae029ef1e6e7250d20b59e0f5f75b917f85424537bfc157d2a10"
+  },
+  {
+    "path": "tools/verify_inline_signature_build.py",
+    "sha256": "acd35d2695a6017b41f194b9642d23ed2bc1689cb9edebb4c48cbcbfd7aaaabd"
+  },
+  {
+    "path": "tools/verify_inline_signature_live.py",
+    "sha256": "ca3321708f03dd4f4e6c9aac8d80f42480344e89601c31731884d716e0d063c1"
+  },
+  {
+    "path": "tools/verify_inline_signature_static.py",
+    "sha256": "c0a2a90f64eb85bdd6fb2a2c614748b11837a88e19a2062c1ebf2cae11fea5c7"
+  }
+]

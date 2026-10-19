@@ -1023,6 +1023,16 @@ typedef bool (*SvHostUndoManagerStepFn)(void* manager);
  * rejections-live-v1:13 rejected requests never reach this native entry.
  * Wire parser fix, not a new native signature or cold-env/observer proof. */
 #define SV_VA_HOST_OPEN_PROJECT_PATH    0x140A84EB0ULL
+/* RV STATIC build131585 inline-signatures-v1/static-v1/projectOpen plus
+ * read-fixes-v1/project-open-dependencies: RCX=document, RDX=owned String*
+ * path, ignored return. Incoming R8 is not required: normalization
+ * overwrites it before use. Final text-16 atomic release consumes the path
+ * reference; do not release it again. Existing native-open live batches
+ * observe path/content replacement, not a meaningful RAX success code.
+ * SCOPED LIVE inline-signatures-deployment-v1/inline-signatures-reads-v1:
+ * rebuilt adapter opens the unchanged sample copy; independent read replay
+ * verifies3 rounds/42refs/518 Note occurrences. No entry RAX trace. */
+typedef void (*SvHostProjectOpenFn)(void* document, uintptr_t* owned_path);
 #define SV_VA_JUCE_STRING_CTOR          0x140805450ULL /* narrow-byte constructor, not UTF-8 */
 #define SV_VA_JUCE_STRING_FROM_UTF8     0x1408059A0ULL /* RV STATIC+LIVE note-text-setters-v1: SvHostUtf8StringCtorFn below; text=header+16, int32 refs text-16, uint64 capacity text-8. */
 #define SV_VA_JUCE_STRING_RELEASE       0x140709960ULL /* RV STATIC+LIVE same batch: SvHostStringReleaseFn below; -1 atomic ref, free on final -1 stored count, slot not cleared. */
@@ -2109,8 +2119,33 @@ typedef struct {
  * returns **(handle+0x10). Missing/failed cast ->NULL. Does not make stale
  * objects readable or establish general lifetime safety. */
 #define SV_VA_BINDING_UNWRAP          0x140BC2FA0ULL
+/* RV STATIC build131585 inline-signatures-v1/static-v1/bindingUnwrap:
+ * effective RCX=DynamicObject*, RAX=borrowed raw model or NULL. Incoming
+ * RDX has no use before the first call and is overwritten before any later
+ * use; legacy second-NULL arguments were redundant. Pool get/entry/intern
+ * can initialize/prune auxiliary state, so this is not a pure read.
+ * The owned temporary __ptr__ Identifier is released in this function;
+ * the returned model is not retained. No arbitrary stale-target guarantee.
+ * INDIRECT LIVE inline-signatures-v1/factory-replay-v1 (1111 checks): actual
+ * exported C Note factory reaches the product unwrap with one argument,
+ * reads detached defaults, then session_end discards it; captured project
+ * and history are preserved. No entry-register or exact destructor trace. */
+typedef void* (*SvHostBindingUnwrapFn)(void* dynamic_object);
 #define SV_VA_POOL_GET                0x140F08AF0ULL /* RV STATIC: singleton getter(void), returns1419307C8 after TLS init; C2 pool_get. Consumer's two args are unused, not required wrapper/aux. */
+/* RV STATIC same batch poolGet: no effective input; RAX opaque singleton
+ * address1419307C8. TLS-guarded lazy initialization is a side effect.
+ * INDIRECT LIVE rebuilt product's ordinary sample reads and cold C Note
+ * factory/discard pass in inline-signatures-v1. No forced TLS first-init,
+ * global exact reference count or entry-register observation. */
+typedef uintptr_t (*SvHostPoolGetFn)(void);
 #define SV_VA_POOL_ENTER              0x140F08C80ULL
+/* RV STATIC same batch poolEntry: RCX=pool, ignored return. Count/time-gated
+ * pruning may recursively enter pool+10h critical section, release Strings
+ * and compact storage. Caller retains its outer lock around entry/intern.
+ * Not a pure read, allocation API or permission to invoke it as a probe.
+ * INDIRECT LIVE rebuilt product normal read/factory paths pass; count/time
+ * pruning branch and contention are not forced or claimed live-covered. */
+typedef void (*SvHostPoolEntryFn)(uintptr_t pool);
 #define SV_VA_POOL_INTERN             0x140EEE270ULL
 /* RV STATIC+LIVE build131585 navigation-pointers-v1/note-baseline-v2:
  * imported pointer slots, also shared by note collection helper70EB40.
@@ -2119,6 +2154,15 @@ typedef struct {
  * separate. Not code VAs, not proof all lock consumers are correct. */
 #define SV_IAT_POOL_LOCK              0x1411FB4B0ULL /* ntdll!RtlEnterCriticalSection */
 #define SV_IAT_POOL_UNLOCK            0x1411FB4F8ULL /* ntdll!RtlLeaveCriticalSection */
+/* Imported ntdll functions use NTAPI, RCX=SDK CRITICAL_SECTION*, EAX=LONG
+ * NTSTATUS. The pool consumer intentionally ignores status. OS layouts use
+ * windows.h types; these constants are pointer slots, not callable VAs.
+ * RV SCOPED LIVE build131585 inline-signatures-v1/import-abi-v3:
+ * exact-owned runtime slot reads equal mapped ntdll export RVAs. Separate
+ * own-process test observes status0/0/0/0 and recursion1/2/1/0 (25 checks).
+ * Rebuilt PE import directory alone cannot name these original slots.
+ * Host pool lifetime/ownership/contention remain outside this evidence. */
+typedef LONG (NTAPI *SvNativeCriticalSectionFn)(LPCRITICAL_SECTION section);
 #define SV_POOL_FIELD_LOCK            0x10
 /* RV STATIC build131585 voice-setters-v1/input-static-v1/poolIntern:
  * RCX=out Identifier String slot, RDX=pool, R8=const char** narrow UTF-8,

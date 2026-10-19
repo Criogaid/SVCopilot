@@ -1,5 +1,13 @@
 # Session state — host layout consolidation
 
+**2026-10-19 当前接续：7处宿主/import调用签名已归位并完成限定构建部署回归。** 前置产品基线提交 `e7c28d4`，隔离重建385检查证明10个SDK对象及完整旧adapter（除3个链接字段）相同。本批5种类型集中layout；unwrap有效单参数／借用返回，project-open消耗路径String／忽略返回，pool辅助状态有副作用，lock按真实函数指针类型读槽位。`static-replay-v3`43检查、`build-v2`完整SDK/adapter/native regressions、`build-replay-v1`473检查均通过，仅sv_thunk.o相对旧归档改变。build-v1严格别名错误和static-replay-v1工具RIP位移错误均保留原件。
+
+新精确自有宿主 **PID21328／FILETIME134368656666765123**，ownership为 `playback-v1/inline-signatures-deployment-v1/report.json`；DLL SHA `72143455f7538d343e7697ff2de7ed4948d46238e6d952e8c9e5d5489575f564`。原生打开字节一致样例副本，3轮文件/official/actual-C读数独立41694检查通过（42引用/518音符引用实例）；cold C Note工厂实际经过产品unwrap，默认值和NULL→连接→NULL释放闭环，独立1111检查证明捕获工程/历史保持。两批各3个native步骤已终态，无pending。
+
+`layout-inventory-v3`修正调用约定漏检后51个词法命中=46layout+5adapter（3系统DWM类型、2自有callback）；已扫描范围无遗留宿主inline签名或裸VA，163个SV_VA分类/字节保持。不是全部偏移／所有权／ABI证明。4条IDA函数旁注追加保留旧注，保存4/4读回；最新IDB SHA `ebef2f1396180ab77f060ff6a07b25bf7a02f36997479ca228a002973bac40cb`。`postlive-host-v1.json`已终态，inactive/commits5、无probe、源副本/DLL哈希及10秒存活通过。签名最终冻结以 `inline-signatures-v1/final-checkpoint-v1/report.json` 实际终态为准，详见 `docs/INLINE_SIGNATURE_REVALIDATION.md`。
+
+完整目标active；未覆盖legacy diagnostic实机、Track工厂专项、强制pruning/竞争/异常、任意stale/pending和所有临时态/读取/CRUD。下方“未构建/未部署/无commit”等为历史阶段；当前没有待完成的宿主业务调用。
+
 **2026-10-19 接续：开始按用户要求分里程碑提交。** `7e963fb` 仅包含 Mixer 静态 arity 提取器、三份原始记录、独立回放工具及 67 检查报告。`inline-signatures-v1/import-abi-v3` 新通过 25 检查：独立进程 ntdll 锁状态0/0/0/0、递归1/2/1/0；只读核对自有宿主 PID60736 / FILETIME134368610581586621 两个 IAT 槽位为实际 ntdll 导出，文件身份保持且另存活10秒。无宿主代码调用、RPC、注入、写内存、构建产品或部署。v1 导入目录假设错误、v2 printf 编译失败均保留原件；重建 PE 导入目录不能单独命名这些原槽位。
 
 两个 IDA 数据地址旁注已追加、保存并2/2读回；`ida-imports-v1/checkpoint.json` 的 IDB SHA 为 `b2a67d54f4af7a8d4e5ce11d1af04ae019ba0b43b8f01323c943512e5f5f15f8`。第二个提交 `b0ee304` 范围为独立锁测试、证据工具、限定运行时证据和提交记录；详见 `docs/MILESTONE_COMMITS.md`。旧台账中的“无commit”仅描述历史阶段。

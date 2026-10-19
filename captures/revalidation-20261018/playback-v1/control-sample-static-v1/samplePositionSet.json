@@ -1,0 +1,72 @@
+{
+  "label": "samplePositionSet",
+  "va": "0x140ab7210",
+  "end_va": "0x140ab7239",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "48895c2408574883ec20488bd9488bfa488b4908488b01ff502048877b10488b5c24304883c4205fc3",
+  "inherited_type": null,
+  "instructions": [
+    {
+      "ea": "0x140ab7210",
+      "text": "mov     [rsp+arg_0], rbx"
+    },
+    {
+      "ea": "0x140ab7215",
+      "text": "push    rdi"
+    },
+    {
+      "ea": "0x140ab7216",
+      "text": "sub     rsp, 20h"
+    },
+    {
+      "ea": "0x140ab721a",
+      "text": "mov     rbx, rcx"
+    },
+    {
+      "ea": "0x140ab721d",
+      "text": "mov     rdi, rdx"
+    },
+    {
+      "ea": "0x140ab7220",
+      "text": "mov     rcx, [rcx+8]"
+    },
+    {
+      "ea": "0x140ab7224",
+      "text": "mov     rax, [rcx]"
+    },
+    {
+      "ea": "0x140ab7227",
+      "text": "call    qword ptr [rax+20h]"
+    },
+    {
+      "ea": "0x140ab722a",
+      "text": "xchg    rdi, [rbx+10h]"
+    },
+    {
+      "ea": "0x140ab722e",
+      "text": "mov     rbx, [rsp+28h+arg_0]"
+    },
+    {
+      "ea": "0x140ab7233",
+      "text": "add     rsp, 20h"
+    },
+    {
+      "ea": "0x140ab7237",
+      "text": "pop     rdi"
+    },
+    {
+      "ea": "0x140ab7238",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140AB7210(__int64 a1, __int64 a2)",
+    "{",
+    "  __int64 result; // rax",
+    "",
+    "  result = (*(__int64 (__rust **)(_QWORD))(**(_QWORD **)(a1 + 8) + 32LL))(a1: *(_QWORD *)(a1 + 8));",
+    "  _InterlockedExchange64((volatile __int64 *)(a1 + 16), a2);",
+    "  return result;",
+    "}"
+  ]
+}

@@ -13,8 +13,8 @@ static sv_voice_info_t expected;
 void* g_sessionEnv;
 #define CHECK(x) do{if(!(x)){fprintf(stderr,"FAIL %d: %s\n",__LINE__,#x);failures++;}}while(0)
 static uintptr_t get_pool(void){return (uintptr_t)pool;}
-static void lock_pool(uintptr_t p){CHECK(p==(uintptr_t)pool+SV_POOL_FIELD_LOCK);}
-static uintptr_t lock_address=(uintptr_t)lock_pool;
+static LONG NTAPI lock_pool(LPCRITICAL_SECTION p){CHECK((uintptr_t)p==(uintptr_t)pool+SV_POOL_FIELD_LOCK);return 0;}
+static SvNativeCriticalSectionFn lock_address=lock_pool;
 static void enter_pool(uintptr_t p){CHECK(p==(uintptr_t)pool);}
 static uintptr_t* intern(uintptr_t* out,uintptr_t p,const char** text){
     CHECK(p==(uintptr_t)pool);if(intern_calls++==fail_intern){*out=0;return out;}
@@ -40,8 +40,8 @@ static void* fake_cast(void* p,int delta,const void* from,const void* to,int fla
 #define SV_VA_JUCE_STRING_RELEASE ((uintptr_t)release)
 #define SV_VA_DYNAMIC_CAST ((uintptr_t)fake_cast)
 #include "../backend/live/sv_thunk.c"
-static void* invoke(void* closure,SvThunkVar* out,SvThunkContext* ctx){
-    CHECK(((SvThunkClosure*)closure)->env==g_sessionEnv&&ctx->argc==1);invocations++;
+static SvThunkVar* invoke(SvThunkClosure* closure,SvThunkVar* out,SvThunkContext* ctx){
+    CHECK(closure->env==g_sessionEnv&&ctx->argc==1);invocations++;
     const SvThunkVar* input=(void*)ctx->args_p;CHECK(input->tag==SV_THUNK_TAG_OBJECT);
     const SvThunkRawWrapper* dictionary=(void*)input->value;
     CHECK(dictionary->vt==SV_VA_WRAPPER_VT&&!dictionary->f8&&dictionary->count==dictionary->capacity&&owned==dictionary->count);

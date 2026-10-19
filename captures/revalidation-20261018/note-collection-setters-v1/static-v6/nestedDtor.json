@@ -1,0 +1,245 @@
+{
+  "label": "nestedDtor",
+  "va": "0x140709990",
+  "end_va": "0x140709a27",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "48895c24084889742410574883ec20488bf1488d057f32e800488901488b5920bfffffffff4885db742b8bc7f00fc1430883f801751f488b03488bcbff10908bc7f00fc1430c83f801750a488b03488bcbff500890488b5e104885db74298bc7f00fc1430883f801751d488b03488bcbff1090f00fc17b0c83ff01750a488b03488bcbff500890488b5c2430488b7424384883c4205fc3",
+  "inherited_type": "__int64 __rust(_QWORD)",
+  "instructions": [
+    {
+      "ea": "0x140709990",
+      "text": "mov     [rsp+arg_0], rbx"
+    },
+    {
+      "ea": "0x140709995",
+      "text": "mov     [rsp+arg_8], rsi"
+    },
+    {
+      "ea": "0x14070999a",
+      "text": "push    rdi"
+    },
+    {
+      "ea": "0x14070999b",
+      "text": "sub     rsp, 20h"
+    },
+    {
+      "ea": "0x14070999f",
+      "text": "mov     rsi, rcx"
+    },
+    {
+      "ea": "0x1407099a2",
+      "text": "lea     rax, off_14158CC28"
+    },
+    {
+      "ea": "0x1407099a9",
+      "text": "mov     [rcx], rax"
+    },
+    {
+      "ea": "0x1407099ac",
+      "text": "mov     rbx, [rcx+20h]"
+    },
+    {
+      "ea": "0x1407099b0",
+      "text": "mov     edi, 0FFFFFFFFh"
+    },
+    {
+      "ea": "0x1407099b5",
+      "text": "test    rbx, rbx"
+    },
+    {
+      "ea": "0x1407099b8",
+      "text": "jz      short loc_1407099E5"
+    },
+    {
+      "ea": "0x1407099ba",
+      "text": "mov     eax, edi"
+    },
+    {
+      "ea": "0x1407099bc",
+      "text": "lock xadd [rbx+8], eax"
+    },
+    {
+      "ea": "0x1407099c1",
+      "text": "cmp     eax, 1"
+    },
+    {
+      "ea": "0x1407099c4",
+      "text": "jnz     short loc_1407099E5"
+    },
+    {
+      "ea": "0x1407099c6",
+      "text": "mov     rax, [rbx]"
+    },
+    {
+      "ea": "0x1407099c9",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x1407099cc",
+      "text": "call    qword ptr [rax]"
+    },
+    {
+      "ea": "0x1407099ce",
+      "text": "nop"
+    },
+    {
+      "ea": "0x1407099cf",
+      "text": "mov     eax, edi"
+    },
+    {
+      "ea": "0x1407099d1",
+      "text": "lock xadd [rbx+0Ch], eax"
+    },
+    {
+      "ea": "0x1407099d6",
+      "text": "cmp     eax, 1"
+    },
+    {
+      "ea": "0x1407099d9",
+      "text": "jnz     short loc_1407099E5"
+    },
+    {
+      "ea": "0x1407099db",
+      "text": "mov     rax, [rbx]"
+    },
+    {
+      "ea": "0x1407099de",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x1407099e1",
+      "text": "call    qword ptr [rax+8]"
+    },
+    {
+      "ea": "0x1407099e4",
+      "text": "nop"
+    },
+    {
+      "ea": "0x1407099e5",
+      "text": "mov     rbx, [rsi+10h]"
+    },
+    {
+      "ea": "0x1407099e9",
+      "text": "test    rbx, rbx"
+    },
+    {
+      "ea": "0x1407099ec",
+      "text": "jz      short loc_140709A17"
+    },
+    {
+      "ea": "0x1407099ee",
+      "text": "mov     eax, edi"
+    },
+    {
+      "ea": "0x1407099f0",
+      "text": "lock xadd [rbx+8], eax"
+    },
+    {
+      "ea": "0x1407099f5",
+      "text": "cmp     eax, 1"
+    },
+    {
+      "ea": "0x1407099f8",
+      "text": "jnz     short loc_140709A17"
+    },
+    {
+      "ea": "0x1407099fa",
+      "text": "mov     rax, [rbx]"
+    },
+    {
+      "ea": "0x1407099fd",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140709a00",
+      "text": "call    qword ptr [rax]"
+    },
+    {
+      "ea": "0x140709a02",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140709a03",
+      "text": "lock xadd [rbx+0Ch], edi"
+    },
+    {
+      "ea": "0x140709a08",
+      "text": "cmp     edi, 1"
+    },
+    {
+      "ea": "0x140709a0b",
+      "text": "jnz     short loc_140709A17"
+    },
+    {
+      "ea": "0x140709a0d",
+      "text": "mov     rax, [rbx]"
+    },
+    {
+      "ea": "0x140709a10",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140709a13",
+      "text": "call    qword ptr [rax+8]"
+    },
+    {
+      "ea": "0x140709a16",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140709a17",
+      "text": "mov     rbx, [rsp+28h+arg_0]"
+    },
+    {
+      "ea": "0x140709a1c",
+      "text": "mov     rsi, [rsp+28h+arg_8]"
+    },
+    {
+      "ea": "0x140709a21",
+      "text": "add     rsp, 20h"
+    },
+    {
+      "ea": "0x140709a25",
+      "text": "pop     rdi"
+    },
+    {
+      "ea": "0x140709a26",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140709990(_QWORD *a1)",
+    "{",
+    "  __int64 result; // rax",
+    "  volatile signed __int32 *v3; // rbx",
+    "  volatile signed __int32 *v4; // rbx",
+    "",
+    "  result = (__int64)&off_14158CC28;",
+    "  *a1 = &off_14158CC28;",
+    "  v3 = (volatile signed __int32 *)a1[4];",
+    "  if ( v3 != nullptr )",
+    "  {",
+    "    result = (unsigned int)_InterlockedExchangeAdd(v3 + 2, 0xFFFFFFFF);",
+    "    if ( (_DWORD)result == 1 )",
+    "    {",
+    "      (**(void (__rust ***)(volatile signed __int32 *))v3)(a1: v3);",
+    "      result = (unsigned int)_InterlockedExchangeAdd(v3 + 3, 0xFFFFFFFF);",
+    "      if ( (_DWORD)result == 1 )",
+    "        result = (*(__int64 (__rust **)(volatile signed __int32 *))(*(_QWORD *)v3 + 8LL))(a1: v3);",
+    "    }",
+    "  }",
+    "  v4 = (volatile signed __int32 *)a1[2];",
+    "  if ( v4 != nullptr )",
+    "  {",
+    "    result = (unsigned int)_InterlockedExchangeAdd(v4 + 2, 0xFFFFFFFF);",
+    "    if ( (_DWORD)result == 1 )",
+    "    {",
+    "      result = (**(__int64 (__rust ***)(volatile signed __int32 *))v4)(a1: v4);",
+    "      if ( _InterlockedExchangeAdd(v4 + 3, 0xFFFFFFFF) == 1 )",
+    "        return (*(__int64 (__rust **)(volatile signed __int32 *))(*(_QWORD *)v4 + 8LL))(a1: v4);",
+    "    }",
+    "  }",
+    "  return result;",
+    "}"
+  ]
+}

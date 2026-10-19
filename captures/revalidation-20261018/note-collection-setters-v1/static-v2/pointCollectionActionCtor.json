@@ -1,0 +1,250 @@
+{
+  "label": "pointCollectionActionCtor",
+  "va": "0x140773750",
+  "end_va": "0x140773810",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "48895c241848896c242048894c2408565741564883ec20410fb6d94d63f0488bfa488bf1488d059592e200488901488d5108488bcfe8c66d6200c646400144897648885e4c488d0554a3e200488906488d5e5048895c2448488d6f58488bcdff15fb7ca800443b753c730a488b45304a8b3cf0eb0233ff488bcdff15287da800488bcbe8f874470090488d05f094e200488903488d05be94e20048894338488bd7488bcbe8475c470090488bc6488b5c2450488b6c24584883c420415e5f5ec3",
+  "inherited_type": "__int64 __rust(_QWORD, _QWORD, _QWORD, _QWORD)",
+  "instructions": [
+    {
+      "ea": "0x140773750",
+      "text": "mov     [rsp+arg_10], rbx"
+    },
+    {
+      "ea": "0x140773755",
+      "text": "mov     [rsp+arg_18], rbp"
+    },
+    {
+      "ea": "0x14077375a",
+      "text": "mov     [rsp+arg_0], rcx"
+    },
+    {
+      "ea": "0x14077375f",
+      "text": "push    rsi"
+    },
+    {
+      "ea": "0x140773760",
+      "text": "push    rdi"
+    },
+    {
+      "ea": "0x140773761",
+      "text": "push    r14"
+    },
+    {
+      "ea": "0x140773763",
+      "text": "sub     rsp, 20h"
+    },
+    {
+      "ea": "0x140773767",
+      "text": "movzx   ebx, r9b"
+    },
+    {
+      "ea": "0x14077376b",
+      "text": "movsxd  r14, r8d"
+    },
+    {
+      "ea": "0x14077376e",
+      "text": "mov     rdi, rdx"
+    },
+    {
+      "ea": "0x140773771",
+      "text": "mov     rsi, rcx"
+    },
+    {
+      "ea": "0x140773774",
+      "text": "lea     rax, off_14159CA10"
+    },
+    {
+      "ea": "0x14077377b",
+      "text": "mov     [rcx], rax"
+    },
+    {
+      "ea": "0x14077377e",
+      "text": "lea     rdx, [rcx+8]"
+    },
+    {
+      "ea": "0x140773782",
+      "text": "mov     rcx, rdi"
+    },
+    {
+      "ea": "0x140773785",
+      "text": "call    sub_140D9A550; RV 2026-10-18 build131585 notification-chain-v1: STATIC: returns outPath(source_object*,outPath*). Two owned int32 vectors at0 and18h (each begin/end/cap), root/invalid bytes30h/31h. Recurses through source+28h provider, vt4/5 indices, uses RTTI root identity. Live path copies routed to current sample Project; not arbitrary stale/provider safety. Evidence captures/revalidation-20261018/notification-chain-v1/dispatch-static-v1/nestedPath.json."
+    },
+    {
+      "ea": "0x14077378a",
+      "text": "mov     byte ptr [rsi+40h], 1"
+    },
+    {
+      "ea": "0x14077378e",
+      "text": "mov     [rsi+48h], r14d"
+    },
+    {
+      "ea": "0x140773792",
+      "text": "mov     [rsi+4Ch], bl"
+    },
+    {
+      "ea": "0x140773795",
+      "text": "lea     rax, off_14159DAF0"
+    },
+    {
+      "ea": "0x14077379c",
+      "text": "mov     [rsi], rax"
+    },
+    {
+      "ea": "0x14077379f",
+      "text": "lea     rbx, [rsi+50h]"
+    },
+    {
+      "ea": "0x1407737a3",
+      "text": "mov     [rsp+38h+arg_8], rbx"
+    },
+    {
+      "ea": "0x1407737a8",
+      "text": "lea     rbp, [rdi+58h]"
+    },
+    {
+      "ea": "0x1407737ac",
+      "text": "mov     rcx, rbp"
+    },
+    {
+      "ea": "0x1407737af",
+      "text": "call    cs:qword_1411FB4B0"
+    },
+    {
+      "ea": "0x1407737b5",
+      "text": "cmp     r14d, [rbp+3Ch]"
+    },
+    {
+      "ea": "0x1407737b9",
+      "text": "jnb     short loc_1407737C5"
+    },
+    {
+      "ea": "0x1407737bb",
+      "text": "mov     rax, [rbp+30h]"
+    },
+    {
+      "ea": "0x1407737bf",
+      "text": "mov     rdi, [rax+r14*8]"
+    },
+    {
+      "ea": "0x1407737c3",
+      "text": "jmp     short loc_1407737C7"
+    },
+    {
+      "ea": "0x1407737c5",
+      "text": "xor     edi, edi"
+    },
+    {
+      "ea": "0x1407737c7",
+      "text": "mov     rcx, rbp"
+    },
+    {
+      "ea": "0x1407737ca",
+      "text": "call    cs:qword_1411FB4F8"
+    },
+    {
+      "ea": "0x1407737d0",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x1407737d3",
+      "text": "call    sub_140BEACD0; Note ctor: +0x38 stores secondary vptr off_14159CCA8 (its +0x3C..+0x3F are pad) - former detached/pitch-mode field interpretation disproved; +0x28 index provider null when detached (isMemoryManaged core 0x140D9B110 reads +0x28)."
+    },
+    {
+      "ea": "0x1407737d8",
+      "text": "nop"
+    },
+    {
+      "ea": "0x1407737d9",
+      "text": "lea     rax, off_14159CCD0"
+    },
+    {
+      "ea": "0x1407737e0",
+      "text": "mov     [rbx], rax"
+    },
+    {
+      "ea": "0x1407737e3",
+      "text": "lea     rax, off_14159CCA8; RV20261018 note-time-v1 build131585 STATIC+LIVE: Note secondary interface at Note+38h. Three slots: 0=14076BBF0 (not audited here), 1=140BE9350 onset, 2=140BE9330 duration; time methods return signed int64 from snapshot/canonical branch. SDK guards table and slot before GUI-thread call; controlled official time setters prove both branches. Evidence note-time-v1/static-v1,sdk-snapshots-v1. Slot0 not called."
+    },
+    {
+      "ea": "0x1407737ea",
+      "text": "mov     [rbx+38h], rax"
+    },
+    {
+      "ea": "0x1407737ee",
+      "text": "mov     rdx, rdi"
+    },
+    {
+      "ea": "0x1407737f1",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x1407737f4",
+      "text": "call    sub_140BE9440"
+    },
+    {
+      "ea": "0x1407737f9",
+      "text": "nop"
+    },
+    {
+      "ea": "0x1407737fa",
+      "text": "mov     rax, rsi"
+    },
+    {
+      "ea": "0x1407737fd",
+      "text": "mov     rbx, [rsp+38h+arg_10]"
+    },
+    {
+      "ea": "0x140773802",
+      "text": "mov     rbp, [rsp+38h+arg_18]"
+    },
+    {
+      "ea": "0x140773807",
+      "text": "add     rsp, 20h"
+    },
+    {
+      "ea": "0x14077380b",
+      "text": "pop     r14"
+    },
+    {
+      "ea": "0x14077380d",
+      "text": "pop     rdi"
+    },
+    {
+      "ea": "0x14077380e",
+      "text": "pop     rsi"
+    },
+    {
+      "ea": "0x14077380f",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140773750(__int64 a1, __int64 a2, int a3, char a4)",
+    "{",
+    "  __int64 v5; // r14",
+    "  __int64 v8; // rbp",
+    "  __int64 v9; // rdi",
+    "",
+    "  v5 = a3;",
+    "  *(_QWORD *)a1 = off_14159CA10;",
+    "  sub_140D9A550(a1: (_QWORD *)a2, a2: (_QWORD *)(a1 + 8));",
+    "  *(_BYTE *)(a1 + 64) = 1;",
+    "  *(_DWORD *)(a1 + 72) = v5;",
+    "  *(_BYTE *)(a1 + 76) = a4;",
+    "  *(_QWORD *)a1 = off_14159DAF0;",
+    "  v8 = a2 + 88;",
+    "  MEMORY[0x7FFA4AC812F0](a1: a2 + 88);",
+    "  if ( (unsigned int)v5 >= *(_DWORD *)(a2 + 148) )",
+    "    v9 = 0;",
+    "  else",
+    "    v9 = *(_QWORD *)(*(_QWORD *)(a2 + 136) + 8 * v5);",
+    "  MEMORY[0x7FFA4AC813F0](a1: v8);",
+    "  sub_140BEACD0(a1: a1 + 80);",
+    "  *(_QWORD *)(a1 + 80) = off_14159CCD0;",
+    "  *(_QWORD *)(a1 + 136) = off_14159CCA8;",
+    "  sub_140BE9440(a1: a1 + 80, a2: v9);",
+    "  return a1;",
+    "}"
+  ]
+}

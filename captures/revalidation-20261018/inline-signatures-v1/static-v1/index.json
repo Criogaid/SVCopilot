@@ -1,0 +1,36 @@
+{
+  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "extractor_sha256": "d2958758ec58bc0ec739c93f0bcd8951f79db1df15fd476e579e34b2f901b6f3",
+  "functions": [
+    {
+      "label": "bindingUnwrap",
+      "va": "0x140bc2fa0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "poolGet",
+      "va": "0x140f08af0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "poolEntry",
+      "va": "0x140f08c80",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "projectOpen",
+      "va": "0x140a84eb0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "poolIntern",
+      "va": "0x140eee270",
+      "bytes_equal_flat_rva": true
+    }
+  ],
+  "tables": [],
+  "limits": [
+    "No host calls or IDB changes; inherited types/names/comments are untrusted."
+  ]
+}

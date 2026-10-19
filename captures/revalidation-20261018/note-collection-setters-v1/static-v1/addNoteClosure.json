@@ -1,0 +1,53 @@
+{
+  "label": "addNoteClosure",
+  "va": "0x140b8ccd0",
+  "end_va": "0x140b8cceb",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec304883c108488bdae8fe3f0200488bc34883c4305bc3",
+  "inherited_type": null,
+  "instructions": [
+    {
+      "ea": "0x140b8ccd0",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140b8ccd2",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8ccd6",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140b8ccda",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140b8ccdd",
+      "text": "call    NoteGroup_addNote"
+    },
+    {
+      "ea": "0x140b8cce2",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140b8cce5",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8cce9",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140b8ccea",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140B8CCD0(__int64 a1, __int64 a2, __int64 a3)",
+    "{",
+    "  NoteGroup_addNote(a1: (_QWORD *)(a1 + 8), a2, a3);",
+    "  return a2;",
+    "}"
+  ]
+}

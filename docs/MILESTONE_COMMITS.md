@@ -37,3 +37,13 @@ python -X utf8 tools/verify_ntdll_lock_imports.py --out captures/revalidation-20
 本里程碑只提交独立测试、工具和证据。消费者中的签名归位和单参数 unwrap 修改仍需产品构建、部署及相关实机回归，继续留在工作区；尚未证明宿主 pool 生命周期、并发竞争、异常路径或全部 ABI。
 
 提交：`b0ee304`。三个台账仅将本轮新增接续段落单独暂存提交，既往未提交细项继续保留在工作区，按后续里程碑审查。
+
+## 前置产品基线与七处签名修正
+
+`e7c28d4` 单独保存签名修改前的可重建产品前置基线。隔离重建385检查：10个SDK对象逐字节等于旧归档，完整旧adapter排除3处链接字段后相同。详见 `VERIFIED_PRODUCT_BASELINE.md`；收录源码不表示全部ABI通过。
+
+随后的独立签名里程碑将7处调用集中为layout的5种类型，保留静态/限定实机/间接实机边界。43静态检查、完整SDK/adapter/native regressions、473产物检查通过；只改变sv_thunk.o。新自有PID21328上原生打开样例副本，3轮文件/official/C读取独立41694检查；cold实际C Note工厂经过产品unwrap并释放，独立1111检查。四条IDA注释已保存读回，最终checkpoint1761检查通过。
+
+本次词法工具修正NTAPI/WINAPI漏检后，51命中中46在layout，另外5个是adapter的系统转发和自有callback声明。失败原件、原始请求/响应和未覆盖范围一起留存；详见 `INLINE_SIGNATURE_REVALIDATION.md`。完整读取、临时状态、其它ABI与CRUD工作继续。
+
+原始 objdump/构建日志保留其输出空白。`captures/** -text` 固定捕获文件的 Git 字节语义，避免换行转换破坏报告中的 SHA256；暂存捕获内容逐文件与磁盘原始字节核对，源码和文档另外通过 whitespace 检查。

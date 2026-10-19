@@ -1,0 +1,4687 @@
+{
+  "status": "passed_actual_c_factory_unwrap_and_restoration",
+  "checks": [
+    {
+      "label": "closed cold controller",
+      "passed": true
+    },
+    {
+      "label": "ownership hash",
+      "passed": true
+    },
+    {
+      "label": "live identity from detached owner",
+      "passed": true
+    },
+    {
+      "label": "new dedicated deployment",
+      "passed": true
+    },
+    {
+      "label": "byte exact source/copy",
+      "passed": true
+    },
+    {
+      "label": "fixture sha",
+      "passed": true
+    },
+    {
+      "label": "deployed new adapter source",
+      "passed": true
+    },
+    {
+      "label": "current installed adapter",
+      "passed": true
+    },
+    {
+      "label": "helper report hash",
+      "passed": true
+    },
+    {
+      "label": "real export-only Notes helper",
+      "passed": true
+    },
+    {
+      "label": "helper provenance adapter/tests/probe_track_removal_native.c",
+      "passed": true
+    },
+    {
+      "label": "helper provenance sdk/include/sv_sdk.h",
+      "passed": true
+    },
+    {
+      "label": "helper provenance sdk/backend/live/sv_layout.h",
+      "passed": true
+    },
+    {
+      "label": "helper provenance sdk/third_party/yyjson/yyjson.c",
+      "passed": true
+    },
+    {
+      "label": "helper provenance sdk/third_party/yyjson/yyjson.h",
+      "passed": true
+    },
+    {
+      "label": "helper provenance E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-helpers-v1\\probe_track_removal_native.dll",
+      "passed": true
+    },
+    {
+      "label": "helper provenance E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-helpers-v1\\probe_track_removal_native.exe",
+      "passed": true
+    },
+    {
+      "label": "authoritative image",
+      "passed": true
+    },
+    {
+      "label": "static hash addCore",
+      "passed": true
+    },
+    {
+      "label": "static original bytes addCore",
+      "passed": true
+    },
+    {
+      "label": "static hash addNoteBody",
+      "passed": true
+    },
+    {
+      "label": "static original bytes addNoteBody",
+      "passed": true
+    },
+    {
+      "label": "static hash addNoteClosure",
+      "passed": true
+    },
+    {
+      "label": "static original bytes addNoteClosure",
+      "passed": true
+    },
+    {
+      "label": "static hash removeCore",
+      "passed": true
+    },
+    {
+      "label": "static original bytes removeCore",
+      "passed": true
+    },
+    {
+      "label": "static hash removeNoteBody",
+      "passed": true
+    },
+    {
+      "label": "static original bytes removeNoteBody",
+      "passed": true
+    },
+    {
+      "label": "static hash removeNoteClosure",
+      "passed": true
+    },
+    {
+      "label": "static original bytes removeNoteClosure",
+      "passed": true
+    },
+    {
+      "label": "static hash indexedInsert",
+      "passed": true
+    },
+    {
+      "label": "static original bytes indexedInsert",
+      "passed": true
+    },
+    {
+      "label": "static hash pointCollectionActionCtor",
+      "passed": true
+    },
+    {
+      "label": "static original bytes pointCollectionActionCtor",
+      "passed": true
+    },
+    {
+      "label": "static hash removeAt",
+      "passed": true
+    },
+    {
+      "label": "static original bytes removeAt",
+      "passed": true
+    },
+    {
+      "label": "static hash sortedInsert",
+      "passed": true
+    },
+    {
+      "label": "static original bytes sortedInsert",
+      "passed": true
+    },
+    {
+      "label": "static hash actionFirstPerform",
+      "passed": true
+    },
+    {
+      "label": "static original bytes actionFirstPerform",
+      "passed": true
+    },
+    {
+      "label": "static hash actionRedo",
+      "passed": true
+    },
+    {
+      "label": "static original bytes actionRedo",
+      "passed": true
+    },
+    {
+      "label": "static hash actionUndo",
+      "passed": true
+    },
+    {
+      "label": "static original bytes actionUndo",
+      "passed": true
+    },
+    {
+      "label": "static hash noteDetached",
+      "passed": true
+    },
+    {
+      "label": "static original bytes noteDetached",
+      "passed": true
+    },
+    {
+      "label": "static hash noteDtor",
+      "passed": true
+    },
+    {
+      "label": "static original bytes noteDtor",
+      "passed": true
+    },
+    {
+      "label": "static hash noteSetParent",
+      "passed": true
+    },
+    {
+      "label": "static original bytes noteSetParent",
+      "passed": true
+    },
+    {
+      "label": "static hash sortedInsertInner",
+      "passed": true
+    },
+    {
+      "label": "static original bytes sortedInsertInner",
+      "passed": true
+    },
+    {
+      "label": "static hash actionInsert",
+      "passed": true
+    },
+    {
+      "label": "static original bytes actionInsert",
+      "passed": true
+    },
+    {
+      "label": "static hash actionRemove",
+      "passed": true
+    },
+    {
+      "label": "static original bytes actionRemove",
+      "passed": true
+    },
+    {
+      "label": "static hash noteActualDtor",
+      "passed": true
+    },
+    {
+      "label": "static original bytes noteActualDtor",
+      "passed": true
+    },
+    {
+      "label": "static hash noteAssign",
+      "passed": true
+    },
+    {
+      "label": "static original bytes noteAssign",
+      "passed": true
+    },
+    {
+      "label": "static hash noteCtor",
+      "passed": true
+    },
+    {
+      "label": "static original bytes noteCtor",
+      "passed": true
+    },
+    {
+      "label": "static hash sortedIndex",
+      "passed": true
+    },
+    {
+      "label": "static original bytes sortedIndex",
+      "passed": true
+    },
+    {
+      "label": "static hash factoryBody",
+      "passed": true
+    },
+    {
+      "label": "static original bytes factoryBody",
+      "passed": true
+    },
+    {
+      "label": "static hash factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "static original bytes factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "static hash groupForwardAction",
+      "passed": true
+    },
+    {
+      "label": "static original bytes groupForwardAction",
+      "passed": true
+    },
+    {
+      "label": "static hash handleBaseDtor",
+      "passed": true
+    },
+    {
+      "label": "static original bytes handleBaseDtor",
+      "passed": true
+    },
+    {
+      "label": "static hash handleDeletingDtor",
+      "passed": true
+    },
+    {
+      "label": "static original bytes handleDeletingDtor",
+      "passed": true
+    },
+    {
+      "label": "static hash noteParent",
+      "passed": true
+    },
+    {
+      "label": "static original bytes noteParent",
+      "passed": true
+    },
+    {
+      "label": "static hash nestedDtor",
+      "passed": true
+    },
+    {
+      "label": "static original bytes nestedDtor",
+      "passed": true
+    },
+    {
+      "label": "static hash noteGetIndex",
+      "passed": true
+    },
+    {
+      "label": "static original bytes noteGetIndex",
+      "passed": true
+    },
+    {
+      "label": "static hash rangeCompare",
+      "passed": true
+    },
+    {
+      "label": "static original bytes rangeCompare",
+      "passed": true
+    },
+    {
+      "label": "whole selected ABI functions",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "output hash",
+      "passed": true
+    },
+    {
+      "label": "terminal driver load/run/unload",
+      "passed": true
+    },
+    {
+      "label": "GUI completion",
+      "passed": true
+    },
+    {
+      "label": "native lifecycle statuses",
+      "passed": true
+    },
+    {
+      "label": "whole loaded function count",
+      "passed": true
+    },
+    {
+      "label": "whole loaded addCore",
+      "passed": true
+    },
+    {
+      "label": "whole loaded addNoteBody",
+      "passed": true
+    },
+    {
+      "label": "whole loaded addNoteClosure",
+      "passed": true
+    },
+    {
+      "label": "whole loaded removeCore",
+      "passed": true
+    },
+    {
+      "label": "whole loaded removeNoteBody",
+      "passed": true
+    },
+    {
+      "label": "whole loaded removeNoteClosure",
+      "passed": true
+    },
+    {
+      "label": "whole loaded indexedInsert",
+      "passed": true
+    },
+    {
+      "label": "whole loaded pointCollectionActionCtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded removeAt",
+      "passed": true
+    },
+    {
+      "label": "whole loaded sortedInsert",
+      "passed": true
+    },
+    {
+      "label": "whole loaded actionFirstPerform",
+      "passed": true
+    },
+    {
+      "label": "whole loaded actionRedo",
+      "passed": true
+    },
+    {
+      "label": "whole loaded actionUndo",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteDetached",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteDtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteSetParent",
+      "passed": true
+    },
+    {
+      "label": "whole loaded sortedInsertInner",
+      "passed": true
+    },
+    {
+      "label": "whole loaded actionInsert",
+      "passed": true
+    },
+    {
+      "label": "whole loaded actionRemove",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteActualDtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteAssign",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteCtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded sortedIndex",
+      "passed": true
+    },
+    {
+      "label": "whole loaded factoryBody",
+      "passed": true
+    },
+    {
+      "label": "whole loaded factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "whole loaded groupForwardAction",
+      "passed": true
+    },
+    {
+      "label": "whole loaded handleBaseDtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded handleDeletingDtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteParent",
+      "passed": true
+    },
+    {
+      "label": "whole loaded nestedDtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteGetIndex",
+      "passed": true
+    },
+    {
+      "label": "whole loaded rangeCompare",
+      "passed": true
+    },
+    {
+      "label": "full captured project preserved 0before",
+      "passed": true
+    },
+    {
+      "label": "file track count",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "full captured project preserved 0after",
+      "passed": true
+    },
+    {
+      "label": "file track count",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "history preserved through request",
+      "passed": true
+    },
+    {
+      "label": "remaining actions are reads",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "output hash",
+      "passed": true
+    },
+    {
+      "label": "terminal driver load/run/unload",
+      "passed": true
+    },
+    {
+      "label": "GUI completion",
+      "passed": true
+    },
+    {
+      "label": "native lifecycle statuses",
+      "passed": true
+    },
+    {
+      "label": "whole loaded function count",
+      "passed": true
+    },
+    {
+      "label": "whole loaded addCore",
+      "passed": true
+    },
+    {
+      "label": "whole loaded addNoteBody",
+      "passed": true
+    },
+    {
+      "label": "whole loaded addNoteClosure",
+      "passed": true
+    },
+    {
+      "label": "whole loaded removeCore",
+      "passed": true
+    },
+    {
+      "label": "whole loaded removeNoteBody",
+      "passed": true
+    },
+    {
+      "label": "whole loaded removeNoteClosure",
+      "passed": true
+    },
+    {
+      "label": "whole loaded indexedInsert",
+      "passed": true
+    },
+    {
+      "label": "whole loaded pointCollectionActionCtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded removeAt",
+      "passed": true
+    },
+    {
+      "label": "whole loaded sortedInsert",
+      "passed": true
+    },
+    {
+      "label": "whole loaded actionFirstPerform",
+      "passed": true
+    },
+    {
+      "label": "whole loaded actionRedo",
+      "passed": true
+    },
+    {
+      "label": "whole loaded actionUndo",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteDetached",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteDtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteSetParent",
+      "passed": true
+    },
+    {
+      "label": "whole loaded sortedInsertInner",
+      "passed": true
+    },
+    {
+      "label": "whole loaded actionInsert",
+      "passed": true
+    },
+    {
+      "label": "whole loaded actionRemove",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteActualDtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteAssign",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteCtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded sortedIndex",
+      "passed": true
+    },
+    {
+      "label": "whole loaded factoryBody",
+      "passed": true
+    },
+    {
+      "label": "whole loaded factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "whole loaded groupForwardAction",
+      "passed": true
+    },
+    {
+      "label": "whole loaded handleBaseDtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded handleDeletingDtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteParent",
+      "passed": true
+    },
+    {
+      "label": "whole loaded nestedDtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteGetIndex",
+      "passed": true
+    },
+    {
+      "label": "whole loaded rangeCompare",
+      "passed": true
+    },
+    {
+      "label": "full captured project preserved 1before",
+      "passed": true
+    },
+    {
+      "label": "file track count",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "full captured project preserved 1after",
+      "passed": true
+    },
+    {
+      "label": "file track count",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "history preserved through request",
+      "passed": true
+    },
+    {
+      "label": "cold discard-only request",
+      "passed": true
+    },
+    {
+      "label": "implicit factory",
+      "passed": true
+    },
+    {
+      "label": "C factory and cleanup status",
+      "passed": true
+    },
+    {
+      "label": "actual C-created defaults",
+      "passed": true
+    },
+    {
+      "label": "unmodified detached defaults",
+      "passed": true
+    },
+    {
+      "label": "NULL environment coldBeforeFactory",
+      "passed": true
+    },
+    {
+      "label": "NULL environment coldAfterDiscard",
+      "passed": true
+    },
+    {
+      "label": "real factory wires/implicitly finishes",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "output hash",
+      "passed": true
+    },
+    {
+      "label": "terminal driver load/run/unload",
+      "passed": true
+    },
+    {
+      "label": "GUI completion",
+      "passed": true
+    },
+    {
+      "label": "native lifecycle statuses",
+      "passed": true
+    },
+    {
+      "label": "whole loaded function count",
+      "passed": true
+    },
+    {
+      "label": "whole loaded addCore",
+      "passed": true
+    },
+    {
+      "label": "whole loaded addNoteBody",
+      "passed": true
+    },
+    {
+      "label": "whole loaded addNoteClosure",
+      "passed": true
+    },
+    {
+      "label": "whole loaded removeCore",
+      "passed": true
+    },
+    {
+      "label": "whole loaded removeNoteBody",
+      "passed": true
+    },
+    {
+      "label": "whole loaded removeNoteClosure",
+      "passed": true
+    },
+    {
+      "label": "whole loaded indexedInsert",
+      "passed": true
+    },
+    {
+      "label": "whole loaded pointCollectionActionCtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded removeAt",
+      "passed": true
+    },
+    {
+      "label": "whole loaded sortedInsert",
+      "passed": true
+    },
+    {
+      "label": "whole loaded actionFirstPerform",
+      "passed": true
+    },
+    {
+      "label": "whole loaded actionRedo",
+      "passed": true
+    },
+    {
+      "label": "whole loaded actionUndo",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteDetached",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteDtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteSetParent",
+      "passed": true
+    },
+    {
+      "label": "whole loaded sortedInsertInner",
+      "passed": true
+    },
+    {
+      "label": "whole loaded actionInsert",
+      "passed": true
+    },
+    {
+      "label": "whole loaded actionRemove",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteActualDtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteAssign",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteCtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded sortedIndex",
+      "passed": true
+    },
+    {
+      "label": "whole loaded factoryBody",
+      "passed": true
+    },
+    {
+      "label": "whole loaded factoryDispatch",
+      "passed": true
+    },
+    {
+      "label": "whole loaded groupForwardAction",
+      "passed": true
+    },
+    {
+      "label": "whole loaded handleBaseDtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded handleDeletingDtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteParent",
+      "passed": true
+    },
+    {
+      "label": "whole loaded nestedDtor",
+      "passed": true
+    },
+    {
+      "label": "whole loaded noteGetIndex",
+      "passed": true
+    },
+    {
+      "label": "whole loaded rangeCompare",
+      "passed": true
+    },
+    {
+      "label": "full captured project preserved 2before",
+      "passed": true
+    },
+    {
+      "label": "file track count",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "full captured project preserved 2after",
+      "passed": true
+    },
+    {
+      "label": "file track count",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "library UUID",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "file Track name/index",
+      "passed": true
+    },
+    {
+      "label": "file reference count",
+      "passed": true
+    },
+    {
+      "label": "file reference offsets/name",
+      "passed": true
+    },
+    {
+      "label": "runtime main UUID shape",
+      "passed": true
+    },
+    {
+      "label": "file all Note fields",
+      "passed": true
+    },
+    {
+      "label": "history preserved through request",
+      "passed": true
+    },
+    {
+      "label": "remaining actions are reads",
+      "passed": true
+    },
+    {
+      "label": "exactly one C factory exercised",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\tools\\verify_inline_signature_live.py",
+      "sha256": "ca3321708f03dd4f4e6c9aac8d80f42480344e89601c31731884d716e0d063c1"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-cold-live-v1\\report.json",
+      "sha256": "a03bc80ea5bbe58e5b99f1ce9f94a34bb4e878bf58c8d3c8a73dc8595eb0d247"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\playback-v1\\inline-signatures-deployment-v1\\report.json",
+      "sha256": "562196e570745d091416d87645a0217841626e6666d0e2b4c50668c80e02116f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\playback-v1\\inline-signatures-deployment-v1\\fixture\\Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\inline-signatures-v1\\build-v2\\report.json",
+      "sha256": "4990e484dfc3b7cf3181c80ff9c9bd4d6b07b98853aabe00aa17d7d01de517f2"
+    },
+    {
+      "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\dwmapi.dll",
+      "sha256": "72143455f7538d343e7697ff2de7ed4948d46238e6d952e8c9e5d5489575f564"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-helpers-v1\\report.json",
+      "sha256": "a55cda9525f6a36edaef474a071358c63033355a70ebf132383eccfe6bcae274"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-helpers-v1\\src\\probe_track_removal_native.c",
+      "sha256": "5e16fe3a8f9a57908091612061ac6b3cec4071ff8a481233087bb7f393856c55"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-helpers-v1\\src\\sv_sdk.h",
+      "sha256": "d9aeeb4fab4a74bcc4bf7e0b3073de4317cf1b0d60abb784fbbf19d21749cb0b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-helpers-v1\\src\\sv_layout.h",
+      "sha256": "55a4956fb0071c92cd9c99147a3c0bc340ea6fc3385537fc15558974176696eb"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-helpers-v1\\src\\yyjson.c",
+      "sha256": "d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-helpers-v1\\src\\yyjson.h",
+      "sha256": "ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-helpers-v1\\probe_track_removal_native.dll",
+      "sha256": "596de764785d834ab16b3025d26af376474f105f7d8fd579a0ca6825186963ff"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-helpers-v1\\probe_track_removal_native.exe",
+      "sha256": "ce53b72514b05d53d3facd4bd30b3e7a733a13df443a208c1c4a3357e48b0fa9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe",
+      "sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v1\\addCore.json",
+      "sha256": "7f669ca2b018e2a66ffe5c1afbf3e022b9317e3db862ad4c56cc7f01968daa07"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v1\\addNoteBody.json",
+      "sha256": "3b2b3d010b8144943aec30df394f097b0678018b367429f8fd1449aac195955d"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v1\\addNoteClosure.json",
+      "sha256": "018d87370708ac57c9a0a28dc91712b2b73a19c099efda054e01bc73d76eeb62"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v1\\removeCore.json",
+      "sha256": "c2b3afbead095c3c127cbbdc86c6f96644eb1c73852a409ab3d11f8451b819b9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v1\\removeNoteBody.json",
+      "sha256": "04d9f70a4571725474ff66aaf205f5ebdf7ff2a9ba8042f7f6d46cc6868d631f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v1\\removeNoteClosure.json",
+      "sha256": "d4a6890c1f63886f9eb1df5c6410d6f2c5e5d0116108f696f4a366d06fb0981c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v2\\indexedInsert.json",
+      "sha256": "8b855a540244a724f25b47bb4229a64428c1845a0d5ccfe42902b1df1489e677"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v2\\pointCollectionActionCtor.json",
+      "sha256": "40bcd255bdb195fdd04dbf4ba341f0ad863289aff1885e3b621608aafc018e30"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v2\\removeAt.json",
+      "sha256": "af2f04a39761cc2dd57cdbe8a17aa7444737b4d1b61004a84c865585631163e4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v2\\sortedInsert.json",
+      "sha256": "785fb2a88025b65dc303dcdf37ee028bbe8a368d3c4103057dd52b4617ef048e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v3\\actionFirstPerform.json",
+      "sha256": "50565e2dfaf03abffaf4625b1b6dc1c5d74010006160cf8754bdb3ba3814dd03"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v3\\actionRedo.json",
+      "sha256": "403ae58b73d98f9da4d06535fb1dfa5cc9269fd65d33854b66622448ba5a2617"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v3\\actionUndo.json",
+      "sha256": "d7aa55942e8b3e79580139e52b69d275005984a04f1163810b0567ec919191f0"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v3\\noteDetached.json",
+      "sha256": "bbd227b38d394ead2d57d0664360f2842b36b114d7327f878745b7c6a388d1d3"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v3\\noteDtor.json",
+      "sha256": "f484dd76e6c6a1c450e35d0bb4a1756d8301898b46eb551eaccff0152840f6cf"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v3\\noteSetParent.json",
+      "sha256": "717d5717f8ea3e57de23dd70ac9ff553d86af72f85b69ff0d35b0455832a2e3f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v3\\sortedInsertInner.json",
+      "sha256": "e6f186b573cf4322b18b4738b3dc5cd51c45d8bb74dcdbaa70dd03eac912de11"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v4\\actionInsert.json",
+      "sha256": "23780b28c4a0e1b80e4847ec4c31a079b8bf286bef68e036883613a53826d960"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v4\\actionRemove.json",
+      "sha256": "38d3d71159cd29366237449697c2c13a18cef97c6fbcd5f679f509f3a026a157"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v4\\noteActualDtor.json",
+      "sha256": "991e03262b731bf2701b841dbd3f2470537ef5bfeae358454afb0c5ee79ca5c0"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v4\\noteAssign.json",
+      "sha256": "eec330b0bc919c306f72887273412bf4197e671e5236615e99a98631e3e0da11"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v4\\noteCtor.json",
+      "sha256": "70bdac78835a6cbac2e796eb6c5c3ed04e0f50e23a30a012f66aa6ae205f144a"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v4\\sortedIndex.json",
+      "sha256": "a2a13bb2b92a11fcca88c26b8f2c52ca468054f7e1099b00631f1c7e73663d2f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v5\\factoryBody.json",
+      "sha256": "4ed11b6eae5f5e02b2f9955ef44451f5cabd50fc7d43c1d13141101d75ef5734"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v5\\factoryDispatch.json",
+      "sha256": "4628ec1eb8bf5034683568b431fa786bc089be9fc9b76cc5f62b32c5843f00f2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v5\\groupForwardAction.json",
+      "sha256": "722a9aae976469eb4432dadb7001a8a36c94b79e1ed07aa1c060d70a5c41bd96"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v5\\handleBaseDtor.json",
+      "sha256": "af26816dd2083ed33e1fc2562f5e93d372333c485fd84b22553cd2ca9b5fe966"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v5\\handleDeletingDtor.json",
+      "sha256": "2d198e3dcb2654ab49ceeeeb7c12e0379045a5cfdb119e14a9e963e687f2c2c2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v5\\noteParent.json",
+      "sha256": "9f1673e924933a73ce95d72b613c8bf43a8d00cc7bbfb858da2acd1985a06514"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v6\\nestedDtor.json",
+      "sha256": "3f9805aaaddaedd8b8f893b0de56a6eeef6b3b48294a25dbb6c570ba55ccc551"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v6\\noteGetIndex.json",
+      "sha256": "daae84c443c51e4467afadcaacc1c714c3a8fa605d9140e2ef41931112ccd029"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\static-v6\\rangeCompare.json",
+      "sha256": "9499f14116353d4f02ae1c55f00e1f8a2f3b36c8c668664eb45109190c2082a2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-cold-live-v1\\000-request.json",
+      "sha256": "69b90e0f1d1e6bc8d476d0044aeb67414528517b10ca93056f2c33147083f99f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-cold-live-v1\\000-native.json",
+      "sha256": "5812c243c0e8aa5674156e3ab637c9f230f04f4cba56722435d5fe36eb02f523"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-cold-live-v1\\001-request.json",
+      "sha256": "408fdacb3f298a54bab4ac3afc1078cd752338c61c51d233a4a98284ba34b457"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-cold-live-v1\\001-native.json",
+      "sha256": "b57384260e1d1ac8d77e7bcbb3fb55cbfa8d656c29ccc88b7c9734d3673a4a9b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-cold-live-v1\\002-request.json",
+      "sha256": "d2e5934649bfb0bcb542fe94d6ca5688280164e4e7bfcdd7a805ad147beccaea"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-collection-setters-v1\\inline-signatures-cold-live-v1\\002-native.json",
+      "sha256": "a9c2c7a57cc8a8132618f76f855d64284f7ade9738838bb84893a9ff170f9420"
+    }
+  ],
+  "restored": true,
+  "limits": [
+    "Actual exported C Note factory is indirect unwrap/pool evidence; no entry register tracing.",
+    "No Track factory, forced pruning, arbitrary stale model, allocation failure or exact destructor-count proof.",
+    "Captured mix/FX/voice/database state is preserved; full file FX oracle is in the separate read replay."
+  ],
+  "pid": 21328,
+  "identity": {
+    "pid": 21328,
+    "name": "synthv-studio.exe",
+    "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+    "started": "2026-10-19T06:41:06.6765120Z",
+    "address": "127.0.0.1"
+  },
+  "creation_filetime": 134368656666765123,
+  "pending_remote_completion": false,
+  "counts": {
+    "refs": 252,
+    "note_occurrences": 3108
+  }
+}

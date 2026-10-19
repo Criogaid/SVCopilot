@@ -1,0 +1,79 @@
+{
+  "utc": "2026-10-19T06:40:07.371913+00:00",
+  "before": {
+    "pid": 60736,
+    "name": "synthv-studio.exe",
+    "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+    "started": "2026-10-19T05:24:18.1586620Z",
+    "address": "127.0.0.1"
+  },
+  "calls": [
+    {
+      "method": "session.status",
+      "http_status": 200,
+      "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"active\":false,\"commits\":35}}"
+    },
+    {
+      "method": "bridge.ping",
+      "http_status": 200,
+      "body": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"pong\":true}}"
+    }
+  ],
+  "limit": "Current listener only; no host API parity, GUI repaint, undo or loaded-image hash proof.",
+  "creation_filetime": 134368610581586621,
+  "ownership": {
+    "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\playback-v1\\control-deployment-v1\\report.json",
+    "sha256": "ef30898842296ca26f7264e710081652f6b558c022eec0ab1bb0b6ff533e83d4"
+  },
+  "reference": {
+    "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\fx-setters-v1\\tree-setter-live-v2\\report.json",
+    "sha256": "868635f13ae1874b550fec3ed75ebb86332808d0c57c162b0bea721b5f0014f2"
+  },
+  "fixture_files": [
+    {
+      "kind": "source",
+      "path": "E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "kind": "copy",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\playback-v1\\control-deployment-v1\\fixture\\Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    }
+  ],
+  "module_observation": {
+    "argv": [
+      "powershell.exe",
+      "-NoLogo",
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      "$ErrorActionPreference='Stop'; @((Get-Process -Id 60736).Modules | Where-Object { $_.ModuleName -like '*probe*' -or $_.ModuleName -eq 'dwmapi.dll' } | Select-Object ModuleName,FileName) | ConvertTo-Json -Compress"
+    ],
+    "exit_code": 0,
+    "stdout": "[{\"ModuleName\":\"dwmapi.dll\",\"FileName\":\"C:\\\\Program Files\\\\Synthesizer V Studio 2 Pro\\\\dwmapi.dll\"},{\"ModuleName\":\"dwmapi.dll\",\"FileName\":\"C:\\\\WINDOWS\\\\system32\\\\dwmapi.dll\"}]\n",
+    "stderr": ""
+  },
+  "local_candidate": {
+    "path": "E:\\Github\\SV2\\adapter\\dwmapi.dll",
+    "sha256": "72143455f7538d343e7697ff2de7ed4948d46238e6d952e8c9e5d5489575f564"
+  },
+  "disk_files": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\inline-signatures-v1\\build-v1\\before\\adapter\\dwmapi.dll",
+      "sha256": "7f26a025631d3ce902b36ffd0103444b79068c00d6f70c69c9d68f7c2df070ad"
+    },
+    {
+      "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\dwmapi.dll",
+      "sha256": "7f26a025631d3ce902b36ffd0103444b79068c00d6f70c69c9d68f7c2df070ad"
+    }
+  ],
+  "after": {
+    "pid": 60736,
+    "name": "synthv-studio.exe",
+    "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+    "started": "2026-10-19T05:24:18.1586620Z",
+    "address": "127.0.0.1"
+  },
+  "status": "read_only_transport_passed"
+}

@@ -1,0 +1,33 @@
+{
+  "label": "positionReset",
+  "va": "0x140b455b0",
+  "end_va": "0x140b455bd",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "4887510833c08781a0000000c3",
+  "inherited_type": null,
+  "instructions": [
+    {
+      "ea": "0x140b455b0",
+      "text": "xchg    rdx, [rcx+8]"
+    },
+    {
+      "ea": "0x140b455b4",
+      "text": "xor     eax, eax"
+    },
+    {
+      "ea": "0x140b455b6",
+      "text": "xchg    eax, [rcx+0A0h]"
+    },
+    {
+      "ea": "0x140b455bc",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140B455B0(__int64 a1, __int64 a2)",
+    "{",
+    "  _InterlockedExchange64((volatile __int64 *)(a1 + 8), a2);",
+    "  return (unsigned int)_InterlockedExchange((volatile __int32 *)(a1 + 160), 0);",
+    "}"
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "label": "groupForwardAction",
+  "va": "0x140d9b2b0",
+  "end_va": "0x140d9b2f7",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec20488b4928488bda4885c97529488b02488bcaff502884c07509488b03488bcbff5008488b03ba01000000488bcb4883c4205b48ff20488b014883c4205b48ff6038",
+  "inherited_type": "__int64 __rust(__int64, __int64)",
+  "instructions": [
+    {
+      "ea": "0x140d9b2b0",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140d9b2b2",
+      "text": "sub     rsp, 20h"
+    },
+    {
+      "ea": "0x140d9b2b6",
+      "text": "mov     rcx, [rcx+28h]"
+    },
+    {
+      "ea": "0x140d9b2ba",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140d9b2bd",
+      "text": "test    rcx, rcx"
+    },
+    {
+      "ea": "0x140d9b2c0",
+      "text": "jnz     short loc_140D9B2EB"
+    },
+    {
+      "ea": "0x140d9b2c2",
+      "text": "mov     rax, [rdx]"
+    },
+    {
+      "ea": "0x140d9b2c5",
+      "text": "mov     rcx, rdx"
+    },
+    {
+      "ea": "0x140d9b2c8",
+      "text": "call    qword ptr [rax+28h]"
+    },
+    {
+      "ea": "0x140d9b2cb",
+      "text": "test    al, al"
+    },
+    {
+      "ea": "0x140d9b2cd",
+      "text": "jnz     short loc_140D9B2D8"
+    },
+    {
+      "ea": "0x140d9b2cf",
+      "text": "mov     rax, [rbx]"
+    },
+    {
+      "ea": "0x140d9b2d2",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140d9b2d5",
+      "text": "call    qword ptr [rax+8]"
+    },
+    {
+      "ea": "0x140d9b2d8",
+      "text": "mov     rax, [rbx]"
+    },
+    {
+      "ea": "0x140d9b2db",
+      "text": "mov     edx, 1"
+    },
+    {
+      "ea": "0x140d9b2e0",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140d9b2e3",
+      "text": "add     rsp, 20h"
+    },
+    {
+      "ea": "0x140d9b2e7",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140d9b2e8",
+      "text": "jmp     qword ptr [rax]"
+    },
+    {
+      "ea": "0x140d9b2eb",
+      "text": "mov     rax, [rcx]"
+    },
+    {
+      "ea": "0x140d9b2ee",
+      "text": "add     rsp, 20h"
+    },
+    {
+      "ea": "0x140d9b2f2",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140d9b2f3",
+      "text": "jmp     qword ptr [rax+38h]"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140D9B2B0(__int64 a1, __int64 a2)",
+    "{",
+    "  __int64 v2; // rcx",
+    "",
+    "  v2 = *(_QWORD *)(a1 + 40);",
+    "  if ( v2 != 0 )",
+    "    return (*(__int64 (__rust **)(__int64))(*(_QWORD *)v2 + 56LL))(a1: v2);",
+    "  if ( (*(unsigned __int8 (__rust **)(__int64))(*(_QWORD *)a2 + 40LL))(a1: a2) == 0 )",
+    "    (*(void (__rust **)(__int64))(*(_QWORD *)a2 + 8LL))(a1: a2);",
+    "  return (**(__int64 (__rust ***)(__int64, __int64))a2)(a1: a2, a2: 1);",
+    "}"
+  ]
+}

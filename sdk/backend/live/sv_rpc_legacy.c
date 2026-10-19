@@ -217,10 +217,9 @@ static void invoke_chain_main_cb(void* param) {
                     uint32_t tok8 = (htok > SV_DIAG_PTR_FLOOR && htok < SV_DIAG_PTR_CEILING) ? *(uint32_t*)(htok + SV_THUNK_TOKEN_FIELD_ALIVE) : 0;
                     uintptr_t hcell = (handle_p > SV_DIAG_PTR_FLOOR && handle_p < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)(handle_p + SV_THUNK_HANDLE_FIELD_CELL) : 0;
                     uintptr_t cellv = (hcell > SV_DIAG_PTR_FLOOR && hcell < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)hcell : 0;
-                    /* layout-inventory-v2: inherited inline unwrap signature,
-                     * shared with sv_thunk.c; this diagnostic is not live ABI
-                     * admission or proof that arbitrary wrappers are safe. */
-                    void* got = ((void*(*)(void*,void*))SV_VA_BINDING_UNWRAP)(base, NULL);
+                    /* Same layout-owned one-argument unwrap as sv_thunk.c;
+                     * this legacy diagnostic is not arbitrary-wrapper proof. */
+                    void* got = ((SvHostBindingUnwrapFn)SV_VA_BINDING_UNWRAP)(base);
                     snprintf(msg, sizeof(msg), "%s->%llx base-wv=%lld cnt=%d id=%llx var.tag=%llx h=%llx cell=%llx",
                              stage, (unsigned long long)(uintptr_t)got,
                              (long long)((uintptr_t)base - wv.value), cnt,

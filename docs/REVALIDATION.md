@@ -1,5 +1,9 @@
 # 当前验证台账
 
+**2026-10-19：七处签名归位、重新构建部署与限定实机回归闭环。** 前置基线已提交 `e7c28d4`，385检查与旧产物一致。新签名43静态检查，完整SDK/adapter/native回归通过；473产物检查仅sv_thunk.o改变。PID21328／FILETIME134368656666765123原生打开字节一致样例副本后，3轮文件/official/C读数独立41694检查（42引用/518音符引用实例），cold实际C Note工厂/unwrap/默认值/释放独立1111检查通过。捕获工程和历史保持，无未完成native调用。
+
+四条IDA函数旁注保存并4/4读回，51项词法清单区分46layout与5个adapter系统/自有声明；不是完整ABI或偏移语义证明。最终host审计确认inactive/commits5、无probe、哈希保持和10秒存活。失败原件与限定覆盖见 `docs/INLINE_SIGNATURE_REVALIDATION.md`；最终冻结依 `inline-signatures-v1/final-checkpoint-v1/report.json` 实际终态。完整读取缺口/临时态/全部CRUD仍待推进，以下待部署/未提交叙述只适用于旧阶段。
+
 **2026-10-19 里程碑提交接续。** 已按用户要求开始逐里程碑提交：`7e963fb` 为10项Mixer注册的静态提取／原始证据／独立67检查；下一独立证据批为ntdll锁导入，`inline-signatures-v1/import-abi-v3` 25检查通过。只读精确自有宿主的两个槽位等于实际ntdll导出RVA；独立进程用Windows SDK结构完成正常递归锁闭环。v1重建PE导入目录映射失败和v2printf编译失败保留，不归因宿主ABI。无宿主锁调用、RPC、注入或产品部署。
 
 IDA两个数据旁注已保存并2/2读回，最新SHA见 `inline-signatures-v1/ida-imports-v1/checkpoint.json`，独立锁证据已提交 `b0ee304`。7处签名产品候选仍待新构建／部署／实际factory unwrap回归；旧代码相同的证据不适用于移除参数后的候选。已有大批未提交内容继续逐里程碑审查，不整仓暂存。详细提交范围见 `docs/MILESTONE_COMMITS.md`；完整读／CRUD复核未完成，旧“无commit”说明只属于原阶段。

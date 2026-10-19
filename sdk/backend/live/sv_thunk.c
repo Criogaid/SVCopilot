@@ -131,11 +131,9 @@ void* sv_thunk_probe_wrapper(void* wrapper) {
     SvHostDynamicCastFn cast = (SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST;
     void* base = cast(wrapper, 0, (void*)SV_TD_JEFUHNTJ, (void*)SV_TD_MIDUYS, 0);
     if (!base) return NULL;
-    /* layout-inventory-v2: this inherited two-argument signature remains
-     * outside layout; only a NULL second argument is used here. Keep its
-     * signature/ownership review separate from the closure ABI above. */
-    typedef void* (*unwrap_fn)(void*, void*);
-    return ((unwrap_fn)SV_VA_BINDING_UNWRAP)(base, NULL);
+    /* STATIC inline-signatures-v1: one effective DynamicObject argument;
+     * result is borrowed. Pool/temporary Identifier effects are host-owned. */
+    return ((SvHostBindingUnwrapFn)SV_VA_BINDING_UNWRAP)(base);
 }
 
 /* Arguments tagged STRING borrow validated UTF-8 C strings; native storage is
@@ -209,17 +207,15 @@ static uintptr_t sv_thunk_intern_id(const char* name) {
     const char* sp = name;
     /* RV STATIC C2/pool_get, build131585: no effective incoming arguments.
      * The inherited two-argument explanation contradicted its instructions. */
-    /* layout-inventory-v2 tracks these four inline signatures: pool getter,
-     * pool entry and two imported lock/unlock calls. Their addresses already
-     * have layout owners; signature centralization/review remains separate.
-     * The lock slots are imports, not direct host code entry addresses. */
-    uintptr_t pool = ((uintptr_t(*)(void))SV_VA_POOL_GET)();
+    /* Signatures are layout-owned. Pool entry may prune under its recursive
+     * critical section; imports are dereferenced as slots, not code VAs. */
+    uintptr_t pool = ((SvHostPoolGetFn)SV_VA_POOL_GET)();
     if (!pool || !sv_is_valid_ptr((void*)pool)) return 0;
-    ((void(*)(uintptr_t))*(uintptr_t*)SV_IAT_POOL_LOCK)(pool + SV_POOL_FIELD_LOCK);   /* pool lock */
-    ((void(*)(uintptr_t))SV_VA_POOL_ENTER)(pool);
+    (*(SvNativeCriticalSectionFn*)SV_IAT_POOL_LOCK)((LPCRITICAL_SECTION)(pool + SV_POOL_FIELD_LOCK));
+    ((SvHostPoolEntryFn)SV_VA_POOL_ENTER)(pool);
     uintptr_t out = 0;
     ((SvHostIdentifierInternFn)SV_VA_POOL_INTERN)(&out, pool, &sp);
-    ((void(*)(uintptr_t))*(uintptr_t*)SV_IAT_POOL_UNLOCK)(pool + SV_POOL_FIELD_LOCK);   /* pool unlock */
+    (*(SvNativeCriticalSectionFn*)SV_IAT_POOL_UNLOCK)((LPCRITICAL_SECTION)(pool + SV_POOL_FIELD_LOCK));
     return out;
 }
 

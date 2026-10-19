@@ -1,0 +1,42 @@
+{
+  "label": "actionRedo",
+  "va": "0x14076dc10",
+  "end_va": "0x14076dc21",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "80794c00488b01740448ff604048ff6038",
+  "inherited_type": "__int64 __rust(__int64 *)",
+  "instructions": [
+    {
+      "ea": "0x14076dc10",
+      "text": "cmp     byte ptr [rcx+4Ch], 0"
+    },
+    {
+      "ea": "0x14076dc14",
+      "text": "mov     rax, [rcx]"
+    },
+    {
+      "ea": "0x14076dc17",
+      "text": "jz      short loc_14076DC1D"
+    },
+    {
+      "ea": "0x14076dc19",
+      "text": "jmp     qword ptr [rax+40h]"
+    },
+    {
+      "ea": "0x14076dc1d",
+      "text": "jmp     qword ptr [rax+38h]"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_14076DC10(__int64 *a1)",
+    "{",
+    "  __int64 v1; // rax",
+    "",
+    "  v1 = *a1;",
+    "  if ( *((_BYTE *)a1 + 76) != 0 )",
+    "    return (*(__int64 (**)(void))(v1 + 64))();",
+    "  else",
+    "    return (*(__int64 (**)(void))(v1 + 56))();",
+    "}"
+  ]
+}

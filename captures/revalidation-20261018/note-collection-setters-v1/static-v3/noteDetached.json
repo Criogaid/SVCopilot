@@ -1,0 +1,28 @@
+{
+  "label": "noteDetached",
+  "va": "0x140d9b110",
+  "end_va": "0x140d9b119",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "48837928000f94c0c3",
+  "inherited_type": "bool __rust(__int64)",
+  "instructions": [
+    {
+      "ea": "0x140d9b110",
+      "text": "cmp     qword ptr [rcx+28h], 0"
+    },
+    {
+      "ea": "0x140d9b115",
+      "text": "setz    al"
+    },
+    {
+      "ea": "0x140d9b118",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "bool __rust sub_140D9B110(__int64 a1)",
+    "{",
+    "  return *(_QWORD *)(a1 + 40) == 0;",
+    "}"
+  ]
+}

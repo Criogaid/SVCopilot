@@ -1,0 +1,53 @@
+{
+  "label": "getStatusClosure",
+  "va": "0x140b91df0",
+  "end_va": "0x140b91e0b",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec304883c108488bdae85e340000488bc34883c4305bc3",
+  "inherited_type": null,
+  "instructions": [
+    {
+      "ea": "0x140b91df0",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140b91df2",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140b91df6",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140b91dfa",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140b91dfd",
+      "text": "call    PlaybackControl_getStatus; PlaybackControl.getStatus: raw int @pb+0x90 -> 0=playing, 3=looping, else stopped; 'paused' is not script-visible (pause core sets 4)."
+    },
+    {
+      "ea": "0x140b91e02",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140b91e05",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140b91e09",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140b91e0a",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "_QWORD *__rust sub_140B91DF0(__int64 a1, _QWORD *a2, _DWORD *a3)",
+    "{",
+    "  PlaybackControl_getStatus(a1: (_QWORD *)(a1 + 8), a2, a3);",
+    "  return a2;",
+    "}"
+  ]
+}
