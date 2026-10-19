@@ -1,0 +1,219 @@
+{
+  "status": "failed",
+  "checks": [
+    {
+      "label": "original image SHA256",
+      "passed": true
+    },
+    {
+      "label": "PE signature",
+      "passed": true
+    },
+    {
+      "label": "PE32+ x64",
+      "passed": true
+    },
+    {
+      "label": "fixed image base",
+      "passed": true
+    },
+    {
+      "label": "bounded import directory",
+      "passed": true
+    },
+    {
+      "label": "terminal command C:\\ProgramData\\mingw64\\mingw64\\bin\\gcc.exe",
+      "passed": true
+    },
+    {
+      "label": "terminal command C:\\ProgramData\\mingw64\\mingw64\\bin\\gcc.exe",
+      "passed": false
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\tools\\verify_ntdll_lock_imports.py",
+      "sha256": "7275b23cb8230bc0d56b1be7d848c8ec72fc42388383debf294569b7e17e6a8d"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe",
+      "sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3"
+    },
+    {
+      "path": "E:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c",
+      "sha256": "2ebd967adb5a4d1b35c69fb247b1e700f2d3ff2982d41b8f97ee3f251625f350"
+    },
+    {
+      "path": "C:\\ProgramData\\mingw64\\mingw64\\bin\\gcc.exe",
+      "sha256": "b72bc0885782d829474e411596d69d6e863d4f57b2db806afdba51178f92cfec"
+    }
+  ],
+  "commands": [
+    {
+      "argv": [
+        "C:\\ProgramData\\mingw64\\mingw64\\bin\\gcc.exe",
+        "--version"
+      ],
+      "exit": 0,
+      "stdout": "gcc.exe (x86_64-posix-seh-rev0, Built by MinGW-Builds project) 13.2.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "C:\\ProgramData\\mingw64\\mingw64\\bin\\gcc.exe",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-cast-function-type",
+        "E:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c",
+        "-o",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\inline-signatures-v1\\import-abi-v2\\test_ntdll_critical_section.exe"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "E:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c: In function 'main':\nE:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c:29:47: error: unknown conversion type character 'z' in format [-Werror=format=]\n   29 |     printf(\"{\\\"passed\\\":%s,\\\"pointer_bytes\\\":%zu,\\\"long_bytes\\\":%zu,\"\n      |                                               ^\nE:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c:29:66: error: unknown conversion type character 'z' in format [-Werror=format=]\n   29 |     printf(\"{\\\"passed\\\":%s,\\\"pointer_bytes\\\":%zu,\\\"long_bytes\\\":%zu,\"\n      |                                                                  ^\nE:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c:29:12: error: unknown conversion type character 'z' in format [-Werror=format=]\n   29 |     printf(\"{\\\"passed\\\":%s,\\\"pointer_bytes\\\":%zu,\\\"long_bytes\\\":%zu,\"\n      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\nE:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c:30:32: note: format string is defined here\n   30 |            \"\\\"section_bytes\\\":%zu,\\\"owned\\\":%s,\\\"released\\\":%s,\"\n      |                                ^\nE:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c:29:12: error: format '%s' expects argument of type 'char *', but argument 3 has type 'long long unsigned int' [-Werror=format=]\n   29 |     printf(\"{\\\"passed\\\":%s,\\\"pointer_bytes\\\":%zu,\\\"long_bytes\\\":%zu,\"\n      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n......\n   32 |            passed ? \"true\" : \"false\", sizeof(void*), sizeof(LONG), sizeof(section),\n      |                                       ~~~~~~~~~~~~~\n      |                                       |\n      |                                       long long unsigned int\nE:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c:30:46: note: format string is defined here\n   30 |            \"\\\"section_bytes\\\":%zu,\\\"owned\\\":%s,\\\"released\\\":%s,\"\n      |                                             ~^\n      |                                              |\n      |                                              char *\n      |                                             %lld\nE:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c:29:12: error: format '%s' expects argument of type 'char *', but argument 4 has type 'long long unsigned int' [-Werror=format=]\n   29 |     printf(\"{\\\"passed\\\":%s,\\\"pointer_bytes\\\":%zu,\\\"long_bytes\\\":%zu,\"\n      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n......\n   32 |            passed ? \"true\" : \"false\", sizeof(void*), sizeof(LONG), sizeof(section),\n      |                                                      ~~~~~~~~~~~~\n      |                                                      |\n      |                                                      long long unsigned int\nE:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c:30:62: note: format string is defined here\n   30 |            \"\\\"section_bytes\\\":%zu,\\\"owned\\\":%s,\\\"released\\\":%s,\"\n      |                                                             ~^\n      |                                                              |\n      |                                                              char *\n      |                                                             %lld\nE:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c:29:12: error: format '%ld' expects argument of type 'long int', but argument 5 has type 'long long unsigned int' [-Werror=format=]\n   29 |     printf(\"{\\\"passed\\\":%s,\\\"pointer_bytes\\\":%zu,\\\"long_bytes\\\":%zu,\"\n      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n......\n   32 |            passed ? \"true\" : \"false\", sizeof(void*), sizeof(LONG), sizeof(section),\n      |                                                                    ~~~~~~~~~~~~~~~\n      |                                                                    |\n      |                                                                    long long unsigned int\nE:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c:31:27: note: format string is defined here\n   31 |            \"\\\"status\\\":[%ld,%ld,%ld,%ld],\\\"recursion\\\":[%ld,%ld,%ld,%ld]}\\n\",\n      |                         ~~^\n      |                           |\n      |                           long int\n      |                         %lld\nE:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c:29:12: error: format '%ld' expects argument of type 'long int', but argument 6 has type 'char *' [-Werror=format=]\n   29 |     printf(\"{\\\"passed\\\":%s,\\\"pointer_bytes\\\":%zu,\\\"long_bytes\\\":%zu,\"\n      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n......\n   33 |            owned ? \"true\" : \"false\", released ? \"true\" : \"false\",\n      |            ~~~~~~~~~~~~~~~~~~~~~~~~\n      |                           |\n      |                           char *\nE:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c:31:31: note: format string is defined here\n   31 |            \"\\\"status\\\":[%ld,%ld,%ld,%ld],\\\"recursion\\\":[%ld,%ld,%ld,%ld]}\\n\",\n      |                             ~~^\n      |                               |\n      |                               long int\n      |                             %s\nE:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c:29:12: error: format '%ld' expects argument of type 'long int', but argument 7 has type 'char *' [-Werror=format=]\n   29 |     printf(\"{\\\"passed\\\":%s,\\\"pointer_bytes\\\":%zu,\\\"long_bytes\\\":%zu,\"\n      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n......\n   33 |            owned ? \"true\" : \"false\", released ? \"true\" : \"false\",\n      |                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~\n      |                                                        |\n      |                                                        char *\nE:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c:31:35: note: format string is defined here\n   31 |            \"\\\"status\\\":[%ld,%ld,%ld,%ld],\\\"recursion\\\":[%ld,%ld,%ld,%ld]}\\n\",\n      |                                 ~~^\n      |                                   |\n      |                                   long int\n      |                                 %s\nE:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c:29:12: error: too many arguments for format [-Werror=format-extra-args]\n   29 |     printf(\"{\\\"passed\\\":%s,\\\"pointer_bytes\\\":%zu,\\\"long_bytes\\\":%zu,\"\n      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\ncc1.exe: all warnings being treated as errors\n"
+    }
+  ],
+  "imports": [],
+  "limits": [
+    "Runtime IAT identity and normal own-process recursive locking only.",
+    "No host pool, collection lifetime, contention or exceptional-path proof.",
+    "No host deployment or product behavior is exercised."
+  ],
+  "rebuilt_import_directory": [
+    {
+      "module": "api-ms-win-core-synch-l1-2-0.dll",
+      "lookup_rva": "0x2bb5614",
+      "first_thunk_rva": "0x1df5000"
+    },
+    {
+      "module": "kernel32.dll",
+      "lookup_rva": "0x2bb5634",
+      "first_thunk_rva": "0x1df5020"
+    },
+    {
+      "module": "oleaut32.dll",
+      "lookup_rva": "0x2bb566c",
+      "first_thunk_rva": "0x1df5058"
+    },
+    {
+      "module": "bcryptprimitives.dll",
+      "lookup_rva": "0x2bb567c",
+      "first_thunk_rva": "0x1df5068"
+    },
+    {
+      "module": "ADVAPI32.dll",
+      "lookup_rva": "0x2bb568c",
+      "first_thunk_rva": "0x1df5078"
+    },
+    {
+      "module": "WS2_32.dll",
+      "lookup_rva": "0x2bb573c",
+      "first_thunk_rva": "0x1df5128"
+    },
+    {
+      "module": "ntdll.dll",
+      "lookup_rva": "0x2bb5824",
+      "first_thunk_rva": "0x1df5210"
+    },
+    {
+      "module": "bcrypt.dll",
+      "lookup_rva": "0x2bb5884",
+      "first_thunk_rva": "0x1df5270"
+    },
+    {
+      "module": "kernel32.dll",
+      "lookup_rva": "0x2bb5894",
+      "first_thunk_rva": "0x1df5280"
+    },
+    {
+      "module": "USER32.dll",
+      "lookup_rva": "0x2bb5f3c",
+      "first_thunk_rva": "0x1df5928"
+    },
+    {
+      "module": "GDI32.dll",
+      "lookup_rva": "0x2bb6284",
+      "first_thunk_rva": "0x1df5c70"
+    },
+    {
+      "module": "COMDLG32.dll",
+      "lookup_rva": "0x2bb635c",
+      "first_thunk_rva": "0x1df5d48"
+    },
+    {
+      "module": "SHELL32.dll",
+      "lookup_rva": "0x2bb6374",
+      "first_thunk_rva": "0x1df5d60"
+    },
+    {
+      "module": "ole32.dll",
+      "lookup_rva": "0x2bb63d4",
+      "first_thunk_rva": "0x1df5dc0"
+    },
+    {
+      "module": "oleaut32.dll",
+      "lookup_rva": "0x2bb6454",
+      "first_thunk_rva": "0x1df5e40"
+    },
+    {
+      "module": "WININET.dll",
+      "lookup_rva": "0x2bb649c",
+      "first_thunk_rva": "0x1df5e88"
+    },
+    {
+      "module": "SHLWAPI.dll",
+      "lookup_rva": "0x2bb652c",
+      "first_thunk_rva": "0x1df5f18"
+    },
+    {
+      "module": "WINMM.dll",
+      "lookup_rva": "0x2bb6544",
+      "first_thunk_rva": "0x1df5f30"
+    },
+    {
+      "module": "d2d1.dll",
+      "lookup_rva": "0x2bb660c",
+      "first_thunk_rva": "0x1df5ff8"
+    },
+    {
+      "module": "dxgi.dll",
+      "lookup_rva": "0x2bb661c",
+      "first_thunk_rva": "0x1df6008"
+    },
+    {
+      "module": "d3d11.dll",
+      "lookup_rva": "0x2bb662c",
+      "first_thunk_rva": "0x1df6018"
+    },
+    {
+      "module": "dcomp.dll",
+      "lookup_rva": "0x2bb663c",
+      "first_thunk_rva": "0x1df6028"
+    },
+    {
+      "module": "IMM32.dll",
+      "lookup_rva": "0x2bb664c",
+      "first_thunk_rva": "0x1df6038"
+    },
+    {
+      "module": "COMCTL32.dll",
+      "lookup_rva": "0x2bb668c",
+      "first_thunk_rva": "0x1df6078"
+    },
+    {
+      "module": "dwmapi.dll",
+      "lookup_rva": "0x2bb66ac",
+      "first_thunk_rva": "0x1df6098"
+    },
+    {
+      "module": "OPENGL32.dll",
+      "lookup_rva": "0x2bb66bc",
+      "first_thunk_rva": "0x1df60a8"
+    }
+  ],
+  "static_import_limit": "Rebuilt PE directory does not establish original IAT slot names; use runtime export identity below.",
+  "compiler_version": "gcc.exe (x86_64-posix-seh-rev0, Built by MinGW-Builds project) 13.2.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+  "failure": "AssertionError('terminal command C:\\\\ProgramData\\\\mingw64\\\\mingw64\\\\bin\\\\gcc.exe')"
+}

@@ -1,0 +1,362 @@
+{
+  "status": "passed_runtime_import_and_owned_process_lock_abi",
+  "checks": [
+    {
+      "label": "original image SHA256",
+      "passed": true
+    },
+    {
+      "label": "PE signature",
+      "passed": true
+    },
+    {
+      "label": "PE32+ x64",
+      "passed": true
+    },
+    {
+      "label": "fixed image base",
+      "passed": true
+    },
+    {
+      "label": "bounded import directory",
+      "passed": true
+    },
+    {
+      "label": "terminal command C:\\ProgramData\\mingw64\\mingw64\\bin\\gcc.exe",
+      "passed": true
+    },
+    {
+      "label": "terminal command C:\\ProgramData\\mingw64\\mingw64\\bin\\gcc.exe",
+      "passed": true
+    },
+    {
+      "label": "terminal command E:\\Github\\SV2\\captures\\revalidation-20261018\\inline-signatures-v1\\import-abi-v3\\test_ntdll_critical_section.exe",
+      "passed": true
+    },
+    {
+      "label": "native LONG NTAPI pointer calls passed",
+      "passed": true
+    },
+    {
+      "label": "ownership below captures",
+      "passed": true
+    },
+    {
+      "label": "exact detached test owner",
+      "passed": true
+    },
+    {
+      "label": "pinned creation FILETIME",
+      "passed": true
+    },
+    {
+      "label": "owned executable path",
+      "passed": true
+    },
+    {
+      "label": "owned fixture and installed adapter hashes",
+      "passed": true
+    },
+    {
+      "label": "module array complete",
+      "passed": true
+    },
+    {
+      "label": "one system ntdll mapping",
+      "passed": true
+    },
+    {
+      "label": "local ntdll loaded",
+      "passed": true
+    },
+    {
+      "label": "0x1411fb4b0 complete8-byte read",
+      "passed": true
+    },
+    {
+      "label": "RtlEnterCriticalSection local export present",
+      "passed": true
+    },
+    {
+      "label": "0x1411fb4b0 exact remote ntdll export",
+      "passed": true
+    },
+    {
+      "label": "0x1411fb4f8 complete8-byte read",
+      "passed": true
+    },
+    {
+      "label": "RtlLeaveCriticalSection local export present",
+      "passed": true
+    },
+    {
+      "label": "0x1411fb4f8 exact remote ntdll export",
+      "passed": true
+    },
+    {
+      "label": "owned host survives10 seconds",
+      "passed": true
+    },
+    {
+      "label": "fixture and adapter unchanged",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\tools\\verify_ntdll_lock_imports.py",
+      "sha256": "7275b23cb8230bc0d56b1be7d848c8ec72fc42388383debf294569b7e17e6a8d"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe",
+      "sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3"
+    },
+    {
+      "path": "E:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c",
+      "sha256": "cf795127451526aa055aa0b963e09ccfa75987f7a9c8ca4d40240da340a47759"
+    },
+    {
+      "path": "C:\\ProgramData\\mingw64\\mingw64\\bin\\gcc.exe",
+      "sha256": "b72bc0885782d829474e411596d69d6e863d4f57b2db806afdba51178f92cfec"
+    },
+    {
+      "path": "C:\\WINDOWS\\System32\\ntdll.dll",
+      "sha256": "b9775b65c47564c2571fb9175e07ec14ce2a771613230afb2c284a0501a369a7"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\playback-v1\\control-deployment-v1\\report.json",
+      "sha256": "ef30898842296ca26f7264e710081652f6b558c022eec0ab1bb0b6ff533e83d4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\playback-v1\\control-deployment-v1\\fixture\\Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\dwmapi.dll",
+      "sha256": "7f26a025631d3ce902b36ffd0103444b79068c00d6f70c69c9d68f7c2df070ad"
+    }
+  ],
+  "commands": [
+    {
+      "argv": [
+        "C:\\ProgramData\\mingw64\\mingw64\\bin\\gcc.exe",
+        "--version"
+      ],
+      "exit": 0,
+      "stdout": "gcc.exe (x86_64-posix-seh-rev0, Built by MinGW-Builds project) 13.2.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "C:\\ProgramData\\mingw64\\mingw64\\bin\\gcc.exe",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-cast-function-type",
+        "E:\\Github\\SV2\\sdk\\tests\\test_ntdll_critical_section.c",
+        "-o",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\inline-signatures-v1\\import-abi-v3\\test_ntdll_critical_section.exe"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\inline-signatures-v1\\import-abi-v3\\test_ntdll_critical_section.exe"
+      ],
+      "exit": 0,
+      "stdout": "{\"passed\":true,\"pointer_bytes\":8,\"long_bytes\":4,\"section_bytes\":40,\"owned\":true,\"released\":true,\"status\":[0,0,0,0],\"recursion\":[1,2,1,0]}\n",
+      "stderr": ""
+    }
+  ],
+  "imports": [
+    {
+      "slot_va": "0x1411fb4b0",
+      "target": "0x7ffa4ac812f0",
+      "module_base": "0x7ffa4ac40000",
+      "name": "RtlEnterCriticalSection",
+      "export_rva": "0x412f0",
+      "system_file": "C:\\WINDOWS\\System32\\ntdll.dll"
+    },
+    {
+      "slot_va": "0x1411fb4f8",
+      "target": "0x7ffa4ac813f0",
+      "module_base": "0x7ffa4ac40000",
+      "name": "RtlLeaveCriticalSection",
+      "export_rva": "0x413f0",
+      "system_file": "C:\\WINDOWS\\System32\\ntdll.dll"
+    }
+  ],
+  "limits": [
+    "Runtime IAT identity and normal own-process recursive locking only.",
+    "No host pool, collection lifetime, contention or exceptional-path proof.",
+    "No host deployment or product behavior is exercised."
+  ],
+  "rebuilt_import_directory": [
+    {
+      "module": "api-ms-win-core-synch-l1-2-0.dll",
+      "lookup_rva": "0x2bb5614",
+      "first_thunk_rva": "0x1df5000"
+    },
+    {
+      "module": "kernel32.dll",
+      "lookup_rva": "0x2bb5634",
+      "first_thunk_rva": "0x1df5020"
+    },
+    {
+      "module": "oleaut32.dll",
+      "lookup_rva": "0x2bb566c",
+      "first_thunk_rva": "0x1df5058"
+    },
+    {
+      "module": "bcryptprimitives.dll",
+      "lookup_rva": "0x2bb567c",
+      "first_thunk_rva": "0x1df5068"
+    },
+    {
+      "module": "ADVAPI32.dll",
+      "lookup_rva": "0x2bb568c",
+      "first_thunk_rva": "0x1df5078"
+    },
+    {
+      "module": "WS2_32.dll",
+      "lookup_rva": "0x2bb573c",
+      "first_thunk_rva": "0x1df5128"
+    },
+    {
+      "module": "ntdll.dll",
+      "lookup_rva": "0x2bb5824",
+      "first_thunk_rva": "0x1df5210"
+    },
+    {
+      "module": "bcrypt.dll",
+      "lookup_rva": "0x2bb5884",
+      "first_thunk_rva": "0x1df5270"
+    },
+    {
+      "module": "kernel32.dll",
+      "lookup_rva": "0x2bb5894",
+      "first_thunk_rva": "0x1df5280"
+    },
+    {
+      "module": "USER32.dll",
+      "lookup_rva": "0x2bb5f3c",
+      "first_thunk_rva": "0x1df5928"
+    },
+    {
+      "module": "GDI32.dll",
+      "lookup_rva": "0x2bb6284",
+      "first_thunk_rva": "0x1df5c70"
+    },
+    {
+      "module": "COMDLG32.dll",
+      "lookup_rva": "0x2bb635c",
+      "first_thunk_rva": "0x1df5d48"
+    },
+    {
+      "module": "SHELL32.dll",
+      "lookup_rva": "0x2bb6374",
+      "first_thunk_rva": "0x1df5d60"
+    },
+    {
+      "module": "ole32.dll",
+      "lookup_rva": "0x2bb63d4",
+      "first_thunk_rva": "0x1df5dc0"
+    },
+    {
+      "module": "oleaut32.dll",
+      "lookup_rva": "0x2bb6454",
+      "first_thunk_rva": "0x1df5e40"
+    },
+    {
+      "module": "WININET.dll",
+      "lookup_rva": "0x2bb649c",
+      "first_thunk_rva": "0x1df5e88"
+    },
+    {
+      "module": "SHLWAPI.dll",
+      "lookup_rva": "0x2bb652c",
+      "first_thunk_rva": "0x1df5f18"
+    },
+    {
+      "module": "WINMM.dll",
+      "lookup_rva": "0x2bb6544",
+      "first_thunk_rva": "0x1df5f30"
+    },
+    {
+      "module": "d2d1.dll",
+      "lookup_rva": "0x2bb660c",
+      "first_thunk_rva": "0x1df5ff8"
+    },
+    {
+      "module": "dxgi.dll",
+      "lookup_rva": "0x2bb661c",
+      "first_thunk_rva": "0x1df6008"
+    },
+    {
+      "module": "d3d11.dll",
+      "lookup_rva": "0x2bb662c",
+      "first_thunk_rva": "0x1df6018"
+    },
+    {
+      "module": "dcomp.dll",
+      "lookup_rva": "0x2bb663c",
+      "first_thunk_rva": "0x1df6028"
+    },
+    {
+      "module": "IMM32.dll",
+      "lookup_rva": "0x2bb664c",
+      "first_thunk_rva": "0x1df6038"
+    },
+    {
+      "module": "COMCTL32.dll",
+      "lookup_rva": "0x2bb668c",
+      "first_thunk_rva": "0x1df6078"
+    },
+    {
+      "module": "dwmapi.dll",
+      "lookup_rva": "0x2bb66ac",
+      "first_thunk_rva": "0x1df6098"
+    },
+    {
+      "module": "OPENGL32.dll",
+      "lookup_rva": "0x2bb66bc",
+      "first_thunk_rva": "0x1df60a8"
+    }
+  ],
+  "static_import_limit": "Rebuilt PE directory does not establish original IAT slot names; use runtime export identity below.",
+  "compiler_version": "gcc.exe (x86_64-posix-seh-rev0, Built by MinGW-Builds project) 13.2.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+  "executable_sha256": "e61e69a1661a3c1ad8a9f11d68d076e8075f5e34a257d949ed90b298a62ba645",
+  "native": {
+    "passed": true,
+    "pointer_bytes": 8,
+    "long_bytes": 4,
+    "section_bytes": 40,
+    "owned": true,
+    "released": true,
+    "status": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "recursion": [
+      1,
+      2,
+      1,
+      0
+    ]
+  },
+  "host": {
+    "pid": 60736,
+    "creation_filetime": 134368610581586621,
+    "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+    "access_mask": "0x100410"
+  }
+}

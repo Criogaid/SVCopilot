@@ -1,0 +1,151 @@
+{
+  "utc": "2026-10-19T05:24:12.380942+00:00",
+  "status": "deployed_and_open_readback_passed",
+  "calls": [
+    {
+      "utc": "2026-10-19T05:24:15.350991+00:00",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "sv_get_project_info",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"fileName\":\"E:\\\\Github\\\\SV2\\\\captures\\\\revalidation-20261018\\\\playback-v1\\\\seek-deployment-v1\\\\fixture\\\\Sample Project.svp\",\"durationBlick\":249182796800,\"trackCount\":11,\"playbackStatus\":\"STOPPED\",\"playheadSeconds\":0.000}}"
+    },
+    {
+      "utc": "2026-10-19T05:24:18.166564+00:00",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "session.status",
+        "params": {}
+      },
+      "failure": "TimeoutError('timed out')"
+    },
+    {
+      "utc": "2026-10-19T05:24:21.168613+00:00",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"active\":false,\"commits\":0}}"
+    },
+    {
+      "utc": "2026-10-19T05:24:25.153714+00:00",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "ui.open_project",
+        "params": {
+          "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\playback-v1\\control-deployment-v1\\fixture\\Sample Project.svp"
+        }
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{\"status\":\"ok\",\"trackCount\":11,\"fileName\":\"E:\\\\Github\\\\SV2\\\\captures\\\\revalidation-20261018\\\\playback-v1\\\\control-deployment-v1\\\\fixture\\\\Sample Project.svp\"}}"
+    },
+    {
+      "utc": "2026-10-19T05:24:25.415552+00:00",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "sv_get_project_info",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":{\"fileName\":\"E:\\\\Github\\\\SV2\\\\captures\\\\revalidation-20261018\\\\playback-v1\\\\control-deployment-v1\\\\fixture\\\\Sample Project.svp\",\"durationBlick\":249182796800,\"trackCount\":11,\"playbackStatus\":\"STOPPED\",\"playheadSeconds\":0.000}}"
+    }
+  ],
+  "tool_sha256": "411e7963d08b456079686e114c9a9aabf5f236fffd7286bedd8f0a4f7dcad598",
+  "build_logs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\playback-v1\\control-sdk-build-v2\\stdout.log",
+      "sha256": "305a954308cea82fbce121d2a42d64e902c10cc74e78b4c82c2968869b9e18a6"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\playback-v1\\control-adapter-build-v2\\stdout.log",
+      "sha256": "2bb848579537a0bee77c315dbf2b988e49e4e6cde6ba13797a57ab7931d21623"
+    }
+  ],
+  "limits": [
+    "Disk/module identity and fresh process, no loaded-memory byte comparison.",
+    "Project-open success requires subsequent content comparison."
+  ],
+  "before": {
+    "pid": 70640,
+    "name": "synthv-studio.exe",
+    "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+    "started": "2026-10-19T04:17:40.2654720Z",
+    "address": "127.0.0.1"
+  },
+  "ownership": {
+    "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\playback-v1\\seek-deployment-v1\\report.json",
+    "sha256": "6c419379263c91aab1e271130b4fb2972051c6c3e238072dc998a825845c4b7b",
+    "verified_identity": {
+      "pid": 70640,
+      "name": "synthv-studio.exe",
+      "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+      "started": "2026-10-19T04:17:40.2654720Z",
+      "address": "127.0.0.1"
+    },
+    "current_fixture": "E:\\Github\\SV2\\captures\\revalidation-20261018\\playback-v1\\seek-deployment-v1\\fixture\\Sample Project.svp"
+  },
+  "built_sha256": "7f26a025631d3ce902b36ffd0103444b79068c00d6f70c69c9d68f7c2df070ad",
+  "installed_before_sha256": "4894723f680e8b41e62548792bab6f819351d18cf51b964dcbaf06329e363b8b",
+  "fixture": {
+    "source": "E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+    "copy": "E:\\Github\\SV2\\captures\\revalidation-20261018\\playback-v1\\control-deployment-v1\\fixture\\Sample Project.svp",
+    "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+  },
+  "old_host_exited": true,
+  "installed_after_sha256": "7f26a025631d3ce902b36ffd0103444b79068c00d6f70c69c9d68f7c2df070ad",
+  "deployment_utc": "2026-10-19T05:24:18.158098+00:00",
+  "new_pid": 60736,
+  "creation_flags": "DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP",
+  "after_spawn": {
+    "pid": 60736,
+    "name": "synthv-studio.exe",
+    "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+    "started": "2026-10-19T05:24:18.1586620Z",
+    "address": "127.0.0.1"
+  },
+  "dwmapi_modules": [
+    {
+      "FileName": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\dwmapi.dll",
+      "BaseAddress": 140710791675904,
+      "ModuleMemorySize": 552960
+    },
+    {
+      "FileName": "C:\\WINDOWS\\system32\\dwmapi.dll",
+      "BaseAddress": 140712860712960,
+      "ModuleMemorySize": 192512
+    }
+  ],
+  "loaded_adapter_module": {
+    "FileName": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\dwmapi.dll",
+    "BaseAddress": 140710791675904,
+    "ModuleMemorySize": 552960
+  },
+  "open_result": {
+    "status": "ok",
+    "trackCount": 11,
+    "fileName": "E:\\Github\\SV2\\captures\\revalidation-20261018\\playback-v1\\control-deployment-v1\\fixture\\Sample Project.svp"
+  },
+  "loaded_project": {
+    "fileName": "E:\\Github\\SV2\\captures\\revalidation-20261018\\playback-v1\\control-deployment-v1\\fixture\\Sample Project.svp",
+    "durationBlick": 249182796800,
+    "trackCount": 11,
+    "playbackStatus": "STOPPED",
+    "playheadSeconds": 0.0
+  },
+  "after": {
+    "pid": 60736,
+    "name": "synthv-studio.exe",
+    "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+    "started": "2026-10-19T05:24:18.1586620Z",
+    "address": "127.0.0.1"
+  }
+}

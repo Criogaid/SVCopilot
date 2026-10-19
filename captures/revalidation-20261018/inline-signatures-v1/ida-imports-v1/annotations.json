@@ -1,0 +1,20 @@
+{
+  "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\inline-signatures-v1\\import-abi-v3\\report.json",
+  "evidence_sha256": "bb0c118a97f8706b6277b9b03be1dca10ad0c74e1b6a592c951bc3cf84a64a9a",
+  "rows": [
+    {
+      "va": "0x1411fb4b0",
+      "bytes_hex": "f012c84afa7f0000",
+      "before": "",
+      "after": "RV20261019 build131585 SCOPED RUNTIME import-abi-v3: RtlEnterCriticalSection pointer SLOT, not a callable VA. Exact owned PID60736/FILETIME134368610581586621 read-only8-byte read equals mapped System32 ntdll base plus GetProcAddress export RVA. Effective Win64 RCX=LPCRITICAL_SECTION, EAX=LONG NTSTATUS, NTAPI; separate owned-process test observes statuses0/0/0/0 and recursion1/2/1/0 using SDK CRITICAL_SECTION (40B), LONG4B. Rebuilt unpacked PE import directory does NOT establish these original slot names. No host lock call, pool lifetime, contention or exceptional-path proof. Evidence captures/revalidation-20261018/inline-signatures-v1/import-abi-v3/report.json."
+    },
+    {
+      "va": "0x1411fb4f8",
+      "bytes_hex": "f013c84afa7f0000",
+      "before": "",
+      "after": "RV20261019 build131585 SCOPED RUNTIME import-abi-v3: RtlLeaveCriticalSection pointer SLOT, not a callable VA. Exact owned PID60736/FILETIME134368610581586621 read-only8-byte read equals mapped System32 ntdll base plus GetProcAddress export RVA. Effective Win64 RCX=LPCRITICAL_SECTION, EAX=LONG NTSTATUS, NTAPI; separate owned-process test observes statuses0/0/0/0 and recursion1/2/1/0 using SDK CRITICAL_SECTION (40B), LONG4B. Rebuilt unpacked PE import directory does NOT establish these original slot names. No host lock call, pool lifetime, contention or exceptional-path proof. Evidence captures/revalidation-20261018/inline-signatures-v1/import-abi-v3/report.json."
+    }
+  ],
+  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "tool_sha256": "47b612c385727f856271b19777b5bdc6f65bc3154288e31ec6bae6fc331be088"
+}
