@@ -33,6 +33,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--computed-pitch', action='store_true')
     mode.add_argument('--timeaxis-final', action='store_true')
+    mode.add_argument('--f0-readiness', action='store_true')
     args = parser.parse_args()
     out = args.out.resolve()
     assert out.is_relative_to(ROOT / 'captures') and not out.exists()
@@ -196,7 +197,7 @@ def main():
                     address, body = int(table['va'], 16), table['bytes_hex']
                     same('static closure table bytes', body, image[address - 0x140000000:address - 0x140000000 + len(body) // 2].hex())
                     gate['ranges'].append({'label': 'table-' + table['va'], 'address': address, 'hex': body})
-        if args.computed_pitch:
+        if args.computed_pitch or args.f0_readiness:
             gate = copy.deepcopy(gate)
             # The transport accepts at most64 byte ranges. Use this path's
             # addressed functions; clone mutation gates belong to the separate
@@ -209,6 +210,16 @@ def main():
                 body = retain(static_path / (item['label'] + '.json'))
                 if not any(x['address'] == int(body['va'], 16) for x in gate['ranges']):
                     gate['ranges'].append({'label': body['label'], 'address': int(body['va'], 16), 'hex': body['bytes_hex']})
+            if args.f0_readiness:
+                static_path = ROOT / 'captures/revalidation-20261019/computed-pitch/readiness-static'
+                static = retain(static_path / 'index.json')
+                image = (ROOT / 'captures/synthv-unpacked-fixed.exe').read_bytes()
+                for item in static['functions']:
+                    body = retain(static_path / (item['label'] + '.json'))
+                    address, end = int(body['va'], 16), int(body['end_va'], 16)
+                    same('readiness static original bytes', body['bytes_hex'], image[address - 0x140000000:end - 0x140000000].hex())
+                    if not any(x['address'] == address for x in gate['ranges']):
+                        gate['ranges'].append({'label': 'readiness-' + body['label'], 'address': address, 'hex': body['bytes_hex']})
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
         if args.timeaxis_final:
             report['limits'] = ['Final-mark C containment and representative normal removal/history.',
@@ -282,6 +293,23 @@ def main():
         file_projection(baseline, fixture, check)
         points('baseline', baseline, original)
         same('initial history', [baseline['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
+        if args.f0_readiness:
+            report['limits'] = ['Read-only GUI cache/phrase status using official BODY and lookup layout.',
+                                'Raw phrase status is not a license, installation or activation verdict.']
+            value = native('readiness', 'f0-readiness')
+            report['readiness'] = value['f0Readiness']
+            expected_refs = [[i, j] for i, t in enumerate(fixture['tracks']) for j in range(1 + len(t['groups']))]
+            same('all file reference slots observed', [[r['track'], r['ref']] for r in report['readiness']['references']], expected_refs)
+            report['ready_candidates'] = [r for r in report['readiness']['references'] if r['cachePresent'] and r['phraseStates'] and all(s == 1 for s in r['phraseStates'])]
+            points('readiness preserves model', value['after'], original)
+            same('readiness preserves history', value['after']['history'], baseline['history'])
+            finish()
+            for path in (fixture_path, Path(owner['fixture']['source'])):
+                same('readiness source/copy bytes', sha(path), owner['fixture']['sha256'])
+            same('readiness survival', process.state(10000), (True, None))
+            report.update(status='passed_f0_readiness_observation', restored=True)
+            print(json.dumps({'status': report['status'], 'readiness': report['readiness'], 'ready_candidates': report['ready_candidates']}))
+            return
         if args.computed_pitch:
             report['limits'] = ['Actual C sampler and official reference on one sample group; static unit/coordinate proof is separate.',
                                 'An unavailable host computation does not verify voiced samples.']

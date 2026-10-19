@@ -1861,6 +1861,22 @@ static inline bool sv_is_host_object(const void* ptr, size_t bytes) {
  * its result then getTarget's owned Group for the copying SV.create path. */
 #define SV_THUNK_TBL_TRACK_GET_GROUP_REFERENCE 0x14159B7E0ULL
 #define SV_THUNK_TBL_SV_GET_COMPUTED_PITCH     0x14159BFC0ULL
+/* RV STATIC build131585 computed-pitch/readiness-static complete bytes:
+ * BC7670 uses env.document+28E0 as a nested pointer-array cache. B33570
+ * indexes track by parent provider, Ref by main0/extra provider+1; returns
+ * borrowed cache entry or NULL. Missing entry, or any phrase+AC !=1, makes
+ * official getComputedPitchForGroup return[]. These are read-only diagnostic
+ * fields, not a computation trigger or installed/activated voice proof.
+ * LIVE readiness-live: all42 sample Ref caches exist;518 record states all0,
+ * matching independent file note-instance cardinalities. Thus the observed
+ * empty-array condition is the state!=1 guard, not missing cache entries.
+ * State0 cause and usable DOUBLE/VOID results remain unverified. */
+#define SV_DOC_FIELD_COMPUTED_PITCH_CACHE     0x28E0
+#define SV_COMPUTED_ARRAY_FIELD_DATA          0x00
+#define SV_COMPUTED_ARRAY_FIELD_COUNT         0x0C
+#define SV_COMPUTED_REF_FIELD_PHRASES         0x20
+#define SV_COMPUTED_REF_FIELD_PHRASE_COUNT    0x2C
+#define SV_COMPUTED_PHRASE_FIELD_STATE        0xAC
 /* RV PARTIAL STATIC build131585 fx-setters-v1/input-scalar-static-v1 and
  * input-replay-v4 (459 checks): NUMBER+10h=7FD550 int32(const value-slot*),
  * BOOL+30h=7FD950 uint8(const value-slot*), DOUBLE+20h=7FD810

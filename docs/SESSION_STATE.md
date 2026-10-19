@@ -1,8 +1,18 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：TimeAxis最后标记保护、新产品删除/history与恢复通过；真实音高样本、声库inventory及其它域仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：TimeAxis修复已提交；F0未就绪定位为已有缓存state0。真实音高数据、声库inventory及其它域仍未完成。
 
-## 2026-10-19 当前接续：TimeAxis 最后标记保护
+## 2026-10-19 当前接续：计算音高未就绪已定位到缓存状态
+
+TimeAxis里程碑已提交5808450。产品DLL和ownership保持PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0，本轮未重建部署产品、未改模型。
+
+`computed-pitch/readiness-static`核B33570/BC7670完整字节：document+28E0为track→Ref嵌套数组，main0/extra provider+1，borrowed缓存+20数组/+2C计数，每个记录+AC必须==1，否则官方提前返回[]。`readiness-live/report.json`passed_f0_readiness_observation／restored=true／pending=false：42Ref缓存均非空、518记录state均0；逐Ref数量与文件note实例独立比较相符。完整捕获tracks/history保持、session finish、文件hash与survival通过。它定位旧代表组NOT_READY的直接门禁；不说明state0的原因，不能归因安装/激活，也不代替真实DOUBLE/VOID数据验收。
+
+`readiness-callers`四完整函数字节一致。728C90/7299D0仅为按cache+50排序的helpers；ACB010消费结果且匹配时置record+AC=1（还有空/disabled分支），ACBDB0根据任务上下文byte+38写状态并复制72B操作入队。调用签名／完整调度未核，不得直接当recompute调用；没有实机执行它们。下一问题是正常计算任务如何产生／为何现state0，沿这两个caller和实际调度前置条件查；不得raw置1、复演fatal或动授权缓存。
+
+诊断复用现native exact-owner transport，新增--f0-readiness和GUI只读字段，偏移集中layout；无产品消费者。helper冻结源码编译／实机通过，新增字段之外原layout值保持。IDA四追加注释保存读回；最新只读状态`captures/revalidation-20261019/computed-pitch/readiness-host-after.json`，reference为readiness-live/report.json。真实installed/activated仍有旧空registry阻塞，不重跑同样空表；其它总表域继续适用证据复用。完整goal active。
+
+## 2026-10-19 上一批：TimeAxis 最后标记保护
 
 HEADbb61a65之后，静态`timeaxis-final/static`独立确认删除核心可删空，但官方getTempoMarkAt/getMeasureMarkAt的lookup返回NULL后被descriptor builder直接解引用；UI菜单禁删原点。C shared GUI owner新增sole-existing-key保护，session/history前返回NOT_READY；absent key仍成功no-op，无模型raw写或默认标记补造。generic bridge维持native语义，不提供安全删空保证。layout／公开合同和IDA追加注释、保存读回完成。
 

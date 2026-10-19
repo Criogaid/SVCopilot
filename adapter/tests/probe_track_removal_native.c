@@ -1427,6 +1427,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_F0
        &&strcmp(action,"f0")
+       &&strcmp(action,"f0-readiness")
 #endif
 #ifdef SV_PROBE_TIMEAXIS
        &&strcmp(action,"timeaxis")
@@ -1550,6 +1551,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
             else if(!strcmp(action,"finish"))status=api_sv_session_finish();
 #ifdef SV_PROBE_F0
             else if(!strcmp(action,"f0"))status=f0_request(request,&before,root);
+            else if(!strcmp(action,"f0-readiness"))status=f0_readiness_request(&before,root);
 #endif
 #ifdef SV_PROBE_TIMEAXIS
             else if(!strcmp(action,"timeaxis"))status=timeaxis_request(request,&before,root);

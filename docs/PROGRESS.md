@@ -15,7 +15,7 @@
 | 清单 | 数量 | 含义 |
 | --- | ---: | --- |
 | 公开 C 函数声明 | 130 | 当前头文件的函数数；已有符号检查证明 adapter 全部导出，不能据此认定行为全部通过 |
-| layout 定义 | 523 | 最近清单包含地址、字段、槽位、尺寸等，不能全部当成独立函数 |
+| layout 定义 | 529 | 最近清单包含地址、字段、槽位、尺寸等，不能全部当成独立函数 |
 | 其中 VA 项 | 182 | 待与函数、数据、闭包和消费者逐项对应 |
 | 生成的闭包目录 | 373 | 登记数量；不等于 373 项都已实机验证 |
 | 原样例 | 11 轨／42 引用／28 库组／451 音符 | 已建立主要内容的文件预期和实际读取比较 |
@@ -43,9 +43,16 @@
 | Mixer 与 FX | 混音标量；完整 FX v2 C get/set、官方读回、undo/redo及恢复 | 公开C完整写入已通过；旧结构不兼容且无法无损映射，保留旧ABI并迁移v2；不声明可听DSP证明 |
 | Playback | play／pause／seek 已有限定范围实际 C 验证及恢复 | 循环、其它暂停模式、音频波形等未覆盖，不能引用旧段落认定 play/pause 从未实测 |
 | Voice／database | 工程绑定、声学和数据库的读取／写入／history | 工程引用不证明安装／激活；真实 inventory 仍未解决 |
-| 计算音高 | C路径已实现，静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝分支通过 | 样例组官方返回空数组；真实发声／无声样本的实机数据验收尚未完成，不能用NOT_READY验收代替 |
+| 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位当前未就绪分支 | 全样例Ref缓存存在，但音符缓存state全0，官方要求全1；原因与真实DOUBLE/VOID仍未验收，不能推断安装/激活 |
 
-## 当前关闭：TimeAxis 最后标记保护与证据复用
+## 当前缩小的缺口：计算音高缓存状态
+
+- `computed-pitch/readiness-static`权威IDA与原始完整字节确认：B33570从document+28E0嵌套数组按track／main0／extra+1查borrowed Ref缓存；BC7670在缓存缺失或任一cache记录+AC状态!=1时提前返回空数组。
+- `readiness-helper`／`readiness-live`只读GUI观察全部样例Ref：42个缓存均存在，518个状态全0，逐Ref数量与独立文件note实例相符。因此旧代表组NOT_READY已缩小到state门禁，排除该采集时点的“缓存缺失”；**尚不能解释state0原因，也不证明声库缺失或激活失效。** 没有发起计算、改状态或重新跑旧采样边界矩阵。
+- `readiness-callers`补核正常状态写入线索：ACB010在结果匹配分支置1；ACBDB0从操作上下文的byte+38写状态并复制72B任务入队。这两者仅静态核验，不是可直接调用的公共recompute ABI；排序helper也按cache+50排序，不扩称调度语义。
+- 产品实现和DLL保持，新增6个诊断偏移集中layout。诊断构建及实际读取／完整捕获模型与history保持通过；最新只读观察`readiness-host-after.json`，ownership仍TimeAxis部署PID78672。IDA注释保存读回。真实DOUBLE/VOID、installed/activated inventory及其它域仍开放；下一步追正常任务生成／调度前置条件，禁止raw置state1或操作授权缓存。
+
+## 已关闭：TimeAxis 最后标记保护与证据复用
 
 - `timeaxis-final/static`经权威IDA完整函数／表与原始字节核对：tempo核心C07380和meter核心C06DD0允许删空；get*MarkAt的C072D0/C07A10随后返回NULL，官方BODY将其直接交给解引用源指针的BCDE00/BCE160。相关UI菜单禁删原点。空tempo转换另有120BPM回退，不能据此认定mark-at安全；未故意重现删空故障。
 - C shared GUI owner在session／history之前保护唯一存在键，返回NOT_READY；删除不存在键仍走官方成功no-op，不补默认标记。公开合同和layout旁注同步。generic Lua bridge仍保留宿主原生行为，不能当作安全删空入口。

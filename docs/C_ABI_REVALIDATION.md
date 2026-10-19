@@ -1,5 +1,7 @@
 # C ABI 独立复核：先读
 
+**2026-10-19：计算音高未就绪缩小到state门禁，数据验收仍开放。** `computed-pitch/readiness-static`完整字节确认B33570按track/main0/extra+1查document+28E0嵌套borrowed缓存；BC7670在cache缺失或+20数组/+2C计数中任一record+AC!=1时返回[]。`readiness-live`只读GUI观察42Ref缓存都存在，518记录全state0，逐Ref数量匹配独立文件note实例；完整捕获模型/history与文件保持。因此排除当前采集的cache缺失，定位官方NOT_READY直接分支，但没有state0根因或声库安装/激活结论。`readiness-callers`静态ACB010匹配结果后置1，ACBDB0从操作上下文写state并复制72B操作入队；不当作可直接调用的公共recompute接口。产品DLL保持，诊断构建／实机通过、IDA保存读回；真实DOUBLE/VOID数据和inventory继续开放。
+
 **2026-10-19：TimeAxis最后标记保护与当前产品验收完成。** `timeaxis-final/static`完整原始字节确认C07380/C06DD0无最后项保护；C072D0/C07A10空列表返回NULL，官方BA3080/BA3550直接传给BCDE00/BCE160解引用。C714B0/C6D980菜单禁删原点；C07D00/C07E30空tempo转换的120BPM回退不适用于mark-at。新增C shared GUI保护在session/history之前拒绝唯一存在键，NOT_READY且不补假标记；absent key仍官方成功no-op。generic Lua bridge保留原生风险，未故意重放删空。
 
 `timeaxis-final/reads-reuse`和`timeaxis-crud-v1/reuse-{live,extension}-20261019`核对冻结来源、当前读写消费者tokens、相关布局及等价目录后，独立复用旧正常读取／CRUD／原点重插／重复键和history。历史身份与当前构建分开，不要求无关源码或当前PID等于旧采集；shared owner改变由当前live补验。`timeaxis-final/live/report.json`真实导出C两域最后键隐式/显式拒绝、absent no-op、普通新增删除与undo/redo通过；新增值与文件独立预期相符，重开后捕获tracks/axis和clean history恢复，文件不变、pending=false。SDK完整构建/native及adapter通过，首轮过时stub预期失败保留，IDA注释保存读回。当前ownership PID78672/FILETIME134369063356404978，见本批deployment/host-after。范围不含任意整数极值／非整除分母／视觉或音频证明。
