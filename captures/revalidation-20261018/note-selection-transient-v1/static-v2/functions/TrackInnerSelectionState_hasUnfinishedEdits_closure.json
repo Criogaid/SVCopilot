@@ -1,0 +1,53 @@
+{
+  "label": "TrackInnerSelectionState_hasUnfinishedEdits_closure",
+  "va": "0x140b8ff00",
+  "end_va": "0x140b8ff1b",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec304883c108488bdae89eec0000488bc34883c4305bc3",
+  "inherited_type": "__int64 __rust(__int64, __int64, _DWORD *)",
+  "instructions": [
+    {
+      "ea": "0x140b8ff00",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140b8ff02",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8ff06",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140b8ff0a",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140b8ff0d",
+      "text": "call    sub_140B9EBB0; RV20261019 build131585 selection-reads-v1: Arity0 BOOL via base virtual+50 (primaryslot10 BF9410). Native false/true/false around core-only Automation stage/commit with no value shift. Static covers Note118 and BF9310 current-group selected68; only Automation pending live-tested. Evidence static-v2(35full functions/13tables),static-replay-v1(115checks/57loaded immutable ranges);live-v2(3terminal/21RPC),replay-v2(618checks).15GUI phases/89selection calls/30ARRAY getters; core-only no-shift stage records a real undo action and official unfinishedtrue; actual undo restores history cursor/stamp, native sample reload restores clean full model/current/history. Pure selection operations do not create model actions. Source/copy/products unchanged. Earlier live-v1/replay-v1(618) retained as"
+    },
+    {
+      "ea": "0x140b8ff12",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140b8ff15",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8ff19",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140b8ff1a",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140B8FF00(__int64 a1, __int64 a2, _DWORD *a3)",
+    "{",
+    "  sub_140B9EBB0(a1: (_QWORD *)(a1 + 8), a2, a3);",
+    "  return a2;",
+    "}"
+  ]
+}

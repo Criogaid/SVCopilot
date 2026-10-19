@@ -1,0 +1,43 @@
+{
+  "label": "noteOnset",
+  "va": "0x140be9350",
+  "end_va": "0x140be9366",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "80b9e0000000007408488b81e8000000c3488b4138c3",
+  "inherited_type": "__int64 __rust(__int64)",
+  "instructions": [
+    {
+      "ea": "0x140be9350",
+      "text": "cmp     byte ptr [rcx+0E0h], 0"
+    },
+    {
+      "ea": "0x140be9357",
+      "text": "jz      short loc_140BE9361"
+    },
+    {
+      "ea": "0x140be9359",
+      "text": "mov     rax, [rcx+0E8h]"
+    },
+    {
+      "ea": "0x140be9360",
+      "text": "retn"
+    },
+    {
+      "ea": "0x140be9361",
+      "text": "mov     rax, [rcx+38h]"
+    },
+    {
+      "ea": "0x140be9365",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140BE9350(__int64 a1)",
+    "{",
+    "  if ( *(_BYTE *)(a1 + 224) != 0 )",
+    "    return *(_QWORD *)(a1 + 232);",
+    "  else",
+    "    return *(_QWORD *)(a1 + 56);",
+    "}"
+  ]
+}

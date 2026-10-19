@@ -1,0 +1,86 @@
+{
+  "label": "noteNotify",
+  "va": "0x140beab20",
+  "end_va": "0x140beab5a",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec20488bd9b918000000e8ddabdfff33c94533c0488bd04889480848894810488d0d46219b00488908488bcb4883c4205be9c6051b00",
+  "inherited_type": "double __rust(__int64)",
+  "instructions": [
+    {
+      "ea": "0x140beab20",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140beab22",
+      "text": "sub     rsp, 20h"
+    },
+    {
+      "ea": "0x140beab26",
+      "text": "mov     rbx, rcx"
+    },
+    {
+      "ea": "0x140beab29",
+      "text": "mov     ecx, 18h"
+    },
+    {
+      "ea": "0x140beab2e",
+      "text": "call    operator_new"
+    },
+    {
+      "ea": "0x140beab33",
+      "text": "xor     ecx, ecx"
+    },
+    {
+      "ea": "0x140beab35",
+      "text": "xor     r8d, r8d"
+    },
+    {
+      "ea": "0x140beab38",
+      "text": "mov     rdx, rax"
+    },
+    {
+      "ea": "0x140beab3b",
+      "text": "mov     [rax+8], rcx"
+    },
+    {
+      "ea": "0x140beab3f",
+      "text": "mov     [rax+10h], rcx"
+    },
+    {
+      "ea": "0x140beab43",
+      "text": "lea     rcx, off_14159CC90"
+    },
+    {
+      "ea": "0x140beab4a",
+      "text": "mov     [rax], rcx"
+    },
+    {
+      "ea": "0x140beab4d",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140beab50",
+      "text": "add     rsp, 20h"
+    },
+    {
+      "ea": "0x140beab54",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140beab55",
+      "text": "jmp     sub_140D9B120; Document/transport op poster (many op codes). Receives host-built op descriptors; posted by meter edits, tempo ops, seek and the audio callback stream (playhead doubles at +24 during playback). Not directly callable."
+    }
+  ],
+  "pseudocode": [
+    "double __rust Note_notifyDirty(__int64 a1)",
+    "{",
+    "  __int64 v2; // rax",
+    "",
+    "  v2 = operator_new(a1: 24);",
+    "  *(_QWORD *)(v2 + 8) = 0;",
+    "  *(_QWORD *)(v2 + 16) = 0;",
+    "  *(_QWORD *)v2 = off_14159CC90;",
+    "  return sub_140D9B120(a1, a2: (void (__rust ***)(_QWORD, __int64))v2, a3: 0);",
+    "}"
+  ]
+}

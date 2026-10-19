@@ -1,0 +1,53 @@
+{
+  "label": "TrackInnerSelectionState_getSelectedPoints_closure",
+  "va": "0x140b90950",
+  "end_va": "0x140b9096b",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec304883c108488bdae8cea80000488bc34883c4305bc3",
+  "inherited_type": "_QWORD *__rust(__int64, _QWORD *, __int64)",
+  "instructions": [
+    {
+      "ea": "0x140b90950",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140b90952",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140b90956",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140b9095a",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140b9095d",
+      "text": "call    sub_140B9B230; RV 2026-10-18 build131585 selected-points-controller-v1: STATIC+LIVE: official BODY arity1 String parameter name; casts raw NestedObject to TD1418AF768. Lookup at selection+E8h returns sorted int64 blick keys from set+10h/count1Ch, not indices. live-v3 official reads agree with native selection and moved keys. Typed cast supplies raw selection, embedded editor+C8h and weak bound Ref independently checked on GUI while owners held. Getter can allocate missing parameter entry. Evidence selection-static-v3/get_selected_points.json; live-v3/report.json; verification-live-v4.json."
+    },
+    {
+      "ea": "0x140b90962",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140b90965",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140b90969",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140b9096a",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "_QWORD *__rust sub_140B90950(__int64 a1, _QWORD *a2, __int64 a3)",
+    "{",
+    "  sub_140B9B230(a1: (_QWORD *)(a1 + 8), a2, a3);",
+    "  return a2;",
+    "}"
+  ]
+}

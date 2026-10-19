@@ -1,0 +1,181 @@
+{
+  "label": "moveCaller",
+  "va": "0x140bf71f0",
+  "end_va": "0x140bf7273",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "48895c24084889742410574883ec30488b81800100004533c9418bf8488bf2488bd94885c07438488b48284885c9740f443949087409488b4010488b08eb03498bc944894c24204c8d05c26fcb004c8d0d3b6fcb0033d2e8a442e1ff4c8bc8488d4b384c894c2420448bc7488bd6e88d350000488b5c2440488b7424484883c4305fc3",
+  "inherited_type": "double __rust(__int64, __int64, int)",
+  "instructions": [
+    {
+      "ea": "0x140bf71f0",
+      "text": "mov     [rsp+arg_0], rbx"
+    },
+    {
+      "ea": "0x140bf71f5",
+      "text": "mov     [rsp+arg_8], rsi"
+    },
+    {
+      "ea": "0x140bf71fa",
+      "text": "push    rdi"
+    },
+    {
+      "ea": "0x140bf71fb",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140bf71ff",
+      "text": "mov     rax, [rcx+180h]"
+    },
+    {
+      "ea": "0x140bf7206",
+      "text": "xor     r9d, r9d"
+    },
+    {
+      "ea": "0x140bf7209",
+      "text": "mov     edi, r8d"
+    },
+    {
+      "ea": "0x140bf720c",
+      "text": "mov     rsi, rdx"
+    },
+    {
+      "ea": "0x140bf720f",
+      "text": "mov     rbx, rcx"
+    },
+    {
+      "ea": "0x140bf7212",
+      "text": "test    rax, rax"
+    },
+    {
+      "ea": "0x140bf7215",
+      "text": "jz      short loc_140BF724F"
+    },
+    {
+      "ea": "0x140bf7217",
+      "text": "mov     rcx, [rax+28h]"
+    },
+    {
+      "ea": "0x140bf721b",
+      "text": "test    rcx, rcx"
+    },
+    {
+      "ea": "0x140bf721e",
+      "text": "jz      short loc_140BF722F"
+    },
+    {
+      "ea": "0x140bf7220",
+      "text": "cmp     [rcx+8], r9d"
+    },
+    {
+      "ea": "0x140bf7224",
+      "text": "jz      short loc_140BF722F"
+    },
+    {
+      "ea": "0x140bf7226",
+      "text": "mov     rax, [rax+10h]"
+    },
+    {
+      "ea": "0x140bf722a",
+      "text": "mov     rcx, [rax]"
+    },
+    {
+      "ea": "0x140bf722d",
+      "text": "jmp     short loc_140BF7232"
+    },
+    {
+      "ea": "0x140bf722f",
+      "text": "mov     rcx, r9"
+    },
+    {
+      "ea": "0x140bf7232",
+      "text": "mov     dword ptr [rsp+38h+var_18], r9d"
+    },
+    {
+      "ea": "0x140bf7237",
+      "text": "lea     r8, r7qoipadqv5mZ3kD56JciQ `RTTI Type Descriptor'"
+    },
+    {
+      "ea": "0x140bf723e",
+      "text": "lea     r9, S5f2B0vcAhFbdbOYPg `RTTI Type Descriptor'"
+    },
+    {
+      "ea": "0x140bf7245",
+      "text": "xor     edx, edx"
+    },
+    {
+      "ea": "0x140bf7247",
+      "text": "call    sub_140A0B4F0; RV20261018 build131585 fx-setters-v1: SCOPED LIVE INPUT ADMISSION build131585 tree-admission-live-v1 and tree-admission-replay-v1, 7 native load/run/unload steps and97345 independent raw"
+    },
+    {
+      "ea": "0x140bf724c",
+      "text": "mov     r9, rax"
+    },
+    {
+      "ea": "0x140bf724f",
+      "text": "lea     rcx, [rbx+38h]"
+    },
+    {
+      "ea": "0x140bf7253",
+      "text": "mov     [rsp+38h+var_18], r9"
+    },
+    {
+      "ea": "0x140bf7258",
+      "text": "mov     r8d, edi"
+    },
+    {
+      "ea": "0x140bf725b",
+      "text": "mov     rdx, rsi"
+    },
+    {
+      "ea": "0x140bf725e",
+      "text": "call    sub_140BFA7F0; RV 2026-10-18 build131585 selection-parent-counters-v1: STATIC+LIVE BFA7F0 inputs(NoteSelection*,int64 timeDelta,int32 pitchDelta,unused R9 placeholder,optional Ref* fifth stack arg), ignored return. Writes canonical70h/64h from separate selection originals and emits synchronous Note notifications. live-v4 +16 local blick/+1semitone on1/2 nonoverlapping Notes: canonical moved while public C/official pitch/onset/duration remain original snapshots. Selected Notes/durations/unselected12-note content checked against independent SVP. Adjacent-note trimming, preference, clamp/negative/boundary branches static-only; not a public setter contract. Evidence static-v4/note_selection_move.json; live-v4/report.json; verification-live-v1.json."
+    },
+    {
+      "ea": "0x140bf7263",
+      "text": "mov     rbx, [rsp+38h+arg_0]"
+    },
+    {
+      "ea": "0x140bf7268",
+      "text": "mov     rsi, [rsp+38h+arg_8]"
+    },
+    {
+      "ea": "0x140bf726d",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140bf7271",
+      "text": "pop     rdi"
+    },
+    {
+      "ea": "0x140bf7272",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "double __rust sub_140BF71F0(__int64 a1, __int64 a2, int a3)",
+    "{",
+    "  __int64 v3; // rax",
+    "  char *v4; // r9",
+    "  __int64 v8; // rcx",
+    "  _QWORD *v9; // rcx",
+    "",
+    "  v3 = *(_QWORD *)(a1 + 384);",
+    "  v4 = nullptr;",
+    "  if ( v3 != 0 )",
+    "  {",
+    "    v8 = *(_QWORD *)(v3 + 40);",
+    "    if ( v8 != 0 && *(_DWORD *)(v8 + 8) != 0 )",
+    "      v9 = **(_QWORD ***)(v3 + 16);",
+    "    else",
+    "      v9 = nullptr;",
+    "    v4 = sub_140A0B4F0(",
+    "           a1: v9,",
+    "           a2: 0,",
+    "           a3: (__int64)&r7qoipadqv5mZ3kD56JciQ `RTTI Type Descriptor',",
+    "           a4: (__int64)&S5f2B0vcAhFbdbOYPg `RTTI Type Descriptor',",
+    "           a5: 0);",
+    "  }",
+    "  return sub_140BFA7F0(a1: a1 + 56, a2, a3, a4: (__int64)v4, a5: (__int64)v4);",
+    "}"
+  ]
+}

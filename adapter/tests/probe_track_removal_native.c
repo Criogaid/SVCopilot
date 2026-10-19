@@ -608,6 +608,9 @@ static int automation_write(yyjson_val* request,Capture* before,yyjson_mut_val* 
 #include "probe_automation_transient.h"
 #ifdef SV_PROBE_SELECTION_READS
 #include "probe_selection_reads.h"
+#ifdef SV_PROBE_NOTE_SELECTION
+#include "probe_note_selection_transient.h"
+#endif
 #endif
 #endif
 #ifdef SV_PROBE_NOTES
@@ -1382,6 +1385,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #ifdef SV_PROBE_SELECTION_READS
        &&strcmp(action,"selection-reads")
 #endif
+#ifdef SV_PROBE_NOTE_SELECTION
+       &&strcmp(action,"note-selection-transient")
+#endif
 #ifdef SV_PROBE_FX
        &&strcmp(action,"fx")
 #endif
@@ -1510,6 +1516,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_SELECTION_READS
             else if(!strcmp(action,"selection-reads"))status=selection_reads(&before,root);
+#endif
+#ifdef SV_PROBE_NOTE_SELECTION
+            else if(!strcmp(action,"note-selection-transient"))status=note_selection_transient(&before,root);
 #endif
 #ifdef SV_PROBE_FX
             else if(!strcmp(action,"fx"))status=fx_write(request,&before,root);

@@ -1248,8 +1248,37 @@ typedef void* (*SvHostNoteCollectionAtFn)(void* collection, int32_t index);
  * and pitch-clone lifetime match public C/official reads; C104F0 receives
  * group/index/-1/1. Two C undo/redo/undo roundtrips pass. flag1 and
  * adjacent-note branches remain static-only. No probe Note-field writes. */
+/* RV fresh no-hook SCOPED LIVE build131585 note-selection-transient-v1:
+ * static-v2/static-replay-v2(84),live-v1,replay-v2(3088). Two GUI native
+ * flag0 brackets with actual selected1/2 Notes: group pending0/N/N/0,
+ * typed distinct Note clones/time snapshots remain original across two
+ * moves. Actual commit/undo/redo/undo and complete source copy restore.
+ * Parent GUI prepare controller and flag1 resize remain unverified here. */
 #define SV_VA_NOTE_SELECTION_PREPARE     0x140BFAE90ULL
 #define SV_VA_NOTE_SELECTION_COMMIT      0x140BFAD20ULL
+/* RV STATIC build131585 note-selection-transient-v1/static-v2,
+ * static-replay-v2: ignored-return prepare(NoteSelection*,uint8 flag),
+ * commit(NoteSelection*). prepareCaller supplies flag0; flag1 additionally
+ * zeros canonical duration and is not admitted by the new live probe.
+ * Native selection is embedded at TrackInnerSelectionState+38, not a Note.
+ * SCOPED LIVE same batch directly invokes both signatures on GUI, N1/2,
+ * per-case history0/0->1/1 dirty->1/0 clean->1/1->1/0. Returns ignored;
+ * no standalone void-return, full GUI controller or per-action/free proof. */
+typedef void (*SvHostNoteSelectionPrepareFn)(void* selection,uint8_t flag);
+typedef void (*SvHostNoteSelectionCommitFn)(void* selection);
+/* Same fresh static batch: separate owned Array<Note> originals at38,
+ * count44 (int32), each complete object has312B stride. This stride describes
+ * actual copied storage, not the minimum readable span of any other object.
+ * Commit also handles optional adjacent Notes at48/50. Those branches are
+ * not exercised by the positive nonoverlapping probe (NULL in16phases).
+ * SCOPED LIVE same batch: original0/1 or retained cache1 before prepare,
+ * then count1/2 and312B stride; copies remain original across commit/undo
+ * and can survive sample reload. A retained count is not pending state. */
+#define SV_NOTE_SELECTION_FIELD_ORIGINALS      0x38
+#define SV_NOTE_SELECTION_FIELD_ORIGINAL_COUNT 0x44
+#define SV_NOTE_SELECTION_ORIGINAL_BYTES       0x138
+#define SV_NOTE_SELECTION_FIELD_ADJACENT_LEFT  0x48
+#define SV_NOTE_SELECTION_FIELD_ADJACENT_RIGHT 0x50
 /* RV STATIC static-v4/note_selection_move: inputs(NoteSelection*,int64 dt,
  * int32 pitchDelta,unused R9 placeholder,optional Ref* fifth stack input).
  * Return ignored. Native writes onset/pitch from the separate originals,
@@ -1261,6 +1290,20 @@ typedef void* (*SvHostNoteCollectionAtFn)(void* collection, int32_t index);
  * commit. Synchronous per-Note notifications observed. Negative/boundary/
  * overlap/preference branches remain unverified; not a public setter API. */
 #define SV_VA_NOTE_SELECTION_MOVE        0x140BFA7F0ULL
+/* RV fresh STATIC same batch: RCX=NoteSelection*,RDX=int64 local time delta,
+ * R8D=int32 pitch delta. Entry R9 is homed but not consumed; caller places
+ * actual GroupRef* in fifth stack input, consumed with Ref time offset58.
+ * Changes are based on originals, post D9B120 descriptors, optional adjacent
+ * trimming follows a host preference. Return ignored; not a float64 getter
+ * despite inherited IDA type. New live probe uses reserved fourth arg0,
+ * actual Ref fifth, positive deltas with ample gaps; clamp/trim unverified.
+ * SCOPED LIVE same batch:4direct calls across selected1/2 with +16/+1
+ * then+32/+2; second relative to saved originals, not accumulated.6actual
+ * divergent onset/pitch pairs: canonical changes, actual C and official
+ * getters keep clone/saved values until commit. No raw Note field writes. */
+typedef void (*SvHostNoteSelectionMoveFn)(void* selection,int64_t delta,
+                                        int32_t pitch_delta,uintptr_t reserved,
+                                        void* reference);
 /* selection-reads-v1 no-hook native replay: type uint32/suffix owned String,
  * key header data/capacity/count at10. Positive mouthOpening ParamID8/empty
  * suffix and actual0/2/4/3 keys vs file positions; other sampled sets empty.
@@ -1694,6 +1737,12 @@ typedef void (*SvHostVarCopyFn)(uintptr_t* destination_value, const uintptr_t* s
  * pending-replay-v1: Group prepare owns a distinct typed Note* here; clone
  * raw attrs equal current file baseline, commit clears it. Two direct GUI
  * brackets, no probe state writes or stale-clone read after commit. */
+/* RV fresh no-hook LIVE note-selection-transient-v1/replay-v2:9active Note
+ * clone records in two genuine selection brackets; RTTI, independent raw
+ * baseline values and same clone across two moves.6divergent canonical
+ * pitch reads still expose original via actual C/official. Commit clears
+ * clone before public read changes; all4undo/2redo calls restore model.
+ * No stale clone dereference or per-free trace; only selected1/2 Notes. */
 #define SV_NOTE_FIELD_PITCH_SNAPSHOT  0x130
 #define SV_VA_NOTE_PITCH_NATIVE       0x140BEA770ULL
 typedef int32_t (*SvHostNotePitchFn)(void* note);
@@ -1724,6 +1773,11 @@ typedef int32_t (*SvHostNotePitchFn)(void* note);
 /* RV SCOPED LIVE same pending batch:0/1/0, saved local times copied from
  * sample onset3528000000/duration705600000. Bytes remain after flag clears;
  * their continued storage is not an active snapshot. Canonical time unchanged. */
+/* Same fresh native batch: selected1/2 flag0->1->1->0, saved local times
+ * remain SVP original while canonical onset is +16 then+32; C/official
+ * onset expose saved values.9active snapshot records and16GUI phases,
+ * 576official Note values/576actual C values. Duration unchanged here;
+ * nonzero resize and adjacency branches remain outside this batch. */
 #define SV_NOTE_FIELD_TIME_SNAPSHOT_ACTIVE 0x118
 #define SV_NOTE_FIELD_SNAPSHOT_ONSET  0x120
 #define SV_NOTE_FIELD_SNAPSHOT_DURATION 0x128

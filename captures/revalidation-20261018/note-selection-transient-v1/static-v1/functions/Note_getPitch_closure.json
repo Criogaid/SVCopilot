@@ -1,0 +1,53 @@
+{
+  "label": "Note_getPitch_closure",
+  "va": "0x140b8a5a0",
+  "end_va": "0x140b8a5bb",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec304883c108488bdae89e480300488bc34883c4305bc3",
+  "inherited_type": "__int64 __rust(__int64, __int64, _DWORD *)",
+  "instructions": [
+    {
+      "ea": "0x140b8a5a0",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140b8a5a2",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8a5a6",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140b8a5aa",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140b8a5ad",
+      "text": "call    Note_getPitch; RV20261018 build131585: Note_getPitch BODY receives env-cell/result/context; closure slot2 trampoline adds8 to closure. PARTIAL: successful getter readback on sample L2; no invalid-input/setter/ownership proof. Installed adapter differs from local build; loaded code bytes not proven. Evidence: captures/revalidation-20261018/sample-getter-static-v1 and sample-getter-bodies-v1; sample-read-content-v2/report.json and rpc.jsonl. See docs/C_ABI_REVALIDATION.md."
+    },
+    {
+      "ea": "0x140b8a5b2",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140b8a5b5",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8a5b9",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140b8a5ba",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140B8A5A0(__int64 a1, __int64 a2, _DWORD *a3)",
+    "{",
+    "  Note_getPitch(a1: (_QWORD *)(a1 + 8), a2, a3);",
+    "  return a2;",
+    "}"
+  ]
+}

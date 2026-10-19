@@ -1,0 +1,770 @@
+{
+  "label": "originalReserve",
+  "va": "0x140770c60",
+  "end_va": "0x140770e82",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "48895c241055565741544155415641574881ec60010000488bf18b490c8bea2be985ed0f8e1d010000488d4c2420e83da047004c8be048898424a00100004c63760c418d0c2e3b4e087e178bc1992bc2d1f88d510803d083e2f8488bcee89eabffff4863560c4869fa3801000048033e4c8d2df9bfe2004c8d3dcabfe200443bf273794863c54869d8380100004803df412bd685d27e5b448bfa4c8d25a7bfe2004881eb3801000048899c24b00100004881ef38010000488bcbe8b19f4700904c892b4c896338488bd7488bcbe80e87470090488b0733d2488bcfff104983ef0175be4c8ba424a00100004c8d3d56bfe2004969fe3801000048033e448bf590488bdf48899c24a00100004881c738010000488bcbe8569f4700904c892b4c897b38498bd4488bcbe8b3864700904983ee0175cc016e0c488d4c2420e8ff8b4700e9c10000000f89bb0000004533ff418bef85c90f49e985d27905418bd7eb053bca0f4cd12bea85ed0f8e980000002bca2bcd4863c24869d83801000048031e4863c54869f8380100004803fb85c97e2e448bf10f1f40000f1f840000000000488bd74881c738010000488bcb4881c338010000e8278647004983ee0175e18bfd488bcb4881c338010000488b0133d2ff104883ef0175e98b560c2bd589560c8d0c12448b4608418bc785c90f4fc1443bc07e1385d2410f48d7413bd07d08488bcee8f9a9ffff488b9c24a80100004881c460010000415f415e415d415c5f5e5dc3",
+  "inherited_type": "__int64 __rust(_QWORD, _QWORD)",
+  "instructions": [
+    {
+      "ea": "0x140770c60",
+      "text": "mov     [rsp+arg_8], rbx"
+    },
+    {
+      "ea": "0x140770c65",
+      "text": "push    rbp"
+    },
+    {
+      "ea": "0x140770c66",
+      "text": "push    rsi"
+    },
+    {
+      "ea": "0x140770c67",
+      "text": "push    rdi"
+    },
+    {
+      "ea": "0x140770c68",
+      "text": "push    r12"
+    },
+    {
+      "ea": "0x140770c6a",
+      "text": "push    r13"
+    },
+    {
+      "ea": "0x140770c6c",
+      "text": "push    r14"
+    },
+    {
+      "ea": "0x140770c6e",
+      "text": "push    r15"
+    },
+    {
+      "ea": "0x140770c70",
+      "text": "sub     rsp, 160h"
+    },
+    {
+      "ea": "0x140770c77",
+      "text": "mov     rsi, rcx"
+    },
+    {
+      "ea": "0x140770c7a",
+      "text": "mov     ecx, [rcx+0Ch]"
+    },
+    {
+      "ea": "0x140770c7d",
+      "text": "mov     ebp, edx"
+    },
+    {
+      "ea": "0x140770c7f",
+      "text": "sub     ebp, ecx"
+    },
+    {
+      "ea": "0x140770c81",
+      "text": "test    ebp, ebp"
+    },
+    {
+      "ea": "0x140770c83",
+      "text": "jle     loc_140770DA6"
+    },
+    {
+      "ea": "0x140770c89",
+      "text": "lea     rcx, [rsp+198h+var_178]"
+    },
+    {
+      "ea": "0x140770c8e",
+      "text": "call    sub_140BEACD0; Note ctor: +0x38 stores secondary vptr off_14159CCA8 (its +0x3C..+0x3F are pad) - former detached/pitch-mode field interpretation disproved; +0x28 index provider null when detached (isMemoryManaged core 0x140D9B110 reads +0x28)."
+    },
+    {
+      "ea": "0x140770c93",
+      "text": "mov     r12, rax"
+    },
+    {
+      "ea": "0x140770c96",
+      "text": "mov     [rsp+198h+arg_0], rax"
+    },
+    {
+      "ea": "0x140770c9e",
+      "text": "movsxd  r14, dword ptr [rsi+0Ch]"
+    },
+    {
+      "ea": "0x140770ca2",
+      "text": "lea     ecx, [r14+rbp]"
+    },
+    {
+      "ea": "0x140770ca6",
+      "text": "cmp     ecx, [rsi+8]"
+    },
+    {
+      "ea": "0x140770ca9",
+      "text": "jle     short loc_140770CC2"
+    },
+    {
+      "ea": "0x140770cab",
+      "text": "mov     eax, ecx"
+    },
+    {
+      "ea": "0x140770cad",
+      "text": "cdq"
+    },
+    {
+      "ea": "0x140770cae",
+      "text": "sub     eax, edx"
+    },
+    {
+      "ea": "0x140770cb0",
+      "text": "sar     eax, 1"
+    },
+    {
+      "ea": "0x140770cb2",
+      "text": "lea     edx, [rcx+8]"
+    },
+    {
+      "ea": "0x140770cb5",
+      "text": "add     edx, eax"
+    },
+    {
+      "ea": "0x140770cb7",
+      "text": "and     edx, 0FFFFFFF8h"
+    },
+    {
+      "ea": "0x140770cba",
+      "text": "mov     rcx, rsi"
+    },
+    {
+      "ea": "0x140770cbd",
+      "text": "call    sub_14076B860"
+    },
+    {
+      "ea": "0x140770cc2",
+      "text": "movsxd  rdx, dword ptr [rsi+0Ch]"
+    },
+    {
+      "ea": "0x140770cc6",
+      "text": "imul    rdi, rdx, 138h"
+    },
+    {
+      "ea": "0x140770ccd",
+      "text": "add     rdi, [rsi]"
+    },
+    {
+      "ea": "0x140770cd0",
+      "text": "lea     r13, off_14159CCD0"
+    },
+    {
+      "ea": "0x140770cd7",
+      "text": "lea     r15, off_14159CCA8; RV20261018 note-time-v1 build131585 STATIC+LIVE: Note secondary interface at Note+38h. Three slots: 0=14076BBF0 (not audited here), 1=140BE9350 onset, 2=140BE9330 duration; time methods return signed int64 from snapshot/canonical branch. SDK guards table and slot before GUI-thread call; controlled official time setters prove both branches. Evidence note-time-v1/static-v1,sdk-snapshots-v1. Slot0 not called."
+    },
+    {
+      "ea": "0x140770cde",
+      "text": "cmp     r14d, edx"
+    },
+    {
+      "ea": "0x140770ce1",
+      "text": "jnb     short loc_140770D5C"
+    },
+    {
+      "ea": "0x140770ce3",
+      "text": "movsxd  rax, ebp"
+    },
+    {
+      "ea": "0x140770ce6",
+      "text": "imul    rbx, rax, 138h"
+    },
+    {
+      "ea": "0x140770ced",
+      "text": "add     rbx, rdi"
+    },
+    {
+      "ea": "0x140770cf0",
+      "text": "sub     edx, r14d"
+    },
+    {
+      "ea": "0x140770cf3",
+      "text": "test    edx, edx"
+    },
+    {
+      "ea": "0x140770cf5",
+      "text": "jle     short loc_140770D52"
+    },
+    {
+      "ea": "0x140770cf7",
+      "text": "mov     r15d, edx"
+    },
+    {
+      "ea": "0x140770cfa",
+      "text": "lea     r12, off_14159CCA8; RV20261018 note-time-v1 build131585 STATIC+LIVE: Note secondary interface at Note+38h. Three slots: 0=14076BBF0 (not audited here), 1=140BE9350 onset, 2=140BE9330 duration; time methods return signed int64 from snapshot/canonical branch. SDK guards table and slot before GUI-thread call; controlled official time setters prove both branches. Evidence note-time-v1/static-v1,sdk-snapshots-v1. Slot0 not called."
+    },
+    {
+      "ea": "0x140770d01",
+      "text": "sub     rbx, 138h"
+    },
+    {
+      "ea": "0x140770d08",
+      "text": "mov     [rsp+198h+arg_10], rbx"
+    },
+    {
+      "ea": "0x140770d10",
+      "text": "sub     rdi, 138h"
+    },
+    {
+      "ea": "0x140770d17",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140770d1a",
+      "text": "call    sub_140BEACD0; Note ctor: +0x38 stores secondary vptr off_14159CCA8 (its +0x3C..+0x3F are pad) - former detached/pitch-mode field interpretation disproved; +0x28 index provider null when detached (isMemoryManaged core 0x140D9B110 reads +0x28)."
+    },
+    {
+      "ea": "0x140770d1f",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140770d20",
+      "text": "mov     [rbx], r13"
+    },
+    {
+      "ea": "0x140770d23",
+      "text": "mov     [rbx+38h], r12"
+    },
+    {
+      "ea": "0x140770d27",
+      "text": "mov     rdx, rdi"
+    },
+    {
+      "ea": "0x140770d2a",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140770d2d",
+      "text": "call    sub_140BE9440; RV20261019 build131585 note-attributes-v1/detached-static-replay-v1(54),reads-replay-v3(228),detached-replay-v2(679): INDIRECT LIVE via C add/undo/redo: all configured attrs incl2 owned Strings and 2phoneme records preserved on newly resolved redo Note after original SDK session ended. Not an entry/register trace or per-field atomic/deep-copy/allocation-failure proof. PID66412/FILETIME134368673029754368. No real pending/temporary or audio proof."
+    },
+    {
+      "ea": "0x140770d32",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140770d33",
+      "text": "mov     rax, [rdi]"
+    },
+    {
+      "ea": "0x140770d36",
+      "text": "xor     edx, edx"
+    },
+    {
+      "ea": "0x140770d38",
+      "text": "mov     rcx, rdi"
+    },
+    {
+      "ea": "0x140770d3b",
+      "text": "call    qword ptr [rax]"
+    },
+    {
+      "ea": "0x140770d3d",
+      "text": "sub     r15, 1"
+    },
+    {
+      "ea": "0x140770d41",
+      "text": "jnz     short loc_140770D01"
+    },
+    {
+      "ea": "0x140770d43",
+      "text": "mov     r12, [rsp+198h+arg_0]"
+    },
+    {
+      "ea": "0x140770d4b",
+      "text": "lea     r15, off_14159CCA8; RV20261018 note-time-v1 build131585 STATIC+LIVE: Note secondary interface at Note+38h. Three slots: 0=14076BBF0 (not audited here), 1=140BE9350 onset, 2=140BE9330 duration; time methods return signed int64 from snapshot/canonical branch. SDK guards table and slot before GUI-thread call; controlled official time setters prove both branches. Evidence note-time-v1/static-v1,sdk-snapshots-v1. Slot0 not called."
+    },
+    {
+      "ea": "0x140770d52",
+      "text": "imul    rdi, r14, 138h"
+    },
+    {
+      "ea": "0x140770d59",
+      "text": "add     rdi, [rsi]"
+    },
+    {
+      "ea": "0x140770d5c",
+      "text": "mov     r14d, ebp"
+    },
+    {
+      "ea": "0x140770d5f",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140770d60",
+      "text": "mov     rbx, rdi"
+    },
+    {
+      "ea": "0x140770d63",
+      "text": "mov     [rsp+198h+arg_0], rbx"
+    },
+    {
+      "ea": "0x140770d6b",
+      "text": "add     rdi, 138h"
+    },
+    {
+      "ea": "0x140770d72",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140770d75",
+      "text": "call    sub_140BEACD0; Note ctor: +0x38 stores secondary vptr off_14159CCA8 (its +0x3C..+0x3F are pad) - former detached/pitch-mode field interpretation disproved; +0x28 index provider null when detached (isMemoryManaged core 0x140D9B110 reads +0x28)."
+    },
+    {
+      "ea": "0x140770d7a",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140770d7b",
+      "text": "mov     [rbx], r13"
+    },
+    {
+      "ea": "0x140770d7e",
+      "text": "mov     [rbx+38h], r15"
+    },
+    {
+      "ea": "0x140770d82",
+      "text": "mov     rdx, r12"
+    },
+    {
+      "ea": "0x140770d85",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140770d88",
+      "text": "call    sub_140BE9440; RV20261019 build131585 note-attributes-v1/detached-static-replay-v1(54),reads-replay-v3(228),detached-replay-v2(679): INDIRECT LIVE via C add/undo/redo: all configured attrs incl2 owned Strings and 2phoneme records preserved on newly resolved redo Note after original SDK session ended. Not an entry/register trace or per-field atomic/deep-copy/allocation-failure proof. PID66412/FILETIME134368673029754368. No real pending/temporary or audio proof."
+    },
+    {
+      "ea": "0x140770d8d",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140770d8e",
+      "text": "sub     r14, 1"
+    },
+    {
+      "ea": "0x140770d92",
+      "text": "jnz     short loc_140770D60"
+    },
+    {
+      "ea": "0x140770d94",
+      "text": "add     [rsi+0Ch], ebp"
+    },
+    {
+      "ea": "0x140770d97",
+      "text": "lea     rcx, [rsp+198h+var_178]"
+    },
+    {
+      "ea": "0x140770d9c",
+      "text": "call    sub_140BE99A0"
+    },
+    {
+      "ea": "0x140770da1",
+      "text": "jmp     loc_140770E67"
+    },
+    {
+      "ea": "0x140770da6",
+      "text": "jns     loc_140770E67"
+    },
+    {
+      "ea": "0x140770dac",
+      "text": "xor     r15d, r15d"
+    },
+    {
+      "ea": "0x140770daf",
+      "text": "mov     ebp, r15d"
+    },
+    {
+      "ea": "0x140770db2",
+      "text": "test    ecx, ecx"
+    },
+    {
+      "ea": "0x140770db4",
+      "text": "cmovns  ebp, ecx"
+    },
+    {
+      "ea": "0x140770db7",
+      "text": "test    edx, edx"
+    },
+    {
+      "ea": "0x140770db9",
+      "text": "jns     short loc_140770DC0"
+    },
+    {
+      "ea": "0x140770dbb",
+      "text": "mov     edx, r15d"
+    },
+    {
+      "ea": "0x140770dbe",
+      "text": "jmp     short loc_140770DC5"
+    },
+    {
+      "ea": "0x140770dc0",
+      "text": "cmp     ecx, edx"
+    },
+    {
+      "ea": "0x140770dc2",
+      "text": "cmovl   edx, ecx"
+    },
+    {
+      "ea": "0x140770dc5",
+      "text": "sub     ebp, edx"
+    },
+    {
+      "ea": "0x140770dc7",
+      "text": "test    ebp, ebp"
+    },
+    {
+      "ea": "0x140770dc9",
+      "text": "jle     loc_140770E67"
+    },
+    {
+      "ea": "0x140770dcf",
+      "text": "sub     ecx, edx"
+    },
+    {
+      "ea": "0x140770dd1",
+      "text": "sub     ecx, ebp"
+    },
+    {
+      "ea": "0x140770dd3",
+      "text": "movsxd  rax, edx"
+    },
+    {
+      "ea": "0x140770dd6",
+      "text": "imul    rbx, rax, 138h"
+    },
+    {
+      "ea": "0x140770ddd",
+      "text": "add     rbx, [rsi]"
+    },
+    {
+      "ea": "0x140770de0",
+      "text": "movsxd  rax, ebp"
+    },
+    {
+      "ea": "0x140770de3",
+      "text": "imul    rdi, rax, 138h"
+    },
+    {
+      "ea": "0x140770dea",
+      "text": "add     rdi, rbx"
+    },
+    {
+      "ea": "0x140770ded",
+      "text": "test    ecx, ecx"
+    },
+    {
+      "ea": "0x140770def",
+      "text": "jle     short loc_140770E1F"
+    },
+    {
+      "ea": "0x140770df1",
+      "text": "mov     r14d, ecx"
+    },
+    {
+      "ea": "0x140770df4",
+      "text": "nop     dword ptr [rax+00h]"
+    },
+    {
+      "ea": "0x140770df8",
+      "text": "nop     dword ptr [rax+rax+00000000h]"
+    },
+    {
+      "ea": "0x140770e00",
+      "text": "mov     rdx, rdi"
+    },
+    {
+      "ea": "0x140770e03",
+      "text": "add     rdi, 138h"
+    },
+    {
+      "ea": "0x140770e0a",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140770e0d",
+      "text": "add     rbx, 138h"
+    },
+    {
+      "ea": "0x140770e14",
+      "text": "call    sub_140BE9440; RV20261019 build131585 note-attributes-v1/detached-static-replay-v1(54),reads-replay-v3(228),detached-replay-v2(679): INDIRECT LIVE via C add/undo/redo: all configured attrs incl2 owned Strings and 2phoneme records preserved on newly resolved redo Note after original SDK session ended. Not an entry/register trace or per-field atomic/deep-copy/allocation-failure proof. PID66412/FILETIME134368673029754368. No real pending/temporary or audio proof."
+    },
+    {
+      "ea": "0x140770e19",
+      "text": "sub     r14, 1"
+    },
+    {
+      "ea": "0x140770e1d",
+      "text": "jnz     short loc_140770E00"
+    },
+    {
+      "ea": "0x140770e1f",
+      "text": "mov     edi, ebp"
+    },
+    {
+      "ea": "0x140770e21",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140770e24",
+      "text": "add     rbx, 138h"
+    },
+    {
+      "ea": "0x140770e2b",
+      "text": "mov     rax, [rcx]"
+    },
+    {
+      "ea": "0x140770e2e",
+      "text": "xor     edx, edx"
+    },
+    {
+      "ea": "0x140770e30",
+      "text": "call    qword ptr [rax]"
+    },
+    {
+      "ea": "0x140770e32",
+      "text": "sub     rdi, 1"
+    },
+    {
+      "ea": "0x140770e36",
+      "text": "jnz     short loc_140770E21"
+    },
+    {
+      "ea": "0x140770e38",
+      "text": "mov     edx, [rsi+0Ch]"
+    },
+    {
+      "ea": "0x140770e3b",
+      "text": "sub     edx, ebp"
+    },
+    {
+      "ea": "0x140770e3d",
+      "text": "mov     [rsi+0Ch], edx"
+    },
+    {
+      "ea": "0x140770e40",
+      "text": "lea     ecx, [rdx+rdx]"
+    },
+    {
+      "ea": "0x140770e43",
+      "text": "mov     r8d, [rsi+8]"
+    },
+    {
+      "ea": "0x140770e47",
+      "text": "mov     eax, r15d"
+    },
+    {
+      "ea": "0x140770e4a",
+      "text": "test    ecx, ecx"
+    },
+    {
+      "ea": "0x140770e4c",
+      "text": "cmovg   eax, ecx"
+    },
+    {
+      "ea": "0x140770e4f",
+      "text": "cmp     r8d, eax"
+    },
+    {
+      "ea": "0x140770e52",
+      "text": "jle     short loc_140770E67"
+    },
+    {
+      "ea": "0x140770e54",
+      "text": "test    edx, edx"
+    },
+    {
+      "ea": "0x140770e56",
+      "text": "cmovs   edx, r15d"
+    },
+    {
+      "ea": "0x140770e5a",
+      "text": "cmp     edx, r8d"
+    },
+    {
+      "ea": "0x140770e5d",
+      "text": "jge     short loc_140770E67"
+    },
+    {
+      "ea": "0x140770e5f",
+      "text": "mov     rcx, rsi"
+    },
+    {
+      "ea": "0x140770e62",
+      "text": "call    sub_14076B860"
+    },
+    {
+      "ea": "0x140770e67",
+      "text": "mov     rbx, [rsp+198h+arg_8]"
+    },
+    {
+      "ea": "0x140770e6f",
+      "text": "add     rsp, 160h"
+    },
+    {
+      "ea": "0x140770e76",
+      "text": "pop     r15"
+    },
+    {
+      "ea": "0x140770e78",
+      "text": "pop     r14"
+    },
+    {
+      "ea": "0x140770e7a",
+      "text": "pop     r13"
+    },
+    {
+      "ea": "0x140770e7c",
+      "text": "pop     r12"
+    },
+    {
+      "ea": "0x140770e7e",
+      "text": "pop     rdi"
+    },
+    {
+      "ea": "0x140770e7f",
+      "text": "pop     rsi"
+    },
+    {
+      "ea": "0x140770e80",
+      "text": "pop     rbp"
+    },
+    {
+      "ea": "0x140770e81",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "void __rust sub_140770C60(__int64 a1, int a2)",
+    "{",
+    "  int v3; // ecx",
+    "  int v4; // ebp",
+    "  __int64 v5; // r12",
+    "  __int64 v6; // r14",
+    "  __int64 v7; // rdx",
+    "  _QWORD *v8; // rdi",
+    "  _QWORD *v9; // rbx",
+    "  int v10; // edx",
+    "  __int64 k; // r15",
+    "  __int64 v12; // r14",
+    "  _QWORD *v13; // rbx",
+    "  int v14; // ebp",
+    "  int v15; // ebp",
+    "  int v16; // ecx",
+    "  __int64 v17; // rbx",
+    "  __int64 v18; // rdi",
+    "  __int64 i; // r14",
+    "  __int64 v20; // rdx",
+    "  __int64 v21; // rcx",
+    "  __int64 j; // rdi",
+    "  void (__rust ***v23)(_QWORD, _QWORD); // rcx",
+    "  int v24; // edx",
+    "  int v25; // r8d",
+    "  int v26; // eax",
+    "  _QWORD v27[47]; // [rsp+20h] [rbp-178h] BYREF",
+    "  __int64 v28; // [rsp+1A0h] [rbp+8h]",
+    "",
+    "  v3 = *(_DWORD *)(a1 + 12);",
+    "  v4 = a2 - v3;",
+    "  if ( a2 - v3 <= 0 )",
+    "  {",
+    "    if ( v4 < 0 )",
+    "    {",
+    "      v14 = 0;",
+    "      if ( v3 >= 0 )",
+    "        v14 = v3;",
+    "      if ( a2 >= 0 )",
+    "      {",
+    "        if ( v3 < a2 )",
+    "          a2 = v3;",
+    "      }",
+    "      else",
+    "      {",
+    "        a2 = 0;",
+    "      }",
+    "      v15 = v14 - a2;",
+    "      if ( v15 > 0 )",
+    "      {",
+    "        v16 = v3 - a2 - v15;",
+    "        v17 = *(_QWORD *)a1 + 312LL * a2;",
+    "        v18 = v17 + 312LL * v15;",
+    "        if ( v16 > 0 )",
+    "        {",
+    "          for ( i = (unsigned int)v16; i != 0; --i )",
+    "          {",
+    "            v20 = v18;",
+    "            v18 += 312;",
+    "            v21 = v17;",
+    "            v17 += 312;",
+    "            sub_140BE9440(a1: v21, a2: v20);",
+    "          }",
+    "        }",
+    "        for ( j = (unsigned int)v15; j != 0; --j )",
+    "        {",
+    "          v23 = (void (__rust ***)(_QWORD, _QWORD))v17;",
+    "          v17 += 312;",
+    "          (**v23)(a1: v23, a2: 0);",
+    "        }",
+    "        v24 = *(_DWORD *)(a1 + 12) - v15;",
+    "        *(_DWORD *)(a1 + 12) = v24;",
+    "        v25 = *(_DWORD *)(a1 + 8);",
+    "        v26 = 0;",
+    "        if ( 2 * v24 > 0 )",
+    "          v26 = 2 * v24;",
+    "        if ( v25 > v26 )",
+    "        {",
+    "          if ( v24 < 0 )",
+    "            v24 = 0;",
+    "          if ( v24 < v25 )",
+    "            sub_14076B860(a1);",
+    "        }",
+    "      }",
+    "    }",
+    "  }",
+    "  else",
+    "  {",
+    "    v5 = sub_140BEACD0(a1: (__int64)v27);",
+    "    v6 = *(int *)(a1 + 12);",
+    "    if ( (int)v6 + v4 > *(_DWORD *)(a1 + 8) )",
+    "      sub_14076B860(a1);",
+    "    v7 = *(int *)(a1 + 12);",
+    "    v8 = (_QWORD *)(*(_QWORD *)a1 + 312 * v7);",
+    "    if ( (unsigned int)v6 < (unsigned int)v7 )",
+    "    {",
+    "      v9 = &v8[39 * v4];",
+    "      v10 = v7 - v6;",
+    "      if ( v10 > 0 )",
+    "      {",
+    "        for ( k = (unsigned int)v10; k != 0; --k )",
+    "        {",
+    "          v9 -= 39;",
+    "          v8 -= 39;",
+    "          sub_140BEACD0(a1: (__int64)v9);",
+    "          *v9 = off_14159CCD0;",
+    "          v9[7] = off_14159CCA8;",
+    "          sub_140BE9440(a1: (__int64)v9, a2: (__int64)v8);",
+    "          (*(void (__rust **)(_QWORD *, _QWORD))*v8)(a1: v8, a2: 0);",
+    "        }",
+    "      }",
+    "      v8 = (_QWORD *)(*(_QWORD *)a1 + 312 * v6);",
+    "    }",
+    "    v12 = (unsigned int)v4;",
+    "    do",
+    "    {",
+    "      v13 = v8;",
+    "      v28 = (__int64)v8;",
+    "      v8 += 39;",
+    "      sub_140BEACD0(a1: v28);",
+    "      *v13 = off_14159CCD0;",
+    "      v13[7] = off_14159CCA8;",
+    "      sub_140BE9440(a1: (__int64)v13, a2: v5);",
+    "      --v12;",
+    "    }",
+    "    while ( v12 != 0 );",
+    "    *(_DWORD *)(a1 + 12) += v4;",
+    "    sub_140BE99A0(a1: v27);",
+    "  }",
+    "}"
+  ]
+}

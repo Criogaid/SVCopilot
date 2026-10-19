@@ -1,0 +1,1034 @@
+{
+  "status": "passed_note_selection_transient_checkpoint",
+  "python": "3.14.8 (main, Oct  3 2026, 01:05:10) [MSC v.1944 64 bit (AMD64)]",
+  "checks": [
+    {
+      "label": "independent proof static-replay-v2/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "independent proof replay-v2/report.json",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "retained evidence bytes",
+      "passed": true
+    },
+    {
+      "label": "failed static tool expectation retained",
+      "passed": true
+    },
+    {
+      "label": "84 static checks/50 immutable gates",
+      "passed": true
+    },
+    {
+      "label": "compiled native helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v1",
+      "passed": true
+    },
+    {
+      "label": "frozen native binary",
+      "passed": true
+    },
+    {
+      "label": "frozen native binary",
+      "passed": true
+    },
+    {
+      "label": "compiled native helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v2",
+      "passed": true
+    },
+    {
+      "label": "frozen native binary",
+      "passed": true
+    },
+    {
+      "label": "frozen native binary",
+      "passed": true
+    },
+    {
+      "label": "compiled native helper-v3",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v3",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v3",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v3",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v3",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v3",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v3",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v3",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v3",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v3",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v3",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v3",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v3",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v3",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v3",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v3",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen source helper-v3",
+      "passed": true
+    },
+    {
+      "label": "current helper code",
+      "passed": true
+    },
+    {
+      "label": "frozen native binary",
+      "passed": true
+    },
+    {
+      "label": "frozen native binary",
+      "passed": true
+    },
+    {
+      "label": "closed restored native",
+      "passed": true
+    },
+    {
+      "label": "only final helper admitted",
+      "passed": true
+    },
+    {
+      "label": "exact independent scope",
+      "passed": true
+    },
+    {
+      "label": "first successful replay preserved",
+      "passed": true
+    },
+    {
+      "label": "current evidence tool frozen tools/probe_note_selection_transient.py",
+      "passed": true
+    },
+    {
+      "label": "current evidence tool frozen tools/verify_note_selection_transient_live.py",
+      "passed": true
+    },
+    {
+      "label": "current evidence tool frozen tools/verify_note_selection_transient_static.py",
+      "passed": true
+    },
+    {
+      "label": "39 appended saved readback notes",
+      "passed": true
+    },
+    {
+      "label": "saved IDB/annotation hashes",
+      "passed": true
+    },
+    {
+      "label": "13 complete product assembly pairs",
+      "passed": true
+    },
+    {
+      "label": "retained assembly header",
+      "passed": true
+    },
+    {
+      "label": "retained assembly header",
+      "passed": true
+    },
+    {
+      "label": "current layout tokens same as compared",
+      "passed": true
+    },
+    {
+      "label": "unchanged existing consumer",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "unchanged existing consumer",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "unchanged existing consumer",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "unchanged existing consumer",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "unchanged existing consumer",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "unchanged existing consumer",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "unchanged existing consumer",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "unchanged existing consumer",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "unchanged existing consumer",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "unchanged existing consumer",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "unchanged existing consumer",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "unchanged existing consumer",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "unchanged existing consumer",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "retained full assembly",
+      "passed": true
+    },
+    {
+      "label": "full native regressions and guards",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "retained offline log",
+      "passed": true
+    },
+    {
+      "label": "fresh lexical inventory",
+      "passed": true
+    },
+    {
+      "label": "no inherited address byte mismatch",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "inventory current source",
+      "passed": true
+    },
+    {
+      "label": "same exact test host",
+      "passed": true
+    },
+    {
+      "label": "inactive sessions56->62",
+      "passed": true
+    },
+    {
+      "label": "no diagnostic module remains",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy/product",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy/product",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy/product",
+      "passed": true
+    },
+    {
+      "label": "unchanged source/copy/product",
+      "passed": true
+    },
+    {
+      "label": "all existing build products unchanged",
+      "passed": true
+    },
+    {
+      "label": "all existing build products unchanged",
+      "passed": true
+    },
+    {
+      "label": "all existing build products unchanged",
+      "passed": true
+    },
+    {
+      "label": "all existing build products unchanged",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\static-replay-v2\\report.json",
+      "sha256": "f33be68a53f4e723002bb0f84d2f44f569839fff090a2b9ab26f32638b9ea10c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\replay-v2\\report.json",
+      "sha256": "2c488285d7bfb15d9749cca381db9587476967cb7f8ebb0f1081a7598f348afb"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\static-replay-v1\\report.json",
+      "sha256": "9e25e6f29282dcea6e3a77f4efd42bcfedc3214a752caf187a9f4dd79b23f362"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\static-replay-v2\\report.json",
+      "sha256": "f33be68a53f4e723002bb0f84d2f44f569839fff090a2b9ab26f32638b9ea10c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\helper-v1\\report.json",
+      "sha256": "802815c68d81986240d87ee4359b8b105d79b07b32803426c83ce9cf1d3cde2c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\helper-v2\\report.json",
+      "sha256": "94d5800e1e3982a5e2ff0aa81a660923750210863aa64e7e85516b5037faab8a"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\helper-v3\\report.json",
+      "sha256": "bb7c074533b69c12dbca718ca47980e78ca712267d5fcca60c3a05d872e3956e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\live-v1\\report.json",
+      "sha256": "c80a8f330b2c71291a818fa529096c35828ad29b3b54942bae232dfce31622d6"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\replay-v2\\report.json",
+      "sha256": "2c488285d7bfb15d9749cca381db9587476967cb7f8ebb0f1081a7598f348afb"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\replay-v1\\report.json",
+      "sha256": "0ebc52db80217a0457634a9113c556ccfcbc8c897e220f29efca79e82c3ed26f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\ida-v1\\annotations.json",
+      "sha256": "d4420563e6607b670bc19571bd5fb533af9d12e2a59fa69abb4bf19cdf55b367"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\ida-v1\\checkpoint.json",
+      "sha256": "ed6cd2b92ff333445b7af7ce6cbed6f9a586911366eb7f91d0480c9a11185a2b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\product-assembly-v1\\compare\\report.json",
+      "sha256": "59d3965df8abae02c1bf7f6e5a2eb43a109e7d8149f78b681eb9f0df8593fcdd"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\checks-v1\\report.json",
+      "sha256": "88f927f3cbfbf038e1d6b145bf19fa7f4a45d8dbfdfd27b9be687fa73f77dd64"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\inventory-v1\\inventory.json",
+      "sha256": "ef3db8d0080851ab53a2974dbdb2d7bcee4d39d0e6bcbd4186c1d5e0498fb632"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\host-after-v1.json",
+      "sha256": "637144c7c89c58edf4d6f9482094f8c12b41320a2f10e8371bfe5f7b543b4904"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\host-before-v1.json",
+      "sha256": "4c0329c12189cf08d93dd38157a1c4869ebc108cffbfc053b355ff9a3a991476"
+    }
+  ],
+  "sources": [
+    {
+      "path": "adapter/tests/probe_track_removal_native.c",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_track_removal_native.c",
+      "sha256": "f5b7cbb69ca61ec8ad48f992c0c7d3f66e192dbc37a9a50fc69425b1c6143eb7"
+    },
+    {
+      "path": "adapter/tests/probe_selection_reads.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_selection_reads.h",
+      "sha256": "9f99cbdf7c4ce2cc4a654b91f950e65409c562daee9421d3ad48c0b0c673402c"
+    },
+    {
+      "path": "adapter/tests/probe_note_selection_transient.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\checkpoint-v1\\sources\\adapter\\tests\\probe_note_selection_transient.h",
+      "sha256": "bdc8e1ab23a78a0551103c8ab5a05d4dc38e1f24e4f828dc9ff221d15667e13c"
+    },
+    {
+      "path": "sdk/backend/live/sv_layout.h",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\checkpoint-v1\\sources\\sdk\\backend\\live\\sv_layout.h",
+      "sha256": "5110b0276c2151266181251b249691df45e40b1c73e43fc6c0e65ccd63d080b5"
+    },
+    {
+      "path": "tools/build_automation_probe.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\checkpoint-v1\\sources\\tools\\build_automation_probe.py",
+      "sha256": "e637dbc88277776f517cb266219b823e188777f6b5faaa08c0d82768e421d16a"
+    },
+    {
+      "path": "tools/extract_note_selection_transient_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\checkpoint-v1\\sources\\tools\\extract_note_selection_transient_ida.py",
+      "sha256": "d651c94d274d2f2b5973579375e71cd37d52819dd4327101acc336a0bcaf6b67"
+    },
+    {
+      "path": "tools/verify_note_selection_transient_static.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\checkpoint-v1\\sources\\tools\\verify_note_selection_transient_static.py",
+      "sha256": "6178dc2f778f31f87081eee45448a15abb49f09e6f779989acc404c468eecd47"
+    },
+    {
+      "path": "tools/probe_note_selection_transient.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\checkpoint-v1\\sources\\tools\\probe_note_selection_transient.py",
+      "sha256": "87a3e1783007d4e93051d742513c6908758dc2974593259fdf91d89b0a3f60c8"
+    },
+    {
+      "path": "tools/verify_note_selection_transient_live.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\checkpoint-v1\\sources\\tools\\verify_note_selection_transient_live.py",
+      "sha256": "f6136d00c2625d8d5b1d76ab6dcb96402f1e7dafc439e066c8131895f15489f8"
+    },
+    {
+      "path": "tools/annotate_note_selection_transient_ida.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\checkpoint-v1\\sources\\tools\\annotate_note_selection_transient_ida.py",
+      "sha256": "4d9311cee6b88effb36cbe528092fa03e10c0cccb99a5c4dc7526d921892631d"
+    },
+    {
+      "path": "tools/checkpoint_note_selection_transient.py",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\checkpoint-v1\\sources\\tools\\checkpoint_note_selection_transient.py",
+      "sha256": "a6ac7f22635b513c6928bea9a268312b32e46a7056285e7dd5b7537c9be34c29"
+    },
+    {
+      "path": "docs/NOTE_SELECTION_TRANSIENT_REVALIDATION.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\checkpoint-v1\\sources\\docs\\NOTE_SELECTION_TRANSIENT_REVALIDATION.md",
+      "sha256": "c5f5b9fd5ede2c6b7928f6dec941ac7a9a87889c9d5f535d4989630a11bcafab"
+    },
+    {
+      "path": "docs/MILESTONE_COMMITS.md",
+      "snapshot": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-transient-v1\\checkpoint-v1\\sources\\docs\\MILESTONE_COMMITS.md",
+      "sha256": "c9a7c05325a0ed830574446c871e56735927de721ead723c1868c29cb7025b12"
+    }
+  ],
+  "limits": [
+    "Only non-resize Note selection1/2 and gapped positive original-relative moves; not flag1/adjacent trim/clamp/arbitrary receiver/full GUI controller/individual-free/render/audio proof."
+  ]
+}

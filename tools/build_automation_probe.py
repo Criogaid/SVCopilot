@@ -16,20 +16,22 @@ ROOT=Path(__file__).resolve().parents[1]
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
     p.add_argument('--selection',action='store_true')
+    p.add_argument('--note-selection',action='store_true')
     a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(ROOT/'captures') and not out.exists()
+    if a.note_selection:a.selection=True
     out.mkdir(parents=True);src=out/'src'
-    report={'status':'incomplete','features':['automation']+(['selection-reads'] if a.selection else []),'sources':[],'commands':[]}
+    report={'status':'incomplete','features':['automation']+(['selection-reads'] if a.selection else [])+(['note-selection-transient'] if a.note_selection else []),'sources':[],'commands':[]}
     try:
         for relative in ('adapter/tests/probe_track_removal_native.c','adapter/tests/probe_automation_ranges.h','adapter/tests/probe_automation_interpolation.h','adapter/tests/probe_automation_vectors.h','adapter/tests/probe_automation_transient.h','sdk/include/sv_sdk.h','sdk/backend/live/sv_layout.h',
                          'sdk/backend/live/sv_internal.h','sdk/backend/live/sv_thunk.c','sdk/backend/live/sv_thunk_tables.c',
                          'sdk/backend/live/sv_thunk_tables.h','sdk/core/sv_voice_contract.h',
-                         'sdk/third_party/yyjson/yyjson.c','sdk/third_party/yyjson/yyjson.h')+ (('adapter/tests/probe_selection_reads.h',) if a.selection else ()):
+                         'sdk/third_party/yyjson/yyjson.c','sdk/third_party/yyjson/yyjson.h')+ (('adapter/tests/probe_selection_reads.h',) if a.selection else ())+ (('adapter/tests/probe_note_selection_transient.h',) if a.note_selection else ()):
             source=ROOT/relative;target=src/relative;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,target)
             report['sources'].append({'path':relative,'snapshot':str(target),'sha256':hashlib.sha256(target.read_bytes()).hexdigest()})
         shutil.copyfile(__file__,out/'tool.py')
         common=['gcc','-std=c11','-O2','-Wall','-Wextra','-Werror','-static-libgcc']
         probe=src/'adapter/tests/probe_track_removal_native.c'
-        commands=[common+(['-DSV_PROBE_SELECTION_READS'] if a.selection else [])+['-shared','-DSV_PROBE_DLL','-DSV_PROBE_AUTOMATION',
+        commands=[common+(['-DSV_PROBE_SELECTION_READS'] if a.selection else [])+(['-DSV_PROBE_NOTE_SELECTION'] if a.note_selection else [])+['-shared','-DSV_PROBE_DLL','-DSV_PROBE_AUTOMATION',
                            '-I',str(src/'sdk/include'),'-I',str(src/'sdk/backend/live'),'-I',str(src/'sdk/third_party/yyjson'),
                            str(probe),str(src/'sdk/third_party/yyjson/yyjson.c'),'-o',str(out/'probe_track_removal_native.dll')],
                   common+['-municode',str(probe),'-o',str(out/'probe_track_removal_native.exe')]]

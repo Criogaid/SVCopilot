@@ -1,0 +1,71 @@
+{
+  "label": "prepareCaller",
+  "va": "0x140bf7110",
+  "end_va": "0x140bf7142",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec20488bd9e882180000488d4b3833d2e8673d0000488d8b90000000e84b600000488bcb4883c4205be93e020000",
+  "inherited_type": "__int64 __rust(__int64)",
+  "instructions": [
+    {
+      "ea": "0x140bf7110",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140bf7112",
+      "text": "sub     rsp, 20h"
+    },
+    {
+      "ea": "0x140bf7116",
+      "text": "mov     rbx, rcx"
+    },
+    {
+      "ea": "0x140bf7119",
+      "text": "call    sub_140BF89A0; RV 2026-10-18 build131585 selection-controller-v1: STATIC ONLY in this controller batch: resolves current Ref through self+180h weak binding, gets its group+200h, enumerates parameter IDs, copies selected blick keys from self+E8h list, clears list count then BE1220(curve,borrowed keys). Core BE1220 was live tested in prior automation-overlay batch; this selection-controller receiver/state contract is not yet live exercised. Evidence ../automation-overlay-v1/selection-static-v1/select_curve_points.json; live-v2/report.json; verification-live-v1.json."
+    },
+    {
+      "ea": "0x140bf711e",
+      "text": "lea     rcx, [rbx+38h]"
+    },
+    {
+      "ea": "0x140bf7122",
+      "text": "xor     edx, edx"
+    },
+    {
+      "ea": "0x140bf7124",
+      "text": "call    sub_140BFAE90; RV 2026-10-18 build131585 selection-parent-counters-v1: STATIC+LIVE BFAE90 effective inputs(NoteSelection*,uint8 flag), return ignored. Receiver is embedded selection+38h. Calls C109B0 per selected Note, builds separate contiguous312B originals at self+38h. Nonzero flag also zeros canonical duration; not a harmless prepare flag. live-v4 flag0 for1/2 official selected Notes, group+2C0 increments0->N; active118h/saved120h/128h/clone130h agree with file originals. No flag1/resize proof. Evidence static-v1/note_selection_prepare.json; live-v4/report.json; verification-live-v1.json."
+    },
+    {
+      "ea": "0x140bf7129",
+      "text": "lea     rcx, [rbx+90h]"
+    },
+    {
+      "ea": "0x140bf7130",
+      "text": "call    sub_140BFD180"
+    },
+    {
+      "ea": "0x140bf7135",
+      "text": "mov     rcx, rbx"
+    },
+    {
+      "ea": "0x140bf7138",
+      "text": "add     rsp, 20h"
+    },
+    {
+      "ea": "0x140bf713c",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140bf713d",
+      "text": "jmp     sub_140BF7380; RV 2026-10-18 build131585 selection-parent-counters-v1: STATIC ONLY BF7380 is not the Note group+2C0 prepare. Bound Ref resolves group; operates selected child map+F8h/weak list+188h and child snapshots+58h, increments group+2C4 after clone creation. C09650 releases these snapshots/decrements that distinct counter. No direct invocation or positive child-counter live proof; do not mix with BFAE90 Note selection or infer a universal edit lock. Evidence static-v1/selection_parent_prepare.json; live-v4/report.json; verification-live-v1.json."
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140BF7110(__int64 a1)",
+    "{",
+    "  sub_140BF89A0(a1);",
+    "  sub_140BFAE90(a1: a1 + 56, a2: 0);",
+    "  sub_140BFD180(a1: a1 + 144);",
+    "  return sub_140BF7380(a1);",
+    "}"
+  ]
+}
