@@ -116,3 +116,22 @@ python -X utf8 tools/verify_pitch_control_setters_live.py --live captures/revali
 python -X utf8 tools/verify_control_pending_live.py --live captures/revalidation-20261018/pending-edit-v1/reads-live-v1/report.json --out captures/revalidation-20261018/pending-edit-v1/reads-replay-new
 python -X utf8 tools/verify_control_pending_live.py --live captures/revalidation-20261018/pending-edit-v1/live-v1/report.json --out captures/revalidation-20261018/pending-edit-v1/replay-new
 ```
+
+
+## 数值不同的 Control 临时态及事务
+
+承接 `a45a7c9`，证据根目录 `captures/revalidation-20261018/control-transient-v1/`。本批解决此前 canonical／clone 相同数值无法区分 getter 来源的问题。IDA MCP `static-v1`重新捕获3个完整函数和2张主虚表：Point `140BEC420`、Curve `140BEBB80` 是完整对象 vtable 第12槽／字节60，实际调用 `(complete Control*, const float[6])`，返回忽略。UI caller `140D25290`在prepare后通过完整对象槽60传矩阵指针；此控制器本身未实机调用。两个实现读取拥有的 clone+58，以旧位置／pitch计算新 canonical 值并发送宿主通知；Curve重建相对点集。六个float32系数顺序为 `[xx,xy,tx,yx,yy,ty]`，位置截断为int64、pitch存float32。地址、槽位及签名集中于layout并有相邻证据／限制旁注。
+
+`static-replay-v2`58检查逐字核对原始image和调用指令；v1在读取既有证据哈希时把str交给Path-only sha工具，未调用宿主即失败，原tool/report和说明保留。这是验证工具错误，不是ABI失败；v2修正输入类型后通过。
+
+沿用先前独立验证的正常读数、真实child bracket和setter／history证据后，`helper-v1`冻结诊断源码并以GCC C11/O2/Wall/Wextra/Werror构建。每个GUI callback先要求Note／Control／deferred计数全0，建立独立undo边界，prepare flag1，检查真实typed clone，调用固定矩阵 `[1,0,16,0,1,1]` 再 `[1,0,32,0,1,2]`，每步读取canonical和clone，commit一次并finish。矩阵只借用同步调用局部数组，native wrapper结果有独立owner并释放；没有模型raw写、hook、输入模拟或嵌套脚本setter。
+
+`live-v1`为10个native load/run/unload终态、53RPC、684控制器检查；`replay-v1`独立331检查、16份getter记录、2prepare／4transform／2commit／4undo／2redo。track6/ref9第0Point和track9/ref1第1Curve在pending时的canonical／official scalar依次为原值+16/+1、+32/+2；相同clone一直保留工程文件原值。第二次结果不是累计+48/+3，确认从快照计算。Curve全部208个相对点与float32归一化的源文件逐项精确相同。Group2C4为0/1/1/1/0，Note2C0、deferred和采样2C9全0。每个commit实际生成一个历史action，undo／redo／undo以完整捕获模型、实际history count/cursor/dirty判定，最后通过已核验native GUI open重载字节一致副本，恢复clean count/cursor0；source和copy哈希均保持577adfb2…。
+
+产品没有重建或部署；13个现有产品消费者显式预包含原build layout和当前layout，以相同-O2参数生成的完整汇编逐字一致，当前代码tokens与已部署build一致。宿主PID64984/FILETIME134368819959163195，最终inactive/commits33、无probe、额外10秒存活；产品adapter9f0448ed…及所有原build输出哈希保持。完整native regressions和guard见checks-v1。9条IDA注释追加保留旧文，MCP保存后读回，IDB SHA `733741fbdca08522e0eb316dc0861f5ea4903fe3670699c4501d93260d2efa07`。
+
+重新生成的 `inventory-v1`是词法／地址分类清单：17源码、492layout定义、170个SV_VA（148函数入口、22数据或未分类）、56函数指针声明命中，未发现owner外的宿主数值地址；未宣称这些定义全部核验。当前2个owner外词法命中是adapter自有GUI callback typedef／函数参数；词法计数不能覆盖所有声明形式。下一批按现有清单审查剩余消费者的证据状态。任意affine矩阵、完整选择控制器、多Control／nested、非空deferred、分配失败、逐free、observer与audio仍未覆盖；完整ABI目标active。
+
+```powershell
+python -X utf8 tools/verify_control_transient_live.py --live captures/revalidation-20261018/control-transient-v1/live-v1/report.json --out captures/revalidation-20261018/control-transient-v1/replay-new
+```

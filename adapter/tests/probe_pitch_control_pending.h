@@ -47,14 +47,41 @@ static int pc_pending_lua(PcWrite* c) {
     text(c->cap->doc,c->out,"luaSource",source);text(c->cap->doc,c->out,"luaOutput",path);
     int status=api_sv_session_eval(source);yyjson_mut_obj_add_int(c->cap->doc,c->out,"evalStatus",status);return status;
 }
+/* Static gate control-transient-v1/static-replay-v2: borrowed call-local
+ * six floats, actual complete RTTI receiver, known slot target, ignored return.
+ * No native copy/release of the borrowed coefficients or raw model writes.
+ * SCOPED LIVE control-transient-v1/live-v1/replay-v1(331): four transforms
+ * across two brackets, divergent canonical/saved getters,4undo/2redo and
+ * complete sample restoration. Arbitrary matrices/nested edits unproved. */
+static int pc_pending_transform(PcWrite* c,sv_note_group_t* group,int index,int step) {
+    SvThunkVar owner={0};void* nested=NULL;const char* type=NULL;int status=pc_get_owned(group,index,&owner,&nested,&type);
+    if(status==SV_OK) {
+        bool curve=!strcmp(type,"PitchControlCurve");
+        void* complete=((SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST)(nested,0,(void*)SV_TD_NESTED_OBJECT,(void*)(curve?SV_TD_PITCH_CONTROL_CURVE:SV_TD_PITCH_CONTROL_POINT),0);
+        uintptr_t vt=0,entry=0,clone=0;uintptr_t expected=curve?SV_VA_PITCH_CURVE_TRANSFORM:SV_VA_PITCH_POINT_TRANSFORM;
+        if(!complete||!read_host((uintptr_t)complete,&vt,sizeof(vt))||!read_host(vt+SV_PITCH_CONTROL_TRANSFORM_SLOT_OFFSET,&entry,sizeof(entry))||entry!=expected||!read_host((uintptr_t)complete+SV_PITCH_CONTROL_FIELD_UNDO_CLONE,&clone,sizeof(clone))||!clone)status=SV_ERR_NOT_READY;
+        else {
+            const float matrix[6]={1,0,16.0f*step,0,1,(float)step};float before[6];memcpy(before,matrix,sizeof(matrix));
+            ((SvHostPitchControlTransformFn)entry)(complete,matrix);
+            if(memcmp(before,matrix,sizeof(matrix)))status=SV_ERR_INTERNAL;
+            yyjson_mut_val* input=yyjson_mut_arr(c->cap->doc);yyjson_mut_obj_add_val(c->cap->doc,c->out,step==1?"matrix1":"matrix2",input);
+            for(size_t i=0;i<6;i++)yyjson_mut_arr_add_real(c->cap->doc,input,matrix[i]);
+            yyjson_mut_obj_add_uint(c->cap->doc,c->out,step==1?"transformEntry1":"transformEntry2",entry);
+        }
+    }
+    int cleanup=sv_thunk_native_release(&owner);yyjson_mut_obj_add_int(c->cap->doc,c->out,step==1?"transformRelease1":"transformRelease2",cleanup);
+    return status==SV_OK?cleanup:status;
+}
 static int pc_pending_run(PcWrite* c,const char* mode) {
-    bool child=!strcmp(mode,"pending-child"),reject=!strcmp(mode,"pending-reject");
+    bool transform=!strcmp(mode,"pending-transform");
+    bool child=!strcmp(mode,"pending-child")||transform,reject=!strcmp(mode,"pending-reject");
     if(!child&&!reject&&strcmp(mode,"pending-note"))return SV_ERR_INVALID_ARG;
     sv_note_group_t* group=pc_setter_group(c);yyjson_val* ci=yyjson_obj_get(c->query,"controlIndex");
     if(!group||!yyjson_is_int(ci)||yyjson_get_sint(ci)<0||yyjson_get_sint(ci)>=4096||api_sv_note_group_get_num_notes(group)<1)return SV_ERR_INVALID_ARG;
     int index=(int)yyjson_get_sint(ci);void* typed=((SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST)(group,0,(void*)SV_TD_NESTED_OBJECT,(void*)SV_TD_NOTE_GROUP,0);
     int32_t count=0,deferred=-1;if(!typed||!read_host((uintptr_t)typed+SV_GROUP_FIELD_PITCH_CONTROL_COUNT,&count,sizeof(count))||index>=count||!read_host((uintptr_t)typed+SV_GROUP_FIELD_DEFERRED_CONTROL_COUNT,&deferred,sizeof(deferred))||deferred||!pc_group_pending(c,group,"initialCounters"))return SV_ERR_NOT_READY;
     int status=pc_pending_phase(c,group,index,"beforePrepare");bool prepared=false,committed=false;
+    if(status==SV_OK&&transform){status=api_sv_project_new_undo_record(c->cap->project);yyjson_mut_obj_add_int(c->cap->doc,c->out,"boundaryStatus",status);}
     if(status==SV_OK) {
         if(child)((SvHostControlUndoPrepareFn)SV_VA_CONTROL_UNDO_PREPARE)(typed,index,1);
         else ((SvHostNoteUndoPrepareFn)SV_VA_NOTE_UNDO_PREPARE)(typed,0);
@@ -64,6 +91,10 @@ static int pc_pending_run(PcWrite* c,const char* mode) {
         if(status==SV_OK&&reject) {
             status=pc_pending_lua(c);g_sessionEnv=api_sv_session_env();
             if(status==SV_OK)status=pc_pending_phase(c,group,index,"afterRejection");
+        }
+        for(int step=1;status==SV_OK&&transform&&step<=2;step++) {
+            status=pc_pending_transform(c,group,index,step);
+            if(status==SV_OK)status=pc_pending_phase(c,group,index,step==1?"transformed1":"transformed2");
         }
         // Close the acquired bracket exactly once, even if a protected eval
         // fails/discards its environment. Group snapshot ownership is separate.

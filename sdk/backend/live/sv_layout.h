@@ -797,6 +797,12 @@ typedef void* (*SvHostDynamicCastFn)(void* object, int vf_delta,
 #define SV_GROUP_FIELD_PITCH_CONTROL_CAPACITY 0x1B8
 #define SV_GROUP_FIELD_PITCH_CONTROL_COUNT    0x1BC
 #define SV_PITCH_CONTROL_NESTED_OFFSET        0x08
+/* RV SCOPED LIVE build131585 control-transient-v1/live-v1/replay-v1(331):
+ * canonical int64 local blick/float32 pitch and official scalar getters agree
+ * at saved+16/+1 and saved+32/+2 while clone58 stays at source values.
+ * Curve owned getPoints retains exact208 relative source points. This
+ * closes equal-value-only pending coverage for two finite translations;
+ * arbitrary matrices/multiple selected Controls/concurrency still unproved. */
 #define SV_PITCH_CONTROL_FIELD_POSITION       0x40
 #define SV_PITCH_CONTROL_FIELD_PITCH          0x48
 #define SV_PITCH_CURVE_FIELD_TREE             0x60
@@ -855,11 +861,35 @@ typedef void* (*SvHostDynamicCastFn)(void* object, int vf_delta,
  * fresh id/provider0, same saved getters incl208 points. Commit returns
  * same index and this no-change case leaves history neutral; not a general
  * no-op guarantee. Canonical/clone equal values, nesting/reorder/allocation
- * failure and deferred nonempty collection remain unverified. */
+ * failure and deferred nonempty collection remain unverified.
+ * RV control-transient-v1/live-v1/replay-v1(331): two nonempty edits,
+ * four host transforms in two brackets, then4undo/2redo. Canonical and
+ * official scalar getters show old+16/+1 thenold+32/+2; same owned clone
+ * retains source values. Commit records one actual undo action; all208
+ * relative Curve points unchanged. No reorder in these small translations. */
 #define SV_VA_CONTROL_UNDO_PREPARE 0x140C0E180ULL
 #define SV_VA_CONTROL_UNDO_COMMIT  0x140C0DE30ULL
 typedef void (*SvHostControlUndoPrepareFn)(void* group,int32_t index,uint8_t flush_deferred);
 typedef int32_t (*SvHostControlUndoCommitFn)(void* group,int32_t index,int32_t target,uint8_t record);
+/* RV STATIC build131585 control-transient-v1/static-v1/static-replay-v2:
+ * complete Point/Curve vtable slot12 (byte60) receives (complete*,const
+ * float[6]); ignored return, no third arg. Reads owned clone58; computes
+ * position=truncate(m0*oldPos+m1*oldPitch+m2), float32 pitch=
+ * m3*oldPos+m4*oldPitch+m5; Curve rebuilds relative tree from clone's
+ * absolute points minus transformed origin. Calls host D9B120 notification.
+ * Real UI caller D25290 dispatches complete slot60 after snapshot prepare.
+ * Diagnostic admits finite identity+translation only inside verified child
+ * prepare/commit on GUI thread. SCOPED LIVE live-v1/replay-v1(331): Point
+ * and208-point Curve matrices[1,0,16,0,1,1] then[1,0,32,0,1,2] produce
+ * saved+16/+1 then saved+32/+2, not accumulated48/+3. Actual official
+ * getters read canonical while clone stays original; second call rebuilds
+ * from same snapshot. One commit/action each;4undo/2redo and complete
+ * model/history/source-copy recovery pass. This is not a standalone public
+ * setter or broad selection controller, arbitrary matrix/observer/audio proof. */
+#define SV_VA_PITCH_POINT_TRANSFORM 0x140BEC420ULL
+#define SV_VA_PITCH_CURVE_TRANSFORM 0x140BEBB80ULL
+#define SV_PITCH_CONTROL_TRANSFORM_SLOT_OFFSET 0x60
+typedef void (*SvHostPitchControlTransformFn)(void* complete,const float coefficients[6]);
 /* STATIC same capture controlBegin/C09650 consumes this deferred Control
  * pointer collection, clears count/cap/data. Diagnostic requires count0
  * before prepare(flag1); it never directly invokes the flushing helper. */

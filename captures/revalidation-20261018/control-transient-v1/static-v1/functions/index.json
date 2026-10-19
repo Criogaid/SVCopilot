@@ -1,0 +1,67 @@
+{
+  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "extractor_sha256": "ca4dd6b338bf8296afd309a3a3fbc1d03626548e1d2b3a484aa5435e696e64ce",
+  "functions": [
+    {
+      "label": "pointTransform",
+      "va": "0x140bec420",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "curveTransform",
+      "va": "0x140bebb80",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "uiTransform",
+      "va": "0x140d25290",
+      "bytes_equal_flat_rva": true
+    }
+  ],
+  "tables": [
+    {
+      "va": "0x14159cd30",
+      "bytes_hex": "30d876400100000080d9764001000000903a714001000000a0d9764001000000d0d776400100000070d876400100000070d9764001000000c0d9764001000000d0d976400100000050c570400100000070d9764001000000f0d876400100000020c4be4001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x14076d830",
+        "0x14076d980",
+        "0x140713a90",
+        "0x14076d9a0",
+        "0x14076d7d0",
+        "0x14076d870",
+        "0x14076d970",
+        "0x14076d9c0",
+        "0x14076d9d0",
+        "0x14070c550",
+        "0x14076d970",
+        "0x14076d8f0",
+        "0x140bec420"
+      ]
+    },
+    {
+      "va": "0x14159cf00",
+      "bytes_hex": "60da76400100000030c1be4001000000d0c0be400100000010c1be4001000000f0c2be400100000050c1be4001000000a0c0be400100000060c0be400100000060bfbe400100000000da76400100000010da76400100000070b9be400100000080bbbe4001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x14076da60",
+        "0x140bec130",
+        "0x140bec0d0",
+        "0x140bec110",
+        "0x140bec2f0",
+        "0x140bec150",
+        "0x140bec0a0",
+        "0x140bec060",
+        "0x140bebf60",
+        "0x14076da00",
+        "0x14076da10",
+        "0x140beb970",
+        "0x140bebb80"
+      ]
+    }
+  ],
+  "limits": [
+    "No host calls or IDB changes; inherited types/names/comments are untrusted."
+  ]
+}

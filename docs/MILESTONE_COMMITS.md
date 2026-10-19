@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## Control 差异临时态及实际历史
+
+a45a7c9之后，control-transient-v1静态58、10native终态/53RPC及独立331检查，16份getter记录确认canonical/official随两次相对同一clone的平移变化、clone保持原值，全部208相对点保持。2prepare/4transform/2commit/4undo/2redo及完整模型/history/native clean reopen恢复；layout集中有效签名和实机旁注。静态工具str/Path失败原件保留，9条IDA保存读回；13产品消费者汇编一致，完整回归/guard通过。PID64984 inactive/commits33无probe/10s存活，source/copy/产品保持。只提交checkpoint列出的本批源码/证据及三台账新前缀；完整ABI目标继续active。
+
 ## Control／Note 真实 pending 读取与拒绝
 
 709a1b4之后，pending-edit-v1静态73检查、先读6native终态/359独立检查，再拒绝4终态/270检查；4个真实read bracket、2个拒绝bracket、2个独立Control clone和5个官方Lua pcall InvocationError，完整模型/history保持并native reopen clean恢复。确认2C4的positive ownership、2C0的setter guard及2C9是commit区间而非has-pending；类型/字段/签名集中layout旁注。Curve主／次虚表初始错误候选及两次静态复算失败保留，未对错误ABI作host调用。13现有产品消费者旧／新layout汇编一致，完整native regressions/guards通过；无产品部署，源副本产品保持，PID64984 inactive/commits28无probe/10秒存活，20条IDA保存读回。仅checkpoint源码/证据及三台账新前缀；差异临时值、deferred非空、observer/audio及全ABI goal仍active。

@@ -1,0 +1,15 @@
+{
+  "status": "verification_tool_error_no_host_call",
+  "command": [
+    "python",
+    "-X",
+    "utf8",
+    "tools/verify_control_transient_static.py",
+    "--out",
+    "captures\\revalidation-20261018\\control-transient-v1\\static-replay-v1"
+  ],
+  "exit_code": 1,
+  "observed_exception": "AttributeError: 'str' object has no attribute 'read_bytes'",
+  "cause": "Verifier passed a str to the imported Path-only sha helper. Wrapper corrected in v2; preserved v1 report/tool unchanged.",
+  "source": "Terminal tool output observed during this milestone; not a separately captured raw stderr file."
+}
