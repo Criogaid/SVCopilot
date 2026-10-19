@@ -30,7 +30,7 @@
 | 领域 | 已完成 | 当前结论／剩余 |
 | --- | --- | --- |
 | 历史材料与 MCP | 42 份历史材料归档；IDA MCP 配置及调用 | 归档与连接完成；旧材料和 skills 的技术断言仍需按证据处理 |
-| 布局与调用边界 | layout 集中管理；已修正多项签名、线程、文本和 owned 结果处理 | 已建立逐项总表；旧证据的当前实现适用性仍按域签核 |
+| 布局与调用边界 | layout 集中管理；已修正多项签名、线程、文本和 owned 结果处理 | 已建立逐项总表；Project/editor七读取已签核复用，其它域继续 |
 | 工程与模型读取 | 样例轨道、引用、库组、音符、时间轴、混音等主要读取通过；补充非零场景 | 已有样例及派生场景通过，具体限制见 [ABI 台账](C_ABI_REVALIDATION.md) |
 | Note 基础增删改 | 创建／挂接／删除、数值和文本修改及 history；GUI 与输出所有权修正 | 主要场景通过；剩余合同边界应进入逐项总表 |
 | Note 属性与组音阶 | 属性转换、缺省、清空、拒绝、detached、pending；音阶根音、写入组合及 history | 多批通过，见 [属性](NOTE_ATTRIBUTES_REVALIDATION.md) 与 [音阶](GROUP_SCALE_REVALIDATION.md) |
@@ -44,6 +44,14 @@
 | Playback | play／pause／seek 已有限定范围实际 C 验证及恢复 | 循环、其它暂停模式、音频波形等未覆盖，不能引用旧段落认定 play/pause 从未实测 |
 | Voice／database | 工程绑定、声学和数据库的读取／写入／history | 工程引用不证明安装／激活；真实 inventory 仍未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位当前未就绪分支 | 全样例缓存A8=2/AC=0，当前持锁manager无注册条目、无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论 |
+
+## 已关闭：Project/editor 七个读取的当前适用性
+
+`root-reuse/reads-v5/report.json`复用原始root-reads-v1实际C GUI/worker结果与官方RPC、样例独立时长预期、NULL/wrong-type拒绝及ASCII/Unicode文件名保留：工程/编辑器/Playback根、当前Track/Ref、fileName、duration七个公开读取已限定通过。时长取42个Ref实际clip/last-note/audio结束，音频转换容差1blick；不把朴素最大note end当工程总时长。
+
+验证器扩展现owner的--historical模式：核对旧冻结源码hash，当前相关函数tokens、回调struct/enum、常量/host签名、FLS owner、公开声明及七条闭包地址/0参目录；重核完整原始函数字节和表。root_read_main后来有cold wiring修复，不能直接复用旧版；本次采用session-foundation-v1后续编译源码与两次GUI环境重建事件，明确区分。未重放旧Frida探针，也未新增实机业务或复制整套源码。历史PID/IDB hash不要求等于当前值；当前宿主由独立只读观察`root-reuse/host-after.json`核实；`root-reuse/current-object/report.json`重编译当前sv_access/sv_cores并与实际SDK archive对象逐字节一致，产品DLL保持。
+
+范围不包括宿主启动、多窗口、已删除model/view的生命周期、任意errored session或discard、选择setter及其它Project增删改。布局旁注/验收总表同步，七个读取无需再跑相同样例。F0真实DOUBLE/VOID与installed/activated inventory仍保持前一批阻塞；下一步进入Project/Track/Note正常CRUD和共用session/history边界的当前适用证据复用。ownership/reference仍TimeAxis部署/cause-live；没有模型修改或新部署，目标active。
 
 ## 当前阻塞：计算音高缺少可解析的声库参考
 

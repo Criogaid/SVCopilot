@@ -1223,7 +1223,13 @@ typedef void* (*SvHostNoteCollectionAtFn)(void* collection, int32_t index);
  * aliases; worker GUI/RTTI verified.100000/INT_MAX only isolated tests;
  * live edit-overlay/child lifetime not certified by this scalar batch. */
 #define SV_GROUP_FIELD_NOTE_COUNT       0x94
-#define SV_DOC_FIELD_PROJECT            0x2718 /* RV STATIC+LIVE build131585 root-reads-v1/{static-v1,sdk-live-v1,retention-live-v2}: env document Project* slot; typed GUI read across sample reload. Cold env/observer pending. Earlier install evidence in read-fixes-v1/project-install-chain. */
+/* RV REUSE 20261019 root-reuse/reads-v5: root/editor/project read consumers,
+ * relevant constants/call types and caller FLS match retained sources; full
+ * host bytes and original C/file evidence replayed. Later root wiring matches
+ * session-foundation-v1 compiled source and two GUI env reconstructions.
+ * This covers warm-process replacement, not host startup, stale model/view
+ * lifetime, all error/discard paths or mutation/selection setter semantics. */
+#define SV_DOC_FIELD_PROJECT            0x2718 /* RV STATIC+LIVE build131585 root-reads-v1/{static-v1,sdk-live-v1,retention-live-v2}: env document Project* slot; typed GUI read across sample reload. Later warm-process env reconstruction is separately verified above. Earlier install evidence in read-fixes-v1/project-install-chain. */
 #define SV_DOC_FIELD_PLAYBACK           0xE8 /* RV STATIC+LIVE build131585 root-reads-v1/{static-v1,sdk-live-v1}: embedded Playback, not pointer slot; official/C borrowed pointer+stopped-status agree; worker GUI RTTI. */
 #define SV_WIN_FIELD_MAIN_EDITOR        0x168 /* RV STATIC+LIVE build131585 root-reads-v1/{static-v1,sdk-live-v1}: borrowed MainEditorView* slot; helper/read/RTTI onGUI34760; multiwindow lifetime unverified. */
 #define SV_VA_GET_ACTIVE_WINDOW         0x140ac65c0ULL

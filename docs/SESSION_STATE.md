@@ -1,8 +1,16 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：TimeAxis修复已提交；F0前置状态2且当前manager无注册条目，真实数据阻塞。真实音高数据、声库inventory及其它域仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：TimeAxis修复已提交；Project/editor七个读取已复用签核；F0前置状态2且当前manager无注册条目，真实数据阻塞。真实音高数据、声库inventory及其它域仍未完成。
 
-## 2026-10-19 当前接续：F0 前置失败与当前声库注册阻塞
+## 2026-10-19 当前接续：Project/editor 七个读取签核
+
+`root-reuse/reads-v5/report.json`复用原始root-reads-v1实际C GUI/worker结果与官方RPC、样例独立时长预期、NULL/wrong-type拒绝及ASCII/Unicode文件名保留：工程/编辑器/Playback根、当前Track/Ref、fileName、duration七个公开读取已限定通过。时长取42个Ref实际clip/last-note/audio结束，音频转换容差1blick；不把朴素最大note end当工程总时长。
+
+验证器扩展现owner的--historical模式：核对旧冻结源码hash，当前相关函数tokens、回调struct/enum、常量/host签名、FLS owner、公开声明及七条闭包地址/0参目录；重核完整原始函数字节和表。root_read_main后来有cold wiring修复，不能直接复用旧版；本次采用session-foundation-v1后续编译源码与两次GUI环境重建事件，明确区分。未重放旧Frida探针，也未新增实机业务或复制整套源码。历史PID/IDB hash不要求等于当前值；当前宿主由独立只读观察`root-reuse/host-after.json`核实；`root-reuse/current-object/report.json`重编译当前sv_access/sv_cores并与实际SDK archive对象逐字节一致，产品DLL保持。
+
+范围不包括宿主启动、多窗口、已删除model/view的生命周期、任意errored session或discard、选择setter及其它Project增删改。布局旁注/验收总表同步，七个读取无需再跑相同样例。F0真实DOUBLE/VOID与installed/activated inventory仍保持前一批阻塞；下一步进入Project/Track/Note正常CRUD和共用session/history边界的当前适用证据复用。ownership/reference仍TimeAxis部署/cause-live；没有模型修改或新部署，目标active。
+
+## 2026-10-19 上一批：F0 前置失败与当前声库注册阻塞
 
 `computed-pitch/cause-live/report.json`只读GUI采集：42个Ref缓存均存在，518个记录+A8=2、+AC=0；同一宿主数据库manager在已核WinAPI锁内读取count=0，前后header一致。完整捕获模型/history、源及副本hash保持，session inactive、remote pending=false，最新进程观察`cause-host-after.json`通过。它证明当前官方descriptor lookup不能解析样例声库；**不是安装数量0、激活失效结论，也不能唯一解释每次历史state2转移。** 真实DOUBLE/VOID数据仍未验收。
 

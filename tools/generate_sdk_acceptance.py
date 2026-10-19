@@ -185,6 +185,22 @@ def render():
                     source += '；captures/revalidation-20261019/computed-pitch/readiness-static/index.json；captures/revalidation-20261019/computed-pitch/readiness-live/report.json；captures/revalidation-20261019/computed-pitch/cause-live/report.json'
                     gap = '全样例缓存A8=2/AC=0，当前manager无注册条目；不证明计算完成、公共触发接口、installed/activated或每次state2的原因'
                     done = '仅定位当前官方空数组分支，诊断不调用计算/状态setter；真实音高数据另验收'
+                root_reviewed = {
+                    'sv_get_current_project','sv_get_main_editor','sv_get_playback_control',
+                    'sv_editor_get_current_track','sv_editor_get_current_group','sv_project_get_file_name','sv_project_get_duration',
+                    'SV_VA_PROJECT_GET_FILE_NAME','SV_VA_PROJECT_GET_DURATION','SV_VA_EDITOR_GET_CURRENT_TRACK',
+                    'SV_VA_EDITOR_GET_CURRENT_GROUP','SV_VA_GET_ACTIVE_WINDOW','SV_VA_PROJECT_DURATION_NATIVE',
+                    'SV_DOC_FIELD_PROJECT','SV_DOC_FIELD_PLAYBACK','SV_WIN_FIELD_MAIN_EDITOR',
+                    'SV_PROJECT_FIELD_FILE_NAME','SV_EDITOR_FIELD_CURRENT_TRACK','SV_EDITOR_FIELD_CURRENT_GROUP',
+                    'SV_TD_MAIN_EDITOR','SV_EDITOR_ACCESS_BYTES','SvHostActiveWindowFn','SvHostProjectDurationFn',
+                    'SV.getProject','SV.getMainEditor','SV.getPlayback','MainEditorView.getCurrentTrack',
+                    'MainEditorView.getCurrentGroup','Project.getFileName','Project.getDuration',
+                }
+                if name in root_reviewed:
+                    status = '限定通过；有效证据已复用'
+                    source += '；captures/revalidation-20261019/root-reuse/reads-v5/report.json；captures/revalidation-20261018/root-reads-v1/static-v1/index.json；captures/revalidation-20261018/session-foundation-v1/sdk-live-v5/report.json'
+                    gap = '七个读取正常/拒绝、文件时长及Unicode保留已核；cold wiring采用后续编译源码与GUI环境重建；不含宿主启动/多窗口/删除后生命周期或setter'
+                    done = '当前相关函数/回调布局/签名/常量/FLS及七条目录接线相符；旧C和文件证据重放，不重复实机同机制'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')
