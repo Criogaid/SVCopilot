@@ -11,20 +11,15 @@ adapter/*.dll
 adapter/dwmapi.dll*
 adapter/version.dll*
 
-# Reconstructible capture copies and compiler output stay local.
-# See docs/CAPTURE_STORAGE.md and tools/restore_capture_sources.py.
-captures/**/sources/
-captures/**/src/
-captures/**/working/
-captures/**/commit-v*/
-captures/**/*.s
-captures/**/tool.py
-captures/**/product-source-*/before/
-captures/**/product-source-*/current/
+# Captures stay local by default; allow only catalogue inputs and restore index.
+# See docs/CAPTURE_STORAGE.md.
+/captures/*
+!/captures/thunk-tables.json
+!/captures/thunk-arities.json
+!/captures/thunk-returns.json
+!/captures/source-index.json
 
-# Heavy capture dumps and raw targets (>50MB)
-captures/*.exe
-captures/memdump/
+# Memory dumps and raw targets
 *.dmp
 *.bin
 
