@@ -1,0 +1,8 @@
+{
+  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "tool_sha256": "26e201b0df9ab17788e5a4792bbb8222cdfb3ead8db653cfb88c59f01cd82574",
+  "limits": [
+    "Static only; existing normal getter evidence does not prove pending states."
+  ]
+}

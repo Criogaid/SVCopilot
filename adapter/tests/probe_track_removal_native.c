@@ -74,6 +74,11 @@ void* g_sessionEnv;
 #else
 #define PITCH_APIS(X)
 #endif
+#ifdef SV_PROBE_PITCH_PENDING
+#define PITCH_PENDING_APIS(X) X(sv_session_eval) X(sv_session_commit_count)
+#else
+#define PITCH_PENDING_APIS(X)
+#endif
 #ifdef SV_PROBE_PLAYBACK
 #define PLAYBACK_APIS(X) X(sv_get_playback_control) X(sv_playback_get_status) X(sv_playback_get_playhead) X(sv_playback_seek) X(sv_playback_play) X(sv_playback_pause) X(sv_session_commit_count)
 #else
@@ -84,6 +89,7 @@ APIS(DECLARE)
 FX_APIS(DECLARE)
 ATTRIBUTE_APIS(DECLARE)
 PITCH_APIS(DECLARE)
+PITCH_PENDING_APIS(DECLARE)
 MIXER_APIS(DECLARE)
 NAME_APIS(DECLARE)
 PLAYBACK_APIS(DECLARE)
@@ -96,6 +102,7 @@ static bool load_api(void) {
     FX_APIS(RESOLVE)
     ATTRIBUTE_APIS(RESOLVE)
     PITCH_APIS(RESOLVE)
+    PITCH_PENDING_APIS(RESOLVE)
     MIXER_APIS(RESOLVE)
     NAME_APIS(RESOLVE)
     PLAYBACK_APIS(RESOLVE)

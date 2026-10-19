@@ -840,7 +840,32 @@ typedef void* (*SvHostDynamicCastFn)(void* object, int vf_delta,
 #define SV_PITCH_CONTROL_FIELD_TRANSIENT      0x4C
 #define SV_PITCH_CONTROL_FIELD_ID             0x50
 #define SV_PITCH_CONTROL_FIELD_UNDO_CLONE     0x58
+/* RV pending-edit-v1/static-v2/read359: historical name. uint8 set INSIDE
+ * commit, cleared when last2C4 snapshot closes. Positive2C4=1 with a real
+ * Control clone still samples this byte0; do not use it as has-pending. */
 #define SV_GROUP_FIELD_CHILD_SNAPSHOT_ACTIVE  0x2C9
+/* RV STATIC build131585 pending-edit-v1/static-v2: Win64 prepare(group*,
+ * int32 index,uint8 flush_deferred); third byte1 calls C09650 first. Creates
+ * owned complete Control clone+58 via vtable58 and increments Group+2C4.
+ * Return ignored. commit(group*,int32 index,int32 target,uint8 record)->
+ * int32 resulting index inEAX; clears clone, reorders, posts/action, then
+ * decrements2C4 and clears2C9 when zero. Valid attached indices only;
+ * SCOPED LIVE pending-edit-v1/reads-live-v1/reads-replay-v1(359): Point0 /
+ * Curve1 brackets observe2C4=0/1/0, independent typed complete clone with
+ * fresh id/provider0, same saved getters incl208 points. Commit returns
+ * same index and this no-change case leaves history neutral; not a general
+ * no-op guarantee. Canonical/clone equal values, nesting/reorder/allocation
+ * failure and deferred nonempty collection remain unverified. */
+#define SV_VA_CONTROL_UNDO_PREPARE 0x140C0E180ULL
+#define SV_VA_CONTROL_UNDO_COMMIT  0x140C0DE30ULL
+typedef void (*SvHostControlUndoPrepareFn)(void* group,int32_t index,uint8_t flush_deferred);
+typedef int32_t (*SvHostControlUndoCommitFn)(void* group,int32_t index,int32_t target,uint8_t record);
+/* STATIC same capture controlBegin/C09650 consumes this deferred Control
+ * pointer collection, clears count/cap/data. Diagnostic requires count0
+ * before prepare(flag1); it never directly invokes the flushing helper. */
+#define SV_GROUP_FIELD_DEFERRED_CONTROL_DATA     0x2B0
+#define SV_GROUP_FIELD_DEFERRED_CONTROL_CAPACITY 0x2B8
+#define SV_GROUP_FIELD_DEFERRED_CONTROL_COUNT    0x2BC
 /* RV STATIC same batch: closure slot2 B8C1D0 adjusts+8 to BB4790;
  * BODY(env-cell,Var*out,CallContext*)->out,arity0/owned ARRAY of [int64,
  * double-from-float32]. Clean only native result after synchronous decode.
@@ -978,6 +1003,11 @@ typedef int32_t (*SvHostIndexProviderFn)(void* provider, void* indexed_object);
  * public and official getters expose originals while canonical values move,
  * then new values after commit. +16blick/+1semitone, no overlap cases only. */
 #define SV_GROUP_FIELD_UNFINISHED_EDITS  0x2C0
+/* RV SCOPED LIVE pending-edit-v1/live-v1/replay-v1(270): Note index0 in
+ * two Control-owning Groups causes0/1/0 here, Control2C4 stays0. Native
+ * Control getters match file while1; five official Lua Control setters are
+ * caught by pcall as InvocationError/unfinished-group, no field/history
+ * change, then commit/finish. This is not a blanket2C4 edit lock. */
 /* RV SCOPED LIVE build131585 note-attributes-v1/pending-{reads-,}live:
  * two direct verified host brackets observe0/1/0 on GUI86872; +2C4 stays0.
  * Reads/file projection match, valid attrs setters reject while1. The Group
@@ -989,10 +1019,11 @@ typedef int32_t (*SvHostIndexProviderFn)(void* provider, void* indexed_object);
  * Child kind/controller and positive live behavior remain unverified;
  * live-v4 Note-only snapshots observe zero throughout. */
 #define SV_GROUP_FIELD_CHILD_SNAPSHOTS   0x2C4
-/* RV STATIC pitch-control-mutations-v1/static-v1 now identifies C0E180 /
- * C0DE30 as the PitchControl setter snapshot owner for this counter. Positive
- * live pending-state coverage remains outstanding; collection live-v1 only
- * observes completed operations with this counter and flag2C9 zero. */
+/* RV STATIC pitch-control-mutations-v1 identifies C0E180/C0DE30 owner.
+ * SCOPED LIVE pending-edit-v1 read359 now observes positive2C4 with actual
+ * Point/Curve clones and unchanged saved getters. Separate Note2C0 brackets
+ * reject the five Control setters (replay270).2C9 is commit-internal, not
+ * equivalent to this counter. Divergent temporary values remain untested. */
 /* RV STATIC+LIVE build131585 navigation-pointers-v1/{helper-static-v1,
  * note-baseline-v2}: MSx64 borrowed Note*(collection*,int32 index), RCX/RDX,
  * RAX. Official BB21B0 passes group+58h; native helper owns collection lock

@@ -58,6 +58,9 @@ static int pc_factory(PcWrite* c,const char* type,SvThunkVar* result,yyjson_mut_
 #ifdef SV_PROBE_PITCH_SETTERS
 #include "probe_pitch_control_setters.h"
 #endif
+#ifdef SV_PROBE_PITCH_PENDING
+#include "probe_pitch_control_pending.h"
+#endif
 static void pc_write_main(void* parameter) {
     PcWrite* c=parameter;yyjson_mut_doc* d=c->cap->doc;c->gui=GetCurrentThreadId();c->status=SV_ERR_NOT_READY;
     const char* mode=yyjson_get_str(yyjson_obj_get(c->query,"mode"));if(!mode||api_sv_session_is_active())return;
@@ -75,6 +78,9 @@ static void pc_write_main(void* parameter) {
     }
 #ifdef SV_PROBE_PITCH_SETTERS
     else if(!strncmp(mode,"setter-",7))status=pc_setter_run(c,mode);
+#endif
+#ifdef SV_PROBE_PITCH_PENDING
+    else if(!strncmp(mode,"pending-",8))status=pc_pending_run(c,mode);
 #endif
     else {
         int ti=(int)yyjson_get_sint(yyjson_obj_get(c->query,"track")),ri=(int)yyjson_get_sint(yyjson_obj_get(c->query,"ref"));

@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## Control／Note 真实 pending 读取与拒绝
+
+709a1b4之后，pending-edit-v1静态73检查、先读6native终态/359独立检查，再拒绝4终态/270检查；4个真实read bracket、2个拒绝bracket、2个独立Control clone和5个官方Lua pcall InvocationError，完整模型/history保持并native reopen clean恢复。确认2C4的positive ownership、2C0的setter guard及2C9是commit区间而非has-pending；类型/字段/签名集中layout旁注。Curve主／次虚表初始错误候选及两次静态复算失败保留，未对错误ABI作host调用。13现有产品消费者旧／新layout汇编一致，完整native regressions/guards通过；无产品部署，源副本产品保持，PID64984 inactive/commits28无probe/10秒存活，20条IDA保存读回。仅checkpoint源码/证据及三台账新前缀；差异临时值、deferred非空、observer/audio及全ABI goal仍active。
+
 ## PitchControl 五个 setter、点集与排序历史
 
 1349133之后，pitch-control-setters-v1静态59检查、先读6native终态/271独立检查，再写26终态/117RPC/731检查；Point/Curve位置、pitch及Curve setPoints共6次调用，乱序重复4→排序唯一3、208→空、float32、native index重排均通过，每次undo/redo/undo，共12undo/6redo，完整模型/history和clean native reopen恢复。仅借用outer，child pairs保持官方getPoints owner存活；所有权静态与实机证据明确。无产品部署，源副本/产品保持，PID64984 inactive/commits20无probe/10秒存活。11条IDA保存读回；首次审计目录缺失及其原始响应未落盘的限制保留。完整native regressions和guard检查、旧helper构建见证据。仅checkpoint源码/证据及三个台账新前缀提交；真实pending/拒绝、observer/audio及完整ABI goal仍active。

@@ -1,0 +1,1513 @@
+{
+  "status": "passed_raw_control_pending_reads",
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\report.json",
+      "sha256": "ce1199841beee7e5d9e3cf5ceb495463f632392d546760aea4760e76017da4ab"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\deployment-v1\\report.json",
+      "sha256": "f551b89325a259a8f1cc177fa6e91de3bfeff24bc92f5c943e77ffe81e23b041"
+    },
+    {
+      "path": "E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\baseline-request.json",
+      "sha256": "a86595212567b11a885dbf6eff2ce4a45742fb62dc60a8cf419ecd6552be8dc9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\baseline-native.json",
+      "sha256": "402d221f225800f49edb163efec33d0fc11affd292daad38ddff8927285a9d26"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\pending-child-point-request.json",
+      "sha256": "0273e805465e59a101966645cb742dfdde755a4f9d3aa738f70ebe3bdf752331"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\pending-child-point-native.json",
+      "sha256": "f2fa5302419ab0cf84fa5ee1782bf0ddefd18cee1eaf27e7d321e30068af5d06"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\pending-child-curve-request.json",
+      "sha256": "86b82ae965d8e01667a1882c9649a65132383a54e7ab5a5d2ea5ae30bfa9c6cf"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\pending-child-curve-native.json",
+      "sha256": "785435e5a0715adb36b8f8538d513fad5439795e11c2a5941721fcbe785c114c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\pending-note-point-request.json",
+      "sha256": "0b039601e3e48005942069a08c0030d8b2aadc6aaf3a9199c3504723c39c3d1f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\pending-note-point-native.json",
+      "sha256": "ca6f0b9783d0033f694b28434b79329e4a8c68acfb63a57ceaebc2721b53e1f9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\pending-note-curve-request.json",
+      "sha256": "ccea961077125ff6e6f06abaf2a8cc6da5013b48c99961e874e057ec896e53f8"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\pending-note-curve-native.json",
+      "sha256": "76dd30d5d9cceef0858a5382b0fa879f475b328e33a320a36659928b2a93f917"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\final-restored-request.json",
+      "sha256": "e3e13ea605770ea00481b44c79e1b7a2fd2d762ba58f5c16a630fd5744c7ecac"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\final-restored-native.json",
+      "sha256": "feb13ead1107118105c2a5f284f0a5a85d64f0be7ad86974b151beff44ec4dc6"
+    }
+  ],
+  "checks": [
+    {
+      "label": "controller terminal status",
+      "passed": true
+    },
+    {
+      "label": "restored terminal checks",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "retained input",
+      "passed": true
+    },
+    {
+      "label": "exact host",
+      "passed": true
+    },
+    {
+      "label": "process identity",
+      "passed": true
+    },
+    {
+      "label": "fixture hash",
+      "passed": true
+    },
+    {
+      "label": "fixture hash",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "output hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal",
+      "passed": true
+    },
+    {
+      "label": "native GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original image",
+      "passed": true
+    },
+    {
+      "label": "no captured field mutation",
+      "passed": true
+    },
+    {
+      "label": "history also unchanged in this no-change bracket",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "output hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal",
+      "passed": true
+    },
+    {
+      "label": "native GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original image",
+      "passed": true
+    },
+    {
+      "label": "no captured field mutation",
+      "passed": true
+    },
+    {
+      "label": "history also unchanged in this no-change bracket",
+      "passed": true
+    },
+    {
+      "label": "asserted source group",
+      "passed": true
+    },
+    {
+      "label": "one acquired/closed bracket",
+      "passed": true
+    },
+    {
+      "label": "committed index",
+      "passed": true
+    },
+    {
+      "label": "callback statuses",
+      "passed": true
+    },
+    {
+      "label": "callback GUI",
+      "passed": true
+    },
+    {
+      "label": "inactive callback return",
+      "passed": true
+    },
+    {
+      "label": "distinct real counters",
+      "passed": true
+    },
+    {
+      "label": "commit interval flag at sampled boundaries",
+      "passed": true
+    },
+    {
+      "label": "held session throughout bracket",
+      "passed": true
+    },
+    {
+      "label": "getter owner cleanup",
+      "passed": true
+    },
+    {
+      "label": "history unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "SDK bookkeeping unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "Note pending ownership",
+      "passed": true
+    },
+    {
+      "label": "pending Note file pitch",
+      "passed": true
+    },
+    {
+      "label": "pending Note file onset",
+      "passed": true
+    },
+    {
+      "label": "pending Note file duration",
+      "passed": true
+    },
+    {
+      "label": "pending Note file lyrics",
+      "passed": true
+    },
+    {
+      "label": "pending Note file phonemes",
+      "passed": true
+    },
+    {
+      "label": "pending Note file detune",
+      "passed": true
+    },
+    {
+      "label": "Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "native kind vs file",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file position",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file float32",
+      "passed": true
+    },
+    {
+      "label": "distinct real counters",
+      "passed": true
+    },
+    {
+      "label": "commit interval flag at sampled boundaries",
+      "passed": true
+    },
+    {
+      "label": "held session throughout bracket",
+      "passed": true
+    },
+    {
+      "label": "getter owner cleanup",
+      "passed": true
+    },
+    {
+      "label": "history unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "SDK bookkeeping unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "Note pending ownership",
+      "passed": true
+    },
+    {
+      "label": "pending Note file pitch",
+      "passed": true
+    },
+    {
+      "label": "pending Note file onset",
+      "passed": true
+    },
+    {
+      "label": "pending Note file duration",
+      "passed": true
+    },
+    {
+      "label": "pending Note file lyrics",
+      "passed": true
+    },
+    {
+      "label": "pending Note file phonemes",
+      "passed": true
+    },
+    {
+      "label": "pending Note file detune",
+      "passed": true
+    },
+    {
+      "label": "Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "real independent typed clone",
+      "passed": true
+    },
+    {
+      "label": "native kind vs file",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file position",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file float32",
+      "passed": true
+    },
+    {
+      "label": "native kind vs file",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file position",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file float32",
+      "passed": true
+    },
+    {
+      "label": "distinct real counters",
+      "passed": true
+    },
+    {
+      "label": "commit interval flag at sampled boundaries",
+      "passed": true
+    },
+    {
+      "label": "held session throughout bracket",
+      "passed": true
+    },
+    {
+      "label": "getter owner cleanup",
+      "passed": true
+    },
+    {
+      "label": "history unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "SDK bookkeeping unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "Note pending ownership",
+      "passed": true
+    },
+    {
+      "label": "pending Note file pitch",
+      "passed": true
+    },
+    {
+      "label": "pending Note file onset",
+      "passed": true
+    },
+    {
+      "label": "pending Note file duration",
+      "passed": true
+    },
+    {
+      "label": "pending Note file lyrics",
+      "passed": true
+    },
+    {
+      "label": "pending Note file phonemes",
+      "passed": true
+    },
+    {
+      "label": "pending Note file detune",
+      "passed": true
+    },
+    {
+      "label": "Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "native kind vs file",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file position",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file float32",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "output hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal",
+      "passed": true
+    },
+    {
+      "label": "native GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original image",
+      "passed": true
+    },
+    {
+      "label": "no captured field mutation",
+      "passed": true
+    },
+    {
+      "label": "history also unchanged in this no-change bracket",
+      "passed": true
+    },
+    {
+      "label": "asserted source group",
+      "passed": true
+    },
+    {
+      "label": "one acquired/closed bracket",
+      "passed": true
+    },
+    {
+      "label": "committed index",
+      "passed": true
+    },
+    {
+      "label": "callback statuses",
+      "passed": true
+    },
+    {
+      "label": "callback GUI",
+      "passed": true
+    },
+    {
+      "label": "inactive callback return",
+      "passed": true
+    },
+    {
+      "label": "distinct real counters",
+      "passed": true
+    },
+    {
+      "label": "commit interval flag at sampled boundaries",
+      "passed": true
+    },
+    {
+      "label": "held session throughout bracket",
+      "passed": true
+    },
+    {
+      "label": "getter owner cleanup",
+      "passed": true
+    },
+    {
+      "label": "history unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "SDK bookkeeping unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "Note pending ownership",
+      "passed": true
+    },
+    {
+      "label": "pending Note file pitch",
+      "passed": true
+    },
+    {
+      "label": "pending Note file onset",
+      "passed": true
+    },
+    {
+      "label": "pending Note file duration",
+      "passed": true
+    },
+    {
+      "label": "pending Note file lyrics",
+      "passed": true
+    },
+    {
+      "label": "pending Note file phonemes",
+      "passed": true
+    },
+    {
+      "label": "pending Note file detune",
+      "passed": true
+    },
+    {
+      "label": "Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "native kind vs file",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file position",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file float32",
+      "passed": true
+    },
+    {
+      "label": "complete owned getter vs file208",
+      "passed": true
+    },
+    {
+      "label": "curve result cleanup",
+      "passed": true
+    },
+    {
+      "label": "distinct real counters",
+      "passed": true
+    },
+    {
+      "label": "commit interval flag at sampled boundaries",
+      "passed": true
+    },
+    {
+      "label": "held session throughout bracket",
+      "passed": true
+    },
+    {
+      "label": "getter owner cleanup",
+      "passed": true
+    },
+    {
+      "label": "history unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "SDK bookkeeping unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "Note pending ownership",
+      "passed": true
+    },
+    {
+      "label": "pending Note file pitch",
+      "passed": true
+    },
+    {
+      "label": "pending Note file onset",
+      "passed": true
+    },
+    {
+      "label": "pending Note file duration",
+      "passed": true
+    },
+    {
+      "label": "pending Note file lyrics",
+      "passed": true
+    },
+    {
+      "label": "pending Note file phonemes",
+      "passed": true
+    },
+    {
+      "label": "pending Note file detune",
+      "passed": true
+    },
+    {
+      "label": "Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "real independent typed clone",
+      "passed": true
+    },
+    {
+      "label": "native kind vs file",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file position",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file float32",
+      "passed": true
+    },
+    {
+      "label": "complete owned getter vs file208",
+      "passed": true
+    },
+    {
+      "label": "curve result cleanup",
+      "passed": true
+    },
+    {
+      "label": "native kind vs file",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file position",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file float32",
+      "passed": true
+    },
+    {
+      "label": "complete owned getter vs file208",
+      "passed": true
+    },
+    {
+      "label": "curve result cleanup",
+      "passed": true
+    },
+    {
+      "label": "distinct real counters",
+      "passed": true
+    },
+    {
+      "label": "commit interval flag at sampled boundaries",
+      "passed": true
+    },
+    {
+      "label": "held session throughout bracket",
+      "passed": true
+    },
+    {
+      "label": "getter owner cleanup",
+      "passed": true
+    },
+    {
+      "label": "history unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "SDK bookkeeping unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "Note pending ownership",
+      "passed": true
+    },
+    {
+      "label": "pending Note file pitch",
+      "passed": true
+    },
+    {
+      "label": "pending Note file onset",
+      "passed": true
+    },
+    {
+      "label": "pending Note file duration",
+      "passed": true
+    },
+    {
+      "label": "pending Note file lyrics",
+      "passed": true
+    },
+    {
+      "label": "pending Note file phonemes",
+      "passed": true
+    },
+    {
+      "label": "pending Note file detune",
+      "passed": true
+    },
+    {
+      "label": "Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "native kind vs file",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file position",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file float32",
+      "passed": true
+    },
+    {
+      "label": "complete owned getter vs file208",
+      "passed": true
+    },
+    {
+      "label": "curve result cleanup",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "output hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal",
+      "passed": true
+    },
+    {
+      "label": "native GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original image",
+      "passed": true
+    },
+    {
+      "label": "no captured field mutation",
+      "passed": true
+    },
+    {
+      "label": "history also unchanged in this no-change bracket",
+      "passed": true
+    },
+    {
+      "label": "asserted source group",
+      "passed": true
+    },
+    {
+      "label": "one acquired/closed bracket",
+      "passed": true
+    },
+    {
+      "label": "committed index",
+      "passed": true
+    },
+    {
+      "label": "callback statuses",
+      "passed": true
+    },
+    {
+      "label": "callback GUI",
+      "passed": true
+    },
+    {
+      "label": "inactive callback return",
+      "passed": true
+    },
+    {
+      "label": "distinct real counters",
+      "passed": true
+    },
+    {
+      "label": "commit interval flag at sampled boundaries",
+      "passed": true
+    },
+    {
+      "label": "held session throughout bracket",
+      "passed": true
+    },
+    {
+      "label": "getter owner cleanup",
+      "passed": true
+    },
+    {
+      "label": "history unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "SDK bookkeeping unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "Note pending ownership",
+      "passed": true
+    },
+    {
+      "label": "pending Note file pitch",
+      "passed": true
+    },
+    {
+      "label": "pending Note file onset",
+      "passed": true
+    },
+    {
+      "label": "pending Note file duration",
+      "passed": true
+    },
+    {
+      "label": "pending Note file lyrics",
+      "passed": true
+    },
+    {
+      "label": "pending Note file phonemes",
+      "passed": true
+    },
+    {
+      "label": "pending Note file detune",
+      "passed": true
+    },
+    {
+      "label": "Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "native kind vs file",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file position",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file float32",
+      "passed": true
+    },
+    {
+      "label": "distinct real counters",
+      "passed": true
+    },
+    {
+      "label": "commit interval flag at sampled boundaries",
+      "passed": true
+    },
+    {
+      "label": "held session throughout bracket",
+      "passed": true
+    },
+    {
+      "label": "getter owner cleanup",
+      "passed": true
+    },
+    {
+      "label": "history unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "SDK bookkeeping unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "Note pending ownership",
+      "passed": true
+    },
+    {
+      "label": "pending Note file pitch",
+      "passed": true
+    },
+    {
+      "label": "pending Note file onset",
+      "passed": true
+    },
+    {
+      "label": "pending Note file duration",
+      "passed": true
+    },
+    {
+      "label": "pending Note file lyrics",
+      "passed": true
+    },
+    {
+      "label": "pending Note file phonemes",
+      "passed": true
+    },
+    {
+      "label": "pending Note file detune",
+      "passed": true
+    },
+    {
+      "label": "Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "native kind vs file",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file position",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file float32",
+      "passed": true
+    },
+    {
+      "label": "distinct real counters",
+      "passed": true
+    },
+    {
+      "label": "commit interval flag at sampled boundaries",
+      "passed": true
+    },
+    {
+      "label": "held session throughout bracket",
+      "passed": true
+    },
+    {
+      "label": "getter owner cleanup",
+      "passed": true
+    },
+    {
+      "label": "history unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "SDK bookkeeping unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "Note pending ownership",
+      "passed": true
+    },
+    {
+      "label": "pending Note file pitch",
+      "passed": true
+    },
+    {
+      "label": "pending Note file onset",
+      "passed": true
+    },
+    {
+      "label": "pending Note file duration",
+      "passed": true
+    },
+    {
+      "label": "pending Note file lyrics",
+      "passed": true
+    },
+    {
+      "label": "pending Note file phonemes",
+      "passed": true
+    },
+    {
+      "label": "pending Note file detune",
+      "passed": true
+    },
+    {
+      "label": "Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "native kind vs file",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file position",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file float32",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "output hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal",
+      "passed": true
+    },
+    {
+      "label": "native GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original image",
+      "passed": true
+    },
+    {
+      "label": "no captured field mutation",
+      "passed": true
+    },
+    {
+      "label": "history also unchanged in this no-change bracket",
+      "passed": true
+    },
+    {
+      "label": "asserted source group",
+      "passed": true
+    },
+    {
+      "label": "one acquired/closed bracket",
+      "passed": true
+    },
+    {
+      "label": "committed index",
+      "passed": true
+    },
+    {
+      "label": "callback statuses",
+      "passed": true
+    },
+    {
+      "label": "callback GUI",
+      "passed": true
+    },
+    {
+      "label": "inactive callback return",
+      "passed": true
+    },
+    {
+      "label": "distinct real counters",
+      "passed": true
+    },
+    {
+      "label": "commit interval flag at sampled boundaries",
+      "passed": true
+    },
+    {
+      "label": "held session throughout bracket",
+      "passed": true
+    },
+    {
+      "label": "getter owner cleanup",
+      "passed": true
+    },
+    {
+      "label": "history unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "SDK bookkeeping unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "Note pending ownership",
+      "passed": true
+    },
+    {
+      "label": "pending Note file pitch",
+      "passed": true
+    },
+    {
+      "label": "pending Note file onset",
+      "passed": true
+    },
+    {
+      "label": "pending Note file duration",
+      "passed": true
+    },
+    {
+      "label": "pending Note file lyrics",
+      "passed": true
+    },
+    {
+      "label": "pending Note file phonemes",
+      "passed": true
+    },
+    {
+      "label": "pending Note file detune",
+      "passed": true
+    },
+    {
+      "label": "Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "native kind vs file",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file position",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file float32",
+      "passed": true
+    },
+    {
+      "label": "complete owned getter vs file208",
+      "passed": true
+    },
+    {
+      "label": "curve result cleanup",
+      "passed": true
+    },
+    {
+      "label": "distinct real counters",
+      "passed": true
+    },
+    {
+      "label": "commit interval flag at sampled boundaries",
+      "passed": true
+    },
+    {
+      "label": "held session throughout bracket",
+      "passed": true
+    },
+    {
+      "label": "getter owner cleanup",
+      "passed": true
+    },
+    {
+      "label": "history unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "SDK bookkeeping unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "Note pending ownership",
+      "passed": true
+    },
+    {
+      "label": "pending Note file pitch",
+      "passed": true
+    },
+    {
+      "label": "pending Note file onset",
+      "passed": true
+    },
+    {
+      "label": "pending Note file duration",
+      "passed": true
+    },
+    {
+      "label": "pending Note file lyrics",
+      "passed": true
+    },
+    {
+      "label": "pending Note file phonemes",
+      "passed": true
+    },
+    {
+      "label": "pending Note file detune",
+      "passed": true
+    },
+    {
+      "label": "Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "native kind vs file",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file position",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file float32",
+      "passed": true
+    },
+    {
+      "label": "complete owned getter vs file208",
+      "passed": true
+    },
+    {
+      "label": "curve result cleanup",
+      "passed": true
+    },
+    {
+      "label": "distinct real counters",
+      "passed": true
+    },
+    {
+      "label": "commit interval flag at sampled boundaries",
+      "passed": true
+    },
+    {
+      "label": "held session throughout bracket",
+      "passed": true
+    },
+    {
+      "label": "getter owner cleanup",
+      "passed": true
+    },
+    {
+      "label": "history unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "SDK bookkeeping unchanged within bracket",
+      "passed": true
+    },
+    {
+      "label": "Note pending ownership",
+      "passed": true
+    },
+    {
+      "label": "pending Note file pitch",
+      "passed": true
+    },
+    {
+      "label": "pending Note file onset",
+      "passed": true
+    },
+    {
+      "label": "pending Note file duration",
+      "passed": true
+    },
+    {
+      "label": "pending Note file lyrics",
+      "passed": true
+    },
+    {
+      "label": "pending Note file phonemes",
+      "passed": true
+    },
+    {
+      "label": "pending Note file detune",
+      "passed": true
+    },
+    {
+      "label": "Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "native kind vs file",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file position",
+      "passed": true
+    },
+    {
+      "label": "exact raw/official/file float32",
+      "passed": true
+    },
+    {
+      "label": "complete owned getter vs file208",
+      "passed": true
+    },
+    {
+      "label": "curve result cleanup",
+      "passed": true
+    },
+    {
+      "label": "request hash",
+      "passed": true
+    },
+    {
+      "label": "output hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal",
+      "passed": true
+    },
+    {
+      "label": "native GUI",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "loaded original image",
+      "passed": true
+    },
+    {
+      "label": "no captured field mutation",
+      "passed": true
+    },
+    {
+      "label": "history also unchanged in this no-change bracket",
+      "passed": true
+    },
+    {
+      "label": "expected brackets",
+      "passed": true
+    },
+    {
+      "label": "native step count",
+      "passed": true
+    },
+    {
+      "label": "baseline capture preserved",
+      "passed": true
+    },
+    {
+      "label": "baseline capture preserved",
+      "passed": true
+    },
+    {
+      "label": "baseline capture preserved",
+      "passed": true
+    },
+    {
+      "label": "baseline capture preserved",
+      "passed": true
+    },
+    {
+      "label": "baseline capture preserved",
+      "passed": true
+    },
+    {
+      "label": "baseline capture preserved",
+      "passed": true
+    },
+    {
+      "label": "complete file Note/reference projection",
+      "passed": true
+    },
+    {
+      "label": "clean endpoint history",
+      "passed": true
+    },
+    {
+      "label": "complete file Note/reference projection",
+      "passed": true
+    },
+    {
+      "label": "clean endpoint history",
+      "passed": true
+    },
+    {
+      "label": "counts",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "raw RPC envelope",
+      "passed": true
+    }
+  ],
+  "counts": {
+    "prepare": 4,
+    "commit": 4,
+    "controlClones": 2,
+    "controlGetterRecords": 14,
+    "luaRefusals": 0
+  },
+  "limits": [
+    "No divergent canonical/clone values, nesting, failed allocation, observer/audio or individual-free tracing."
+  ]
+}

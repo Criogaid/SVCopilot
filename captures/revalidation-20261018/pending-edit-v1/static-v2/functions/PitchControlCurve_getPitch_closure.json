@@ -1,0 +1,53 @@
+{
+  "label": "PitchControlCurve_getPitch_closure",
+  "va": "0x140b8bfc0",
+  "end_va": "0x140b8bfdb",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec304883c108488bdae86e920200488bc34883c4305bc3",
+  "inherited_type": "__int64 __rust(__int64, __int64, _DWORD *)",
+  "instructions": [
+    {
+      "ea": "0x140b8bfc0",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140b8bfc2",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8bfc6",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140b8bfca",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140b8bfcd",
+      "text": "call    sub_140BB5240; RV20261019 build131585 pitch-controls-v1 STATIC+SCOPED LIVE: BODY(env-cell,Var*out,CallContext*)->out; closure adjusts+8, not a scalar C core. Arity0, target TD1418AE000, float32+48 promoted DOUBLE semitones. Reads cover28 library+42 reference groups,38 returned controls against saved fixture and typed native fields; fixed bridge bare reads classify both siblings. No setter, pending, interpolation, stale lifetime or full CRUD proof. Evidence static-v2,legacy-live-v2,fixed-live-v2 and independent replays."
+    },
+    {
+      "ea": "0x140b8bfd2",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140b8bfd5",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8bfd9",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140b8bfda",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140B8BFC0(__int64 a1, __int64 a2, _DWORD *a3)",
+    "{",
+    "  sub_140BB5240(a1: (_QWORD *)(a1 + 8), a2, a3);",
+    "  return a2;",
+    "}"
+  ]
+}

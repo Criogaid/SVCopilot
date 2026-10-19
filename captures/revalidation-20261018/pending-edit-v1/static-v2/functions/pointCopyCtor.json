@@ -1,0 +1,199 @@
+{
+  "label": "pointCopyCtor",
+  "va": "0x140bec610",
+  "end_va": "0x140bec6a3",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "48894c2408534883ec20488bd94533c94c8949104c8949184c8949204c8949284c8949304c894938488d0551089b00488901488d0557079b0048894108488b4240488941408b424889414844384a4c74094584c07504b001eb0233c088414c488b0dda2cd400488d4101488905cf2cd40048894b504c894b584883c238488d4b384533c0e85782bbff90488bc34883c4205bc3",
+  "inherited_type": "__int64 __rust(_QWORD, _QWORD, _QWORD)",
+  "instructions": [
+    {
+      "ea": "0x140bec610",
+      "text": "mov     [rsp+arg_0], rcx"
+    },
+    {
+      "ea": "0x140bec615",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140bec616",
+      "text": "sub     rsp, 20h"
+    },
+    {
+      "ea": "0x140bec61a",
+      "text": "mov     rbx, rcx"
+    },
+    {
+      "ea": "0x140bec61d",
+      "text": "xor     r9d, r9d"
+    },
+    {
+      "ea": "0x140bec620",
+      "text": "mov     [rcx+10h], r9"
+    },
+    {
+      "ea": "0x140bec624",
+      "text": "mov     [rcx+18h], r9"
+    },
+    {
+      "ea": "0x140bec628",
+      "text": "mov     [rcx+20h], r9"
+    },
+    {
+      "ea": "0x140bec62c",
+      "text": "mov     [rcx+28h], r9"
+    },
+    {
+      "ea": "0x140bec630",
+      "text": "mov     [rcx+30h], r9"
+    },
+    {
+      "ea": "0x140bec634",
+      "text": "mov     [rcx+38h], r9"
+    },
+    {
+      "ea": "0x140bec638",
+      "text": "lea     rax, off_14159CE90"
+    },
+    {
+      "ea": "0x140bec63f",
+      "text": "mov     [rcx], rax"
+    },
+    {
+      "ea": "0x140bec642",
+      "text": "lea     rax, off_14159CDA0"
+    },
+    {
+      "ea": "0x140bec649",
+      "text": "mov     [rcx+8], rax"
+    },
+    {
+      "ea": "0x140bec64d",
+      "text": "mov     rax, [rdx+40h]"
+    },
+    {
+      "ea": "0x140bec651",
+      "text": "mov     [rcx+40h], rax"
+    },
+    {
+      "ea": "0x140bec655",
+      "text": "mov     eax, [rdx+48h]"
+    },
+    {
+      "ea": "0x140bec658",
+      "text": "mov     [rcx+48h], eax"
+    },
+    {
+      "ea": "0x140bec65b",
+      "text": "cmp     [rdx+4Ch], r9b"
+    },
+    {
+      "ea": "0x140bec65f",
+      "text": "jz      short loc_140BEC66A"
+    },
+    {
+      "ea": "0x140bec661",
+      "text": "test    r8b, r8b"
+    },
+    {
+      "ea": "0x140bec664",
+      "text": "jnz     short loc_140BEC66A"
+    },
+    {
+      "ea": "0x140bec666",
+      "text": "mov     al, 1"
+    },
+    {
+      "ea": "0x140bec668",
+      "text": "jmp     short loc_140BEC66C"
+    },
+    {
+      "ea": "0x140bec66a",
+      "text": "xor     eax, eax"
+    },
+    {
+      "ea": "0x140bec66c",
+      "text": "mov     [rcx+4Ch], al"
+    },
+    {
+      "ea": "0x140bec66f",
+      "text": "mov     rcx, cs:qword_14192F350"
+    },
+    {
+      "ea": "0x140bec676",
+      "text": "lea     rax, [rcx+1]"
+    },
+    {
+      "ea": "0x140bec67a",
+      "text": "mov     cs:qword_14192F350, rax"
+    },
+    {
+      "ea": "0x140bec681",
+      "text": "mov     [rbx+50h], rcx"
+    },
+    {
+      "ea": "0x140bec685",
+      "text": "mov     [rbx+58h], r9"
+    },
+    {
+      "ea": "0x140bec689",
+      "text": "add     rdx, 38h ; '8'"
+    },
+    {
+      "ea": "0x140bec68d",
+      "text": "lea     rcx, [rbx+38h]"
+    },
+    {
+      "ea": "0x140bec691",
+      "text": "xor     r8d, r8d"
+    },
+    {
+      "ea": "0x140bec694",
+      "text": "call    sub_1407A48F0"
+    },
+    {
+      "ea": "0x140bec699",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140bec69a",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140bec69d",
+      "text": "add     rsp, 20h"
+    },
+    {
+      "ea": "0x140bec6a1",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140bec6a2",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140BEC610(__int64 a1, __int64 a2, char a3)",
+    "{",
+    "  bool v4; // al",
+    "  __int64 v5; // rcx",
+    "",
+    "  *(_QWORD *)(a1 + 16) = 0;",
+    "  *(_QWORD *)(a1 + 24) = 0;",
+    "  *(_QWORD *)(a1 + 32) = 0;",
+    "  *(_QWORD *)(a1 + 40) = 0;",
+    "  *(_QWORD *)(a1 + 48) = 0;",
+    "  *(_QWORD *)(a1 + 56) = 0;",
+    "  *(_QWORD *)a1 = &off_14159CE90;",
+    "  *(_QWORD *)(a1 + 8) = off_14159CDA0;",
+    "  *(_QWORD *)(a1 + 64) = *(_QWORD *)(a2 + 64);",
+    "  *(_DWORD *)(a1 + 72) = *(_DWORD *)(a2 + 72);",
+    "  v4 = *(_BYTE *)(a2 + 76) != 0 && a3 == 0;",
+    "  *(_BYTE *)(a1 + 76) = v4;",
+    "  v5 = qword_14192F350++;",
+    "  *(_QWORD *)(a1 + 80) = v5;",
+    "  *(_QWORD *)(a1 + 88) = 0;",
+    "  sub_1407A48F0(a1: a1 + 56, a2: a2 + 56, a3: 0);",
+    "  return a1;",
+    "}"
+  ]
+}

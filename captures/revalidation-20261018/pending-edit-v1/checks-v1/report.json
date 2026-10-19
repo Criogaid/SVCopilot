@@ -1,0 +1,58 @@
+{
+  "status": "passed",
+  "commands": [
+    {
+      "argv": [
+        "C:\\Users\\Kripto\\AppData\\Local\\mise\\installs\\python\\3.14.8\\python.exe",
+        "-X",
+        "utf8",
+        "sdk/tests/run_native_regressions.py"
+      ],
+      "exit": 0,
+      "stdout": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\checks-v1\\native.stdout.txt",
+        "sha256": "869d096977715b0fd8512ae7e016a4aa69515802dfdadd073a13e302e43973f5"
+      },
+      "stderr": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\checks-v1\\native.stderr.txt",
+        "sha256": "2903e6c9cde8683c077d57f6f7fea3f8d93392729c7363cc054cd52edbca437f"
+      }
+    },
+    {
+      "argv": [
+        "C:\\Users\\Kripto\\AppData\\Local\\mise\\installs\\python\\3.14.8\\python.exe",
+        "-X",
+        "utf8",
+        "tools/check_re_free.py",
+        "--self-test"
+      ],
+      "exit": 0,
+      "stdout": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\checks-v1\\guard-self.stdout.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\checks-v1\\guard-self.stderr.txt",
+        "sha256": "354c3d828acda6a2a7353175af6f47b9a6ade35a84756ca5433e46f76b8d8b55"
+      }
+    },
+    {
+      "argv": [
+        "C:\\Users\\Kripto\\AppData\\Local\\mise\\installs\\python\\3.14.8\\python.exe",
+        "-X",
+        "utf8",
+        "tools/check_re_free.py"
+      ],
+      "exit": 0,
+      "stdout": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\checks-v1\\guard.stdout.txt",
+        "sha256": "f3d744cf1636da71f228b2af6c4f24f6863d58dbdaec05db182c451f092f17af"
+      },
+      "stderr": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\checks-v1\\guard.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "tool_sha256": "855e1290426d5cd40de9cf11298c68b031d8aa0eb5f2efdf12802b103c7ac455"
+}

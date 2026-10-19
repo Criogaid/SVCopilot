@@ -1,0 +1,277 @@
+{
+  "label": "curveClone",
+  "va": "0x140beb970",
+  "end_va": "0x140beba54",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "48895c240848896c2410565741564883ec40410fb6d84c8bf2488be9b970000000e87a9ddfff488bf04889442478440fb6c3488bd5488bc8e8630c000090488d054b159b00488906488d0581149b0048894608488d7e6048c7070000000048c747080000000048897c242848897c2430b930000000e8269ddfff488900488940084889401066c740180101488907488d5560488bcfe866d6b7ff90488d5538488d4e384533c0e8d58ebbff904889742478488d5560488bcfe863e8b7ff8b4548894648488b454048894640498936498bc6488b5c2460488b6c24684883c440415e5f5ec3",
+  "inherited_type": null,
+  "instructions": [
+    {
+      "ea": "0x140beb970",
+      "text": "mov     [rsp+arg_0], rbx"
+    },
+    {
+      "ea": "0x140beb975",
+      "text": "mov     [rsp+arg_8], rbp"
+    },
+    {
+      "ea": "0x140beb97a",
+      "text": "push    rsi"
+    },
+    {
+      "ea": "0x140beb97b",
+      "text": "push    rdi"
+    },
+    {
+      "ea": "0x140beb97c",
+      "text": "push    r14"
+    },
+    {
+      "ea": "0x140beb97e",
+      "text": "sub     rsp, 40h"
+    },
+    {
+      "ea": "0x140beb982",
+      "text": "movzx   ebx, r8b"
+    },
+    {
+      "ea": "0x140beb986",
+      "text": "mov     r14, rdx"
+    },
+    {
+      "ea": "0x140beb989",
+      "text": "mov     rbp, rcx"
+    },
+    {
+      "ea": "0x140beb98c",
+      "text": "mov     ecx, 70h ; 'p'"
+    },
+    {
+      "ea": "0x140beb991",
+      "text": "call    operator_new"
+    },
+    {
+      "ea": "0x140beb996",
+      "text": "mov     rsi, rax"
+    },
+    {
+      "ea": "0x140beb999",
+      "text": "mov     [rsp+58h+arg_18], rax"
+    },
+    {
+      "ea": "0x140beb99e",
+      "text": "movzx   r8d, bl"
+    },
+    {
+      "ea": "0x140beb9a2",
+      "text": "mov     rdx, rbp"
+    },
+    {
+      "ea": "0x140beb9a5",
+      "text": "mov     rcx, rax"
+    },
+    {
+      "ea": "0x140beb9a8",
+      "text": "call    sub_140BEC610"
+    },
+    {
+      "ea": "0x140beb9ad",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140beb9ae",
+      "text": "lea     rax, off_14159CF00"
+    },
+    {
+      "ea": "0x140beb9b5",
+      "text": "mov     [rsi], rax"
+    },
+    {
+      "ea": "0x140beb9b8",
+      "text": "lea     rax, off_14159CE40"
+    },
+    {
+      "ea": "0x140beb9bf",
+      "text": "mov     [rsi+8], rax"
+    },
+    {
+      "ea": "0x140beb9c3",
+      "text": "lea     rdi, [rsi+60h]"
+    },
+    {
+      "ea": "0x140beb9c7",
+      "text": "mov     qword ptr [rdi], 0"
+    },
+    {
+      "ea": "0x140beb9ce",
+      "text": "mov     qword ptr [rdi+8], 0"
+    },
+    {
+      "ea": "0x140beb9d6",
+      "text": "mov     [rsp+58h+var_30], rdi"
+    },
+    {
+      "ea": "0x140beb9db",
+      "text": "mov     [rsp+58h+var_28], rdi"
+    },
+    {
+      "ea": "0x140beb9e0",
+      "text": "mov     ecx, 30h ; '0'"
+    },
+    {
+      "ea": "0x140beb9e5",
+      "text": "call    operator_new"
+    },
+    {
+      "ea": "0x140beb9ea",
+      "text": "mov     [rax], rax"
+    },
+    {
+      "ea": "0x140beb9ed",
+      "text": "mov     [rax+8], rax"
+    },
+    {
+      "ea": "0x140beb9f1",
+      "text": "mov     [rax+10h], rax"
+    },
+    {
+      "ea": "0x140beb9f5",
+      "text": "mov     word ptr [rax+18h], 101h"
+    },
+    {
+      "ea": "0x140beb9fb",
+      "text": "mov     [rdi], rax"
+    },
+    {
+      "ea": "0x140beb9fe",
+      "text": "lea     rdx, [rbp+60h]"
+    },
+    {
+      "ea": "0x140beba02",
+      "text": "mov     rcx, rdi"
+    },
+    {
+      "ea": "0x140beba05",
+      "text": "call    sub_140769070"
+    },
+    {
+      "ea": "0x140beba0a",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140beba0b",
+      "text": "lea     rdx, [rbp+38h]"
+    },
+    {
+      "ea": "0x140beba0f",
+      "text": "lea     rcx, [rsi+38h]"
+    },
+    {
+      "ea": "0x140beba13",
+      "text": "xor     r8d, r8d"
+    },
+    {
+      "ea": "0x140beba16",
+      "text": "call    sub_1407A48F0"
+    },
+    {
+      "ea": "0x140beba1b",
+      "text": "nop"
+    },
+    {
+      "ea": "0x140beba1c",
+      "text": "mov     [rsp+58h+arg_18], rsi"
+    },
+    {
+      "ea": "0x140beba21",
+      "text": "lea     rdx, [rbp+60h]"
+    },
+    {
+      "ea": "0x140beba25",
+      "text": "mov     rcx, rdi"
+    },
+    {
+      "ea": "0x140beba28",
+      "text": "call    sub_14076A290; RV 2026-10-18 build131585 automation-overlay-v1: STATIC ONLY: tree assignment(dstTree*,srcTree*) returns dst, deep copies nodes. Used for selected original snapshot70h<-60h, working80h<-50h and commit50h<-80h. End-to-end core tree transitions observed LIVE; no independent direct assignment probe or general allocator/lifetime guarantee. Evidence commit-static-v1/tree_assign.json; live-v3/report.json; verification-live-v2.json."
+    },
+    {
+      "ea": "0x140beba2d",
+      "text": "mov     eax, [rbp+48h]"
+    },
+    {
+      "ea": "0x140beba30",
+      "text": "mov     [rsi+48h], eax"
+    },
+    {
+      "ea": "0x140beba33",
+      "text": "mov     rax, [rbp+40h]"
+    },
+    {
+      "ea": "0x140beba37",
+      "text": "mov     [rsi+40h], rax"
+    },
+    {
+      "ea": "0x140beba3b",
+      "text": "mov     [r14], rsi"
+    },
+    {
+      "ea": "0x140beba3e",
+      "text": "mov     rax, r14"
+    },
+    {
+      "ea": "0x140beba41",
+      "text": "mov     rbx, [rsp+58h+arg_0]"
+    },
+    {
+      "ea": "0x140beba46",
+      "text": "mov     rbp, [rsp+58h+arg_8]"
+    },
+    {
+      "ea": "0x140beba4b",
+      "text": "add     rsp, 40h"
+    },
+    {
+      "ea": "0x140beba4f",
+      "text": "pop     r14"
+    },
+    {
+      "ea": "0x140beba51",
+      "text": "pop     rdi"
+    },
+    {
+      "ea": "0x140beba52",
+      "text": "pop     rsi"
+    },
+    {
+      "ea": "0x140beba53",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 *__rust sub_140BEB970(__int64 a1, __int64 *a2, unsigned __int8 a3)",
+    "{",
+    "  __int64 v6; // rsi",
+    "  __int64 v7; // rax",
+    "",
+    "  v6 = operator_new(a1: 112);",
+    "  sub_140BEC610(a1: v6, a2: a1, a3);",
+    "  *(_QWORD *)v6 = off_14159CF00;",
+    "  *(_QWORD *)(v6 + 8) = off_14159CE40;",
+    "  *(_QWORD *)(v6 + 96) = 0;",
+    "  *(_QWORD *)(v6 + 104) = 0;",
+    "  v7 = operator_new(a1: 48);",
+    "  *(_QWORD *)v7 = v7;",
+    "  *(_QWORD *)(v7 + 8) = v7;",
+    "  *(_QWORD *)(v7 + 16) = v7;",
+    "  *(_WORD *)(v7 + 24) = 257;",
+    "  *(_QWORD *)(v6 + 96) = v7;",
+    "  sub_140769070(a1: v6 + 96, a2: a1 + 96);",
+    "  sub_1407A48F0(a1: v6 + 56, a2: a1 + 56, a3: 0);",
+    "  sub_14076A290(a1: (_QWORD *)(v6 + 96), a2: (_QWORD *)(a1 + 96));",
+    "  *(_DWORD *)(v6 + 72) = *(_DWORD *)(a1 + 72);",
+    "  *(_QWORD *)(v6 + 64) = *(_QWORD *)(a1 + 64);",
+    "  *a2 = v6;",
+    "  return a2;",
+    "}"
+  ]
+}

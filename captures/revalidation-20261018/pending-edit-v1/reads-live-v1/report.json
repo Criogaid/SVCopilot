@@ -1,0 +1,2530 @@
+{
+  "status": "passed_control_pending_reads",
+  "rejections": false,
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\deployment-v1\\report.json",
+      "sha256": "f551b89325a259a8f1cc177fa6e91de3bfeff24bc92f5c943e77ffe81e23b041"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pitch-control-setters-v1\\live-v1\\report.json",
+      "sha256": "cd632e57742ce4dc84eb4f6d090e505345eed175d0d0c4c1b2ecfdac057a5c96"
+    },
+    {
+      "path": "E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\static-replay-v3\\report.json",
+      "sha256": "252cade04c77c99e42869a20a98ae5499380000e81322023ccf7c3a41381c316"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\native-build-v1\\report.json",
+      "sha256": "c566f0f6edf7b13647743167e9c3d2746fc9966096b880e55f50a35aa6705d1a"
+    }
+  ],
+  "checks": [
+    {
+      "label": "closed owned process",
+      "passed": true
+    },
+    {
+      "label": "exact identity",
+      "passed": true
+    },
+    {
+      "label": "exact FILETIME",
+      "passed": true
+    },
+    {
+      "label": "product hash",
+      "passed": true
+    },
+    {
+      "label": "product hash",
+      "passed": true
+    },
+    {
+      "label": "fixture hash",
+      "passed": true
+    },
+    {
+      "label": "fixture hash",
+      "passed": true
+    },
+    {
+      "label": "static gate",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "static retained bytes",
+      "passed": true
+    },
+    {
+      "label": "built helper",
+      "passed": true
+    },
+    {
+      "label": "helper features",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "helper frozen",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "loaded owned copy",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "exact listener",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "baseline terminal",
+      "passed": true
+    },
+    {
+      "label": "baseline GUI",
+      "passed": true
+    },
+    {
+      "label": "baseline statuses",
+      "passed": true
+    },
+    {
+      "label": "baseline loaded bytes",
+      "passed": true
+    },
+    {
+      "label": "baseline no field mutation",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "native full curve getter",
+      "passed": true
+    },
+    {
+      "label": "native owned curve result",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "native control nonnull",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "file mixer gainDecibel",
+      "passed": true
+    },
+    {
+      "label": "file mixer pan",
+      "passed": true
+    },
+    {
+      "label": "file mixer mute",
+      "passed": true
+    },
+    {
+      "label": "file mixer solo",
+      "passed": true
+    },
+    {
+      "label": "file FX",
+      "passed": true
+    },
+    {
+      "label": "file full controls",
+      "passed": true
+    },
+    {
+      "label": "file effective database",
+      "passed": true
+    },
+    {
+      "label": "file local database",
+      "passed": true
+    },
+    {
+      "label": "full file track/reference/note projection",
+      "passed": true
+    },
+    {
+      "label": "initial clean history",
+      "passed": true
+    },
+    {
+      "label": "exact listener",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "pending-child-point terminal",
+      "passed": true
+    },
+    {
+      "label": "pending-child-point GUI",
+      "passed": true
+    },
+    {
+      "label": "pending-child-point statuses",
+      "passed": true
+    },
+    {
+      "label": "pending-child-point loaded bytes",
+      "passed": true
+    },
+    {
+      "label": "pending-child-point no field mutation",
+      "passed": true
+    },
+    {
+      "label": "callback/finish",
+      "passed": true
+    },
+    {
+      "label": "callback GUI",
+      "passed": true
+    },
+    {
+      "label": "inactive return",
+      "passed": true
+    },
+    {
+      "label": "exactly one acquired/closed bracket",
+      "passed": true
+    },
+    {
+      "label": "commit preserves index",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare counters",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare owned getter cleanup",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare Note snapshot active",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare Note clone presence",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "prepared counters",
+      "passed": true
+    },
+    {
+      "label": "prepared owned getter cleanup",
+      "passed": true
+    },
+    {
+      "label": "prepared Note snapshot active",
+      "passed": true
+    },
+    {
+      "label": "prepared Note clone presence",
+      "passed": true
+    },
+    {
+      "label": "prepared Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "independent typed Control snapshot",
+      "passed": true
+    },
+    {
+      "label": "clone saved field position",
+      "passed": true
+    },
+    {
+      "label": "clone saved field pitch",
+      "passed": true
+    },
+    {
+      "label": "clone saved field officialPosition",
+      "passed": true
+    },
+    {
+      "label": "clone saved field officialPitch",
+      "passed": true
+    },
+    {
+      "label": "committed counters",
+      "passed": true
+    },
+    {
+      "label": "committed owned getter cleanup",
+      "passed": true
+    },
+    {
+      "label": "committed Note snapshot active",
+      "passed": true
+    },
+    {
+      "label": "committed Note clone presence",
+      "passed": true
+    },
+    {
+      "label": "committed Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "whole sample remains",
+      "passed": true
+    },
+    {
+      "label": "exact listener",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "pending-child-curve terminal",
+      "passed": true
+    },
+    {
+      "label": "pending-child-curve GUI",
+      "passed": true
+    },
+    {
+      "label": "pending-child-curve statuses",
+      "passed": true
+    },
+    {
+      "label": "pending-child-curve loaded bytes",
+      "passed": true
+    },
+    {
+      "label": "pending-child-curve no field mutation",
+      "passed": true
+    },
+    {
+      "label": "callback/finish",
+      "passed": true
+    },
+    {
+      "label": "callback GUI",
+      "passed": true
+    },
+    {
+      "label": "inactive return",
+      "passed": true
+    },
+    {
+      "label": "exactly one acquired/closed bracket",
+      "passed": true
+    },
+    {
+      "label": "commit preserves index",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare counters",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare owned getter cleanup",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare Note snapshot active",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare Note clone presence",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "prepared counters",
+      "passed": true
+    },
+    {
+      "label": "prepared owned getter cleanup",
+      "passed": true
+    },
+    {
+      "label": "prepared Note snapshot active",
+      "passed": true
+    },
+    {
+      "label": "prepared Note clone presence",
+      "passed": true
+    },
+    {
+      "label": "prepared Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "independent typed Control snapshot",
+      "passed": true
+    },
+    {
+      "label": "clone saved field position",
+      "passed": true
+    },
+    {
+      "label": "clone saved field pitch",
+      "passed": true
+    },
+    {
+      "label": "clone saved field officialPosition",
+      "passed": true
+    },
+    {
+      "label": "clone saved field officialPitch",
+      "passed": true
+    },
+    {
+      "label": "clone full curve",
+      "passed": true
+    },
+    {
+      "label": "committed counters",
+      "passed": true
+    },
+    {
+      "label": "committed owned getter cleanup",
+      "passed": true
+    },
+    {
+      "label": "committed Note snapshot active",
+      "passed": true
+    },
+    {
+      "label": "committed Note clone presence",
+      "passed": true
+    },
+    {
+      "label": "committed Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "whole sample remains",
+      "passed": true
+    },
+    {
+      "label": "exact listener",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "pending-note-point terminal",
+      "passed": true
+    },
+    {
+      "label": "pending-note-point GUI",
+      "passed": true
+    },
+    {
+      "label": "pending-note-point statuses",
+      "passed": true
+    },
+    {
+      "label": "pending-note-point loaded bytes",
+      "passed": true
+    },
+    {
+      "label": "pending-note-point no field mutation",
+      "passed": true
+    },
+    {
+      "label": "callback/finish",
+      "passed": true
+    },
+    {
+      "label": "callback GUI",
+      "passed": true
+    },
+    {
+      "label": "inactive return",
+      "passed": true
+    },
+    {
+      "label": "exactly one acquired/closed bracket",
+      "passed": true
+    },
+    {
+      "label": "commit preserves index",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare counters",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare owned getter cleanup",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare Note snapshot active",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare Note clone presence",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "prepared counters",
+      "passed": true
+    },
+    {
+      "label": "prepared owned getter cleanup",
+      "passed": true
+    },
+    {
+      "label": "prepared Note snapshot active",
+      "passed": true
+    },
+    {
+      "label": "prepared Note clone presence",
+      "passed": true
+    },
+    {
+      "label": "prepared Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "committed counters",
+      "passed": true
+    },
+    {
+      "label": "committed owned getter cleanup",
+      "passed": true
+    },
+    {
+      "label": "committed Note snapshot active",
+      "passed": true
+    },
+    {
+      "label": "committed Note clone presence",
+      "passed": true
+    },
+    {
+      "label": "committed Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "whole sample remains",
+      "passed": true
+    },
+    {
+      "label": "exact listener",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "pending-note-curve terminal",
+      "passed": true
+    },
+    {
+      "label": "pending-note-curve GUI",
+      "passed": true
+    },
+    {
+      "label": "pending-note-curve statuses",
+      "passed": true
+    },
+    {
+      "label": "pending-note-curve loaded bytes",
+      "passed": true
+    },
+    {
+      "label": "pending-note-curve no field mutation",
+      "passed": true
+    },
+    {
+      "label": "callback/finish",
+      "passed": true
+    },
+    {
+      "label": "callback GUI",
+      "passed": true
+    },
+    {
+      "label": "inactive return",
+      "passed": true
+    },
+    {
+      "label": "exactly one acquired/closed bracket",
+      "passed": true
+    },
+    {
+      "label": "commit preserves index",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare counters",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare owned getter cleanup",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare Note snapshot active",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare Note clone presence",
+      "passed": true
+    },
+    {
+      "label": "beforePrepare Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "prepared counters",
+      "passed": true
+    },
+    {
+      "label": "prepared owned getter cleanup",
+      "passed": true
+    },
+    {
+      "label": "prepared Note snapshot active",
+      "passed": true
+    },
+    {
+      "label": "prepared Note clone presence",
+      "passed": true
+    },
+    {
+      "label": "prepared Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "committed counters",
+      "passed": true
+    },
+    {
+      "label": "committed owned getter cleanup",
+      "passed": true
+    },
+    {
+      "label": "committed Note snapshot active",
+      "passed": true
+    },
+    {
+      "label": "committed Note clone presence",
+      "passed": true
+    },
+    {
+      "label": "committed Control clone presence",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "whole sample remains",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "finish owned session",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "exact listener",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "final-restored terminal",
+      "passed": true
+    },
+    {
+      "label": "final-restored GUI",
+      "passed": true
+    },
+    {
+      "label": "final-restored statuses",
+      "passed": true
+    },
+    {
+      "label": "final-restored loaded bytes",
+      "passed": true
+    },
+    {
+      "label": "final-restored no field mutation",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "restored full model",
+      "passed": true
+    },
+    {
+      "label": "restored clean history",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    },
+    {
+      "label": "final fixture hash",
+      "passed": true
+    },
+    {
+      "label": "final fixture hash",
+      "passed": true
+    },
+    {
+      "label": "10s survival",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "held process alive",
+      "passed": true
+    },
+    {
+      "label": "RPC envelope",
+      "passed": true
+    },
+    {
+      "label": "inactive",
+      "passed": true
+    }
+  ],
+  "calls": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "sv_get_project_info",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"fileName\":\"E:\\\\Github\\\\SV2\\\\captures\\\\revalidation-20261018\\\\factory-arity-v1\\\\deployment-v1\\\\fixture\\\\Sample Project.svp\",\"durationBlick\":249182796800,\"trackCount\":11,\"playbackStatus\":\"STOPPED\",\"playheadSeconds\":0.000}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"active\":false,\"commits\":20}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"active\":false,\"commits\":20}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{\"active\":false,\"commits\":20}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":{\"active\":false,\"commits\":20}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":6,\"result\":{\"active\":false,\"commits\":20}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"active\":false,\"commits\":20}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":8,\"result\":{\"active\":false,\"commits\":20}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":9,\"result\":{\"active\":false,\"commits\":20}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":10,\"result\":{\"active\":false,\"commits\":21}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 11,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":11,\"result\":{\"active\":false,\"commits\":21}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 12,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":12,\"result\":{\"active\":false,\"commits\":21}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 13,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":13,\"result\":{\"active\":false,\"commits\":21}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 14,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":14,\"result\":{\"active\":false,\"commits\":22}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 15,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":15,\"result\":{\"active\":false,\"commits\":22}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 16,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":16,\"result\":{\"active\":false,\"commits\":22}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 17,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":17,\"result\":{\"active\":false,\"commits\":22}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 18,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":18,\"result\":{\"active\":false,\"commits\":23}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 19,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":19,\"result\":{\"active\":false,\"commits\":23}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 20,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":20,\"result\":{\"active\":false,\"commits\":23}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 21,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":21,\"result\":{\"active\":false,\"commits\":23}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 22,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":22,\"result\":{\"active\":false,\"commits\":24}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 23,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":23,\"result\":{\"active\":false,\"commits\":24}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 24,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":24,\"result\":{\"active\":false,\"commits\":24}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 25,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":25,\"result\":{\"active\":false,\"commits\":24}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 26,
+        "method": "ui.open_project",
+        "params": {
+          "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\deployment-v1\\fixture\\Sample Project.svp"
+        }
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":26,\"result\":{\"status\":\"ok\",\"trackCount\":11,\"fileName\":\"E:\\\\Github\\\\SV2\\\\captures\\\\revalidation-20261018\\\\factory-arity-v1\\\\deployment-v1\\\\fixture\\\\Sample Project.svp\"}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 27,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":27,\"result\":{\"active\":true,\"commits\":24}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 28,
+        "method": "session.finish",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":28,\"result\":{\"ok\":true,\"commits\":25}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 29,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":29,\"result\":{\"active\":false,\"commits\":25}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 30,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":30,\"result\":{\"active\":false,\"commits\":25}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 31,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":31,\"result\":{\"active\":false,\"commits\":25}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 32,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":32,\"result\":{\"active\":false,\"commits\":25}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 33,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":33,\"result\":{\"active\":false,\"commits\":25}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 34,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":34,\"result\":{\"active\":false,\"commits\":25}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 35,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":35,\"result\":{\"active\":false,\"commits\":25}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 36,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":36,\"result\":{\"active\":false,\"commits\":25}}"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 37,
+        "method": "session.status",
+        "params": {}
+      },
+      "http_status": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":37,\"result\":{\"active\":false,\"commits\":25}}"
+    }
+  ],
+  "steps": [
+    {
+      "label": "baseline",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\baseline-request.json",
+      "request_sha256": "a86595212567b11a885dbf6eff2ce4a45742fb62dc60a8cf419ecd6552be8dc9",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 49216\nload terminal 1580138496\nrun thread 62372\nrun terminal 0\nunload thread 46712\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\baseline-native.json",
+      "output_sha256": "402d221f225800f49edb163efec33d0fc11affd292daad38ddff8927285a9d26"
+    },
+    {
+      "label": "pending-child-point",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\pending-child-point-request.json",
+      "request_sha256": "0273e805465e59a101966645cb742dfdde755a4f9d3aa738f70ebe3bdf752331",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 78012\nload terminal 1580138496\nrun thread 39576\nrun terminal 0\nunload thread 47968\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\pending-child-point-native.json",
+      "output_sha256": "f2fa5302419ab0cf84fa5ee1782bf0ddefd18cee1eaf27e7d321e30068af5d06"
+    },
+    {
+      "label": "pending-child-curve",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\pending-child-curve-request.json",
+      "request_sha256": "86b82ae965d8e01667a1882c9649a65132383a54e7ab5a5d2ea5ae30bfa9c6cf",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 44404\nload terminal 1580138496\nrun thread 14840\nrun terminal 0\nunload thread 4768\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\pending-child-curve-native.json",
+      "output_sha256": "785435e5a0715adb36b8f8538d513fad5439795e11c2a5941721fcbe785c114c"
+    },
+    {
+      "label": "pending-note-point",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\pending-note-point-request.json",
+      "request_sha256": "0b039601e3e48005942069a08c0030d8b2aadc6aaf3a9199c3504723c39c3d1f",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 78672\nload terminal 1580138496\nrun thread 39008\nrun terminal 0\nunload thread 61052\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\pending-note-point-native.json",
+      "output_sha256": "ca6f0b9783d0033f694b28434b79329e4a8c68acfb63a57ceaebc2721b53e1f9"
+    },
+    {
+      "label": "pending-note-curve",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\pending-note-curve-request.json",
+      "request_sha256": "ccea961077125ff6e6f06abaf2a8cc6da5013b48c99961e874e057ec896e53f8",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 67116\nload terminal 1580138496\nrun thread 69344\nrun terminal 0\nunload thread 35988\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\pending-note-curve-native.json",
+      "output_sha256": "76dd30d5d9cceef0858a5382b0fa879f475b328e33a320a36659928b2a93f917"
+    },
+    {
+      "label": "final-restored",
+      "request": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\final-restored-request.json",
+      "request_sha256": "e3e13ea605770ea00481b44c79e1b7a2fd2d762ba58f5c16a630fd5744c7ecac",
+      "driver_exit": 0,
+      "driver_stdout": "load thread 80576\nload terminal 1580138496\nrun thread 46552\nrun terminal 0\nunload thread 77568\nunload terminal 1\n",
+      "driver_stderr": "",
+      "output": "E:\\Github\\SV2\\captures\\revalidation-20261018\\pending-edit-v1\\reads-live-v1\\final-restored-native.json",
+      "output_sha256": "feb13ead1107118105c2a5f284f0a5a85d64f0be7ad86974b151beff44ec4dc6"
+    }
+  ],
+  "restored": true,
+  "pending_remote_completion": false,
+  "limits": [
+    "Single valid attached Point/Curve and first Note in two sample Groups; no nested/invalid index/allocation failure.",
+    "Canonical and clone remain numerically equal; this is real pending ownership, not divergent temporary value proof.",
+    "History for no-change Control brackets is observed separately, not inferred neutral from no field writes. No observer/audio/per-free proof."
+  ],
+  "pid": 64984,
+  "identity": {
+    "pid": 64984,
+    "name": "synthv-studio.exe",
+    "path": "C:\\Program Files\\Synthesizer V Studio 2 Pro\\synthv-studio.exe",
+    "started": "2026-10-19T11:13:15.9163190Z",
+    "address": "127.0.0.1"
+  },
+  "creation_filetime": 134368819959163195,
+  "bracket_history": [
+    {
+      "label": "pending-child-point",
+      "before": {
+        "document": 1287266352,
+        "manager": 1287266440,
+        "count": 0,
+        "cursor": 0,
+        "savedStamp": 0,
+        "currentStamp": 0,
+        "stampMismatch": false,
+        "windowTitle": "Synthesizer V Studio 2 Pro - Sample Project.svp"
+      },
+      "after": {
+        "document": 1287266352,
+        "manager": 1287266440,
+        "count": 0,
+        "cursor": 0,
+        "savedStamp": 0,
+        "currentStamp": 0,
+        "stampMismatch": false,
+        "windowTitle": "Synthesizer V Studio 2 Pro - Sample Project.svp"
+      }
+    },
+    {
+      "label": "pending-child-curve",
+      "before": {
+        "document": 1287266352,
+        "manager": 1287266440,
+        "count": 0,
+        "cursor": 0,
+        "savedStamp": 0,
+        "currentStamp": 0,
+        "stampMismatch": false,
+        "windowTitle": "Synthesizer V Studio 2 Pro - Sample Project.svp"
+      },
+      "after": {
+        "document": 1287266352,
+        "manager": 1287266440,
+        "count": 0,
+        "cursor": 0,
+        "savedStamp": 0,
+        "currentStamp": 0,
+        "stampMismatch": false,
+        "windowTitle": "Synthesizer V Studio 2 Pro - Sample Project.svp"
+      }
+    },
+    {
+      "label": "pending-note-point",
+      "before": {
+        "document": 1287266352,
+        "manager": 1287266440,
+        "count": 0,
+        "cursor": 0,
+        "savedStamp": 0,
+        "currentStamp": 0,
+        "stampMismatch": false,
+        "windowTitle": "Synthesizer V Studio 2 Pro - Sample Project.svp"
+      },
+      "after": {
+        "document": 1287266352,
+        "manager": 1287266440,
+        "count": 0,
+        "cursor": 0,
+        "savedStamp": 0,
+        "currentStamp": 0,
+        "stampMismatch": false,
+        "windowTitle": "Synthesizer V Studio 2 Pro - Sample Project.svp"
+      }
+    },
+    {
+      "label": "pending-note-curve",
+      "before": {
+        "document": 1287266352,
+        "manager": 1287266440,
+        "count": 0,
+        "cursor": 0,
+        "savedStamp": 0,
+        "currentStamp": 0,
+        "stampMismatch": false,
+        "windowTitle": "Synthesizer V Studio 2 Pro - Sample Project.svp"
+      },
+      "after": {
+        "document": 1287266352,
+        "manager": 1287266440,
+        "count": 0,
+        "cursor": 0,
+        "savedStamp": 0,
+        "currentStamp": 0,
+        "stampMismatch": false,
+        "windowTitle": "Synthesizer V Studio 2 Pro - Sample Project.svp"
+      }
+    }
+  ]
+}

@@ -93,3 +93,26 @@ python -X utf8 tools/verify_factory_arities.py --live captures/revalidation-2026
 python -X utf8 tools/verify_pitch_control_setters_live.py --live captures/revalidation-20261018/pitch-control-setters-v1/reads-live-v1/report.json --out captures/revalidation-20261018/pitch-control-setters-v1/reads-replay-new
 python -X utf8 tools/verify_pitch_control_setters_live.py --live captures/revalidation-20261018/pitch-control-setters-v1/live-v1/report.json --out captures/revalidation-20261018/pitch-control-setters-v1/replay-new
 ```
+
+## Control 快照与 Note pending 拒绝
+
+证据根目录 `captures/revalidation-20261018/pending-edit-v1/`，承接 `709a1b4`。现有Note属性pending证据沿用，本批专门覆盖Control自己的快照，以及Note编辑时五个Control setter的拒绝。`static-v2`经IDA MCP捕获26完整函数/14table，`static-replay-v3`73检查确认Group/index/uint8 flush的C0E180（返回忽略），Group/index/target/uint8 record的C0DE30（EAX返回int32新index）。flag1会先C09650清deferred Control集合2B0/2B8/2BC，本批只允许其count0；从不直接调用此清理函数或以未核验索引试探。Control clone+58由Group拥有，prepare增2C4，commit清clone/重排/通知/action并减2C4。clone共享copy ctor写新的ID+50/provider0，Curve另复制tree。Curve complete主表是14159CF00、Nested次表14159CE40；不能互换。
+
+保留静态失败：首个static-v1错将Curve次表+58当作clone，捕获到140A0ACC4后用构造函数字节排除，disproved-candidate.json明确禁止把该候选用于host调用；改为主表+58的140BEB970并重新捕获static-v2。static-replay-v1把Note prepare的counter基址写成RBX，实为RBP；v2又将getter错误处理的rsp+58栈槽当成Control clone字段。v3改用明确的typed canonical+40/+48读取指令确认，所有失败原件保留，没有执行任何被排除ABI。
+
+`native-build-v1`冻结read/write/notes/setters/pending诊断，GCC C11/O2/Wall/Wextra/Werror终态0。layout集中新增两个函数签名及deferred字段；运行时脚本只走SDK sv_session_eval。Lua skill旧例的三参调用与已经独立复核的layout/SDK有效两参source入口有冲突，该旧例不作ABI证据、不复制其手写环境流程。read/reject每个prepare/read/commit在同一GUI回调完成，强制初始2C0/2C4/deferred0，并在关闭括号后finish；无raw模型写、hook或输入模拟。
+
+先做`reads-live-v1`6个native终态/37RPC，`reads-replay-v1`359独立检查：在track6/ref9第0Point和track9/ref1第1Curve分别执行Control bracket与Note index0 bracket，共4prepare/4commit、14份typed Control getter记录。Control bracket使2C4为0/1/0、2C0全程0；snapshot complete对象和ID与canonical不同，provider0、own clone0，其pos/pitch及Curve全部208点与源文件一致。Note bracket使2C0为0/1/0，Note timeActive/clone由0/NULL到1/非NULL再清零，Control2C4全程0；Control getter仍正确。所有阶段history和SDK bookkeeping保持；本样例这四个空事务没有真实undo或dirty变化，不泛化所有空事务。
+
+2C9的重要修正：它在commit入口置1、最后一个child关闭时归零。prepare后已有真实clone且2C4=1时，它仍是0；所有本次采样点均0。保留历史宏名CHILD_SNAPSHOT_ACTIVE，但旁注明确其为commit内部区间标志，不能把它当作has-pending。
+
+读数独立准入后，`live-v1`4个native终态/29RPC，`replay-v1`270检查：两个真实Note bracket中，官方Lua分别调用Point setPosition/setPitch及Curve setPosition/setPitch/setPoints。5例都由pcall捕获table/InvocationError、准确methodName及当前中文消息“目标音符组有未完成的编辑操作。”；Lua继续执行并关闭文件。raw TSV、完整source、请求和结果均留存。afterRejection仍保持相同Note pending状态，Control数据和history不变；commit恰好一次、finish成功，未把异常跨C边界或未捕获throw当测试方式。没有新增公共typed Control C writer。
+
+两批均native GUI open重载字节一致副本，恢复完整捕获模型与clean count/cursor0。source/copy SHA577adfb2…和产品adapter SHA9f0448ed…/live archive保持；PID64984/FILETIME134368819959163195，最终inactive/commits28、无probe、额外10秒存活。`product-assembly-v1`对13个现有产品消费者分别预包含旧／新layout，以记录的相同-O2参数生成汇编，逐字一致；现有产品源码code tokens与上次product build相同，本批没有产品重编译或部署。完整native regressions、guard self-test及guard终态0。20条IDA注释追加保留旧文、MCP保存并读回，IDB SHA `c965287ec44992eff9daec1d614df6a776340d94fd9f840e28c26104aec6448b`。
+
+尚未验证canonical与clone数值不同的Control临时态、nested/多Control编辑、非空deferred集合、任意无效输入/分配失败、逐free/observer和音频。下一项回到layout及消费者剩余清单，并追查合法入口产生的差异临时值；完整ABI目标仍active。
+
+```powershell
+python -X utf8 tools/verify_control_pending_live.py --live captures/revalidation-20261018/pending-edit-v1/reads-live-v1/report.json --out captures/revalidation-20261018/pending-edit-v1/reads-replay-new
+python -X utf8 tools/verify_control_pending_live.py --live captures/revalidation-20261018/pending-edit-v1/live-v1/report.json --out captures/revalidation-20261018/pending-edit-v1/replay-new
+```
