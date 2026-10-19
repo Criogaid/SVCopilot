@@ -38,6 +38,7 @@ def main():
     mode.add_argument('--track-creation', action='store_true')
     mode.add_argument('--reference-offsets', action='store_true')
     mode.add_argument('--voice-bindings', action='store_true')
+    mode.add_argument('--automation-clear', action='store_true')
     args = parser.parse_args()
     out = args.out.resolve()
     assert out.is_relative_to(ROOT / 'captures') and not out.exists()
@@ -589,6 +590,39 @@ def main():
             same('computed pitch survival', process.state(10000), (True, None))
             report.update(status='passed_computed_pitch' if official else 'passed_computed_pitch_not_ready_boundary', restored=True)
             print(json.dumps({'status': report['status'], 'remaining': report.get('remaining')}))
+            return
+        if args.automation_clear:
+            report['limits'] = ['Official attached Automation.removeAll through deployed bridge; actual C reads and native history controls.',
+                                'Ordinary nonempty/empty BASE curve only; transient overlays and arbitrary pending/stale objects are not covered.']
+            ph = obj('getProject'); th = obj('getTrack', ph, [7])
+            rh = obj('getGroupReference', th, [2]); gh = obj('getTarget', rh)
+            ah = obj('getParameter', gh, ['mouthOpening'])
+            needs_restore = True
+            same('clear official VOID', bridge('removeAll', ah), None)
+            same('clear official points', bridge('getAllPoints', ah), [])
+            cleared = native('clear')['after']
+            points('clear C readback', cleared, [])
+            same('clear creates history', [cleared['history'][k] for k in ('count','cursor','stampMismatch')], [1,1,True])
+            same('empty clear official VOID', bridge('removeAll', ah), None)
+            empty = native('clear-empty')['after']
+            points('empty clear C readback', empty, [])
+            same('empty clear no new history', empty['history'], cleared['history'])
+            for index,(action,expected) in enumerate((('undo',original),('redo',[]),('undo',original))):
+                state = native('clear-history-'+str(index),action)['after']
+                points('clear '+action, state, expected)
+                same('clear history position', [state['history'][k] for k in ('count','cursor','stampMismatch')], [1,int(action=='redo'),action=='redo'])
+            for token in reversed(handles):
+                same('free clear receiver', rpc('bridge.free', {'handle':token})['freed'], True)
+            handles.clear(); finish()
+            rpc('ui.open_project', {'path':str(fixture_path)})
+            final = native('clear-final')['after']
+            points('clear final model', final, original)
+            same('clear final history', final['history'], baseline['history'])
+            needs_restore = False; finish()
+            for path in (fixture_path,Path(owner['fixture']['source'])):
+                same('clear source/copy bytes',sha(path),owner['fixture']['sha256'])
+            same('clear survival',process.state(10000),(True,None))
+            report.update(status='passed_deployed_automation_clear_history',restored=True)
             return
         changed = original[:1] + original[2:]
         needs_restore = True

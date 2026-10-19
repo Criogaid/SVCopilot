@@ -25,7 +25,9 @@ description: Enumerate track voicebank bindings, read and switch a track's voice
     toneShift, singers count, spacing), **not** database identity.
   - `[Application(0x14191CD28)+0xa8]` is **not** a verified installed-singer table;
     observed contents looked like UUID/product strings. Installed-voicebank
-    enumeration (`0x140D7CA30` owner arrays) remains unverified.
+    enumeration remains unresolved. `0x140D7CA30` was independently proved to
+    copy selected/current **Ref pointers**, not database objects; do not use it
+    as an inventory candidate (`voice-inventory-v1/picker-static-v1`).
   - The former four-entry installed table was removed. Current
     `sv_singers_get_project_count` / `sv_singers_scan_project` aggregate effective
     main/extra-reference bindings, deduplicate exact names and preserve output
@@ -90,9 +92,15 @@ ownership, compiled-source applicability and complete cleanup.
 
 ## Still open
 
-- Installed-voicebank enumeration across the machine (`0x140D7CA30` owner ABI)
-  is not runtime-verified; binding is currently limited to donors inside the
-  open project.
+- Installed-voicebank enumeration across the machine is not verified;
+  binding is currently limited to donors inside the open project. The
+  selected/current Ref collection at `0x140D7CA30` is already excluded.
+- ProductRecord `+0x30` is `license_type` (trial1/permanent2/other0), not
+  activation. Catalogue flags `+0x110/+0x111/+0x112` mean trialable, show
+  download button, and nonempty upgrade target, respectively. Do not derive
+  installation or activation from these fields or warning/note-limit selectors.
+  See `revalidation-20261019/inventory-state/static` and
+  `inventory-source/catalogue-static` for complete original parser evidence.
 - The installed-inventory RPC remains unresolved; current manager registration
   count zero only describes that registry. It does not establish an installed
   count or activation failure. Consult the inventory RE ledger for the next

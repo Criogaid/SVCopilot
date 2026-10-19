@@ -378,7 +378,8 @@
  * LIVE live-v1/sdk-replay-v1: actual public C add/new/update/no-op and
  * first/middle/last index removal,10 changes/14 no-ops/30 history/9 rejects.
  * Legacy caller-thread core was FAILED; repaired source uses closures via
- * shared GUI ownership. Native two-bound range/removeAll remain STATIC. */
+ * shared GUI ownership. Attached two-bound removal is now covered by
+ * automation-remove/product-live; removeAll by automation-clear/live. */
 #define SV_VA_AUTO_ADD                  0x140bb7730ULL
 /* RV build131585 automation-remove (2026-10-19): authoritative IDB and flat
  * image bytes agree for BODY BB7470..BB770F, closure B8B8E0 and table141599058.
@@ -2590,7 +2591,13 @@ typedef void (*SvHostAutomationCommitFn)(void* curve);
  * snapshots old points into C17830 action (record byte), clears BASE and
  * emits64B event. Overlay trees are not cleared here. Action14159DEE8 has
  * first-perform skip, redo C13750 new+48h/old+58h, undo C139D0 reversed.
- * This is STATIC semantics, not live removeAll/overlay/history coverage. */
+ * RV SCOPED LIVE build131585 automation-clear/{live,replay-v2} (2026-10-19):
+ * deployed bridge removeAll on attached sample mouthOpening clears four
+ * BASE points; actual C readback, official VOID, undo/redo/undo pass. A second
+ * clear on empty BASE leaves complete history unchanged. Owned receiver
+ * handles released, native sample reload restores captured model/history0/0.
+ * Whole original BODY/closure/core matched IDA; complete loaded gates checked.
+ * No transient overlay, arbitrary pending/stale or audible/painting proof. */
 #define SV_VA_AUTO_CLEAR_NATIVE         0x140BE3B60ULL
 /* RV STATIC build131585 automation-overlay-v1: copy helper140BE55B0 saves
  * R8B, but only forwards it to the sort path. Sort76A400 forwards this byte

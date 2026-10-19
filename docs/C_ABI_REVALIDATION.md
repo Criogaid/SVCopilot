@@ -1,8 +1,14 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：附着 Automation.removeAll
+
+`revalidation-20261019/automation-clear/live`经当前产品bridge清空样例非空BASE，官方VOID/实际C空点集、重复空清空不新增完整history、undo/redo/undo及完整捕获模型/history0/0恢复通过；`replay-v2`独立重算原始请求/响应、GUI/加载字节、文件点集/C、历史和句柄释放。原BODY/closure/core完整字节又与IDA核对，旁注保存读回；没有新增公开C clear入口、产品DLL修改或overlay/pending保证。区间删除沿用已通过的automation-remove/product-live。最新owned参考与postflight见SESSION_STATE。
+
 ## 当前关闭：ProductRecord 授权类型字段
 
 `SV_PRODUCT_FIELD_STATE`保留历史名字，语义修正为signed int32 `license_type`：trial1、permanent2、其它0。`revalidation-20261019/inventory-state/static`的完整消费者/文本字节，以及`replay-v1`复用完整AF7290解析器并独立核对RBP+90赋值、RBP+60复制，闭合+30位移。AFD180的Editor产品分类和AB0AF0的note-limit/CF9470的warning分类不能作为安装或激活谓词；非trial已有记录也会归入Editor class2。没有非空真实产品验收、授权缓存/网络读取或宿主调用。旁注、总表和IDA保存读回完成，执行代码保持；真实inventory及F0仍开放。
+
+本批`inventory-source/catalogue-static`完整原AF8A70进一步排除catalogue flags：+110/+111/+112为is_trialable/show_download_button_in_editor/nonempty upgrade_to_version，非安装/激活。AFBE10以trialable且非upgrade准入catalogue-only元素，也不能作为安装目录。IDA注释与保存读回留存；voice skill的D7CA30 inventory候选残留已移除，它是selected/current Ref数组。缺真实非空宿主注册参考，故切换其它域，不重复空表、缓存或网络调查。
 
 ## 此前关闭：Voice／database 读取复用和当前写入
 

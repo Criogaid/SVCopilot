@@ -155,6 +155,11 @@ def render():
                     source += '；captures/revalidation-20261019/automation-remove/product-live/report.json'
                     gap = '新产品C单点删除、undo/redo/undo、隐式finish及完整恢复通过'
                     done = '本轮门禁改变完成实际C回归；其它旧边界按原有效证据复用'
+                if name in ('Automation.removeAll','SV_VA_AUTO_CLEAR_NATIVE'):
+                    status = '限定通过；附着曲线清空/history'
+                    source += '；captures/revalidation-20261019/automation-clear/live/report.json；captures/revalidation-20261019/automation-clear/replay-v2/report.json'
+                    gap = '官方bridge清空非空BASE、VOID与C读回、空清空不新增history、undo/redo/undo及恢复通过；overlay/pending不外推'
+                    done = '原BODY/closure/core与IDA一致，loaded完整字节和原始请求/点集/history独立复算；detached clone沿用已有验收'
                 if name in ('sv_acoustics_sample_f0', 'SV.getComputedPitchForGroup'):
                     status = '已实现；静态/离线及未就绪实机通过'
                     source += '；captures/revalidation-20261019/computed-pitch/static/index.json；captures/revalidation-20261019/computed-pitch/live-v3/report.json；captures/revalidation-20261019/computed-pitch/readiness-static/index.json；captures/revalidation-20261019/computed-pitch/readiness-live/report.json；captures/revalidation-20261019/computed-pitch/cause-live/report.json'

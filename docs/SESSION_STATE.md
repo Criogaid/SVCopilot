@@ -1,12 +1,14 @@
 # 会话状态：独立重新验证
 
-> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Voice/DB读取与工程绑定查询已核当前适用性，改变过的共享写入owner已补当前C/history/完整恢复；此前模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
+> **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：附着Automation清空/空清空/history及恢复已验收；此前Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：Product license_type 语义定案
+## 2026-10-19 当前接续：附着 Automation 清空
 
-`inventory-state/static`保存 AFD180/AA0C40/CF8CE0/CF9190 完整原始函数及 trial/permanent/warning RIP literals，`replay-v1`复用原 AF7290/AB0AF0/CF9470 全函数并独立核对机器编码：trial写RBP+90=1，permanent写2否则0，AF88BB复制源RBP+60，因此ProductRecord+30是license_type。AFD180只对编译内Editor产品ID分类，absent0、trial1、其它已有2；AB0AF0返回note limit（-1/40/1000/0）；CF9470是warning上下文分类，均非通用激活predicate。未解析授权缓存/实际响应，未调用宿主或状态刷新。
+`automation-clear/live`为当前产品bridge→official removeAll，附着样例mouthOpening四点BASE→空，VOID/官方/C读回、空清空不新增完整history和undo-redo-undo通过。原生重开字节一致副本后完整捕获模型及history0/0恢复。`replay-v2`独立重算原始请求/响应、文件点集、GUI/加载字节、C读取/历史、全部观察句柄释放和同副本重开；v1也通过，v2补冻结helper身份与允许layout仅旁注变化，不是失败后重跑实机。严格helper build、完整原BODY/closure/core的IDA再核；两处注释保存读回与磁盘hash见`ida-checkpoint.json`。未改产品DLL，无overlay/pending/任意生命周期保证。
 
-保留历史STATE宏和state诊断键，修正旁注；diagnostic去注释代码完全保持，严格helper构建与Python编译通过。IDA四处保留旧注释并追加分行结论，全部读回一致，保存与磁盘hash见`inventory-state/ida-checkpoint.json`。真实安装/激活与F0 DOUBLE/VOID仍开放；下一条是实际安装元素的权威来源，不重复空manager或已闭环字段静态调查。没有新宿主观察，ownership/reference沿用下节，继续live前须重核，goal active。
+最新reference改为`automation-clear/live/report.json`，restored=true/pending=false；ownership仍`timeaxis-final/deployment/report.json`，PID78672／FILETIME134369063356404978／DLL2fed43…ea0b0。`automation-clear/postflight.json`确认inactive/commits52、无probe、源/副本/DLL哈希保持与10s存活。已知remote和compiler会话均terminal；继续live前重核。
+
+inventory-source本批只做静态：AF8A70完整原始字节确认+110h is_trialable、+111h show_download_button_in_editor、+112h nonempty upgrade_to_version；AFBE10 catalogue-only准入是trialable且非upgrade，与安装无关。`inventory-source/catalogue-static`、flag-sites与IDA保存读回留存；没有实际catalogue/cache/refresh调用。前批license_type定案保持，D7CA30已被排除为selected/current Ref集合，voice skill残留已纠正。当前没有真实非空宿主产品参考，真实installed/activated及F0 DOUBLE/VOID仍开放。转向会话执行／通知消费者适用性，避免再走上述已排除路线，goal active。
 
 ## 2026-10-19 此前接续：Voice／database 当前产品
 

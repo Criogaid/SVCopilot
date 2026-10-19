@@ -39,18 +39,18 @@
 | PitchControl | 读取、工厂、集合增删、五个 setter、排序及差异临时态 | 主要场景通过，见 [音高控制](PITCH_CONTROL_REVALIDATION.md) |
 | TimeAxis | 文件／官方／C读取、四个增删入口、原点重插、重复键与 history；最后标记保护 | 旧正常路径已核对复用；新产品最后存在键返回NOT_READY、absent成功no-op、普通删除/history及恢复通过；不扩大到任意极值和非整除分母 |
 | Track | 当前泛化工厂/Project挂接及history通过；main-ref已核复用；多轨删除及最后歌声轨保护 | 最后一条歌声轨删除定案为build131585宿主限制：官方菜单禁用、Lua已有fatal证据；SDK返回NOT_READY，不宣称删至零成功 |
-| Automation 读取与基本写入 | 点集、闭区间、标量／数组求值、linear／cosine／cubic、临时态；公开 C 新增／覆盖／按索引删除及 history | 已测场景通过；原生区间删除和清空的完整验收未完成 |
+| Automation 读取与基本写入 | 点集、闭区间、标量／数组求值、linear／cosine／cubic、临时态；公开 C 新增／覆盖／按索引删除、bridge/legacy区间删除及附着曲线清空/history | 代表性非空BASE清空及空清空不新增历史通过；overlay/pending不外推 |
 | Automation.clone | 普通及临时状态的 owned 两代结果、独立树及 base-only 复制；空／非空源代表性克隆 CRUD | 克隆CRUD及源／sibling隔离、释放、恢复通过；新产品C／bridge／legacy删除门禁与history也已通过 |
 | Mixer 与 FX | 混音五setter的当前wrapper/可达owner与旧实机/history/拒绝证据已核；完整FX v2 C读写通过 | bounced按官方非undo验收；四Mixer setter保持26FX；旧FX合同迁移v2；不声明可听DSP证明 |
 | Playback | 五C读取/seek/play/pause的当前适用性已签核；原实际C、活动head区间、拒绝/history保持及恢复已复用 | loop0/pauseBehavior0；seek消费至document/display已证，非逐callback/像素/音频波形或其它模式证明 |
 | Voice／database | 四typed C读取及工程绑定查询已核当前适用性；当前worker C声学参数与数据库绑定、C拒绝、history及完整恢复通过 | full/fields别名和validation保持；改变的共享owner已补代表性验收，旧完整matrix不自动升级；工程绑定不证明安装／激活，真实inventory未解决 |
 | 计算音高 | C路径、静态签名／单位／坐标、离线映射与所有权、实际C未就绪／拒绝通过；已定位所捕获的未就绪分支 | 前次只读捕获全样例A8=2/AC=0、持锁manager无注册条目，无法解析descriptor；真实DOUBLE/VOID阻塞，不等于安装/激活结论，本批未重复空registry探测 |
 
-## 当前关闭：产品字段的授权类型语义
+## 当前关闭：附着 Automation 清空／history
 
-build131585 的完整解析器及消费者原始字节确认：`SV_PRODUCT_FIELD_STATE`（ProductRecord+0x30）来自 JSON `license_type`，trial=1、permanent=2、其它=0；不是激活状态。解析器的 RBP+0x90 写入与 RBP+0x60 记录复制独立核对，UI warning 文本和 note-limit 消费者一致。Editor 产品分类函数把非 trial 的任意已有记录都映射为2，因此不能用其非零返回判断激活。
+`captures/revalidation-20261019/automation-clear/live`经当前产品bridge官方闭包清空样例mouthOpening的四个BASE点：VOID、实际C空读回、undo/redo/undo及重复空清空不新增历史通过。`replay-v2`独立重算原请求/响应、文件点集、完整加载字节、C读数、GUI/句柄释放与history；BODY/closure/core完整原字节又与IDA核对。原生重开同一副本后完整捕获模型/history0/0恢复；`postflight.json`确认同owner、inactive、无probe与文件hash保持。产品DLL未改；不扩大为overlay/pending或通用生命周期验收。区间删除已由此前产品批验收，本批没有重跑。
 
-证据为 `captures/revalidation-20261019/inventory-state/{static,replay-v1}`，ABI 旁注、诊断注释、总表和 IDA 保存读回已同步；保留历史宏名/JSON键，诊断执行代码未变。严格 helper 构建通过；本批没有宿主调用、缓存或网络访问。真实非空产品、安装／激活清单及 F0 DOUBLE/VOID 仍未验收。下一步找实际安装元素的权威来源；不再把授权类型、warning selector 或空 manager 当作激活证明。
+声库来源仍阻塞：前批已确定Product+30是license_type；本批完整AF8A70解析器进一步确定+110/+111/+112分别是trialable、显示下载按钮、非空upgrade target，均非安装/激活。证据`inventory-source/catalogue-static`及IDA保存读回；没有新registry/缓存/网络探测。缺少真实非空宿主注册参考，不能用物理文件、目录flag或工程绑定代替。voice skill中仍将D7CA30称为待验inventory的残留已纠正：它已被证明是selected/current Ref集合。下一步转向会话执行／通知消费者的适用性，真实inventory/F0继续保留阻塞。
 
 ## 此前关闭：Voice／database 当前产品
 

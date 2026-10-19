@@ -19,12 +19,103 @@ def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 def f32(value):return struct.unpack('<f',struct.pack('<f',value))[0]
 
 
+def verify_clear_product(live, out):
+    """Recompute attached clear/empty/history from raw deployed RPC and C reads."""
+    from probe_factory_arities import file_projection
+    report={'status':'incomplete','inputs':[],'checks':[],
+            'limits':['Ordinary attached BASE curve via deployed bridge; actual C reads and history. No overlay or arbitrary lifetime proof.']}
+    def check(label,value):
+        report['checks'].append(dict(label=label,passed=bool(value)))
+        if not value:raise AssertionError(label)
+    def retained(path):
+        path=Path(path);report['inputs'].append(dict(path=str(path.resolve()),sha256=sha(path)))
+        return load(path)
+    try:
+        runner=retained(live/'report.json')
+        check('restored terminal live',runner['status']=='passed_deployed_automation_clear_history' and
+              runner['restored'] and not runner['pending_remote_completion'])
+        for row in runner['inputs']:check('retained controller input',sha(row['path'])==row['sha256'])
+        build=next(retained(row['path']) for row in runner['inputs'] if Path(row['path']).parent.name=='helpers')
+        check('strict diagnostic build',build['status']=='passed' and all(c['exit']==0 and '-Werror' in c['argv'] for c in build['commands']))
+        for row in build['sources']+build['outputs']:
+            check('frozen diagnostic identity',sha(row.get('snapshot',row['path']))==row['sha256'])
+        frozen={row['path']:Path(row['snapshot']) for row in build['sources']}
+        for path,digest in runner['sources'].items():
+            if path=='sdk/backend/live/sv_layout.h':
+                check('same layout code after evidence comments',sha(frozen[path])==digest and
+                      without_comments(frozen[path].read_text(encoding='utf-8')).split()==without_comments((ROOT/path).read_text(encoding='utf-8')).split())
+            else:check('current source '+path,sha(ROOT/path)==digest)
+        check('frozen controller',sha(live/'tool.py')==runner['sources']['tools/probe_sdk_product.py'])
+        owner=next(retained(row['path']) for row in runner['inputs'] if row['path'].endswith('deployment\\report.json') or row['path'].endswith('deployment/report.json'))
+        check('exact owned process',owner['after']==runner['identity'] and owner['new_pid']==runner['pid'] and
+              owner['creation_flags']=='DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP')
+        fixture=retained(owner['fixture']['copy'])
+        for path in (owner['fixture']['copy'],owner['fixture']['source']):check('unchanged fixture',sha(path)==owner['fixture']['sha256'])
+        for path in (ROOT/'adapter/dwmapi.dll',Path(owner['after']['path']).with_name('dwmapi.dll')):
+            check('unchanged deployment',sha(path)==owner['installed_after_sha256'])
+        flat=fixture['library'][next(i for i,g in enumerate(fixture['library']) if g['uuid']==fixture['tracks'][6]['groups'][0]['groupID'])]['parameters']['mouthOpening']['points']
+        original=[[flat[i],f32(flat[i+1])] for i in range(0,len(flat),2)]
+        check('nonempty independent file curve',len(original)>=3)
+        gate=retained(ROOT/'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
+        image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+        for row in gate['ranges']:
+            start=row['address']-0x140000000
+            check('complete original gate '+row['label'],image[start:start+len(row['hex'])//2].hex()==row['hex'])
+        for va in (0x140BB7240,0x140B8B990,0x140BE3B60):
+            check('clear BODY/closure/core loaded coverage',any(r['address']<=va<r['address']+len(r['hex'])//2 for r in gate['ranges']))
+        expected=[('baseline',original,0,0,False),('clear',[],1,1,True),('clear-empty',[],1,1,True),
+                  ('clear-history-0',original,1,0,False),('clear-history-1',[],1,1,True),
+                  ('clear-history-2',original,1,0,False),('clear-final',original,0,0,False)]
+        check('only required native phases',[s['label'] for s in runner['steps']]==[e[0] for e in expected])
+        baseline=None;states={}
+        for step,(label,points,count,cursor,dirty) in zip(runner['steps'],expected):
+            check(label+' transport terminal',step['driver_exit']==0 and 'run terminal 0\n' in step['driver_stdout'] and step['driver_stdout'].endswith('unload terminal 1\n'))
+            check(label+' request identity',sha(step['request'])==step['request_sha256'])
+            request=retained(step['request']);value=retained(step['output'])
+            check(label+' output identity',sha(step['output'])==step['output_sha256'])
+            check(label+' raw statuses',[value[k] for k in ('setupStatus','status','cleanupStatus')]==[0,0,0])
+            check(label+' GUI and process',value['snapshotValid'] and value['pid']==runner['pid'] and value['guiBefore']==value['guiAfter']!=value['worker'])
+            check(label+' requested complete gates',request['ranges']==gate['ranges'])
+            check(label+' actual loaded gates',[v['actualHex'] for v in value['loadedByteChecks']]==[r['hex'] for r in gate['ranges']] and all(v['match'] for v in value['loadedByteChecks']))
+            check(label+' requested history operation',request['action']==({'clear-history-0':'undo','clear-history-1':'redo','clear-history-2':'undo'}.get(label,'read')))
+            state=value['after'];states[label]=state
+            if baseline is None:
+                baseline=state;file_projection(baseline,fixture,check)
+            check(label+' captured model preserved',state['tracks']==baseline['tracks'])
+            check(label+' actual C point state',state['automation']['type']=='mouthOpening' and state['automation']['points']==points)
+            check(label+' history/dirty',[state['history'][k] for k in ('count','cursor','stampMismatch')]==[count,cursor,dirty])
+        check('empty clear full history unchanged',states['clear-empty']['history']==states['clear']['history'])
+        check('final full history restored',states['clear-final']['history']==baseline['history'])
+        frames=[]
+        for row in runner['calls']:
+            q=row['request'];frame=json.loads(row['response']);frames.append((q,frame['result']))
+            check('raw RPC envelope',row['http_status']==200 and frame['id']==q['id'] and 'error' not in frame)
+        bridge=[(q['params'],v) for q,v in frames if q['method']=='bridge.call']
+        chain=[(q['method'],q.get('args',[])) for q,v in bridge if q['method'] in ('getProject','getTrack','getGroupReference','getTarget','getParameter')]
+        check('official sample receiver chain',chain==[('getProject',[]),('getTrack',[7]),('getGroupReference',[2]),('getTarget',[]),('getParameter',['mouthOpening'])])
+        clear=[(q,v) for q,v in bridge if q['method']=='removeAll']
+        check('two official zero-arg VOID clears',len(clear)==2 and all(q['args']==[] and v is None for q,v in clear) and clear[0][0]['handle']==clear[1][0]['handle'])
+        check('official empty readback',[v for q,v in bridge if q['method']=='getAllPoints']==[[]])
+        created=[v['__handle__'] for q,v in bridge if isinstance(v,dict) and '__handle__' in v]
+        freed=[q['params']['handle'] for q,v in frames if q['method']=='bridge.free' and v['freed']]
+        check('all observation handles released',freed==list(reversed(created)))
+        check('only native sample reload',[q['params']['path'] for q,v in frames if q['method']=='ui.open_project']==[owner['fixture']['copy']])
+        check('last session inactive',[v for q,v in frames if q['method']=='session.status'][-1]['active'] is False)
+        report['status']='passed_attached_automation_clear_history'
+    except Exception as exc:
+        report.update(status='failed',failure=repr(exc));raise
+    finally:(out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    print(json.dumps({'status':report['status']}))
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--live',type=Path,required=True)
     p.add_argument('--out',type=Path,required=True);p.add_argument('--checkpoint',type=Path);p.add_argument('--sources',type=Path)
     p.add_argument('--restoration',type=Path)
-    a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(BATCH) and not out.exists();out.mkdir(parents=True)
+    p.add_argument('--clear-product',action='store_true')
+    a=p.parse_args();out=a.out.resolve();assert out.is_relative_to(ROOT/'captures' if a.clear_product else BATCH) and not out.exists();out.mkdir(parents=True)
     (out/'tool.py').write_bytes(Path(__file__).read_bytes())
+    if a.clear_product:return verify_clear_product(a.live.resolve(),out)
     report={'status':'incomplete','checks':[],'counts':{'changed':0,'noops':0,'history':0,'rejected':0},
             'limits':['Live cases are attached sample curves; no arbitrary lifetime/overlay/detached or audible proof.',
                       'Captured FX preservation, not a new full FX file oracle. No live atomic-refcount tracing.']}
