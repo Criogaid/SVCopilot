@@ -19,7 +19,7 @@ def main():
     out.mkdir(parents=True);src=out/'src'
     report={'status':'incomplete','features':['automation'],'sources':[],'commands':[]}
     try:
-        for relative in ('adapter/tests/probe_track_removal_native.c','adapter/tests/probe_automation_ranges.h','sdk/include/sv_sdk.h','sdk/backend/live/sv_layout.h',
+        for relative in ('adapter/tests/probe_track_removal_native.c','adapter/tests/probe_automation_ranges.h','adapter/tests/probe_automation_interpolation.h','sdk/include/sv_sdk.h','sdk/backend/live/sv_layout.h',
                          'sdk/backend/live/sv_internal.h','sdk/backend/live/sv_thunk.c','sdk/backend/live/sv_thunk_tables.c',
                          'sdk/backend/live/sv_thunk_tables.h','sdk/core/sv_voice_contract.h',
                          'sdk/third_party/yyjson/yyjson.c','sdk/third_party/yyjson/yyjson.h'):

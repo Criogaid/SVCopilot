@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## Automation 标量cubic/linear插值
+
+2d5ff6c之后，automation-interpolation-v1静态53、10native终态/1169RPC及独立10656检查，501文件位置/8curve/84源点，2004native及1002bridge scalar逐位匹配SS/SD oracle，216位置区分cubic/linear，单点/外延/空默认0通过。IDA漏mode的旧2参类型改三参保存读回，9注释保存，13消费者汇编一致、完整回归/guards通过。模型/history/source/copy/product保持，PID64984 inactive/commits33无probe/10s存活。缺IDA依赖和mutable String整段准入错误原件保留，未误试错误业务ABI。只提交本批checkpoint源码/证据及三台账新前缀；vector/cosine/working/任意numeric/巨大值/observer/audio及完整ABI目标继续active。
+
 ## Automation 闭区间读取
 
 428f8c5之后，automation-ranges-v1静态25、10native终态/263RPC和独立1732检查，8曲线/84源点，208native/104bridge范围及16实际C完整点集通过闭端点/空隙/单点/空/负/反向终点。40handle释放，模型/history保持clean；PID64984 inactive/commits33无probe/10s存活，source/copy/产品保持。6条IDA保存读回，产品仅注释/14文件tokens与前一里程碑一致。静态工具误计cleanup call和helper缩进Werror失败原件保留。完整回归/guards通过；只暂存本批checkpoint源码/原始证据及三台账新前缀。点间插值/selected overlay/任意tag/巨大端点/observer/audio及全ABI目标继续active。

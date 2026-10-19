@@ -1,0 +1,53 @@
+{
+  "label": "Automation_getLinear_closure",
+  "va": "0x140b8b570",
+  "end_va": "0x140b8b58b",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec304883c108488bdae86ed00200488bc34883c4305bc3",
+  "inherited_type": "double *__rust(__int64, double *, __int64)",
+  "instructions": [
+    {
+      "ea": "0x140b8b570",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140b8b572",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8b576",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140b8b57a",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140b8b57d",
+      "text": "call    sub_140BB85F0"
+    },
+    {
+      "ea": "0x140b8b582",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140b8b585",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8b589",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140b8b58a",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "double *__rust sub_140B8B570(__int64 a1, double *a2, __int64 a3)",
+    "{",
+    "  sub_140BB85F0(a1: (_QWORD *)(a1 + 8), a2, a3);",
+    "  return a2;",
+    "}"
+  ]
+}

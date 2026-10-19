@@ -1,0 +1,5 @@
+{
+  "status": "extraction_tool_error_no_host_call",
+  "observed_error": "ModuleNotFoundError: No module named 'capstone'",
+  "source": "IDA MCP tool returned this error; partial functions retained. Switched extraction to IDA DataRefsFrom and independently replayed outside IDA."
+}

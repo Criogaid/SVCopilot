@@ -1,0 +1,101 @@
+{
+  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "extractor_sha256": "ca4dd6b338bf8296afd309a3a3fbc1d03626548e1d2b3a484aa5435e696e64ce",
+  "functions": [
+    {
+      "label": "Automation_get",
+      "va": "0x140bb89a0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "Automation_getLinear",
+      "va": "0x140bb85f0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "Automation_getInterpolationMethod",
+      "va": "0x140bb8d50",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "Automation_get_closure",
+      "va": "0x140b8b4c0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "Automation_getLinear_closure",
+      "va": "0x140b8b570",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "Automation_getInterpolationMethod_closure",
+      "va": "0x140b8b410",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "evaluateCore",
+      "va": "0x140be4cd0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "definitionCtor",
+      "va": "0x140706cd0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "definitionDtor",
+      "va": "0x1407070e0",
+      "bytes_equal_flat_rva": true
+    }
+  ],
+  "tables": [
+    {
+      "va": "0x14159a768",
+      "bytes_hex": "80b4b84001000000a0b4b84001000000c0b4b84001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x140b8b480",
+        "0x140b8b4a0",
+        "0x140b8b4c0"
+      ]
+    },
+    {
+      "va": "0x141599d08",
+      "bytes_hex": "30b5b8400100000050b5b8400100000070b5b84001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x140b8b530",
+        "0x140b8b550",
+        "0x140b8b570"
+      ]
+    },
+    {
+      "va": "0x14159a088",
+      "bytes_hex": "d0b3b84001000000f0b3b8400100000010b4b84001000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x140b8b3d0",
+        "0x140b8b3f0",
+        "0x140b8b410"
+      ]
+    },
+    {
+      "va": "0x14191d7f0",
+      "bytes_hex": "0000000000000000501f5b0000000000201c5b0000000000000096c400009644301b5b0000000000601b5b00000000000100000000000000",
+      "bytes_equal_flat_rva": true,
+      "slots": [
+        "0x0",
+        "0x5b1f50",
+        "0x5b1c20",
+        "0x44960000c4960000",
+        "0x5b1b30",
+        "0x5b1b60",
+        "0x1"
+      ]
+    }
+  ],
+  "limits": [
+    "No host calls or IDB changes; inherited types/names/comments are untrusted."
+  ]
+}

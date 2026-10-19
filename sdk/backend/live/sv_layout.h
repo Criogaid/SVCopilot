@@ -356,7 +356,28 @@
  * shared GUI ownership. Native two-bound range/removeAll remain STATIC. */
 #define SV_VA_AUTO_ADD                  0x140bb7730ULL
 #define SV_VA_AUTO_REMOVE               0x140bb7470ULL
-#define SV_VA_AUTO_GET                  0x140bb89a0ULL /* RV PARTIAL A1: BODY, scalar blick -> double; 84 saved control-point values match. Between-point interpolation untested. */
+/* RV STATIC build131585 automation-interpolation-v1/static-v4:
+ * BODY(env-cell,Var*out,CallContext*)->out,arity1. Scalar INT64 input or
+ * ARRAY input follows tag metadata; scalar result DOUBLE holds promoted
+ * float32. BE4CD0 effective float(Automation*,int64 blick,int32 mode inR8D)
+ * despite inherited decompiler type omitting mode. get loads mode38;
+ * getLinear passes0. Core prefers working80/count88 when nonempty, else
+ * base50/count58; empty returns definition default. Endpoint extension,
+ * linear,cosine(mode1) and mixed float32/float64 cubic(mode2,count>2).
+ * SCOPED LIVE live-v2/replay-v1(10656):501 file-defined positions across
+ *7 nonempty curves/84source points and empty pitchDelta,1002 native get
+ * plus1002 native getLinear/1002 bridge scalar values match source-only
+ * captured-precision oracle bit-exactly.216 positions differ cubic/linear;
+ * endpoints/singleton/empty default0 pass. Working count0 throughout.
+ * Mode1 cosine,ARRAY input,working-overlay/huge limits remain unproved;
+ * original live-v1 was blocked by wrongly gating mutable definitionString
+ * pointers before any GUI/business call. getLinear/method VAs are BODYs. */
+#define SV_VA_AUTO_GET                  0x140bb89a0ULL
+#define SV_VA_AUTO_GET_LINEAR           0x140BB85F0ULL
+/* Same BODY(env-cell,Var*out,CallContext*)->out, but arity0. Returns owned
+ * String mapping mode38 to linear/cosine/cubic. Scoped16 native releases
+ * and8 bridge reads cover actual enum2/cubic; enum0/1 mapping is static. */
+#define SV_VA_AUTO_GET_INTERPOLATION    0x140BB8D50ULL
 #define SV_VA_AUTO_CLONE                0x140bb9940ULL
 #define SV_VA_AUTO_GET_TYPE             0x140bb9700ULL /* RV PARTIAL A1: BODY converts ID at+0x40/+0x48 to String; 351 curve types match via bridge. Not a scalar C getter. */
 
@@ -1949,6 +1970,21 @@ typedef struct { int32_t major; char tag; char padding[3]; int32_t minor; } SvVo
  * to the later automation-overlay-v1 core-stage experiment. */
 #define SV_AUTO_FIELD_TYPE_ID          0x40
 #define SV_AUTO_FIELD_TYPE_SUFFIX      0x48
+/* STATIC same interpolation capture: signed int32 interpolation enum at38:
+ *0linear/1cosine/2cubic, method getter returns corresponding owned String.
+ * Definition ctor scans11 records of56B, copies default float at34. Only
+ * read the keyed record; strings in extracted data are historical pointers.
+ * LIVE same batch rawenum2 and16 owned method-String results match file
+ * cubic; getLinear forcesmode0 without altering model. Empty pitchDelta
+ * type0 runtime default0 equals original first record's default0 and scalar
+ * results.11-record scan is read-only; other type defaults/fieldmode0/1
+ * are not newly verified. Heap String pointers are mutable and excluded
+ * from immutable byte admission; record bytes are not a callable table. */
+#define SV_AUTO_FIELD_INTERPOLATION    0x38
+#define SV_VA_AUTO_DEFINITION_TABLE    0x14191D7F0ULL /* DATA, not callable */
+#define SV_AUTO_DEFINITION_BYTES       0x38
+#define SV_AUTO_DEFINITION_COUNT       11
+#define SV_AUTO_DEFINITION_DEFAULT     0x34
 #define SV_AUTO_FIELD_BASE_TREE        0x50
 #define SV_AUTO_FIELD_BASE_COUNT       0x58
 /* RV STATIC+LIVE build131585 automation-overlay-v1/{tree-users-static-v1,

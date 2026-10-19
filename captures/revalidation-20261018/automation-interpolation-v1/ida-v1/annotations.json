@@ -1,0 +1,87 @@
+{
+  "rows": [
+    {
+      "va": "0x140bb89a0",
+      "label": "Automation_get",
+      "before": "RV20261018 build131585: PARTIAL scalar get(blick) -> double. Sample-curves-v1 compares84 saved control-point values, all match1e-6; between-point interpolation not tested. Evidence: captures/revalidation-20261018/curve-getters-static-v1/Automation_get_body.json; docs/C_ABI_REVALIDATION.md.",
+      "after": "RV20261018 build131585: PARTIAL scalar get(blick) -> double. Sample-curves-v1 compares84 saved control-point values, all match1e-6; between-point interpolation not tested. Evidence: captures/revalidation-20261018/curve-getters-static-v1/Automation_get_body.json; docs/C_ABI_REVALIDATION.md.\nRV20261019 build131585 automation-interpolation-v1: BODY(env-cell,Var*out,CallContext*)->out,arity1; scalar arg via tag18 signed int64. Actual mode38 loaded intoR8D for BE4CD0; float32 return promoted into DOUBLE Var. ARRAY path exists statically but not admitted by this live diagnostic.1002native scalar get records across16snapshots and501bridge calls match captured-precision file oracle for501positions, including endpoints/singleton/empty/gap interiors.216positions differ fromforcedlinear. Normal cubic field2 only, no cosine/vector/error or allocation failure proof. Evidence static-v4/static-replay-v2(53),live-v2,replay-v1. Original failed live-v1 blocked before GUI/business by mutable-data byte mismatch; driver terminal/unloaded. No raw writes/hooks/input simulation/public scalar API.\nFull ABI goal active.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-interpolation-v1\\static-v4\\functions\\Automation_get.json",
+      "sha256": "6367eeaef8fc899358718f3511e5ec03664cc156e7be59f003e05d673f052563"
+    },
+    {
+      "va": "0x140bb85f0",
+      "label": "Automation_getLinear",
+      "before": "",
+      "after": "RV20261019 build131585 automation-interpolation-v1: BODY same env/result/context/arity1, scalar path passes R8D0 to BE4CD0 even when actual modelmode38 is2. Float32 time fraction,1-t/multiplications/sum, returned promotedDOUBLE.1002native and501bridge values match independent source linear formula at501positions, full saved curves/84points unchanged. ARRAY path static only; no mode mutation, vector/huge/error proof. Evidence static-v4/static-replay-v2(53),live-v2,replay-v1. Original failed live-v1 blocked before GUI/business by mutable-data byte mismatch; driver terminal/unloaded. No raw writes/hooks/input simulation/public scalar API. Full ABI goal active.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-interpolation-v1\\static-v4\\functions\\Automation_getLinear.json",
+      "sha256": "b20487f9a1ebcf63827335ebaabce111c748320bb72666b8628a610f34f7b569"
+    },
+    {
+      "va": "0x140bb8d50",
+      "label": "Automation_getInterpolationMethod",
+      "before": "RV20261018 build131585: STATIC reads int32 mode at+38h:0 linear,1 cosine,2 cubic. LIVE-READ sample-curves-v1:351 modes match file (350 cubic,1 cosine). Linear untested. Evidence: captures/revalidation-20261018/curve-getters-static-v1/Automation_getInterpolationMethod_body.json; docs/C_ABI_REVALIDATION.md.",
+      "after": "RV20261018 build131585: STATIC reads int32 mode at+38h:0 linear,1 cosine,2 cubic. LIVE-READ sample-curves-v1:351 modes match file (350 cubic,1 cosine). Linear untested. Evidence: captures/revalidation-20261018/curve-getters-static-v1/Automation_getInterpolationMethod_body.json; docs/C_ABI_REVALIDATION.md.\nRV20261019 build131585 automation-interpolation-v1: BODY env/result/context arity0, int32 actualmode38 maps0linear/1cosine/2cubic to owned native String. Scoped LIVE16native owned String reads/releases and8bridge reads returncubic exactly matching source and rawenum2; fields0/1 text mapping static only. Current diagnostic does not infer getter semantics from unused names or alter mode. Evidence static-v4/static-replay-v2(53),live-v2,replay-v1. Original failed live-v1 blocked before GUI/business by mutable-data byte mismatch; driver terminal/unloaded. No raw writes/hooks/input simulation/public scalar API. Full ABI goal active.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-interpolation-v1\\static-v4\\functions\\Automation_getInterpolationMethod.json",
+      "sha256": "cd4ccb57626442f2c240db9c7d5e2e1570f5dfd113317a7be15b51d8b8424e1b"
+    },
+    {
+      "va": "0x140b8b4c0",
+      "label": "Automation_get_closure",
+      "before": "",
+      "after": "RV20261019 build131585 automation-interpolation-v1: Maintained catalogue slot2 closure addsRCX8 to env-cell, calls corresponding BODY and returns original Var*out. Existing tables get14159A768/getLinear141599D08/method14159A088 retained; no parallel handwritten dispatch. Scoped normal scalar calls and result cleanup pass. A method-closure table is not a direct function pointer or proof for invalid context/arity. Evidence static-v4/static-replay-v2(53),live-v2,replay-v1. Original failed live-v1 blocked before GUI/business by mutable-data byte mismatch; driver terminal/unloaded. No raw writes/hooks/input simulation/public scalar API. Full ABI goal active.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-interpolation-v1\\static-v4\\functions\\Automation_get_closure.json",
+      "sha256": "0c713dd75adca47af165e7d11b18d4db6dabfc777dd9db9da10542e9f90ec07f"
+    },
+    {
+      "va": "0x140b8b570",
+      "label": "Automation_getLinear_closure",
+      "before": "",
+      "after": "RV20261019 build131585 automation-interpolation-v1: Maintained catalogue slot2 closure addsRCX8 to env-cell, calls corresponding BODY and returns original Var*out. Existing tables get14159A768/getLinear141599D08/method14159A088 retained; no parallel handwritten dispatch. Scoped normal scalar calls and result cleanup pass. A method-closure table is not a direct function pointer or proof for invalid context/arity. Evidence static-v4/static-replay-v2(53),live-v2,replay-v1. Original failed live-v1 blocked before GUI/business by mutable-data byte mismatch; driver terminal/unloaded. No raw writes/hooks/input simulation/public scalar API. Full ABI goal active.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-interpolation-v1\\static-v4\\functions\\Automation_getLinear_closure.json",
+      "sha256": "f11066884fb960fee8e5697e01e2a4457ca5f8c6c154726a6d99e71150b3c3a0"
+    },
+    {
+      "va": "0x140b8b410",
+      "label": "Automation_getInterpolationMethod_closure",
+      "before": "",
+      "after": "RV20261019 build131585 automation-interpolation-v1: Maintained catalogue slot2 closure addsRCX8 to env-cell, calls corresponding BODY and returns original Var*out. Existing tables get14159A768/getLinear141599D08/method14159A088 retained; no parallel handwritten dispatch. Scoped normal scalar calls and result cleanup pass. A method-closure table is not a direct function pointer or proof for invalid context/arity. Evidence static-v4/static-replay-v2(53),live-v2,replay-v1. Original failed live-v1 blocked before GUI/business by mutable-data byte mismatch; driver terminal/unloaded. No raw writes/hooks/input simulation/public scalar API. Full ABI goal active.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-interpolation-v1\\static-v4\\functions\\Automation_getInterpolationMethod_closure.json",
+      "sha256": "b2a64314f44fa0a5181be666d09e0eefde0fa9f38b19b0b71d4901006850c559"
+    },
+    {
+      "va": "0x140be4cd0",
+      "label": "evaluateCore",
+      "before": "",
+      "after": "RV20261019 build131585 automation-interpolation-v1: Effective float32(typedAutomation*,int64 blick,int32 mode inR8D). Inherited decompiler signature omits actual third input: movR11D,R8D. Working80/count88 preferred when nonzero, else base50/count58. Empty path uses keyed definition default34; endpoints extend first/last value. mode2 withcount>2 computes host-specific cubic with float32 t/t2/t3, float32 tangent arithmetic/weight and float64 basis/slope blend thenfloat32 return; linear uses float32 lerp. Source-only oracle reconstructs captured operations, not generic spline. SCOPED LIVE7 saved cubic curves/84points plus empty pitchDelta:501scalar positions,2004native scalar results and1002bridge results exact to promotedfloat32;216positions distinguish cubic fromlinear. Working count0\nthroughout. Cosine mode1,vector inputs/working edits/huge queries unproved; core not directly diagnostic-called. Evidence static-v4/static-replay-v2(53),live-v2,replay-v1. Original failed live-v1 blocked before GUI/business by mutable-data byte mismatch; driver terminal/unloaded. No raw writes/hooks/input simulation/public scalar API. Full ABI goal active.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-interpolation-v1\\static-v4\\functions\\evaluateCore.json",
+      "sha256": "5bfdab63fe6940bf67fcf18dda8b8090260e887d44b419a54b267de8496c3464"
+    },
+    {
+      "va": "0x140706cd0",
+      "label": "definitionCtor",
+      "before": "RV20261018 build131585 automation-setters-v1: STATIC effective out*(56B uninitialized out,owned16B{uint32 ID,String suffix}). Search11x56B global rows14191D7F0..14191DA58 by ID; unknown falls back first row. Retains output String fields+8/+10/+20/+28; consumes input suffix owner even ID!=9. ID9 display=suffix/typeName=vocalMode_+suffix. Output float lower+18 upper+1C default+34. LIVE table11 rows RPM,9 sample types351 official definitions agree; no direct ctor call or ownership atomics/input-fallback live proof. Evidence static-v2/definitionCtor.json.",
+      "after": "RV20261018 build131585 automation-setters-v1: STATIC effective out*(56B uninitialized out,owned16B{uint32 ID,String suffix}). Search11x56B global rows14191D7F0..14191DA58 by ID; unknown falls back first row. Retains output String fields+8/+10/+20/+28; consumes input suffix owner even ID!=9. ID9 display=suffix/typeName=vocalMode_+suffix. Output float lower+18 upper+1C default+34. LIVE table11 rows RPM,9 sample types351 official definitions agree; no direct ctor call or ownership atomics/input-fallback live proof. Evidence static-v2/definitionCtor.json.\nRV20261019 build131585 automation-interpolation-v1: STATIC keyed56B parameter-definition constructor/destructor path; copies defaultfloat34 from global11records14191D7F0, String owners remain native. Indirect scoped LIVE empty pitchDelta ID0 matches original record default0 and actual keyed runtime default0 for all16native scalar calls plus8bridge values. No standalone ctor/dtor call or individual free/refcount tracing. Global records contain runtime heapString pointers: never gate their entire bytes against static dump; only code/immutable numeric constants are admitted as loaded-byte ranges. Evidence static-v4/static-replay-v2(53),live-v2,replay-v1. Original failed live-v1 blocked before GUI/business by mutable-data byte mismatch; driver terminal/unloaded. No raw writes/hooks/input\nsimulation/public scalar API. Full ABI goal active.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-interpolation-v1\\static-v4\\functions\\definitionCtor.json",
+      "sha256": "b5beba8f5c8daeb33c88eee59bb7ac992b3e3178840e77cf139088861b18a351"
+    },
+    {
+      "va": "0x1407070e0",
+      "label": "definitionDtor",
+      "before": "",
+      "after": "RV20261019 build131585 automation-interpolation-v1: STATIC keyed56B parameter-definition constructor/destructor path; copies defaultfloat34 from global11records14191D7F0, String owners remain native. Indirect scoped LIVE empty pitchDelta ID0 matches original record default0 and actual keyed runtime default0 for all16native scalar calls plus8bridge values. No standalone ctor/dtor call or individual free/refcount tracing. Global records contain runtime heapString pointers: never gate their entire bytes against static dump; only code/immutable numeric constants are admitted as loaded-byte ranges. Evidence static-v4/static-replay-v2(53),live-v2,replay-v1. Original failed live-v1 blocked before GUI/business by mutable-data byte mismatch; driver terminal/unloaded. No raw writes/hooks/input\nsimulation/public scalar API. Full ABI goal active.",
+      "evidence": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-interpolation-v1\\static-v4\\functions\\definitionDtor.json",
+      "sha256": "40555b1104babd23bc34d66f9131587fc50da3c6c6a0397cf66441a3806cd3ff"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-interpolation-v1\\static-replay-v2\\report.json",
+      "sha256": "2301cb194ac809ef5f1a222c542e3643ce500c1ecd12aa357a4615a8db8fd0c9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\automation-interpolation-v1\\replay-v1\\report.json",
+      "sha256": "ba1dd3aaa03cd5d31e2e901b4c02240686d3f25c8a784c3ca5657dee8afdfc05"
+    }
+  ],
+  "tool_sha256": "793e70dcb9dd99bc5484fc779418b88265237dcbd6c86424c0650f1c6c4b7d5e"
+}

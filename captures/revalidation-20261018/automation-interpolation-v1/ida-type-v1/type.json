@@ -1,0 +1,20 @@
+{
+  "status": "applied_and_readback_passed_save_required",
+  "va": "0x140be4cd0",
+  "before": "float __rust(__int64, __int64)",
+  "declaration": "float __fastcall sub_140BE4CD0(void *curve, __int64 blick, int interpolation_mode);",
+  "tool_sha256": "06f42913fd52ecbe03f15b26f18f59f100ca6f283d21f77f7704b8cfd86c8e7f",
+  "static_sha256": "2301cb194ac809ef5f1a222c542e3643ce500c1ecd12aa357a4615a8db8fd0c9",
+  "live_sha256": "ba1dd3aaa03cd5d31e2e901b4c02240686d3f25c8a784c3ca5657dee8afdfc05",
+  "evidence_sha256": "5bfdab63fe6940bf67fcf18dda8b8090260e887d44b419a54b267de8496c3464",
+  "limits": [
+    "Effective Win64 register inputs/float32 return only; void* does not invent a full Automation struct. Live exercised indirectly through official scalar methods, not standalone core calls."
+  ],
+  "after": "float __fastcall(void *curve, __int64 blick, int interpolation_mode)",
+  "argument_sizes": [
+    8,
+    8,
+    4
+  ],
+  "return_size": 4
+}

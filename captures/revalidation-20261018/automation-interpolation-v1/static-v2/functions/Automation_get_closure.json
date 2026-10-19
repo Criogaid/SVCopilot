@@ -1,0 +1,53 @@
+{
+  "label": "Automation_get_closure",
+  "va": "0x140b8b4c0",
+  "end_va": "0x140b8b4db",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "40534883ec304883c108488bdae8ced40200488bc34883c4305bc3",
+  "inherited_type": "double *__rust(__int64, double *, __int64)",
+  "instructions": [
+    {
+      "ea": "0x140b8b4c0",
+      "text": "push    rbx"
+    },
+    {
+      "ea": "0x140b8b4c2",
+      "text": "sub     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8b4c6",
+      "text": "add     rcx, 8"
+    },
+    {
+      "ea": "0x140b8b4ca",
+      "text": "mov     rbx, rdx"
+    },
+    {
+      "ea": "0x140b8b4cd",
+      "text": "call    Automation_get; RV20261018 build131585: PARTIAL scalar get(blick) -> double. Sample-curves-v1 compares84 saved control-point values, all match1e-6; between-point interpolation not tested. Evidence: captures/revalidation-20261018/curve-getters-static-v1/Automation_get_body.json; docs/C_ABI_REVALIDATION.md."
+    },
+    {
+      "ea": "0x140b8b4d2",
+      "text": "mov     rax, rbx"
+    },
+    {
+      "ea": "0x140b8b4d5",
+      "text": "add     rsp, 30h"
+    },
+    {
+      "ea": "0x140b8b4d9",
+      "text": "pop     rbx"
+    },
+    {
+      "ea": "0x140b8b4da",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "double *__rust sub_140B8B4C0(__int64 a1, double *a2, __int64 a3)",
+    "{",
+    "  Automation_get(a1: (_QWORD *)(a1 + 8), a2, a3);",
+    "  return a2;",
+    "}"
+  ]
+}

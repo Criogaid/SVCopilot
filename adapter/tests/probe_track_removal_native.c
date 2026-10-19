@@ -541,6 +541,7 @@ static void curve_close_main(void* parameter) {
     if(c->status==SV_OK)c->status=cleanup;
 }
 #include "probe_automation_ranges.h"
+#include "probe_automation_interpolation.h"
 static bool curve_snapshot(Capture* c,yyjson_mut_val* snapshot) {
     CurveHandle curve={.project=c->project,.query=c->automation_query};curve_open_main(&curve);
     bool valid=curve.status==SV_OK;
@@ -561,6 +562,7 @@ static bool curve_snapshot(Capture* c,yyjson_mut_val* snapshot) {
         }
     }
     if(valid)valid=curve_ranges_snapshot(c,curve.curve,result);
+    if(valid)valid=curve_evaluation_snapshot(c,curve.curve,result);
     yyjson_mut_obj_add_val(c->doc,result,"points",points);curve_close_main(&curve);
     return valid&&curve.status==SV_OK;
 }
