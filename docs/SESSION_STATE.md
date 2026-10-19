@@ -2,7 +2,13 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：公共RPC入口/完整响应/C导出已修复
+## 2026-10-19 当前接续：声库安装分类仍依赖空注册来源
+
+新增 `inventory-source/installed-status-static` 和 `installed-status-producer` 为完整静态证据，原函数与权威 IDA 字节一致。A6B030 的 versionLatestInstalled 取 preferred 或备用键，不能据字段名判安装；D8AF60 从同一 manager 复制列表，D70370 从 ProductRecord 获取 license_type／试用天数，D8A9E0 通过授权显示门禁后才按 entry fallback 分 NOT INSTALLED。AFC730 返回 borrowed 本地／目录／默认产品记录；不是新清单或通用激活谓词。IDA 五处追加注释、保存并读回；layout 现有字段旁注与总表同步。未调用版本构造器或重复空表请求，产品 DLL 与宿主未改。
+
+现有证据无法提供宿主正常注册的非空数据库版本。下一步需要该版本与可解析的有效 descriptor，才能完成真实 inventory 和 F0 DOUBLE／VOID 样本。物理文件、工程 singer 绑定、目录请求 completion 都不足以替代。其它 legacy payload／diagnostic 尚未整体签核，不能由公共 RPC 信封通过外推。先转总表中仍待签核的 Automation 私有字段／消费者适用性；现有通过的业务不重跑，不继续空注册来源调查。
+
+## 2026-10-19 前轮：公共RPC入口/完整响应/C导出已修复
 
 **最新owner：`rpc-dispatch/deployment-export/report.json`，PID9248，启动2026-10-19T22:27:47.1981420Z，FILETIME134369224671981424。** 本地/安装DLL SHA256 **53f976cfbb6ed6be2d28f969820b2102b0b635e89df7ad757655db3196ab57bf**。副本`rpc-dispatch/deployment-export/fixture/Sample Project.svp`，源/副本hash仍577adf…6098。最新closed native reference为`rpc-dispatch/live-native-v2/report.json`，restored=true、pending=false，driver run0/unload1已terminal；`postflight.json`确认exact owner、inactive/commits1、无probe、双DLL及fixture一致且10秒存活。旧PID80132/35712已由各自owned部署流程终止，不再使用。无遗留compiler/native remote session。
 

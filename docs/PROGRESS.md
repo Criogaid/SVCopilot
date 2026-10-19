@@ -10,6 +10,12 @@
 
 目前不报告逐 ABI 完成百分比。总表以当前维护源码和调用者为准；后续按功能域复用适用证据及关闭具体缺口，不扩展平行台账。
 
+## 本轮：排除声库安装状态的两个误判来源
+
+`inventory-source/installed-status-{static,producer}`核对完整原函数字节：A6B030 的 `versionLatestInstalled` 在本地 preferred major 无效时取备用版本键，不能单独证明安装；D8AF60 的界面列表仍复制同一个 manager。D70370 从 ProductRecord 取得 license_type 和剩余试用天数，D8A9E0 通过该门禁后才按 entry fallback 分到 NOT INSTALLED。界面不是第二份安装／激活清单。
+
+AA6FE0 的目录检查以 AFBE10 产品记录为入口。现有空记录、物理文件、目录请求完成及工程绑定均不足以提供有效的声库参考；真实 inventory 与 F0 DOUBLE／VOID 样本仍阻塞。下一条必要证据是宿主正常注册的非空数据库版本及其有效 descriptor，再补实际 C inventory／F0；不调用未核版本构造器来制造参考，不重复空表请求。新增 ABI 旁注与 IDA 注释已保存读回；本轮无产品代码变化或宿主操作。此来源调查到此暂停，接着核总表中仍待签核的 Automation 私有字段／消费者适用性，复用已通过的读写路径。
+
 ## 已核实的规模
 
 | 清单 | 数量 | 含义 |

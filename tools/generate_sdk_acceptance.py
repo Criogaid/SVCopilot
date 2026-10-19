@@ -120,6 +120,12 @@ def render():
                     source += '；captures/revalidation-20261019/inventory-state/static/index.json；captures/revalidation-20261019/inventory-state/replay-v1/report.json'
                     gap = '历史STATE/state命名保留；实际为signed int32授权类型trial1/permanent2/other0，不能判断安装或激活；真实非空产品尚未验收'
                     done = '原解析器栈位移与trial/permanent字节、复制和UI消费者已闭环；字段静态调查停止，真实inventory另行验收'
+                    source += '；captures/revalidation-20261019/inventory-source/installed-status-producer/index.json'
+                if name in ('SV_DB_ENTRY_FIELD_PREFERRED','SV_DB_ENTRY_FIELD_FALLBACK','SV_PRODUCT_FIELD_TRIAL_EXPIRED'):
+                    status = '静态通过；安装分类消费者'
+                    source += '；captures/revalidation-20261019/inventory-source/installed-status-static/index.json；captures/revalidation-20261019/inventory-source/installed-status-producer/index.json'
+                    gap = 'versionLatestInstalled可取备用版本；UI同源manager按license_type/剩余试用天数及fallback分类，非独立激活来源；无非空实机参考'
+                    done = '完整生产者/消费者及原函数字节一致；不由字段名、物理文件或空列表宣称真实inventory通过'
                 if name in ('sv_session_begin','sv_session_finish','sv_session_end','sv_session_is_active',
                             'sv_session_commit_count','sv_session_env','sv_session_document','sv_session_wire','sv_session_eval',
                             'SV_LUA_ENV_SIZE','SV_VA_LUA_ENV_CTOR','SV_VA_LUA_ENV_VTABLE','SV_VA_HOST_OPERATOR_NEW',

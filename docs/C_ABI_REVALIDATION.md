@@ -1,5 +1,11 @@
 # C ABI 独立复核：先读
 
+## 当前排除：安装版本 JSON 与界面清单不是独立证据
+
+build131585，`inventory-source/installed-status-static` 的 A6B030 在 entry preferred major<=0 时把备用键格式化成 `versionLatestInstalled`；因此该 JSON 字段不能独立证明本地安装。`installed-status-producer` 的 D8AF60 在锁内复制同一 manager，D70370 生成192B显示记录，借 AFC730 查产品记录并由717550复制；显示记录+44h来自 ProductRecord+30h license_type，+48h为试用剩余天数（expired 强制-1，其余类型0）。D8A9E0 仅在 license_type!=0 且 remainingDays>=0 后按 entry fallback 进入 NOT INSTALLED 分类，未通过门禁的记录不由此路径渲染。AFC730 先按 entry key 查本地记录，再按 productId 查目录，最终可返回静态默认记录；它不是独立授权权威。
+
+完整原函数与权威 IDA 字节一致，生产者、消费者及 owned 清理已核；注释保存读回。AA6FE0 仍先枚举 AFBE10 产品记录再检查目录，不能把物理文件扫描当作它的替代。无新的实机调用、授权缓存或认证操作；真实非空 inventory／F0 仍未验收。版本初始化还涉及本地文件／元数据路径，不作为无副作用 getter 调用。
+
 ## 当前关闭：属性／音阶原生字典消费者
 
 `revalidation-20261019/{attributes-current,scale-current}/consumers-complete`核当前字典/owned结果headers、完整thunk、used ABI及原compiled closure指针。fixed0/1 arity guard等价、intern仅可见性改变。原属性读取/full-sparse/清空/转换/有限边界/history与音阶规范pair/有效field转换/历史关系/释放和恢复，已从原始请求/输出复算通过，位置见两域专页。音阶官方setter不新增undo、不随Note undo/redo回退。pending/detached旧C factory/scalar owner保留采集范围，不因本批接线核对升级全链。无新增public typed API/generated setScale/nested wire合同；完整原字节/bounds再核IDA、旁注保存读回和当前strict helper构建完成，没有新宿主操作或产品DLL变化。

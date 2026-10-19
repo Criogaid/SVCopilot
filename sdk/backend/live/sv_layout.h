@@ -2369,7 +2369,12 @@ typedef int64_t (*SvHostProjectDurationFn)(void* project);
  * owned array under manager+30 lock. Fallback flag entry+128 can be set
  * for missing selected version too. entryUsableAACCD0 accepts fallback
  * when name/vendor nonempty; total manager count does NOT prove installed
- * or activated. Do not invoke refresh as a read-only inventory probe. */
+ * or activated. Do not invoke refresh as a read-only inventory probe.
+ * RV STATIC inventory-source/installed-status-producer (build131585):
+ * D8AF60's UI list copies this SAME manager array under its lock, then
+ * D70370 builds192B display records; it is not an independent inventory.
+ * AA6FE0 iterates AFBE10 product records before checking their directories;
+ * physical files alone do not supply entries when that record set is empty. */
 #define SV_VA_VOICE_DB_MANAGER_REFRESH  0x140AA6FE0ULL
 /* RV STATIC ONLY build131585 voice-registry-source-v1/source-static-v1:
  * manager+8 uses secondary table14158F160, slot2 at14158F170 ->718420.
@@ -2483,6 +2488,13 @@ typedef void (*SvHostProductCatalogueLoadFn)(void* registry,SvHostCatalogueCalla
 #define SV_DB_ENTRY_FIELD_KEY          0x20
 #define SV_DB_ENTRY_FIELD_PRODUCT_ID   0x28
 #define SV_DB_ENTRY_FIELD_PATH         0x30
+/* RV STATIC build131585 inventory-source/installed-status-{static,producer}:
+ * A6B030's JSON versionLatestInstalled and D70370's UI version both use +44h
+ * only if its signed major>0; otherwise they use the fallback key at +38h.
+ * The JSON property alone is therefore not installation proof. D8A9E0
+ * classifies entry+128h as NOT INSTALLED only after its display record passes
+ * license_type!=0 and remaining trial days>=0. These static consumers and
+ * complete original bytes agree; no real nonempty inventory accepted here. */
 #define SV_DB_ENTRY_FIELD_PREFERRED    0x44 /* version: int32 major, char tag, int32 minor */
 #define SV_DB_ENTRY_FIELD_FALLBACK     0x128
 #define SV_DB_ENTRY_FIELD_TRIALABLE    0x129
@@ -2510,7 +2522,13 @@ typedef void (*SvHostProductCatalogueLoadFn)(void* registry,SvHostCatalogueCalla
  * absent->0. Thus even its nonzero result is not a general activation test.
  * Static/UI text agreement only: no real nonempty product record observed.
  * Macro/diagnostic JSON retain historical STATE/"state" names for this
- * signed int32 license_type, not a generic activation enum. */
+ * signed int32 license_type, not a generic activation enum.
+ * RV STATIC inventory-source/installed-status-producer: AFC730 borrows a
+ * local280B record by entry key, else a catalogue record by productId, else
+ * the static default. D70370 copies it via717550 and takes +30h as display
+ * license_type; for trial1, +40h forces remainingDays=-1, otherwise days are
+ * truncated from valid_to-now. D8A9E0 omits records failing this UI gate.
+ * This is not a separate activation authority or a runtime validity check. */
 #define SV_PRODUCT_FIELD_STATE         0x30
 #define SV_PRODUCT_FIELD_TRIAL_EXPIRED 0x40
 typedef struct { uintptr_t data; int32_t capacity, count; } SvVoiceArrayHeader;
