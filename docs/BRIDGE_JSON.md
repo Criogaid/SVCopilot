@@ -1,197 +1,90 @@
-# Bridge JSON boundary
+# 本轮核查的 JSON 桥接边界
 
-The native and mock `bridge.*` adapters share strict RFC 8259 envelope parsing
-and JSON serialization from [yyjson](../sdk/third_party/yyjson/README.md).
-Live host invocation stays in `bridge_call_main_cb`; the shared core never
-accesses host objects. Separate legacy `sv_*` RPC helpers are not migrated here.
+本页由当前源码与本轮离线检查重新整理。旧说明的[完整原文](archive/2026-10-18-inherited-records/originals/docs/BRIDGE_JSON.md)已归档。业务语义和实机覆盖以[验证台账](REVALIDATION.md)为准。
 
-## Contract and limits
+## 共享限制
 
-The authoritative wire constants are in [sv_bridge_json.h](../sdk/core/sv_bridge_json.h):
+`ui.open_project` 的路径边界已独立修复，见 [project-open-json-v1](../captures/revalidation-20261018/project-open-json-v1/)。该 live endpoint 解析 `params.path`，使用 yyjson 解码 JSON escape，再复用 `bridge_copy_string`：非空 UTF-8、无嵌入 NUL、解码后小于 512 字节，不截断。错误 params 返回 -32602，非法 JSON 返回 -32700，错误 envelope 返回 -32600；SDK 的后续后缀／文件存在检查失败仍为 -32000 并保留 sdkCode 信息。返回 filename 及 id 使用 JSON 序列化，不再手工拼接／截断。schema 仍为 status／trackCount／fileName，源工程不保存。
 
-- `BRIDGE_METHOD_BYTES`: 96 bytes including NUL (95 UTF-8 bytes of method text).
-- `BRIDGE_ARG_STRING_BYTES`: 256 bytes including NUL (255 UTF-8 bytes of argument text).
-- `BRIDGE_RESULT_MAX_BYTES`: 2048 bytes of encoded result, excluding NUL and the
-  JSON-RPC envelope. This restores Task 23's explicit limit; the unverified
-  `f16993d` implementation had enlarged the buffer without fixing truncation.
-- `BRIDGE_RESULT_MAX_ELEMENTS`: 512 elements in a flat host array.
-- `BRIDGE_MAX_ARGS`: 8; the native invoker can impose a smaller per-call limit.
-- `BRIDGE_MAX_HANDLES`: 512 slots, with 1-based positive integer IDs.
+实机默认 ensure_ascii=True 的 Unicode／emoji 路径加载、读取、filename caller copy 保留与原副本恢复通过（28 RPC／204 检查）；13 个拒绝场景中 12 个未进入 SDK，缺失文件仅进入 SDK，全部未进入 native loader，旧 Project handle 仍有效。根批次旧 Unicode escape 失败与字面 UTF-8 成功的原始证据保持历史状态。隔离测试另覆盖代理对／非法 UTF-8／非法 escape／长度／控制字符与响应容量；不把隔离测试冒充全部实机边界。其它 legacy helpers 和顶层 method escape 路由未因此统一；这里只改变该加载 endpoint，不扩展 mock 或 bridge.* 的支持集合。
 
-Strings are decoded before length checks. Quotes, backslashes, controls, BMP
-characters and valid surrogate pairs round-trip. NUL inside a method or argument
-is rejected because the host boundary accepts NUL-terminated C strings. Invalid
-UTF-8, malformed JSON and unpaired surrogates are rejected, not repaired.
+源码定义在 [sv_bridge_json.h](../sdk/core/sv_bridge_json.h)，解析/编码在 [sv_bridge_json.c](../sdk/core/sv_bridge_json.c)。
 
-Arguments accept strings, finite numbers, booleans and objects containing a live
-`__handle__`. Handle metadata such as `__type__` and `__epoch__` is permitted;
-member lookup stays within that object. An object without a handle is rejected,
-not skipped. JSON array arguments and null arguments remain unsupported.
+| 项目 | 当前实现 |
+| --- | --- |
+| 句柄槽位 | 最多512个同时存活的登记项 |
+| 句柄编号 | 不透明整数1–2147483647；复用槽位时分配新编号 |
+| 最多参数 | 8 |
+| 方法字符串缓冲 | 96 字节，含终止符 |
+| 参数字符串缓冲 | 256 字节，含终止符 |
+| 结果字节限制常量 | 2048 |
+| 结果容器项目上限 | live 结果树累计512，数组元素与普通字典属性共用预算 |
+| 结果容器嵌套深度 | live 数组／普通字典混合最多8层；过限返回 `-32006` |
 
-At the internal invocation boundary, STRING arguments borrow validated UTF-8
-text. `sv_thunk_invoke` constructs and releases native reference-counted Strings
-on the GUI thread; borrowed buffers must never be passed directly to a native
-method. Native results retain their existing representation/ownership policy.
+参数字符串复制要求 JSON 字符串能放入缓冲，且不含内嵌 NUL；边界按字节计数。各 backend 对常量的使用范围不同，不能将桥接限制推及所有 legacy RPC。
 
-Errors:
+句柄编号包含槽位代际；客户端只能保存返回的编号，不应以编号索引512项数组或自行构造。free、工程重载和mock reset均保留代际记录，旧编号不能解析为替代对象。对过期接收者调用返回`-32004`（裸方法及完整类名方法一致），过期对象参数返回`-32602`；合法但过期编号的free保持幂等成功，不影响新登记项。每个槽位用尽正int32编号后永久退役，不回绕；512是同时容量，不是累计分配上限。编号只在当前服务进程内有效，重连到新进程后必须重新取得根对象。
 
-- `-32700`: malformed JSON.
-- `-32602`: invalid method or argument representation.
-- `-32004`: invalid receiver/free handle.
-- `-32006`, `resultTooLarge`: result byte or element limit exceeded. No partial
-  array or substituted empty array is returned.
-- `-32603`: result encoding failure (including unsupported nested host arrays).
+修复前实机证据见`captures/revalidation-20261018/handle-identity-v1/baseline-v1/`：旧编号读到另一轨道，过期free使新登记项失效；工程重载后也复现。修复后[live-v1](../captures/revalidation-20261018/handle-identity-v1/live-v1/report.json)共3,143 RPC／2,105检查，含520轮分配／释放、复用后stale bare／qualified接收者、对象参数和stale free／同副本重载，全部通过；完整内容、曲线、属性／FX及原生所有权回归另通过。编号耗尽／退役和512同时容量由实际live bridge.c的隔离C测试覆盖，未称为实机最大容量验证。该编号机制不证明底层weak target在模型删除后仍有效，详情见[C ABI专项](C_ABI_REVALIDATION.md)。
 
-Both results and error messages use the library writer. Request IDs are read
-from the parsed envelope and safely serialized, rather than copied from the
-legacy dispatcher's string scanner.
+共享 envelope parser 要求顶层 object、params object，以及缺省/string/number/null 的 id。错误码包括 JSON 解析失败 `-32700`、envelope 错误 `-32600`、参数错误 `-32602`。本页没有宣称完整 JSON-RPC 规范符合性。
 
-## Verification
+## 离线服务与实机的区别
 
-```sh
-python -X utf8 sdk/tests/run_native_regressions.py
+### `sv_get_voice` 的稀疏声学结果（voice-c-v1）
+
+该 endpoint 由 `sdk/core/sv_rpc_scalar.c` 统一编码，mock/live 共用，要求 `params.trackIndex` 为非负 int32 整数。响应保留请求 id，并正确转义字符串；返回 `status`、`vdbUri`（有效数据库名称）、`vocalMode`（本地存储的 preset 标签）、`database`、`singers`、`spacing`。`database` 包含 `name/language/phoneset/languageOverride/phonesetOverride/backend/version`。名称与绑定描述不能证明音源安装或激活。
+
+六项局部声学字段为 `loudness/tension/breathiness/gender/toneShift/consonantStrength`；未设置的 C float 是 NaN，JSON **省略对应键**，显式零仍输出。不能将缺省解读为零。完整 mode 参数字典继续通过官方 `getVoice` 读取；`vocalMode` 不是该字典，也不表示最终发声继承结果。非 NaN 的无穷值或非有限 spacing 返回 `-32006`，不输出非法 JSON 数值。
+
+非法 index 类型／负数／int32 溢出返回 `-32602`，不存在的轨道返回 `-32004`，固定 C 字段容纳不下的字符串返回 `-32006`，其余读取失败保留 SDK 错误。getter 首错立即返回；失败不能继续以未初始化数据执行 `sv_set_voice`。结果按调用方容量完整编码，容量不足返回内部错误，不截断；不套用 bridge 结果的 2048 字节限制。
+
+实机 [sdk-live-v1](../captures/revalidation-20261018/voice-c-v1/sdk-live-v1/report.json) 的 11 轨结果及六种 index 拒绝，通过 [sdk-replay-v1](../captures/revalidation-20261018/voice-c-v1/sdk-replay-v1/report.json) 独立按原始响应与文件重放。NaN 省略、显式零、转义、id、SDK 首错及容量边界另由隔离 `test_rpc_voice.c` 验证；未将隔离场景宣称为全部实机边界。
+
+`voice-setters-v1` 修复的是其下游公共 C acoustic setters：full 写八个 scalar，masked 只传选中键；未选值（包括 NaN／非法数值）不参与数字验证或覆盖。spacing 合同为0.5..2、consonant为0..2、singers为1..16；前两者 ordered 越界包括 Inf 拒绝，NaN 交官方转换，前五 float 无旧 UI 范围。非空 vdbUri 是有效绑定名称的 exact assertion；vocalMode 不被这些 setter 写入，换库仍走独立数据库绑定 API。
+
+`database-setters-v1` 另修复公共 C `sv_track_set_database`／`sv_group_ref_set_database`：复制完整七字段并逐字段有界UTF8验证，在同一GUI回调完成类型／mainRef解析及session/history；不会用同名donor丢弃其它字段。已实测4绑定／8no-op／12history／20拒绝及完整恢复。API调用者提供known-good非空name描述；它不查询安装／激活。legacy `sv_bind_singer` 仍从工程寻找donor再调用这条C路径；本批没有重写其旧JSON解析／转义／错误映射，也未将C实机结果当作完整wire写入覆盖。
+
+实际 C Track/Ref 四入口的14写／13拒绝／42 history及恢复后的42完整官方voice已在 [独立重放](../captures/revalidation-20261018/voice-setters-v1/sdk-replay-v2/report.json)核对。此批未测试 legacy `sv_set_voice` 的写入 wire 合同：它仍在 `sv_rpc_legacy.c`，使用旧数字／字符串提取器、double→int singers 转换，且没有 loudness 输入键。本批没有改造这些解析、错误映射和 JSON 编码，也不声称 Inf 可经 JSON 传输。`bridge.call` 的通用 dictionary 输入、preset／mode 参数写入与完整合成不在本批证明范围。
+
+`sdk/backend/mock/server.py --port <port>` 以 loopback HTTP 运行 mock DLL，单线程，最大请求 65536 字节，要求一个十进制 Content-Length，不接受 Transfer-Encoding。bridge 支持的方法由 `sdk/backend/mock/sv_mock_bridge.c` 的表定义，mock 不等于宿主能力清单。
+
+```powershell
+python -X utf8 sdk/backend/mock/server.py --port 28766
 ```
 
-`test_bridge_json.c` includes the production live bridge and thunk value helpers,
-replaces only host invocation/session access, and uses synthetic array storage.
-It tests the wire boundary and that rejected input never reaches invocation;
-it does **not** prove host ABI, UI refresh, undo or session stability.
+本轮 SDK 构建运行 bridge JSON、mock bridge/JSON 边界、harness 3 项和 socket 6 项检查，其中 socket 测试调用共享 conformance 子集。日志见 [sdk-build.log](../captures/revalidation-20261018/sdk-build.log)。这不证明 live undo、FX、音频或观察者刷新与官方一致。
 
-Before the fixes, the initial suite reported 36 failed assertions against
-`f16993d`. After the fixes, the suite passes, including exact-capacity Unicode,
-large integral values, escaped IDs, and encoded-size boundaries.
+真实宿主现有[正常内容读取](../captures/revalidation-20261018/read-fixes-v1/deployed-content-v1/report.json)与[完整曲线读取](../captures/revalidation-20261018/read-fixes-v1/deployed-curves-v1/report.json)证据。encoder 支持嵌套数组，351条曲线的完整点集与示例副本一致，原7个非空集合编码失败已解决；超深、循环引用、累计元素过限及原有字节边界有离线回归。字节上限仍在完整 JSON 转义后判定。任意对象、全部 getter 和通用生命期不因这些结果而获得证明。
 
-`verify_parity.py` exercises the separate `sv_*` C API RPCs, not `bridge.*`.
-The dedicated live runner is:
+## 普通字典结果（structured-reads-v1）
 
-```sh
-python -X utf8 sdk/tests/test_bridge_live.py --pid <exact-host-pid>
-```
+live bridge 将未标注返回类（顶层传入 `Unknown`，嵌套传入NULL）的已识别原生 DynamicObject 字典递归编码成 JSON object。模型 wrapper 与普通字典共享同一 vtable，必须检查 `__ptr__` OBJECT 是否包含原生 weak handle；模型仍返回句柄。普通字符串键 `__ptr__` 本身不表示模型。目录有明确模型返回类的接口保留其句柄合同，其它未知原生对象仍按既有句柄路径处理。
 
-It verifies the installed DLL hash, never retries business calls, and records
-requests/responses with timestamps under `captures/bridge-live-<pid>-<time>.json`.
-It checks note counts before indexing and edits a detached clone. An empty
-single-main-group project gets a temporary note through existing SDK RPCs; the
-bridge sets and verifies its lyrics. Successful runs remove it and verify the
-count. Undo history remains. Failures stop further mutations and explicitly
-report whether fixture creation/cleanup was requested/verified. A fixture may
-remain after failure; do not silently delete or replace recovery files.
+`Note.getAttributes` 此前返回 opaque handle，现直接返回字典；调用方读取返回值，不能再对整份属性调用 `bridge.free`。`TrackMixer.getFxParams` 已通过受控注册提取加入生成目录，零参数，返回完整嵌套字典。这项 wire 行为变化不表示公开 C 函数 `sv_mixer_get_fx_params` 已支持；其 `sv_fx_params_t` 缺少 EQ filters/q、reverb type 等字段，当前仍返回 `UNSUPPORTED`。
 
-The complete suite now passes on corrected PID 12772 (36 calls, verified fixture
-cleanup and a 10-second alive observation). The unchanged-DLL baseline PID 31304
-reproduced request-27 getLyrics failure and confirmed exit code C0000374.
-The shared invoker now owns native String argument copies; the former borrowed
-buffer representation violated the host's reference-count ABI. See artifact
-ledger §§18.16–18.17 and `test_thunk_strings.c` (16 failures before, zero after).
+公开 C 读取新增 `sv_mixer_get_fx_params_v2(mixer, &snapshot)`，输出 `sv_fx_params_v2_t`，完整保留官方 `room`、`postRoomEq`（3 个有序 filters，各含 freq/gain/q，以及独立 lowShelf）、`compressor`（attack/ratio/threshold）、`reverb`（type/preDelay/decay/dryWetRatio）。数值使用 double，按官方 getter 原值返回，不沿用旧结构未经核实的单位、范围或额外字段；type 枚举对应 clean/hall/room。这是独立的固定版本结构，旧结构大小和函数签名不变。live 同步在 GUI 线程校验 Mixer 类型、调用官方 closure、复制结果并释放唯一外层 native owner；输出完全归 caller 所有，无需 free，后续读取或 session 销毁不会使它失效。NULL 返回 NULL_PTR，错误对象返回 INVALID_ARG，无法派发返回 NOT_READY，未知或畸形结果返回 INTERNAL；失败不改变输出。不经过 bridge JSON 编码，不结束已有 session。mock 未建模这份完整 schema，v2 明确返回 UNSUPPORTED；旧 mock FX 不作为 live 证明。此接口仅为读取，不增加 FX setter 支持。
 
-Task23's JSON acceptance is complete. Task32 separately retains the historical
-fatal-unwind gap; the correction is not a claim that every historical exit is
-explained. Debugger attachment is unsuitable for this host; app-local WER was
-tested and cleaned up but did not produce a host dump. Recovery files were not
-edited. The latest successful fixture was removed; older failed-run fixtures
-were not retroactively cleared from recovery.
+实机证据为 [bridge-live-v1](../captures/revalidation-20261018/structured-reads-v1/bridge-live-v1/report.json)：451属性／11 FX、1,526 RPC、6,901检查。每份 JSON 与原生owned结果相符，GUI线程观察到每个外层结果的cleanup。完整FX与文件相符；属性按官方投影比较，107个保存的phoneme `alt:0` 未被官方builder返回，逐条保留在 `file_only_differences`，不从文件补造。原 [native-v1失败](../captures/revalidation-20261018/structured-reads-v1/native-v1/report.json)保持不变。
 
-Live verification also exposed a previously unrecognized native boolean tag.
-The shared thunk decoder now reads its low byte, and bridge/diagnostic results
-serialize it as JSON true/false rather than null or an encoding error.
+空字典编码为 `{}`；属性与数组元素共用512项预算，混合深度8层。重复键或无效容器返回编码错误 `-32603`，超预算／字节限制返回 `-32006`。嵌套模型在外层释放前单独retain，编码失败回滚新句柄；这两项新增字典路径有离线测试，样例没有证明任意嵌套模型组合的实机生命期。mock 支持集合仍以其实现为准，没有因live字典能力自动扩大。
 
-## SDK track-name RPCs
+补充[变化输入核验](../captures/revalidation-20261018/structured-boundary-v1/matrix-sdk-v2/report.json)：11份不同FX配置含20个enabled效果器、变化的非零参数／正负EQ gain和clean/hall/room三类；12份显式属性override覆盖8种数值、布尔组合、English/arpabet与四个phoneme字段。完整451属性／11 FX的原生字典、wire及文件投影一致，原有容量／所有权边界不变。加载派生fixture后恢复原示例副本；这是读取／加载覆盖，不是setter／undo或音频效果证明。
 
-The dispatcher also exposes these strict-JSON endpoints independently of `bridge.*`:
+另已补齐公开C language／detune两个原有getter导出，451个Note上902次GUI C调用与独立文件／官方标量读取一致。它们的C调用证据独立于字典wire；公开C FX getter仍UNSUPPORTED。
 
-- `sv_get_track_name`, params: `{"trackIndex": 0}`.
-- `sv_set_track_name`, params: `{"trackIndex": 0, "name": "Lead 🎵"}`.
-- Both return `{"status": "ok", "name": "..."}` under the JSON-RPC `result`.
-- `trackIndex` must be a nonnegative int32 naming an existing track. Set requires
-  a string without NUL. Quotes, controls and Unicode round-trip; empty names work.
-- `RPC_NAME_BYTES` in [sv_rpc_legacy.c](../sdk/backend/live/sv_rpc_legacy.c) is256
-  including NUL: names accept at most255 UTF-8 bytes, never silently truncate.
-- Invalid input returns -32602; absent tracks -32004; oversized existing names
-  -32006; main-thread dispatch failure -32000. IDs are safely serialized.
-- Successful changes are undoable through the host's normal undo/redo history.
+`sv_list_singers` 由 mock/live 共用的 `sdk/core/sv_rpc_singers.c` 编码，枚举各轨 mainRef 再 extra Refs 的有效工程绑定，按精确名称去重并保留首个描述；返回 `{count,singers}`，各项字段仍为 `name/vendor/version/lang/pitchRange/vdbUri`，其中 `vdbUri` 在本版本是数据库名称。完整收集后使用 yyjson 编码，不再固定截断为16项或手工拼接未转义字符串；id 保留。要求 params 缺省或 object；其它类型返回 -32602。顶层 legacy method 路由限制没有因此全部修复。
 
-Run `python -X utf8 sdk/tests/test_sdk_names_live.py --pid <exact-host-pid>`.
-This restores the original name with undo, leaves undo history, and stops on
-the first failure. The same checks are gate7 of `verify_parity.py`.
+兼容性变化：旧 `sv_list_installed_singers` 曾把同一工程绑定列表冒充安装库存，现在明确返回 JSON error `code:-32006, sdkCode:-6`，不返回 result。真实 installed/activated 枚举仍未实现，不能把此拒绝称为库存查询已完成。
 
-## SDK reference-offset RPCs
+公开 C count/scan 无固定16/8结果上限，返回非负数量或负的 `sv_error_t`。scan 的 NULL 输出为-2，非正容量为-3，容量不足为-7；失败不写输出，成功只写返回的记录。live `sv_is_voice_valid` 仅作精确工程名称匹配，NULL/空/读取失败均false；mock另有明确模拟的 catalogue。签名／结构／导出保持，旧截断和 substring 接受行为已改变。实机 [fixed-live-v2](../captures/revalidation-20261018/project-singers-v1/fixed-live-v2/report.json)／[fixed-replay-v3](../captures/revalidation-20261018/project-singers-v1/fixed-replay-v3/report.json)覆盖11轨／42Refs／5名称、worker/GUI、容量1/8/16/64及装饰名称反例；20个 extra-only 名称和字符串转义等在隔离测试中覆盖，不冒充实机最大规模证明。
 
-- `sv_set_group_ref_time_offset`, params: `{"trackIndex": 0, "refIndex": 0, "value": 705600000}`.
-- `sv_set_group_ref_pitch_offset`, params: `{"trackIndex": 0, "refIndex": 0, "value": -12}`.
-- Indices are nonnegative int32 and zero-based; reference 0 is the embedded main reference.
-- Time accepts signed int64 blick, including negative offsets. Pitch accepts finite
-  int32-range semitones and truncates fractional input toward zero, matching the host.
-- Success returns `{"value": <SDK readback>}` under `result`. Invalid shapes/ranges
-  return -32602; unresolved track/reference or dispatch failure return -32000 with
-  the SDK error in `sdkCode`. Malformed JSON returns -32700.
-- Live setters dispatch official thunks, create undo records, and finish only an
-  implicitly opened session. Explicit caller sessions remain open. Mock setters
-  match numeric semantics; mock reference-offset undo is not implemented here.
+legacy `sv_add_track` 现使用yyjson解码name并编码响应，按真实C `sv_track_create`／`sv_project_add_track`执行；成功返回 `{status:"ok",trackIndex:<zero-based>,trackName:<decoded name>}`，创建或挂接失败不再返回旧末轨假成功，未移交owner在GUI清理。非空 `singer` 返回参数错误，数据库身份绑定仍需专用接口。`object-creation-v1/c-live-v4` 覆盖Unicode／emoji／引号／换行／反斜杠输入的实际C调用、读取、session和undo/redo/undo，源码边界测试覆盖错误传播／编码／拒绝。这不扩大bridge.call的容量或对象类型合同。
 
-The [JSON adapter](../sdk/core/sv_rpc_scalar.c) owns wire validation/serialization;
-the [C++ host module](../sdk/backend/live/sv_scalar_setters.cpp) owns native orchestration.
-The public C signatures remain unchanged. Run the offline regression runner and
-`python -X utf8 sdk/tests/test_sdk_offsets_live.py --pid <exact-host-pid>` for
-official readback, undo/redo/undo and final value restoration. Undo history remains.
+这三个C Track接口的模型寿命与wire token独立：detached工厂对象由SDK native owner持有，finish保留，end／eval错误／工程open销毁未移交者；成功addTrack转交Project。返回裸指针不是bridge handle，调用方不得在对象删除、撤销或工程替换后继续使用。redo可生成新主组UUID及新模型地址，必须重新查询。实机创建／挂接及清理范围见[C ABI专项](C_ABI_REVALIDATION.md)的实际C批次，不能从导出齐全推断所有方法安全。
 
-## SDK scalar RPCs
+`sv_project_remove_track` 现同步在GUI校验Project与零基索引，再调用官方removeTrack closure。NULL／负索引／错误类型返回INVALID_ARG，index>=count为OUT_OF_RANGE，缺失selected Track或无法派发为NOT_READY；仅结束隐式session。删除使旧Track及其嵌入对象裸指针失效，undo重建后必须重新查询对象和主组UUID。`track-removal-v1/live-v1`覆盖首／中／末轨、5类拒绝、显式／隐式session及12次history；没有新增删除RPC或验证旧wire handle在模型删除后的普遍有效性检查，也不证明最后剩余轨道／dirty指示／FX及声库配置的undo保存。
 
-The same strict JSON adapter also accepts:
+最新[Var所有权核验](../captures/revalidation-20261018/curve-sdk-v1/ownership-v1/verification-v1.json)后，live registry每个槽位独立持有一个原生OBJECT引用，编码完成清理返回值；嵌套数组对象先retain，重复映射不重复retain，编码失败回滚新增handles。free/reset在GUI线程释放，root和registry查找也统一GUI线程。完整内容／曲线比较重新通过；原生跟踪观察到OBJECT 1->2->1和free后析构、String cleanup及嵌套ARRAY析构，扩展root／裸方法解析检查通过。详情和失败工具预期见[C ABI专项](C_ABI_REVALIDATION.md)。这不证明handle编号重用后的generation/ABA安全、所有消费者均无泄漏或reset派发失败后的完整恢复。
 
-| Method | Required params besides `value` | Value |
-|---|---|---|
-| `sv_set_track_muted`, `sv_set_track_solo`, `sv_set_track_bounced` | `trackIndex` | JSON boolean |
-| `sv_set_mixer_gain` | `trackIndex` | finite decibels in [-24,24] |
-| `sv_set_mixer_pan` | `trackIndex` | finite number in [-1,1] |
-| `sv_set_note_lyrics`, `sv_set_note_phonemes` | `trackIndex`, `refIndex`, `noteIndex` | UTF-8 string without NUL |
-
-Indices and result/error envelopes follow the reference-offset contract above.
-Text readback is copied while still on the GUI thread. The bounced flag follows
-the official non-undoable setter; other listed scalars passed host undo/redo.
-Run `python -X utf8 sdk/tests/test_sdk_scalars_live.py --pid <exact-host-pid>`.
-It requires an empty single-track fixture, restores values, removes its note,
-and checks session commits, official readback and ten-second survival.
-
-Legacy `sv_set_mixer_params` no longer writes FX defaults for gain/pan-only calls.
-Explicit `reverbMix` requests fail with -32001 until the live structured FX ABI
-is bound; unknown DSP offsets are not accessed.
-
-## Offline server and shared conformance
-
-Run `python -X utf8 sdk/backend/mock/server.py --port 28766` after `sdk/build_sdk.bat`.
-The Python standard-library HTTP adapter binds loopback only, uses a single
-request thread, and loads `sdk/lib/sv_mock.dll` independently of the current
-directory. Port 0 selects an available port, printed as JSON at startup.
-It creates one track/main reference/note for offline tests, not a disk project.
-Request bounds and timeouts are defined in [server.py](../sdk/backend/mock/server.py).
-
-The mock supports `bridge.root`, `bridge.call`, `bridge.free`, `bridge.ping` and
-`bridge.index` (`QUARTER`), plus the shared scalar RPCs and `session.status`.
-[sv_mock_bridge.c](../sdk/backend/mock/sv_mock_bridge.c)'s method table is the
-authoritative subset: project/track/group/note navigation, scalar readback,
-note creation/setters, track names, editor selection readback and playhead.
-Arrangement is null. Unknown methods, Lua execution, host UI and synthesis are
-explicitly unsupported (-32601); this is not a replacement for Synthesizer V.
-Free releases a handle, not its mock allocation. Reset invalidates existing
-handles; the mock allocation registry owns objects until project reset.
-Note lyrics/phonemes and track/group names accept at most `SV_MOCK_TEXT_BYTES - 1`
-UTF-8 bytes (currently 255; [sv_mock.h](../sdk/include/sv_mock.h)); their setters
-reject invalid UTF-8/overflow without mutation. Other mock fields retain their
-existing limits. This bounded storage is not a general live SDK string limit.
-
-`sdk/build_sdk.bat` runs the native reset/text regression and socket tests,
-including [test_conformance.py](../sdk/tests/test_conformance.py) on the mock.
-Run the same checks on the deployed live adapter with:
-
-```sh
-python -X utf8 sdk/tests/test_conformance.py --pid <exact-host-pid>
-```
-
-The shared suite inventories actual track/reference/note counts, selects an
-existing note, exercises all nine scalar RPCs, compares official readback,
-rejects invalid input, restores values and frees handles. Prefer the repository
-Sample Project fixture; it is never patched or saved. Failure stops immediately
-with the request evidence retained, so cleanup is claimed only on success.
-Live reports include PID, installed/local DLL hash equality and ten-second
-survival. Undo, FX, synthesis and UI repaint equivalence are **not** inferred
-from this shared subset. Live-only undo tests remain separate.
+公开SDK曲线getter现通过官方thunk读取，但不受桥接的512元素／2048字节限制。[600点mouthOpening fixture](../captures/revalidation-20261018/curve-sdk-v2/boundary-v2/report.json)中SDK完整读出600点，bridge getAllPoints返回-32006的原响应保留，官方逐点get值另与文件核对。不要把该预期编码限制归因于宿主getter失败，也不要把SDK读取测试称为扩大了桥接wire容量。该fixture结束后已恢复示例副本并完整内容读回通过。

@@ -1,4 +1,4 @@
-# Session state — host layout consolidation
+# 会话状态：独立重新验证
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)。** 2026-10-19：ABI 实机工作保持暂停。Git 清理已提交；最后一次克隆 CRUD 首例失败且未完整恢复验收。下一次实机操作前先重核 ownership／工程／session，只读比较原工程与 history；先完成 P0 总账。
 
@@ -138,242 +138,1030 @@ input-admission-live-v1同一精确自有PID66412／FILETIME134368673029754368�
 
 7处签名对应的5种layout类型和消费者修改仍为未提交／未构建产品候选，移除unwrap第二个NULL会改变机器码；不能沿用旧对象相同结论，下一产品里程碑须完整构建、精确归属部署、文件/C/official读取及实际C factory unwrap路径回归。其它历史改动、删除fixture、README和skills没有混入上述提交；完整ABI／CRUD目标继续。所有本轮exec已终态，没有待完成的宿主远程调用。
 
-## Objective and constraints
+**当前接续：闭包签名归位、FX 注册工具修正与剩余签名清单（2026-10-19）**。上一目标轮为progress，本轮继续实质推进，完整goal active，无commit／子代理。`fx-setters-v1/registrations-v2` 修正旧提取器只看前20指令的限制，改为有界直线入口、遇call／branch即停，并要求argc load／compare／相邻相等分支；原始BA42EF／F3／F6独立解码确认arity1，其余9个Mixer方法的arity及全部绑定身份保留。`catalogue-candidate-v1` 仅生成1项静态补充（共372项），未替换维护中的371项目录，未据此开放公共写入。
 
-Complete layout-consolidation Tasks8–10 as a behavior-preserving refactor. Keep
-handwritten live SDK/adapter host VAs, offsets, ABI sizes and slots in
-`sdk/backend/live/sv_layout.h`; retain the generated thunk catalogue exception.
-Preserve the public C ABI, RPC/diagnostic contracts and MinGW C/C++20 split.
-No automatic commits. No Frida, debugger attach, recovery-file edits or blind
-baseline replays. Do not report unexecuted checks as passed.
-The user explicitly prohibits mouse/keyboard takeover: no SendInput, simulated
-clicks/keystrokes, foreground-window manipulation or UI automation fallback.
-Project loading must use a verified native method on the GUI thread.
+私有slot2调用类型 **SvHostClosureInvokeFn** 已由sv_thunk.c移至layout，明确closure／out／独立CallContext三个参数，区别于BODY的env-cell。RAX返回原out属于静态事实，旧实机批没有直接观察RAX。`contract-gap-replay-v1` **337检查／terminal0**独立复算十个arity、真实长序言回归及错误识别边界；当前源码的全部10个SDK对象重编译与已部署archive逐字节一致，完整native regressions与public/core guard通过。产品执行行为／archive／DLL未变，不为类型归位和旁注重启部署。
 
-## Layout consolidation checkpoint — 2026-10-18
+公共头现明确legacy FX字段标签／单位／范围不是宿主合同；v2是完整读取快照。重放旧实机原始边界值发现q／decay的0.1读为0.10000000149011612，preDelay的0.2读为0.20000000298023224。未来完整C写入需要明确stored endpoint／拒绝与roundtrip合同；不能把十进制上界直接套到getter输出，不能将postRoomEq／dryWetRatio／filter ARRAY直接回写为eq／dryWet／canonical1/2/3 DynamicObject。旧C setter仍明确UNSUPPORTED，本轮未新增公共setter或假定单位。
 
-Tasks8–10 completed in the working tree; no commit was created. Earlier AGENTS.md
-hierarchy edits are preserved. Build applicability remains Studio 2 Pro 2.2.1,
-build 131585, fixed image base.
+`layout-inventory-v2` 对当前17个源文件刷新词法清单：458个layout宏、163个SV_VA定义（144函数入口／19数据或未分类，无函数中部地址），已有函数字节检查均匹配；在所扫描源范围，排除layout和生成目录后无裸宿主VA。**这不等于签名全部集中或全部ABI通过**：50处函数指针词法命中中41处在layout，2处为adapter自身回调，另 **7处宿主／import调用签名仍在消费者**：sv_live.c的project open、sv_thunk.c／sv_rpc_legacy.c的unwrap两处、pool getter／entry及两个lock import。实际调用点已标出问题。下一项逐个静态核验其有效参数／返回／所有权，再完成签名归位；词法清单不覆盖全部十进制偏移或语义调用图。
 
-- `sv_layout.h` now owns handwritten host addresses, fields, vtable slots,
-  allocation/readability sizes, synthetic thunk layouts, IAT slots and diagnostic
-  address windows. Wrapper offsets/strides derive from `offsetof`/`sizeof`.
-  Existing handwritten consumers, including adapter VEH/readiness checks, use
-  it. Win32 DROPFILES uses the platform type instead of copied numeric offsets.
-- Diagnostic JSON keys and evidence comments remain snapshots. Generated
-  `sv_thunk_tables.c` and its three capture inputs are unchanged. Public/core
-  interfaces and export definitions are unchanged. Legacy field interpretations,
-  heuristic ranges, singer-count fallback and unsupported behavior were not
-  fixed or newly validated by naming their constants.
-- Behavior-preservation check: all nine live/adapter translation units produce
-  byte-identical optimized assembly against `f16bedf774fb736ca0fae140d8d52509b8f8de0e`.
-  Evidence: `captures/layout-final-equivalence/result.json` and paired `.s` files.
-  Reproducer: `.agent-tools/compare_layout_assembly.py --baseline <commit> --out
-  <new-directory>` with `python -X utf8`. This is not a claim that PE file hashes
-  remain stable across builds.
-- SDK build, adapter build, final native regressions and public/core RE-free gate
-  (including its two self-tests) passed. Added static assertions pin host struct
-  sizes/offsets and the SDK automation-point stride; C11/C++20 header checks and
-  extracted VEH compilation include the central layout header. Logs:
-  `captures/layout-sdk-build.log`, `layout-adapter-build.log`, `layout-native-final.log`.
-- Fresh deployed test host PID82632 used local/installed DLL SHA256
-  `7c712bac31cd863ab7769f9eaa9a31ee2d5f610bd5b87e2dd7a2f588eab504b8`.
-  Scalar 98 and bridge 36 requests passed on the empty single-track fixture;
-  conformance 340, voices 53, names 39 and offsets 61 passed on the byte-exact
-  sample copy loaded through `ui.open_project`. Each dedicated runner observed
-  ten-second survival; all seven recorded VEH deltas (including the rejected
-  sample-bridge attempt below) are empty. Reports: `captures/*live-82632-*.json`.
-  Names/offsets assert restoration but do not set the report's cleanup boolean.
-- Expected legacy failure: `verify_parity.py` gates 1–5 and 7 passed (88 required
-  exports, 147 total); gate 6 failed. Its singer-URI `sv_set_voice` request returned
-  `-32602`, `Invalid voice parameters or unknown singer`. HEAD already explicitly
-  rejects identity changes in `sv_group_ref_set_voice_fields`; the aggregate and
-  rejection path are unchanged. See `captures/layout-parity.log` and
-  `captures/layout-parity-rejection.json`. Do not change production semantics to
-  satisfy this obsolete caller; the dedicated bind/voice suite passed.
-- Additional fixture mismatch, not a runtime regression: running the standalone
-  bridge suite on the sample stopped before creation/mutation after 14 requests:
-  `An empty fixture can only be added to the single main group`. The inventory
-  shows track 0 refs `[0, 23, 23, 7]`; this suite always chooses the first main
-  group. Its empty-fixture run above passed. Record the prerequisite in SDK
-  guidance rather than patching the sample or broadening this refactor.
-- The aggregate's note edits were discarded by reloading the unchanged test
-  copy. Before/restored note responses compare byte-for-byte (`layout-notes-*.json`).
-  Original sample SHA256 stayed
-  `577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`;
-  source/copy equality and local/deployed hashes passed again after teardown.
-  `captures/layout-deployed-sha256.txt` records the hashes. Finished the remaining
-  session, stopped only the disposable PID82632 and removed the test copy, DLL
-  rename backup and intermediate comparison files. The tested DLL remains deployed.
-- Not run: Frida/raw-bit NaN probe, debugger attachment, destructive fault injection
-  or mouse/keyboard automation. No formatter is configured. Unknown voicebank
-  enumeration ABI, vocalModeParams modeling and external fatal-unwind closure
-  remain outside this layout-only task.
+3条新IDA注释保存读回，此前34条保留；`ida-contract-gap-v1/checkpoint.json` IDB SHA **9213088e6397f6371d7e12ed6b9ace328161490d23302330e0b1c8907b8c4d97**。`contract-gap-host-v1.json`已结束，只读transport／ownership复核确认PID60736／FILETIME134368610581586621、inactive／commits35、无遗留probe、源副本／DLL哈希保持及10秒存活；本轮没有新增宿主业务ABI执行或模型修改。所有已知本轮exec均terminal。最终冻结见 `contract-gap-checkpoint-v1`，以实际report终态为准。其它读取缺口、临时态、完整CRUD及实际inventory仍在原目标内，未宣告全部完成。
 
-## Earlier scalar transaction checkpoint
+**当前接续：FX 官方闭包的固定输入实机闭环完成（2026-10-19）**。本轮 progress，完整 goal active，无commit／子代理。`fx-setters-v1/tree-admission-live-v1` 的7个native步骤及 `tree-admission-replay-v1` **97,345检查**完成full／sparse／empty输入树准入。`tree-setter-live-v2` 的 **27个native load/run/unload步骤／339次RPC**均终态0；`tree-setter-replay-v1` **378,752项独立raw检查**核对6次官方arity1／VOID调用：26字段改值、全部上下界、全等值、显式session稀疏room.size／filter2.gain／reverb.type、空根。实际exported C v2和官方FX getter符合独立float32投影；18次实际C undo/redo/undo恢复捕获11轨／42引用／518音符引用实例及完整捕获mix／FX／DB／voice字段和history／dirty stamps。equal与empty也产生undo action。调用内caller tree保持、独立key释放后poison、pending前后0；内部reopen后完整捕获模型与空history恢复。
 
-- Previous milestones: string ownership `e06d34e`, validated non-attach startup
-  VEH stack capture `1324108`, native UTF-8 name transactions `f97ba94`, reference
-  offset transactions and mixed C/C++ ABI `ffaa645`.
-- Tasks26/27 were committed as `63ac02c`. Mixer mute/solo/gain/pan, bounced, and note
-  lyrics/phonemes to the same GUI-thread thunk transaction owner. Mixer is embedded
-  at track+0x50; note strings are +0x48/+0x50. Old raw writes targeted other state.
-- Official `Track.setBounced` notifies observers but creates no undo action. SDK
-  preserves that behavior; it must not be described as undoable. Other scalar
-  setters passed change/undo/redo/undo with official readback and session commits.
-- Unverified legacy DSP offsets were removed. Live structured FX get/set explicitly
-  return `SV_ERR_UNSUPPORTED`; the mock simulation is not evidence of host support.
-- Pointer guards now use VirtualQuery for complete readable spans and require
-  object vtables in the host image. No cache. This does not prove type, ownership
-  or protection against concurrent deletion. Known thunk tags are classified by
-  value without dereferencing their addresses.
-- SDK/mock/native/guard tests and adapter build pass. PID6184 passed98 scalar,
-  39 name,61 offset and36 bridge requests. Values restored, note fixtures removed,
-  ten-second survival per suite; all VEH deltas empty. Evidence prefixes under
-  `captures/`: `sdk-scalars-live-6184`, `sdk-names-live-6184`,
-  `sdk-offsets-live-6184`, `bridge-live-6184`. Static: `scalar-setter-abi.json`.
-- Post-review PID77336 repeated98 scalar and36 bridge calls with the same checks.
-  Deployed/local SHA256:
-  `d418c7181e1dd61a9da1a8d61621063bb7fe6e59ddc31f8d5c22aa012aaed4f4`.
-  Subsequent source edits must be rebuilt/redeployed before claiming live coverage.
+**保留失败**：tree-setter-live-v1已终态1并内部reopen恢复；工具误把SDK counter当finish-only1／0，实际newUndoRecord bookkeeping也加1，所以调用内delta应implicit2／explicit1。源码与已部署sv_cores.o来源一致，`tree-setter-failure-replay-v2` **67,019检查**独立确认原full-change的值、VOID、counter来源与恢复。修正工具后使用新v2目录，没有覆写失败或将其算作宿主崩溃。公开legacy sv_mixer_set_fx_params实测-6且无模型／history变化，仍UNSUPPORTED；本轮没有新增公开setter合同或产品执行行为。
 
-## Post-report addendum
+layout及stub／诊断调用点已加限定旁注；2条admission和4条LIVE IDA注释已保存读回，旧注保留。最新 `ida-fixed-live-v1/checkpoint.json` IDB SHA **cafc95589e58438809e6cf37088eb902b792c6b33893062ffd7c575bedb3baea**。`host-after-tree-v1.json`已结束，精确自有 **PID60736／FILETIME134368610581586621**仍与playback-v1/control-deployment-v1一致，inactive／commits35，无遗留probe模块并另存活10秒；local／installed DLL SHA **7f26a025631d3ce902b36ffd0103444b79068c00d6f70c69c9d68f7c2df070ad**，源／副本SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**保持。所有已知本轮exec句柄均terminal，无pending remote。最后来源冻结见 `tree-final-checkpoint-v1`；读取该report实际终态后才能引用其结果。
 
-- Post-report addendum 3 (official UI voice-switch trace, user-driven Frida
-  capture `captures/voice-tx-final.json`, PID38852, tool `tools/voice_tx_probe.py`):
-  the official UI per-track voice switch calls THE SAME host setter we bind -
-  host_ref_set_database_desc 0x140C0F490 - proving sv_bind_singer parity at the
-  host-function level. Observed pair pattern per user op: Project_newUndoRecord
-  + set(new desc, mode!=0); Ctrl+Z replays set(old desc, mode=0). mode (r8) is NOT
-  a plain bool in official calls (singleton-pointer-like values, e.g. 0x141895801
-  truncated to 1099618049); SDK's mode=1 registers undo correctly. Descriptor slot
-  strings decode directly as C strings; empty slots share static 0x1418ad780.
-  UI also bulk-repushes every group's language/phoneset override on panel commit
-  (name slot empty) - UI-layer persistence, SDK does not need to replicate it.
-  After the user's ops + Ctrl+Z, all 11 tracks read back original .svp voices.
-  JUCE strings here: slot value points at UTF-8 text; Frida readUtf8String throws
-  on embedded NUL - scan bytes to the terminator (see probe readStr).
-- Post-report addendum 6 (final voice-params closure, PID30688, DLL be7389ce):
-  consonantStrength added end-to-end (sv_voice_info_t field, SV_VOICE_F_CONSONANT
-  0x80 / ALL 0xFF, ref+0x10C read normalized NaN->0, masked write, RPC key
-  + response field, verify_parity export list). Voices suite 53 calls pass
-  (incl. consonant round-trip+undo), conformance 340 pass, NaN fidelity
-  re-proven, source hash unchanged. tools/AGENTS.md indexes the two new
-  probes; skills sv2-native-api-parity (voice bracket/partial-write/identity
-  separation) and sv2-re-dynamic-probing (Frida traps) updated.
-  REMAINING (explicitly deferred, needs a contract decision): vocalModeParams
-  (per-mode {pitch,timbre,pronunciation} map) is NOT modeled in sv_voice_info_t;
-  get hardcodes vocalMode="Default". Official layout known (.svp
-  mainRef.voice.vocalModeParams); adding it is a struct/contract design choice,
-  not a defect.
-- Post-report addendum 5 (masked writes, PID60936): user challenged "did
-  everything really match?" - honest gaps closed: (1) official setVoice applies
-  only params PRESENT in the request; our first fix wrote all seven fields and
-  turned NaN defaults into explicit 0.0/0.7/1 (proven by raw-bit probe
-  tools/voice_bits_probe.py: loudness slot 0x7fc00000 -> 0x0 on a tension-only
-  set). Added sv_group_ref_set_voice_fields/sv_track_set_voice_fields with a
-  public SV_VOICE_F_* mask; RPC sv_set_voice builds the mask from provided
-  keys (now incl. toneShift/singers/spacing) and rejects field-less requests;
-  C ABI set_voice keeps full-write semantics. After the fix the probe shows
-  loudness stays 0x7fc00000. (2) suite extended to 49 calls: redo parity,
-  chained LIFO undos, singers/spacing round-trip, per-track independence,
-  no-field/-32602 rejection - all pass; conformance 340 pass; hash unchanged.
-- Post-report addendum 4 (sv_set_voice acoustic done properly, PID78696):
-  true acoustic layout extracted from the official setVoice thunk 0x140bab510:
-  loudness ref+0xF0, tension +0xF4, breathiness +0xF8, gender +0xFC, toneShift
-  +0x100, consonantStrength +0x10C, singers int +0x170, spacing float +0x18C
-  (NaN = host default; our old +0x104/+0x108 singers/spacing reads were wrong).
-  Official UI voice-panel undo bracket identified and bound: prepare
-  0x140C10350(track, 0) -> write -> commit 0x140C0F780(track, 0, -1, 1) on the
-  track's inline mainRef (track+0x3F0); prepare snapshots a 536-byte undo entry
-  onto ref+0x210. host_set_voice_params in the C++ slice (RAII session +
-  newUndoRecord + bracket + markDirty) replaces the SV_ERR_UNSUPPORTED gate;
-  RPC -32001 branch removed. Live proof: tension set/readback/undo/restore +
-  invalid 2.5 rejection all pass (suite now 29 calls), conformance 340 pass,
-  VEH zero, source hash unchanged.
-- Crash lesson (2026-10-17, host PID38852 lost): a Frida HARDWARE watchpoint
-  test armed on the tension slot had a swallow-all exception handler (returned
-  true for ANY exception); an unrelated system exception during a UI voicebank
-  change was swallowed and the process died. On crash the host wrote its
-  in-memory state back to the source .svp (recovered byte-exact from git;
-  crash copy archived as captures/svp-crash-autosave-74156-predecessor.svp).
-  Rule recorded: exception handlers must only handle their own breakpoint+address
-  and pass everything else through; the tool was deleted. Frida software hooks
-  (Interceptor) remain the safe instrument; HW watchpoints need typed filters.
-- Post-report addendum 2 (interface audit): the ref+0xC0 acoustic writes had NO
-  undo action (verified live: tension survived sv_undo), so sv_set_voice now
-  returns SV_ERR_UNSUPPORTED / RPC -32001 until the official setVoice
-  parameter-object ABI is bound; identity binding stays sv_bind_singer.
-  Also observed: the FIRST main-thread dispatch right after ui.open_project can
-  fail while later ones succeed (same warm-up family as the fresh-host case);
-  sv_get_voice now backfills vdbUri from the same-request descriptor read so the
-  response stays consistent. Adapter-dispatch re-latch after project open is a
-  known gap, recorded here, not silently buried.
-  Full audit re-run on PID38852 (DLL 4f2b0860...): conformance 340 passed,
-  voices 23 passed, gated set_voice verified, source hash unchanged.
-- C++/C boundary sharpened and enforced by migration: host mutation transaction
-  brackets now have a single owner. `host_bind_database` in sv_scalar_setters.cpp
-  (RAII SessionFinish, strings built only after all fallible steps) replaced the
-  hand-written C bracket in sv_live.c; sv_live.c keeps validation + dispatch.
-  Rule recorded in sdk/AGENTS.md: RAII-worthy cleanup invariants -> C++ slice;
-  contracts/FFI/reads -> C. Runtime-verified PID72096 (DLL b0447e2f...): voices
-  suite passed (23 requests, cleanup verified, empty VEH delta, source hash
-  unchanged): `captures/sdk-voices-live-72096-*.json`.
+**限制与下一项**：这是受限诊断native闭包与捕获模型／历史范围，不是public legacy映射、任意字典copy／escape／global精确refcount、非法ARRAY、pending／stale／临时编辑态、逐observer callback／绘制或可听DSP证明。新常量仅供诊断，生成目录未改；产品未重建部署。继续核实FX公开合同／schema缺口和其它layout消费者、未完成读取／CRUD／实际inventory；不得把本批通过当作完整目标完成。下面“仅静态／尚未实机”等均属历史阶段。
 
-## Remaining work
+**本轮过程记录（以下为已关闭阶段）**。上一轮仅交付goal prompt属no-progress，本轮已实质推进；原审计71999和构建15947均terminal0。
 
-- Task28: migration completed to `sdk/include`, `sdk/core`, `sdk/backend/live` and
-  `sdk/backend/mock`; no compatibility copy in `sdk/src`. Build/native regressions
-  and the tested public/core RE-free gate pass. PID45868 passes scalar and bridge
-  integration (98+36 requests, cleanup, ten-second survival, empty VEH deltas).
-  Deployed SHA256:
-  `b8b7cdad82b8d945b5b9e05133581e8f18d06b3c435ac0cab71974d4de7b6f1e`.
-  All86 required exports /140 total and13 system imports verified.
-- Tasks29/30: shared bridge JSON and mock HTTP server implemented. SDK batch build,
-  native text/reset regressions and six socket tests (including shared conformance)
-  passed: `captures/mock-shared-sdk-final.log`. Adapter build passed.
-- Current live PID34596, deployed/local SHA256
-  `9d6a138bc4d95d378c92164a79261998c9a975fb76c924a66a0587a53dcba7a9`.
-  Two early conformance attempts stopped before mutations: first incorrectly
-  required equal handles for separately created host wrappers (test corrected to
-  compare data); second found the empty project because command-line loading
-  did not work.
-- Final live conformance PASSED on PID34596 with the 11-track sample loaded:
-  340 requests, invalid-input rejection, official readback, value restoration,
-  handle free, ten-second survival, empty VEH delta; report
-  `captures/conformance-live-34596-20261017T164113882047Z.json`.
-  The suite asserts only its supported subset, never mock/live undo or FX
-  equivalence. Source `.svp` hash re-verified unchanged.
-- `ui.drop_file` returned ok without loading. A subsequent UI-input script loaded
-  the 11-track sample, but the user has now explicitly prohibited that approach.
-  Do not invoke `tools/ui_open_project.py` or any input simulation again.
-  Source hash verified unchanged using `captures/sample-source-sha256.txt`.
-- Native loader investigation: IDA `host_open_project_path` at 0x140A84EB0 takes
-  the document (verified +0x2718 anchor object) plus a consumed native path
-  String; `host_parse_and_install_project` 0x140A84CE0 -> parser 0x140C35950
-  -> 0x140A848F0 -> `host_install_project` 0x140A856F0, which installs the new
-  project into the SAME document object (env+8/doc anchor stays valid).
-  Unsaved-changes prompt predicate documented as `host_views_clean` 0x140A8B9B0
-  plus the doc+10096 track check (title-star semantics, 0x140DA96A0).
-- Task7 RESOLVED: `sv_open_project` (sv_sdk.h) calls 0x140A84EB0(document,
-  owned UTF-8 String built by 0x1408059A0) on the GUI thread, ending any
-  implicit session first (sv_get_current_project leaves one open). RPC
-  `ui.open_project` {path} loads, resets bridge handles and returns
-  trackCount+fileName; bad paths fail -3 without touching the host. It
-  intentionally skips the unsaved-changes prompt and must only target disposable
-  host state. Mock returns SV_ERR_UNSUPPORTED (no disk I/O).
-  Runtime-verified PID79436 (DLL ab425264...): fresh host -> ui.open_project ->
-  11-track sample loaded, then the full shared conformance suite passed (340
-  requests, cleanup verified, empty VEH delta, source .svp hash unchanged):
-  `captures/conformance-live-79436-20261017T165210232515Z.json`.
-- Task25 COMPLETE (commit 7b90eac): sv_group_ref/track_get/set_database via
-  0x140C13070/0x140C0F490; PID45180 run matched all 11 track descriptors to the
-  .svp fields, bind/undo/redo/restore + commits passed, VEH delta empty.
-  Machine-wide installed enumeration stays open (see FINAL_REPORT).
-- Task32 CLOSED (ledger 18.23): historical exit + verified fix stand; fatal unwind
-  unobtainable under standing constraints; external closure actions recorded.
-  No further blind replay.
-- Task31 COMPLETE: docs/FINAL_REPORT.md is the single closing report; AGENTS
-  structure section reconciled; disposable intermediates removed, retained
-  evidence archived under captures/.
+`tree-admission-live-v1` 的7个native load/run/unload全部终态0；`tree-admission-replay-v1` **97,345项独立检查**从raw复算10节点／26叶／35独立key完整树、room/filter/reverb稀疏树和空根。实际DynamicObject RTTI返回自身，32B header／24B entry解释、canonical字符串filter1/2/3、子指针和标量位模式均对应请求。源／副本哈希保持；新full C读取匹配此前文件门槛和11轨26FX独立float32预期，捕获模型／history保持。此批**不调用setter**，不证明任意输入escape或global精确refcount。layout定义旁注和2条IDA注释已保存读回，`ida-tree-admission-v1/checkpoint.json` IDB SHA `c2e6378b4fa58f39b188a38c07cf465e7b9a1559d9b44209c751889474d5ea64`。
+
+当前精确自有PID60736／FILETIME134368610581586621，ownership仍是playback-v1/control-deployment-v1；产品未重建部署，旧公开FX setter仍UNSUPPORTED。`tree-setter-live-v1` 在full-change后的工具计数断言失败，已终态1／内部reopen恢复，无pending。源码与已部署archive重编译证据确认SDK counter同时计newUndoRecord bookkeeping和finish，因此应为implicit2／explicit1；原断言误按finish次数1／0。`tree-setter-failure-replay-v2` **67,019检查**独立确认全字段实际写值、VOID、树保持、counter来源及完整恢复；失败原件保留。修正工具后`tree-setter-live-v2`由exec **6187**运行，须查询同句柄；尚不可宣称整个矩阵闭环。调用官方闭包并逐项C undo/redo/undo，结束内部reopen并核实恢复。下方无宿主调用／未准入等文字属于历史阶段。其它ABI、读取缺口、临时态、真实inventory及完整CRUD继续。
+
+
+**当前接续：FX 嵌套输入和原始算术片段复核（2026-10-19）**。本轮 progress，完整 goal active；没有新宿主请求、部署或公开C API变更。详见 `captures/revalidation-20261018/fx-setters-v1/review.md`。
+
+新增7个helper／2个tag前缀取证。`input-replay-v3` **418检查**：F3D2F0(Var*)经tag+38h和RTTI取DynamicObject；ARRAY槽709A90返回NULL，保留的RTTI原字节确认NULL入参返回NULL。filters分支在prepare之后将该结果存RBX，BA4EAA未检查便读+10h。**getter ARRAY作为setter filters输入在静态上不安全**，未在宿主执行错误表或宣称实机崩溃。A287D0有效RCX窄文本／EAX int32，内部radix10／signed1；BODY过滤转换结果1..3。F396C0返回借用entry+8，F2DE90为借用singleton；任意字典所有权仍未准入。
+
+`numeric-fragments-v2` **15个原始算术片段／343用例／745检查／终态0**，独立子进程、合成frame和常量、追加RET，没有调用DAW／完整setter。覆盖全部filter索引、边界邻接double、越界、Inf、quietNaN、signed zero和float溢出。已核对13类有界路径的常量和实际结果；位置X/Y片段只转float。记录MXCSR1F80，有界Inf截到对应边界，quietNaN保留；其它浮点模式／signalingNaN、单位、完整输入和实机事务未覆盖。原始case和native输出留存；v1夹具有符号比较编译失败与input-replay-v1的RTTI预期错误均保留，修正工具后通过，未改产品实现。
+
+layout旁注已更新，新增8条IDA注释保存／8次读回；`ida-input-checkpoint-v1.json` IDB SHA **b775e89d32f98090c084877d3f64d0d0141c384889fd62e315ba6206f067551e**。此前Playback实机矩阵保持闭合，最新宿主观察仍为已结束的control-host-final-v1；本阶段没有重跑或新pending请求。下一项仍是输入树borrow/copy/escape准入及session／pending／observer／history正常路径，不能将离线算术证明标为实机setter通过。旧公开FX setter仍UNSUPPORTED；其它读取缺口、临时态、真实inventory和完整CRUD继续。
+
+后续补核 `input-scalar-static-v1` 三个标量叶函数及tag前缀；`input-replay-v4` **459检查／终态0**。BOOL+30h只读低字节，NUMBER+10h只读int32，DOUBLE+20h只读double；主体23个register-indirect转换槽为10h×1、20h×15、30h×4、38h×3，与两个env错误callback区分，没有输入Var copy+60h／cleanup+58h派发。仍不将此扩展为整个输入树copy/escape已获准。另4条IDA旁注保存读回，合计本阶段12条；`ida-input-final-readback-v1.json`从当前IDA确认本轮及此前28条Playback/FX注释全部保留。最新 `ida-input-checkpoint-v2.json` IDB SHA **0dcb2721074939dc98170a7d43e4907443314535307ebca37dace377bc92a5dc**。`input-product-equivalence-v1.json` **96检查**确认产品执行token、既有archive／DLL及源工程哈希保持；新C／assembly夹具只用于独立子进程。未因旁注重建部署或重复已关闭的宿主矩阵。
+
+**当前接续：FX setter 原生入口和输入差异仅静态部分确认（2026-10-19）**。完整 goal active，本轮 progress。Playback实机闭环见紧接下段；本阶段没有新宿主请求、部署或模型修改。
+
+`captures/revalidation-20261018/fx-setters-v1/`：before-v1保留53份来源／产物，static-v1/v2捕获5整函数与14159B5D8三槽前缀。原始注册BA8345/table、BA837E/setFxParams、BA83AF/F360E0建立绑定；slot2 B8ED20将RCX+8传BA42A0。有效 **BODY(env-cell,Var*out,CallContext*)->out，arity1**，不是(Mixer*,legacy FX C struct*)。旧通用提取器只搜前20条指令，故本次较长prologue的arity:null是工具覆盖限制；BA42EF从R8+10h读取、BA42F3比较1已从指令独立确认，不放宽generator，也未添加目录项。
+
+`static-replay-v2`55检查，后续 `static-replay-v3` **69检查／终态0** 复算原字节和数值目标，包含保留getter C56AA0全函数原字节。typed Mixer目标1418B6660／输入DynamicObject之后，C11CF0 prepare先于稀疏字典写入，C11B30(DL1) commit，返回VOID1415C0CC0；写字段到+C0h，owned snapshot+C8h。尚无完整nested参数／pending／session准入和实机undo证明。
+
+新发现getter和setter输入不对称：getter `postRoomEq` 对setter `eq`；getter `dryWetRatio` 对setter `dryWet`；getter reverb.type为clean/hall/room字符串，setter取Var整数转换slot+10h后写EAX到+B0h。**不能把getter JSON原样回写。** room.size有限值原生夹到5..30，与旧C结构的0..1说明冲突；不据此臆造单位或旧字段转换。旧公开FX setter仍UNSUPPORTED，full v2 getter的读取通过不代表写入支持。
+
+layout的SV_VA_MIXER_SET_FX_PARAMS旁及实际C stub旁已注明PARTIAL STATIC／签名／证据／未覆盖。IDA新增3条绑定与2条schema注释，均保存读回；最新 `fx-setters-v1/ida-checkpoint-v2.json` IDB SHA **de097a0a04169930a87b93a21a3191c29276c5266be7c207af372f465ff6307d**。static-replay-v1因复算脚本写错Mixer RTTI预期而失败，原报告和tool.py保留；按实际RIP目标1418B6660纠正后v2通过，非宿主失败。
+
+收尾核对：`playback-v1/control-live-final-sources-v2`冻结351份来源（含本批新工具与review），`control-live-implementation-replay-v2` **444检查／终态0**，全部10个SDK对象仍与已部署archive逐字节相同，public头／PE合同／源工程哈希保持。`fx-setters-v1/final-closure-v1.json` **112检查**核对旧注保留、原始证据哈希、最终已保存IDB及所有产品输入执行token不变。`ida-final-readback-v1.json`再从当前IDA读回，16条本轮Playback／FX注释均保留。源码变更为旁注／同义命名修正，未为这些内容重启或重复实机矩阵。最后宿主审计仍为 `playback-v1/control-host-final-v1.json` 的已结束只读观察；后续实机动作前重核mutable身份。
+
+下一项：复核全部nested字典转换／filter-key helper／边界与非有限行为，及owned参数构建、pending／session／observer／history路径，再决定实现可用消费者。详见该批review.md；未将静态部分确认升级为实机通过。其它ABI、读取缺口、临时态、真实inventory及完整查→增→删→改继续，无commit／子代理或已知pending远程请求。
+
+**当前接续：play/pause 已部署并完成限定范围实机核验（2026-10-19）**。完整 goal active。本轮恢复先收取原只读审计 session82770 的终态0，再检查原始输出与复算输入哈希；没有重复跑已关闭的实机矩阵。下方“尚未部署／无实机控制证据”是历史阶段，当前结论以本段为准。
+
+证据根目录 `captures/revalidation-20261018/playback-v1/`：`init-read-live-v1` 的3个native步骤／35个加载范围与 `init-read-replay-v1` **502检查**确认sample.source==stream、AB71C0/B52C20及两个embedded slot1、context+1D8和可读跨度。context source保持opaque，不作为inventory、activation或license身份。修正Project+CC错误命名：实际是既有TRACK_COUNT，raw0b000000与文件11轨一致；selector20000011选择固定2声道，删除错误AUDIO_CHANNELS别名并复用canonical常量。`init-implementation-v1` **438检查**证明全部10个SDK对象仍与候选构建字节相同；不是新产品行为。
+
+`control-deployment-v1/report.json`记录精确自有宿主 **PID60736 / FILETIME134368610581586621**，替换旧自有PID70640，使用DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP。fixture是该目录内字节一致样例副本；源／副本SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。local／installed DLL SHA **7f26a025631d3ce902b36ffd0103444b79068c00d6f70c69c9d68f7c2df070ad**，SDK archive SHA **8269690a744935bb093eac9601c5ce0e83d893ea511038622faaa656a186b217**。新宿主 `control-read-live-v1` 三轮／`control-read-replay-v1` **41,694检查**重新建立文件／official／C读取基础，覆盖42引用、518音符引用实例。
+
+`control-live-v1` **18个native步骤全部终态**，`control-live-replay-v1` **1,252独立检查**：11次actual exported C control（4play／7pause；4拒绝／3no-op／4改变），包括NULL-2、wrong Project-3、cold拒绝无env、paused no-op、cold新wrapper、显式session复用、活动head推进、flag95h0 stop-to-start及显式session保留。预置一个已验证Note pitch action，controls保持完整捕获工程和history/nextTransaction0，actual undo/redo/undo证明原动作仍有效。原生reopen恢复完整捕获模型、空history、raw4/head0，源／副本未变。
+
+实际wrapper table1415B7E70、source==sample、channels2；ratio bits **4607580696318084187**严格等于binary64(48000/44100)。embedded source+20h init-rate bits **4676829883349860353**严格等于binary64(48000/44100)*44100，即 **48000.00000000001**；保留原生一ULP结果，不硬编码48000。这是actual C play经原生路径产生的**间接**构造／ratio／init效果证据，未单独调用audio setup函数或记录其entry/exit。
+
+某次原始counter0与稍后C head0.01发生在不同读取时刻。为此增加GUI只读前后采样计数诊断，而未放宽容差：`head-bracket-live-v1` **7个终态步骤**／`head-bracket-replay-v1` **579检查**，8个活动观察均满足samplesBefore/48000 <= C head <= samplesAfter/48000；AB7200方法前缀匹配权威字节。该聚焦矩阵增加1play/1pause，完整捕获模型和history再次恢复。两个矩阵合计13个C control、25个native步骤。最终 `control-host-final-v1.json` 核对精确身份、inactive、adapter/System32转发、无遗留probe和源／副本／DLL哈希；它只证明相应时点的transport与文件状态，不冒充加载内存全映像哈希。
+
+对应layout类型／字段、公开C入口和C++ owner旁注已更新；11条SCOPED LIVE／INDIRECT LIVE IDA注释追加保留旧阶段、保存后11/11读回。`control-live-ida-checkpoint-v1.json` 的IDB SHA **bb7f60031e8054a6f7ce8021e17740ff2a5d59de6319c04351522db9b37516db**。失败原件继续保留：init helper v1 yyjson签名编译失败、已存在build输出拒绝、旧v7 override red；本轮一处旁注patch context不匹配在应用前拒绝，随后以正确上下文完成，没有修改失败证据。
+
+`control-live-final-sources-v1`已冻结348份来源；`control-live-implementation-replay-v1` **441检查／终态0**，全部10个SDK对象从当前冻结源码重编译逐字节等于已部署archive，仅相对旧seek部署的sv_live.o／sv_ref_offsets.o不同，public头和PE合同保持。无需为命名／旁注重新部署。
+
+**剩余与下一项**：继续复核尚无结论的FX setter ABI（先静态，不直接调用）、其它读取缺口和完整查→增→删→改。playback仍无loop1、pauseBehavior1、非零start下活动pause、wrapper replacement/dtor精确计数、可听波形、逐callback／像素绘制或通用音频对象生命周期证明。真实installed/activated inventory、未覆盖临时态／边界及其它ABI仍属于完整目标；本阶段通过不代表全部ABI完成。没有commit／子代理／hooks／raw宿主模型写，没有已知pending远程业务请求。
+
+**最新：play/pause 生产修复、完整构建与离线来源核对完成，尚未部署（2026-10-19）**。完整 goal active，本轮 progress；详见 [control repair review](../captures/revalidation-20261018/playback-v1/control-repair-review.md)。C 入口共用 C++ GUI transport owner：typed/adjusted span、无任意深度上限的根链循环检查、分支依赖和 SessionFinish，直接调用官方 core，不插模型 undo boundary。v7保留2个失败：活动play在AB6FAC先清override，AB6FF5才调用head；v8已按实际后续分支准入，**479断言/0失败**，21 play/5 pause stub调用、3个原始机器码no-op。第一轮产物已作废并保留；SDK/adapter v2均终态0，required/HTTP6通过。implementation-replay-v2 **435检查**：全部10个对象与冻结源码重编译逐字节相同，仅sv_live.o/sv_ref_offsets.o改变，公共C头和PE导入导出保持。adapter-provenance-v1 **349检查**：仅排除COFF/export时间戳和PE checksum三个链接字段，其余完整DLL逐字节一致。当前本地DLL SHA `7f26a025631d3ce902b36ffd0103444b79068c00d6f70c69c9d68f7c2df070ad`；安装磁盘文件仍为 `4894723f680e8b41e62548792bab6f819351d18cf51b964dcbaf06329e363b8b`，这不是当前进程/加载工程核验。IDA6条原注+2条纠正保存/保留读回，最新IDB SHA `cc6c94e2f20d1ef981f1e9c9c47ea041cd824715e7cba1583dec7815685c7c89`。所有已知本批构建/测试句柄均终态，无新宿主调用或pending远程请求。下一项：只读补核sample/stream init context及embedded slot1依赖，重核精确owned身份后部署，实际C play/pause/readback/session/history/通知/恢复验证；不重跑已关闭离线矩阵。不得把隔离通过算实机活动播放/暂停、wrapper创建/复用/释放或audio证明。其它ABI、读取缺口、临时态、inventory和完整CRUD继续；下方UNFIXED按历史时点理解。
+
+**最新：play/pause 静态依赖与只读准入输入已核实，生产入口仍为失败状态（2026-10-19）**。本轮 progress，完整 goal active；没有 commit/子代理，没有实机 play/pause，也没有新的实机seek/模型修改。此前seek消费状态实机闭环保持，下方旧“下一项”以本段为当前接续。
+
+`playback-v1/transport-dependencies-static-v1/v3` 新取证nativeRootLookup D9A920、audio wrapper ctor E6BCA0、ratio setter E6BC20及141595D00 slots9/10/11、wrapper表1415B7E70 slot1 E5EE60。联合已有play/pause BODY/core/fallback共12整函数，transport-static-replay-v1 **98检查**从原字节和数值指令目标复算。play有效RCX/DL，官方DL0，接收对象字段范围至少到int32+B8h；pause有效RCX，+95h0尾调AB7260，活动分支需要stream/sample-position依赖。D9A920是跟随+28h直至NULL的无界walk，返回borrowed root；原生play对root做ParentObject→document RTTI，然后从**document_root+2718h取Project***、+22F8h取selector。
+
+关键签名修正：E6BC20使用**XMM1 double ratio**；wrapper初始化槽E5EE60实际保存并使用**XMM2 double rate**，旧伪代码只列两个参数不完整。play计算ratio=source rate/输出rate，再以EDX=Playback+B0h、XMM2=double(Playback+B4h)调用初始化槽；callee将ratio×第三参数放入下游source.slot1的XMM2。Ctor alloc488B、RCX/RDX/R8B/R9D，支持新建/旧wrapper释放与复用分支。slot9 746770确实消费EDX写+28h/+741A0h，**调用方EDX语义仍未证明**，不因历史streamSuspend标签把它当作可单独调用的一参数函数。这些函数均有副作用，没有拿来当只读探针。
+
+在已有native helper中增加可选playbackTransportRead，所有地址/字段/槽位/签名放layout。transport-native-build-v1 **terminal0**；transport-read-live-v1 **3 native步骤均terminal0，29加载范围匹配**；transport-read-replay-v1 **427独立检查**。当前输入：source48000、output44100、block441、channels2、selector0x20000011、wrapperNULL、loop/pauseBehavior0、raw state4；root chain恰为Playback→SDK document。仍完整保留已捕获工程/history/dirty、listener与56B显示cache，读取/恢复/源副本hash/10秒存活通过。**首个play会使用未实机执行过的新wrapper重采样分支，不能把48000当作输出rate，也不能声称已验证创建/复用/音频启动。**
+
+control-boundaries-before-v2 对真实生产play/pause片段进行独立子进程映射stub测试，保留 **9 failures / 0 RTTI casts / 3 play+2 pause calls / 5 bad receivers / 7 caller pointer-check proxy calls**：已读的错误对象未拒绝，alias未调整，GUI内类型/跨度未验证。测试没有触及DAW；pointer-check由proxy计数，不是对真实VirtualQuery内部的动态trace。before-v1是夹具宏别名冲突导致的编译失败、没有运行测试；原件保留，v2只修fixture的#undef，不改生产代码来制造通过。静态提取v2曾错误请求构造函数内部的E6BCD0，提取器拒绝；v3先读实际slot1=E5EE60后捕获，旧部分目录保留。详见transport-tool-failures.md。
+
+新签名/字段旁注和实际未修消费者的local cast问题均已标注。IDA新增9条STATIC+READONLY IDENTITY注释保存读回，随后另1条明确字段归属；当前checkpoint-v11 IDB SHA **6d7c98ec814ca2f7d602182fb9d781f371ddce96eec5ab3a9d0f8e91086d9ba6**，v10只代表之前保存时点。transport-implementation-v1 **1516检查**明确仅准入35个unused诊断常量、COL类型和6个unused私有函数类型，所有10个archive成员重编译逐字节等于既有构建；这是产物来源证明，**不是play/pause回归通过**。产品行为未改，未重新部署。最终来源见 `transport-final-sources-v1/manifest.json`。
+
+transport-host-final-v1 再核精确自有 PID70640 / FILETIME、DLL **4894723f680e8b41e62548792bab6f819351d18cf51b964dcbaf06329e363b8b**、adapter/System32转发、无probe模块、inactive及源/副本 **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**；没有pending native请求。后续宿主动作仍重核mutable身份。
+
+下一项必须实际修复并使现有red通过：nonnull公共入口不先检查模型；GUI RTTI调整、play至少BC/分支相关pause跨度、branch-specific stream/sample/wrapper和root依赖准入；保留官方NULL-stream play/no-op与paused pause/no-op语义，不能以统一拒绝掩盖分支。不能把诊断32跳限制搬成生产root深度限制；需正确处理不可读/cyclic链。新wrapper比例必须覆盖48000/44100和441帧，初始化有效第三参数不得漏；不要单独试探slot9。选择现有GUI/官方closure owner时明确transport不额外插model undo boundary、implicit/explicit session适用性和finish所有权；先隔离验证再完整SDK/adapter构建、精确owned部署、实机控制与恢复。其余ABI、读取缺口、临时态、完整CRUD、installed/activated inventory及seek逐callback/绘制未覆盖仍属于原完整目标。
+
+
+**最新：seek 通知消费状态实机闭环（2026-10-19）**。本轮 progress，完整 goal active，无 commit/子代理。下方静态待补证为历史阶段；当前新增的是**实际消费状态**证据，仍没有逐callback入口/出口或像素绘制完成观察。
+
+`captures/revalidation-20261018/playback-v1/`：先重新读取完整目标并核对自有 PID70640 / 2026-10-19T04:17:40.2654720Z、DLL **4894723f680e8b41e62548792bab6f819351d18cf51b964dcbaf06329e363b8b**、inactive。新增诊断字段集中在layout，均先有权威IDA/原字节证据；notification-observation-static-v1 保存main/UI listener表与COL，以及三组registry地址/消费字段。没有直接调用有副作用的UI更新函数，没有hook/Frida/输入模拟或raw宿主模型写。
+
+notification-native-build-v1 **terminal0**，在现有native helper上增加可选GUI只读观察，不改产品DLL。notification-read-live-v1 **3个native步骤全部terminal0**；notification-read-replay-v1 **391检查**独立重算：26个整函数/表/COL加载范围匹配权威输入，实际listener列表为1/2/1，main receiver的COL offset40h完成到SDK document，late UI receiver offset278h。其+50h时间显示组件的+138h指向同一个Playback；raw56B cache中的tempo160BPM、meter4/4与源文件独立相符。三轮读数、完整捕获工程/history和原始cache保持。
+
+以该独立只读门槛进入 notification-seek-live-v1：**7个native步骤，5次实际exported C seek，全terminal0**。ordinary4.25使document+2778h=**7,996,800,000 blick**、显示clock增加**4,250ms**；equal保持；explicit8.5使该字段=**15,993,600,000 blick**、clock增加**8,500ms**；negative-1返回-3并保持；restore0回到完整原始消费状态。blick由文件160BPM用有理数独立计算，clock比较相对差值，不假设绝对epoch。显式session的after快照已经看到消费结果而session仍active，证明该观察不依赖之后的finish。完整11轨/42引用/518音符引用实例、mix/26FX/local-effective DB/voice与history/dirty保留，final-read确认head/消费状态及完整56B cache恢复。
+
+notification-seek-replay-v1 **746检查**从raw请求/输出/journal重算，包括actual C worker/GUI、输入与返回、session/finish计数、文件tempo/meter预期、COL/registry身份、实际clock字节、严格main UUID、history和完整恢复；所有失败路径旧证据保留，没有重复跑既有16-seek矩阵。这是seek通知下游状态已更新的实机证据，不能扩写成每个listener均进入/返回、通用observer或绘制/audio parity。
+
+layout/实际C入口旁注已更新，新增6条SCOPED INDIRECT LIVE IDA注释，保存并6/6读回。ida-checkpoint-v9 当前 IDB SHA **03847905b6dac485aeca46044f47f3e1014bfe161631d657a5ab056b5d3328ae**；此前v8仅代表静态纠错保存时点。observer-implementation-v1 **911检查**，明确仅准入4个既有+13个新诊断常量及6×uint32 COL类型，并检查无生产引用；当前冻结源码的10个archive成员重编译全部逐字节等于已部署构建，public/PE合同保持。未重新部署。
+
+复用并扩展 tools/revalidate_live_readonly.py 的可选exact-owner模式完成 observer-host-final-v1：精确PID/path/FILETIME、local/installed DLL、adapter与System32转发模块、无遗留probe、source/copy hash、inactive及10秒存活通过。最终源工程/副本SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**，没有剩余native请求。最终来源冻结见 `observer-final-sources-v1/manifest.json`；本段之后无新宿主调用，后续动作仍重核mutable身份。
+
+下一项：play/pause仍是已知未准入消费者，先完善有效签名/类型/跨度/依赖对象/session/通知的静态准入与离线失败门槛，再构建、精确部署和实机证明；不得直接在现进程试探。seek仍保留非单tempo/极值/活动播放/pending/stale/foreign handle、逐callback与绘制未覆盖。其它ABI、读取缺口、临时态、完整查→增→删→改和installed/activated inventory仍在原完整目标范围内，本阶段通过不代表全部ABI完成。
+
+
+**最新接续：seek 通知静态链与 IDA 边界纠错（2026-10-19）**。完整 goal active，本轮 progress，无 commit/子代理。下方 seek 实机闭环仍有效；本段后续仅静态/记录工作，没有新增宿主调用。最后实机状态是 host-after-seek-v2.json 的精确自有 PID70640，继续实机动作前重核身份。
+
+`playback-v1/notification-static-v3` 从实际40B事件表14158F898的 COL1415F7A78 找到 TD1418AEA90，捕获9个R9目标引用/7个consumer。与 notification-static-v2、notification-event-fields-v1 合计17个整函数；notification-replay-v2 **185检查**独立复算原字节、RTTI、数值指令目标、runtime/unwind与三组同步listener列表。seek BODY明确R8D=0调用D9B120；该函数构造owned path，无效路径销毁event，有效路径交D99CE0遍历列表14191DB58/14191DB40/14191DB88，每个slot1收到独立path副本和同一borrowed event，回调后统一销毁event。**这仍是静态路径证据，不是当前实机回调已执行的证明。**
+
+发现并修复权威IDA中一处分析边界错误：原CCDC30..CCDF75合并五个独立函数，导致伪代码漏掉seek consumer。原始PE runtime-function与非CHAININFO unwind roots支持CCDC30..CCDC7B、CCDC90..CCDCF1、CCDD10..CCDD9A、CCDDA0..CCDED2、CCDEE0..CCDF75。原分析、comments/type/原字节保留在 notification-boundaries-v1；修正后CCDDA0(component*,borrowed event*) 的类型命中分支尾调CCDA90清晰可见。其它ABAD40/C67040/C68120等的分段确为CHAININFO，未错误拆分。没有改任何机器码。
+
+纠正历史“op256”语义：现证明的是event double+18h秒值、WORD+20h=0100h。A7AE30保存输入eventRDX后独立测试BYTE+21h作为flag；不能把数值256说成已证明的opcode。byte+20h完整含义仍待证。CCDA90读取head后更新time/tempo/meter显示缓存并请求repaint；C67040/CFAEF0改变cursor component可见性/边界。这些是**有副作用的更新函数，不可当作只读探针直接调用**。当前未观察实际callback入口/出口、UI消费和绘制完成，也没有新的音频/播放状态证据。
+
+对应layout与消费者旁注已更正；IDA新增8条STATIC注释，保存并8/8读回，5个分析边界亦保存读回。当前 ida-checkpoint-v8 / notification-boundaries-checkpoint-v1 的 IDB SHA **879b50b5e96facc19f1569730c7fa9704222afbfba77f69a1ff253aab27584ff**；v7是先前实机旁注保存时点。seek-live-final-provenance-v1 **556检查通过**；notification-summary-v1 另外验证全部冻结产品源码tokens不变、构建文件/产物字节不变，因此本轮只有注释/分析/工具/台账变更，无需重新部署。最终来源冻结见 `notification-final-sources-v1/manifest.json`。
+
+失败原件保留：notification-replay-v1把pseudocode的list误按string作成员匹配，已在v2按完整行拼接检查，未放松指令/字节门槛；host-after-seek-v1的双dwmapi模块计数工具错误亦保留。接下来为seek通知建立无需hook的实际消费状态观测（先验证GUI对象定位和字段/调用所有权，不能直接运行更新函数），同时保留play/pause未准入及其它ABI、读取缺口、临时态、完整CRUD和installed/activated inventory的全部剩余范围。不把静态通知路径或本次seek范围当作完整目标完成。
+
+
+**最新：Playback seek 已部署，限定范围实机核验完成，通知观察仍待补证（2026-10-19）**。完整目标 active，本轮 progress，无 commit/子代理。下方“仅离线/尚未部署”均为历史阶段；当前接续以本段及 playback-v1 原始报告为准。
+
+`captures/revalidation-20261018/playback-v1/`：seek-deployment-v1 确认仅替换旧自有进程，新自有 **PID 70640 / 2026-10-19T04:17:40.2654720Z**，DLL **4894723f680e8b41e62548792bab6f819351d18cf51b964dcbaf06329e363b8b**。样例源/字节一致副本 SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**，当前加载该 deployment/fixture 的副本。seek-read-live-v1 三轮普通/显式/冷读取均 native terminal0，seek-read-replay-v1 **41,694** 独立检查建立文件/读取基准。
+
+seek-live-v2 **22 个 native load/run/unload 步骤全部完成**，原始请求、响应、RPC journal 和来源保留；seek-live-replay-v1 **270,781** 检查独立重算：16 次实际 exported C seek，6 次改变、2 次相等值、8 次拒绝。覆盖普通4.25、分数0.123456789、显式8.5、冷环境3.125、signed-zero、负值/NaN/±Inf/样本溢出/NULL/known-wrong Project/显式无效输入。C/官方getter与+60h/+68h缓存逐bit一致，wrapper/stream/两个embedded int64位置均等于独立计算的 trunc(seconds×48000)。32个实机加载函数/表前缀匹配权威输入字节。
+
+显式 session 保留；成功的隐式调用完成一次finish，冷成功建环境、冷拒绝不建环境。一个实际 C Note pitch setter 建立 nextTransaction=0 与单条可撤销action；后续seek保持该字节、history/count/cursor/stamps/dirty和捕获工程数据。native undo/redo/undo证明该Note仍是同一action；内部reopen后11轨/42引用/518音符引用实例、mix/26FX/local-effective DB/voice及原始head恢复，临时history清除。main UUID 与原文件严格相同，未采用未经证明的UUID归一化。
+
+seek-live-v1失败保留：helper v3的动作白名单遗漏seek/seed，run terminal20在输入校验阶段返回，尚未load_api/调用setter；driver退出9、unload terminal1。这是核验工具失败，不能写成宿主崩溃或已执行ABI失败；经过内部reopen和只读快照验证恢复。修白名单后使用独立seek-native-build-v4与新输出v2，未覆盖旧失败。
+
+ABI定义与实际消费者旁已补SCOPED LIVE注释。IDA新增6条限定LIVE注释，保存并6/6读回；ida-checkpoint-v7 SHA **8eb1a88f577936961277ecb7d0584bbb81437de5e16ac2657b047ca536c5e667**，较早checkpoint仅代表当时保存时点。`host-after-seek-v2.json`重新核对精确PID/path/FILETIME、已加载adapter/系统forwarder路径、local/installed DLL与fixture哈希、inactive、无遗留probe模块及10秒存活；没有调用root getter或新的setter。首次host-after-seek-v1错误假设只能加载一个dwmapi，实际adapter按main.c加载System32同名forwarder；失败报告/工具保留，修正为精确核对两个完整路径。最终冻结和来源核对分别见 `seek-live-final-sources-v1/manifest.json` 与 `seek-live-final-provenance-v1/report.json`，终态以实际报告为准。
+
+**限制与下一项**：当前只是暂停态seek及已捕获数据/事务保持通过。实际通知callback entry/exit、observer消费与绘制完成未观察，不能宣告通知/UI parity。尚无真实播放/loop/audio/pending/stale/foreign handle或极值实机证明；play/pause仍未修，不得直接调用。继续通过允许的内部方法和静态证据调查通知链，再推进未完成的其它ABI、查→增→删→改、临时态和installed/activated inventory；没有缩小完整目标或宣告完成。
+
+
+**最新：Playback seek 已修，离线/构建通过，尚未部署（2026-10-19）**。本轮 progress，完整goal active，无commit/子代理。读取目标原文后复核上批实际终态 read-implementation-replay-v3（315checks），并重新审计旧专用PID79620。下方读取/静态阶段是历史适用，当前接续见本段和playback-v1/review.md。
+
+新只读 control-source-live-v1/control-stream-live-v1 各3轮ordinary/explicit/cold，总6个native步骤，load/run/unload均terminal0；两次独立重放 **41,613+41,687** 检查从raw重算。实机 sample.source==stream，sample table14158F778/slot5 AB7200，stream table141595D00/slot4 B52DD0；嵌入+74190h table141595860/slot4 B3F120，+E8490h table141595A48/slot4 B455B0；blockSize24000/rate48000，positions0、raw状态4。第二矩阵31个整函数/表有界前缀加载字节一致；11轨/42引用/518音符引用实例、捕获FX/DB/voice/history保持。没有新的实机setter、播放、暂停或定位调用。
+
+control-position-replay-v1 **67检查**：12whole functions/表前缀逐字节验证。关键纠正：AB7210和B52DD0在首个slot4调用前均保留输入RDX，B3F120以XCHG RDX,[this+18h]消费它；旧伪代码首调用的“一参数”类型不完整。B52DD0先设两个内部音频源的位置，再按changed分支锁+78h/除blockSize/清队列B51F90；不能裸写计数替代。8条STATIC/只读identity IDA注释已保存8/8读回，checkpoint-v5为当时保存时点。
+
+旧seek实际production隔离 red **17失败/9stub invocations**，seek-boundaries-before-v1及完整seek-red-inputs-v1保留。修复共用HostSetter：GUI RTTI后检查adjusted A8h/stream/rate/slot4 executable，已知wrapper/stream分支进一步核对source、span、positive blockSize和两个embedded槽；拒绝非有限/负秒数及>=2^63的sample conversion，所有失败在session前；依旧走官方arity1/VOID closure与既有session/finish owner，seek跳过额外model undo boundary，未新增raw模型写。mock同步拒绝非有限；public纯C合同已注释。
+
+首轮after-v1新增seek0失败/3调用，但旧test_layout_semantics的无stream/interface fixture导致2失败；原件与seek-implementation-inputs-v1保留，补齐fixture后重跑，未放松guard。新增已知wrapper/stream依赖与转换边界case。完整SDK **seek-sdk-build-v1 / 74566 terminal0**，production seek **0失败/5调用**，原有read45casts/11real-byte cases、其它native回归/dispatch/HTTP6均通过；adapter **seek-adapter-build-v1 terminal0**。这些是隔离stub/编译证据，不能写作实机seek通过。
+
+seek-implementation-replay-v1 **430检查**：公开声明/export/import保持，archive恰好sv_live.o与sv_ref_offsets.o变化，全部10成员由冻结源重编译精确一致。seek-adapter-rebuild-v1 **120检查**：完整私有重建除三项链接元数据外全部字节相同。旁注/公开合同/失败说明已更新；新增OFFLINE IDA注释已保存读回，最新IDB **73d396e46825207ae6b6cba53718fb6c6dc26066e794db3dfb2b594acb000003**（checkpoint-v6）。最终来源/复算见seek-final-sources-v1与seek-implementation-replay-v2实际终态；后续仅旁注/台账不重复部署。
+
+**当前仍是旧读取DLL的宿主**：PID79620 / 2026-10-19T03:48:07.8557150Z，ownership=`playback-v1/read-deployment-v1/report.json`，安装SHA **1175393d3692569ff4bd9fbefa196d3a78063e7a9b5a4f83fd4b7218fd5367b8**；新本地DLL **4894723f680e8b41e62548792bab6f819351d18cf51b964dcbaf06329e363b8b**，尚未部署。最近seek-host-before-deploy-v1.json确认原身份/inactive及生存；原样样例源/副本SHA 577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098保持。旧helpers control-native-build-v1/v2只调用getter，别用它们冒充新C setter探针。没有pending native completion；本轮已知构建/测试句柄均terminal。
+
+下一动作：扩展既有native helper记录实际C seek、当前undo nextTransaction字段、worker/session与源计数；建立有限/拒绝/equal/explicit/cold/恢复矩阵，冻结来源后精确部署新DLL，再用独立raw预期验证通知、history/dirty保持和完整恢复。不要先调用未修play/pause，尚未证明真实播放sample-counter分支；其它ABI/CRUD/临时态与installed-activated inventory等完整目标继续。
+
+**后续控制准入静态检查（2026-10-19）**：读取阶段仍以 read-live-v2/read-live-replay-v1 为准；最终读取实现重放 read-implementation-replay-v2 **314检查**。新增 control-sample-static-v1 两个 whole functions 与 table14158F778 的六槽有界前缀，control-sample-replay-v1.json **15检查**逐字节/指令复算。AB7200 slot5 为 int64(interface*)，仅 MOV [this+10h]；AB7210 slot4 为有效 ignored-return(interface*,int64)，先调用 source=[this+8] 的 slot4，再 XCHG this+10h。不能以裸写计数替代，也不能据表前缀推断整个class/vtable大小。原样暂停态 live 仅观察到表/方法，未执行该样本分支或任何控制。
+
+layout 的 slot5 旁已补证；2条STATIC IDA注释已保存并2/2读回，当前 IDB **af10bd22804a65ef53ceae0dfa13d98cd538e9a978824115d66fe98a6059699a**（ida-checkpoint-v4.json），v3是此前暂停态读取注释保存时点。下一步先只读定位 source 对象、slot4有效签名/语义和通知链，再修 seek typed/span/session-history/有限域及 play/pause 准入；完整goal active，不直接执行未修控制。当前宿主仍以 host-after-read-v1.json 的 PID79620/FILETIME记录为最近实机观察，此后仅静态/文档工作，没有新的host调用。最终冻结 read-final-sources-v2 与 read-implementation-replay-v3 保存旁注/台账更新后的来源；继续时检查实际终态。
+
+**最新：Playback 读取修复已部署，暂停态实机读取闭环（2026-10-19）**。本轮 progress，完整 goal active，无 commit/子代理。上一轮只交付 prompt 属 no-progress；本轮重新读取目标原文、核对源码/任务/进程后执行。下方“SDK运行中/尚未部署/IDA待更正”等是历史阶段；本段及 playback-v1/review.md 为当前接续。
+
+`captures/revalidation-20261018/playback-v1/`：SDK read-sdk-build-v1（73693）、adapter read-adapter-build-v1（54464）、native helper read-native-build-v2（52507）均已核对 terminal0，不重复启动。read-implementation-replay-v1 **274检查**：十个 archive 成员全重编译精确一致，只有 sv_live.o 相对旧版变化，公开合同及 PE 导入导出保持；read-adapter-rebuild-v1 **112检查**：完整私有重建仅排除三处链接元数据，其余字节完全一致。初次输入冻结后新增的未使用诊断宏不改变产物；后续源码旁注/工具更新不需要再部署。
+
+新自有宿主 **PID 79620 / 2026-10-19T03:48:07.8557150Z**，ownership=`playback-v1/read-deployment-v1/report.json`，DLL **1175393d3692569ff4bd9fbefa196d3a78063e7a9b5a4f83fd4b7218fd5367b8**，原样11轨样例副本位于该 deployment/fixture。源/副本 SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。read-live-v1 仅一次 native 读取后因 bridge 短方法名 Unknown handle/-32606 失败，原件/失败工具/释放/清理保存；改用完整类名后 read-live-v2 **3 native rounds terminal0**，普通/显式/冷无环境；两getter NULL/known wrong Project返回0，显式session保留，冷读取 envBefore/envAfter均0。read-live-replay-v1 **41,557 独立检查**从原始响应重算，覆盖11轨/42引用/518音符引用实例、26FX/本地-有效DB、捕获voice/history保持，15整函数加载字节一致。
+
+实机实际分支仅 **raw state4 / 非空stream / rate48000 / paused cache bits0**，C与官方getter和raw cache精确一致；不能据此声称播放中/循环/sample-counter/override/NULL-stream/zero-rate/pending/stale/lifetime通过。相关边界仍只在隔离子进程。after-v2原始机器码测试的 **0xC0000005**与失败完整源码保留：AB7944先读stream+14h、AB794D后分支，state4只能跳过sample interface，不能跳过stream；after-v3 11 real-byte cases/45casts/5stub heads通过。IDA纠正2条已于v2保存；新增3条限定LIVE注释于ida-notes-v3保存并3/3回读，最新IDB **a0f793ce7bfdc7ffd4cce72f360e9736c5593254634becc7462159a734d32db0**，旧checkpoint为历史时点。
+
+`host-after-read-v1.json` 确认精确PID/FILETIME/路径、DLL与源副本hash、inactive、无probe模块及额外10秒生存。所有已知本轮build/deploy/native句柄均terminal，无pending remote。后续实机动作仍须重核mutable身份。
+
+下一项：Playback play/pause/seek **尚未修复、未执行**；先完成GUI typed/adjusted-span/依赖准入和有效签名集中，核实seek非有限域与generic setter额外undo边界/session/通知适用性；相关读取已在暂停态建立可信基准，再按准入顺序验证控制效果并恢复。真实播放sample-counter独立oracle、其它ABI/CRUD/临时态/installed-activated inventory仍未完成，不能把本阶段关闭当作完整goal完成。
+
+**实时接续：Playback 读取修复，SDK回归运行中（2026-10-19）**。本轮progress，完整goal active。read-boundaries-before-v1旧实际getter在隔离进程 **50失败/0 GUI casts**；typed GUI status/head owner已修，字段/签名集中layout，状态94h/head A8h及分支依赖检查。after-v1仅stub通过不能证明真实native分支；after-v2在独立子进程执行unmodified native head bytes时 **0xC0000005 terminal**：此前把state4当成不读stream是错误的伪代码结论。实际AB7944先读stream+14h，AB794D才分支；已撤回旧结论、修检查顺序。failed完整源在read-guard-failed-inputs-v1，原异常结果保留；after-v3 **0 failures/45 GUI casts/5 stub heads/11 real-byte cases**，含override/NULL/paused/正负大int64 samples/零rate IEEE结果。它们在自己的测试子进程，未调用/改写宿主。
+
+static-replay-v3加强指令顺序后 **85 checks terminal0**，IDA和review旧state4描述尚需追加更正并保存读回。SDK原句柄 **73693仍运行，应查询同句柄**；尚未adapter build/部署/新实机读取。host-before-read-deploy-v1已重新确认旧专用 **44984/2026-10-19T03:01:36.2720250Z**、idle、安装/本地3d47cc630394352cfe510ae89ebde109d97eac1d7c5bae913a33e418819e7189及生存；不要把移交PID当实时身份。先完成read构建/归档/精确部署与独立读数，再处理play/pause/seek；下方Name及Playback早期静态状态按历史适用。
+
+**当前：名称 C ABI 实机闭环完成；接续 Playback 读取/控制 ABI（2026-10-19）**。本轮 progress，完整 goal active，无 commit/子代理。历史 skills/摘要/名称均作为线索，结论以本批原始证据为准。[名称批次 review](../captures/revalidation-20261018/name-setters-v1/review.md)记录适用范围；下面旧“运行中”“UNFIXED”和旧 PID 按历史阶段理解。
+
+Name legacy direct-core owner已移除，两 public wrappers共用既有 typed GUI HostSetter/官方 arity1/VOID closure：adjusted Track/Group span、UTF8/native String、wire/undo边界、implicit finish/explicit retention及首错cleanup。旧production测试23失败/0 thunk调用保留；SDK-build-v1/adapter-build-v1终态0，新名称18次隔离production调用0失败。boundary-extension-v1另补两个类型调整后跨guard页、begin/wire/undo/wrap失败与首错清理，完整required回归/HTTP6终态0。它是隔离证据，不是实机坏指针或pending制造。
+
+live-v1 **71 native/26,012 RPC：12变化/3 equal/45 history/9拒绝**；shared-live-v1 **25 native/13,907 RPC：4变化/1 equal/15 history/3拒绝**，均terminal0。覆盖Track6、空音符主组（名称`main`）、非空库组；补测文件UUID`90e7a0c8-0012-4eb1-948a-4c3eb5168e86`由Track7 refs2/3/4共享。Unicode/引号斜杠换行/empty/NULL-as-empty/equal/1536B、implicit/explicit/cold、caller poison/free、NULL/wrong/invalid UTF8及undo/redo/undo通过；equal仍产生历史。C全捕获Note/ref/26FX/local-effective DB/voiceState保持，所有引用名称与11轨颜色回验；四次full official各451属性/351曲线/11FX/42voices。独立raw重放 **55,245 + 29,310 checks**通过，不依赖controller的passed标志。
+
+implementation-replay-v2 185检查：三预期archive成员与冻结重编译相同，公共合同/宏/PE导入导出保持。发现旧freezer未收adapter/src/main.c后，在adapter-provenance-inputs-v1补齐；adapter-provenance-v1私有完整重建 **114检查通过**，只排除COFF/export时间戳与PE checksum三个link字段，其余整份DLL逐字节一致。没有重部署该重建产物。最终源码/IDA/归档收尾见final-implementation-v1及implementation-replay-v3实际report；纯注释/工具变化不重复部署。
+
+最新已审计专用宿主 **44984 / 2026-10-19T03:01:36.2720250Z**，DLL **3d47cc630394352cfe510ae89ebde109d97eac1d7c5bae913a33e418819e7189**，加载本批deployment-v1/fixture/Sample Project.svp。两个矩阵末尾均恢复内容/保存cursor0并在最后读取后finish；host-after-matrix-v1/host-after-shared-v1确认精确身份/FILETIME、inactive、无probe及额外10秒生存。source/copy SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**保持。每次后续宿主动作仍重核mutable身份。
+
+layout/实际入口旁注已更新；Name新增9条INDIRECT LIVE与Playback9条STATIC注释经MCP保存并各9/9读回。最新IDB **355853630a661efb1a8c604a7c2740ec89939f1eee96de2a19c4325ba8c8cb36**；Name checkpoint-v2、Playback checkpoint-v1为同次保存，旧checkpoint哈希按历史适用。
+
+**下一项 Playback 仍未修复**：playback-v1/static-v1..v2实际15 whole functions/5表、B956F0注册及static-replay-v2 **83 checks**。getStatus官方返回String，raw0 playing/3 looping/else stopped；现C仍caller直接读字段。head有效double(typed Playback*)，override/stream NULL/state4/stream samples-rate分支需要至少A8h及依赖对象准入，原status94h范围不足。play有效RCX/DL、pause有效RCX且有AB7260 tail fallback；seek是double→MAXSD0→sample int64/40B op256，当前C接受+Inf且generic owner增undo边界，适用性待验。v1核验器把tail JMP误当CALL的失败保留，v2修工具后通过；没有新的实机play/pause/seek调用。先修读取GUI类型/调整/范围并建独立预期，再验证控制路径。真实pending/stale/foreign/lifetime/atomic/audio、安装激活inventory及其余ABI/CRUD仍未完成。
+
+Mixer显式布尔补证也已落账：18native/4changes/12history、两个方向及中间undo/redo状态恢复；历史适用性重放boolean-replay-v3 16,494/full live-replay-v3 35,921检查通过。boolean-replay-v2误选补证前controller的工具失败保留，boolean-final-v1保留三个适用来源，旧证据不要求等于后来的names DLL/helper。
+
+
+**当前接续：Mixer/Track setter实现与live-v1完成**。完整goal active，本轮progress；前轮仅goal prompt无实际核验。本轮已重读attachment、源码/AGENTS/skills并重新核实旧进程，不把移交当证明。HostSetter共用GUI owner完成adjusted Track span／同callback嵌入Mixer／adjusted Mixer D0和pending+C8准入，五public入口无caller模型读；bounced跳过generic root/newUndoRecord，仍走官方closure与session finish。implementation-before99项；red34失败断言保留。sdk-build-v1缺独立reader私有stub链接失败，补stub后sdk-build-v2 **35189 terminal0**，完整required回归/HTTP6通过，新增39次production调用0失败；adapter-build-v1 **77112 terminal0**。
+
+implementation-replay-v1核验器错误要求SDK冻结前的可选helper源码当前也相同；helper单独冻结，v2 **215checks terminal0**，实际三个变化archive成员与frozen重编译一致，其它七成员／376宏／public声明和adapter/mock PE导入导出保持。IDA MCP static-v6重新10whole/5表匹配输入；初次传None的提取器错误无修改，改实际db成功。live后五项旁注/IDA追加完成；v2新长单行在1024字符截断，readback failure保留，仅移除本批截断片段恢复旧文后分行到v3，MCP保存5/5读回。checkpoint-v2最新IDB **3cd134dab7969f00fc6f3e91ff0e8660e5fc9bb9097b457331f87732f3202568**，input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。
+
+deployment-v1 **91991 terminal0**，严格ownership终止旧77388、部署并启动专用 **36352/2026-10-19T02:28:51.5892940Z**，内部打开本批字节一致sample copy，安装DLL **bf108bf0e3ef40d30c7630b665ec5af655995fc992129de971630350afd09fd1**。native-build-v2 **52677 terminal0**、feature mixer；native-build-v1也是成功旧helper，后来仅把query字段名与file/native的mute统一。**76572已terminal0**：live-v1 94native/16,160RPC/15changes/5equal/51history/20refusals；样本及FX-only派生完整恢复通过。四次full official各451attrs/351curves/11FX/42visible voices；C完整26FX/descriptor/voiceState/Note保持。equal Mixer前进cursor；bounced change/equal不增history，gain undo/redo不回滚bounced，C恢复false。非finite是C拒绝，没有试官方NaN。
+
+live-replay-v1 **35,791checks terminal0**；v2加强source/copy/FX-only关系/full history identity/main UUID/typed domain后 **35,918checks terminal0**，从raw请求重建Mixer历史/bounced独立性/official handles/file attrs/曲线/FX/descriptor及会话。prefix-v2并行保存时case baseline尚未发布而KeyError，失败保留；v3改只复算最后完整case，27,310前缀通过，不影响host/controller。host-audit-v1 **26139 terminal0**：同exact process、inactive、无probe、额外10秒存活。最终原样sample副本、source/copy SHA577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098保持。所有已知build/native/driver句柄终态，无pending远程调用。
+
+误选已存在静态final-sources-v1时freezer拒绝覆盖；implementation-replay-v3误指旧快照，在adapter hash项失败，旧文件未改、失败保留。最终来源及frozen/actual对象/IDA收尾另用 **final-implementation-v1 / implementation-replay-v4**，查实际report终态；之后仅有检查产物，不因纯旁注/docs重复build/deploy。接续：补direct changed-false/explicit changed mute/solo；再从Track/NoteGroup public setName共用host_set_name的caller预检、GUI RTTI/adjustment、owned String/session/history/finish准入。源码已见旧owner调用前is_valid_ptr、GUI callback无typed cast，仅由旧name core值选择对象；不能在host试错或从旧getter retention/isolated tests推导setter通过。真实pending/stale/foreign、audio/atomic、真实installed/activated和其它ABI/CRUD继续；不缩减goal。无commit/子代理/Frida/debugger/hook/输入模拟/raw模型写。
+
+**当前进展：mock Note合同修正＋Mixer/bounced STATIC admission**。本轮progress，完整goal active，无commit/子代理。目标attachment已重新读。mock-note-contract-v1/before-v1 21项；build-inputs-v2 86项。mock public factory现pitch60/time0/empty text，parent成员关系与reset所有权分开；typed registry、detached配置不记history、integer pitch、actual-parent、signed排序、保存原位置及全值的集合history。内存仍reset-owned，不冒充native删除/重建或session/observer/dirty/tie语义。test_mock_note_contract编译真实mock并加入required runner；public header/test_mock输出同步范围。
+
+contract-before-v1旧duration断言terminal3221226505，after-v1/v2 terminal0；sdk-build-v1 **39156 terminal1**因旧HTTPfixture期望60.5原样读回，和既有official/C整数转换相悖。修fixture期望及新note_index initializer警告后，sdk-build-v2 **85509 terminal0**，完整required回归/HTTP6测试通过；unused registry_remove_note旧警告仍在。verification-v1工具错误用ar p，当前Windows stdout把LF转CRLF，COFF损坏；原件保留，ar x文件提取的verification-v2 **174检查**terminal0，actual mock archive member与frozen源码重编译逐字节一致。十个raw live members未变，整个.a仅header时间字段39字节变更；adapter DLL不变，public声明/mock PE exports-import集合保持。无新部署、重启或host API调用。
+
+新mixer-setters-v1/before-v1 18项；IDA static-v1..v5 **20whole函数/7段表**，注册BA7DD0/BAA920 literal/table/F360E0连回五个arity1/VOID BODY。四Mixer setter使用C11CF0 snapshot208B到+C8，C11B30(history1)分发gain/pan/FX、mute/solo、metadata变化事件并构造488B14159DE38 action，new+48/old+118；C14760 undo old/C14670 redo new，commit0。C0BE50复制标量/FX并管理String+50。static-v3九word范围含两邻接word，不是九个action slots；static-v4精确七槽。bounced只changed byte+48通知，无Mixer action。NaN按COMISD/JA/MINSD指令分析，不能用decompiler比较推断；本批不试host NaN。
+
+共享GUI HostSetter仍缺adjusted Mixer full-span/pending+C8 guard；mute/solo Track→Mixer跨dispatch；bounced的通用undo boundary与nonundoable官方行为待裁决。**这些路径未修，不执行来试错**。layout/consumers旁注STATIC，新增unused SV_MIXER_FIELD_UNDO_STATE=C8，375原宏保持、现376，consumer/public execution tokens未改。static-replay-v1 **88检查**terminal0；10IDA notes追加后MCP保存10/10回读，checkpoint-v1，最新IDB **6d748844979e98c7c08d0a3845f83894770f9ed0163ad1d6bc95a40e01d16511**，input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。两个batch review.md保留完整证据链；最终final-sources-v1及mock verification-v3/mixer static-replay-v2见实际终态。
+
+本轮未新核实live PID/fixture/loaded DLL；最后owned77388及77760808…身份在下方Note batch，只可作线索，下一次live需重核。所有已知build/mock测试句柄终态，未启动native helper。**下一动作**：修Mixer/Track共同GUI setter owner、span/pending和typed拒绝/session/首错，再production回归、build/owned deploy、actual C gain/pan/mute/solo和nonundoable bounced/equal/refusal/history/FX及全内容恢复。cold Note后直接add、真实pending/stale/foreign、全部边界/atomic/audio、真实installed/activated和其它ABI/CRUD继续，全goal不收缩。
+
+**当前补证终态：Note cold factory已实机通过**。native-build-v3 **88527 terminal0**，cold-live-v1 **70332 terminal0**，3native/7RPC/192checks、0集合修改；通过现有controller新增 `--cold-factory-only` 和仅SV_PROBE_NOTES helper分支：initial snapshot之后session_end，再GUI54176观env=NULL，worker直接sv_note_create，不经root/model getter；观env非NULL且+8等于原history document、implicit inactive，默认Note正确，discard返回0/NULL env。完整captured content/history保持，最后root读可重新begin，之后明确finish/inactive、10秒存活。cold-module-audit-v1记录同 **77388/2026-10-19T01:38:20.0226120Z**、无probe模块。未重建／部署产品DLL，仍77760808…。
+
+live-replay-v2 terminal0 **37491检查**独立重放live-v2矩阵和cold；旧matrix tool以final-implementation-v1的manifest冻结hash核对，cold tool与当前扩展版本一致。未重复集合修改矩阵。3cold IDA notes追加、保存3/3回读，checkpoint-v4，最新IDB **0cc74950163b79e62e045cb83f65aa0e46e3f656be9a4bc494961c7cda6ca8dc**，input SHA仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。旧checkpoint-v3为历史。第一次扩展helper的apply_patch因空行上下文不符被拒绝，无文件/宿主变更，修正patch后build通过。
+
+final-implementation-v1／implementation-replay-v2已经terminal0（125来源/189检查），为cold之前成功检查点；当前最终来源和检查为 **final-implementation-v2／implementation-replay-v3**，看实际report终态。后续不因纯注释再build/deploy。没有已知pending build/native/driver句柄；完整goal active。**下一动作改为mock Note合同复核**（defaults/detached/sort/delete/history），先看实际实现及public contract／既有测试，再决定修复；cold factory后直接add、真实pending/foreign/stale/同key/极值/atomic/audio、真实inventory和其它ABI/CRUD继续。下文“下一步cold”是本补证前历史，不再重复。
+
+最新 **note-collection-setters-v1 / C implementation + LIVE closeout**：本轮progress，完整goal active，无commit／子代理。前轮仅整理prompt属no-progress，本轮重新读attachment和实际来源，核实旧failure、清理宿主、修控制器、重跑矩阵与独立回放，并完成全读取恢复。下面STATIC/UNFIXED记录仅为历史，不能据此执行旧消费者。
+
+Note factory已移至sv_track.c共享Note/Track owner，GUI官方factory／typed owned wrapper／隐式finish后publish，finish保留、成功add转交、end/open/error在env release前清理。add/remove由sv_access.c委托共享GUI HostSetter，同callback typed/adjusted Group/Note、pending/count/detached/bounds、call-local双shell、NUMBER index/VOID及INT64(index+1)，复用session/history/首错。before59／build-input117，regressions-v2 **99561 terminal0**，SDK build-v1 **63122 terminal0**，adapter build-v1 **22454 terminal0**，10 frozen objects/archive一致；375宏/public/PE exports-import集合保持。mock Note简化语义仍缺，不能称parity。
+
+当前最近核实自有 **PID77388**，创建 **2026-10-19T01:38:20.0226120Z**，EXE `C:\Program Files\Synthesizer V Studio 2 Pro\synthv-studio.exe`；ownership=`captures/revalidation-20261018/note-collection-setters-v1/deployment-v1/report.json`，部署session54654 terminal0，旧69868已退出，DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP。DLL **77760808db0a5b7c99ab955ddc75be84c365a151629c19aa1249929506053c2f**；加载同deployment目录fixture/Sample Project.svp，source/copy SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。继续前重核mutable身份，勿沿用下方旧69868/DLLc82e。
+
+live-v1 session27718 terminal1／cleanup_failed原件保留，pending_remote_completion=false；discard返回0且activeAfterCall=false，after snapshot先root getter lazy begin/wire而active=true；FX也可cold begin但不是首触发。现控制器最后读后观察／finish／inactive，未修改Note产品凑断言。cleanup-live-v1 **91799 terminal0**，2native读/finish、0模型变更，全部内容／inactive／存活通过。本轮identity-readonly-v2 **33670 terminal0**亦核对同PID/DLL。缺link-only stubs、冻结工具SyntaxError及小型工具查询错误均见implementation-v1.md，不覆盖失败。
+
+live-v2 **36235 terminal0**：**33native／3490RPC／6changes／16history／8refusals**，非空组首中末删除、非空／空main排序add、sole-child删除后历史和撤销add，Unicode文本及其它捕获Note/voice/descriptor/Mixer-FX保持，typed/index拒绝、显隐session/cursor/dirty、32whole loaded ranges正确。live-replay-v1 terminal0 **35185检查**独立file/raw/C/official handle/历史重建，工具不导入控制器expected。
+
+restored-content-v1 **52386 terminal0**（4907RPC/3770）；restored-curves-v1 **60325 terminal0**（2006RPC/1318，351type/mode/列表84点，pure bridge，无native definition表重证）；restored-voices-v1 **27317 terminal0**（3native/176RPC/513，42full voices/modes）。最终inactive、10秒存活、无probe、source/copy保持；没有已知pending remote/build/driver句柄。
+
+6live IDA notes checkpoint-v3保存6/6读回，最新IDB **1c15d180ff7892fcd253b099d20e6e8f94206f5fb8f0a78ff99df94d1adf952c**，input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3；旧17static＋4implementation notes保留。layout／实际消费者与public session读副作用说明已同步。最终final-implementation-v1／implementation-replay-v2查看实际终态；其后仅comment/docs/tools，不重复重建部署。
+
+本段原下一动作cold factory已由页首补证关闭；cold之后直接add未覆盖。继续裁决mock Note defaults/detached/sort/delete/history合同与其它ABI。真实pending/foreign/stale、同sort key、极值/失败分配/atomic/audio、真实installed/activated及剩余ABI/CRUD仍未完成。全goal active。
+
+最新 **note-collection-setters-v1 / STATIC admission, public create/add/remove UNFIXED**：progress，完整goal active，无commit／子代理。已读目标attachment及current来源，before-v1保留55份。static-v1..v7 **33whole函数／7段表范围**匹配input，注册函数BB2B40的literal／table／F360E0与closure独立连回：add14159C0A0→B8CCD0→BB0CE0／NUMBER，remove14159A7A0→B8CD80→BB0A40／VOID，arity1。static-replay-v3 terminal0 **194检查**，含direct-call/RIP注册目标／375宏和public产品tokens保持；v1仅table count工具预期8而实际7失败保留。
+
+新事实：add要求typed detached Note（primary slot1 D9B110：+28NULL），core C12840有效int32(Group*,Note** consumed,int32 insertion,uint8 history)，清holder，负index排序onset／duration而非append。remove core C12660 ignored-return(Group*,int32 index,uint8 history)，先记录392B773750动作，移除／事件后Note deleting-dtor flags1；action14159DAF0 first-skip，undo／redo以snapshot新建138B Note重插／删除、history0。**旧Note pointer不能跨移除／undo沿用**。文件标签pointCollectionActionCtor实际Note动作；noteGetIndex实际BE93F0 nested-child查询0/-1，非Group成员index；原件保留，IDA明确纠正。详见batch review-v1.md。
+
+17IDA函数注释保留旧文追加／MCP保存17/17读回，ida-checkpoint-v1，当前IDB **f39ede6520ae9b7769759a59796e9876e6241bb559d1b9dd9e13091911c0c4b7**，input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。layout两core／ctor／size／provider和实际消费者旁注标STATIC/UNFIXED，增加3unused有效typedef；无产品行为修复、重建／部署／重载／native探针／宿主修改。
+
+本轮identity-readonly-v1已terminal0：仍owned **PID69868**，CIM **2026-10-19T01:02:00.3439350Z**，local／installed DLL **c82e2cbd28d006eeaaaeb0398f8224412c5508bc97112c15966535425c8b94fb**；session inactive commits53，10秒listener保持。ownership仍automation-setters-v1/deployment-v1/report.json。只status/ping，**没有重证loaded fixture／model／loaded code**；后续实机仍重核这些mutable状态。native-regressions-v1 **session5941 terminal0**，完整离线回归通过，原mock警告保留。公共/core guard及定向whitespace通过。没有pending build/native/driver句柄。
+
+**下一动作**：实现Note factory owner＋GUI official add/remove。sv_access.c create仍caller线程raw new/ctor，无wrapper owner/discard；add/remove仍caller直接core，缺typed detached、同GUI bounds／pending／session owner。不得执行旧路径。应扩展已有factory生命周期和GUI setter／双对象call-local wrapper，处理NUMBER index／VOID、所有权转移与失败首错；补production边界测试／required build／冻结archive来源，再exact-owned部署、真正C样本排序新增／首中末-last删除／拒绝／显隐session／undo-redo-undo／独立完整恢复。真实inventory、其它ABI/CRUD、pending/overlay/arbitrary stale/foreign/detached、audio仍未完成。
+
+最新 **automation-setters-v1 / IMPLEMENTED + C LIVE / restore closeout**：progress，完整goal active，无commit/子代理。上一turn是STATIC+read progress；本轮before140/build-inputs146。add/remove已修复到共享GUI HostSetter：adjusted Automation/actual parent+pending/三staging guard、owned official definition动态范围原double先验、同callback public index→signed blick、BOOL false accepted、session/history/首错。mock signed排序/float/upsert/typed删除。374原宏保持＋SV_AUTO_ACCESS_BYTES90h，总375；public头tokens、实际PE exports/import集合保持。旧unfixed说明均为历史。
+
+regressions-v1因新alias测试漏初始化vtable导致2失败，原件留存，修fixture。regressions-v2 **72499 terminal0**，SDK build-v1 **11167 terminal0**（含required regressions），adapter build-v1 **20333 terminal0**；六frozen编译对象与actual archive一致。native-build-v1 **87453 terminal0**，可选Automation helper复用production thunk/table解析owned raw curve，实际C exports写/读，GUI释放本DLL key cache后卸载；synthetic-transport-v1通过，不是宿主ABI证明。
+
+deployment-v1 **82657 terminal0** exact owned15036→新 **PID69868**，CIM **2026-10-19T01:02:00.3439350Z**；本地/安装DLL **c82e2cbd28d006eeaaaeb0398f8224412c5508bc97112c15966535425c8b94fb**，ownership=`captures/revalidation-20261018/automation-setters-v1/deployment-v1/report.json`。当前加载同目录fixture/Sample Project.svp，11轨42Ref；source/copy SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。继续实机仍重核mutable身份。
+
+live-v1 **9799 terminal0**，**65native/10 changes/14 no-op/30 history/9 refuses**：非空库组mouth新负key/upsert/首中末删除，空main pitch>2^53/loudness与mouth端点；actual C目标点集＋40official列表/独立file-float、cursor/dirty/显隐session、其它捕获Note/voice/Mixer-FX正确；29whole loaded native ranges一致。9拒绝含NULL/wrong type/NaN/Inf/原double刚越界/负-atcount-INTMAX。独立sdk-replay-v1 **4462检查**terminal0。
+
+restored-curves-v1 **15807 terminal0**（1951RPC，351 definitions/351列表84点）；restored-content-v1 **90970 terminal0**（4907RPC/3770）；restored-voices-v1 **40042 terminal0**（3native/176RPC/518，42full voices/modes），均原样fixture、inactive、10秒存活，无probe。restoration-replay-v1 **21462检查**独立重建曲线/voice，重算existing content比较/raw envelopes，不扩大为所有content字段新oracle。无pending native/driver/build句柄。
+
+7实现notes checkpoint-v2/3live notes checkpoint-v3均MCP保存读回；最新IDB **94c54077806b3c9eabb214f3861c31732851ddf0e986805e07deb7284ebf8c3c**，input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。旁注同步，sdk-replay-v2 **4506**包含current-vs-compiled tokens/public PE/375宏/saved checkpoint/restore。最终final-implementation-v1／sdk-replay-v3须看实际终态；后续只是comment/docs/tools，无需重build/deploy。
+
+**下一动作**：`sv_access.c`的sv_note_group_add_note/remove_note仍caller线程直接core（add caller读指针/签名、remove先direct count），先核对官方NoteGroup.add/removeNote closure/core、接收对象/actual membership/ownership/unfinished guard/GUI/session/action通知，修复准入后才实机试验；不得执行旧路径。Automation真实pending/overlay/refusal、cold/all domains/INT64极值、range/removeAll、arbitrary stale/foreign/detached、live atomic/audio；真实installed/activated和其它ABI/CRUD全目标仍未完成。
+
+最新 **automation-setters-v1 / STATIC admission + LIVE read closeout**：progress，完整goal active，无commit／子代理。上一turn只交goal prompt属no-progress；本轮读attachment、current源码/skills/IDA，沿用before128，静态累计20whole函数＋4closure/1action表匹配unpacked字节。public add caller-thread direct core、remove UNSUPPORTED、shared HostSetter Automation BOOL分类仍未修；未在host执行旧路径。
+
+新事实：BB7730 add经INT64/DOUBLE→float XMM2/R9B1进BE40C0，返回BOOL；BE1900回新增key数，existing update可改值/记历史但false。signed blick、native definition钳位、NaN不拒绝、equal no-op无event/action。BB7470 remove单参INT64 blick→BE2F30→BE1540，不是point object；双参 `[begin,max(begin,end))`→BE3D80。104B C17830 action new+48/old+58，14159DEE8 slot1 D9A530 skip-first→slot6 C13750 redo，slot2 C139D0 undo。clear仅base，official removeAll返回VOID。详见本批review-v1.md，STATIC不等于C setter实机通过。
+
+definitions-live-v1 **session60918 terminal0**：1951raw RPC／351 definition与独立RPM11行table一致（9种sample类型各39）／351点列表84点与文件一致，20whole loaded ranges匹配。重核owned **PID15036**，CIM2026-10-19T00:34:18.282378Z，DLL **9bc0a6a1cd2b9ff7eaf4980f097789f750b8a41ffbc730fa69798e073fbfd103**，ownership仍database-setters-v1/deployment-v1/report.json；加载同目录fixture，source/copy SHA577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。inactive commits25前后保持、handles释放、10秒存活；未helper注入/hook/模型写/Lua eval/重载。没有pending native/driver/build句柄。
+
+static-replay-v2 terminal0 **8814 assertions**独立raw/file/table/路由和静态bytes；v1仅macro replacement尾空白误判工具失败，原件保持。374宏值／公共ABI和实际执行tokens保持，产品只旁注＋unused effective add typedef。12IDA注释保存12/12读回，ida-checkpoint-v1 当前IDB **08a4b86e2bb0c70077575f77576cc9d6233e0f38f9cfb590cd39015f24d8fa22**，input SHA仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。最终final-static-v1／static-replay-v3查实际终态；C/C++ header/guard/工具检查为comment/typedef阶段，不冒充构建部署或setter证明。
+
+**下一动作**：核对Automation actual parent/pending/overlay静态ABI；freeze实现输入后repair add/remove至共享GUI/session owner。官方getDefinition四字段及ownership读取已证9 sample类型，应用finite/dynamic range拒绝；public remove(index)必须在同一callback经official get_point解析blick。补BOOL分类false-not-failure、owned结果清理/首错；production-owner/mock tests、SDK/adapter build、exact-owned部署、真正C新增/改值/no-op/排序index删除/拒绝/显隐session/undo redo/完整恢复。ID9/10 getter、临时态／极值／任意lifetime、真实installed/activated及其它ABI/CRUD继续，全目标不收缩。
+
+最新 **database-setters-v1 / implementation + C live closeout**：progress，完整goal active，无commit／子代理。旧STATIC/unfixed段落为历史，不执行旧消费者来试错。public Ref/Track数据库setter现委托同一GUI HostSetter，caller copy／boundedNUL／UTF8先验，GUI内Track→mainRef／typed Ref／实际parent-pending、cold env wiring、session owner和history；七owned native Strings在所有SDK可失败步骤后构造并交C0F490消费。mock保留全部caller字段。layout有效ignored-return签名集中，373旧宏保留＋SV_REF_FIELD_DATABASE=80h至374；公共函数／结构tokens和PE exports/import集合保持。
+
+implementation-before-v1 **118份**／build-inputs-v1 **121份**，regressions-v2(session21484)、SDK build-v1(31606)、adapter build-v1(55711)均terminal0；五个冻结源码对象与actual archive一致。regressions-v1误以-Werror编译整个legacy mock被既有警告阻止，原失败留存，mock对象用生产flags、新测试仍strict。native-build-v1为实际helper。deployment-v1 session86012 terminal0只替换owned79636，新自有 **PID15036**，启动 **2026-10-19T00:34:18.282378Z**，DLL **9bc0a6a1cd2b9ff7eaf4980f097789f750b8a41ffbc730fa69798e073fbfd103**。ownership=`captures/revalidation-20261018/database-setters-v1/deployment-v1/report.json`；当前内部加载同目录fixture/Sample Project.svp，11轨42Ref，源副本SHA577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。继续实机先重核身份。
+
+live-v1 session33568 **terminal0**，797checks／45native：4实际C Track/main/extra1/2绑定、8equal no-op、12undo/redo/undo、20NULL/type／七字段unterminated-invalidUTF8拒绝；raw local/effective与其它捕获Note／voice／Mixer-FX保持，caller256B返回后覆写dd，11loaded whole ranges。sdk-replay-v1 terminal0 **2480项**按raw/file独立重建。restored-voices-v1 session48815 terminal0，3native／176RPC／513checks，全部42官方voice含mode字典与文件正确，inactive／10秒存活／无probe／源copy不变；sdk-replay-v2 terminal0 **3001检查**。没有pending native／driver／build句柄。
+
+3实现／live IDA注释保存3/3读回，ida-notes-v2／ida-checkpoint-v2，当前IDB **9dedb16730e0ad9cbea9e6648c4cc1443c27ce3aee19cf1326a8eb059fdd56ed**，input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。旁注／公合同／失败记录／三台账已更新；后续只有注释／工具收尾，无需重建部署。最终final-implementation-v1／sdk-replay-v3包含当前来源和saved checkpoint，以实际report终态为准。
+
+下一项：Automation增删改的静态准入。sv_live.c的sv_automation_add_point当前直接在caller线程调用SV_VA_AUTO_ADD_NATIVE，remove_point仍UNSUPPORTED；先核对官方closure／core签名／index-vs-blick／GUI／owned args／transaction与已证读取，再修复，不运行旧可疑路径。数据库full native empty-name／override-only、forward mode树、全UTF8／arbitrary pending/stale/foreign/detached／逐atomic refs／可听合成、真实installed/activated inventory和其它ABI/CRUD仍未完成，完整goal保持active。
+
+最新 **database-setters-v1 / STATIC ownership-history, consumer defects unfixed**：progress，完整goal active，无commit／子代理。前批voice-setters final-sources-v2 **72份**／sdk-replay-v3 terminal0 **3140检查**（raw matrix＋restored42 voice＋5saved IDA＋来源）；本轮后续只静态／旁注／台账，旧报告IDB hash是其历史时点，不强制当前IDB等于旧值。
+
+新batch `captures/revalidation-20261018/database-setters-v1/`，before-v1 **76份**。IDA static-v1 8whole bodies／表4槽，static-v2 D9A530／表7槽。C0F490输入Ref*／7owned String slots／R8B byte；四UI call前mov r8b,1，旧pointer mode注释被否定。equal分支也tail-consume7。changed构造184B独立action（old+48/new+80/skip-first byte+40），assign Ref+80／136B event／D9B120／release。action slot1 D9A530首次skip后slot6 C144E0 NEW为redo；slot2 C145B0 OLD为undo。static-v1 Undo/Perform文件名倒置，原wrapper.py与JSON保存、旁注明确纠正。setter返回ignored，继承double未证。
+
+**待修源码**：sv_live.c public Ref setter caller线程读模型且七固定字符串无bounded terminator，bind_main不做GUI RTTI／parent／pending，Track先callback取mainRef再另bind；mock只按name选donor后覆盖其它六field，合同待裁决。没有新数据库绑定／host操作／构建／部署／重启；产品仅comment变更、373宏值／tokens／DLL/archive保持。static-replay-v1 lock dec vs实际xadd断言错误、v2去注释后找namespace导致截取过宽，原失败留存；v3 terminal0 **177检查**，state passed_static_with_unfixed_consumer_defects。7IDA注释保存7/7读回：ida-notes-v1／ida-checkpoint-v1，当前IDB **bc429ad766c8e14c2a8c075af516718592e68c311df869f163bde4c4e3d268e9**。input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。
+
+final-sources-v1 **83份**／static-replay-v4 terminal0 **261检查**，含来源＋保存checkpoint；本段终态记录后再冻结final-sources-v2／static-replay-v5，以实际report终态为准。没有已知pending build/native/driver句柄；最近真正native操作restored-voices-v1 session9011已terminal0。宿主最后核实79636（下方voice部署身份），inactive、源副本保持；继续前重核实时ownership。下一步优先修复绑定caller-data有界UTF8、GUI typed Track/Ref同callback及parent/pending/session owner，集中layout有效ignored-return签名；补isolated错误清理，再build/deploy/实际C donor main/extra／no-op／拒绝／undo/redo／完整恢复。不要直接执行旧缺陷路径。全goal的inventory／其它ABI/CRUD依旧未完成。
+
+最新 **voice-setters-v1 / independent implementation closeout**：progress，完整goal active，无commit／子代理。已移除声学raw写，复用GUI setter owner和官方setVoice closure，输入为固定scalar稀疏字典；共享range合同、caller copy、Track/Ref RTTI/identity/pending/session。regressions-v4(session37004)、SDK build-v1(17171)、adapter build-v1(28390)均terminal0，五个冻结源码/archive对象一致。build-inputs-v1保存60份；随后只有旁注／文档／工具修改，不因这些重建。
+
+当前新自有 **PID79636**，CIM开始 **2026-10-19T00:07:33.6290810Z**，DLL **8940e60f16336e28d573870f5c3393d9b4b25239cf551b85186244080c8e158d**；ownership=`captures/revalidation-20261018/voice-setters-v1/deployment-v1/report.json`，原样11轨副本/源SHA577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。旧55992已由精确ownership工具终止，新deployment session30325 terminal0。native-build-v2是实际helper。
+
+live-v1/session24465 terminal1为**工具mask预期错误**：0x20是Singers，工具错当Consonant。产品始终用命名常量；实际only Singers1→2，afterSdk相符，8项独立mask-oracle-failure-v1通过；失败原件/完整内部恢复/inactive/存活/无probe保持。controller/verifier已修映射，未重建部署。**live-v2 session37388已terminal0**，本轮检查原始report为passed／1124checks／70native steps；无pending remote，不重跑。14成功写／42history／13拒绝／14 official sparse读。静态input新增4函数whole bytes，701470 load对象、7FD550 loadint、7FD810 loaddouble，EEE270 intern两分支独立owner。
+
+本轮sdk-replay-v1 terminal0 **2561项**。然后以同PID／DLL／fixture运行只读restored-voices-v1（未传sdk-voice或exercise-retention），session9011 terminal0：3native／176RPC／513checks，完整42官方voice含mode dictionaries与文件一致，最后inactive、10秒存活、无probe，源副本SHA保持。sdk-replay-v2 terminal0 **3067项**，独立重算raw mask transitions／拒绝／history，完整final reader路由及8setter／5reader whole loaded ranges、build来源／373宏／实际exports。没有新部署／重启或写入矩阵。
+
+5条IDA实现注释保存并5/5读回，ida-notes-v2／ida-checkpoint-v2，当前IDB SHA **0f45293ce6c210ea0105b31ec8d37798be88fbfa084fd151f7602acbcebd2f26**，input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。旁注／public合同／失败说明／三台账已更新；旧UNFIXED描述仅为历史。最终final-sources-v2／sdk-replay-v3为收尾输出，须看实际终态。本轮没有已知pending native／driver句柄。
+
+下一步数据库绑定setter准入复核：从sv_scalar_setters.cpp的bind_main／sv_live.c及layout SV_VA_REF_SET_DB_DESC入手，先核对typed receiver／parent／pending／七String ownership与官方setDatabase路径、事务通知；不直接调用未证ABI。真实installed／activated非空items、其它CRUD／临时态／stale／foreign和generic输入仍未完成。完整goal保持active。
+
+最新检查点 **voice-setters-v1 / STATIC legacy acoustic path failed, unfixed**（2026-10-18）：progress，完整goal active，无commit／子代理。前半轮project-singers最终final-sources-v1 **111份**／fixed-replay-v4 terminal0 **574项/0缺陷**。随后开始声学写入准入静态复核，before22项，IDA MCP4whole-body函数+closure3槽，static-replay-v1 **67项通过**。没有新host调用/构建/部署/重启或业务修改；最后实机仍本轮fixed-live-v2 **PID55992/GUI55628**、inactive、10秒存活/无probe、11轨原样副本，DLL9e48894458914eb3284e10a63950b59a6f3cc6aead7bbc584db4df96b6377fc1。继续前重核身份，下面project-singers ownership仍适用。
+
+141599AC0 slot2实际B8DB40→RCX+=8→BAB510 BODY；初次提取文件名refSetVoiceInvoker错误标签保留，不修改生成证据。BAB510 typed Track parent、+618 pending guard、C118F0实际Ref索引、C10350准备、按存在键更新、**C0CD60(Ref,byte1) BEFORE C0F780(track,index,-1,1)**。C118F0：main byte+50非零为0，否则+28 index-provider slot4+1，NULL为0；+28不是Track。C0CD60创建32B事件/比较Ref+210 snapshot/发布D9B120，return ignored，旧double反编译类型不可信。
+
+当前host_set_voice_params **FAILED/未修复**：Ref-3F0、固定0、8raw字段写、提交后把Group传给Note dirty；public模型验证在GUI前。不要执行此旧算法来“验证”。官方spacing有限路径0.5..2与旧public/SDK0..1矛盾，consonant0..2，first-five直接float写；NaN/Inf需按COMISS/MINSS证据裁决。singers分支有manager/forced1逻辑，不能裸写替代。已在layout、public注释、live/CPP实际消费点标注，**没有行为修复**。
+
+373宏值/产品非注释tokens/DLL/archive保持。4条IDA注释MCP保存4/4读回，checkpoint-v1 IDB **d172511871d29f23605f47d293c555458e0827452082b9be609693d40c06735f**。前批84d6...为历史成功时点，不用旧current-IDB等值检查推翻旧证据。最终本批final-sources-v1/static-replay-v2，继续前查真实终态；review-v1.md记完整证据及未覆盖。没有已知pending tool/native handle。
+
+下一动作：先核验scalar-only call-local普通DynamicObject稀疏输入的完整借用/retain/escape路径，再复用host_set_values及生成NoteGroupReference.setVoice closure，替换旧raw算法。输入shell可能可复用SvThunkRawWrapper/SvThunkEntry与intern owner，但**尚未证明**，不能直接实机试探；不要全量getVoice回填丢NaN/metadata，不要改文件或用unsupported冒充完成。之后离线/构建/部署/真正C setter含extraRef、拒绝、session、undo/redo/恢复。真实inventory/activation与其它ABI/CRUD/ownership目标继续。
+
+最新检查点 **project-singers-v1 / deployed public C queries + wire**（2026-10-18）：progress，完整goal active，无commit／子代理。上一goal turn只交付prompt属no-progress；本轮读取attachment及当前worktree/进程，继续已构建但未部署批次，未重复构建。旧PID49876及旧DLL a319...以下仅历史。
+
+当前自有 **PID55992**，CIM开始 **2026-10-18T23:44:39.8960270Z**，EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe；ownership=`captures/revalidation-20261018/project-singers-v1/deployment-v1/report.json`。本地/安装DLL **9e48894458914eb3284e10a63950b59a6f3cc6aead7bbc584db4df96b6377fc1**，内部加载该deployment/fixture/Sample Project.svp，11轨；source/copy SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。继续实机前仍重核mutable身份。deployment session11110、fixed-live-v1 session79433、fixed-live-v2 session25125均terminal；v2退出0/末尾inactive/10秒存活/无probe。没有已知pending remote步骤。
+
+本批before86，build-inputs99，部署前99全匹配。baseline实机/独立重放复现5个decorated误接受和installed伪列表，共6缺陷。新shared collector通过公共SDK扫所有main/extra Refs、精确去重/首项保留/动态容量；live单GUI snapshot，count/scan typed负错误、scan失败不写，validity仅exact工程名；mock共享聚合并保留显式模拟catalogue。shared yyjson list无fixed16，installed alias现-32006/sdkCode-6，而真实installed/activated仍未实现。公开签名/record布局/PE159 adapter与137 mock导出集合保持。
+
+完整regressions-v3/session93666、SDK build-v2/session40508、adapter build-v1/session7616已terminal0；build-equivalence-v2两对象与archive一致，v1 ar stdout LF→CRLF误差保留。fixed-live-v1因为cold root getter建active而前置失败，steps空；v2显式单独C finish并验证后开始read。native-build-v2为实际helper；78控制器checks/6RPC/1native只读、worker==GUI，42个256B有效描述/5名称与文件一致，容量1:-7且canary，8/16/64:5且unused不变，invalid:-2/-3/-3，exact/decorated正确；源副本不改。独立fixed-replay-v3 **462项通过**，包括捕获的11轨/42Ref/七Note字段保持、15loaded范围、raw/wire/来源/清理。20 extra-only/增长失败/转义等为isolated，不冒充实机>16覆盖。
+
+373宏保持，resolver及public/live旁注已补；live AGENTS旧static installed表/fallback主张修正，操作约束保留。新增1IDA注释MCP保存/1读回，IDB **84d6b44b410d54bdd921091c6e018099bc35fa79165010585222125c73c1ecc7**。ida-notes-v1长行被截断，已精确恢复旧comment后以v2短注释重写；失败和其他工具错误见failures-v1.md。最终来源/完整重放为final-sources-v1/fixed-replay-v4，继续前查其真实终态。之后只改注释/文档/核验工具，不为此重建部署。
+
+下一项继续真实inventory/activation来源/非空元素与声学setter/其它ABI读取CRUD/临时态/ownership，不能把unsupported当实现。当前空manager/products不等于零安装，不能读解密授权cache或调用refresh/initializer制造非空；禁止Frida/debugger/hook、输入模拟、raw模型写、singer/recovery文件patch。
+
+最新检查点 **voice-registry-publish-v1 / publication STATIC + raw-state LIVE**（2026-10-18）：progress，完整goal active，无commit／子代理。前一goal turn为progress（77 final sources／static-replay-v2 243项），本轮读取目标及报告后保留新before77份。当前所有build/test/native sessions terminal，无pending handle。
+
+同自有PID49876／GUI38396，CIM2026-10-18T22:46:40.80915Z，ownership仍voice-c-v1/deployment-v1/report.json。DLL本地／安装a3195a5dd459fdaa3d45d94459cfbc7b00c91243b4d2dad51576f72babb881e5，11轨原样副本、source/copy SHA577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098不变，inactive、10秒存活、无probe模块。host-check-v1 15项；最终live-v2（session50599 terminal0）重新检查身份／cleanup。没有产品构建部署重启／模型写。
+
+新静态7函数、5response key literal：AF7290解析status/data/product/license_type/valid_to并构造280B产品记录；AF7070 context输入仍部分核验。AEDBA0 parsed status200后把records交732E80 deep-copy replacement到registry+A8（提取标签ArraySwap错误，不交换source header），再经registry+C8 listener list/7269F0/736AC0 slot+10，与前批manager+8/718420减8接AA6FE0链相连。AE1210 reset会写phase+60=0、写session cache且通知，未调用。没有读／解密实际授权内容或发请求。
+
+layout只新增2诊断字段phase+60／timerGate+90，371→373旧值保持，无production消费者；产品tokens/DLL/archive不变。native helper扩展可选registryState，仅RPM字段；raw signed phase不臆造enum，byte只canonical0/1。新range上限32段，每段仍<65536。native-build-v1只构建未实机；预检range15限制后v2用于live-v1。live-v1把gate误名requestInFlight，纠正为timerGate后native-build-v3／synthetic-test-v2通过，live-v2重采集：75检查／1native只读两快照／3RPC／24loaded code/string ranges一致。phase0/raw00000000，gatefalse/raw00，空headers保持。AE1570 phase0跳过其phase请求分支，不能反推账户／激活／启动历史／空因。失败与纠正记录failures-v1.md；隔离transport用v2，v3实际load/run/unload终态通过。
+
+replay-v1 **10818项** passed_with_unresolved_inventory，complete_inventory_verified=false，反例217项/6DNNI/3版本目录/5绑定保持。最终sources/replay为final-sources-v2／replay-v2，查终态报告（v1保留为收尾token检查细化前来源）。共享verifier新增--registry-publish，复用原文件oracle／native／provenance核对，publication-specific checks在tools/verify_voice_registry_publish.py。synthetic归档SHA保留，当前源码用去注释tokens比较，不能因补LIVE旁注误报构建来源变化。7IDA追加MCP保存7/7读回，IDB **977dc9d1e0f571d01e9fdc4a497b629a06d504929629a894501fca105cf24a37**；旧checkpoint哈希仅历史，不回滚当前IDB。
+
+下一项已核对当前源码：sv_singers_get_project_count→scratch16；scan_project只扫Track mainRef并按name去重，max后截断；is_voice_valid只扫8且substring可接受非exact名称。这些是project绑定API，当前没有skill声称的固定installed表／count fallback，旧文档主张不能覆盖源码。先以示例全Ref文件oracle对实际C查询取证，再修正已证明错误；不得把project枚举当真实installed/activated。inventory非空item／activation与其它ABI/CRUD/临时态/ownership缺口继续，不缩小完整目标。
+
+最新检查点 **voice-registry-source-v1 / STATIC source boundaries**（2026-10-18）：progress，完整goal active，无commit／子代理。前半轮完成inventory-live失败记录／三台账／71 final sources，replay-v4 **10764项**终态passed_with_unresolved_inventory。随后保存新batch before71份、10函数whole bytes，新4个无production消费者的STATIC宏367→371，产品tokens／DLL/archive保持，无产品构建部署重启／native调用。
+
+新证据：source-static-v1（7函数），callbacks-static-v1（timer1），state-static-v1（2），独立static-replay-v1 **166项通过**。AFCA20传registry+68,+30,+A8给AF55F0；restore可经AF5E80/717550解析追加280B product records，只有第三参数非NULL。AE6C80 timer第三参数为NULL，不会经该optional输出重建products；timer可分配+100对象并进AE1570状态机／AE5E00 token-refresh请求。AF2640=String+30非空且now_ms>int64(+40)-60000，仅session时间状态，不是per-voice activation。A8CCD0 path可能创建目录，没有调用或读取／解密session文件。AE9020/B033C0是dialogs/owned参数cleanup的download completion，不能当readonly。
+
+AB1360在manager+8安装secondary14158F160并注册至registry+C8，其slot2(14158F170)=718420，RCX减8后跳AA6FE0。layout旁注已写effective this及未覆盖return/ownership。探索性raw表窗口不等于slot数；limited windows及secondary3项另留，见limits-v1.md。10条IDA注释MCP保存10/10读回，checkpoint-v1 IDB **dab17d245cc5a3dc3a0efc0cff3ae07e94c6c907dfda94d12e947f1d38af525b**。之前checkpoint的IDB hash只是历史时点，不要让旧verifier当前IDB等值失败推翻已完成重放。
+
+最终来源／重放为本批final-sources-v1／static-replay-v2，查report终态；当前无pending process/tool session。最后实机观察仍本轮前段inventory-live/host-check-v1 15项（同自有49876／11轨／inactive／无probe／源副本hash不变）；之后仅静态，继续实机前重新核对身份。
+
+下一步：沿正常host products数组写入／异步通知发布追踪真正来源，不调用已证明会刷新／分配／发请求的timer或session restore去制造非空。当前空registry的实际原因未证明，不能报告安装数0，也不读／解密授权缓存。真实非空item、物理有效readiness与activation独立来源未闭环；其它ABI读取／CRUD／临时态／ownership目标不变。
+
+最新检查点 **voice-inventory-live-v1 / ROOT-ONLY LIVE + unresolved inventory**（2026-10-18）：progress，完整goal active，无commit／子代理。前一goal turn仅交付prompt，no-progress；本轮重新读取attachment并核对报告／源码／当前宿主，完成上批失败记录与最终来源收尾。旧段落保留为历史；所有已知probe/build/deploy会话terminal，无pending handle。
+
+本轮`voice-inventory-live-v1/host-check-v1.json`只读15项全通过：自有PID49876／GUI38396（GUI为live-v3时点），CIM开始2026-10-18T22:46:40.80915Z，EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe，ownership仍voice-c-v1/deployment-v1/report.json。DLL本地／安装SHA a3195a5dd459fdaa3d45d94459cfbc7b00c91243b4d2dad51576f72babb881e5，加载同deployment/fixture/Sample Project.svp，11轨、inactive、无probe。source/copy SHA577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098不变。没有新宿主重启／产品构建／部署。继续前仍重新检查mutable状态，CIM与native创建时间精度不要跨来源直接比较。
+
+批次before-v1 58份；21新静态函数whole bytes核对。重要纠正：versionReady718330=+34!=0 && +90==0，AAAE70可变metadata初始化缓存+34；AA83F0设置load-failure+90，不能当activation。Native/legacy version vtable为14158F210/14158F420；7182F0是+50 owned String getter（提取标签backendTag误名已注释纠正），实际backend718350返回SVR3。entry+129/+12A是trialable/downloadAvailable。AFC730返回borrowed ProductRecord；productRegistry vtable141592E80。宿主A8E0A0/A8DCF0 path helpers可能建目录，没有调用。
+
+最终native-build-v4／live-v3：1native只读、两GUI38396快照、3readonly RPC、66控制器checks，15loaded完整函数／字面串字节一致；实际WinAPI import确认，manager锁取得并释放。manager/versions/products/catalogue全0，三份Array raw16B全零。按相同OS folder API(create=FALSE)＋native三字面串推导目录，bounded stat217项、3version folders/6非空DNNI（不解析m／授权缓存）。工程5种命名绑定。**空registry不是零安装证明，文件存在不是有效加载或激活证明；entry/version/product非空分支仅STATIC/isolated**。没有lazy accessor/refresh/initializer/license调用或模型写。
+
+live-v2控制器绿但replay-v1因productsHeaderHex缺失失败：helper临时key未own，catalogue调用覆盖。key/value双own修复＋actual-helper两次header序列回归后live-v3重采集，失败保留，非宿主故障。replay-v2 10590项、v3 10693项，状态passed_with_unresolved_inventory、complete_inventory_verified=false。`failures-v1.md`补齐；最终`final-sources-v1`／`replay-v4`以实际终态为准。原333宏保留＋34诊断宏到367，无production消费者；3 C/archive对象等价。18IDA注释MCP保存18/18读回，checkpoint-v1 IDB dbe9e9af1fb96e73fd4292e99e75e8f3012aece4fc437122e063684deac6a5f3，input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。
+
+下一步：追踪正常host注册／product loader／通知初始化为何当前registry空而物理资源存在。先静态核对callers与同步/副作用，不直接调用refresh或initializer制造非空；真实非空item读取、有效物理readiness与activation独立来源仍待完成。其它ABI／CRUD／临时态／ownership完整goal继续。禁止Frida/debugger/hook、输入模拟、raw模型写或歌手／恢复文件patch；不要因工具连接失败推断host crash。
+
+最新检查点 **voice-inventory-v1 / STATIC source investigation**（2026-10-18）：progress，完整goal active，无commit／子代理。前半轮voice-c getter修复部署／实机已收尾：sdk-replay-v2 **60,589项通过**（含64 final sources／2IDA）；随后继续真实音源“查”，保存inventory before-v1 55份。本批只改注释／7个unused STATIC宏，**没有新ABI实机调用、产品重建部署重启**。下方旧“下一步声学setter”已由本段真实inventory读取调查续接。
+
+当前仍自有 **PID49876／GUI38396**，启动CIM **2026-10-18T22:46:40.80915Z**（native StartTime为22:46:40.8091503Z），EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。ownership仍voice-c-v1/deployment-v1/report.json，DLL本地／安装 **a3195a5dd459fdaa3d45d94459cfbc7b00c91243b4d2dad51576f72babb881e5**；当前该deployment/fixture/Sample Project.svp，source/copy SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。inventory/host-check-v2.json只读7项全通过，11轨、inactive、无probe。v1失败只是启动时间精度来源和同时加载System32转发模块的错误断言，原件保留，未重启／写模型。
+
+通过IDA MCP提取19函数whole-byte证据，picker-static-v1／manager-static-v1,v2／records-static-v1。**D7CA30不是DB list，而是当前／选中Ref集合**：owner+8B8→array+138/count+144，fallback owner+8B0→currentRef+268；D746D0/C840将其交C13070，D74860按Ref声学字段修改。旧skill／文档“current/default DB”混淆对象层次。managerAccessor7069B0→global **14191CC38**、lazy136B AB1360，可初始化甚至递归NULL。AB0C50锁manager+30，16B shared pairs data+10/count+1C，name+10、preferred version+44/+4C、version pairs+130/+138；输入name/version owners consumed，输出owned pair。70AFD0(manager,out pair,owned desc7,R9b fallback)最后无条件709AF0消费全部7String，不可传borrowed。
+
+AA6FE0是**可变refresh**，AFBE10合并App+A8/B4连续280B产品记录（按kind+20 Voice Database筛选）与App+B8/C4 catalogue；path目录存在用AAF620，否则AAF210 fallback记录，锁内发布manager+10列表。AAF620首选版本缺失也可entry+128=1；AACCD0 fallback仅name/vendor非空即true，否则查版本接口vt+8。因此manager count／product count／entryUsable都不能当installed/activated证明。不要调用refresh／lazy init作为readonly probe。manager-static-v1/pickerPopulate.json标签误猜，实际是含释放序列的析构路径，保留原件，不按populate使用。
+
+layout原326宏值保留＋7STATIC地址／data-slot宏到333，无runtime消费者。Application历史NUM_USED_VOICES宏B4旁注改product count；sv_live.c/public错误注释纠正；原工程枚举16／8容量／substring仍缺陷未修，不冒充inventory。3 C对象与当前archive仍逐字节相同（build-equivalence-v1），独立static-replay-v1 **136项通过**；final-sources-v1／static-replay-v2为最终来源重放。annotate_voice_inventory_ida.py写7条repeatable，MCP保存7/7读回，ida-checkpoint-v1.json，当前IDB **1f87545b1730cdba08720fbf507a231e7f790a4596a6045d8d394987ee312e91**，input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。旧voice-c的IDB hash仅是其时点，新checkpoint保留旧comment。
+
+下一步：继续manager物理版本的interface/可用性和activation状态来源，追踪refresh路径及product flags，先静态证明意义／同步锁／owned pair释放，再设计native C/WinAPI只读快照与缺失音源反例。不能把fallback、catalog或工程引用当installation。19静态函数不等于19实机ABI；真实inventory／activation、其它CRUD、pending/stale/foreign和完整goal仍未完成。Frida禁用，禁止输入模拟／raw模型写／歌手或恢复文件patch。所有已知build／deploy／probe会话均terminal，无待poll；继续前重核mutable身份。
+
+最新检查点 **voice-c-v1 / corrected public C reads**（2026-10-18）：progress，完整goal active，无commit／子代理。上一goal turn仅交付prompt属no-progress；本轮重读attachment目标、轮询SDK27477 terminal0，完成adapter构建30012 terminal0、实际部署／实机C读取／独立重放和IDA保存。下方旧“尚未修／尚未实机C getter”只代表前批。
+
+当前自有 **PID49876／GUI38396**，启动 **2026-10-18T22:46:40.80915Z**，EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。ownership=`captures/revalidation-20261018/voice-c-v1/deployment-v1/report.json`，新 DLL本地／安装 SHA **a3195a5dd459fdaa3d45d94459cfbc7b00c91243b4d2dad51576f72babb881e5**。旧72464经exact ownership工具终止后detached启动；仅操作该测试宿主。当前原样副本 deployment-v1/fixture/Sample Project.svp，源／副本SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**，11轨、session inactive、10秒存活、无probe module。继续操作仍须实时复核。
+
+产品新增sv_voice.c，四getter统一GUI RTTI／typed span，局部float memcpy保NaN／负零，真实preset、effective descriptor、有界UTF-8／typed errors／失败输出不变。C13070 typed returns out[7]；每slot owned String用709960逆序释放，709AF0无NULL检查不能用于partial。旧sv_live.c／sv_cores.c重复getter删除，public结构／导出名不变，326 layout宏值保留。共享sv_rpc_scalar.c接管sv_get_voice：NaN键省略／显式零保留、yyjson/id/escaping、index typed errors与首错传播；sv_set_voice先检查get_voice失败，本批没有setter执行／parity证明。mock NaN defaults／空preset匹配local表示。
+
+test_voice_reads＋test_rpc_voice与完整regressions-v3通过，SDK／adapter成功；build-source-check-v1对象等价3/3，built-sources-v1保存63份。native helper sdkVoice仅baseline打开，106正常C调用（11Track＋42Ref×voice/DB）、12 typed拒绝完整canary；SDK entry来自worker22672，host读在GUI38396。sdk-live-v1 session77214 **terminal0**，3 native步骤／193RPC／754检查，42 official voice＋11 JSON＋6wire拒绝；独立sdk-replay-v1 **60,522项通过**，raw/native字节／file／ownership／build全检查。所有已知build/deploy/probe handle均terminal，无待轮询任务。
+
+失败保留failures-v1.md及regressions-v1/v2：链接清单遗漏新owner、错误mock singer预期，工具修正未放宽产品。新annotate_voice_c_ida.py追加2函数注释，MCP保存后2/2读回，ida-checkpoint-v1.json，IDB **ce586e163bea68175f49662f1e067ef31f4f396e1232188a24e9af5c73ed029d**，input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。public/core guard通过，consumer／ABI／public旁注与BRIDGE_JSON及owner表同步。最终来源／独立收尾使用final-sources-v1／sdk-replay-v2；以其实际报告为准。构建后产品变化仅注释，由verifier token对照，不需为注释重部署。
+
+下一步继续其它ABI／CRUD及真实installed/activated inventory；优先调查声学setter／database绑定依赖，先静态核对签名／GUI事务／observer／ownership后才实机，不直接运行遗留声学setter。当前只覆盖样本局部scalar/preset与effective描述，不证明最终audible继承、完整mode参数修改、所有合唱值或任意pending/stale/foreign。Frida禁用，只用native C/WinAPI；不得模拟输入、raw模型写、patch恢复／歌手文件。不要把本批getter通过当作goal全部完成。
+
+最新检查点 **voice-reads-v1 / canonical voice与隐藏preset保留**（2026-10-18）：progress，完整goal active，无commit／子代理。上一goal turn实际完成track-retention收尾是progress；本轮重读目标、实时核对宿主，保留before-v1共55份来源／产物，再完成静态、只读先验、受控C history和独立重放。下方“隐藏metadata未live读取”只适用于旧批次。
+
+当前自有 **PID72464/GUI75516**，启动 **2026-10-18T21:50:39.8054600Z**，EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。ownership仍`captures/revalidation-20261018/track-removal-v1/boundary-deployment-v1/report.json`，DLL安装／本地 **d820d3557e6eeedc95c0de72b78bbe4d5c7455e036f35a6904c4749a1b3e1339**。最终内部恢复该deployment/fixture/Sample Project.svp，源／副本SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**，11轨／原生metadata／附带C内容恢复，session inactive、10秒存活、无probe module。继续操作仍须核对实时身份。
+
+IDA MCP8函数字节确认：Ref ctor C11930传+C0给C18EE0；6项getter scalar默认7FC00000 NaN、inherited block+60=true、preset+68=empty、singers+B0=1、spacing+CC=3F333333。Ref file reader C3A2A0→C41CD0、writer C500B0→C55350同样传+C0；official BADC30→BCBF20返回局部稀疏voice，不返回preset/inherited、不作最终发声值解析。file-loader choir clamp不等同SDK setter合同。layout新增Ref+120 inherited、+128 preset，旧324宏保留至326。
+
+现有native C helper增加可选voiceState，仅GUI ReadProcessMemory复制字段和UTF-8 preset，float输出bits保留NaN。native-build-v1冻结源／headers／yyjson／命令／产物，synthetic native-transport-test-v1验证错误creation拒绝、load/run/unload。没有Frida／debugger／host hook／输入模拟／raw模型写／voice文件patch／新增产品RPC；未调用已知错误C scalar voice getter。
+
+baseline-live-v1 session85014 terminal1、cleanup_failed：已通过42引用raw/file/official对照，随后工具误要求inactive session finish返回0；实际NOT_INITIALIZED(-1)，before/after inactive、11轨／snapshotValid保持，无删除。原失败保留。控制器改为记录session.status、active才finish否则read确认。baseline-live-v2 session27210 terminal0，3native步／176RPC／512检查；baseline-replay-v2独立 **58,564项**通过后才进入修改。样例42Ref中2份Customized（track0 Soft／track8 Aggressive）、9 inherited true／33false、204项NaN缺省，singers仅1／spacing仅0.699999988079071，不能声称全参数／长Unicode preset／全部合唱／pending覆盖。
+
+retention-live-v1 session12344 **terminal0**，**27native步骤／1,512RPC／3,862检查**：实际C删除track0和8（都含非空preset），各undo→redo→最终undo，9完整official voice快照＋每步前后raw bits/preset/inherited/singers；C Track/Ref/7 Note内容同验。retention-replay-v1 **541,568项**、加IDA的v2 **541,570项通过**，570Track／2,184Ref／27,024Note是重复快照，364 official voice读取。独立检查请求／raw／driver／loaded完整字节／动作状态转换／typed桥接owner索引释放与源文件预期，不靠probe通过标签。末尾内部reload并实际C finish；所有已知probe／baseline句柄terminal，无待轮询任务。
+
+8条静态及后续LIVE IDA注释已保存并8/8读回，ida-notes-v2／ida-checkpoint-v2，IDB **011b5196bfd60caf10823cd085c7471231a3005e194c8d222fd967c1ed6f0224**，input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。产品非注释tokens与before-v1一致（仅排除2新增诊断宏），DLL/archive未变，未重建／部署／重启产品。ABI／实际消费者旁注同步；public/core guard和工具语法通过。final-sources-v1／retention-replay-v3为最终来源收尾，须检查实际报告终态。
+
+下一项应修正公开voice/database getter及wire消费者：Ref/Track在GUI完成实际RTTI／字段与resolved descriptor读取，保留NaN缺省和实际preset，处理有界UTF-8／输出不变／首次错误／所有权；现有C scalar仍NaN→0、Default、忽略DB错误，Track wrapper caller读，DB getter仅span无Ref RTTI。RPC sv_get_voice固定%.2f不能承接NaN，应同时明确缺省JSON表示并传播descriptor错误；不只换标签，不把typed导航输入成功当作wrong-type边界通过。当前只是验证并旁注这些缺陷，**没有产品实现修复或新公开C getter实机证据**。其它CRUD、pending/stale/foreign、所有权、真实installed/activated声库继续，goal不能完成。
+
+最新检查点 **track-retention-v1 / dirty、内容保留与voice投影**（2026-10-18）：progress，完整goal active，无commit／子代理。上一turn交付goal prompt是no-progress；本轮重读attachment目标，轮询既有session26381确认terminal0，完成静态取证、严格raw重放、清理及旁注／IDA／台账；没有重跑已完成的删除或重启宿主。以下旧“dirty/FX/database未覆盖”等只代表旧批次。
+
+当前专用 **PID72464/GUI75516**，启动 **2026-10-18T21:50:39.8054600Z**；EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe，ownership=`captures/revalidation-20261018/track-removal-v1/boundary-deployment-v1/report.json`。安装／本地DLL **d820d3557e6eeedc95c0de72b78bbe4d5c7455e036f35a6904c4749a1b3e1339** 未变。已内部恢复该deployment/fixture/Sample Project.svp，源／原样副本SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**，FX副本也未改。最终C finish后session inactive，11轨／history保持，无probe模块；继续前仍重核实时身份。
+
+`track-retention-v1/live-v3` terminal0，22native步骤／15,418检查／35,559RPC。原样示例和FX-only派生各baseline→count拒绝→C删除6（Hayden10 extra refs）→undo→redo→最终undo，10完整official snapshots。C读取mixer/26FX值/effective database/Ref/7 Note字段；official读取完整库组／主组attributes／9类曲线点集类型模式／FX／可见voice。GUI只读history token与WinAPI标题随delete/redo变dirty、undo回saved无星；未直接调用新dirty predicates/title updater。无Frida／debugger／host hook／输入模拟／raw模型写／新增产品RPC。
+
+静态纠正document+A8/B4/DC不是Track数组／count/current，而是document+58内嵌UndoManager transactions/count/cursor。F48F30生成transaction+18毫秒timestamp，与document+2770保存标记比较，A8B9B0前置另有限制；非唯一serial，pending/多窗口未证。C13070 effective数据库要应用main继承、local两个override及version规则。live-v1该oracle错误、live-v2漏attributes固定输出的失败均保留（各2步，无删除且恢复）。
+
+`replay-v1` failed at765,504检查：错误假设所有preset空。样例track0/8 mainRef有Customized，官方getVoice不输出preset/inherited。IDA141599938→B8D7D0→BADC30→BCBF20：Ref+C0构建owned sparse字典，6个非NaN scalar、vocalModeParams、singers、spacing。C41CD0/C55350声学reader/writer在block+60/+68处理隐藏metadata，C18D60复制；不要混同C1F240/C29670其它attributes布局。**本批没有实机读取隐藏metadata，其retention仍未证明**。旧C scalar voice getter无typedGUI、NaN→0、硬编码Default，未调用／未修复；只补旁注。
+
+`replay-v2`979,589、`replay-v3`979,591项严格重放通过；468Track／20,712Note快照、4,510attributes、3,474曲线840点、376voice、106FX，均是状态重复计数而非ABI数。维护probe整数比较改精确、float有限值容差，comparator-test-v1 11项通过（>2^53/2^60差1等）。冻结live源码hash **054d8f059e4d54c909a647cf0665874186d671b851ec3ba58822924fb89f559e**；verifier `--executed-runner-sha256` 检查历史执行来源，未修改旧输出或声称它用了新比较器。
+
+`restored-content-v1` session26381 terminal0，4907RPC／3770比较；`final-session-v1`工具首检前str/Path误用失败，未查询／操作宿主，原件保留。修正后`final-session-v2` session44515 terminal0，23检查：实际C finish、GUI身份、loaded bytes、原样状态、10秒进程存活及无probe module。`replay-v4`包含恢复raw、final session、IDA、build来源，**988,420检查通过**。目前无已知pending probe／build／内容检查句柄。
+
+14条IDA注释保存并14/14读回，`ida-notes-v2/annotations.json`／`ida-checkpoint-v2.json`，IDB SHA **e41b5b9bf1da76609d1ea5d673ab4a88f58d4b16ed8ca3ba2f134fa3c72247bd**。input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。318旧layout宏保留，仅加6个GUI诊断宏至324；扣除新增未消费诊断定义后，产品非注释tokens与上次实际构建来源等价，generated／DLL/archive保持，因此没有重建／部署／重启。public/core guard通过。
+
+下一步先核验隐藏preset/inherited的原生只读来源及scalar voice getter类型／GUI／缺省合同，再继续其它CRUD和读取清单。任意pending/stale/foreign、多窗口／clone／render、全字段所有权、真实installed/activated声库仍未完成，不能把本批保留通过称为整个goal完成。最终58份来源快照final-sources-v1／replay-v5已terminal0、988,479检查通过；补本行后再冻结final-sources-v2／replay-v6，核对当前文档和源码身份，后续仍须检查该产物实际终态。
+
+最新检查点 **track-removal-v1 / fatal-boundary guard + native C live**（2026-10-18）：progress，完整 goal active，无commit／子代理。本轮补齐下方单轨失败原件，核实listener／activateTrack／官方instrumental getter，修正SDK并完成离线、构建、原生实机及独立重放。下方“PID52188／尚未修复／not yet live”均保留其历史时点，不覆盖本段。
+
+当前专用 **PID72464/GUI75516**，启动 **2026-10-18T21:50:39.8054600Z**；EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。ownership=`captures/revalidation-20261018/track-removal-v1/boundary-deployment-v1/report.json`，DLL安装／本地 **d820d3557e6eeedc95c0de72b78bbe4d5c7455e036f35a6904c4749a1b3e1339**。旧PID52188已用原ownership＋OpenProcess87／空端口／旧DLL与fixture哈希证明terminal后替换，没有终止其它进程。当前内部恢复boundary-deployment-v1/fixture/Sample Project.svp，源／原样副本SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**；最终native finish读回11轨、session true→false，无遗留probe模块。继续操作仍须重核实时身份，不能只凭本段。
+
+修复：`sv_track.c`在GUItyped selected Track／current Project后，通过C current Track读取和官方`NoteGroupReference.isInstrumental`getter预检。仅当删除current且无剩余vocal时返回NOT_READY（包括多轨只剩伴奏），先于undo boundary／删除；不改选择、不补轨、不raw写模型。这是与官方Lua fatal边界的明确差异，不是声称零轨成功。单轨官方失败仍为restore_failed，原PID无最终exit code／原始CONTEXT展开；禁止重放已知fatal参考。旧Frida工具只修finally的句柄保留，未重跑；本批改用native C/WinAPI helper，不装hook／不附加debugger／不增产品RPC。
+
+`last-track-regressions-v1.log`、SDK build／adapter build均exit0，`last-track-build-source-check-v1`生产sv_track重编译与archive成员相同。`last-track-before-v1`53份／`last-track-built-sources-v1`56份保留来源。原生helper冻结构建为native-build-v2；native-transport-test-v3在独立synthetic进程验证错误启动时间拒绝及load/run/unload，未触及宿主。`boundary-native-live-v1`仅read即因工具错误假设session=false失败（实际true），未删轨；源于cold root getter lazy begin，宿主存活且副本恢复。v2增加显式C finish步骤，原失败保留。
+
+`boundary-native-live-v2` **34步骤／3379检查**通过，实际C删除4次（完整样本0/6/10及mixed非current伴奏）、9次拒绝（5参数／typed及4single/mixed implicit/explicit fatal前置）、12 C undo/redo。`boundary-native-replay-v1`独立 **32921项／68快照／508轨道／23332音符快照**通过，直接从fixture推导内容与动作语义；6函数loaded全字节匹配，worker与GUI回调不同，官方instrumental flags符合文件。无native-entry hook trace，不能继承旧Frida事件为本批事件。`boundary-restored-content-v1` **4907RPC／3770比较**恢复全内容通过，所有新build/deploy/native/read句柄terminal。
+
+6条IDA边界+LIVE注释保存并读回6/6，`boundary-ida-checkpoint-v2.json`，IDB **df6ed064a2e5d91468016869747601f86cae0e22289a0a5372ab5df9e06ac127**。ABI旁注已更新；最终注释差异不需重复构建，但须在收尾证据核对产品非注释tokens与构建快照相同。下一步继续删除路径的dirty／FX/database/完整曲线保留及其它CRUD、读取缺口、真实安装激活声库。pending/stale/foreign、所有listener/UI enable条件、任意多窗口／渲染均未证明，不能标记整体goal完成。
+
+最新续接 **track-removal-v1 / last-track failure**（2026-10-18）：完整 goal active。上一 turn 仅交付 goal prompt，没有改变工程或新增证据，归为 no-progress；本轮已重读目标原文、核对失败原件、保存 `last-track-before-v1` 53份来源／产物。下方“当前PID52188／已恢复”只适用于普通删除批次完成时，**不代表当前宿主状态**。
+
+`last-track-live-v1/report.json` 状态 `restore_failed`，7个已记录步骤；pending 是官方 Lua `SV:getProject():removeTrack(1); SV:finish()`，实际 C 最后一轨删除尚未执行。`last-track-failure-v1/report.json` 记录精确PID52188 OpenProcess error87、RPC listener0；本轮只读进程／监听查询同样没有结果。该测试宿主已不存在，未取得最终退出码，不能声称恢复成功。VEH code C0000005、GUI TID24564、RIP140A853D4、RDX0、read@441；handler_frame与原始异常寄存器分别记录，stack_candidate不作展开栈。失败采集时源工程／原样副本哈希577adfb...6098，单轨派生fixture哈希1e9568...e013，均未改；继续前仍须重查。
+
+下一步核实 document listener→activateTrack 的空候选条件，不能仅凭count1加guard：删除当前最后一条vocal、剩余全instrumental也可能无候选。`last-track-fault-static-v1`及`empty-static-v1`是已有静态线索，须核对指令；不要再次执行已证实会崩的官方单轨参考。当前故障定位skill明确禁止Frida，后续工具不得沿用旧Frida运行路径。其它读取、CRUD、dirty、FX/database、真实安装激活声库缺口继续保留。
+
+最新检查点 **track-removal-v1 / C live**（2026-10-18）：progress，完整goal active，无commit／子代理。上一turn完成创建收尾并新增删除静态事实，是progress；本轮已重读attachment目标，继续修复／部署／实机验证删除。下方静态阶段“FAILED/PENDING／未修复”保留历史语境，不覆盖此段。
+
+当前专用 **PID52188/GUI24564**，启动 **2026-10-18T21:30:49.2619440Z**；EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe，ownership=`captures/revalidation-20261018/track-removal-v1/deployment-v1/report.json`。安装／本地DLL **22348dfe12ef77e14dae35a9ce32d46c7f4d39a8df1d57b9e6b785c1eccabb20**。内部恢复该deployment-v1/fixture/Sample Project.svp，源／副本SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**；旧专用PID7896已按精确ownership替换。继续前重核监听／启动时间／DLL／加载路径，不能只凭此段操作进程。
+
+产品：从sv_cores.c移除旧worker raw remove，将sv_project_remove_track迁入sv_track.c，复用track_typed／session_begin/finish／invoke／release。GUI内Project RTTI、count上界、selected Track及current Project前置，C index int64+1送official closure，VOID校验，implicit finish／explicit retained，first error保留。无raw字段写或direct core调用，原NULL/negative INVALID_ARG不变。test_track_creation.c扩展生产边界，隔离覆盖foreign／selected不可用／无法派发／INT_MAX／boundary及结果错误。SDK regressions-v1（session12739 terminal0）、SDK build-v1（93216 terminal0）、adapter build-v1（32120 terminal0）均通过；源码/archive两C单元2/2等同。before-v1保留50份／built-sources-v1保留52份，源码最终仅补注释不重建。
+
+live-v1（session36022 terminal0）29步骤／8624检查／4208RPC／116events：官方首轨参考＋实际C首0/中6/末10删除；5类拒绝在BODY/core前返回，actual C入口8次（3成功5拒绝）、C history12次（8undo4redo）。完整轨道／Ref／7字段Note读数、shifted indices、重建主UUID正确。native remove history1／redo0、undo reinsert slot/holderNULL，D9B120同步通知receiver/index/oldTrack正确且在flags1删除前返回；所有native GUI，C entry worker。14159D010也用于插入通知，undo oldTrackNULL，不凭tag单独分类。
+
+verification-live-v1独立42564项通过，612轨道／28368Note快照，从请求／文件推导，非probe期望标签。全部28library／451Note另在最终reload前official逐项对照源文件。content-v1（session64778 terminal0）恢复后4907RPC／3770文件比较通过；verification-v1完整raw／build snapshot／archive／129public exports核对51329项通过，最终verification-v2加入final-sources-v1及IDA checkpoint。所有现有build/deploy/probe/read句柄terminal，没有待轮询任务。
+
+4条IDA函数追加LIVE证据并保留旧STATIC失败描述，经MCP保存4/4读回，ida-notes-v2／ida-checkpoint-v2，当前IDB **16ede4212d53008c6070de73d221e6a32baacc6e1a35d1df82adb8c22b2615fc**，input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。原318layout宏／非注释layout及public ABI／generated catalogue保持。ABI旁注及三台账同步，本批未覆盖失败证据。
+
+下一项：最后剩余Track／零轨边界与独立dirty指示、FX/database/属性曲线undo保存仍缺，pending／foreign/stale／clone也未实机覆盖；不能从正常删除／native通知推出这些结论。其它Note/Ref/group创建删除入口仍待核验，先找可靠读取／typed父级／GUI／事务／ownership前提，禁止live调用遗留已判错代码。全goal还包括读取缺口、真实installed/activated声库、其它controller／ownership。新tools/probe_track_removal.py复用创建JS并严格校验替换；verify_track_removal.py独立原始重放；audit_object_creation_ida.py新增可选--batch/--include保存其它批次来源。继续使用新输出目录，不提交、不启动子代理。
+
+续接检查点 **track-removal-v1 / static-v1**（2026-10-18）：progress，完整goal active。已完成下方实际C创建批次最终 `c-verification-v2` **20488项通过**，最终49份来源为 `object-creation-v1/c-final-sources-v1`；该报告记录其完成时点，不要求以后批次文档继续与旧快照相同。
+
+随后通过IDA MCP提取4函数／1表，全字节匹配输入：closure141599358 slot2 B8FE50→BODY B9F060；BODY typed Project、index减env base、校验0<=idx<count后调用BEF3E0(history1)，VOID返回。core记录1648B76DF60 action，移除owning数组项，post14159D010→D9B120，BECBB0更新，然后Track deleting dtor flags1；返回是logging cleanup，不作bool/void ABI推断。越界路径Track=NULL后读+44h，必须在调用前拦截。C17520是action remove重放core/history0，C175D0才是reinsert。
+
+当前sv_project_remove_track仍是FAILED/PENDING的遗留实现：caller线程host读／调用、无Project RTTI／上界／current-project／session／boundary；只补注释，**没有在实机调用**。ABI定义旁和消费点已立即标注。下一步优先用sv_track.c现成track_typed／track_session_begin/finish／track_invoke等机制接管删除，在GUI验证对象、索引、实际当前Project，调用官方closure并处理VOID／cleanup，覆盖typed拒绝、first/middle/last Track、显式／隐式session和populated Track undo重建／fresh主UUID。shared scalar owner已检查，但容器删除涉及特定索引与寿命验证，使用现有Track模块更贴合；不要直接复用会进入host报错分支的通用setter。相关离线边界和实机探针尚未编写／执行，不可说删除已修复。
+
+4条static IDA注释追加保存读回4/4，`track-removal-v1/ida-notes-v1`／`ida-checkpoint-v1.json`，当前IDB **e5f8dd1be9f76d7195bf5affe7d8a7519ec64ce82ec7c7980af651ef79340e31**。这在创建批次20b9...保存之后，只增加删除静态事实；旧创建checkpoint hash是历史时点。此段后没有产品行为修改／构建／部署／重启，宿主仍以c-deployment-v2的PID7896 ownership为线索，继续前重核实时身份。新工具annotate_track_removal_ida.py。其它完整goal缺口保留。
+
+最新检查点 **object-creation-v1 / C implementation**（2026-10-18）：progress，完整goal active，无commit／子代理。上一goal turn仅输出goal prompt为no-progress；本轮重新读取attachment目标并完成修复后部署、实际C探针、独立重放与全内容恢复验证。以下旧“最新／当前／stub”不覆盖本段。
+
+当前专用 **PID7896/GUI17356**，启动 **2026-10-18T21:14:49.9211090Z**；EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。ownership=`captures/revalidation-20261018/object-creation-v1/c-deployment-v2/report.json`，DLL本地／安装 **a4bd167808c55169d848c4dcde076469a938de664b5a440a3dc1440625ae44c9**。当前内部恢复同deployment-v2/fixture/Sample Project.svp，源／副本SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。旧83240 OpenProcess87，安全工具只有证明terminal／空端口／原ownership及hash仍匹配后才替换；本轮未终止其它进程。恢复时重新核对身份／加载路径／DLL，不凭本段操作。
+
+产品：新sv_track.c实现sv_track_create/project_add_track/add_main_group_ref，删除旧NULL／UNSUPPORTED／raw构造错误路径；真实owned native wrapper持有detached Track，finish保留，end／eval error／open统一discard释放，挂接移交Project。sv_thunk_invoke_object_method交出owned result，旧setter helper保留VOID校验／清理；C addTrack接受NUMBER，caller session／首错保留。factory可选对象不能synthetic borrowed，修为主Ref getter→owned Group getter→SV.create真实OBJECT。新增唯一layout宏TARGET_UUID48h，原317宏值／public非注释ABI／generated catalogue保留。adapter补create与main-ref导出，当前129公共声明全部导出；mock只缺明示排除的GUI trampoline。RPC sv_add_track用yyjson真实解码／编码／错误传播，非空singer拒绝，不冒充声库绑定。
+
+build日志c-sdk-build-v4／c-adapter-build-v2成功，c-build-source-check-v1四C单元与archive成员字节4/4相同，c-built-sources-v2保存修复后48份来源／产物。后续仅产品注释／工具／文档变化，最终verifier核对产品tokens与构建快照，最终来源c-final-sources-v1。所有build／deploy／probe／content工具均terminal，不能因历史超时重启。
+
+c-live-v4（session52048 terminal0）40步骤／2948检查／8RPC，18次实际C入口／483原生事件。七组case含NULL／长UTF8，显式／隐式session，finish/end/error/reload owner，空Track／官方library-populated Track挂接，detached main-ref C1成功后Project拒绝OUT_OF_PROJECT，NULL/wrongtype/attached拒绝，真实RPC创建。三组undo/redo/undo，redo fresh主组UUID符合官方／C175D0构造复制链。native全GUI，API入口可worker；同地址复用有非factory构造代次，逐代最多一次析构。
+
+c-replay-v1 6723项独立验证，880轨道／3360引用快照；c-restored-content-v1（session28167 terminal0）4907RPC／3770独立文件内容比较通过。c-verification-v1 20386项包含raw全内容重放／build快照／实际PE导出；最终c-verification-v2加入最终来源及IDA checkpoint。16处IDA追加注释经MCP保存16/16读回，c-ida-checkpoint-v1，IDB **20b9a95f8df56e632c7df1ce14d54d6d2b157ce5a932369ca26c30bdc63f9919**，input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。
+
+保留失败c-failures-v1.md：c-live-v1 redoUUID错误预期；c-live-v2 PID83240终止，无exitcode／RIP，finally unload失败导致incomplete，不能声称恢复通过。SV.create owning optional参数错误独立查明修复，但终止完整因果不明。c-live-v3按raw地址计数误报两次析构；宿主存活和finally恢复通过；v4证明reload原第3代delete→第4代construct/delete→第5代construct，故修探针／独立verifier按观测生命周期计数，不删除重复析构检查。
+
+下一项：检查余下C删除／创建／修改ABI及消费者，优先从相关可靠读数、typed父级／GUI／事务／ownership前提入手，不能直接实机运行遗留未验证路径。Track非零unfinished／跨project／任意clone／重复排序键／重入／分配失败／stale raw pointer仍缺，诊断代次不等于公共generation防护。完整读取、真实installed/activated声库、其它controller和所有ABI清点继续，不能标记goal complete。新增工具annotate_track_creation_c_ida.py；probe_object_factory.py --c-sdk需明确ownership，verify_track_creation_c.py支持--content／--built-sources／--sources／--checkpoint，只用新输出路径。
+
+最新检查点 **object-creation-v1**（2026-10-18）：progress，完整goal active，无commit/子代理。上一goal turn只产出prompt是no-progress，本轮已读取实际attachment目标并完成新静态／实机／回放证据。以下旧“最新”不覆盖本段。
+
+当前专用 **PID81164/GUI63960**，启动2026-10-18T20:26:19.8679510Z；EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。ownership=`captures/revalidation-20261018/timeaxis-crud-v1/deployment-v1/report.json`；DLL本地/安装 **b561a572022583b355a188d05ed03f1cc8ecb12f1345a82c90861a382733cd1e**。本轮identity-resume-v1重核身份/监听/ping和hash，后续探针同身份。已内部恢复该deployment-v1/fixture/Sample Project.svp，source/copy SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。无构建、部署或重启，恢复工作仍须重新核实mutable状态。
+
+batch=`captures/revalidation-20261018/object-creation-v1/`。延续已有factory/ctor/handle静态提取，新增sorted-ref-static-v2..v5：C08320 search、767770 comparator、Ref+38h vtable14159CAF8 slots1/2=C0C770/C0C710、fallback C0A8A0，完整输入字节相同。两个signed int64排序键是range begin/duration，普通raw+68h和end+70h（负end求fallback）相减，非offset+58h。snapshot及instrumental分支静态而已。完全同键时search当前low返回low+1，不能套lower/upper_bound。样本新Ref begin0先于old2822400000，extras0/C1；之前摘要“相等时间”只指offset，不是排序键相等。
+
+factory-live-v2（前turn完成）588checks/11steps/6RPC：官方Lua经实际C eval创建2Track/3Ref，detach最后native handle释放内部各一次flags1删除；main target构造成功但官方attached addRef在core前拒绝。独立factory-replay-v2现889项通过；老报告无refs逐项投影，明确保留此限制。native handle dtor比较handle+28h控制块strong(+8)==1、handle+18h strong(+8)==2；旧摘要十进制40不应写成40h。Track主组parent为Track而非Project。
+
+attachment-live-v2 terminal0（session93781）555checks/13steps/6RPC：合法library Ref、Unicode命名empty Track官方挂接；core Ref C1/Lua2、Track C11/Lua12，holderNULL，end释放wrapper后模型仍存活，分别公开C undo/redo/undo恢复。attachment-replay-v2 2710checks/286C轨道快照/1098C引用快照/175events通过。不是sv_track_create/project_add_track实现证明。restored-content-v1 session84636 terminal0，4907RPC/3770文件内容比较；verification-v1 16297项含raw完整内容重放通过。源/副本hash不变，原进程10秒存活。
+
+保留失败：factory-live-v1 finally Path不能JSON序列化；attachment-live-v1 append及index==count工具假设导致eval断言失败，恢复成功；factory-replay-v1仅新增6静态宏触发非注释不变检查，attachment-replay-v1六项是Frida bool序列化整数1而验证器用is True。修工具后v2通过，没有产品行为修改。13/11steps包括初始end；两domain各boundary/eval/end/undo/redo/undo。所有当前probe/read-only/content handles已terminal。
+
+原311 layout宏保持/新增6未生产使用的静态VA宏，源码只旁注变更；sv_cores历史append/count+offset说明已纠正，实际错误函数仍FAILED/PENDING且未执行。28IDA函数repeatable注释保留旧文追加，工具annotate_object_creation_ida.py，notes=ida-notes-v1；MCP save成功后28/28逐字读回，ida-checkpoint-v1，IDB **ac81ddc91fe5138c251b8ab0cb6c01cd64f12a7db99e29a6a337188ece1ba6d5**，input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。
+
+下一项：实际C创建/挂接。sv_track_create仍NULL；sv_project_add_track仍UNSUPPORTED；sv_track_add_main_group_ref仍错误raw路径，两个adapter导出缺口未补。现有C合同没有destroy/free；mock用reset registry，native wrapper最后detached owner会删除模型。先决定明确可清理的C持有合同，不能wrapper release后返回raw，也不能泄漏。可复用sv_thunk_native_copy/release、GUI/session/invoker；bridge registry拥有wire tokens不能直接混为C裸模型owner。现session finish保留env；session_discard_gui负责end及eval error销毁，project open先session_end。必须覆盖这些清理入口和失败回滚。已有object-setter helper仅接受VOID，而addTrack返回NUMBER；不得直接误用。SV.create generated目录arity2但BODY1..2，可调用显式第二VOID，不能手改generated表。legacy sv_add_track还忽略create/add失败并返回末轨，后续实现必须核对该消费者而非以假成功通过。
+
+最终来源 `final-sources-v2/`30份，`verification-v2/`补充归档与当前哈希及实际attachment tool.py版本。guard/self-test、4工具语法、定向diff空白检查通过。前述28IDA注释保存后未再变动；新宏没有生产消费者。final-sources-v1是较早的来源快照，保留不覆盖。
+
+继续整个goal：相关读取缺口、真实installed/activated声库、其它ownership/stale安全、增删改、导出和完整ABI清点未完成。本轮是官方参考/排序修正/证据进展，无新C生产支持。不得标记全goal complete。
+
+最新检查点 **timeaxis-crud-v1**（2026-10-18），progress，完整goal active，无commit/子代理。已重读attachment目标并独立推进四TimeAxis C增删入口。当前专用PID **81164**/GUI **63960**，启动 **2026-10-18T20:26:19.867951Z**，EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。ownership=`captures/revalidation-20261018/timeaxis-crud-v1/deployment-v1/report.json`；DLL **b561a572022583b355a188d05ed03f1cc8ecb12f1345a82c90861a382733cd1e**，当前内部恢复同目录fixture/Sample Project.svp。源/副本SHA **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。旧PID65364已按ownership停止，以下旧“当前”不覆盖此段。恢复仍须实时核查身份/监听/DLL/加载路径。
+
+修复四wrapper caller模型读，复用set_main GUI/RTTI/session/official owner，新增60h mutation access span保护tempo重算origin+58h（58h getter不变）。308旧宏值保持，新增3宏（两个meter BODY与span），补meter-remove adapter导出。regressions-v1、SDK build-v1、adapter build-v1均退出0；26份build源码/3输出在built-sources-v1。四生产wrapper/精确double packing/共享C++ owner隔离9invocations/0fail，含>2^53 int64、类型/dispatch/guard-page/results/错误优先级。最后只追加注释/台账，没有再部署。
+
+18函数/4表完整字节匹配权威输入。C07610/C07070为INSERT(index/-1)，C074A0/C06EF0为UPDATE(bool AL)，BODY仅insert返回0时update，duplicate -1跳过；cores-static-v1原insert/update文件标签相反，保留，按地址解读。meter+Ch padding未初始化，旧flags=1不成立。live-v2（823checks/115RPC/140steps）20变化/7no-op/18拒绝/36history，独立verification-live-v1 2857项；extension-v1（822checks/89RPC/115steps）18变化/7no-op/18拒绝/26history，独立verification-extension-v2 2935项。负tempo/index0、meter origin重插3/4/index0两native action一次public undo、17/3等正分母、duplicate no-op、existing/absent/原点保留其它标记删除、冷与显式session均经C/official/独立时间积分验证。显式两个setter保留每调用独立undo边界，不是单undo组。主axis undo1与通知同步mirror axis undo0必须分开，不能要求整进程只有一份core事件。
+
+live-v1因未区分mirror事件在负tempo断言失败，数据/恢复正确；verification-extension-v1因在probe finally前读取缺messages退出1，原incomplete报告保留。新工具passed已推迟到cleanup完成，无产品调整。工具：probe_timeaxis_mutations.py（--extension只跳过重复独立insert-history，增加origin cycles/two-op session）、verify_timeaxis_mutations.py、annotate_timeaxis_mutations_ida.py。所有构建/部署/probe/content handles均terminal，无需重启或重复任务。
+
+最终restored-content-v2完整4907RPC/3770文件比较通过；verification-v1包含raw全内容重放、扩展/构建/当前身份/IDA checkpoint共 **16548**项通过。18条IDA注释保存后18/18逐字回读，ida-checkpoint-v1，IDB **3d22f95cbc6e4ffd8d5fe8e24bb33661605b204fced0f59002de73fd5e74f9f0**。源/copy未改，10秒存活；全内容读可重新激活session，下一轮按实测处理，不从session counter推导模型状态。
+
+下一项：剩两缺失adapter公共导出 **sv_track_add_main_group_ref / sv_track_create**。现有create是NULL stub，add_ref含未验证裸构造/插入，Project.addTrack仍UNSUPPORTED，不直接live试调用。先查official SV.create(表14159A9A8,目录arity2)、Track.addGroupReference(14159AB78,arity1)、Project.addTrack(14159AF08,arity1)的factory默认参数、detached所有权/attach/delete/history，再设计可还原C支持。last-mark时轴删除、非整blick分母/溢出/极端值/悬空对象、真实安装激活声库、其它读取/ownership/generation/controller及完整CRUD仍未解决。不要把本批通过称为全goal完成。
+
+最新检查点 **note-text-setters-v1**（2026-10-18）：progress，完整goal active，无commit/子代理。当前ownership测试PID65364/GUI6980，启动2026-10-18T20:11:55.2253740Z，DLL **c3508bdefcf3c0c26efc9e940c58b7157a1a170f90dd43d768a3d66f6ecde2a2**，报告`captures/revalidation-20261018/note-text-setters-v1/deployment-v2/report.json`。已通过内部loader恢复其fixture/Sample Project.svp，source/copy SHA256 **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。恢复仍须实时重查身份/DLL/工程路径。旧PID79216与旧DLL ef466...为前一构建，以下numeric批次PID也已替换。
+
+四个text setter共用host_set_note_value，修复旧grouped丢弃父组和caller读Note：真实typed父组/GUI/pending/session/官方closures，bare NULL继续清空，grouped NULL group/text=-2、wrong type/parent/invalid UTF8=-3、pending=-5。补齐两个grouped遗漏adapter导出；public签名与308个layout宏值不变。String constructor真实返回out*、release为void(slot*)且不清slot，两类型集中layout，四消费者迁移、两个fixture同步return类型。signatures-equivalent-v1两文件汇编不等价正确保留；随后SDK build-v3/adapter build-v2重建及deployment-v2部署，不能称仅推断等价。regressions-v3与最终两build均退出0，19份build源码留存。
+
+最终live-v4为784检查/4067RPC/168步骤：19实际C写/24拒绝/51history，四入口两索引3/11，Unicode/emoji/长文本/empty/NULL clear、冷及显式session、真实Note selection pending通过。caller的Frida自有buffer在返回后清空（不是模型写），12Notes×5字段C/official/file delta与history仍正确；空值先seed再clear并额外undo seed。String ctor与convert实测RAX=out，owned copy+1；SDK释放在709978 LOCK XADD后70997C观察原子旧EAX，非空每次一次，empty singleton例外。BODY后全局refs=5与函数前后6->4均已保留为工具错误前提，不假定其它owner分解完成。文本descriptor14159CC60从实际目标Note发出，四listener进入/返回，不声称绘制/合成完成。
+
+verification-live-v2独立6697项通过，计入12,096 C scalar/8,064 C text读与3908事件。content-live-v2恢复后另4907RPC/3770文件比较通过；最终verification-v1包含raw content重放、当前identity/DLL/19build源码/宏/导出及保存checkpoint。7条IDA函数注释追加、MCP保存后逐字回读，ida-checkpoint-v1.json，IDB SHA256 **c9c081ecb58516c38fa46f4e5a482181597326cdbff507a844a22e08f2802e92**。失败sdk-build-v1的12个计数断言、live-v1/v2、早期IDA语法及汇编比较见failures-v1.md，原报告不覆盖。最终只补旁注/文档，需以verification-v1的source快照和final-checks-v1核对收尾。
+
+下一项：余下三个公开adapter导出 **sv_timeaxis_remove_meter_mark / sv_track_add_main_group_ref / sv_track_create** 与对应ABI/行为。已有源码中meter走official closure但caller类型/GUI前置尚待本批之外复核；add_main_group_ref有裸host构造/插入，track_create仍NULL stub，不直接在宿主试探。继续读取/事务/创建删除前提、真实installed/activated声库、其它ownership/generation、detached/重排/碰撞/极端值/显式多操作undo分组及全controller等。整体goal未完成。工具：probe_note_text_setters.py（复用numeric JS并校验替换），verify_note_text_setters.py，annotate_note_text_ida.py；只能在实时ownership证明的副本宿主复现，输出目录必须新建。没有遗留构建/探针任务需要因观察超时重启。
+
+最新检查点 **note-numeric-setters-v1**（2026-10-18）：progress，完整goal active，无commit/子代理。以下历史“当前/最新”不覆盖本段。
+
+当前专用PID58176/GUI68828，启动2026-10-18T19:49:23.276816Z；ownership=`captures/revalidation-20261018/note-numeric-setters-v1/deployment-v2/report.json`，EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。本地/安装DLL SHA256 **6b4811f7d8df07b4d3375734f63aacdda8035a1c38320a527b18872f271d6e54**。已恢复该deployment-v2/fixture/Sample Project.svp字节一致副本，source/copy SHA256 **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。恢复工作仍须重查身份、加载路径和DLL，不能仅凭本段操作进程。
+
+本批删除host_note_mutate_bare/in_group及numeric raw callbacks，六个numeric setter/direct别名经sv_access→host_set_note_value→共享scalar GUI owner→generated official closures。optional group断言typed真实父组，非零2C0在session/history/BODY前返回NOT_READY；冷env+8接线，保留显式session，清理owned结果并保留首错。父查询签名集中layout，原308宏值保持。SDK build-v1/v2、adapter build-v1/v2均退出0；新增生产切片边界0失败/15calls+cleanups，>2^53/调整接收对象等只隔离覆盖。
+
+live-v1保留失败：DLL原缺三个numeric _in_group导出，初始化尚未进入setter；工具又尝试未初始化的step清理。已修正initialized检查，补三个adapter def导出、重建/ownership部署至本PID。剩余5项公开导出缺口：sv_note_set_lyrics_in_group、sv_note_set_phonemes_in_group、sv_timeaxis_remove_meter_mark、sv_track_add_main_group_ref、sv_track_create。不能将补导出等同这些行为已验证。
+
+live-v2完成1,074检查/2,495RPC/187步骤：17次真实C写入/44拒绝/51history，target仍库组f414bf62-a074-4a67-9d48-041c6cb08bd0、track6/ref1、indices3/11。两枚不同索引、pitch fractional/0/127、onset+16/duration-16；整组12Notes C/official/file delta正确，counter0/1/1/0/actual index和四listener进入返回正确。冷调用先保留模型owners、C end清空env；观察ctor documentNULL后setter真实接线。注意sv_get_current_project会lazy begin/wire，不能在cold或拒绝观测间重新调用它来污染前提。真实selectNote→BFAE90 flag0构造pending，七C入口均NOT_READY且没有begin/BODY/newUndo，再BFAD20清理。没有伪造controller、原始模型写入或输入模拟。
+
+verification-live-v1独立重放5,447项通过，计入13,464 C scalar读/3,062调用事件；content-live-v1恢复后另4,907RPC/3,770文件内容比较通过。verification-v2保留19,059项中1项工具误报：行尾注释移位后宏值尾随空白不同；宏解析strip修正，最终verification-v3重放raw content并保存最终source快照；所有失败证据保持原样。8处IDA函数注释追加并MCP保存后逐字回读，ida-checkpoint-v1.json，IDB SHA256 **9c9c2233dda8a67767b5e55b84119b41bf9cbb7e7520715a8cf37688849cd77d**。最终产品改动只追加旁注，与实机验证源码非注释语义相同。
+
+下一项：核验text _in_group父组合同/导出与其它剩余接口；继续查清创建/删除路径的对象/参数/事务和可靠读数前提，不能裸调用已有未验证入口。完整读取缺口、真实installed/activated声库、其它ownership/generation、全controller/第二类计数正分支及全面查→增→删→改仍未完成。非重叠attached Note的局部通过不代表detached/重排/碰撞/极端time/render或reentrant wrapper安全。可用工具：tools/probe_note_numeric_setters.py、tools/verify_note_numeric_setters.py、tools/annotate_note_numeric_ida.py；只能对实时核对ownership的测试副本宿主运行，输出目录必须新建。
+
+最新检查点 **selection-parent-counters-v1**（2026-10-18）：progress，完成真实Note选区快照/Note父级计数，完整goal active，无commit/子代理。下方历史“最新”不覆盖本段。
+
+当前专用PID23516/GUI50972，启动2026-10-18T19:04:54.9090190Z；ownership=`selection-controller-v1/deployment-v1/report.json`，EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。本地/安装DLL仍4dc40e12bb1d27b5d2b1776dcac07acb7744cf50d569fcd3ab3ab808c0b7fb61；恢复为该deployment-v1/fixture/Sample Project.svp，source/copy SHA256 577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。无构建/部署/重启，恢复时重核实际身份和工程。
+
+新batch=`captures/revalidation-20261018/selection-parent-counters-v1/`，static-v1/v3/v4/v5共18函数；重复引用既有Note prepare/commit及selection getter证据，不靠旧类型。NoteSelection嵌入selection+38h，Note* data+8/count14h，另有连续312B原始副本数组+38h。BFAE90(self,flag)调用每个Note的C109B0；flag1还将duration清零，不可作无副作用prepare。BFAD20(self)对selected及optional邻居走C104F0(group,index,-1,1)。BFA7F0(self,int64 dt,int32 pitchDelta,unused R9 placeholder,optional Ref第五stack参)使用selection原始副本更新canonical/通知，可能按偏好修改重叠邻居。BF5920完整跨域update未调用，本批只Note subcontroller。
+
+BF7380另处理选中子对象mapF8h/weak列表188h及child+58h快照，增加Group+2C4；C09650释放并减2C4，最后清2C9。不是NoteGroup+2C0；子对象kind尚未完整证明，本批没有直接调用。Track C10350/C0F780则inc/dec Track+618并操作Ref+1E8。live只观察2C4/618=0，不冒充正分支证明。
+
+transport-v1 session47372 terminal0。static-v2误加非函数entry B9D400导致提取停止，partial四文件无index，保留不用；v3重提四个实际函数，selectNote/unselectNote BODY由真实closure slot2的B90740->B9BC40、B907F0->B9B7D0得到。live-v1 session96710 terminal1工具宏拼写和export错误（无Frida/修改）；live-v2 session83403 terminal1 nested getSelectedNotes返回Unknown handles，bare getter -32606（无prepare/move/commit）；live-v3 session5492 terminal1 public C pitch错误声明int得到1，实际public为double、内部native才int32，before读即拦下（无native编辑）。全部恢复/源copyhash/10s存活通过，失败留failures-v1.md及raw。
+
+live-v4 session89055 terminal0：219checks/607RPC/1008实际C scalar读/6实际C history/84nativeevents。样本12-note库组f414bf62-a074-4a67-9d48-041c6cb08bd0，C track6/ref1，official selectNote选index3和index3/11两场景；official选区读取/成功cast/GUI实际C raw对象身份一致。准备/移动(+16局部blick,+1半音)/提交，Group计数0/N/N/0，active/clone寿命正确；canonical在move已新值，public C及official直到commit才从旧快照切到新值。12Notes全部字段验证，duration/非选Notes不改；同步Note通知与native每次prepare+1/commit-1、group/index/-1/1通过。每场景undo/redo/undo C及official读回正确。
+
+`verify_note_selection_counters.py` verification-live-v1独立3890项通过，从607raw响应及before/after每Note字段、nativeevents重算，1008C读/6history；check-live新owners确认恢复后全部12Notes与源文件一致。最终verification-v2及sources为收尾入口（v1原样保留，v2补快照中的实际consumer源码），3915项通过。原301layout宏值保持/新增7项，sv_cores.c只有legacy已判错函数旁注变更，实际生产代码未变，不重建部署。`annotate_note_selection_ida.py`追加12函数注释并save/readback12/12，ida-checkpoint-v1：当前IDB **8fca5c89e2d1d26ae176ee3125bda774dade0409c995e26755758038343d4a31**；input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。没有遗留probe handle/hook。
+
+下一项优先修复已判错Note公共数值bare/_in_group：目前host_note_mutate_in_group无GUI/type/reachability、可能idx=-1且用raw callback，bare没有prepare/commit；旧stale-provider解释仍未独立核验。现在可靠读取及Note pending guard有真实选区证据，应迁移到官方setter/session/GUI路径后再跑合法值、拒绝、通知、undo。禁止live试探现有错误版本。完整GUI event/BF5920跨域/2C4子对象kind/Track正计数、真实安装声库、其它ownership/导出及全CRUD继续未完，禁止BF7110或伪造mouse/controller事件。
+
+最新检查点 **selected-points-controller-v1**（2026-10-18）：本轮progress，曲线选区prepare/commit实机及独立回放完成，完整goal仍active，无commit/子代理，保留脏工作区。以下旧“最新”均为历史批次。
+
+当前仍专用 **PID23516 / GUI50972**，启动2026-10-18T19:04:54.9090190Z，ownership=`selection-controller-v1/deployment-v1/report.json`；EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。安装/本地DLL SHA256 **4dc40e12bb1d27b5d2b1776dcac07acb7744cf50d569fcd3ab3ab808c0b7fb61**。恢复到该deployment-v1/fixture/Sample Project.svp，source/copy SHA256 **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。本批无构建/部署/重启；下一轮仍重核身份/监听/加载路径。
+
+新证据路径`captures/revalidation-20261018/selected-points-controller-v1/`。selection-static-v2/v3、argument-static-v1新增13函数逐字节匹配输入（v2六/v3四/arg三）。primary COL141617960 offset0，ctorC04600 installs14159D2A8；slots9/10/11=BF93A0/BF9410/BF5460。BF9310从bound Ref group的曲线数组检查selected count68h。clearAll BOOL且会提交pending Note/pitch/curve编辑；本批没有用它清理。763550 lookup可创建32B set，因此getSelectedPoints非无分配读。set指针/总数量会因commit替换，不跨commit缓存。
+
+inspection-live-v1 session5526 terminal0：34checks，official B9B230成功cast的selection raw=editor+C8h，GUI50972 weak handle180h/cell10h/token28h/alive8解析Ref与C选择的track6/ref1一致，official UUID/offset匹配样本f414bf62-a074-4a67-9d48-041c6cb08bd0。所有初始key lists空、无unfinished；源/副本/恢复通过。
+
+live-v1 session82755 terminal1：bridge.call selectPoints数组参数被decoder以-32602拒绝，未进入native/stage，恢复通过。静态B9AE60证明BFE400(self,ParamID*,JUCE keys*)接管suffix及buffer；新探针用703490空header分配宿主buffer，临时参数写入后交native，精确buffer free一次/count归0，官方getSelectedPoints核对。不是official selectPoints BODY实机通过，不修改bridge合同。
+
+live-v2 session79725 terminal0原passed标签不充分：广泛host free hook混入后台事件，两段history trace丢1689/4264，独立verification-live-v1失败。修observer仅跟踪本次buffer/特定native调用/GUI，history新增dropped及非空getter gates。live-v3 session41709 terminal0：133checks/49RPC/100实际C曲线读/6实际C history/2456events。partial2/all4 keys，BF89A0(selection) -> BE0E70(curve,+16,0) -> BF8410(selection)，four trees/file/C一致；keys列表准备后空、提交后+16；bool unfinished0/1/1/0，official前后false。两组undo/redo/undo恢复文件点。all transient count0/selected4官方限制不隐藏。工具`probe_selected_points_controller.py`，v3工具与依赖源码快照在run目录。
+
+独立`verify_selected_points_controller.py` verification-live-v4 **1584checks通过**，100 C读/6 history从raw event重算；新owner读回恢复后的原curve/空选点/无unfinished，原始请求在verification-live-v4/。复算v2因无关后台array destructor插入GUI清理序列而误判一项；v3误用snapshot caller worker投影导致6项失败。v4要求actual getter GUI单线程并在其线程匹配cleanup；这些分析器修正未重做实机修改。所有失败保留failures-v1.md及原文件。
+
+layout原285宏值保持/新增16常量且无生产消费者，非宏代码/公共header/curve reader未改；每个ABI定义块已加限定旁注。13条IDA函数注释追加、save_database成功后13/13回读；ida-notes-v1、ida-checkpoint-v1，当前IDB **faac9015159513d82113550326dea4335eebb0f3b0bb872d9488015231f839ce**；input仍a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3。public/core guard/self-test和三个新工具语法通过。
+
+下一步继续真实GUI controller/parent unfinished counter静态链，不能把本批curve-only BF89A0/BF8410当全事件流程。禁止调用无xref/函数指针证据的BF7110，禁止模拟或生造mouse event/controller结构。选点native无invalid/nonempty-suffix/boundary/碰撞/valueDelta覆盖；clearAll仍static。Note数值bare/_in_group的GUI/type/official route已判错，先修复不能live试探。真实安装激活声库、其它读取/ownership/导出和全面查增删改仍未完成。所有新probe handles已terminal，没有遗留hook。
+
+最新检查点 **selection-controller-v1**（2026-10-18）：本轮progress，修复完整临时controller实测所需的两个C view选择接口，构建/部署/实机/独立回放通过。controller自身仅静态，完整goal仍active，无commit/子代理，保留脏工作区。
+
+当前专用 **PID23516**，GUI **50972**，启动 **2026-10-18T19:04:54.9090190Z**，EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。ownership=`captures/revalidation-20261018/selection-controller-v1/deployment-v1/report.json`。仅停止归属/实时身份明确的旧PID44108，新进程DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP。安装/本地DLL SHA256 **4dc40e12bb1d27b5d2b1776dcac07acb7744cf50d569fcd3ab3ab808c0b7fb61**。当前已内部恢复本批deployment-v1/fixture/Sample Project.svp；源/副本SHA256 **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。下一轮仍重查实际身份/监听/部署/工程，下面PID44108是历史。
+
+原sv_editor_set_current_track的Project*二参A853B0调用及set_current_group的flag/ref反序直调已删除。当前在同步GUI内验证Editor/Track/Ref、遍历当前Project可达性、begin/wire env后走官方单对象参数闭包；NULL editor取active，NULL target=-2，错类型=-3，outside-project=-4仅隔离。两closure14159BB60/14159A650来自B972F0实际注册、arity1；扩展维护extractor的bounded入口及cmp识别、经generator复制四文件，仅新增2条到371；原285 layout宏值/公共签名/导出不变。
+
+公共setter需要self/arg同时存在，旧sv_thunk_wrap_object连续两次会别名。sv_thunk.c共享initializer，新增object setter内部两份调用内wrapper/links/cell/token，原生调用结束后退出，borrowed wrappers不走native refcount；只接受VOID，错误owned结果清理、借用参数别名拒绝。旧single-static consumers未全迁移。新editor生产切片0失败/5调用，object wrapper切片0失败/4native/3cleanups，含nested和legacy wrap后两对象不变。SDK build-v1 session45432、adapter build-v1 session32668均terminal0；3个当前C单元按原flags重编译与libsv_live.a实际成员逐字节相同，build-source-check-v3。最终产品仅补注释，没有重复部署。
+
+live-v2 session8452 terminal0：**59实际C setter、437checks、484读取RPC、4 lifecycle RPC、549native事件**，11轨/42refs，逆序跨轨组选择、main0/extras1..N、NULL editor默认、两个cold setup和6NULL/类型拒绝。official/SDK/file name、targetUUID、timeOffset比较，原生body的self/arg wrapper与cell不同，输入raw对象正确；Doc(document,track,0,NULL)、focus(editor,index,0)、editor lower-core参数都在GUI50972。独立verification-live-v1.json从raw复算2273项通过。官方限制：instrumental轨activation被忽略，其group请求会focus当前vocal main，虽然VOID/SV_OK；状态passed_with_official_navigation_limit，不合成假选择。
+
+内部恢复样本副本/10s存活/源copyhash通过。live-v1 session52459 terminal0为59/384checks，但没比official group targetUUID/offset，原版本保持，v2补齐该覆盖；restored-content-v1 session84857 terminal0在首轮恢复后另4907RPC/3770比较通过。原native-regressions-v1/v2编译桩重名/初始化、v3 offset-only link缺桩、static非函数入口和build-source-check-v1/v2错误均保持；ar p在Windows stdout改变binary，v3用ar x提取才相等。deployment-v1 session7958 terminal0，无遗留probe/build/deploy handle。
+
+14处IDA注释保留旧文后追加，ida-notes-v1及v2澄清“无额外SDK undo boundary，不代表host不结束已有编辑”；save后14/14逐字回读，ida-checkpoint-v1。当前IDB SHA256 **9b3eb89e556df7b7a578258e5beb6f9ed3d8bddfc052b81e68f5f1cb5437a599**。最终verification-v1.json及verification-v1-sources核对raw内容、三对象源码等价、generated catalogue、285宏/public ABI/export、当前身份/文件/IDA与guard。新公开合同说明只适用于live，mock仍历史简化实现，不作宿主等价证据。
+
+下一步继续完整临时controller：优先正确选择样本f414bf62-a074-4a67-9d48-041c6cb08bd0所在Ref，再用官方getSelection/selectPoints读取/设置blick keys建立预期，调查BF89A0准备/BF8410提交的receiver+180h weak binding、selected列表+E8h及生命周期。**不要调用BF7110**：旧label selection_prepare_virtual无xref/指针证据。实际D18400内联BF89A0/BFAE90/BFD180/BF7380，曲线controller CDE680 mode2只BF89A0，CDE130 mode2调用BF8410；Note/curve及unfinished counter不是同一条链。不得模拟mouse event或生造event/controller结构。已修复的是view setter，完整TrackInnerSelection/controller仍未验证；Note数值C bare/_in_group仍有GUI/type/official route缺陷不能试探。真实声库、其它读取所有权/generation/未验导出及完整查增删改仍待完成。
+
+最新检查点 **automation-overlay-v1**（2026-10-18）：本轮 progress，完成core selected-point临时树实机批次和官方getter限制取证；完整goal仍active，无commit/子代理。下方fx/session等为历史检查点。
+
+当前ownership测试宿主仍 **PID44108**，GUI **14388**，启动 **2026-10-18T18:31:49.9211240Z**，EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。ownership=`captures/revalidation-20261018/fx-sdk-v1/deployment-v2/report.json`。安装/本地adapter SHA256 **811d5814f5e7990f807b8357d490348b5bd0b99038163c7ffdfe800c645af9e8**；已内部恢复该deployment-v2/fixture/Sample Project.svp，源/副本SHA256 **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。本批无重启/部署；下一轮仍须重查进程/监听/实际加载路径/哈希。
+
+静态指令及输入字节确认Automation四树50h当前未选、60h选中暂存、70h选中原始快照、80h完整working map，counts在各head+8。节点48B，links0/8/10h、nil19h、int64 blick20h、float value28h。BE1220 stage借用16B JUCE blick-key数组（data0/capacity8/count0Ch），BE0E70 shift输入int64时间/XMM2 float值差，BE09F0 commit构造C17830点action、virtual perform、assign working回current并清三暂存树/通知；返回均ignored。标签tree_restore/tree_move误导，分别是shift/commit。layout新增13宏保留原272值，旁注及sv_automation/public合同同步；本批产品只注释/未被生产使用的宏，不重建部署。
+
+关键修正：BE55B0的R8B不是overlay inclusion flag，只传sort占位并被比较路径忽略；base count0时直接空返回，不管selected count。BE48C0的第四flag才有include-selected语义，但同样base0早退；range/selection/sort助手仅静态，没有新direct call。SDK继续官方getAllPoints，不合成隐藏点。
+
+`live-v3`：库组f414bf62-a074-4a67-9d48-041c6cb08bd0有12notes/4 mouthOpening点。partial选中间2keys、all选4keys，原生+16blick/zero float delta。四阶段四树符合独立文件/+16预期；partial C点数4/4/4/4，all4/0/0/4，但中间selected仍4点。记录passed_with_official_read_limit，不能称完整临时态支持。NativeCallback经sv_run_on_main_thread同步GUI运行，修改前先证明before只读事件非空；每个stage/shift/commit入口及同步curve通知均观测，owned结果有唯一adapter-origin清理及同owner原生release。76 C count/point读、6 C history、20读RPC/4 lifecycle RPC、892事件，`verification-live-v2.json`独立复算2870项通过。两组undo/redo/undo读回文件/+16正确；内部恢复样本/10s存活/源副本hash通过。`restored-content-v1`另4907RPC/3770文件比较通过。
+
+保留live-v1两个events空集覆盖缺口、live-v2 traps:all仍空并明确失败；其partial已commit后finally恢复/存活通过，未继续history/all。首个transport-v1没建目录导致首响应未落盘，是证据缺口；transport-v2完整保存。复算器v1因下一getter复用已释放outer为pair而14项误判；v2按adapter来源/紧邻owner匹配核对通过，没有重复live或改DLL。失败详情在本批failures-v1.md。
+
+10处IDA函数注释追加、保留旧文，save_database成功后10/10逐字回读；ida-notes-v1和ida-checkpoint-v1.json。当前IDB SHA256 **40107a877d0204462766d3e6eb8609b4372bb2d81913b0457ebf9478a0127321**。最终静态宏/评论等价、raw数据回放、restored全内容、guard、当前身份和源码快照入口verification-v1.json及verification-v1-sources。live-v3 session95158、restored-content session45079均terminal0；旧live-v2 session50507 terminal1，无遗留探针handle。
+
+下一项继续读取前提及临时状态：完整GUI selection/drag/controller与parent unfinished计数尚未调用验证，本批只证明core stage/shift/commit，碰撞、非零valueDelta/越界、并发生命周期未覆盖。可沿selection-static-v1..v4的官方selectPoints(B9AE60，输入参数名和blick keys)、BF89A0准备及BF7110/BF7380链继续静态调查，但不得试调用已判错SDK selection签名。Note数值bare/_in_group消费者的GUI/type/official route缺陷、真实安装激活声库、其它所有权/generation和未验证导出及完整增删改仍待完成，不能因本批恢复/undo通过宣称全目标完成。
+
+最新检查点 **fx-sdk-v1**（2026-10-18）：本轮 progress，补齐完整 FX 公开 C 读取合同并完成构建/部署/实机验证；完整goal仍active，无commit/子代理。下方 notification/session 等是历史检查点。
+
+当前 ownership 测试宿主 **PID44108**，GUI **14388**，启动 **2026-10-18T18:31:49.9211240Z**，EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。ownership=`captures/revalidation-20261018/fx-sdk-v1/deployment-v2/report.json`；安装/本地 DLL SHA256 **811d5814f5e7990f807b8357d490348b5bd0b99038163c7ffdfe800c645af9e8**。内部恢复本批 deployment-v2/fixture/Sample Project.svp，源/副本 SHA256 **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。每轮恢复仍要重查进程、监听、DLL、实际项目。
+
+新 `sv_mixer_get_fx_params_v2`/`sv_fx_params_v2_t` 是独立固定版本，旧公共结构/函数签名保留。指针无关200B snapshot含全部26个标量：room、三个有序 freq/gain/q filters、独立lowShelf、compressor attack/ratio/threshold、reverb type/preDelay/decay/dryWetRatio；double保留官方数值，不套旧结构单位/范围或添加不存在字段。生产私有C模块sv_fx.c复用GUI/session/catalogue/wrap/invoke/release owners，严格验证完整schema并在GUI内清理外层native owner，输出失败不改；旧live FX函数仍UNSUPPORTED，mock v2明确UNSUPPORTED，无假投影或猜DSP偏移。两套export/build更新，mock def由工具重生成。
+
+新 static-v1/v2/v3 共6函数和closure表完整字节匹配flat RVA，builder固定3 filter及freq/gain/q再次确认。11条原始FX基线61RPC通过。隔离生产reader23调用/23释放/0失败，含错类型、调整后this、畸形/额外/重复键、错误数组长度、错误tag、未知type、分派/session/wrap/invoke/cleanup失败及输出保留。完整SDK build-v1、adapter build-v1和规定离线回归均terminal0，compiled inputs见built-sources-v1/manifest.json。后续产品仅旁注。
+
+deployment-v1终止旧PID46284后5秒未退出，未复制/重启；原失败保留。后续用真实OpenProcess WinError87和零监听确认其已消失，通过新增受限resume恢复部署；6项离线guard测试通过。没有因超时直接认定退出，也没有再次终止/管理其它宿主。新进程DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP。
+
+`sdk-live-v4` 示例及FX-only变体各72RPC/56实际C/2857检查，合计112实际C、144RPC、22配置。正常/重复、NULL/错Track拒绝、两个cold SDK环境重建、原生GUI类型检查/零参数getter/唯一外层清理和caller snapshot跨调用/GC保留全部通过；变体覆盖全部effect开关、非零参数/正负EQ gain以及clean/hall/room。独立verification-live-v1从raw RPC、raw200B C bytes、host事件和文件复算 **6519项通过**。6条lifecycle RPC在外层report另存。内部恢复/10s存活、原文件和副本哈希通过；content-live-v1另4907RPC/3770文件比较通过。
+
+保留sdk-live-v1辅助printf格式编译失败、v2缺attributes证据导致JS初始化失败、v3的11项探针分配owner失效导致retention失败。v4仅修正工具，没有改DLL/预期值。详情failures-v1.md。4处IDA函数注释保存/逐字回读4/4，ida-checkpoint-v1.json；当前IDB SHA256 **aa097bf1d2d2a323f7411ef733d11159ea421ee53d030999f5eb34a27bec5944**。ABI定义及consumer旁注已更新。最终复算、guard和源码快照入口为本批verification-v1.json及verification-v1-sources/。
+
+下一项仍先查：临时编辑态、真实安装/激活声库、其它读取/所有权/generation和未验证导出。数值Note C bare/_in_group消费者缺完整GUI/type/官方setter路由及selection已判错，禁止直接live试探；相关读取前提具备后修复再验证增删改。FX本批不证明setter、undo、有效音频、被删除模型或edit-overlay；全目标未完成。
+
+最新检查点 notification-chain-v1（2026-10-18）：本轮 progress，已修复public history的GUI/type/错误边界，取得官方通知链与真实C worker历史操作的实机证据。完整goal仍active，无commit/子代理。下方session-foundation等为旧检查点，不沿用旧PID。
+
+当前专用 **PID46284**，GUI **40392**，启动2026-10-18T18:11:21.4556890Z，EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe；ownership=本批deployment-v1/report.json。仅停止已实时确认ownership的旧PID21844，DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP启动。安装/本地DLL SHA256 **7c17db237935ec02c440c80e871f3fbf6546f8c38324594402edbbc5031fb4de**。内部恢复本批deployment-v1/fixture/Sample Project.svp，源/副本SHA256 **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。恢复工作仍须重查实际身份、部署及加载路径。
+
+本轮已重读目标，transport-v1实时确认旧PID21844/安装DLL/10s存活。静态提取13个函数、实际三组四个listener及表，字节匹配输入。140BD0CD0不是engine/document接线：读取General/interfaceLanguage后调用getTranslations并写env+20h翻译缓存。14159CC90原始邻域包含非代码标识及相邻表，不当成6个方法。BEAB20 helper本身仅静态确认；onset BODY内联同样descriptor/post模式，不能将后者实机结果冒充helper入口调用。
+
+readonly-v1为6RPC/23检查，GUI枚举4个callback，finish同步后代无post/dispatch；mutation-v1为23RPC/70检查，官方已验证Note.setOnset +16在finish前就通知全部4listener，undo/redo/undo正确读回并重复通知，源/副本/恢复/10s存活通过。mutation-v1历史status标签误沿用notification_readonly_passed，必须同时看mutation=true及4个phases，不能据标签称其只读。当前工具已区分结果。
+
+已发现并修复公开C history操作在caller线程解Project/调用宿主且newUndo缺slot仍OK：现在同步GUI、Project RTTI调整、manager最小span、typed签名集中layout，缺manager/slot/dispatch返回NOT_READY；wrong receiver INVALID_ARG。undo/redo保留真实bool语义，成功后仅结束已有active session。隔离新history切片0失败/2native boundaries/4steps；旧fixtures补足真实Project需要的managerspan。首次宏替身重名编译失败、第二次测试缺固定基址12断言失败均保留（无host调用）。完整SDK build-v1 session44746、adapter build-v1 session67251已terminal0。
+
+deployment-v1 handle18316已terminal0。history-worker-v1 handle76636为19RPC/115检查/8history C；v2 handle18404增加空历史native false与active成功finish分支，**19RPC/140检查/10history C通过**：NULL new=-2、wrong Track new=-3，非法/空undo/redo false，无错误native进入；合法newRecord/Project RTTI/manager/undo/redo/undo全部GUI40392，cursor-1/+1/-1，onset与独立文件原值/+16往返；active成功仅finish一次，inactive/empty无finish。所有3组共4listener同步进入/返回，已知Note descriptor路径匹配active Project；其它root通知可被Document过滤。异步async1先入队无同步callback、之后async0分发，原始观测保留，不证明任意排队绘制已完成。
+
+content-live-v1 handle76663为4907RPC/3770文件比较通过。初次独立verification-live-v1 handle81129共645项中10失败：复算器误要求async1立即4callback且其它root也必须匹配active Project；原工具/报告保留，按静态分支修正，不改产品/不重跑实机掩盖差异。完整verification-v1=14253项全过（raw RPC、完整同步调用栈/路径、三组四listener、native C/RTTI/manager/cursor、file读数、构建/PE导出/272宏及当前部署）；最终verification-v2补数值consumer仅注释的等价检查，共**14254项全通过**。final-guards-v1记录public/core guard及self-test、Python语法和diff空白检查均0；最终源码/文档哈希见final-checks-v1.json及final-sources-v1，不因仅更新旁注/文档重建或重跑实机。
+
+IDA15函数注释保存并15/15逐字读回；ida-notes-v1/v2与ida-checkpoint-v1保留，当前IDB SHA256 **944a4b5553bd6e2782be226b46551d0f4e4b0cb013d8ef044114fb711343acf4**。历史session批次的IDB哈希只对应其保存时点。8个build源码及manifest在built-sources-v1；后续产品仅旁注。无遗留build/deploy/probe handle。
+
+下一步仍先查：FX公共schema、临时编辑态、真实安装/激活声库与其它读取缺口。源码确认数值Note的bare/_in_group公开C消费者缺完整GUI/type/官方setter路由（sv_access旁注RV FAILED）；禁止用这些未修正接口做live修改，官方bridge.setOnset的通过不等于它们通过。selection setter已判错、所有权/8导出及完整增删改仍未完成。同步通知链与一个onset历史不能证明全部dirty、异步UI、合成或所有动作undo语义。
+
+最新检查点 session-foundation-v1（2026-10-18）：本轮 progress，修复源码错误后重用 dead coroutine，完成构建/部署/实机/内容回归和证据复算。完整goal仍active，无commit/子代理，脏工作区保持。下方 PID71416/52124 等为旧进程。
+
+当前专用 **PID21844**，GUI **35004**，启动2026-10-18T17:54:32.8773740Z，EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe；ownership=本批 deployment-v2/report.json。只停止已核对ownership的旧PID71416，DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP启动。安装/本地DLL SHA256 **ad7ad1ccf5a3379f1290dbbc6c0b28bbc4477cc48362acbe3ad1029bb17cffe5**。已内部恢复本批deployment-v2/fixture/Sample Project.svp，源/副本SHA256 **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。恢复工作必须再查实时身份/部署/加载路径。
+
+session 静态证据否定 Lua skill 的 observer 未初始化和第三参数说法：baseCtor 清零 observer+78h，source slot9 是 void(env*,const char* const*)，observer 借用且环境析构不删除它。此前基线发现真实 env+8 未接线，document() fallback 掩盖了它，已修正。新 observer 五槽及同步 GUI 生命周期在源码中，RPC session.eval 仍禁用。
+
+本轮 sdk-live-v4 在第13个 C 操作复现运行时错误后的 dead coroutine：height0→-1，status0→2，baseFrame true→false；原报告失败保留。依据官方 runner 的错误销毁路径，已修复 SDK 在 source 返回后 discard，无 fake finish，下一次 eval 重建，释放失败时不得重用。不会回滚错误前模型修改。隔离生产切片0失败，7/7环境释放、11源码调用；完整离线runner61079、SDK build-v3 session32667、adapter build-v2 session41837均terminal0。部署2479、实机14503、内容70396、复算58314/79398均terminal0；无遗留build/deploy/probe handle。built-sources-v2及manifest保留实际编译输入，后续产品仅改注释。
+
+sdk-live-v5：9RPC/260checks/**26实际C操作**通过；两次重建、cold eval、worker begin/finish/end/wire/document、nested begin、成功返回值、compile/runtime/invocation错误及恢复、>17KB尾部、文件独立期望的11轨/duration、SV:finish、NULL/empty/invalidUTF8均通过。错误后只在source.leave之后release/dtor，无finish计数；连续成功eval保留Lua全局，报错销毁后新环境不保留。原副本恢复/10s存活/源副本哈希通过。content-live-v1另4907RPC/3770文件比较通过；verification-live-v2复算291项、完整verification-v1复算13880项通过。最终verification-v2加入旧基线/完整C序列/IDA记录重放，共**13895项全通过**；最终文档及源码哈希另存final-checks-v1.json和final-sources-v1，不因仅更新注释/文档重建或重跑实机。
+
+IDA15个函数保留旧注释追加本批静态证据，并为4处追加sdk-live-v5实机结论。notes-v1/v2与原抽取保存；MCP save成功，15/15逐字回读，ida-checkpoint-v1.json。当前IDB SHA256 **96f197a37658b6ff90f464de5eed90eaab486ac759eeb6078eb81be55e686f78**。Python语法/规定public-core guard及self-test/相关diff空白检查通过。verification-live-v1因引用不存在的before导出快照而工具失败，原工具及failure.md保留，后续改比较实际PE导出；所有sdk-live-v1..v4失败保持不变。
+
+范围限制及下一步：本批验证同步只读source/基础生命周期及错误分支，不证明异步/挂起脚本、全局重绘、dirty/通知或完整observer/undo语义。SDK observer的finish仍只计数/deactivate；旧RPC session.eval保持禁用，历史poisoned wording不作为当前C证据。继续先查；追踪官方runner/observer实际模型通知，解决适用的session前提，再进入增删改。selection setter已判错、临时编辑状态、FX公共schema、真实安装/激活声库、其它所有权/8导出及完整CRUD仍待核验。禁止调用已判错ABI试探。详见该批failures-v1.md。
+
+最终project-open-json-v1/verification-v2已14,671检查通过；v1唯一失败为验证器没有忽略注释增加的5个空行，diff已证实仅空行，原失败和快照保留。比较修正后未改产品／DLL；末次文档／源码检查点verification-v3。当前PID52124，所有本回合build/probe handles已terminal，整体goal仍active。
+
+最新检查点（2026-10-18）：captures/revalidation-20261018/project-open-json-v1/。本回合progress：收尾root读取批次（原最终verification-v2=14561检查／15IDA注释保存回读）后，继续修复其Unicode escape失败；完整goal active，无commit／子代理，脏工作区保持。
+
+只改ui.open_project路径handler：yyjson解码＋复用bridge_copy_string/ok/err；params.path非空／类型／NUL／解码后<512B校验在SDK前，filename/id用JSON序列化。共享core owner不变，公共代码／exports／271宏值不变。其它legacy helper和method-name escape路由仍有范围限制。新增生产handler切片测试接SDK stubs，8SDK calls／7reset／0失败，含UTF-8/surrogate/escape、512B/NUL、JSON结构、返回容量和拒绝顺序；不能用stubs证明host加载。
+
+SDK build-v1因从repo root调用batch导致相对guard路径失败，无编译部署，原log保持；build-v2从sdk工作目录执行完整build／规定回归成功（session76236 terminal0），adapter build-v1成功（session89222 terminal0）。两次apply_patch context拒绝无修改，failures-v1.md留存。before-v1保存9文件及manifest；built-sources-v1保存5个changed编译输入和hash，最终检查去注释后与当前一致。
+
+deployment-v1 session88076 terminal0，只停止ownership及实时身份匹配的旧PID31016。当前专用 **PID52124**，启动2026-10-18T17:25:20.3111490Z，GUI **36360**，EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe；DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP。ownership=本批deployment-v1/report.json，安装／本地DLL SHA256 **c197366bc53523e31c5397ba2582cef1d44e05aab2afd6eb3825b369149556b8**。已加载并恢复本批deployment-v1/fixture/Sample Project.svp，源／copy仍SHA256577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。下次恢复重核实时身份／DLL／loaded path，不沿用旧root PID31016。
+
+escaped-retention-v1 session89174 terminal0：28RPC／204检查／28真实C，默认ensure_ascii=True Unicode中文/emoji surrogate路径成功加载／读取，ASCII caller filename copy跨重载、Unicode copy跨恢复保留。12normal worker casts全GUI36360／84Ref ends对file，结束恢复原副本路径11tracks、10s存活。root旧retention-live-v1失败及literal-v2成功保持原始状态，后续成功来自已重建新DLL。rejections-live-v1 session20156 terminal0：20RPC／60检查／13拒绝，12JSON invalid params无SDK进入，missing.svp仅SDK一次，全部无native open；旧Project handle filename可读不变。探针只观察SDK/native入口，不NativeFunction，不Lua／setter／UI输入。
+
+content-live-v1 session57937 terminal0：4907RPC／3770文件内容比较通过。verification-live-v1复算1040项通过；最终使用tools/verify_root_reads.py --live --checkpoint --retention-run 本批/escaped-retention-v1 --current-deployment 本批/deployment-v1/report.json --content-run 本批/content-live-v1 --rejections 本批/rejections-live-v1 --out 新captures目录。核对raw内容、source/build／共享owner／导出／宏／实时身份／IDA和23sources。当前无遗留build/probe session；最后产品仅旁注，无重复构建部署。IDA沿用root已保存15注释，hash05c8fcb4a66949a52ab574f68bc4489deeb24cd4c8d13c9e5535e2a78bcd1a44，wire变更不新增native ABI结论。
+
+下一项冷session/environment construction／observer／GUI同步完成合同及其它读取前提，检查已有foundation等证据后续接，避免重复调查。不要直接试探已判错selection setter receiver／参数顺序。FX公共schema、真实安装激活声库、其它消费者所有权／generation ABA、8剩余public exports及完整增删改未完成；goal继续active。下文旧“当前／最新”仅为历史。
+
+---
+
+最新检查点（2026-10-18）：captures/revalidation-20261018/root-reads-v1/。本回合progress：重读目标原文并核对实时进程／ownership／DLL，隔离Unicode加载失败，完成root批次retention、完整内容回归、ABI旁注及IDA持久化。前一goal turn只给prompt，无新增核验证据，属no progress；本回合已采取安全实机行动。完整goal active，无Git提交或子代理，保留脏工作区。
+
+七getter已构建部署：当前Project／Editor／Playback、Editor当前Track／Ref、Project filename／duration。共享同步GUI callback检查RTTI和完整span，根清缓存不fallback；Project lazy begin/wire移入GUI但冷session／observer尚未证明。filename为GUI copy→原caller FLS，duration为typed GUI int64(Project*)。layout原269宏／public代码／exports保持，新增Editor TD与270h span，host两typedef集中。隔离root／选择／失败及7种文字getter测试通过，57/57文字copy释放、85GUI casts；SDK v1嵌套dispatch stub／Project fixture失败保留，sdk-build-v2和adapter-build-v1 terminal0。
+
+当前专用PID31016，启动2026-10-18T17:11:44.5086910Z，GUI34760，EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe；DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP。ownership为本批deployment-v1/report.json；本地／安装DLL SHA256 ef47f65fe244e955646e9993a29439e11e1c6563a3ac433787371cc90e891170。加载并恢复本批deployment-v1/fixture/Sample Project.svp，源／copy SHA256仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。恢复工作需重新核对身份／loaded path／DLL，不沿用旧PID状态。
+
+baseline-v3：21RPC／52检查／14C正常值一致，旧Editor helper在worker、filename为host借用。sdk-live-v1：21RPC／176检查／22C含8拒绝，9normal worker casts全GUI34760。三个root slot2为inline完整invoker，其它四项closure+8 trampoline。duration native max42 Ref ends，每项匹配文件clip／last sorted note／audio+tempo oracle；249182796800由132.43133333333333秒伴奏决定，naive note max242726400000错误；音频有理数oracle249182796799，明确1blick容差。根／selection没有序列化选择oracle，不能声称完整选择／删除寿命。
+
+retention-live-v1：Unicode路径第22条open请求sdkCode-3失败，原始证据保持，finally恢复原副本。旧Audit json.dumps默认ensure_ascii=True，legacy json_get_string不unescape。仅给探针增加--literal-utf8及保存request_json，未修改产品：retention-live-v2同DLL／PID下28RPC／204检查／28C通过，ASCII caller buffer跨Unicode重载保留，Unicode caller buffer跨恢复保留；确认源／copy、恢复11轨和10s存活。v1的retained_unicode实际是ASCII，不能把它当成功。生产wire编码限制仍待修复；未用native Frida调用／Lua／输入模拟兜底。
+
+content-live-v1 session32625已terminal0，4907RPC／3770完整文件比较通过。verification-live-v1复算954项全过；最终checkpoint补raw content replay、实机identity／DLL、269旧宏+2新宏、public/header／exports／IDA及16source快照。当前没有遗留build/probe session。15处IDA注释保存并逐字回读15/15，ida-checkpoint-v1.json，IDB SHA25605c8fcb4a66949a52ab574f68bc4489deeb24cd4c8d13c9e5535e2a78bcd1a44；本回合重新核对保存证据和当前IDA字节，ida-static-readback-v1.json。末尾产品仅注释，不重复构建部署。
+
+下一项：先修ui.open_project JSON escape解码（保留失败、覆盖反斜杠／Unicode／surrogate／长度／错误类型／嵌入NUL及不触及宿主的拒绝语义），再继续冷session／env／observer和其它读取前提。不要试探已判错selection setter receiver／参数。FX公共schema、真实安装激活声库、其它结果所有权／generation ABA、8剩余public exports及全增删改仍未完成。下文旧“当前／最新”保持历史语境。
+
+---
+
+最新检查点（2026-10-18）：captures/revalidation-20261018/timeaxis-reads-v1/。本回合progress：四个TimeAxis getter修正／构建／部署／实机／恢复及证据整理；完整goal active。重读目标原文和当前source，核对旧PID73884／hash／ownership／工程后开始，无Git提交或子代理，保留脏工作区。
+
+sv_access共用TimeAxisRead同步GUI callback、nav_typed和nav_array_entry，校验Axis及typed span；signed int32 counts不再>=100000归零，entry检查完整所选8B slot／溢出和24B私有descriptor，再把snapshot复制到caller out。失败out不变；null/negative/wrong type INVALID_ARG、valid count越界 OUT_OF_RANGE、dispatch/storage/negative count NOT_READY。空count无需有效array即可按越界返回。四实现从sv_live迁入，公共签名／exports／269宏保持。before-v1留5份source和manifest。原有静态证据复用；IDA本次逐字核对allTempos/allMeters/两个builder及既有注释，ida-static-readback-v1.json。
+
+baseline-v1（session30494 terminal0）：10RPC／91检查／20C=8normal+12bounds，sample值正常但worker0cast。SDK build91825／adapter40816都terminal0，logs各*-build-v1.log；原mock和legacy warnings保留。新增生产隔离测试100000/100001/INT_MAX count、100001st selected slot、int64>2^53、NULL数组／descriptor／空/负count、wrong receiver、cast/dispatch失败、adjusted Axis、slot／descriptor保护页与slot溢出，全过。巨大count／guard page等不是实机大工程证明。
+
+deployment-v1 session51551 terminal0，只停止实时ownership旧PID73884。当前专用PID38668，启动2026-10-18T16:54:26.0479070Z，GUI8852，EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe；DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP。安装／本地DLL SHA2561f0b58852558712b2799beb21c3affcc86ec0cb86abb7e8fa05c67c0c4e56ac1。内部加载本批deployment-v1/fixture/Sample Project.svp，源／copy仍SHA256577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。恢复工作仍须重查身份／部署／loaded path。
+
+sdk-live-v1 session75366 terminal0，10RPC／104检查／24C，sample tempo/meter各1，12worker casts全GUI8852。markers-live-v1 session85383 terminal0，21RPC／271检查／64C，包含sample和time-only derivative五tempo／五mixed-meter及非零blick；32worker casts全GUI8852。与file/official完整列表一致，meter blick由此前拍号独立积分；每case16 NULL/wrong type/negative/one-past/INT_MAX拒绝，entry失败out unchanged，成功tail guard不变。只修改生成副本time，非time含voice完整相等。已经内部恢复本批byte-exact sample，handles清理、10s survival和hash通过；没执行setter、Lua或输入模拟。
+
+scalar-regression-v1 session31686 terminal0：272RPC／1285检查／139位置／292C通过；content-live-v1 session18666 terminal0：4907RPC／3770独立file比较通过。verification-baseline-v1复算156项，verification-live-v1复算886项全通过；最终verification-v2再重放raw content／scalar并核对current identity/DLL、269宏／public code／exports／IDA和10source快照。IDA四处保留旧注释追加，MCP保存、逐字读回4/4；ida-checkpoint-v1.json，当前IDB SHA25691f0784feee6c5886047b0e195ab11a425ddae5521f000a9718a4a0234310308。最后产品仅注释，没再次重建部署；无遗留build/probe session。本批无工具或构建失败，先前失败记录不变。
+
+下一项root/editor及Project fileName／duration：sv_get_current_project仍在caller解document/project并可能隐式wire；sv_get_main_editor在caller取active window/field且fallback到缓存；editor currentTrack/currentGroup仍caller直接读；Project fileName返回host借用String，duration虽GUI调用却缺callback内Project RTTI。先静态重核对应receiver／ownership和现有证据再做baseline，尤其不能因旧命名就调用selection setter（已判错receiver/参数）。selection／observer／eval／finish、FX公共schema、真实安装声库、8导出及完整CRUD等goal缺口继续未完成。
+
+---
+
+最新检查点（2026-10-18）：captures/revalidation-20261018/model-scalars-v1/。本回合为progress：修正七个标量读取的GUI／type边界并构建、部署和实机验证。前一回复仅提供goal prompt，无新增核验证据；本回合已重读目标原文并实时核对旧PID62772／部署／ownership后继续。完整goal active，无Git提交／子代理，保留脏工作区。
+
+sv_access新增共享ModelScalarRead：Ref time/pitch、Mixer gain/pan、Track bounced/mute/solo在同步GUI callback内检查receiver RTTI／span并读字段；mute/solo同时验证embedded Mixer。Mixer两实现从sv_live迁入；269宏值、公共header代码及导出保持。static-v1经IDA MCP提取37函数／16闭包表并匹配固定输入；bounced VA是三参BODY，不是bool(Track*)。五份before源码和manifest保留。
+
+baseline-v1失败13RPC／58checks／4读取位置，只tracks[0].mute.GUI.targets：Frida不记录同线程NativeFunction的嵌套hook，错误要求GUI events必须出现。原始tool.py、JS、RPC和failure保留。v2只对worker触发GUI的cast作完整断言，272RPC／1257检查／139位置／278C通过，但仅mute/solo导航44casts；源代码仍证明字段在caller读。failures-v1.md解释范围，不改写失败。
+
+SDK构建session33541、adapter85395均terminal0，日志sdk-build-v1.log、adapter-build-v1.log；原mock/legacy warnings保留。生产隔离测试新增int64／int32极值、time超过2^53、bool组合、double分数、wrong receiver/embedded Mixer/NULL、adjusted Ref、dispatch/cast失败，全过。它们不证明实机极值和bounced true。
+
+deployment-v1 session71120 terminal0；只停止已实时确认ownership的旧专用PID62772。当前专用测试宿主PID73884，启动2026-10-18T16:44:27.6995690Z，GUI70168，EXE仍C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe；DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP。本地/安装DLL SHA256 b470a68797835c2167d79f58c8fe72e3349983bd53ded4a5b3811a10e59f75bf，内部加载本批deployment-v1/fixture/Sample Project.svp。源/副本SHA256仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。恢复时必须重查身份／加载工程／部署。
+
+sdk-live-v1 session69787 terminal0：272RPC／1285检查／139正常位置／292实际C（278normal+14拒绝），42Refs的time/pitch、11Mixers gain/pan和11Tracks bounced/mute/solo。GUI和worker C均与official一致；bounced11项无序列化file oracle，其余128处匹配独立file。161normal+7reject worker casts全GUI70168，五参／typed返回均留证；7getter各NULL及known wrong type拒绝、handles清理／10s存活／fixture哈希通过。源码和ABI旁注同步，不宣称临时状态／删除／并发／audio／setter undo。
+
+content-live-v1 session61665 terminal0，4907RPC／3770完整文件比较通过。初版复算verification-baseline-v1=1745、verification-live-v1=3951全部通过；最终verification-v2还重放完整raw内容并核对当前进程/DLL、公共header／exports／269宏／IDA及11源码快照。IDA7处函数注释保留旧文追加、MCP保存、逐字回读7/7；ida-checkpoint-v1.json，当前IDB SHA2563cff061d805c23625d8eb9da0630ccaaffb2f514f8d6eb0eec0de99bfca3c976。最终产品仅注释，未重复构建部署；未遗留构建／probe session。
+
+下一项TimeAxis counts/entries：sv_live.c的ta_mark_count仍caller读且有<100000人为上限；tempo/meter entry只检查array起点，未完整selected8B slot与entry span／GUI RTTI，错误应保持输出不变。已有scalar-boundary-v1静态与非零fixture值证据可复用，本批static-v1也提取相关函数，但不是线程安全认证。随后root/editor及其它读取缺口、selection／observer／eval／finish、FX公共schema／真实声库／8导出和完整CRUD仍未完成。不要调用已判错ABI或把阶段通过当goal完成。
+
+---
+
+最新检查点（2026-10-18，父子模型导航）：captures/revalidation-20261018/parent-navigation-v1/。完整goal active；上一目标回合是progress（Note导航修复／部署／实机与47778证据检查）。本回合读取目标、核对旧PID79432／hash／工作区后继续。无Git提交／子代理，保留脏工作区。
+
+六公共C路径Project.track、Track.ref/mainGroup/mixer、Ref.target、Project.axis共用sv_access.c的NavPointerRead同步GUI回调，校验receiver/child RTTI、count/index、选定8B slot与算术溢出；mainGroup在一次callback检查Track→主Ref→Group。Project.track由sv_cores迁入，Project.axis由sv_live迁入。内部mainRef仍委托规范ref0，无公共导出。全部269宏值和公开签名／export集合保持；public明确借用寿命及NULL失败。before-v1留8改前源码。
+
+baseline-v1（52086退出1）setup误请求内部sv_track_get_main_ref导出，Frida错误／tool.py／JS／3RPC／15检查保留，无目标C调用。v2移除内部别名的export请求，只测六public入口，baseline-v2（7723退出0）433RPC／1414检查／236C、118上下文正常值一致但worker只有64次count-related cast，caller-thread array/embedded读取和child缺check源证据确认。private mainRef在生产隔离测试验证；不新增导出迎合工具。
+
+test_layout_semantics.c扩展六路径、internal alias、NULL／负／one-past／INT_MAX、错误receiver/child、NULL target、无效mainRef、count状态、dispatch/cast失败、独立adjusted Project；guard页选定slot拒绝／array地址溢出／有效4097Track与4096extra均过。SDK33929、adapter26738均退出0，日志sdk-build-v1.log／adapter-build-v1.log；compiler版本build-tools-v1.json。没有以隔离fixtures证明实机并发／大工程。
+
+deployment-v1（54493退出0）按ownership及实时身份只停止旧专用PID79432，DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP新建专用PID62772，启动2026-10-18T16:31:07.6048300Z，GUI32696，EXE仍C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。DLL本地／安装SHA2569f3e6008f0c7a2ea335260b8c4c5100150cb09f65076b0572148a6e33a32f718。内部加载本批deployment-v1/fixture/Sample Project.svp，源／副本SHA256仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。恢复时必须重查。
+
+sdk-live-v1（25330退出0）433RPC／1676检查／284实际C，118导航位置：11Tracks/42Refs/42targets/11Mixers/11mainGroups/1Axis。GUI C与worker C都等于official typed leaf raw，轨道名/引用offset/目标UUID name count/mixer gain/tempo列表vs独立文件；247 worker casts完整args/target/typed链全GUI32696。48index/NULL/已知错误type拒绝，handles清理/确切10s survival/fixture hash过，无模型mutation/reload。verification-v2从rawRPC/native/file重算5469检查通过。
+
+note-navigation-live-v1（59575退出0）3351RPC／10786检查／451Notes／1998实际C回归通过。复用verify_note_collection_evidence.py允许读取captures下兄弟批次live report，首次note-verification-v1 failed34172项只scalar identity：旧scalar本来属于PID79432，错误与新Note PID62772混比。已留failed报告及准确tool.py，修改为各份证据对自身ownership，live report单列路径/hash并注明旧build/scalar历史身份；note-verification-v2为34173检查通过。没有新host重试或产品修改。content-live-v1（72422退出0）4907RPC／3770完整文件比较通过。
+
+ABI字段和actual C旁注更新；IDA五处函数注释保留旧文追加、MCP保存并逐字读回5/5，ida-checkpoint-v1.json；最新IDB SHA25647a1d18eeae388c5e0dbf2397b52502490c547ea3e8396e89244ad155487d4f9。最终verification-v3聚合parent、Note复算、完整content原始响应及3770字段、实时身份／DLL／PE导出／269宏／IDA和13源码快照。末尾产品仅注释，未重复构建部署；没有遗留build/probe session。
+
+下一项其它raw标量读：Mixer gain/pan、Ref time/pitch offsets、Track bounced/mute/solo、TimeAxis entries/counts，及root/editor读取的GUI/RTTI边界。pointer getter派发后caller再直接读字段仍在caller线程，不能宣告整条路径安全。Note/parent返回皆borrow，caller保持模型有效，删除/并发图修改未证明。selection/observer/eval/finish、FX schema、真实安装激活声库、8剩余公开导出/支持和完整CRUD仍未完成。下文“其它父子指针待做”按旧时点适用。
+
+---
+
+最新检查点（2026-10-18，Note指针导航修复）：captures/revalidation-20261018/navigation-pointers-v1/。完整goal active；上一目标回合是progress，已部署数量/index并取得451Note集合锁基线。本回合读取goal原文、重查旧PID33380／DLL／工作区后修复并实机复验。无Git提交／子代理，保留原脏工作区。
+
+sv_access.c两个Note导航getter共用NoteAtRead/note_at_main：同步GUI、Group RTTI／span、count边界、官方70EB40(collection=group+58h,int32 index)、返回Note RTTI／span。没有SDK直接数组读取。layout新增实际消费的SV_VA_NOTE_COLLECTION_GET／SV_GROUP_FIELD_NOTE_COLLECTION与SvHostNoteCollectionAtFn；旧267宏值保留现269。public只补borrow／zero-based／NULL失败合同，无签名／导出变化。before-fix-v1保留7份改前源码。原baseline-v1/v2及其失败不变。
+
+test_layout_semantics.c执行真实完整62B helper，IAT指向检查顺序并使用Win32 critical section的wrapper；9次locked lookup，包括NULL／wrong child／child cast失败、adjusted Group接收者、lock内count改变后native重查、nativeunsigned负／one-past；SDK另测NULL／类型／派发／负index／one-past／INT_MAX／空／负count。SDK build52325已退出0（含规定回归），adapter68150已退出0；日志sdk-build-v1.log／adapter-build-v1.log。build-tools-v1.json记录gcc/g++13.2.0。没有把隔离测试称作实机并发／删除保证。
+
+deployment-v1（13847已退出0）按ownership与实时身份仅停止测试PID33380，DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP 新建专用PID79432，启动2026-10-18T16:17:11.1789890Z，GUI85468，EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。DLL本地／安装SHA256c69cfe818b67717f426fddb00754dddb7a3a99ae67451f5d9e44613d160ea715；内部加载本批deployment-v1/fixture/Sample Project.svp，源／副本仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。恢复时重查身份，不直接沿用PID。
+
+sdk-live-v1（64511已退出0）3351RPC／10786检查／1998实际C。451Notes两个alias GUI／worker读数均匹配官方helper／typed Note、官方五字段与独立文件；worker46704逐条902次C query记录4510事件，Group cast→helper args/result→collection enter/leave→Note cast全GUI85468且无drop。86边界／无效输入case和11实际空主组返回NULL；错误类型已知Note被Group RTTI拒绝，NULL／负index早拒绝无需宿主调用。handles释放、确切10s存活、源／副本不变。scalars-live-v1（61071已退出0）217RPC／287检查，六数量/index入口回归通过。content-live-v1（82426已退出0）4907RPC／3770完整内容文件比较通过；没有遗留build／probe session。
+
+verify_note_collection_evidence.py扩展--live，以原始RPC／native／文件重算verification-v3为34056检查通过、fixed_C_calls1998；最终verification-v4的--checkpoint重放content完整原始响应及3770字段，核对实时／DLL／PE导出／267->269宏／改前快照／test helper真实字节／IDA／10最终源码。ABI旁注同步fixed范围，IDA70EB40和BB21B0两处函数注释保留旧文追加并save后读回2/2，ida-checkpoint-v2.json；当前IDB SHA25695dd1bfdfe75045300dc00a4f4df028b2ad385d083f8b7af7e2ef7050722e4ea。最后产品仅注释，没有重复构建部署。
+
+下一项明确为Project.getTrack、Track.getGroupReference/mainGroup/mixer、Ref.getTarget、Project.getTimeAxis的GUI／RTTI／数组span／返回模型寿命；现仍caller-thread路径，不因为Note通过而自动认证。Note返回borrow，无retain，调用方仍须维持group和child有效，删除后安全／并发变更未证明。selection／observer／eval／finish、FX schema、真实安装激活声库、剩余8导出与完整查→增→删→改未完成；不能宣告整体goal完成。下文“Note修复待做”仅为基线阶段。
+
+---
+
+最新进展（2026-10-18，Note指针集合锁基线）：captures/revalidation-20261018/navigation-pointers-v1/。此前navigation-v1数量／index已最终verification-v2为15,657检查通过、12源码快照；下面该批“final checkpoint”现已实际完成。完整goal active，指针getter尚未修复，无Git提交／子代理。
+
+helper-static-v1独立提取14070EB40完整62B与固定输入一致。官方BB21B0调用其RCX=group+58h集合、EDX=int32 index；helper IAT1411FB4B0 lock，unsigned index检查collection+3Ch count，collection+30h取Note*，IAT1411FB4F8 unlock，RAX借用指针／NULL。实机slot地址按所属ntdll导出确认RtlEnterCriticalSection／RtlLeaveCriticalSection，不能从旧Pool命名或IDA导入目录猜；后者对slot返回None。
+
+note-baseline-v1（57048已退出1）11RPC／22检查／0完成Note：断言期望目标helper一次lock/unlock，但工具armed窗口把其它host helper调用也收集，原失败和tool.py／JS／raw RPC保留；初版未在断言前存完整Note capture，v2修正。v2限定目标getNote BODY调用的helper activation、限制事件数并检查dropped=0。note-baseline-v2（68489已退出0）3,274RPC／5,518检查／904实际C，28库组451Notes；官方helper每条同collection enter/leave在GUI67368，返回指针等于后续official pitch RTTI Note及两个actual C getter，pitch/onset/duration/lyrics/phonemes五字段与独立文件一致。worker21860两次C指针一致，两个count casts在GUI67368；源码仍在count之后caller线程直接读数组，无helper锁／child RTTI。probe worker事件不穷举所有锁／内存访问，不以缺失事件单独判无锁；没有race／损坏复现。
+
+handles清理、精确10s存活、source/copy hash不变。仍专用PID33380，启动2026-10-18T16:03:02.0698910Z，GUI67368；本地／安装DLL b9cc25b1f1c926800d5a1d4845061f30b404d1e1c3c80bb715084c7a8833f832，加载navigation-v1/deployment-v1/fixture/Sample Project.svp，ownership沿用该report。恢复需重查。无遗留probe／build session，无业务写入／reload／新部署。
+
+新工具probe_note_collection_reads.py和verify_note_collection_evidence.py；verification-v1从raw RPC／native／文件重算13,908检查通过。layout Note数组／共享IAT、两个Note C getter和Project.track／Track.ref／Ref.target旁注标明PARTIAL。未新增产品宏／签名／行为。IDA70EB40及BB21B0两处函数注释保留旧文追加，MCP save后逐字回读2/2，ida-checkpoint-v1.json；最新IDB SHA256ff956d46fa5c6fef60024cd673a45498e0f640fa0b1784d6657907662c40e1ae。旧navigation checkpoint hash仅代表它保存时点，不应与新注释后IDB强行相等。
+
+下一动作明确：集中实际消费的helper VA14070EB40、group collection+58h和Note*(collection*,int32)typedef；两Note导航alias改为共享GUI／Group RTTI／官方锁helper／返回Note RTTI读取，公共借用寿命保持调用方维持owner有效，补隔离边界／dispatch／类型测试，再SDK／adapter构建、ownership部署及实机fixed复验。然后继续Project.track、Track.ref/mainGroup/mixer、Ref.target、Project.TimeAxis的GUI／RTTI／span／返回寿命。不要把正常baseline当成修复通过；selection／observer／eval／finish、FX／声库／8导出与完整CRUD继续在goal中。
+
+---
+
+最新检查点（2026-10-18，导航数量／Track索引）：captures/revalidation-20261018/navigation-v1/。完整goal active，本批只闭环数量及index，未认证指针导航／删除寿命。无Git提交／子代理，保留原脏工作区。上一目标回合仅提供goal prompt、未改变核验状态；本回合读取目标原文及实时工作区后恢复实机工作。
+
+static-v2含21完整函数／10闭包表，provider-static-v1另含BF0530，全部字节对固定解包输入一致。官方三count为Project+CC signed int32、Track+614 extras加主ref、Group+94 signed int32，没有旧C阈值。index BODY BC25C0 cast ParentObject后+28取provider；RCX=provider、RDX=typed ParentObject、vt[4]返回EAX int32，Lua加环境base。BF0530 scans Project C0/CC tracks。baseline-v1：217 RPC／281检查／118实际C，全部11旧C index等于raw+10大整数，官方1..11、C预期0..10，worker零cast。
+
+sv_access.c新增共享同步GUI／RTTI标量reader；project count由sv_cores.c移入，count aliases复用规范getter。index先Track RTTI再ParentObject cast、正确两参provider调用；NULL provider=-1，中性失败0。移除4096／100000阈值，负count及不可表示Track total返回0。layout旧266宏保留，仅新增SV_INDEX_PROVIDER_SLOT_INDEX4和两参SvHostIndexProviderFn；+10 index保留FAILED诊断。test_layout_semantics.c生产隔离测试覆盖旧阈值、INT_MAX／溢出、独立adjusted Parent对象与provider参数、旧字段decoy、detached及失败分支；这些不证明实机大工程／detached。SDK build84794和adapter70862已退出0，日志在本批。
+
+deployment-v1（session23770已退出0）依据ownership及实时身份仅停止旧测试PID31524，新专用PID33380，启动2026-10-18T16:03:02.0698910Z，GUI67368。EXE C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe，本地／安装DLL b9cc25b1f1c926800d5a1d4845061f30b404d1e1c3c80bb715084c7a8833f832。DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP，内部加载navigation-v1/deployment-v1/fixture/Sample Project.svp；源／副本仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。恢复时重查，不直接沿用身份。
+
+sdk-live-v1（93407已退出0）217 RPC／287检查／122实际C，1Project／11Tracks／39主组库组，数量／alias及所有index0..10匹配文件／官方。worker8860的一次Project cast、四次Track/Parent cast、两次Group cast及一次provider查询全GUI67368，捕获RCX/RDX/EAX；四次错误类型拒绝中性0且GUI。handles清理、精确10秒存活、源副本不变。content-live-v1（3095已退出0）4,907 RPC／3,770文件比较通过。
+
+static-v1函数label=index覆盖自身JSON，失败保留于failures-v1.md，工具改trackIndex并写入前拒绝保留label；static-v2重采完整；LEA提取限制映像范围排除栈位移。IDA5处函数注释保留旧文追加，save后逐字回读5/5，ida-checkpoint-v1.json，IDB SHA2564785459fca2049f8e0759ebf1b68d2045f4ef02d16ed36ad9f50f3013ebccb36。API旁注同步完成。verification-v1重算2,048项通过；final checkpoint新增完整content raw replay、实时身份／DLL、旧宏保持＋slot4、PE导出不变与12源码快照。最后产品仅注释，没有重复构建／部署；以后续verification记录为最终收尾依据。
+
+下一项：指针导航Project.getTrack、Track.getGroupReference/mainGroup/mixer、Ref.getTarget、Group.getNote/direct、Project.getTimeAxis的GUI／RTTI／返回对象／span／寿命。静态主BODY已在static-v2，但getNote helper14070EB40尚需跟进。不要把count修正当成pointer getter通过。selection／observer／eval／finish、FX schema、真实安装激活声库、剩余8导出与完整CRUD仍未完成。旧段落“当前／最新”仅对应历史时点。
+
+---
+
+最新检查点（2026-10-18，Track／NoteGroup文本）：captures/revalidation-20261018/model-text-v1/。完整goal active；本段覆盖下文“这三个raw文本getter待核验／还缺9导出”的状态。保留原脏工作区，无Git提交／子代理。
+
+extract_model_text_reads_ida.py经IDA MCP捕获static-v1：11完整函数／5闭包表。Track.getName BODY BAA490、NoteGroup.getName BB26B0、getUUID BB2470均返回owned STRING，分别读规范+38/+38/+40并retain，empty singleton除外。两setName BODY BA96F0／BB1230仅作为官方有效改名调用参考，不冒充公共SDK setter通过；完整字节与固定解包输入一致。cast-operands-v1.json记录实际LEA的NestedObject→Track TD1418AF0D8／NoteGroup TD1418AFDF0，验证器再按原始RIP指令重算目标，未信任旧类型／名称。
+
+baseline-v1/v2初始化失败：adapter缺公开sv_note_group_get_uuid导出；mock已有该符号。v1未保存JS错误，只留下RPC identity方法不存在，属于诊断缺失；v2保存明确缺失导出错误。两轮无目标getter／setter探针执行、精确进程存活和source hash不变。baseline-v3（session84434）14 RPC／47检查，两个已导出名称getter确实native别名且worker0 cast；UUID只读官方，不称旧C通过。失败记录与tool.py原文保留。
+
+生产修正sv_access.c：三getter共用model_text_read_main，在GUI正确RTTI／可读span后复制规范String，由原caller thread/fiber独立FLS缓存接纳。与Note共用copy_host_text_field；Automation所有权helper未改。公开借用UTF-8合同扩展到Track／组名／UUID，仍要求调用期间模型有效；不承诺mock跨修改／删除稳定。adapter/dwmapi.def及旧镜像version.def补UUID一项，mock无需改。layout原266宏值不变，无新增宿主地址／offset／typedef。
+
+扩展实际生产隔离测试为Note3＋模型3：独立真实GUI线程，73次cast，>11KB UTF-8、6返回视图、源毒化、错误类型／NULL／派发／malloc／FLS失败、线程及fiber隔离／退出，49/49副本释放。test_native_names.c补对应RTTI stub；SDK完整build session12564与adapter28166退出0（sdk-build-v1.log／adapter-build-v1.log），public/core guard通过。最后产品只补注释，不重复部署。
+
+当前专用 **PID31524**，启动 **2026-10-18T15:45:34.967879Z**，GUI **22852**，可执行路径C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。本地／安装DLL SHA256 **97b518142b4ad67f4c17f13e74852b1079d1cb2529f4d778ec4013111dcfddcd**。deployment-v1/report.json按旧ownership及实时身份只停止测试PID70848，以DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP启动新宿主，加载本批deployment-v1/fixture/Sample Project.svp。源／副本保持 **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。恢复前重查PID／start／DLL／loaded工程，不沿用数字直接操作。
+
+所有probe已结束：sdk-live-v1（99435）218 RPC／615检查／95真实C调用，11轨＋39主组／库组的三个文本getter匹配独立文件和官方，返回指针均独立于native；worker的3正向cast及3错误类型cast拒绝均在GUI22852。retention-v1（54456）34 RPC／83检查，原caller文本跨官方改名／undo／redo／undo保留；扩展retention-v2（88356）34 RPC／91检查／21次C，还在每一阶段执行GUI新C getter：新C值等于受控修改／历史值，同时worker49432的旧文本保持原值，UUID不变。两轮都内部重载副本、10秒存活，原记录保留。它们不是公共SDK setter的完整验证、observer通知或UI重绘证明。
+
+note-text-live-v1（33508）2,371 RPC／9,071检查／451 Notes／1,356次实际C，验证共用字段复制改动后的Note文本；content-live-v1（25018）4,907 RPC／3,770文件比较通过，随后为fresh-C扩展再次改名／恢复，最终content-live-v2（20330）同样4,907 RPC／3,770比较通过。源／副本未变。无遗留构建／probe／exec session。
+
+verify_model_text_evidence.py从raw RPC／native观测及文件／受控history重算verification-v1为1,624检查；加入retention-v2／字节LEA重算后v2为1,810检查。最终verification-v3/report.json还重放content的全部原始请求／响应和3,770字段、逐项Note C回归、实时身份／DLL、全部266宏值保持、PE仅新增UUID／mock已有UUID、剩余8公开导出及16份最终源码snapshot。3处IDA函数注释保留旧文追加、save和读回3/3；ida-checkpoint-v1.json，IDB SHA256 **dd89a2eabd2ce389978ddf9f34b96dcaead261a1cfd609a44c38638e63933349**。ABI定义和实际C旁注已同步。
+
+下一项继续对象导航／数量／索引的GUI、RTTI和返回对象所有权／寿命（数量截断、父子对象失效边界仍待核验）。adapter仍缺五个Note *_in_group、timeaxis_remove_meter_mark、track_add_main_group_ref、track_create，共8公开符号；实现支持也要核验，不能直接补导出冒充支持。selection／observer／eval／finish、FX公开schema、真实安装激活声库和完整查→增→删→改仍未完成；不要宣告goal完成。下文“当前／最新”保持历史时点。
+
+---
+
+最新检查点（2026-10-18，Note文本线程／所有权）：captures/revalidation-20261018/note-text-v1/。本段覆盖下文“Note文本线程／寿命未解决”的状态；完整goal active且不缩小为本批。无Git提交／子代理，保留原脏工作区。
+
+已重采IDA static-v1四完整函数：lyrics BBFBD0、phonemes BBF990、language BBF090、dynamic_cast A0B4F0，完整bytes对固定解包输入一致。官方文本BODY读规范Note+48/50/B8，返回owned STRING并retain，空singleton除外，不走pitch snapshot。baseline-v1为13 RPC／34检查，原C三返回指针直接等于native字段，worker零次cast；不涉及释放后解引用，未复现UAF。
+
+生产修正：sv_access.c扩展共享Note回调，三个文本getter在GUI／Note RTTI后malloc复制，再于原caller thread/fiber接纳。新增私有sv_caller_text.h统一FLS策略，Note三getter及Automation各独立槽，失败不替换旧副本，线程／fiber退出释放。公开合同仍为借用UTF-8，不free；调用期间Note必须有效，mock模型内文本不承诺跨修改／删除稳定。scalar RPC本就会在GUI回调结束前复制，已补旁注；legacy同表达式三getter由独立槽保证共存，未声称该legacy编码器转义／容量整体安全。
+
+test_note_text_reads.c执行真实生产文件，以独立GUI测试线程验证34次cast、>11KB UTF-8、同时3返回值、GUI复制后源毒化、错误类型／NULL／派发和malloc／FlsAlloc／FlsSetValue失败、线程与fiber隔离／退出，25/25副本释放。Automation原隔离测试保持6/6释放。初次MinGW链接缺少无关边界stub，未跑宿主，修后通过；最终runner不用gc-sections。SDK完整构建／规定回归session93365与adapter25587均退出0，日志sdk-build-v1.log／adapter-build-v1.log。最后产品修改仅旁注，没有重复部署。
+
+专用宿主当前 **PID70848**，启动 **2026-10-18T15:30:18.6135280Z**，GUI **15520**，可执行路径C:/Program Files/Synthesizer V Studio 2 Pro/synthv-studio.exe。本地／安装adapter SHA256 **9a0abb2c39219b74a26359d0ce28bed033630e7ce44efdf3aaeeb01544b81729**。deployment-v1/report.json按旧ownership和实时身份只停止测试PID16028，新进程仍DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP。加载本批deployment-v1/fixture/Sample Project.svp字节一致副本，源／副本仍 **577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098**。每次恢复仍须核对实时身份／DLL／工程。
+
+所有构建／probe均已结束：sdk-live-v2（session69577）2,371 RPC／9,071检查、451 Notes／1,356实际C文本调用，与文件／官方一致，3返回值先全部读取再解码，SDK指针均不同于native；非GUI14840调用三导出，3次cast在GUI15520且同一held Note。sdk-live-v1（12573）原failed保留：工具错误要求在Interceptor.onLeave内嵌套调用也观察到cast，实际0但值／指针／10秒存活正确；v2改为worker正对照，不从嵌套hook缺失判断产品缺cast。
+
+retention-v1（49835）24 RPC／61检查：一次官方setLyrics追加“ RV 验证 🎵”，官方读回新值，undo→redo→undo返回正确；caller57224保持原三份文本四阶段不变，期间不再调用caller同getter。最后内部重载本批副本／10秒存活，源hash不变。只证明一次文本保留场景，不替代全部setter／通知／UI重绘／删除寿命核验。automation-live-v1（41785）1,570 RPC／8,536比较，351曲线／84点／2,190实际C调用，类型缓存跨其它getter稳定；scalars-live-v1（39451）3,273 RPC／5,005检查，451 Notes／2,706次六标量C调用；最后content-live-v1（52398）4,907 RPC／3,770文件比较通过。
+
+tools/verify_note_text_evidence.py重放raw请求／响应、native观测、受控history及独立文件；verification-v5为37,012项通过，含完整content的4,907条原始RPC重放／3,770字段比较及Automation351条SDK记录。verification-v4遗漏replay.save覆盖，AttributeError(methods)是工具失败，无host调用；原版本／日志保留。最终checkpoint见verification-v6/report.json，另核对实时PID／DLL、layout全部266宏值与PE导出不变及19份最终源码快照。
+
+3处IDA函数注释保留旧文追加，save及回读3/3；ida-checkpoint-v1.json，权威IDB SHA256 **cc1c4a7607e5528009692678c68c51d9d4eaa4bc6449989555229c026ef60692**。没有新增VA／offset／typedef。public/core guard与self-test通过。当前没有遗留构建／探针或exec session。
+
+下一项先核验Track／NoteGroup name／UUID等raw文本getter，及导航对象返回的线程／RTTI／所有权；已有源码仍直接借用字段，不能套用Note通过结论。之后继续selection／observer／eval／finish已知前提，FX公开schema、安装激活声库真实来源、剩余9导出及完整查→增→删→改。不要宣告整个goal完成。下文各“最新／当前”只保留历史时点。
+
+---
+
+最新批次（2026-10-18，Note标量／pitch快照）：captures/revalidation-20261018/note-read-boundary-v1/。完整goal active；本段覆盖旧PID41352以及pitch正常态可直接读64h的覆盖限制。未提交Git、未启用子代理。
+
+新工具extract_note_read_boundaries_ida.py通过当前IDA0994f54bbf56捕获static-v2：22完整函数／6闭包表，bytes_equal_flat_rva；pitch BODY BBEE50、纯native BEA770均先选Note+130h clone再读64h。C109B0除time flag／saved times外分配312B clone到Note+130h，C104F0在C1066D/74取走并清空。detune canonical+68h、AUTO constant true，三个文本BODY canonical+48/+50/+B8并retain String；公开C字符串寿命仍未解决。static-v1和pitch-source-static-v1初步采集保留。
+
+probe_note_read_boundaries.py baseline-v1（session33840已结束）40 RPC／74检查，基于真实官方setPitch59→60，commit入口clone59、canonical60、native59、旧SDK60。undo→redo→undo和内部恢复原副本、10秒存活通过。源／副本保持577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098，原DLL867257c...。baseline tool.py保留原4个C getter版本；之后工具增加onset/duration，后续总6个getter，版本hash不同属于工具扩展，不改写旧证据。
+
+生产修正sv_access.c六个Note scalar getter共用GUI／Note RTTI；pitch调用新layout的SvHostNotePitchFn和VA，time保留secondary snapshot方法，detune canonical，mode1，detached是SDK便利谓词而非官方注册。layout新增SV_NOTE_FIELD_PITCH_SNAPSHOT0x130和SV_VA_NOTE_PITCH_NATIVE140BEA770，旧264值保持，现266；公开头只补调用／失败合同。before-sources保存改前5文件。test_layout_semantics.c执行完整真实20B getter并覆盖clone/canonical不同、detune独立、time flag无关、错误类型／NULL／dispatch失败。一次本地编译命令被PowerShell对逗号参数的解析拒绝，命令未执行；加引号后实际编译／测试退出0，没有归因于ABI。
+
+SDK构建session63795、adapter构建5862均退出0，含完整规定离线回归；日志sdk-build-v1.log／adapter-build-v1.log。新本地DLL SHA256 **0aeada82d7e272a1e38dfde38908623af78c51d531d5a975f4a82e30b99904cd**。10处IDA函数注释保留旧文追加，BEA770由sub_改名Note_readPitchSnapshotOrCanonical；save并读回10/10，ida-checkpoint-v1.json，IDB SHA256 f6d3119dcce99cbfff23e1282aef91d695acac4c7009743a4530c13f6693e3c4。
+
+部署session30457已成功退出，工具按ownership及实时身份仅停止旧测试PID41352。当前新专用 **PID16028**，启动`2026-10-18T15:14:43.9827630Z`，GUI **56636**；本地／安装DLL仍 **0aeada82d7e272a1e38dfde38908623af78c51d531d5a975f4a82e30b99904cd**。新ownership是本批deployment-v1/report.json，工程是本批deployment-v1/fixture/Sample Project.svp，源／副本SHA256仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。恢复前重新核对身份，不直接沿用PID。
+
+所有probe已完成，无遗留运行任务：transactions-v1（session6781）50 RPC／85检查／48次C，fixedC/native在commit入口59、出口60，undo→redo→undo和内部恢复／存活通过；all-notes-v1（38714）3,273 RPC／5,005检查，451 Notes／2,706真实C调用，六scalar全部与独立文件／官方匹配；worker-v1（73366）15 RPC／34检查，GUI先读6次，再非GUI **55884**调用六导出，记录六次Note RTTI+一次native pitch在 **GUI56636**且raw接收者一致；restored-content-v1（26256）4,907 RPC／3,770文件比较通过。只读模式无setter／reload；唯一合法pitch事务只构造读取状态，不代表全面CRUD／通知。
+
+tools/verify_note_read_boundaries.py已从raw RPC／phase／独立文件及受控history重算verification-v1，12,058检查通过。最终verification-v3为12,081检查：加实时身份／DLL、PE导出集合、旧264宏值+仅2新宏、11份源码和IDA最终checkpoint；v2保留文本ABI旁注追加前的snapshot。最终ABI／消费者旁注同步，三文本字段及实际C函数旁明确记录官方owned STRING与当前C borrow的寿命／线程缺口。10处IDA函数注释追加scope，save并回读10/10，ida-checkpoint-v2.json的IDB SHA256 **ee8e774142e1cf97bb2a549e028013cef48b992efa0b4673767d8b768d2d39e5**。最后产品变动仅注释，没有重复构建／部署。
+
+本批fixed live证据已完成（原句“仍需”与上文通过结果冲突，已更正）；当时其它类raw getter、Note文本寿命、selection／observer／eval／finish、FX公共schema、真实安装激活声库、剩余9导出和完整增删改仍未完成。Note文本的后续结论见上方新批次，其余历史检查点按原时点适用。
+
+---
+
+最新批次（2026-10-18，桥接句柄身份）：captures/revalidation-20261018/handle-identity-v1/。完整goal仍active；本段覆盖旧PID51772及wire generation/ABA待验证的状态，底层deleted-model weak target仍未解决。无Git提交／子代理／用户工程修改。
+
+基线探针session81589已poll完成，baseline-v1为baseline_handle_alias_confirmed，20 RPC／20检查，旧句柄在free/reuse后读到track2而非track1，过期free使新登记项失效；同副本重载也复现project编号ABA。未构建前的7份源码在before-sources。修正core的数字解析／slot解码／代际推进，live/mock保留每槽最后token；查找核对完整ID，reset/free/编码回滚不归零，int32用尽退役。stale bare／qualified接收者-32004，stale对象参数-32602，stale free幂等无副作用。wire编号1..2147483647、同时容量512；累计分配不限512。实现旁注及docs/BRIDGE_JSON.md已更新。
+
+SDK构建session23588、adapter构建55381均退出0，日志sdk-build-v1.log／adapter-build-v1.log。SDK包含完整规定回归；live bridge.c隔离测试还验520轮复用、512同时容量、所有槽位最后int32代际及退役后reset，mock dispatcher另验520轮／3次reset后新分配。没有为此运行不适用样例的历史setter套件。
+
+部署session91936已完成：按ownership及实时身份只停止测试PID51772，新专用 **PID41352**，启动`2026-10-18T14:58:43.7334220Z`。本地／安装DLL SHA256 **867257c15fb5d2c21d246b7be42b856a15d009406f368084d090f222bd5cedec**；当前工程为本批deployment-v1/fixture/Sample Project.svp，源／副本SHA256仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。新ownership为本批deployment-v1/report.json。首次session.status timeout保留，同一宿主后续就绪，没有因timeout重启。
+
+live-v1探针session38416已完成，identity_and_restore_passed：3,143 RPC／2,105检查、520轮生命周期、旧ID在替代分配后拒绝、stale free保留新对象、同副本重载bare／qualified旧project和旧参数拒绝。结束内部恢复同一副本并10秒存活。tools/verify_bridge_handle_identity.py按原始请求／响应重放登记、释放和重载，从文件比较名称／计数；verification-v1为9,021检查通过。normal探针相较baseline新增逐轮替代分配后的旧qualified调用／stale free，baseline原tool.py保留，不改写。
+
+所有构建／probe已完成，无遗留运行任务：content-live-v1（session99025）4,907 RPC／3,770比较；curves-live-v1（57497）2,006 RPC／1,318比较，351曲线／84点，无blocked；lifetime-live-v1（35439）26 RPC／110检查／164事件、root／selection／currentTrack及原生retain/release/destructor通过，GUI **61328**；structured-live-v1（76454）1,526 RPC／6,901检查、451属性／11 FX通过，107个保存alt:0仍按官方省略保留差异。各probe精确进程／副本／源hash保持；structured结束另10秒存活。
+
+tools/verify_structured_reads_evidence.py已重算本批structured-verification-v1.json，13,919检查通过。tools/verify_bridge_handle_identity.py checkpoint的verification-v2为27,454检查通过，含以上全部raw句柄生命周期重放、实时身份／DLL、PE导出集合及264个layout值不变；最终verification-v4为27,455检查，补存revalidate_live_readonly.py后共21份最终源码／台账snapshot，v2／v3保留原时点证据。最后产品变动仅注释，不重复构建部署。没有新的宿主VA／offset／签名或IDA注释／数据库保存；上一批IDB checkpoint继续按其时点适用。
+
+下一项仍是raw C getter线程／类型／生命周期前提及其它复杂读取，之后选择／observer／eval／finish、FX公共schema、真实安装激活声库、其它所有权、9项导出和完整增删改。每次恢复重新核对PID／启动／DLL／工程，不沿用本段数字直接操作。下文各“当前／最新”保留历史时点。
+
+---
+
+最新检查点（2026-10-18，非零时间轴／reference pitch／mixer）：captures/revalidation-20261018/scalar-boundary-v1/。本段覆盖下文“这三个非零场景待验证／只有初始tempo-meter”的状态。完整目标active，仍按查→增→删→改；没有把load/read视作setter／undo／通知验证。
+
+当前专用宿主仍 **PID51772**（启动2026-10-18T14:30:23.3002870Z），GUI63520，本地／安装DLL SHA256 **82656f9bb06e04b293f8448d0cbf32c2adc24f2f143ed833a33c02a452984e40**。本批实时核对了note-time-v1/deployment-v1/report.json的ownership、PID/start/path、DLL和当前工程。没有构建、部署、停止或重启宿主；结束恢复note-time-v1/deployment-v1/fixture/Sample Project.svp，源／副本仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。每次恢复仍须重查。
+
+tools/extract_scalar_boundaries_ida.py经IDA MCP提取static-v1：35完整函数／15闭包表，对每表slot2 trampoline加closure+8并直调BODY的指令核对；conversion-v1另采C07D00／C07E30两核心，所有字节与flat-RVA原始输入一致。旧IDA类型和名称不作证据。
+
+tools/probe_scalar_boundaries.py从当前原样例起读，再生成／内部加载三份派生fixture：timing-markers只增tempo／meter；time-origin仅在相同时间轴上把startTimeSeconds改为17.25；reference-mixer只改mainRef／groups的pitchOffset/mute及mixer gain/pan/mute/solo。所有JSON差异按路径限制，不改voice／database／音符／曲线／FX／引用目标。无setter、raw模型写入、输入模拟或音频播放。
+
+matrix-v1保留failed：样例官方meter输出keys含position，探针错误期望SVP的index。静态BCE160和原始响应确认只是字段映射不同；首轮未加载派生文件、已释放自己的handles。matrix-v2纠正文件投影后完整通过：1,552 RPC／3,717检查，688次公开C调用。matrix-v3同进程／同DLL／相同fixture字节另补160次直接native转换，1,552 RPC／4,359检查通过。
+
+具体覆盖：5个tempo（120/90/137.5/180/60 BPM，含3Q+12345非整拍位置）；5个meter，小节0/1/4/7/11、4/4→3/4→5/8→7/8→6/8，独立累计blick 0/4Q/13Q/20.5Q/34.5Q，Q=705600000；origin0和17.25。所有tempo缓存seconds、C entry读数、官方lookup／conversion符合独立文件数学。mark前后1blick、负查询／最后标记后均覆盖；秒数转回blick显式允许1blick浮点截断差。tempo／meter C negative/NULL ->-3、one-past ->-7，32B输出哨兵不变。
+
+42个main／extra refs，实际C double读取signed int32 pitch覆盖-24/-12/-7/-1/0/1/7/12/24，时间C int64和官方均匹配文件；11个mixer覆盖mute/solo四组合、gain +/-24、pan +/-1及正负小数，C embedded指针／数值与官方／文件一致。模型值不是有效音频，直接read accessor的跨线程／RTTI／生命周期安全未证明。meter24B记录第四int32加载值全0，旧flags名称语义仍未解。
+
+每轮最终内部恢复原副本、旧project handle在新分配前拒绝、10秒精确进程存活。随后restored-content-v1再有4,907 RPC／3,770原样例比较通过。目标仍active。
+
+layout新增SV_TD_PROJECT、SV_TA_FIELD_START_SECONDS及C07D00/C07E30两个VA，共4宏，原260值保留，现264；有效MS x64签名double(axis*,int64)／int64(axis*,double)及两个typedef集中layout，实测直接NativeFunction调用在GUI typed receiver完成。实际C accessors／host structs／字段旁注更新。产品sv_access.c／sv_live.c只有注释改动，去注释token比较通过，没有行为或PE导出变化，不重复构建部署。
+
+19函数／15表共34条IDA注释保留旧文追加，已save并readback34/34；ida-checkpoint-v1的IDB SHA256 **c2dc9dad8491d44df323a883ddc10544edaa2868092fb9a643aad0874773b9fc**。tools/verify_scalar_boundary_evidence.py重算原始RPC、事件、C结果及独立数学，verification-v1为10,488项通过；最终verification-v2另保存14份源码、实时身份／DLL／IDB及C/C++头编译和public/core guard结果。
+
+当前没有遗留构建／探针。下一项应处理读取的线程／类型／生命期前提及其它复杂／范围读取，再解决选择／observer／eval／finish的已知错误；公开FX schema、真实安装激活声库、其它所有权、generation/ABA、9项导出及完整增删改仍待完成。没有Git提交、子代理或用户工程修改。下文旧“当前／最新”保持历史语境。
+
+---
+
+最新检查点（2026-10-18，Note时间getter修复与事务快照）：`captures/revalidation-20261018/note-time-v1/`。本段覆盖下文“SDK跳过临时分支／临时态未核验／PID54232”的状态。完整目标仍active，按查→增→删→改，不把两条构造读取状态的官方setter测试当成完成CRUD。
+
+已确认Note+0x38 secondary vtable14159CCA8，slot1 BE9350 onset／slot2 BE9330 duration，有效`int64(void* secondary_this)`；22字节方法读取Note+0x118非零时选快照+0x120／+0x128，否则选规范+0x70／+0x78。C109B0 prepareUndo保存旧值／置flag／增加group+0x2C0；C104F0 commit清flag，继续通知／history，减少未完成计数。官方getter BODY(&env,result,CallContext*)先RTTI再调整this。`static-v1`保存函数完整字节／指令及文件比较，未单独调用flag辅助函数或raw写入实机。
+
+旧DLL下`baseline-v3`75 RPC／174检查，onset及duration各+16，在commit入口官方返回旧快照而旧SDK返回新值，两个equal=false。新实现`sv_access.c`两个getter在GUI线程完成对象／RTTI／secondary表及函数地址校验后调用官方native getter；9项常量和函数签名集中layout，原251项值保留，现260项，无PE导出或公共合同变化。
+
+SDK构建session30928退出0，adapter构建49489退出0；日志在本批sdk-build-v1.log／adapter-build-v1.log。完整native回归及public/core guard通过。`test_layout_semantics.c`在隔离进程映射真实22字节方法，覆盖规范／不同快照、flag0x80、int64 9007199254740995、RTTI拒绝、NULL及派发失败；不写DAW内存。
+
+基于ownership及实时身份仅停止旧测试PID54232，部署新专用 **PID51772**（`2026-10-18T14:30:23.3002870Z`），GUI **63520**。本地／安装DLL SHA256 **82656f9bb06e04b293f8448d0cbf32c2adc24f2f143ed833a33c02a452984e40**；加载`note-time-v1/deployment-v1/fixture/Sample Project.svp`字节一致副本。源工程SHA256仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。恢复前重新查询身份／工程／DLL，不直接沿用这些值。
+
+`sdk-snapshots-v1`75 RPC／176检查：两条官方setter的prepare／commit入口／出口，C与official secondary均按快照／规范分支一致；各undo→redo→undo按新取得Note handle读回正确。最终内部重载原副本、旧project handle在新分配前拒绝、10秒精确进程存活。`all-notes-v1`1,924 RPC／3,687检查，28库组451音符／902真实C读取匹配文件、官方BODY及secondary。`worker-read-v2`12 RPC／36检查：C调用者37496，两个native读取发生在GUI63520，接收者Note+38h、返回地址在adapter；单个存活且持有的Note，不是任意指针安全证明。`restored-content-v1`4,907 RPC／3,770工程比较通过，源／副本不变。
+
+失败证据保留：baseline-v1错钩同字节但非实际slot15的B82010，onset undo finish断言失败；baseline-v2改为实际B852E0后，错误期望inactive session的redo仍finish。两轮均恢复／存活通过，v3按真实session状态重测通过。实际finish有效void(env*)，设置env+90h并尾调observer.slot1(observer,env)，返回寄存器不作结果。一次active finish后history仍可成功但session inactive时不进入native finish；两槽observer的error路径和完整重绘仍未解决。worker-read-v1值正确但hook混入宿主UI全局时间读取，v2过滤目标receiver及adapter返回地址后通过；原失败没有改写。
+
+每项相关ABI及消费者旁注已更新；8处IDA注释保留旧文追加，save成功、回读8/8，见ida-checkpoint-v2.json。最后产品改动仅注释，未重复构建部署。证据重算工具`tools/verify_note_time_evidence.py`；verification-v1为5,851项通过，最终checkpoint另存源码及实时身份。没有Git提交或子代理。
+
+当前没有遗留构建／探针运行。下一项非零时间轴／reference pitch／mixer mute-solo读取及其它读缺口，之后继续相关增删改前提。公开FX完整schema、选择／observer／eval／finish、声库真实安装激活、其它所有权、generation/ABA、9个剩余adapter导出及完整CRUD都未完成。下文各旧“当前／最新”保持历史语境。
+
+---
+
+最新检查点（2026-10-18，变化FX／属性与公开Note读取）：`captures/revalidation-20261018/structured-boundary-v1/`。本段覆盖下文旧“样例全disabled／未覆盖变化组合／缺11导出／当前PID69640”的状态；旧报告保持历史语境。目标继续active，仍按查→增→删→改推进。
+
+已生成两份完整示例派生fixture，JSON差异严格限于FX或12个音符的attributes；SDK轮额外改变这12个音符的detune。原示例和恢复副本保持逐字节一致，不改voice／引用／其它子树。FX有11种不同配置，20个enabled效果器，覆盖每类效果器与all-on组合、正负EQ gain、不同非零room／compressor／reverb参数及clean/hall/room三类。属性12音符包含8个数值override、两种布尔组合、english/arpabet和phoneme strength/leftOffset/position/activity。完整451份属性／11份FX与native owned结果／bridge JSON／文件投影比较；alt:0仍逐条列明，不补造。
+
+`matrix-v1`在旧专用PID69640上两例通过：FX61 RPC／795检查，属性1,526 RPC／7,211检查；内部恢复原示例副本并10秒存活。工具为 `tools/probe_structured_boundaries.py`，复用上一批Structured解码和比较，Frida在此模式只观察getter／cleanup。
+
+发现公开声明已有 `sv_note_get_language_override` 与 `sv_note_get_detune`，但adapter没有导出；本批只在dwmapi.def补这2项。SDK及adapter构建成功、完整规定离线回归通过。按ownership及实时身份停止旧测试PID69640，部署新专用 **PID54232**，启动 `2026-10-18T14:10:56.3928330Z`，GUI线程85608。DLL本地／安装SHA256 **0a3f6b406e7581dcc644a746bc00ddca37cbd6911a71dcf88371de84640a9646**，加载本批 `deployment-v1/fixture/Sample Project.svp` 字节一致副本。恢复工作前仍需重新核对，不沿用旧PID或哈希。
+
+SDK模式从官方getAttributes内经过RTTI确认的Note cast捕获接收者，在同一GUI线程、wrapper仍持有时调用真正的DLL导出；再与文件及官方getLanguageOverride/getDetune独立比较。`matrix-sdk-v1`保留失败：Frida的InvocationReturnValue被直接保存到外层onLeave，回调对象被复用，导致传错指针；535项SDK检查失败，官方标量检查0失败。已恢复示例副本、存活通过。修正为复制数值地址 `ptr(result.toString())`，额外记录cast地址、调用地址与同一对象现场字段；没有修改SDK读取实现来迎合错误探针。
+
+`matrix-sdk-v2`全部通过：FX61 RPC／795检查；属性2,428 RPC／11,270检查，包含451个真实Note上的902次公开C getter调用及902次官方标量getter。12个显式English override、signed detune -18..15及原样本Mandarin／空语言／-25值均匹配文件。新增C导出可调用性和正常GUI读取路径得到证明，借用语言字符串只在Note存活期间消费，未证明跨编辑长期寿命、任意输入类型、stale指针或其它线程语义。最后内部恢复示例副本、旧handle在新分配前拒绝、10秒存活。`restored-content-v1`又有4,907 RPC／3,770完整内容比较通过。源工程SHA256仍为577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。
+
+`tools/extract_structured_boundaries_ida.py`通过IDA MCP重新采集static-v2：6个完整函数／4个闭包表与原始flat-RVA字节一致；Note cast源／目标TD及返回站点确认；reverb getter enum0/1/2→clean/hall/room的分支／literal证据见static-v1/enum-evidence.json，不推断setter校验。layout字段／getter及两个公开C定义旁已补范围注释。六处IDA函数注释保留旧文追加、保存／回读，ida-checkpoint-v1记录IDB SHA256 `8cb8e7e38a87b64a60988efb6215fd0c055d851e2cfeeb9f91319baee1d7a3ea`。
+
+`tools/verify_structured_boundary_evidence.py`重算原始RPC、native、C返回值、文件投影及受控差异：verification-v1共13,683检查通过，并确认PE只新增这2个导出、无删项。剩余adapter公开导出9项，mock仍另有历史缺口；公共/core guard通过。最后只有源码旁注变动，未重复构建／部署。没有Git提交、子代理、模型setter、输入模拟或声库绑定修改。
+
+最终收尾 `verification-v2.json`增加当前监听者／安装DLL／IDA保存哈希、19份源码快照、旧layout宏值和SDK读取实现去注释后等价核对；显式确认matrix-sdk-v1/v2的DLL及两份fixture哈希完全相同，原失败探针源码保存。v1验证器源码也独立留存。快照在verification-v2-sources；这是证据／源码检查点，不增加宿主行为覆盖。原SDK失败的责任归属以同DLL、同输入、正确cast拷贝和原始C返回值为依据。
+
+下一项继续未覆盖的非零时间轴标记／reference pitch与mixer mute/solo及Note临时编辑分支；保持读取证据作为后续增删改前提。公开FX完整schema仍UNSUPPORTED，setter／undo／通知、选择receiver/参数、observer/eval／finish、声库真实安装激活、其它结果所有权和generation/ABA仍未完成。不能从本批load/read实验推断setter拒绝边界、音频效果或完整ABI通过。
+
+---
+
+最新检查点（2026-10-18，结构化读取修复／部署）：`captures/revalidation-20261018/structured-reads-v1/`。本段覆盖下文旧“仅静态／目录缺项／bridge仍返回opaque handle／未部署”的状态；历史报告不改写。目标继续active，仍处于查阶段。
+
+实际修改：`bridge.c`为未标注返回类的原生DynamicObject增加递归字典编码。模型wrapper共享vtable，使用`__ptr__` OBJECT中的weak-handle vtable区分；已知模型类继续返回handle。顶层ret_class实际为字符串Unknown，原新增分支仅判断NULL，导致首轮14个失败；修正后剩4个是前一个测试reset基础handles的工具顺序错误，调整后全部离线回归退出0。失败日志native-regressions-v1/v2保留，成功v3；另有最终定向bridge检查。字典与数组共用512项、混合深度8层，原2048字节上限保留；离线覆盖嵌套模型retain/失败回滚、空／重复键、混合预算和循环。不能据此宣称任意嵌套模型实机生命期已通过。
+
+IDA MCP提取工具 `tools/extract_structured_bindings_ida.py` 从BA7DD0提取10个mixer注册；只给已识别零参getter推断arity，setter保持未知。`tools/generate_thunk_catalogue.py`先证明原368项C目录可精确重生成，再仅添加TrackMixer.getFxParams，总369项，三个JSON和C表一起替换；catalogue-recheck-v1再次精确重生成，未手改产物。原目录其它项不因此新获验证。已在live/AGENTS注明维护工具。
+
+SDK与adapter构建退出0，日志sdk-build-v1/adapter-build-v1。按curve-sdk-v2/deployment-v1的ownership及实时身份停止旧测试PID46860，部署后专用宿主 **PID69640**，启动 `2026-10-18T13:58:01.8356960Z`，GUI线程54768。本地／安装adapter SHA256 **1ff855b541326c9aec8a1b42378d622ed2bb3d264c3a19af544a24e57dcc825f**。加载本批 `deployment-v1/fixture/Sample Project.svp` 字节一致副本，DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP，模块路径核对通过。恢复时仍需重查实时身份；无输入模拟或无关宿主操作。
+
+`bridge-live-v1`：1,526 RPC／6,901检查通过，451属性／11完整FX经bridge.call返回JSON；Frida只观察官方body结果和cleanup，不调用额外native函数。JSON逐项等于owned原生结果；GUI线程观察到462个外层结果分别cleanup。属性文件预期补官方固定输出的三个缺省键，并明确记录107个保存phoneme alt:0在官方builder中缺失；不补造输出，原native-v1的107项全文件比较失败保留。该原探针另因使用Frida保留成员this.context在调用FX前失败；fx-native-v1改为callContext后11对象／400比较通过。新bridge模式的FX走生成目录，无借用gain回调调用。公开SDK FX仍UNSUPPORTED，sv_fx_params_t无法表达完整EQ filters/q、reverb type等字段；bridge可读不等于该公开C结构已实现。
+
+样例11份FX完全相同，效果器enabled均false，虽读取了非零默认参数和嵌套schema，仍未覆盖启用状态／不同参数组合。属性也是正常保存状态，非零override及临时编辑状态、完整默认／错误／overlay合同待补。
+
+部署后 `deployed-content-v1` 4,907 RPC／3,770比较，`deployed-curves-v1` 2,006 RPC／1,318比较全部通过。源样本与副本保持SHA256 `577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`；结构化workflow验证同一进程10秒存活并释放所取handles。6处IDA注释保留旧文追加、保存并回读，ida-checkpoint-v1记录IDB SHA256 `89e69d878acc21c16a8437701b8dbd58ddd4e5a4d13ead208b9106d157030955`。layout及实际公开FX未实现调用点已补状态／范围旁注；最后只有注释更新，未重复部署。
+
+`tools/verify_structured_reads_evidence.py`重算原始RPC／native／文件投影，verification-v1共13,919检查通过；这是保存证据的一致性核查，不是新增实机覆盖。wire变更和限制已更新BRIDGE_JSON.md。没有Git提交、子代理或模型setter。
+
+收尾工具 `tools/checkpoint_structured_reads.py`核对当前进程／DLL／源副本／原始请求数／IDA／目录及layout宏，并保存22份源码快照。checkpoint-v1唯一失败是工具把移除行末注释后残留的空格当成宏值变化；已按值strip修正，原失败与工具快照保留，最终checkpoint-v2。样例FX覆盖实数为1种配置／0个enabled效果器。公共/core guard与工具语法检查通过，未因此重复部署。
+
+下一步：补FX启用／变化参数及属性非零边界的受控读取fixture（源工程及voice子树不改，内部加载并恢复原示例副本）；继续其它读取缺口／临时状态。随后解决选择receiver/参数、observer/eval、finish通知等所需前提，再按增→删→改验证。公开FX schema／导出、安装激活声库真实来源、其它消费者所有权、generation/ABA及完整ABI清单仍未完成，不以本批通过代替全目标。
+
+---
+
+此前检查点（2026-10-18，曲线加载差异定位）：`captures/revalidation-20261018/curve-load-v1/`。本段覆盖下文旧“原因未隔离／下一项先调查”的状态，历史失败证据保持原文。
+
+原 `curve-sdk-v2/boundary-v1` 的 mainGroup.pitchDelta 文件600点→getter0已解释：曲线反序列化 `0x140C39440` 和组反序列化 `0x140C3CC80` 返回时，同一曲线确有600个base点；随后 reader `0x140C35950` 对每轨调用 `0x140C33C60`，将主组内容复制到临时库组、清空原主组并按引用边界转换。原主组曲线经 `0x140BE3B60`，调用点 `0x140C33F85`、DL=1，600→0。临时组没有音符时被移除，原失败文件转换后库组数0。此处是宿主加载转换行为，不能在SDK中从文件补造点；没有给getter打补丁。
+
+`matrix-v5`：8种“主组/库组×空/12音符×mouthOpening/pitchDelta”实机对照，118 RPC，112项探针/一致性检查通过。各文件输入4点；库组全部保留4点，主组getter均0。`normalization-v1`：3例（有音符主组pitchDelta、空库组pitchDelta、原600点失败文件），86 RPC／64检查通过，完整加载函数字节核对后观察GUI线程67572的parse→normalize→getter。同一raw curve指针贯穿前后。12音符主组转换后新增库组，保留12音符／4点，主组变空；空库组4点不受影响。准确范围和原始响应在报告里，不推断任意工程或undo语义。
+
+专用测试宿主仍为PID46860、启动 `2026-10-18T12:46:48.0050070Z`，本地/安装B44 DLL未变。每个workflow核对实时ownership后才加载fixture，结束内部恢复原字节一致示例副本、拒绝旧handle并10秒存活。最终 `restored-content-v1` 4,907请求／3,770内容比较通过；源工程、副本、原失败文件均保持字节不变。
+
+工具为 `tools/probe_curve_load_matrix.py`，读取/加载观测，不执行setter或Lua eval。保留失败：matrix-v1错误假设主组音符数不经转换；matrix-v3/v4探针固定长度UTF-8解码包含NUL后的数据，v3还在持久化事件前断言，故该轮失败事件明细缺失；v4保留错误事件，v5修正；migration-v1误用不存在的getNumNoteGroups，v2改用已有目录的getNumNoteGroupsInLibrary。均已恢复，不改写旧失败为通过。success状态是观测/还原检查通过，不是所有输入点均留在主组。
+
+layout新增6个正确的Automation ID/tree offset和2个仅观察输入合同的宿主VA；原243宏值不变。normalizer和clear的返回/undo合同未证明，不新增可调用typedef。相关getter/字段/消费者旁注已补证据范围。5处IDA函数注释保留旧文追加、保存及逐字回读，`ida-checkpoint.json`；仅注释和未消费宏变更，无重建/部署。
+
+下一项继续属性/FX读取、非零边界和临时状态，及选择/observer/eval等增删改前提。原getter正常保存态证据继续有效；overlay flag、完整ABI清点、其它结果消费者所有权、generation/ABA、导出、声库安装来源和增删改仍未完成。目标active。
+
+收尾 `curve-load-v1/verification-v2.json` 核对628项证据一致性并留存12份最终源码快照；v1仅宏计数正则跨行误计header guard的工具失败保留。公共/core边界guard、空白和工具语法检查通过；没有新增产品行为修改。
+
+其后已接续属性/FX静态工作，证据 `curve-load-v1/properties-static-v1/`：Note.getAttributes闭包14159B770→B8A910→BBE350，Note+0x80经BCCCE0构造native OBJECT并retain；TrackMixer.getFxParams闭包141599090→B8E850→BA7750，mixer+0x58交C56AA0构造结构化结果。BA7DD0静态路径以getFxParams名字调用Lua userdata factory绑定该闭包，但当前生成目录没有此方法，公开SDK FX仍UNSUPPORTED。两个body/两个trampoline/注册函数完整字节与输入一致；这些是STATIC结论，没有实机执行结构化getter或修改生成目录。layout两处旁注及IDA两处函数注释已追加，保存/回读checkpoint在该目录；它是晚于上述628检查的最新IDB保存，旧验证哈希仅代表其采集时点。下一步检查两个结果builder及动态字典representation/所有权，修复可复现目录提取，再以文件预期核验实际属性和FX内容。
+
+---
+
+最新检查点（2026-10-18，公开SDK曲线批次）：`captures/revalidation-20261018/curve-sdk-v2/`。以下旧检查点保留历史语境，不覆盖本段。
+
+公开SDK的 `sv_automation_get_type/get_points_count/get_point` 已从错误的直接String/vector读取改为独立私有C模块 `sv_automation.c`：GUI线程内按Automation RTTI检查类型，调用生成目录的官方getType/getAllPoints，解码后清理owned结果；self和数组元素仅借用。类型名复制到SDK存储，FLS在调用线程／fiber退出清理上次副本，不固定截断长度。公开头只补寿命／错误合同，mock的越界错误码改为OUT_OF_RANGE并测试失败不改输出。SDK和adapter构建退出0，新增生产代码隔离测试覆盖600点、>2^53 blick、长UTF-8、线程隔离／退出清理6/6、畸形结果和错误分支。原错误字段宏保留FAILED旁注，但已无读取消费者；test_memory不再把相同字节数称为host storage证明。
+
+最新专用测试宿主 **PID46860**，启动 `2026-10-18T12:46:48.0050070Z`。本地／安装adapter SHA256 `b44bae9f6a3efee12e4149a0833e152d5ea45a966414a055cfc55ebc15d62edc`，模块路径核对通过。已按ownership报告及实时身份停止旧测试PID36520，使用DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP启动新宿主，加载本批 `deployment-v1/fixture/Sample Project.svp` 字节一致副本。恢复时仍要重查身份。源工程保持原SHA256，未提交Git、未使用子代理。
+
+`sdk-live-v1`：Frida从官方getType的成功cast获取raw对象，bridge handle保持wrapper存活，再通过DLL导出的三个公开C函数读取。351曲线／84点，2,190次SDK C调用、1,570次RPC、8,536项比较、2,274条原生body/cleanup事件全部通过；唯一窗口线程67572。逐条原始RPC、分组SDK请求／响应、native事件和探针源码都保留。比较基于独立文件，不以bridge一致替代SDK证明；探针先核对5个函数的完整加载字节，NativeFunction exceptions=propagate。现有wired session／正常保存状态覆盖，不证明SDK单独首次创建环境或编辑overlay状态。
+
+`boundary-v2`：生成一个缩小工程，只保留样本中已实证能加载的12音符库组和一个原有引用／轨道，mainRef和extraRef／voice数据逐字段不变；仅将mouthOpening曲线在原控制点时间范围内扩为600点。18曲线／600点的708次SDK C调用、687次RPC、2,819项比较和1,308原生事件通过。bridge getAllPoints的-32006是预期编码上限，原响应保留，官方逐点get的600个值与文件／SDK相符。测试结束内部恢复示例副本，旧handle在新分配前拒绝并10秒存活；`restored-content-v1`又有4,907请求／3,770内容比较通过，源文件与示例副本字节未改。
+
+保留失败 `boundary-v1`：构造的空mainGroup.pitchDelta文件中600点，官方、SDK、native返回数组均为0点；6项失败，没有改写成通过。恢复与存活通过。原因尚未隔离，不能断言只因空组，也不能直接归咎getter ABI：还需区分pitchDelta／pitchControls格式语义、主组／库组和实际树状态。后续不要用未解释的这份fixture证明600点SDK支持，成功证据是mouthOpening的boundary-v2。
+
+3处IDA注释已追加静态／实机范围并保存回读，`checkpoint.json`。data comment追加首次被IDA截到1024字符，回读断言发现；保留完整旧注释，缩短新增摘要后再次保存并回读一致，函数注释保留详细链。新Automation TD在layout旁标明证据，原242宏值不变，新增1项；另把dynamic_cast和Var cleanup/copy三种已核验函数指针类型集中到layout，4个消费者迁移。`signatures-equivalent-v2`证明迁移前后四个文件的O2汇编逐字节相同；此纯类型整理与末尾旁注未重建／部署，实机DLL仍是上面的B44构建。
+
+本批证据检查见 `verification-v2.json`（保留之前的v1）；记录当前进程／DLL／fixture／SDK原始响应与独立文件／native事件／IDA／静态库符号及最终源码快照。下一项先调查boundary-v1的pitchDelta差异，再继续属性／FX、其它非零边界／临时状态读取和选择／observer／eval前提，之后按查→增→删→改推进。生成C ABI目录仍不是完整行为证明；导出、安装声库、其它消费者所有权和generation/ABA等缺口未因此解决。目标active，本轮是实际修复、部署和实机进展。
+
+---
+
+最新检查点（2026-10-18，Var所有权批次）：`captures/revalidation-20261018/curve-sdk-v1/ownership-v1/`。下面旧段落中的“当前／最新”仅指历史批次，不覆盖本段。
+
+已独立核对八个Var tag表和官方调用点：cleanup在+0x58、owning copy在+0x60，传入value slot地址。layout新增2宏、保留原240宏值；ABI和消费者旁注已同步。生产helper拒绝未知tag、NULL native String和SDK静态合成wrapper。pool getter的历史两参cast改为已确认的无有效输入签名。bridge为registry单独retain，编码后释放结果，嵌套对象先retain；free/reset释放、失败编码回滚新增handles，root/free/参数查找统一GUI线程。SDK和adapter构建通过，生产helper及bridge所有权离线测试通过。
+
+最新专用测试宿主 **PID36520**，启动 `2026-10-18T12:23:13.6228310Z`。安装／本地adapter SHA256均为 `0385ea589b17da69275d818416e8ad6d272a9bd585e3f7d7597d6686f1804128`。加载本批 `deployment-v1/fixture/Sample Project.svp` 字节一致副本。旧PID18228已按确切身份停止；部署工具现在支持 `--owned-report`，以既有报告和实时PID／启动时间／路径／工程／安装哈希识别副本宿主。每次恢复仍须重查身份。
+
+`content-live-v1` 4,907请求／3,770比较，`curves-live-v1` 2,006请求／1,318比较全部通过。Frida只观察已核对完整函数字节的copy/cleanup/destructor，不发起宿主调用或模型写入。`lifetime-live-v2` 13请求／94事件：OBJECT 1->2->1、free后析构、String cleanup、非空曲线嵌套数组析构均符合；线程76576经只读窗口归属查询确认。扩展 `lifetime-live-v4` 26请求／164事件还覆盖root四类对象及bare方法分派，全部通过。v3保留failed：工具误把wire类型预期写成Arrangement/MainEditor，实际目录与消费者使用ArrangementView/MainEditorView；修正工具后验证，未改产品来迎合它。
+
+`reload-live-v1` 在active session及未释放project handle下重载副本通过，旧handle在新分配前拒绝，10秒确切进程存活。源工程未改。本批19处IDA注释追加并保存回读，见 `checkpoint.json`；65项证据检查 `verification-v1.json` 通过，10份源码快照见 `verification-v1-sources/manifest.json`。最终仅补注释后未重复构建／部署。没有Git提交或子代理。
+
+下一项：公开SDK直接曲线getter，`sv_live.c`开头3个getter仍使用已判错字段，应走官方thunk及新的结果释放helper，必须另验公开SDK调用。不要把 `0x140BE55B0` 猜成两参，它保存输入R8B。`invoke.chain`等其它消费者结果泄漏、generation/ABA、reset派发失败恢复、全进程泄漏、STRING/scalar copy实机证据仍未覆盖。继续属性／FX／边界／临时状态和选择／observer／eval前提，再进入增删改。目标active；本轮是实际修复、部署和实机证据进展，不是全目标完成。
+
+---
+
+2026-10-18。用户要求将其它 AI 留下的工作记录全部归档，独立验证整理，并将 `.pi/mcp.json` 中的 IDA 服务配置到当前工作区。
+
+当前事实入口为 [REVALIDATION.md](REVALIDATION.md) 与 [C ABI 专项](C_ABI_REVALIDATION.md)。历史会话原文见[归档](archive/2026-10-18-inherited-records/originals/docs/SESSION_STATE.md)，不作为当前进度证明。
+
+最新工作批次 `captures/revalidation-20261018/read-fixes-v1/`：已按用户 goal 文件授权修正 GUI 派发提前返回及迟到消息参数生命期、bridge 嵌套数组编码，并把工程打开前的 session 清理移入 GUI 回调。SDK v2 与 adapter 构建通过；隔离测试覆盖超过1秒／30秒的运行回调、30秒前未启动取消、迟到／重复 token、重入和 hook receiver。旧 PID61272 已按确切身份停止；新建专用测试宿主 **PID18228**（启动 `2026-10-18T11:52:37.0893020Z`），DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP。每次恢复仍需重新确认。
+
+当前加载的是 `captures/revalidation-20261018/read-fixes-v1/deployment-v1/fixture/Sample Project.svp` 字节一致副本，不是源文件。本地／安装 DLL SHA256 同为 `9bce31011179dc0c1f1bb81fa92b113ab123b94af4d8436068b2b668c41a52cd`，新进程模块路径核对通过；没有比较加载内存字节。部署与内部打开证据 `deployment-v1/report.json`，启动首次 status 超时保留，确认同一进程存活后正常就绪，没有再次启动。
+
+新 DLL 下 `deployed-content-v1` 4,907 请求／3,770 比较通过；`deployed-curves-v1` 2,006 请求／1,318 比较通过，351曲线完整点集及84点均与文件相符，原7项编码阻断已消除。`reload-v1` 在 active session 和未释放 project handle 下内部重载同一副本，旧 handle 在新分配前返回-32004，文件名／11轨及10秒生存通过；不证明 handle 编号重用后的 generation/ABA 安全。
+
+目标继续 active。SDK 直接曲线 getter、result/handle 所有权、属性／FX／边界，以及选择／observer／eval 等 ABI 缺口仍未解决，尚未进入增删改。IDA 本批另追加3条注释并保存回读，checkpoint `read-fixes-v1/ida-notes-v1/`（累计47条）。本批有产品行为修改、构建、部署和重启；下文的“未修改／未部署”描述仅适用于早期批次。
+
+最新收尾 `read-fixes-v1/verification-v2.json`：当前监听者仍PID18228，240个layout宏值保留；嵌套结果深度8/9、累计元素512/513、循环及转义边界的定向编译测试通过；13份源码快照与实机工具哈希匹配，位于 `verified-sources/`。只改测试补边界后未重复部署。不要把 `copy_all_points_core` 猜成两参：入口保存R8B，overlay分支flag语义未解；修SDK直接getter前先确认完整签名或官方thunk结果回收ABI。部署工具当前仅接管根目录样本宿主；后续若重启已建立的副本测试宿主，需让工具基于既有deployment证据与实时身份识别专用宿主，不能为满足工具前提去覆盖用户状态。
+
+已完成：42 份记录留存原文和 SHA256，24 个旧入口替换；归档完整性 42/42、源码/输入基线 118 项一致。SDK、adapter 重新构建及离线检查通过。IDA 数据库身份、5 个函数抽查和 368 个闭包槽位/函数字节核对完成。MCP 工作区配置及实际调用成功。
+
+已发现：adapter 缺 11 个公共导出；mock 缺 3 个应复核的公共导出，另一个缺失符号是明确的 adapter-only 例外。旧 installed RPC 名称仍映射到工程绑定；声库 count/validity 有容量和语义限制。详见台账，不得将构建通过视作这些缺口已解决。
+
+用户要求按查→增→删→改验证，且每核验一项就在 ABI 定义旁写注释；skills 技术断言也需复核。用户已加载根目录示例，允许以后通过内部方法重载它；不代表可任意丢弃当前宿主。
+
+最新读取观察为宿主 PID61272，启动 `2026-10-18T10:31:58.1429000Z`。下一次操作前重新核实身份。已对当前示例完成 4,907 次请求、3,770 项比较全部通过：11 轨、42 引用、28 库组、451 音符的七个字段，以及 mixer 和初始 tempo/meter。全部主组为空，音符在库组中。证据为 `captures/revalidation-20261018/sample-read-content-v2/`。v1 的 8 项语言差异是核验工具文件层级错误，已修正后重测，原始失败保留。没有业务修改、保存、加载、播放、部署、重启或注入宿主探针。
+
+bridge 创建了 SDK 环境，末尾 session active；自己取得的 registry handles 已释放。不要直接调用 eval/finish 来“清理”：前者 observer/status ABI 已发现错误，后者通知语义尚未核验。
+
+本地与安装 DLL 的哈希不同，详见本轮证据。不得沿用旧记录中的 PID、部署哈希或“全部 live 通过”。源工程 SHA256 与本轮基线一致。
+
+工具问题：首轮总 runner 因 Windows `codex` shim 解析失败返回 1；已修正工具并单独复查 MCP 成功。原始日志保留，不重写为全绿。
+
+已在 `sv_layout.h` 的对应 VA／offset／结构及错误消费点旁补 RV 注释；未带 RV 的旧 verified 仍待复核。地址基本集中，函数指针签名尚未全部集中。静态确认选择轨道 receiver/参数错误、选择组参数反序、eval statusOut 无效、observer 两槽不足；dispatcher 在独立 message-only window 探针中复现回调未完成即返回 true。官方 onset/duration 有临时值分支，SDK 直接读取未覆盖。不要用这些已判错 ABI 对用户宿主试探。
+
+追加曲线读取：`sample-curves-v1` 2,006 次请求、1,143 项比较无差异，351 条曲线类型／模式和84控制点取值符合文件；7 条非空曲线的 getAllPoints 因嵌套数组编码失败未覆盖，总状态 partial、退出1。344条空曲线完整点集通过。直接 SDK 曲线 getter 的 +0x10 String／+0x18,+0x20 vector 解释与官方 ID／tree 路径不符，见 layout 旁注；桥接成功不验证这些 SDK 直接读取。
+
+IDA MCP 恢复后连接实例 `0994f54bbf56`（将来仍需重新发现），权威 `.i64` 分两批追加44条 repeatable 注释并保存，checkpoint 在 `captures/revalidation-20261018/ida-abi-notes-v1/` 和 `ida-curve-notes-v1/`。旧注释保留，未改名称／类型／机器码；保存成功并回读，未关闭重开 DB。静态提取输入仍是同一 SHA256 的 unpacked PE。
+
+下一项：继续非空点集编码／直接 SDK 曲线读取、属性、FX、样本缺少的非零偏移／静音／时间标记边界和临时状态语义；再准备可还原 fixture 进入增删改，先解决所用路径的派发／签名／observer 前提。真实安装／激活声库来源仍未确认。其余历史断言在[逐文件队列](VALIDATION_QUEUE.md)中待核验。
+
+本轮未提交 Git，只为产品源码加核验注释，未改变行为／导出／既有测试，保留接手前未提交改动。新工具另有 `tools/audit_c_abi_ida.py`、`tools/revalidate_sample_reads.py`、`tools/revalidate_sample_curves.py`、`tools/probe_dispatch_completion.ps1` 与 `adapter/tests/probe_dispatch_completion.c`。工具均须先看副作用，不执行旧 legacy 测试的 run 来做只读审计。
+
+收尾证据：`captures/revalidation-20261018/abi-read-final-checks-v1.json`，42 归档原文／240宏值／fixture和静态输入／日志与比较数／最新 IDB 哈希／工具语法／文档链接均符合。公共/core guard通过；注释变更未重复构建／部署。检查器初版跨行 regex 误捕获空 include guard，已修正按行解析；无宏值变更。
+
+最终 verification-v1.json 已通过14,561项检查，包含完整内容raw重放；其后仅补探针说明及本行，最终源码快照见verification-v2。
