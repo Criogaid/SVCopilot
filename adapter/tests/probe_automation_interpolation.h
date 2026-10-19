@@ -3,7 +3,11 @@
  * reading, real native results released once. No direct evaluation core call.
  * LIVE live-v2/replay-v1(10656):501source-defined positions,2004native
  * scalar values/1002bridge exact,216different cubic/linear, full restoration.
- * Normal cubic field2/forcedlinear0 only; no vector/cosine/working proof. */
+ * That batch covered cubic field2/forcedlinear0 only. Subsequent modes and
+ * transient batches add field0/1 and working reads. automation_working_read
+ * is enabled only on the private native transient callback's Capture copy;
+ * ordinary snapshots continue to reject an unexpected nonempty working tree.
+ * See automation-transient-v1/live-v1/replay-v1(4098),16 phases/1792 values. */
 static const SvThunkTableEntry* curve_eval_entry(const char* name,int arity) {
     for(int i=0;i<sv_thunk_table_count;i++)if(!strcmp(sv_thunk_tables[i].name,name))return sv_thunk_arity_is_exact(&sv_thunk_tables[i],arity)?&sv_thunk_tables[i]:NULL;
     return NULL;
@@ -15,7 +19,7 @@ static bool curve_evaluation_snapshot(Capture* c,sv_automation_t* curve,yyjson_m
     const SvThunkTableEntry* get=curve_eval_entry("Automation.get",1),*linear=curve_eval_entry("Automation.getLinear",1),*method=curve_eval_entry("Automation.getInterpolationMethod",0);
     void* typed=((SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST)(curve,0,(void*)SV_TD_NESTED_OBJECT,(void*)SV_TD_AUTOMATION,0);
     int32_t mode=-1;uint32_t type=UINT32_MAX;uint64_t base=0,working=0;
-    if(!get||!linear||!method||!typed||!read_host((uintptr_t)typed+SV_AUTO_FIELD_INTERPOLATION,&mode,sizeof(mode))||mode<0||mode>2||!read_host((uintptr_t)typed+SV_AUTO_FIELD_TYPE_ID,&type,sizeof(type))||!read_host((uintptr_t)typed+SV_AUTO_FIELD_BASE_COUNT,&base,sizeof(base))||!read_host((uintptr_t)typed+SV_AUTO_FIELD_WORKING_COUNT,&working,sizeof(working))||working)return false;
+    if(!get||!linear||!method||!typed||!read_host((uintptr_t)typed+SV_AUTO_FIELD_INTERPOLATION,&mode,sizeof(mode))||mode<0||mode>2||!read_host((uintptr_t)typed+SV_AUTO_FIELD_TYPE_ID,&type,sizeof(type))||!read_host((uintptr_t)typed+SV_AUTO_FIELD_BASE_COUNT,&base,sizeof(base))||!read_host((uintptr_t)typed+SV_AUTO_FIELD_WORKING_COUNT,&working,sizeof(working))||(working&&!c->automation_working_read))return false;
     float default_value=0;bool found=false;
     for(int i=0;i<SV_AUTO_DEFINITION_COUNT;i++) {
         uintptr_t record=SV_VA_AUTO_DEFINITION_TABLE+(size_t)i*SV_AUTO_DEFINITION_BYTES;uint32_t key=UINT32_MAX;

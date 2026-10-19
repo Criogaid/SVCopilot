@@ -1,0 +1,81 @@
+{
+  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "extractor_sha256": "ca4dd6b338bf8296afd309a3a3fbc1d03626548e1d2b3a484aa5435e696e64ce",
+  "functions": [
+    {
+      "label": "stage",
+      "va": "0x140be1220",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "shift",
+      "va": "0x140be0e70",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "commit",
+      "va": "0x140be09f0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "stageCaller",
+      "va": "0x140bf89a0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "shiftCaller",
+      "va": "0x140bf5920",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "commitCaller",
+      "va": "0x140bf8410",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "treeAssign",
+      "va": "0x14076a290",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "curveCtor",
+      "va": "0x140be39d0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "copyAll",
+      "va": "0x140be55b0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "rangeCore",
+      "va": "0x140be48c0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "evaluateCore",
+      "va": "0x140be4cd0",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "getAll",
+      "va": "0x140bb7c80",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "getPoints",
+      "va": "0x140bb8110",
+      "bytes_equal_flat_rva": true
+    },
+    {
+      "label": "pointAction",
+      "va": "0x140c17830",
+      "bytes_equal_flat_rva": true
+    }
+  ],
+  "tables": [],
+  "limits": [
+    "No host calls or IDB changes; inherited types/names/comments are untrusted."
+  ]
+}

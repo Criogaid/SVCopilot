@@ -369,7 +369,8 @@
  * plus1002 native getLinear/1002 bridge scalar values match source-only
  * captured-precision oracle bit-exactly.216 positions differ cubic/linear;
  * endpoints/singleton/empty default0 pass. Working count0 throughout.
- * Working-overlay/huge limits remain unproved;
+ * Working state was outside that batch; see automation-transient-v1 below.
+ * Huge limits remain unproved;
  * original live-v1 was blocked by wrongly gating mutable definitionString
  * pointers before any GUI/business call. getLinear/method VAs are BODYs. */
 /* RV STATIC+SCOPED LIVE build131585 automation-vectors-v1:
@@ -384,6 +385,17 @@
  * with -32602 are wire parse_args limits, not host ABI failures. No mixed
  * child ownership, escape, concurrent lifetime or individual-free proof. */
 #define SV_VA_AUTO_GET                  0x140bb89a0ULL
+/* RV SCOPED LIVE build131585 automation-transient-v1/live-v1/replay-v1
+ *(4098): partial2/all4 existing keys, stage/two nonzero shifts/commit and
+ * undo/redo/undo.16 GUI phases,1792 native get/getLinear scalar values
+ * match file-derived full working map and captured precision. Working80
+ * wins while count88>0, even all-selected/base58==0. By contrast actual C
+ * getAllPoints and official getPoints expose empty lists in three all-
+ * selected phases because their base-count early guards fire. Preserve
+ * this official distinction; do not synthesize hidden list entries.
+ * Full sample/current/history restored by native reload; no full GUI
+ * drag-controller, parent pending, collisions/clamps, working vectors,
+ * individual-free, general observer or audio proof. */
 #define SV_VA_AUTO_GET_LINEAR           0x140BB85F0ULL
 /* RV STATIC+SCOPED LIVE build131585 automation-modes-v1:
  * static-v1/static-replay-v1(30): mode1 cosine branch uses float32 ratio,
@@ -2032,6 +2044,14 @@ typedef struct { int32_t major; char tag; char padding[3]; int32_t minor; } SvVo
 #define SV_AUTO_FIELD_OVERLAY_COUNT    0x68
 #define SV_AUTO_FIELD_SELECTED_ORIGINAL_TREE  0x70
 #define SV_AUTO_FIELD_SELECTED_ORIGINAL_COUNT 0x78
+/* RV SCOPED LIVE automation-transient-v1/static-replay-v1/live-v1/
+ * replay-v1: working tree is a complete map; base holds unselected keys,
+ * selected holds shifted keys, original70 remains unchanged across two
+ * shifts. Second shift is relative to original, not accumulated. All four
+ * GUI-read trees match independent4-point source/+16,+0.125 then+32,+0.25.
+ *16 states include commit and real undo/redo; only finite noncolliding,
+ * nonclamping inputs. Tree header is {head*,uint64 count}; no locking or
+ * pointer lifetime guarantee follows from a diagnostic snapshot. */
 #define SV_AUTO_FIELD_WORKING_TREE            0x80
 #define SV_AUTO_FIELD_WORKING_COUNT           0x88
 /* RV STATIC automation-setters-v1/static-v4,v5 build131585: ctor BE39D0
@@ -2055,6 +2075,24 @@ typedef struct { int32_t major; char tag; char padding[3]; int32_t minor; } SvVo
 #define SV_VA_AUTO_STAGE_SELECTED        0x140BE1220ULL
 #define SV_VA_AUTO_SHIFT_SELECTED        0x140BE0E70ULL
 #define SV_VA_AUTO_COMMIT_SELECTED       0x140BE09F0ULL
+/* RV STATIC build131585 automation-transient-v1/static-v1,
+ * static-replay-v1(43): official callers supply RCX curve,RDX borrowed16B
+ * {int64* data,int32 capacity,count}; stage reads data/count, caller retains
+ * buffer until return. shift saves RDX int64 and XMM2 float, rebuilds from
+ * original70 and base50; commit owns action/perform then clears staging.
+ * Return values are ignored; typedef void denotes discarded return only.
+ * SCOPED LIVE live-v1/replay-v1(4098), new native diagnostic without hooks:
+ *2 stage/4 shift/2 commit, actual4 undo/2 redo;16 source-derived tree/read/
+ * history states pass. Borrowed2/4-key storage/header byte-identical after
+ * all operations. Commit produces count1/cursor1/dirty then undo restores
+ * cursor0/clean, redo reapplies; native sample reload clears redo history.
+ * No full selection-controller/parent bracket, bad keys, collision/clamp,
+ * exceptional allocation or per-free proof. Old Frida notes are historical. */
+typedef struct { const int64_t* data; int32_t capacity, count; } SvHostBlickKeyArray;
+typedef struct { uintptr_t head; uint64_t count; } SvHostAutomationTree;
+typedef void (*SvHostAutomationStageFn)(void* curve, const SvHostBlickKeyArray* keys);
+typedef void (*SvHostAutomationShiftFn)(void* curve, int64_t blick_delta, float value_delta);
+typedef void (*SvHostAutomationCommitFn)(void* curve);
 /* RV STATIC+LIVE same tree constructors/iterators:48B MSVC tree node, three links,
  * color then nil byte, followed by {int64 blick,float value,pad}. The nil
  * sentinel owns no point. live-v3 GUI traversal of all four trees agrees

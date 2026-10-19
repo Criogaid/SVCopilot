@@ -80,7 +80,7 @@ void* g_sessionEnv;
 #define PITCH_PENDING_APIS(X)
 #endif
 #ifdef SV_PROBE_AUTOMATION
-#define AUTOMATION_APIS(X) X(sv_session_eval)
+#define AUTOMATION_APIS(X) X(sv_session_eval) X(sv_project_new_undo_record)
 #else
 #define AUTOMATION_APIS(X)
 #endif
@@ -126,6 +126,7 @@ typedef struct {
     sv_playback_t* playback;
     yyjson_val* singer_queries;
     yyjson_val* automation_query;
+    bool automation_working_read;
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
     yyjson_val* attribute_query;
 #endif
@@ -597,6 +598,7 @@ static int automation_write(yyjson_val* request,Capture* before,yyjson_mut_val* 
     (void)request;
     return status==SV_OK?curve.status:status;
 }
+#include "probe_automation_transient.h"
 #endif
 #ifdef SV_PROBE_NOTES
 typedef struct { uintptr_t env,document; DWORD gui; bool active,valid; } NoteEnvironment;
@@ -1365,7 +1367,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
        yyjson_get_sint(index)<INT32_MIN||yyjson_get_sint(index)>INT32_MAX||
        (strcmp(action,"read")&&strcmp(action,"remove")&&strcmp(action,"undo")&&strcmp(action,"redo")&&strcmp(action,"finish")&&strcmp(action,"voice")&&strcmp(action,"database")
 #ifdef SV_PROBE_AUTOMATION
-       &&strcmp(action,"automation")
+       &&strcmp(action,"automation")&&strcmp(action,"automation-transient")
 #endif
 #ifdef SV_PROBE_FX
        &&strcmp(action,"fx")
@@ -1491,6 +1493,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
             else if(!strcmp(action,"database"))status=database_write(request,&before,root);
 #ifdef SV_PROBE_AUTOMATION
             else if(!strcmp(action,"automation"))status=automation_write(request,&before,root);
+            else if(!strcmp(action,"automation-transient"))status=automation_transient(&before,root);
 #endif
 #ifdef SV_PROBE_FX
             else if(!strcmp(action,"fx"))status=fx_write(request,&before,root);
