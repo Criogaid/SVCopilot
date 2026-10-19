@@ -2,6 +2,10 @@
 
 按用户要求，以已验证的独立里程碑提交。工作区中的历史改动和后续未验证修改继续保留；每次只暂存本里程碑列出的文件。
 
+## 音阶字段8类Var转换与固定文本语法
+
+c99b40e之后，13完整函数/8tag前缀经72检查，先读4终态步骤/643独立检查后才写入。两种Group上下文的64个typed/alias case各有distinct Dorian/F#种子，共130setter/134owned getter经1938检查；nonString经String转换后fallback、INT64全64位、10文本case语法、全部记录的事务/Note/全模型保持和native clean reopen通过。200直接转换、13条IDA保存读回、host inactive/commits96无probe、源副本产品保持；IDA工具Path错误写前失败原件保留。旧340/3180材料离线复放及完整native regressions/旧NOTES构建/guard通过。仅本批源码证据及新增台账前缀，依scale-coercions-v1/checkpoint-v1；无公共C writer/部署。下一步回到全量layout/消费者清单的剩余路径，完整goal active。
+
 ## 音阶 setter、库组／主组全规范组合及历史
 
 266c24f之后，8完整函数/2表/68检查，复用已准入字典/String原语；先读4终态步骤/340检查后才调用setter。live-v1十二终态步骤、379官方setter/394owned getter经3180独立检查，库组与内嵌主组各180规范组合、缺key保持、固定未知名回落、真实Note pending1允许、与Note undo/redo独立及native clean reopen通过。history.count是事务数而非action数，未伪造scale undo；源副本和产品不变。layout旁注、4条IDA保存读回、host inactive/commits91无probe、完整native regressions/旧NOTES构建/guard通过。仅本批源码、证据和新台账前缀提交，依group-scale-setters-v1/checkpoint-v1；未新增公共scale writer或产品部署，字段coercion／异常输入及完整目标继续。

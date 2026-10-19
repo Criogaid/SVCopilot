@@ -1,5 +1,7 @@
 # NoteGroup 音阶 ABI 复核
 
+最新字段扩展为 `scale-coercions-v1`：72静态／643先读准入／1938写入独立检查。8种有效field tag均可经String slot转换，BOOL为1/0，ARRAY为[Array]，OBJECT为低32位十六进制文本；INT64的±4294967297保留完整有符号数值。两种Group上下文共130 setter／134 getter，64个typed或文本case各有不同的Dorian/F#前置种子，变更及恢复真实有效。只验证列出的有效field值，不扩展到malformed根对象、任意格式语法或公共C writer。
+
 最新扩展为 `group-scale-setters-v1`：先读／输入准入340检查后，12个native终态步骤、379次官方setter和394次owned原生getter经3180独立检查通过，含库组和内嵌主组各15×12规范组合。测试音阶没有新增记录的undo事务，且不随Note undo／redo回退；真实Note pending1允许写入。缺key和固定未知名称行为见文末。原先“setter未核验”为早期状态，本节新证据只覆盖列出的固定输入和状态，不表示开放公共C writer。
 
 适用 Synthesizer V Studio 2 Pro 2.2.1 / build 131585。证据根目录为 `captures/revalidation-20261018/group-scale-v1/`，只为本页列出的范围背书。
@@ -83,4 +85,43 @@ python -X utf8 tools/verify_group_scale_reads.py --live captures/revalidation-20
 python -X utf8 tools/verify_scale_setters_static.py --out captures/revalidation-20261018/group-scale-setters-v1/static-replay-new
 python -X utf8 tools/verify_scale_setters_live.py --live captures/revalidation-20261018/group-scale-setters-v1/reads-live-v2/report.json --out captures/revalidation-20261018/group-scale-setters-v1/reads-replay-new
 python -X utf8 tools/verify_scale_setters_live.py --live captures/revalidation-20261018/group-scale-setters-v1/live-v1/report.json --out captures/revalidation-20261018/group-scale-setters-v1/replay-new
+```
+
+## 字段类型转换、文本语法与引用
+
+`scale-coercions-v1/static-v1`从权威IDA MCP取13个完整函数和8个112B tag前缀；`static-replay-v1`72检查匹配原始image、tag的slot+28、metadata+0A、source读宽度及setter消费者。8个tag为STRING/NUMBER/INT64/DOUBLE/BOOL/VOID/OBJECT/ARRAY，metadata+0A全为0；不能据此只接受String，也不能给这个不明metadata字节起严格类型语义名称。layout现以opaque offset集中定义，runtime探针没有裸宿主VA或局部复制offset。
+
+复用前一里程碑的借用图及getter/dispatcher/driver，新增固定 `scale_coercion_input.h`。`scale_apply_built`统一String与typed调用后的返回值、引用清理和poison；String预转换必须保持整个调用方图，否则在setter前停止。每条seed／case记录独立order，确认真实执行交替。`native-build-v2`为实机冻结版本；v1构建成功但未用于实机，v2补了序号和输入保持门槛，旧版本保留。没有新产品构建部署或schema推广。
+
+以下“主组”指Track内嵌主引用的目标组，本批不据引用布局认定NoteGroup对象物理嵌入Track。`reads-live-v1`四native终态步骤及 `reads-replay-v1`643检查，分别对库组和主引用目标组核验36个typed/alias图、72次直接String转换、4个owned官方getter，且整个before/after snapshot保持、无setter调用。NUMBER固定42/-7；INT64固定-4294967297/+4294967297；DOUBLE固定0.5/-0.25；BOOL固定1/0；VOID0；OBJECT为真实RTTI通过的空借用字典；ARRAY为空借用Array，另经实际array accessor确认header地址；外层根始终是已通过RTTI的DynamicObject。
+
+| field tag | 本批直接转换文本 | 证据限制 |
+| --- | --- | --- |
+| STRING | 原UTF-8文本 | 包括固定大小写、空格、CJK、Unicode sharp输入，不是任意文本语法 |
+| NUMBER | `42`、`-7` | 原指令读取dword，未测int32端点／locale |
+| INT64 | `-4294967297`、`4294967297` | 原指令读qword；本批只补String槽，不新证toDouble |
+| DOUBLE | `0.5`、`-0.25` | 原指令qword→XMM1，未测nonfinite／rounding／subnormal |
+| BOOL | `1`、`0` | 不是true/false文本；只用规范bool payload |
+| VOID | 空String singleton | 公共String-slot调用仍带source，callee不读取它 |
+| OBJECT | `Object 0x`+value低32位hex | 本批实际pointee低于4GiB；高位截断由dword指令静态确认，未做高位实机反例 |
+| ARRAY | `[Array]` | 不序列化元素，callee不读取source；未试retain/copy/cleanup |
+
+输出均实际返回out slot，在释放输出引用前复制文本。引用清理是实际释放调用和静态所有权路径证据，不宣称逐atomic／逐free观察。STRING直接调用共116次，其余7类各12次，合计200次**直接记录**的转换（72准入+128写入前读），不把setter内部和getter内部的其它转换排除在总执行量之外。
+
+随后 `live-v1`四native终态步骤经 `replay-v1`1938检查，库组与主引用目标组各做22个typed case及10个文本case，每个case前先用官方setter写Dorian/F#，且序号证明seed在case前。typed case含8类同时作为type/root（String控制一次），以及7类nonString各单独作为type或root、另一侧用已知String锚。结果分别为nonString双字段0/0、type-only0/A#、root-onlyHarmonicMinor/C；String控制为HarmonicMinor/A#。这不是setter跳过后保持旧值，因为每次之前都是不同的8/6。
+
+文本case：`nAtUrAlMiNoR`归一为NaturalMinor；`Natural Minor`、type前后空格、固定CJK名称均回落Major，A#锚保持。root `g#`、`Db`、`F♯`、` G#`、`G# `均回落C，HarmonicMinor锚保持。它们是有效String经宿主parser的结果，不是新增SDK clamp，也不证明任意拼写／Unicode／root alias行为。
+
+合计130次arity1/VOID调用（64 typed/alias+64 seed+2 restore）、134次owned原生getter、128次写前转换；每条字段tag/value、String function地址、metadata、copy release、图保持及poison均保留。每次after pair／官方字典符合预期，捕获transaction count/cursor/stamps和Note状态保持；矩阵结束全工程快照／原Note attrs保持，并native reopen样例副本恢复clean状态。源副本SHA577adfb…及产品DLL／SDK archive保持，`host-after-v1.json`为精确自有PID66412/FILETIME134368673029754368、inactive/commits96、无probe及10秒存活。未为scale构造undo。
+
+共享fixture投影抽到原独立verifier的 `check_fixture_baseline`，当前历史文案和assertion label改为transaction，避免把count/cursor当逐action。修订后对旧raw材料离线重放，`previous-reads-replay-v2`340、`previous-write-replay-v2`3180均通过；v1为修改文案前的通过快照，未重跑旧宿主写矩阵。
+
+唯一工具失败是 `ida-tool-failure-v1`：导入的sha要求Path，gate路径实际是str，写注释前报AttributeError；保存原源码、原报错，未建立annotation输出目录、未调用宿主业务。修正Path转换后，`ida-v1`13条函数注释追加、保存13/13读回，IDB SHA `43e3b030dc95d6f93ac31721bd829070ba7dd7be959423c85d86aca2eaf29e9c`。layout和实际消费者有范围旁注。完整native regressions／旧NOTES构建／RE-free自测及guard终态通过，原始stdout/stderr及exit code在checks-v1；冻结以checkpoint-v1为准。
+
+后续返回全量layout／消费者和公开ABI清单，优先尚无证据或仍有错误的实际路径；本批固定值覆盖不缩小整体CRUD／读取目标。malformed根对象／pointee、任意payload／format grammar／alias、nonfinite、OOM／异常、逐refcount／observer／音频及其它ABI仍不据此称已完成。
+
+```powershell
+python -X utf8 tools/verify_scale_coercions_static.py --out captures/revalidation-20261018/scale-coercions-v1/static-replay-new
+python -X utf8 tools/verify_scale_coercions_live.py --live captures/revalidation-20261018/scale-coercions-v1/reads-live-v1/report.json --out captures/revalidation-20261018/scale-coercions-v1/reads-replay-new
+python -X utf8 tools/verify_scale_coercions_live.py --live captures/revalidation-20261018/scale-coercions-v1/live-v1/report.json --out captures/revalidation-20261018/scale-coercions-v1/replay-new
 ```

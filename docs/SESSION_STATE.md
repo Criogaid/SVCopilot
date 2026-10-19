@@ -1,5 +1,13 @@
 # Session state — host layout consolidation
 
+**2026-10-19 当前接续：音阶field类型转换通过。** 前一HEAD c99b40e规范pair矩阵。本轮scale-coercions-v1/static-v1捕获13函数/8tag112B前缀，72检查确认String槽及source宽度；SvHostVarStringFn仍共用out/value-slot，VOID/ARRAY忽略后参。metadata0A为opaque byte，8tag均0不是String身份。新增固定scale_coercion_input.h，复用AttributeInput和统一scale_apply_built，预转换必须保持图，每个seed/case有order。实际helper native-build-v2；v1成功但未用于实机，v2补order和输入保持门槛。
+
+reads-live-v1四终态步骤/643检查：36有效图、72直接转换、4owned getter，无setter且全快照保持。live-v1四终态步骤/1938检查：库组和主引用目标组各22typed+10文本case，各自先写不同的Dorian/F#，共130setter/134getter/128写前转换。INT64±4294967297输出完整；BOOL1/0、VOID空、OBJECT Object0x低32hex、ARRAY[Array]，所有nonString落未知/空文本后枚举0，String锚正确。OBJECT实际pointee低于4GiB，高位截断仅静态证据。类型mixed case有效，空格/CJK和root小写/flat/Unicode sharp/空格形式回落0。所有自有refs释放/输入poison、事务/Note/完整快照保持，native reopen恢复源样例，源副本产品不变，无公共writer或catalogue推广。
+
+唯一错误ida-tool-failure-v1为sha收到str而非Path，写注释前失败；原代码/trace保留，annotation目录当时不存在，无宿主业务调用。修正后ida-v1的13条追加保存13/13读回，IDB SHA43e3b030dc95d6f93ac31721bd829070ba7dd7be959423c85d86aca2eaf29e9c。最新reference scale-coercions-v1/live-v1/report.json；host-after-v1为同一PID66412/FILETIME134368673029754368/GUI86872，inactive/commits96，无probe、哈希及10秒存活。完整native regressions/旧NOTES构建/RE-free自测guard全部终态通过，checks-v1原始日志，冻结checkpoint-v1。独立fixture投影复用原verifier函数，旧raw读/写340/3180在previous-*-replay-v2通过，文案和label明确transaction不伪报action数量，无旧写矩阵重跑。
+
+下一步回全量sv_layout/消费者与公共ABI/导出清单，优先找仍无证据或错误的实际读取/调用路径。保留本批未测的任意语法/alias/nonfinite/OOM/异常/refcount/observer/audio边界；完整原始读取→增→删→改目标active。继续前重验可变宿主身份；用户要求按里程碑提交，其它历史dirty改动仍不可混入。
+
 **2026-10-19 当前接续：音阶setter实机矩阵通过。** 前一HEAD266c24f完成属性pending。本轮group-scale-setters-v1/static-v1捕获8完整函数/2表，68检查补核；SV_VA_GROUP_SET_SCALE_TABLE是诊断24B closure表而非入口，slot2=B8CB70→closure+8→BB1460。原语复用AttributeInput的own String/Identifier；build --write --scale，实际使用native-build-v2，v1成功但未用于实机。reads-live-v1三步骤完成库组，随后主动扩展主组为reads-live-v2四步骤，reads-replay-v1的340检查确认10图/12String转换、4owned getter及fixture/完整快照保持。
 
 live-v1在PID66412/FILETIME134368673029754368/GUI86872完成12load/run/unload终态步骤，replay-v1独立3180检查。库组及内嵌主组各180规范pair；共379arity1/VOID setter、394owned getter，refs释放/poison后值正确。缺key跳过所有写；固定not-a-scale→type0、not-a-root→root0、empty→Major/C。真实Note pending1/clone/flag允许HarmonicMinor/A，commit清Note状态后scale保持，再official restore。C Note pitch seed59→60的undo/redo/undo仅动Note，Dorian/F#保持；history.count/cursor是事务而非逐action计数，旧label action不能据此扩大覆盖。最终native sample reopen恢复完整模型/Note attrs和clean事务，源副本产品保持。

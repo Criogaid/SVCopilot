@@ -1,0 +1,16 @@
+{
+  "va": "0x1407fde40",
+  "end_va": "0x1407fde5e",
+  "bytes_hex": "40534883ec30488d152bfbdb00488bd9e8fb750000488bc34883c4305bc3",
+  "disassembly": [
+    "push    rbx",
+    "sub     rsp, 30h",
+    "lea     rdx, aArray_0; \"[Array]\"",
+    "mov     rbx, rcx",
+    "call    juce_String_ctor_narrow",
+    "mov     rax, rbx",
+    "add     rsp, 30h",
+    "pop     rbx",
+    "retn"
+  ]
+}

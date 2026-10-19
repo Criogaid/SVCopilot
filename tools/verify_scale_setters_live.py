@@ -9,11 +9,22 @@ from verify_detached_attributes_live import model,attrs
 
 ROOT=Path(__file__).resolve().parents[1];BATCH=ROOT/'captures/revalidation-20261018/group-scale-setters-v1'
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+def check_fixture_baseline(fixture,base,names,roots,check):
+    library={g['uuid']:g for g in fixture['library']};groups={}
+    check('file track count',len(base)==len(fixture['tracks']))
+    for ti,(actual,tr) in enumerate(zip(base,fixture['tracks'])):
+        check('file track '+str(ti),actual['name']==tr.get('name','') and actual['index']==ti and len(actual['refs'])==1+len(tr['groups']))
+        for ri,(ref,source) in enumerate(zip(actual['refs'],[tr['mainRef']]+tr['groups'])):
+            group=tr['mainGroup'] if ri==0 else library[source['groupID']];groups[ti,ri]=group
+            wanted=[{'pitch':n['pitch'],'onset':n['onset'],'duration':n['duration'],'lyrics':n.get('lyrics',''),'phonemes':n.get('phonemes',''),'detune':n.get('detune',0),'language':n.get('attributes',{}).get('languageOverride','')} for n in group['notes']]
+            check(f'file ref/notes {ti}/{ri}',ref['uuid']==group['uuid'] and ref['name']==group.get('name','') and ref['offset']==source.get('blickOffset',0) and ref['pitchOffset']==source.get('pitchOffset',0) and ref['notes']==wanted)
+            scale=group.get('musicalScale',{'type':'Major','root':'C'});check(f'file scale {ti}/{ri}',[ref['musicalScaleRaw']['type'],ref['musicalScaleRaw']['root']]==[names.index(scale['type']),roots.index(scale['root'])])
+    return groups
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--live',type=Path,required=True);p.add_argument('--out',type=Path,required=True);a=p.parse_args();out=a.out.resolve()
-    assert out.is_relative_to(BATCH) and not out.exists();out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
+    assert any(out.is_relative_to(b) for b in (BATCH,ROOT/'captures/revalidation-20261018/scale-coercions-v1')) and not out.exists();out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
     r={'status':'incomplete','checks':[],'inputs':[],'counts':{'setter':0,'canonical':0,'native_getter':0,'admission_graph':0,'admission_string':0,'Note_setter':0,'C_history':0},
-       'limits':['One library and one inline main Group on build131585; actual action/stamp/whole-model states, not observer callbacks/render/audio or arbitrary invalid native pointees.']}
+       'limits':['One library Group and one main-reference target on build131585; captured transaction/stamp/whole-model states, not action entries,observer callbacks/render/audio or arbitrary invalid native pointees.']}
     def check(s,v):r['checks'].append({'label':s,'passed':bool(v)});assert v,s
     def read(p,digest=None):
         p=Path(p).resolve()
@@ -26,14 +37,7 @@ def main():
         live=read(a.live);readonly=live['mode']=='read-only';check('closed matrix',live['status']==('passed_scale_input_read_admission' if readonly else 'passed_scale_setters_matrix') and live['restored'] and not live['pending_remote_completion'] and all(v['passed'] for v in live['checks']))
         sources=[read(v['path'],v['sha256']) for v in live['inputs']];static=next(v for v in sources if v.get('status')=='passed_scale_setter_static')
         names=static['type_names'];roots=static['root_names'];fixture=next(v for v in sources if 'library' in v and 'tracks' in v);library={g['uuid']:g for g in fixture['library']};base=live['baseline'];original=live['original']
-        check('file track count',len(base)==len(fixture['tracks']));groups={}
-        for ti,(actual,tr) in enumerate(zip(base,fixture['tracks'])):
-            check('file track '+str(ti),actual['name']==tr.get('name','') and actual['index']==ti and len(actual['refs'])==1+len(tr['groups']))
-            for ri,(ref,source) in enumerate(zip(actual['refs'],[tr['mainRef']]+tr['groups'])):
-                group=tr['mainGroup'] if ri==0 else library[source['groupID']];groups[ti,ri]=group
-                wanted=[{'pitch':n['pitch'],'onset':n['onset'],'duration':n['duration'],'lyrics':n.get('lyrics',''),'phonemes':n.get('phonemes',''),'detune':n.get('detune',0),'language':n.get('attributes',{}).get('languageOverride','')} for n in group['notes']]
-                check(f'file ref/notes {ti}/{ri}',ref['uuid']==group['uuid'] and ref['name']==group.get('name','') and ref['offset']==source.get('blickOffset',0) and ref['pitchOffset']==source.get('pitchOffset',0) and ref['notes']==wanted)
-                scale=group.get('musicalScale',{'type':'Major','root':'C'});check(f'file scale {ti}/{ri}',[ref['musicalScaleRaw']['type'],ref['musicalScaleRaw']['root']]==[names.index(scale['type']),roots.index(scale['root'])])
+        groups=check_fixture_baseline(fixture,base,names,roots,check)
         target=live['target'];selected=groups[target['track'],target['ref']];check('original target identity',selected['uuid']==live['uuid'] and original==[base[target['track']]['refs'][target['ref']]['musicalScaleRaw'][k] for k in ('type','root')])
         def wanted(pair,delta):
             result=copy.deepcopy(base)
@@ -104,7 +108,7 @@ def main():
                 record(call['after'],pair,pending,pitch=None if main else before_pitch+(mode=='seed'))
             after_pair=plan[-1][4] if plan else before_pair;record(info['after'],after_pair,pitch=None if main else before_pitch+(mode=='seed'))
             if mode in ('admit','matrix','pending'):check(label+' actual history unchanged',all(s['history']==info['before']['history']==baseline_history for s in records))
-            if mode=='seed':check('only one history action after Note setter',info['after']['history']['count']==info['after']['history']['cursor']==1)
+            if mode=='seed':check('one recorded undo transaction after Note setter',info['after']['history']['count']==info['after']['history']['cursor']==1)
         calls=live['calls'];getters=0;frees=0
         for row in calls:
             frame=json.loads(row['response']);q=row['request'];check('raw RPC frame',row['http_status']==200 and frame['id']==q['id'] and 'error' not in frame)

@@ -1,5 +1,7 @@
 # C ABI 独立复核：先读
 
+**2026-10-19：音阶field转换／8种String槽。** scale-coercions-v1静态72、先读643、实机1938独立检查，8有效field tag均metadata0A=0并可转换，非严格String判别。INT64±4294967297完整；BOOL1/0、VOID空、ARRAY[Array]、OBJECT低32 hex（高位反例未实机）。两上下文64 typed/alias case均先seed8/6，130setter/134getter和200直接转换后事务、Note、整模型保持，native样例恢复。固定case类型大小写可归一、空格/CJK和root小写/flat/Unicode sharp回落0。layout/13条IDA保存读回、host inactive/commits96无probe/源副本产品保持，离线通过；Path错误在注释写前失败且保留原件。依checkpoint-v1；没有公共writer或部署。下一项回全量layout/消费者清单，异常/任意语法和完整goal继续。
+
 **2026-10-19：音阶setter／真实历史与pending。** group-scale-setters-v1以68原字节检查和4终态步骤/340独立先读准入后，12native终态步骤的379 setter／394owned getter经3180检查：库组、内嵌主组各15×12规范组合，缺key保持、固定未知名／空String回落，真实Note pending1可改scale。scale不随Note pitch59/60的C undo/redo/undo回退，捕获transaction count/cursor/stamps保持；未将事务数称作已观察action计数，也未额外伪造scale undo。official restore及native样例重载完整恢复，源副本/产品保持；layout旁注、4条IDA保存读回、host inactive/commits91无probe、离线检查通过，依checkpoint-v1。无公共C writer或catalogue promotion，任意coercion/alias/异常与完整goal继续。
 
 **2026-10-19：真实pending属性读取与拒绝。** 7完整函数/50原字节检查后，先读真实prepare/commit括号的0/1/0计数、时间flag、owned Note clone，经245独立检查；随后pending-live-v2三终态步骤经276检查，2有效属性对象pending拒绝、1Lua空表先行root类型拒绝和1合法C pitch NOT_READY。7个owned getter跨两括号与文件/raw/C读数一致，克隆与canonical属性相等；commit闭合后finish，history/dirty/nextTransaction保持，native reopen恢复clean样例。首轮误将Lua空表当native空object的控制器失败原件保留。layout签名和字段旁注、4条IDA保存读回、host inactive/commits79/无probe/源副本DLL不变、离线检查完成，依pending-checkpoint-v1。不同canonical/clone属性、nested/OOM/异常、逐observer/audio仍未覆盖；完整CRUD目标继续。

@@ -1,0 +1,17 @@
+{
+  "va": "0x1407fd820",
+  "end_va": "0x1407fd83e",
+  "bytes_hex": "40534883ec30f20f100a4533c0488bd9e84bc97000488bc34883c4305bc3",
+  "disassembly": [
+    "push    rbx",
+    "sub     rsp, 30h",
+    "movsd   xmm1, qword ptr [rdx]",
+    "xor     r8d, r8d",
+    "mov     rbx, rcx",
+    "call    sub_140F0A180",
+    "mov     rax, rbx",
+    "add     rsp, 30h",
+    "pop     rbx",
+    "retn"
+  ]
+}

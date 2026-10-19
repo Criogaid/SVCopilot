@@ -262,6 +262,16 @@
  * and source/copy hashes pass. Not arbitrary field coercions,malformed root,
  * callback/render/audio/OOM/lifetime proof; no public C writer promoted. */
 #define SV_VA_GROUP_SET_SCALE           0x140bb1460ULL
+/* RV SCOPED LIVE build131585 scale-coercions-v1/static72,read643,write1938:
+ *8 valid field tags STRING/NUMBER/INT64/DOUBLE/BOOL/VOID/OBJECT/ARRAY pass
+ * metadata0A and convert viaString slot28. 72 read-only +128 pre-write
+ * conversions,130 setters/134 getters on library/main-reference targets.
+ * Each of64 typed/alias tests follows distinct Dorian/F# seed. Fixed
+ * nonString values convert to unknown/empty text then enums0,not rejection.
+ * Type mixed case normalizes; tested space/CJK type names and lower-case/
+ * flat/Unicode-sharp/spaced roots fall back0. All own refs released, inputs
+ * unchanged then poisoned; captured transactions/model restored. Not all
+ * grammar,payloads/nonfinite/pointers/refcount/OOM or Lua root conversion. */
 /* Diagnostic-only closure TABLE, not a callable entry or catalogue addition.
  * RV STATIC build131585 group-scale-setters-v1/static-v1:24 original bytes,
  * slot2=B8CB70 adjusts closure+8 before BB1460(env-cell,out,context).
@@ -1369,6 +1379,9 @@ static inline bool sv_is_host_object(const void* ptr, size_t bytes) {
 #define SV_THUNK_TAG_NUMBER   0x1415C0F80ULL   /* +0x10 identity toInt: int32 value */
 #define SV_THUNK_TAG_BOOL     0x1415C3930ULL   /* low-byte boolean; ledger §18.15 */
 #define SV_THUNK_TAG_INT64    0x1415C39B0ULL   /* int64 value (slot4 toDouble) */
+/* RV STATIC+SCOPED LIVE build131585 scale-coercions-v1: String slot28
+ * FD6C0 reads full qword; +/-4294967297 remain exact signed decimal in
+ * native output. This extends String conversion only, not toDouble proof. */
 #define SV_THUNK_TAG_DOUBLE   0x1415C1000ULL   /* double value stored inline */
 #define SV_THUNK_TAG_OBJECT   0x1415C38B0ULL   /* +0x38 identity getObject: wrapper* */
 #define SV_THUNK_TAG_VOID     0x1415C0CC0ULL
@@ -2457,6 +2470,14 @@ typedef uintptr_t* (*SvHostIdentifierInternFn)(uintptr_t* out,uintptr_t pool,con
 #define SV_TD_VAR_ARRAY               0x1418C2258ULL
 #define SV_VAR_TAG_TO_DOUBLE_OFFSET  0x20
 #define SV_VAR_TAG_TO_STRING_OFFSET  0x28
+/* RV STATIC build131585 scale-coercions-v1/static-replay-v1(72): opaque
+ * metadata byte compared with0 by setScale, not String identity. All8 captured
+ * STRING/NUMBER/INT64/DOUBLE/BOOL/VOID/OBJECT/ARRAY prefixes have0 here.
+ * Diagnostic reads only; no broader semantic name is inferred. */
+#define SV_VAR_TAG_METADATA_0A_OFFSET 0x0A
+/* Same batch read643/write1938 confirms8 fixed tags have0, accepted by
+ * setScale's field guard. Not a String-only discriminator or setter-wide
+ * input validation policy; the root is separately a typed DynamicObject. */
 #define SV_VAR_TAG_TO_BOOL_OFFSET    0x30
 #define SV_VAR_TAG_TO_ARRAY_OFFSET   0x40
 typedef void* (*SvHostVarArrayAccessFn)(const uintptr_t* value_slot);
@@ -2482,6 +2503,15 @@ typedef void* (*SvHostVarArrayAccessFn)(const uintptr_t* value_slot);
 typedef double (*SvHostVarDoubleFn)(const uintptr_t* value_slot);
 typedef uint8_t (*SvHostVarBoolFn)(const uintptr_t* value_slot);
 typedef uintptr_t* (*SvHostVarStringFn)(uintptr_t* out, const uintptr_t* value_slot);
+/* RV STATIC+SCOPED LIVE build131585 scale-coercions-v1/static72/read643/
+ * write1938: all8 selected String slots use owned out/RAX==out. NUMBER
+ * reads int32,INT64 int64,DOUBLE qword toXMM1 for formatter; BOOL emits1/0,
+ * VOID empty singleton,ARRAY literal[Array],OBJECT formats value low32 hex
+ * (native tested pointees below4GiB; high-bit truncation is STATIC only).
+ * STRING retains input text ref. VOID/ARRAY ignore source but callers still
+ * pass common second argument. 200 recorded direct conversions released,
+ * caller storage unchanged. No individual atomic/free trace,nonfinite or
+ * arbitrary tags/pointees/format grammar proof. */
 
 /* Synthetic host layouts (ledger 18.6). Keep field widths/order unchanged. */
 /* RV build131585 STATIC V1/A1 and LIVE V2: 16-byte native Var, tag at0,

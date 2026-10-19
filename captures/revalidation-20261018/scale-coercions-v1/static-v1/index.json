@@ -1,0 +1,122 @@
+{
+  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "tool_sha256": "70f710372f6f19b5dddc1402698e9810568353d1a1500ace8854da6b4be88782",
+  "functions": [
+    {
+      "label": "setter",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\static-v1\\setter.json",
+      "sha256": "713710fb20b55a5f97b582067140c5e776acacf87b01295ab497389024837562"
+    },
+    {
+      "label": "typeParser",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\static-v1\\typeParser.json",
+      "sha256": "4fc23a721b625b9c58549f28717df875440ce830077e877073bb150d4da09cfc"
+    },
+    {
+      "label": "rootParser",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\static-v1\\rootParser.json",
+      "sha256": "4cd94b44f1d76afd294696815a5b1c94eae493ab364a4960f79a6db30cc8ffe5"
+    },
+    {
+      "label": "normalizer",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\static-v1\\normalizer.json",
+      "sha256": "14a395ca7081acb7d07b5bad44fa32382f193085f0562ba41d22ea45f4f07d59"
+    },
+    {
+      "label": "rootCompare",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\static-v1\\rootCompare.json",
+      "sha256": "6979da55fca3dc73acd749a1c3d066f10accbb231045bb8d7c9fb2fc4411bea4"
+    },
+    {
+      "label": "STRINGString",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\static-v1\\STRINGString.json",
+      "sha256": "83453a1084e5e0ba94084f9999440859bb2b6e2ec0405172fad872009b23b2e9"
+    },
+    {
+      "label": "NUMBERString",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\static-v1\\NUMBERString.json",
+      "sha256": "a9661edba9769460d047d4d93a138d7ffe3ebec8d4f4907dfe97ab3261f00173"
+    },
+    {
+      "label": "INT64String",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\static-v1\\INT64String.json",
+      "sha256": "c52244be1072b1f1008c92135936f48b0b853a45d05d82b57ca57e792de7f19d"
+    },
+    {
+      "label": "DOUBLEString",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\static-v1\\DOUBLEString.json",
+      "sha256": "dee5bf1f7ff428d5d2639121a0dfcf99fcb64dd0ba654f63bb50d30d1e27ee31"
+    },
+    {
+      "label": "BOOLString",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\static-v1\\BOOLString.json",
+      "sha256": "3176c589236ddab5893096f0e76014f2715571e3f322d140212b0c81eba07a99"
+    },
+    {
+      "label": "VOIDString",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\static-v1\\VOIDString.json",
+      "sha256": "d088d9f85dda43e69410a868513dc7ddf6de9a07cebd57303c5cca1b88ea1384"
+    },
+    {
+      "label": "OBJECTString",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\static-v1\\OBJECTString.json",
+      "sha256": "07c493ba947cffedce81884df73b3249b8fcf952bca0dd2b57fabdfdf4dfdbc3"
+    },
+    {
+      "label": "ARRAYString",
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\static-v1\\ARRAYString.json",
+      "sha256": "a6e40a9947ee992aa041ec79b933df25868b354e89437d91b9b2041de324b576"
+    }
+  ],
+  "tags": [
+    {
+      "label": "STRING",
+      "va": "0x1415c3a50",
+      "bytes_hex": "00000000000001000000000100000000c0d97f4001000000d0d97f4001000000e0d97f400100000000da7f400100000020da7f4001000000909a704001000000909a704001000000909a70400100000090d47f4001000000609970400100000000db7f400100000020db7f4001000000",
+      "string_slot": "0x1407fda00"
+    },
+    {
+      "label": "NUMBER",
+      "va": "0x1415c0f80",
+      "bytes_hex": "0000010000000000000000010000000050d57f400100000060d57f400100000070d57f400100000080d57f4001000000e0d57f4001000000909a704001000000909a704001000000909a70400100000090d47f4001000000d067704001000000c0d47f4001000000f0d57f4001000000",
+      "string_slot": "0x1407fd580"
+    },
+    {
+      "label": "INT64",
+      "va": "0x1415c39b0",
+      "bytes_hex": "0000000100000000000000010000000050d57f40010000007014704001000000b0d67f4001000000c0d67f400100000020d77f4001000000909a704001000000909a704001000000909a70400100000090d47f4001000000d067704001000000c0d47f400100000030d77f4001000000",
+      "string_slot": "0x1407fd6c0"
+    },
+    {
+      "label": "DOUBLE",
+      "va": "0x1415c1000",
+      "bytes_hex": "00000000000100000000000100000000f0d77f400100000000d87f400100000010d87f400100000020d87f400100000040d87f4001000000909a704001000000909a704001000000909a70400100000090d47f4001000000d067704001000000c0d47f400100000060d87f4001000000",
+      "string_slot": "0x1407fd820"
+    },
+    {
+      "label": "BOOL",
+      "va": "0x1415c3930",
+      "bytes_hex": "00000000010000000000000100000000f0d87f4001000000f0d87f400100000000d97f400100000020d97f400100000050d97f4001000000909a704001000000909a704001000000909a70400100000090d47f4001000000d067704001000000c0d47f400100000060d97f4001000000",
+      "string_slot": "0x1407fd920"
+    },
+    {
+      "label": "VOID",
+      "va": "0x1415c0cc0",
+      "bytes_hex": "01000000000000000000000100000000909a704001000000909a704001000000e08078400100000080d47f4001000000a03a714001000000909a704001000000909a704001000000909a70400100000090d47f4001000000d067704001000000c0d47f4001000000d0d47f4001000000",
+      "string_slot": "0x1407fd480"
+    },
+    {
+      "label": "OBJECT",
+      "va": "0x1415c38b0",
+      "bytes_hex": "00000000000000010000000000000000909a704001000000909a704001000000e08078400100000020dc7f400100000020d77f40010000007014704001000000909a704001000000909a70400100000060dd7f400100000020a570400100000010de7f400100000020de7f4001000000",
+      "string_slot": "0x1407fdc20"
+    },
+    {
+      "label": "ARRAY",
+      "va": "0x1415c0e50",
+      "bytes_hex": "00000000000000010100000000000000909a704001000000909a704001000000e08078400100000040de7f400100000020d77f4001000000909a70400100000060de7f4001000000909a704001000000f0df7f400100000020a570400100000010de7f4001000000a0de7f4001000000",
+      "string_slot": "0x1407fde40"
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "status": "passed",
+  "commands": [
+    {
+      "argv": [
+        "C:\\Users\\Kripto\\AppData\\Local\\mise\\installs\\python\\3.14.8\\python.exe",
+        "-X",
+        "utf8",
+        "sdk/tests/run_native_regressions.py"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\checks-v1\\00-stdout.log",
+        "sha256": "fe9bf313ca221cc5c74222e31c199b9c490fa4aae878908964cbcbd755482299"
+      },
+      "stderr": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\checks-v1\\00-stderr.log",
+        "sha256": "9ba69a1db37ca844a096000acb2830ffef60ed013ae026a1a13d3f03a4fc0bd7"
+      }
+    },
+    {
+      "argv": [
+        "C:\\Users\\Kripto\\AppData\\Local\\mise\\installs\\python\\3.14.8\\python.exe",
+        "-X",
+        "utf8",
+        "tools/build_track_removal_probe.py",
+        "--notes",
+        "--out",
+        "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\checks-v1\\notes-build"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\checks-v1\\01-stdout.log",
+        "sha256": "9d55aad9fa89f636671d6576cfffc8d707f7b3674302ef3039fcd98651363905"
+      },
+      "stderr": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\checks-v1\\01-stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "C:\\Users\\Kripto\\AppData\\Local\\mise\\installs\\python\\3.14.8\\python.exe",
+        "-X",
+        "utf8",
+        "tools/check_re_free.py",
+        "--self-test"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\checks-v1\\02-stdout.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\checks-v1\\02-stderr.log",
+        "sha256": "354c3d828acda6a2a7353175af6f47b9a6ade35a84756ca5433e46f76b8d8b55"
+      }
+    },
+    {
+      "argv": [
+        "C:\\Users\\Kripto\\AppData\\Local\\mise\\installs\\python\\3.14.8\\python.exe",
+        "-X",
+        "utf8",
+        "tools/check_re_free.py"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\checks-v1\\03-stdout.log",
+        "sha256": "f3d744cf1636da71f228b2af6c4f24f6863d58dbdaec05db182c451f092f17af"
+      },
+      "stderr": {
+        "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\checks-v1\\03-stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "tool_sha256": "1d947cb94a0026ac1834f8b98ed2c42bd9be43e055238e562c1471b2cd1bef9a"
+}

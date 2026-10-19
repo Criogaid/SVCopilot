@@ -1,0 +1,16 @@
+{
+  "va": "0x1407fda00",
+  "end_va": "0x1407fda1d",
+  "bytes_hex": "488b02488d1566fd0a014889014883c0f0483bc27403f0ff00488bc1c3",
+  "disassembly": [
+    "mov     rax, [rdx]",
+    "lea     rdx, g_DatabaseManager",
+    "mov     [rcx], rax",
+    "add     rax, 0FFFFFFFFFFFFFFF0h",
+    "cmp     rax, rdx",
+    "jz      short loc_1407FDA19",
+    "lock inc dword ptr [rax]",
+    "mov     rax, rcx",
+    "retn"
+  ]
+}

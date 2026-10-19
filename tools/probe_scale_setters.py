@@ -17,10 +17,12 @@ def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('owned-report','helpers','out'):p.add_argument('--'+name,type=Path,required=True)
-    p.add_argument('--read-only',action='store_true');p.add_argument('--read-report',type=Path);p.add_argument('--read-gate',type=Path);a=p.parse_args()
+    p.add_argument('--read-only',action='store_true');p.add_argument('--read-report',type=Path);p.add_argument('--read-gate',type=Path)
+    p.add_argument('--matrix',choices=('canonical','coercions'),default='canonical');a=p.parse_args()
     if not a.read_only and not(a.read_report and a.read_gate):p.error('Separate independent read/input gate required')
-    out=a.out.resolve();assert out.is_relative_to(BATCH) and not out.exists();out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
-    r={'status':'incomplete','mode':'read-only' if a.read_only else 'setter','checks':[],'steps':[],'calls':[],'inputs':[],'restored':False,'pending_remote_completion':False,
+    batch=BATCH if a.matrix=='canonical' else ROOT/'captures/revalidation-20261018/scale-coercions-v1'
+    out=a.out.resolve();assert out.is_relative_to(batch) and not out.exists();out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
+    r={'status':'incomplete','matrix':a.matrix,'mode':'read-only' if a.read_only else 'setter','checks':[],'steps':[],'calls':[],'inputs':[],'restored':False,'pending_remote_completion':False,
        'limits':['Private diagnostic invokes verified closure; no new public scale C writer/catalogue exposure. State/history observations, not per-observer/render/audio or malformed nonobject proof.']}
     process=None;admitted=mutated=False;baseline=None
     def save():(out/'report.json').write_text(json.dumps(r,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
@@ -62,7 +64,7 @@ def main():
            'ranges':ranges,'scaleTarget':scale_target or target,'attributeTarget':target}
         if mode:q['scaleMode']=mode
         request.write_text(json.dumps(q)+'\n',encoding='utf-8');row={'label':label,'request':str(request),'request_sha256':sha(request)};r['steps'].append(row)
-        r['pending_remote_completion']=True;mutated=mutated or (action=='scale' and mode not in ('admit','inspect'));save()
+        r['pending_remote_completion']=True;mutated=mutated or (action=='scale' and mode not in ('admit','coerce-admit','inspect'));save()
         run=subprocess.run([str(helpers/'probe_track_removal_native.exe'),str(r['pid']),str(process.path),str(r['creation_filetime']),str(helpers/'probe_track_removal_native.dll'),str(request)],capture_output=True,text=True,encoding='utf-8',timeout=110)
         row.update(driver_exit=run.returncode,driver_stdout=run.stdout,driver_stderr=run.stderr)
         if 'run terminal ' in run.stdout and run.stdout.endswith('unload terminal 1\n'):r['pending_remote_completion']=False
@@ -80,7 +82,7 @@ def main():
         return result
     def preserved(label,s,pair,delta=0):same(label+' full model',model_semantic(s['tracks']),model_semantic(expected(pair,delta)))
     try:
-        owner=evidence(a.owned_report);audit=evidence(BATCH/'host-before-v1.json');same('owned listener',snapshot(),owner['after'])
+        owner=evidence(a.owned_report);audit=evidence(batch/'host-before-v1.json');same('owned listener',snapshot(),owner['after'])
         check('detached owned host',owner['status']=='deployed_and_open_readback_passed' and owner['creation_flags']=='DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP')
         process=transport.Process(owner['new_pid']);r.update(pid=owner['new_pid'],identity=owner['after'],creation_filetime=transport.filetime(process))
         same('current creation matches audited reference',r['creation_filetime'],audit['creation_filetime']);check('audited identity',audit['before']==audit['after']==owner['after'] and audit['status']=='read_only_transport_passed')
@@ -99,22 +101,33 @@ def main():
         helpers=a.helpers.resolve();build=evidence(helpers/'report.json');check('dedicated scale helper',build['status']=='passed' and build['features']==['attribute-input-admission','attribute-write','scale-setters'])
         for row in build['sources']+build['outputs']:same('frozen helper '+row['path'],sha(row.get('snapshot',row['path'])),row['sha256'])
         ranges=copy.deepcopy(static['ranges']);input_static=evidence(ROOT/'captures/revalidation-20261018/note-attributes-v1/input-static-replay-v1/report.json')
+        if a.matrix=='coercions':
+            coercions=evidence(batch/'static-replay-v1/report.json');check('scale coercion static gate',coercions['status']=='passed_scale_coercion_static' and all(v['passed'] for v in coercions['checks']))
+            for row in coercions['inputs']:same('retained coercion static '+row['path'],sha(row['path']),row['sha256'])
+            for row in coercions['ranges']:
+                if row['address'] not in {v['address'] for v in ranges}:ranges.append(row)
         for row in input_static['ranges']:
             if row['address'] not in {v['address'] for v in ranges}:ranges.append(row)
         same('loaded sample',str(Path(rpc('sv_get_project_info')['fileName']).resolve()),str(Path(owner['fixture']['copy']).resolve()))
         admitted=True;v=native('baseline');baseline=copy.deepcopy(v['before']['tracks']);r['baseline']=baseline;preserved('baseline',v['after'],original);official(original)
         if a.read_only:
-            v=native('admit','scale','admit');same('admission entire snapshot',v['before'],v['after']);preserved('admit',v['after'],original)
-            info=v['scaleProbe'];check('native admission complete',info['status']==info['finishStatus']==0 and len(info['admission'])==5 and not info['calls'])
-            v=native('main-admit','scale','admit',{'track':0,'ref':0});same('main admission entire snapshot',v['before'],v['after']);preserved('main admit',v['after'],original)
-            final=native('final');preserved('final',final['after'],original);r.update(status='passed_scale_input_read_admission',restored=True);return
-        reads=evidence(a.read_report);gate=evidence(a.read_gate);check('closed independent scale read/input gate',reads['status']=='passed_scale_input_read_admission' and reads['restored'] and not reads['pending_remote_completion'] and reads['creation_filetime']==r['creation_filetime'] and gate['status']=='passed_raw_scale_input_reads' and all(v['passed'] for v in gate['checks']))
+            mode='coerce-admit' if a.matrix=='coercions' else 'admit'
+            v=native('admit','scale',mode);same('admission entire snapshot',v['before'],v['after']);preserved('admit',v['after'],original)
+            info=v['scaleProbe'];check('native admission complete',info['status']==info['finishStatus']==0 and len(info['typedCalls'] if a.matrix=='coercions' else info['admission'])==(18 if a.matrix=='coercions' else 5) and not info['calls'])
+            v=native('main-admit','scale',mode,{'track':0,'ref':0});same('main admission entire snapshot',v['before'],v['after']);preserved('main admit',v['after'],original)
+            final=native('final');preserved('final',final['after'],original);r.update(status='passed_scale_coercion_input_reads' if a.matrix=='coercions' else 'passed_scale_input_read_admission',restored=True);return
+        reads=evidence(a.read_report);gate=evidence(a.read_gate);check('closed independent scale read/input gate',reads['status']==('passed_scale_coercion_input_reads' if a.matrix=='coercions' else 'passed_scale_input_read_admission') and reads['restored'] and not reads['pending_remote_completion'] and reads['creation_filetime']==r['creation_filetime'] and gate['status']==('passed_raw_scale_coercion_input_reads' if a.matrix=='coercions' else 'passed_raw_scale_input_reads') and all(v['passed'] for v in gate['checks']))
         for row in gate['inputs']:same('read admission retained '+row['path'],sha(row['path']),row['sha256'])
+        if a.matrix=='coercions':
+            for label,scale_target in (('coercions',target),('main-coercions',{'track':0,'ref':0})):
+                v=native(label,'scale','coercions',scale_target);preserved(label,v['after'],original);same(label+' whole restored snapshot',v['before'],v['after'])
+            finish();rpc('ui.open_project',{'path':owner['fixture']['copy']});v=native('final-restored');preserved('final native reopen',v['after'],original)
+            same('final clean history',[v['after']['history']['count'],v['after']['history']['cursor']],[0,0]);r.update(status='passed_scale_coercion_matrix',restored=True);mutated=False;return
         for mode in ('matrix','pending'):
             v=native(mode,'scale',mode);preserved(mode,v['after'],original);same(mode+' whole restored snapshot',v['before'],v['after'])
             if mode=='matrix':
                 v=native('main-matrix','scale','matrix',{'track':0,'ref':0});preserved('main matrix',v['after'],original);same('main matrix whole restored snapshot',v['before'],v['after'])
-        v=native('seed','scale','seed');preserved('seed',v['after'],[8,6],1);same('single Note undo action',v['after']['history']['cursor'],v['before']['history']['cursor']+1);official([8,6])
+        v=native('seed','scale','seed');preserved('seed',v['after'],[8,6],1);same('single Note undo transaction',v['after']['history']['cursor'],v['before']['history']['cursor']+1);official([8,6])
         for action,label,delta in (('undo','undo',0),('redo','redo',1),('undo','undo-again',0)):
             v=native(label,action);preserved(label,v['after'],[8,6],delta)
             v=native(label+'-inspect','scale','inspect');preserved(label+' inspect',v['after'],[8,6],delta);official([8,6])

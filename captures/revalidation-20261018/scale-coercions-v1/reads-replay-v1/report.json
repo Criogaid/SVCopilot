@@ -1,0 +1,2656 @@
+{
+  "status": "passed_raw_scale_coercion_input_reads",
+  "checks": [
+    {
+      "label": "closed matrix",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\host-before-v1.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-setters-v1\\static-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\native-build-v2\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\static-replay-v1\\report.json",
+      "passed": true
+    },
+    {
+      "label": "file track count",
+      "passed": true
+    },
+    {
+      "label": "file track 0",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 0/0",
+      "passed": true
+    },
+    {
+      "label": "file scale 0/0",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 0/1",
+      "passed": true
+    },
+    {
+      "label": "file scale 0/1",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 0/2",
+      "passed": true
+    },
+    {
+      "label": "file scale 0/2",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 0/3",
+      "passed": true
+    },
+    {
+      "label": "file scale 0/3",
+      "passed": true
+    },
+    {
+      "label": "file track 1",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 1/0",
+      "passed": true
+    },
+    {
+      "label": "file scale 1/0",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 1/1",
+      "passed": true
+    },
+    {
+      "label": "file scale 1/1",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 1/2",
+      "passed": true
+    },
+    {
+      "label": "file scale 1/2",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 1/3",
+      "passed": true
+    },
+    {
+      "label": "file scale 1/3",
+      "passed": true
+    },
+    {
+      "label": "file track 2",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 2/0",
+      "passed": true
+    },
+    {
+      "label": "file scale 2/0",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 2/1",
+      "passed": true
+    },
+    {
+      "label": "file scale 2/1",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 2/2",
+      "passed": true
+    },
+    {
+      "label": "file scale 2/2",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 2/3",
+      "passed": true
+    },
+    {
+      "label": "file scale 2/3",
+      "passed": true
+    },
+    {
+      "label": "file track 3",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 3/0",
+      "passed": true
+    },
+    {
+      "label": "file scale 3/0",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 3/1",
+      "passed": true
+    },
+    {
+      "label": "file scale 3/1",
+      "passed": true
+    },
+    {
+      "label": "file track 4",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 4/0",
+      "passed": true
+    },
+    {
+      "label": "file scale 4/0",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 4/1",
+      "passed": true
+    },
+    {
+      "label": "file scale 4/1",
+      "passed": true
+    },
+    {
+      "label": "file track 5",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 5/0",
+      "passed": true
+    },
+    {
+      "label": "file scale 5/0",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 5/1",
+      "passed": true
+    },
+    {
+      "label": "file scale 5/1",
+      "passed": true
+    },
+    {
+      "label": "file track 6",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 6/0",
+      "passed": true
+    },
+    {
+      "label": "file scale 6/0",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 6/1",
+      "passed": true
+    },
+    {
+      "label": "file scale 6/1",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 6/2",
+      "passed": true
+    },
+    {
+      "label": "file scale 6/2",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 6/3",
+      "passed": true
+    },
+    {
+      "label": "file scale 6/3",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 6/4",
+      "passed": true
+    },
+    {
+      "label": "file scale 6/4",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 6/5",
+      "passed": true
+    },
+    {
+      "label": "file scale 6/5",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 6/6",
+      "passed": true
+    },
+    {
+      "label": "file scale 6/6",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 6/7",
+      "passed": true
+    },
+    {
+      "label": "file scale 6/7",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 6/8",
+      "passed": true
+    },
+    {
+      "label": "file scale 6/8",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 6/9",
+      "passed": true
+    },
+    {
+      "label": "file scale 6/9",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 6/10",
+      "passed": true
+    },
+    {
+      "label": "file scale 6/10",
+      "passed": true
+    },
+    {
+      "label": "file track 7",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 7/0",
+      "passed": true
+    },
+    {
+      "label": "file scale 7/0",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 7/1",
+      "passed": true
+    },
+    {
+      "label": "file scale 7/1",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 7/2",
+      "passed": true
+    },
+    {
+      "label": "file scale 7/2",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 7/3",
+      "passed": true
+    },
+    {
+      "label": "file scale 7/3",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 7/4",
+      "passed": true
+    },
+    {
+      "label": "file scale 7/4",
+      "passed": true
+    },
+    {
+      "label": "file track 8",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 8/0",
+      "passed": true
+    },
+    {
+      "label": "file scale 8/0",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 8/1",
+      "passed": true
+    },
+    {
+      "label": "file scale 8/1",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 8/2",
+      "passed": true
+    },
+    {
+      "label": "file scale 8/2",
+      "passed": true
+    },
+    {
+      "label": "file track 9",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 9/0",
+      "passed": true
+    },
+    {
+      "label": "file scale 9/0",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 9/1",
+      "passed": true
+    },
+    {
+      "label": "file scale 9/1",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 9/2",
+      "passed": true
+    },
+    {
+      "label": "file scale 9/2",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 9/3",
+      "passed": true
+    },
+    {
+      "label": "file scale 9/3",
+      "passed": true
+    },
+    {
+      "label": "file track 10",
+      "passed": true
+    },
+    {
+      "label": "file ref/notes 10/0",
+      "passed": true
+    },
+    {
+      "label": "file scale 10/0",
+      "passed": true
+    },
+    {
+      "label": "terminal step order",
+      "passed": true
+    },
+    {
+      "label": "original image identity",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\000-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\000-native.json",
+      "passed": true
+    },
+    {
+      "label": "baseline terminal driver",
+      "passed": true
+    },
+    {
+      "label": "baseline actual GUI/status",
+      "passed": true
+    },
+    {
+      "label": "baseline range count",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded setter",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded getter",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded closure",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded typeParser",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded rootParser",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded typeNormalizer",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded route",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded dispatch",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded 0x141599628",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded 0x14159dc40",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded rootCompare",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded STRINGString",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded NUMBERString",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded INT64String",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded DOUBLEString",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded BOOLString",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded VOIDString",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded OBJECTString",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded ARRAYString",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded STRINGTag",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded NUMBERTag",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded INT64Tag",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded DOUBLETag",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded BOOLTag",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded VOIDTag",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded OBJECTTag",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded ARRAYTag",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "baseline original loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "baseline entire snapshot retained",
+      "passed": true
+    },
+    {
+      "label": "baselinebefore complete model",
+      "passed": true
+    },
+    {
+      "label": "baselinebefore original Note attributes",
+      "passed": true
+    },
+    {
+      "label": "baselinebefore clean real history",
+      "passed": true
+    },
+    {
+      "label": "baselineafter complete model",
+      "passed": true
+    },
+    {
+      "label": "baselineafter original Note attributes",
+      "passed": true
+    },
+    {
+      "label": "baselineafter clean real history",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\001-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\001-native.json",
+      "passed": true
+    },
+    {
+      "label": "admit terminal driver",
+      "passed": true
+    },
+    {
+      "label": "admit actual GUI/status",
+      "passed": true
+    },
+    {
+      "label": "admit range count",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded setter",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded getter",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded closure",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded typeParser",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded rootParser",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded typeNormalizer",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded route",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded dispatch",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded 0x141599628",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded 0x14159dc40",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded rootCompare",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded STRINGString",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded NUMBERString",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded INT64String",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded DOUBLEString",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded BOOLString",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded VOIDString",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded OBJECTString",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded ARRAYString",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded STRINGTag",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded NUMBERTag",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded INT64Tag",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded DOUBLETag",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded BOOLTag",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded VOIDTag",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded OBJECTTag",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded ARRAYTag",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "admit original loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "admit entire snapshot retained",
+      "passed": true
+    },
+    {
+      "label": "admitbefore complete model",
+      "passed": true
+    },
+    {
+      "label": "admitbefore original Note attributes",
+      "passed": true
+    },
+    {
+      "label": "admitbefore clean real history",
+      "passed": true
+    },
+    {
+      "label": "admitafter complete model",
+      "passed": true
+    },
+    {
+      "label": "admitafter original Note attributes",
+      "passed": true
+    },
+    {
+      "label": "admitafter clean real history",
+      "passed": true
+    },
+    {
+      "label": "admit owned session complete",
+      "passed": true
+    },
+    {
+      "label": "admit raw pair",
+      "passed": true
+    },
+    {
+      "label": "getter object",
+      "passed": true
+    },
+    {
+      "label": "two exact getter keys",
+      "passed": true
+    },
+    {
+      "label": "admit owned native getter",
+      "passed": true
+    },
+    {
+      "label": "admit transaction fields retained",
+      "passed": true
+    },
+    {
+      "label": "admit Note unchanged",
+      "passed": true
+    },
+    {
+      "label": "admit raw pair",
+      "passed": true
+    },
+    {
+      "label": "getter object",
+      "passed": true
+    },
+    {
+      "label": "two exact getter keys",
+      "passed": true
+    },
+    {
+      "label": "admit owned native getter",
+      "passed": true
+    },
+    {
+      "label": "admit transaction fields retained",
+      "passed": true
+    },
+    {
+      "label": "admit Note unchanged",
+      "passed": true
+    },
+    {
+      "label": "admit typed graph count",
+      "passed": true
+    },
+    {
+      "label": "admit no setters",
+      "passed": true
+    },
+    {
+      "label": "STRING actual case",
+      "passed": true
+    },
+    {
+      "label": "STRING borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "STRING exact property keys",
+      "passed": true
+    },
+    {
+      "label": "STRING actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "STRING native String value",
+      "passed": true
+    },
+    {
+      "label": "STRING actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "STRING native String value",
+      "passed": true
+    },
+    {
+      "label": "STRING all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "NUMBER actual case",
+      "passed": true
+    },
+    {
+      "label": "NUMBER borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "NUMBER exact property keys",
+      "passed": true
+    },
+    {
+      "label": "NUMBER actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "NUMBER NUMBER int32 payload",
+      "passed": true
+    },
+    {
+      "label": "NUMBER native String value",
+      "passed": true
+    },
+    {
+      "label": "NUMBER actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "NUMBER NUMBER int32 payload",
+      "passed": true
+    },
+    {
+      "label": "NUMBER native String value",
+      "passed": true
+    },
+    {
+      "label": "NUMBER all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "INT64 actual case",
+      "passed": true
+    },
+    {
+      "label": "INT64 borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "INT64 exact property keys",
+      "passed": true
+    },
+    {
+      "label": "INT64 actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "INT64 INT64 payload",
+      "passed": true
+    },
+    {
+      "label": "INT64 native String value",
+      "passed": true
+    },
+    {
+      "label": "INT64 actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "INT64 INT64 payload",
+      "passed": true
+    },
+    {
+      "label": "INT64 native String value",
+      "passed": true
+    },
+    {
+      "label": "INT64 all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE actual case",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE exact property keys",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE DOUBLE payload",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE native String value",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE DOUBLE payload",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE native String value",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "BOOL actual case",
+      "passed": true
+    },
+    {
+      "label": "BOOL borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "BOOL exact property keys",
+      "passed": true
+    },
+    {
+      "label": "BOOL actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "BOOL BOOL payload",
+      "passed": true
+    },
+    {
+      "label": "BOOL native String value",
+      "passed": true
+    },
+    {
+      "label": "BOOL actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "BOOL BOOL payload",
+      "passed": true
+    },
+    {
+      "label": "BOOL native String value",
+      "passed": true
+    },
+    {
+      "label": "BOOL all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "VOID actual case",
+      "passed": true
+    },
+    {
+      "label": "VOID borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "VOID exact property keys",
+      "passed": true
+    },
+    {
+      "label": "VOID actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "VOID VOID payload",
+      "passed": true
+    },
+    {
+      "label": "VOID native String value",
+      "passed": true
+    },
+    {
+      "label": "VOID actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "VOID VOID payload",
+      "passed": true
+    },
+    {
+      "label": "VOID native String value",
+      "passed": true
+    },
+    {
+      "label": "VOID all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "OBJECT actual case",
+      "passed": true
+    },
+    {
+      "label": "OBJECT borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "OBJECT exact property keys",
+      "passed": true
+    },
+    {
+      "label": "OBJECT actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "OBJECT actual typed nested object",
+      "passed": true
+    },
+    {
+      "label": "OBJECT native String value",
+      "passed": true
+    },
+    {
+      "label": "OBJECT actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "OBJECT actual typed nested object",
+      "passed": true
+    },
+    {
+      "label": "OBJECT native String value",
+      "passed": true
+    },
+    {
+      "label": "OBJECT all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "ARRAY actual case",
+      "passed": true
+    },
+    {
+      "label": "ARRAY borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "ARRAY exact property keys",
+      "passed": true
+    },
+    {
+      "label": "ARRAY actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "ARRAY actual native ARRAY accessor",
+      "passed": true
+    },
+    {
+      "label": "ARRAY native String value",
+      "passed": true
+    },
+    {
+      "label": "ARRAY actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "ARRAY actual native ARRAY accessor",
+      "passed": true
+    },
+    {
+      "label": "ARRAY native String value",
+      "passed": true
+    },
+    {
+      "label": "ARRAY all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "type-case actual case",
+      "passed": true
+    },
+    {
+      "label": "type-case borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "type-case exact property keys",
+      "passed": true
+    },
+    {
+      "label": "type-case actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-case native String value",
+      "passed": true
+    },
+    {
+      "label": "type-case actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-case native String value",
+      "passed": true
+    },
+    {
+      "label": "type-case all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "type-space actual case",
+      "passed": true
+    },
+    {
+      "label": "type-space borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "type-space exact property keys",
+      "passed": true
+    },
+    {
+      "label": "type-space actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-space native String value",
+      "passed": true
+    },
+    {
+      "label": "type-space actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-space native String value",
+      "passed": true
+    },
+    {
+      "label": "type-space all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "type-leading actual case",
+      "passed": true
+    },
+    {
+      "label": "type-leading borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "type-leading exact property keys",
+      "passed": true
+    },
+    {
+      "label": "type-leading actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-leading native String value",
+      "passed": true
+    },
+    {
+      "label": "type-leading actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-leading native String value",
+      "passed": true
+    },
+    {
+      "label": "type-leading all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "type-trailing actual case",
+      "passed": true
+    },
+    {
+      "label": "type-trailing borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "type-trailing exact property keys",
+      "passed": true
+    },
+    {
+      "label": "type-trailing actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-trailing native String value",
+      "passed": true
+    },
+    {
+      "label": "type-trailing actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-trailing native String value",
+      "passed": true
+    },
+    {
+      "label": "type-trailing all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "type-unicode actual case",
+      "passed": true
+    },
+    {
+      "label": "type-unicode borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "type-unicode exact property keys",
+      "passed": true
+    },
+    {
+      "label": "type-unicode actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-unicode native String value",
+      "passed": true
+    },
+    {
+      "label": "type-unicode actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-unicode native String value",
+      "passed": true
+    },
+    {
+      "label": "type-unicode all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "root-case actual case",
+      "passed": true
+    },
+    {
+      "label": "root-case borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "root-case exact property keys",
+      "passed": true
+    },
+    {
+      "label": "root-case actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-case native String value",
+      "passed": true
+    },
+    {
+      "label": "root-case actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-case native String value",
+      "passed": true
+    },
+    {
+      "label": "root-case all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "root-flat actual case",
+      "passed": true
+    },
+    {
+      "label": "root-flat borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "root-flat exact property keys",
+      "passed": true
+    },
+    {
+      "label": "root-flat actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-flat native String value",
+      "passed": true
+    },
+    {
+      "label": "root-flat actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-flat native String value",
+      "passed": true
+    },
+    {
+      "label": "root-flat all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "root-sharp-unicode actual case",
+      "passed": true
+    },
+    {
+      "label": "root-sharp-unicode borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "root-sharp-unicode exact property keys",
+      "passed": true
+    },
+    {
+      "label": "root-sharp-unicode actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-sharp-unicode native String value",
+      "passed": true
+    },
+    {
+      "label": "root-sharp-unicode actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-sharp-unicode native String value",
+      "passed": true
+    },
+    {
+      "label": "root-sharp-unicode all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "root-leading actual case",
+      "passed": true
+    },
+    {
+      "label": "root-leading borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "root-leading exact property keys",
+      "passed": true
+    },
+    {
+      "label": "root-leading actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-leading native String value",
+      "passed": true
+    },
+    {
+      "label": "root-leading actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-leading native String value",
+      "passed": true
+    },
+    {
+      "label": "root-leading all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "root-trailing actual case",
+      "passed": true
+    },
+    {
+      "label": "root-trailing borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "root-trailing exact property keys",
+      "passed": true
+    },
+    {
+      "label": "root-trailing actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-trailing native String value",
+      "passed": true
+    },
+    {
+      "label": "root-trailing actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-trailing native String value",
+      "passed": true
+    },
+    {
+      "label": "root-trailing all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\002-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\002-native.json",
+      "passed": true
+    },
+    {
+      "label": "main-admit terminal driver",
+      "passed": true
+    },
+    {
+      "label": "main-admit actual GUI/status",
+      "passed": true
+    },
+    {
+      "label": "main-admit range count",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded setter",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded getter",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded closure",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded typeParser",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded rootParser",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded typeNormalizer",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded route",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded dispatch",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded 0x141599628",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded 0x14159dc40",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded rootCompare",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded STRINGString",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded NUMBERString",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded INT64String",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded DOUBLEString",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded BOOLString",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded VOIDString",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded OBJECTString",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded ARRAYString",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded STRINGTag",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded NUMBERTag",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded INT64Tag",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded DOUBLETag",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded BOOLTag",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded VOIDTag",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded OBJECTTag",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded ARRAYTag",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "main-admit original loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "main-admit entire snapshot retained",
+      "passed": true
+    },
+    {
+      "label": "main-admitbefore complete model",
+      "passed": true
+    },
+    {
+      "label": "main-admitbefore original Note attributes",
+      "passed": true
+    },
+    {
+      "label": "main-admitbefore clean real history",
+      "passed": true
+    },
+    {
+      "label": "main-admitafter complete model",
+      "passed": true
+    },
+    {
+      "label": "main-admitafter original Note attributes",
+      "passed": true
+    },
+    {
+      "label": "main-admitafter clean real history",
+      "passed": true
+    },
+    {
+      "label": "main-admit owned session complete",
+      "passed": true
+    },
+    {
+      "label": "main-admit raw pair",
+      "passed": true
+    },
+    {
+      "label": "getter object",
+      "passed": true
+    },
+    {
+      "label": "two exact getter keys",
+      "passed": true
+    },
+    {
+      "label": "main-admit owned native getter",
+      "passed": true
+    },
+    {
+      "label": "main-admit transaction fields retained",
+      "passed": true
+    },
+    {
+      "label": "main-admit raw pair",
+      "passed": true
+    },
+    {
+      "label": "getter object",
+      "passed": true
+    },
+    {
+      "label": "two exact getter keys",
+      "passed": true
+    },
+    {
+      "label": "main-admit owned native getter",
+      "passed": true
+    },
+    {
+      "label": "main-admit transaction fields retained",
+      "passed": true
+    },
+    {
+      "label": "main-admit typed graph count",
+      "passed": true
+    },
+    {
+      "label": "main-admit no setters",
+      "passed": true
+    },
+    {
+      "label": "STRING actual case",
+      "passed": true
+    },
+    {
+      "label": "STRING borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "STRING exact property keys",
+      "passed": true
+    },
+    {
+      "label": "STRING actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "STRING native String value",
+      "passed": true
+    },
+    {
+      "label": "STRING actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "STRING native String value",
+      "passed": true
+    },
+    {
+      "label": "STRING all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "NUMBER actual case",
+      "passed": true
+    },
+    {
+      "label": "NUMBER borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "NUMBER exact property keys",
+      "passed": true
+    },
+    {
+      "label": "NUMBER actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "NUMBER NUMBER int32 payload",
+      "passed": true
+    },
+    {
+      "label": "NUMBER native String value",
+      "passed": true
+    },
+    {
+      "label": "NUMBER actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "NUMBER NUMBER int32 payload",
+      "passed": true
+    },
+    {
+      "label": "NUMBER native String value",
+      "passed": true
+    },
+    {
+      "label": "NUMBER all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "INT64 actual case",
+      "passed": true
+    },
+    {
+      "label": "INT64 borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "INT64 exact property keys",
+      "passed": true
+    },
+    {
+      "label": "INT64 actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "INT64 INT64 payload",
+      "passed": true
+    },
+    {
+      "label": "INT64 native String value",
+      "passed": true
+    },
+    {
+      "label": "INT64 actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "INT64 INT64 payload",
+      "passed": true
+    },
+    {
+      "label": "INT64 native String value",
+      "passed": true
+    },
+    {
+      "label": "INT64 all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE actual case",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE exact property keys",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE DOUBLE payload",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE native String value",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE DOUBLE payload",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE native String value",
+      "passed": true
+    },
+    {
+      "label": "DOUBLE all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "BOOL actual case",
+      "passed": true
+    },
+    {
+      "label": "BOOL borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "BOOL exact property keys",
+      "passed": true
+    },
+    {
+      "label": "BOOL actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "BOOL BOOL payload",
+      "passed": true
+    },
+    {
+      "label": "BOOL native String value",
+      "passed": true
+    },
+    {
+      "label": "BOOL actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "BOOL BOOL payload",
+      "passed": true
+    },
+    {
+      "label": "BOOL native String value",
+      "passed": true
+    },
+    {
+      "label": "BOOL all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "VOID actual case",
+      "passed": true
+    },
+    {
+      "label": "VOID borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "VOID exact property keys",
+      "passed": true
+    },
+    {
+      "label": "VOID actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "VOID VOID payload",
+      "passed": true
+    },
+    {
+      "label": "VOID native String value",
+      "passed": true
+    },
+    {
+      "label": "VOID actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "VOID VOID payload",
+      "passed": true
+    },
+    {
+      "label": "VOID native String value",
+      "passed": true
+    },
+    {
+      "label": "VOID all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "OBJECT actual case",
+      "passed": true
+    },
+    {
+      "label": "OBJECT borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "OBJECT exact property keys",
+      "passed": true
+    },
+    {
+      "label": "OBJECT actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "OBJECT actual typed nested object",
+      "passed": true
+    },
+    {
+      "label": "OBJECT native String value",
+      "passed": true
+    },
+    {
+      "label": "OBJECT actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "OBJECT actual typed nested object",
+      "passed": true
+    },
+    {
+      "label": "OBJECT native String value",
+      "passed": true
+    },
+    {
+      "label": "OBJECT all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "ARRAY actual case",
+      "passed": true
+    },
+    {
+      "label": "ARRAY borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "ARRAY exact property keys",
+      "passed": true
+    },
+    {
+      "label": "ARRAY actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "ARRAY actual native ARRAY accessor",
+      "passed": true
+    },
+    {
+      "label": "ARRAY native String value",
+      "passed": true
+    },
+    {
+      "label": "ARRAY actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "ARRAY actual native ARRAY accessor",
+      "passed": true
+    },
+    {
+      "label": "ARRAY native String value",
+      "passed": true
+    },
+    {
+      "label": "ARRAY all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "type-case actual case",
+      "passed": true
+    },
+    {
+      "label": "type-case borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "type-case exact property keys",
+      "passed": true
+    },
+    {
+      "label": "type-case actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-case native String value",
+      "passed": true
+    },
+    {
+      "label": "type-case actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-case native String value",
+      "passed": true
+    },
+    {
+      "label": "type-case all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "type-space actual case",
+      "passed": true
+    },
+    {
+      "label": "type-space borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "type-space exact property keys",
+      "passed": true
+    },
+    {
+      "label": "type-space actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-space native String value",
+      "passed": true
+    },
+    {
+      "label": "type-space actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-space native String value",
+      "passed": true
+    },
+    {
+      "label": "type-space all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "type-leading actual case",
+      "passed": true
+    },
+    {
+      "label": "type-leading borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "type-leading exact property keys",
+      "passed": true
+    },
+    {
+      "label": "type-leading actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-leading native String value",
+      "passed": true
+    },
+    {
+      "label": "type-leading actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-leading native String value",
+      "passed": true
+    },
+    {
+      "label": "type-leading all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "type-trailing actual case",
+      "passed": true
+    },
+    {
+      "label": "type-trailing borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "type-trailing exact property keys",
+      "passed": true
+    },
+    {
+      "label": "type-trailing actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-trailing native String value",
+      "passed": true
+    },
+    {
+      "label": "type-trailing actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-trailing native String value",
+      "passed": true
+    },
+    {
+      "label": "type-trailing all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "type-unicode actual case",
+      "passed": true
+    },
+    {
+      "label": "type-unicode borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "type-unicode exact property keys",
+      "passed": true
+    },
+    {
+      "label": "type-unicode actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-unicode native String value",
+      "passed": true
+    },
+    {
+      "label": "type-unicode actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "type-unicode native String value",
+      "passed": true
+    },
+    {
+      "label": "type-unicode all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "root-case actual case",
+      "passed": true
+    },
+    {
+      "label": "root-case borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "root-case exact property keys",
+      "passed": true
+    },
+    {
+      "label": "root-case actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-case native String value",
+      "passed": true
+    },
+    {
+      "label": "root-case actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-case native String value",
+      "passed": true
+    },
+    {
+      "label": "root-case all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "root-flat actual case",
+      "passed": true
+    },
+    {
+      "label": "root-flat borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "root-flat exact property keys",
+      "passed": true
+    },
+    {
+      "label": "root-flat actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-flat native String value",
+      "passed": true
+    },
+    {
+      "label": "root-flat actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-flat native String value",
+      "passed": true
+    },
+    {
+      "label": "root-flat all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "root-sharp-unicode actual case",
+      "passed": true
+    },
+    {
+      "label": "root-sharp-unicode borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "root-sharp-unicode exact property keys",
+      "passed": true
+    },
+    {
+      "label": "root-sharp-unicode actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-sharp-unicode native String value",
+      "passed": true
+    },
+    {
+      "label": "root-sharp-unicode actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-sharp-unicode native String value",
+      "passed": true
+    },
+    {
+      "label": "root-sharp-unicode all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "root-leading actual case",
+      "passed": true
+    },
+    {
+      "label": "root-leading borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "root-leading exact property keys",
+      "passed": true
+    },
+    {
+      "label": "root-leading actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-leading native String value",
+      "passed": true
+    },
+    {
+      "label": "root-leading actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-leading native String value",
+      "passed": true
+    },
+    {
+      "label": "root-leading all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "root-trailing actual case",
+      "passed": true
+    },
+    {
+      "label": "root-trailing borrowed root and storage",
+      "passed": true
+    },
+    {
+      "label": "root-trailing exact property keys",
+      "passed": true
+    },
+    {
+      "label": "root-trailing actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-trailing native String value",
+      "passed": true
+    },
+    {
+      "label": "root-trailing actual tag/slot/guard",
+      "passed": true
+    },
+    {
+      "label": "root-trailing native String value",
+      "passed": true
+    },
+    {
+      "label": "root-trailing all own String refs released",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\003-request.json",
+      "passed": true
+    },
+    {
+      "label": "retained E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\003-native.json",
+      "passed": true
+    },
+    {
+      "label": "final terminal driver",
+      "passed": true
+    },
+    {
+      "label": "final actual GUI/status",
+      "passed": true
+    },
+    {
+      "label": "final range count",
+      "passed": true
+    },
+    {
+      "label": "final original loaded setter",
+      "passed": true
+    },
+    {
+      "label": "final original loaded getter",
+      "passed": true
+    },
+    {
+      "label": "final original loaded closure",
+      "passed": true
+    },
+    {
+      "label": "final original loaded typeParser",
+      "passed": true
+    },
+    {
+      "label": "final original loaded rootParser",
+      "passed": true
+    },
+    {
+      "label": "final original loaded typeNormalizer",
+      "passed": true
+    },
+    {
+      "label": "final original loaded route",
+      "passed": true
+    },
+    {
+      "label": "final original loaded dispatch",
+      "passed": true
+    },
+    {
+      "label": "final original loaded 0x141599628",
+      "passed": true
+    },
+    {
+      "label": "final original loaded 0x14159dc40",
+      "passed": true
+    },
+    {
+      "label": "final original loaded rootCompare",
+      "passed": true
+    },
+    {
+      "label": "final original loaded STRINGString",
+      "passed": true
+    },
+    {
+      "label": "final original loaded NUMBERString",
+      "passed": true
+    },
+    {
+      "label": "final original loaded INT64String",
+      "passed": true
+    },
+    {
+      "label": "final original loaded DOUBLEString",
+      "passed": true
+    },
+    {
+      "label": "final original loaded BOOLString",
+      "passed": true
+    },
+    {
+      "label": "final original loaded VOIDString",
+      "passed": true
+    },
+    {
+      "label": "final original loaded OBJECTString",
+      "passed": true
+    },
+    {
+      "label": "final original loaded ARRAYString",
+      "passed": true
+    },
+    {
+      "label": "final original loaded STRINGTag",
+      "passed": true
+    },
+    {
+      "label": "final original loaded NUMBERTag",
+      "passed": true
+    },
+    {
+      "label": "final original loaded INT64Tag",
+      "passed": true
+    },
+    {
+      "label": "final original loaded DOUBLETag",
+      "passed": true
+    },
+    {
+      "label": "final original loaded BOOLTag",
+      "passed": true
+    },
+    {
+      "label": "final original loaded VOIDTag",
+      "passed": true
+    },
+    {
+      "label": "final original loaded OBJECTTag",
+      "passed": true
+    },
+    {
+      "label": "final original loaded ARRAYTag",
+      "passed": true
+    },
+    {
+      "label": "final original loaded arrayAccess",
+      "passed": true
+    },
+    {
+      "label": "final original loaded doubleRead",
+      "passed": true
+    },
+    {
+      "label": "final original loaded boolRead",
+      "passed": true
+    },
+    {
+      "label": "final original loaded attributeBuilder",
+      "passed": true
+    },
+    {
+      "label": "final original loaded arrayCopy",
+      "passed": true
+    },
+    {
+      "label": "final original loaded data-0x1415c6040",
+      "passed": true
+    },
+    {
+      "label": "final original loaded data-0x14163f280",
+      "passed": true
+    },
+    {
+      "label": "final original loaded data-0x1418c2258",
+      "passed": true
+    },
+    {
+      "label": "final original loaded data-0x1418c5708",
+      "passed": true
+    },
+    {
+      "label": "final entire snapshot retained",
+      "passed": true
+    },
+    {
+      "label": "finalbefore complete model",
+      "passed": true
+    },
+    {
+      "label": "finalbefore original Note attributes",
+      "passed": true
+    },
+    {
+      "label": "finalbefore clean real history",
+      "passed": true
+    },
+    {
+      "label": "finalafter complete model",
+      "passed": true
+    },
+    {
+      "label": "finalafter original Note attributes",
+      "passed": true
+    },
+    {
+      "label": "finalafter clean real history",
+      "passed": true
+    },
+    {
+      "label": "actual operation counts",
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\report.json",
+      "sha256": "94f7332c978c69b4ec6e3dce56dd01f86320657b1ab1dcbd96de5e6d7c9dab21"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\report.json",
+      "sha256": "1655aeaa1de156b9c2f64c065f53fa8ea02606b70e9ccd929e823fe45a3fdff2"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\host-before-v1.json",
+      "sha256": "242e1ec3212b43f8ac9fa845c4fb54f2c86702d0b67d96ac540e170a5748b3f8"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-v1\\deployment-v1\\fixture\\Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\group-scale-setters-v1\\static-replay-v1\\report.json",
+      "sha256": "0fa4d446e9ee637cb93341bfb579dea8b7491b36785f8bf2ac1c431c6214cb28"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\native-build-v2\\report.json",
+      "sha256": "b0fc54c30ffbf9eeebf9ed5fc89f839145d8cac80fe135ce725c0e981ca5c66e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-attributes-v1\\input-static-replay-v1\\report.json",
+      "sha256": "6c90222edbe82e92cc614f193fddfec1378dd1f2caebcf6380beb2f2d3016118"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\static-replay-v1\\report.json",
+      "sha256": "0741c9472892676aae9b5ea5563f6880c8aeda205aee7bc824f0f26b76b2893e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\static-v1\\index.json",
+      "sha256": "20154cc6c6951fd46c1ce40634b197e23c715fa25f99de2e6256e2e5201fc602"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\000-request.json",
+      "sha256": "0a79e9cd5e57949fa64f33ed720cefe5bcdcda4c609a82f5b5f911f1d4038086"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\000-native.json",
+      "sha256": "0af3330ff27ba1c2a9130486fc65e0146049437e1adeeadd40ec9724278676e9"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\001-request.json",
+      "sha256": "80b72223a2b43810cf4d354bb71f20d7e269f1f97892bea95df3aca2af41206b"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\001-native.json",
+      "sha256": "a36f5d848295e0b426827ec6a997f08b16bf54ef3cf40ff5e71ed0d811240a0c"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\002-request.json",
+      "sha256": "20bc18a004583705bae6520da78febae8a631a74fb8a19866485f12fc492a7a4"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\002-native.json",
+      "sha256": "86d7d54e563e688753cbdeae0dfdd5506069cffefe651a8cf521a27edd42b154"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\003-request.json",
+      "sha256": "13cdb3875a441b0866242986b749db6da90c0dfd7c5ae958ef8b05cffe0158f7"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\scale-coercions-v1\\reads-live-v1\\003-native.json",
+      "sha256": "2f24975c44de741cf6c072666dd9af8bd5489d56c1429516e776d7a8234950df"
+    }
+  ],
+  "counts": {
+    "setter": 0,
+    "typed_graph": 36,
+    "conversion": 72,
+    "native_getter": 4
+  },
+  "limits": [
+    "8 valid field tags and10 fixed normalization/alias cases, two Group contexts. No malformed root/pointee, arbitrary payload/grammar, OOM/refcount trace or callback/render/audio proof."
+  ]
+}
