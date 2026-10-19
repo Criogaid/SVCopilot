@@ -1,0 +1,947 @@
+{
+  "status": "passed_raw_note_resize_reads",
+  "inputs": [
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\read-live-v3\\report.json",
+      "sha256": "683076b401b1159e30b6882340918a2cb6ee4133e000e8affd7702a6791f1d22"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\factory-arity-v1\\deployment-v1\\report.json",
+      "sha256": "f551b89325a259a8f1cc177fa6e91de3bfeff24bc92f5c943e77ffe81e23b041"
+    },
+    {
+      "path": "E:\\Github\\SV2\\Synthesizer V Studio 2 Pro - Sample Project.svp",
+      "sha256": "577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\grid-static-replay-v1\\report.json",
+      "sha256": "b8fbb9bf385fa266c7cdb9d08a056bb06147a5e444c0675a6c3d580089ee2aa0"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\read-live-v3\\baseline-request.json",
+      "sha256": "5df8c99fd497f625ddbeecaff87b439e53ba461331ac7c69f17847eb92d38cbc"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\read-live-v3\\baseline-native.json",
+      "sha256": "0140acd0f6d93ca237911cda6093ee19d94b60bc985cdd006c3f1ef460b523a0"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\read-live-v3\\metadata-request.json",
+      "sha256": "c8d2bdadd036f3ec2578875ac7cffa12fad003da2d1e5dd1daaa3e791431c6f7"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\read-live-v3\\metadata-native.json",
+      "sha256": "46953630a01f9efcfe85a52c70c749acfbc22e4b891ef5e38aa9d9e7c55b4b84"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\read-live-v3\\snaps-request.json",
+      "sha256": "e7366c6b6f50cc8ff444004727a0bc3c67452cd6f007fa283dcbce20784af1f3"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\read-live-v3\\snaps-native.json",
+      "sha256": "e7ab0304ace0542bc06b4c37fb732650343bc77a061b3d4862ae00fc213d8560"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\read-live-v3\\preserved-request.json",
+      "sha256": "71261508de5f9dcf7872fca0930f04c03c16159f0bfc6fb25aed6135d0e3717e"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\read-live-v3\\preserved-native.json",
+      "sha256": "4da2817aa5fcb1acae30b90ca6e5410563a316befb3cadf5b83f4f4e47c71d2f"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\read-live-v1\\report.json",
+      "sha256": "3c7f50e6f6a6e8948810e7f8f7fde88c1727752cf2cbc4fd050f2574ecb1b948"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\read-live-v1\\metadata-native.json",
+      "sha256": "35dd97137f40a92321b1236c2c9f4341f97fd59d0546eb54f6084c8906767ea7"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\read-live-v2\\report.json",
+      "sha256": "d82b7b1e10ffea2444ceee38525926a7b2cc5b44070a8980f46e1283d20f1017"
+    },
+    {
+      "path": "E:\\Github\\SV2\\captures\\revalidation-20261018\\note-selection-resize-v1\\read-live-v2\\metadata-native.json",
+      "sha256": "6b80d5313ca9394417d1b2d60ee6f16c7ce19ffb66bc2111861d1e94466ea805"
+    }
+  ],
+  "checks": [
+    {
+      "label": "terminal restored controller",
+      "passed": true
+    },
+    {
+      "label": "retained controller input",
+      "passed": true
+    },
+    {
+      "label": "retained controller input",
+      "passed": true
+    },
+    {
+      "label": "retained controller input",
+      "passed": true
+    },
+    {
+      "label": "retained controller input",
+      "passed": true
+    },
+    {
+      "label": "retained controller input",
+      "passed": true
+    },
+    {
+      "label": "grid identity proof",
+      "passed": true
+    },
+    {
+      "label": "held exact owner",
+      "passed": true
+    },
+    {
+      "label": "PID/creation",
+      "passed": true
+    },
+    {
+      "label": "source/copy original bytes",
+      "passed": true
+    },
+    {
+      "label": "source/copy original bytes",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal/unloaded",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "GUI dispatch",
+      "passed": true
+    },
+    {
+      "label": "immutable request ranges",
+      "passed": true
+    },
+    {
+      "label": "loaded byte gate",
+      "passed": true
+    },
+    {
+      "label": "read-only complete model/current/history",
+      "passed": true
+    },
+    {
+      "label": "same original sample/current/history",
+      "passed": true
+    },
+    {
+      "label": "no history change",
+      "passed": true
+    },
+    {
+      "label": "only read actions",
+      "passed": true
+    },
+    {
+      "label": "independent file full model projection",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal/unloaded",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "GUI dispatch",
+      "passed": true
+    },
+    {
+      "label": "immutable request ranges",
+      "passed": true
+    },
+    {
+      "label": "loaded byte gate",
+      "passed": true
+    },
+    {
+      "label": "read-only complete model/current/history",
+      "passed": true
+    },
+    {
+      "label": "same original sample/current/history",
+      "passed": true
+    },
+    {
+      "label": "no history change",
+      "passed": true
+    },
+    {
+      "label": "only read actions",
+      "passed": true
+    },
+    {
+      "label": "independent file full model projection",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal/unloaded",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "GUI dispatch",
+      "passed": true
+    },
+    {
+      "label": "immutable request ranges",
+      "passed": true
+    },
+    {
+      "label": "loaded byte gate",
+      "passed": true
+    },
+    {
+      "label": "read-only complete model/current/history",
+      "passed": true
+    },
+    {
+      "label": "same original sample/current/history",
+      "passed": true
+    },
+    {
+      "label": "no history change",
+      "passed": true
+    },
+    {
+      "label": "only read actions",
+      "passed": true
+    },
+    {
+      "label": "independent file full model projection",
+      "passed": true
+    },
+    {
+      "label": "raw request hash",
+      "passed": true
+    },
+    {
+      "label": "raw output hash",
+      "passed": true
+    },
+    {
+      "label": "native terminal/unloaded",
+      "passed": true
+    },
+    {
+      "label": "native statuses",
+      "passed": true
+    },
+    {
+      "label": "GUI dispatch",
+      "passed": true
+    },
+    {
+      "label": "immutable request ranges",
+      "passed": true
+    },
+    {
+      "label": "loaded byte gate",
+      "passed": true
+    },
+    {
+      "label": "read-only complete model/current/history",
+      "passed": true
+    },
+    {
+      "label": "same original sample/current/history",
+      "passed": true
+    },
+    {
+      "label": "no history change",
+      "passed": true
+    },
+    {
+      "label": "only read actions",
+      "passed": true
+    },
+    {
+      "label": "independent file full model projection",
+      "passed": true
+    },
+    {
+      "label": "four native steps",
+      "passed": true
+    },
+    {
+      "label": "same unchanged real grid state",
+      "passed": true
+    },
+    {
+      "label": "actual grid primary derived vtable",
+      "passed": true
+    },
+    {
+      "label": "real initialized owners",
+      "passed": true
+    },
+    {
+      "label": "metadata no snap calls",
+      "passed": true
+    },
+    {
+      "label": "observed fixed enabled mode",
+      "passed": true
+    },
+    {
+      "label": "positive scale",
+      "passed": true
+    },
+    {
+      "label": "native automatic division from actual scale",
+      "passed": true
+    },
+    {
+      "label": "native minimum",
+      "passed": true
+    },
+    {
+      "label": "even positive unit for independent quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "sample target",
+      "passed": true
+    },
+    {
+      "label": "file group identity",
+      "passed": true
+    },
+    {
+      "label": "42 file/grid-derived requests",
+      "passed": true
+    },
+    {
+      "label": "42 actual native returns",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "native input echoed",
+      "passed": true
+    },
+    {
+      "label": "native snap vs independent signed quotient oracle",
+      "passed": true
+    },
+    {
+      "label": "both adjusted edge branches and negative inputs exercised",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "raw RPC successful",
+      "passed": true
+    },
+    {
+      "label": "only read controller RPC",
+      "passed": true
+    },
+    {
+      "label": "session remained inactive and commit count unchanged",
+      "passed": true
+    },
+    {
+      "label": "failed admission preserved",
+      "passed": true
+    },
+    {
+      "label": "failed status",
+      "passed": true
+    },
+    {
+      "label": "no snap result after rejected identity",
+      "passed": true
+    },
+    {
+      "label": "failed admission preserved",
+      "passed": true
+    },
+    {
+      "label": "failed status",
+      "passed": true
+    },
+    {
+      "label": "no snap result after rejected identity",
+      "passed": true
+    },
+    {
+      "label": "diagnostic gate failure located",
+      "passed": true
+    },
+    {
+      "label": "rejected actual derived pointer",
+      "passed": true
+    }
+  ],
+  "counts": {
+    "snapCalls": 42,
+    "negativeInputs": 6,
+    "leftAdjusted": 18,
+    "rightAdjusted": 15,
+    "nontrivialResults": 24
+  },
+  "limits": [
+    "Actual editor division8/snap enabled only; no config writes, automatic modeFF01, disabled mode, synthetic grid, resize or adjacent-note write/history coverage. Preferences observed but meaning awaits model-behavior corroboration."
+  ],
+  "observations": {
+    "vtable": 5391393728,
+    "scale": 1.3307823129251702e-07,
+    "rawDivision": 8,
+    "snapEnabled": 1,
+    "automaticDivision": 8,
+    "minimum": 44100000,
+    "overlaplessPlacement": 1,
+    "overlaplessResizing": 1
+  },
+  "session_state": {
+    "active": false,
+    "commits": 62
+  }
+}

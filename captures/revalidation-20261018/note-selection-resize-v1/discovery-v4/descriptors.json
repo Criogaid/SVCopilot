@@ -1,0 +1,36 @@
+[
+  {
+    "va": "0x141365ff8",
+    "bytes_hex": "146536410100000058633641010000000100000000000000",
+    "strings": [
+      {
+        "va": "0x141366514",
+        "bytes_hex": "456469746f7200",
+        "text": "Editor"
+      },
+      {
+        "va": "0x141366358",
+        "bytes_hex": "6f7665726c61706c657373506c6163656d656e744d6f646500",
+        "text": "overlaplessPlacementMode"
+      }
+    ],
+    "default_bool": 1
+  },
+  {
+    "va": "0x141366010",
+    "bytes_hex": "f46436410100000020653641010000000100000000000000",
+    "strings": [
+      {
+        "va": "0x1413664f4",
+        "bytes_hex": "456469746f7200",
+        "text": "Editor"
+      },
+      {
+        "va": "0x141366520",
+        "bytes_hex": "6f7665726c61706c657373526573697a696e674d6f646500",
+        "text": "overlaplessResizingMode"
+      }
+    ],
+    "default_bool": 1
+  }
+]

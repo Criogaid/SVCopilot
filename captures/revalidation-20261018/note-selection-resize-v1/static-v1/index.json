@@ -1,0 +1,8 @@
+{
+  "input_sha256": "a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3",
+  "idb_path": "E:\\Github\\SV2\\captures\\synthv-unpacked-fixed.exe.i64",
+  "tool_sha256": "98f2acd3ec38bcdadc1ab5646a7ea911cb12cca48b6e93662bdbd5ecbb2ea141",
+  "limits": [
+    "Discovery evidence only; no live call admission from inherited names or pseudocode."
+  ]
+}

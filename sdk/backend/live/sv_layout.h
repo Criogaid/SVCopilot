@@ -1304,6 +1304,66 @@ typedef void (*SvHostNoteSelectionCommitFn)(void* selection);
 typedef void (*SvHostNoteSelectionMoveFn)(void* selection,int64_t delta,
                                         int32_t pitch_delta,uintptr_t reserved,
                                         void* reference);
+/* RV STATIC build131585 note-selection-resize-v1/static-v1 and
+ * static-replay-v2(85): ignored-return(NoteSelection*,uint8 left,int32 pixels,
+ * TimeGrid*,actual Ref* fifth). Converts signed pixels / grid double48 to
+ * truncated int64, uses quarter/division5C/2 minimum and native snapC8D830.
+ * uiPrepareB normal edge path uses prepare flag0; alternate UIA uses flag1
+ * which zeros canonical durations before originals copy. These are distinct
+ * branches: flag1 is not a synonym for every resize. No new live proof yet. */
+#define SV_VA_NOTE_SELECTION_RESIZE     0x140BFA2C0ULL
+typedef void (*SvHostNoteSelectionResizeFn)(void* selection,uint8_t left,
+                                          int32_t pixels,void* grid,void* reference);
+/* Same fresh static: UIA passes real editor+B8 pointer; normal UI resize
+ * builds a call-local instance with primary vptr14158DD58 and same fields.
+ * grid-static-v1/grid-static-replay-v1(48): actual editor owns derived grid
+ * vptr1415A23C0, RTTI contains base at offset0; ctor writes scale48/mode5C/
+ * snap61. REJECTED read-live-v1/v2: expecting base vptr on editor+B8 was
+ * a diagnostic type-gate error, not a host call failure; no snap invoked.
+ * LIVE read-live-v3/read-replay-v1(213): derived identity, positive scale,
+ * fixed division8/snap1. Full model/current/history/session unchanged.
+ * Borrow actual host grid while editor lives on GUI; no synthetic copy or
+ * grid-field writes admitted. Values/division/snap mode are live state. */
+#define SV_EDITOR_FIELD_TIME_GRID      0xB8
+#define SV_TIME_GRID_FIELD_SCALE       0x48
+#define SV_TIME_GRID_FIELD_DIVISION    0x5C
+#define SV_TIME_GRID_FIELD_SNAP_ENABLED 0x61
+#define SV_VT_TIME_GRID_BASE           0x14158DD58ULL
+#define SV_VT_TIME_GRID_EDITOR         0x1415A23C0ULL
+#define SV_TIME_GRID_DIVISION_AUTOMATIC 0xFF01
+#define SV_TIME_GRID_RESIZE_FALLBACK_DIVISION 32
+/* Effective int32 EAX division consumer. Uses double scale48, raw mode5C,
+ * 5px threshold or10px for automaticFF01. Zero mode starts division1;
+ * not the resize minimum's zero-mode fallback32. LIVE same read replay:
+ * actual fixed mode8/scale1.3307823129251702e-7 returns division8. Other
+ * modes and zoom values are static-only; no standalone UI zoom proof. */
+#define SV_VA_TIME_GRID_AUTOMATIC       0x140C8CE90ULL
+typedef int32_t (*SvHostTimeGridAutomaticFn)(void* grid);
+/* Effective int64(grid*,int64 value,int64 minimum,int64 base,uint8 left).
+ * raw division0 or snap byte61==0 returns input; else integer nearest-grid
+ * rounding with edge minimum adjustment. Uses actual Ref absolute times.
+ * LIVE read-live-v3/read-replay-v1:42 exact results vs independent signed
+ * quotient oracle,6 negative inputs,18 left/15 right minimum adjustments,
+ *24 nonidentity results. Actual editor grid8/snap1 only. No disabled/FF01/
+ * odd-quantum/resize behavior proof. Build131585,GUI10580/PID64984. */
+#define SV_VA_TIME_GRID_SNAP            0x140C8D830ULL
+typedef int64_t (*SvHostTimeGridSnapFn)(void* grid,int64_t value,int64_t minimum,
+                                     int64_t base,uint8_t left);
+/* Same static: no-arg singleton getter may initialize if slotNULL. Require
+ * already nonNULL slot before diagnostics, then pointer identity with getter.
+ * Bool query consumes real24B descriptor {narrow group*,narrow key*,byte
+ * default at16}, returns bool inAL, manages its own native Var/String temps.
+ * Only the two original Editor descriptors below are in diagnostic scope.
+ * LIVE same read replay: initialized slot/getter pointer identical, both
+ * original descriptors yield AL1; no preference writes. These observations
+ * do not yet prove placement/resizing behavior or configuration persistence. */
+#define SV_VA_PREFERENCES_INSTANCE_SLOT 0x14191CBF8ULL
+#define SV_VA_PREFERENCES_GET           0x140703A40ULL
+#define SV_VA_PREFERENCES_BOOL          0x140707410ULL
+#define SV_VA_PREF_OVERLAPLESS_PLACEMENT 0x141365FF8ULL
+#define SV_VA_PREF_OVERLAPLESS_RESIZING  0x141366010ULL
+typedef void* (*SvHostPreferencesGetFn)(void);
+typedef uint8_t (*SvHostPreferencesBoolFn)(void* preferences,const void* descriptor);
 /* selection-reads-v1 no-hook native replay: type uint32/suffix owned String,
  * key header data/capacity/count at10. Positive mouthOpening ParamID8/empty
  * suffix and actual0/2/4/3 keys vs file positions; other sampled sets empty.

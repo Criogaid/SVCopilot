@@ -1,0 +1,188 @@
+{
+  "label": "automaticGrid",
+  "va": "0x140c8ce90",
+  "end_va": "0x140c8cf20",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "448b495c4c8bd14585c9750841b801000000eb134181f901ff0000458bc1b800010000440f44c0f2410f105248b8009a0e2a990f57c041f7f84181f901ff0000ba050000004863c8b80a0000000f45c2f2480f2ac1660f6ec8f30fe6c9f20f59c2660f2fc8761e660f1f8400000000004803c90f57c0f2480f2ac1f20f59c2660f2fc877ebb8009a0e2a489948f7f9c3",
+  "inherited_type": "__int64 __rust(__int64)",
+  "instructions": [
+    {
+      "ea": "0x140c8ce90",
+      "text": "mov     r9d, [rcx+5Ch]"
+    },
+    {
+      "ea": "0x140c8ce94",
+      "text": "mov     r10, rcx"
+    },
+    {
+      "ea": "0x140c8ce97",
+      "text": "test    r9d, r9d"
+    },
+    {
+      "ea": "0x140c8ce9a",
+      "text": "jnz     short loc_140C8CEA4"
+    },
+    {
+      "ea": "0x140c8ce9c",
+      "text": "mov     r8d, 1"
+    },
+    {
+      "ea": "0x140c8cea2",
+      "text": "jmp     short loc_140C8CEB7"
+    },
+    {
+      "ea": "0x140c8cea4",
+      "text": "cmp     r9d, 0FF01h"
+    },
+    {
+      "ea": "0x140c8ceab",
+      "text": "mov     r8d, r9d"
+    },
+    {
+      "ea": "0x140c8ceae",
+      "text": "mov     eax, 100h"
+    },
+    {
+      "ea": "0x140c8ceb3",
+      "text": "cmovz   r8d, eax"
+    },
+    {
+      "ea": "0x140c8ceb7",
+      "text": "movsd   xmm2, qword ptr [r10+48h]"
+    },
+    {
+      "ea": "0x140c8cebd",
+      "text": "mov     eax, 2A0E9A00h"
+    },
+    {
+      "ea": "0x140c8cec2",
+      "text": "cdq"
+    },
+    {
+      "ea": "0x140c8cec3",
+      "text": "xorps   xmm0, xmm0"
+    },
+    {
+      "ea": "0x140c8cec6",
+      "text": "idiv    r8d"
+    },
+    {
+      "ea": "0x140c8cec9",
+      "text": "cmp     r9d, 0FF01h"
+    },
+    {
+      "ea": "0x140c8ced0",
+      "text": "mov     edx, 5"
+    },
+    {
+      "ea": "0x140c8ced5",
+      "text": "movsxd  rcx, eax"
+    },
+    {
+      "ea": "0x140c8ced8",
+      "text": "mov     eax, 0Ah"
+    },
+    {
+      "ea": "0x140c8cedd",
+      "text": "cmovnz  eax, edx"
+    },
+    {
+      "ea": "0x140c8cee0",
+      "text": "cvtsi2sd xmm0, rcx"
+    },
+    {
+      "ea": "0x140c8cee5",
+      "text": "movd    xmm1, eax"
+    },
+    {
+      "ea": "0x140c8cee9",
+      "text": "cvtdq2pd xmm1, xmm1"
+    },
+    {
+      "ea": "0x140c8ceed",
+      "text": "mulsd   xmm0, xmm2"
+    },
+    {
+      "ea": "0x140c8cef1",
+      "text": "comisd  xmm1, xmm0"
+    },
+    {
+      "ea": "0x140c8cef5",
+      "text": "jbe     short loc_140C8CF15"
+    },
+    {
+      "ea": "0x140c8cef7",
+      "text": "nop     word ptr [rax+rax+00000000h]"
+    },
+    {
+      "ea": "0x140c8cf00",
+      "text": "add     rcx, rcx"
+    },
+    {
+      "ea": "0x140c8cf03",
+      "text": "xorps   xmm0, xmm0"
+    },
+    {
+      "ea": "0x140c8cf06",
+      "text": "cvtsi2sd xmm0, rcx"
+    },
+    {
+      "ea": "0x140c8cf0b",
+      "text": "mulsd   xmm0, xmm2"
+    },
+    {
+      "ea": "0x140c8cf0f",
+      "text": "comisd  xmm1, xmm0"
+    },
+    {
+      "ea": "0x140c8cf13",
+      "text": "ja      short loc_140C8CF00"
+    },
+    {
+      "ea": "0x140c8cf15",
+      "text": "mov     eax, 2A0E9A00h"
+    },
+    {
+      "ea": "0x140c8cf1a",
+      "text": "cqo"
+    },
+    {
+      "ea": "0x140c8cf1c",
+      "text": "idiv    rcx"
+    },
+    {
+      "ea": "0x140c8cf1f",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "__int64 __rust sub_140C8CE90(__int64 a1)",
+    "{",
+    "  int v1; // r9d",
+    "  int v2; // r8d",
+    "  double v3; // xmm2_8",
+    "  __int64 v4; // rcx",
+    "  int v5; // eax",
+    "",
+    "  v1 = *(_DWORD *)(a1 + 92);",
+    "  if ( v1 != 0 )",
+    "  {",
+    "    v2 = *(_DWORD *)(a1 + 92);",
+    "    if ( v1 == 65281 )",
+    "      v2 = 256;",
+    "  }",
+    "  else",
+    "  {",
+    "    v2 = 1;",
+    "  }",
+    "  v3 = *(double *)(a1 + 72);",
+    "  v4 = 705600000 / v2;",
+    "  v5 = 10;",
+    "  if ( v1 != 65281 )",
+    "    v5 = 5;",
+    "  for ( ; (double)v5 > (double)v4 * v3; v4 *= 2 )",
+    "    ;",
+    "  return 705600000 / v4;",
+    "}"
+  ]
+}

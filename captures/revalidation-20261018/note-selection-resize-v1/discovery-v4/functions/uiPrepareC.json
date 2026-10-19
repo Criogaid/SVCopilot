@@ -1,0 +1,532 @@
+{
+  "label": "uiPrepareC",
+  "va": "0x140d18400",
+  "end_va": "0x140d185f7",
+  "bytes_equal_flat_rva": true,
+  "bytes_hex": "48895c24105556574881ec90000000488bd933f6488b8950030000488bea488b41284885c0740e3970087409488b4110488b08eb03488bce4c8d0d415db900897424204c8d05b65db90033d2e89f30cfff488bf84885c00f84870100004c8d8308ffffff488bcd488d542430e89fc33900f20f106338f20f5e6378f30f10402cf20f5925f02f8d00f20f1053680f5ac0f20f580580398d00f20f118424c0000000f30f104028660f6e9c24c00000000f5ac0f30fe6dbf20f58055a398d00f20f5e5b78f20f118424b00000000f28c2f20f5cc4660f6eac24b0000000f30fe6edf20f5e6b70f20f586b604038b388000000740ef20f58d4f20f5fd0f20f5cd3eb070f28d3f20f58d0f2480f2cc54c8d0da43cbd0033d24c8d05835db900897424200f28c2f20f119368070000f20f5805e4388d0048898358070000f20f118424b00000008b8424b0000000898360070000488b4d30e8962fcfff488bf04885c07422488bc8e81631a7ff8b4864898b74070000488bcee80531a7ff8b4868898b78070000488b07488bcfff50408b4510a8047417a8027513488b8bf00000004881c1c8000000e885daedff488b9bf0000000488d8bc8000000e8e203eeff488d8b0001000033d2e8c428eeff488d8b58010000e8a84beeff488d8bc8000000e89cededff488b9c24b80000004881c4900000005f5e5dc3",
+  "inherited_type": "double __rust(__int64, __int64)",
+  "instructions": [
+    {
+      "ea": "0x140d18400",
+      "text": "mov     [rsp+arg_8], rbx"
+    },
+    {
+      "ea": "0x140d18405",
+      "text": "push    rbp"
+    },
+    {
+      "ea": "0x140d18406",
+      "text": "push    rsi"
+    },
+    {
+      "ea": "0x140d18407",
+      "text": "push    rdi"
+    },
+    {
+      "ea": "0x140d18408",
+      "text": "sub     rsp, 90h"
+    },
+    {
+      "ea": "0x140d1840f",
+      "text": "mov     rbx, rcx"
+    },
+    {
+      "ea": "0x140d18412",
+      "text": "xor     esi, esi"
+    },
+    {
+      "ea": "0x140d18414",
+      "text": "mov     rcx, [rcx+350h]"
+    },
+    {
+      "ea": "0x140d1841b",
+      "text": "mov     rbp, rdx"
+    },
+    {
+      "ea": "0x140d1841e",
+      "text": "mov     rax, [rcx+28h]"
+    },
+    {
+      "ea": "0x140d18422",
+      "text": "test    rax, rax"
+    },
+    {
+      "ea": "0x140d18425",
+      "text": "jz      short loc_140D18435"
+    },
+    {
+      "ea": "0x140d18427",
+      "text": "cmp     [rax+8], esi"
+    },
+    {
+      "ea": "0x140d1842a",
+      "text": "jz      short loc_140D18435"
+    },
+    {
+      "ea": "0x140d1842c",
+      "text": "mov     rax, [rcx+10h]"
+    },
+    {
+      "ea": "0x140d18430",
+      "text": "mov     rcx, [rax]"
+    },
+    {
+      "ea": "0x140d18433",
+      "text": "jmp     short loc_140D18438"
+    },
+    {
+      "ea": "0x140d18435",
+      "text": "mov     rcx, rsi"
+    },
+    {
+      "ea": "0x140d18438",
+      "text": "lea     r9, S5f2B0vcAhFbdbOYPg `RTTI Type Descriptor'"
+    },
+    {
+      "ea": "0x140d1843f",
+      "text": "mov     [rsp+0A8h+var_88], esi"
+    },
+    {
+      "ea": "0x140d18443",
+      "text": "lea     r8, r7qoipadqv5mZ3kD56JciQ `RTTI Type Descriptor'"
+    },
+    {
+      "ea": "0x140d1844a",
+      "text": "xor     edx, edx"
+    },
+    {
+      "ea": "0x140d1844c",
+      "text": "call    sub_140A0B4F0; RV20261018 build131585 fx-setters-v1: SCOPED LIVE INPUT ADMISSION build131585 tree-admission-live-v1 and tree-admission-replay-v1, 7 native load/run/unload steps and97345 independent raw"
+    },
+    {
+      "ea": "0x140d18451",
+      "text": "mov     rdi, rax"
+    },
+    {
+      "ea": "0x140d18454",
+      "text": "test    rax, rax"
+    },
+    {
+      "ea": "0x140d18457",
+      "text": "jz      loc_140D185E4"
+    },
+    {
+      "ea": "0x140d1845d",
+      "text": "lea     r8, [rbx-0F8h]"
+    },
+    {
+      "ea": "0x140d18464",
+      "text": "mov     rcx, rbp"
+    },
+    {
+      "ea": "0x140d18467",
+      "text": "lea     rdx, [rsp+0A8h+var_78]"
+    },
+    {
+      "ea": "0x140d1846c",
+      "text": "call    sub_1410B4810"
+    },
+    {
+      "ea": "0x140d18471",
+      "text": "movsd   xmm4, qword ptr [rbx+38h]"
+    },
+    {
+      "ea": "0x140d18476",
+      "text": "divsd   xmm4, qword ptr [rbx+78h]"
+    },
+    {
+      "ea": "0x140d1847b",
+      "text": "movss   xmm0, dword ptr [rax+2Ch]"
+    },
+    {
+      "ea": "0x140d18480",
+      "text": "mulsd   xmm4, cs:qword_1415EB478"
+    },
+    {
+      "ea": "0x140d18488",
+      "text": "movsd   xmm2, qword ptr [rbx+68h]"
+    },
+    {
+      "ea": "0x140d1848d",
+      "text": "cvtps2pd xmm0, xmm0"
+    },
+    {
+      "ea": "0x140d18490",
+      "text": "addsd   xmm0, cs:qword_1415EBE18"
+    },
+    {
+      "ea": "0x140d18498",
+      "text": "movsd   [rsp+0A8h+arg_10], xmm0"
+    },
+    {
+      "ea": "0x140d184a1",
+      "text": "movss   xmm0, dword ptr [rax+28h]"
+    },
+    {
+      "ea": "0x140d184a6",
+      "text": "movd    xmm3, dword ptr [rsp+0A8h+arg_10]"
+    },
+    {
+      "ea": "0x140d184af",
+      "text": "cvtps2pd xmm0, xmm0"
+    },
+    {
+      "ea": "0x140d184b2",
+      "text": "cvtdq2pd xmm3, xmm3"
+    },
+    {
+      "ea": "0x140d184b6",
+      "text": "addsd   xmm0, cs:qword_1415EBE18"
+    },
+    {
+      "ea": "0x140d184be",
+      "text": "divsd   xmm3, qword ptr [rbx+78h]"
+    },
+    {
+      "ea": "0x140d184c3",
+      "text": "movsd   [rsp+0A8h+arg_0], xmm0"
+    },
+    {
+      "ea": "0x140d184cc",
+      "text": "movaps  xmm0, xmm2"
+    },
+    {
+      "ea": "0x140d184cf",
+      "text": "subsd   xmm0, xmm4"
+    },
+    {
+      "ea": "0x140d184d3",
+      "text": "movd    xmm5, dword ptr [rsp+0A8h+arg_0]"
+    },
+    {
+      "ea": "0x140d184dc",
+      "text": "cvtdq2pd xmm5, xmm5"
+    },
+    {
+      "ea": "0x140d184e0",
+      "text": "divsd   xmm5, qword ptr [rbx+70h]"
+    },
+    {
+      "ea": "0x140d184e5",
+      "text": "addsd   xmm5, qword ptr [rbx+60h]"
+    },
+    {
+      "ea": "0x140d184ea",
+      "text": "cmp     [rbx+88h], sil"
+    },
+    {
+      "ea": "0x140d184f1",
+      "text": "jz      short loc_140D18501"
+    },
+    {
+      "ea": "0x140d184f3",
+      "text": "addsd   xmm2, xmm4"
+    },
+    {
+      "ea": "0x140d184f7",
+      "text": "maxsd   xmm2, xmm0"
+    },
+    {
+      "ea": "0x140d184fb",
+      "text": "subsd   xmm2, xmm3"
+    },
+    {
+      "ea": "0x140d184ff",
+      "text": "jmp     short loc_140D18508"
+    },
+    {
+      "ea": "0x140d18501",
+      "text": "movaps  xmm2, xmm3"
+    },
+    {
+      "ea": "0x140d18504",
+      "text": "addsd   xmm2, xmm0"
+    },
+    {
+      "ea": "0x140d18508",
+      "text": "cvttsd2si rax, xmm5"
+    },
+    {
+      "ea": "0x140d1850d",
+      "text": "lea     r9, slqVTWu `RTTI Type Descriptor'"
+    },
+    {
+      "ea": "0x140d18514",
+      "text": "xor     edx, edx"
+    },
+    {
+      "ea": "0x140d18516",
+      "text": "lea     r8, t5RMzuQeFPvPQr `RTTI Type Descriptor'"
+    },
+    {
+      "ea": "0x140d1851d",
+      "text": "mov     [rsp+0A8h+var_88], esi"
+    },
+    {
+      "ea": "0x140d18521",
+      "text": "movaps  xmm0, xmm2"
+    },
+    {
+      "ea": "0x140d18524",
+      "text": "movsd   qword ptr [rbx+768h], xmm2"
+    },
+    {
+      "ea": "0x140d1852c",
+      "text": "addsd   xmm0, cs:qword_1415EBE18"
+    },
+    {
+      "ea": "0x140d18534",
+      "text": "mov     [rbx+758h], rax"
+    },
+    {
+      "ea": "0x140d1853b",
+      "text": "movsd   [rsp+0A8h+arg_0], xmm0"
+    },
+    {
+      "ea": "0x140d18544",
+      "text": "mov     eax, dword ptr [rsp+0A8h+arg_0]"
+    },
+    {
+      "ea": "0x140d1854b",
+      "text": "mov     [rbx+760h], eax"
+    },
+    {
+      "ea": "0x140d18551",
+      "text": "mov     rcx, [rbp+30h]"
+    },
+    {
+      "ea": "0x140d18555",
+      "text": "call    sub_140A0B4F0; RV20261018 build131585 fx-setters-v1: SCOPED LIVE INPUT ADMISSION build131585 tree-admission-live-v1 and tree-admission-replay-v1, 7 native load/run/unload steps and97345 independent raw"
+    },
+    {
+      "ea": "0x140d1855a",
+      "text": "mov     rsi, rax"
+    },
+    {
+      "ea": "0x140d1855d",
+      "text": "test    rax, rax"
+    },
+    {
+      "ea": "0x140d18560",
+      "text": "jz      short loc_140D18584"
+    },
+    {
+      "ea": "0x140d18562",
+      "text": "mov     rcx, rax"
+    },
+    {
+      "ea": "0x140d18565",
+      "text": "call    sub_14078B680"
+    },
+    {
+      "ea": "0x140d1856a",
+      "text": "mov     ecx, [rax+64h]"
+    },
+    {
+      "ea": "0x140d1856d",
+      "text": "mov     [rbx+774h], ecx"
+    },
+    {
+      "ea": "0x140d18573",
+      "text": "mov     rcx, rsi"
+    },
+    {
+      "ea": "0x140d18576",
+      "text": "call    sub_14078B680"
+    },
+    {
+      "ea": "0x140d1857b",
+      "text": "mov     ecx, [rax+68h]"
+    },
+    {
+      "ea": "0x140d1857e",
+      "text": "mov     [rbx+778h], ecx"
+    },
+    {
+      "ea": "0x140d18584",
+      "text": "mov     rax, [rdi]"
+    },
+    {
+      "ea": "0x140d18587",
+      "text": "mov     rcx, rdi"
+    },
+    {
+      "ea": "0x140d1858a",
+      "text": "call    qword ptr [rax+40h]"
+    },
+    {
+      "ea": "0x140d1858d",
+      "text": "mov     eax, [rbp+10h]"
+    },
+    {
+      "ea": "0x140d18590",
+      "text": "test    al, 4"
+    },
+    {
+      "ea": "0x140d18592",
+      "text": "jz      short loc_140D185AB"
+    },
+    {
+      "ea": "0x140d18594",
+      "text": "test    al, 2"
+    },
+    {
+      "ea": "0x140d18596",
+      "text": "jnz     short loc_140D185AB"
+    },
+    {
+      "ea": "0x140d18598",
+      "text": "mov     rcx, [rbx+0F0h]"
+    },
+    {
+      "ea": "0x140d1859f",
+      "text": "add     rcx, 0C8h"
+    },
+    {
+      "ea": "0x140d185a6",
+      "text": "call    sub_140BF6030"
+    },
+    {
+      "ea": "0x140d185ab",
+      "text": "mov     rbx, [rbx+0F0h]"
+    },
+    {
+      "ea": "0x140d185b2",
+      "text": "lea     rcx, [rbx+0C8h]"
+    },
+    {
+      "ea": "0x140d185b9",
+      "text": "call    sub_140BF89A0; RV 2026-10-18 build131585 selection-controller-v1: STATIC ONLY in this controller batch: resolves current Ref through self+180h weak binding, gets its group+200h, enumerates parameter IDs, copies selected blick keys from self+E8h list, clears list count then BE1220(curve,borrowed keys). Core BE1220 was live tested in prior automation-overlay batch; this selection-controller receiver/state contract is not yet live exercised. Evidence ../automation-overlay-v1/selection-static-v1/select_curve_points.json; live-v2/report.json; verification-live-v1.json."
+    },
+    {
+      "ea": "0x140d185be",
+      "text": "lea     rcx, [rbx+100h]"
+    },
+    {
+      "ea": "0x140d185c5",
+      "text": "xor     edx, edx"
+    },
+    {
+      "ea": "0x140d185c7",
+      "text": "call    sub_140BFAE90; RV 2026-10-18 build131585 selection-parent-counters-v1: STATIC+LIVE BFAE90 effective inputs(NoteSelection*,uint8 flag), return ignored. Receiver is embedded selection+38h. Calls C109B0 per selected Note, builds separate contiguous312B originals at self+38h. Nonzero flag also zeros canonical duration; not a harmless prepare flag. live-v4 flag0 for1/2 official selected Notes, group+2C0 increments0->N; active118h/saved120h/128h/clone130h agree with file originals. No flag1/resize proof. Evidence static-v1/note_selection_prepare.json; live-v4/report.json; verification-live-v1.json."
+    },
+    {
+      "ea": "0x140d185cc",
+      "text": "lea     rcx, [rbx+158h]"
+    },
+    {
+      "ea": "0x140d185d3",
+      "text": "call    sub_140BFD180"
+    },
+    {
+      "ea": "0x140d185d8",
+      "text": "lea     rcx, [rbx+0C8h]"
+    },
+    {
+      "ea": "0x140d185df",
+      "text": "call    sub_140BF7380; RV 2026-10-18 build131585 selection-parent-counters-v1: STATIC ONLY BF7380 is not the Note group+2C0 prepare. Bound Ref resolves group; operates selected child map+F8h/weak list+188h and child snapshots+58h, increments group+2C4 after clone creation. C09650 releases these snapshots/decrements that distinct counter. No direct invocation or positive child-counter live proof; do not mix with BFAE90 Note selection or infer a universal edit lock. Evidence static-v1/selection_parent_prepare.json; live-v4/report.json; verification-live-v1.json."
+    },
+    {
+      "ea": "0x140d185e4",
+      "text": "mov     rbx, [rsp+0A8h+arg_8]"
+    },
+    {
+      "ea": "0x140d185ec",
+      "text": "add     rsp, 90h"
+    },
+    {
+      "ea": "0x140d185f3",
+      "text": "pop     rdi"
+    },
+    {
+      "ea": "0x140d185f4",
+      "text": "pop     rsi"
+    },
+    {
+      "ea": "0x140d185f5",
+      "text": "pop     rbp"
+    },
+    {
+      "ea": "0x140d185f6",
+      "text": "retn"
+    }
+  ],
+  "pseudocode": [
+    "double __rust sub_140D18400(__int64 a1, __int64 a2)",
+    "{",
+    "  __int64 v3; // rcx",
+    "  __int64 v5; // rax",
+    "  _QWORD *v6; // rcx",
+    "  char *v7; // rdi",
+    "  double result; // xmm0_8",
+    "  __int64 v9; // rax",
+    "  double v10; // xmm4_8",
+    "  double v11; // xmm2_8",
+    "  double v12; // xmm3_8",
+    "  double v13; // xmm0_8",
+    "  double v14; // xmm5_8",
+    "  double v15; // xmm2_8",
+    "  char *v16; // rax",
+    "  char *v17; // rsi",
+    "  int v18; // eax",
+    "  __int64 v19; // rbx",
+    "  _BYTE v20[120]; // [rsp+30h] [rbp-78h] BYREF",
+    "  double v21; // [rsp+B0h] [rbp+8h]",
+    "  double v22; // [rsp+C0h] [rbp+18h]",
+    "",
+    "  v3 = *(_QWORD *)(a1 + 848);",
+    "  v5 = *(_QWORD *)(v3 + 40);",
+    "  if ( v5 != 0 && *(_DWORD *)(v5 + 8) != 0 )",
+    "    v6 = **(_QWORD ***)(v3 + 16);",
+    "  else",
+    "    v6 = nullptr;",
+    "  v7 = sub_140A0B4F0(",
+    "         a1: v6,",
+    "         a2: 0,",
+    "         a3: (__int64)&r7qoipadqv5mZ3kD56JciQ `RTTI Type Descriptor',",
+    "         a4: (__int64)&S5f2B0vcAhFbdbOYPg `RTTI Type Descriptor',",
+    "         a5: 0);",
+    "  if ( v7 != nullptr )",
+    "  {",
+    "    v9 = sub_1410B4810(a1: a2, a2: v20, a3: a1 - 248);",
+    "    v10 = *(double *)(a1 + 56) / *(double *)(a1 + 120) * 0.5;",
+    "    v11 = *(double *)(a1 + 104);",
+    "    v22 = *(float *)(v9 + 44) + 6755399441055744.0;",
+    "    v12 = (double)SLODWORD(v22) / *(double *)(a1 + 120);",
+    "    v13 = v11 - v10;",
+    "    v14 = (double)(int)COERCE_UNSIGNED_INT64(*(float *)(v9 + 40) + 6755399441055744.0) / *(double *)(a1 + 112)",
+    "        + *(double *)(a1 + 96);",
+    "    if ( *(_BYTE *)(a1 + 136) != 0 )",
+    "      v15 = fmax(v11 + v10, v13) - v12;",
+    "    else",
+    "      v15 = v12 + v13;",
+    "    *(double *)(a1 + 1896) = v15;",
+    "    *(_QWORD *)(a1 + 1880) = (__int64)v14;",
+    "    v21 = v15 + 6755399441055744.0;",
+    "    *(_DWORD *)(a1 + 1888) = LODWORD(v21);",
+    "    v16 = sub_140A0B4F0(",
+    "            a1: *(_QWORD **)(a2 + 48),",
+    "            a2: 0,",
+    "            a3: (__int64)&t5RMzuQeFPvPQr `RTTI Type Descriptor',",
+    "            a4: (__int64)&slqVTWu `RTTI Type Descriptor',",
+    "            a5: 0);",
+    "    v17 = v16;",
+    "    if ( v16 != nullptr )",
+    "    {",
+    "      *(_DWORD *)(a1 + 1908) = *(_DWORD *)(sub_14078B680(a1: v16) + 100);",
+    "      *(_DWORD *)(a1 + 1912) = *(_DWORD *)(sub_14078B680(a1: v17) + 104);",
+    "    }",
+    "    (*(void (__rust **)(char *))(*(_QWORD *)v7 + 64LL))(a1: v7);",
+    "    v18 = *(_DWORD *)(a2 + 16);",
+    "    if ( (v18 & 4) != 0 && (v18 & 2) == 0 )",
+    "      sub_140BF6030(a1: *(_QWORD *)(a1 + 240) + 200LL);",
+    "    v19 = *(_QWORD *)(a1 + 240);",
+    "    sub_140BF89A0(a1: v19 + 200);",
+    "    sub_140BFAE90(a1: v19 + 256, a2: 0);",
+    "    sub_140BFD180(a1: v19 + 344);",
+    "    return sub_140BF7380(a1: v19 + 200);",
+    "  }",
+    "  return result;",
+    "}"
+  ]
+}
