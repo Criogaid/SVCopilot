@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "legacy_reads_under_test.c"
+#include "../backend/live/sv_rpc_reads.h"
 void bridge_dispatch_parsed(const char* op, yyjson_val* params, char* out, size_t capacity, const char* id) {
     (void)op; (void)params; (void)out; (void)capacity; (void)id; assert(false);
 }
@@ -13,7 +13,9 @@ void bridge_dispatch_parsed(const char* op, yyjson_val* params, char* out, size_
 static yyjson_doc* response(const char* method, const char* request, size_t capacity) {
     static unsigned char buffer[65537];
     memset(buffer, 0x5a, sizeof(buffer));
-    assert(legacy_reads(request, (char*)buffer, capacity, method, "\"ID\\\"🎵\"") == 0);
+    char envelope[2048];
+    assert(snprintf(envelope, sizeof(envelope), "{\"params\":%s}", request) < (int)sizeof(envelope));
+    assert(read_rpc(method, envelope, (char*)buffer, capacity, "\"ID\\\"🎵\""));
     assert(buffer[capacity] == 0x5a && memchr(buffer, 0, capacity));
     yyjson_doc* document = yyjson_read((char*)buffer, strlen((char*)buffer), 0);
     assert(document);

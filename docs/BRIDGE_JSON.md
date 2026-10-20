@@ -14,9 +14,9 @@
 
 空C参数或输出容量小于64返回-1；可写输出在容量大于0时清空。协议解析/验证错误以完整JSON错误返回，C返回0。每个正常返回0的响应必须完整、具有对应id及result/error；截断或非法后端编码改为完整错误，错误响应仍无法容纳则返回-1并清空输出。调用者提供独立输入/输出存储；响应编码/容量失败不撤销已执行的后端动作，不能据此盲目重试。方法支持集合、GUI/session及业务校验仍由各endpoint负责。
 
-legacy `sv_get_track_info` 与 `sv_get_notes` 改用JSON编码器并立即复制借用getter文本；引号、反斜杠、换行与Unicode不再破坏响应。音符列表不再经过8192字节的中间拼接缓冲；超出调用者输出容量时返回`-32006`，不成功发布残缺列表。`max`允许0..256，越界返回`-32602`。这不统一其它legacy参数解析、diagnostic raw-result语义或所有payload schema；相应业务域证据仍各自适用。
+legacy产品读取现由`sv_rpc_reads.h`统一这六条路由的直接字段解析、GUI快照及JSON编码，具体默认值和返回字段见下文。文本在下一次SDK读取前复制，正确转义引号、反斜杠、换行与Unicode；音符列表不使用8192字节中间拼接缓冲，超出调用者响应容量返回`-32006`，不发布残缺列表。这不统一其它legacy路由或diagnostic raw-result语义。
 
-维护回归为`test_rpc_dispatch.c`（两端完整C入口；live在独立进程拒绝GUI回调）及`test_rpc_legacy_reads.c`（实际legacy编码片段和mock C模型）。原始失败与当前结果保存在`captures/revalidation-20261019/rpc-dispatch/`；不能将这些隔离运行冒充宿主ABI、undo或渲染证明。
+维护回归为`test_rpc_dispatch.c`（两端完整C入口；live在独立进程拒绝GUI回调）及`test_rpc_legacy_reads.c`（实际生产读取header和mock C模型）。此前公共信封修复的原始失败与结果保存在`captures/revalidation-20261019/rpc-dispatch/`；该历史批次不证明本轮扩展的完整产品合同，也不能将隔离运行视为宿主ABI、undo或渲染证明。
 
 源码定义在 [sv_bridge_json.h](../sdk/core/sv_bridge_json.h)，解析/编码在 [sv_bridge_json.c](../sdk/core/sv_bridge_json.c)。
 
@@ -71,6 +71,61 @@ create失败时关闭未发布collector并释放其native owner。响应容量�
 ### `diag.chain` 诊断快照
 
 此live诊断在一次GUI派发内读取typed模型，保留原字段：`pitchRaw`是canonical值，`undoState`/`stPitch`是owned clone指针/值，缺少Note或clone时仍保留原十六进制标记。导航复用C SDK，失败派发或未通过clone类型/跨度检查返回`-32005`，不返回部分快照。它不开始或完成caller session，不提供任意stale指针/并发删除安全保证。样例空组、C插入后非空、undo/redo及显式session保持的证据见`diag-chain/live-v1`和独立`replay-final`；活动clone分支没有新增live覆盖。
+
+### 产品读取的六条live路由
+
+这些路由只读取`params`的直接成员；显式索引须为JSON整数，不接受布尔值、字符串、`0.0`或超出int32的值。重复已知参数、错误类型及越界参数在GUI派发前返回`-32602`。未知扩展字段忽略，嵌套同名字段不会代替直接参数：必填索引仍缺失时报错，可选字段仍采用其默认值。公共信封检查另要求提供的`params`必须是object。
+
+| 方法 | 直接参数与默认值 | 成功result |
+| --- | --- | --- |
+| `sv_get_track_info` | `trackIndex`缺省0，范围0..INT32_MAX | `{status:"ok",name,numGroups,mainGroupUuid}` |
+| `sv_get_notes` | `track`缺省0；`ref`缺省0，允许-1表示主组；`max`缺省32，范围0..256；其它索引范围0..INT32_MAX | `{total,notes:[{p,on,d,dt,l,ph,lang},...]}` |
+| `sv_timeaxis_info` | 无业务参数 | `{tempoCount,meterCount}` |
+| `sv_timeaxis_get_tempo` | 必填`index`，范围0..INT32_MAX | `{index,blick,bpm}` |
+| `sv_timeaxis_get_meter` | 必填`index`，范围0..INT32_MAX | `{index,blick,measure,numerator,denominator}` |
+| `sv_get_project_info` | 无业务参数 | `{fileName,durationBlick,trackCount,playbackStatus,playheadSeconds}` |
+
+索引均为零基。notes的`total`是完整组音符数，数组最多含`max`项；`max:0`仅返回数量。`p/on/d/dt/l/ph/lang`依次为实际C读取的pitch、组内onset、duration、detune、lyrics、phonemes和language override。`ref:-1`直接读主组；`ref:0`通过主引用取目标组。Tempo的`blick`对应C位置；Meter的`index`是数组索引，`measure`是C的零基小节索引，`blick`是该小节对应的时间位置，两者不能混用。
+
+一次同步GUI回调完成模型导航、全部getter及借用文本复制。session归属在根Project getter之前确定；本次隐式开启的session在成功或失败后finish，进入时已有active session保留。SDK标量／数量getter原有的零值与失败歧义仍存在，例如TimeAxis count为0不构成更强的就绪保证。SDK `INVALID_ARG`映射`-32602`，`OUT_OF_PROJECT`映射`-32004`，`OUT_OF_RANGE`映射`-32007`，`UNSUPPORTED`映射`-32006`，其它可见SDK／收尾错误映射`-32000`，并带`sdkCode`与`cleanupCode`；分配／编码失败为`-32603`。目标轨／引用／标记超出现有数量与参数本身超界是不同错误。
+
+### `sv_set_mixer_params` 的稀疏混音写入
+
+live只接受直接字段`trackIndex`、`gainDb`、`pan`、`reverbMix`。`trackIndex`缺省0，显式值须为非负int32整数；三个写字段至少提供一个，且须为有限JSON数值。`gainDb`范围[-24,24] dB，`pan`范围[-1,1]。重复、未知、错误类型、嵌套诱饵字段及空写入整单返回`-32602`，不会先应用其中的合法字段。
+
+本轮明确规定wire字段`reverbMix`为[0,1]归一化混合比例，映射完整v2 FX快照中的`reverb.dryWetRatio`。这是此RPC的显式定义，不以旧mock的`reverb.mix`单位作为native证据。先调用`sv_mixer_get_fx_params_v2`，只改变该比例并复用完整v2校验；`enabled`、`type`、`preDelay`、`decay`及其它所有FX字段保留，不因提供`reverbMix`而强行开启混响。完整输入验证及必要FX读取／校验先于任何setter。
+
+一次GUI回调按gainDb、pan、reverbMix的顺序，只调用本次提供字段对应的公开C setter。每个setter保留原生撤销记录语义；三个字段的复合请求不是单个原子事务，RPC不另加撤销边界。session归属在根getter前确定，隐式调用在全部写入和读回后finish，调用者已有active session保留。
+
+成功返回`{status:"ok",trackIndex,...}`，额外字段仅包含本次提供的`gainDb`／`pan`／`reverbMix`，数值来自实际C getter。Gain的系数与dB往返允许`16*DBL_EPSILON*max(1,abs(requested))`舍入误差，输出仍保留实际读回；pan须与请求double一致，混合比例须与请求的float32投影一致，读回异常不能变成成功。派发前按最长数值响应预留调用者容量；容量不足不执行修改。
+
+参数、空目标及越界目标等`INVALID_ARG`／`NULL_PTR`／`OUT_OF_PROJECT`／`OUT_OF_RANGE`映射`-32602`，`UNSUPPORTED`映射`-32006`，其它SDK／读回／finish失败映射`-32000`。错误带`sdkCode`、`cleanupCode`、`completedFields`和`mutationMayHaveOccurred`：完成数只计成功返回的setter，后者表示是否已经尝试修改。中途失败保留已执行前缀，读回或收尾失败也不自动撤销模型／历史；不能将错误当成整单未发生而盲目重试。
+
+### 选择、播放与历史的九条live控制路由
+
+`sv_rpc_control.h`只解析直接业务参数。未知字段、重复字段和错误类型返回`-32602`；无参数方法接受缺省params或空object。选轨的`trackIndex`和`index`是互斥别名，即使值相同也不能同时提供；索引缺省0，显式值须为非负int32整数。Seek必须直接提供有限、非负的数值`seconds`；缺失、布尔、字符串或仅在嵌套对象提供值均拒绝，不能隐式跳到0。
+
+| 方法 | 参数 | 成功result |
+| --- | --- | --- |
+| `sv_select_track` | `trackIndex`或`index`，缺省0 | `{status:"ok",trackIndex,trackName}` |
+| `sv_get_selection` | 无 | `{status:"ok",trackIndex,hasGroup,groupTimeOffset}` |
+| `sv_playback_play`／`sv_playback_pause` | 无 | `{status:"ok",playbackStatus}` |
+| `sv_playback_seek` | 必填`seconds` | `{status:"ok",playheadSeconds}` |
+| `sv_playback_status` | 无 | `{playbackStatus,playheadSeconds}` |
+| `sv_new_undo_record` | 无 | `{status:"ok"}` |
+| `sv_undo`／`sv_redo` | 无 | `{status:"ok",undone:<bool>}`／`{status:"ok",redone:<bool>}` |
+
+选择和读回在同一GUI回调完成。`sv_select_track`返回setter之后实际选中的轨道索引及名称，不回显请求索引；官方选择器可能保持另一轨道，例如当前宿主对伴奏轨的既有选择限制。名称复制并经JSON编码，支持引号、换行和Unicode。`sv_get_selection`读当前Group Reference的真实time offset；没有当前轨时index为-1，没有当前组时`hasGroup:false`、offset为0，不将所有引用的offset写成0。选轨在修改前检查完整响应及各现有轨名所需容量。
+
+播放控制复用现有C API，成功状态和秒数来自getter。状态词为`STOPPED`／`PLAYING`／`PAUSED`／`LOOPING`；当前宿主的pause对应停止态，不能凭方法名虚构`PAUSED`。Seek继续遵守C层样本计数范围限制，控制响应不证明可听音频输出。一般控制入口只finish本次隐式session，保留进入时已有session；SDK及可见finish错误保留`sdkCode`、`cleanupCode`、`mutationMayHaveOccurred`，`INVALID_ARG`映射`-32602`、`OUT_OF_PROJECT`映射`-32004`、`OUT_OF_RANGE`映射`-32002`、`UNSUPPORTED`映射`-32006`，其它映射`-32000`。
+
+`sv_new_undo_record`仅标记下一次动作的事务边界，本身不创建模型撤销动作。Undo／redo返回现有C API的实际bool；false同时可能表示没有记录或内部拒绝，不能把它细分为一个未经C接口提供的原因。历史动作成功时，底层C API可能主动finish调用者原本active的session；这两条路由不承诺显式session始终保持active。bool接口也未单独暴露其内部finish错误，RPC不能补造该错误状态。
+
+上述六条读取、mixer和九条控制已完成本轮完整构建及代表性宿主验收，证据见[product-controls/live-v2](../captures/revalidation-20261020/product-controls/live-v2/report.json)。六条读取与C快照／官方getter核对，错误输入保持模型；选中第0轨第2引用后读回真实offset `26107200000`，并恢复原选择。第1轨完整保留中文、emoji、引号和换行名称，选轨返回实际索引／名称，undo恢复。混音实际改变gainDb、pan和reverbMix，其余完整FX保持；分别执行三次undo、三次redo、三次undo并核对C模型及历史游标，另覆盖仅写pan的稀疏请求和显式caller session保留。
+
+播放验收覆盖seek到2.5秒、非法seek保持原位置、实际`PLAYING`→`STOPPED`及归零的C读回；不构成波形或可听输出证明。最终采集的模型、TimeAxis及当前轨恢复，controller通过原生重开测试副本清理history至0/0/clean，源fixture和测试副本字节保持，报告为`restored:true`、`pending_remote_completion:false`。本批helper未采集automation曲线；生产header隔离回归另覆盖受控SDK／读回／收尾失败及session归属，实机范围不扩展到任意并发、失效对象或所有产品状态。
+
+[live-v1](../captures/revalidation-20261020/product-controls/live-v1/report.json)保留为模型写入前的验收脚本失败：只读阶段session已inactive，脚本却要求重复finish返回true。修正工具为先检查active、按需finish并核对inactive后，使用同一DLL完成live-v2；产品代码未因此修改。[replay-v1](../captures/revalidation-20261020/product-controls/replay-v1/report.json)独立复算原始RPC和native证据通过，结论为`passed_product_controls_raw_evidence_replay`。
 
 ## 离线服务与实机的区别
 

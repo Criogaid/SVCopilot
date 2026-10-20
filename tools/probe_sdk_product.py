@@ -60,6 +60,7 @@ def main():
     mode.add_argument('--structured-bridge',action='store_true')
     mode.add_argument('--rpc-followup',action='store_true')
     mode.add_argument('--owner-publication',action='store_true')
+    mode.add_argument('--product-controls',action='store_true')
     parser.add_argument('--expect-rpc-defects',action='store_true',help='Record callback delivery loss and false singer success on the previous deployed artifact')
     parser.add_argument('--expect-catalogue-errors',action='store_true')
     parser.add_argument('--expect-nested-errors',action='store_true',help='Record old wrong inherited index closures before the generated catalogue fix')
@@ -258,7 +259,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -341,6 +342,43 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.product_controls:
+            from exercise_product_controls import exercise
+            from probe_playback_reads import collect_ranges
+            (out/'exercise_product_controls.py').write_bytes((ROOT/'tools/exercise_product_controls.py').read_bytes())
+            for source in ('tools/exercise_product_controls.py','sdk/backend/live/sv_rpc_reads.h',
+                           'sdk/backend/live/sv_rpc_control.h','sdk/backend/live/sv_rpc_mixer.h'):
+                report['sources'][source]=sha(ROOT/source)
+            check('product readback helper features',{'playback','timeaxis'}<=set(build['features']))
+            gate['ranges'],evidence=collect_ranges(undo_state=True)
+            for row in evidence:retain(row['path'])
+            image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            for relative in ('revalidation-20261019/fx-public/static',
+                             'revalidation-20261018/selection-controller-v1/navigation-static-v2'):
+                directory=ROOT/'captures'/relative;index=retain(directory/'index.json')
+                for row in index['functions']:
+                    body=retain(directory/(row['label']+'.json'));a,b=int(body['va'],16),int(body['end_va'],16)
+                    same('product complete original function',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                    if not any(r['address']==a for r in gate['ranges']):
+                        gate['ranges'].append(dict(label=row['label'],address=a,hex=body['bytes_hex']))
+                for row in index['tables']:
+                    a=int(row['va'],16);raw=row['bytes_hex']
+                    same('product original closure bytes',raw,image[a-0x140000000:a-0x140000000+len(raw)//2].hex())
+                    if not any(r['address']==a for r in gate['ranges']):gate['ranges'].append(dict(label='table-'+row['va'],address=a,hex=raw))
+            check('bounded product ABI gates',0<len(gate['ranges'])<=64)
+            baseline=native('controls-initial')['after'];file_projection(baseline,fixture,check)
+            needs_restore=True
+            report['limits']=['Representative strict product read/navigation/history/mixer/playback routes on the owned sample. No audible-output, arbitrary concurrency/stale model, allocator failure or all host-method guarantee. Undo/redo C false does not distinguish empty history from internal refusal.']
+            report['product_controls']=exercise(bridge,obj,native,rpc,same,check,handles,baseline)
+            for token in reversed(handles):same('free product owner',rpc('bridge.free',{'handle':token}),{'freed':True})
+            handles.clear();finish();rpc('ui.open_project',{'path':str(fixture_path)})
+            final=native('controls-final')['after'];file_projection(final,fixture,check)
+            for key in ('tracks','timeaxis','current'):same('restored product '+key,final[key],baseline[key])
+            same('clean product history',[final['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
+            needs_restore=False
+            for path in (fixture_path,Path(owner['fixture']['source'])):same('product source/copy bytes',sha(path),owner['fixture']['sha256'])
+            same('bounded product survival',process.state(10000),(True,None))
+            report.update(status='passed_strict_product_reads_and_controls',restored=True);return
         if args.structured_bridge or args.rpc_followup or args.owner_publication:
             if args.owner_publication:
                 from exercise_owner_publication import exercise
@@ -1646,9 +1684,9 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
-                        if args.rpc_followup or args.owner_publication:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
+                        if args.rpc_followup or args.owner_publication or args.product_controls:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:
                         axis_state('recovery restored', recovery, baseline['timeaxis'])

@@ -1,5 +1,15 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：读取、混音及控制RPC已验收
+
+当前owner：`captures/revalidation-20261020/product-controls/deployment-v1/report.json`，PID45160，creation FILETIME134369778914480578，start2026-10-20T13:51:31.4480570Z，DLL SHA256 `db1d9577432958ebe78fbd8ebda412da6ac19bb3133929a764adc8d13b66638b`。旧PID44572已exact-owner替换，本批一次部署、启动观察30秒，再native open字节一致副本；源/副本SHA仍`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。没有账户、授权或cache操作，不推定重启后的声库就绪。
+
+证据根`product-controls/`：`build-v1`完整SDK/adapter与离线回归exit0；`live-v2/report.json`为最新closed native reference，status=passed_strict_product_reads_and_controls、restored=true、pending_remote_completion=false。六读取、九控制和mixer的实际字段/状态、非零offset26107200000、Unicode轨名、三字段FX保持及原生三记录undo/redo/undo、caller session、seek/play/pause通过；最终native重开history0/0/clean。`replay-v1`独立核raw请求/响应、C快照、独立fixture、原/loaded bytes、owner及冻结构建通过。`live-v1`只读准备阶段因测试无条件要求inactive session.finish成功而失败，完整收尾保留；修工具后同DLL v2，没有额外部署。执行工具两份快照分开核hash。
+
+`compiled-sources-current.json`核当前166份SDK/adapter源和四产物逐字节保持；`host-after.json`核同FILETIME、inactive/commits14、无probe、DLL和两份fixture保持，无pending操作。helper未采集automation，不外推曲线/音频波形或任意生命周期。本批只复用既有C owner，无新地址、签名或IDA待保存修改。
+
+下一步：第2批余下scalar/name在root getter前捕获session归属、统一失败收尾、重复字段拒绝与写入前完整响应门禁；main_ref的project Track始终attached而C只接受detached，需要修真实拒绝/清理并明确可用产品合同，不能假称新增成功。随后第3批继续既有`installed-database-descriptor/static-v1`的AAB6F0 producer；不要重做已核静态问题，也不要零初始化七个native String。第4至7批仍开放。以下owner及“下一项”均为历史采集时点。
+
 ## 2026-10-20 当前接续：publication清理与tune/pitch已验收
 
 当前owner：`captures/revalidation-20261020/owner-publication/deployment-v1/report.json`，PID44572，creation FILETIME134369754980796189，start2026-10-20T13:11:38.0796180Z，DLL SHA256 `84d1d83892d2454da596ad1a66a3eeaf3c5aac65748f51b3a60bd608bffc4b78`。旧PID17108已exact-owner替换，只部署一次，启动观察30秒后native open字节一致样例副本。源/副本SHA仍`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。未操作账户/授权/cache，不把重启后的库存就绪视为已验收。

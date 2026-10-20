@@ -109,6 +109,35 @@ int main(void) {
     CHECK(request("{\"method\":\"sv_tune\",\"params\":{\"tension\":1.25},\"id\":57}", "57", -32000, 4096) == SV_ERR_NOT_READY);
     CHECK(request("{\"method\":\"sv_tune_track\",\"params\":{\"breathiness\":-0.75},\"id\":58}", "58", -32000, 4096) == SV_ERR_NOT_READY);
     CHECK(gui_calls == 9);
+    const char* invalid_routes[] = {
+        "{\"method\":\"sv_get_track_info\",\"params\":{\"trackIndex\":0.5},\"id\":90}",
+        "{\"method\":\"sv_get_notes\",\"params\":{\"max\":true},\"id\":90}",
+        "{\"method\":\"sv_timeaxis_get_tempo\",\"params\":{},\"id\":90}",
+        "{\"method\":\"sv_timeaxis_get_meter\",\"params\":{\"index\":0.0},\"id\":90}",
+        "{\"method\":\"sv_select_track\",\"params\":{\"index\":true},\"id\":90}",
+        "{\"method\":\"sv_playback_seek\",\"params\":{\"nested\":{\"seconds\":1}},\"id\":90}",
+        "{\"method\":\"sv_set_mixer_params\",\"params\":{},\"id\":90}",
+        "{\"method\":\"sv_new_undo_record\",\"params\":{\"unexpected\":1},\"id\":90}"
+    };
+    for (size_t i = 0; i < sizeof(invalid_routes)/sizeof(*invalid_routes); ++i)
+        CHECK(request(invalid_routes[i], "90", -32602, 4096) == SV_ERR_INVALID_ARG);
+    CHECK(gui_calls == 9);
+    const struct { const char* method; const char* params; } routed[] = {
+        {"sv_get_track_info", "{}"}, {"sv_get_notes", "{\"ref\":-1}"},
+        {"sv_get_project_info", "{}"}, {"sv_timeaxis_info", "{}"},
+        {"sv_timeaxis_get_tempo", "{\"index\":0}"}, {"sv_timeaxis_get_meter", "{\"index\":0}"},
+        {"sv_select_track", "{\"index\":1}"}, {"sv_get_selection", "{}"},
+        {"sv_playback_play", "{}"}, {"sv_playback_pause", "{}"},
+        {"sv_playback_seek", "{\"seconds\":2.5}"}, {"sv_playback_status", "{}"},
+        {"sv_new_undo_record", "{}"}, {"sv_undo", "{}"}, {"sv_redo", "{}"},
+        {"sv_set_mixer_params", "{\"gainDb\":-3.25,\"pan\":-0.25,\"reverbMix\":0.3}"}
+    };
+    for (size_t i = 0; i < sizeof(routed)/sizeof(*routed); ++i) {
+        char input[512];
+        snprintf(input, sizeof(input), "{\"method\":\"%s\",\"params\":%s,\"id\":91}", routed[i].method, routed[i].params);
+        CHECK(request(input, "91", -32000, 4096) == SV_ERR_NOT_READY);
+        CHECK(gui_calls == 10 + (int)i);
+    }
 #endif
     printf("Public RPC envelope/ID/guard/response contract: %d failures\n", failures);
     return failures != 0;

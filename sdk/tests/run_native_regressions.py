@@ -339,13 +339,8 @@ def main():
         def legacy_function(signature):
             start = project_source.index(signature)
             return project_source[start:project_source.index('\n}', start) + 2]
-        read_start = project_source.index('    if (strcmp(method, "sv_get_track_info") == 0)')
-        read_end = project_source.index('    /* sv_set_pitch:', read_start)
-        read_source = legacy_function('static bool json_get_int(') + '\n' + legacy_function('static const char* sv_json_safe(')
-        read_source += '\n' + legacy_function('static void rpc_json_result(')
-        read_source += '\nstatic int legacy_reads(const char* json_request, char* out_response, size_t max_response_len, const char* method, const char* req_id) {\n'
-        read_source += project_source[read_start:read_end] + '\nreturn -1;\n}\n'
-        (Path(directory) / 'legacy_reads_under_test.c').write_text(read_source, encoding='utf-8')
+        # Preserve the actual mock-model text/long-list tests against the new
+        # production read owner; controlled failure stubs are tested separately.
         legacy_reads = Path(directory) / 'test_rpc_legacy_reads.exe'
         subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-I', directory,
                         '-I', 'sdk/include', 'sdk/tests/test_rpc_legacy_reads.c', str(mock),
@@ -355,6 +350,8 @@ def main():
         bind_start = project_source.index("/* Bind only a descriptor already readable")
         bind_end = project_source.index("static int rpc_dispatch_legacy(", bind_start)
         bind_source = legacy_function('static void rpc_json_result(') + '\n' + legacy_function('static bool rpc_track_index(') + '\n' + project_source[bind_start:bind_end]
+        for name in ('reads', 'control', 'mixer'):
+            bind_source = bind_source.replace('#include "sv_rpc_'+name+'.h"', '')
         (Path(directory) / 'bind_database_under_test.c').write_text(bind_source, encoding='utf-8')
         bind = Path(directory) / 'test_rpc_bind_database.exe'
         subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-I', directory,
@@ -389,6 +386,17 @@ def main():
                         '-I', 'sdk/include', 'sdk/tests/test_rpc_pitch.c',
                         'sdk/core/sv_bridge_json.c', 'sdk/third_party/yyjson/yyjson.c', '-o', str(pitch_write)], cwd=ROOT, check=True)
         subprocess.run([str(pitch_write)], cwd=directory, check=True, timeout=30)
+
+        mixer_helpers = '\n'.join(legacy_function(sig) for sig in
+            ('static bool rpc_track_index(', 'static bool rpc_unique_fields('))
+        (Path(directory)/'mixer_helpers_under_test.c').write_text(mixer_helpers, encoding='utf-8')
+        for name in ('reads', 'control', 'mixer'):
+            target = Path(directory)/('test_rpc_'+name+'.exe')
+            subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-I', directory,
+                            '-I', 'sdk/include', 'sdk/tests/test_rpc_'+name+'.c',
+                            'sdk/core/sv_bridge_json.c', 'sdk/third_party/yyjson/yyjson.c', '-o', str(target)],
+                           cwd=ROOT, check=True)
+            subprocess.run([str(target)], cwd=directory, check=True, timeout=30)
 
         voice_source = legacy_function('static void rpc_json_result(') + '\n' + legacy_function('static bool rpc_track_index(') + '\n'
         voice_source += project_source[voice_start:bind_start]

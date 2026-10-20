@@ -257,7 +257,9 @@ def render():
                     source += '；sdk/tests/test_rpc_timeaxis.c；captures/revalidation-20261020/rpc-followup/old-live-v2/report.json；captures/revalidation-20261020/rpc-followup/live-v1/report.json；captures/revalidation-20261020/rpc-followup/replay-v1/report.json'
                     gap += '；两个singer别名移除假成功，按同工程主轨donor真实绑定/读回/no-op/history；四个Tempo/Meter写RPC严格直接params与精确整数、错误传播及真实增删/history通过'
                     source += '；sdk/tests/test_rpc_pitch.c；captures/revalidation-20261020/owner-publication/live-v1/report.json；captures/revalidation-20261020/owner-publication/replay-v1/report.json'
-                    gap += '；tune两别名真实masked tension/breathiness及稀疏/no-op/history，vibrato/pitchShift无定义而整单拒绝；pitch严格数值/索引并实际61.9→61读回/history。普通bridge完整响应失败清未发布owner，非模型回滚；mixer/导航/history/播放等剩余legacy语义仍开放'
+                    gap += '；tune两别名真实masked tension/breathiness及稀疏/no-op/history，vibrato/pitchShift无定义而整单拒绝；pitch严格数值/索引并实际61.9→61读回/history。普通bridge完整响应失败清未发布owner，非模型回滚'
+                    source += '；sdk/tests/test_rpc_reads.c；sdk/tests/test_rpc_control.c；sdk/tests/test_rpc_mixer.c；captures/revalidation-20261020/product-controls/live-v2/report.json；captures/revalidation-20261020/product-controls/replay-v1/report.json'
+                    gap += '；六读取/九控制/mixer严格直接参数及实际结果通过，非零选区/完整轨名、normalized reverbMix到FXv2且保持其余字段、三记录history与seek/play/pause恢复已核；C history false不区分空历史/内部拒绝。剩余scalar/name冷session/重复字段/响应门禁和attached main_ref产品合同仍开放，非全部legacy语义证明'
                 if name in ('sv_mock_reset', 'sv_mock_create_project', 'sv_mock_create_track',
                             'sv_mock_create_group', 'sv_mock_create_group_ref', 'sv_mock_create_note',
                             'sv_mock_create_automation', 'sv_mock_playback_tick'):

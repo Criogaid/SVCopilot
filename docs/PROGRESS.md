@@ -2,6 +2,14 @@
 
 后续执行顺序、依赖与逐批完成条件见[后续工作计划](NEXT_WORK_PLAN.md)（规划基线`21ab153`，执行状态持续更新）。下列历史章节保留采集时点的范围与进程身份。
 
+## 2026-10-20 读取、混音、选择和播放RPC已实机验收
+
+六条读取与九条选择/history/播放路由已改用直接JSON参数、实际C结果及统一隐式session收尾。错误类型不再当缺省，借用文本在后续getter/finish前复制；选轨返回实际选中索引与完整编码名称，选区返回真实int64偏移。混音支持gainDb、pan及明确的normalized reverbMix→完整FX v2 dryWetRatio映射，保持enabled和其余FX；全部字段先校验、响应容量先门禁，晚失败如实报告已完成前缀。
+
+`captures/revalidation-20261020/product-controls/`的冻结`build-v1`、一次exact-owner部署、`live-v2`和独立`replay-v1`通过。实际C/独立文件核对非零引用偏移26107200000、引号/换行/Unicode轨名、三字段混音改值及三次undo/redo/undo、显式session稀疏pan、seek2.5且非法输入不归零、PLAYING→STOPPED及位置恢复。最终模型/timeaxis/current/history0/0/clean和文件字节恢复；`host-after.json`确认inactive/commits14、无probe、同owner/DLL。`live-v1`保留只读准备阶段的测试finish假设失败，修工具后沿用同DLL完成v2；166份SDK/adapter源及四产物与冻结构建完全相同。
+
+此批没有新增host ABI，也不证明波形/可听音频、曲线或任意并发生命周期。C undo/redo的false仍无法区分空历史与内部拒绝。第2批尚余scalar/name的冷session、重复字段和响应预检，以及只能取得attached Track却调用detached-only C owner的main_ref产品入口；不将该入口简单标不支持结案。第3至7批继续开放，下一步先关闭这些已定位的RPC边界，再推进已静态核定的安装版本descriptor producer。
+
 ## 2026-10-20 未发布owner清理与真实tune/pitch已实机验收
 
 通用bridge.call、root及callback.create在完整响应写入失败时释放本次新增句柄，恢复既有句柄的类型；callback失败按调用前的活动会话、inactive环境或冷环境分别收尾。set_voice与数据库绑定的失败归属改在root getter前捕获，避免导航隐式开启会话后漏finish。仅回收未发布owner，不撤销已执行的宿主模型操作。

@@ -1,5 +1,15 @@
 # C ABI 独立复核：先读
 
+## 2026-10-20 产品读取、混音和控制边界
+
+六条读取在一个GUI callback内使用既有public C getter，直接params校验、精确int64与即时借用文本复制；九条控制复用既有选择/播放/history owner，保留实际setter错误、当前选择及读取结果。mixer先取得完整FX v2并校验，wire reverbMix明确为0..1 dryWetRatio且保持enabled/其余字段，再按gain→pan→FX调用原C setter；没有新增undo分组或晚失败原子回滚。三个私有wire header不拥有运行时ABI。
+
+`captures/revalidation-20261020/product-controls/build-v1`完整SDK/adapter和针对性边界通过。`live-v2`与独立`replay-v1`核实际C、独立样例内容和完整原/loaded函数及表：六读取，非零groupTimeOffset，完整编码轨名，真实三混音改值/三记录undo-redo-undo、显式session稀疏pan、seek2.5/非法请求保持、实际PLAYING→STOPPED和归零均通过。最终模型/timeaxis/current及history0/0/clean恢复；源/副本字节不变，owner/inactive/无probe/DLL经postflight确认。166份SDK/adapter源及四产物与实编冻结版本逐字节相同。
+
+`live-v1`失败是读取准备后session本来inactive，测试却无条件要求finish oktrue；尚未写模型，收尾/restoredtrue且无pending。只修测试helper为先查active再finish并核inactive，同DLL完成v2；原失败和两个执行快照均保留。独立verifier按原始请求/实际快照和fixture复算，不采用producer检查数组作oracle；未采集automation，未证明可听输出、设备初始化或波形。history bool false的歧义保留，不伪造更强错误合同。
+
+仍有独立RPC缺口：shared scalar/name的cold-session收尾、重复字段与响应容量，以及main_ref产品入口只取得attached Track而C合同detached-only。它们没有包含在本批成功结论；第3至7批亦保持开放。未新增host地址、布局或调用签名，原C domain证据按当前源码适用性复用。
+
 ## 2026-10-20 未发布owner与真实调音/音高RPC
 
 `captures/revalidation-20261020/owner-publication/`关闭完整bridge响应失败的owner缺口：call/root/create/poll共用checkpoint，仅释放本次新增registry引用，并恢复复用句柄原type；不回退代际或撤销宿主操作。callback.create另清Lua collector并按调用前env/session归属收尾，求值错误已销毁环境时不重建环境只为清理。隔离回归覆盖嵌套对象、旧类型、根/普通调用容量、重复失败及原caller保持；`old-offline-v1`保留旧production运行同新增测试的失败输出与相关源码。
