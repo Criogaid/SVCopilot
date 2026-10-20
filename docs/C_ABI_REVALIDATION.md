@@ -1,5 +1,15 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：PitchControl正常读取的当前消费者
+
+`pitch-controls-current/replay-closed`复用已修复家族标签的真实原始RPC/native/file数据。原compiled source冻结哈希、SDK/adapter build→部署DLL→exact live producer相连；Point/Curve BODY、slot2 closure、descriptor完整字节及IDA边界在当前权威库重新匹配。正常组计数、完整对象到Nested的+8调整、位置int64/pitch float32及Curve tree读取保持。Point/Curve RTTI必须恰好命中一个，再保留结果handle；相同DynamicObject的wrapper引用不等于持有raw model生命周期。
+
+完整bridge encoder/handle owners/参数解析/派发、thunk代码执行token保持。thunk只由static→对内共享intern helper，不改正文；bridge callback只增加排除flat FX输入及inclusive-arity门禁，两处完整语句/错误分支与实际helper逐token核对，七个选定getter仍为原固定0/1参。原normal diagnostic仅增加count0允许dataNULL分支，本次源文件所有Curve均非空，原非空路径等价；context/Var/borrowed-array结构、native签名及used ABI/wire值保持。闭环正常读数和owned释放，不重跑同一业务实机矩阵。
+
+正常Curve完整native点集仍与文件float32预期精确一致；bridge因512元素/2048字节的既有合同返回resultTooLarge，不能说完整曲线已经wire传回。未新增Control mutation/pending/插值、未知子类、失效model或错误qualified-self拒绝的证明。`replay-final`停于验证器过度简化当前arity helper的期待，修正完整helper条件后通过；这是工具失败，不是host或SDK失败，原报告保留。
+
+IDA保留旧有效注释追加当前证据并保存读回，见ida-checkpoint.json。只改C header旁注，无执行代码/产品重建部署；严格C/C++头文件及公共边界检查通过，transport只读复核同owner/inactive/无probe。静态绑定skill同步澄清Var.tag的getObject操作、五参RTTI与独立unwrap、slot2到BODY的+8调整及arity范围，未认证其其它历史案例或模型路由行为。
+
 ## 当前关闭：共用RTTI身份、签名及wrapper方向
 
 `revalidation-20261019/rtti-current`按原PE和权威IDA核对选定模型类型描述符、官方BODY的实际cast机器码及当前C接线。Win64参数为RCX对象、EDX signed vf_delta、R8 sourceTD、R9 targetTD、caller栈+20h的int reference标志，RAX返回调整指针。wrapper cast原代码的JEFUHNTJ→MIDUYS方向正确，头文件旧注释写反，现已修正；MIDUYS是模型wrapper与普通字典共用DynamicObject，不能据此认定model/弱句柄。`PARENT_OBJECT`是历史宏名，官方getIndexInParent把自身cast到该key后读自身index provider，key不表示返回的父对象指针。

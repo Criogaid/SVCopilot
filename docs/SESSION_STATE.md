@@ -2,6 +2,16 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
+## 2026-10-19 当前接续：PitchControl正常读取接线已签核
+
+`pitch-controls-current/replay-closed/report.json`为passed_raw_pitch_control_reads_fixed_current_consumers。原pitch-controls-v1/fixed-live-v2 compiled producer/部署/native终态/原始RPC/完整文件预期重新关联和复算；原Point/Curve误标签失败保留，修复后普通getters分派/owned释放和完整模型/history保持复用。Curve完整native点集与float32文件相同，wire仍按原512元素/2048字节拒绝大结果，不冒充完整bridge曲线成功。
+
+当前整段bridge_result_value、encode_result、handle owners/free、参数解析/派发及context保持；bridge_call_main_cb完整差异仅flat FX排除与inclusive-arity/错误格式，实际helper和getter表固定0/1已核等价。整模块sv_thunk执行token只去掉intern helper的static，正文未变。原normal diagnostic仅添加empty array允许NULL，所有源Curve非空故旧路径相同；Var/borrowed array/context/native signatures/used ABI及wire保持。原BODY/closure/descriptor完整原字节和当前IDA边界匹配，ABI/current旁注与总表签核严格限定正常读取；capacity/ID/clone/transient等项仍需各自证据。static-current原验证器通过，current source归属与最终结果见replay-closed。早期replay-final只是工具期待遗漏完整arity helper条件，非native失败。
+
+IDA追加保持旧文，最终保存读回/hash在ida-checkpoint.json。static-binding skill澄清五参RTTI不是unwrap、self Var.tag getObject、slot2转BODY时+8及inclusive arity；未重新认证其其它历史叙述或做模型路由试验。C header仅注释变动，执行token保持，无产品重建/部署/模型调用；严格头文件检查、公共层守卫通过。transport.json只读确认PID77636/FILETIME134369264478235199、原DLL/source副本哈希、inactive/无probe/存活；当前无遗留远程job。
+
+下一步明确核bridge qualified方法的错误self类型分支：当前qualified名称直接选表，handle类型只用于bare名称拼接；返回对象的Point/Curve RTTI分类不等于调用前self验证。先静态追对应BODY到environment错误回调，判明是否安全、错误如何返回，再决定必要修复/拒绝验收；不要直接向Curve调用Point native getter探险。本项仅有源码缺口，尚不推定host会崩溃。inventory/F0非空来源阻塞仍保留。
+
 ## 2026-10-19 当前接续：共用RTTI静态签核
 
 `rtti-current/replay.json`为passed_selected_rtti_and_current_consumers；选定模型/绑定TD原字节及编码类型名、官方BODY actual R8 source/R9 target/caller stack+20h reference0与中央SvHostDynamicCastFn吻合。原JEFUHNTJ source→MIDUYS target调用正确，旧宏方向注释相反，已修正；MIN_GW调用者不提供MSVC异常边界，flag0不是失效RTTI/stale指针安全保证，sv_thunk.c原泛化说明已缩限。头文件及thunk全部执行token与b6ac222保持，C实现未改。

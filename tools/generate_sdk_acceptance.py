@@ -486,6 +486,17 @@ def render():
                     source += '；captures/revalidation-20261019/inventory-source/catalogue-request-replay-final/report.json；captures/revalidation-20261019/inventory-source/catalogue-live-v2/report.json'
                     gap = '当前严格helper实际GUI调用；copy1/move2/destroy4、invoke1、refs0/GUI barrier与卸载通过，发布记录0；非installed/activated或HTTP成功'
                     done = '完整原字节/IDA bounds与pdata恢复run已核；限制为空目录/phase0/inactive、inline target；RTTI slot3/heap/取消/shutdown不外推'
+                if name in ('SV_TD_PITCH_CONTROL_POINT','SV_TD_PITCH_CONTROL_CURVE',
+                            'SV_GROUP_FIELD_PITCH_CONTROL_DATA','SV_GROUP_FIELD_PITCH_CONTROL_COUNT',
+                            'SV_PITCH_CONTROL_NESTED_OFFSET','SV_PITCH_CONTROL_FIELD_POSITION',
+                            'SV_PITCH_CONTROL_FIELD_PITCH','SV_PITCH_CURVE_FIELD_TREE',
+                            'NoteGroup.getNumPitchControls','NoteGroup.getPitchControl',
+                            'PitchControlPoint.getPitch','PitchControlPoint.getPosition',
+                            'PitchControlCurve.getPitch','PitchControlCurve.getPosition','PitchControlCurve.getPoints'):
+                    status = '限定通过；当前PitchControl正常读取接线'
+                    source += '；captures/revalidation-20261019/pitch-controls-current/ida-current.json；captures/revalidation-20261019/pitch-controls-current/replay-closed/report.json；captures/revalidation-20261018/pitch-controls-v1/current-static-20261019/report.json'
+                    gap = '当前encoder/handle/解析及thunk执行代码保持；callback门禁对已核固定getter等价；正常样例类型/字段/释放复用，Curve完整native读取与wire溢出分开；不新增pending/写入/失效或错误qualified-self保证'
+                    done = '完整BODY/slot2 closure/描述符原字节与当前IDA一致；compiled producer→部署→原始RPC/native/文件独立重放及恢复通过；保留已有512元素/2048字节wire合同'
                 if name in ('SV_VA_DYNAMIC_CAST','SvHostDynamicCastFn','SV_TD_NESTED_OBJECT',
                             'SV_TD_PARENT_OBJECT','SV_TD_GROUP_REF','SV_TD_TRACK','SV_TD_PROJECT',
                             'SV_TD_NOTE','SV_TD_NOTE_GROUP','SV_TD_MIXER','SV_TD_TIMEAXIS',

@@ -66,9 +66,14 @@ python -X utf8 tools/disas_function.py captures/synthv-unpacked-fixed.exe --at <
 ```
 
 ### 4. Analyze Invoker Responsibilities
-The invoker thunk always executes three distinct phases:
+Follow slot 2 into the BODY: the verified read closures adjust RCX by +8
+before forwarding, so the two entry points have different first-argument
+roles. Common model BODY phases are listed below; verify the selected method
+rather than assuming every factory or closure follows this pattern.
 
-1. **Arity Validation**:
+1. **Arity Validation**: recover inclusive bounds from the BODY. Some methods
+   accept a range, including `SV.create` and `Automation.remove`; the catalogue
+   alone does not prove a fixed count. A fixed-count branch can look like:
    ```asm
    mov edi, dword ptr [r8 + 0x10]   ;実参个数 (nargs)
    cmp edi, EXPECTED_ARITY
@@ -79,12 +84,22 @@ The invoker thunk always executes three distinct phases:
 
 2. **Self-Object Resolution & Type Checking**:
    ```asm
-   mov rax, qword ptr [r8]          ; r8 is CallContext*, [r8] is self handle
-   call [rax + 0x38]                ; invokes self vtable slot 7
-   call 0x140a0b4f0                 ; unwrap(handle, 0, typekeyA, typekeyB)
+   mov rax, qword ptr [r8]          ; CallContext.self -> Var*
+   lea rcx, [rax + 8]              ; address of Var.value
+   mov rax, qword ptr [rax]         ; Var.tag is the conversion table
+   mov rdx, [rax + 0x38]           ; getObject operation
+   call rdx                       ; returns a reference-counted object
+   ; SV_VA_DYNAMIC_CAST: (object, 0, sourceTD, targetTD, 0)
+   ; wrapper: JEFUHNTJ source in R8 -> MIDUYS target in R9
+   ; SV_VA_BINDING_UNWRAP separately resolves __ptr__ to raw NestedObject
+   ; a second dynamic_cast selects the required raw model class
    test rax, rax
    je .type_mismatch_error          ; raises "'Class' object expected"
    ```
+   This is the verified model-getter BODY pattern; follow the selected method's
+   complete instructions. Flag0 handles a valid object's type mismatch, not
+   invalid/stale RTTI. Types and function declarations are centralized in
+   `sdk/backend/live/sv_layout.h`; see [C ABI revalidation](../../../docs/C_ABI_REVALIDATION.md).
 
 3. **Argument Marshalling & Business Call**:
    Arguments are unpacked from `CallContext->argv` (`[r8 + 8]`):
@@ -295,7 +310,7 @@ stack silently.
 
 ## Deliverable Checklist
 - [ ] Method name and interned symbol VA confirmed.
-- [ ] Exact expected arity (argument count) extracted.
+- [ ] Inclusive arity bounds extracted; fixed count only where proven.
 - [ ] Argument types and acceptable ranges identified.
 - [ ] Underlying C++ business function VA or vtable slot mapped.
 - [ ] Clean C ABI function prototype documented for SDK integration.

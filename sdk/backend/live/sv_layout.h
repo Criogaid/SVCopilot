@@ -1039,6 +1039,11 @@ typedef void* (*SvHostDynamicCastFn)(void* object, int vf_delta,
  *38 returned controls; actual Curve must not be labelled Point. New bridge
  * uses these casts on the owned wrapper's borrowed model before handle copy.
  * No setter/pending/interpolation/stale-lifetime/other-subclass proof. */
+/* RV CURRENT build131585 pitch-controls-current: complete retained read
+ * BODYs/closures/descriptors match current IDA and the original PE. Whole
+ * encoder, handle ownership, argument parsing and thunk code are preserved;
+ * only exactly reviewed callback admission guards differ. Replayed original
+ * RPC/native/file evidence retains the normal-read scope and wire limits. */
 #define SV_TD_PITCH_CONTROL_POINT       0x1418ADFD8ULL
 #define SV_TD_PITCH_CONTROL_CURVE       0x1418AE000ULL
 /* RV STATIC same batch: getPitchControl calls70EB40(Group+180h,index),
@@ -1053,6 +1058,10 @@ typedef void* (*SvHostDynamicCastFn)(void* object, int vf_delta,
  * float decimals are rounded to float32 for exact comparisons. These direct
  * reads are diagnostics; concurrent/pending container lifetime is unproved.
  * Not a public C getter/setter, no temporary-state/CRUD proof. */
+/* RV CURRENT same replay: DATA/COUNT, complete->Nested+8, POSITION/PITCH
+ * used by normal-read diagnostics preserve their verified widths/values.
+ * Capacity and other mutation/transient fields need their separate evidence;
+ * no borrowed container lifetime or new canonical/pending claim is added. */
 #define SV_GROUP_FIELD_PITCH_CONTROL_DATA     0x1B0
 #define SV_GROUP_FIELD_PITCH_CONTROL_CAPACITY 0x1B8
 #define SV_GROUP_FIELD_PITCH_CONTROL_COUNT    0x1BC

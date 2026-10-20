@@ -2,6 +2,12 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-19：PitchControl正常读取的接线复用
+
+Point/Curve家族标签、RTTI分类和选定读取的当前实现已签核。完整encoder、handle所有权/释放、解析/派发、thunk代码与实际原验收producer保持；callback新增门禁对固定读取arity等价。完整原BODY/slot2/descriptor与当前IDA和PE一致，原始RPC/native读数按样例重新复算并保持恢复证明。Curve大结果仍受原wire合同限制，完整native读数与wire溢出分开。
+
+证据`pitch-controls-current/replay-closed`，对应ABI旁注、总表和IDA已更新保存；静态绑定skill纠正self Var、dynamicCast/unwrap、slot2/BODY和arity说明。无产品行为变化或新模型调用，仅transport只读复核。下一步优先核qualified方法绕过handle类型名解析时的宿主错误分支；此拒绝路径未在正常读取证据中关闭。真实installed/activated inventory、F0非空样本和其它私有消费者继续开放。
+
 ## 2026-10-19：共用RTTI签名与身份闭环
 
 已核选定模型/绑定类型描述符及官方cast实际实参，修正JEFUHNTJ/MIDUYS source/target写反的注释，并移除“flag0使RTTI无异常”的泛化；C调用代码原方向正确。PE unwind独立证明IDA把dynamicCast与邻函数合并，现已拆分、设已核Win64签名、追加注释并保存读回。证据及复算见`rtti-current`与C_ABI_REVALIDATION；总表对应私有项更新为静态通过，未泛化到其它类型/所有native业务。
