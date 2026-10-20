@@ -40,8 +40,9 @@ UI Window Ownership Chain:
 
 These build131585 diagrams are navigation clues; use the current definitions
 and typed consumers in `sdk/backend/live/sv_layout.h`. Product/manager root and
-empty-container reads do not validate nonempty items. Installed/activated
-inventory remains unresolved; see [voice management](../sv2-voice-management/SKILL.md).
+empty-container reads do not validate nonempty items. Registered local-version
+enumeration is now verified against three usable installed databases through the
+separate VoiceDbManager; see [voice management](../sv2-voice-management/SKILL.md).
 The credential presence diagnostic emits only a boolean and raw phase/gate,
 never credential contents or a credential address. Nonempty does not prove
 validity; do not invoke refresh, authentication or cache parsing as a getter.

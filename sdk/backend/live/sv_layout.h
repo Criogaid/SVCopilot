@@ -2617,6 +2617,16 @@ typedef struct { int32_t major; char tag; char padding[3]; int32_t minor; } SvVo
  * to the later automation-overlay-v1 core-stage experiment. */
 #define SV_AUTO_FIELD_TYPE_ID          0x40
 #define SV_AUTO_FIELD_TYPE_SUFFIX      0x48
+/* RV CURRENT build131585 automation-diagnostics/{ida-final,reuse-verified}
+ * (2026-10-20): complete original ctor, scalar/vector/mode, clone and stage
+ * functions match current IDA and PE. Maintained diagnostic function tokens,
+ * used constants and five native declarations match compiled helper inputs.
+ * Original mode0/1/2, ordered/duplicate vector and two original-relative shifts
+ * replay against the saved file; owned results, history and restoration retain
+ * their original scope. List getters guard empty BASE even when WORKING is
+ * nonempty; scalar evaluation prefers WORKING. No new host calls or general
+ * controller/collision/clamp/OOM/lifetime proof. Legacy TYPE_NAME/POINTS_* below
+ * are disproved interpretations, not pending candidate vector fields. */
 /* STATIC same interpolation capture: signed int32 interpolation enum at38:
  *0linear/1cosine/2cubic, method getter returns corresponding owned String.
  * Definition ctor scans11 records of56B, copies default float at34. Only

@@ -1,5 +1,11 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前继续：未核逆向范围已重新进入工作队列
+
+用户要求继续全部未签核范围。Automation诊断首批已核：四树/header/key-array/模式定义及输入声明、BODY与closure区别；标量working优先和base空时列表为空的不同语义、original-relative shift及真实history旧证据按当前消费者复用。`revalidation-20261020/automation-diagnostics/{ida-final,reuse-verified}`为当前完整静态与适用性结论；三项旧vector字段解释已否定。clone static verifier从whole-catalogue hash改为完整消费投影，保留原失败。没有新业务调用、部署或宿主观察；当前PID42260只是上批owner记录，接续live前必须重新核实。
+
+当前总表待核366项；下一批优先共用ScriptData／parent闭包及有维护诊断消费者的ABI。不能将先前产品范围交付解释为整个逆向目录完成。以下旧接续按采集时点保留。
+
 ## 2026-10-20 当前接续：真实三库 C/RPC 与 F0 已验收
 
 当前owner `captures/revalidation-20261020/installed-singers/deployment/report.json`：PID42260，FILETIME134369444805827934，start2026-10-20T04:34:40.5827930Z；DLL SHA256 `f253f49175ddf6739563631ea61f3ced2550a51ebb6fa73010eb34199a508729`。源／本批fixture副本SHA仍577adfb…56098。最新closed reference为`installed-singers/live-v1/report.json`，postflight为`host-after.json`，inactive/commits1、无probe、无pending远程操作。旧PID32068已exact-owner替换，不能再管理。

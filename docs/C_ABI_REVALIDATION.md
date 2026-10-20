@@ -1,5 +1,13 @@
 # C ABI 独立复核：先读
 
+## 继续核定：Automation 诊断树、暂存与模式
+
+`revalidation-20261020/automation-diagnostics/ida-final`核56个完整函数／表与当前IDA边界及原PE一致；`reuse-verified`核维护诊断函数、所用常量和五声明对原compiled helper的适用性，重放原scalar/vector、模式0/1/2及两次shift的文件／native／history与恢复oracle。没有新宿主调用；不扩称碰撞、clamp、完整GUI拖动或任意生命周期。
+
+base50/selected60/original70/working80为四个16B树header；48B node的三指针、nil19、int64 blick20及float28由完整生产者／消费者相符。标量优先working；copyAll/range的base-count guard使全选状态列表为空。shift重建工作树且相对original，不累积。定义table11×56B/default34含可变String指针，不能整个用作immutable loaded gate。临时point stride16不等于node/public double布局；旧TYPE_NAME/POINTS_BEGIN/END解释明确否定。
+
+`SV_VA_AUTO_*`读取／clone地址是env-cell/result/context BODY，不是raw curve调用。clone构造90B owned对象并深复制base；原static verifier因无关catalogue增项失败，现核所有消费table/arity并保留注册→closure→BODY和owner断言。本次未构建或部署产品。IDA注释保存读回见本批checkpoint。
+
 ## 当前关闭：installed-singers 真实注册本地版本与非空 F0
 
 build131585：`voice-inventory-live-v1/registered-live-20261020`的GUI持锁原生快照显示100个manager条目，其中97条无本地版本；三个非空向量的首选版本均initialized1/loadFailed0，路径／元数据／产品ID与独立预期一致。用户确认三库均购买且可用。四个license_type2产品记录包含应用和三库；该字段是permanent，不是通用激活枚举。旧空表和内存未命中只保留原时点，不构成购买或激活失败结论。

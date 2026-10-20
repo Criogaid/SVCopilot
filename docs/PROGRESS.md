@@ -5,6 +5,14 @@
 
 本轮已关闭真实本地声库枚举和非空 F0 两项缺口。用户确认三个声库均已购买、可用；当前宿主已注册三个初始化成功的本地版本，C/RPC 实际返回与独立元数据一致。此前空表仅代表当时状态，不能解释为未购买或激活失败。当前公开 C 接口与产品实际消费的私有 ABI 均已有逐项限定结论，原有重点缺口全部有实现验收或宿主限制结论。诊断／无消费者定义及未实际调用的生成目录项保留待核状态，不计入产品已验证能力。
 
+## 2026-10-20 继续逆向：Automation 诊断布局与调用语义
+
+已核定四棵点树、16B树header及借用key-array、模式／定义记录和stage/shift/commit声明；标量求值优先working，而列表在base为空时提前返回，两者不是同一视图。连续shift相对original快照，不累积。原文件／真实native／owned结果／history与恢复记录已重放；当前维护诊断函数、常量和五声明与原compiled helper匹配。证据在`revalidation-20261020/automation-diagnostics/{ida-final,reuse-verified}`；完整原函数与当前IDA/PE一致，没有新宿主调用或产品改动。
+
+旧TYPE_NAME/POINTS_BEGIN/POINTS_END的类型名／连续vector解释已否定，保留数值仅供审计。copyAll临时record16B与树node48B分开；BODY地址不是raw Automation*函数。clone静态验证器原先因整份catalogue增项误拒绝，现在逐一核所有实际消费table/arity，完整注册／closure／owner检查保留；原失败报告保留。重放适用性另区分后加NULL result分类，不要求无关整文件hash相同。
+
+用户已要求继续其余逆向范围；当前待核366项，后续优先共用元数据／parent闭包和仍有诊断消费者的私有ABI。生成目录仅静态核定不扩称实机支持；不重复已完成的产品正常业务。当前owner沿installed-singers/deployment，未重新观察或操作进程。
+
 ## 2026-10-20：真实安装声库 C/RPC 与 F0 验收通过
 
 - 新增 `sv_singers_get_installed_count` / `sv_singers_scan_installed`，共享 `sv_list_installed_singers` 改用真实 C 查询。GUI 持锁读取已有 manager，筛选首选 key 对应、initialized1/loadFailed0 的本地版本；动态容量、失败输出保持，未就绪返回 NOT_READY。无初始化、刷新、授权缓存操作或目录回退。language/pitchRange 无已核来源，保持空值。

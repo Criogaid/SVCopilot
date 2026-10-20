@@ -167,6 +167,34 @@ def render():
                     source += '；captures/revalidation-20261019/automation-private-current/report.json；captures/revalidation-20261019/automation-add/replay-final/report.json'
                     gap = 'GUI读三个uint64暂存计数，任一非零在session/history/native前返回SDK NOT_READY；复用部分/全选状态和add验收；非官方pending拒绝或新实机setter证明'
                     done = '原ctor/stage/shift/commit字节与IDA bounds、当前消费者及字段值保持；90h仅最小读跨度，非分配大小或stale安全'
+                if name in ('SV_AUTO_FIELD_TYPE_ID','SV_AUTO_FIELD_TYPE_SUFFIX','SV_AUTO_FIELD_INTERPOLATION',
+                            'SV_VA_AUTO_DEFINITION_TABLE','SV_AUTO_DEFINITION_BYTES','SV_AUTO_DEFINITION_COUNT','SV_AUTO_DEFINITION_DEFAULT',
+                            'SV_AUTO_FIELD_BASE_TREE','SV_AUTO_FIELD_BASE_COUNT','SV_AUTO_FIELD_OVERLAY_TREE',
+                            'SV_AUTO_FIELD_SELECTED_ORIGINAL_TREE','SV_AUTO_FIELD_WORKING_TREE',
+                            'SV_AUTO_NODE_LEFT','SV_AUTO_NODE_PARENT','SV_AUTO_NODE_RIGHT','SV_AUTO_NODE_NIL','SV_AUTO_NODE_BLICK','SV_AUTO_NODE_VALUE',
+                            'SV_VA_AUTO_STAGE_SELECTED','SV_VA_AUTO_SHIFT_SELECTED','SV_VA_AUTO_COMMIT_SELECTED',
+                            'SvHostBlickKeyArray','SvHostAutomationTree','SvHostAutomationStageFn','SvHostAutomationShiftFn','SvHostAutomationCommitFn',
+                            'Automation.get','Automation.getLinear','Automation.getPoints','Automation.getInterpolationMethod'):
+                    status = '限定通过；Automation诊断消费者及原始结果复用'
+                    source += '；captures/revalidation-20261020/automation-diagnostics/ida-final/report.json；captures/revalidation-20261020/automation-diagnostics/reuse-verified/report.json'
+                    gap = '四棵点树/16B header与borrowed key-array、实际模式0/1/2、scalar/vector INT64输入和owned结果按原文件oracle复算；两次shift相对original，工作树标量与base空时列表结果不同；非完整GUI拖动/碰撞/clamp/任意生命周期'
+                    done = '当前诊断函数/used常量及五声明与原compiled helper保持；56完整原函数/表核当前IDA与PE；stage/shift/commit和history原记录有效，生产protected边界仅新增独立NULL分类；definition全局含可变String指针，不作为immutable loaded gate'
+                if name in ('SV_VA_AUTO_GET','SV_VA_AUTO_GET_LINEAR','SV_VA_AUTO_GET_POINTS','SV_VA_AUTO_GET_INTERPOLATION',
+                            'SV_VA_AUTO_GET_TYPE','SV_VA_AUTO_CLONE','Automation.clone'):
+                    status = '静态通过；Automation BODY/闭包及owner'
+                    source += '；captures/revalidation-20261020/automation-diagnostics/ida-final/report.json；captures/revalidation-20261020/automation-diagnostics/reuse-verified/report.json'
+                    gap = '地址是BODY(env-cell,Var*out,CallContext*)，非raw Automation*函数；slot2闭包加8。clone创建90h对象、深复制base并返回owned OBJECT；scalar/array/string路径与不同输入/结果owner保持分开'
+                    done = '完整closure/BODY/构造器/树copy/结果release和当前所用catalogue条目核定；原clone verifier改为逐项table/arity比较，未修改历史输入或产品行为；非新增直接调用准入或本轮clone实机重跑'
+                if name in ('SV_AUTO_FIELD_TYPE_NAME','SV_AUTO_FIELD_POINTS_BEGIN','SV_AUTO_FIELD_POINTS_END'):
+                    status = '已否定；无消费者的旧布局解释'
+                    source += '；captures/revalidation-20261020/automation-diagnostics/ida-final/report.json'
+                    gap = '原type-name/连续point-vector解释错误：类型使用40h ID/48h suffix，点存于四棵树；保留旧数值供审计，不授权解引用'
+                    done = '完整getType/copyAll/ctor/stage/clone证明旧解释不成立；当前无外部消费者，不补造vector读数'
+                if name == 'SV_AUTO_POINT_BYTES':
+                    status = '静态通过；临时点记录stride'
+                    source += '；captures/revalidation-20261020/automation-diagnostics/ida-final/report.json'
+                    gap = '16B是copyAll临时记录stride，值在+8为float；不是树node尺寸、直接点数组或公开double布局'
+                    done = '完整copyAll/构造器/深拷贝与原PE一致；树node48B与临时record16B分别保留，当前无直接消费者'
                 if name in ('sv_session_begin','sv_session_finish','sv_session_end','sv_session_is_active',
                             'sv_session_commit_count','sv_session_env','sv_session_document','sv_session_wire','sv_session_eval',
                             'SV_LUA_ENV_SIZE','SV_VA_LUA_ENV_CTOR','SV_VA_LUA_ENV_VTABLE','SV_VA_HOST_OPERATOR_NEW',

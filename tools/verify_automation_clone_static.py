@@ -17,7 +17,12 @@ def main():
         prior=load(PRIOR/'static-replay-v1/report.json');check('independent transient/scalar prerequisite',prior['status']=='passed_automation_transient_static' and all(x['passed'] for x in prior['checks']))
         for x in prior['ranges']:gate(x['label'],x['address'],bytes.fromhex(x['hex']))
         for x in prior['inputs']:check('retained prerequisite',sha(Path(x['path']))==x['sha256'])
-        info=load(BATCH/'static-v2/report.json');manifest=load(BATCH/'static-v2/functions/index.json');reg=load(BATCH/'static-v2/registrations/registrations.json');raw=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes();check('image identity',sha(ROOT/'captures/synthv-unpacked-fixed.exe')==info['image_sha256']=='a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3');check('current extractor/catalogue',sha(ROOT/'tools/extract_automation_clone_ida.py')==info['tool_sha256'] and sha(Path(info['catalogue']))==info['catalogue_sha256']);fs={};md=Cs(CS_ARCH_X86,CS_MODE_64)
+        info=load(BATCH/'static-v2/report.json');manifest=load(BATCH/'static-v2/functions/index.json');reg=load(BATCH/'static-v2/registrations/registrations.json');raw=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes();check('image identity',sha(ROOT/'captures/synthv-unpacked-fixed.exe')==info['image_sha256']=='a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3');check('current extractor',sha(ROOT/'tools/extract_automation_clone_ida.py')==info['tool_sha256']);fs={};md=Cs(CS_ARCH_X86,CS_MODE_64)
+        # Unrelated later catalogue additions do not invalidate these four
+        # registrations. Compare every consumed table and arity explicitly.
+        current_tables=load(ROOT/'captures/thunk-tables.json');current_arities=load(ROOT/'captures/thunk-arities.json')
+        for name,item in info['methods'].items():
+            check('current consumed catalogue '+name,int(current_tables[name],16)==int(item['table'],16) and current_arities[name]==0)
         for row in manifest['functions']:
             f=load(BATCH/'static-v2/functions'/(row['label']+'.json'));va=int(f['va'],16);b=bytes.fromhex(f['bytes_hex']);check('full original '+row['label'],b==raw[va-0x140000000:va-0x140000000+len(b)] and va+len(b)==int(f['end_va'],16));fs[row['label']]=list(md.disasm(b,va));gate(row['label'],va,b)
         for row in manifest['tables']:
