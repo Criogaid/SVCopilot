@@ -47,10 +47,12 @@ def main():
     mode.add_argument('--batch-notes',action='store_true')
     mode.add_argument('--note-rpc',action='store_true')
     parser.add_argument('--thunk-errors',action='store_true',help='With --note-rpc, verify protected native rejections before C CRUD/history')
+    parser.add_argument('--diag-chain',action='store_true',help='With --batch-notes, check GUI diagnostic snapshots against actual C states')
     parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
     args = parser.parse_args()
     if args.expect_math_mismatch and not args.math:parser.error('--expect-math-mismatch requires --math')
     if args.thunk_errors and not args.note_rpc:parser.error('--thunk-errors requires --note-rpc')
+    if args.diag_chain and not args.batch_notes:parser.error('--diag-chain requires --batch-notes')
     out = args.out.resolve()
     assert out.is_relative_to(ROOT / 'captures') and not out.exists()
     out.mkdir(parents=True)
@@ -437,6 +439,24 @@ def main():
             baseline=native('batch-baseline')['after'];file_projection(baseline,fixture,check)
             same('initial batch history',[baseline['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
             same('sample empty main group',baseline['tracks'][0]['refs'][0]['notes'],[])
+            def diagnostic(note_count, pitch=None):
+                if not args.diag_chain: return
+                active=rpc('session.status')['active']
+                value=rpc('diag.chain')
+                same('diagnostic preserves caller session',rpc('session.status')['active'],active)
+                same('diagnostic field contract',set(value),{'proj','trk','rawCnt614','arr608','ref0','tgt200',
+                    'inlRef3F0','inlVt','inlTgt','inlNotes94','grp','arr0','pitchRaw','undoState','stPitch'})
+                offset=int(next(line.split()[2] for line in (ROOT/'sdk/backend/live/sv_layout.h').read_text(encoding='utf8').splitlines()
+                    if line.startswith('#define SV_TRACK_FIELD_MAIN_REF ')),0)
+                same('diagnostic embedded main reference',int(value['inlRef3F0'],16)-int(value['trk'],16),offset)
+                same('diagnostic main target/group',value['inlTgt'],value['grp'])
+                same('diagnostic C extra-reference count',value['rawCnt614'],len(baseline['tracks'][0]['refs'])-1)
+                check('diagnostic main/extra references distinct',int(value['ref0'],16)!=int(value['inlRef3F0'],16))
+                same('diagnostic C main note count',value['inlNotes94'],note_count)
+                same('diagnostic C canonical pitch',value['pitchRaw'],format(pitch if note_count else 0xdead,'x'))
+                same('diagnostic first-note presence',int(value['arr0'],16)!=0,bool(note_count))
+                same('diagnostic no pending clone',[value['undoState'],value['stPitch']],['0','beef'])
+            diagnostic(0)
             needs_restore=True
             for method,notes in [('sv_add_notes',[{},dict(duration=0)]),('sv_batch_edit_notes',[dict(pitch=127.5)]),('sv_add_notes',[{}]*64+[dict(lyrics=False)])]:
                 rpc(method,dict(notes=notes),-32602)
@@ -452,25 +472,33 @@ def main():
             expected[0]['refs'][0]['notes']=[dict(pitch=int(n['pitch']),onset=n['onset'],duration=n['duration'],lyrics=n.get('lyrics','la'),phonemes=n.get('phonemes',''),detune=0,language='') for n in notes]
             changed=native('batch-changed')['after']
             same('batch complete C model',changed['tracks'],expected)
+            diagnostic(len(notes),int(notes[0]['pitch']))
             same('single batch undo record',[changed['history'][k] for k in ('count','cursor','stampMismatch')],[1,1,True])
             for i,(action,dirty) in enumerate((('undo',False),('redo',True),('undo',False))):
                 state=native('batch-history-'+str(i),action)['after']
                 same(action+' complete batch model',state['tracks'],expected if dirty else baseline['tracks'])
                 same(action+' batch history',[state['history'][k] for k in ('count','cursor','stampMismatch')],[1,int(dirty),dirty])
+                diagnostic(len(notes) if dirty else 0,int(notes[0]['pitch']) if dirty else None)
             same('explicit batch begin',rpc('session.begin')['ok'],True)
             alias=rpc('sv_batch_edit_notes',dict(timeUnit='blick',notes=[dict(onset=50,duration=3)]))
             same('alias insertion result',alias,dict(status='ok',diagStatus=0,trackIndex=0,added=1,notesCount=1,durationBlick=53,refreshed=False))
-            same('caller batch session retained',rpc('session.status')['active'],True);finish()
+            same('caller batch session retained',rpc('session.status')['active'],True)
+            diagnostic(1,60);finish()
             expected=copy.deepcopy(baseline['tracks']);expected[0]['refs'][0]['notes']=[dict(pitch=60,onset=50,duration=3,lyrics='la',phonemes='',detune=0,language='')]
             changed=native('batch-alias')['after'];same('alias C inserted model',changed['tracks'],expected)
             same('alias single undo record',[changed['history'][k] for k in ('count','cursor','stampMismatch')],[1,1,True])
             same('alias undo C model',native('batch-alias-undo','undo')['after']['tracks'],baseline['tracks'])
             rpc('ui.open_project',dict(path=str(fixture_path)))
             same('batch final complete restore',native('batch-final')['after'],baseline)
+            diagnostic(0)
             needs_restore=False
             for path in (fixture_path,Path(owner['fixture']['source'])):same('batch fixture unchanged',sha(path),owner['fixture']['sha256'])
             same('batch bounded survival',process.state(10000),(True,None))
-            report.update(status='passed_deployed_batch_notes_rpc',restored=True)
+            report.update(status='passed_deployed_diag_chain_and_batch_notes' if args.diag_chain else 'passed_deployed_batch_notes_rpc',restored=True)
+            if args.diag_chain:
+                report['limits']=['Diagnostic empty/nonempty snapshots against complete actual C model; preserves inactive/explicit sessions and original JSON fields.',
+                    'Canonical vs active clone distinction/refusal is isolated offline plus retained native ABI evidence; no new live pending clone or arbitrary stale/SEH proof.',
+                    'Public C batch CRUD/history and final full model/history/source-copy restoration exercised; no voice inventory/F0/synthesis claim.']
             save();print(json.dumps(dict(status=report['status'],restored=True)));return 0
         if args.voice_rpc:
             report['limits'] = ['Live acoustic scalar RPC through existing public C masked setter. Project binding/preset labels are assertions; no preset selection or inventory/synthesis proof.',

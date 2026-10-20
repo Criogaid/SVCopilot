@@ -1,5 +1,15 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：Note时间/容器布局与诊断GUI快照
+
+`diag-chain/static-complete.json`核17个完整原函数、当前IDA边界及Note time vtable prefix。onset/duration以Note+38h为secondary-this，slot1/2返回signed int64；secondary+E0 flag=>Note118，saved E8/F0=>120/128，canonical38/40=>70/78。pitch独立选130处owned clone的int32+64。C109B0/C104F0、ctor及官方getter的完整原字节相同。BB21B0传Group58到锁定70EB40，array30/count3C=>Group88/94。Note138/Group2C4为SDK跨度，不是allocation size；旧UNDO_STATE只是130别名，无当前消费者。旧time/pitch原始记录已重算，未新造pending状态。
+
+发现并修复的是静态调用缺陷：旧`diag.chain`返回到RPC线程后直接读取数组/clone，用地址下限当clone准入，无崩溃复现。本次单GUI快照调用现有typed C导航，不再绕过集合getter；原canonical pitch与snapshot pitch分别保留，clone读前检查host/RTTI/范围，未完成/无派发返回-32005。没有raw模型写、session/history变更或新的公共C接口。
+
+`diag-chain/build-v1`完整SDK/adapter及回归exit0；新专项覆盖GUI owner、空集合、canonical/clone分歧、坏clone/错类型/派发拒绝。`live-v1`当前构建/自有副本上通过真实C三音符插入、完整model读回、undo/redo/undo、显式session和clean reopen；诊断7个空/非空快照与C读数一致，诊断保持active/inactive。9native步骤run0/unload1，最终完整model/history/source-copy恢复。clone-active live没有新增覆盖；沿用完整原生证据，隔离测试不冒充host ABI/SEH证明。
+
+`replay-final`独立从原始request/output/RPC与样例复算，检查loaded原字节、owner/DLL/build/helper输入与终态，不仅检查controller状态。整个legacy模块只新增diagnostic helper并替换该route，其它私有C/C++/header执行tokens与671868e实编源一致；旧Note/共享String等领域按原范围复用。IDA修正4个有效Win64 getter/helper类型并追加证据保存。真实installed/activated inventory、F0非空来源及其它未签核项保持开放。
+
 ## 当前关闭：Control原生增删改、pending与有限snapshot编辑的当前适用性
 
 `pitch-control-current/ida-complete`将pitch-control-mutations-v1、pitch-control-setters-v1、pending-edit-v1、control-transient-v1的全部保留函数/表与当前权威IDA边界、原PE完整字节匹配。原Control prepare/commit是C0E180/C0DE30，使用child snapshots 2C4；Note pending 2C0的setter拒绝和commit内2C9 flag不能混成同一括号/has-pending位。当前原生声明、Var/借用array/context、类型及used宏保持。

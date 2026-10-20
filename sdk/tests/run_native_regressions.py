@@ -126,6 +126,15 @@ def main():
 
         # Compile the actual JSON boundary separately from unrelated legacy RPCs.
         project_source = (ROOT / "sdk/backend/live/sv_rpc_legacy.c").read_text(encoding="utf-8")
+        diag_start = project_source.index("typedef struct { char result[512]; sv_error_t status; } DiagChainRead;")
+        diag_end = project_source.index("/* Lightweight JSON string helper", diag_start)
+        (Path(directory) / "diag_chain_under_test.c").write_text(project_source[diag_start:diag_end], encoding="utf-8")
+        diagnostic = Path(directory) / "test_diag_chain.exe"
+        subprocess.run(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                        "-I", directory, "-I", "sdk/include", "-I", "sdk/backend/live",
+                        "sdk/tests/test_diag_chain.c", "sdk/third_party/yyjson/yyjson.c",
+                        "-o", str(diagnostic)], cwd=ROOT, check=True)
+        subprocess.run([str(diagnostic)], cwd=directory, check=True, timeout=30)
         chain_start = project_source.index("typedef struct {\n    char steps[1024];")
         chain_end = project_source.index("typedef struct {\n    const char* source;", chain_start)
         (Path(directory) / "invoke_chain_under_test.c").write_text(project_source[chain_start:chain_end], encoding="utf-8")

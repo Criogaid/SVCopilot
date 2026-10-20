@@ -32,6 +32,70 @@ void bridge_handles_reset(void);
 static int rpc_dispatch_legacy(const char* json_request, char* out_response, size_t max_response_len,
                                const char* method, const char* req_id);
 
+/* Diagnostic model snapshot: one GUI dispatch owns all borrowed receivers.
+ * Public navigation supplies typed models; raw canonical pitch and its owned
+ * clone intentionally remain distinct from the effective C pitch getter. */
+typedef struct { char result[512]; sv_error_t status; } DiagChainRead;
+static void diag_chain_main(void* parameter) {
+    DiagChainRead* read = (DiagChainRead*)parameter;
+    sv_project_t* project = sv_get_current_project();
+    if (!project) { strcpy(read->result, "{\"proj\":null}"); read->status = SV_OK; return; }
+    sv_track_t* track = sv_project_get_track(project, 0);
+    unsigned long long raw_count = 0, array = 0, first_ref = 0, target = 0;
+    unsigned long long inline_ref = 0, inline_vt = 0, inline_target = 0, inline_notes = 0;
+    unsigned long long group = 0, first_note = 0, pitch = 0xdead, snapshot = 0, snapshot_pitch = 0xbeef;
+    if (track) {
+        if (!sv_is_host_object(track, SV_TRACK_ACCESS_BYTES)) return;
+        int32_t count = *(const int32_t*)((uintptr_t)track + SV_TRACK_FIELD_REF_COUNT);
+        if (count < 0) return;
+        raw_count = (unsigned int)count;
+        array = *(const uintptr_t*)((uintptr_t)track + SV_TRACK_FIELD_REF_ARRAY);
+        if (count) {
+            sv_group_ref_t* ref = sv_track_get_group_ref(track, 1);
+            if (!ref) return;
+            first_ref = (uintptr_t)ref;
+            target = (uintptr_t)sv_group_ref_get_target(ref);
+        }
+        sv_group_ref_t* main_ref = sv_track_get_group_ref(track, 0);
+        if (!main_ref || (uintptr_t)main_ref != (uintptr_t)track + SV_TRACK_FIELD_MAIN_REF) return;
+        inline_ref = (uintptr_t)main_ref;
+        inline_vt = *(const uintptr_t*)main_ref;
+        sv_note_group_t* main_group = sv_group_ref_get_target(main_ref);
+        inline_target = (uintptr_t)main_group;
+        if (main_group) inline_notes = (unsigned int)sv_note_group_get_num_notes(main_group);
+        sv_note_group_t* notes = sv_track_get_main_group(track);
+        group = (uintptr_t)notes;
+        if (notes && sv_note_group_get_num_notes(notes) > 0) {
+            sv_note_t* note = sv_note_group_get_note(notes, 0);
+            if (!note || !sv_is_host_object(note, SV_NOTE_ACCESS_BYTES)) return;
+            first_note = (uintptr_t)note;
+            pitch = (unsigned int)*(const int32_t*)((uintptr_t)note + SV_NOTE_FIELD_PITCH);
+            snapshot = *(const uintptr_t*)((uintptr_t)note + SV_NOTE_FIELD_PITCH_SNAPSHOT);
+            if (snapshot) {
+                if (!sv_is_host_object((void*)(uintptr_t)snapshot, SV_NOTE_ACCESS_BYTES)) return;
+                void* clone = ((SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST)((void*)(uintptr_t)snapshot, 0,
+                    (void*)SV_TD_NESTED_OBJECT, (void*)SV_TD_NOTE, 0);
+                if (!clone || !sv_memory_readable(clone, SV_NOTE_ACCESS_BYTES)) return;
+                snapshot_pitch = (unsigned int)*(const int32_t*)((uintptr_t)clone + SV_NOTE_FIELD_PITCH);
+            }
+        }
+    }
+    snprintf(read->result, sizeof(read->result),
+        "{\"proj\":\"%llx\",\"trk\":\"%llx\",\"rawCnt614\":%llu,\"arr608\":\"%llx\",\"ref0\":\"%llx\",\"tgt200\":\"%llx\",\"inlRef3F0\":\"%llx\",\"inlVt\":\"%llx\",\"inlTgt\":\"%llx\",\"inlNotes94\":%llu,\"grp\":\"%llx\",\"arr0\":\"%llx\",\"pitchRaw\":\"%llx\",\"undoState\":\"%llx\",\"stPitch\":\"%llx\"}",
+        (unsigned long long)(uintptr_t)project, (unsigned long long)(uintptr_t)track,
+        raw_count, array, first_ref, target, inline_ref, inline_vt, inline_target, inline_notes,
+        group, first_note, pitch, snapshot, snapshot_pitch);
+    read->status = SV_OK;
+}
+static void diag_chain_rpc(const char* id, char* out, size_t capacity) {
+    DiagChainRead read = {.status = SV_ERR_NOT_READY};
+    if (!sv_run_on_main_thread(diag_chain_main, &read) || read.status != SV_OK) {
+        snprintf(out, capacity, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32005,\"message\":\"diagnostic snapshot unavailable\"}}", id);
+        return;
+    }
+    snprintf(out, capacity, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":%s}", id, read.result);
+}
+
 /* Lightweight JSON string helper to extract a string parameter */
 static bool json_get_string(const char* json, const char* key, char* out_val, size_t max_len) {
     char pattern[128];
@@ -1397,42 +1461,7 @@ untime\eval-out.json; we return that file. */
     }
 
     if (strcmp(method, "diag.chain") == 0) {
-        char buf[512];
-        sv_project_t* proj = sv_get_current_project();
-        if (!proj) { snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"proj\":null}}", req_id); return 0; }
-        sv_track_t* trk = sv_project_get_track(proj, 0);
-        unsigned long long rawCnt = trk ? *(unsigned int*)((char*)trk + SV_TRACK_FIELD_REF_COUNT) : 0;
-        unsigned long long arr = trk ? *(unsigned long long*)((char*)trk + SV_TRACK_FIELD_REF_ARRAY) : 0;
-        unsigned long long r0 = (trk && arr) ? *(unsigned long long*)arr : 0;
-        unsigned long long tgt = r0 ? *(unsigned long long*)((char*)r0 + SV_REF_FIELD_GROUP) : 0;
-        /* note0 identity probe: main group, arr[0], raw pitch, undo-state chain */
-        unsigned long long grpPtr = 0, arr0 = 0, p_raw = 0xdead, stPtr = 0, stPitch = 0xbeef;
-        if (trk) {
-            sv_note_group_t* g = sv_track_get_main_group(trk);
-            if (g) {
-                grpPtr = (unsigned long long)(uintptr_t)g;
-                uintptr_t* arr = *(uintptr_t**)((uintptr_t)g + SV_GROUP_FIELD_NOTE_ARRAY);
-                int cnt = *(int*)((uintptr_t)g + SV_GROUP_FIELD_NOTE_COUNT);
-                if (arr && cnt > 0) {
-                    uintptr_t n0 = arr[0];
-                    arr0 = n0;
-                    p_raw = (unsigned long long)(unsigned int)*(int32_t*)((char*)n0 + SV_NOTE_FIELD_PITCH);
-                    stPtr = *(unsigned long long*)((char*)n0 + SV_NOTE_FIELD_UNDO_STATE);
-                    if (stPtr > SV_DIAG_PTR_FLOOR) stPitch = (unsigned long long)(unsigned int)*(int32_t*)((char*)stPtr + SV_NOTE_FIELD_PITCH);
-                }
-            }
-        }
-        unsigned long long inlineRef = trk ? (unsigned long long)(uintptr_t)((char*)trk + SV_TRACK_FIELD_MAIN_REF) : 0;
-        unsigned long long inlineVt = trk ? *(unsigned long long*)((char*)trk + SV_TRACK_FIELD_MAIN_REF) : 0;
-        unsigned long long inlineTgt = trk ? *(unsigned long long*)((char*)trk + SV_TRACK_FIELD_MAIN_REF + SV_REF_FIELD_GROUP) : 0;
-        unsigned long long inlineNotes = 0;
-        if (inlineTgt > SV_DIAG_PTR_FLOOR) inlineNotes = *(unsigned int*)((char*)inlineTgt + SV_GROUP_FIELD_NOTE_COUNT);
-        snprintf(buf, sizeof(buf),
-                 "{\"proj\":\"%llx\",\"trk\":\"%llx\",\"rawCnt614\":%llu,\"arr608\":\"%llx\",\"ref0\":\"%llx\",\"tgt200\":\"%llx\",\"inlRef3F0\":\"%llx\",\"inlVt\":\"%llx\",\"inlTgt\":\"%llx\",\"inlNotes94\":%llu,\"grp\":\"%llx\",\"arr0\":\"%llx\",\"pitchRaw\":\"%llx\",\"undoState\":\"%llx\",\"stPitch\":\"%llx\"}",
-                 (unsigned long long)(uintptr_t)proj, (unsigned long long)(uintptr_t)trk,
-                 rawCnt, arr, r0, tgt, inlineRef, inlineVt, inlineTgt, inlineNotes,
-                 grpPtr, arr0, p_raw, stPtr, stPitch);
-        snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":%s}", req_id, buf);
+        diag_chain_rpc(req_id, out_response, max_response_len);
         return 0;
     }
 

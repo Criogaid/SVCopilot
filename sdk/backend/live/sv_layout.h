@@ -1253,6 +1253,17 @@ typedef void* (*SvHostParentQueryFn)(void* nested_object);
 #define SV_INDEX_PROVIDER_SLOT_INDEX    4
 typedef int32_t (*SvHostIndexProviderFn)(void* provider, void* indexed_object);
 /* Minimum readable spans used by the SDK; not allocation-size assertions. */
+/* RV CURRENT build131585 diag-chain/static-complete.json: Note time vptr+38h,
+ * flag+118h/saved times+120h/+128h, owned pitch clone+130h and canonical
+ * pitch+64h/time+70h/+78h agree with complete getter/ctor/prepare/commit bytes.
+ * Note span138h covers clone pointer; Group span2C4h covers pending int32+2C0h.
+ * These are SDK range-admission spans, not native allocation sizes or lifetime
+ * guarantees. Note normal/pending C evidence remains in note-time-v1 and
+ * note-read-boundary-v1; diagnostic reads now use one GUI snapshot owner.
+ * CURRENT LIVE diag-chain/live-v1 + replay-final: empty/three-note/undo-redo/
+ * explicit-session/clean-reopen snapshots agree with actual C. Original JSON
+ * canonical vs snapshot distinction remains; active clone/type refusal is
+ * offline plus retained native evidence, not new live pending coverage. */
 #define SV_NOTE_ACCESS_BYTES            0x138
 #define SV_REF_ACCESS_BYTES             0x218
 #define SV_TRACK_ACCESS_BYTES           0x61C
@@ -1373,6 +1384,9 @@ typedef void* (*SvHostNoteCollectionAtFn)(void* collection, int32_t index);
  * getters in baseline. sdk-live-v1 verifies both fixed C aliases use this
  * helper on GUI; no direct SDK array access. No concurrent deletion/invalid-array
  * lifetime safety certified. Raw array field is not a lock-free contract. */
+/* CURRENT diag-chain/static-complete.json: official getNote supplies
+ * group+58h to70EB40; its locked array+30h/count+3Ch => Group88h/94h.
+ * SDK and diag.chain navigate through this owner, not the raw array field. */
 #define SV_GROUP_FIELD_NOTE_ARRAY       0x88
 /* RV LIVE build131585, curve-load-v1/{matrix-v5,normalization-v1}:
  * count is the CURRENT model, not necessarily the serialized mainGroup count.
@@ -2267,7 +2281,7 @@ typedef struct {
     uintptr_t language, phoneset;
 } SvHostNoteAttributes;
 typedef struct { float left_offset, position, activity, strength; int32_t word4; } SvHostNotePhoneme;
-#define SV_NOTE_FIELD_UNDO_STATE      0x130  /* undo snapshot note* (diag.chain) */
+#define SV_NOTE_FIELD_UNDO_STATE      0x130  /* Historical diagnostic alias of PITCH_SNAPSHOT, owned Note*; diag.chain now uses the canonical definition. */
 /* RV STATIC build131585 note-collection-setters-v1/static-v4/noteCtor:
  * Note*(uninitialized138B this),RCX/RAX. Installs14159CCD0 and secondary
  * time table14159CCA8 at+38; clears index-provider+28. Constructor does

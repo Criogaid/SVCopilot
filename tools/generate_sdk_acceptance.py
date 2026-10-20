@@ -12,6 +12,7 @@ import subprocess
 
 from audit_c_abi_ida import without_comments
 from revalidate_binding_string_current import NAMES as BINDING_STRING_ABI
+from verify_diag_chain_evidence import NOTE_ABI
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'docs/SDK_ACCEPTANCE.md'
@@ -557,6 +558,20 @@ def render():
                     source += '；captures/revalidation-20261019/binding-string-current/ida-final/report.json；captures/revalidation-20261019/binding-string-current/reuse-final-v2/report.json'
                     gap = '完整unwrap/UTF8 ctor/String copy-release及pool get/prune/intern已核；当前实编私有源码保持，原实际C文本/错误清理/history恢复适用；不外推stale/并发弱token、强制TLS/pruning、OOM或普遍无泄漏'
                     done = '借用模型与owned Identifier/String分开；ctor复制/返回out，release不清slot且忽略返回；pool外锁/递归prune及owned key清理接线保持。IAT身份沿用已核独立import证据，无新宿主调用'
+                if name in NOTE_ABI:
+                    status = '限定通过；当前Note读取及诊断GUI快照'
+                    source += '；captures/revalidation-20261019/diag-chain/static-complete.json；captures/revalidation-20261019/diag-chain/replay-final/report.json；captures/revalidation-20261019/diag-chain/live-v1/report.json'
+                    gap = '当前Note读取/容器及已核旧pending证据保持；diag.chain改为单次GUI快照、typed导航及clone拒绝，实际空/非空与session/history恢复通过；活动clone仅旧原生加离线，不外推stale/SEH或分配尺寸'
+                    done = '完整原函数/IDA及time vptr-slot、canonical/saved/clone布局匹配；其它私有执行tokens保持，原诊断跨线程raw数组路径移除；实际C三音符读写/history及原始终态/恢复独立重放'
+                    if name in ('SV_NOTE_ACCESS_BYTES','SV_GROUP_ACCESS_BYTES'):
+                        status = '静态通过；SDK读取准入跨度'
+                        gap = 'Note138覆盖clone130指针，Group2C4覆盖Note pending int32 2C0；这是SDK保护查询跨度，不是host allocation或对象存活证明'
+                    if name == 'SV_GROUP_FIELD_NOTE_ARRAY':
+                        status = '静态通过；Note集合数组布局'
+                        gap = 'official getNote把Group58传入锁定helper；array30/count3C=>Group88/94；当前SDK/诊断均复用导航，不提供raw数组并发/生命周期合同'
+                    if name == 'SV_NOTE_FIELD_UNDO_STATE':
+                        status = '静态通过；旧诊断别名无产品消费者'
+                        gap = '与PITCH_SNAPSHOT同为130处owned Note*；新诊断统一用PITCH_SNAPSHOT，别名保留历史命名，不是第二种undo状态'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

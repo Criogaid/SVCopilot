@@ -2,6 +2,14 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
+## 2026-10-19 当前接续：diag.chain修复及Note时间/容器签核
+
+`diag-chain/static-complete.json`把Note时间/clone/构造/括号及集合17个完整原函数与当前IDA/PE匹配。时间参数是Note+38h，slot1/2 signed int64按118 flag选择120/128或70/78；pitch另选130 clone的64。Group58集合锁定array30/count3C=>Group88/94。跨度Note138/Group2C4只是SDK准入策略。旧time/pitch原始证据重放通过，当前读取实现保持。
+
+已修复`diag.chain` RPC线程raw数组/clone读取：一次GUI派发，复用公开typed导航，clone有类型/跨度拒绝，原canonical/snapshot字段保持。`build-v1`SDK/adapter及全部回归exit0；`live-v1`passed_deployed_diag_chain_and_batch_notes/restored=true/pending=false，9native步骤run0/unload1、7诊断快照，空/三音符/undo-redo/显式session/clean重载与完整model/history恢复通过。`replay-final`独立核编译源/旧模块差分、原始请求/C模型/loaded字节和终态；除diagnostic helper/route外私有执行代码保持。活动clone只旧原生与离线覆盖，无新live pending/任意stale保证。新测试最初const stub类型编译失败已修正，专项及完整构建通过，非host失败。
+
+**最新owned host PID12168，FILETIME134369314898056470，started2026-10-20T00:58:09.8056470Z。** owner `captures/revalidation-20261019/diag-chain/deployment/report.json`；旧PID52564已exact-owner终止，不再操作。installed/local DLL SHA **6bf28d91832d41a7334821d8a1abe8db11f2e9f0bfe7af45c6f105a845fa6957**。fixture为本次deployment/fixture/Sample Project.svp，source/copy SHA577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。操作前重验mutable状态；模型恢复证明来自live，transport-final只证明归属/inactive/无probe。IDA追加并保存读回见本批checkpoint。真实installed/activated inventory、非空F0及其余私有消费者未完成；接着核生产Automation闭包。
+
 ## 2026-10-19 当前接续：共享binding/String消费者已签核
 
 `binding-string-current/ida-final`核unwrap、UTF8 ctor/String retain-release、pool get/prune/intern完整函数原字节/IDA边界；`reuse-final-v2`证明当前完整实编私有源tokens和thunk-errors独立raw oracle/所有输入保持，原IAT/system export/own-process锁证据重算。模型borrow与owned String/key分开，release不清slot，prune有副作用且caller外锁保持。IDA修正7个有效Win64签名，忽略返回不新增status合同；旧有用注释保留，最终保存读回见本批checkpoint。

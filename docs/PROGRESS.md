@@ -2,6 +2,12 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-19：诊断跨线程读取修复及Note布局签核
+
+`diag.chain`原在RPC线程直接解引用Ref/Note数组和undo clone，仅按地址下限判断clone。现用一次GUI快照、公开typed导航及clone类型/跨度检查；canonical与snapshot pitch及旧JSON字段保持，拒绝失败快照，不把缺失派发当成功。静态缺陷已修复，没有新崩溃复现。Note secondary-this/slot、canonical/saved/clone与集合布局的完整原函数/当前IDA已核；ACCESS_BYTES明确为SDK准入跨度。
+
+`diag-chain`SDK/adapter构建及完整离线回归通过，新部署实际C验证空/三音符/undo-redo/显式session及clean重载，诊断读数吻合，完整model/history与源/副本恢复。独立`replay-final`核原始终态、loaded字节、C模型/请求及编译源；全部其它私有产品执行tokens保持。活动clone分支为旧原生证据加离线拒绝，无新增实机pending覆盖。当前owner见SESSION_STATE；真实installed/activated inventory、F0非空来源及其它未签核消费者仍开放，下一步核剩余生产Automation闭包读取。
+
 ## 2026-10-19：共享binding/String消费者签核
 
 解包、UTF-8 String构造/retain/release和Identifier pool的完整原函数字节、IDA边界与当前消费者已核。明确raw模型为borrowed、intern key为owned；构造复制且返回out，release消费一引用而不清slot；prune有副作用，外层锁不可省略。IDA原Rust convention/错误返回类型改为已核有效Win64签名，忽略返回不解释为成功状态。
