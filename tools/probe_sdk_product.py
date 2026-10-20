@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import subprocess
 import struct
+import time
 
 from probe_factory_arities import file_projection
 from probe_track_removal_native import Process, filetime
@@ -51,12 +52,20 @@ def main():
     mode.add_argument('--note-pitch-conversion',action='store_true')
     mode.add_argument('--legacy-wrapper',action='store_true')
     mode.add_argument('--admission-roots',action='store_true')
+    mode.add_argument('--installed-singers',action='store_true')
+    parser.add_argument('--expected-voices',type=Path,help='Independently decoded physical metadata; used only as the installed query test oracle')
     parser.add_argument('--expect-onset-rejection',action='store_true',help='Record the old installed C refusal, not a passing signed-onset implementation')
     parser.add_argument('--expect-pitch-rejection',action='store_true')
+    parser.add_argument('--installed-f0-name',help='With --computed-pitch, temporarily bind this native-installed voice through the C descriptor setter')
+    parser.add_argument('--inventory-live',type=Path,help='Completed native inventory capture supplying the installed F0 voice')
     parser.add_argument('--thunk-errors',action='store_true',help='With --note-rpc, verify protected native rejections before C CRUD/history')
     parser.add_argument('--diag-chain',action='store_true',help='With --batch-notes, check GUI diagnostic snapshots against actual C states')
     parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
     args = parser.parse_args()
+    if args.installed_f0_name and (not args.computed_pitch or not args.inventory_live):
+        parser.error('--installed-f0-name requires --computed-pitch and --inventory-live')
+    if args.installed_singers and not (args.expected_voices and args.inventory_live):
+        parser.error('--installed-singers requires --expected-voices and --inventory-live')
     if args.expect_math_mismatch and not args.math:parser.error('--expect-math-mismatch requires --math')
     if args.thunk_errors and not args.note_rpc:parser.error('--thunk-errors requires --note-rpc')
     if args.diag_chain and not args.batch_notes:parser.error('--diag-chain requires --batch-notes')
@@ -152,6 +161,7 @@ def main():
         request['explicit'] = explicit
         if args.f0_readiness:
             request['inventoryHeaderOnly'] = True
+        if args.installed_singers:request['installedSingers']=True
         path.write_text(json.dumps(request) + '\n', encoding='utf-8')
         row = {'label': label, 'request': str(path), 'request_sha256': sha(path)}
         report['steps'].append(row)
@@ -224,7 +234,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -285,7 +295,7 @@ def main():
                     same('readiness static original bytes', body['bytes_hex'], image[address - 0x140000000:end - 0x140000000].hex())
                     if not any(x['address'] == address for x in gate['ranges']):
                         gate['ranges'].append({'label': 'readiness-' + body['label'], 'address': address, 'hex': body['bytes_hex']})
-        if args.voice_bindings or args.database_rpc or args.voice_rpc:
+        if args.voice_bindings or args.database_rpc or args.voice_rpc or args.installed_f0_name:
             proof = retain(ROOT/'captures/revalidation-20261019/voice-current/ida-gate.json')
             same('Voice/DB complete IDA functions', proof['status'], 'complete_original_functions_match_authoritative_IDA')
             image = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
@@ -305,6 +315,58 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.installed_singers:
+            report['limits']=['Registered preferred initialized local versions, not a fresh license validation. Empty language/pitchRange are deliberate. No account/cache operations or catalogue fallback.']
+            check('helper installed C exports', 'installed-singers' in build['features'])
+            previous=retain(args.inventory_live/'report.json')
+            same('native inventory completed',previous['status'],'passed')
+            prior_request=retain(previous['steps'][0]['request'])
+            image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            gate['ranges']=copy.deepcopy(prior_request['ranges'])
+            formatter=retain(ROOT/'captures/revalidation-20261019/inventory-source/version-format-static-20261020/versionFormat.json')
+            gate['ranges'].append(dict(label='versionFormat',address=int(formatter['va'],16),hex=formatter['bytes_hex']))
+            for row in gate['ranges']:
+                a=row['address']-0x140000000
+                same('inventory complete original bytes '+row['label'],row['hex'],image[a:a+len(row['hex'])//2].hex())
+            physical=retain(args.expected_voices)
+            same('independent metadata decoded',physical['status'],'physical_metadata_decoded')
+            expected=[]
+            for row in physical['voices']:
+                same('metadata file unchanged',sha(row['metadata_path']),row['sha256'])
+                expected.append({**{k:row[k] for k in ('name','vendor','version')},'language':'','pitchRange':'','vdbUri':row['name']})
+            check('nonempty independent expected names',bool(expected) and len({r['name'] for r in expected})==len(expected))
+            report['expected_installed']=expected
+            observed=native('installed-read')
+            baseline=observed['before']
+            same('installed read complete model/history unchanged',observed['after'],baseline)
+            file_projection(baseline,fixture,check)
+            result=observed['workerInstalledSingers']
+            same('actual worker C installed count',result['count'],len(expected))
+            same('installed C argument errors',[result[k] for k in ('nullStatus','zeroStatus','negativeStatus')],[-2,-3,-3])
+            same('invalid C output preserved',result['invalidBufferHex'],'a5'*480)
+            for scan in result['scans']:
+                capacity=scan['capacity'];count=len(expected)
+                if capacity<count:
+                    same('installed capacity refusal',scan['status'],-7)
+                    same('installed refused output preserved',scan['bufferHex'],'a5'*(capacity*480))
+                else:
+                    same('installed C scan count',scan['status'],count)
+                    same('installed C vs independent metadata',sorted(scan['items'],key=lambda r:r['name']),sorted(expected,key=lambda r:r['name']))
+                    encoded=b''.join(b''.join(item[k].encode('utf-8').ljust(n,b'\0') for k,n in zip(('name','vendor','version','language','pitchRange','vdbUri'),(64,64,32,32,32,256))) for item in scan['items'])
+                    same('installed C complete buffer/tail',scan['bufferHex'],(encoded+b'\xa5'*((capacity-count)*480)).hex())
+            wire=rpc('sv_list_installed_singers')
+            same('installed RPC count',wire['count'],len(expected))
+            expected_wire=[{('lang' if k=='language' else k):v for k,v in row.items()} for row in expected]
+            same('installed RPC vs independent metadata',sorted(wire['singers'],key=lambda r:r['name']),sorted(expected_wire,key=lambda r:r['name']))
+            project=rpc('sv_list_singers')
+            project_names={descriptor['database']['name'] for track in fixture['tracks'] for descriptor in [track['mainRef']]+track['groups'] if descriptor['database']['name']}
+            same('project RPC remains project bindings',{r['name'] for r in project['singers']},project_names)
+            check('sample project bindings differ from installed inventory',project_names.isdisjoint({r['name'] for r in expected}))
+            finish();final=native('installed-final')['after']
+            same('inventory RPC and C preserve full model/history',final,baseline)
+            for path in (fixture_path,Path(owner['fixture']['source'])):same('inventory source/copy bytes',sha(path),owner['fixture']['sha256'])
+            same('inventory survival',process.state(10000),(True,None))
+            report.update(status='passed_installed_singers_c_and_rpc',restored=True);return
         if args.admission_roots:
             report['limits']=['Read-only Arrangement root/typed selection and first main Ref instrumental flag; native wrappers freed. No new deletion, pending edit, multiple window, stale/ABA, paint or audio proof.']
             static_path=ROOT/'captures/revalidation-20261019/sdk-admission/static/methods'
@@ -1132,11 +1194,42 @@ def main():
             report['limits'] = ['Actual C sampler and official reference on one sample group; static unit/coordinate proof is separate.',
                                 'An unavailable host computation does not verify voiced samples.']
             ph = obj('getProject'); th = obj('getTrack', ph, [7]); rh = obj('getGroupReference', th, [2])
+            installed_tracks = None
+            if args.installed_f0_name:
+                inventory_report = retain(args.inventory_live/'report.json')
+                check('native inventory completed', inventory_report['status']=='passed' and not inventory_report['pending_remote_completion'])
+                same('inventory exact owned host', inventory_report['identity'], owner['after'])
+                observed = retain(Path(inventory_report['steps'][0]['output']))
+                check('inventory preserved model', observed['snapshotValid'] and observed['before']==observed['after'])
+                inventory = observed['before']['voiceInventory']
+                check('inventory held initialized manager lock', all(inventory[k] for k in ('lockApiMatches','lockAcquired','lockReleased')))
+                selected = [e for e in inventory['entries'] if e['name']['value']==args.installed_f0_name
+                            and any(v['ready'] for v in e['versions'])]
+                same('one real installed voice', len(selected), 1)
+                descriptor = dict(baseline['tracks'][6]['refs'][1]['database'], name=args.installed_f0_name)
+                keys = ('name','language','phoneset','languageOverride','phonesetOverride','backendType','version')
+                write = dict(track=6,ref=1,target='ref',fields=[descriptor[k] for k in keys])
+                needs_restore = True
+                bound = native('f0-bind-installed','database',database_write=write)
+                same('C descriptor readback', bound['databaseWrite']['afterSdk'], descriptor)
+                same('C caller descriptor overwritten', bound['databaseWrite']['callerAfterHex'], 'dd'*256)
+                same('C binding completes implicit session', bound['databaseWrite']['activeAfterCall'], False)
+                installed_tracks = copy.deepcopy(baseline['tracks'])
+                installed_tracks[6]['refs'][1]['database'] = descriptor
+                installed_tracks[6]['refs'][1]['localDatabase'] = descriptor
+                same('only selected Ref database changed', bound['after']['tracks'], installed_tracks)
+                same('C binding creates one undo transaction', [bound['after']['history'][k] for k in ('count','cursor','stampMismatch')], [1,1,True])
             note = group['notes'][1]
             start = note['onset'] + note['duration'] // 4 + track['groups'][0]['blickOffset']
             step = 44100000
             query = {'track': 6, 'ref': 1, 'begin': start, 'end': start + 16 * step, 'step': step, 'capacity': 17}
             official = bridge('getComputedPitchForGroup', values=[{'__handle__': rh}, start, step, 17])
+            if args.installed_f0_name:
+                deadline = time.monotonic()+120
+                while not official and time.monotonic()<deadline:
+                    time.sleep(1)
+                    official = bridge('getComputedPitchForGroup', values=[{'__handle__': rh}, start, step, 17])
+                check('installed voice produced a completed real pitch cache', bool(official))
             check('official sample array', isinstance(official, list) and len(official) in (0, 17))
             report['official_samples'] = official
             actual = native('f0-normal', 'f0', f0=query)['f0']
@@ -1152,15 +1245,25 @@ def main():
                              'hasVoice': v is not None} for i, v in enumerate(official)]
                 same('native semitone/VOID/count/coordinate mapping', actual['samples'], expected)
                 check('real voiced sample exists', any(x['hasVoice'] for x in expected))
+                if args.installed_f0_name:
+                    outside = track['groups'][0]['blickOffset'] + max(n['onset']+n['duration'] for n in group['notes']) + 4*step
+                    silent_query = dict(query, begin=outside, end=outside+2*step, capacity=3)
+                    silence = bridge('getComputedPitchForGroup', values=[{'__handle__':rh},outside,step,3])
+                    same('official completed cache has genuine VOID samples', silence, [None]*3)
+                    silent = native('f0-unvoiced','f0',f0=silent_query)['f0']
+                    same('C unvoiced success', silent['status'], 0)
+                    same('C genuine VOID/count/coordinates', silent['samples'],
+                         [dict(blick=outside+i*step,pitch=0.0,hasVoice=False) for i in range(3)])
             else:
                 same('unavailable computation is NOT_READY', actual['status'], -5)
                 same('NOT_READY leaves outputs unchanged', actual['outputsUnchanged'], True)
                 report['remaining'] = 'No completed acoustic result in this group; voiced-value acceptance remains open.'
-            for label, update, status in (('capacity-zero', {'capacity': 0}, 0),
+            cases = () if args.installed_f0_name else (('capacity-zero', {'capacity': 0}, 0),
                                           ('reversed', {'end': start - 1}, -3),
                                           ('step-zero', {'step': 0}, -3),
                                           ('nullref', {'target': 'nullref'}, -2),
-                                          ('wrongref', {'target': 'wrongref'}, -3)):
+                                          ('wrongref', {'target': 'wrongref'}, -3))
+            for label, update, status in cases:
                 result = native('f0-' + label, 'f0', f0={**query, **update})['f0']
                 same(label + ' typed status', result['status'], status)
                 if status:
@@ -1170,12 +1273,20 @@ def main():
             for token in reversed(handles):
                 same('free computed pitch receiver', rpc('bridge.free', {'handle': token})['freed'], True)
             handles.clear(); finish()
+            if args.installed_f0_name:
+                for i,(action,changed) in enumerate((('undo',False),('redo',True),('undo',False))):
+                    state = native('f0-binding-history-'+str(i),action)['after']
+                    same('F0 binding '+action+' model', state['tracks'], installed_tracks if changed else baseline['tracks'])
+                    same('F0 binding '+action+' history', [state['history'][k] for k in ('count','cursor','stampMismatch')], [1,int(changed),changed])
+                rpc('ui.open_project', {'path':str(fixture_path)})
             final = native('f0-final')['after']
             points('computed pitch full model preserved', final, original)
             same('computed pitch history preserved', final['history'], baseline['history'])
+            needs_restore = False
             finish()
             same('computed pitch survival', process.state(10000), (True, None))
-            report.update(status='passed_computed_pitch' if official else 'passed_computed_pitch_not_ready_boundary', restored=True)
+            report.update(status='passed_computed_pitch_with_installed_voice' if args.installed_f0_name else
+                          'passed_computed_pitch' if official else 'passed_computed_pitch_not_ready_boundary', restored=True)
             print(json.dumps({'status': report['status'], 'remaining': report.get('remaining')}))
             return
         if args.automation_clear:
@@ -1276,7 +1387,7 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:

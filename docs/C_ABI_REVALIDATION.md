@@ -1,6 +1,18 @@
 # C ABI 独立复核：先读
 
-## 当前发现：三个安装目录的元数据与内存文本
+## 当前关闭：installed-singers 真实注册本地版本与非空 F0
+
+build131585：`voice-inventory-live-v1/registered-live-20261020`的GUI持锁原生快照显示100个manager条目，其中97条无本地版本；三个非空向量的首选版本均initialized1/loadFailed0，路径／元数据／产品ID与独立预期一致。用户确认三库均购买且可用。四个license_type2产品记录包含应用和三库；该字段是permanent，不是通用激活枚举。旧空表和内存未命中只保留原时点，不构成购买或激活失败结论。
+
+`sv_voice.c`新增两个public C入口，读取已有singleton而不调用lazy accessor或refresh。GUI回调TryEnterCriticalSection持锁，核header／shared-pair／版本向量及首选key、类型和ready，复制SDK-owned名称／厂商／版本后解锁。catalogue-only条目跳过；不完整、未初始化或缺首选版本返回NOT_READY，失败不改输出。无固定16条上限，无目录／硬编码回退。版本字符串复刻完整706810 formatter；language/pitchRange刻意留空。共享RPC复用实际C，无额外宿主字段进入public/core。mock只返回明确模拟清单。
+
+`revalidation-20261020/installed-singers/{live-v1,replay-final}`核新部署DLL真实worker导出C和RPC恰好返回三个独立元数据记录；容量不足、NULL／非正容量、完整480B值及unused tail保持通过。工程RPC仍返回原五个缺失绑定名；全捕获模型/history、源及副本保持、native terminal/unload、inactive与无probe通过。完整SDK、adapter、native回归build-v1通过。collector仅旁注后的完整预处理输出与冻结构建源相同；COFF不相同尝试保留，原因未定，不因此声称对象逐字节相同。
+
+`computed-pitch/installed-voice-live-20261020`在旧f7a50…238d2产品通过实际C descriptor setter暂绑Mai2，17发声float32半音及3无声VOID与官方值／坐标/count一致；C绑定undo/redo/undo、官方receiver释放、native重开和完整captured模型/history恢复通过。`installed-singers/f0-replay-final`核旧DLL及未改当前sampler/结果owner和原始响应，不把新部署当成重跑证据。它不证明其它全部声库、音频质量或任意计算竞态。
+
+1418AD770旧g_DatabaseManager名已由完整String函数/header字节推翻：它是空JUCE String header，text在1418AD780。未用SDK别名移除，IDA改名及706810旁注保存读回见`ida-{notes,checkpoint}.json`。当前ownership／hash和恢复入口见SESSION_STATE，已关闭功能不重复采样。
+
+## 此前发现：三个安装目录的元数据与内存文本（后续非空证据见上）
 
 用户已确认实际安装下表三个声库。`inventory-source/physical-metadata-final-20261020.json`从已观察的宿主data root下版本目录读取 `m`；名称／版本／厂商与目录、catalogue分别匹配。`meta/*.json`仍是在线目录，不能以其全部100条当安装清单；目录ID也不是catalogue产品ID。
 

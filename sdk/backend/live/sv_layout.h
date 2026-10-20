@@ -873,7 +873,10 @@ typedef uint8_t (*SvHostAutomationAddFn)(void* automation,int64_t blick,float va
  * Last-mark removal/nonintegral beat/extreme values remain untested. */
 #define SV_VA_TIMEAXIS_ADD_METER        0x140ba1dc0ULL
 #define SV_VA_TIMEAXIS_REMOVE_METER     0x140ba1b70ULL
-#define SV_VA_DATABASE_MANAGER          0x1418ad770ULL
+/* 1418AD770 is the empty JUCE String header (text at EMPTY_STRING_SINGLETON),
+ * not a database manager: complete stringRelease/stringCtorUtf8 and [0,1,0]
+ * header bytes, inventory-source/empty-string-header-static-20261020. The old
+ * unused SV_VA_DATABASE_MANAGER alias was false and has been removed. */
 
 /* Verified Host Field Offsets & Real C++ Function VAs */
 /* RV STATIC+LIVE build131585 parent-navigation-v1/{baseline-v2,sdk-live-v1}:
@@ -2409,8 +2412,10 @@ typedef int64_t (*SvHostProjectDurationFn)(void* project);
  * It is not a pure non-mutating getter when the singleton is absent.
  * AB0C50 locks manager+30, scans Array<shared pair> data+10/count+1C,
  * entries16B object/control; name at entry+10, version keys at+44/+4C,
- * version objects in entry+130..+138 (16B pairs). Fields are diagnostic
- * static facts, not a runtime-validated public inventory contract. */
+ * version objects in entry+130..+138 (16B pairs). LIVE build131585
+ * registered-live-20261020 matches three initialized local versions to
+ * independent physical metadata; installed-singers/live-v1 actual C query
+ * uses the existing slot plus lock, never this lazy accessor/refresh. */
 #define SV_VA_VOICE_DB_MANAGER_GET      0x1407069B0ULL
 #define SV_VA_VOICE_DB_MANAGER_SLOT     0x14191CC38ULL /* DATA global manager*, not callable */
 #define SV_VA_VOICE_DB_LOOKUP_VERSION   0x140AB0C50ULL /* (manager,out shared pair,name String*,version String*) -> out; consumes name/version refs */
@@ -2548,7 +2553,10 @@ typedef void (*SvHostProductCatalogueLoadFn)(void* registry,SvHostCatalogueCalla
  * The JSON property alone is therefore not installation proof. D8A9E0
  * classifies entry+128h as NOT INSTALLED only after its display record passes
  * license_type!=0 and remaining trial days>=0. These static consumers and
- * complete original bytes agree; no real nonempty inventory accepted here. */
+ * complete original bytes agree. LIVE registered-live-20261020 independently
+ * matches three initialized local versions to physical metadata (100 entries,
+ * 97 catalogue-only). sv_voice.c selects only an actual local version matching
+ * this key, under the manager lock; this field alone remains insufficient. */
 #define SV_DB_ENTRY_FIELD_PREFERRED    0x44 /* version: int32 major, char tag, int32 minor */
 #define SV_DB_ENTRY_FIELD_FALLBACK     0x128
 #define SV_DB_ENTRY_FIELD_TRIALABLE    0x129
@@ -2560,6 +2568,11 @@ typedef void (*SvHostProductCatalogueLoadFn)(void* registry,SvHostCatalogueCalla
 #define SV_DB_VERSION_FIELD_PATH       0x10
 #define SV_DB_VERSION_FIELD_NAME       0x18
 #define SV_DB_VERSION_FIELD_VERSION    0x28
+/* STATIC version-format-static-20261020/706810 formats major alone for '.0',
+ * otherwise major/tag/minor. Local constructors/factory initialize +34 and
+ * report failure at +90; registered-live-20261020: three native versions with
+ * initialized1/loadFailed0, preferred201/200. These are readiness fields, not
+ * license_type or a fresh authorization check. COMMON_BYTES is a read prefix. */
 #define SV_DB_VERSION_FIELD_INITIALIZED 0x34
 #define SV_DB_VERSION_FIELD_LOAD_FAILED 0x90
 #define SV_DB_VERSION_COMMON_BYTES     0x91
@@ -2574,7 +2587,8 @@ typedef void (*SvHostProductCatalogueLoadFn)(void* registry,SvHostCatalogueCalla
  * consumes it with editor class AFD180 to select note limits, not activation.
  * AFD180 scans the editor product ID and maps type1->1, other present->2,
  * absent->0. Thus even its nonzero result is not a general activation test.
- * Static/UI text agreement only: no real nonempty product record observed.
+ * LIVE registered-live-20261020 observes four permanent product records (app
+ * and three voices); type2 still does not establish a general activation test.
  * Macro/diagnostic JSON retain historical STATE/"state" names for this
  * signed int32 license_type, not a generic activation enum.
  * RV STATIC inventory-source/installed-status-producer: AFC730 borrows a

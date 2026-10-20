@@ -159,7 +159,7 @@ typedef struct {
     } reverb;
 } sv_fx_params_v2_t;
 
-/** Project-referenced database summary. Fields absent from a binding remain empty. */
+/** Voice database summary. Fields absent from the query's source remain empty. */
 typedef struct {
     char name[64];
     char vendor[64];
@@ -615,6 +615,19 @@ int64_t sv_blick_round_div(int64_t val, int64_t unit);
 int        sv_singers_get_project_count(void);
 int        sv_singers_scan_project(sv_singer_info_t* out_singers, int max_singers);
 bool       sv_is_voice_valid(const char* vdb_uri);
+
+/* Registered local databases, independent of project bindings and online
+ * catalogue entries. One record per database, using its preferred initialized
+ * local version. name/vendor/version/vdbUri are supplied; language/pitchRange
+ * are empty. Live vdbUri is the exact database name; version is the host's
+ * version identifier (for example "201"), not a Studio version number.
+ * An absent/unpopulated manager or unavailable preferred version returns
+ * SV_ERR_NOT_READY. This queries existing host state; it never initializes a
+ * database, refreshes account state, reads licensing files or validates a license.
+ * Count/scan and output-preservation rules match the project queries above.
+ * The mock returns its explicit simulated catalogue, not machine inventory. */
+int        sv_singers_get_installed_count(void);
+int        sv_singers_scan_installed(sv_singer_info_t* out_singers, int max_singers);
 
 /* --- Track & NoteGroup Voice Assignment --- */
 /* Field mask for *_set_voice_fields: bit set = write that field. The official

@@ -120,6 +120,8 @@ EXPORTS
     sv_blick_round_div
     sv_singers_scan_project
     sv_singers_get_project_count
+    sv_singers_get_installed_count
+    sv_singers_scan_installed
     sv_is_voice_valid
     sv_group_ref_get_voice
     sv_group_ref_set_voice

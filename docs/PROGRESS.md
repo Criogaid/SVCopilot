@@ -3,7 +3,18 @@
 更新：2026-10-20。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
 
-当前最小阻塞：用户已确认安装的三个声库为 Kasane Teto AI 2、Mai 2、AVER AI 2。本地版本目录的 `m` 元数据已通过完整原生读写算法核定名称／版本／厂商，目录ID与catalogue产品ID已对应，独立安装预期不再缺失。当前内存搜索仍未取得它们的有效宿主注册／激活对象；已有持锁manager空表不能解释为零安装。真实枚举实现与非空F0仍未完成，下一步应追踪正常本地注册的生产路径及其前置条件，不重复空表或目录请求，也不以离线目录回退冒充SDK实现。
+本轮已关闭真实本地声库枚举和非空 F0 两项缺口。用户确认三个声库均已购买、可用；当前宿主已注册三个初始化成功的本地版本，C/RPC 实际返回与独立元数据一致。此前空表仅代表当时状态，不能解释为未购买或激活失败。当前公开 C 接口与产品实际消费的私有 ABI 均已有逐项限定结论，原有重点缺口全部有实现验收或宿主限制结论。诊断／无消费者定义及未实际调用的生成目录项保留待核状态，不计入产品已验证能力。
+
+## 2026-10-20：真实安装声库 C/RPC 与 F0 验收通过
+
+- 新增 `sv_singers_get_installed_count` / `sv_singers_scan_installed`，共享 `sv_list_installed_singers` 改用真实 C 查询。GUI 持锁读取已有 manager，筛选首选 key 对应、initialized1/loadFailed0 的本地版本；动态容量、失败输出保持，未就绪返回 NOT_READY。无初始化、刷新、授权缓存操作或目录回退。language/pitchRange 无已核来源，保持空值。
+- `voice-inventory-live-v1/registered-live-20261020` 原生快照中100个manager记录只有三条本地版本；三库名称／厂商／版本与独立 `physical-metadata-final-20261020.json` 一致。四条permanent产品记录包含应用和三库；license_type2不是通用激活谓词。用户确认三库均可用。
+- `revalidation-20261020/installed-singers/{live-v1,replay-final}`：新产品真实worker导出C、容量拒绝／输出完整性及RPC均恰好返回 Teto201、Mai201、AVER200；样例工程原五个绑定仍由独立project查询返回。全捕获模型/history、源／副本字节保持，通知完成、helper卸载、无pending操作。mock保留明确模拟四条，不能代替实机。
+- `computed-pitch/installed-voice-live-20261020` 暂用真实C descriptor setter把样例track6/ref1绑定Mai2，得到17个发声float32半音样本及3个真实VOID无声样本，与官方入口一致；实际undo/redo/undo、native重开和完整捕获模型/history恢复通过。`installed-singers/f0-replay-final`独立复算原始响应、坐标、history及旧DLL hash；当前采样/结果owner未改，不重复整套业务。
+- `installed-singers/build-v1`完整SDK／adapter和native回归通过；新owner为本批`deployment/report.json`，PID42260／FILETIME134369444805827934，DLL `f253f49175ddf6739563631ea61f3ced2550a51ebb6fa73010eb34199a508729`，源／副本SHA仍577adfb…56098。最新closed native reference为`live-v1/report.json`，最终`host-after.json`确认inactive/commits1、无probe并存活；旧PID32068已按exact-owner替换。
+- 纠正未使用的假manager别名1418AD770：实际是空JUCE String header；移除SDK别名，IDA旧名改正并保存／读回。版本formatter706810完整原字节已核。旁注后collector的完整预处理结果与实际构建源逐字节相同；COFF比较不相同的尝试原样保留，不推断编译器原因。适用性以冻结产品源／build日志、真实导出C和预处理结果为准。
+
+以下历史记录保留其采集时点，当前结论以本节为准。
 
 ## 2026-10-20：确认三个本地声库及内存搜索边界
 
@@ -466,14 +477,16 @@ ABI旁注、总表与IDA已同步并保存读回，产品DLL保持。当前refer
 
 | 优先级 | 待办 | 完成条件 |
 | --- | --- | --- |
-| P0 | 总表范围已提取，按域签核适用证据 | 见 SDK_ACCEPTANCE.md；历史材料不能自动升级为通过；随实现更新状态，保持范围可复算 |
+| 已交付 | 总表与当前产品消费者结论 | 141个维护中公开C声明（含mock专用）及产品实际消费私有ABI已有限定结论；未用／诊断／生成目录待核项保留，不自动升级 |
 | 已闭环 | Automation 目录修正、代表性 clone CRUD及产品删除 | 新部署产品的C单点删除/history、bridge／legacy双参范围与拒绝通过；复用既有clone矩阵 |
 | 已闭环 | 最后歌声轨删除合同 | 普通删除/history及无survivor拒绝有效证据已复用；官方菜单与Lua失败确定宿主限制，SDK NOT_READY保护不等于零歌声轨成功 |
 | 已闭环 | 公开 FX v2 写入合同 | 完整公开C读写、端点/equal回写、拒绝、通知、undo／redo 和恢复通过；legacy ABI保留但无法无损映射 |
 | 已闭环 | TimeAxis 最后标记保护 | 读取及正常CRUD旧证据已复用；新产品拒绝、absent no-op、普通删除/history和恢复通过 |
-| P1 | 计算音高 C 已实现，补真实数据验收 | 静态／离线及实际C未就绪／拒绝已通过；取得已完成计算的参考，补发声／无声数据、容量与坐标的实际C验收 |
-| P1 | 核实真实安装／激活声库清单 | 找到并验证宿主真实来源与非空元素；覆盖已安装／未安装和有效／无效情况，明确区分工程引用、在线目录和激活状态 |
-| P2 | 更新相关 skills 与历史入口 | 将已证实结论、错误技术描述和适用限制与源码／证据对应；旧“当前／下一步”由本页统一接续，不继续堆叠大段摘要 |
-| P2 | 统一构建与最终实机验收 | 在明确源码 commit／构建／宿主版本上执行适用检查；按总表验收读取、增删改、拒绝、官方 history／通知和恢复；全部要求有结论后才能关闭目标 |
+| 已闭环 | 计算音高真实数据 | Mai2下17发声／3 VOID真实C与官方值、坐标/count一致；绑定history、完整恢复及独立复算通过，旧拒绝证据保留 |
+| 已闭环 | 真实注册本地声库清单 | 三个实际C/RPC结果与独立元数据及用户可用确认一致；catalogue-only排除，未就绪/无效版本拒绝，不把license_type当激活标志或提供fresh license validation |
+| 已交付 | 相关 skills 与历史入口 | voice管理、生命周期、native parity及RE相关已证结论与源码／证据对应；历史记录保留采集范围，以当前入口为准 |
+| 已交付 | 当前构建与最终实机验收 | installed-singers/build-v1完整SDK/adapter/native回归，最终真实C/RPC及readonly postflight通过；未改域按冻结源码／原DLL及独立复算复用，不扩称所有宿主状态 |
 
 每个实现里程碑仍按“修复—限定验收—ABI 旁注—IDA 保存读回—更新总表—提交”交付。追加场景应由具体合同分支或观察到的矛盾驱动，不再用不断增加检查次数代替总目标推进。
+
+当前交付限制：仅宿主2.2.1/build131585固定映像；不能删除最后歌声轨／最后tempo或meter，旧FX合同使用完整v2替代，pitchMode本版无官方setter。本地枚举不执行新的授权验证，mock不证明实机；诊断和未用目录项保持未签核。捕获产物留本地，维护源码、测试、合同与适用证据入口随本轮提交。

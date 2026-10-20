@@ -206,6 +206,19 @@ int main(void) {
     assert(sv_automation_get_point(curve, 1, &point) == SV_ERR_OUT_OF_RANGE);
     assert(point.blick == 705600000 && point.value == -0.25);
 
+    /* Machine inventory is an explicitly simulated catalogue in this backend. */
+    sv_singer_info_t installed[5], untouched[5];
+    memset(installed, 0xA5, sizeof(installed));
+    memcpy(untouched, installed, sizeof(installed));
+    assert(sv_singers_get_installed_count() == 4);
+    assert(sv_singers_scan_installed(NULL, 4) == SV_ERR_NULL_PTR);
+    assert(sv_singers_scan_installed(installed, 0) == SV_ERR_INVALID_ARG);
+    assert(sv_singers_scan_installed(installed, 3) == SV_ERR_OUT_OF_RANGE);
+    assert(!memcmp(installed, untouched, sizeof(installed)));
+    assert(sv_singers_scan_installed(installed, 5) == 4);
+    assert(installed[0].name[0]);
+    assert(!memcmp(&installed[4], &untouched[4], sizeof(installed[4])));
+
     printf("\n============================================================\n");
     printf("Offline mock scenarios passed; native behavior requires live evidence.\n");
     printf("Coverage is limited to the supported mock subset.\n");

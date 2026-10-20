@@ -137,7 +137,7 @@ live bridge 将未标注返回类（顶层传入 `Unknown`，嵌套传入NULL）
 
 `sv_list_singers` 由 mock/live 共用的 `sdk/core/sv_rpc_singers.c` 编码，枚举各轨 mainRef 再 extra Refs 的有效工程绑定，按精确名称去重并保留首个描述；返回 `{count,singers}`，各项字段仍为 `name/vendor/version/lang/pitchRange/vdbUri`，其中 `vdbUri` 在本版本是数据库名称。完整收集后使用 yyjson 编码，不再固定截断为16项或手工拼接未转义字符串；id 保留。要求 params 缺省或 object；其它类型返回 -32602。顶层 legacy method 路由限制没有因此全部修复。
 
-兼容性变化：旧 `sv_list_installed_singers` 曾把同一工程绑定列表冒充安装库存，现在明确返回 JSON error `code:-32006, sdkCode:-6`，不返回 result。真实 installed/activated 枚举仍未实现，不能把此拒绝称为库存查询已完成。
+`sv_list_installed_singers` 现通过独立 `sv_singers_get_installed_count` / `sv_singers_scan_installed` 返回宿主已注册且初始化成功的首选本地版本，schema 同 `{count,singers}`。仅在线目录项排除；`version` 是本地版本标识（如201），`vdbUri` 是准确名称，`lang/pitchRange` 无已核来源，保持空串。宿主尚未注册或首选版本不可用返回 `code:-32000,sdkCode:-5`，不把未就绪当零安装；参数合同与 `sv_list_singers` 相同。它查询已有状态，不刷新账户或执行新的授权验证。build131585三个实际C/RPC结果与独立本地元数据一致，见 `installed-singers/{live-v1,replay-v1}`。mock使用其明确模拟的四条catalogue。旧工程伪库存和随后固定UNSUPPORTED均已替换；工程查询与安装查询保持独立。
 
 公开 C count/scan 无固定16/8结果上限，返回非负数量或负的 `sv_error_t`。scan 的 NULL 输出为-2，非正容量为-3，容量不足为-7；失败不写输出，成功只写返回的记录。live `sv_is_voice_valid` 仅作精确工程名称匹配，NULL/空/读取失败均false；mock另有明确模拟的 catalogue。签名／结构／导出保持，旧截断和 substring 接受行为已改变。实机 [fixed-live-v2](../captures/revalidation-20261018/project-singers-v1/fixed-live-v2/report.json)／[fixed-replay-v3](../captures/revalidation-20261018/project-singers-v1/fixed-replay-v3/report.json)覆盖11轨／42Refs／5名称、worker/GUI、容量1/8/16/64及装饰名称反例；20个 extra-only 名称和字符串转义等在隔离测试中覆盖，不冒充实机最大规模证明。
 

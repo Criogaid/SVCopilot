@@ -1,5 +1,15 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：真实三库 C/RPC 与 F0 已验收
+
+当前owner `captures/revalidation-20261020/installed-singers/deployment/report.json`：PID42260，FILETIME134369444805827934，start2026-10-20T04:34:40.5827930Z；DLL SHA256 `f253f49175ddf6739563631ea61f3ced2550a51ebb6fa73010eb34199a508729`。源／本批fixture副本SHA仍577adfb…56098。最新closed reference为`installed-singers/live-v1/report.json`，postflight为`host-after.json`，inactive/commits1、无probe、无pending远程操作。旧PID32068已exact-owner替换，不能再管理。
+
+用户确认三库均正当购买且可用。旧宿主稍后的原生持锁快照已见100记录／3本地版本／4permanent产品／177catalogue；状态为何从空表转为非空未建立因果，不推断授权故障。新产品真实C count/scan和RPC恰好返回 Kasane Teto AI 2 /201、Mai2 /201、AVER AI2 /200，与独立m元数据一致。工程五名仍是独立project查询。产品只查询已有初始化版本，非fresh license validation；无需也不得操作授权缓存或刷新来制造结果。
+
+旧DLL f7a50…238d2下已通过Mai2真实F0：C descriptor临时绑定、17发声/3 VOID样本与官方一致、undo/redo/undo及native重开完整恢复。冻结旧DLL保存在新build-v1/installed-before.dll，独立复算为f0-replay-v1；当前sampler/owner源未变。库存actual C/RPC独立复算为replay-v1。完整SDK/adapter/native回归build-v1通过。IDA假manager名/版本formatter旁注已保存读回，checkpoint在本批；collector后续仅旁注，完整预处理结果核实际冻结构建源相同。
+
+当前公开C及产品实际消费私有ABI已有逐项限定结论，重点缺口已关闭；最终构建／实机／边界守卫与总表漂移检查通过。诊断／无消费者与未调用生成目录项仍未签核，不能当作支持能力；无需为这些条目重复已通过业务。后续变更按PROGRESS.md／SDK_ACCEPTANCE.md所列限制验收。下面旧接续保持采集时点，以本节为准。
+
 ## 2026-10-20 当前接续：用户确认三库，安装元数据已对应
 
 用户确认实际安装的是 Kasane Teto AI 2（重音テト）/201、Mai 2 /201、AVER AI 2 /200。独立预期现已明确，不能再以“用户未补充声库”作为阻塞。`inventory-source/physical-metadata-final-20261020.json`保存各目录ID／catalogue ID及原 `m` 哈希；`local-metadata-static-20261020`为完整原生读写／101-hash／8-byte Blowfish／LE block字节证据。工具只在本Python进程用现有Git OpenSSL解码安装元信息，不读取／操作license/session缓存或DNNI。

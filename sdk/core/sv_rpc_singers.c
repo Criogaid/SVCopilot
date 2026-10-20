@@ -5,15 +5,16 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef struct { sv_singer_info_t* items;int count;sv_error_t status; } SingersCall;
+typedef struct { sv_singer_info_t* items;int count;sv_error_t status;bool installed; } SingersCall;
 static void singers_main(void* parameter) {
-    SingersCall* call=parameter;int count=sv_singers_get_project_count();
+    SingersCall* call=parameter;
+    int count=call->installed?sv_singers_get_installed_count():sv_singers_get_project_count();
     if(count<0){call->status=(sv_error_t)count;return;}
     if(!count){call->status=SV_OK;return;}
     if((size_t)count>SIZE_MAX/sizeof(*call->items)){call->status=SV_ERR_OUT_OF_RANGE;return;}
     call->items=malloc((size_t)count*sizeof(*call->items));
     if(!call->items){call->status=SV_ERR_INTERNAL;return;}
-    int result=sv_singers_scan_project(call->items,count);
+    int result=call->installed?sv_singers_scan_installed(call->items,count):sv_singers_scan_project(call->items,count);
     if(result<0){call->status=(sv_error_t)result;return;}
     if(result>count){call->status=SV_ERR_INTERNAL;return;}
     call->count=result;call->status=SV_OK;
@@ -27,13 +28,13 @@ bool sv_rpc_singers(const char* request,const char* method,char* out,size_t capa
     yyjson_doc* input=yyjson_read(request,strlen(request),0);
     yyjson_val* root=yyjson_doc_get_root(input),*id=yyjson_obj_get(root,"id"),*params=yyjson_obj_get(root,"params");
     bool valid_id=!id||yyjson_is_str(id)||yyjson_is_num(id)||yyjson_is_null(id);
-    int code=0;const char* message="project binding query failed";
-    SingersCall call={.status=SV_ERR_NOT_READY};
+    bool installed=!strcmp(method,"sv_list_installed_singers");
+    int code=0;const char* message=installed?"installed voice inventory query failed":"project binding query failed";
+    SingersCall call={.status=SV_ERR_NOT_READY,.installed=installed};
     if(!input){code=-32700;message="invalid JSON";}
     else if(!yyjson_is_obj(root)||!valid_id||!yyjson_equals_str(yyjson_obj_get(root,"method"),method)) {
         code=-32600;message="invalid request method or id";
     } else if(params&&!yyjson_is_obj(params)) {code=-32602;message="params must be an object";call.status=SV_ERR_INVALID_ARG;}
-    else if(!strcmp(method,"sv_list_installed_singers")) {code=-32006;message="installed voice inventory is not available";call.status=SV_ERR_UNSUPPORTED;}
     else {
         if(!sv_run_on_main_thread(singers_main,&call))call.status=SV_ERR_NOT_READY;
         if(call.status!=SV_OK)code=call.status==SV_ERR_UNSUPPORTED?-32006:call.status==SV_ERR_OUT_OF_RANGE?-32007:-32000;

@@ -110,6 +110,12 @@ void* g_sessionEnv;
 #define TIMEAXIS_APIS(X)
 #endif
 #define DECLARE(name) static __typeof__(&name) api_##name;
+#ifdef SV_PROBE_INSTALLED_SINGERS
+#define INSTALLED_APIS(X) X(sv_singers_get_installed_count) X(sv_singers_scan_installed)
+#else
+#define INSTALLED_APIS(X)
+#endif
+INSTALLED_APIS(DECLARE)
 #ifdef SV_PROBE_INITIALIZATION
 #define INITIALIZATION_APIS(X) X(sv_init) X(sv_is_ready)
 #else
@@ -140,6 +146,7 @@ static bool load_api(void) {
     if (!adapter) return false;
 #define RESOLVE(name) api_##name = (__typeof__(&name))(uintptr_t)GetProcAddress(adapter, #name); if (!api_##name) return false;
     APIS(RESOLVE)
+    INSTALLED_APIS(RESOLVE)
     INITIALIZATION_APIS(RESOLVE)
     MATH_APIS(RESOLVE)
     FX_APIS(RESOLVE)
@@ -164,6 +171,7 @@ typedef struct {
     DWORD gui;
     bool valid, active, extended, voice_state, inventory, inventory_header_only, registry_state, registry_session_presence_only, project_singers, local_database, playback_read, playback_observation, playback_transport, playback_init, group_scale, pitch_controls;
     sv_playback_t* playback;
+    bool installed_singers;
     yyjson_val* singer_queries;
     yyjson_val* automation_query;
     bool automation_working_read;
@@ -439,19 +447,24 @@ static bool inventory_records(yyjson_mut_doc* d,yyjson_mut_val* out,const char* 
     return read_host(app+offset,&after,sizeof(after))&&!memcmp(&header,&after,sizeof(header));
 }
 static bool project_singers_read(Capture* c,yyjson_mut_val* snapshot,const char* key) {
+    __typeof__(&sv_singers_get_project_count) get_count=api_sv_singers_get_project_count;
+    __typeof__(&sv_singers_scan_project) scan=api_sv_singers_scan_project;
+#ifdef SV_PROBE_INSTALLED_SINGERS
+    if(c->installed_singers){get_count=api_sv_singers_get_installed_count;scan=api_sv_singers_scan_installed;}
+#endif
     yyjson_mut_doc* d=c->doc;yyjson_mut_val* result=yyjson_mut_obj(d),*scans=yyjson_mut_arr(d),*queries=yyjson_mut_arr(d),*refs=yyjson_mut_arr(d);
     yyjson_mut_obj_add_val(d,snapshot,key,result);
-    yyjson_mut_obj_add_int(d,result,"count",api_sv_singers_get_project_count());
+    yyjson_mut_obj_add_int(d,result,"count",get_count());
     yyjson_mut_obj_add_val(d,result,"scans",scans);yyjson_mut_obj_add_val(d,result,"queries",queries);yyjson_mut_obj_add_val(d,result,"refs",refs);
     sv_singer_info_t canary;memset(&canary,0xA5,sizeof(canary));
-    yyjson_mut_obj_add_int(d,result,"nullStatus",api_sv_singers_scan_project(NULL,1));
-    yyjson_mut_obj_add_int(d,result,"zeroStatus",api_sv_singers_scan_project(&canary,0));
-    yyjson_mut_obj_add_int(d,result,"negativeStatus",api_sv_singers_scan_project(&canary,-1));
+    yyjson_mut_obj_add_int(d,result,"nullStatus",scan(NULL,1));
+    yyjson_mut_obj_add_int(d,result,"zeroStatus",scan(&canary,0));
+    yyjson_mut_obj_add_int(d,result,"negativeStatus",scan(&canary,-1));
     hex_value(d,result,"invalidBufferHex",&canary,sizeof(canary));
     const int capacities[]={1,8,16,64};
     for(size_t k=0;k<sizeof(capacities)/sizeof(capacities[0]);k++) {
         sv_singer_info_t singers[64];memset(singers,0xA5,sizeof(singers));
-        int count=api_sv_singers_scan_project(singers,capacities[k]);
+        int count=scan(singers,capacities[k]);
         if(count>capacities[k])return false;
         yyjson_mut_val* row=yyjson_mut_obj(d),*items=yyjson_mut_arr(d);yyjson_mut_arr_add_val(scans,row);
         yyjson_mut_obj_add_int(d,row,"capacity",capacities[k]);yyjson_mut_obj_add_int(d,row,"status",count);
@@ -464,6 +477,7 @@ static bool project_singers_read(Capture* c,yyjson_mut_val* snapshot,const char*
             for(size_t j=0;j<6;j++){if(!memchr(fields[j],0,sizes[j]))return false;text(d,item,keys[j],fields[j]);}
         }
     }
+    if(c->installed_singers)return true;
     if(!yyjson_is_arr(c->singer_queries)||yyjson_arr_size(c->singer_queries)>128)return false;
     size_t i,n;yyjson_val* query;
     yyjson_arr_foreach(c->singer_queries,i,n,query) {
@@ -1605,6 +1619,13 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     before.automation_query=after.automation_query=yyjson_obj_get(request,"automationWrite");
 #endif
     bool ready=code_match&&api_sv_run_on_main_thread(snapshot_main,&before)&&before.valid;
+#ifdef SV_PROBE_INSTALLED_SINGERS
+    if(ready&&yyjson_get_bool(yyjson_obj_get(request,"installedSingers"))) {
+        before.installed_singers=true;
+        ready=project_singers_read(&before,root,"workerInstalledSingers");
+        before.installed_singers=false;
+    }
+#endif
     if(ready) {
         const char* path=yyjson_mut_get_str(yyjson_mut_obj_get(before.snapshot,"path"));
         ready=path&&!strcmp(path,expected_path);

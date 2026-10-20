@@ -33,10 +33,10 @@ EXPORTS
     sv_is_voice_valid
     sv_mixer_get_fx_params
     sv_mixer_get_fx_params_v2
-    sv_mixer_set_fx_params_v2
     sv_mixer_get_gain_db
     sv_mixer_get_pan
     sv_mixer_set_fx_params
+    sv_mixer_set_fx_params_v2
     sv_mixer_set_gain_db
     sv_mixer_set_pan
     sv_mock_create_automation
@@ -107,7 +107,9 @@ EXPORTS
     sv_session_finish
     sv_session_is_active
     sv_session_wire
+    sv_singers_get_installed_count
     sv_singers_get_project_count
+    sv_singers_scan_installed
     sv_singers_scan_project
     sv_timeaxis_add_meter_mark
     sv_timeaxis_add_tempo_mark

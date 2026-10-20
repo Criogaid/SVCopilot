@@ -113,7 +113,7 @@ def render():
              '各类别独立计数，不相加为函数总数。消费者列列出实际引用文件（含测试）；',
              '无引用的 layout 定义仍保留。词法提取不等于完整 C 调用图。', '',
              '任务明确要求的安装声库 RPC 单列为 Required wire capability；从共享派发器提取，',
-             '不计入公开 C 或 native closure。该行保留未实现状态，不以工程绑定查询替代。', '',
+             '不计入公开 C 或 native closure；其实现使用独立的已注册本地版本 C 查询。', '',
              '状态：待核证＝尚无适用性签核；待复用＝找到旧证据入口，先核对源码／宿主／构建后采用；',
              '缺口＝已知不满足合同；静态通过＝仅明确的静态结论。引用源码、旧报告或旁注本身不证明通过。',
              '读取采用样例文件独立预期；共用 ABI 验证一次，消费者核对接线；写路径验收包含读回、',
@@ -153,13 +153,13 @@ def render():
                 if name == 'SV_PRODUCT_FIELD_STATE':
                     status = '静态通过；license_type 字段'
                     source += '；captures/revalidation-20261019/inventory-state/static/index.json；captures/revalidation-20261019/inventory-state/replay-v1/report.json'
-                    gap = '历史STATE/state命名保留；实际为signed int32授权类型trial1/permanent2/other0，不能判断安装或激活；真实非空产品尚未验收'
+                    gap = '历史STATE/state命名保留；实际为signed int32授权类型trial1/permanent2/other0，不能判断安装或激活；registered-live-20261020已观察四个permanent产品'
                     done = '原解析器栈位移与trial/permanent字节、复制和UI消费者已闭环；字段静态调查停止，真实inventory另行验收'
                     source += '；captures/revalidation-20261019/inventory-source/installed-status-producer/index.json'
                 if name in ('SV_DB_ENTRY_FIELD_PREFERRED','SV_DB_ENTRY_FIELD_FALLBACK','SV_PRODUCT_FIELD_TRIAL_EXPIRED'):
                     status = '静态通过；安装分类消费者'
                     source += '；captures/revalidation-20261019/inventory-source/installed-status-static/index.json；captures/revalidation-20261019/inventory-source/installed-status-producer/index.json'
-                    gap = 'versionLatestInstalled可取备用版本；UI同源manager按license_type/剩余试用天数及fallback分类，非独立激活来源；无非空实机参考'
+                    gap = 'versionLatestInstalled可取备用版本；UI按license_type/剩余试用天数及fallback分类，非独立激活来源；非空本地版本另见installed-singers实机验收'
                     done = '完整生产者/消费者及原函数字节一致；不由字段名、物理文件或空列表宣称真实inventory通过'
                 if name in ('SV_AUTO_ACCESS_BYTES','SV_AUTO_FIELD_OVERLAY_COUNT',
                             'SV_AUTO_FIELD_SELECTED_ORIGINAL_COUNT','SV_AUTO_FIELD_WORKING_COUNT'):
@@ -177,12 +177,16 @@ def render():
                     source += '；captures/revalidation-20261019/session-current/reuse-complete/report.json；captures/revalidation-20261019/session-current/ida-bytes.json'
                     gap = '原worker C创建/接线/嵌套begin、只读eval、三类错误/重建、长源码/拒绝/finish已复算；仅空C工厂owner表，非async/并发/模型回滚或通用UI证明'
                     done = '当前wrapper/dispatch/observer类型及used ABI保持；仅新增discard空表cleanup准入，非空owner另按工厂域验收；历史DLL按原owner哈希核对'
-                if name == 'sv_list_installed_singers':
-                    status = '缺口；真实安装／激活枚举未实现'
-                    source += '；captures/revalidation-20261018/voice-inventory-live-v1/replay-v2/report.json；captures/revalidation-20261019/inventory-source/catalogue-request-replay-final/report.json；captures/revalidation-20261019/inventory-source/blocker-current-20261020/report.json；docs/PROGRESS.md'
-                    source += '；captures/revalidation-20261019/inventory-source/physical-metadata-final-20261020.json；captures/revalidation-20261019/inventory-source/physical-memory-search-20261020/report.json'
-                    gap = '共享派发器当前固定返回UNSUPPORTED；用户确认三库，已核物理元数据及两类ID。缺宿主正常注册／激活的非空版本；内存文本、工程绑定、catalogue及空manager不能替代'
-                    done = '核定权威宿主状态及安装／激活语义，实现实际枚举而非占位错误；真实非空结果与独立预期、GUI线程和所有权释放相符；当前环境不能替代该验收'
+                if name in ('sv_list_installed_singers','sv_singers_get_installed_count','sv_singers_scan_installed',
+                            'SV_VA_VOICE_DB_MANAGER_SLOT','SV_TAG_VOICE_DB_MANAGER','SV_DB_MANAGER_FIELD_ENTRIES','SV_DB_MANAGER_FIELD_LOCK',
+                            'SV_DB_ENTRY_FIELD_VENDOR','SV_DB_ENTRY_FIELD_PREFERRED','SV_DB_ENTRY_FIELD_VERSIONS','SV_DB_ENTRY_ACCESS_BYTES',
+                            'SV_TAG_DB_VERSION_NATIVE','SV_TAG_DB_VERSION_LEGACY','SV_DB_VERSION_FIELD_NAME','SV_DB_VERSION_FIELD_VERSION',
+                            'SV_DB_VERSION_FIELD_INITIALIZED','SV_DB_VERSION_FIELD_LOAD_FAILED','SV_DB_VERSION_COMMON_BYTES',
+                            'SvVoiceArrayHeader','SvVoiceSharedPair','SvVoiceVersionVector','SvVoiceVersionKey'):
+                    status = '限定通过；真实注册本地版本枚举'
+                    source += '；captures/revalidation-20261018/voice-inventory-live-v1/registered-live-20261020/report.json；captures/revalidation-20261020/installed-singers/live-v1/report.json；captures/revalidation-20261020/installed-singers/replay-final/report.json'
+                    gap = 'GUI持锁真实版本向量/首选key/ready，无刷新或目录回退；实际worker导出C及RPC恰好三库，与独立物理元数据一致；拒绝/完整输出/readonly模型与history保持。非fresh license validation、全部版本或任意故障状态保证'
+                    done = '完整manager/本地构造器/版本formatter原字节及loaded门禁一致；97个无本地版本目录项排除；用户确认三库可用，Mai2真实F0另验；mock仅模拟四条，未就绪非零安装结论'
                 if name in ('Note.getAttributes','Note.setAttributes','SV_VA_NOTE_GET_ATTRIBUTES','SV_VA_NOTE_SET_ATTRIBUTES',
                             'SV_NOTE_FIELD_ATTRIBUTES','SvHostNoteAttributes','SvHostNotePhoneme'):
                     status = '限定通过；原生属性字典消费者复用'
@@ -261,10 +265,11 @@ def render():
                     gap = '官方bridge清空非空BASE、VOID与C读回、空清空不新增history、undo/redo/undo及恢复通过；overlay/pending不外推'
                     done = '原BODY/closure/core与IDA一致，loaded完整字节和原始请求/点集/history独立复算；detached clone沿用已有验收'
                 if name in ('sv_acoustics_sample_f0', 'SV.getComputedPitchForGroup'):
-                    status = '未完成；C路径已实现，真实非空待验收'
+                    status = '限定通过；真实发声及VOID样本'
                     source += '；captures/revalidation-20261019/computed-pitch/static/index.json；captures/revalidation-20261019/computed-pitch/live-v3/report.json；captures/revalidation-20261019/computed-pitch/readiness-static/index.json；captures/revalidation-20261019/computed-pitch/readiness-live/report.json；captures/revalidation-20261019/computed-pitch/cause-live/report.json；captures/revalidation-20261019/inventory-source/blocker-current-20261020/report.json'
-                    gap = '原Ref缓存捕获A8=2/采样AC=0；当前exact-owner持锁manager仍无注册条目，lookup无法解析声库描述符；静态/离线及未就绪实机通过，真实DOUBLE/VOID仍阻塞，不等于installed/activated结论'
-                    done = '取得宿主已完成计算的参考，验证真实C样本值/坐标/容量与owner释放，保留完整恢复'
+                    source += '；captures/revalidation-20261019/computed-pitch/installed-voice-live-20261020/report.json；captures/revalidation-20261020/installed-singers/f0-replay-final/report.json'
+                    gap = '真实C descriptor暂绑Mai2后17发声半音float32值及3无声VOID/坐标/count与官方一致；C绑定undo/redo/undo及完整文件模型/history恢复。旧未就绪/拒绝保留；非全声库/实时计算竞态或音频质量证明'
+                    done = '原DLL按retained artifact核hash；当前采样/结果owner源码保持，完整static/loaded字节与raw C/official响应独立复算；通知、receiver释放、源副本与恢复通过'
                 if name in ('sv_automation_get_type', 'sv_automation_get_points_count', 'sv_automation_get_point'):
                     status = '限定通过'
                     source += '；captures/revalidation-20261018/automation-clone-crud-v1/first-replay-v1/report.json；captures/revalidation-20261018/automation-clone-crud-v1/representative-replay-v1/report.json'
@@ -447,7 +452,7 @@ def render():
                     status = '限定通过；工程绑定查询证据复用'
                     source += '；captures/revalidation-20261018/project-singers-v1/current-reuse-v2-20261019/report.json'
                     gap = '样例五名字/42 effective Ref、GUI-worker、容量不足输出保持及exact membership已复算；>16/extra-only为离线，不证明安装或激活'
-                    done = '当前typed reader/public布局及聚合/wire owner保持，原build归档hash匹配；真实inventory仍独立开放'
+                    done = '当前typed reader/public布局及聚合保持，原build归档hash匹配；新共享wire另已实机证明工程五名与安装三名独立'
                 if name in {
                     'sv_track_set_voice','sv_track_set_voice_fields','sv_group_ref_set_voice','sv_group_ref_set_voice_fields',
                     'sv_track_set_database','sv_group_ref_set_database','NoteGroupReference.setVoice',

@@ -10,6 +10,7 @@ static bool on_main,enabled=true,bad_return;
 static uintptr_t track[256],reference[80],alias[4],wrong[4];
 static void* last_ref;
 static char fields[SV_DB_FIELDS][300],preset[300];
+static uintptr_t installed_manager;
 #define CHECK(x) do { if (!(x)) { fprintf(stderr,"FAIL %d: %s\n",__LINE__,#x); failures++; } } while (0)
 static void* inline_ref(void) { return (char*)track+SV_TRACK_FIELD_MAIN_REF; }
 static bool readable(const void* p,size_t n) { CHECK(on_main);return sv_memory_readable(p,n); }
@@ -32,9 +33,11 @@ static void release(uintptr_t* slot) { CHECK(on_main && *slot);releases++; }
 #undef SV_VA_DYNAMIC_CAST
 #undef SV_VA_REF_RESOLVE_DB_DESC
 #undef SV_VA_JUCE_STRING_RELEASE
+#undef SV_VA_VOICE_DB_MANAGER_SLOT
 #define SV_VA_DYNAMIC_CAST ((uintptr_t)cast)
 #define SV_VA_REF_RESOLVE_DB_DESC ((uintptr_t)resolve)
 #define SV_VA_JUCE_STRING_RELEASE ((uintptr_t)release)
+#define SV_VA_VOICE_DB_MANAGER_SLOT ((uintptr_t)&installed_manager)
 #define sv_memory_readable readable
 #define sv_is_host_object host
 #include "../backend/live/sv_voice.c"
@@ -60,6 +63,60 @@ static void voice_failure(sv_error_t expected) {
     sv_voice_info_t out,previous;memset(&out,0xA5,sizeof(out));previous=out;
     CHECK(sv_group_ref_get_voice((sv_group_ref_t*)reference,&out)==expected);
     CHECK(!memcmp(&out,&previous,sizeof(out)));
+}
+static void installed_inventory(void) {
+    uintptr_t manager[32]={0},entries[3][(SV_DB_ENTRY_ACCESS_BYTES+7)/8]={{0}},
+              versions[2][(SV_DB_VERSION_COMMON_BYTES+7)/8]={{0}};
+    SvVoiceSharedPair pairs[3],local[2];
+    SvVoiceArrayHeader header={(uintptr_t)pairs,3,3};
+    SvVoiceVersionKey keys[2]={{201,'.',{0},0},{201,'b',{0},3}};
+    const char* names[]={"Installed A","已安装声库"};
+    LPCRITICAL_SECTION lock=(LPCRITICAL_SECTION)((char*)manager+SV_DB_MANAGER_FIELD_LOCK);
+    InitializeCriticalSection(lock);
+    manager[0]=SV_TAG_VOICE_DB_MANAGER;
+    memcpy((char*)manager+SV_DB_MANAGER_FIELD_ENTRIES,&header,sizeof(header));
+    for(int i=0;i<3;i++) {
+        pairs[i]=(SvVoiceSharedPair){(uintptr_t)entries[i],(uintptr_t)&pairs[i]};
+        if(i==2)continue; /* A catalogue record has no local version vector. */
+        versions[i][0]=SV_TAG_DB_VERSION_NATIVE;
+        *(uintptr_t*)((char*)versions[i]+SV_DB_VERSION_FIELD_NAME)=(uintptr_t)names[i];
+        memcpy((char*)versions[i]+SV_DB_VERSION_FIELD_VERSION,&keys[i],sizeof(keys[i]));
+        *((char*)versions[i]+SV_DB_VERSION_FIELD_INITIALIZED)=1;
+        local[i]=(SvVoiceSharedPair){(uintptr_t)versions[i],(uintptr_t)&local[i]};
+        SvVoiceVersionVector vector={(uintptr_t)&local[i],(uintptr_t)(&local[i]+1),(uintptr_t)(&local[i]+1)};
+        memcpy((char*)entries[i]+SV_DB_ENTRY_FIELD_VERSIONS,&vector,sizeof(vector));
+        memcpy((char*)entries[i]+SV_DB_ENTRY_FIELD_PREFERRED,&keys[i],sizeof(keys[i]));
+        *(uintptr_t*)((char*)entries[i]+SV_DB_ENTRY_FIELD_VENDOR)=(uintptr_t)"Vendor";
+    }
+    installed_manager=(uintptr_t)manager;
+    sv_singer_info_t out[4],saved[4];memset(out,0xA5,sizeof(out));memcpy(saved,out,sizeof(out));
+    CHECK(sv_singers_get_installed_count()==2);
+    CHECK(sv_singers_scan_installed(NULL,1)==SV_ERR_NULL_PTR);
+    CHECK(sv_singers_scan_installed(out,0)==SV_ERR_INVALID_ARG);
+    CHECK(sv_singers_scan_installed(out,1)==SV_ERR_OUT_OF_RANGE&&!memcmp(out,saved,sizeof(out)));
+    CHECK(sv_singers_scan_installed(out,4)==2);
+    CHECK(!strcmp(out[0].name,names[0])&&!strcmp(out[1].name,names[1]));
+    CHECK(!strcmp(out[0].version,"201")&&!strcmp(out[1].version,"201b3"));
+    CHECK(!strcmp(out[0].vendor,"Vendor")&&!strcmp(out[0].vdbUri,names[0]));
+    CHECK(!out[0].language[0]&&!out[0].pitchRange[0]&&!memcmp(out+2,saved+2,2*sizeof(*out)));
+    memset(out,0xA5,sizeof(out));
+    *((char*)versions[1]+SV_DB_VERSION_FIELD_INITIALIZED)=0;
+    CHECK(sv_singers_scan_installed(out,4)==SV_ERR_NOT_READY&&!memcmp(out,saved,sizeof(out)));
+    *((char*)versions[1]+SV_DB_VERSION_FIELD_INITIALIZED)=1;
+    SvVoiceVersionVector bad={(uintptr_t)&local[1],(uintptr_t)&local[1]+1,(uintptr_t)(&local[1]+1)};
+    memcpy((char*)entries[1]+SV_DB_ENTRY_FIELD_VERSIONS,&bad,sizeof(bad));
+    CHECK(sv_singers_scan_installed(out,4)==SV_ERR_NOT_READY&&!memcmp(out,saved,sizeof(out)));
+    header.count=1;memcpy((char*)manager+SV_DB_MANAGER_FIELD_ENTRIES,&header,sizeof(header));
+    memset(fields[0],'x',sizeof(fields[0]));
+    *(uintptr_t*)((char*)versions[0]+SV_DB_VERSION_FIELD_NAME)=(uintptr_t)fields[0];
+    CHECK(sv_singers_scan_installed(out,4)==SV_ERR_UNSUPPORTED&&!memcmp(out,saved,sizeof(out)));
+    header.count=0;memcpy((char*)manager+SV_DB_MANAGER_FIELD_ENTRIES,&header,sizeof(header));
+    CHECK(sv_singers_get_installed_count()==SV_ERR_NOT_READY);
+    header.count=3;memcpy((char*)manager+SV_DB_MANAGER_FIELD_ENTRIES,&header,sizeof(header));
+    for(int i=0;i<2;i++)memset((char*)entries[i]+SV_DB_ENTRY_FIELD_VERSIONS,0,sizeof(SvVoiceVersionVector));
+    CHECK(sv_singers_get_installed_count()==0&&sv_singers_scan_installed(out,4)==0&&!memcmp(out,saved,sizeof(out)));
+    CHECK(lock->RecursionCount==0);DeleteCriticalSection(lock);
+    installed_manager=0;CHECK(sv_singers_get_installed_count()==SV_ERR_NOT_READY);
 }
 int main(void) {
     reset();sv_voice_info_t v;sv_database_desc_t db;
@@ -91,5 +148,6 @@ int main(void) {
         voice_failure(SV_ERR_NOT_READY);CHECK(!resolves);VirtualFree(memory,0,MEM_RELEASE);
     }
     reset();preset[0]=0;CHECK(sv_group_ref_get_voice((sv_group_ref_t*)reference,&v)==SV_OK && !v.vocalMode[0]);
+    installed_inventory();
     CHECK(!on_main);printf("Canonical voice/database boundary: %d failures\n",failures);return failures?1:0;
 }

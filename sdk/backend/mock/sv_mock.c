@@ -1305,6 +1305,14 @@ int sv_singers_scan_project(sv_singer_info_t* out_singers, int max_singers) {
     int count=sv_project_singers_copy(&snapshot,out_singers,max_singers);free(snapshot.items);return count;
 }
 
+int sv_singers_get_installed_count(void) {return kMockSingerCount;}
+int sv_singers_scan_installed(sv_singer_info_t* out_singers,int max_singers) {
+    if(!out_singers)return SV_ERR_NULL_PTR;
+    if(max_singers<=0)return SV_ERR_INVALID_ARG;
+    if(max_singers<kMockSingerCount)return SV_ERR_OUT_OF_RANGE;
+    memcpy(out_singers,kMockSingers,sizeof(kMockSingers));return kMockSingerCount;
+}
+
 bool sv_is_voice_valid(const char* vdb_uri) {
     if (!vdb_uri || !vdb_uri[0]) return false;
     for (int i = 0; i < kMockSingerCount; i++) {

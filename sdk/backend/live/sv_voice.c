@@ -6,9 +6,12 @@
  * reads (11 Tracks/42 Refs, voice+database), 12 NULL/wrong-type refusals
  * with unchanged output canaries; worker entry, host access on GUI.
  * Sample local/effective descriptor coverage only, not audible inheritance,
- * arbitrary stale/foreign/pending objects or installed voice inventory. */
+ * arbitrary stale/foreign/pending objects. Installed inventory is a separate
+ * locked manager snapshot below, not a project descriptor lookup. */
 #include "sv_internal.h"
 #include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 typedef struct {
     void* object;
@@ -113,4 +116,105 @@ sv_error_t sv_group_ref_get_database(sv_group_ref_t* ref, sv_database_desc_t* ou
 }
 sv_error_t sv_track_get_database(sv_track_t* track, sv_database_desc_t* out) {
     return voice_read(track,true,NULL,out);
+}
+
+/* Keep borrowed manager/entry/version storage inside one GUI callback and the
+ * manager's initialized critical section. Only SDK-owned text escapes it. */
+typedef struct { sv_singer_info_t* items; int count; sv_error_t status; } InstalledSingersRead;
+
+static bool installed_read(uintptr_t base,size_t offset,void* out,size_t size) {
+    if(base>UINTPTR_MAX-offset||!sv_memory_readable((void*)(base+offset),size))return false;
+    memcpy(out,(const void*)(base+offset),size);return true;
+}
+
+static void installed_singers_main(void* parameter) {
+    InstalledSingersRead* call=parameter;
+    uintptr_t manager=0,table=0;
+    if(!installed_read(SV_VA_VOICE_DB_MANAGER_SLOT,0,&manager,sizeof(manager))||!manager||
+       !installed_read(manager,0,&table,sizeof(table))||table!=SV_TAG_VOICE_DB_MANAGER||
+       manager>UINTPTR_MAX-SV_DB_MANAGER_FIELD_LOCK||
+       !sv_memory_readable((void*)(manager+SV_DB_MANAGER_FIELD_LOCK),sizeof(CRITICAL_SECTION)))return;
+    LPCRITICAL_SECTION lock=(LPCRITICAL_SECTION)(manager+SV_DB_MANAGER_FIELD_LOCK);
+    if(!TryEnterCriticalSection(lock))return;
+    SvVoiceArrayHeader header;
+    if(!installed_read(manager,SV_DB_MANAGER_FIELD_ENTRIES,&header,sizeof(header))||
+       header.count<=0||header.capacity<header.count||!header.data||
+       (size_t)header.count>SIZE_MAX/sizeof(SvVoiceSharedPair)||
+       !sv_memory_readable((void*)header.data,(size_t)header.count*sizeof(SvVoiceSharedPair)))goto done;
+    if((size_t)header.count>SIZE_MAX/sizeof(*call->items)) {call->status=SV_ERR_OUT_OF_RANGE;goto done;}
+    call->items=calloc((size_t)header.count,sizeof(*call->items));
+    if(!call->items){call->status=SV_ERR_INTERNAL;goto done;}
+    for(int i=0;i<header.count;i++) {
+        SvVoiceSharedPair entry;
+        memcpy(&entry,(const void*)(header.data+(size_t)i*sizeof(entry)),sizeof(entry));
+        SvVoiceVersionVector versions;SvVoiceVersionKey preferred;
+        if(!entry.object||!entry.control||!sv_memory_readable((void*)entry.object,SV_DB_ENTRY_ACCESS_BYTES)||
+           !installed_read(entry.object,SV_DB_ENTRY_FIELD_VERSIONS,&versions,sizeof(versions))||
+           versions.begin>versions.end||versions.end>versions.capacity||
+           (versions.end-versions.begin)%sizeof(SvVoiceSharedPair))goto done;
+        /* Catalogue-only records have no initialized local version objects. */
+        if(versions.begin==versions.end)continue;
+        if(!versions.begin||!sv_memory_readable((void*)versions.begin,versions.end-versions.begin)||
+           !installed_read(entry.object,SV_DB_ENTRY_FIELD_PREFERRED,&preferred,sizeof(preferred))||preferred.major<=0)goto done;
+        uintptr_t selected=0;
+        for(uintptr_t cursor=versions.begin;cursor<versions.end;cursor+=sizeof(SvVoiceSharedPair)) {
+            SvVoiceSharedPair version;SvVoiceVersionKey key;
+            memcpy(&version,(const void*)cursor,sizeof(version));
+            if(!version.object||!version.control||
+               !installed_read(version.object,SV_DB_VERSION_FIELD_VERSION,&key,sizeof(key)))goto done;
+            if(key.major==preferred.major&&key.tag==preferred.tag&&key.minor==preferred.minor) {
+                if(selected)goto done;
+                selected=version.object;
+            }
+        }
+        if(!selected||!sv_memory_readable((void*)selected,SV_DB_VERSION_COMMON_BYTES)||
+           !installed_read(selected,0,&table,sizeof(table))||
+           (table!=SV_TAG_DB_VERSION_NATIVE&&table!=SV_TAG_DB_VERSION_LEGACY))goto done;
+        const unsigned char* bytes=(const unsigned char*)selected;
+        if(bytes[SV_DB_VERSION_FIELD_INITIALIZED]!=1||bytes[SV_DB_VERSION_FIELD_LOAD_FAILED])goto done;
+        sv_singer_info_t* row=&call->items[call->count];
+        uintptr_t name=0,vendor=0;
+        if(!installed_read(selected,SV_DB_VERSION_FIELD_NAME,&name,sizeof(name))||
+           !installed_read(entry.object,SV_DB_ENTRY_FIELD_VENDOR,&vendor,sizeof(vendor)))goto done;
+        call->status=voice_text(name,row->name,sizeof(row->name));
+        if(call->status!=SV_OK)goto done;
+        call->status=voice_text(vendor,row->vendor,sizeof(row->vendor));
+        if(call->status!=SV_OK)goto done;
+        call->status=SV_ERR_NOT_READY;
+        if(!row->name[0]||!preferred.tag||preferred.minor<0)goto done;
+        /* 706810's complete formatter: omit the '.' suffix only at minor0. */
+        int length=preferred.tag=='.'&&!preferred.minor
+            ?snprintf(row->version,sizeof(row->version),"%d",preferred.major)
+            :snprintf(row->version,sizeof(row->version),"%d%c%d",preferred.major,preferred.tag,preferred.minor);
+        if(length<0||(size_t)length>=sizeof(row->version)){call->status=SV_ERR_UNSUPPORTED;goto done;}
+        strcpy(row->vdbUri,row->name);
+        call->count++;
+    }
+    call->status=SV_OK;
+done:
+    LeaveCriticalSection(lock);
+}
+
+static InstalledSingersRead installed_singers_snapshot(void) {
+    InstalledSingersRead call={.status=SV_ERR_NOT_READY};
+    if(!sv_run_on_main_thread(installed_singers_main,&call))call.status=SV_ERR_NOT_READY;
+    return call;
+}
+
+int sv_singers_get_installed_count(void) {
+    InstalledSingersRead call=installed_singers_snapshot();
+    int result=call.status==SV_OK?call.count:call.status;
+    free(call.items);return result;
+}
+
+int sv_singers_scan_installed(sv_singer_info_t* out,int capacity) {
+    if(!out)return SV_ERR_NULL_PTR;
+    if(capacity<=0)return SV_ERR_INVALID_ARG;
+    InstalledSingersRead call=installed_singers_snapshot();
+    int result=call.status;
+    if(call.status==SV_OK) {
+        if(capacity<call.count)result=SV_ERR_OUT_OF_RANGE;
+        else {if(call.count)memcpy(out,call.items,(size_t)call.count*sizeof(*out));result=call.count;}
+    }
+    free(call.items);return result;
 }
