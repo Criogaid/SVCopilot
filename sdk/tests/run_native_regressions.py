@@ -78,6 +78,17 @@ def main():
         subprocess.run(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                         "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_voice_reads.c", "-o", str(voice)], cwd=ROOT, check=True)
         subprocess.run([str(voice)], cwd=directory, check=True, timeout=30)
+        installed_database = Path(directory) / "test_installed_database.exe"
+        subprocess.run(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                        "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_installed_database.c",
+                        "-o", str(installed_database)], cwd=ROOT, check=True)
+        subprocess.run([str(installed_database)], cwd=directory, check=True, timeout=30)
+        installed_rpc = Path(directory) / "test_rpc_installed_database.exe"
+        subprocess.run(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-I", "sdk/include",
+                        "sdk/tests/test_rpc_installed_database.c", "sdk/core/sv_rpc_installed_database.c",
+                        "sdk/core/sv_bridge_json.c", "sdk/third_party/yyjson/yyjson.c", "-o", str(installed_rpc)],
+                       cwd=ROOT, check=True)
+        subprocess.run([str(installed_rpc)], cwd=directory, check=True, timeout=30)
         voice_arguments=Path(directory)/"test_voice_arguments.exe"
         subprocess.run(["gcc","-std=c11","-O2","-Wall","-Wextra","-Werror","-Wl,--disable-dynamicbase,--image-base,0x140000000","-I","sdk/include","-I","sdk/backend/live",
                         "sdk/tests/test_voice_arguments.c","-o",str(voice_arguments)],cwd=ROOT,check=True)
@@ -335,7 +346,8 @@ def main():
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
             "-I", "sdk/include", "sdk/tests/test_mock_bridge.c", str(mock),
             "sdk/backend/mock/sv_mock_bridge.c", "sdk/core/sv_bridge_json.c",
-            "sdk/core/sv_rpc_scalar.c", "sdk/core/sv_rpc_singers.c", "sdk/third_party/yyjson/yyjson.c",
+            "sdk/core/sv_rpc_scalar.c", "sdk/core/sv_rpc_singers.c", "sdk/core/sv_rpc_installed_database.c",
+            "sdk/third_party/yyjson/yyjson.c",
             "-o", str(mock_bridge),
         ], cwd=ROOT, check=True)
         subprocess.run([str(mock_bridge)], cwd=directory, check=True, timeout=30)
@@ -419,7 +431,7 @@ def main():
             subprocess.run(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Wno-unused-function",
                             "-Wno-missing-field-initializers", "-I", "sdk/include", "-I", "sdk/backend/live",
                             "sdk/tests/test_rpc_dispatch.c", "sdk/core/sv_bridge_json.c",
-                            "sdk/core/sv_rpc_scalar.c", "sdk/core/sv_rpc_singers.c",
+                            "sdk/core/sv_rpc_scalar.c", "sdk/core/sv_rpc_singers.c", "sdk/core/sv_rpc_installed_database.c",
                             "sdk/third_party/yyjson/yyjson.c", *sources, "-o", str(dispatcher)], cwd=ROOT, check=True)
             subprocess.run([str(dispatcher)], cwd=directory, check=True, timeout=30)
 

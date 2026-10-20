@@ -43,7 +43,7 @@ ar rcs lib/libsv_mock.a lib/sv_mock.o
 del lib\sv_mock.o
 
 echo [3/6] Compiling sv_mock.dll (Standalone Dynamic Link Library for Python/Node/FFI)...
-gcc -shared -o lib/sv_mock.dll backend/mock/sv_mock.c backend/mock/sv_mock_bridge.c core/sv_bridge_json.c core/sv_rpc_scalar.c core/sv_rpc_singers.c third_party/yyjson/yyjson.c sv_mock.def -I include -O2 -s -Wall -Wextra
+gcc -shared -o lib/sv_mock.dll backend/mock/sv_mock.c backend/mock/sv_mock_bridge.c core/sv_bridge_json.c core/sv_rpc_scalar.c core/sv_rpc_singers.c core/sv_rpc_installed_database.c third_party/yyjson/yyjson.c sv_mock.def -I include -O2 -s -Wall -Wextra
 if %ERRORLEVEL% NEQ 0 ( echo Failed to compile sv_mock.dll & exit /b 1 )
 
 echo [4/6] Building test_mock.exe...

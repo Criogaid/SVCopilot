@@ -40,6 +40,7 @@ void bridge_dispatch_parsed(const char* op, yyjson_val* params,
                             char* out, size_t capacity, const char* encoded_id);
 bool sv_rpc_scalar(const char* request, const char* method, char* out, size_t capacity);
 bool sv_rpc_singers(const char* request, const char* method, char* out, size_t capacity);
+bool sv_rpc_installed_database(const char* request, const char* method, char* out, size_t capacity);
 /* One synchronous owner for dispatcher envelope validation and response checks.
  * begin writes protocol errors and returns false; end always releases ownership.
  * Callers first reject NULL arguments/capacity<64. No backend call on false. */

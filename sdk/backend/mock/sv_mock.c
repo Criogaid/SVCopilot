@@ -1313,6 +1313,28 @@ int sv_singers_scan_installed(sv_singer_info_t* out_singers,int max_singers) {
     memcpy(out_singers,kMockSingers,sizeof(kMockSingers));return kMockSingerCount;
 }
 
+sv_error_t sv_singers_get_installed_database(const char* name,const char* version,sv_database_desc_t* out) {
+    if(!out)return SV_ERR_NULL_PTR;
+    sv_error_t status=sv_installed_database_key_validate(name,version);
+    if(status!=SV_OK)return status;
+    const sv_singer_info_t* match=NULL;
+    for(int i=0;i<kMockSingerCount;i++) {
+        if(strcmp(name,kMockSingers[i].name)||strcmp(version,kMockSingers[i].version))continue;
+        if(match)return SV_ERR_INVALID_ARG;
+        match=&kMockSingers[i];
+    }
+    if(!match)return SV_ERR_INVALID_ARG;
+    /* Explicit offline simulation: these catalogue fields are not host ABI or
+     * installation evidence. Unmodelled phoneset/overrides remain empty. */
+    sv_database_desc_t descriptor={0};
+    snprintf(descriptor.name,sizeof(descriptor.name),"%s",match->name);
+    snprintf(descriptor.language,sizeof(descriptor.language),"%s",match->language);
+    snprintf(descriptor.version,sizeof(descriptor.version),"%s",match->version);
+    snprintf(descriptor.backend,sizeof(descriptor.backend),"SVR3");
+    *out=descriptor;
+    return SV_OK;
+}
+
 bool sv_is_voice_valid(const char* vdb_uri) {
     if (!vdb_uri || !vdb_uri[0]) return false;
     for (int i = 0; i < kMockSingerCount; i++) {

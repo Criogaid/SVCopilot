@@ -1,5 +1,15 @@
 # 当前进度与待办
 
+## 2026-10-20 安装版本入口已实现；Note失效句柄实机验收通过
+
+新增公开C `sv_singers_get_installed_database(name,version,out)`，以及shared RPC `sv_get_installed_database`／`sv_bind_installed_singer`。按准确name与opaque version唯一选择当前preferred已初始化本地版本，沿既有manager锁完成七String初始化、官方producer、完整复制及释放；绑定于锁外复用原数据库setter。参数、歧义、输出保持、部分String清理、容量门禁、实际读回与caller session保留由隔离回归验证。原donor绑定别名保持原合同。
+
+完整SDK／adapter冻结构建、一次必要部署及真实C拒绝路径已完成，证据在`captures/revalidation-20261020/installed-database-descriptor/{build-v1,deployment-v1,live-v1,replay-v1}`。当前注册表仍返回NOT_READY；合法查询的完整输出／guard保持，冷态及caller环境保持，RPC在导航和setter之前拒绝，模型/history及文件不变。live和独立复算均明确`observed_installed_database_registry_not_ready`、`positive_completed=false`。这只关闭入口实现与拒绝路径，producer正向、三库直接绑定／no-op／撤销及计算仍开放；没有刷新账户、操作cache、补造库存或为就绪反复重启。
+
+沿用同一DLL和进程，`note-weak-lifetime/{live-v1,replay-v1}`首轮通过。样例中现有Note由官方removeNote删除后，旧token作为getPitch接收者和addNote参数均返回原生调用错误-32005，正常getter继续可用，拒绝未额外改变模型/history；undo重新取得替代Note并逐字段读回，旧token仍失效；redo使替代token失效，再undo重新取得并核全部捕获内容。wire owner全部释放，原生重开恢复完整模型、TimeAxis、current、history0/0/clean，源／副本字节保持。此结论限该Note weak wrapper组合，不使删除后的C裸指针有效，也不关闭其它对象／子对象／callback寿命。
+
+当前owner及终态见SESSION_STATE.md。`note-weak-lifetime/host-after.json`确认inactive／commits10、无probe、同owner/DLL和两份fixture保持。下一步继续第4批Track／嵌入子对象及跨入口session组合；第3批正向前提和第5至7批保持开放。
+
 后续执行顺序、依赖与逐批完成条件见[后续工作计划](NEXT_WORK_PLAN.md)（规划基线`21ab153`，执行状态持续更新）。下列历史章节保留采集时点的范围与进程身份。
 
 ## 2026-10-20 第2批已列RPC收尾缺口已实机验收

@@ -70,7 +70,7 @@ def collect():
     # This named task requirement is a wire method, not a C declaration or
     # native closure. Extract its actual dispatch owner without counting it
     # as a public C function or silently losing it when the route disappears.
-    required_wire = {'sv_list_installed_singers'}
+    required_wire = {'sv_list_installed_singers', 'sv_get_installed_database', 'sv_bind_installed_singer'}
     wire_owners = {}
     for path in sorted(p for p in sources if p.startswith('sdk/core/')):
         for match in re.finditer(r'\bstrcmp\s*\(\s*method\s*,\s*"(sv_\w+)"', sources[path]):
@@ -866,6 +866,17 @@ def render():
                     status = '限定通过；既有工厂及普通库组引用组合'
                     gap += '；新增实机限NoteGroupReference以现有library组为参数创建，挂接到已有Track，核实际返回的一基索引及目标UUID/音符；不改变legacy main_ref的attached拒绝，也不扩称任意Ref拓扑或失效对象安全'
                     done += '；先释放全部已发布token，再native undo/redo/undo，完整捕获模型/TimeAxis/current/history与源/副本恢复；普通新Ref其它默认字段无独立通用oracle'
+                if name in {'sv_singers_get_installed_database','sv_get_installed_database','sv_bind_installed_singer',
+                            'SV_VA_DB_VERSION_POPULATE_DESC','SvHostVersionDatabaseFn'}:
+                    source += '；captures/revalidation-20261020/installed-database-descriptor/static-verification.json；sdk/tests/test_installed_database.c；sdk/tests/test_rpc_installed_database.c；captures/revalidation-20261020/installed-database-descriptor/live-v1/report.json；captures/revalidation-20261020/installed-database-descriptor/replay-v1/report.json'
+                    status = '已实现；正向实机待验' if name.startswith('sv_') else '静态通过；正向实机待验'
+                    gap = '准确name／opaque version唯一选择，复用manager锁内七String构造／producer／复制／逐槽释放及锁外原setter；静态及隔离所有权／wire／session边界已核。当前真实worker C／RPC为NOT_READY，完整输出／guard及即时环境、模型/history保持，setter未尝试；positive_completed=false，不是producer实机证明'
+                    done = '需就绪注册版本的真实worker C／RPC七字段对照，以及无工程donor的三库绑定／读回／no-op／undo／redo／恢复；未就绪拒绝不代替正向验收，不刷新账户或用目录回退'
+                if name in {'Note.getPitch','NoteGroup.addNote','NoteGroup.removeNote','SV_VA_BINDING_UNWRAP'}:
+                    source += '；captures/revalidation-20261020/note-weak-lifetime/live-v1/report.json；captures/revalidation-20261020/note-weak-lifetime/replay-v1/report.json'
+                    status += '；Note weak组合实机通过'
+                    gap += '；新增限一个现有Note：delete后旧token receiver／参数-32005，undo重新取新对象而旧token不复活，redo使替代token失效，拒绝后正常getter及模型/history保持；非其它对象族或C裸指针失效后安全'
+                    done += '；全部wire owner释放及原生重开恢复完整捕获模型／TimeAxis／current／history0/0/clean和源／副本字节，独立raw重放通过'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

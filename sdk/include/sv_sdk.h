@@ -632,6 +632,18 @@ bool       sv_is_voice_valid(const char* vdb_uri);
 int        sv_singers_get_installed_count(void);
 int        sv_singers_scan_installed(sv_singer_info_t* out_singers, int max_singers);
 
+/* Copy the effective seven-field descriptor of one currently preferred,
+ * initialized local version. Use the exact name/version from installed scan;
+ * version is opaque, with no semantic-version normalization or older-version
+ * selection. Both keys must be nonempty UTF-8, shorter than64/32 bytes.
+ * NULL keys/output => NULL_PTR; invalid keys, no match or multiple matches =>
+ * INVALID_ARG; unavailable/busy/unpopulated registry => NOT_READY. Every failure
+ * preserves *out. Query-only: no project session, initialization or refresh.
+ * The mock uses its explicit simulated catalogue. This query does not validate
+ * a license. Pass a successful result to the existing database setters. */
+sv_error_t sv_singers_get_installed_database(const char* name, const char* version,
+                                            sv_database_desc_t* out);
+
 /* --- Track & NoteGroup Voice Assignment --- */
 /* Field mask for *_set_voice_fields: bit set = write that field. The official
  * host applies only params present in the request; set_voice writes all.

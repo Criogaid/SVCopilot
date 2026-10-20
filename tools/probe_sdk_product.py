@@ -63,6 +63,8 @@ def main():
     mode.add_argument('--product-controls',action='store_true')
     mode.add_argument('--scalar-boundaries',action='store_true')
     mode.add_argument('--rpc-session-cleanup',action='store_true')
+    mode.add_argument('--installed-database',action='store_true')
+    mode.add_argument('--note-weak-lifetime',action='store_true')
     parser.add_argument('--expect-rpc-defects',action='store_true',help='Record callback delivery loss and false singer success on the previous deployed artifact')
     parser.add_argument('--expect-catalogue-errors',action='store_true')
     parser.add_argument('--expect-nested-errors',action='store_true',help='Record old wrong inherited index closures before the generated catalogue fix')
@@ -261,7 +263,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.note_weak_lifetime):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -344,6 +346,73 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.note_weak_lifetime:
+            from exercise_note_weak_lifetime import exercise
+            (out/'exercise_note_weak_lifetime.py').write_bytes((ROOT/'tools/exercise_note_weak_lifetime.py').read_bytes())
+            report['sources']['tools/exercise_note_weak_lifetime.py'] = sha(ROOT/'tools/exercise_note_weak_lifetime.py')
+            report['sources']['sdk/backend/live/bridge.c'] = sha(ROOT/'sdk/backend/live/bridge.c')
+            check('note weak helper features', {'names','timeaxis'} <= set(build['features']))
+            image = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            evidence = {
+                'revalidation-20261018/object-creation-v1/handles-static-v1': ['owning_handle_ctor'],
+                'revalidation-20261018/object-creation-v1/handles-static-v3': ['weak_cells_create'],
+                'revalidation-20261018/note-collection-setters-v1/static-v1': ['removeCore','removeNoteBody','removeNoteClosure','addNoteBody','addNoteClosure'],
+                'revalidation-20261018/note-collection-setters-v1/static-v3': ['noteDtor'],
+                'revalidation-20261018/note-collection-setters-v1/static-v4': ['noteActualDtor','actionInsert'],
+                'revalidation-20261018/note-collection-setters-v1/static-v6': ['nestedDtor'],
+                'revalidation-20261019/binding-wrapper/static': ['bindingUnwrap'],
+                'revalidation-20261018/note-read-boundary-v1/static-v2': ['pitch'],
+            }
+            for relative, labels in evidence.items():
+                for label in labels:
+                    body = retain(ROOT/'captures'/relative/(label+'.json'))
+                    address,end = int(body['va'],16),int(body['end_va'],16)
+                    same('note weak whole original function',body['bytes_hex'],image[address-0x140000000:end-0x140000000].hex())
+                    gate['ranges'].append(dict(label=label,address=address,hex=body['bytes_hex']))
+            check('bounded note weak ABI gate',0<len(gate['ranges'])<=64)
+            baseline = native('note-weak-initial')['after']; file_projection(baseline,fixture,check); needs_restore = True
+            report['limits'] = ['One existing Note weak wrapper across official deletion, undo replacement and redo. Receiver/argument refusal and subsequent normal calls only; raw C pointers must still be reacquired after deletion. No universal Track/embedded-child/callback/concurrent lifetime guarantee.']
+            report['note_weak_lifetime'] = exercise(bridge,obj,native,rpc,same,check,handles,baseline)
+            for token in reversed(handles): same('free note weak owner',rpc('bridge.free',{'handle':token}),{'freed':True})
+            handles.clear(); finish(); rpc('ui.open_project',{'path':str(fixture_path)})
+            final = native('note-weak-final')['after']; file_projection(final,fixture,check)
+            for key in ('tracks','timeaxis','current'): same('restored note weak '+key,final[key],baseline[key])
+            same('clean note weak history',[final['history'][key] for key in ('count','cursor','stampMismatch')],[0,0,False])
+            needs_restore = False
+            for path in (fixture_path,Path(owner['fixture']['source'])):
+                same('note weak source/copy bytes',sha(path),owner['fixture']['sha256'])
+            same('bounded note weak survival',process.state(10000),(True,None))
+            report.update(status='passed_note_weak_lifetime',restored=True); return
+        if args.installed_database:
+            from exercise_installed_database import exercise
+            (out/'exercise_installed_database.py').write_bytes((ROOT/'tools/exercise_installed_database.py').read_bytes())
+            for source in ('tools/exercise_installed_database.py','sdk/core/sv_rpc_installed_database.c',
+                           'sdk/core/sv_rpc_database_json.h','sdk/core/sv_database_contract.h'):
+                report['sources'][source] = sha(ROOT/source)
+            check('installed database helper features', {'names','timeaxis','rpc-dispatch'} <= set(build['features']))
+            image = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            directory = ROOT/'captures/revalidation-20261020/installed-database-descriptor/static-v1'
+            index = retain(directory/'index.json')
+            same('installed database original image',sha(ROOT/'captures/synthv-unpacked-fixed.exe'),index['input_sha256'])
+            for row in index['functions']:
+                body = retain(directory/(row['label']+'.json'))
+                address,end = int(body['va'],16),int(body['end_va'],16)
+                same('installed database whole original function',body['bytes_hex'],image[address-0x140000000:end-0x140000000].hex())
+                gate['ranges'].append(dict(label=row['label'],address=address,hex=body['bytes_hex']))
+            check('bounded installed database ABI gate',0<len(gate['ranges'])<=64)
+            baseline = native('installed-db-initial')['after']; file_projection(baseline,fixture,check)
+            report['limits'] = ['Exact installed C selector and shared RPC on current registered state. NOT_READY is a prerequisite observation, not positive descriptor production, binding or synthesis acceptance. No account/cache operations, inventory fallback or repeated registry polling.']
+            report['installed_database'] = exercise(bridge,obj,native,rpc,same,check,handles,baseline)
+            for token in reversed(handles): same('free installed database owner',rpc('bridge.free',{'handle':token}),{'freed':True})
+            handles.clear(); finish()
+            final = native('installed-db-final')['after']; file_projection(final,fixture,check)
+            for key in ('tracks','timeaxis','current','history'):
+                same('installed database unchanged '+key,final[key],baseline[key])
+            for path in (fixture_path,Path(owner['fixture']['source'])):
+                same('installed database source/copy bytes',sha(path),owner['fixture']['sha256'])
+            same('bounded installed database survival',process.state(10000),(True,None))
+            report.update(status=report['installed_database']['status'],restored=True,
+                          positive_completed=report['installed_database']['positive_completed']); return
         if args.rpc_session_cleanup:
             from exercise_rpc_session_cleanup import exercise
             (out/'exercise_rpc_session_cleanup.py').write_bytes((ROOT/'tools/exercise_rpc_session_cleanup.py').read_bytes())
@@ -1813,9 +1882,9 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
-                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
+                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:
                         axis_state('recovery restored', recovery, baseline['timeaxis'])

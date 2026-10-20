@@ -125,7 +125,9 @@ int main(void) {
         "{\"method\":\"sv_get_voice\",\"params\":{\"trackIndex\":0,\"trackIndex\":0},\"id\":90}",
         "{\"method\":\"sv_set_track_name\",\"params\":{\"trackIndex\":0,\"name\":\"A\",\"name\":\"B\"},\"id\":90}",
         "{\"method\":\"sv_get_track_name\",\"params\":{\"trackIndex\":false},\"id\":90}",
-        "{\"method\":\"sv_track_add_main_ref\",\"params\":{\"trackIndex\":0,\"trackIndex\":1},\"id\":90}"
+        "{\"method\":\"sv_track_add_main_ref\",\"params\":{\"trackIndex\":0,\"trackIndex\":1},\"id\":90}",
+        "{\"method\":\"sv_get_installed_database\",\"params\":{\"name\":\"x\"},\"id\":90}",
+        "{\"method\":\"sv_bind_installed_singer\",\"params\":{\"name\":\"x\",\"version\":\"v\",\"trackIndex\":0,\"na\\u006de\":\"y\"},\"id\":90}"
     };
     for (size_t i = 0; i < sizeof(invalid_routes)/sizeof(*invalid_routes); ++i)
         CHECK(request(invalid_routes[i], "90", -32602, 4096) == SV_ERR_INVALID_ARG);
@@ -145,7 +147,9 @@ int main(void) {
         {"sv_set_track_name", "{\"trackIndex\":0,\"name\":\"轨名\"}"},
         {"sv_track_add_main_ref", "{}"},
         {"sv_list_singers", "{}"}, {"sv_list_installed_singers", "{}"},
-        {"sv_add_notes", "{\"notes\":[{}]}"}, {"sv_batch_edit_notes", "{\"notes\":[{}]}"}
+        {"sv_add_notes", "{\"notes\":[{}]}"}, {"sv_batch_edit_notes", "{\"notes\":[{}]}"},
+        {"sv_get_installed_database", "{\"name\":\"x\",\"version\":\"v\"}"},
+        {"sv_bind_installed_singer", "{\"name\":\"x\",\"version\":\"v\",\"trackIndex\":0}"}
     };
     for (size_t i = 0; i < sizeof(routed)/sizeof(*routed); ++i) {
         char input[512];
@@ -157,6 +161,10 @@ int main(void) {
     CHECK(sv_rpc_dispatch("{\"method\":\"sv_set_mixer_pan\",\"params\":{\"trackIndex\":0,\"value\":0.5},\"id\":\"0123456789012345678901234567890123456789012345678901234567890123456789\"}", small, sizeof(small)) == -1 && !small[0]);
     CHECK(sv_rpc_dispatch("{\"method\":\"sv_set_track_name\",\"params\":{\"trackIndex\":0,\"name\":\"轨名\"},\"id\":\"0123456789012345678901234567890123456789012345678901234567890123456789\"}", small, sizeof(small)) == -1 && !small[0]);
     CHECK(gui_calls == before_capacity);
+#endif
+#ifndef TEST_LIVE_DISPATCH
+    request("{\"method\":\"sv_get_installed_database\",\"params\":{\"name\":\"AVER AI 2\",\"version\":\"201\"},\"id\":95}", "95", 0, 4096);
+    CHECK(request("{\"method\":\"sv_get_installed_database\",\"params\":{\"name\":\"AVER AI 2\",\"version\":\"absent\"},\"id\":96}", "96", -32602, 4096) == SV_ERR_INVALID_ARG);
 #endif
     printf("Public RPC envelope/ID/guard/response contract: %d failures\n", failures);
     return failures != 0;

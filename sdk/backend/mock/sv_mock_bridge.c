@@ -230,7 +230,9 @@ int sv_rpc_dispatch(const char* request, char* out, size_t capacity) {
     const char* method = envelope.method;
     const char* request_id = envelope.encoded_id ? envelope.encoded_id : "null";
     if (!strncmp(method, "bridge.", 7)) bridge_dispatch(method + 7, request, out, capacity);
-    else if (!sv_rpc_singers(request, method, out, capacity) && !sv_rpc_scalar(request, method, out, capacity)) {
+    else if (!sv_rpc_singers(request, method, out, capacity) &&
+             !sv_rpc_installed_database(request, method, out, capacity) &&
+             !sv_rpc_scalar(request, method, out, capacity)) {
         if (!strcmp(method, "session.status")) {
             char status[80]; snprintf(status, sizeof(status), "{\"active\":%s,\"commits\":%d}",
                                      sv_session_is_active() ? "true" : "false", sv_session_commit_count());

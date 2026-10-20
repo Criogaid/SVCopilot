@@ -71,6 +71,35 @@ description: Enumerate registered local voicebanks or project bindings, and read
 
 ## Verification (repeatable, no human interaction)
 
+### Installed descriptor selector: implemented, positive acceptance pending
+
+`sv_singers_get_installed_database(name, version, out)` selects one currently
+preferred initialized local version by exact UTF-8 name and opaque version.
+It shares the existing manager snapshot/lock/filter owner, constructs seven
+empty String owners, runs the statically verified producer, copies and releases
+all Strings before unlocking. No borrowed version escapes the lock. It does not
+create a project session, initialize/refresh a database, or validate a license.
+No match/ambiguity is INVALID_ARG; unavailable state is NOT_READY; failure
+preserves the entire caller output. The mock is explicit offline simulation.
+
+Shared RPC `sv_get_installed_database {name,version}` returns the seven-field
+database object. `sv_bind_installed_singer {trackIndex,name,version}` queries
+before project navigation, releases the manager lock, then uses the existing
+Track database setter/readback with the caller session preserved. Existing
+donor-binding RPCs keep their meaning. See `docs/BRIDGE_JSON.md` for parameters,
+capacity preflight, attempted/cleanup errors and late-failure behavior.
+
+`installed-database-descriptor/{build-v1,live-v1,replay-v1}` verifies static and
+isolated ownership plus actual exported C/raw-RPC NOT_READY refusals on the
+current owner. Its `positive_completed=false` is deliberate: the producer,
+ready-registry descriptor equality, three direct bindings and synthesis remain
+unexercised. `probe_sdk_product.py --installed-database` with strict
+`build_track_removal_probe.py --names --timeaxis --rpc-dispatch` helpers is this
+specific NOT_READY refusal workflow; do not run it as a ready-registry positive
+suite. Replay with `verify_installed_database.py --live <dir> --build-report
+<matching build/report.json> --out <new dir>`, then perform the usual exact-owner
+postflight. Do not loop empty queries or refresh/restart for a positive result.
+
 Read `docs/PROGRESS.md`, `docs/SESSION_STATE.md` and `sdk/AGENTS.md` first.
 Revalidate the detached lifecycle ownership report, exact PID/creation FILETIME,
 installed DLL and byte-identical fixture copy with

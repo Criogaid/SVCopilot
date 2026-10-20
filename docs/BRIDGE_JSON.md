@@ -169,6 +169,16 @@ session归属在根Project getter前记录，覆盖getter隐式激活后导航�
 
 同批现有bridge组合完成普通library Ref的真实创建／挂接，核对donor UUID、文件音符、实际插入索引、默认offset、继承数据库及原有完整模型保持；所有临时句柄在undo前释放，随后undo／redo／undo均核对C状态与历史游标。最终采集的完整模型、TimeAxis、当前轨及history0/0/clean恢复，源fixture和测试副本字节不变，报告为`restored:true`、`pending_remote_completion:false`；收尾只读传输检查通过且session inactive。171份SDK／adapter源码及4项产物与本次完整冻结构建一致。本批不提供波形／可听输出、任意对象生命周期，或新建共享引用后的多引用编辑传播保证。
 
+### 安装版本 descriptor 查询与直接绑定
+
+`sv_get_installed_database {name,version}` 返回 `{database:{name,language,phoneset,languageOverride,phonesetOverride,backend,version}}`。两个参数均必填，直接字符串、非空、无NUL、严格UTF-8，分别小于64／32字节；版本是宿主的opaque identifier，不进行SemVer解释或旧版本选择。使用安装列表的准确name／version，在宿主manager锁内唯一选择当前preferred已初始化本地版本；七个有效空String逐槽构造后交官方producer生成，完整复制和释放后才解锁。它不建立工程session，不初始化声库、刷新账户或读取授权缓存，也不从目录／工程donor补造安装状态。
+
+`sv_bind_installed_singer {trackIndex,name,version}` 在同一GUI callback内先查询，再于锁外复用 `sv_track_set_database`，成功返回 `{status:"ok",trackIndex,database:{实际七字段读回}}`。trackIndex必填且为非负int32 JSON整数。已知参数重复（含转义后同名键）、类型错误及嵌套替代拒绝；未知扩展字段忽略。查询失败不导航工程、不尝试setter。完整成功响应及id容量在setter前预检；保留已存在caller session，仅finish本次隐式session。不添加额外undo，沿用数据库setter已有历史行为。
+
+无匹配／歧义或非法参数为`-32602`，未就绪为`-32000`及`sdkCode:-5`，目标轨不存在为`-32004`，SDK OUT_OF_RANGE为`-32007`，不可表达／容量不足为`-32006`。错误含真实`sdkCode`、`cleanupCode`和`attempted`；执行过setter后的读回／收尾／编码失败不会自动回滚模型，不能盲目重试。四条既有donor绑定别名保持原含义。mock以显式模拟目录构造descriptor，不是宿主库存证明。
+
+本次接口、锁内所有权及shared RPC隔离回归已实现；正向host producer、三库绑定与合成尚未验收。当前宿主安装查询的NOT_READY仅表明该进程注册状态不可用，不能据此断言购买或授权无效；拒绝路径不作为正向完成证据。
+
 ### `sv_get_voice` 的稀疏声学结果（voice-c-v1）
 
 该 endpoint 由 `sdk/core/sv_rpc_scalar.c` 统一编码，mock/live 共用，要求params对象及必填的直接`trackIndex`，值为非负int32 JSON整数。重复trackIndex（包括解码后的转义同名键）、错误类型／越界和嵌套替代值拒绝；未知扩展字段忽略。响应保留请求 id，并正确转义字符串；返回 `status`、`vdbUri`（有效数据库名称）、`vocalMode`（本地存储的 preset 标签）、`database`、`singers`、`spacing`。`database` 包含 `name/language/phoneset/languageOverride/phonesetOverride/backend/version`。名称与绑定描述不能证明音源安装或激活。

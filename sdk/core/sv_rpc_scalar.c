@@ -1,6 +1,7 @@
 /* Strict JSON scalar mutations shared by both SDK backends. */
 #include "sv_sdk.h"
 #include "sv_bridge_json.h"
+#include "sv_rpc_database_json.h"
 #include <float.h>
 #include <limits.h>
 #include <math.h>
@@ -212,19 +213,12 @@ static bool voice_rpc(const char* request, char* out, size_t capacity) {
         yyjson_mut_val* payload = output ? yyjson_mut_obj(output) : NULL;
         bool ok = payload != NULL;
         if (ok) {
-            yyjson_mut_val* db = yyjson_mut_obj(output);
-            ok = ok && yyjson_mut_obj_add_str(output,payload,"status","ok") &&
+            yyjson_mut_val* db = sv_rpc_database_json(output, &call.database);
+            ok = ok && db && yyjson_mut_obj_add_str(output,payload,"status","ok") &&
                 yyjson_mut_obj_add_strcpy(output,payload,"vdbUri",call.voice.vdbUri) &&
                 yyjson_mut_obj_add_strcpy(output,payload,"vocalMode",call.voice.vocalMode) &&
                 yyjson_mut_obj_add_int(output,payload,"singers",call.voice.numSingers) &&
                 yyjson_mut_obj_add_real(output,payload,"spacing",call.voice.stereoSpacing) &&
-                yyjson_mut_obj_add_strcpy(output,db,"name",call.database.name) &&
-                yyjson_mut_obj_add_strcpy(output,db,"language",call.database.language) &&
-                yyjson_mut_obj_add_strcpy(output,db,"phoneset",call.database.phoneset) &&
-                yyjson_mut_obj_add_strcpy(output,db,"languageOverride",call.database.language_override) &&
-                yyjson_mut_obj_add_strcpy(output,db,"phonesetOverride",call.database.phoneset_override) &&
-                yyjson_mut_obj_add_strcpy(output,db,"backend",call.database.backend) &&
-                yyjson_mut_obj_add_strcpy(output,db,"version",call.database.version) &&
                 yyjson_mut_obj_add_val(output,payload,"database",db);
             for (size_t i = 0; i < sizeof(values)/sizeof(values[0]); i++)
                 if (!isnan(values[i])) ok = ok && yyjson_mut_obj_add_real(output,payload,keys[i],values[i]);

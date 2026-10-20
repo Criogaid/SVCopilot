@@ -108,6 +108,7 @@ EXPORTS
     sv_session_is_active
     sv_session_wire
     sv_singers_get_installed_count
+    sv_singers_get_installed_database
     sv_singers_get_project_count
     sv_singers_scan_installed
     sv_singers_scan_project

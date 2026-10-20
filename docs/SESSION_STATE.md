@@ -1,5 +1,15 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：安装版本入口已实现，Note weak组合已验收
+
+当前owner为`captures/revalidation-20261020/installed-database-descriptor/deployment-v1/report.json`：PID50164，creation FILETIME134369844551881100，start2026-10-20T15:40:55.1881100Z，DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。本批一次必要部署替换旧30584；新进程自然观察30秒后原生打开该deployment下`fixture/Sample Project.svp`。源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。执行前仍需重验可变进程身份。
+
+`installed-database-descriptor/build-v1`完整SDK／adapter及原生回归退出0，`compiled-sources-current.json`核当前全部SDK／adapter产品源和四项产物逐字节匹配。新增C `sv_singers_get_installed_database`及两个shared RPC已实现，锁内七String producer路径只静态／隔离验证；`live-v1`真实worker C和raw C dispatcher观察NOT_READY，输出及guard完整保持、冷态／caller即时环境保持、绑定未尝试、模型/history不变。`replay-v1`独立重放通过，但两者明确`positive_completed=false`，不能标成安装descriptor正向或三库绑定完成。旧进程的`current-registry-v1.json`和`host-before-build.json`保留原时点；本批不操作账户／授权cache或循环刷新。
+
+最新closed native reference为`captures/revalidation-20261020/note-weak-lifetime/live-v1/report.json`，status=`passed_note_weak_lifetime`、restored=true、pending_remote_completion=false；独立`replay-v1`为`passed_note_weak_lifetime_raw_evidence_replay`。真实删除后旧Note token receiver／参数拒绝、undo重新取得新Note而旧token不复活、redo使替代token失效、再次undo重新取得及完整恢复通过。全部owner释放，原生重开样例副本后history0/0/clean，模型／TimeAxis／current和文件字节恢复。`host-after.json`为只读终态通过，inactive／commits10、无probe、同FILETIME/DLL/fixture，无pending操作。
+
+下一步为第4批其它模型／嵌入子对象与跨入口session组合，随后第5批bridge FX／scale真实改值；第3批producer正向、三库直接绑定／合成及第6、7批仍开放。用户明确禁止Astra子代理，原三个已停止；后续子代理只用非Astra模型，不恢复它们。
+
 ## 2026-10-20 当前接续：第2批列明的RPC收尾缺口已关闭
 
 当前owner为`captures/revalidation-20261020/rpc-session-cleanup/deployment-v1/report.json`：PID30584，creation FILETIME134369820022914219，start2026-10-20T15:00:02.2914210Z，DLL SHA256 `66888428ec4d0d9de6dc595e3cf581c97a2364b935218c2e5c72ec795124c8ed`。只部署一次；此前PID29952为历史归属。当前测试副本为该deployment下`fixture/Sample Project.svp`，源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。下次操作前仍须重新核验身份。

@@ -2617,6 +2617,18 @@ typedef void (*SvHostProductCatalogueLoadFn)(void* registry,SvHostCatalogueCalla
 #define SV_DB_VERSION_COMMON_BYTES     0x91
 #define SV_DB_VERSION_FIELD_DNNI_A     0x98
 #define SV_DB_VERSION_FIELD_DNNI_B     0xA0
+/* STATIC build131585 installed-database-descriptor/{static-v1,
+ * static-verification.json,ida-v1}: complete original/IDA bytes and official
+ * callers prove RCX=borrowed initialized local version, RDX=seven already
+ * initialized owned Strings, effective ignored return. Replaces name,
+ * language, phoneset, backend and opaque version; validates override slots
+ * against the version's language list, releasing replaced String owners.
+ * Both admitted version vtables supply the reviewed getters. Empty slots
+ * must be constructed through8059A0, never passed as NULL storage. The
+ * manager lock keeps the borrowed version alive through population/copy/
+ * cleanup; no new shared-reference ABI. Runtime acceptance remains pending. */
+#define SV_VA_DB_VERSION_POPULATE_DESC  0x140AAB6F0ULL
+typedef void (*SvHostVersionDatabaseFn)(void* version,uintptr_t* initialized_strings);
 #define SV_APP_FIELD_PRODUCTS          0xA8 /* same16B Array header as historical B4 count */
 #define SV_APP_FIELD_CATALOGUE         0xB8
 #define SV_PRODUCT_RECORD_BYTES        0x118 /* contiguous280B records, not pointer entries */

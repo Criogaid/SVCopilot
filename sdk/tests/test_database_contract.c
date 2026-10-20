@@ -35,5 +35,24 @@ int main(void) {
     assert(sv_group_ref_set_database(ref,&malformed)==SV_ERR_INVALID_ARG);
     assert(sv_group_ref_set_database(NULL,&source)==SV_ERR_NULL_PTR);
     assert(sv_track_set_database(track,NULL)==SV_ERR_NULL_PTR);
+    sv_singer_info_t installed[4];
+    assert(sv_singers_scan_installed(installed,4)==4);
+    for(int i=0;i<4;i++) {
+        sv_database_desc_t descriptor;
+        assert(sv_singers_get_installed_database(installed[i].name,installed[i].version,&descriptor)==SV_OK);
+        assert(!strcmp(descriptor.name,installed[i].name)&&!strcmp(descriptor.version,installed[i].version));
+        assert(!strcmp(descriptor.language,installed[i].language));
+        assert(sv_track_set_database(track,&descriptor)==SV_OK);
+        assert(sv_track_get_database(track,&read)==SV_OK&&!memcmp(&read,&descriptor,sizeof(read)));
+    }
+    sv_database_desc_t preserved=read;
+    assert(sv_singers_get_installed_database(installed[0].name,"absent",&read)==SV_ERR_INVALID_ARG);
+    assert(!memcmp(&read,&preserved,sizeof(read)));
+    assert(sv_singers_get_installed_database(NULL,"201",&read)==SV_ERR_NULL_PTR);
+    assert(sv_singers_get_installed_database(installed[0].name,NULL,&read)==SV_ERR_NULL_PTR);
+    assert(sv_singers_get_installed_database(installed[0].name,installed[0].version,NULL)==SV_ERR_NULL_PTR);
+    assert(sv_singers_get_installed_database("","201",&read)==SV_ERR_INVALID_ARG);
+    assert(sv_singers_get_installed_database("\xff","201",&read)==SV_ERR_INVALID_ARG);
+    assert(!memcmp(&read,&preserved,sizeof(read)));
     sv_mock_reset();puts("Database mock caller contract: passed");return 0;
 }

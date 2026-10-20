@@ -9,6 +9,7 @@
  * arbitrary stale/foreign/pending objects. Installed inventory is a separate
  * locked manager snapshot below, not a project descriptor lookup. */
 #include "sv_internal.h"
+#include "../../core/sv_database_contract.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -120,7 +121,14 @@ sv_error_t sv_track_get_database(sv_track_t* track, sv_database_desc_t* out) {
 
 /* Keep borrowed manager/entry/version storage inside one GUI callback and the
  * manager's initialized critical section. Only SDK-owned text escapes it. */
-typedef struct { sv_singer_info_t* items; int count; sv_error_t status; } InstalledSingersRead;
+typedef struct {
+    sv_singer_info_t* items;
+    int count;
+    sv_error_t status;
+    const char* name;
+    const char* version;
+    sv_database_desc_t descriptor;
+} InstalledSingersRead;
 
 static bool installed_read(uintptr_t base,size_t offset,void* out,size_t size) {
     if(base>UINTPTR_MAX-offset||!sv_memory_readable((void*)(base+offset),size))return false;
@@ -150,6 +158,24 @@ static sv_error_t installed_languages(uintptr_t entry,char* out,size_t capacity)
     return SV_OK;
 }
 
+/* The producer replaces existing String owners, so each of its seven slots
+ * must start as a constructed empty String. The selected version is borrowed
+ * only while the installed snapshot owner holds the manager lock. */
+static sv_error_t installed_database(uintptr_t version,sv_database_desc_t* out) {
+    uintptr_t strings[SV_DB_FIELDS]={0};
+    sv_error_t status=SV_ERR_NOT_READY;
+    for(int i=0;i<SV_DB_FIELDS;i++) {
+        ((SvHostUtf8StringCtorFn)SV_VA_JUCE_STRING_FROM_UTF8)(&strings[i],"");
+        if(!strings[i])goto done;
+    }
+    ((SvHostVersionDatabaseFn)SV_VA_DB_VERSION_POPULATE_DESC)((void*)version,strings);
+    status=voice_descriptor(strings,out);
+done:
+    for(int i=SV_DB_FIELDS-1;i>=0;i--)
+        if(strings[i])((SvHostStringReleaseFn)SV_VA_JUCE_STRING_RELEASE)(&strings[i]);
+    return status;
+}
+
 static void installed_singers_main(void* parameter) {
     InstalledSingersRead* call=parameter;
     uintptr_t manager=0,table=0;
@@ -164,9 +190,12 @@ static void installed_singers_main(void* parameter) {
        header.count<=0||header.capacity<header.count||!header.data||
        (size_t)header.count>SIZE_MAX/sizeof(SvVoiceSharedPair)||
        !sv_memory_readable((void*)header.data,(size_t)header.count*sizeof(SvVoiceSharedPair)))goto done;
-    if((size_t)header.count>SIZE_MAX/sizeof(*call->items)) {call->status=SV_ERR_OUT_OF_RANGE;goto done;}
-    call->items=calloc((size_t)header.count,sizeof(*call->items));
-    if(!call->items){call->status=SV_ERR_INTERNAL;goto done;}
+    if(!call->name) {
+        if((size_t)header.count>SIZE_MAX/sizeof(*call->items)) {call->status=SV_ERR_OUT_OF_RANGE;goto done;}
+        call->items=calloc((size_t)header.count,sizeof(*call->items));
+        if(!call->items){call->status=SV_ERR_INTERNAL;goto done;}
+    }
+    uintptr_t matched_version=0;
     for(int i=0;i<header.count;i++) {
         SvVoiceSharedPair entry;
         memcpy(&entry,(const void*)(header.data+(size_t)i*sizeof(entry)),sizeof(entry));
@@ -180,14 +209,17 @@ static void installed_singers_main(void* parameter) {
         if(!versions.begin||!sv_memory_readable((void*)versions.begin,versions.end-versions.begin)||
            !installed_read(entry.object,SV_DB_ENTRY_FIELD_PREFERRED,&preferred,sizeof(preferred))||preferred.major<=0)goto done;
         uintptr_t selected=0;
+        bool duplicate=false;
         for(uintptr_t cursor=versions.begin;cursor<versions.end;cursor+=sizeof(SvVoiceSharedPair)) {
             SvVoiceSharedPair version;SvVoiceVersionKey key;
             memcpy(&version,(const void*)cursor,sizeof(version));
             if(!version.object||!version.control||
                !installed_read(version.object,SV_DB_VERSION_FIELD_VERSION,&key,sizeof(key)))goto done;
             if(key.major==preferred.major&&key.tag==preferred.tag&&key.minor==preferred.minor) {
-                if(selected)goto done;
-                selected=version.object;
+                if(selected) {
+                    if(!call->name)goto done;
+                    duplicate=true;
+                } else selected=version.object;
             }
         }
         if(!selected||!sv_memory_readable((void*)selected,SV_DB_VERSION_COMMON_BYTES)||
@@ -195,19 +227,22 @@ static void installed_singers_main(void* parameter) {
            (table!=SV_TAG_DB_VERSION_NATIVE&&table!=SV_TAG_DB_VERSION_LEGACY))goto done;
         const unsigned char* bytes=(const unsigned char*)selected;
         if(bytes[SV_DB_VERSION_FIELD_INITIALIZED]!=1||bytes[SV_DB_VERSION_FIELD_LOAD_FAILED])goto done;
-        sv_singer_info_t* row=&call->items[call->count];
+        sv_singer_info_t key_row={0};
+        sv_singer_info_t* row=call->name?&key_row:&call->items[call->count];
         uintptr_t name=0,vendor=0,pitch=0;
         if(!installed_read(selected,SV_DB_VERSION_FIELD_NAME,&name,sizeof(name))||
-           !installed_read(entry.object,SV_DB_ENTRY_FIELD_VENDOR,&vendor,sizeof(vendor))||
-           !installed_read(entry.object,SV_DB_ENTRY_FIELD_PITCH_RANGE,&pitch,sizeof(pitch)))goto done;
+           (!call->name&&(!installed_read(entry.object,SV_DB_ENTRY_FIELD_VENDOR,&vendor,sizeof(vendor))||
+                         !installed_read(entry.object,SV_DB_ENTRY_FIELD_PITCH_RANGE,&pitch,sizeof(pitch)))))goto done;
         call->status=voice_text(name,row->name,sizeof(row->name));
         if(call->status!=SV_OK)goto done;
-        call->status=voice_text(vendor,row->vendor,sizeof(row->vendor));
-        if(call->status!=SV_OK)goto done;
-        call->status=voice_text(pitch,row->pitchRange,sizeof(row->pitchRange));
-        if(call->status!=SV_OK)goto done;
-        call->status=installed_languages(entry.object,row->language,sizeof(row->language));
-        if(call->status!=SV_OK)goto done;
+        if(!call->name) {
+            call->status=voice_text(vendor,row->vendor,sizeof(row->vendor));
+            if(call->status!=SV_OK)goto done;
+            call->status=voice_text(pitch,row->pitchRange,sizeof(row->pitchRange));
+            if(call->status!=SV_OK)goto done;
+            call->status=installed_languages(entry.object,row->language,sizeof(row->language));
+            if(call->status!=SV_OK)goto done;
+        }
         call->status=SV_ERR_NOT_READY;
         if(!row->name[0]||!preferred.tag||preferred.minor<0)goto done;
         /* 706810's complete formatter: omit the '.' suffix only at minor0. */
@@ -215,10 +250,21 @@ static void installed_singers_main(void* parameter) {
             ?snprintf(row->version,sizeof(row->version),"%d",preferred.major)
             :snprintf(row->version,sizeof(row->version),"%d%c%d",preferred.major,preferred.tag,preferred.minor);
         if(length<0||(size_t)length>=sizeof(row->version)){call->status=SV_ERR_UNSUPPORTED;goto done;}
+        if(call->name) {
+            const bool matches=!strcmp(call->name,row->name)&&!strcmp(call->version,row->version);
+            if(duplicate) {call->status=matches?SV_ERR_INVALID_ARG:SV_ERR_NOT_READY;goto done;}
+            if(matches) {
+                if(matched_version) {call->status=SV_ERR_INVALID_ARG;goto done;}
+                matched_version=selected;
+            }
+            continue;
+        }
         strcpy(row->vdbUri,row->name);
         call->count++;
     }
-    call->status=SV_OK;
+    call->status=call->name
+        ?matched_version?installed_database(matched_version,&call->descriptor):SV_ERR_INVALID_ARG
+        :SV_OK;
 done:
     LeaveCriticalSection(lock);
 }
@@ -245,4 +291,14 @@ int sv_singers_scan_installed(sv_singer_info_t* out,int capacity) {
         else {if(call.count)memcpy(out,call.items,(size_t)call.count*sizeof(*out));result=call.count;}
     }
     free(call.items);return result;
+}
+
+sv_error_t sv_singers_get_installed_database(const char* name,const char* version,sv_database_desc_t* out) {
+    if(!out)return SV_ERR_NULL_PTR;
+    sv_error_t status=sv_installed_database_key_validate(name,version);
+    if(status!=SV_OK)return status;
+    InstalledSingersRead call={.status=SV_ERR_NOT_READY,.name=name,.version=version};
+    if(!sv_run_on_main_thread(installed_singers_main,&call))return SV_ERR_NOT_READY;
+    if(call.status==SV_OK)*out=call.descriptor;
+    return call.status;
 }

@@ -1170,6 +1170,7 @@ static int rpc_dispatch_legacy(const char* json_request, char* out_response, siz
     }
     if (sv_rpc_timeaxis(json_request, method, out_response, max_response_len) ||
         sv_rpc_singers(json_request, method, out_response, max_response_len) ||
+        sv_rpc_installed_database(json_request, method, out_response, max_response_len) ||
         sv_rpc_scalar(json_request, method, out_response, max_response_len)) {
         return 0;
     }
