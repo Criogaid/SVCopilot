@@ -922,6 +922,15 @@ def render():
                     else:
                         gap += '；新增限定：' + callback_scope
                     done += '；完整原／loaded字节、固定源及实际raw wire独立复算，所有发布owner／session和完整捕获模型／TimeAxis／current／history及文件恢复；同产品同进程无重启。live-v1错误alias假设、replay-v1错误要求finish无额外commits字段的工具失败均保留，修工具未改产品'
+                if kind == 'Generated closure catalogue' and name in {
+                        'NoteGroup.getNumPitchControls','NoteGroup.getPitchControl',
+                        'PitchControlCurve.setPoints','PitchControlCurve.getPoints'}:
+                    source += '；captures/revalidation-20261020/curve-wire/live-v1/report.json；captures/revalidation-20261020/curve-wire/replay-v1/report.json'
+                    status += '；普通bridge曲线数组限定实机通过'
+                    if name == 'PitchControlCurve.setPoints':
+                        gap = gap.replace('或新增bridge结构化array支持', '')
+                    gap += '；新增仅样例唯一既有Curve的普通bridge接线：四个无序／重复嵌套点对经setPoints规范为三点，getNumPitchControls及typed getPitchControl按文件定位，getPoints实际返回三点数组；原208点由完整native官方getPoints与原始树／文件核对，不宣称原208点可越过既有wire预算。非新增公开Control C接口、任意coercion／malformed原子性、插值、weak wrapper寿命或其它Control方法族保证'
+                    done += '；一笔真实事务完成undo／redo／undo，原208点完整恢复；嵌套非法模型token在native前-32602，正常getter及完整模型/history保持；redo后重新取得当前Curve wrapper读回，不依赖旧token跨撤销存活。全部owner释放、通知收尾和native重开后完整捕获模型／TimeAxis／current／history0/0/clean及源／副本字节恢复经独立raw复算；同产品同进程无产品重编或重启，既有512元素／2048字节wire合同保持'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

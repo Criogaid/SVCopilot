@@ -12,7 +12,7 @@
 | 2 | 已完成本计划所列产品RPC修复 | batch notes／工程singers列表冷session；add_track已知字段重复准入已收尾 | 针对性实机、独立复算与恢复通过；保留既有setter/history合同，不扩大为所有legacy／SDK已验收 |
 | 3 | P1：已安装声库直接绑定，入口已实现／正向待验 | C准确版本查询及两个shared RPC；真实NOT_READY拒绝已核 | 无同名工程donor时，三库分别绑定、读回、撤销恢复并核计算就绪 |
 | 4 | 已完成本计划代表性生命周期范围 | Note／Track／嵌入对象、混合session及callback持有／pending reload | 独立复算和完整清理通过，不外推任意对象／异步／并发寿命 |
-| 5 | P1：FX／scale真实改值已完成，目录业务覆盖继续 | 其余方法按业务族补场景 | 每项有具体输入、独立预期和明确支持范围，不以注册地址代替实机证明 |
+| 5 | P1：FX／scale与Curve嵌套点集真实改值已完成，目录业务覆盖继续 | 下一项Retake seed记录／active／删除及history | 每项有具体输入、独立预期和明确支持范围，不以注册地址代替实机证明 |
 | 6 | P2：三库实际计算、音频与客户端流程 | 最小业务流程；渲染/音频取得路径调查与验收 | 真实结果、未就绪状态、资源释放和恢复可验证 |
 | 7 | P2：UI、复杂回调与独立core余项 | 逐项核可自动完成的调用及关闭路径 | 可支持项有实机证据；无法满足当前合同的项明确原因和依赖 |
 
@@ -73,6 +73,8 @@
 
    第一组已由`structured-writes/{live-v1,replay-v2}`完成：普通bridge真实嵌套FX改值，独立file／C／官方getter核无关字段保持；嵌套无效token前置拒绝；FX一笔native事务undo／redo／undo期间有效Dorian/F# scale不回退，再显式恢复。完整模型／TimeAxis／current／history／文件恢复。setter用eq／编号filter／integer reverb type／dryWet，getter的postRoomEq／filters数组／typename／dryWetRatio不构成通用setter模板；完整FX C v2旧验收保持，不宣称本组合新增独立C调用。
 
+   Curve嵌套点集已由`curve-wire/{live-v1,replay-v1}`完成：实际普通bridge输入四个无序／重复点对，208点既有Curve改为三点，完整native官方／原始树与file预期一致；undo／redo／undo恢复，非法嵌套token前置拒绝、重新取得Curve和完整clean恢复通过。沿用同产品／客户端，不扩展wire预算或重做既有Control矩阵。下一项Retake已由`retake-core/static-v1,v2`核独立entry／action副本及增删／active undo/redo链；实机仅操作新生末尾ID1，保留base0，独立核seed记录、active及三事务history。删除active包含切0和删除两动作，分组仍须实测；不把seed记录生成叫音频生成。
+
    随后从369项目录按业务族选择尚无适用动态证据的方法，先处理模型读写及SVCopilot实际需要的方法，再处理UI。更新现有验收总表，逐项记录静态结论、实际可调用输入、有效副作用、所有权、错误和缺口。共用闭包证据复用，消费者仍须核接线与特有语义；不按方法数堆重复测试，也不把整个目录改标“已实机通过”。
 
 6. **完成三库实际计算、音频与客户端业务链。**
@@ -80,6 +82,8 @@
    先基于第3批做最小闭环：查询注册条目→绑定→写入少量音符/歌词→计算就绪→读取真实F0→调整声学参数→读回及撤销恢复。三库分别验证；未就绪与无声样本按真实合同表达。
 
    同时调查宿主的渲染或音频取得入口，再确定自动化音频验收路径。当前受控AudioSource初始化和真实F0不等于波形导出已实现。取得验证过的路径后，检查短片段的采样率、时长、有限样本、非静音及停止/释放，不以“函数返回成功”判定有音频。设备初始化、可听播放与离线渲染分别记录范围。正常启动就绪的观察与必要部署合并，避免为账户前提反复重启。
+
+   `audio-acquisition/static-v1`已核宿主实际wrapper→sample→stream pull、借用16B block／planar float32 buffer与静音／underrun分支，完整原字节和IDA保存读回通过。下一诊断应在真实宿主pull返回时限量复制输出，再用既有C pause／seek恢复；不独立render／init／release借用stream。尚未取得波形，离线任务构造、完成／取消与队列生产者所有权也未核，不以静音或函数返回替代完成证据。
 
 7. **处理UI、复杂回调和其它独立core。**
 

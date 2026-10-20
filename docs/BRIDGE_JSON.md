@@ -40,6 +40,8 @@ legacy产品读取现由`sv_rpc_reads.h`统一这六条路由的直接字段解�
 
 `structured-writes/{live-v1,replay-v2}`补齐普通bridge的FX／scale真实改值。`TrackMixer.setFxParams`沿用官方输入schema，例如`{"eq":{"filters":{"1":{"gain":3}}},"reverb":{"enabled":true,"type":1,"dryWet":0.25}}`；getter对应字段则是`postRoomEq.filters`数组、`reverb.type:"hall"`和`dryWetRatio`，不能把getter字典视为通用setter模板。本次稀疏写入只改变对应字段，其余完整FX保持；FX支持undo／redo。`NoteGroup.setScale({type:"Dorian",root:"F#"})`按官方行为不记录undo，FX撤销不恢复scale，调用者须显式恢复。
 
+`curve-wire/{live-v1,replay-v1}`验收`PitchControlCurve.setPoints`的owned嵌套数组输入：`args`中放一个点对数组，每对为`[相对位置,点值]`。代表性无序／重复四对实际变成三个排序唯一点，普通`getPoints`可读回小结果；原208点由完整native官方getter／原始树／文件核对，并在undo／redo／undo后完整恢复。原大结果仍受上述wire预算约束；非法嵌套模型token在native前拒绝，不据此保证宿主对任意malformed点对的原子性。撤销可替换Curve，后续应重新取得当前wrapper。
+
 句柄编号包含槽位代际；客户端只能保存返回的编号，不应以编号索引512项数组或自行构造。free、工程重载和mock reset均保留代际记录，旧编号不能解析为替代对象。对过期接收者调用返回`-32004`（裸方法及完整类名方法一致），过期对象参数返回`-32602`；合法但过期编号的free保持幂等成功，不影响新登记项。每个槽位用尽正int32编号后永久退役，不回绕；512是同时容量，不是累计分配上限。编号只在当前服务进程内有效，重连到新进程后必须重新取得根对象。
 
 live结果树编码与完整响应共用句柄检查点。`bridge.call`／`bridge.root`的完整成功信封放不下时，只释放本次新登记、尚未发布给调用者的原生引用，并恢复已有句柄被本次编码改变的类型；既有编号及owner保留。失败分配仍消耗该槽位的代际，不回收编号。该清理不撤销宿主方法已经执行的模型修改或撤销记录，不能据响应失败盲目重试写入。

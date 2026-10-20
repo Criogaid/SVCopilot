@@ -1,5 +1,17 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：普通bridge曲线点集已验收
+
+当前owner仍为`installed-database-descriptor/deployment-v1/report.json`：PID50164／FILETIME134369844551881100／start2026-10-20T15:40:55.1881100Z，DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。副本位于该deployment的`fixture/Sample Project.svp`，源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。本轮无产品重编、部署或重启；子代理仅用Sol，不恢复Astra。
+
+最新closed native reference为`captures/revalidation-20261020/curve-wire/live-v1/report.json`：`passed_curve_wire`、restored=true、pending_remote_completion=false；独立`replay-v1`为`passed_curve_wire_raw_evidence_replay`。普通bridge将四个无序／重复嵌套点对规范为三点，文件／完整native官方getter／原始树核原208点及undo／redo／undo，小结果实际wire读回。拒绝非法嵌套token后正常调用可用，redo后重新取得Curve；所有owner释放，原生重开后完整捕获模型／TimeAxis／current／history0/0/clean及文件恢复。复用既有14个完整静态函数，不重跑原有Control矩阵。
+
+`curve-wire/helpers-v1`严格构建通过；`compiled-sources-current.json`核产品源及四产物保持、诊断源码单列。`host-after.json`确认同owner／DLL／两份fixture，session inactive／commits31，无probe或pending操作。后续执行仍须重新核身份。
+
+后续静态前置：`audio-acquisition/static-v1`保存5个完整pull／mix／clear／release函数及两表，确认实际E5E4B0→AB70E0→B52770链、16B借用block和planar float32 buffer；缺队列可静音，不能充当ready/completion。后续限量被动观察宿主真实pull，不直接调用／释放借用stream。离线任务构造、完成／取消和queue producer仍未核。`retake-core/static-v1,v2`核三core及9个插入／动作函数，独立entry和action内副本、active与增删undo/redo已静态闭合，注释保存读回；latest IDB SHA `580b72a410f31264d419bfae1d7f8ec3d9203cac6ae243ba3294d518d66d8c4d`。下一实机仅操作新生last ID1，保留base0，独立核count／active／seed记录及三事务history；不能把seed改值叫波形生成。
+
+第3批descriptor正向／三库绑定、第5批Retake等目录余项及第6、7批仍开放，不重复空manager／启动实验。以下章节保留历史采集时点。
+
 ## 2026-10-20 当前接续：回调寿命及bridge结构化真实写入已验收
 
 当前owner保持`installed-database-descriptor/deployment-v1/report.json`的PID50164／FILETIME134369844551881100／start2026-10-20T15:40:55.1881100Z，DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。副本仍为该deployment的`fixture/Sample Project.svp`，源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。本轮未重编或更换产品、未重启。

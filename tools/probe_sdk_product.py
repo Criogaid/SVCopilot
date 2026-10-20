@@ -69,6 +69,7 @@ def main():
     mode.add_argument('--mixed-session',action='store_true')
     mode.add_argument('--callback-lifetime',action='store_true')
     mode.add_argument('--structured-writes',action='store_true')
+    mode.add_argument('--curve-wire',action='store_true')
     parser.add_argument('--expect-rpc-defects',action='store_true',help='Record callback delivery loss and false singer success on the previous deployed artifact')
     parser.add_argument('--expect-catalogue-errors',action='store_true')
     parser.add_argument('--expect-nested-errors',action='store_true',help='Record old wrong inherited index closures before the generated catalogue fix')
@@ -179,6 +180,7 @@ def main():
                    'voiceState': True, 'localDatabase': True, 'expectedPath': str(fixture_path),
                    'automationWrite': query or base_query, 'ranges': gate['ranges'], 'output': str(target)}
         if structured is not None:request.update(structured)
+        if args.curve_wire:request['pitchControlsRead']=True
         if f0 is not None:
             request['f0'] = f0
         if timeaxis is not None:
@@ -239,15 +241,17 @@ def main():
         handles.append(token)
         return token
 
-    def restore_lifetime_fixture(prefix):
+    def restore_lifetime_fixture(prefix, normalize=None):
         nonlocal needs_restore
         for token in reversed(handles):
             same('free '+prefix+' owner',rpc('bridge.free',{'handle':token}),{'freed':True})
         handles.clear(); finish()
         rpc('ui.open_project',{'path':str(fixture_path)})
         final = native(prefix+'-final')['after']; file_projection(final,fixture,check)
+        initial_content = normalize(baseline) if normalize else baseline
+        final_content = normalize(final) if normalize else final
         for key in ('tracks','timeaxis','current'):
-            same('restored '+prefix+' '+key,final[key],baseline[key])
+            same('restored '+prefix+' '+key,final_content[key],initial_content[key])
         same('clean '+prefix+' history',[final['history'][key] for key in ('count','cursor','stampMismatch')],[0,0,False])
         needs_restore = False
         for path in (fixture_path,Path(owner['fixture']['source'])):
@@ -282,7 +286,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -365,6 +369,36 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.curve_wire:
+            from exercise_curve_wire import exercise
+            from probe_pitch_control_collections import semantic
+            (out/'exercise_curve_wire.py').write_bytes((ROOT/'tools/exercise_curve_wire.py').read_bytes())
+            (out/'probe_pitch_control_collections.py').write_bytes((ROOT/'tools/probe_pitch_control_collections.py').read_bytes())
+            for source in ('tools/exercise_curve_wire.py','tools/probe_pitch_control_collections.py','sdk/backend/live/bridge.c'):
+                report['sources'][source] = sha(ROOT/source)
+            check('curve wire helper features', {'pitch-controls-read','timeaxis'} <= set(build['features']))
+            image = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            evidence = {
+                'revalidation-20261018/pitch-control-setters-v1/static-v1/functions': [
+                    'PitchControlCurve_setPoints','closure0x14159a618','arrayGetElement','arrayAccess',
+                    'arrayCopy','arrayCleanup','prepare','commit'],
+                'revalidation-20261018/pitch-controls-v1/static-v2/functions': [
+                    'NoteGroup_getNumPitchControls','NoteGroup_getNumPitchControls_closure',
+                    'NoteGroup_getPitchControl','NoteGroup_getPitchControl_closure',
+                    'PitchControlCurve_getPoints','PitchControlCurve_getPoints_closure'],
+            }
+            for relative, labels in evidence.items():
+                for label in labels:
+                    body = retain(ROOT/'captures'/relative/(label+'.json'))
+                    address,end = int(body['va'],16),int(body['end_va'],16)
+                    same('curve wire whole original function',body['bytes_hex'],image[address-0x140000000:end-0x140000000].hex())
+                    gate['ranges'].append(dict(label=label,address=address,hex=body['bytes_hex']))
+            check('bounded curve wire gate',0<len(gate['ranges'])<=64)
+            baseline = native('curve-wire-initial')['after']; file_projection(baseline,fixture,check); needs_restore = True
+            report['limits'] = ['One existing Curve receives owned JSON point pairs through the ordinary bridge. Full raw tree and owned official getPoints read all original and changed points; one undo transaction restores the sample. Existing large initial wire-result overflow is reused, not bypassed or retested. No arbitrary malformed native arrays, interpolation, concurrent or async lifetime claim.']
+            report['curve_wire'] = exercise(bridge,obj,native,rpc,same,check,handles,baseline)
+            restore_lifetime_fixture('curve-wire',semantic)
+            report.update(status='passed_curve_wire',restored=True); return
         if args.structured_writes:
             from exercise_structured_writes import exercise
             from verify_structured_writes import fixture_projection, without_scale_addresses
@@ -439,7 +473,7 @@ def main():
             report['callback_lifetime'] = exercise(bridge,obj,native,rpc,same,check,handles,baseline)
             restore_lifetime_fixture('callback-lifetime')
             report.update(status='passed_callback_lifetime',restored=True); return
-        if args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes:
+        if args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire:
             if args.track_weak_lifetime:
                 from exercise_track_weak_lifetime import exercise
                 mode_name, prefix = 'track_weak_lifetime', 'track-weak'
@@ -2021,12 +2055,14 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final',structured={'groupScaleRead':True} if args.structured_writes else None)['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes:
-                        if args.structured_writes:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire:
+                        if args.curve_wire:
+                            same('recovery restored Track model',semantic(recovery)['tracks'],semantic(baseline)['tracks'])
+                        elif args.structured_writes:
                             same('recovery restored Track model',without_scale_addresses(recovery)['tracks'],without_scale_addresses(baseline)['tracks'])
                         else:
                             same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
-                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
+                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:
                         axis_state('recovery restored', recovery, baseline['timeaxis'])

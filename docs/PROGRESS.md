@@ -1,5 +1,15 @@
 # 当前进度与待办
 
+## 2026-10-20 bridge曲线点集真实写入已验收；Retake与音频后续路径已收敛
+
+`curve-wire/{live-v1,replay-v1}`关闭普通bridge的`PitchControlCurve.setPoints`嵌套数组接线缺口：样例唯一Curve的208个原点由文件、原始树和完整owned官方getter独立核对；四个无序／重复点对经实际setter变为三个排序唯一点，小结果由普通bridge读回。一笔事务的undo／redo／undo完整恢复208点，非法嵌套模型token在native前拒绝，后续正常getter可用。redo后重新取得Curve，不假设旧wrapper跨撤销存活；没有扩展既有wire预算或新增公开Control C接口。
+
+严格helper构建通过，全部owner／session收尾，原生重开恢复完整捕获模型、TimeAxis、current及history0/0/clean，源／副本字节保持。`compiled-sources-current.json`确认产品源及四产物保持；`host-after.json`核同PID50164／DLL、inactive／commits31、无probe。沿用客户端，没有产品重编、部署或重启。
+
+静态调查亦已给出下一步：`audio-acquisition/static-v1`核实际wrapper→sample→stream取样链、借用planar float32缓冲及静音／underrun分支。下一诊断应在宿主真实pull返回时限量复制输出，再通过既有C pause／seek恢复；不能直接render／release借用stream，也不能由静音推断完成。离线任务的构造、完成／取消与队列生产者仍未核，无新增波形验收。
+
+`retake-core/static-v1,v2`闭合三core、独立24B记录复制及增删／active动作的undo／redo链，完整原字节相符、IDA注释保存读回。下一实机只对新生成的末尾ID1操作，保留base0；删除active会先切0再删除，两动作是否归入预期事务仍待实测。它是seed记录业务，不能当作已完成音频生成。第3批descriptor正向／三库绑定、第5批目录余项及第6、7批仍开放。
+
 ## 2026-10-20 回调持有／重载与bridge FX／scale真实改值已验收
 
 `callback-lifetime/live-v2`完成嵌套字典／数组、两处同一Note及Track参数的实际poll：消费事件并free collector后，独立模型owner仍可用；两个Note按pitch、索引1及父组UUID与样例核对。相同Lua模型表可能转换成不同外层包装器，不能用token相等判断模型身份。该链由新增完整B83310与既有逆转换证据闭合，IDA注释已保存并读回。`live-v1`保留错误token别名假设导致的工具失败，已完整恢复，修工具后同DLL通过v2。
