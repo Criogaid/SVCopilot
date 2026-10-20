@@ -50,6 +50,7 @@ def main():
     mode.add_argument('--note-onset-signed',action='store_true')
     mode.add_argument('--note-pitch-conversion',action='store_true')
     mode.add_argument('--legacy-wrapper',action='store_true')
+    mode.add_argument('--admission-roots',action='store_true')
     parser.add_argument('--expect-onset-rejection',action='store_true',help='Record the old installed C refusal, not a passing signed-onset implementation')
     parser.add_argument('--expect-pitch-rejection',action='store_true')
     parser.add_argument('--thunk-errors',action='store_true',help='With --note-rpc, verify protected native rejections before C CRUD/history')
@@ -223,7 +224,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -304,6 +305,30 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.admission_roots:
+            report['limits']=['Read-only Arrangement root/typed selection and first main Ref instrumental flag; native wrappers freed. No new deletion, pending edit, multiple window, stale/ABA, paint or audio proof.']
+            static_path=ROOT/'captures/revalidation-20261019/sdk-admission/static/methods'
+            static=retain(static_path/'index.json');image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            for item in static['functions']:
+                body=retain(static_path/(item['label']+'.json'));a,b=int(body['va'],16),int(body['end_va'],16)
+                same('root complete original bytes',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                gate['ranges'].append(dict(label=item['label'],address=a,hex=body['bytes_hex']))
+            for item in static['tables']:gate['ranges'].append(dict(label=item['va'],address=int(item['va'],16),hex=item['bytes_hex']))
+            baseline=native('admission-baseline')['after'];file_projection(baseline,fixture,check)
+            roots=rpc('bridge.root')
+            for row in roots.values():
+                check('root handle present',isinstance(row,dict) and row.get('__handle__',0)>0)
+                handles.append(row['__handle__'])
+            same('Arrangement native type',roots['arrangement']['__type__'],'ArrangementView')
+            selection=bridge('getSelection',roots['arrangement']['__handle__'])
+            handles.append(selection['__handle__']);same('Arrangement selection type',selection['__type__'],'ArrangementSelectionState')
+            track=obj('getTrack',roots['project']['__handle__'],[1]);ref=obj('getGroupReference',track,[1])
+            same('instrumental flag vs source',bridge('isInstrumental',ref),fixture['tracks'][0]['mainRef']['isInstrumental'])
+            for token in reversed(handles):same('free admission owner',rpc('bridge.free',{'handle':token})['freed'],True)
+            handles.clear();finish();final=native('admission-final')['after']
+            same('admission complete model/history unchanged',final,baseline);file_projection(final,fixture,check)
+            for path in (fixture_path,Path(owner['fixture']['source'])):same('admission source/copy bytes',sha(path),owner['fixture']['sha256'])
+            report.update(status='passed_current_admission_roots',restored=True);return
         if args.legacy_wrapper:
             report['limits']=['Legacy wrapper probe/project path and read-only chain; cleanup control-flow/release counts verified offline, no live per-destructor/refcount trace. No arbitrary raw receiver, multiple document/ABA or universal lifetime claim.']
             static_path=ROOT/'captures/revalidation-20261019/binding-wrapper/static'

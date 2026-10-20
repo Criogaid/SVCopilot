@@ -1,5 +1,14 @@
 # C ABI 独立复核：先读
 
+
+## 当前关闭：SDK准入策略、读取前缀与剩余实际根方法
+
+`captures/revalidation-20261019/sdk-admission/{static,live,replay}`核完整SV.getArrangement/isInstrumental/getSelection slot2/BODY/三slot前缀及loaded字节。getArrangement使用active window+160，按生成返回类型为ArrangementView；当前typed getSelection得到ArrangementSelectionState。instrumental typed Ref+51仅写BOOL低byte，当前SDK结果槽全量清零后消费。GUI调用、全部owner释放、完整实际C/file/history/源副本保持；非多窗口或任意view lifetime证明。
+
+code/table半开窗口为SDK plausibility policy，VEH范围只产生stack_candidate，不是PE节界、执行权限或unwind证明。四ACCESS_BYTES是当前读取前缀：Track61C覆盖Ref及618 DWORD、Project180到filename指针、MixerD0到undo owner、Ref218非分配断言。fixed image base核权威PE/IDA；C13070七owned String/709AF0逆序释放、C10350/C0F780 Track计数完整原字节重核。原有效descriptor C读取、Ref事务、单/混合Track删除/history/恢复证据核源码与producer后复用，不重复模型修改。
+
+IDA有效Win64类型/旁注保存读回；无产品执行token变动，沿用binding-wrapper/build-v1完整构建/输出，未重建部署。PID32068最终同身份inactive无probe，最新closed reference为sdk-admission/live。真实installed/activated inventory与非空F0仍是未完功能，不能以已审查策略或只读根调用宣布总体完成。
+
 ## 当前关闭：document／weak wrapper实际消费者与legacy结果owner
 
 `binding-wrapper/static`完整native树／Document迭代、SV.getProject、BC2FA0和env ctor与PE／IDA一致；Project为Document+2718，树node payload+28，env namespace+88借用。entry是{id,tag,value}，OBJECT value直接为weak handle；token+28／alive int32+8／cell+10，不再将handle重解释为Var。`method-table.json`核SV.getProject三slot prefix及直接slot2的16B closure／24B context；不是vtable总长或多窗口active选择。IDA有效Win64签名／追加地址旁注保存读回，保留旧function comments。

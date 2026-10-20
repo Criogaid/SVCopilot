@@ -2,6 +2,13 @@
 
 更新：2026-10-20。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+
+## 2026-10-20：SDK准入策略与剩余根方法签核
+
+`scope sdk-admission/static+live+replay`核定剩余实际消费者：code/table半开窗口与VEH stack_candidate范围是SDK策略；四ACCESS_BYTES是读取前缀，非PE节界、unwind或分配尺寸。fixed base、七owned String及Track618 DWORD由完整原函数字节核定；原descriptor读取、Ref事务和单/混合Track删除的实际C证据核当前producer后复用。
+
+Arrangement root以ArrangementView取得typed selection，instrumental BOOL与源工程一致；全部wrapper释放，完整实际C模型/history及源副本保持。BOOL仅写低byte，但当前调用边界先清零整个value，无需产品修复。IDA有效Win64类型/旁注保存；产品只有旁注，沿用d0b9ab9完整构建与DLL，不重建部署。当前PID32068身份/inactive/no-probe已复核，最新closed reference为sdk-admission/live/report.json。真实installed/activated inventory和非空F0仍未完成；下一步回到这两个实际功能阻塞，避免继续扩展未使用目录项。
+
 ## 2026-10-20：修复legacy链指针、所有权与编码
 
 旧产品`probe.p2718`多解引用document、`cast`把直接weak handle当Var、工程时长INT64截成int32已复现／静态定位；原回调还不释放native结果。现用GUI有界wrapper快照、直接Document Project槽、真实结果owner与共享JSON writer，保留末个OBJECT到后续调用，正常／错误／超限均清理，字符串复制转义后释放，INT64完整编码。回归覆盖原arity、部分失败、owner替换、引号／转义字符、宽整数和超限恢复。

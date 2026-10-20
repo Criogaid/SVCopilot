@@ -16,6 +16,7 @@ from verify_diag_chain_evidence import NOTE_ABI
 from revalidate_automation_read_current import METHODS as AUTOMATION_READ_METHODS, OWNERSHIP_ABI
 from revalidate_playback_dependencies import DEPENDENCY_ABI as PLAYBACK_DEPENDENCY_ABI
 from verify_legacy_chain import NAMES as BINDING_WRAPPER_ABI
+from revalidate_sdk_admission import POLICIES as ADMISSION_POLICIES, SPANS as ADMISSION_SPANS, NATIVE_FACTS as ADMISSION_FACTS, METHODS as ADMISSION_METHODS
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'docs/SDK_ACCEPTANCE.md'
@@ -359,6 +360,24 @@ def render():
                     source += '；captures/revalidation-20261019/binding-wrapper/static/index.json；captures/revalidation-20261019/binding-wrapper/method-table.json；captures/revalidation-20261019/binding-wrapper/build-v1/report.json；captures/revalidation-20261019/binding-wrapper/replay-v1/report.json'
                     gap = '旧legacy probe多解引用document、误把weak handle当Var及INT64截断已修复；回调释放全部real结果、复制后编码字符串并显式拒绝超限。释放次数为隔离回归，非宿主析构轨迹；不扩称多文档active选择、任意raw/stale/ABA、borrowed-input copy或全生命周期'
                     done = '完整原函数/表与PE/IDA一致；root node+28与env+88为borrowed，entry.value直接weak handle，token+28/alive+8/cell+10。method3slot prefix/closure16/context24分开；新产品实际C/weak/unwrap/完整时长/string/limit恢复与全模型/history/file保持，完整构建回归及raw复算通过'
+                if name in (*ADMISSION_POLICIES, *ADMISSION_SPANS, *ADMISSION_FACTS, *ADMISSION_METHODS):
+                    source += '；captures/revalidation-20261019/sdk-admission/static/report.json；captures/revalidation-20261019/sdk-admission/replay/report.json；captures/revalidation-20261018/track-removal-v1/admission-current-reuse-20261020/report.json'
+                    if name in ADMISSION_POLICIES:
+                        status = '已审查；SDK准入策略'
+                        gap = 'code/table为SDK半开plausibility窗口，非PE节界或执行页验证；stack范围仅VEH候选过滤，非返回地址或unwind证明'
+                        done = '当前调用者与完整实编producer保持；原handler synthetic回归适用，不制造实机异常；已核具体native入口另以完整字节签核'
+                    elif name in ADMISSION_SPANS:
+                        status = '限定通过；SDK读取前缀'
+                        gap = 'Ref218/Track61C/Project180/MixerD0是当前消费者所需跨度；不是分配尺寸或任意stale/并发寿命保证'
+                        done = '当前完整实际C/file/history保持；原Ref offset、Track删除及相关setter有效证据复用。Track覆盖mainRef与pending DWORD，Project覆盖filename指针，Mixer覆盖undo owner'
+                    elif name in ADMISSION_FACTS:
+                        status = '限定通过；当前固定构建与数据契约'
+                        gap = 'fixed image base核PE/IDA；DB为七owned Strings而非inventory；Track618为独立Ref事务DWORD计数，不等同NoteGroup计数'
+                        done = '完整resolver/release及prepare/commit原字节核当前IDA；当前编译producer与原实际C读取/事务/恢复证据适用，partial descriptor逐非NULL逆序释放'
+                    else:
+                        status = '限定通过；当前根与instrumental消费者'
+                        gap = 'ArrangementView root和typed selection真实只读通过；instrumental BOOL与文件一致，原实际C单/混合轨道删除及完整恢复复用；不外推多窗口/stale/pending'
+                        done = '完整三slot前缀/slot2/BODY及loaded字节一致；GUI调用与全部wrapper释放、完整C模型/history/文件保持。isInstrumental仅写BOOL低byte，当前producer先清零整个value，读取正确'
                 if name in {
                     'sv_group_ref_get_time_offset','sv_group_ref_get_pitch_offset','sv_mixer_get_gain_db','sv_mixer_get_pan',
                     'sv_track_is_bounced','sv_track_is_muted','sv_track_is_solo',

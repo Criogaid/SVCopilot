@@ -27,13 +27,18 @@
 /* ============================================================================
  * Virtual Address Constants (Fixed Base 0x140000000, Non-ASLR)
  * ============================================================================ */
-#define SV_HOST_IMAGE_BASE              0x140000000ULL /* fixed, non-ASLR (moved from sv_sdk.h: RE constant) */
-/* Legacy thunk validation windows, half-open; not PE section boundaries. */
+#define SV_HOST_IMAGE_BASE              0x140000000ULL /* RV sdk-admission/static: authoritative PE/IDA fixed build binding; current initialization reused, no rebasing contract. */
+/* RV20261020 sdk-admission/replay: SDK half-open plausibility policies used
+ * by thunk tag/slot2 admission, not PE section boundaries or executable-page
+ * validation. Current consumers match binding-wrapper/build-v1 producer. */
 #define SV_HOST_CODE_BEGIN             0x140001000ULL
 #define SV_HOST_CODE_LIMIT             0x141F00000ULL
 #define SV_HOST_TABLE_BEGIN            0x141400000ULL
 #define SV_HOST_TABLE_LIMIT            0x141920000ULL
-/* VEH candidate filters, not validated return addresses or unwind ranges. */
+/* Same review: VEH reads candidate words with VirtualQuery/ReadProcessMemory
+ * and emits stack_candidate only. These are diagnostic filters, not validated
+ * return addresses or unwind ranges; handler continues exception search.
+ * Actual handler synthetic regressions reuse the unchanged full build. */
 #define SV_HOST_STACK_LOW_BEGIN        SV_HOST_IMAGE_BASE
 #define SV_HOST_STACK_LOW_LIMIT        0x140100000ULL
 #define SV_HOST_STACK_HIGH_BEGIN       0x140700000ULL
@@ -1014,7 +1019,14 @@ typedef uint8_t (*SvHostAutomationAddFn)(void* automation,int64_t blick,float va
 /* RV STATIC build131585 selection-parent-counters-v1/static-v5:
  * int32 Track reference-edit count, C10350 increments/C0F780 decrements;
  * separate from NoteGroup+2C0 and selected-child+2C4. live-v4 Note-only
- * cases observe zero, not a Track reference transaction live proof. */
+ * cases observe zero, not a Track reference transaction live proof.
+ * CURRENT sdk-admission/static rechecks complete C10350/C0F780 bytes;
+ * ref-offsets/replay-v2 and track-removal-v1/admission-current-reuse-20261020
+ * retain actual C Ref transactions/deletion, history and complete restoration.
+ * This is a DWORD counter, not a NoteGroup transaction alias.
+ * Same static/current C removal review: generated isInstrumental B8D300 ->
+ * BAEBC0 reads typed Ref byte51h and writes BOOL low byte only; current
+ * sv_thunk_invoke zeros the full result value first. No raw flag consumer. */
 #define SV_TRACK_FIELD_UNFINISHED_EDITS 0x618
 /* RV STATIC build131585 rtti-current/static-v2: original bytes and Win64
  * register/stack arguments independently verified at official call sites.
@@ -1295,6 +1307,12 @@ typedef int32_t (*SvHostIndexProviderFn)(void* provider, void* indexed_object);
  * canonical vs snapshot distinction remains; active clone/type refusal is
  * offline plus retained native evidence, not new live pending coverage. */
 #define SV_NOTE_ACCESS_BYTES            0x138
+/* RV sdk-admission/replay: required readable prefixes, never native allocation
+ * sizes. Ref218h is distinct in meaning from the verified NGR allocation218h;
+ * Track61Ch covers pending DWORD+618h and embedded main Ref3F0h+218h.
+ * Project180h ends after filename pointer+178h; MixerD0h after undo owner+C8h.
+ * Current full C/file/history reader and original scoped setters/transactions
+ * are retained; no arbitrary-pointer, stale or concurrent lifetime guarantee. */
 #define SV_REF_ACCESS_BYTES             0x218
 #define SV_TRACK_ACCESS_BYTES           0x61C
 #define SV_GROUP_ACCESS_BYTES           0x2C4
@@ -1436,6 +1454,12 @@ typedef void* (*SvHostNoteCollectionAtFn)(void* collection, int32_t index);
 #define SV_DOC_FIELD_PROJECT            0x2718 /* RV STATIC+LIVE build131585 root-reads-v1/{static-v1,sdk-live-v1,retention-live-v2}: env document Project* slot; typed GUI read across sample reload. Later warm-process env reconstruction is separately verified above. Earlier install evidence in read-fixes-v1/project-install-chain. */
 #define SV_DOC_FIELD_PLAYBACK           0xE8 /* RV STATIC+LIVE build131585 root-reads-v1/{static-v1,sdk-live-v1}: embedded Playback, not pointer slot; official/C borrowed pointer+stopped-status agree; worker GUI RTTI. */
 #define SV_WIN_FIELD_MAIN_EDITOR        0x168 /* RV STATIC+LIVE build131585 root-reads-v1/{static-v1,sdk-live-v1}: borrowed MainEditorView* slot; helper/read/RTTI onGUI34760; multiwindow lifetime unverified. */
+/* RV sdk-admission/static+live+replay: generated SV.getArrangement table
+ *14159A500/slot2 B86B10 uses this active-window getter, wraps window+160h
+ * as ArrangementView via env slot1 and retains the result wrapper. Typed
+ * getSelection yields ArrangementSelectionState; both owners freed onGUI.
+ * No new handwritten offset consumer; catalogue return type takes precedence
+ * over bridge's legacy fallback name. No multiwindow/lifetime claim. */
 #define SV_VA_GET_ACTIVE_WINDOW         0x140ac65c0ULL
 /* RV20261020 build131585 selection-grid-current/ida-final,reuse-final:
  * full getSelection/selection closures/BODY, ctor and primary COL/table agree
@@ -1918,7 +1942,7 @@ typedef void (*SvHostStringReleaseFn)(uintptr_t* slot);
  * checked. All7 input lifetimes follow static ownership, not a live ref trace. */
 typedef void (*SvHostDatabaseSetterFn)(void* ref,uintptr_t* owned_descriptor,uint8_t record_undo);
 #define SV_VA_DESC_RELEASE_ALL          0x140709AF0ULL /* release all seven refs, no nulling */
-#define SV_DB_FIELDS 7                   /* ref+0x80 descriptor string count */
+#define SV_DB_FIELDS 7                   /* RV sdk-admission/static: full C13070 copies/inherits seven independently owned Strings; 709AF0 releases 6..0 without nulling. Not installed inventory. */
 /* RV STATIC build131585 voice-c-v1/static-v1, effective MSx64 RCX=Ref, RDX=out[7],
  * RAX=out. Each String is a fresh owner, released even on decode failure.
  * 709AF0 assumes all7 non-NULL; partial diagnostic results must release each

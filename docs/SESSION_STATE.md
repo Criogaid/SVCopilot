@@ -2,6 +2,15 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
+
+## 2026-10-20 当前接续：SDK准入与实际根方法已签核
+
+owner仍为binding-wrapper/deployment/report.json，PID32068/FILETIME134369394861891159、DLL f7a50ab4…238d2与fixture SHA577adfb…56098保持。最新closed native reference改为`captures/revalidation-20261019/sdk-admission/live/report.json`，本批transport-final确认inactive/commits1、无probe、同一进程存活；无pending操作或新部署。
+
+完整native functions/表前缀与当前PE/IDA核同；code/table窗口仅SDK准入，VEH范围仅候选，四span仅所需读取前缀。七owned descriptor字段和Track618 Ref事务计数复用原完整函数；`track-removal-v1/admission-current-reuse-20261020`核当前消费者并重放原实际C删除/拒绝/history/恢复。当前正常root读取得ArrangementView/ArrangementSelectionState及mainRef instrumental，全部wrapper释放，实际C/file/完整history保持。isInstrumental native只写低byte，当前sv_thunk_invoke先清整个value，未建立产品缺陷。
+
+IDA七有效Win64类型和地址旁注exact读回并保存；layout仅旁注，执行tokens/所有产品输出与binding-wrapper/build-v1保持。证据/IDB hash见本批checkpoint；目标仍active。下一步集中真实installed/activated inventory权威来源与非空F0，不能用目录、project binding、DNNI或空Manager替代。其余默认未签核目录项先按实际消费者审计，不扩张无消费者调查。
+
 ## 2026-10-20 当前接续：legacy wrapper链修复已部署
 
 当前owner为`binding-wrapper/deployment/report.json`：PID32068，FILETIME134369394861891159，start2026-10-20T03:11:26.1891150Z；安装／本地DLL SHAf7a50ab4f60550517cf8d7da63db4a999c99bac25d4a95a0438b0b55750238d2，exe沿报告。原PID42100已exact-owner终止，不再管理。新fixture位于本批deployment/fixture，源／副本SHA577adfb…56098。`live-v1`最新closed native reference，`transport-final.json`确认inactive／commits1、两DWM无probe及存活。
