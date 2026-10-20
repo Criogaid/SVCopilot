@@ -193,7 +193,13 @@ def main():
                         help="Replace an already terminal ownership-proven test host; never terminates a process")
     parser.add_argument('--resume-open-report',type=Path,
                         help='Continue one completed NOT_READY project-open refusal on the same owned host')
+    parser.add_argument('--startup-observation-seconds',type=int,default=0,
+                        help='Observe the spawned process for0..60 seconds before the first SDK/RPC call')
     args = parser.parse_args()
+    if not 0<=args.startup_observation_seconds<=60:
+        parser.error('--startup-observation-seconds must be in0..60')
+    if args.startup_observation_seconds and args.resume_open_report:
+        parser.error('Startup observation requires a newly spawned host')
     if args.replace_exited_owned and (not args.owned_report or args.resume_report):
         parser.error('--replace-exited-owned requires --owned-report and excludes --resume-report')
     if args.resume_open_report and (args.owned_report or args.resume_report or args.replace_exited_owned):
@@ -261,6 +267,17 @@ def main():
         report["creation_flags"] = "DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP"
         save()
         print(f"Dedicated test host started: PID {child.pid}", flush=True)
+        if args.startup_observation_seconds:
+            report['startup_observation']={'seconds':args.startup_observation_seconds,
+                'started_utc':datetime.now(timezone.utc).isoformat(),'complete':False}
+            save();observation_end=time.monotonic()+args.startup_observation_seconds
+            while time.monotonic()<observation_end:
+                if child.poll() is not None:
+                    report['new_exit_code']=child.returncode
+                    raise RuntimeError('Spawned host exited during natural startup observation')
+                time.sleep(max(0,min(1,observation_end-time.monotonic())))
+            report['startup_observation'].update(complete=True,ended_utc=datetime.now(timezone.utc).isoformat())
+            save()
         deadline = time.monotonic() + 120
         while True:
             if child.poll() is not None:

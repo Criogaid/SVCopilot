@@ -2547,6 +2547,12 @@ typedef int64_t (*SvHostProjectDurationFn)(void* project);
  * arbitrary concurrent requests, cancellation or post/shutdown failure. */
 #define SV_VA_PRODUCT_CATALOGUE_LOAD           0x140AECA40ULL
 #define SV_CATALOGUE_JOB_FIELD_RECORD_COUNT    0x0C
+/* STATIC build131585: response callable slot2 forwards RCX+8 and the borrowed
+ * RDX JUCE String slot to731C80/F3C960 (JSON parse). Diagnostic observation
+ * forwards the original result unchanged; not a public response contract. */
+#define SV_VA_CATALOGUE_RESPONSE_INVOKE_SLOT    0x141592FB8ULL
+#define SV_VA_CATALOGUE_RESPONSE_INVOKE         0x140735FD0ULL
+typedef uintptr_t (*SvHostCatalogueResponseFn)(void* self,const uintptr_t* json_string);
 #define SV_HOST_CATALOGUE_CALLABLE_STORAGE     0x38
 typedef struct {
     void* (*copy)(void* self,void* storage);

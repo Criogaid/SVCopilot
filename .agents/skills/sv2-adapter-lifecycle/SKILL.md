@@ -55,6 +55,13 @@ It rejects transport timeouts and other failures. Never resume an ambiguous call
 or edit the old report to label it successful. Build131585 evidence:
 `expanded-capabilities/bridge-deployment` and `bridge-open-resumed`.
 
+For a startup timing investigation, `--startup-observation-seconds 30`
+observes the newly spawned process for up to60 seconds before
+the first SDK/RPC call. It records the interval, monitors that exact child and
+never simulates input. `voice-properties-acceptance/deployment-v1` exercised
+30 seconds successfully; this did not resolve the empty voice manager or
+establish a logged-in account. The option is not a voice-readiness guarantee.
+
 ## 3. Host Process Lifecycle & Detached Spawning
 
 Launch dedicated test hosts with both required creation flags. Resolve `exe`

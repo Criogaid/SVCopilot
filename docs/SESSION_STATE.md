@@ -1,5 +1,11 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：冷启动实测SDK-5，目录响应API401
+
+当前owner为`captures/revalidation-20261020/voice-properties-acceptance/deployment-v1/report.json`：PID34840，creation FILETIME134369631393333307，start2026-10-20T09:45:39.3333300Z，DLL SHA256 `73657fdaf83ffe56d5b09a4b2fd4ed5506742700ec5ff2e9a8252b9f02b25296`。旧35784已exact-owner替换。build-v1完整SDK/adapter与回归通过，启动后30秒内无SDK/RPC业务调用，再native open字节一致fixture；源/副本SHA仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。
+
+live-v1为真实正向验收失败，不能改标通过：实际C count及4种容量scan均-5且buffer保持、模型未变；`voice-registry-publish-v1/cold-start-20261020`的真实RPC返回sdkCode=-5、phase0和三个空表。`inventory-source/response-observer-cold-live-20261020`正常请求响应103B有效JSON/API401、hasSessionCredential=false；完成callback/refs0/barrier及原slot恢复后卸载。API状态不等于HTTP状态或授权无效。`voice-properties-acceptance/failure-replay-v1.json`重算失败原件，并从exact-owned进程独立ReadProcessMemory核响应slot仍为原735FD0。`compiled-sources-current.json`核当前全部SDK及adapter产品源/输出与build-v1完全相同；最终`host-final-v2.json`核同一FILETIME、inactive/commits1、无probe、两份fixture及安装/本地DLL哈希保持，最新closed reference为上述cold catalogue report。正向语言/音域仍未验收；已异步询问用户平时正常登录/离线授权使用方式，尚未答复。不要重新空表轮询或再重复同样重启；先解决正常使用前提。下方均为上批历史状态。
+
 ## 2026-10-20 当前接续：结构化桥接与原生回调已验收，声库新字段仍阻塞
 
 当前专用owner为`captures/revalidation-20261020/expanded-capabilities/bridge-deployment-v4/report.json`：PID35784，creation FILETIME134369583751350950，start2026-10-20T08:26:15.1350950Z，DLL SHA256 `fcf3e72add7b7edfdf1a2d58e910508caa8e00f1a04f05be2ac6ca4425fe332a`。这个PID曾被旧宿主使用，必须核对本次FILETIME，不能复用bridge-open-resumed中的同PID身份。旧PID35524已exact-owner替换；更早15300已由OpenProcess错误87证明终止，没有退出原因结论。

@@ -1695,7 +1695,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
             else if(!strcmp(action,"rpc-dispatch"))status=rpc_dispatch_probe(&before,root);
 #endif
 #ifdef SV_PROBE_CATALOGUE
-            else if(!strcmp(action,"catalogue-fetch"))status=catalogue_request(d,root);
+            else if(!strcmp(action,"catalogue-fetch"))status=catalogue_request(d,root,yyjson_get_bool(yyjson_obj_get(request,"catalogueObserveResponse")));
 #endif
 #ifdef SV_PROBE_F0
             else if(!strcmp(action,"f0"))status=f0_request(request,&before,root);

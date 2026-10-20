@@ -39,7 +39,10 @@ def main():
     modes.add_argument('--project-singers',action='store_true',help='Observe public project-binding C queries on GUI, including exact/substring counterexamples')
     modes.add_argument('--session-presence',action='store_true',help='Read only the presence boolean of the in-memory registry credential and raw phase/gate; no manager/filesystem/cache/network work')
     modes.add_argument('--catalogue-fetch',action='store_true',help='Run the verified normal host catalogue request once, with retained completion ownership; mutates catalogue, no authentication/cache operation')
+    parser.add_argument('--observe-response',action='store_true',help='With catalogue-fetch, observe only response length/JSON validity/API status and restore the native response slot before unload')
+    parser.add_argument('--installed-query',action='store_true',help='Also retain the installed-singer RPC result or typed error, without asserting readiness')
     args = parser.parse_args()
+    if args.observe_response and not args.catalogue_fetch:parser.error('--observe-response requires --catalogue-fetch')
     output_batch = ROOT/'captures/revalidation-20261018/voice-registry-publish-v1' if args.registry_state else BATCH
     if args.project_singers:output_batch=ROOT/'captures/revalidation-20261018/project-singers-v1'
     if args.session_presence or args.catalogue_fetch:output_batch=ROOT/'captures/revalidation-20261019/inventory-source'
@@ -123,6 +126,9 @@ def main():
             check('helper catalogue feature enabled','catalogue' in build['features'])
             index=load(output_batch/'catalogue-callback-static/index.json')
             paths += [output_batch/'catalogue-callback-static'/(row['label']+'.json') for row in index['functions']]
+            if args.observe_response:
+                observed=ROOT/'captures/revalidation-20261020/voice-properties-acceptance/response-static-v1'
+                paths += [observed/(row['label']+'.json') for row in load(observed/'index.json')['functions']]
             report['limits']=['Normal native catalogue request, not a local installed/activated inventory query.',
                               'Callback completion does not prove HTTP success; count is the published catalogue record count.',
                               'No credential contents, cache parsing/modification, authentication request or model setter.',
@@ -148,6 +154,7 @@ def main():
         request = {'action': 'read', 'argument': 'project', 'index': 0, 'explicit': False, 'extended': False,
                    'voiceState': False, 'sdkVoice': False, 'inventory': True, 'expectedPath': str(fixture),
                    'output': str(target), 'ranges': ranges}
+        if args.observe_response:request['catalogueObserveResponse']=True
         if args.registry_state:request['registryState']=True
         if args.session_presence or args.catalogue_fetch:request['registrySessionPresenceOnly']=True
         if args.catalogue_fetch:request['action']='catalogue-fetch'
@@ -213,6 +220,7 @@ def main():
                 check('native completion/owner released',call['started'] and call['sourceConsumed'] and call['barrier'] and call['fault']==0 and call['remaining']==0 and call['invokes']==1)
                 check('native completion GUI',call['gui']==call['callbackThread']==native['guiBefore'])
                 check('copy/move ownership balanced',call['copies']>0 and call['moves']>0 and call['destroys']==1+call['copies']+call['moves'])
+                if args.observe_response:check('native response slot restored before unload',call['responseHookRestored'])
             report['registry_prerequisite']=inventory
             report['restored']=True
             check('inactive after',rpc('session.status')['active'] is False)
@@ -224,6 +232,8 @@ def main():
         if args.project_singers:
             rpc('sv_list_singers')
             rpc('sv_list_installed_singers',allow_error=True)
+        elif args.installed_query:
+            report['installed_query']=rpc('sv_list_installed_singers',allow_error=True)
         segments = [item['value'] for item in literals['rows']]
         check('ordered host path derivation', segments == ['Dreamtonics', 'Synthesizer V Studio 2', 'databases'])
         data_root = Path(inventory['roamingAppData']).joinpath(*segments)

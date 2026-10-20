@@ -145,6 +145,17 @@ ownership, compiled-source applicability and complete cleanup.
 - Historical zero-manager snapshots only describe their capture times; later
   nonempty state does not establish why publication changed. Do not infer a
   purchase/activation failure or repeat empty-registry probes as inventory proof.
+- `voice-properties-acceptance` now reproduces actual C/RPC SDK NOT_READY after
+  a full build and30 seconds of natural cold startup before the first SDK/RPC.
+  `probe_voice_inventory.py --catalogue-fetch --observe-response` observes only
+  response length, JSON validity and API status, forwards the original response,
+  then restores its scoped native response slot before unloading. Both old/new
+  owners returned103B JSON/API401; the new owner had no session credential.
+  This is not an observed HTTP status, invalid-purchase conclusion, or a positive
+  language/range acceptance. `failure-replay-v1.json` independently checks raw
+  C refusal/output preservation and RPM confirms the original response slot.
+  Resolve the normal login/offline-use prerequisite before another positive
+  run; repeating the same empty query or cold start is not a resolution.
 - Catalogue loading has a separate request/publication path:
   AECA40 -> 7318B0 (paged request) -> 731C80/AF6900 -> 7317E0 writes
   registry+B8 and notifies listeners. It is network/mutation work, not local

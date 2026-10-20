@@ -828,12 +828,18 @@ def render():
                 if name in ('SV_DB_ENTRY_FIELD_PITCH_RANGE','SV_DB_ENTRY_FIELD_LANGUAGES'):
                     status='静态通过；新增字段实机前提阻塞'
                     source+='；captures/revalidation-20261020/expanded-capabilities/voice-properties-static-v1/index.json；captures/revalidation-20261020/expanded-capabilities/voice-properties-static-v2/index.json；captures/revalidation-20261020/expanded-capabilities/voice-live-v2/report.json；captures/revalidation-20261020/expanded-capabilities/voice-header-v3/report.json'
-                    gap='已实现持锁读取与离线容量/拒绝/输出保持；描述可来自catalogue，不能证明安装或引擎语言/硬音域。当前宿主manager0，真实C/RPC新增字段仍未验收'
+                    source+='；captures/revalidation-20261020/voice-properties-acceptance/live-v1/report.json；captures/revalidation-20261020/voice-properties-acceptance/failure-replay-v1.json'
+                    gap='已实现持锁读取与离线边界；完整构建及30秒自然冷启动后，真实C/RPC仍SDK-5；正常目录请求API401/会话凭据不存在。描述非安装或有效语言/硬音域证明；新增字段仍未正向验收'
                     done='已有serializer/parser/merge完整原字节和当前消费者；等待正常已注册本地版本前提，按独立描述元数据完成一次实际C/RPC及恢复；不操作账户/cache或用JSON伪库存'
+                if name in ('SV_VA_CATALOGUE_RESPONSE_INVOKE_SLOT','SV_VA_CATALOGUE_RESPONSE_INVOKE','SvHostCatalogueResponseFn'):
+                    status='静态及限定诊断实机通过'
+                    source+='；captures/revalidation-20261020/voice-properties-acceptance/response-static-v1/index.json；captures/revalidation-20261019/inventory-source/response-observer-live-20261020/report.json'
+                    gap='仅phase0/空catalogue的正常请求；GUI临时交换响应slot，借用String仅观测长度/JSON有效/API状态并原样转交；非HTTP状态、只读库存或通用并发hook合同'
+                    done='完整3函数/原表与loaded bytes核对；API401、一次completion、refs0/barrier和原slot恢复后卸载；不记录响应原文/凭据，不改模型或缓存'
                 if name in ('sv_list_installed_singers','sv_singers_get_installed_count','sv_singers_scan_installed'):
                     status='原库存验收通过；新增描述字段待实机'
-                    source+='；captures/revalidation-20261020/expanded-capabilities/voice-header-v3/report.json'
-                    gap+='；新language/pitchRange静态来源和实现已核、离线通过，当前manager0阻塞新增字段实机，不能沿用旧三库结果称新版本整体通过'
+                    source+='；captures/revalidation-20261020/expanded-capabilities/voice-header-v3/report.json；captures/revalidation-20261020/voice-properties-acceptance/failure-replay-v1.json'
+                    gap+='；新字段离线通过；重新编译/30秒自然冷启动的actual C/RPC均SDK-5，正常目录API401且无会话凭据。不能沿用旧三库结果称新增字段通过'
                     done+='；新增字段完成条件同SV_DB_ENTRY_FIELD_LANGUAGES/PITCH_RANGE两行'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')

@@ -1,5 +1,11 @@
 # 当前进度与待办
 
+## 2026-10-20 实机追查：完整重编译与自然冷启动后，库存拒绝及目录API401已复现
+
+已执行完整SDK/adapter构建与回归、启动新专用客户端，并在首次SDK/RPC前保留30秒自然启动时间。`voice-properties-acceptance/live-v1`实际worker C count/scan返回NOT_READY(-5)，输出保持；真实RPC同样sdkCode=-5，模型未变。正常目录请求的响应探针在旧/新进程均观测103B有效JSON、API status401；新进程会话凭据不存在、phase0，产品/目录/manager均空。401是响应JSON的API状态，不是已观测HTTP状态，也不能解释为声库购买/激活无效。
+
+这轮关闭了“只凭空表判断阻塞”的诊断缺口，未关闭语言/音域的正向验收。`failure-replay-v1.json`独立核actual C拒绝、RPC错误传播、buffer保持和响应slot已恢复；原失败报告保持失败。当前owner改为`voice-properties-acceptance/deployment-v1`的PID34840、FILETIME134369631393333307。下一步按正常账号登录或离线授权使用方式定位可用声库发布前提，再跑同一C/RPC正向验收；不循环空表探测。下方记录保留原采集时点。
+
 ## 2026-10-20 四项扩展：写入、独立core与桥接通过；声库描述字段仍有实机阻塞
 
 - 共用metadata：Project/NoteGroup两种布局的实际字符串写入、Group remove/clear与C undo/redo/undo通过；五点常量曲线simplify真实减为两端点并可撤销恢复。证据`expanded-capabilities/writes-live-v1`、`writes-replay-v1`，已提交`3c038af`。
