@@ -1,5 +1,13 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：Note pitch先转换合同与mock time wire
+
+`note-pitch-conversion/static`完整BBC310及7FD7F0／7FD800／7FD550与当前IDA／PE一致。setPitch先消费tag+10 int32，再unsigned<=127；DOUBLE的CVTTSD2SI EAX向零截断，合法有限输入为(-1,128)。旧C按原double的[0,127]拒绝过严，两个入口已实机复现；现live／mock共用host-free规则，并保留typed parent／pending／GUI／通知／undo路径。整数tag low32包装不属于公开double合同。mock bridge的额外onset非负／time整数限制亦移除，复用既有int64转换；JSON数经double，typed C时间为exact int64，便捷add/edit RPC独立bounds不变。
+
+旧产品`before-live/before-replay`状态明确为差异，完整恢复；`build-v1`完整SDK／adapter／回归通过。新`live-v1/replay-v1`在字节一致样例track0/ref1的56a3c470-ed6b-4797-aa5c-ae21aa352877首Note，实际C bare -0.5→0与group127.5→127成功，官方-.5读0，各单事务undo／redo／undo及implicit／explicit session通过；128拒绝前后完整状态相同，native重开后全模型／history0／file／源副本恢复。独立raw复算核GUI／PID、原始请求／输出、loaded完整字节和producer。相邻double与mock工厂／signed fractional time仅离线；非detached／stale／渲染或任意coercion证明。
+
+IDA有效BODY及三转换函数Win64签名／旁注保存并exact读回；过长初次追加已缩短纠正，原注释保持。最终PID42100／FILETIME134369381578041382、DLL／fixture／inactive无probe见transport-final；layout最后只补旁注。真实inventory、非空F0与剩余私有消费者继续开放。
+
 ## 当前关闭：Note onset额外非负限制与官方不一致
 
 `note-onset-signed/static`核完整BBCE80 setOnset、BBCAD0 duration和INT64 tag+18的701470，与当前IDA／PE字节一致。onset经typed receiver／parent／pending／index后直接消费signed64并存70；701470仅mov rax,[rcx];ret，不经double或sign guard。duration另有严格正值分支。旧C／mock的onset>=0是SDK额外限制，不能用旧文档／skill当官方合同；已移除，并同步两个公开setter说明及mock工厂。group断言、GUI setter owner、通知／undo和typed错误未绕开。

@@ -268,8 +268,9 @@ sv_note_t*      sv_note_create(void);
 double          sv_note_get_pitch(sv_note_t* note);
 /* Live numeric Note setters dispatch synchronously to the GUI and invoke the
  * official host setters, including notifications and attached-Note undo.
- * Keep all objects alive throughout the call. Pitch must be finite in[0,127]
- * and is converted to integer semitones; onset is signed group-local blick
+ * Keep all objects alive throughout the call. Finite pitch is truncated toward
+ * zero before checking integer semitones in[0,127] (thus -1<pitch<128).
+ * Onset is signed group-local blick
  * (negative values are allowed), duration>0. Invalid bounds
  * return INVALID_ARG; a pending group edit returns NOT_READY without mutation.
  * An implicit session finishes; an explicit caller session remains active. */

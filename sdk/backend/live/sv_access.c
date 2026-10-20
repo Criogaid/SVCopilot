@@ -3,6 +3,7 @@
 #include "sv_internal.h"
 #include "sv_layout.h"
 #include "sv_caller_text.h"
+#include "../../core/sv_note_contract.h"
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
@@ -407,8 +408,9 @@ double sv_note_get_pitch(sv_note_t* note) {
  * and intended delta. No live detached/reorder/collision/extreme-time proof. */
 static sv_error_t note_set_pitch(sv_note_t* note, sv_note_group_t* group, double pitch) {
     if (!note) return SV_ERR_NULL_PTR;
-    if (!isfinite(pitch) || pitch < 0.0 || pitch > 127.0) return SV_ERR_INVALID_ARG;
-    const SvThunkVar value = {SV_THUNK_TAG_NUMBER, (uintptr_t)(uint32_t)(int32_t)pitch};
+    int32_t integer;
+    if (!sv_note_pitch_value(pitch, &integer)) return SV_ERR_INVALID_ARG;
+    const SvThunkVar value = {SV_THUNK_TAG_NUMBER, (uintptr_t)(uint32_t)integer};
     return host_set_note_value(note, group, "Note.setPitch", &value);
 }
 static sv_error_t note_set_time(sv_note_t* note, sv_note_group_t* group, int64_t value, bool duration) {

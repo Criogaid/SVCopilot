@@ -2,6 +2,7 @@
 #include "sv_sdk.h"
 #include "sv_rpc_dispatcher.h"
 #include "../../core/sv_bridge_json.h"
+#include "../../core/sv_math_contract.h"
 #include "sv_mock_internal.h"
 #include <limits.h>
 #include <math.h>
@@ -106,8 +107,10 @@ static yyjson_mut_val* invoke(yyjson_mut_doc* doc, Operation op, void* self,
     case PHONEMES: return yyjson_mut_str(doc, sv_note_get_phonemes(self));
     case SET_PITCH: *status = sv_note_set_pitch(self, number); break;
     case SET_ONSET: case SET_DURATION:
-        if (number < 0 || number >= 0x1p63 || trunc(number) != number) *status = SV_ERR_INVALID_ARG;
-        else *status = op == SET_ONSET ? sv_note_set_onset(self, (int64_t)number) : sv_note_set_duration(self, (int64_t)number);
+        /* The live bridge marshals numeric JSON as NUMBER or DOUBLE. Its
+         * native int64 conversion truncates and preserves signed onsets. */
+        *status = op == SET_ONSET ? sv_note_set_onset(self, sv_math_to_int64(number)) :
+                                   sv_note_set_duration(self, sv_math_to_int64(number));
         break;
     case SET_LYRICS: *status = sv_note_set_lyrics(self, text); break;
     case SET_PHONEMES: *status = sv_note_set_phonemes(self, text); break;

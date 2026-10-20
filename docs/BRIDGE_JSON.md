@@ -88,6 +88,8 @@ edit至少提供pitch/onset/duration/lyrics/phonemes之一，完整解析全部�
 
 上述便捷 RPC 保留自己的非负 onset／结尾校验。公开 C `sv_note_set_onset` 与 `_in_group` 则按官方 Note setter 接收 signed-int64 组内时间，允许负值；`bridge.call` 的原生 `Note.setOnset` 也沿用官方行为。带正时间偏移的 Ref 可以引用负 onset 的音符。
 
+公开 C 的 double pitch 先向零截断，再检查整数0～127，所以有限输入 `-1 < pitch < 128` 合法，`-0.5→0`、`127.5→127`。mock 的 C／通用 bridge 复用这一转换；mock `Note.setOnset/setDuration` 也按原生数值→int64转换截断小数，onset允许负值，duration在转换后仍须为正。通用 bridge 数值参数经过double，不能据此声称宽int64输入精确；typed C time参数仍是int64。便捷add/edit RPC保留文中独立的pitch／时间范围校验。
+
 现有公开C setter与事务边界保持：edit按pitch/onset/duration/lyrics/phonemes顺序执行，每个提供字段使用自己的撤销记录；这与批量插入的单次事务不同。GUI回调仅finish自身隐式session，保留caller已有session。成功schema保持status/noteIndex/remaining，noteIndex回显请求索引，remaining现返回真实组音符数；改变onset导致重排后应重新查询索引。
 
 无效字段整单返回`-32602`，不会继续应用其余字段；SDK/finish失败返回实际sdkCode及cleanupCode。错误的completedFields只计成功返回的edit setter数，mutationMayHaveOccurred表示已尝试修改；晚失败可能已产生效果，不承诺自动回滚。`edit-note-json/live/report.json`验证拒绝不改完整模型/history、共享组五字段长Unicode读回及原逐字段undo/redo/undo、显式session中的编辑/删除、删除history和最终完整恢复；专项离线另覆盖精确大整数、受控中途失败、finish失败和入口派发拒绝。

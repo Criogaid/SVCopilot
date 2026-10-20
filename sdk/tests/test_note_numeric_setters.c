@@ -1,6 +1,7 @@
 /* Production numeric entrypoints + scalar-call owner; no DAW attachment. */
 #include "sv_internal.h"
 #include "sv_thunk_tables.h"
+#include "../core/sv_note_contract.h"
 #include <limits.h>
 #include <math.h>
 #include <stdio.h>
@@ -309,6 +310,12 @@ int main(void){
         CHECK(run(kind,n,g,INT64_C(9007199254740993),63.75)==SV_OK);
         CHECK(!g_sessionActive&&begins==finishes&&boundaries==invocations&&releases==invocations);
     }
+    const double fractional_pitches[]={-0.5,nextafter(-1.0,0.0),127.5,nextafter(128.0,0.0)};
+    expected_method="Note.setPitch";expected_tag=SV_THUNK_TAG_NUMBER;
+    for(int kind=0;kind<2;kind++)for(size_t i=0;i<sizeof(fractional_pitches)/sizeof(*fractional_pitches);i++){
+        expected_value=i<2?0:127;
+        CHECK(run(kind,n,g,0,fractional_pitches[i])==SV_OK);
+    }
     const int64_t signed_onsets[]={-1,-INT64_C(9007199254740993),INT64_MIN,INT64_MAX,0};
     expected_method="Note.setOnset";expected_tag=SV_THUNK_TAG_INT64;
     for(int kind=2;kind<4;kind++)for(size_t i=0;i<sizeof(signed_onsets)/sizeof(*signed_onsets);i++){
@@ -321,7 +328,7 @@ int main(void){
         CHECK(run(kind,NULL,g,1,60)==SV_ERR_NULL_PTR);
         CHECK(run(kind,(sv_note_t*)wrong,g,1,60)==SV_ERR_INVALID_ARG);
         if(kind&1){CHECK(run(kind,n,NULL,1,60)==SV_ERR_NULL_PTR);CHECK(run(kind,n,(sv_note_group_t*)wrong,1,60)==SV_ERR_INVALID_ARG);CHECK(run(kind,n,(sv_note_group_t*)other_group,1,60)==SV_ERR_INVALID_ARG);}
-        if(kind<2){CHECK(run(kind,n,g,1,NAN)==SV_ERR_INVALID_ARG);CHECK(run(kind,n,g,1,INFINITY)==SV_ERR_INVALID_ARG);CHECK(run(kind,n,g,1,-0.1)==SV_ERR_INVALID_ARG);CHECK(run(kind,n,g,1,127.1)==SV_ERR_INVALID_ARG);}
+        if(kind<2){CHECK(run(kind,n,g,1,NAN)==SV_ERR_INVALID_ARG);CHECK(run(kind,n,g,1,INFINITY)==SV_ERR_INVALID_ARG);CHECK(run(kind,n,g,1,-1.0)==SV_ERR_INVALID_ARG);CHECK(run(kind,n,g,1,128.0)==SV_ERR_INVALID_ARG);}
         else if(kind>=4)CHECK(run(kind,n,g,0,60)==SV_ERR_INVALID_ARG);
         *(int32_t*)((char*)group+SV_GROUP_FIELD_UNFINISHED_EDITS)=2;
         CHECK(run(kind,n,g,1,60)==SV_ERR_NOT_READY);

@@ -63,6 +63,19 @@
  * Real pending Note selection rejected by C before this BODY/session/undo.
  * Detached, colliding/reordered and stale Notes remain runtime-unverified. */
 #define SV_VA_NOTE_SET_PITCH            0x140bbc310ULL
+/* RV STATIC build131585 note-pitch-conversion/static: DOUBLE tag+10 calls
+ * 7FD7F0 CVTTSD2SI EAX, THEN BODY checks unsigned integer<=127. Thus finite
+ * -1<pitch<128 is admitted after truncation; -0.5=>0 and127.5=>127 are not
+ * clamping. C live/mock share the pure sv_note_contract.h normalization.
+ * Prior raw-double [0,127] C refusal was stricter than this native path.
+ * NUMBER/INT64 tag+10 loads low32; their wrapping/coercion is not the public
+ * double C contract. NaN/infinity/out-of-range conversion cannot pass the
+ * native unsigned bound. No arbitrary type/coercion or FP-status proof. */
+/* RV LIVE note-pitch-conversion/live-v1 + replay-v1: actual C bare -0.5=>0
+ * and group127.5=>127; implicit/explicit session ownership, official closure,
+ * single-transaction undo/redo/undo,128 refusal and full model/history/file
+ * restore pass on build-v1. before-live retains old stricter C refusal.
+ * Adjacent doubles and mock time conversion only have offline coverage. */
 /* RV STATIC+LIVE build131585 note-time-v1/{static-v1,all-notes-v1}:
  * getOnset BODY(&env,result,CallContext*), zero args; signed int64 Var in
  * group-local blick, dispatches Note+38h slot1. Not int64(Note*). File/native/

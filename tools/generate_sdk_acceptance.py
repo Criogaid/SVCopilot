@@ -456,6 +456,11 @@ def render():
                     source += '；captures/revalidation-20261019/note-onset-signed/static/index.json；captures/revalidation-20261019/note-onset-signed/before-replay/report.json；captures/revalidation-20261019/note-onset-signed/build-v2/report.json；captures/revalidation-20261019/note-onset-signed/replay-v1/report.json'
                     gap = '旧C负onset拒绝已纠正，历史拒绝证据不再是当前合同。实机限正offset Ref下attached首Note的-16；int64极值仅隔离位宽回归，mock工厂仅离线；不外推overflow/stale/detached/reorder或渲染。便捷RPC非负bounds独立保留'
                     done = '完整官方BODY/INT64槽转换无sign guard；新产品两C入口保留GUI/parent/notify/session，C/官方/文件模型及单事务undo/redo/undo/clean恢复通过；duration0仍拒绝。SDK/adapter完整构建回归、mock signed工厂所有权/reset及原始数据独立复算通过'
+                if name in ('sv_note_set_pitch','sv_note_set_pitch_in_group','sv_note_set_pitch_direct','Note.setPitch','SV_VA_NOTE_SET_PITCH','sv_mock_create_note'):
+                    status = '修复通过；先截断再校验整数音高'
+                    source += '；captures/revalidation-20261019/note-pitch-conversion/static/index.json；captures/revalidation-20261019/note-pitch-conversion/before-replay/report.json；captures/revalidation-20261019/note-pitch-conversion/build-v1/report.json；captures/revalidation-20261019/note-pitch-conversion/replay-v1/report.json'
+                    gap = '旧C按原double的[0,127]拒绝已纠正。实机限attached样例bare -0.5→0／group127.5→127和128拒绝；mock工厂及generic bridge signed/fractional time仅离线，不扩称任意tag/coercion、溢出、detached或渲染。工厂signed onset沿用上批证据'
+                    done = '完整BODY先tag+10 int32转换再unsigned<=127；DOUBLE cvttsd2si、整数low32转换已核。共享纯规则与C/mock一致，GUI/通知/单事务history/session及全模型/文件/源副本恢复通过；mock time复用既有int64转换，便捷RPC独立bounds保持；完整构建回归及raw复算通过'
                 if name in {
                     *[f'sv_note_get_{field}' for field in ('pitch','onset','duration','lyrics','phonemes','detune','language_override')],
                     *[f'Note.get{field}' for field in ('Pitch','Onset','Duration','Lyrics','Phonemes','Detune','LanguageOverride')],

@@ -9,6 +9,7 @@
 #include "sv_sdk.h"
 #include "sv_mock.h"
 #include "sv_mock_internal.h"
+#include "../../core/sv_note_contract.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -431,8 +432,9 @@ double sv_note_get_pitch(sv_note_t* note) {
 sv_error_t sv_note_set_pitch(sv_note_t* note, double pitch) {
     if (!note) return SV_ERR_NULL_PTR;
     if (!mock_note(note)) return SV_ERR_INVALID_ARG;
-    if (pitch < 0.0 || pitch > 127.0 || isnan(pitch)) return SV_ERR_INVALID_ARG;   /* live parity */
-    MockNoteSnap neu; sv_mock_snap_note((MockNote*)note, &neu); neu.pitch = (int)pitch;
+    int32_t integer;
+    if (!sv_note_pitch_value(pitch, &integer)) return SV_ERR_INVALID_ARG;
+    MockNoteSnap neu; sv_mock_snap_note((MockNote*)note, &neu); neu.pitch = integer;
     sv_mock_note_field_before((MockNote*)note, &neu);
     ((MockNote*)note)->pitch = neu.pitch;
     return SV_OK;

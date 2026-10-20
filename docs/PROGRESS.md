@@ -2,6 +2,12 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-20：修复Note音高转换边界与mock时间wire
+
+完整setPitch BODY先把Var转int32再校验0..127；DOUBLE转换向零截断，故-0.5／127.5合法。旧C两入口按原double边界拒绝，已实机复现并保留。现live／mock共用纯转换规则；mock通用bridge另去除额外非负／整数time限制，复用现有int64转换。typed C时间仍为exact int64，便捷RPC独立bounds保持。
+
+`note-pitch-conversion/build-v1`完整SDK／adapter及回归通过；新产品`live-v1/replay-v1`实际C bare -0.5→0、group127.5→127、官方对照、128拒绝、session／单事务undo／redo／undo和完整模型／history／源副本恢复通过。mock工厂所有权/reset及fractional signed time只计离线。IDA类型／完整字节／注释保存读回；最终PID42100／FILETIME134369381578041382，inactive且无probe。验收表同步，inventory／非空F0及其它私有消费者仍开放；下一步继续数字setter的实际转换／bounds消费者。
+
 ## 2026-10-20：修复C Note onset额外拒绝负值
 
 官方setOnset完整BODY直接存signed int64组内时间，INT64槽转换保留全部位，没有sign guard。旧产品真实复现两C入口拒绝-16而官方成功；现移除bare／group setter与mock的额外非负限制，公开头和mock工厂合同同步，duration仍要求正值。便捷RPC原有非负／结尾校验独立保留，BRIDGE_JSON已说明区别。

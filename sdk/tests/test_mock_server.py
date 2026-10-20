@@ -109,11 +109,17 @@ class MockServerTest(unittest.TestCase):
             self.assertEqual(self.server.call("getLyrics", [], note), text)
         # note-numeric-setters-v1 live-v2 verifies official integer-semitone
         # conversion; a floating wire value need not round-trip unchanged.
-        for pitch, expected in ((0, 0), (60.5, 60), (127, 127)):
+        for pitch, expected in ((-0.5, 0), (0, 0), (60.5, 60), (127.5, 127)):
             self.server.call("setPitch", [pitch], note)
             self.assertEqual(self.server.call("getPitch", [], note), expected)
         self.assertEqual(self.server.rpc("bridge.call", {"handle": note, "method": "setPitch", "args": [-1]})["error"]["code"], -32005)
         self.assertEqual(self.server.call("getPitch", [], note), 127)
+        for value, expected in ((-16, -16), (-16.5, -16), (0, 0)):
+            self.server.call("setOnset", [value], note)
+            self.assertEqual(self.server.call("getOnset", [], note), expected)
+        self.server.call("setDuration", [1.5], note)
+        self.assertEqual(self.server.call("getDuration", [], note), 1)
+        self.assertEqual(self.server.rpc("bridge.call", {"handle": note, "method": "setDuration", "args": [0.5]})["error"]["code"], -32005)
         for value in ("bad\0tail", "x" * 256):
             self.assertEqual(self.server.rpc("bridge.call", {"handle": note, "method": "setLyrics", "args": [value]})["error"]["code"], -32602)
         self.server.rpc("bridge.free", {"handle": note})

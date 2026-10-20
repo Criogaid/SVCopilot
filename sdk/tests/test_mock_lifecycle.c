@@ -81,8 +81,8 @@ static void rejection(void) {
     CHECK(!sv_mock_create_note(60, 0, 1, oversized, NULL));
     CHECK(!sv_mock_create_note(60, 0, 1, NULL, invalid));
     CHECK(outstanding == 1);
-    sv_note_t* signed_note = sv_mock_create_note(60, -1, 1, NULL, NULL);
-    CHECK(signed_note && sv_note_get_onset(signed_note) == -1);
+    sv_note_t* signed_note = sv_mock_create_note(127.5, -1, 1, NULL, NULL);
+    CHECK(signed_note && sv_note_get_onset(signed_note) == -1 && sv_note_get_pitch(signed_note) == 127);
     CHECK(outstanding == 2); /* accepted detached Note remains owned until reset */
     char limit[SV_MOCK_TEXT_BYTES]; memset(limit, 'z', sizeof(limit)); limit[255] = 0;
     sv_track_t* track = sv_mock_create_track(limit);

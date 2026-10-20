@@ -2,7 +2,15 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-20 当前接续：signed Note onset修复已部署
+## 2026-10-20 当前接续：Note pitch转换修复已部署
+
+当前owner为`note-pitch-conversion/deployment/report.json`：PID42100，FILETIME134369381578041382，start2026-10-20T02:49:17.8041380Z；exe沿报告。安装／本地DLL SHAaed9942ae14210b2061fd6240b4738e44a1580f5ece2b255dffbd3d2fe3cc5f7。原PID84560已exact-owner终止，不再管理。fixture位于本批deployment/fixture，源／副本仍SHA577adfb…56098；`live-v1`为最新closed native reference，`transport-final.json`确认inactive／commits8、两DWM无probe及存活。
+
+`static`完整BODY和DOUBLE／整数槽转换已核：setPitch先转int32再unsigned<=127。`before-live/before-replay`旧C -0.5／127.5拒绝与官方成功为缺陷证据；现共享纯规则接纳(-1,128)内有限double。mock generic bridge复用int64转换，接受signed／fractional onset与截断后正duration；便捷RPC原bounds独立，wire大数经double不等同typed C exact int64。`build-v1`SDK／adapter完整回归通过，`live-v1/replay-v1`两个实际C边界／官方／128拒绝、session／单事务history及全模型／文件／源副本恢复通过。mock工厂及time wire仅离线，signed-onset旧raw replay回归通过；不外推其它tag、detached、stale或渲染。
+
+IDA四有效Win64类型／注释保存读回；初次过长注释被IDA截短，已保留旧注释并缩短本批追加，exact读回后重新保存。layout后补live旁注，执行tokens保持build-v1；IDB hash／本批commit见checkpoint.json。无pending远程操作。目标active；真实inventory、非空F0和其它实际私有ABI未完成。下一步继续剩余数字setter消费者，已闭环的Note边界不再重跑。
+
+## 2026-10-20 当时接续：signed Note onset修复已部署
 
 当前owner为`note-onset-signed/deployment/report.json`：PID84560，FILETIME134369370393124310，start2026-10-20T02:30:39.3124310Z，exe路径沿该报告；安装／本地DLL SHA4d49ae63d2eb60f14a5ee408c67ec33138089c749353e691e79afb3184c94bd2。原PID50584已由exact-owner工具终止，不能继续管理。新fixture为本批deployment/fixture/Sample Project.svp，源／副本仍SHA577adfb…56098。`live-v1`为最新closed native reference，`transport-final.json`确认相同身份、inactive／commits8（非模型history）、两DWM无probe及存活。
 

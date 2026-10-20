@@ -48,7 +48,9 @@ def main():
     mode.add_argument('--note-rpc',action='store_true')
     mode.add_argument('--null-result', action='store_true')
     mode.add_argument('--note-onset-signed',action='store_true')
+    mode.add_argument('--note-pitch-conversion',action='store_true')
     parser.add_argument('--expect-onset-rejection',action='store_true',help='Record the old installed C refusal, not a passing signed-onset implementation')
+    parser.add_argument('--expect-pitch-rejection',action='store_true')
     parser.add_argument('--thunk-errors',action='store_true',help='With --note-rpc, verify protected native rejections before C CRUD/history')
     parser.add_argument('--diag-chain',action='store_true',help='With --batch-notes, check GUI diagnostic snapshots against actual C states')
     parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
@@ -57,6 +59,7 @@ def main():
     if args.thunk_errors and not args.note_rpc:parser.error('--thunk-errors requires --note-rpc')
     if args.diag_chain and not args.batch_notes:parser.error('--diag-chain requires --batch-notes')
     if args.expect_onset_rejection and not args.note_onset_signed:parser.error('--expect-onset-rejection requires --note-onset-signed')
+    if args.expect_pitch_rejection and not args.note_pitch_conversion:parser.error('--expect-pitch-rejection requires --note-pitch-conversion')
     out = args.out.resolve()
     assert out.is_relative_to(ROOT / 'captures') and not out.exists()
     out.mkdir(parents=True)
@@ -197,7 +200,7 @@ def main():
             'sdk/backend/live/sv_automation.c', 'sdk/core/sv_f0_contract.h',
             'sdk/include/sv_sdk.h', 'sdk/backend/live/sv_track.c',
             'sdk/backend/live/sv_access.c', 'sdk/backend/live/sv_scalar_setters.cpp', 'sdk/backend/live/sv_thunk.c',
-            'sdk/backend/live/sv_layout.h', 'sdk/core/sv_rpc_scalar.c',
+            'sdk/backend/live/sv_layout.h', 'sdk/core/sv_rpc_scalar.c','sdk/core/sv_note_contract.h',
             'sdk/backend/live/sv_voice.c', 'sdk/core/sv_voice_contract.h',
             'sdk/backend/live/sv_rpc_legacy.c', 'tools/probe_sdk_product.py')}
         owner = retain(args.owned_report)
@@ -219,7 +222,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -300,6 +303,55 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.note_pitch_conversion:
+            report['limits']=['Attached sample Note; C double pitch truncation at lower/upper boundaries, shared bare/group path, one actual refusal and history. No string/bool/INT64 wrapping, stale, arbitrary receiver or audio proof. Mock wire time conversion checked offline separately.']
+            image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            static_path=ROOT/'captures/revalidation-20261019/note-pitch-conversion/static'
+            static=retain(static_path/'index.json')
+            for item in static['functions']:
+                body=retain(static_path/(item['label']+'.json'));a,b=int(body['va'],16),int(body['end_va'],16)
+                same('pitch complete original bytes',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                gate['ranges'].append(dict(label=item['label'],address=a,hex=body['bytes_hex']))
+            for item in static['tables']:gate['ranges'].append(dict(label=item['va'],address=int(item['va'],16),hex=item['bytes_hex']))
+            baseline=native('pitch-baseline')['after'];file_projection(baseline,fixture,check)
+            same('pitch clean baseline',[baseline['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
+            ti,ri,target=next((ti,ri,r) for ti,t in enumerate(baseline['tracks']) for ri,r in enumerate(t['refs']) if ri>0 and r['notes'] and 0<r['notes'][0]['pitch']<127)
+            uuid=target['uuid'];report['pitch_case']=dict(track=ti,ref=ri,uuid=uuid,index=0,original=target['notes'][0]['pitch'])
+            def pitch_state(label,state,value=None):
+                expected=copy.deepcopy(baseline)
+                if value is not None:
+                    for track in expected['tracks']:
+                        for ref in track['refs']:
+                            if ref['uuid']==uuid:ref['notes'][0]['pitch']=value
+                same(label+' complete model/current/path',{k:v for k,v in state.items() if k not in ('history','sessionActive')},{k:v for k,v in expected.items() if k not in ('history','sessionActive')})
+                same(label+' cursor/dirty',[state['history'][k] for k in ('cursor','stampMismatch')],[int(value is not None),value is not None])
+                if value is not None:same(label+' one transaction',state['history']['count'],1)
+            needs_restore=True
+            for label,in_group,value,integer in (('bare',False,-0.5,0),('group',True,127.5,127)):
+                q=dict(operation='set',track=ti,ref=ri,index=0,field='pitch',value=value,inGroup=in_group)
+                v=native('pitch-'+label,'note',note_write=q,wanted=-3 if args.expect_pitch_rejection else 0,explicit=in_group)
+                pitch_state(label,v['after'],None if args.expect_pitch_rejection else integer)
+                same('pitch caller session',v['noteWrite']['activeAfterCall'],in_group)
+                if not args.expect_pitch_rejection:
+                    for i,(action,changed) in enumerate((('undo',False),('redo',True),('undo',False))):
+                        pitch_state(label+action,native('pitch-'+label+'-'+str(i)+'-'+action,action)['after'],integer if changed else None)
+                rpc('ui.open_project',{'path':str(fixture_path)})
+                clean=native('pitch-'+label+'-clean')['after'];pitch_state(label+' clean',clean)
+                same('pitch clean history',[clean['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
+            ph=obj('getProject');th=obj('getTrack',ph,[ti+1]);rh=obj('getGroupReference',th,[ri+1]);gh=obj('getTarget',rh);nh=obj('getNote',gh,[1])
+            same('official pitch UUID',bridge('getUUID',gh),uuid)
+            bridge('setPitch',nh,[-0.5]);same('official truncates negative fraction',bridge('getPitch',nh),0)
+            for token in reversed(handles):same('free pitch owner',rpc('bridge.free',{'handle':token})['freed'],True)
+            handles.clear();finish();pitch_state('official',native('pitch-official')['after'],0)
+            for i,(action,changed) in enumerate((('undo',False),('redo',True),('undo',False))):
+                pitch_state('official '+action,native('pitch-official-'+str(i)+'-'+action,action)['after'],0 if changed else None)
+            rejected=native('pitch-rejected','note',note_write=dict(operation='set',track=ti,ref=ri,index=0,field='pitch',value=128),wanted=-3)
+            same('pitch refusal preserves model/history',rejected['before'],rejected['after'])
+            rpc('ui.open_project',{'path':str(fixture_path)})
+            final=native('pitch-final')['after'];pitch_state('final',final);file_projection(final,fixture,check)
+            same('pitch final clean history',[final['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
+            for path in (fixture_path,Path(owner['fixture']['source'])):same('pitch source/copy bytes',sha(path),owner['fixture']['sha256'])
+            needs_restore=False;report.update(status='observed_old_C_pitch_rejection' if args.expect_pitch_rejection else 'passed_production_C_pitch_conversion',restored=True);return
         if args.note_onset_signed:
             report['limits']=['Attached first Note of a sample group under a positive-offset Ref; bare/group C setter and official closure with signed local onset. Duration0 refusal retained. No arbitrary overflow, stale, pending or complete UI/render proof.']
             image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
@@ -1164,7 +1216,7 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:
