@@ -1,5 +1,13 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：用户登录后，声库描述字段实际C/RPC已通过
+
+继续沿用`voice-properties-acceptance/deployment-v1/report.json`：PID34840，creation FILETIME134369631393333307，start2026-10-20T09:45:39.3333300Z，DLL73657fdaf83ffe56d5b09a4b2fd4ed5506742700ec5ff2e9a8252b9f02b25296。本轮没有重启、重开工程或授权/cache操作。用户提供当前产品页截图并明确已登录；此前等待用户确认的疑点已结束。新持锁库存`voice-registry-publish-v1/signed-in-20261020`读到100 manager/3 local versions/4 products/177 catalogue，RPC返回恰好三库。
+
+`voice-properties-acceptance/signed-in-live-v1/report.json`为最新closed native reference：status=passed_installed_singers_c_and_rpc、voice_properties=true、restored=true、pending_remote_completion=false。真实worker C和RPC三项匹配独立冻结描述：Kasane Teto AI 2/201、AVER AI 2/200、Mai 2/201，均japanese；Mai音域B3 - B4，其余空。容量1拒绝-7并保持输出，8/16/64成功3项且尾部不变；完整model/history0/0/clean、源/副本SHA577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098保持。`signed-in-replay-v1`独立复算实际raw/loaded bytes及匹配build-v1成功。`signed-in-after-v1.json`核inactive/commits1、无probe、同owner和文件/DLL保持。SDK仅更新注释；无产品token/产物变化，不必重新构建或部署。
+
+语言/音域正向缺口已关闭，四项扩展代表性范围均通过。`signed-in-production-applicability.json`核当前全部SDK及adapter产品源与build-v1逐字节一致，唯一layout旁注变更核非注释token完全相同；四个当前/冻结产物哈希全部保持。IDA两处补记新实机结论并保存exact读回，checkpoint在`signed-in-ida-final`。仍不外推离线冷启动自动恢复、硬音域/有效phoneme、任意callback返回逻辑/yield、modal/clipboard、设备或所有宿主方法的高层业务；原NOT_READY/在线401/离线false观察保留为历史，不再作为当前阻塞。下面全部旧owner/待验收结论按采集时点理解。
+
 ## 2026-10-20 当前接续：用户确认离线授权；当前进程尚未观察到离线标记
 
 当前owner为`captures/revalidation-20261020/voice-properties-acceptance/deployment-v1/report.json`：PID34840，creation FILETIME134369631393333307，start2026-10-20T09:45:39.3333300Z，DLL SHA256 `73657fdaf83ffe56d5b09a4b2fd4ed5506742700ec5ff2e9a8252b9f02b25296`。旧35784已exact-owner替换。build-v1完整SDK/adapter与回归通过，启动后30秒内无SDK/RPC业务调用，再native open字节一致fixture；源/副本SHA仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。

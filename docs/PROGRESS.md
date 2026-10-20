@@ -1,5 +1,13 @@
 # 当前进度与待办
 
+## 2026-10-20 登录后实机验收通过：语言、音域缺口关闭
+
+用户在同一客户端登录后，`voice-registry-publish-v1/signed-in-20261020`持锁快照得到100条manager记录、3个本地版本、4个产品和177条catalogue；真实RPC恰好返回Teto201、AVER200、Mai201。沿用PID34840/FILETIME134369631393333307及原DLL，本轮未重启、重开工程或操作授权缓存。
+
+`voice-properties-acceptance/signed-in-live-v1`的真实worker C及RPC通过，与独立冻结描述逐字段一致：三个language均japanese；Mai 2音域`B3 - B4`，Teto/AVER未提供音域而保持空串。容量1返回-7且全部输出保持；8/16/64返回3项且未用尾部保持，NULL/非正容量拒绝也通过。`signed-in-replay-v1`独立核raw请求/结果、完整loaded bytes、真实部署DLL和匹配build-v1冻结构建。完整模型/撤销history0/0/clean、源/副本字节均保持；`signed-in-after-v1.json`核inactive/commits1、无probe、同owner存活及DLL/文件哈希保持。仅修改ABI旁注和维护记录，产品代码/产物不变，无需为此重启或重编译。
+
+此前四项扩展的代表性验收现均已闭环，原失败保留。语言/音域是描述，不是实际phoneme能力或硬合成边界；本次证明登录后的当前会话可用，不证明自动恢复离线冷启动。未验收的任意callback返回逻辑/yield、modal/clipboard/设备及所有高层方法仍沿用既有边界，下方旧“阻塞”记录只代表采集时点。
+
 ## 2026-10-20 离线状态追查：在线401不能作为离线阻塞原因
 
 已执行完整SDK/adapter构建与回归、启动新专用客户端，并在首次SDK/RPC前保留30秒自然启动时间。`voice-properties-acceptance/live-v1`实际worker C count/scan返回NOT_READY(-5)，输出保持；真实RPC同样sdkCode=-5，模型未变。正常目录请求的响应探针在旧/新进程均观测103B有效JSON、API status401；新进程会话凭据不存在、phase0，产品/目录/manager均空。401是响应JSON的API状态，不是已观测HTTP状态，也不能解释为声库购买/激活无效。

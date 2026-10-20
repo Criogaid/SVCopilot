@@ -43,10 +43,11 @@ description: Enumerate registered local voicebanks or project bindings, and read
   before unlocking. Catalogue-only records are excluded. Unpopulated state or
   an unavailable preferred version yields NOT_READY, not zero installed.
   `name/vendor/version/vdbUri` are supplied; `vdbUri` is the exact database name,
-  version is the host identifier (such as201). The newer descriptive language
-  and pitchRange reader is statically verified, with offline boundary tests;
-  its live acceptance is still blocked by the current empty manager. Do not
-  attribute the old three-bank acceptance to these newly read fields.
+  version is the host identifier (such as201). Descriptive language and
+  pitchRange now have separate actual worker C/RPC acceptance against frozen
+  independent descriptions: japanese for all three; Mai2 B3 - B4, Teto/AVER
+  empty range. This verifies the current registered session after user login,
+  not autonomous offline cold-start restoration or hard synthesis bounds.
   No lazy initialization, refresh, account/cache operations or physical/catalogue
   fallback. This is a query of registered local versions, not fresh license validation.
 - `sv_group_ref_get_database(ref, out)` / `sv_track_get_database(track, out)` —
@@ -112,8 +113,13 @@ ownership, compiled-source applicability and complete cleanup.
   values fail without changing caller output. These descriptions can originate
   in catalogue records; they prove neither installation nor effective phonemes
   or hard synthesis bounds. Always retain the independent initialized-local-
-  version filter. `voice-live-v2` returned NOT_READY; `voice-header-v1/v2`
-  observed count0. Do not replace that blocker with catalogue or disk results.
+  version filter. Historical `voice-live-v2` returned NOT_READY and
+  `voice-header-v1/v2` observed count0.
+  `voice-properties-acceptance/signed-in-live-v1` and `signed-in-replay-v1`
+  subsequently verified actual C/RPC language
+  and range after the user logged into the same running client. Capacity1
+  refused without writing; capacities8/16/64 returned exactly three records
+  and preserved unused bytes. Model/history and source/copy stayed unchanged.
   For a nonempty manager, freeze the independent descriptive test oracle with
   `snapshot_voice_properties.py`, run installed acceptance with
   `--voice-properties`, and replay with the matching explicit `--build-report`.
@@ -154,8 +160,11 @@ ownership, compiled-source applicability and complete cleanup.
   This is not an observed HTTP status, invalid-purchase conclusion, or a positive
   language/range acceptance. `failure-replay-v1.json` independently checks raw
   C refusal/output preservation and RPM confirms the original response slot.
-  Resolve the normal login/offline-use prerequisite before another positive
-  run; repeating the same empty query or cold start is not a resolution.
+  The user subsequently logged into the same client; registered versions became
+  available and the separate signed-in acceptance passed. Keep the original
+  failures and do not generalize the current session to offline cold startup.
+  Reuse an already usable owned client when production code is unchanged;
+  repeating empty queries, network requests or restarts is not a resolution.
 - Catalogue loading has a separate request/publication path:
   AECA40 -> 7318B0 (paged request) -> 731C80/AF6900 -> 7317E0 writes
   registry+B8 and notifies listeners. It is network/mutation work, not local

@@ -2579,9 +2579,11 @@ typedef void (*SvHostProductCatalogueLoadFn)(void* registry,SvHostCatalogueCalla
  * AAEC00 merges record languages / formatted pitch limits into them. These
  * are descriptive entry metadata, not an engine's effective phoneme language
  * or hard synthesis limits. Read only after actual local-version admission.
- * New metadata-field LIVE acceptance remains blocked: voice-live-v2 returned
- * NOT_READY and voice-header-v1/v2 observed count0; old three-bank inventory
- * acceptance proves the existing identity/version filter, not these fields. */
+ * LIVE voice-properties-acceptance/signed-in-live-v1 and signed-in-replay-v1:
+ * actual worker C/RPC match three independent descriptions: japanese for all,
+ * Mai2 "B3 - B4", Teto/AVER empty range; insufficient capacity preserves output.
+ * Full model/history and files unchanged. Same process after user login, not
+ * an offline cold-start or arbitrary language/capacity/lifetime guarantee. */
 #define SV_DB_ENTRY_FIELD_PITCH_RANGE  0x70
 #define SV_DB_ENTRY_FIELD_LANGUAGES    0x118
 /* RV STATIC build131585 inventory-source/installed-status-{static,producer}:

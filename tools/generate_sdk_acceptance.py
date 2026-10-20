@@ -826,23 +826,25 @@ def render():
                     gap='NoteGroup嵌套metadata实际写入/history；scale/FX字典为无变化往返；detached Point.isTemporary=false；setTimeout使用原生Lua collector。其余setter业务与UI/任意callback逻辑不外推'
                     done='全部已复核直接注册包含在当前369目录，新增两项真实slot2/BODY；raw C、独立Lua与JSON读回，队列/失效/通知/完整clean恢复通过'
                 if name in ('SV_DB_ENTRY_FIELD_PITCH_RANGE','SV_DB_ENTRY_FIELD_LANGUAGES'):
-                    status='静态通过；新增字段实机前提阻塞'
+                    status='静态及真实C/RPC描述字段通过'
                     source+='；captures/revalidation-20261020/expanded-capabilities/voice-properties-static-v1/index.json；captures/revalidation-20261020/expanded-capabilities/voice-properties-static-v2/index.json；captures/revalidation-20261020/expanded-capabilities/voice-live-v2/report.json；captures/revalidation-20261020/expanded-capabilities/voice-header-v3/report.json'
                     source+='；captures/revalidation-20261020/voice-properties-acceptance/live-v1/report.json；captures/revalidation-20261020/voice-properties-acceptance/failure-replay-v1.json'
                     source+='；captures/revalidation-20261020/voice-properties-acceptance/offline-source-static-v1/index.json；captures/revalidation-20261020/voice-properties-acceptance/offline-source-static-v2/index.json；captures/revalidation-20261020/voice-properties-acceptance/offline-flags-live-v1.json'
-                    gap='已实现持锁读取与离线边界；真实C/RPC仍SDK-5。用户确认离线授权；官方离线恢复可填同一产品数组，当前进程offline标记false/三表空，未载入原因未定；在线API401不能解释离线状态。描述非有效语言/硬音域证明，新增字段仍未正向验收'
-                    done='已有serializer/parser/merge完整原字节和当前消费者；等待正常已注册本地版本前提，按独立描述元数据完成一次实际C/RPC及恢复；不操作账户/cache或用JSON伪库存'
+                    source+='；captures/revalidation-20261020/voice-properties-acceptance/signed-in-live-v1/report.json；captures/revalidation-20261020/voice-properties-acceptance/signed-in-replay-v1/report.json'
+                    gap='仅登录后的同一客户端当前注册会话；三个描述语言japanese，Mai2音域B3 - B4，其余空。非有效phoneme/硬音域、其它声库或自动离线冷启动证明；历史SDK-5/API401保留'
+                    done='实际worker C/RPC匹配独立冻结描述；容量1拒绝输出保持、8/16/64成功3项并保持尾部；完整原/loaded bytes及匹配build-v1复算，模型/history/文件不变，无probe或pending；未重启'
                 if name in ('SV_VA_CATALOGUE_RESPONSE_INVOKE_SLOT','SV_VA_CATALOGUE_RESPONSE_INVOKE','SvHostCatalogueResponseFn'):
                     status='静态及限定诊断实机通过'
                     source+='；captures/revalidation-20261020/voice-properties-acceptance/response-static-v1/index.json；captures/revalidation-20261019/inventory-source/response-observer-live-20261020/report.json'
                     gap='仅phase0/空catalogue的正常请求；GUI临时交换响应slot，借用String仅观测长度/JSON有效/API状态并原样转交；非HTTP状态、只读库存或通用并发hook合同'
                     done='完整3函数/原表与loaded bytes核对；API401、一次completion、refs0/barrier和原slot恢复后卸载；不记录响应原文/凭据，不改模型或缓存'
                 if name in ('sv_list_installed_singers','sv_singers_get_installed_count','sv_singers_scan_installed'):
-                    status='原库存验收通过；新增描述字段待实机'
+                    status='真实库存及新增描述字段C/RPC通过'
                     source+='；captures/revalidation-20261020/expanded-capabilities/voice-header-v3/report.json；captures/revalidation-20261020/voice-properties-acceptance/failure-replay-v1.json'
                     source+='；captures/revalidation-20261020/voice-properties-acceptance/offline-flags-live-v1.json'
-                    gap+='；新字段离线测试通过，actual C/RPC均SDK-5；用户当前离线授权，但该进程offline标记false/三表空，原因未定。在线API401及旧三库结果均不能替代新增字段正向验收'
-                    done+='；新增字段完成条件同SV_DB_ENTRY_FIELD_LANGUAGES/PITCH_RANGE两行'
+                    source+='；captures/revalidation-20261020/voice-properties-acceptance/signed-in-live-v1/report.json；captures/revalidation-20261020/voice-properties-acceptance/signed-in-replay-v1/report.json'
+                    gap+='；新增描述字段现有独立正向实机：登录后同一进程三库，非自动离线冷启动、有效phoneme或硬音域保证；旧SDK-5/API401仅历史诊断'
+                    done+='；新增字段实际worker C/RPC、独立描述oracle、容量拒绝/尾部保持及完整清理已核，范围同SV_DB_ENTRY_FIELD_LANGUAGES/PITCH_RANGE两行'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')
