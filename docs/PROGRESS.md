@@ -1,5 +1,12 @@
 # 当前进度与待办
 
+## 2026-10-20 扩展验收：元数据 action 与实际曲线简化通过
+
+用户继续要求四项扩展。`expanded-capabilities/writes-live-v1`及`writes-replay-v1`已完成Project/NoteGroup两种metadata布局字符串插入、Group remove/clear、真实C undo/redo/undo和独立官方Lua读回。通过官方clear/add构造五点常量直线，simplify确实返回true并减至两端点；撤销／重做／撤销及准备阶段撤销均恢复预期点。最后native重开字节一致样例副本，完整捕获模型、history0/0、clean与源／副本哈希保持，无pending操作。
+
+当前owner仍remaining-catalogue/deployment的PID74496、FILETIME134369486906112823及DLL5e01059a…c8114；最新closed native reference改为expanded-capabilities/writes-live-v1/report.json。没有产品代码修改或部署。write-static-v1保存完整simplify core和两种metadata action构造器；原注册／closure及布局证据按当前原始字节／loaded bytes复用。该批仅字符串metadata与常量线，不扩大为任意字典、简化算法极值或完整生命周期。其余三项（独立底层调用、桥接字典／回调与覆盖、声库附加信息）正在推进，不能沿用上一批清单收尾来称这些新增目标已完成。
+
+
 更新：2026-10-20。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
 

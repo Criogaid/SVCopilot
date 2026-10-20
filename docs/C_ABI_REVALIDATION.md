@@ -1,5 +1,12 @@
 # C ABI 独立复核：先读
 
+## 2026-10-20 扩展验收：元数据 action 与实际曲线简化通过
+
+用户继续要求四项扩展。`expanded-capabilities/writes-live-v1`及`writes-replay-v1`已完成Project/NoteGroup两种metadata布局字符串插入、Group remove/clear、真实C undo/redo/undo和独立官方Lua读回。通过官方clear/add构造五点常量直线，simplify确实返回true并减至两端点；撤销／重做／撤销及准备阶段撤销均恢复预期点。最后native重开字节一致样例副本，完整捕获模型、history0/0、clean与源／副本哈希保持，无pending操作。
+
+当前owner仍remaining-catalogue/deployment的PID74496、FILETIME134369486906112823及DLL5e01059a…c8114；最新closed native reference改为expanded-capabilities/writes-live-v1/report.json。没有产品代码修改或部署。write-static-v1保存完整simplify core和两种metadata action构造器；原注册／closure及布局证据按当前原始字节／loaded bytes复用。该批仅字符串metadata与常量线，不扩大为任意字典、简化算法极值或完整生命周期。其余三项（独立底层调用、桥接字典／回调与覆盖、声库附加信息）正在推进，不能沿用上一批清单收尾来称这些新增目标已完成。
+
+
 ## 本轮收尾：剩余私有声明已逐项限定核定
 
 原待核范围现已有明确结论；最后116项不靠名称或窄窗口签核。`revalidation-20261020/layout-remainder/static-v1`重核完整原callee/caller、表／COL及分域旧证据，`replay-complete/report.json`复算当前header、全部相关构建消费者和原产物一致。151个函数标签含同址别名，不用于统计独立已支持功能。十个有效Win64声明只签当前调用输入／返回消费；audio ratio/init的void表示丢弃未证明返回，不是native无返回断言，也不授权独立初始化。

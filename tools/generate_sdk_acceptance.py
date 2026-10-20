@@ -798,6 +798,11 @@ def render():
                 if name in ('SV_DIAG_PTR_FLOOR','SV_DIAG_PTR_CEILING'):
                     status = '策略常量；非宿主ABI'
                     gap = '诊断地址合理性过滤，不证明内存可读、对象类型、宿主生命周期或安全调用；不能代替VirtualQuery'
+                if kind=='Generated closure catalogue' and name in ('Project.setScriptData','Project.getScriptData','Project.getScriptDataKeys','NoteGroup.setScriptData','NoteGroup.getScriptData','NoteGroup.getScriptDataKeys','NoteGroup.removeScriptData','NoteGroup.clearScriptData','Automation.simplify'):
+                    status='限定通过；attached写入与真实history恢复'
+                    source+='；captures/revalidation-20261020/expanded-capabilities/writes-live-v1/report.json；captures/revalidation-20261020/expanded-capabilities/writes-replay-v1/report.json'
+                    gap='Project/NoteGroup两种metadata布局的字符串插入，Group remove/clear与真实undo/redo；simplify为五点常量线确实减至两端点；不外推任意schema/算法极值/并发/stale'
+                    done='实际桥接调用、C history/完整捕获模型与官方Lua独立读回一致；五点→两点及undo/redo/undo、所有权/通知和native重开clean恢复，源/副本字节保持'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

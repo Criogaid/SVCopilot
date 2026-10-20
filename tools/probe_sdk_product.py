@@ -55,6 +55,7 @@ def main():
     mode.add_argument('--installed-singers',action='store_true')
     mode.add_argument('--nested-bindings',action='store_true')
     mode.add_argument('--catalogue-reads',action='store_true')
+    mode.add_argument('--write-scenarios',action='store_true')
     parser.add_argument('--expect-catalogue-errors',action='store_true')
     parser.add_argument('--expect-nested-errors',action='store_true',help='Record old wrong inherited index closures before the generated catalogue fix')
     parser.add_argument('--expected-voices',type=Path,help='Independently decoded physical metadata; used only as the installed query test oracle')
@@ -170,6 +171,7 @@ def main():
         if args.installed_singers:request['installedSingers']=True
         if nested_expected is not None:request['nestedExpected']=nested_expected
         if action=='nested-oracle':request['nestedOutput']=(out/'official-lua.txt').as_posix()
+        if action=='write-oracle':request['writeOutput']=(out/(label+'-official.txt')).as_posix()
         if action=='catalogue-oracle':request['catalogueOutput']=(out/'official-lua.txt').as_posix()
         path.write_text(json.dumps(request) + '\n', encoding='utf-8')
         row = {'label': label, 'request': str(path), 'request_sha256': sha(path)}
@@ -243,7 +245,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -324,6 +326,34 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.write_scenarios:
+            from exercise_write_scenarios import exercise
+            report['sources']['tools/exercise_write_scenarios.py']=sha(ROOT/'tools/exercise_write_scenarios.py')
+            report['limits']=['Attached Project and NoteGroup scalar metadata insert/remove/clear through official actions; constant five-point simplification to two endpoints with actual undo/redo. No arbitrary data schema, audio or callback support claim.']
+            check('write oracle helper','write-scenarios' in build['features'])
+            image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            folders=[ROOT/'captures/revalidation-20261020/nested-bindings/static-v1/functions',
+                     ROOT/'captures/revalidation-20261020/expanded-capabilities/write-static-v1']
+            for folder in folders:
+                index=retain(folder/'index.json')
+                for row in index['functions']:
+                    body=retain(folder/(row['label']+'.json'));a,b=int(body['va'],16),int(body['end_va'],16)
+                    same('write complete original bytes',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                    if not any(r['address']==a for r in gate['ranges']):gate['ranges'].append(dict(label=row['label'],address=a,hex=body['bytes_hex']))
+            for label in ('Automation_simplify_invoker','Automation_simplify_body'):
+                body=retain(ROOT/'captures/revalidation-20261020/remaining-catalogue/static-v1/functions'/(label+'.json'))
+                a,b=int(body['va'],16),int(body['end_va'],16);same('simplify full original bytes',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                gate['ranges'].append(dict(label=label,address=a,hex=body['bytes_hex']))
+            baseline=native('writes-initial')['after'];file_projection(baseline,fixture,check)
+            needs_restore=True
+            report['write_scenarios']=exercise(bridge,obj,native,same,check,out)
+            for token in reversed(handles):same('free write owner',rpc('bridge.free',{'handle':token})['freed'],True)
+            handles.clear();finish();rpc('ui.open_project',{'path':str(fixture_path)})
+            final=native('writes-final')['after'];same('writes full model restored',final['tracks'],baseline['tracks']);file_projection(final,fixture,check)
+            same('writes clean history',[final['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False]);needs_restore=False
+            for path in (fixture_path,Path(owner['fixture']['source'])):same('write fixture bytes',sha(path),owner['fixture']['sha256'])
+            same('writes bounded survival',process.state(10000),(True,None))
+            report.update(status='passed_attached_metadata_and_reducing_simplify_history',restored=True);return
         if args.catalogue_reads:
             report['limits']=['Scale enums, detached three-argument simplify and two-argument library insertion at first index. Dialog/callback/clipboard APIs are static only; no modal UI opened. No arbitrary stale/async or complete simplifier algorithm proof.']
             check('catalogue oracle helper','catalogue-reads' in build['features'])
@@ -1500,7 +1530,7 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:

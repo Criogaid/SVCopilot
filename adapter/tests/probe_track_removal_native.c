@@ -1182,6 +1182,9 @@ static int playback_seed_request(yyjson_val* request,Capture* before,yyjson_mut_
 #ifdef SV_PROBE_CATALOGUE_READS
 #include "probe_catalogue_reads.h"
 #endif
+#ifdef SV_PROBE_WRITE_SCENARIOS
+#include "probe_write_scenarios.h"
+#endif
 static void snapshot_main(void* parameter) {
     Capture* c = parameter;
     yyjson_mut_doc* d = c->doc;
@@ -1513,6 +1516,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_AUTOMATION
        &&strcmp(action,"automation")&&strcmp(action,"automation-transient")&&strcmp(action,"nested-oracle")
+#ifdef SV_PROBE_WRITE_SCENARIOS
+       &&strcmp(action,"write-oracle")
+#endif
 #ifdef SV_PROBE_CATALOGUE_READS
        &&strcmp(action,"catalogue-oracle")
 #endif
@@ -1691,6 +1697,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #ifdef SV_PROBE_AUTOMATION
             else if(!strcmp(action,"automation"))status=automation_write(request,&before,root);
             else if(!strcmp(action,"automation-transient"))status=automation_transient(&before,root);
+#ifdef SV_PROBE_WRITE_SCENARIOS
+            else if(!strcmp(action,"write-oracle"))status=write_scenario_oracle(request,&before,root);
+#endif
 #ifdef SV_PROBE_CATALOGUE_READS
             else if(!strcmp(action,"catalogue-oracle"))status=catalogue_read_oracle(request,&before,root);
 #endif
