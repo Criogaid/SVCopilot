@@ -1497,142 +1497,80 @@ typedef void* (*SvHostNoteCollectionAtFn)(void* collection, int32_t index);
 #define SV_SELECTION_FIELD_NOTES        0x38
 #define SV_NOTE_SELECTION_FIELD_DATA    0x08
 #define SV_NOTE_SELECTION_FIELD_COUNT   0x14
-/* RV STATIC same batch: effective inputs prepare(NoteSelection*,uint8 flag),
- * commit(NoteSelection*), return ignored. BFAE90 calls C109B0 per selected
- * Note and builds originals; nonzero flag ALSO sets canonical duration0,
- * so only flag0 is suitable for a non-resize drag probe. BFAD20 commits all
- * selected and optional adjacent Notes with (group,index,-1,1).
- * LIVE live-v4 flag0: selected1/2 Notes, group count0/N/N/0, saved time
- * and pitch-clone lifetime match public C/official reads; C104F0 receives
- * group/index/-1/1. Two C undo/redo/undo roundtrips pass. flag1 and
- * adjacent-note branches remain static-only. No probe Note-field writes. */
-/* RV fresh no-hook SCOPED LIVE build131585 note-selection-transient-v1:
- * static-v2/static-replay-v2(84),live-v1,replay-v2(3088). Two GUI native
- * flag0 brackets with actual selected1/2 Notes: group pending0/N/N/0,
- * typed distinct Note clones/time snapshots remain original across two
- * moves. Actual commit/undo/redo/undo and complete source copy restore.
- * Parent GUI prepare controller and flag1 resize remain unverified here. */
+/* RV20261020 build131585 note-selection-current/ida-complete and
+ * reuse-complete: full original bodies match current IDA/PE; actual callers,
+ * used constants and these four effective Win64 signatures remain compatible
+ * with the retained compiled native helpers. These direct GUI diagnostic
+ * cores ignore return values; void here does not establish a native result or
+ * status contract. Not public C setter APIs or whole UI event controllers.
+ *
+ * prepare snapshots selected Notes through C109B0 before rebuilding the
+ * separate by-value originals. Flag0 preserves canonical durations; flag1
+ * clears them BEFORE copying originals. Getter clones/time snapshots still
+ * retain the pre-clear values. commit calls C104F0(group,index,-1,1) for
+ * selected and optional adjacent Notes, then clears adjacent pointers.
+ *
+ * Retained independent file/official/actual C/history evidence:
+ * note-selection-transient-v1/live-v1 and current-replay-20261020 cover
+ * single/pair flag0 prepare, two original-relative moves, commit and restore.
+ * note-prepare-clear-v1/replay-v1 covers flag1 zero/nonzero-Ref core resize;
+ * it does not prove complete UI note creation. Both flags use these inputs.
+ * Shared thunk protection/NULL handling has separate current product proof.
+ * No new host execution, arbitrary selection, OOM/exception or stale safety. */
 #define SV_VA_NOTE_SELECTION_PREPARE     0x140BFAE90ULL
 #define SV_VA_NOTE_SELECTION_COMMIT      0x140BFAD20ULL
-/* RV STATIC build131585 note-selection-transient-v1/static-v2,
- * static-replay-v2: ignored-return prepare(NoteSelection*,uint8 flag),
- * commit(NoteSelection*). prepareCaller supplies flag0; flag1 additionally
- * zeros canonical duration and is not admitted by the new live probe.
- * Native selection is embedded at TrackInnerSelectionState+38, not a Note.
- * SCOPED LIVE same batch directly invokes both signatures on GUI, N1/2,
- * per-case history0/0->1/1 dirty->1/0 clean->1/1->1/0. Returns ignored;
- * no standalone void-return, full GUI controller or per-action/free proof. */
-/* Later note-prepare-clear-v1 static-replay-v1(20),replay-v1(15424): actual
- * flag1 in8single/pair zero/nonzeroRef core cases.10prepared canonical
- * durations0,70post-clear originals records0; undo clones/saved times stay
- * positive file values.16resize/8commit/16undo/8redo restore all model data.
- * 64phases/800Note records/2400official+2400C scalars and3648alias C values.
- * 38active clones,8onset/38duration canonical-vs-getter differences; getters
- * read file snapshots until commit. UI caller statically uses right resize after
- * flag1;2left combinations are direct core tests, not full UI events. */
 typedef void (*SvHostNoteSelectionPrepareFn)(void* selection,uint8_t flag);
 typedef void (*SvHostNoteSelectionCommitFn)(void* selection);
-/* Same fresh static batch: separate owned Array<Note> originals at38,
- * count44 (int32), each complete object has312B stride. This stride describes
- * actual copied storage, not the minimum readable span of any other object.
- * Commit also handles optional adjacent Notes at48/50. Those branches are
- * not exercised by the positive nonoverlapping probe (NULL in16phases).
- * SCOPED LIVE same batch: original0/1 or retained cache1 before prepare,
- * then count1/2 and312B stride; copies remain original across commit/undo
- * and can survive sample reload. A retained count is not pending state.
- * Later note-selection-resize-v1 raw replays add10cases: prepare flag0,
- * commit clears both selected and optional neighbour snapshots in one
- * transaction. Left48/right50 nonNULL in8resized phases, then cleared;
- * actual selectedN+neighbour1 pending counters match44active clones. */
-/* note-prepare-clear-v1 same raw replay: flag1 originals copy duration0
- * AFTER canonical clear, whereas undo clone/saved duration keep file value.
- *70zero-duration original-copy records persist through commit/undo/redo;
- * they are a resize baseline, not a getter snapshot or pending-state test. */
+/* Owned Array<Note> originals: data+38, signed int32 count+44, complete
+ * by-value Note stride138 (312B), separate from borrowed selected Note*
+ * data+8/count+14 and each Note's undo clone130/saved times. Originals can
+ * survive commit, history and reload: their count is NOT pending state.
+ * Adjacent48/50 borrow independently prepared Notes; commit closes them.
+ * Resize and move raw oracles cover both adjacent branches and release of
+ * active snapshots. Flag1 originals store duration0 after canonical clear,
+ * while undo/getter snapshots preserve the original positive file duration. */
 #define SV_NOTE_SELECTION_FIELD_ORIGINALS      0x38
 #define SV_NOTE_SELECTION_FIELD_ORIGINAL_COUNT 0x44
 #define SV_NOTE_SELECTION_ORIGINAL_BYTES       0x138
 #define SV_NOTE_SELECTION_FIELD_ADJACENT_LEFT  0x48
 #define SV_NOTE_SELECTION_FIELD_ADJACENT_RIGHT 0x50
-/* RV STATIC static-v4/note_selection_move: inputs(NoteSelection*,int64 dt,
- * int32 pitchDelta,unused R9 placeholder,optional Ref* fifth stack input).
- * Return ignored. Native writes onset/pitch from the separate originals,
- * emits notifications, may snapshot/trim adjacent overlapping Notes under
- * a preference. Uses UI-style clamp for onset, not a public setter contract.
- * LIVE live-v4 original1/2 selected Notes +16 local blick/+1 semitone,
- * optional actual Ref fifth argument, unchanged durations/unselected Notes;
- * canonical values change while C/official getters expose snapshots until
- * commit. Synchronous per-Note notifications observed. Negative/boundary/
- * overlap/preference branches remain unverified; not a public setter API. */
+/* Move: RCX=selection, RDX=signed64 delta, R8D=signed32 pitch delta.
+ * R9 is homed but overwritten before semantic read; retain its placeholder
+ * so actual optional GroupRef* occupies fifth stack input (offset at Ref58).
+ * Writes canonical onset70/pitch64 from separate originals, posts D9B120
+ * descriptors, clamps time to global origin, and may snapshot/trim adjacent
+ * Notes under overlaplessPlacement. NO pitch clamp in the native core.
+ * note-move-boundaries-v1/replay-v1 independently covers signed time/origin,
+ * nonzero Ref, legal resulting pitch0/127 and both neighbour trim floors.
+ * Diagnostic preflight rejects resulting MIDI outside0..127; not native
+ * rejection/clamp proof. The second move is original-relative, not cumulative.
+ * C/official getters keep saved values until commit; commit/undo/redo/undo,
+ * alias reads and full sample model/history recovery are retained evidence. */
 #define SV_VA_NOTE_SELECTION_MOVE        0x140BFA7F0ULL
-/* Fresh STATIC note-move-boundaries-v1/static-v1/static-replay-v2(25):
- * delta=max(requested,-(minimum saved onset+optional actual Ref offset)).
- * Contiguous source reads original312B onset/pitch, adds int64 delta and
- * int32 pitchDelta, writes canonical70/64: NO pitch clamp in this core.
- * Placement descriptor141365FF8 chooses saved-onset/end extremum and may
- * snapshot/trim one neighbour; both directions retain fixed44100000 floor.
- * Caller BF71F0 forwards actual Ref fifth and original time/pitch deltas.
- * SCOPED LIVE replay-v1(14328):8cases/16move/64phases,776Note records,
- *2328official+2328actual C scalars plus2640alias C values match file and
- * integer oracle.4origin clamps,2offset-sensitive times,4negative canonical/
- *2visible local onsets,7legal0/127pitch records;35active clones hide20onset/
- *12pitch/8duration differences.8commit/16undo/8redo and8sample reopens
- * restore captured model/current/history. Never pass invalid resulting
- * pitch based on an inferred UI clamp. Direct return remains ignored. */
-/* RV fresh STATIC same batch: RCX=NoteSelection*,RDX=int64 local time delta,
- * R8D=int32 pitch delta. Entry R9 is homed but not consumed; caller places
- * actual GroupRef* in fifth stack input, consumed with Ref time offset58.
- * Changes are based on originals, post D9B120 descriptors, optional adjacent
- * trimming follows a host preference. Return ignored; not a float64 getter
- * despite inherited IDA type. New live probe uses reserved fourth arg0,
- * actual Ref fifth, positive deltas with ample gaps; clamp/trim unverified.
- * SCOPED LIVE same batch:4direct calls across selected1/2 with +16/+1
- * then+32/+2; second relative to saved originals, not accumulated.6actual
- * divergent onset/pitch pairs: canonical changes, actual C and official
- * getters keep clone/saved values until commit. No raw Note field writes. */
 typedef void (*SvHostNoteSelectionMoveFn)(void* selection,int64_t delta,
                                         int32_t pitch_delta,uintptr_t reserved,
                                         void* reference);
-/* RV STATIC build131585 note-selection-resize-v1/static-v1 and
- * static-replay-v2(85): ignored-return(NoteSelection*,uint8 left,int32 pixels,
- * TimeGrid*,actual Ref* fifth). Converts signed pixels / grid double48 to
- * truncated int64, uses quarter/division5C/2 minimum and native snapC8D830.
- * uiPrepareB normal edge path uses prepare flag0; alternate UIA uses flag1
- * which zeros canonical durations before originals copy. These are distinct
- * branches: flag1 is not a synonym for every resize.
- * SCOPED LIVE write-live-v1 + write-left/right-limit-v1 and independent raw
- * replays(12195/1557/1557):10 distinct cases,20resize/10commit/20undo/10redo.
- * Flag0,actual grid8/snap1,enabled overlapless,real zero-offset Ref. Left/
- * right adjacent trim, gap, selected minimum, absolute onset0, neighbour
- * bounds, single/pair branches agree with file/pixel/signed snap oracle.
- * Second pixel delta is original-relative.80phases/960Note records;
- * 2880official/2880actual C scalars.16onset/32duration divergent canonical
- * values stay hidden by saved snapshots until commit; undo restores selected
- * and adjacent together.44active typed clone records,8adjacent phases.
- * Source/copy and captured model/current/history restored after eachcase.
- * Not flag1/full UI/other grid/settings/nonzeroRef-offset/free/render proof. */
-/* Later LIVE note-resize-reference-v1/replay-v1(17650):8nonzero-offset
- * source cases,16resize/8commit/16undo/8redo,64phases/912Note records.
- * Actual13Note shared group via2Refs and23Note group from original sample.
- * Offset22546009892 not grid-aligned: global snap then subtract Ref offset;
- *36time results distinguish local-only snap.2736official/2736actual C
- * scalars plus4920alias C values match source/oracle.4negative canonical
- * onset records,2visible negative after commit/redo; global onset0 clamp.
- * Both aliases preserve one shared Group/Note identity through snapshots.
- * No Ref/grid setter; fixed8/snap1/flag0 only, fullUI/flag1 still unproved. */
-/* Later note-prepare-clear-v1 adds16direct flag1 resize calls/8cases using
- * zero-duration originals. Right sizes relative to0, left preserves the
- * post-clear original end(onset), not pre-clear file end.18time values
- * distinguish actual nonzeroRef from offset0. Full UI creation not tested. */
+/* Resize: DL=uint8 left, R8D=signed32 pixels, R9=borrowed actual TimeGrid*,
+ * fifth=actual optional GroupRef*. Converts pixels/grid double48 to truncated
+ * signed64 time; minimum quarter/division5C/2 and native snapC8D830. Ref58
+ * supplies global coordinates for snapping/origin clamp, then converts local.
+ * note-selection-resize-v1/write[-left/right-limit]-replay-v1 and
+ * note-resize-reference-v1/replay-v1 cover fixed division8/snap1, overlapless,
+ * single/pair, left/right, selected minimum/origin, adjacent gap/trim/bounds,
+ * zero/nonzero Ref, negative local onset and shared aliases. Second resize is
+ * original-relative; snapshot-hidden C/official values become canonical after
+ * commit, and selected/adjacent restore together through official history.
+ * Current full helper equals note-move-boundaries-v1/helper-v2. Earlier
+ * resize-only helpers lack later move mode; original resize requests cannot
+ * enter it. Native prepare/resize/commit and normal cleanup inputs preserved.
+ * Flag1 evidence above is a separate core path. No complete UI, other grid/
+ * preference modes, per-destructor/audio or arbitrary input certification. */
 #define SV_VA_NOTE_SELECTION_RESIZE     0x140BFA2C0ULL
-/* edge-static-v1/edge-static-replay-v2: adjacent trim keeps this fixed floor,
- * distinct from selected Note's current-grid minimum. Same10case live matrix
- * left/right neighbour bounds leave duration one snap unit88200000. This
- * fixed44100000 floor comparison itself was not reached below that quantum. */
+/* Native adjacent trim floor, separate from current-grid selected minimum.
+ * Both move directions reach this numeric floor in the retained boundary
+ * oracle; resize fixed-grid cases only reach a larger snap quantum. A floor
+ * can retain overlap; never apply UI clamping to public C scalar setters. */
 #define SV_NOTE_SELECTION_ADJACENT_MIN_BLICK 44100000
-/* Later note-move-boundaries-v1/replay-v1 exercises this numerical floor
- * in both move trim directions: only16/32blick would remain, actual host
- * keeps44100000.8canonical records across resize-free moved/commit/redo
- * phases; this can retain overlap. Not public C setter clamping. */
 typedef void (*SvHostNoteSelectionResizeFn)(void* selection,uint8_t left,
                                           int32_t pixels,void* grid,void* reference);
 /* Same fresh static: UIA passes real editor+B8 pointer; normal UI resize

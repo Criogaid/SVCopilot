@@ -2,6 +2,12 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-20：Note selection直接ABI与瞬态证据复用
+
+prepare／commit／move／resize完整原函数字节已核当前IDA。四条有效Win64调用均忽略返回；move必须保留第四占位和第五Ref。SDK声明正确，补正了IDA遗留的double／Rust类型。originals为独立312B值副本，commit后可保留，不能用count判断pending；flag1先清duration再复制，getter仍读undo快照。
+
+`note-selection-current/reuse-verified`核当前原生helper、used ABI和C getter与原编译来源，保留旧resize新增alias／flag／move分支的兼容性区别；复用原文件／官方／实际C、移动边界／resize／邻居／Ref、undo／redo及完整恢复证据。layout执行tokens未变，无新宿主操作或重建部署。IDA保存读回、总表与边界检查通过。真实inventory、非空F0和其余私有消费者仍开放；下一步核selection导航／Ref弱句柄与剩余grid消费者，已闭环的直接编辑核心不再重跑。
+
 ## 2026-10-20：Note提交返回类型补正
 
 直接pending诊断的commit typedef原丢失实际返回类型；完整C104F0尾部确认EAX为新排序int32索引，现已补正，调用者仍忽略返回值。两输入Note prepare、四输入commit与Control括号分开；快照/计数/清理/通知及原有效index0直接场景已核。

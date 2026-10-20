@@ -2,7 +2,13 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-20 当前接续：Note commit返回类型补正
+## 2026-10-20 当前接续：Note selection直接ABI已签核
+
+`note-selection-current/ida-complete`对当前IDA／PE核完整prepare／commit／move／resize及相关保留函数；`reuse-verified`核当前原生helper和used常量／签名、三C getter、原编译产物与独立oracle全输入。`note-selection-transient-v1/current-replay-20261020`重新复算原快照分歧／提交／history／恢复；其余resize、flag1、Ref与移动边界复用未变oracle。旧resize后来增加alias／flag／move模式，按原请求不可达分支及native参数检查兼容，没有宣称整个旧文件相同。
+
+IDA四条有效Win64 ignored-return类型已保存读回；move第四占位／第五Ref、originals值副本／非pending含义及flag1顺序写入layout旁注。layout执行tokens与dc9fe99相同，本轮只有静态／原始数据操作，没有host调用、产品构建／部署。PID50584仍仅为null-result最后观察，操作前重验该owner。初次IDA缺capstone及新增checker误按目录名寻找limit controller的失败保留本地，均非宿主失败。IDB hash／提交见note-selection-current/checkpoint.json。目标active，inventory／非空F0仍开放；下一步核selection导航／Ref弱句柄与剩余grid消费者。
+
+## 2026-10-20 当时接续：Note commit返回类型补正
 
 集合C仍用官方closure；新修正为直接pending诊断使用的`SvHostNoteUndoCommitFn`返回int32排序索引，原void声明遗漏返回合同。C104F0/C10985完整尾部及两输入C109B0 prepare已核；现有三个诊断继续丢弃返回，prepare无返回合同。`note-attributes-v1/current-bracket-static-20261020`与`note-bracket-current/static-replay`核完整原字节/IDA及快照、计数、释放、通知；IDA有效Win64类型/注释保存读回。
 

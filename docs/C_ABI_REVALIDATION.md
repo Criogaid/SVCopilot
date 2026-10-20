@@ -1,5 +1,13 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：Note selection直接调用与瞬态证据适用性
+
+`note-selection-current/ida-complete`将原transient／resize／grid／edge／move-boundary／flag1保留完整函数与当前权威IDA边界及PE字节匹配。prepare为selection、uint8 flag；commit单selection；move为selection、signed64 delta、signed32 pitch、第四占位、第五实际Ref；resize为selection、uint8 left、signed32 pixels、实际grid、第五Ref。SDK四声明原已正确，IDA遗留double／Rust类型改为有效Win64忽略返回合同并保存读回，不推断原生成功值。prepare先保存undo，再按flag1清canonical duration，再复制originals；后者是独立Array<Note>的312B值副本，缓存可跨commit／history保留。commit处理selected及另行prepared的邻居并清48／50。
+
+`reuse-verified`核最新完整原生helper／used ABI、三C getter和producer二进制来源；原独立file／official／actual C／history oracles的verifier和全输入hash保持。原resize helper后续增加alias读取、可选prepareFlag及move mode，逐段核原请求下的默认分支与native参数保持；没有以最新helper相等替代旧分支核对。保留的resize左右／最小值／邻居／Ref与alias、flag1、move全局原点／合法pitch端点／固定邻居floor证据有效；瞬态原始数据另重算current-replay-20261020。canonical写入被getter快照隐藏到commit，undo／redo／undo及完整model／history／源副本恢复均按原范围复用。
+
+layout仅重写旁注，执行tokens与dc9fe99完全相同；无新host操作、产品重建部署或公开C接口。签核限维护的adapter/tests原生消费者，不扩称历史Python探针、完整UI、任意grid／preference／非法pitch、stale／异常或audio行为。原失败保留；新增checker的IDA依赖导入与limit目录识别错误已修正，均发生在只读复算阶段。inventory／非空F0和其余实际私有消费者仍开放。
+
 ## 当前关闭：Note commit返回索引声明
 
 集合C写入仍走官方closure及既有C++ owner；检查直接pending诊断时发现`SvHostNoteUndoCommitFn`只声明void，遗漏宿主的真实返回合同。完整C104F0在C10985把结果排序索引R12D送入EAX后走公共返回尾部；现补为int32返回，不解释成成功或history状态。输入仍是Group*/int32 index/int32 target/uint8 record。C109B0 prepare只有Group*/int32 index，当前调用无返回合同；与三输入Control prepare分开。

@@ -617,6 +617,16 @@ def render():
                     source += '；captures/revalidation-20261019/note-bracket-current/static-replay/report.json；captures/revalidation-20261019/note-bracket-current/assembly/report.json；captures/revalidation-20261018/note-attributes-v1/bracket-reads-replay-20261020/report.json；captures/revalidation-20261018/note-attributes-v1/bracket-rejections-replay-20261020/report.json'
                     gap = 'Note prepare两输入且无返回合同；commit四输入，EAX为新排序int32索引，非成功/历史状态；typedef已补正，当前调用仍丢弃返回值。仅原有效index0/target-1/record1直接括号与无变化history中性，不外推嵌套/非法索引/其它flags/异常'
                     done = '完整原函数及当前IDA/PE、快照/计数/释放/通知/返回尾部已核；旧新header下全部生产模块与两种完整诊断配置汇编相同。原文件/C/原生读取及pending拒绝/清理/history oracle重放通过，无新宿主业务'
+                if name in ('SV_SELECTION_FIELD_NOTES','SV_NOTE_SELECTION_FIELD_DATA','SV_NOTE_SELECTION_FIELD_COUNT',
+                            'SV_NOTE_SELECTION_FIELD_ORIGINALS','SV_NOTE_SELECTION_FIELD_ORIGINAL_COUNT',
+                            'SV_NOTE_SELECTION_ORIGINAL_BYTES','SV_NOTE_SELECTION_FIELD_ADJACENT_LEFT',
+                            'SV_NOTE_SELECTION_FIELD_ADJACENT_RIGHT','SV_NOTE_SELECTION_ADJACENT_MIN_BLICK',
+                            *['SV_VA_NOTE_SELECTION_'+x for x in ('PREPARE','COMMIT','MOVE','RESIZE')],
+                            *['SvHostNoteSelection'+x+'Fn' for x in ('Prepare','Commit','Move','Resize')]):
+                    status = '限定通过；原生Note selection消费者复用'
+                    source += '；captures/revalidation-20261019/note-selection-current/ida-complete/report.json；captures/revalidation-20261019/note-selection-current/reuse-verified/report.json；captures/revalidation-20261018/note-selection-transient-v1/current-replay-20261020/report.json'
+                    gap = '签核限adapter/tests维护的原生消费者，非历史Python工具准入；四core忽略返回，move第四占位/第五Ref保持。originals是312B值副本且可保留，非pending；flag1先清duration再复制。仅原固定grid/preference、有效pitch、Ref/邻居/core分支，非全UI/任意输入/异常或新的公开C接口'
+                    done = '完整原函数字节匹配当前IDA/PE，当前helper及used ABI/三C getter与原编译源保持；旧resize的alias/flag/move新增分支逐项核兼容。原文件/官方/C、快照分歧/提交、undo/redo/清理/全模型恢复oracle有效，未重复宿主业务；IDA有效Win64类型保存'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')
