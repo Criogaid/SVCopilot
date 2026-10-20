@@ -1,5 +1,21 @@
 # C ABI 独立复核：先读
 
+## 当前发现：三个安装目录的元数据与内存文本
+
+用户已确认实际安装下表三个声库。`inventory-source/physical-metadata-final-20261020.json`从已观察的宿主data root下版本目录读取 `m`；名称／版本／厂商与目录、catalogue分别匹配。`meta/*.json`仍是在线目录，不能以其全部100条当安装清单；目录ID也不是catalogue产品ID。
+
+| 名称 | 版本目录 | 安装目录ID | catalogue产品ID |
+| --- | --- | --- | --- |
+| Kasane Teto AI 2（重音テト） | 201 | 38db604e-47ab-4ed5-8d03-4f118e76a15e | 7618226c-3784-43f1-a36e-2c522359a75b |
+| Mai 2 | 201 | 6c1d297c-3aca-4659-be0a-a164d3cb501d | 55ef9a37-efa5-4fcf-98d6-834903e20937 |
+| AVER AI 2 | 200 | a91ce63c-2e84-46cc-9661-d3daf9d7342c | e8db1dd3-31bc-4077-95ea-3c52517f4e2f |
+
+build131585完整原生证据在`inventory-source/local-metadata-static-20261020`。AA9890读 `m` 并对精确全路径调用805D10：按Unicode codepoint迭代 `h=101*h+c mod 2^64`，64bit LE为8-byte key。F45210固定循环8 key bytes，第三寄存器不是key length。F44310/F446B0使用两个LE uint32 block；与标准Blowfish ECB互操作需输入／输出各反转每个4-byte word。F44F70解密、按尾byte去padding；AA9890解析整数键的UTF-8 `key=value`，0/1/2为名称／版本／厂商，AA8910为对应写入生产路径。离线读取器额外验证完整padding、UTF-8、键和目录版本，三文件哈希前后保持。该链是声库元信息，未触碰授权／session缓存；不证明激活、引擎可用或新的runtime ABI。三条算法地址注释已exact读回并保存IDA。
+
+只读WinAPI搜索核exact PID／FILETIME／路径／DLL及closed reference。`physical-memory-search-20261020`完成private/mapped可读范围，无失败读取：Teto在0x03E5BAA0，AVER在0x005DADA5（非NUL结尾）；Mai完整名、六个UUID及两个version vptr未命中。`physical-memory-references-20261020`再含image范围，Teto引用位于0x03E85D48，随后该区域读回为零，不能解释为持有有效版本的容器。manager及registry引用分别回到原全局14191CC38/14191CD28；第二个manager vptr字节命中不满足完整布局，不当作另一manager。所有扫描是时间片观察，非原子内存快照；没有调用刷新／初始化／认证／目录请求，未找到SDK可用的注册／激活来源。
+
+原全目录搜索只匹配NUL UUID，阴性结果不充分；后续全目录reference扫描超时，为部分结果。针对三库的完整搜索改为raw UUID及raw名称；其reference旧producer仍按NUL复核，故AVER被跳过，不据其缺引用作结论。当前工具已修正复核并保存每次producer。`json-memory-postflight-20261020.json`确认同host、inactive、无probe、产品及源副本保持；真实`sv_list_installed_singers`和非空F0缺口不变。
+
 
 ## 当前关闭：SDK准入策略、读取前缀与剩余实际根方法
 

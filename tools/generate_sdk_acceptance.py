@@ -180,7 +180,8 @@ def render():
                 if name == 'sv_list_installed_singers':
                     status = '缺口；真实安装／激活枚举未实现'
                     source += '；captures/revalidation-20261018/voice-inventory-live-v1/replay-v2/report.json；captures/revalidation-20261019/inventory-source/catalogue-request-replay-final/report.json；captures/revalidation-20261019/inventory-source/blocker-current-20261020/report.json；docs/PROGRESS.md'
-                    gap = '共享派发器当前固定返回UNSUPPORTED；物理DNNI、工程绑定、catalogue及空manager不证明安装／激活。缺宿主正常注册的非空版本与独立预期'
+                    source += '；captures/revalidation-20261019/inventory-source/physical-metadata-final-20261020.json；captures/revalidation-20261019/inventory-source/physical-memory-search-20261020/report.json'
+                    gap = '共享派发器当前固定返回UNSUPPORTED；用户确认三库，已核物理元数据及两类ID。缺宿主正常注册／激活的非空版本；内存文本、工程绑定、catalogue及空manager不能替代'
                     done = '核定权威宿主状态及安装／激活语义，实现实际枚举而非占位错误；真实非空结果与独立预期、GUI线程和所有权释放相符；当前环境不能替代该验收'
                 if name in ('Note.getAttributes','Note.setAttributes','SV_VA_NOTE_GET_ATTRIBUTES','SV_VA_NOTE_SET_ATTRIBUTES',
                             'SV_NOTE_FIELD_ATTRIBUTES','SvHostNoteAttributes','SvHostNotePhoneme'):

@@ -1,5 +1,13 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：用户确认三库，安装元数据已对应
+
+用户确认实际安装的是 Kasane Teto AI 2（重音テト）/201、Mai 2 /201、AVER AI 2 /200。独立预期现已明确，不能再以“用户未补充声库”作为阻塞。`inventory-source/physical-metadata-final-20261020.json`保存各目录ID／catalogue ID及原 `m` 哈希；`local-metadata-static-20261020`为完整原生读写／101-hash／8-byte Blowfish／LE block字节证据。工具只在本Python进程用现有Git OpenSSL解码安装元信息，不读取／操作license/session缓存或DNNI。
+
+`physical-memory-search-20261020`完整private/mapped搜索无失败读取，Teto和非NUL的AVER名称命中；Mai完整名及三目录ID／三产品ID无命中。`physical-memory-references-20261020`包括image范围，Teto引用槽随后读回零，所属容器及生命周期未明，manager及registry对应原全局槽。无新版本对象或有效安装／激活容器，字符串命中不能填入SDK枚举。旧全目录reference扫描是超时部分结果；其UUID搜索修正为不要求NUL，当前source也修正follow对非NUL文本的复核，保留旧报告限制。
+
+当前owner仍binding-wrapper/deployment/report.json，PID32068/FILETIME134369394861891159、DLL f7a50ab4…238d2及fixture SHA577adfb…56098不变。最新closed native reference仍`inventory-source/blocker-current-20261020/report.json`；`json-memory-postflight-20261020.json`确认inactive/commits1、无probe及同进程存活，未注入／执行新的native helper或改变模型。IDA三条新算法注释exact读回并保存；checkpoint记录IDB哈希。产品未重建部署。真实inventory与非空F0仍未完成；下一步调查本地注册生产路径，避免再扫描同一空表、重新发目录请求或用物理目录伪造激活。
+
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
 

@@ -3,7 +3,15 @@
 更新：2026-10-20。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
 
-当前最小阻塞：`inventory-source/blocker-current-20261020/report.json`在当前PID32068/FILETIME134369394861891159上持锁读取manager header，仍为全零/count0；只读完整C模型/history保持，driver run0/unload1终态。所用旧完整managerCtor/lookup函数字节再次核当前IDA/PE，helper来源和相关ABI值匹配。没有重扫文件、认证/缓存/目录请求、版本初始化或模型写入。该结果不证明安装数为零，但当前lookup没有可解析版本。官方JSON与trial/note-limit接口复核没有提供新的独立安装/激活权威来源；真实枚举实现及非空F0仍未完成。下一步需宿主正常注册且descriptor可解析的声库参考及独立预期；在环境前提变化前不重复该空表检查。
+当前最小阻塞：用户已确认安装的三个声库为 Kasane Teto AI 2、Mai 2、AVER AI 2。本地版本目录的 `m` 元数据已通过完整原生读写算法核定名称／版本／厂商，目录ID与catalogue产品ID已对应，独立安装预期不再缺失。当前内存搜索仍未取得它们的有效宿主注册／激活对象；已有持锁manager空表不能解释为零安装。真实枚举实现与非空F0仍未完成，下一步应追踪正常本地注册的生产路径及其前置条件，不重复空表或目录请求，也不以离线目录回退冒充SDK实现。
+
+## 2026-10-20：确认三个本地声库及内存搜索边界
+
+`inventory-source/local-metadata-static-20261020`完整读写／path hash／Blowfish函数与原PE、IDA字节一致。新增 `inspect_voice_metadata.py` 只读取已观察安装版本目录的 `m`，得到 Kasane Teto AI 2 /201、Mai 2 /201、AVER AI 2 /200；名称／厂商匹配各自catalogue记录，文件哈希保持。用户确认就是这三库。没有读取授权／session缓存、DNNI模型内容或更改宿主／磁盘声库。
+
+`probe_voice_json_memory.py`使用exact-owner和只读WinAPI，按三库目录ID、产品ID、完整名及派生名搜索。`physical-memory-search-20261020`完成private/mapped范围搜索且无失败读取：Teto完整名命中、AVER完整名在较长文本内命中，Mai完整名和六个UUID未命中；这些结果不证明不存在安装。`physical-memory-references-20261020`加入image范围，Teto引用槽后来读回零，所属容器及生命周期未明，manager／registry引用回到原全局槽；未取得新的版本对象。旧全目录reference搜索超时只记部分扫描，原NUL UUID搜索及非NUL AVER引用遗漏也保留限制，不当作阴性证据。
+
+IDA三条算法注释exact读回后保存。`json-memory-postflight-20261020.json`确认PID32068/FILETIME134369394861891159、DLL／源副本保持、inactive/commits1、无probe并存活；最新closed native reference仍为`blocker-current-20261020/report.json`。产品未重建部署，真实inventory／F0仍开放。
 
 ## 2026-10-20：SDK准入策略与剩余根方法签核
 
