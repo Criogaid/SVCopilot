@@ -3,6 +3,8 @@
 更新：2026-10-20。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
 
+当前最小阻塞：`inventory-source/blocker-current-20261020/report.json`在当前PID32068/FILETIME134369394861891159上持锁读取manager header，仍为全零/count0；只读完整C模型/history保持，driver run0/unload1终态。所用旧完整managerCtor/lookup函数字节再次核当前IDA/PE，helper来源和相关ABI值匹配。没有重扫文件、认证/缓存/目录请求、版本初始化或模型写入。该结果不证明安装数为零，但当前lookup没有可解析版本。官方JSON与trial/note-limit接口复核没有提供新的独立安装/激活权威来源；真实枚举实现及非空F0仍未完成。下一步需宿主正常注册且descriptor可解析的声库参考及独立预期；在环境前提变化前不重复该空表检查。
+
 ## 2026-10-20：SDK准入策略与剩余根方法签核
 
 接续审计修正：`sv_list_installed_singers`实际为共享RPC route，先前生成器没有收录它，相关状态分支不可达。现从派发器提取并单列Required wire capability，明确当前固定UNSUPPORTED、权威非空宿主状态／安装激活语义及真实结果验收缺口；不混入公开C计数。此修改只补齐范围，不代表枚举功能完成。已询问当前环境是否存在官方可用声库；缺少该信息时不重复空manager／目录请求或调用元数据初始化来制造非空条目。

@@ -179,7 +179,7 @@ def render():
                     done = '当前wrapper/dispatch/observer类型及used ABI保持；仅新增discard空表cleanup准入，非空owner另按工厂域验收；历史DLL按原owner哈希核对'
                 if name == 'sv_list_installed_singers':
                     status = '缺口；真实安装／激活枚举未实现'
-                    source += '；captures/revalidation-20261018/voice-inventory-live-v1/replay-v2/report.json；captures/revalidation-20261019/inventory-source/catalogue-request-replay-final/report.json；docs/PROGRESS.md'
+                    source += '；captures/revalidation-20261018/voice-inventory-live-v1/replay-v2/report.json；captures/revalidation-20261019/inventory-source/catalogue-request-replay-final/report.json；captures/revalidation-20261019/inventory-source/blocker-current-20261020/report.json；docs/PROGRESS.md'
                     gap = '共享派发器当前固定返回UNSUPPORTED；物理DNNI、工程绑定、catalogue及空manager不证明安装／激活。缺宿主正常注册的非空版本与独立预期'
                     done = '核定权威宿主状态及安装／激活语义，实现实际枚举而非占位错误；真实非空结果与独立预期、GUI线程和所有权释放相符；当前环境不能替代该验收'
                 if name in ('Note.getAttributes','Note.setAttributes','SV_VA_NOTE_GET_ATTRIBUTES','SV_VA_NOTE_SET_ATTRIBUTES',
@@ -260,9 +260,9 @@ def render():
                     gap = '官方bridge清空非空BASE、VOID与C读回、空清空不新增history、undo/redo/undo及恢复通过；overlay/pending不外推'
                     done = '原BODY/closure/core与IDA一致，loaded完整字节和原始请求/点集/history独立复算；detached clone沿用已有验收'
                 if name in ('sv_acoustics_sample_f0', 'SV.getComputedPitchForGroup'):
-                    status = '已实现；静态/离线及未就绪实机通过'
-                    source += '；captures/revalidation-20261019/computed-pitch/static/index.json；captures/revalidation-20261019/computed-pitch/live-v3/report.json；captures/revalidation-20261019/computed-pitch/readiness-static/index.json；captures/revalidation-20261019/computed-pitch/readiness-live/report.json；captures/revalidation-20261019/computed-pitch/cause-live/report.json'
-                    gap = '当前全部Ref缓存存在，前置A8=2/采样AC=0；持锁manager无注册条目，当前无法解析声库描述符；真实DOUBLE/VOID仍阻塞，不等于installed/activated结论'
+                    status = '未完成；C路径已实现，真实非空待验收'
+                    source += '；captures/revalidation-20261019/computed-pitch/static/index.json；captures/revalidation-20261019/computed-pitch/live-v3/report.json；captures/revalidation-20261019/computed-pitch/readiness-static/index.json；captures/revalidation-20261019/computed-pitch/readiness-live/report.json；captures/revalidation-20261019/computed-pitch/cause-live/report.json；captures/revalidation-20261019/inventory-source/blocker-current-20261020/report.json'
+                    gap = '原Ref缓存捕获A8=2/采样AC=0；当前exact-owner持锁manager仍无注册条目，lookup无法解析声库描述符；静态/离线及未就绪实机通过，真实DOUBLE/VOID仍阻塞，不等于installed/activated结论'
                     done = '取得宿主已完成计算的参考，验证真实C样本值/坐标/容量与owner释放，保留完整恢复'
                 if name in ('sv_automation_get_type', 'sv_automation_get_points_count', 'sv_automation_get_point'):
                     status = '限定通过'
