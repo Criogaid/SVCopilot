@@ -1,4 +1,4 @@
-/* Auto-generated from thunk-tables/arities/returns (366 tables).
+/* Auto-generated from thunk-tables/arities/returns (367 tables).
  * table = method-closure vtable; arity_min/max = -1 unknown; ret = returned
  * object class for handle-typed results (null string when scalar). */
 #include "sv_thunk_tables.h"
@@ -40,7 +40,7 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "Automation.removeAll", 0x14159b300ULL, 0, 0, NULL },
     { "Automation.removeScriptData", 0x14159aed0ULL, 1, 1, NULL },
     { "Automation.setScriptData", 0x14159b4f8ULL, 2, 2, NULL },
-    { "Automation.simplify", 0x1415997b0ULL, 2, 2, NULL },
+    { "Automation.simplify", 0x1415997b0ULL, 2, 3, NULL },
     { "CoordinateSystem.getParent", 0x14159ba10ULL, 0, 0, "NestedObject" },
     { "CoordinateSystem.getTimePxPerUnit", 0x1415994a0ULL, 0, 0, NULL },
     { "CoordinateSystem.getTimeViewRange", 0x14159c228ULL, 0, 0, NULL },
@@ -195,7 +195,7 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "PlaybackControl.play", 0x14159a6f8ULL, 0, 0, NULL },
     { "PlaybackControl.seek", 0x141599e20ULL, 1, 1, NULL },
     { "PlaybackControl.stop", 0x14159c1b8ULL, 0, 0, NULL },
-    { "Project.addNoteGroup", 0x14159bcb0ULL, 1, 1, NULL },
+    { "Project.addNoteGroup", 0x14159bcb0ULL, 1, 2, NULL },
     { "Project.addTrack", 0x14159af08ULL, 1, 1, NULL },
     { "Project.clearScriptData", 0x141599138ULL, 0, 0, NULL },
     { "Project.getDuration", 0x14159a858ULL, 0, 0, NULL },
@@ -237,7 +237,7 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "SV.finish", 0x14159b9d8ULL, 0, 0, NULL },
     { "SV.freq2Pitch", 0x14159bd90ULL, 1, 1, NULL },
     { "SV.getArrangement", 0x14159a500ULL, 0, 0, "ArrangementView" },
-    { "SV.getComputedAttributesForGroup", 0x14159ad00ULL, -1, -1, NULL },
+    { "SV.getComputedAttributesForGroup", 0x14159ad00ULL, 1, 1, NULL },
     { "SV.getComputedPitchForGroup", 0x14159bfc0ULL, 4, 4, NULL },
     { "SV.getHostClipboard", 0x14159bce8ULL, 0, 0, NULL },
     { "SV.getHostInfo", 0x14159bf50ULL, 0, 0, NULL },
@@ -246,19 +246,20 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "SV.getPlayback", 0x14159a360ULL, 0, 0, NULL },
     { "SV.getProject", 0x141599d78ULL, 0, 0, "Project" },
     { "SV.pitch2Freq", 0x141599f00ULL, 1, 1, NULL },
-    { "SV.pitch2freq", 0x141599f00ULL, -1, -1, NULL },
     { "SV.print", 0x141599fe0ULL, -1, -1, NULL },
     { "SV.quarter2Blick", 0x141599020ULL, 1, 1, NULL },
     { "SV.refreshSidePanel", 0x141599ba0ULL, -1, -1, NULL },
+    { "SV.scaleNotes", 0x141599bd8ULL, 0, 0, NULL },
+    { "SV.scaleTypes", 0x14159c180ULL, 0, 0, NULL },
     { "SV.seconds2Blick", 0x14159ae98ULL, 2, 2, NULL },
     { "SV.setHostClipboard", 0x14159afb0ULL, 1, 1, NULL },
     { "SV.setTimeout", 0x14159a458ULL, 2, 2, NULL },
     { "SV.showCustomDialog", 0x14159b370ULL, 1, 1, NULL },
     { "SV.showCustomDialogAsync", 0x14159a050ULL, 2, 2, NULL },
-    { "SV.showInputBox", 0x14159a3d0ULL, 2, 2, NULL },
-    { "SV.showInputBoxAsync", 0x141598f78ULL, 3, 3, NULL },
+    { "SV.showInputBox", 0x14159a3d0ULL, 2, 3, NULL },
+    { "SV.showInputBoxAsync", 0x141598f78ULL, 3, 4, NULL },
     { "SV.showMessageBox", 0x141598c58ULL, 2, 2, NULL },
-    { "SV.showMessageBoxAsync", 0x14159b610ULL, 2, 2, NULL },
+    { "SV.showMessageBoxAsync", 0x14159b610ULL, 2, 3, NULL },
     { "SV.showOkCancelBox", 0x14159b178ULL, 2, 2, NULL },
     { "SV.showOkCancelBoxAsync", 0x14159a130ULL, 3, 3, NULL },
     { "SV.showYesNoCancelBox", 0x14159b968ULL, 2, 2, NULL },
@@ -371,4 +372,4 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "WidgetValue.setValue", 0x141599d40ULL, 1, 1, NULL },
     { "WidgetValue.setValueChangeCallback", 0x141599b68ULL, 1, 1, NULL },
 };
-const int sv_thunk_table_count = 366;
+const int sv_thunk_table_count = 367;

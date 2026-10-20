@@ -54,6 +54,8 @@ def main():
     mode.add_argument('--admission-roots',action='store_true')
     mode.add_argument('--installed-singers',action='store_true')
     mode.add_argument('--nested-bindings',action='store_true')
+    mode.add_argument('--catalogue-reads',action='store_true')
+    parser.add_argument('--expect-catalogue-errors',action='store_true')
     parser.add_argument('--expect-nested-errors',action='store_true',help='Record old wrong inherited index closures before the generated catalogue fix')
     parser.add_argument('--expected-voices',type=Path,help='Independently decoded physical metadata; used only as the installed query test oracle')
     parser.add_argument('--expect-onset-rejection',action='store_true',help='Record the old installed C refusal, not a passing signed-onset implementation')
@@ -69,6 +71,7 @@ def main():
     if args.installed_singers and not (args.expected_voices and args.inventory_live):
         parser.error('--installed-singers requires --expected-voices and --inventory-live')
     if args.expect_nested_errors and not args.nested_bindings:parser.error('--expect-nested-errors requires --nested-bindings')
+    if args.expect_catalogue_errors and not args.catalogue_reads:parser.error('--expect-catalogue-errors requires --catalogue-reads')
     if args.expect_math_mismatch and not args.math:parser.error('--expect-math-mismatch requires --math')
     if args.thunk_errors and not args.note_rpc:parser.error('--thunk-errors requires --note-rpc')
     if args.diag_chain and not args.batch_notes:parser.error('--diag-chain requires --batch-notes')
@@ -167,6 +170,7 @@ def main():
         if args.installed_singers:request['installedSingers']=True
         if nested_expected is not None:request['nestedExpected']=nested_expected
         if action=='nested-oracle':request['nestedOutput']=(out/'official-lua.txt').as_posix()
+        if action=='catalogue-oracle':request['catalogueOutput']=(out/'official-lua.txt').as_posix()
         path.write_text(json.dumps(request) + '\n', encoding='utf-8')
         row = {'label': label, 'request': str(path), 'request_sha256': sha(path)}
         report['steps'].append(row)
@@ -239,7 +243,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -320,6 +324,70 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.catalogue_reads:
+            report['limits']=['Scale enums, detached three-argument simplify and two-argument library insertion at first index. Dialog/callback/clipboard APIs are static only; no modal UI opened. No arbitrary stale/async or complete simplifier algorithm proof.']
+            check('catalogue oracle helper','catalogue-reads' in build['features'])
+            static_path=ROOT/'captures/revalidation-20261020/remaining-catalogue/static-v1/functions'
+            static=retain(static_path/'index.json');image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            for item in static['functions']:
+                if not item['label'].startswith(('SV_scale','Automation_simplify','Project_addNoteGroup','Project_removeNoteGroup','Project_getNoteGroup','Project_getNumNoteGroupsInLibrary')):continue
+                body=retain(static_path/(item['label']+'.json'));a,b=int(body['va'],16),int(body['end_va'],16)
+                same('catalogue complete original bytes',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                if not any(r['address']==a for r in gate['ranges']):gate['ranges'].append(dict(label=item['label'],address=a,hex=body['bytes_hex']))
+            registrations=retain(ROOT/'captures/revalidation-20261020/remaining-catalogue/static-v1/registrations.json')
+            for name in ('SV.scaleTypes','SV.scaleNotes','Automation.simplify','Project.addNoteGroup','Project.removeNoteGroup'):
+                r=registrations['methods'][name];gate['ranges'].append(dict(label=name,address=int(r['table'],16),hex=r['table_hex']))
+            baseline=native('catalogue-baseline')['after'];file_projection(baseline,fixture,check)
+            p=obj('getProject');track=obj('getTrack',p,[7]);ref=obj('getGroupReference',track,[2]);group=obj('getTarget',ref);curve=obj('getParameter',group,['mouthOpening']);clone=obj('clone',curve)
+            scales={}
+            for method in ('scaleTypes','scaleNotes'):
+                if args.expect_catalogue_errors:bridge(method,error=-32601)
+                else:
+                    scales[method]=bridge(method);check('nonempty native scale strings',bool(scales[method]) and all(type(x) is str for x in scales[method]))
+            if args.expect_catalogue_errors:
+                same('old non-native lowercase alias',bridge('pitch2freq',values=[69]),440)
+                bridge('simplify',clone,[0,70560000000000,0.01],-32002)
+            else:
+                bridge('pitch2freq',values=[69],error=-32601)
+                simplified=bridge('simplify',clone,[0,70560000000000,0.01]);check('three-arg simplify BOOL',type(simplified) is bool)
+                reduced=bridge('getAllPoints',clone)
+            same('free detached curve',rpc('bridge.free',{'handle':clone})['freed'],True);handles.remove(clone)
+            oracle=native('catalogue-official-oracle','catalogue-oracle')
+            oracle_path=out/'official-lua.txt';oracle_text=oracle_path.read_text(encoding='utf8');report['official_lua_output']=dict(path=str(oracle_path),sha256=sha(oracle_path),text=oracle_text)
+            lines=oracle_text.splitlines();same('official oracle terminal',lines[-1],'ok')
+            if not args.expect_catalogue_errors:
+                same('scale types vs official Lua',scales['scaleTypes'],[s[2:] for s in lines if s.startswith('T\t')])
+                same('scale notes vs official Lua',scales['scaleNotes'],[s[2:] for s in lines if s.startswith('N\t')])
+                same('simplify BOOL vs official Lua',simplified,next(s[2:] for s in lines if s.startswith('S\t'))=='true')
+                same('simplify owned points vs official Lua',reduced,[[int(s.split('\t')[1]),float(s.split('\t')[2])] for s in lines if s.startswith('P\t')])
+            same('detached clone leaves attached model',oracle['after']['tracks'],baseline['tracks']);same('detached clone leaves history',oracle['after']['history'],baseline['history'])
+            def library_ids():
+                count=bridge('getNumNoteGroupsInLibrary',p);uuids=[]
+                for index in range(count):
+                    h=obj('getNoteGroup',p,[index+1]);uuids.append(bridge('getUUID',h));same('free library read',rpc('bridge.free',{'handle':h})['freed'],True);handles.remove(h)
+                return uuids
+            initial=library_ids();same('library initial file UUID order',initial,[g['uuid'] for g in fixture['library']])
+            fresh=obj('create',values=['NoteGroup']);uuid=bridge('NoteGroup.getUUID',fresh);check('fresh group UUID',uuid not in initial)
+            if args.expect_catalogue_errors:
+                bridge('addNoteGroup',p,[{'__handle__':fresh},1],-32002)
+                same('free refused group',rpc('bridge.free',{'handle':fresh})['freed'],True);handles.remove(fresh)
+            else:
+                needs_restore=True;bridge('newUndoRecord',p)
+                same('two-arg first library index',bridge('addNoteGroup',p,[{'__handle__':fresh},1]),1)
+                same('free transferred group',rpc('bridge.free',{'handle':fresh})['freed'],True);handles.remove(fresh)
+                same('library inserted UUID order',library_ids(),[uuid]+initial)
+                state=native('catalogue-inserted')['after'];same('library insert attached model unchanged',state['tracks'],baseline['tracks']);same('library insert history cursor',state['history']['cursor'],1)
+                for i,action in enumerate(('undo','redo','undo')):
+                    state=native('catalogue-history-'+str(i),action)['after'];same('library history attached model',state['tracks'],baseline['tracks']);same('library history cursor',state['history']['cursor'],int(action=='redo'))
+                    same('library history UUID order',library_ids(),[uuid]+initial if action=='redo' else initial)
+            for token in reversed(handles):same('free catalogue owner',rpc('bridge.free',{'handle':token})['freed'],True)
+            handles.clear();finish()
+            if needs_restore:rpc('ui.open_project',{'path':str(fixture_path)})
+            final=native('catalogue-final')['after'];same('catalogue complete attached model',final['tracks'],baseline['tracks']);file_projection(final,fixture,check)
+            same('catalogue restored clean history',[final['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False]);needs_restore=False
+            for path in (fixture_path,Path(owner['fixture']['source'])):same('catalogue fixture bytes',sha(path),owner['fixture']['sha256'])
+            same('catalogue bounded survival',process.state(10000),(True,None))
+            report.update(status='observed_old_catalogue_registration_errors' if args.expect_catalogue_errors else 'passed_catalogue_scales_and_optional_mutations',restored=True);return
         if args.nested_bindings:
             report['limits']=['Read-only concrete inherited index registration and official Lua lookup; abstract ScriptableNestedObject alias is static only. No metadata writes, new history semantics, stale receiver or audio proof.']
             static_path=ROOT/'captures/revalidation-20261020/nested-bindings/static-v1/functions'
@@ -1432,7 +1500,7 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:

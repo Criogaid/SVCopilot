@@ -1179,6 +1179,9 @@ static int playback_seed_request(yyjson_val* request,Capture* before,yyjson_mut_
 #ifdef SV_PROBE_RPC_DISPATCH
 #include "probe_rpc_dispatch.h"
 #endif
+#ifdef SV_PROBE_CATALOGUE_READS
+#include "probe_catalogue_reads.h"
+#endif
 static void snapshot_main(void* parameter) {
     Capture* c = parameter;
     yyjson_mut_doc* d = c->doc;
@@ -1510,6 +1513,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_AUTOMATION
        &&strcmp(action,"automation")&&strcmp(action,"automation-transient")&&strcmp(action,"nested-oracle")
+#ifdef SV_PROBE_CATALOGUE_READS
+       &&strcmp(action,"catalogue-oracle")
+#endif
 #endif
 #ifdef SV_PROBE_SELECTION_READS
        &&strcmp(action,"selection-reads")
@@ -1685,6 +1691,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #ifdef SV_PROBE_AUTOMATION
             else if(!strcmp(action,"automation"))status=automation_write(request,&before,root);
             else if(!strcmp(action,"automation-transient"))status=automation_transient(&before,root);
+#ifdef SV_PROBE_CATALOGUE_READS
+            else if(!strcmp(action,"catalogue-oracle"))status=catalogue_read_oracle(request,&before,root);
+#endif
             else if(!strcmp(action,"nested-oracle")) {
                 /* Read-only official Lua method lookup, independent of our C
                  * closure catalogue. No arbitrary caller-supplied source. */

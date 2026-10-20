@@ -39,7 +39,7 @@ def main():
     parser.add_argument("--registrations", type=Path, required=True)
     parser.add_argument("--include", action="append", default=[])
     parser.add_argument('--remove', action='append', default=[],
-                        help='Remove a disproved NestedObject index alias using the complete negative registration proof')
+                        help='Remove a disproved NestedObject index or SV spelling alias using the complete negative registration proof')
     parser.add_argument("--replace", action="append", default=[],
                         help="Explicitly permit a byte-verified arity correction for an included existing method")
     parser.add_argument('--replace-table',action='append',default=[],
@@ -91,7 +91,11 @@ def main():
     if args.remove:
         from extract_nested_bindings_ida import verify_absence
         for name in args.remove:
-            proof = verify_absence(extracted, name, ROOT/'captures/synthv-unpacked-fixed.exe')
+            if name=='SV.pitch2freq':
+                from revalidate_remaining_catalogue import verify_global_absence
+                proof=verify_global_absence(extracted,name,ROOT/'captures/synthv-unpacked-fixed.exe')
+            else:
+                proof = verify_absence(extracted, name, ROOT/'captures/synthv-unpacked-fixed.exe')
             if name not in maps['tables']:
                 raise RuntimeError('Removed entry is not in the inherited catalogue: '+name)
             removals[name] = {'before': {kind: data.get(name) for kind,data in maps.items()}, 'evidence': proof}

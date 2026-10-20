@@ -27,19 +27,31 @@ def extract_entry_arity(instructions):
         mnemonic = text.split(None, 1)[0].lower() if text else ''
         if mnemonic.startswith(('j', 'ret', 'loop')) or mnemonic in ('call', 'int', 'int3', 'syscall'):
             break
-        match = re.fullmatch(r'mov\s+([a-z][a-z0-9]*),\s*(?:dword ptr\s+)?\[r8\+10h\]', text)
+        match = re.fullmatch(r'(mov|movsxd)\s+([a-z][a-z0-9]*),\s*(?:dword ptr\s+)?\[r8\+10h\]', text)
         if not match or i+2 >= len(instructions):
             continue
-        register = match[1]
-        compare = instructions[i+1]['text'].split(';', 1)[0].strip()
-        branch = instructions[i+2]['text'].split(None, 1)[0].lower()
+        register = match[2]
+        if match[1] == 'movsxd':
+            # showInputBoxAsync sign-extends the signed argc to RBX, then
+            # compares its unchanged low DWORD (EBX) against3/4.
+            register = {'rax':'eax','rbx':'ebx','rcx':'ecx','rdx':'edx',
+                        'rsi':'esi','rdi':'edi','rbp':'ebp','rsp':'esp'}.get(register,
+                        register+'d' if re.fullmatch(r'r(?:[89]|1[0-5])',register) else register)
+        guard = i+1
+        # Clipboard invokers insert one address-only result-local LEA before
+        # the compare. Do not skip calls, branches or argc-clobbering code.
+        if re.fullmatch(r'lea\s+rcx,\s*\[rsp[^\]]*\]',instructions[guard]['text'].split(';',1)[0].strip()):
+            guard += 1
+        if guard+1 >= len(instructions):continue
+        compare = instructions[guard]['text'].split(';', 1)[0].strip()
+        branch = instructions[guard+1]['text'].split(None, 1)[0].lower()
         if branch in ('jge', 'jnl'):
             # Automation.remove: argc >= min jumps directly to cmp argc,max;
             # argc <= max jumps to the body. Do not scan an error block where
             # volatile context registers have already been overwritten.
             lower = re.fullmatch(r'cmp\s+'+register+r',\s*([0-9]+)', compare)
             jump = re.fullmatch(r'j(?:ge|nl)\s+(?:short\s+)?loc_([0-9A-Fa-f]+)',
-                               instructions[i+2]['text'].split(';', 1)[0].strip())
+                               instructions[guard+1]['text'].split(';', 1)[0].strip())
             if not lower or not jump:
                 continue
             target = int(jump[1], 16)
@@ -52,15 +64,15 @@ def extract_entry_arity(instructions):
             accepted = re.fullmatch(r'j(?:le|ng)\s+(?:short\s+)?loc_([0-9A-Fa-f]+)',
                                     instructions[upper_index+1]['text'].split(';', 1)[0].strip())
             if upper and accepted and 0 <= int(lower[1]) <= int(upper[1]) <= 64:
-                return {'min': int(lower[1]), 'max': int(upper[1])}, instructions[i:i+3]+instructions[upper_index:upper_index+2]
+                return {'min': int(lower[1]), 'max': int(upper[1])}, instructions[i:guard+2]+instructions[upper_index:upper_index+2]
             continue
         if branch not in ('je', 'jz', 'jne', 'jnz'):
             continue
         if re.fullmatch(r'test\s+'+register+r',\s*'+register, compare):
-            return 0, instructions[i:i+3]
+            return 0, instructions[i:guard+2]
         count = re.fullmatch(r'cmp\s+'+register+r',\s*([0-9]+)', compare)
         if count and int(count[1]) <= 64:
-            return int(count[1]), instructions[i:i+3]
+            return int(count[1]), instructions[i:guard+2]
     return None, []
 
 
@@ -109,7 +121,10 @@ def capture(db, output, registrations=None, include=None):
                 table=name=None
                 continue
             invoker = ida_bytes.get_qword(table + 16)
-            calls = [idc.get_operand_value(ea, 0) for ea in idautils.FuncItems(invoker) if idc.print_insn_mnem(ea) == "call"]
+            # A sole virtual call (e.g. refreshSidePanel's [rax+40h]) is not a
+            # direct BODY at VA0x40. Preserve the full inline invoker instead.
+            calls = [idc.get_operand_value(ea, 0) for ea in idautils.FuncItems(invoker)
+                     if idc.print_insn_mnem(ea) == "call" and idc.get_operand_type(ea, 0) == idc.o_near]
             body = calls[0] if len(calls) == 1 else invoker
             body_func = ida_funcs.get_func(body)
             body_bytes = ida_bytes.get_bytes(body, body_func.end_ea-body)
@@ -124,6 +139,7 @@ def capture(db, output, registrations=None, include=None):
             full = class_name + "." + name
             report["methods"][full] = {"table": hex(table), "invoker": hex(invoker), "body": hex(body),
                 "table_site": hex(table_site), "name_site": hex(name_site), "factory_call": hex(site),
+                "body_is_invoker": body == invoker,
                 "arity": arity, "arity_evidence": arity_evidence, "table_hex": table_bytes.hex(),
                 "body_hex": body_bytes.hex(), "body_end": hex(body_func.end_ea), "bytes_equal_flat_rva": True}
             table = name = None

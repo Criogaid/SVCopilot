@@ -1,5 +1,13 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前继续：目录已核，私有声明剩116项
+
+当前owner为`captures/revalidation-20261020/remaining-catalogue/deployment/report.json`：PID74496，FILETIME134369486906112823，start2026-10-20T05:44:50.6112820Z，DLL5e01059a0bc52d16ae3858fd097c94968d113f3d33515069adddf07f61bc8114。源／本批fixture副本SHA仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098；最新closed native reference为`remaining-catalogue/live-after/report.json`。全捕获轨道、library UUID次序及undo/redo/undo正确，native重开后history0/0且clean，未留pending操作。旧PID52176已exact-owner替换，不再管理。
+
+六处生成argc修复、两个音阶读取增项和错误SV.pitch2freq移除完成。音阶15／12与独立官方Lua一致；detached simplify三参FALSE/四点不变为合法正常无变化场景，不称发生简化；二参library first-index真实写入/history/恢复通过。235完整原函数／106表与selection继承、独立raw guard解码及当前编译源均核。replay-final通过；八条IDA旁注已保存读回。目录其余项仅静态注册／closure ABI签核，非全部高层业务或UI/callback/clipboard/async支持。
+
+当前待核116：55字段／常量、50私有地址、10函数声明、1聚合。它们多有已有分域原证据，尚需明确当前适用性和地址角色。优先复用完整原函数／消费者，区分BODY别名、真实core、导入槽、可变全局、策略常量；SV_TRACK_FIELD_INDEX已否定为索引，SV_APP_FIELD_NUM_USED_VOICES实际product计数，不把历史名当ABI。不要调用license/session恢复或refresh，不读授权缓存。新范围没有必要重复已通过业务。
+
 ## 2026-10-20 当前继续：继承目录修正已部署，剩余238项
 
 新owner `captures/revalidation-20261020/nested-bindings/deployment/report.json`：PID52176，FILETIME134369477077743778，start2026-10-20T05:28:27.7743770Z，DLL SHA21ab59b9355a57c621d52c9efaee4d1dcea133113692f56aa6c3423e77cf9919。fixture沿本批deployment/fixture，源／副本SHA仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。最新closed native reference为`nested-bindings/live-after/report.json`；`host-final.json`确认inactive/commits2、无probe、同进程存活及无pending操作。旧PID42260已exact-owner终止，不再管理。

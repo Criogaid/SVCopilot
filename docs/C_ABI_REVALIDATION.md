@@ -1,5 +1,15 @@
 # C ABI 独立复核：先读
 
+## 继续核定：其余生成目录与可选参数修正
+
+`revalidation-20261020/remaining-catalogue/static-v1`保存235完整函数／106组闭包表及所有对应注册；原字节、当前IDA边界和selection继承调用一致。此前剩余122个目录项现已给出明确的静态绑定结论；这不等于对话框、widget、clipboard、async或全部模型功能做过新的实机验收。两类inline invoker与closure+8→BODY分开记录。修复原extractor把refreshSidePanel唯一间接call [rax+40h]误判为BODY0x40的问题；另外支持argc前一条不改argc的LEA，以及MOVSXD到RBX后比较EBX的真实入口。保留两个原静态提取失败。原字节独立解码与parser的拒绝／clobber回归一致。
+
+通过生成器修正六处argc：Project.addNoteGroup1..2、Automation.simplify2..3、showMessageBoxAsync2..3、showInputBox2..3、showInputBoxAsync3..4、getComputedAttributesForGroup固定1。新增scaleTypes／scaleNotes两个真实只读入口；移除未注册的错误大小写pitch2freq，正确名字为pitch2Freq。移除项在总表独立保留。NoteGroup.setScale和Point.isTemporary虽在本次完整注册中可见，未借此扩大生成目录范围；setScale的公开C专用字典路径已有独立验收。
+
+`live-before-verified`保存旧桥接的缺失音阶／错误大小写别名／simplify三参和library插入二参拒绝。`build-v1`完整SDK／adapter与离线回归通过；exact-owner新PID74496/FILETIME134369486906112823，DLL5e01059a0bc52d16ae3858fd097c94968d113f3d33515069adddf07f61bc8114。`live-after`两只读枚举与独立C eval官方Lua恰好一致：15调式名、12半音名；旧档案9调式／7音名不适用于本次运行状态。三参数simplify在detached样例克隆上正常返回FALSE，四点保持，与独立Lua克隆结果一致；这是合法无变化场景，未伪作发生了简化或新增attached history。二参library first-index插入真实新建空group，完整UUID次序读回、实际C undo/redo/undo、wrapper转交/释放、全捕获轨道与原文件预期保持；最后native重开字节一致副本，history0/0且clean。
+
+`replay-final`独立复算目录变更投影、原机器码、继承边、真实调用／终态、已编译源和完整恢复通过。首次实机控制器用未标类factory handle调用短getUUID而被bridge拒绝；改用合同要求的限定NoteGroup.getUUID，保留原失败。没有打开modal、写剪贴板、注册回调或执行async试探。IDA八条精确旁注已保存／读回。当前只剩116个私有地址／布局／声明待核；本批只签closure调用ABI，不宣称每项高层业务已通过。
+
 ## 继续核定：NestedObject 继承与错误目录修正
 
 `revalidation-20261020/nested-bindings/static-v1`保存48完整函数／10组闭包表，当前IDA边界及原PE字节一致。BC2C90总是注册getParent/isMemoryManaged，仅includeIndex非零注册A210通用索引。Ref注册关闭该开关，再显式安装BF88专用闭包；其BODY BAF020必须cast到Ref、处理main和extra索引，不是通用实现。旧shared-impl传播据此产生11个错误别名：Mixer、RetakeList和抽象ScriptableNestedObject改为A210；ArrangementSelectionState、ArrangementView、CoordinateSystem、MainEditorView、PlaybackControl、Project、TimeAxis、TrackInnerSelectionState的getIndexInParent从生成目录移除。八个阴性结论在总表独立保留，不伪作支持能力或悄然删除审计范围。

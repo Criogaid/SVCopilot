@@ -38,7 +38,10 @@
  "Automation.removeAll": 0,
  "Automation.removeScriptData": 1,
  "Automation.setScriptData": 2,
- "Automation.simplify": 2,
+ "Automation.simplify": {
+  "max": 3,
+  "min": 2
+ },
  "CoordinateSystem.getParent": 0,
  "CoordinateSystem.getTimePxPerUnit": 0,
  "CoordinateSystem.getTimeViewRange": 0,
@@ -193,7 +196,10 @@
  "PlaybackControl.play": 0,
  "PlaybackControl.seek": 1,
  "PlaybackControl.stop": 0,
- "Project.addNoteGroup": 1,
+ "Project.addNoteGroup": {
+  "max": 2,
+  "min": 1
+ },
  "Project.addTrack": 1,
  "Project.clearScriptData": 0,
  "Project.getDuration": 0,
@@ -238,6 +244,7 @@
  "SV.finish": 0,
  "SV.freq2Pitch": 1,
  "SV.getArrangement": 0,
+ "SV.getComputedAttributesForGroup": 1,
  "SV.getComputedPitchForGroup": 4,
  "SV.getHostClipboard": 0,
  "SV.getHostInfo": 0,
@@ -247,15 +254,26 @@
  "SV.getProject": 0,
  "SV.pitch2Freq": 1,
  "SV.quarter2Blick": 1,
+ "SV.scaleNotes": 0,
+ "SV.scaleTypes": 0,
  "SV.seconds2Blick": 2,
  "SV.setHostClipboard": 1,
  "SV.setTimeout": 2,
  "SV.showCustomDialog": 1,
  "SV.showCustomDialogAsync": 2,
- "SV.showInputBox": 2,
- "SV.showInputBoxAsync": 3,
+ "SV.showInputBox": {
+  "max": 3,
+  "min": 2
+ },
+ "SV.showInputBoxAsync": {
+  "max": 4,
+  "min": 3
+ },
  "SV.showMessageBox": 2,
- "SV.showMessageBoxAsync": 2,
+ "SV.showMessageBoxAsync": {
+  "max": 3,
+  "min": 2
+ },
  "SV.showOkCancelBox": 2,
  "SV.showOkCancelBoxAsync": 3,
  "SV.showYesNoCancelBox": 2,

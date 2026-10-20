@@ -18,6 +18,7 @@ from revalidate_playback_dependencies import DEPENDENCY_ABI as PLAYBACK_DEPENDEN
 from verify_legacy_chain import NAMES as BINDING_WRAPPER_ABI
 from revalidate_sdk_admission import POLICIES as ADMISSION_POLICIES, SPANS as ADMISSION_SPANS, NATIVE_FACTS as ADMISSION_FACTS, METHODS as ADMISSION_METHODS
 from extract_nested_bindings_ida import NO_INDEX as NESTED_NO_INDEX, SHARED_TABLES as NESTED_SHARED_TABLES
+from verify_remaining_catalogue import REVIEWED_METHODS as REVIEWED_CATALOGUE_METHODS
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'docs/SDK_ACCEPTANCE.md'
@@ -93,6 +94,7 @@ def collect():
         items.append(('Generated closure catalogue', name, 'captures/thunk-tables.json', 0))
     for cls in NESTED_NO_INDEX:
         items.append(('Disproved catalogue entry', cls+'.getIndexInParent', 'tools/extract_nested_bindings_ida.py', 0))
+    items.append(('Disproved catalogue entry','SV.pitch2freq','tools/revalidate_remaining_catalogue.py',0))
     keys = [(kind, name) for kind, name, _, _ in items]
     if len(set(keys)) != len(keys):
         raise RuntimeError('Duplicate inventory keys')
@@ -753,6 +755,20 @@ def render():
                     source += '；captures/revalidation-20261020/nested-bindings/static-v1/registrations.json；captures/revalidation-20261020/nested-bindings/live-after/report.json'
                     gap = '旧shared-impl传播错误；不能将Ref闭包分派给这些类，也不能凭通用基类方法存在就补注册'
                     done = '完整具体注册关闭includeIndex且无override；官方Lua lookup为nil，新桥接在native之前unknown method拒绝；保留阴性条目防止范围消失'
+                if kind == 'Generated closure catalogue' and name in REVIEWED_CATALOGUE_METHODS and status.startswith(('待核证','待复用')):
+                    status = '静态通过；完整注册／closure ABI与argc'
+                    source += '；captures/revalidation-20261020/remaining-catalogue/static-v1/registrations.json；captures/revalidation-20261020/remaining-catalogue/replay-final/report.json'
+                    gap = '该行限注册和closure调用ABI，不是本功能新增实机验收；modal/widget/clipboard/async生命周期未试调，字典／回调等输入不能由flat wire表达即不宣称支持'
+                    done = '完整registrar/slot2/BODY原字节及inheritance路径一致；实际宿主BODY保留参数转换和错误分支，当前生成表对应原闭包；print为变参，refresh为忽略参数的inline虚调用，非固定BODY0x40'
+                if kind == 'Generated closure catalogue' and name in ('SV.scaleTypes','SV.scaleNotes','Automation.simplify','Project.addNoteGroup'):
+                    status = '限定通过；目录修正后的代表性实机路径'
+                    source += '；captures/revalidation-20261020/remaining-catalogue/live-after/report.json；captures/revalidation-20261020/remaining-catalogue/replay-final/report.json'
+                    gap = '音阶数组与独立Lua一致；simplify为detached clone三参及owned点结果，不代表所有算法边界；library为first-index二参插入／undo-redo-undo／全UUID次序及模型恢复，非任意拓扑/并发/生命周期'
+                    done = '旧目录拒绝保存；原BODY固定范围与独立raw解码一致，六处argc修正/两读取增项/错拼写移除通过生成器；完整构建与文件、真实C历史、通知/释放及native重开恢复通过'
+                if kind == 'Disproved catalogue entry' and name=='SV.pitch2freq':
+                    source = 'tools/revalidate_remaining_catalogue.py；captures/revalidation-20261020/remaining-catalogue/static-v1/registrations.json；captures/revalidation-20261020/remaining-catalogue/live-after/report.json'
+                    gap = '原目录错误兼容别名；宿主只注册大小写敏感pitch2Freq'
+                    done = '完整全局注册与官方Lua缺失成员一致；旧bridge错误别名可调用，新目录移除且native之前unknown method拒绝'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

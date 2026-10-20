@@ -5,6 +5,12 @@
 
 本轮已关闭真实本地声库枚举和非空 F0 两项缺口。用户确认三个声库均已购买、可用；当前宿主已注册三个初始化成功的本地版本，C/RPC 实际返回与独立元数据一致。此前空表仅代表当时状态，不能解释为未购买或激活失败。当前公开 C 接口与产品实际消费的私有 ABI 均已有逐项限定结论，原有重点缺口全部有实现验收或宿主限制结论。诊断／无消费者定义及未实际调用的生成目录项保留待核状态，不计入产品已验证能力。
 
+## 2026-10-20 继续逆向：生成目录剩余绑定已核，可选参数已修复
+
+六处argc和一处大小写错误经完整原注册／BODY及独立机器码解码修复，新增两个真实音阶读取入口。新实机返回15调式／12半音，与独立官方Lua一致。detached curve simplify三参正常无变化FALSE，与Lua同四点；library二参first-index实际插入、UUID次序与C undo/redo/undo和完整恢复通过。其余未调用目录项仅签静态closure ABI，modal/widget/clipboard/async不扩称实机支持。原extractor间接call0x40误认BODY与两种真实argc形态已修正。
+
+当前owner `revalidation-20261020/remaining-catalogue/deployment/report.json`：PID74496／FILETIME134369486906112823，DLL5e01059a…c8114；latest closed reference为`live-after/report.json`，源／副本SHA仍577adfb…56098、history0/0、无pending操作。完整构建、离线回归与replay-final通过；IDA八条旁注保存exact读回。待核降为116项：55字段／常量、50私有地址、10函数声明、1聚合布局；继续核这些声明，不重新运行已完成业务。
+
 ## 2026-10-20 继续逆向：继承目录错误已修复并验收
 
 共用NestedObject／ScriptData批次完成：48完整函数／10组表及11具体类的78段RTTI核原字节；Point/Curve基类调整+8，Project与其它类的metadata布局不同。完整BODY验证转换／固定argc及owning结果；未将静态metadata action机制升级为新的写入/history实机结论。
