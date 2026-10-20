@@ -46,9 +46,11 @@ def main():
     mode.add_argument('--voice-rpc',action='store_true')
     mode.add_argument('--batch-notes',action='store_true')
     mode.add_argument('--note-rpc',action='store_true')
+    parser.add_argument('--thunk-errors',action='store_true',help='With --note-rpc, verify protected native rejections before C CRUD/history')
     parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
     args = parser.parse_args()
     if args.expect_math_mismatch and not args.math:parser.error('--expect-math-mismatch requires --math')
+    if args.thunk_errors and not args.note_rpc:parser.error('--thunk-errors requires --note-rpc')
     out = args.out.resolve()
     assert out.is_relative_to(ROOT / 'captures') and not out.exists()
     out.mkdir(parents=True)
@@ -187,7 +189,7 @@ def main():
             'sdk/backend/live/sv_live.c', 'sdk/backend/live/sv_internal.h',
             'sdk/backend/live/sv_automation.c', 'sdk/core/sv_f0_contract.h',
             'sdk/include/sv_sdk.h', 'sdk/backend/live/sv_track.c',
-            'sdk/backend/live/sv_access.c', 'sdk/backend/live/sv_scalar_setters.cpp',
+            'sdk/backend/live/sv_access.c', 'sdk/backend/live/sv_scalar_setters.cpp', 'sdk/backend/live/sv_thunk.c',
             'sdk/backend/live/sv_layout.h', 'sdk/core/sv_rpc_scalar.c',
             'sdk/backend/live/sv_voice.c', 'sdk/core/sv_voice_contract.h',
             'sdk/backend/live/sv_rpc_legacy.c', 'tools/probe_sdk_product.py')}
@@ -316,7 +318,23 @@ def main():
             same('retained C baseline',prior['status'],'passed_deployed_batch_notes_rpc')
             for name in ('sv_access.c','sv_scalar_setters.cpp','sv_track.c','sv_layout.h','sv_internal.h'):
                 path='sdk/backend/live/'+name
-                same('unchanged Note C consumer',sha(ROOT/path),prior['sources'][path])
+                if args.thunk_errors and name=='sv_layout.h':
+                    from audit_c_abi_ida import without_comments
+                    import re
+                    frozen=ROOT/'captures/revalidation-20261019/batch-notes-json/playback-boundary-v1/sources'/path
+                    same('retained Note header',sha(frozen),prior['sources'][path])
+                    text=without_comments((ROOT/path).read_text(encoding='utf8'))
+                    begin=text.index('#define SV_ENV_FIELD_LUA_STATE')
+                    end=text.index(';',text.index('typedef int (*SvHostLuaPCallKFn)',begin))+1
+                    added=text[begin:end]
+                    same('only new runtime macros',re.findall(r'^#define\s+(\w+)',added,re.M),[
+                        'SV_ENV_FIELD_LUA_STATE','SV_LUA_FIELD_STATUS','SV_VA_LUA_CHECK_STACK',
+                        'SV_VA_LUA_GET_TOP','SV_VA_LUA_SET_TOP','SV_VA_LUA_PUSH_C_CLOSURE',
+                        'SV_VA_LUA_PUSH_LIGHT_USERDATA','SV_VA_LUA_TO_USERDATA','SV_VA_LUA_CALL_K','SV_VA_LUA_PCALL_K'])
+                    tokens=lambda s:re.findall(r'\w+|[^\w\s]',s)
+                    same('existing header execution tokens unchanged',tokens(text[:begin]+text[end:]),tokens(without_comments(frozen.read_text(encoding='utf8'))))
+                else:
+                    same('unchanged Note C consumer',sha(ROOT/path),prior['sources'][path])
             for domain in ('note-numeric-setters-v1','note-text-setters-v1'):
                 for phase in (1,2):
                     directory=ROOT/'captures/revalidation-20261018'/domain/('static-v'+str(phase))
@@ -325,13 +343,48 @@ def main():
                     for entry in index['functions']:
                         body=retain(directory/(entry['label']+'.json'));a,b=int(body['va'],16),int(body['end_va'],16)
                         same('Note scalar original whole bytes',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
-                        if not any(x['address']==a for x in gate['ranges']):gate['ranges'].append(dict(label=body['label'],address=a,hex=body['bytes_hex']))
+                        if not args.thunk_errors and not any(x['address']==a for x in gate['ranges']):gate['ranges'].append(dict(label=body['label'],address=a,hex=body['bytes_hex']))
                     for table in index.get('tables',[]):
                         a=int(table['va'],16);body=table['bytes_hex']
                         same('Note scalar original table bytes',body,image[a-0x140000000:a-0x140000000+len(body)//2].hex())
-                        if not any(x['address']==a for x in gate['ranges']):gate['ranges'].append(dict(label='table-'+table['va'],address=a,hex=body))
+                        if not args.thunk_errors and not any(x['address']==a for x in gate['ranges']):gate['ranges'].append(dict(label='table-'+table['va'],address=a,hex=body))
+            if args.thunk_errors:
+                report['limits'].append('Protected wrong-self/index/String rejection and subsequent normal Curve getter; no arbitrary stale pointer, SEH, OOM or async/yield proof.')
+                # Reuse unchanged Note leaf evidence; loaded gates cover the new
+                # shared boundary rather than repeating all original leaf gates.
+                directory=ROOT/'captures/revalidation-20261019/thunk-errors-static/ida-api-v2'
+                capture=retain(directory/'report.json')
+                same('error boundary static capture',capture['status'],'passed_static_thunk_error_and_frame_capture')
+                same('error boundary authoritative IDB',Path(capture['idb']).resolve(),ROOT/'captures/synthv-unpacked-fixed.exe.i64')
+                same('error boundary image hash',sha(ROOT/'captures/synthv-unpacked-fixed.exe'),capture['image_sha256'])
+                gate['ranges']=[]
+                for row in capture['functions']:
+                    same('whole captured boundary hash',sha(row['path']),row['sha256'])
+                    body=retain(row['path']);a,b=int(body['va'],16),int(body['end_va'],16)
+                    same('whole boundary original bytes',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                    gate['ranges'].append(dict(label=row['label'],address=a,hex=body['bytes_hex']))
+                for row in capture['data']:
+                    a=int(row['va'],16);body=row['bytes_hex']
+                    same('boundary metadata original bytes',body,image[a-0x140000000:a-0x140000000+len(body)//2].hex())
+                    gate['ranges'].append(dict(label=row['label'],address=a,hex=body))
             baseline=native('note-rpc-baseline')['after'];file_projection(baseline,fixture,check)
             same('initial note RPC history',[baseline['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
+            if args.thunk_errors:
+                ph=obj('getProject')
+                gi,ci,control=next((gi,ci,c) for gi,g in enumerate(fixture['library']) for ci,c in enumerate(g['pitchControls']) if c['type']=='curve')
+                gh=obj('getNoteGroup',ph,[gi+1]);same('file group identity',bridge('getUUID',gh),fixture['library'][gi]['uuid'])
+                ch=obj('getPitchControl',gh,[ci+1])
+                expected=struct.unpack('<f',struct.pack('<f',control['pitch']))[0]
+                same('normal Curve pitch',bridge('getPitch',ch),expected)
+                for method,receiver,values in [('PitchControlPoint.getPitch',ch,[]),
+                                               ('NoteGroup.getPitchControl',gh,[0]),
+                                               ('NoteGroup.getPitchControl',gh,['错误 🎵'])]:
+                    failure=bridge(method,receiver,values,error=-32005)
+                    check('host rejection returned INTERNAL','invoke rc=-99 ' in failure['message'])
+                    same('subsequent normal Curve call',bridge('getPitch',ch),expected)
+                for token in reversed(handles):same('free rejection receiver',rpc('bridge.free',dict(handle=token))['freed'],True)
+                handles.clear();finish()
+                same('errors preserve full C model/history',native('thunk-errors-clean')['after'],baseline)
             ti,ri=next((i,r) for i,t in enumerate(baseline['tracks']) for r,g in enumerate(t['refs']) if g['notes'])
             group=baseline['tracks'][ti]['refs'][ri];original=group['notes'][0];indices=dict(track=ti,ref=ri,note=0)
             needs_restore=True
@@ -378,7 +431,7 @@ def main():
             same('note RPC final full restore',native('note-rpc-final')['after'],baseline);needs_restore=False
             for path in (fixture_path,Path(owner['fixture']['source'])):same('note RPC fixture unchanged',sha(path),owner['fixture']['sha256'])
             same('note RPC bounded survival',process.state(10000),(True,None))
-            report.update(status='passed_deployed_edit_remove_note_rpc',restored=True)
+            report.update(status='passed_deployed_thunk_errors_and_note_rpc' if args.thunk_errors else 'passed_deployed_edit_remove_note_rpc',restored=True)
             save();print(json.dumps(dict(status=report['status'],restored=True)));return 0
         if args.batch_notes:
             baseline=native('batch-baseline')['after'];file_projection(baseline,fixture,check)

@@ -1,6 +1,18 @@
 # C ABI 独立复核：先读
 
-## 当前开放：direct thunk错误边界与Lua调用帧
+## 当前关闭：共享thunk错误保护与代表性C消费者
+
+`thunk-errors-static/ida-api-v2`补齐Lua pushCClosure/light userdata/toUserdata、checkStack/getTop/setTop、callK/pcallK及CallInfo创建/返回链完整原PE和IDA字节。零upvalue C函数与light userdata入栈不分配GC owner；checkStack扩展容量/拒绝返回0。pcall使用NULL continuation、nargs1/nresults0/errfunc0，内部原生C++ catch-all与失败帧/hook/errorfunc/close/errorobject/shrink恢复有完整静态链。两层C回调真实创建current/previous ci，满足B84760的上一非base帧前提。
+
+生产`sv_thunk.c`复用原owner，局部context借给同步Lua参数，不写全局registry或Lua/模型字段；拒绝非零Lua status/容量不足，pcall后setTop移除错误对象。复制的native String仍在原调用owner释放，recognized partial result仍由caller清理；不丢弃环境或伪造finish/rollback。新地址/偏移/签名集中layout，NULL continuation以opaque pointer建模，其它continuation ABI未认证。
+
+`thunk-errors/build-v1`SDK/adapter真实exit0，包含扩展的实际invoker离线测试：两层回调、错误栈恢复、参数释放、后续正常/嵌套与容量/failed-state拒绝。`live-v1`在新owned PID52564上完成三次真实host rejection(rc=-99/tag0)：Curve接收Point getter、Group索引0、非数UTF8 String；各次之后原Curve pitch均匹配文件float32值。错误前后完整C模型/history相同。随后真实C编辑五字段长Unicode文本、逐字段五记录undo/redo/undo、显式caller session与删除history均通过，最后原样副本重载后完整model/history等于baseline，源/副本哈希不变，所有native run0/unload1且无pending。
+
+`replay-v2`不只读取controller绿色状态：逐token证明9c3267e原thunk模块仅增加保护helpers，并将原fn调用/返回替换为共享保护；原字符串转换/cleanup/结果/参数及其它模块代码保持。当前SDK/adapter C源与实际冻结编译源token一致，后加LIVE旁注不改变代码。部署DLL与构建输出相同，原始request/output hash、loaded函数/元数据字节、GUI/worker、完整恢复和三类RPC错误重放通过。早期`verification-incomplete.json`是工具错误KeyError(hex)：expected bytes在request中而非output row；原实机通过，不重新制造拒绝或重跑同一业务。
+
+现有领域证据按原叶路径与新共享边界复用；不把这次Curve/Note代表验收泛化为所有未核领域、生命周期、任意SEH/stale/OOM/async/yield或错误前模型写入的回滚。当前source-eval失败后的环境丢弃规则保持，直接pcall恢复与失败coroutine处置分开。ABI/总表/Lua skill同步，IDA保留旧注释追加静态/实机范围并保存读回。
+
+## 当时开放：direct thunk错误边界与Lua调用帧
 
 `thunk-errors-static/ida-v1/report.json`通过完整函数原PE字节/权威IDA核对。bridge_call_main_cb只对bare方法拼接handle类；qualified方法可向Curve选择Point getter。BB6720在RTTI不匹配后调用env slot7 B84D30；其先经B84760获取上一Lua帧，再构造InvocationError并走E56A80→E4DC80→E4D820。SDK observer三类错误处理适用于官方source runner，不能捕获direct thunk的这一分支。未执行错误self或制造崩溃。
 

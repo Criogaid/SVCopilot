@@ -3161,6 +3161,41 @@ typedef void* (*SvHostLuaEnvCtorFn)(void* env);
 typedef void (*SvHostEnvFinishFn)(void* env);
 typedef void* (*SvHostEnvReleaseFn)(void* env, uint32_t flags);
 typedef void (*SvHostLuaSourceFn)(void* env, const char* const* source);
+/* RV STATIC build131585 thunk-errors-static/ida-api-v2: complete original
+ * API/core/CallInfo/traceback bytes and FH4 catch map matched authoritative
+ * IDA. Zero-upvalue pushCClosure and light-userdata pushes allocate no GC
+ * owner; checkStack reserves their two slots and returns0 on allocation
+ * refusal. call/pcall use NULL continuation (no yield), int callback(L*),
+ * nargs1/nresults0; pcall restores frame/hook/errorfunc and error stack.
+ * Two real nested C frames are required: InvocationError's B84760 traceback
+ * skips the current frame and E55F00 dereferences the preceding non-base ci.
+ * A raw protected callback alone is insufficient. No arbitrary SEH/stale
+ * object protection, model rollback, or async/yield guarantee follows.
+ * SCOPED LIVE thunk-errors/live-v1: wrong Point-on-Curve self and invalid
+ * int/String indices return INTERNAL; subsequent normal Curve calls succeed.
+ * Actual worker C Note edit/remove, explicit sessions, undo/redo and complete
+ * captured model/history/source-copy recovery pass through this same owner. */
+#define SV_ENV_FIELD_LUA_STATE        0x80
+#define SV_LUA_FIELD_STATUS           0x0A
+#define SV_VA_LUA_CHECK_STACK         0x140E55A20ULL
+#define SV_VA_LUA_GET_TOP             0x140E56BE0ULL
+#define SV_VA_LUA_SET_TOP             0x140E56E80ULL
+#define SV_VA_LUA_PUSH_C_CLOSURE      0x140E55BF0ULL
+#define SV_VA_LUA_PUSH_LIGHT_USERDATA 0x140E551F0ULL
+#define SV_VA_LUA_TO_USERDATA         0x140E56860ULL
+#define SV_VA_LUA_CALL_K              0x140E54AD0ULL
+#define SV_VA_LUA_PCALL_K             0x140E55D10ULL
+typedef int (*SvHostLuaCFunction)(void* state);
+typedef int (*SvHostLuaCheckStackFn)(void* state, int extra);
+typedef int (*SvHostLuaGetTopFn)(void* state);
+typedef void (*SvHostLuaSetTopFn)(void* state, int top);
+typedef void (*SvHostLuaPushCClosureFn)(void* state, SvHostLuaCFunction function, int upvalues);
+typedef void (*SvHostLuaPushLightUserdataFn)(void* state, void* value);
+typedef void* (*SvHostLuaToUserdataFn)(void* state, int index);
+typedef void (*SvHostLuaCallKFn)(void* state, int nargs, int nresults,
+                               intptr_t context, void* continuation); /* NULL only */
+typedef int (*SvHostLuaPCallKFn)(void* state, int nargs, int nresults, int error_function,
+                               intptr_t context, void* continuation); /* NULL only */
 typedef struct {
     void (*release)(void* observer, uint32_t flags);
     void (*finish)(void* observer, void* env);

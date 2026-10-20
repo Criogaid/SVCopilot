@@ -87,7 +87,10 @@ def render():
              '状态：待核证＝尚无适用性签核；待复用＝找到旧证据入口，先核对源码／宿主／构建后采用；',
              '缺口＝已知不满足合同；静态通过＝仅明确的静态结论。引用源码、旧报告或旁注本身不证明通过。',
              '读取采用样例文件独立预期；共用 ABI 验证一次，消费者核对接线；写路径验收包含读回、',
-             '官方支持的 history、通知完成、所有权释放和恢复。已有材料入口为 PROGRESS.md 和 C_ABI_REVALIDATION.md。', '']
+             '官方支持的 history、通知完成、所有权释放和恢复。已有材料入口为 PROGRESS.md 和 C_ABI_REVALIDATION.md。', '',
+             '2026-10-19 共用调用边界更新：`thunk-errors/replay-v2`证明原thunk叶路径仅改为经真实Lua C帧/宿主pcall调用及错误返回；',
+             '原领域证据保留其范围，新增代表性拒绝/后续正常调用与真实C Note CRUD/history恢复见`thunk-errors/live-v1`。',
+             '此共享签核不把待核领域、任意stale/SEH/OOM/async或模型回滚升级为通过。', '']
     counts = Counter(kind for kind, _, _, _ in items)
     lines += ['| 范围 | 项数 |', '| --- | ---: |']
     lines += [f'| {kind} | {count} |' for kind, count in sorted(counts.items())]
@@ -152,13 +155,13 @@ def render():
                     status = '限定通过；原生属性字典消费者复用'
                     source += '；captures/revalidation-20261019/attributes-current/consumers-complete/report.json；captures/revalidation-20261018/note-attributes-v1/current-basic-replay-20261019/report.json；captures/revalidation-20261018/note-attributes-v1/current-clear-replay-20261019/report.json'
                     gap = '原选定Note读写/清空/强制转换/有限边界与history复算；不是public typed C属性API或nested JSON输入保证；detached/pending保留原采集C-owner范围'
-                    done = '当前字典/owned结果及完整thunk代码保持，exact0/1 guard与原closure相同；IDA完整原字节/边界核对，原输入释放/poison与恢复有效'
+                    done = '当前字典/owned结果与原closure保持；thunk叶路径复用及共享保护更新见表首；exact0/1 guard、原IDA完整字节/输入释放/poison与恢复有效'
                 if name in ('NoteGroup.getScale','SV_VA_GROUP_GET_SCALE','SV_VA_GROUP_SET_SCALE','SV_VA_GROUP_SET_SCALE_TABLE',
                             'SV_GROUP_FIELD_SCALE_TYPE','SV_GROUP_FIELD_SCALE_ROOT'):
                     status = '限定通过；原生音阶字典消费者复用'
                     source += '；captures/revalidation-20261019/scale-current/consumers-complete/report.json；captures/revalidation-20261018/group-scale-setters-v1/current-replay-20261019/report.json；captures/revalidation-20261018/scale-coercions-v1/current-replay-20261019/report.json'
                     gap = '原library/main-reference规范pair/有效field转换、owned释放和恢复复算；official setter非undo，不随Note undo/redo回退；没有public C writer/nested wire保证'
-                    done = '当前字典/owned结果及thunk/used ABI保持；原始get/set完整字节再核IDA；不新增未承诺的undo或目录项'
+                    done = '当前字典/owned结果/原used ABI保持；共享thunk保护更新见表首；原始get/set完整字节再核IDA；不新增未承诺的undo或目录项'
                 if name == 'sv_rpc_dispatch':
                     status = '限定通过；RPC信封/完整响应及C导出'
                     source += '；sdk/tests/test_rpc_dispatch.c；sdk/tests/test_rpc_legacy_reads.c；adapter/dwmapi.def；docs/BRIDGE_JSON.md；captures/revalidation-20261019/rpc-dispatch/targeted-v2.json；captures/revalidation-20261019/rpc-dispatch/read-encoders.json；captures/revalidation-20261019/rpc-dispatch/live-native-v2/report.json；captures/revalidation-20261019/rpc-dispatch/postflight.json'
@@ -495,7 +498,8 @@ def render():
                             'PitchControlCurve.getPitch','PitchControlCurve.getPosition','PitchControlCurve.getPoints'):
                     status = '限定通过；当前PitchControl正常读取接线'
                     source += '；captures/revalidation-20261019/pitch-controls-current/ida-current.json；captures/revalidation-20261019/pitch-controls-current/replay-closed/report.json；captures/revalidation-20261018/pitch-controls-v1/current-static-20261019/report.json'
-                    gap = '当前encoder/handle/解析及thunk执行代码保持；callback门禁对已核固定getter等价；正常样例类型/字段/释放复用，Curve完整native读取与wire溢出分开；不新增pending/写入/失效或错误qualified-self保证'
+                    source += '；captures/revalidation-20261019/thunk-errors/replay-v2/report.json'
+                    gap = 'encoder/handle/解析及thunk叶路径保持；共享保护更新见表首；正常样例类型/字段/释放复用，Curve完整native读取与wire溢出分开；当前wrong-qualified-self由共享保护捕获，不新增pending/写入/失效保证'
                     done = '完整BODY/slot2 closure/描述符原字节与当前IDA一致；compiled producer→部署→原始RPC/native/文件独立重放及恢复通过；保留已有512元素/2048字节wire合同'
                 if name in ('SV_VA_DYNAMIC_CAST','SvHostDynamicCastFn','SV_TD_NESTED_OBJECT',
                             'SV_TD_PARENT_OBJECT','SV_TD_GROUP_REF','SV_TD_TRACK','SV_TD_PROJECT',
@@ -505,11 +509,16 @@ def render():
                     source += '；captures/revalidation-20261019/rtti-current/replay.json；captures/revalidation-20261019/rtti-current/static-v2/index.json；captures/revalidation-20261019/rtti-current/ref-static/index.json'
                     gap = '完整原字节/类型名/官方cast实参及Win64签名已核；修正wrapper方向注释及IDA合并边界，当前C执行token保持；不证明任意指针/RTTI存活或异常安全'
                     done = 'PE unwind独立分开dynamicCast及邻函数；R8 source/R9 target、stack+20h flag0及对照复算通过；只复用既有C模型/history范围，无新宿主操作'
-                if name in ('SvHostClosureInvokeFn','SV_THUNK_METHOD_INVOKE_OFFSET'):
-                    status = '签名静态通过；直接错误路径未修复'
-                    source += '；captures/revalidation-20261019/thunk-errors-static/ida-v1/report.json'
-                    gap = 'qualified方法不验证handle类；错误BODY进入Lua slot7，traceback要求上一非base调用帧，当前direct thunk未建立；也无宿主C++错误边界'
-                    done = '保留正常读取/写入的各域证据；统一修复须建立有效Lua调用帧并通过宿主保护入口，核错误返回/清理/后续调用；仅包raw protected不够'
+                if name in ('SvHostClosureInvokeFn','SV_THUNK_METHOD_INVOKE_OFFSET',
+                            'SV_ENV_FIELD_LUA_STATE','SV_LUA_FIELD_STATUS','SV_VA_LUA_CHECK_STACK',
+                            'SV_VA_LUA_GET_TOP','SV_VA_LUA_SET_TOP','SV_VA_LUA_PUSH_C_CLOSURE',
+                            'SV_VA_LUA_PUSH_LIGHT_USERDATA','SV_VA_LUA_TO_USERDATA','SV_VA_LUA_CALL_K','SV_VA_LUA_PCALL_K',
+                            'SvHostLuaCFunction','SvHostLuaCheckStackFn','SvHostLuaGetTopFn','SvHostLuaSetTopFn',
+                            'SvHostLuaPushCClosureFn','SvHostLuaPushLightUserdataFn','SvHostLuaToUserdataFn','SvHostLuaCallKFn','SvHostLuaPCallKFn'):
+                    status = '限定通过；当前宿主保护调用'
+                    source += '；captures/revalidation-20261019/thunk-errors-static/ida-api-v2/report.json；captures/revalidation-20261019/thunk-errors/replay-v2/report.json；captures/revalidation-20261019/thunk-errors/live-v1/report.json'
+                    gap = '两层真实Lua C帧/宿主pcall捕获wrong-self及int/String非法索引；参数释放/后续正常Curve/C Note CRUD/history恢复；仅NULL continuation，不保证stale/SEH/OOM/async/yield或模型回滚'
+                    done = '完整API/core/CallInfo/FH4与原PE及loaded字节相同；原thunk叶路径仅替换保护调用和错误返回；SDK/adapter与离线边界通过，实际原生终态/恢复重放通过'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

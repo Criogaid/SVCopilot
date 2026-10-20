@@ -2,7 +2,17 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：direct thunk错误帧/异常边界
+## 2026-10-19 当前接续：共享thunk错误保护通过
+
+已实现`sv_thunk_invoke`两层真实Lua C帧+host pcall；context为同步借用，checkStack/getTop/setTop及NULL continuation API位于layout。拒绝failed Lua status/容量不足；错误后原native String参数释放、recognized partial result caller清理，caller session保持，无raw模型写/rollback。完整静态API/core/CallInfo/FH4见`thunk-errors-static/ida-api-v2`。`thunk-errors/build-v1`SDK/adapter exit0，离线真实invoker拒绝/后续正常/嵌套与所有权通过。
+
+`thunk-errors/live-v1`已终态passed_deployed_thunk_errors_and_note_rpc/restored=true/pending=false：Point-on-Curve错self、索引0/非数UTF8 String均返回-32005/rc=-99/tag0，之后正常Curve读取与文件float32值相符；真实worker C Note五字段写入/长Unicode/逐字段history、显式session和删除undo/redo，最终完整model/history恢复、source/copy bytes保持。全部native run0/unload1，无遗留job。`replay-v2`独立证实原thunk全模块仅增加保护及替换fn调用/错误返回，编译源token/部署DLL/loaded原字节、原始终态/恢复和RPC错误重放通过。verification-incomplete.json只记工具KeyError(hex)，非SDK/host失败。
+
+**当前owned host** PID52564，FILETIME134369292904408796，started2026-10-20T00:21:30.4408790Z；owner为`thunk-errors/deployment/report.json`。fixture为其`fixture/Sample Project.svp`，source/copy SHA577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098；installed/local DLL SHA018f8394a50f9e8ab19b80a0e34efebe1027e74cac7e2d2b2e3607170e58faae。旧PID77636已由exact-owner部署确认退出，不再操作。transport-final.json确认inactive/无probe/精确owner存活，模型/history证明来自已关闭live报告；下次动作前重验可变身份。
+
+ABI/current总表与Lua skill已更新；IDA静态/API及新live范围追加保存/hash见本批checkpoint。正常领域叶证据保留并按共享保护替换复用，不宣称任意stale/SEH/OOM/async/yield或rollback。下一步继续总表其它未签核私有消费者；真实installed/activated inventory与F0非空来源仍开放。
+
+## 2026-10-19 当时接续：direct thunk错误帧/异常边界
 
 PitchControl正常读复用已提交92c2724。新`thunk-errors-static/ida-v1`完整原字节/IDA及PE FH4表证明错误self进入B84D30(slot7)，先调用B84760查上一Lua帧。B84760仅在previous ci非base时赋debug.i_ci；E55F00随后解引用。当前sv_thunk_invoke直接调用closure，无Lua CallInfo帧、无MSVC错误边界。不要直接wrong-self探险，也不要将observer记录器当捕获边界；本轮无实际崩溃/host错误调用。
 

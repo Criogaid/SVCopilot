@@ -116,8 +116,8 @@ void* sv_thunk_env_sv_wrapper(void) {
     return (w && is_valid_ptr(w)) ? w : NULL;
 }
 
-/* No MSVC exception boundary is provided by this MinGW caller. The probe
- * checks a still-live host wrapper before lookup, and callers guard known
+/* The wrapper probe itself has no MSVC exception boundary. It checks a
+ * still-live host wrapper before lookup, and callers guard known
  * args/arity. RTTI flag0 handles a valid object's type mismatch with NULL;
  * readable storage/vptr checks cannot make invalid or stale RTTI safe.
  * See rtti-current/static-v2; do not use a VEH+longjmp escape as unwinding. */
@@ -135,6 +135,55 @@ void* sv_thunk_probe_wrapper(void* wrapper) {
     /* STATIC inline-signatures-v1: one effective DynamicObject argument;
      * result is borrowed. Pool/temporary Identifier effects are host-owned. */
     return ((SvHostBindingUnwrapFn)SV_VA_BINDING_UNWRAP)(base);
+}
+
+typedef struct {
+    SvHostClosureInvokeFn invoke;
+    SvThunkClosure* closure;
+    SvThunkVar* result;
+    SvThunkContext* context;
+    bool entered;
+} SvProtectedThunkCall;
+
+/* Both callbacks are permanent adapter code. The light userdata borrows this
+ * synchronous call's stack context; no global state or registry owner escapes.
+ * The outer frame is needed by the host's InvocationError traceback. */
+static int sv_thunk_lua_inner(void* state) {
+    SvProtectedThunkCall* call = ((SvHostLuaToUserdataFn)SV_VA_LUA_TO_USERDATA)(state, 1);
+    if (call) {
+        call->entered = true;
+        call->invoke(call->closure, call->result, call->context);
+    }
+    return 0;
+}
+
+static int sv_thunk_lua_outer(void* state) {
+    void* call = ((SvHostLuaToUserdataFn)SV_VA_LUA_TO_USERDATA)(state, 1);
+    if (!call) return 0;
+    ((SvHostLuaPushCClosureFn)SV_VA_LUA_PUSH_C_CLOSURE)(state, sv_thunk_lua_inner, 0);
+    ((SvHostLuaPushLightUserdataFn)SV_VA_LUA_PUSH_LIGHT_USERDATA)(state, call);
+    ((SvHostLuaCallKFn)SV_VA_LUA_CALL_K)(state, 1, 0, 0, NULL);
+    return 0;
+}
+
+/* Host pcall catches the host's C++ Lua error before it returns across the C
+ * owner. It restores failed frames, while setTop drops the borrowed error
+ * object. Native argument/result ownership remains with the existing caller.
+ * This does not catch arbitrary invalid-pointer faults or roll back writes. */
+static sv_error_t sv_thunk_call_protected(SvProtectedThunkCall* call) {
+    if (!sv_memory_readable(g_sessionEnv, SV_ENV_FIELD_LUA_STATE + sizeof(void*)))
+        return SV_ERR_NOT_READY;
+    void* state = *(void**)((uintptr_t)g_sessionEnv + SV_ENV_FIELD_LUA_STATE);
+    if (!sv_memory_readable(state, SV_LUA_FIELD_STATUS + sizeof(uint8_t)) ||
+        *(uint8_t*)((uintptr_t)state + SV_LUA_FIELD_STATUS) != 0)
+        return SV_ERR_NOT_READY;
+    if (!((SvHostLuaCheckStackFn)SV_VA_LUA_CHECK_STACK)(state, 2)) return SV_ERR_NOT_READY;
+    int top = ((SvHostLuaGetTopFn)SV_VA_LUA_GET_TOP)(state);
+    ((SvHostLuaPushCClosureFn)SV_VA_LUA_PUSH_C_CLOSURE)(state, sv_thunk_lua_outer, 0);
+    ((SvHostLuaPushLightUserdataFn)SV_VA_LUA_PUSH_LIGHT_USERDATA)(state, call);
+    int status = ((SvHostLuaPCallKFn)SV_VA_LUA_PCALL_K)(state, 1, 0, 0, 0, NULL);
+    ((SvHostLuaSetTopFn)SV_VA_LUA_SET_TOP)(state, top);
+    return status == 0 && call->entered ? SV_OK : SV_ERR_INTERNAL;
 }
 
 /* Arguments tagged STRING borrow validated UTF-8 C strings; native storage is
@@ -183,7 +232,8 @@ sv_error_t sv_thunk_invoke(const void* method_table,
 
     /* The typed slot2 ABI is layout-owned, separate from a method BODY. */
     SvHostClosureInvokeFn fn = (SvHostClosureInvokeFn)*(uintptr_t*)(tbl + SV_THUNK_METHOD_INVOKE_OFFSET);
-    fn(&closure, out_result, &ctx);
+    SvProtectedThunkCall call = {fn, &closure, out_result, &ctx, false};
+    sv_error_t status = sv_thunk_call_protected(&call);
     /* Same batch: one SDK release of each tested text argument, observed at
      * the native LOCK XADD, not by subtracting concurrent total refs. Other
      * model/history/notification owners may still retain the text. */
@@ -191,7 +241,8 @@ sv_error_t sv_thunk_invoke(const void* method_table,
         if (native_args[i].tag == SV_THUNK_TAG_STRING)
             ((SvHostStringReleaseFn)SV_VA_JUCE_STRING_RELEASE)(&native_args[i].value);
     }
-    return sv_thunk_result_kind(out_result) != SV_THUNK_UNKNOWN ? SV_OK : SV_ERR_INTERNAL;
+    return status != SV_OK ? status :
+        sv_thunk_result_kind(out_result) != SV_THUNK_UNKNOWN ? SV_OK : SV_ERR_INTERNAL;
 }
 /* ---- synthetic binding wrapper (no wrap factory; ledger 18.6) ----
  * The host wrap factory (env vt[1]) registers its product in the env's

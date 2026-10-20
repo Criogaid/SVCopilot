@@ -9,6 +9,7 @@ static void* fake_cast(void* raw,int delta,const void* from,const void* to,int f
 }
 #undef SV_VA_DYNAMIC_CAST
 #define SV_VA_DYNAMIC_CAST ((uintptr_t)fake_cast)
+#include "thunk_lua_stub.h"
 #include "../backend/live/sv_thunk.c"
 void* g_sessionEnv;
 static void cleanup(uintptr_t* value){(void)value;cleanups++;}
@@ -33,7 +34,7 @@ static void invoke(void* closure,SvThunkVar* result,SvThunkContext* context){
     *result=mode==1?*self:mode==2?(SvThunkVar){SV_THUNK_TAG_BOOL,1}:mode==3?(SvThunkVar){SV_THUNK_TAG_NUMBER,12}:(SvThunkVar){SV_THUNK_TAG_VOID,0};
 }
 int main(void){
-    uintptr_t env=SV_VA_LUA_ENV_VTABLE;g_sessionEnv=&env;
+    void* env=thunk_lua_stub_env();g_sessionEnv=env;
     raw_self[0]=raw_target[0]=(uintptr_t)table_image;s_ptrId=0x123456;
     uintptr_t* method=VirtualAlloc((void*)0x141400000ULL,4096,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
     void* tags=VirtualAlloc((void*)0x1415C0000ULL,65536,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
@@ -48,7 +49,7 @@ int main(void){
     CHECK(sv_thunk_invoke_object_setter(method,NULL,raw_target)==SV_ERR_INVALID_ARG);
     CHECK(sv_thunk_invoke_object_setter(method,raw_self,(void*)1)==SV_ERR_INVALID_ARG&&calls==4);
     g_sessionEnv=NULL;CHECK(sv_thunk_invoke_object_setter(method,raw_self,raw_target)==SV_ERR_NOT_INITIALIZED&&calls==4);
-    g_sessionEnv=&env;mode=3;
+    g_sessionEnv=env;mode=3;
     SvThunkVar output={0};
     CHECK(sv_thunk_invoke_object_method(method,raw_self,raw_target,&output)==SV_OK&&output.tag==SV_THUNK_TAG_NUMBER&&output.value==12);
     CHECK(sv_thunk_native_release(&output)==SV_OK&&calls==5&&cleanups==4);

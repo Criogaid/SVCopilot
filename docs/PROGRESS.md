@@ -2,6 +2,14 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-19：直接thunk错误保护修复通过
+
+`sv_thunk_invoke`现在用两层真实Lua C回调进入宿主pcall。错误构造器有合法上一调用帧，宿主捕获InvocationError并恢复frame/hook/errorfunc/栈；SDK释放复制参数并返回INTERNAL，caller session保持。正常调用仍使用原closure/Var/context与结果owner，没有raw模型写或新事务边界。
+
+`thunk-errors`完整SDK/adapter构建、离线边界及实机通过：Point-on-Curve错误self、非法int/String索引之后均可继续正常Curve读取；真实worker C五字段Note编辑、删除、显式session、undo/redo/undo及完整模型/history/source-copy恢复通过。`replay-v2`独立核原thunk模块仅加入共享保护并改变错误返回、编译源token/部署归属/loaded原字节和run/unload终态。早期重放脚本误从output读取expected hex的KeyError保留，为工具失败，无宿主失败。
+
+当前owned host为PID52564/FILETIME134369292904408796，DLL018f8394…；实际模型恢复后transport-final确认inactive/无probe。ABI旁注、总表、Lua skill和IDA保存记录更新；旧正常读取证据按叶路径加共享保护适用性复用。不承诺任意stale/SEH/OOM/async/yield或错误前写入回滚。真实installed/activated inventory、F0非空样本及其它未签核私有消费者仍开放，下一步继续按总表关闭剩余消费者。
+
 ## 2026-10-19：直接thunk错误路径已定位，修复开放
 
 `thunk-errors-static/ida-v1`完整原字节/权威IDA及PE异常元数据确认：qualified方法绕过handle类名拼接，Point getter错误self进入Lua env slot7；错误构造器B84760要求当前帧的上一帧不是base，随后E55F00解引用该debug帧。当前direct thunk没有建立Lua CallInfo帧；既有observer错误记录不保护这条直接调用。此为静态缺陷，不是新崩溃复现。

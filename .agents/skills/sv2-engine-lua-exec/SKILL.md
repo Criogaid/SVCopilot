@@ -70,9 +70,22 @@ and `captures/revalidation-20261019/session-current`:
   slot1. SDK's observer increments bookkeeping and deactivates; this is not proof
   of universal repaint, model changes or undo. B82010 has identical bytes but is
   not this vtable slot's target.
-- Runtime errors can leave a dead coroutine. Resetting Lua stack top does not
+- Source-execution runtime errors can leave a dead coroutine. Resetting Lua stack top does not
   repair its status/call frame. Dispose after source returns, as the official
   runner does; do not reuse the failed Lua state.
+
+Private direct method closures use `sv_thunk_invoke`, which establishes two
+real Lua C callback frames and enters the host's protected call. This is needed
+because the host's `InvocationError` formatter reads the preceding non-base Lua
+frame before it throws. A raw protected callback alone supplies no such frame.
+The protected path restores the failed call and drops its error object; a caught
+rejection returns `SV_ERR_INTERNAL` and preserves the enclosing SDK session.
+Argument copies and any recognized partial result retain their existing owners.
+Build131585 evidence is `thunk-errors-static/ida-api-v2` and
+`thunk-errors/live-v1`: wrong self, invalid int/String indices, subsequent normal
+Curve reads, actual C Note writes/deletion/history and full recovery. This does
+not replace typed validation, roll back preceding writes, or protect arbitrary
+stale pointers, SEH faults, allocation failure, async or yield.
 
 Runtime definitions belong in `sv_layout.h`; the live implementation owner is
 `sdk/backend/live/sv_cores.c`. Do not reconstruct an alternate environment with

@@ -39,6 +39,7 @@ static void* fake_cast(void* p,int delta,const void* from,const void* to,int fla
 #define SV_IAT_POOL_UNLOCK ((uintptr_t)&lock_address)
 #define SV_VA_JUCE_STRING_RELEASE ((uintptr_t)release)
 #define SV_VA_DYNAMIC_CAST ((uintptr_t)fake_cast)
+#include "thunk_lua_stub.h"
 #include "../backend/live/sv_thunk.c"
 static SvThunkVar* invoke(SvThunkClosure* closure,SvThunkVar* out,SvThunkContext* ctx){
     CHECK(closure->env==g_sessionEnv&&ctx->argc==1);invocations++;
@@ -60,7 +61,7 @@ static SvThunkVar* invoke(SvThunkClosure* closure,SvThunkVar* out,SvThunkContext
 int main(void){
     const uintptr_t table=0x141400000ULL;
     CHECK(VirtualAlloc((void*)table,65536,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE)==(void*)table);
-    ((uintptr_t*)table)[2]=(uintptr_t)invoke;uintptr_t env[]={SV_VA_LUA_ENV_VTABLE};g_sessionEnv=env;
+    ((uintptr_t*)table)[2]=(uintptr_t)invoke;g_sessionEnv=thunk_lua_stub_env();
     expected=(sv_voice_info_t){.loudnessDb=-5,.tension=2,.breathiness=-3,.gender=NAN,.toneShift=INFINITY,.consonantStrength=1.75f,.numSingers=16,.stereoSpacing=2};
     SvThunkVar self={SV_THUNK_TAG_OBJECT,123},result={0};
     for(uint32_t mask=1;mask<=SV_VOICE_F_ALL;mask++){

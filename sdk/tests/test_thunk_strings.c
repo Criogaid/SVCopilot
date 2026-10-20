@@ -6,12 +6,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../backend/live/sv_thunk.c"
-
 void* g_sessionEnv;
 static int failed, calls, allocations, releases;
-static bool invalid_result;
+static bool invalid_result, reject_call;
 #define CHECK(c) do { if (!(c)) { fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #c); failed++; } } while (0)
+#include "thunk_lua_stub.h"
+#include "../backend/live/sv_thunk.c"
 
 typedef struct { LONG refs; DWORD padding; size_t capacity; char text[256]; } String;
 _Static_assert(offsetof(String, text) == 16, "host string header size");
@@ -54,8 +54,10 @@ static void invoke(void* closure, SvThunkVar* result, const void* context) {
     (void)closure;
     struct CallContext { const SvThunkVar* self; const SvThunkVar* args; int32_t argc, pad; };
     const struct CallContext* ctx = context;
+    CHECK(thunk_lua_stub.depth >= 2 && thunk_lua_stub.boundary != NULL);
     calls++;
     clear_held();
+    if (reject_call) longjmp(*thunk_lua_stub.boundary, 2);
     for (int i = 0; i < ctx->argc; i++) {
         if (ctx->args[i].tag != SV_THUNK_TAG_STRING) continue;
         held[i] = ctx->args[i].value;
@@ -79,8 +81,7 @@ static void map_function(uintptr_t address, uintptr_t target) {
 }
 
 int main(void) {
-    uintptr_t env = 0x1415974a0ULL;
-    g_sessionEnv = &env;
+    g_sessionEnv = thunk_lua_stub_env();
     uintptr_t* table = VirtualAlloc((void*)0x141400000ULL, 4096, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
     if (!table) return 2;
     table[2] = (uintptr_t)invoke;
@@ -111,6 +112,31 @@ int main(void) {
     clear_held();
     CHECK(allocations == releases);
     invalid_result = false;
+    /* A caught host rejection must release both copied argument owners,
+     * restore a pre-existing Lua stack, and allow a subsequent normal call. */
+    thunk_lua_stub.top = 3;
+    thunk_lua_stub.cells[0].userdata = &self;
+    reject_call = true;
+    CHECK(sv_thunk_invoke(table, &self, args, 4, &result) == SV_ERR_INTERNAL);
+    CHECK(!result.tag && !result.value && allocations == releases);
+    CHECK(thunk_lua_stub.top == 3 && !thunk_lua_stub.base && !thunk_lua_stub.depth);
+    CHECK(thunk_lua_stub.cells[0].userdata == &self && !thunk_lua_stub.boundary);
+    reject_call = false;
+    int admitted = calls;
+    thunk_lua_stub.refuse_stack = true;
+    CHECK(sv_thunk_invoke(table, &self, args, 4, &result) == SV_ERR_NOT_READY);
+    thunk_lua_stub.refuse_stack = false;
+    thunk_lua_stub.bytes[SV_LUA_FIELD_STATUS] = 2;
+    CHECK(sv_thunk_invoke(table, &self, args, 4, &result) == SV_ERR_NOT_READY);
+    thunk_lua_stub.bytes[SV_LUA_FIELD_STATUS] = 0;
+    CHECK(calls == admitted && allocations == releases && thunk_lua_stub.top == 3);
+    thunk_lua_stub.skip_callback = true;
+    CHECK(sv_thunk_invoke(table, &self, NULL, 0, &result) == SV_ERR_INTERNAL);
+    thunk_lua_stub.skip_callback = false;
+    CHECK(calls == admitted && thunk_lua_stub.top == 3);
+    CHECK(sv_thunk_invoke(table, &self, args, 4, &result) == SV_OK);
+    clear_held();
+    CHECK(allocations == releases && thunk_lua_stub.top == 3);
     String invalid = {.refs = 1234, .text = "\xff"};
     args[1] = (SvThunkVar){SV_THUNK_TAG_STRING, (uintptr_t)invalid.text};
     int before_calls = calls, before_allocations = allocations;
@@ -119,6 +145,6 @@ int main(void) {
     clear_held();
     CHECK(sv_thunk_invoke(table, &self, NULL, 0, &result) == SV_OK);
     CHECK(allocations > 0 && allocations == releases);
-    printf("Thunk string ownership: %d failures\n", failed);
+    printf("Thunk string ownership and protected rejection: %d failures\n", failed);
     return failed ? 1 : 0;
 }

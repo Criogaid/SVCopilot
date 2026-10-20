@@ -88,6 +88,12 @@ def capture(db, output):
             'rawProtected': 0x140E4D760, 'protectedCall': 0x140E4C120,
             'luaGetTop': 0x140E56BE0, 'luaSetTop': 0x140E56E80,
             'rawProtectedCatch': BASE + catch, 'frameInfoDecoder': 0x140A099D8,
+            'luaPushCClosure': 0x140E55BF0, 'luaPushLightUserdata': 0x140E551F0,
+            'luaToUserdata': 0x140E56860, 'luaIndexAddress': 0x140E55B20,
+            'luaCallK': 0x140E54AD0, 'luaPCallK': 0x140E55D10,
+            'luaCheckStack': 0x140E55A20, 'luaCallCore': 0x140E4C6C0,
+            'luaProtectedCallCore': 0x140E54A70, 'luaNewCallInfo': 0x140E38400,
+            'luaPostCall': 0x140E4CBC0,
         }
         for label, va in functions.items():
             f = db.functions.get_at(va)
