@@ -5,6 +5,8 @@
 
 ## 2026-10-20：SDK准入策略与剩余根方法签核
 
+接续审计修正：`sv_list_installed_singers`实际为共享RPC route，先前生成器没有收录它，相关状态分支不可达。现从派发器提取并单列Required wire capability，明确当前固定UNSUPPORTED、权威非空宿主状态／安装激活语义及真实结果验收缺口；不混入公开C计数。此修改只补齐范围，不代表枚举功能完成。已询问当前环境是否存在官方可用声库；缺少该信息时不重复空manager／目录请求或调用元数据初始化来制造非空条目。
+
 `scope sdk-admission/static+live+replay`核定剩余实际消费者：code/table半开窗口与VEH stack_candidate范围是SDK策略；四ACCESS_BYTES是读取前缀，非PE节界、unwind或分配尺寸。fixed base、七owned String及Track618 DWORD由完整原函数字节核定；原descriptor读取、Ref事务和单/混合Track删除的实际C证据核当前producer后复用。
 
 Arrangement root以ArrangementView取得typed selection，instrumental BOOL与源工程一致；全部wrapper释放，完整实际C模型/history及源副本保持。BOOL仅写低byte，但当前调用边界先清零整个value，无需产品修复。IDA有效Win64类型/旁注保存；产品只有旁注，沿用d0b9ab9完整构建与DLL，不重建部署。当前PID32068身份/inactive/no-probe已复核，最新closed reference为sdk-admission/live/report.json。真实installed/activated inventory和非空F0仍未完成；下一步回到这两个实际功能阻塞，避免继续扩展未使用目录项。

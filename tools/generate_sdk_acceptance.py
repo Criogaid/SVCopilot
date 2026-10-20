@@ -64,6 +64,19 @@ def collect():
     for path in sorted(p for p in sources if p.startswith('sdk/include/')):
         for match in re.finditer(r'\b(sv_\w+)\s*\([^;{}]*\)\s*;', sources[path]):
             items.append(('Public C', match[1], path, sources[path].count('\n', 0, match.start()) + 1))
+    # This named task requirement is a wire method, not a C declaration or
+    # native closure. Extract its actual dispatch owner without counting it
+    # as a public C function or silently losing it when the route disappears.
+    required_wire = {'sv_list_installed_singers'}
+    wire_owners = {}
+    for path in sorted(p for p in sources if p.startswith('sdk/core/')):
+        for match in re.finditer(r'\bstrcmp\s*\(\s*method\s*,\s*"(sv_\w+)"', sources[path]):
+            if match[1] in required_wire:
+                wire_owners.setdefault(match[1], (path, sources[path].count('\n', 0, match.start()) + 1))
+    if wire_owners.keys() != required_wire:
+        raise RuntimeError('Required inventory wire capability has no dispatch owner')
+    for name, (path, line) in wire_owners.items():
+        items.append(('Required wire capability', name, path, line))
     layout = 'sdk/backend/live/sv_layout.h'
     code = sources[layout]
     for match in re.finditer(r'^[ \t]*#define[ \t]+(SV_\w+)[ \t]+[^\s][^\n]*', code, re.M):
@@ -99,6 +112,8 @@ def render():
              '`sv_layout.h`、生成目录输入及实际源码消费者提取；`--check` 检测范围和接线漂移。',
              '各类别独立计数，不相加为函数总数。消费者列列出实际引用文件（含测试）；',
              '无引用的 layout 定义仍保留。词法提取不等于完整 C 调用图。', '',
+             '任务明确要求的安装声库 RPC 单列为 Required wire capability；从共享派发器提取，',
+             '不计入公开 C 或 native closure。该行保留未实现状态，不以工程绑定查询替代。', '',
              '状态：待核证＝尚无适用性签核；待复用＝找到旧证据入口，先核对源码／宿主／构建后采用；',
              '缺口＝已知不满足合同；静态通过＝仅明确的静态结论。引用源码、旧报告或旁注本身不证明通过。',
              '读取采用样例文件独立预期；共用 ABI 验证一次，消费者核对接线；写路径验收包含读回、',
@@ -162,11 +177,11 @@ def render():
                     source += '；captures/revalidation-20261019/session-current/reuse-complete/report.json；captures/revalidation-20261019/session-current/ida-bytes.json'
                     gap = '原worker C创建/接线/嵌套begin、只读eval、三类错误/重建、长源码/拒绝/finish已复算；仅空C工厂owner表，非async/并发/模型回滚或通用UI证明'
                     done = '当前wrapper/dispatch/observer类型及used ABI保持；仅新增discard空表cleanup准入，非空owner另按工厂域验收；历史DLL按原owner哈希核对'
-                if name in ('sv_acoustics_sample_f0',
-                            'sv_list_installed_singers'):
-                    status = '缺口'
-                    gap = ('唯一轨删除失败未闭环' if name == 'sv_project_remove_track' else
-                           '公开合同／真实宿主路径未完成，UNSUPPORTED 不算通过')
+                if name == 'sv_list_installed_singers':
+                    status = '缺口；真实安装／激活枚举未实现'
+                    source += '；captures/revalidation-20261018/voice-inventory-live-v1/replay-v2/report.json；captures/revalidation-20261019/inventory-source/catalogue-request-replay-final/report.json；docs/PROGRESS.md'
+                    gap = '共享派发器当前固定返回UNSUPPORTED；物理DNNI、工程绑定、catalogue及空manager不证明安装／激活。缺宿主正常注册的非空版本与独立预期'
+                    done = '核定权威宿主状态及安装／激活语义，实现实际枚举而非占位错误；真实非空结果与独立预期、GUI线程和所有权释放相符；当前环境不能替代该验收'
                 if name in ('Note.getAttributes','Note.setAttributes','SV_VA_NOTE_GET_ATTRIBUTES','SV_VA_NOTE_SET_ATTRIBUTES',
                             'SV_NOTE_FIELD_ATTRIBUTES','SvHostNoteAttributes','SvHostNotePhoneme'):
                     status = '限定通过；原生属性字典消费者复用'

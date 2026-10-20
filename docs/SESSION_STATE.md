@@ -5,6 +5,8 @@
 
 ## 2026-10-20 当前接续：SDK准入与实际根方法已签核
 
+接续审计：总表补入共享派发器实际route `sv_list_installed_singers`（Required wire capability，当前缺口）；旧生成器的同名状态条件没有对应提取行，已修正。没有新宿主操作、产品重建或IDA修改；上批owner／closed reference保持。当前已向用户询问可通过官方流程正常使用的声库名称，尚未取得非空宿主注册参考；inventory实现和F0正常结果都仍未完成。不能把本次范围修复或旧空快照称为功能通过。
+
 owner仍为binding-wrapper/deployment/report.json，PID32068/FILETIME134369394861891159、DLL f7a50ab4…238d2与fixture SHA577adfb…56098保持。最新closed native reference改为`captures/revalidation-20261019/sdk-admission/live/report.json`，本批transport-final确认inactive/commits1、无probe、同一进程存活；无pending操作或新部署。
 
 完整native functions/表前缀与当前PE/IDA核同；code/table窗口仅SDK准入，VEH范围仅候选，四span仅所需读取前缀。七owned descriptor字段和Track618 Ref事务计数复用原完整函数；`track-removal-v1/admission-current-reuse-20261020`核当前消费者并重放原实际C删除/拒绝/history/恢复。当前正常root读取得ArrangementView/ArrangementSelectionState及mainRef instrumental，全部wrapper释放，实际C/file/完整history保持。isInstrumental native只写低byte，当前sv_thunk_invoke先清整个value，未建立产品缺陷。
