@@ -44,7 +44,7 @@ void sv_mock_reset(void);
  * not a host template. Track/Group/Ref/Note registries hold32/64/64/1024 items;
  * removed items still consume capacity until reset. Automation is heap-limited.
  * GroupRef target may be NULL or a current mock Group. Note numeric arguments
- * follow the public setters: pitch0..127 (fraction discarded), onset>=0,
+ * follow the public setters: pitch0..127 (fraction discarded), signed onset,
  * duration>0. Note/Group/Track are initially unattached. Factories are synchronous
  * and single-threaded; borrowed text is copied, including the old project name. */
 sv_project_t*    sv_mock_create_project(const char* name);

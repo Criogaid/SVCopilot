@@ -47,6 +47,8 @@ def main():
     mode.add_argument('--batch-notes',action='store_true')
     mode.add_argument('--note-rpc',action='store_true')
     mode.add_argument('--null-result', action='store_true')
+    mode.add_argument('--note-onset-signed',action='store_true')
+    parser.add_argument('--expect-onset-rejection',action='store_true',help='Record the old installed C refusal, not a passing signed-onset implementation')
     parser.add_argument('--thunk-errors',action='store_true',help='With --note-rpc, verify protected native rejections before C CRUD/history')
     parser.add_argument('--diag-chain',action='store_true',help='With --batch-notes, check GUI diagnostic snapshots against actual C states')
     parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
@@ -54,6 +56,7 @@ def main():
     if args.expect_math_mismatch and not args.math:parser.error('--expect-math-mismatch requires --math')
     if args.thunk_errors and not args.note_rpc:parser.error('--thunk-errors requires --note-rpc')
     if args.diag_chain and not args.batch_notes:parser.error('--diag-chain requires --batch-notes')
+    if args.expect_onset_rejection and not args.note_onset_signed:parser.error('--expect-onset-rejection requires --note-onset-signed')
     out = args.out.resolve()
     assert out.is_relative_to(ROOT / 'captures') and not out.exists()
     out.mkdir(parents=True)
@@ -126,7 +129,7 @@ def main():
             same('finish notifications', rpc('session.finish')['ok'], True)
 
     def native(label, action='read', query=None, wanted=0, f0=None, timeaxis=None, explicit=False,
-               voice_write=None, database_write=None):
+               voice_write=None, database_write=None, note_write=None):
         same('native listener identity', snapshot(), owner['after'])
         finish()
         path = out / (label + '-request.json')
@@ -140,6 +143,7 @@ def main():
             request['timeaxis'] = timeaxis
         if voice_write is not None: request['voiceWrite'] = voice_write
         if database_write is not None: request['databaseWrite'] = database_write
+        if note_write is not None: request['noteWrite'] = note_write
         request['explicit'] = explicit
         if args.f0_readiness:
             request['inventoryHeaderOnly'] = True
@@ -215,7 +219,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -296,6 +300,60 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.note_onset_signed:
+            report['limits']=['Attached first Note of a sample group under a positive-offset Ref; bare/group C setter and official closure with signed local onset. Duration0 refusal retained. No arbitrary overflow, stale, pending or complete UI/render proof.']
+            image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            static_path=ROOT/'captures/revalidation-20261019/note-onset-signed/static'
+            static=retain(static_path/'index.json')
+            for item in static['functions']:
+                body=retain(static_path/(item['label']+'.json'));a,b=int(body['va'],16),int(body['end_va'],16)
+                same('complete signed-onset original bytes',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                gate['ranges'].append(dict(label=item['label'],address=a,hex=body['bytes_hex']))
+            for item in static['tables']:
+                gate['ranges'].append(dict(label=item['va'],address=int(item['va'],16),hex=item['bytes_hex']))
+            baseline=native('onset-baseline')['after'];file_projection(baseline,fixture,check)
+            same('clean onset baseline',[baseline['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
+            ti,ri,target=next((ti,ri,r) for ti,t in enumerate(baseline['tracks']) for ri,r in enumerate(t['refs']) if ri>0 and r['offset']>0 and r['notes'])
+            uuid=target['uuid'];original=target['notes'][0]['onset'];requested=-16
+            report['onset_case']=dict(track=ti,ref=ri,uuid=uuid,index=0,original=original,requested=requested,ref_offset=target['offset'])
+            def onset_state(label,state,changed=False):
+                expected=copy.deepcopy(baseline)
+                if changed:
+                    for track in expected['tracks']:
+                        for ref in track['refs']:
+                            if ref['uuid']==uuid:ref['notes'][0]['onset']=requested
+                same(label+' complete model/current/path',{k:v for k,v in state.items() if k not in ('history','sessionActive')},{k:v for k,v in expected.items() if k not in ('history','sessionActive')})
+                same(label+' history cursor/dirty',[state['history'][k] for k in ('cursor','stampMismatch')],[int(changed),changed])
+            needs_restore=True
+            for label,in_group in (('bare',False),('group',True)):
+                query=dict(operation='set',track=ti,ref=ri,index=0,field='onset',value=requested,inGroup=in_group)
+                value=native('onset-'+label,'note',note_write=query,wanted=-3 if args.expect_onset_rejection else 0,explicit=in_group)
+                onset_state(label,value['after'],not args.expect_onset_rejection)
+                same('C setter session ownership',value['noteWrite']['activeAfterCall'],in_group)
+                if not args.expect_onset_rejection:
+                    for i,(action,changed) in enumerate((('undo',False),('redo',True),('undo',False))):
+                        onset_state(label+action,native('onset-'+label+'-'+str(i)+'-'+action,action)['after'],changed)
+                rpc('ui.open_project',{'path':str(fixture_path)})
+                clean=native('onset-'+label+'-clean')['after'];onset_state(label+' clean',clean)
+                same('clean C onset history',[clean['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
+            ph=obj('getProject');th=obj('getTrack',ph,[ti+1]);rh=obj('getGroupReference',th,[ri+1]);gh=obj('getTarget',rh);nh=obj('getNote',gh,[1])
+            same('official group UUID',bridge('getUUID',gh),uuid)
+            same('official onset before',bridge('getOnset',nh),original)
+            bridge('setOnset',nh,[requested]);same('official negative onset readback',bridge('getOnset',nh),requested)
+            for token in reversed(handles):same('release onset observation owner',rpc('bridge.free',{'handle':token})['freed'],True)
+            handles.clear();finish();onset_state('official',native('onset-official')['after'],True)
+            for i,(action,changed) in enumerate((('undo',False),('redo',True),('undo',False))):
+                onset_state('official '+action,native('onset-official-'+str(i)+'-'+action,action)['after'],changed)
+            rejected=native('duration-zero','note',note_write=dict(operation='set',track=ti,ref=ri,index=0,field='duration',value=0),wanted=-3)
+            onset_state('duration refusal',rejected['after'])
+            same('duration refusal whole history',rejected['after']['history'],rejected['before']['history'])
+            rpc('ui.open_project',{'path':str(fixture_path)})
+            clean=native('onset-final')['after'];file_projection(clean,fixture,check);onset_state('final',clean)
+            same('final clean history',[clean['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
+            for path in (fixture_path,Path(owner['fixture']['source'])):same('final source/copy bytes',sha(path),owner['fixture']['sha256'])
+            needs_restore=False
+            report.update(status='observed_old_C_onset_rejection' if args.expect_onset_rejection else 'passed_production_C_signed_onset',restored=True)
+            return
         if args.null_result:
             report['limits'] = ['Read-only missing/present UUID lookup and native result cleanup; no new mutation/history claim.']
             static = retain(ROOT/'captures/revalidation-20261019/null-result/static/report.json')
@@ -1106,7 +1164,7 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:

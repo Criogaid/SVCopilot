@@ -446,7 +446,6 @@ int64_t sv_note_get_onset(sv_note_t* note) {
 sv_error_t sv_note_set_onset(sv_note_t* note, int64_t onset_blick) {
     if (!note) return SV_ERR_NULL_PTR;
     if (!mock_note(note)) return SV_ERR_INVALID_ARG;
-    if (onset_blick < 0) return SV_ERR_INVALID_ARG;   /* live parity: reject, never clamp */
     MockNoteSnap neu; sv_mock_snap_note((MockNote*)note, &neu); neu.onset = onset_blick;
     sv_mock_note_field_before((MockNote*)note, &neu);
     ((MockNote*)note)->onset = onset_blick;

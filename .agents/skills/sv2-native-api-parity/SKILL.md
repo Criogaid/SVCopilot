@@ -43,7 +43,7 @@ not universal rules for every model class.
 | Parameter | Valid Range | Return Code on Error |
 |---|---|---|
 | C Note pitch | finite, `0.0 <= pitch <= 127.0`; native integer storage truncates | `SV_ERR_INVALID_ARG` (-3) |
-| C Note onset | `onset_blick >= 0` | `SV_ERR_INVALID_ARG` (-3) |
+| C Note onset | signed int64 group-local blick, including negative values | No numeric lower-bound refusal; retain receiver/parent/pending errors |
 | C Note duration | `duration_blick > 0` | `SV_ERR_INVALID_ARG` (-3) |
 | C mixer pan | finite, `-1.0 <= pan <= 1.0` | `SV_ERR_INVALID_ARG` (-3) |
 | C Note text | valid UTF-8; bare NULL means empty, required-group variant requires non-NULL | `SV_ERR_NULL_PTR` / `SV_ERR_INVALID_ARG` |

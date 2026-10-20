@@ -413,7 +413,7 @@ static sv_error_t note_set_pitch(sv_note_t* note, sv_note_group_t* group, double
 }
 static sv_error_t note_set_time(sv_note_t* note, sv_note_group_t* group, int64_t value, bool duration) {
     if (!note) return SV_ERR_NULL_PTR;
-    if (duration ? value <= 0 : value < 0) return SV_ERR_INVALID_ARG;
+    if (duration && value <= 0) return SV_ERR_INVALID_ARG;
     const SvThunkVar argument = {SV_THUNK_TAG_INT64, (uintptr_t)value};
     return host_set_note_value(note, group, duration ? "Note.setDuration" : "Note.setOnset", &argument);
 }

@@ -15,6 +15,63 @@ ROOT=reads.ROOT
 BATCH=ROOT/'captures/revalidation-20261018/note-numeric-setters-v1'
 
 
+def signed_product_replay(live_path,out,build_path):
+    """Check raw deployed C/official results against file and signed expectations."""
+    import copy
+    from probe_factory_arities import file_projection
+    out=out.resolve();assert out.is_relative_to(ROOT/'captures') and not out.exists();out.mkdir(parents=True)
+    report={'status':'incomplete','inputs':[],'checks':[]}
+    def check(label,value):
+        report['checks'].append(dict(label=label,passed=bool(value)));assert value,label
+    def load(path):
+        path=Path(path).resolve();report['inputs'].append(dict(path=str(path),sha256=reads.sha(path)));return json.loads(path.read_bytes().rstrip(b'\0'))
+    try:
+        live=load(live_path);old=live['status']=='observed_old_C_onset_rejection'
+        check('closed signed-onset controller',live['status'] in ('observed_old_C_onset_rejection','passed_production_C_signed_onset') and live['restored'] and not live['pending_remote_completion'])
+        for row in live['inputs']:check('retained live input',reads.sha(Path(row['path']))==row['sha256'])
+        owner=load(live['inputs'][0]['path']);fixture=load(owner['fixture']['source']);case=live['onset_case'];snapshots=[]
+        ref=fixture['tracks'][case['track']]['groups'][case['ref']-1];group=next(g for g in fixture['library'] if g['uuid']==ref['groupID'])
+        check('source group/local coordinate',[case['uuid'],case['original'],case['ref_offset'],case['requested']]==[group['uuid'],group['notes'][0]['onset'],ref['blickOffset'],-16] and ref['blickOffset']>16)
+        if not old:
+            check('compiled product provenance supplied',build_path is not None)
+            build=load(build_path);check('completed product build',build['status']=='passed' and all(x['exit']==0 for x in build['commands']))
+            for row in build['sources']+build['outputs']:check('frozen producer bytes',reads.sha(Path(row['snapshot']))==row['sha256'])
+            check('actual installed producer DLL',next(x['sha256'] for x in build['outputs'] if x['path']=='adapter/dwmapi.dll')==owner['installed_after_sha256'])
+        image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+        for step in live['steps']:
+            check('raw request/output hashes',reads.sha(Path(step['request']))==step['request_sha256'] and reads.sha(Path(step['output']))==step['output_sha256'])
+            q=load(step['request']);v=load(step['output']);snapshots.append(v)
+            check('actual terminal native operation',step['driver_exit']==0 and 'run terminal 0\n' in step['driver_stdout'] and step['driver_stdout'].endswith('unload terminal 1\n'))
+            check('GUI/identity',v['snapshotValid'] and v['pid']==owner['new_pid']==live['pid'] and v['guiBefore']==v['guiAfter']!=v['worker'])
+            check('complete immutable loaded gate',len(v['loadedByteChecks'])==len(q['ranges']) and all(x['match'] and x['actualHex']==r['hex']==image[r['address']-0x140000000:r['address']-0x140000000+len(bytes.fromhex(r['hex']))].hex() for x,r in zip(v['loadedByteChecks'],q['ranges'])))
+            label=step['label'];changed=label in ('onset-official','onset-official-1-redo') or (not old and label in ('onset-bare','onset-group','onset-bare-1-redo','onset-group-1-redo'))
+            if len(snapshots)==1:
+                baseline=copy.deepcopy(v['after']);file_projection(baseline,fixture,check)
+            expected=copy.deepcopy(baseline)
+            if changed:
+                for track in expected['tracks']:
+                    for item in track['refs']:
+                        if item['uuid']==group['uuid']:item['notes'][0]['onset']=-16
+            check('entire C model/current/path vs source',{k:x for k,x in v['after'].items() if k not in ('history','sessionActive')}=={k:x for k,x in expected.items() if k not in ('history','sessionActive')})
+            history=v['after']['history'];check('history visibility',[history['cursor'],history['stampMismatch']]==[int(changed),changed])
+            if changed:check('one host transaction',history['count']==1)
+            wanted=-3 if label=='duration-zero' or (old and label in ('onset-bare','onset-group')) else 0
+            check('typed native statuses',[v[k] for k in ('setupStatus','status','cleanupStatus')]==[0,wanted,0])
+            if label in ('onset-bare','onset-group'):
+                check('actual public C request',q['action']=='note' and q['noteWrite']==dict(operation='set',track=case['track'],ref=case['ref'],index=0,field='onset',value=-16,inGroup=label=='onset-group'))
+                check('caller session preserved',v['noteWrite']['activeAfterCall']==(label=='onset-group'))
+            if label=='duration-zero':check('refusal preserves full history/model',v['before']==v['after'])
+        calls=[(x['request'],json.loads(x['response'])) for x in live['calls'] if x['request']['method']=='bridge.call']
+        check('actual official negative setter',any(q['params']['method']=='setOnset' and q['params']['args']==[-16] and 'error' not in r for q,r in calls))
+        check('actual official signed readback',any(q['params']['method']=='getOnset' and r.get('result')==-16 for q,r in calls))
+        check('final clean history',[snapshots[-1]['after']['history'][k] for k in ('count','cursor','stampMismatch')]==[0,0,False])
+        file_projection(snapshots[-1]['after'],fixture,check)
+        for key in ('source','copy'):check('fixture remains byte exact',reads.sha(Path(owner['fixture'][key]))==owner['fixture']['sha256'])
+        report.update(status='verified_old_C_onset_mismatch' if old else 'passed_raw_signed_note_onset',limits='Representative attached negative local onset and original full model/history; wide values only in isolated C regression. Legacy convenience RPC bounds separate.')
+    finally:(out/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf8');shutil.copyfile(__file__,out/'tool.py')
+    print(report['status']);return 0
+
+
 def current_note_applicability(frozen, check, load, report, representative, text=False):
     """Bounded reuse of Note consumers; shared owner is covered by current C.
 
@@ -124,7 +181,11 @@ def main():
     p.add_argument('--out',type=Path,required=True)
     p.add_argument('--historical',action='store_true',help='Replay retained raw evidence without calling the old process')
     p.add_argument('--current-scalars',type=Path,help='Current attached Note C representative required for historical reuse')
-    a=p.parse_args();out=a.out.resolve()
+    p.add_argument('--signed-product',action='store_true',help='Replay the current signed-onset product controller without any host call')
+    p.add_argument('--product-build',type=Path)
+    a=p.parse_args()
+    if a.signed_product:return signed_product_replay(a.live,a.out,a.product_build)
+    out=a.out.resolve()
     if out.exists() or not out.is_relative_to(ROOT/'captures'):raise SystemExit('Use new captures output')
     out.mkdir(parents=True);(out/'tool.py').write_bytes(Path(__file__).read_bytes())
     report={'status':'incomplete','checks':[],'counts':{'successful_setters':0,'rejected_setters':0,'history':0,'actual_C_reads':0,'native_events':0},'artifacts':[]}

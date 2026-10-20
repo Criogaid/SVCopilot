@@ -309,13 +309,20 @@ int main(void){
         CHECK(run(kind,n,g,INT64_C(9007199254740993),63.75)==SV_OK);
         CHECK(!g_sessionActive&&begins==finishes&&boundaries==invocations&&releases==invocations);
     }
+    const int64_t signed_onsets[]={-1,-INT64_C(9007199254740993),INT64_MIN,INT64_MAX,0};
+    expected_method="Note.setOnset";expected_tag=SV_THUNK_TAG_INT64;
+    for(int kind=2;kind<4;kind++)for(size_t i=0;i<sizeof(signed_onsets)/sizeof(*signed_onsets);i++){
+        expected_value=(uintptr_t)signed_onsets[i];
+        CHECK(run(kind,n,g,signed_onsets[i],60)==SV_OK);
+        CHECK(!g_sessionActive&&begins==finishes&&boundaries==invocations&&releases==invocations);
+    }
     int calls=invocations,started=begins;
     for(int kind=0;kind<6;kind++){
         CHECK(run(kind,NULL,g,1,60)==SV_ERR_NULL_PTR);
         CHECK(run(kind,(sv_note_t*)wrong,g,1,60)==SV_ERR_INVALID_ARG);
         if(kind&1){CHECK(run(kind,n,NULL,1,60)==SV_ERR_NULL_PTR);CHECK(run(kind,n,(sv_note_group_t*)wrong,1,60)==SV_ERR_INVALID_ARG);CHECK(run(kind,n,(sv_note_group_t*)other_group,1,60)==SV_ERR_INVALID_ARG);}
         if(kind<2){CHECK(run(kind,n,g,1,NAN)==SV_ERR_INVALID_ARG);CHECK(run(kind,n,g,1,INFINITY)==SV_ERR_INVALID_ARG);CHECK(run(kind,n,g,1,-0.1)==SV_ERR_INVALID_ARG);CHECK(run(kind,n,g,1,127.1)==SV_ERR_INVALID_ARG);}
-        else CHECK(run(kind,n,g,kind<4?-1:0,60)==SV_ERR_INVALID_ARG);
+        else if(kind>=4)CHECK(run(kind,n,g,0,60)==SV_ERR_INVALID_ARG);
         *(int32_t*)((char*)group+SV_GROUP_FIELD_UNFINISHED_EDITS)=2;
         CHECK(run(kind,n,g,1,60)==SV_ERR_NOT_READY);
         *(int32_t*)((char*)group+SV_GROUP_FIELD_UNFINISHED_EDITS)=0;

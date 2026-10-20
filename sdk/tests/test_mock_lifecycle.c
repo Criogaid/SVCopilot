@@ -77,11 +77,13 @@ static void rejection(void) {
     CHECK(!sv_mock_create_group_ref((sv_note_group_t*)project));
     CHECK(!sv_mock_create_note(NAN, 0, 1, NULL, NULL));
     CHECK(!sv_mock_create_note(128, 0, 1, NULL, NULL));
-    CHECK(!sv_mock_create_note(60, -1, 1, NULL, NULL));
     CHECK(!sv_mock_create_note(60, 0, 0, NULL, NULL));
     CHECK(!sv_mock_create_note(60, 0, 1, oversized, NULL));
     CHECK(!sv_mock_create_note(60, 0, 1, NULL, invalid));
     CHECK(outstanding == 1);
+    sv_note_t* signed_note = sv_mock_create_note(60, -1, 1, NULL, NULL);
+    CHECK(signed_note && sv_note_get_onset(signed_note) == -1);
+    CHECK(outstanding == 2); /* accepted detached Note remains owned until reset */
     char limit[SV_MOCK_TEXT_BYTES]; memset(limit, 'z', sizeof(limit)); limit[255] = 0;
     sv_track_t* track = sv_mock_create_track(limit);
     CHECK(track && !strcmp(sv_track_get_name(track), limit));

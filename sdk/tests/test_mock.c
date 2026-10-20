@@ -156,7 +156,8 @@ int main(void) {
     assert(sv_note_set_pitch(vn, -5.0) == SV_ERR_INVALID_ARG);
     assert(sv_note_set_pitch(vn, 130.0) == SV_ERR_INVALID_ARG);
     assert(sv_note_set_pitch(vn, 65.0) == SV_OK);
-    assert(sv_note_set_onset(vn, -1) == SV_ERR_INVALID_ARG);   /* reject, never clamp */
+    assert(sv_note_set_onset(vn, -1) == SV_OK);
+    assert(sv_note_get_onset(vn) == -1); /* signed group-local time, no clamp */
     sv_mixer_t* mx = sv_track_get_mixer(sv_project_get_track(sv_get_current_project(), 0));
     assert(sv_mixer_set_pan(mx, 1.5) == SV_ERR_INVALID_ARG);
     assert(sv_mixer_set_pan(mx, -0.25) == SV_OK);

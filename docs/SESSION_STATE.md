@@ -2,7 +2,15 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-20 当前接续：selection导航／弱Ref／grid已限定签核
+## 2026-10-20 当前接续：signed Note onset修复已部署
+
+当前owner为`note-onset-signed/deployment/report.json`：PID84560，FILETIME134369370393124310，start2026-10-20T02:30:39.3124310Z，exe路径沿该报告；安装／本地DLL SHA4d49ae63d2eb60f14a5ee408c67ec33138089c749353e691e79afb3184c94bd2。原PID50584已由exact-owner工具终止，不能继续管理。新fixture为本批deployment/fixture/Sample Project.svp，源／副本仍SHA577adfb…56098。`live-v1`为最新closed native reference，`transport-final.json`确认相同身份、inactive／commits8（非模型history）、两DWM无probe及存活。
+
+`static`完整官方setOnset／duration／INT64转换证明onset无sign guard；`before-live/before-replay`保留旧C bare/group -3对照官方-16成功及恢复，不算当前实现通过。现C／mock接受signed local onset，duration正值要求保持；公开头／mock工厂说明／native-parity表同步。`build-v2`完整SDK/adapter及回归通过，`live-v1/replay-v1`两真实C setter、正Ref下-16、官方/C读回、单事务history、session归属与duration0拒绝／完整clean恢复通过。极值只测隔离位宽；legacy便捷RPC仍保留自身非负／结尾限制。
+
+build-v1因旧mock工厂拒绝负值断言失败，修正合同与所有权/reset后通过；失败原件保留。IDA类型／注释保存读回，layout最后仅加live旁注，当前执行tokens与build-v2一致。所有native run/unload终态，无pending远程操作。IDB hash／本批commit见note-onset-signed/checkpoint.json。目标active，inventory／非空F0和其它实际私有消费者未完成；下一步核其它数字setter的官方转换／C bounds。
+
+## 2026-10-20 当时接续：selection导航／弱Ref／grid已限定签核
 
 `selection-grid-current/ida-final`核selection完整closure／BODY／固定argc、ctor／lookup／弱Ref绑定、grid／偏好、RTTI／原描述符；`reuse-final`核当前整个原生helper和used ABI、原编译source／binary及独立oracle全输入。原选择CRUD、file／official／C读数、snapshot／history／完整恢复及fixed8／snap1 signed snap可复用；pending clear／全UI／expired／stale／任意设置未验收。clear BOOL是提交编辑，Ref180是弱句柄，getter可建set；派生／base grid不同，偏好getter可能lazy init，当前helper要求已初始化。
 

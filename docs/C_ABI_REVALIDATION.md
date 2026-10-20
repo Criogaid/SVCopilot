@@ -1,5 +1,15 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：Note onset额外非负限制与官方不一致
+
+`note-onset-signed/static`核完整BBCE80 setOnset、BBCAD0 duration和INT64 tag+18的701470，与当前IDA／PE字节一致。onset经typed receiver／parent／pending／index后直接消费signed64并存70；701470仅mov rax,[rcx];ret，不经double或sign guard。duration另有严格正值分支。旧C／mock的onset>=0是SDK额外限制，不能用旧文档／skill当官方合同；已移除，并同步两个公开setter说明及mock工厂。group断言、GUI setter owner、通知／undo和typed错误未绕开。
+
+旧已部署产品095b4e…46e9在`before-live`真实返回bare/group -3，官方闭包接受-16并读回；`before-replay`独立核原始C/官方/文件/history与恢复，状态明确为旧差异。`build-v2`完整SDK／adapter／回归通过；build-v1的旧mock工厂拒绝断言失败保留，新的接受／所有权/reset期望通过。隔离两个C入口的negative／wide／int64端点位传递与原拒绝/session路径通过，不冒充极值宿主验收。
+
+新产品`deployment/live-v1`使用字节一致样例，track0/ref2 offset26107200000、group884549b4-7c39-4886-8b56-99909759b8ef首Note从0到-16；bare implicit和group explicit均成功，官方／实际C及完整模型／共享别名一致。每次一个事务，undo／redo／undo恢复，duration0拒绝不改完整history；最后native重开后file模型／current／clean history及源副本保持。`replay-v1`独立按源文件和raw request/output/RPC、loaded bytes、run0/unload1及编译source／binary／安装hash复算通过。便捷add/edit RPC仍按独立wire合同拒绝负onset，BRIDGE_JSON已明示；不是任意overflow／stale／detached／reorder／render证明。
+
+IDA有效Win64 BODY／INT64槽类型与追加注释保存读回。最终owner PID84560／FILETIME134369370393124310、模块／fixture／inactive及无probe见transport-final；当前编译执行代码保持build-v2，layout只后补live旁注。真实inventory、非空F0及剩余实际私有ABI继续开放。
+
 ## 当前关闭：selection导航、弱Ref、point-set与grid消费者
 
 `selection-grid-current/ida-final`复用既有完整函数比较器，补selection closure／BODY／固定argc、ctor／lookup、70AEE0弱绑定及曲线stage／commit，核当前IDA／PE完整字节，并核grid RTTI、原偏好描述符／字符串和selection primary COL。getSelection交owned wrapper指向editor+C8；selection+180持有refcounted弱句柄，经token28／alive8才解cell10及typed Ref，替换时释放旧handle，不强持模型。clearAll／clearNotes／unselectNote的BOOL是是否提交编辑，不是选择变化；point getter可创建32B set，E8 pointer array与suffix／int64 keys布局不提供固定count或指针寿命保证。

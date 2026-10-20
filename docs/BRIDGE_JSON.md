@@ -86,6 +86,8 @@ live入口要求params对象。索引`track`、`ref`、`note`默认0；显式tra
 
 edit至少提供pitch/onset/duration/lyrics/phonemes之一，完整解析全部字段后才GUI派发。pitch为有限0..127数值；onset/duration为精确int64 blick整数，onset非负、duration大于0；新结尾（含当前未修改的另一个时间字段）不得溢出。文本须为无嵌入NUL的JSON字符串，正确解码、不再使用128/192字节截断。remove只执行索引指定的删除。缺省索引保持原行为；建议调用者明确提供目标。
 
+上述便捷 RPC 保留自己的非负 onset／结尾校验。公开 C `sv_note_set_onset` 与 `_in_group` 则按官方 Note setter 接收 signed-int64 组内时间，允许负值；`bridge.call` 的原生 `Note.setOnset` 也沿用官方行为。带正时间偏移的 Ref 可以引用负 onset 的音符。
+
 现有公开C setter与事务边界保持：edit按pitch/onset/duration/lyrics/phonemes顺序执行，每个提供字段使用自己的撤销记录；这与批量插入的单次事务不同。GUI回调仅finish自身隐式session，保留caller已有session。成功schema保持status/noteIndex/remaining，noteIndex回显请求索引，remaining现返回真实组音符数；改变onset导致重排后应重新查询索引。
 
 无效字段整单返回`-32602`，不会继续应用其余字段；SDK/finish失败返回实际sdkCode及cleanupCode。错误的completedFields只计成功返回的edit setter数，mutationMayHaveOccurred表示已尝试修改；晚失败可能已产生效果，不承诺自动回滚。`edit-note-json/live/report.json`验证拒绝不改完整模型/history、共享组五字段长Unicode读回及原逐字段undo/redo/undo、显式session中的编辑/删除、删除history和最终完整恢复；专项离线另覆盖精确大整数、受控中途失败、finish失败和入口派发拒绝。

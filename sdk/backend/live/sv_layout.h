@@ -68,14 +68,18 @@
  * group-local blick, dispatches Note+38h slot1. Not int64(Note*). File/native/
  * actual C getters match451 Notes; actual time-setter snapshot covered below. */
 #define SV_VA_NOTE_GET_ONSET            0x140bbe9f0ULL
-/* RV STATIC+LIVE build131585 note-numeric-setters-v1/{static-v1,live-v2,
- * verification-live-v1}: BODY(&env,result,CallContext*) -> result*, one
- * int64 Var in local blick. Actual C bare/group +16 on two Note indices,
- * real index prepare/notify/commit, four listener returns and history pass.
- * C onset>=0 is an explicit SDK contract; BODY itself lacks this rejection.
- * Negative/NULL/type/parent/pending C rejects precede native entry/history.
- * No live detached/reorder/collision or >2^53 input proof (width isolated).
- * Current wrapper/ABI reuse: numeric current-reuse-final-v2-20261019; above. */
+/* RV STATIC build131585 note-onset-signed/static: complete BODY consumes one
+ * signed INT64 group-local blick with NO sign guard. INT64 tag+18 reaches
+ * 701470 (mov rax,[rcx];ret), preserving negative/wide bits. Typed parent,
+ * pending check, real index prepare/notify/commit remain the official path.
+ * The old C onset>=0 refusal was SDK-only and has been removed from both
+ * bare/group setters and mock; old negative-refusal evidence is historical.
+ * Earlier note-numeric-setters-v1 positive +16/history and shared owner proof
+ * remain useful. SCOPED LIVE note-onset-signed/live-v1,replay-v1: bare/group
+ * C -16 under a positive-offset Ref matches official closure/readback, one
+ * transaction, undo/redo/undo and complete model/history/source-copy restore.
+ * Duration0 still rejects without history changes. No arbitrary overflow,
+ * stale, reorder/collision or extreme live coordinate certification. */
 #define SV_VA_NOTE_SET_ONSET            0x140bbce80ULL
 /* Same BODY contract/scope, secondary slot2 returns signed int64 duration. */
 #define SV_VA_NOTE_GET_DURATION         0x140bbe590ULL

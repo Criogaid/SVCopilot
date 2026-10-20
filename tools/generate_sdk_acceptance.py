@@ -451,6 +451,11 @@ def render():
                     source += '；captures/revalidation-20261018/note-collection-setters-v1/scalar-replay-v2-20261019/report.json；captures/revalidation-20261018/note-numeric-setters-v1/current-reuse-final-v2-20261019/report.json；captures/revalidation-20261018/note-text-setters-v1/current-reuse-final-v2-20261019/report.json'
                     gap = '当前裸小数pitch及组内Unicode lyrics、session/history/拒绝与完整clean恢复通过；其余固定setter复用相同wrapper/ABI旧矩阵，旧pending/atomic观察保留原时点范围'
                     done = '源码/声明/所用常量与slot2接线核对；shared owner/intern变化由当前C代表补齐；不扩称任意detached/stale/reorder/极值或渲染'
+                if name in ('sv_note_set_onset','sv_note_set_onset_in_group','Note.setOnset','SV_VA_NOTE_SET_ONSET','sv_mock_create_note'):
+                    status = '修复通过；有符号组内onset'
+                    source += '；captures/revalidation-20261019/note-onset-signed/static/index.json；captures/revalidation-20261019/note-onset-signed/before-replay/report.json；captures/revalidation-20261019/note-onset-signed/build-v2/report.json；captures/revalidation-20261019/note-onset-signed/replay-v1/report.json'
+                    gap = '旧C负onset拒绝已纠正，历史拒绝证据不再是当前合同。实机限正offset Ref下attached首Note的-16；int64极值仅隔离位宽回归，mock工厂仅离线；不外推overflow/stale/detached/reorder或渲染。便捷RPC非负bounds独立保留'
+                    done = '完整官方BODY/INT64槽转换无sign guard；新产品两C入口保留GUI/parent/notify/session，C/官方/文件模型及单事务undo/redo/undo/clean恢复通过；duration0仍拒绝。SDK/adapter完整构建回归、mock signed工厂所有权/reset及原始数据独立复算通过'
                 if name in {
                     *[f'sv_note_get_{field}' for field in ('pitch','onset','duration','lyrics','phonemes','detune','language_override')],
                     *[f'Note.get{field}' for field in ('Pitch','Onset','Duration','Lyrics','Phonemes','Detune','LanguageOverride')],

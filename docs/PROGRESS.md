@@ -2,6 +2,12 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-20：修复C Note onset额外拒绝负值
+
+官方setOnset完整BODY直接存signed int64组内时间，INT64槽转换保留全部位，没有sign guard。旧产品真实复现两C入口拒绝-16而官方成功；现移除bare／group setter与mock的额外非负限制，公开头和mock工厂合同同步，duration仍要求正值。便捷RPC原有非负／结尾校验独立保留，BRIDGE_JSON已说明区别。
+
+`note-onset-signed/build-v2` SDK／adapter完整构建回归通过，新产品`live-v1/replay-v1`验收正offset样例Ref下两C写入、官方／C读回、单事务undo／redo／undo、implicit／explicit session及duration0拒绝；完整模型／history／源副本恢复。位宽极值仅隔离回归，不称实机极值通过。build-v1的旧mock工厂负值拒绝断言失败保留；同步后工厂所有权／reset通过。IDA保存读回，最终PID84560／FILETIME134369370393124310、模块与fixture核定，inactive且无probe。inventory／非空F0／剩余实际私有ABI仍开放；下一步核其它数字setter的官方转换与C bounds是否一致。
+
 ## 2026-10-20：selection导航、弱Ref与grid合同复用
 
 `selection-grid-current/ida-final`核完整selection closure／BODY及固定argc、ctor／lookup／弱绑定、grid／偏好函数、RTTI和原描述符。当前原生helper／used ABI与编译来源保持；`reuse-final`复用原选择CRUD、file／official／C读回、快照／history／恢复及signed snap证据。BOOL clear表示提交编辑；Ref180为弱句柄；point getter可创建set；editor派生grid不同于UI局部base grid。固定8／snap1及两项已初始化偏好之外仅有静态结论。
