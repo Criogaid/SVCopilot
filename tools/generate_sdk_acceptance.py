@@ -19,6 +19,7 @@ from verify_legacy_chain import NAMES as BINDING_WRAPPER_ABI
 from revalidate_sdk_admission import POLICIES as ADMISSION_POLICIES, SPANS as ADMISSION_SPANS, NATIVE_FACTS as ADMISSION_FACTS, METHODS as ADMISSION_METHODS
 from extract_nested_bindings_ida import NO_INDEX as NESTED_NO_INDEX, SHARED_TABLES as NESTED_SHARED_TABLES
 from verify_remaining_catalogue import REVIEWED_METHODS as REVIEWED_CATALOGUE_METHODS
+from revalidate_layout_remainder import REVIEWED_NAMES as REVIEWED_LAYOUT_REMAINDER, BODY_ALIASES as REMAINDER_BODY_ALIASES, DATA_SLOTS as REMAINDER_DATA_SLOTS
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'docs/SDK_ACCEPTANCE.md'
@@ -742,12 +743,12 @@ def render():
                     done = '完整closure/BODY/固定argc、ctor/lookup/弱绑定、grid及偏好函数/RTTI/描述符核当前IDA与PE；当前整个helper/used ABI及原编译来源保持。原file/official/C、选择CRUD/快照/history/恢复和signed snap oracle源/全输入hash有效；无新增host操作，IDA有效Win64类型保存'
                 if kind == 'Generated closure catalogue' and name.rsplit('.',1)[1] in NESTED_SHARED_TABLES and status.startswith(('待核证','待复用')):
                     status = '静态通过；NestedObject共用闭包与继承'
-                    source += '；captures/revalidation-20261020/nested-bindings/static-v1/registrations.json；captures/revalidation-20261020/nested-bindings/types-v1/report.json；captures/revalidation-20261020/nested-bindings/replay-final/report.json'
+                    source += '；captures/revalidation-20261020/nested-bindings/static-v1/registrations.json；captures/revalidation-20261020/nested-bindings/types-v1/report.json；captures/revalidation-20261020/nested-bindings/current-compatibility-final/report.json'
                     gap = '完整注册/slot2/BODY、固定argc、转换及native Var所有权已核；ScriptData仅两scriptable RTTI基类，11具体类继承和Point/Curve调整+8已核；非新增metadata写入/history或stale安全证明'
                     done = '48完整函数/10组表和78段RTTI与原映像一致；Parent为owned wrapper或NULL、managed BOOL、generic index provider+env base；Ref专用索引保持。抽象类别名不是单独具体类注册'
                 if kind == 'Generated closure catalogue' and name in ('TrackMixer.getIndexInParent','RetakeList.getIndexInParent'):
                     status = '限定通过；当前桥接与官方Lua索引'
-                    source += '；captures/revalidation-20261020/nested-bindings/live-before-verified/report.json；captures/revalidation-20261020/nested-bindings/live-after/report.json；captures/revalidation-20261020/nested-bindings/replay-final/report.json'
+                    source += '；captures/revalidation-20261020/nested-bindings/live-before-verified/report.json；captures/revalidation-20261020/nested-bindings/live-after/report.json；captures/revalidation-20261020/nested-bindings/current-compatibility-final/report.json'
                     gap = '样例附着Mixer/RetakeList返回1，与独立官方Lua一致；非任意detached/worker/stale receiver；ScriptData写入未做新实机验收'
                     done = '旧Ref专用闭包实机拒绝已保存，改用A210通用闭包后通过；全捕获模型/history、文件字节、owned wrapper释放和通知完成保持'
                 if kind == 'Disproved catalogue entry':
@@ -757,18 +758,46 @@ def render():
                     done = '完整具体注册关闭includeIndex且无override；官方Lua lookup为nil，新桥接在native之前unknown method拒绝；保留阴性条目防止范围消失'
                 if kind == 'Generated closure catalogue' and name in REVIEWED_CATALOGUE_METHODS and status.startswith(('待核证','待复用')):
                     status = '静态通过；完整注册／closure ABI与argc'
-                    source += '；captures/revalidation-20261020/remaining-catalogue/static-v1/registrations.json；captures/revalidation-20261020/remaining-catalogue/replay-final/report.json'
+                    source += '；captures/revalidation-20261020/remaining-catalogue/static-v1/registrations.json；captures/revalidation-20261020/remaining-catalogue/current-compatibility-final/report.json'
                     gap = '该行限注册和closure调用ABI，不是本功能新增实机验收；modal/widget/clipboard/async生命周期未试调，字典／回调等输入不能由flat wire表达即不宣称支持'
                     done = '完整registrar/slot2/BODY原字节及inheritance路径一致；实际宿主BODY保留参数转换和错误分支，当前生成表对应原闭包；print为变参，refresh为忽略参数的inline虚调用，非固定BODY0x40'
                 if kind == 'Generated closure catalogue' and name in ('SV.scaleTypes','SV.scaleNotes','Automation.simplify','Project.addNoteGroup'):
                     status = '限定通过；目录修正后的代表性实机路径'
-                    source += '；captures/revalidation-20261020/remaining-catalogue/live-after/report.json；captures/revalidation-20261020/remaining-catalogue/replay-final/report.json'
+                    source += '；captures/revalidation-20261020/remaining-catalogue/live-after/report.json；captures/revalidation-20261020/remaining-catalogue/current-compatibility-final/report.json'
                     gap = '音阶数组与独立Lua一致；simplify为detached clone三参及owned点结果，不代表所有算法边界；library为first-index二参插入／undo-redo-undo／全UUID次序及模型恢复，非任意拓扑/并发/生命周期'
                     done = '旧目录拒绝保存；原BODY固定范围与独立raw解码一致，六处argc修正/两读取增项/错拼写移除通过生成器；完整构建与文件、真实C历史、通知/释放及native重开恢复通过'
                 if kind == 'Disproved catalogue entry' and name=='SV.pitch2freq':
                     source = 'tools/revalidate_remaining_catalogue.py；captures/revalidation-20261020/remaining-catalogue/static-v1/registrations.json；captures/revalidation-20261020/remaining-catalogue/live-after/report.json'
                     gap = '原目录错误兼容别名；宿主只注册大小写敏感pitch2Freq'
                     done = '完整全局注册与官方Lua缺失成员一致；旧bridge错误别名可调用，新目录移除且native之前unknown method拒绝'
+                if name in REVIEWED_LAYOUT_REMAINDER and status.startswith(('待核证','待复用')):
+                    status = '静态通过；分域原证据对当前声明适用'
+                    source += '；captures/revalidation-20261020/layout-remainder/static-v1/report.json；captures/revalidation-20261020/layout-remainder/replay-complete/report.json'
+                    gap = '原完整语义owner/当前IDA边界与字节一致，声明和所有已构建消费者保持；不是新增直接调用、任意生命周期、音频或可变全局状态证明；原分域限制继续有效'
+                    done = '现有公开C域验收不重复；本行限字段用途／有效声明／地址角色，未消费的低层入口不当成支持能力；只加旁注，当前产物保持'
+                    if kind=='Private address':
+                        status = '静态通过；原函数入口／地址角色'
+                        if name in REMAINDER_BODY_ALIASES:
+                            status = '静态通过；脚本BODY别名'
+                            gap = 'env-cell/Var-out/CallContext，不是raw模型参数；与真实注册slot2/BODY一致，不能按旧C-like名字调用'
+                        elif name in REMAINDER_DATA_SLOTS or name=='SV_VA_EMPTY_STRING_SINGLETON' or name.endswith(('LISTENER_TABLE','VAR_ARRAY_VTABLE')):
+                            status = '静态通过；数据／导入槽角色'
+                            gap = '可变全局/导入值不是immutable code gate；空String宏指向text，三QWORD dump含text，不是三个32位字段；只有原指定PID映射观测，未给当前所有进程背书'
+                    elif kind=='Private function signature':
+                        status = '静态通过；有效Win64声明'
+                        gap = '原callee/caller输入寄存器／返回消费一致；audio ratio/init的void是忽略未证明返回，非native无返回断言；不授权新增独立core/音频调用'
+                    elif kind=='Private aggregate layout':
+                        gap = 'COL六uint32共24B，原11具体type记录独立解码一致；非六指针或任意virtual-base/construction RTTI安全'
+                if name=='SV_TRACK_FIELD_INDEX':
+                    status = '已否定；旧字段不是Track索引'
+                    gap = '保留+10仅供历史审计；旧真实C的11个大数与文件0..10全不符，official1..11来自provider+28虚槽'
+                    done = '原错误记录和当前正确provider产品路径均保留，不允许新代码读取该字段当索引'
+                if name=='SV_APP_FIELD_NUM_USED_VOICES':
+                    status = '静态通过；product记录数，旧voice解释已否定'
+                    gap = 'registry+B4是280B product记录数量；不是voice manager本地版本或激活数，不用于已安装枚举'
+                if name in ('SV_DIAG_PTR_FLOOR','SV_DIAG_PTR_CEILING'):
+                    status = '策略常量；非宿主ABI'
+                    gap = '诊断地址合理性过滤，不证明内存可读、对象类型、宿主生命周期或安全调用；不能代替VirtualQuery'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

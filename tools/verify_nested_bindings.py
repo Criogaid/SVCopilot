@@ -13,6 +13,7 @@ import subprocess
 from annotate_lock_imports_ida import identity
 from extract_nested_bindings_ida import FIX_INDEX, NO_INDEX, REGISTRARS, SHARED_TABLES, verify_absence
 from generate_thunk_catalogue import render
+from audit_c_abi_ida import without_comments
 
 ROOT=Path(__file__).resolve().parents[1]
 BATCH=ROOT/'captures/revalidation-20261020/nested-bindings'
@@ -128,12 +129,17 @@ def main():
         # Exhaustively compare the three generated inputs against the actual
         # pre-fix commit, retaining removed aliases as disproved evidence.
         delta=load(BATCH/'catalogue-v1/report.json')
+        milestone={k:load(BATCH/'catalogue-v1'/('thunk-'+k+'.json')) for k in maps}
         for kind,data in maps.items():
             old=json.loads(subprocess.check_output(['git','show','717bf14:captures/thunk-'+kind+'.json'],cwd=ROOT))
             for name in delta['removals']:old.pop(name,None)
             if kind=='tables':
                 for name,row in delta['table_corrections'].items():old[name]=row['after']
-            check('only reviewed '+kind+' changes',old==data)
+            check('only reviewed original '+kind+' changes',old==milestone[kind])
+            # Later independent catalogue repairs do not invalidate these
+            # consumed shared closures, arities or returned handle classes.
+            names={n for n in milestone['tables'] if n.rsplit('.',1)[1] in SHARED_TABLES}
+            check('current shared '+kind+' projection preserved',all(data.get(n)==milestone[kind].get(n) for n in names))
         for folder,wanted in (('live-before-verified','observed_old_inherited_index_errors'),('live-after','passed_nested_index_catalogue_and_official_lua')):
             live=load(BATCH/folder/'report.json')
             check(folder+' completed/restored',live['status']==wanted and live['restored'] and not live['pending_remote_completion'] and all(x['passed'] for x in live['checks']))
@@ -152,6 +158,12 @@ def main():
         build=load(BATCH/'build-v1/report.json')
         check('SDK/adapter builds and offline regressions',build['status']=='passed_sdk_and_adapter_builds_sources_frozen' and all(x['exit']==0 for x in build['commands']))
         for row in build['outputs']:check('built artifact '+row['path'],sha(BATCH/'build-v1/outputs'/row['path'])==row['sha256'])
+        for row in build['sources']:
+            name=row['path']
+            if not name.startswith('sdk/') or '/tests/' in name or name.endswith('sv_thunk_tables.c'):continue
+            frozen=BATCH/'build-v1/sources'/name
+            check('original compiled source '+name,sha(frozen)==row['sha256'])
+            check('current shared compiled code '+name,without_comments((ROOT/name).read_text(encoding='utf8')).split()==without_comments(frozen.read_text(encoding='utf8')).split())
         result['status']='passed_nested_registration_and_readonly_lua_replay'
     except Exception as exc:result.update(status='failed',failure=repr(exc));raise
     finally:(out/'report.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf8')

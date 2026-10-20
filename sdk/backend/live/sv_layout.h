@@ -19,6 +19,11 @@
  * LIVE-READ is fixture readback, not setter/undo/lifetime or arbitrary ABI proof.
  * BODY below means (&env, result, context): closure slot2 trampolines add 8
  * to closure before calling these bodies. Never call them as scalar getters.
+ * CURRENT 2026-10-20 layout-remainder/static-v1 + replay-final reconciles
+ * the remaining private aliases/declarations with complete original semantic
+ * owners and current IDA boundaries. No value/type changes. Static entry/data
+ * identity does not authorize a direct call: retain the per-domain input,
+ * ownership and runtime limits below; mutable globals/IAT are not code gates.
  * ============================================================================ */
 #include <stdint.h>
 #include <stdbool.h>
@@ -283,6 +288,9 @@
  * reachable shared-owner tokens match after excluding Playback/TimeAxis-only
  * branches; fixed1 catalogue/slot2 preserved. No duplicate live mutation. */
 #define SV_VA_GROUP_SET_NAME            0x140bb1230ULL
+/* CURRENT layout-remainder: all four aliases below are registered script
+ * BODY(env-cell,Var*out,CallContext*), not raw NoteGroup* functions. Complete
+ * original registration/slot2 chains match remaining-catalogue/static-v1. */
 #define SV_VA_GROUP_GET_NUM_NOTES       0x140bb1f80ULL /* RV PARTIAL: BODY, int32 count; G1 NoteGroup_getNumNotes, L2 empty/nonempty. */
 #define SV_VA_GROUP_GET_NOTE            0x140bb21b0ULL /* RV PARTIAL: BODY, wrapped Note; G1 NoteGroup_getNote, L2 451 valid 1-based indices only. */
 #define SV_VA_GROUP_ADD_NOTE            0x140bb0ce0ULL
@@ -562,7 +570,7 @@
  * boundary, not support for zero-vocal transitions. Reused native boundary
  * evidence and unchanged removal consumers: boundary-reuse-20261019-v4. */
 #define SV_VA_PROJECT_REMOVE_TRACK      0x140b9f060ULL
-#define SV_VA_PROJECT_NEW_UNDO_RECORD   0x140ba1370ULL
+#define SV_VA_PROJECT_NEW_UNDO_RECORD   0x140ba1370ULL /* CURRENT layout-remainder: script BODY, not raw Project core D9A9F0. */
 /* RV STATIC build131585 selection-controller-v1/navigation-static-v2:
  * (document, track, uint8 flag, optional ref), not
  * (project, track). C2 editor_track_invoker @140B9683C..84C supplies env+8,
@@ -848,6 +856,8 @@ typedef void (*SvHostNoteGroupRemoveFn)(void* group, int32_t index, uint8_t hist
  * negative/new/upsert,>2^53 blick,endpoints/no-ops/rejects/history. No direct
  * SDK core call, native atomic-refcount trace or arbitrary edit-state proof. */
 #define SV_VA_AUTO_ADD_NATIVE          0x140be40c0ULL /* Current closure caller admission: automation-add (2026-10-19), not a direct core call. */
+/* CURRENT layout-remainder: RCX/RDX/XMM2/R9B inputs, AL bool; complete
+ * native core/caller unchanged. Declaration only, no new direct core call. */
 typedef uint8_t (*SvHostAutomationAddFn)(void* automation,int64_t blick,float value,uint8_t record_undo);
 /* RV STATIC build131585 timeaxis-crud-v1/{static-v1,cores-static-v1}:
  * These are script BODY functions (env wrapper, result*, CallContext*),
@@ -2388,7 +2398,10 @@ typedef int64_t (*SvHostProjectDurationFn)(void* project);
  * AB6DA4 uses this same count when deriving output channels; removed the
  * misleading duplicate AUDIO_CHANNELS definition. No new stored field. */
 #define SV_PROJECT_FIELD_FILE_NAME    0x178 /* RV STATIC+LIVE build131585 root-reads-v1/{static-v1,retention-live-v2}: UTF-8 String text pointer; official retains result, SDK GUI-copies to caller FLS. ASCII/Unicode replacement retention live; empty/long/allocation failures isolated only. */
-#define SV_VA_EMPTY_STRING_SINGLETON  0x1418ad780ULL /* shared empty juce::String */
+/* CURRENT layout-remainder: this is text, not its16B header. Original
+ * QWORDs at text-16/text-8 are0/1, text byte0; the prior three-QWORD dump
+ * [0,1,0] includes text and must not be read as three32-bit header fields. */
+#define SV_VA_EMPTY_STRING_SINGLETON  0x1418ad780ULL /* shared empty JUCE String text */
 
 /* Application singleton; historical inventory candidate, not voice count.
  * RV STATIC build131585 voice-inventory-v1/records-static-v1:
@@ -2396,7 +2409,7 @@ typedef int64_t (*SvHostProjectDurationFn)(void* project);
  * 280-byte PRODUCT records/count, filters kind String+20 == Voice Database,
  * then merges owner+B8/C4 catalogue records. B4 is NOT an installed/activated
  * voice count. Historical macro name retained; no current live consumer. */
-#define SV_VA_APPLICATION             0x14191CD28ULL /* global Application* */
+#define SV_VA_APPLICATION             0x14191CD28ULL /* global ProductRegistry*; historical Application name */
 #define SV_APP_FIELD_NUM_USED_VOICES  0xb4   /* historical name: raw product-record count, NOT voice inventory */
 
 /* RV STATIC ONLY build131585 voice-inventory-v1/picker-static-v1:
@@ -2462,9 +2475,14 @@ typedef int64_t (*SvHostProjectDurationFn)(void* project);
  * remain STATIC on host; positive/malformed serialization is synthetic only.
  * No lazy getter, refresh, init, load-error or license method called. */
 #define SV_TAG_VOICE_DB_MANAGER        0x14158F3B0ULL
-#define SV_VA_DB_LOCK_INIT_SLOT        0x1411FB508ULL /* DATA import InitializeCriticalSection */
-#define SV_VA_DB_LOCK_ENTER_SLOT       0x1411FB4B0ULL /* DATA import EnterCriticalSection */
-#define SV_VA_DB_LOCK_LEAVE_SLOT       0x1411FB4F8ULL /* DATA import LeaveCriticalSection */
+/* CURRENT layout-remainder: DATA pointer slots. Prior exact-owned import
+ * observations resolve Enter/Leave to ntdll RtlEnter/LeaveCriticalSection;
+ * INIT was separately compared with the Win32 InitializeCriticalSection
+ * export, not established as RtlInitializeCriticalSection. Reconstructed PE
+ * names are not proof; no new lock call or immutable pointer-value gate. */
+#define SV_VA_DB_LOCK_INIT_SLOT        0x1411FB508ULL /* DATA Win32 InitializeCriticalSection identity */
+#define SV_VA_DB_LOCK_ENTER_SLOT       0x1411FB4B0ULL /* DATA RtlEnterCriticalSection observation */
+#define SV_VA_DB_LOCK_LEAVE_SLOT       0x1411FB4F8ULL /* DATA RtlLeaveCriticalSection observation */
 #define SV_VA_DB_ROAMING_FOLDER_SLOT   0x1411FC3B8ULL /* DATA SHGetSpecialFolderPathW; native A8E0A0 uses CSIDL_APPDATA, create=FALSE */
 #define SV_TAG_PRODUCT_REGISTRY        0x141592E80ULL /* AFCA20 vtable; historical APPLICATION global is this registry */
 /* RV STATIC/PARTIAL build131585 voice-registry-source-v1/source-static-v1:
@@ -2827,6 +2845,9 @@ typedef double (*SvHostSecondsFromBlickFn)(void* axis, int64_t blick);
  * native bytes/IDA Win64 signature and current playback_loop_seconds caller
  * rechecked. RCX axis/RDX signed blick -> XMM0; pure tempo-cache conversion.
  * Original actual C play admission and full restore reused, no new host call. */
+/* CURRENT layout-remainder: complete C07E30 consumes RCX/XMM1, truncates
+ * tempo integration to signed int64 in RAX. Unused direct typedef, not a new
+ * standalone invocation or nonfinite/overflow/concurrent cache guarantee. */
 typedef int64_t (*SvHostBlickFromSecondsFn)(void* axis, double seconds);
 /* RV STATIC+LIVE: tempoBuilder BCDE00 reads {int64 blick,double bpm,double
  * positionSeconds};24B descriptor behind each8B pointer. Matrix-v2 compares
@@ -3042,6 +3063,9 @@ typedef struct {
 #define SV_TD_DOCUMENT_ROOT                       0x1418C78F0ULL
 #define SV_DOC_FIELD_AUDIO_LAYOUT                 0x22F8
 #define SV_VA_NESTED_ROOT_LOOKUP                  0x140D9A920ULL
+/* CURRENT layout-remainder: D9A920 returns the last provider+28h link in
+ * RAX; no cycle/bad-pointer guard in this native walk. Static declaration,
+ * never infer lifetime/admission from a readable starting pointer. */
 typedef void* (*SvHostNestedRootLookupFn)(void* object);
 /* STATIC table141595D00 prefix12: slots9/10/11 =746770/746700/B52D50.
  * Slot9 writes flag+2Ch, stores EDX audio-layout selector into+28h/+741A0h;
@@ -3089,6 +3113,10 @@ typedef void* (*SvHostNestedRootLookupFn)(void* object);
  * Wrapper/new/reuse and rate48000/44100 evidence remains indirect loop0,
  * pauseBehavior0/mode0 only; no standalone audio init, replacement/free-count,
  * waveform, every callback or arbitrary queue/lifetime claim. */
+/* CURRENT layout-remainder: complete E6BCA0/E6BC20/E5EE60 and host callers
+ * rechecked. Ctor returns self; ratio/init declarations deliberately discard
+ * unproved returns (void is not an assertion about native return registers).
+ * Existing indirect C play observations remain scoped, no standalone init. */
 typedef void* (*SvHostPlaybackAudioCtorFn)(void* memory,void* source,uint8_t mode,int32_t channels);
 typedef void (*SvHostPlaybackAudioRatioFn)(void* wrapper,double ratio);
 typedef void (*SvHostPlaybackAudioInitFn)(void* wrapper,int32_t frames,double rate);
@@ -3163,6 +3191,8 @@ static inline bool sv_playback_head_dependencies_readable(const void* playback) 
  * SCOPED LIVE same batch: both raw24B locators match original bytes;
  * signature1, constructor_displacement0 and offsets40h/278h. No virtual-base
  * construction-state or generic dynamic-cast/handle-unwrapping contract. */
+/* CURRENT layout-remainder: six DWORDs/24B, independently decoded from
+ *11 original concrete primary COLs; not six pointers or generic RTTI safety. */
 typedef struct {
     uint32_t signature, offset, constructor_displacement;
     uint32_t type_descriptor_rva, hierarchy_rva, self_rva;
@@ -3437,6 +3467,9 @@ typedef uintptr_t* (*SvHostIdentifierInternFn)(uintptr_t* out,uintptr_t pool,con
 #define SV_WRAPPER_FIELD_ENTRIES      offsetof(SvThunkRawWrapper, entries)
 #define SV_WRAPPER_FIELD_COUNT        offsetof(SvThunkRawWrapper, count)
 /* Wrapper-entry var handle object internals (diag walk only) */
+/* CURRENT layout-remainder: BC2FA0 validates token+8 before cell+10h;
+ * handle token at+28h. WORD8 is a diagnostic word including padding, not an
+ * independently established semantic field or allocation/lifetime owner. */
 #define SV_THUNK_HANDLE_FIELD_CELL    offsetof(SvThunkHandle, cell)
 #define SV_THUNK_HANDLE_FIELD_TOKEN   offsetof(SvThunkHandle, token)
 #define SV_THUNK_HANDLE_FIELD_WORD8   offsetof(SvThunkHandle, f8)     /* diagnostic reads a whole word, including pad */
@@ -3492,6 +3525,8 @@ typedef uintptr_t* (*SvHostIdentifierInternFn)(uintptr_t* out,uintptr_t pool,con
  *96 admissions across6 batch shapes and8 curves/before-after snapshots.
  * Returned header is borrowed, not an independently releasable owner. */
 #define SV_VAR_TAG_TO_ARRAY_OFFSET   0x40
+/* CURRENT layout-remainder: selected slot40 consumes RCX=value slot and
+ * returns borrowed array header/null in RAX; owning Var stays separate. */
 typedef void* (*SvHostVarArrayAccessFn)(const uintptr_t* value_slot);
 /* Same STATIC evidence: selected DOUBLE slot20 reads qword to XMM0,
  * BOOL slot30 reads low byte to EAX; STRING slot28 takes RCX=owned output
@@ -3512,6 +3547,9 @@ typedef void* (*SvHostVarArrayAccessFn)(const uintptr_t* value_slot);
  * locale/grammar/overflow, native array retain or per-atomic ownership proof.
  * Setter/history remains a separate gate; metadata+0A is not a strict
  * Number/BOOL/STRING identity discriminator. */
+/* CURRENT layout-remainder: complete selected tag conversions unchanged:
+ * double->XMM0, BOOL low AL, String RCX=owned out/RDX=input and RAX=out.
+ * Reuses original coercion semantics, not arbitrary tags/locale/lifetime. */
 typedef double (*SvHostVarDoubleFn)(const uintptr_t* value_slot);
 typedef uint8_t (*SvHostVarBoolFn)(const uintptr_t* value_slot);
 typedef uintptr_t* (*SvHostVarStringFn)(uintptr_t* out, const uintptr_t* value_slot);

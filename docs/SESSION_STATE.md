@@ -1,5 +1,14 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前收尾：原待核清单已核定，无待复用行
+
+最后116项私有声明已完成限定核定；验收总表待核／待复用行清零，不等于全部宿主高层业务实机可用。`captures/revalidation-20261020/layout-remainder/static-v1`保存完整原函数／字节及旧分域语义证据，`replay-complete/report.json`独立复算通过。静态函数有效输入／返回消费、COL六uint32/24B、BODY别名、闭包表、可变全局与导入槽分别记录。旧Track+10索引、registry+B4 voice数、tag+0A字符串身份解释明确否定；地址上下界仅诊断策略。
+
+空JUCE String header前16B为QWORD(0,1)，text在1418AD780；错误的三个DWORD checker保留原失败后修正。旧import实机报告只覆盖RtlEnter/Leave，Initialize另有其原证据，不混写。sv_layout.h本批仅旁注，代码／声明tokens与remaining-catalogue/build-v1相同，原产物哈希全部保持，无重建部署或新业务调用。两个早期catalogue verifier已按原冻结整体／当前消费投影核通过，见各批current-compatibility-final。IDA本批三条旁注保存exact读回，checkpoint在layout-remainder。
+
+当前owner仍`captures/revalidation-20261020/remaining-catalogue/deployment/report.json`：PID74496，FILETIME134369486906112823，start2026-10-20T05:44:50.6112820Z，DLL5e01059a0bc52d16ae3858fd097c94968d113f3d33515069adddf07f61bc8114；最新closed native reference仍remaining-catalogue/live-after/report.json，源／副本SHA577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。最终只读观察记录layout-remainder/host-final.json，未留pending操作。modal/widget/callback/clipboard/async、独立音频init与未调用core不新增实机支持结论；不用重复已经闭环的产品业务。以下旧记录保留采集时点，以本节为准。
+
+
 ## 2026-10-20 当前继续：目录已核，私有声明剩116项
 
 当前owner为`captures/revalidation-20261020/remaining-catalogue/deployment/report.json`：PID74496，FILETIME134369486906112823，start2026-10-20T05:44:50.6112820Z，DLL5e01059a0bc52d16ae3858fd097c94968d113f3d33515069adddf07f61bc8114。源／本批fixture副本SHA仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098；最新closed native reference为`remaining-catalogue/live-after/report.json`。全捕获轨道、library UUID次序及undo/redo/undo正确，native重开后history0/0且clean，未留pending操作。旧PID52176已exact-owner替换，不再管理。

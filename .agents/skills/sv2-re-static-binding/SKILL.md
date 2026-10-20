@@ -66,6 +66,16 @@ python -X utf8 tools/disas_function.py captures/synthv-unpacked-fixed.exe --at <
 ```
 
 ### 4. Analyze Invoker Responsibilities
+Separate a direct call target from an indirect operand before naming a BODY.
+`refreshSidePanel`'s `call [rax+40h]` is a virtual slot displacement, not BODY
+address `0x40`; its business logic remains in the invoker. Verify the complete
+slot-2 instructions and original bytes. The extractor records such inline
+invokers explicitly. Arity recovery also needs the actual register flow:
+`MOVSXD RBX, DWORD [context+10h]` followed by `CMP EBX`, or a harmless intervening
+`LEA RCX, [...]`, must not become an unknown/default fixed count. See
+`tools/extract_structured_bindings_ida.py` and the independent raw-byte checks in
+`tools/verify_remaining_catalogue.py`.
+
 Follow slot 2 into the BODY: the verified read closures adjust RCX by +8
 before forwarding, so the two entry points have different first-argument
 roles. Common model BODY phases are listed below; verify the selected method

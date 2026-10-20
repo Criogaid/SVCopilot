@@ -51,6 +51,13 @@ results, design an explicit result channel; no global output file is implied.
 For model writes, first verify that domain's setter, validation, transaction and
 notification path. A successful read-only source call proves none of those.
 
+Host method closures can be callable `userdata`. Do not require
+`type(object.method) == "function"` in an oracle: check member existence and
+then exercise the intended call against an independent expected value. The
+build131585 nested-bindings run demonstrated this with Mixer/RetakeList indices;
+the original failed type assertion and corrected native result are retained in
+`captures/revalidation-20261020/nested-bindings`.
+
 ## Verified native ABI and rejected assumptions
 
 Build131585 evidence is in `captures/revalidation-20261018/session-foundation-v1`

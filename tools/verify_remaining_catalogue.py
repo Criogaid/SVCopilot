@@ -9,6 +9,7 @@ import subprocess
 from extract_structured_bindings_ida import extract_entry_arity
 from generate_thunk_catalogue import render
 from revalidate_remaining_catalogue import verify_global_absence
+from audit_c_abi_ida import without_comments
 
 ROOT=Path(__file__).resolve().parents[1]
 BATCH=ROOT/'captures/revalidation-20261020/remaining-catalogue'
@@ -263,7 +264,11 @@ def main():
         build=load(BATCH/'build-v1/report.json')
         check('SDK/adapter and offline regressions',build['status']=='passed_sdk_and_adapter_builds_sources_frozen' and all(r['exit']==0 for r in build['commands']))
         for r in build['sources']:
-            if r['path'].startswith(('sdk/','adapter/')):check('current built source '+r['path'],sha(ROOT/r['path'])==r['sha256'])
+            if r['path']=='sdk/backend/live/sv_layout.h':
+                frozen=BATCH/'build-v1/sources'/r['path']
+                check('original compiled layout hash',sha(frozen)==r['sha256'])
+                check('current layout annotations preserve compiled code',without_comments((ROOT/r['path']).read_text(encoding='utf8')).split()==without_comments(frozen.read_text(encoding='utf8')).split())
+            elif r['path'].startswith(('sdk/','adapter/')):check('current built source '+r['path'],sha(ROOT/r['path'])==r['sha256'])
         for r in build['outputs']:check('built output '+r['path'],sha(BATCH/'build-v1/outputs'/r['path'])==r['sha256'])
         result['status']='passed_remaining_catalogue_static_and_optional_paths'
     except Exception as exc:result.update(status='failed',failure=repr(exc));raise
@@ -272,4 +277,3 @@ def main():
 
 
 if __name__=='__main__':main()
-

@@ -1,5 +1,16 @@
 # C ABI 独立复核：先读
 
+## 本轮收尾：剩余私有声明已逐项限定核定
+
+原待核范围现已有明确结论；最后116项不靠名称或窄窗口签核。`revalidation-20261020/layout-remainder/static-v1`重核完整原callee/caller、表／COL及分域旧证据，`replay-complete/report.json`复算当前header、全部相关构建消费者和原产物一致。151个函数标签含同址别名，不用于统计独立已支持功能。十个有效Win64声明只签当前调用输入／返回消费；audio ratio/init的void表示丢弃未证明返回，不是native无返回断言，也不授权独立初始化。
+
+五个历史C式地址是script BODY，不能传raw model指针；APPLICATION旧名实际ProductRegistry指针槽。导入槽与listener headers是可变数据，闭包别名是表，不能作为函数或immutable loaded gate。Track+10并非索引、registry+B4并非声库数、tag+0A不是String身份；诊断地址阈值只保留策略意义。空JUCE String为16B header QWORD(0,1)后接NUL，非三DWORD；首次错误checker保留。RtlEnter/Leave旧实机import观察不包含Initialize，其证据范围分开。
+
+本批只改布局旁注，代码／宏值／类型与remaining-catalogue/build-v1保持，无新产品部署或宿主业务调用。两个catalogue verifier保留原冻结整体核验，并以当前完整消费投影允许后续无关目录修正；各批current-compatibility-final通过。三条IDA旁注保存exact读回，见本批ida-checkpoint.json。当前PID74496、DLL5e01059a…c8114的最后只读观察在本批host-final.json；latest closed native reference仍remaining-catalogue/live-after/report.json。
+
+总表待核／待复用行清零代表本次有限清单已核定。未调用目录、modal/widget/callback/clipboard/async、独立音频init及无消费者core保留静态限定，不扩称全部高层行为／任意生命周期／事务验收。以下旧章节的剩余数与owner按采集时点理解。
+
+
 ## 继续核定：其余生成目录与可选参数修正
 
 `revalidation-20261020/remaining-catalogue/static-v1`保存235完整函数／106组闭包表及所有对应注册；原字节、当前IDA边界和selection继承调用一致。此前剩余122个目录项现已给出明确的静态绑定结论；这不等于对话框、widget、clipboard、async或全部模型功能做过新的实机验收。两类inline invoker与closure+8→BODY分开记录。修复原extractor把refreshSidePanel唯一间接call [rax+40h]误判为BODY0x40的问题；另外支持argc前一条不改argc的LEA，以及MOVSXD到RBX后比较EBX的真实入口。保留两个原静态提取失败。原字节独立解码与parser的拒绝／clobber回归一致。
