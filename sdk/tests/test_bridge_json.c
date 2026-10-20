@@ -41,8 +41,12 @@ typedef struct {SvThunkVar value;int refs;} TestOwner;
 static TestOwner argument_owners[2048];
 static int argument_allocations;
 static bool callback_test_active, callback_ack_failure, callback_has_model;
-static unsigned char callback_env[SV_ENV_FIELD_LUA_STATE+sizeof(uintptr_t)];
+static bool callback_lifecycle, callback_env_exists, callback_wire_failure, callback_eval_failure;
+static int callback_begins,callback_finishes,callback_ends,callback_evaluations;
+static unsigned char callback_env[SV_LUA_ENV_SIZE];
 static unsigned char callback_wrapper[SV_LUA_VALUE_ACCESS_BYTES];
+typedef struct {void* value;unsigned sequence;int refs;bool global;} CallbackOwner;
+static CallbackOwner callback_owners[BRIDGE_MAX_HANDLES+8];
 static int callback_count, callback_first, callback_dropped, callback_acks;
 static sv_error_t callback_eval_stub(const char* source,SvThunkVar* out);
 #define CHECK(condition) do { if (!(condition)) { \
@@ -82,17 +86,33 @@ static void test_pitch_control_types(void) {
     }
 }
 
-void* sv_session_env(void) { return callback_test_active?callback_env:NULL; }
+void* sv_session_env(void) { return (callback_lifecycle?callback_env_exists:callback_test_active)?callback_env:NULL; }
 bool sv_session_is_active(void) { return callback_test_active; }
 int sv_session_commit_count(void) { return 0; }
 uint64_t sv_session_callback_epoch(void) { return 0; }
 const char* host_session_script_error(void) { return NULL; }
 sv_error_t host_eval_value_gui(const char* source,SvThunkVar* out) {
     *out=(SvThunkVar){0};
+    if(callback_lifecycle) {
+        callback_evaluations++;
+        if(!callback_test_active)sv_session_begin();
+    }
     return callback_test_active?callback_eval_stub(source,out):SV_ERR_UNSUPPORTED;
 }
-sv_error_t sv_session_begin(void) { return SV_ERR_NOT_READY; }
-sv_error_t sv_session_wire(void) { return SV_ERR_NOT_READY; }
+sv_error_t sv_session_begin(void) {
+    if(!callback_lifecycle)return SV_ERR_NOT_READY;
+    callback_begins++;callback_env_exists=true;callback_test_active=true;return SV_OK;
+}
+sv_error_t sv_session_wire(void) {
+    if(!callback_lifecycle||callback_wire_failure)return SV_ERR_NOT_READY;
+    void* doc=callback_env;memcpy(callback_env+SV_ENV_FIELD_DOCUMENT,&doc,sizeof(doc));return SV_OK;
+}
+sv_error_t sv_session_finish(void) {
+    CHECK(callback_lifecycle&&gui_depth>0);callback_finishes++;callback_test_active=false;return SV_OK;
+}
+sv_error_t sv_session_end(void) {
+    CHECK(callback_lifecycle&&gui_depth>0);callback_ends++;callback_env_exists=false;callback_test_active=false;return SV_OK;
+}
 bool sv_run_on_main_thread(void (*cb)(void*), void* param) {
     if (!dispatch_available) return false;
     gui_depth++; cb(param); gui_depth--; return true;
@@ -101,6 +121,8 @@ sv_error_t sv_thunk_native_copy(SvThunkVar* out, const SvThunkVar* source) {
     CHECK(gui_depth > 0);
     native_copies++; *out = *source;
     if (source->tag == SV_THUNK_TAG_OBJECT && source->value == probe_object) probe_refs++;
+    for(size_t i=0;i<sizeof(callback_owners)/sizeof(*callback_owners);i++)
+        if(callback_owners[i].value&&callback_owners[i].value==(void*)source->value&&source->tag==SV_THUNK_TAG_OBJECT)callback_owners[i].refs++;
     for(size_t i=0;i<2048;i++)if(argument_owners[i].refs&&argument_owners[i].value.value==source->value&&argument_owners[i].value.tag==source->tag) {argument_owners[i].refs++;break;}
     return SV_OK;
 }
@@ -113,6 +135,11 @@ sv_error_t sv_thunk_native_release(SvThunkVar* owned) {
     }
     if (owned->value == probe_dictionary && owned->tag == SV_THUNK_TAG_OBJECT)
         probe_refs--; /* sole model-wrapper child owned by dictionary */
+    for(size_t i=0;i<sizeof(callback_owners)/sizeof(*callback_owners);i++)
+        if(callback_owners[i].value&&callback_owners[i].value==(void*)owned->value&&owned->tag==SV_THUNK_TAG_OBJECT) {
+            CHECK(callback_owners[i].refs>0);
+            if(!--callback_owners[i].refs){free(callback_owners[i].value);callback_owners[i].value=NULL;}
+        }
     for(size_t i=0;i<2048;i++)if(argument_owners[i].refs&&argument_owners[i].value.value==owned->value&&argument_owners[i].value.tag==owned->tag) {
         if(--argument_owners[i].refs==0) {
             if(owned->tag==SV_THUNK_TAG_ARRAY) {
@@ -164,6 +191,18 @@ sv_error_t sv_thunk_value_insert(SvThunkVar* container,const char* key,const SvT
 static sv_error_t callback_eval_stub(const char* source,SvThunkVar* out) {
     CHECK(gui_depth>0);
     unsigned sequence=0;int count=0;
+    if(callback_lifecycle&&sscanf(source,"return (function() local q={events={},dropped=0};_G.__sv2_bridge_callback_%u=q;",&sequence)==1) {
+        if(callback_eval_failure){callback_env_exists=false;callback_test_active=false;return SV_ERR_INTERNAL;}
+        for(size_t i=0;i<sizeof(callback_owners)/sizeof(*callback_owners);i++)if(!callback_owners[i].value&&!callback_owners[i].global) {
+            unsigned char* value=calloc(1,SV_LUA_VALUE_ACCESS_BYTES);
+            uintptr_t table=SV_VA_LUA_VALUE_WRAPPER_TABLE,state=(uintptr_t)callback_env;
+            memcpy(value,&table,sizeof(table));memcpy(value+SV_LUA_VALUE_FIELD_STATE,&state,sizeof(state));
+            memcpy(callback_env+SV_ENV_FIELD_LUA_STATE,&state,sizeof(state));
+            callback_owners[i]=(CallbackOwner){value,sequence,1,true};
+            *out=(SvThunkVar){SV_THUNK_TAG_OBJECT,(uintptr_t)value};return SV_OK;
+        }
+        return SV_ERR_INTERNAL;
+    }
     if(sscanf(source,"local q=_G.__sv2_bridge_callback_%u;assert(q);local a={};for i=1,math.min(%d,",&sequence,&count)==2) {
         CHECK(sequence==1&&count>=1&&count<=8);
         if(count>callback_count)count=callback_count;
@@ -190,7 +229,13 @@ static sv_error_t callback_eval_stub(const char* source,SvThunkVar* out) {
         callback_count-=count;callback_first+=count;callback_dropped=0;
         *out=(SvThunkVar){SV_THUNK_TAG_VOID,0};return SV_OK;
     }
-    CHECK(strstr(source,"q.closed=true")!=NULL);
+    CHECK(strstr(source,"q.closed=true")!=NULL||strstr(source,"=nil")!=NULL);
+    if(callback_lifecycle) {
+        if(sscanf(source,"local q=_G.__sv2_bridge_callback_%u;",&sequence)!=1)
+            sscanf(source,"_G.__sv2_bridge_callback_%u=nil",&sequence);
+        for(size_t i=0;i<sizeof(callback_owners)/sizeof(*callback_owners);i++)
+            if(callback_owners[i].sequence==sequence)callback_owners[i].global=false;
+    }
     *out=(SvThunkVar){SV_THUNK_TAG_VOID,0};return SV_OK;
 }
 
@@ -268,6 +313,128 @@ static void test_callback_delivery(void) {
     yyjson_doc_free(doc);
     gui_depth++;bridge_handle_free(token);gui_depth--;
     CHECK(argument_allocations==0);callback_test_active=false;
+}
+
+static int bounded_bridge(const char* op,const char* params,const char* id,size_t capacity,char* response) {
+    char request[4096];unsigned char output[4096];
+    snprintf(request,sizeof(request),"{\"jsonrpc\":\"2.0\",\"method\":\"bridge.%s\",\"id\":%s,\"params\":%s}",op,id,params);
+    memset(output,0x5a,sizeof(output));
+    SvRpcEnvelope envelope;
+    if(sv_rpc_request_begin(&envelope,request,(char*)output,capacity))
+        bridge_dispatch_parsed(op,yyjson_obj_get(yyjson_doc_get_root(envelope.document),"params"),
+                               (char*)output,capacity,envelope.encoded_id?envelope.encoded_id:"null");
+    int status=sv_rpc_response_end(&envelope,(char*)output,capacity);
+    for(size_t i=capacity;i<sizeof(output);i++)CHECK(output[i]==0x5a);
+    CHECK(memchr(output,0,capacity)!=NULL);
+    strcpy(response,(char*)output);return status;
+}
+
+static int registered_handles(void) {
+    int count=0;for(int i=1;i<=BRIDGE_MAX_HANDLES;i++)count+=s_handles[i].used;return count;
+}
+
+static int callback_owner_count(bool globals) {
+    int count=0;
+    for(size_t i=0;i<sizeof(callback_owners)/sizeof(*callback_owners);i++)
+        count+=globals?callback_owners[i].global:callback_owners[i].value!=NULL;
+    return count;
+}
+
+static void test_unpublished_callbacks(void) {
+    callback_lifecycle=true;
+    int initial=registered_handles();char response[4096];
+    char long_id[103];long_id[0]='"';memset(long_id+1,'i',100);long_id[101]='"';long_id[102]=0;
+    for(int scenario=0;scenario<3;scenario++) {
+        memset(callback_env,0,sizeof(callback_env));
+        callback_env_exists=scenario!=0;callback_test_active=scenario==2;
+        callback_begins=callback_finishes=callback_ends=0;
+        CHECK(bounded_bridge("callback.create","{}",scenario==1?long_id:"1",scenario==1?128:64,response)==-1);
+        CHECK(response[0]==0&&registered_handles()==initial);
+        CHECK(callback_owner_count(false)==0&&callback_owner_count(true)==0);
+        CHECK(callback_env_exists==(scenario!=0)&&callback_test_active==(scenario==2));
+        CHECK(callback_ends==(scenario==0)&&callback_finishes==(scenario==1));
+    }
+    /* A failed create cannot finish or release an already-published sibling. */
+    callback_env_exists=true;callback_test_active=true;
+    CHECK(bounded_bridge("callback.create","{}","1",sizeof(response),response)==0);
+    yyjson_doc* doc=yyjson_read(response,strlen(response),0);
+    int sibling=yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc),"result"),"__handle__"));
+    yyjson_doc_free(doc);CHECK(bridge_handle_lookup(sibling)!=NULL);
+    callback_begins=callback_finishes=callback_ends=0;
+    bool restored=true;
+    for(int i=0;i<BRIDGE_MAX_HANDLES+8;i++) {
+        int status=bounded_bridge("callback.create","{}",i%2?long_id:"1",i%2?128:64,response);
+        restored=restored&&status==-1&&!response[0]&&registered_handles()==initial+1&&
+                 callback_owner_count(false)==1&&callback_owner_count(true)==1&&bridge_handle_lookup(sibling);
+    }
+    CHECK(restored&&callback_finishes==0&&callback_ends==0&&callback_test_active);
+    /* Cleanup on both passing and intentionally old failing implementations. */
+    gui_depth++;
+    for(int h=1;h<=BRIDGE_MAX_HANDLES;h++)if(s_handles[h].callback_id)bridge_handle_free_slot(h);
+    gui_depth--;
+    CHECK(callback_owner_count(false)==0&&callback_owner_count(true)==0);
+
+    /* Readiness failure owns its newly begun environment; an evaluation error
+     * already disposed it and must not create another just for cleanup. */
+    memset(callback_env,0,sizeof(callback_env));callback_env_exists=false;callback_test_active=false;
+    callback_wire_failure=true;callback_ends=0;
+    CHECK(bounded_bridge("callback.create","{}","1",sizeof(response),response)==0);
+    doc=yyjson_read(response,strlen(response),0);
+    CHECK(yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc),"error"),"code"))==-32003);
+    CHECK(!callback_env_exists&&!callback_test_active&&callback_ends==1);yyjson_doc_free(doc);
+    callback_wire_failure=false;callback_eval_failure=true;callback_evaluations=0;
+    CHECK(bounded_bridge("callback.create","{}","1",sizeof(response),response)==0);
+    doc=yyjson_read(response,strlen(response),0);
+    CHECK(yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc),"error"),"code"))==-32005);
+    CHECK(!callback_env_exists&&!callback_test_active&&callback_evaluations==1);yyjson_doc_free(doc);
+    callback_eval_failure=false;callback_lifecycle=false;callback_env_exists=false;callback_test_active=false;
+    CHECK(registered_handles()==initial);
+}
+
+static void test_unpublished_results(void) {
+    const char* params="{\"handle\":1,\"method\":\"getScriptDataKeys\",\"args\":[]}";
+    char response[4096],long_id[103];long_id[0]='"';memset(long_id+1,'i',100);long_id[101]='"';long_id[102]=0;
+    int initial=registered_handles();bool existing[BRIDGE_MAX_HANDLES+1];
+    for(int h=1;h<=BRIDGE_MAX_HANDLES;h++)existing[h]=s_handles[h].used;
+    uintptr_t objects[BRIDGE_MAX_HANDLES+8][4]={{0}};bool restored=true;
+    for(int i=0;i<BRIDGE_MAX_HANDLES+8;i++) {
+        probe_object=(uintptr_t)objects[i];probe_refs=1;
+        returned=(SvThunkVar){SV_THUNK_TAG_OBJECT,probe_object};
+        int status=bounded_bridge("call",params,i%2?long_id:"1",i%2?128:64,response);
+        restored=restored&&status==-1&&!response[0]&&probe_refs==0&&registered_handles()==initial;
+    }
+    CHECK(restored);
+    gui_depth++;
+    for(int h=1;h<=BRIDGE_MAX_HANDLES;h++)if(!existing[h]&&s_handles[h].used)bridge_handle_free_slot(h);
+    gui_depth--;
+
+    probe_object=(uintptr_t)objects[0];probe_refs=1;
+    returned=(SvThunkVar){SV_THUNK_TAG_OBJECT,probe_object};
+    CHECK(bounded_bridge("call",params,"1",sizeof(response),response)==0);
+    yyjson_doc* doc=yyjson_read(response,strlen(response),0);
+    int published=yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc),"result"),"__handle__"));
+    yyjson_doc_free(doc);CHECK(probe_refs==1&&bridge_handle_lookup(published));
+    probe_refs++; /* the next getter result supplies its own native reference */
+    CHECK(bounded_bridge("call",params,"1",64,response)==-1);
+    CHECK(probe_refs==1&&registered_handles()==initial+1&&bridge_handle_lookup(published));
+    gui_depth++;bridge_handle_free(published);gui_depth--;
+    CHECK(probe_refs==0);
+
+    /* An array inside a dictionary contains both an existing handle and a
+     * duplicated new model. Keep the old handle and release the new owner once. */
+    gui_depth++;
+    SvThunkVar dictionary={0},array={0},fresh={SV_THUNK_TAG_OBJECT,(uintptr_t)objects[1]};
+    SvThunkVar borrowed={SV_THUNK_TAG_OBJECT,s_handles[1].value};
+    probe_object=fresh.value;probe_refs=1;
+    sv_thunk_value_container(&dictionary,false);sv_thunk_value_container(&array,true);
+    sv_thunk_value_insert(&array,NULL,&fresh);sv_thunk_value_insert(&array,NULL,&borrowed);sv_thunk_value_insert(&array,NULL,&fresh);
+    sv_thunk_value_insert(&dictionary,"values",&array);sv_thunk_native_release(&array);sv_thunk_native_release(&fresh);
+    gui_depth--;
+    returned=dictionary;
+    CHECK(bounded_bridge("call",params,long_id,128,response)==-1);
+    CHECK(probe_refs==0&&argument_allocations==0&&registered_handles()==initial&&bridge_handle_lookup(1));
+    CHECK(!strcmp(s_handles[1].type,"Note"));
+    probe_object=0;probe_refs=0;returned=(SvThunkVar){SV_THUNK_TAG_VOID,0};
 }
 sv_error_t sv_thunk_invoke(const void* table, const SvThunkVar* self,
                            const SvThunkVar* args, int argc, SvThunkVar* result) {
@@ -889,6 +1056,8 @@ int main(void) {
     }
     test_dictionary_lifetime();
     test_callback_delivery();
+    test_unpublished_callbacks();
+    test_unpublished_results();
     test_result_lifetime(); /* registry-reset cases invalidate the base handles */
     test_handle_numbers();
     test_handle_identity();

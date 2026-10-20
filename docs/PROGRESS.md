@@ -1,6 +1,16 @@
 # 当前进度与待办
 
-后续执行顺序、依赖与逐批完成条件见[后续工作计划](NEXT_WORK_PLAN.md)（基线`21ab153`）。计划中的新增代码审查发现尚未实机复现，不改写下列已完成批次的验收范围。
+后续执行顺序、依赖与逐批完成条件见[后续工作计划](NEXT_WORK_PLAN.md)（规划基线`21ab153`，执行状态持续更新）。下列历史章节保留采集时点的范围与进程身份。
+
+## 2026-10-20 未发布owner清理与真实tune/pitch已实机验收
+
+通用bridge.call、root及callback.create在完整响应写入失败时释放本次新增句柄，恢复既有句柄的类型；callback失败按调用前的活动会话、inactive环境或冷环境分别收尾。set_voice与数据库绑定的失败归属改在root getter前捕获，避免导航隐式开启会话后漏finish。仅回收未发布owner，不撤销已执行的宿主模型操作。
+
+`sv_tune`／`sv_tune_track`现真实稀疏写入tension/breathiness并返回实际C读回；显式vibrato/pitchShift因目标和单位未定义，在任何写入前整单拒绝。`sv_set_pitch`复用单音符编辑owner，严格解析参数并返回实际存储音高，不额外插入undo记录。
+
+证据根`captures/revalidation-20261020/owner-publication/`：完整冻结构建、一次exact-owner部署、`live-v1`与独立`replay-v1`通过。实机覆盖工厂/collector的短容量与长id失败、后续正常创建及既有句柄保持、冷/inactive/caller会话、调音的C位值/稀疏/no-op/history，以及既有组单音符61.9→61的完整模型读回与undo/redo/undo。该音符组只有一个现有引用，不宣称多引用传播。最终native重开恢复model/timeaxis/history0/0/clean，源/副本字节保持；`host-after.json`核inactive、无probe及同owner/DLL。嵌套新owner/既有类型恢复、重复失败不耗尽槽位和受控SDK失败是隔离回归范围。
+
+计划第1批已完成，第2批仅tune/pitch子包完成；mixer、选择/history/播放及旧读取参数仍待修。第3批已静态找到官方version→七字段descriptor producer，完整字节与IDA旁注已保存于`installed-database-descriptor/static-v1`，尚未实际调用或接通新绑定入口。三库描述的旧登录会话证据仍按原范围复用，本批不修改账户或授权状态。
 
 ## 2026-10-20 三处RPC正确性修复已完成实机验收
 

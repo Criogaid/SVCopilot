@@ -255,7 +255,9 @@ def render():
                     source += '；sdk/tests/test_rpc_edit_note.c；captures/revalidation-20261019/edit-note-json/live/report.json'
                     gap += '；单音符edit/remove已验证完整字段与精确索引/时间，保留原逐字段事务及caller session，读回/编辑删除history和恢复通过；不是全部legacy endpoint或晚失败原子回滚保证'
                     source += '；sdk/tests/test_rpc_timeaxis.c；captures/revalidation-20261020/rpc-followup/old-live-v2/report.json；captures/revalidation-20261020/rpc-followup/live-v1/report.json；captures/revalidation-20261020/rpc-followup/replay-v1/report.json'
-                    gap += '；两个singer别名移除假成功，按同工程主轨donor真实绑定/读回/no-op/history；四个Tempo/Meter写RPC严格直接params与精确整数、错误传播及真实增删/history通过。sv_tune/sv_tune_track仍为未接通的回显，不属已验收写入'
+                    gap += '；两个singer别名移除假成功，按同工程主轨donor真实绑定/读回/no-op/history；四个Tempo/Meter写RPC严格直接params与精确整数、错误传播及真实增删/history通过'
+                    source += '；sdk/tests/test_rpc_pitch.c；captures/revalidation-20261020/owner-publication/live-v1/report.json；captures/revalidation-20261020/owner-publication/replay-v1/report.json'
+                    gap += '；tune两别名真实masked tension/breathiness及稀疏/no-op/history，vibrato/pitchShift无定义而整单拒绝；pitch严格数值/索引并实际61.9→61读回/history。普通bridge完整响应失败清未发布owner，非模型回滚；mixer/导航/history/播放等剩余legacy语义仍开放'
                 if name in ('sv_mock_reset', 'sv_mock_create_project', 'sv_mock_create_track',
                             'sv_mock_create_group', 'sv_mock_create_group_ref', 'sv_mock_create_note',
                             'sv_mock_create_automation', 'sv_mock_playback_tick'):
@@ -825,6 +827,9 @@ def render():
                 if kind=='Required wire capability' and name=='bridge.callback.poll':
                     source+='；sdk/tests/test_bridge_json.c；captures/revalidation-20261020/rpc-followup/old-live-v2/report.json；captures/revalidation-20261020/rpc-followup/live-v1/report.json；captures/revalidation-20261020/rpc-followup/replay-v1/report.json'
                     done+='；完整响应含id成功写入caller buffer后才ack；实际C小容量/长id失败保留32事件及dropped8，后续只交付一次；旧版两例均丢前8事件已复现。未发布新对象handle释放另有离线回归'
+                if kind=='Required wire capability' and name=='bridge.callback.create':
+                    source+='；sdk/tests/test_bridge_json.c；captures/revalidation-20261020/owner-publication/live-v1/report.json；captures/revalidation-20261020/owner-publication/replay-v1/report.json'
+                    done+='；完整响应失败清本次未发布handle/native引用/Lua collector，恢复既有handle类型；原caller不finish、inactive只收本次bracket、cold新env释放。实际C短容量/长id及后续正常collector验证，无模型回滚/任意并发保证'
                 if kind=='Generated closure catalogue' and name in ('NoteGroup.setScale','PitchControlPoint.isTemporary','TrackMixer.setFxParams','SV.setTimeout','NoteGroup.setScriptData','NoteGroup.getScriptData'):
                     status='限定通过；结构化输入／回调路径'
                     source+='；captures/revalidation-20261020/expanded-capabilities/bridge-live-v4/report.json；captures/revalidation-20261020/expanded-capabilities/bridge-replay-v1/report.json'

@@ -22,6 +22,7 @@ int sv_note_group_get_num_notes_direct(sv_note_group_t* g){assert(g);return coun
 sv_note_t* sv_note_group_get_note_direct(sv_note_group_t* g,int i){assert(g);selected=i;return i>=0&&i<count?(void*)(uintptr_t)5:NULL;}
 int64_t sv_note_get_onset(sv_note_t* n){assert(n);return onset;}
 int64_t sv_note_get_duration(sv_note_t* n){assert(n);return duration;}
+double sv_note_get_pitch(sv_note_t* n){assert(n);return pitch;}
 static sv_error_t field(void){return calls++==fail_field?SV_ERR_INTERNAL:SV_OK;}
 sv_error_t sv_note_set_pitch_in_group(sv_note_t* n,sv_note_group_t* g,double v){assert(n&&g);sv_error_t e=field();if(!e)pitch=v;return e;}
 sv_error_t sv_note_set_onset_in_group(sv_note_t* n,sv_note_group_t* g,int64_t v){assert(n&&g);sv_error_t e=field();if(!e)onset=v;return e;}

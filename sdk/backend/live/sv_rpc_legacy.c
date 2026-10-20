@@ -499,36 +499,6 @@ static const char* playback_status_str(void) {
            (st == SV_PLAYBACK_LOOPING) ? "LOOPING" : "STOPPED";
 }
 
-typedef struct {
-    int trackIndex;
-    int refIndex;
-    int noteIndex;
-    double pitch;
-    int status;
-} RpcSetPitchParam;
-
-static void MainThreadSetPitchCallback(void* param) {
-    RpcSetPitchParam* p = (RpcSetPitchParam*)param;
-    sv_project_t* proj = sv_get_current_project();
-    if (!proj) { p->status = -1; return; }
-    sv_track_t* trk = sv_project_get_track(proj, p->trackIndex);
-    if (!trk) { p->status = -2; return; }
-    /* refIndex < 0 addresses the track's MAIN group directly (matches sv_add_notes) */
-    sv_note_group_t* grp = NULL;
-    if (p->refIndex < 0) {
-        grp = sv_track_get_main_group(trk);
-    } else {
-        sv_group_ref_t* ref = sv_track_get_group_ref(trk, p->refIndex);
-        if (!ref) { p->status = -3; return; }
-        grp = sv_group_ref_get_target(ref);
-    }
-    sv_note_t* n = sv_note_group_get_note(grp, p->noteIndex);
-    if (!n) { p->status = -5; return; }
-    sv_project_new_undo_record(proj);
-    sv_error_t err = sv_note_set_pitch_in_group(n, grp, p->pitch);
-    p->status = (err == SV_OK) ? 0 : -6;
-}
-
 /* single-slot param for sv_track_add_main_ref (GUI-thread only, no concurrency) */
 static int s_addRefTrackIdx;
 static void MainThreadAddMainRefCallback(void* param) {
@@ -1011,7 +981,10 @@ static void edit_note_main(void* parameter) {
         if (!(call->mask & bit)) continue;
         call->attempted = true;
         switch (bit) {
-        case 1: call->status = sv_note_set_pitch_in_group(note, group, call->pitch); break;
+        case 1:
+            call->status = sv_note_set_pitch_in_group(note, group, call->pitch);
+            if (call->status == SV_OK) call->pitch = sv_note_get_pitch(note);
+            break;
         case 2: call->status = sv_note_set_onset_in_group(note, group, call->onset); break;
         case 4: call->status = sv_note_set_duration_in_group(note, group, call->duration); break;
         case 8: call->status = sv_note_set_lyrics_in_group(note, group, call->lyrics); break;
@@ -1063,6 +1036,8 @@ static int edit_note_rpc(const char* request, char* out, size_t capacity, const 
     return 0;
 }
 
+#include "sv_rpc_pitch.h"
+
 /* Acoustic scalar RPC: validate the whole patch before any GUI/SDK work.
  * vdbUri and vocalMode assert existing identity/label, never change them. */
 typedef struct {
@@ -1076,18 +1051,18 @@ typedef struct {
 
 static void set_voice_main(void* parameter) {
     RpcSetVoice* call = parameter;
-    sv_project_t* project = sv_get_current_project();
-    sv_track_t* track = project ? sv_project_get_track(project, call->track_index) : NULL;
-    if (!track) { call->status = SV_ERR_OUT_OF_PROJECT; return; }
+    /* Root navigation may lazily activate the SDK environment. Ownership
+     * belongs to the state before that getter, including failed navigation. */
     const bool own_session = !sv_session_is_active();
+    sv_project_t* project = sv_get_current_project();
+    if (!project) { call->status = SV_ERR_NOT_READY; goto finish; }
+    sv_track_t* track = project ? sv_project_get_track(project, call->track_index) : NULL;
+    if (!track) { call->status = SV_ERR_OUT_OF_PROJECT; goto finish; }
     if (call->assert_mode) {
         sv_voice_info_t current;
         call->status = sv_track_get_voice(track, &current);
         if (call->status == SV_OK && strcmp(current.vocalMode, call->mode)) call->status = SV_ERR_INVALID_ARG;
-        if (call->status != SV_OK) {
-            if (own_session && sv_session_is_active()) sv_session_finish();
-            return;
-        }
+        if (call->status != SV_OK) goto finish;
     }
     if (own_session && sv_session_is_active()) {
         call->status = sv_session_finish();
@@ -1095,29 +1070,36 @@ static void set_voice_main(void* parameter) {
     }
     call->status = sv_track_set_voice_fields(track, &call->patch, call->mask);
     if (call->status == SV_OK) call->status = sv_track_get_voice(track, &call->result);
+finish:
     if (own_session && sv_session_is_active()) {
         sv_error_t cleanup = sv_session_finish();
         if (call->status == SV_OK) call->status = cleanup;
     }
 }
 
-static int set_voice_rpc(const char* request, char* out, size_t capacity, const char* id) {
+static int set_voice_rpc(const char* request, char* out, size_t capacity, const char* id, bool tuning) {
     yyjson_doc* input = yyjson_read(request, strlen(request), 0);
     yyjson_val* params = yyjson_obj_get(yyjson_doc_get_root(input), "params");
     RpcSetVoice call = {.status = SV_ERR_INVALID_ARG};
     bool valid = yyjson_is_obj(params) && rpc_track_index(params, &call.track_index);
     const char* keys[] = {"trackIndex", "vdbUri", "vocalMode", "loudness", "tension", "breathiness",
                           "gender", "toneShift", "consonantStrength", "spacing", "singers"};
+    const char* tune_keys[] = {"trackIndex", "tension", "breathiness", "vibrato", "pitchShift"};
+    const char* const* accepted_keys = tuning ? tune_keys : keys;
+    const size_t key_count = tuning ? sizeof(tune_keys)/sizeof(*tune_keys) : sizeof(keys)/sizeof(*keys);
     unsigned seen = 0;
     if (valid) {
         yyjson_obj_iter iter = yyjson_obj_iter_with(params);
         yyjson_val* key;
         while ((key = yyjson_obj_iter_next(&iter))) {
-            for (size_t i = 0; i < sizeof(keys)/sizeof(*keys); ++i) {
-                if (!yyjson_equals_str(key, keys[i])) continue;
+            bool known = false;
+            for (size_t i = 0; i < key_count; ++i) {
+                if (!yyjson_equals_str(key, accepted_keys[i])) continue;
+                known = true;
                 if (seen & (1u << i)) valid = false;
                 seen |= 1u << i;
             }
+            if (tuning && !known) valid = false;
         }
     }
     struct { const char* key; float* value; uint32_t mask; double lower, upper; } fields[] = {
@@ -1147,22 +1129,39 @@ static int set_voice_rpc(const char* request, char* out, size_t capacity, const 
         valid = bridge_copy_string(mode, call.mode, sizeof(call.mode));
         call.assert_mode = true;
     }
-    valid = valid && call.mask;
+    /* These old echo-only names have no defined model target or unit. Reject
+     * the whole tuning request before dispatch, even alongside valid fields. */
+    const bool unsupported_tuning = tuning &&
+        (yyjson_obj_get(params, "vibrato") || yyjson_obj_get(params, "pitchShift"));
+    valid = valid && (call.mask || unsupported_tuning);
     yyjson_doc_free(input);
-    if (valid && !sv_run_on_main_thread(set_voice_main, &call)) call.status = SV_ERR_NOT_READY;
+    if (valid && unsupported_tuning) call.status = SV_ERR_UNSUPPORTED;
+    else if (valid && !sv_run_on_main_thread(set_voice_main, &call)) call.status = SV_ERR_NOT_READY;
     if (call.status != SV_OK) {
         int code = call.status == SV_ERR_INVALID_ARG || call.status == SV_ERR_NULL_PTR ||
                    call.status == SV_ERR_OUT_OF_PROJECT || call.status == SV_ERR_OUT_OF_RANGE ? -32602 :
                    call.status == SV_ERR_UNSUPPORTED ? -32006 : -32000;
         /* Only constant ASCII text, numeric status and the validated encoded ID. */
-        snprintf(out, capacity, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":%d,\"message\":\"voice update failed\",\"sdkCode\":%d}}", id, code, (int)call.status);
+        const char* message = valid && unsupported_tuning
+            ? "vibrato and pitchShift have no defined target or units; no fields were written"
+            : "voice update failed";
+        snprintf(out, capacity, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":%d,\"message\":\"%s\",\"sdkCode\":%d}}", id, code, message, (int)call.status);
         return 0;
     }
     yyjson_mut_doc* document = yyjson_mut_doc_new(NULL);
     yyjson_mut_val* result = document ? yyjson_mut_obj(document) : NULL;
     bool ok = result && yyjson_mut_obj_add_str(document, result, "status", "ok") &&
-        yyjson_mut_obj_add_int(document, result, "trackIndex", call.track_index) &&
-        yyjson_mut_obj_add_strcpy(document, result, "vdbUri", call.result.vdbUri);
+        yyjson_mut_obj_add_int(document, result, "trackIndex", call.track_index);
+    if (ok && tuning) {
+        yyjson_mut_val* applied = yyjson_mut_obj(document);
+        ok = applied && yyjson_mut_obj_add_val(document, result, "tuning", applied);
+        if (ok && (call.mask & SV_VOICE_F_TENSION))
+            ok = isfinite(call.result.tension) && yyjson_mut_obj_add_real(document, applied, "tension", call.result.tension);
+        if (ok && (call.mask & SV_VOICE_F_BREATHINESS))
+            ok = isfinite(call.result.breathiness) && yyjson_mut_obj_add_real(document, applied, "breathiness", call.result.breathiness);
+    } else if (ok) {
+        ok = yyjson_mut_obj_add_strcpy(document, result, "vdbUri", call.result.vdbUri);
+    }
     rpc_json_result(document, ok ? result : NULL, id, out, capacity);
     return 0;
 }
@@ -1178,10 +1177,12 @@ typedef struct {
 
 static void bind_database_main(void* parameter) {
     RpcBindDatabase* call = parameter;
+    const bool was_active = sv_session_is_active();
     sv_project_t* project = sv_get_current_project();
+    if (!project) { call->code = -32000; call->status = SV_ERR_NOT_READY; goto refused; }
     sv_track_t* target = project ? sv_project_get_track(project, call->track_index) : NULL;
-    if (!target) { call->code = -32002; call->status = SV_ERR_OUT_OF_PROJECT; return; }
-    bool was_active = sv_session_is_active(), found = false;
+    if (!target) { call->code = -32002; call->status = SV_ERR_OUT_OF_PROJECT; goto refused; }
+    bool found = false;
     sv_database_desc_t donor = {0};
     int count = sv_project_get_track_count(project);
     for (int i = 0; i < count && !found; ++i) {
@@ -1193,11 +1194,7 @@ static void bind_database_main(void* parameter) {
     }
     if (!found) {
         call->code = -32602; call->status = SV_ERR_INVALID_ARG;
-        if (!was_active && sv_session_is_active()) {
-            sv_error_t cleanup = sv_session_finish();
-            if (cleanup != SV_OK) { call->status = cleanup; call->code = -32000; }
-        }
-        return;
+        goto refused;
     }
     if (sv_session_is_active()) {
         call->status = sv_session_finish();
@@ -1210,6 +1207,12 @@ static void bind_database_main(void* parameter) {
         if (call->status == SV_OK) call->status = cleanup;
     }
     if (call->status == SV_OK) call->code = 0;
+    return;
+refused:
+    if (!was_active && sv_session_is_active()) {
+        sv_error_t cleanup = sv_session_finish();
+        if (cleanup != SV_OK) { call->status = cleanup; call->code = -32000; }
+    }
 }
 
 /* The singer aliases retain their wire field names, but use the same
@@ -1401,40 +1404,9 @@ untime\eval-out.json; we return that file. */
         return 0;
     }
 
-    /* sv_set_pitch: modify pitch of note at {track, ref, note, pitch} via validated host functions on GUI thread */
-    if (strcmp(method, "sv_set_pitch") == 0) {
-        RpcSetPitchParam param;
-        memset(&param, 0, sizeof(param));
-        param.pitch = -1.0;
-        json_get_int(json_request, "track", &param.trackIndex);
-        json_get_int(json_request, "ref", &param.refIndex);
-        json_get_int(json_request, "note", &param.noteIndex);
-        const char* p_p = strstr(json_request, "\"pitch\"");
-        if (p_p) {
-            const char* colon = strchr(p_p, ':');
-            if (colon) param.pitch = atof(colon + 1);
-        }
-        if (param.pitch < 0.0 || param.pitch > 127.0 || isnan(param.pitch)) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Invalid pitch: must be [0, 127]\"}}", req_id);
-            return 0;
-        }
-        bool dispatched = sv_run_on_main_thread(MainThreadSetPitchCallback, &param);
-        if (!dispatched) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32000,\"message\":\"Host GUI thread busy (dispatch timeout)\"}}", req_id);
-            return 0;
-        }
-        if (param.status < 0) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Note or project not found (status %d)\"}}", req_id, param.status);
-            return 0;
-        }
-        snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"pitch\":%.1f}}",
-                 req_id, param.pitch);
-        return 0;
-    }
+    /* sv_set_pitch: strict input with the single-note GUI mutation owner. */
+    if (!strcmp(method, "sv_set_pitch"))
+        return set_pitch_rpc(json_request, out_response, max_response_len, req_id);
 
     if (!strcmp(method, "sv_remove_note") || !strcmp(method, "sv_edit_note"))
         return edit_note_rpc(json_request, out_response, max_response_len, req_id, !strcmp(method, "sv_remove_note"));
@@ -1743,7 +1715,7 @@ untime\eval-out.json; we return that file. */
         return bind_database_rpc(json_request, out_response, max_response_len, req_id, "singer");
 
     if (!strcmp(method, "sv_set_voice"))
-        return set_voice_rpc(json_request, out_response, max_response_len, req_id);
+        return set_voice_rpc(json_request, out_response, max_response_len, req_id, false);
 
     /* 10. Method: sv_new_undo_record */
     if (strcmp(method, "sv_new_undo_record") == 0) {
@@ -1777,20 +1749,8 @@ untime\eval-out.json; we return that file. */
     if (!strcmp(method, "sv_add_notes") || !strcmp(method, "sv_batch_edit_notes"))
         return add_notes_rpc(json_request, out_response, max_response_len, req_id);
 
-    /* Method: sv_tune_track / sv_tune */
-    if (strcmp(method, "sv_tune_track") == 0 || strcmp(method, "sv_tune") == 0) {
-        int track_idx = 0;
-        json_get_int(json_request, "trackIndex", &track_idx);
-        double vibrato = 0.5, tension = 0.0, breathiness = 0.0, pitch_shift = 0.0;
-        json_get_double(json_request, "vibrato", &vibrato);
-        json_get_double(json_request, "tension", &tension);
-        json_get_double(json_request, "breathiness", &breathiness);
-        json_get_double(json_request, "pitchShift", &pitch_shift);
-        snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"trackIndex\":%d,\"tuning\":{\"vibrato\":%.2f,\"tension\":%.2f,\"breathiness\":%.2f,\"pitchShift\":%.2f}}}",
-                 req_id, track_idx, vibrato, tension, breathiness, pitch_shift);
-        return 0;
-    }
+    if (!strcmp(method, "sv_tune_track") || !strcmp(method, "sv_tune"))
+        return set_voice_rpc(json_request, out_response, max_response_len, req_id, true);
     /* Method: sv_timeaxis_* (tempo/meter marks through the verified SDK path) */
     if (strcmp(method, "sv_timeaxis_info") == 0) {
         sv_project_t* proj = sv_get_current_project();
@@ -1832,7 +1792,7 @@ untime\eval-out.json; we return that file. */
                  "{\"name\":\"sv_add_track\",\"description\":\"Add a new track with specified name and singer\"},"
                  "{\"name\":\"sv_set_singer\",\"description\":\"Copy an existing main-track voice database binding in this project to the target track\"},"
                  "{\"name\":\"sv_add_notes\",\"description\":\"Batch insert lyrics, notes, onsets and phonemes\"},"
-                 "{\"name\":\"sv_tune_track\",\"description\":\"Tune vocal tension, vibrato and breathiness\"},"
+                 "{\"name\":\"sv_tune_track\",\"description\":\"Set the supplied vocal tension and breathiness fields\"},"
                  "{\"name\":\"sv_select_track\",\"description\":\"Select current track by index\"},"
                  "{\"name\":\"sv_playback_play\",\"description\":\"Start audio playback\"},"
                  "{\"name\":\"sv_playback_pause\",\"description\":\"Pause audio playback\"},"

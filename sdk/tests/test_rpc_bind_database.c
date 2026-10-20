@@ -9,10 +9,13 @@
 #include <string.h>
 static sv_database_desc_t databases[2];
 static int dispatches, writes, reads, finishes;
-static bool dispatch_enabled=true, active;
+static bool dispatch_enabled=true, active, cold_getter, project_ready=true;
 static sv_error_t write_status, readback_status, finish_status;
 static sv_track_t* track(int i) { return (sv_track_t*)(uintptr_t)(i+1); }
-sv_project_t* sv_get_current_project(void) { return (sv_project_t*)(uintptr_t)10; }
+sv_project_t* sv_get_current_project(void) {
+    if(cold_getter)active=true;
+    return project_ready?(sv_project_t*)(uintptr_t)10:NULL;
+}
 int sv_project_get_track_count(sv_project_t* p) { assert(p);return 2; }
 sv_track_t* sv_project_get_track(sv_project_t* p,int i) { assert(p);return i>=0 && i<2?track(i):NULL; }
 sv_error_t sv_track_get_database(sv_track_t* t,sv_database_desc_t* d) {
@@ -37,7 +40,8 @@ static void reset(void) {
     strcpy(databases[1].language,"ja\"\n");strcpy(databases[1].phoneset,"phone\\x");
     strcpy(databases[1].version,"v2");strcpy(databases[1].backend,"backend");
     strcpy(databases[1].language_override,"override");strcpy(databases[1].phoneset_override,"override2");
-    dispatches=writes=reads=finishes=0;active=false;write_status=readback_status=finish_status=SV_OK;dispatch_enabled=true;
+    dispatches=writes=reads=finishes=0;active=cold_getter=false;write_status=readback_status=finish_status=SV_OK;
+    dispatch_enabled=project_ready=true;
 }
 static yyjson_doc* request_field(const char* params,int expected_error,const char* name_key) {
     char input[2048];unsigned char out[4097];memset(out,0x5a,sizeof(out));
@@ -107,5 +111,16 @@ int main(void) {
     reset();write_status=SV_ERR_INTERNAL;singer_error("{\"singer\":\"plain\"}",-32000);assert(writes==1 && !active);
     reset();readback_status=SV_ERR_INTERNAL;singer_error("{\"singer\":\"plain\"}",-32000);assert(writes==1 && !active);
     reset();finish_status=SV_ERR_INTERNAL;singer_error("{\"singer\":\"plain\"}",-32000);assert(!writes);
+    /* Failed lookup must finish only the session opened by cold navigation. */
+    reset();cold_getter=true;error("{\"name\":\"missing\"}",-32602);assert(!writes && finishes==1 && !active);
+    reset();cold_getter=true;error("{\"name\":\"plain\",\"trackIndex\":2}",-32002);assert(!writes && !reads && finishes==1 && !active);
+    reset();cold_getter=true;project_ready=false;error("{\"name\":\"plain\"}",-32000);assert(!writes && !reads && finishes==1 && !active);
+    reset();cold_getter=true;finish_status=SV_ERR_INTERNAL;error("{\"name\":\"missing\"}",-32000);assert(!writes && finishes==1 && active);
+    reset();active=cold_getter=true;error("{\"name\":\"missing\"}",-32602);assert(!writes && !finishes && active);
+    reset();active=cold_getter=true;error("{\"name\":\"plain\",\"trackIndex\":2}",-32002);assert(!writes && !reads && !finishes && active);
+    /* A successful bind deliberately remains a separate committed operation,
+     * including when a caller already has a session. */
+    reset();active=cold_getter=true;doc=request("{\"name\":\"plain\"}",0);yyjson_doc_free(doc);
+    assert(writes==1 && finishes==2 && !active && !memcmp(&databases[0],&databases[1],sizeof(databases[0])));
     puts("Database bind JSON/GUI/error contract: passed");return 0;
 }

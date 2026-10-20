@@ -94,6 +94,27 @@ static void bridge_handle_free(int token) {
     if (bridge_handle_lookup(token)) bridge_handle_free_slot(bridge_handle_slot(token));
 }
 
+/* One GUI-thread checkpoint spans both result-tree and envelope encoding.
+ * Rollback releases only owners allocated since it; it never undoes a host
+ * method or releases a handle the caller could already hold. */
+typedef struct {
+    bool used[BRIDGE_MAX_HANDLES + 1];
+    char type[BRIDGE_MAX_HANDLES + 1][sizeof(s_handles[0].type)];
+} BridgeHandleCheckpoint;
+static void bridge_handles_checkpoint(BridgeHandleCheckpoint* checkpoint) {
+    for (int h = 1; h <= BRIDGE_MAX_HANDLES; h++) {
+        checkpoint->used[h] = s_handles[h].used;
+        if (s_handles[h].used) memcpy(checkpoint->type[h], s_handles[h].type, sizeof(s_handles[h].type));
+    }
+}
+static void bridge_handles_rollback(const BridgeHandleCheckpoint* checkpoint) {
+    for (int h = 1; h <= BRIDGE_MAX_HANDLES; h++) {
+        if (!checkpoint->used[h] && s_handles[h].used) bridge_handle_free_slot(h);
+        else if (checkpoint->used[h] && s_handles[h].used)
+            memcpy(s_handles[h].type, checkpoint->type[h], sizeof(s_handles[h].type));
+    }
+}
+
 static void bridge_reset_main(void* unused) {
     (void)unused;
     for (int h = 1; h <= BRIDGE_MAX_HANDLES; h++) bridge_handle_free_slot(h);
@@ -229,8 +250,8 @@ static size_t bridge_encode_result(char* out, size_t max, const SvThunkVar* r,
     yyjson_mut_doc* doc = yyjson_mut_doc_new(NULL);
     if (!doc) return BRIDGE_ENCODING_ERROR;
     bool too_large = false;
-    bool existing[BRIDGE_MAX_HANDLES + 1];
-    for (int h = 1; h <= BRIDGE_MAX_HANDLES; h++) existing[h] = s_handles[h].used;
+    BridgeHandleCheckpoint checkpoint;
+    bridge_handles_checkpoint(&checkpoint);
     size_t remaining_elements = BRIDGE_RESULT_MAX_ELEMENTS;
     yyjson_mut_val* value = bridge_result_value(doc, r, ret_class, 0, &remaining_elements, &too_large);
     size_t len = value ? bridge_write_json(out, max, value)
@@ -238,8 +259,7 @@ static size_t bridge_encode_result(char* out, size_t max, const SvThunkVar* r,
     yyjson_mut_doc_free(doc);
     /* An error response exposes no new handles; roll back their references. */
     if (len == BRIDGE_OVERFLOW || len == BRIDGE_ENCODING_ERROR)
-        for (int h = 1; h <= BRIDGE_MAX_HANDLES; h++)
-            if (!existing[h] && s_handles[h].used) bridge_handle_free_slot(h);
+        bridge_handles_rollback(&checkpoint);
     return len;
 }
 
@@ -478,6 +498,8 @@ static void bridge_dispatch_main(const char* op, yyjson_val* params,
             bridge_err(out_response, max_response_len, req_id, -32003, "host document not ready");
             return;
         }
+        BridgeHandleCheckpoint checkpoint;
+        bridge_handles_checkpoint(&checkpoint);
         /* four root getters, arity 0, all against the SV wrapper */
         static const struct { const char* method; const char* key; const char* type; } roots[] = {
             { "SV.getProject", "project", "Project" },
@@ -504,7 +526,7 @@ static void bridge_dispatch_main(const char* op, yyjson_val* params,
         snprintf(buf, sizeof(buf),
                  "{\"project\":%s,\"arrangement\":%s,\"mainEditor\":%s,\"playback\":%s}",
                  results[0].out, results[1].out, results[2].out, results[3].out);
-        bridge_ok(out_response, max_response_len, req_id, buf);
+        if (!bridge_ok(out_response, max_response_len, req_id, buf)) bridge_handles_rollback(&checkpoint);
         return;
     }
     if (strcmp(op, "index") == 0) {
@@ -542,6 +564,8 @@ static void bridge_dispatch_main(const char* op, yyjson_val* params,
                 return;
             }
         }
+        BridgeHandleCheckpoint checkpoint;
+        bridge_handles_checkpoint(&checkpoint);
         if (!sv_run_on_main_thread(bridge_call_main_cb, &bc)) {
             bridge_release_args(bc.args,owned_args);
             bridge_err(out_response, max_response_len, req_id, -32000, "dispatchFailed");
@@ -549,10 +573,11 @@ static void bridge_dispatch_main(const char* op, yyjson_val* params,
         }
         bridge_release_args(bc.args,owned_args);
         if (bc.rc_code != 0) {
+            bridge_handles_rollback(&checkpoint);
             bridge_err(out_response, max_response_len, req_id, bc.rc_code, bc.rc_msg);
             return;
         }
-        bridge_ok(out_response, max_response_len, req_id, bc.out);
+        if (!bridge_ok(out_response, max_response_len, req_id, bc.out)) bridge_handles_rollback(&checkpoint);
         return;
     }
     bridge_err(out_response, max_response_len, req_id, -32601, "unknown bridge op");

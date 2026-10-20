@@ -1,5 +1,15 @@
 # C ABI 独立复核：先读
 
+## 2026-10-20 未发布owner与真实调音/音高RPC
+
+`captures/revalidation-20261020/owner-publication/`关闭完整bridge响应失败的owner缺口：call/root/create/poll共用checkpoint，仅释放本次新增registry引用，并恢复复用句柄原type；不回退代际或撤销宿主操作。callback.create另清Lua collector并按调用前env/session归属收尾，求值错误已销毁环境时不重建环境只为清理。隔离回归覆盖嵌套对象、旧类型、根/普通调用容量、重复失败及原caller保持；`old-offline-v1`保留旧production运行同新增测试的失败输出与相关源码。
+
+实机`live-v1`通过真实导出C在短容量/长id下分别拒绝工厂与collector响应，后续正常创建复用空槽且保留既有Project句柄，Lua断言只剩一个已发布collector。inactive/cold环境即时状态由helper直接观察。tune共享既有masked voice owner，实际C floatBits仅改提供的tension/breathiness，第二别名的显式session/no-op及undo/redo/undo通过；未知目标/单位的vibrato/pitchShift在GUI前整单拒绝。set_voice/bind_database失败归属在lazy root前记录，导航、setter、readback和finish失败专项为隔离范围。
+
+pitch别名共享既有单音符编辑owner，拒绝bool/string/嵌套诱饵/小数索引，移除额外手工undo并读取setter后的真实C值；61.9→61及undo/redo/undo、完整模型/timeaxis/history恢复通过。实测目标为样例首个非空组，现有引用仅1，不扩大为多引用传播或任意unfinished snapshot证明。新别名成功容量预检在GUI前完成；晚失败仍诚实报告已尝试/完成字段，不承诺模型原子回滚。
+
+`build-v1`完整SDK/adapter与离线回归、一次exact-owner部署、`replay-v1`原始证据独立复算及`host-after.json`均通过。产品源与四产物逐字节匹配冻结构建；构建后工具修正Unknown工厂类型假设，按独立执行快照/hash核定。最终native重开字节一致样例副本，history0/0/clean，inactive、无probe、文件字节保持。未新增运行时ABI地址或声明。当前owner见SESSION_STATE.md；mixer/选择/history/播放等剩余RPC不纳入本批结论。
+
 ## 2026-10-20 RPC交付与写入边界修复
 
 证据根`captures/revalidation-20261020/rpc-followup/`。`old-live-v2`通过当前已导出的`sv_rpc_dispatch`真实C调用，用128B短id和64B长id两种响应边界复现队列提前ack：40次固定Lua回调保留32、溢出8，失败响应后只剩9..32且dropped被清零。两个singer别名对无donor名称回报ok且模型不变，确认是假成功。`old-live-v1`仅在末尾遗漏TimeAxis采集而KeyError；原件保留，没有模型写入。

@@ -1,5 +1,15 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：publication清理与tune/pitch已验收
+
+当前owner：`captures/revalidation-20261020/owner-publication/deployment-v1/report.json`，PID44572，creation FILETIME134369754980796189，start2026-10-20T13:11:38.0796180Z，DLL SHA256 `84d1d83892d2454da596ad1a66a3eeaf3c5aac65748f51b3a60bd608bffc4b78`。旧PID17108已exact-owner替换，只部署一次，启动观察30秒后native open字节一致样例副本。源/副本SHA仍`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。未操作账户/授权/cache，不把重启后的库存就绪视为已验收。
+
+证据根`owner-publication/`。`build-v1`完整SDK/adapter及离线回归均exit0，产品源冻结；`helpers-v1`严格编译。`live-v1/report.json`为最新closed native reference：status=passed_owner_publication_and_real_tune_pitch、restored=true、pending_remote_completion=false。实机C小容量/长id创建失败后同槽代际增长、collector无遗留、既有Project句柄保持；原caller/inactive/cold环境分别保留或收尾。tune两个别名真实masked位值、稀疏/no-op及undo/redo/undo；pitch请求61.9实际存储/返回61，既有首个非空组的完整模型/history恢复通过。该组仅一个现有引用，不宣称多引用传播。
+
+`replay-v1`独立核原始请求/响应、native终态、完整原/loaded bytes、文件投影、实际DLL与冻结产品。工厂按现有合同返回Unknown类型，验收使用全限定Note.getPitch；构建后仅修正测试假设并保留两份执行工具快照，没有重建产品。`compiled-sources-current.json`核当前全部SDK/adapter源及四产物与build-v1逐字节一致。`host-after.json`确认同FILETIME、inactive/commits13、无probe及fixture/DLL保持；最终native重开history0/0/clean。无pending操作，无需重复重启或重跑已完成业务。
+
+下一批：第2批剩余mixer、选区/选轨、history、播放与旧读取参数。第1批完成，tune/pitch子包完成，vibrato/pitchShift明确未定义而整单拒绝。第3批静态已找到`0x140AAB6F0`官方descriptor producer，证据在`installed-database-descriptor/static-v1`和`ida-v1/checkpoint.json`；有效ABI为void(borrowed version*, initialized owned String[7])，不是反向lookup70AFD0。尚未调用，不要直接把零初始化内存当七个String。先沿现有持锁installed筛选与owned version pair核只读生成/释放，再接新绑定入口；不得调用授权恢复/refresh。以下旧owner和“下一项tune”等文字仅为历史采集时点。
+
 ## 2026-10-20 当前接续：回调交付、声库别名与TimeAxis写RPC已修复并实机验收
 
 当前owner为`captures/revalidation-20261020/rpc-followup/deployment-v1/report.json`：PID17108，creation FILETIME134369724477373197，start2026-10-20T12:20:47.7373190Z，DLL SHA256 `c7d72af42d22950c3881250a21fb5c5219c0cacc610abce31a299477ba395cc6`。旧PID34840经exact-owner替换，本轮只重启一次；启动观察30秒后native open字节一致样例副本。源/副本SHA仍`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。未操作账户、授权或缓存；本批声库测试为工程内已有主轨descriptor复制，不是新进程的installed inventory验收。

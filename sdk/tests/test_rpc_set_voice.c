@@ -10,10 +10,13 @@
 #include <string.h>
 static sv_voice_info_t voice, patch;
 static uint32_t written_mask;
-static int reads, writes, dispatches, finishes;
-static bool active, dispatch_enabled=true, setter_saw_active;
+static int reads, writes, dispatches, finishes, navigation;
+static bool active, dispatch_enabled=true, setter_saw_active, cold_getter, project_ready=true, setter_starts_session;
 static sv_error_t read_status, readback_status, write_status, finish_status;
-sv_project_t* sv_get_current_project(void) { return (sv_project_t*)(uintptr_t)10; }
+sv_project_t* sv_get_current_project(void) {
+    navigation++;if(cold_getter)active=true;
+    return project_ready?(sv_project_t*)(uintptr_t)10:NULL;
+}
 sv_track_t* sv_project_get_track(sv_project_t* p,int i) { assert(p);return i==0?(sv_track_t*)(uintptr_t)1:NULL; }
 sv_error_t sv_track_get_voice(sv_track_t* t,sv_voice_info_t* v) {
     assert(t);reads++;active=true;
@@ -23,6 +26,7 @@ sv_error_t sv_track_get_voice(sv_track_t* t,sv_voice_info_t* v) {
 }
 sv_error_t sv_track_set_voice_fields(sv_track_t* t,const sv_voice_info_t* v,uint32_t mask) {
     assert(t);writes++;patch=*v;written_mask=mask;setter_saw_active=active;
+    if(setter_starts_session)active=true;
     if(write_status)return write_status;
     if(v->vdbUri[0] && strcmp(v->vdbUri,voice.vdbUri))return SV_ERR_INVALID_ARG;
     if(mask&SV_VOICE_F_LOUDNESS)voice.loudnessDb=v->loudnessDb;
@@ -47,13 +51,14 @@ static void reset(void) {
     strcpy(voice.vdbUri,"known");strcpy(voice.vocalMode,"Customized");
     voice.loudnessDb=voice.tension=voice.breathiness=voice.gender=voice.toneShift=voice.consonantStrength=NAN;
     voice.stereoSpacing=1;voice.numSingers=1;
-    reads=writes=dispatches=finishes=0;active=setter_saw_active=false;dispatch_enabled=true;
+    reads=writes=dispatches=finishes=navigation=0;active=setter_saw_active=cold_getter=setter_starts_session=false;
+    dispatch_enabled=project_ready=true;
     read_status=readback_status=write_status=finish_status=SV_OK;written_mask=0;
 }
-static yyjson_doc* request(const char* params,int code,sv_error_t sdk) {
+static yyjson_doc* request_kind(const char* params,int code,sv_error_t sdk,bool tuning) {
     char input[4096];unsigned char out[4097];memset(out,0x5a,sizeof(out));
     snprintf(input,sizeof(input),"{\"method\":\"sv_set_voice\",\"id\":\"ID\\\"\",\"params\":%s}",params);
-    assert(set_voice_rpc(input,(char*)out,4096,"\"ID\\\"\"")==0);
+    assert(set_voice_rpc(input,(char*)out,4096,"\"ID\\\"\"",tuning)==0);
     assert(out[4096]==0x5a && memchr(out,0,4096));
     yyjson_doc* doc=yyjson_read((char*)out,strlen((char*)out),0);assert(doc);
     yyjson_val* root=yyjson_doc_get_root(doc),*error=yyjson_obj_get(root,"error");
@@ -65,7 +70,9 @@ static yyjson_doc* request(const char* params,int code,sv_error_t sdk) {
     } else assert(!error && yyjson_obj_get(root,"result"));
     return doc;
 }
+static yyjson_doc* request(const char* params,int code,sv_error_t sdk) { return request_kind(params,code,sdk,false); }
 static void error(const char* params,int code,sv_error_t sdk) { yyjson_doc_free(request(params,code,sdk)); }
+static void tune_error(const char* params,int code,sv_error_t sdk) { yyjson_doc_free(request_kind(params,code,sdk,true)); }
 int main(void) {
     reset();error("{\"tension\":1.25,\"singers\":2.75}",-32602,SV_ERR_INVALID_ARG);assert(!dispatches && !reads && !writes);
     reset();yyjson_doc* doc=request("{\"loudness\":-4.25,\"tension\":0,\"singers\":3,\"spacing\":1.25,\"consonantStrength\":1.5}",0,SV_OK);
@@ -97,5 +104,72 @@ int main(void) {
     reset();read_status=SV_ERR_INTERNAL;error("{\"tension\":1,\"vocalMode\":\"Customized\"}",-32000,SV_ERR_INTERNAL);assert(!writes && !active);
     reset();finish_status=SV_ERR_INTERNAL;error("{\"tension\":1,\"vocalMode\":\"Customized\"}",-32000,SV_ERR_INTERNAL);assert(!writes && finishes==1);
     reset();finish_status=SV_ERR_INTERNAL;error("{\"tension\":1}",-32000,SV_ERR_INTERNAL);assert(writes==1 && finishes==1 && active);
+    /* The root getter itself may activate the session, even if navigation
+     * fails. Such implicit reads must not become caller-owned sessions. */
+    reset();cold_getter=true;doc=request("{\"tension\":1}",0,SV_OK);yyjson_doc_free(doc);
+    assert(writes==1 && !setter_saw_active && finishes==2 && !active);
+    reset();cold_getter=true;error("{\"tension\":1,\"trackIndex\":1}",-32602,SV_ERR_OUT_OF_PROJECT);
+    assert(navigation==1 && !writes && !reads && finishes==1 && !active);
+    reset();cold_getter=true;project_ready=false;error("{\"tension\":1}",-32000,SV_ERR_NOT_READY);
+    assert(navigation==1 && !writes && !reads && finishes==1 && !active);
+    reset();cold_getter=true;error("{\"tension\":1,\"vocalMode\":\"other\"}",-32602,SV_ERR_INVALID_ARG);
+    assert(!writes && reads==1 && finishes==1 && !active);
+    reset();cold_getter=true;read_status=SV_ERR_INTERNAL;finish_status=SV_ERR_NOT_READY;
+    error("{\"tension\":1,\"vocalMode\":\"Customized\"}",-32000,SV_ERR_INTERNAL);
+    assert(!writes && reads==1 && finishes==1 && active);
+    reset();cold_getter=true;finish_status=SV_ERR_INTERNAL;
+    error("{\"tension\":1}",-32000,SV_ERR_INTERNAL);assert(!writes && finishes==1 && active);
+    reset();setter_starts_session=true;write_status=SV_ERR_INTERNAL;
+    error("{\"tension\":1}",-32000,SV_ERR_INTERNAL);assert(writes==1 && !reads && finishes==1 && !active);
+    reset();active=cold_getter=true;error("{\"tension\":1,\"trackIndex\":1}",-32602,SV_ERR_OUT_OF_PROJECT);
+    assert(!writes && !reads && !finishes && active);
+    reset();active=cold_getter=true;read_status=SV_ERR_INTERNAL;
+    error("{\"tension\":1,\"vocalMode\":\"Customized\"}",-32000,SV_ERR_INTERNAL);
+    assert(!writes && !finishes && active);
+
+    /* Tune aliases apply only the supplied supported fields. The wire value
+     * is the stored float32 readback, with no invented defaults. */
+    reset();cold_getter=true;
+    doc=request_kind("{\"tension\":1.23456789}",0,SV_OK,true);
+    yyjson_val* result=yyjson_obj_get(yyjson_doc_get_root(doc),"result");
+    yyjson_val* applied=yyjson_obj_get(result,"tuning");
+    assert(yyjson_obj_size(result)==3 && yyjson_obj_size(applied)==1);
+    assert(yyjson_equals_str(yyjson_obj_get(result,"status"),"ok"));
+    assert(yyjson_get_int(yyjson_obj_get(result,"trackIndex"))==0);
+    assert(yyjson_get_num(yyjson_obj_get(applied,"tension"))==(double)(float)1.23456789);
+    assert(!yyjson_obj_get(applied,"breathiness") && !yyjson_obj_get(applied,"vibrato") && !yyjson_obj_get(applied,"pitchShift"));
+    yyjson_doc_free(doc);
+    assert(written_mask==SV_VOICE_F_TENSION && isnan(voice.breathiness) && isnan(voice.gender) && writes==1 && finishes==2 && !active);
+    reset();doc=request_kind("{\"breathiness\":-2.25}",0,SV_OK,true);yyjson_doc_free(doc);
+    assert(written_mask==SV_VOICE_F_BREATHINESS && isnan(voice.tension) && voice.breathiness==-2.25f && writes==1 && !active);
+    reset();active=true;doc=request_kind("{\"trackIndex\":0,\"tension\":0,\"breathiness\":0.125}",0,SV_OK,true);
+    applied=yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc),"result"),"tuning");
+    assert(yyjson_obj_size(applied)==2 && yyjson_get_num(yyjson_obj_get(applied,"tension"))==0 &&
+           yyjson_get_num(yyjson_obj_get(applied,"breathiness"))==0.125);
+    yyjson_doc_free(doc);assert(written_mask==(SV_VOICE_F_TENSION|SV_VOICE_F_BREATHINESS) && writes==1 && setter_saw_active && active && !finishes);
+    const char* invalid_tunes[]={"null","{}","{\"trackIndex\":0}","{\"tension\":1e100}",
+        "{\"tension\":true}","{\"breathiness\":null}","{\"tension\":\"1\"}",
+        "{\"tension\":1,\"trackIndex\":0.5}","{\"tension\":1,\"trackIndex\":-1}",
+        "{\"tension\":1,\"trackIndex\":2147483648}","{\"tension\":1,\"trackIndex\":\"0\"}",
+        "{\"tension\":1,\"tension\":2}","{\"tension\":1,\"ten\\u0073ion\":2}",
+        "{\"tension\":1,\"trackIndex\":0,\"trackIndex\":1}","{\"shadow\":{\"tension\":1}}",
+        "{\"tension\":1,\"toneShift\":2}","{\"tension\":1,\"unexpected\":0}",
+        "{\"tension\":1,\"vibrato\":0,\"vibrato\":1}"};
+    for(size_t i=0;i<sizeof(invalid_tunes)/sizeof(*invalid_tunes);i++){
+        reset();tune_error(invalid_tunes[i],-32602,SV_ERR_INVALID_ARG);
+        assert(!dispatches && !navigation && !reads && !writes && !finishes && !active);
+    }
+    const char* unsupported_tunes[]={"{\"vibrato\":0.5}","{\"pitchShift\":0}",
+        "{\"tension\":1,\"breathiness\":0.5,\"vibrato\":0}","{\"tension\":1,\"pitchShift\":2}",
+        "{\"vibrato\":null}","{\"pitchShift\":\"unknown\"}"};
+    for(size_t i=0;i<sizeof(unsupported_tunes)/sizeof(*unsupported_tunes);i++){
+        reset();tune_error(unsupported_tunes[i],-32006,SV_ERR_UNSUPPORTED);
+        assert(!dispatches && !navigation && !reads && !writes && !finishes && !active && isnan(voice.tension));
+    }
+    reset();dispatch_enabled=false;tune_error("{\"tension\":1}",-32000,SV_ERR_NOT_READY);assert(!navigation && !writes);
+    reset();cold_getter=true;tune_error("{\"tension\":1,\"trackIndex\":1}",-32602,SV_ERR_OUT_OF_PROJECT);assert(!writes && !active && finishes==1);
+    reset();setter_starts_session=true;write_status=SV_ERR_INTERNAL;tune_error("{\"tension\":1}",-32000,SV_ERR_INTERNAL);assert(writes==1 && !active);
+    reset();readback_status=SV_ERR_INTERNAL;tune_error("{\"tension\":1}",-32000,SV_ERR_INTERNAL);assert(writes==1 && !active);
+    reset();finish_status=SV_ERR_INTERNAL;tune_error("{\"tension\":1}",-32000,SV_ERR_INTERNAL);assert(writes==1 && active && finishes==1);
     puts("Acoustic voice JSON/GUI/mask/error contract: passed");return 0;
 }

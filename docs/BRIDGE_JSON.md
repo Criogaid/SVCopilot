@@ -40,6 +40,10 @@ legacy `sv_get_track_info` 与 `sv_get_notes` 改用JSON编码器并立即复制
 
 句柄编号包含槽位代际；客户端只能保存返回的编号，不应以编号索引512项数组或自行构造。free、工程重载和mock reset均保留代际记录，旧编号不能解析为替代对象。对过期接收者调用返回`-32004`（裸方法及完整类名方法一致），过期对象参数返回`-32602`；合法但过期编号的free保持幂等成功，不影响新登记项。每个槽位用尽正int32编号后永久退役，不回绕；512是同时容量，不是累计分配上限。编号只在当前服务进程内有效，重连到新进程后必须重新取得根对象。
 
+live结果树编码与完整响应共用句柄检查点。`bridge.call`／`bridge.root`的完整成功信封放不下时，只释放本次新登记、尚未发布给调用者的原生引用，并恢复已有句柄被本次编码改变的类型；既有编号及owner保留。失败分配仍消耗该槽位的代际，不回收编号。该清理不撤销宿主方法已经执行的模型修改或撤销记录，不能据响应失败盲目重试写入。
+
+`owner-publication/live-v1`及独立`replay-v1`通过真实C的小缓冲／长id工厂与callback创建失败、后续槽位复用、既有对象继续可用及完整模型保持。嵌套新旧对象、已有类型恢复、连续失败不耗尽槽位及受控失败分支由`test_bridge_json.c`隔离回归覆盖；不把它们扩大为全部对象组合的实机证明。
+
 修复前实机证据见`captures/revalidation-20261018/handle-identity-v1/baseline-v1/`：旧编号读到另一轨道，过期free使新登记项失效；工程重载后也复现。修复后[live-v1](../captures/revalidation-20261018/handle-identity-v1/live-v1/report.json)共3,143 RPC／2,105检查，含520轮分配／释放、复用后stale bare／qualified接收者、对象参数和stale free／同副本重载，全部通过；完整内容、曲线、属性／FX及原生所有权回归另通过。编号耗尽／退役和512同时容量由实际live bridge.c的隔离C测试覆盖，未称为实机最大容量验证。该编号机制不证明底层weak target在模型删除后仍有效，详情见[C ABI专项](C_ABI_REVALIDATION.md)。
 
 共享 envelope parser 要求顶层 object、params object，以及缺省/string/number/null 的 id。错误码包括 JSON 解析失败 `-32700`、envelope 错误 `-32600`、参数错误 `-32602`。本页没有宣称完整 JSON-RPC 规范符合性。
@@ -47,6 +51,8 @@ legacy `sv_get_track_info` 与 `sv_get_notes` 改用JSON编码器并立即复制
 ### 原生事件回调（live）
 
 `bridge.callback.create {}`返回`{__handle__:id,__type__:"ScriptCallback"}`。把这个结果或`{"__handle__":id}`作为普通`bridge.call.args`参数传给原生方法，例如`SV.setTimeout`的第二参。它是真实Lua Function的原生wrapper，collector固定返回nil；不提供调用者Lua代码或同步业务返回逻辑，`session.eval`仍未开放。
+
+create失败时关闭未发布collector并释放其native owner。响应容量失败时，调用前已有active session则保留调用者的会话；已有inactive环境则只finish本次开启的会话，不销毁环境及其原有工厂owner；调用前没有环境则清理本次创建的环境。原生求值错误仍可按既有合同销毁环境，此时不为删除旧collector再创建环境。`owner-publication/live-v1`实测上述三种响应失败归属及失败后的可用性；导航／求值错误分支为隔离回归范围。
 
 `bridge.callback.poll {handle:id,limit:8}`返回`{events:[...],dropped:0}`；limit为1..8整数、默认8。每个事件有`argc`和非nil的`arg1`、`arg2`等字段，所以nil位置仍可从argc判断。每collector保留32条，之后的事件计入dropped。包含JSON-RPC信封与转义后id的完整成功响应写入调用者缓冲区后，才移除本次事件并清空已回报的dropped；结果树能编码但完整响应放不下时，同样保留事件及dropped，释放本次未发布结果新建的参数句柄。容量不足返回-32006；连完整错误都放不下时按公共C入口合同失败并清空输出。原生脚本或队列确认错误返回-32005。这里的成功边界是完整C响应，不承诺网络断开后的投递确认。mock仍只实现原有方法子集。
 
@@ -115,6 +121,8 @@ edit至少提供pitch/onset/duration/lyrics/phonemes之一，完整解析全部�
 
 无效字段整单返回`-32602`，不会继续应用其余字段；SDK/finish失败返回实际sdkCode及cleanupCode。错误的completedFields只计成功返回的edit setter数，mutationMayHaveOccurred表示已尝试修改；晚失败可能已产生效果，不承诺自动回滚。`edit-note-json/live/report.json`验证拒绝不改完整模型/history、共享组五字段长Unicode读回及原逐字段undo/redo/undo、显式session中的编辑/删除、删除history和最终完整恢复；专项离线另覆盖精确大整数、受控中途失败、finish失败和入口派发拒绝。
 
+`sv_set_pitch`复用上述单音符GUI owner，只应用pitch，不增加额外undo记录。`track/ref/note`沿用相同索引与缺省规则；pitch必填且须为有限0..127数值，重复已知字段、错误类型及嵌套同名诱饵拒绝。完整成功信封的最大尺寸在派发前检查。成功仍返回`{status:"ok",pitch:<实际C getter值>}`，保留一位小数编码；例如61.9写入后读回61.0。参数／目标范围错误为-32602，UNSUPPORTED为-32006，其余SDK或收尾错误为-32000，并保留sdkCode、cleanupCode及修改进度。`owner-publication/live-v1`及`replay-v1`覆盖样例一个已有组的单音符实际修改、拒绝、完整模型读回和undo／redo／undo；该组在样例中仅有一个引用，本批不证明多引用传播。容量及受控失败为隔离回归范围。
+
 ### `sv_set_voice` 的声学参数写入
 
 live要求`params`为对象，trackIndex缺省0，显式值须为非负int32整数；至少提供一个声学字段。`loudness/tension/breathiness/gender/toneShift`接受有限且在float32范围内的JSON数字，按C合同不添加UI滑杆范围；`consonantStrength`为0..2，`spacing`为0.5..2，均在float转换前按原double检查。`singers`要求JSON整数1..16。重复的已知成员、错误类型、NUL／超长字符串、小数singers及float32溢出整单返回-32602，校验全部通过后才进入GUI／SDK；未知键忽略，不从嵌套对象提取参数。
@@ -133,9 +141,11 @@ GUI回调内完成可选标签断言、masked setter、读回与收尾；本次�
 
 `test_rpc_timeaxis.c`的实际生产解析器隔离回归通过，覆盖精确int64、必填／重复／嵌套诱饵拒绝、四条C路径、受控SDK错误、session所有权和容量预检；完整dispatcher离线回归另核四条路由。`rpc-followup/live-v1`及独立`replay-v1`通过705600000blick处173.5BPM与measure3处7/8的真实增删、C值/位置读回及各自undo／redo／undo／undo；有两个tempo时缺失／错误类型／嵌套／溢出位置整单拒绝，完整模型/history保持。最终native重开样例副本并恢复history0/0/clean，文件字节不变。
 
-### 尚未接通的调音别名
+### `sv_tune`／`sv_tune_track` 的稀疏声学写入
 
-`sv_tune`／`sv_tune_track`当前仍仅回显输入，不执行模型写入，不能据成功响应认定调音完成。已有`sv_set_voice`可真实写入tension／breathiness；旧别名的vibrato／pitchShift未定义目标和单位，下一批须明确拒绝未支持字段，并接通已定义字段及实际读回/history。
+两个live别名现复用`sv_set_voice`的masked C setter及读回owner，写入目标轨道的tension／breathiness。`trackIndex`缺省0，显式值须为非负int32整数；至少提供一个支持字段，数值须有限且在float32范围内。只读取params直接成员；重复键、错误类型、未知字段及空写入返回-32602。显式vibrato／pitchShift尚无目标和单位合同，在其余参数合法时整单返回-32006及UNSUPPORTED，不先应用同请求中的有效声学字段。
+
+成功返回`{status:"ok",trackIndex,tuning:{...}}`，tuning只含本次提供字段的实际C读回值，未提供字段保持；不再回显未执行的输入。session归属在获取Project之前确定，隐式调用完成通知并finish，原本active的调用者session保持。SDK和收尾失败保留实际sdkCode；写入后的读回、响应或收尾失败不承诺模型回滚。`owner-publication/live-v1`及独立`replay-v1`覆盖两个别名的真实稀疏写入、字段保持、非法／未支持输入拒绝、no-op、显式session以及undo／redo／undo和完整恢复。冷导航与受控错误路径另有生产片段隔离回归。
 
 
 `sdk/backend/mock/server.py --port <port>` 以 loopback HTTP 运行 mock DLL，单线程，最大请求 65536 字节，要求一个十进制 Content-Length，不接受 Transfer-Encoding。bridge 支持的方法由 `sdk/backend/mock/sv_mock_bridge.c` 的表定义，mock 不等于宿主能力清单。

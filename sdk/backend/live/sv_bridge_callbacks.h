@@ -16,10 +16,24 @@ static bool bridge_callback_usable(BridgeHandle* handle) {
     return bridge_callback_live(handle)&&sv_session_is_active()&&handle->callback_epoch==sv_session_callback_epoch();
 }
 
-static void bridge_callback_cleanup(BridgeHandle* handle) {
-    if(!bridge_callback_live(handle))return;
-    char source[160];snprintf(source,sizeof(source),"local q=_G.__sv2_bridge_callback_%u;if q then q.closed=true end;_G.__sv2_bridge_callback_%u=nil",handle->callback_id,handle->callback_id);
+static void bridge_callback_close(unsigned sequence,void* env) {
+    if(!env||env!=sv_session_env())return;
+    char source[160];snprintf(source,sizeof(source),"local q=_G.__sv2_bridge_callback_%u;if q then q.closed=true end;_G.__sv2_bridge_callback_%u=nil",sequence,sequence);
     SvThunkVar ignored={0};host_eval_value_gui(source,&ignored);sv_thunk_native_release(&ignored);
+}
+static void bridge_callback_cleanup(BridgeHandle* handle) {
+    if(bridge_callback_live(handle))bridge_callback_close(handle->callback_id,handle->callback_env);
+}
+
+static void bridge_callback_failed_session(bool was_active,void* previous_env,
+                                           char* out,size_t capacity,const char* id) {
+    if(was_active)return;
+    /* An existing inactive environment may own detached C factories. Finish
+     * only the bracket opened here; dispose only a newly created environment. */
+    sv_error_t status=SV_OK;
+    if(!previous_env&&sv_session_env())status=sv_session_end();
+    else if(sv_session_is_active())status=sv_session_finish();
+    if(status!=SV_OK)bridge_err(out,capacity,id,-32005,"callback session cleanup failed");
 }
 
 static void bridge_callback_dispatch(const char* op,yyjson_val* params,char* out,size_t capacity,const char* id) {
@@ -27,9 +41,13 @@ static void bridge_callback_dispatch(const char* op,yyjson_val* params,char* out
         if(yyjson_obj_size(params)||s_callback_sequence==UINT_MAX) {
             bridge_err(out,capacity,id,-32602,"callback.create takes no parameters or callback IDs exhausted");return;
         }
+        bool was_active=sv_session_is_active();void* previous_env=sv_session_env();
         if(!bridge_ensure_session_ready()||sv_session_begin()!=SV_OK) {
-            bridge_err(out,capacity,id,-32003,"callback session not ready");return;
+            bridge_err(out,capacity,id,-32003,"callback session not ready");
+            bridge_callback_failed_session(was_active,previous_env,out,capacity,id);return;
         }
+        void* creation_env=sv_session_env();
+        BridgeHandleCheckpoint checkpoint;bridge_handles_checkpoint(&checkpoint);
         unsigned sequence=++s_callback_sequence;
         char source[1024];snprintf(source,sizeof(source),
             "return (function() local q={events={},dropped=0};_G.__sv2_bridge_callback_%u=q;"
@@ -41,17 +59,25 @@ static void bridge_callback_dispatch(const char* op,yyjson_val* params,char* out
         sv_thunk_native_release(&value);
         BridgeHandle* handle=bridge_handle_lookup(token);
         if(!handle) {
-            snprintf(source,sizeof(source),"_G.__sv2_bridge_callback_%u=nil",sequence);
-            host_eval_value_gui(source,&value);sv_thunk_native_release(&value);
-            bridge_err(out,capacity,id,-32005,"native callback construction failed");return;
+            /* Failed evaluation already discards its environment. Do not
+             * create a replacement merely to remove the old collector. */
+            bridge_callback_close(sequence,creation_env);
+            bridge_err(out,capacity,id,-32005,"native callback construction failed");
+            bridge_callback_failed_session(was_active,previous_env,out,capacity,id);return;
         }
         handle->callback_id=sequence;handle->callback_env=sv_session_env();
         handle->callback_epoch=sv_session_callback_epoch();
         if(!bridge_callback_live(handle)) {
-            bridge_handle_free(token);bridge_err(out,capacity,id,-32005,"native callback identity mismatch");return;
+            bridge_callback_close(sequence,creation_env);
+            bridge_handles_rollback(&checkpoint);bridge_err(out,capacity,id,-32005,"native callback identity mismatch");
+            bridge_callback_failed_session(was_active,previous_env,out,capacity,id);return;
         }
         char result[128];snprintf(result,sizeof(result),"{\"__handle__\":%d,\"__type__\":\"ScriptCallback\"}",token);
-        bridge_ok(out,capacity,id,result);return;
+        if(!bridge_ok(out,capacity,id,result)) {
+            bridge_handles_rollback(&checkpoint);
+            bridge_callback_failed_session(was_active,previous_env,out,capacity,id);
+        }
+        return;
     }
     unsigned fields=0;size_t i,n;yyjson_val *key,*member;
     yyjson_obj_foreach(params,i,n,key,member) {
@@ -79,8 +105,7 @@ static void bridge_callback_dispatch(const char* op,yyjson_val* params,char* out
         "local q=_G.__sv2_bridge_callback_%u;assert(q);local a={};for i=1,math.min(%d,#q.events) do a[i]=q.events[i] end;return {events=a,dropped=q.dropped}",handle->callback_id,limit);
     SvThunkVar value={0};sv_error_t status=host_eval_value_gui(source,&value);
     char result[BRIDGE_RESULT_MAX_BYTES+1];size_t length=BRIDGE_ENCODING_ERROR;
-    bool existing[BRIDGE_MAX_HANDLES+1];
-    for(int h=1;h<=BRIDGE_MAX_HANDLES;h++)existing[h]=s_handles[h].used;
+    BridgeHandleCheckpoint checkpoint;bridge_handles_checkpoint(&checkpoint);
     if(status==SV_OK)length=bridge_encode_result(result,sizeof(result),&value,NULL);
     /* Count the returned events while the original native owner is alive. */
     int delivered=0;
@@ -104,6 +129,5 @@ static void bridge_callback_dispatch(const char* op,yyjson_val* params,char* out
     bridge_err(out,capacity,id,-32005,"callback acknowledgement failed");
 unpublished:
     /* A failed response exposes none of the newly retained argument handles. */
-    for(int h=1;h<=BRIDGE_MAX_HANDLES;h++)
-        if(!existing[h]&&s_handles[h].used)bridge_handle_free_slot(h);
+    bridge_handles_rollback(&checkpoint);
 }

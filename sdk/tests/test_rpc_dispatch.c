@@ -100,6 +100,15 @@ int main(void) {
     CHECK(request("{\"method\":\"sv_add_meter_mark\",\"params\":{\"measure\":0,\"num\":17,\"den\":3},\"id\":50}", "50", -32000, 4096) == SV_ERR_NOT_READY);
     CHECK(request("{\"method\":\"sv_remove_meter_mark\",\"params\":{\"measure\":0},\"id\":51}", "51", -32000, 4096) == SV_ERR_NOT_READY);
     CHECK(gui_calls == 6);
+    CHECK(request("{\"method\":\"sv_set_pitch\",\"params\":{\"pitch\":true},\"id\":52}", "52", -32602, 4096) == SV_ERR_INVALID_ARG);
+    CHECK(request("{\"method\":\"sv_set_pitch\",\"params\":{\"shadow\":{\"pitch\":61}},\"id\":53}", "53", -32602, 4096) == SV_ERR_INVALID_ARG);
+    CHECK(request("{\"method\":\"sv_tune\",\"params\":{\"tension\":1,\"vibrato\":0.5},\"id\":54}", "54", -32006, 4096) == SV_ERR_UNSUPPORTED);
+    CHECK(request("{\"method\":\"sv_tune_track\",\"params\":{\"breathiness\":1,\"pitchShift\":2},\"id\":55}", "55", -32006, 4096) == SV_ERR_UNSUPPORTED);
+    CHECK(gui_calls == 6);
+    CHECK(request("{\"method\":\"sv_set_pitch\",\"params\":{\"pitch\":61.9,\"ref\":-1},\"id\":56}", "56", -32000, 4096) == SV_ERR_NOT_READY);
+    CHECK(request("{\"method\":\"sv_tune\",\"params\":{\"tension\":1.25},\"id\":57}", "57", -32000, 4096) == SV_ERR_NOT_READY);
+    CHECK(request("{\"method\":\"sv_tune_track\",\"params\":{\"breathiness\":-0.75},\"id\":58}", "58", -32000, 4096) == SV_ERR_NOT_READY);
+    CHECK(gui_calls == 9);
 #endif
     printf("Public RPC envelope/ID/guard/response contract: %d failures\n", failures);
     return failures != 0;
