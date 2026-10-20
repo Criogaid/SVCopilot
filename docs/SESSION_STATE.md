@@ -14,6 +14,8 @@
 
 `host-after.json`为只读终态通过：同FILETIME／DLL／fixture、session inactive／commits3，无probe、无pending；native重开后的完整模型／TimeAxis／current／history0/0/clean及文件恢复已由live/replay核定。执行下一实机前仍重新核身份。第5批Retake代表性范围完成，下一推进音频真实pull限量采集与自动停止／释放前提；第3批正向、目录余项、第6、7批保持开放。以下章节均保留其历史时点。
 
+随后只做音频静态调查，无新宿主操作：`audio-acquisition/static-v2`闭合producer B52430→B52290→B53360、代次／active发布门、ready／retired队列所有权与销毁。B53360等待B437A0就绪无取消／deadline，外层过期检查仅在返回后执行，不要在GUI直接调用它来强制计算。离线B55230→B54F90→B54D60只保留启动／writer线索，cancel／join／最终销毁未闭合。`callback-static-v1`完整ED93E0与PE runtime-function边界相符，核外层self+18h及processor+48h锁；未证明它与实际sample／stream的连接或所有调用者，因此不授权采集hook卸载。最新IDA已保存并读回，SHA `5801f8bf3fe3c196a8be094233ce3533f68008ab994cbed63469cfe175c5c39c`。下一最小路径为查清真实callback fence，或实现exact-PID的系统音频采集；Windows版本26100仅是系统前提观察，尚未实现／执行process loopback。不能用现有全系统loopback脚本归因宿主输出。
+
 ## 2026-10-20 当前接续：普通bridge曲线点集已验收
 
 当前owner仍为`installed-database-descriptor/deployment-v1/report.json`：PID50164／FILETIME134369844551881100／start2026-10-20T15:40:55.1881100Z，DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。副本位于该deployment的`fixture/Sample Project.svp`，源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。本轮无产品重编、部署或重启；子代理仅用Sol，不恢复Astra。

@@ -85,7 +85,9 @@
 
    同时调查宿主的渲染或音频取得入口，再确定自动化音频验收路径。当前受控AudioSource初始化和真实F0不等于波形导出已实现。取得验证过的路径后，检查短片段的采样率、时长、有限样本、非静音及停止/释放，不以“函数返回成功”判定有音频。设备初始化、可听播放与离线渲染分别记录范围。正常启动就绪的观察与必要部署合并，避免为账户前提反复重启。
 
-   `audio-acquisition/static-v1`已核宿主实际wrapper→sample→stream pull、借用16B block／planar float32 buffer与静音／underrun分支，完整原字节和IDA保存读回通过。下一诊断应在真实宿主pull返回时限量复制输出，再用既有C pause／seek恢复；不独立render／init／release借用stream。尚未取得波形，离线任务构造、完成／取消与队列生产者所有权也未核，不以静音或函数返回替代完成证据。
+   `audio-acquisition/static-v1`已核宿主实际wrapper→sample→stream pull、借用16B block／planar float32 buffer与静音／underrun分支，完整原字节和IDA保存读回通过。下一诊断应在真实宿主pull返回时限量复制输出，再用既有C pause／seek恢复；不独立render／init／release借用stream。尚未取得波形，离线任务构造、完成／取消仍未核，不以静音或函数返回替代完成证据。
+
+   `static-v2`已补齐实时队列producer与ready→retired→析构的所有权；其readiness等待没有取消或deadline，发布前的代次／active检查不能使等待有界，因此不直接在GUI调用producer。离线start／writer构造仍只是线索，任务完成／cancel／join／销毁继续开放。`callback-static-v1`核上游processor callback的锁，但未证明它与实际sample／stream相连；采集hook必须先证明所有调用者的同步和卸载边界。若该路径继续不能收敛，改用针对exact PID的原生系统音频采集，避免全系统loopback混入其它应用。两种采集方式目前都未实现／实机，不改变第6批未完成状态。
 
 7. **处理UI、复杂回调和其它独立core。**
 

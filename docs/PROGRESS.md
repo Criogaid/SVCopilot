@@ -12,6 +12,8 @@
 
 第5批Retake代表性业务关闭，目录余下业务族、第3批安装descriptor正向／三库绑定及第6、7批仍开放。下一步推进已收敛的真实音频pull被动采集及完成／停止／释放前提，不重复已通过的记录业务。
 
+音频后续调查已关闭一个静态问题：`audio-acquisition/static-v2`核B52430→B52290→B53360的队列生产链，计算后仅在代次一致且active时转移owned block到ready队列，消费后转到retired队列再统一析构。B53360的readiness等待未检查取消／active／代次或deadline，不能作为GUI上的有界调用入口；离线start只证明启动，不证明完成。`callback-static-v1`核上游设备callback的两把锁及processor虚调用，但与实际sample／stream的连接尚未证明，不能据此保证采集hook可安全卸载。完整原字节／函数边界及IDA保存读回已核；没有新增宿主调用或波形结论。下一最小工作是建立实际音频callback的同步／卸载边界，或实现针对exact PID的系统音频采集；不直接驱动宿主借用队列。
+
 ## 2026-10-20 bridge曲线点集真实写入已验收；Retake与音频后续路径已收敛
 
 `curve-wire/{live-v1,replay-v1}`关闭普通bridge的`PitchControlCurve.setPoints`嵌套数组接线缺口：样例唯一Curve的208个原点由文件、原始树和完整owned官方getter独立核对；四个无序／重复点对经实际setter变为三个排序唯一点，小结果由普通bridge读回。一笔事务的undo／redo／undo完整恢复208点，非法嵌套模型token在native前拒绝，后续正常getter可用。redo后重新取得Curve，不假设旧wrapper跨撤销存活；没有扩展既有wire预算或新增公开Control C接口。
