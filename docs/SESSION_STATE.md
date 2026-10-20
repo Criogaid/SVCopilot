@@ -1,5 +1,19 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：回调寿命及bridge结构化真实写入已验收
+
+当前owner保持`installed-database-descriptor/deployment-v1/report.json`的PID50164／FILETIME134369844551881100／start2026-10-20T15:40:55.1881100Z，DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。副本仍为该deployment的`fixture/Sample Project.svp`，源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。本轮未重编或更换产品、未重启。
+
+最新closed native reference为`captures/revalidation-20261020/callback-lifetime/live-v2/report.json`，status=`passed_callback_lifetime`、restored=true、pending_remote_completion=false。嵌套事件模型的独立owner、两Note按index／parent UUID核身份、collector释放后可用、非空队列与2500ms timer同GUI原生重载、新session单次timer及旧deadline后无污染已核；78ms内完成reload，host ticks差5797ms。`live-v1`错误假设same model必须same token的失败与完整恢复保留；新完整B83310证据及saved-and-readback IDA注释在`static-v1`，说明Lua table每次转换可生成独立外wrapper。
+
+独立`callback-lifetime/replay-v2`为`passed_callback_lifetime_raw_evidence_replay`。`replay-v1`仅工具误要求finish响应恰为ok字段而忽略真实commits附加字段，失败保留；修正后只离线复算，没有新增host操作。
+
+`structured-writes/live-v1`为`passed_structured_writes`，独立`replay-v2`为`passed_structured_writes_raw_evidence_replay`。真实bridge稀疏FX改值与一笔撤销事务、scale非undo保持与显式恢复、非法嵌套token前置拒绝及完整模型／history／文件恢复通过。`replay-v1`仅验证器未记其自身来源角色而失败，修后仅离线复算，无额外host调用。
+
+`callback-lifetime/helpers-v2`严格编译；helper v1只完成编译，补宿主时钟观察后才用v2验收。`compiled-sources-current.json`核产品源及四产物与既有完整构建保持，诊断probe输入单列。`host-after.json`只读终态通过：同owner／DLL／两份fixture，session inactive／commits30，无probe或pending操作。后续操作仍须重新核对进程身份。
+
+第4批代表性范围及第5批FX／scale首组完成，不能外推任意对象／异步／并发寿命。下一步推进余下目录业务族与音频取得／渲染自动完成和释放前提；第3批producer正向／三库绑定、第6、7批保持开放，不重查空注册表、不操作授权cache或为就绪反复重启；子代理只用非Astra模型。下方章节保留其历史时点。
+
 ## 2026-10-20 当前接续：Track／嵌入子对象及跨入口session已验收
 
 继续沿用`installed-database-descriptor/deployment-v1/report.json`的PID50164，creation FILETIME134369844551881100，start2026-10-20T15:40:55.1881100Z，DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。副本仍为该deployment下`fixture/Sample Project.svp`，源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。本轮无产品构建、部署或重启；后续执行前重验身份。

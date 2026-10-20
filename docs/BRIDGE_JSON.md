@@ -38,6 +38,8 @@ legacy产品读取现由`sv_rpc_reads.h`统一这六条路由的直接字段解�
 
 递归输入与固定回调的实机证据为`expanded-capabilities/bridge-live-v4`及独立`bridge-replay-v1`：嵌套metadata、空容器、null、Unicode及真假布尔读回与独立官方Lua一致，真实undo/redo/undo恢复；scale和FX为字典路径的无变化往返。新目录包含NoteGroup.setScale和PitchControlPoint.isTemporary，当前369项覆盖全部已复核直接注册；其余方法仍按各自静态／分域实机范围解释。
 
+`structured-writes/{live-v1,replay-v2}`补齐普通bridge的FX／scale真实改值。`TrackMixer.setFxParams`沿用官方输入schema，例如`{"eq":{"filters":{"1":{"gain":3}}},"reverb":{"enabled":true,"type":1,"dryWet":0.25}}`；getter对应字段则是`postRoomEq.filters`数组、`reverb.type:"hall"`和`dryWetRatio`，不能把getter字典视为通用setter模板。本次稀疏写入只改变对应字段，其余完整FX保持；FX支持undo／redo。`NoteGroup.setScale({type:"Dorian",root:"F#"})`按官方行为不记录undo，FX撤销不恢复scale，调用者须显式恢复。
+
 句柄编号包含槽位代际；客户端只能保存返回的编号，不应以编号索引512项数组或自行构造。free、工程重载和mock reset均保留代际记录，旧编号不能解析为替代对象。对过期接收者调用返回`-32004`（裸方法及完整类名方法一致），过期对象参数返回`-32602`；合法但过期编号的free保持幂等成功，不影响新登记项。每个槽位用尽正int32编号后永久退役，不回绕；512是同时容量，不是累计分配上限。编号只在当前服务进程内有效，重连到新进程后必须重新取得根对象。
 
 live结果树编码与完整响应共用句柄检查点。`bridge.call`／`bridge.root`的完整成功信封放不下时，只释放本次新登记、尚未发布给调用者的原生引用，并恢复已有句柄被本次编码改变的类型；既有编号及owner保留。失败分配仍消耗该槽位的代际，不回收编号。该清理不撤销宿主方法已经执行的模型修改或撤销记录，不能据响应失败盲目重试写入。
@@ -55,6 +57,8 @@ live结果树编码与完整响应共用句柄检查点。`bridge.call`／`bridg
 create失败时关闭未发布collector并释放其native owner。响应容量失败时，调用前已有active session则保留调用者的会话；已有inactive环境则只finish本次开启的会话，不销毁环境及其原有工厂owner；调用前没有环境则清理本次创建的环境。原生求值错误仍可按既有合同销毁环境，此时不为删除旧collector再创建环境。`owner-publication/live-v1`实测上述三种响应失败归属及失败后的可用性；导航／求值错误分支为隔离回归范围。
 
 `bridge.callback.poll {handle:id,limit:8}`返回`{events:[...],dropped:0}`；limit为1..8整数、默认8。每个事件有`argc`和非nil的`arg1`、`arg2`等字段，所以nil位置仍可从argc判断。每collector保留32条，之后的事件计入dropped。包含JSON-RPC信封与转义后id的完整成功响应写入调用者缓冲区后，才移除本次事件并清空已回报的dropped；结果树能编码但完整响应放不下时，同样保留事件及dropped，释放本次未发布结果新建的参数句柄。容量不足返回-32006；连完整错误都放不下时按公共C入口合同失败并清空输出。原生脚本或队列确认错误返回-32005。这里的成功边界是完整C响应，不承诺网络断开后的投递确认。mock仍只实现原有方法子集。
+
+事件可含递归字典／数组及模型句柄。嵌套模型结果只含`__handle__`，类型未知时使用完整类名方法；成功poll发布的模型owner独立于事件队列及collector，消费事件或free collector后仍须由调用者逐个free。相同Lua模型表的不同出现可能转换成不同包装器编号，不承诺token相同；应按返回的唯一编号分别释放，按模型的父对象／索引等核对身份。工程重载清除旧模型及callback句柄；旧timer通过环境弱引用检查跳过调用，这不承诺物理取消已排队任务。代表性实机与独立复算见`callback-lifetime/{live-v2,replay-v2}`，不扩称任意异步／并发寿命。
 
 2026-10-20新增的`test_bridge_json.c`隔离回归覆盖小响应缓冲、长id占用、未发布对象句柄释放、确认失败及扩大缓冲后有序取回32条事件。`rpc-followup/old-live-v2`实际C复现两种容量失败均丢前8事件；`live-v1`及独立`replay-v1`验证失败后仍从1开始完整交付32事件，dropped8只确认一次，guard保持。此前真实timer和生命周期证据仍按`expanded-capabilities/bridge-live-v4`原范围适用。
 

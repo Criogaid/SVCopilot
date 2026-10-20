@@ -66,6 +66,62 @@ static int callback_poll_capacity(yyjson_val* request,Capture* c,yyjson_mut_val*
     return guards&&terminated?SV_OK:SV_ERR_INTERNAL;
 }
 typedef struct {Capture* capture;yyjson_mut_val* root;int status;} CallbackEndProbe;
+/* Fixed lifecycle cases run on one GUI dispatch. Reload always uses the
+ * already verified expectedPath and the deployed public dispatcher. */
+typedef struct {Capture* capture;yyjson_mut_val* root;yyjson_val* request;int status;} CallbackLifetimeProbe;
+static void callback_lifetime_main(void* parameter) {
+    CallbackLifetimeProbe* p=parameter;
+    yyjson_mut_doc* d=p->capture->doc;
+    yyjson_val* input=yyjson_obj_get(p->request,"callbackLifetime");
+    const char* mode=yyjson_get_str(yyjson_obj_get(input,"mode"));
+    if(!mode){p->status=SV_ERR_INVALID_ARG;return;}
+    if(!strcmp(mode,"observe")) {
+        yyjson_mut_obj_add_uint(d,p->root,"callbackLifetimeTicks",GetTickCount64());
+        p->status=SV_OK;return;
+    }
+    char source[1400];
+    if(!strcmp(mode,"emit")) {
+        yyjson_val *track=yyjson_obj_get(input,"track"),*ref=yyjson_obj_get(input,"ref");
+        if(!yyjson_is_int(track)||!yyjson_is_int(ref)||yyjson_get_sint(track)<0||yyjson_get_sint(track)>127||
+           yyjson_get_sint(ref)<1||yyjson_get_sint(ref)>1023){p->status=SV_ERR_INVALID_ARG;return;}
+        snprintf(source,sizeof(source),
+            "local t=SV:getProject():getTrack(%d);local g=t:getGroupReference(%d):getTarget();local note=g:getNote(1);"
+            "local n=0;for k,q in pairs(_G) do if k:match('^__sv2_bridge_callback_%%d+$') and not q.closed then "
+            "n=n+1;q.callback({title='回调持有',items={false,{note=note}},track=t},note,nil) end end;assert(n==1)",
+            (int)yyjson_get_sint(track)+1,(int)yyjson_get_sint(ref)+1);
+    } else if(!strcmp(mode,"reload")) {
+        snprintf(source,sizeof(source),
+            "local n=0;for k,q in pairs(_G) do if k:match('^__sv2_bridge_callback_%%d+$') and not q.closed then "
+            "n=n+1;assert(#q.events==0);q.callback('queued-before-reload');assert(#q.events==1);"
+            "SV:setTimeout(2500,q.callback) end end;assert(n==1)");
+    } else {p->status=SV_ERR_INVALID_ARG;return;}
+    text(d,p->root,"callbackLifetimeSource",source);
+    yyjson_mut_obj_add_uint(d,p->root,"callbackLifetimeThread",GetCurrentThreadId());
+    ULONGLONG started=GetTickCount64();
+    p->status=api_sv_session_eval(source);
+    yyjson_mut_obj_add_int(d,p->root,"callbackLifetimeEvalStatus",p->status);
+    yyjson_mut_obj_add_uint(d,p->root,"callbackLifetimeTicks",GetTickCount64());
+    if(p->status!=SV_OK||strcmp(mode,"reload"))return;
+    HMODULE adapter=GetModuleHandleW(L"dwmapi.dll");
+    __typeof__(&sv_rpc_dispatch) dispatch=adapter?(__typeof__(&sv_rpc_dispatch))(uintptr_t)GetProcAddress(adapter,"sv_rpc_dispatch"):NULL;
+    if(!dispatch){p->status=SV_ERR_UNSUPPORTED;return;}
+    yyjson_mut_doc* request=yyjson_mut_doc_new(NULL);
+    yyjson_mut_val *wire=yyjson_mut_obj(request),*params=yyjson_mut_obj(request);
+    yyjson_mut_obj_add_str(request,wire,"jsonrpc","2.0");yyjson_mut_obj_add_int(request,wire,"id",77);
+    yyjson_mut_obj_add_str(request,wire,"method","ui.open_project");yyjson_mut_obj_add_val(request,wire,"params",params);
+    yyjson_mut_obj_add_str(request,params,"path",yyjson_get_str(yyjson_obj_get(p->request,"expectedPath")));
+    char* encoded=yyjson_mut_val_write(wire,0,NULL);
+    char response[4096]={0};
+    int result=encoded?dispatch(encoded,response,sizeof(response)):-1;
+    text(d,p->root,"callbackReloadRequest",encoded);text(d,p->root,"callbackReloadResponse",response);
+    yyjson_mut_obj_add_int(d,p->root,"callbackReloadDispatchStatus",result);
+    yyjson_mut_obj_add_uint(d,p->root,"callbackReloadElapsedMs",GetTickCount64()-started);
+    free(encoded);yyjson_mut_doc_free(request);
+    yyjson_doc* parsed=yyjson_read(response,strlen(response),0);
+    yyjson_val* reply=yyjson_doc_get_root(parsed);
+    p->status=result==0&&yyjson_obj_get(reply,"result")&&!yyjson_obj_get(reply,"error")?SV_OK:SV_ERR_INTERNAL;
+    yyjson_doc_free(parsed);
+}
 static void callback_end_main(void* parameter) {
     CallbackEndProbe* p=parameter;
     const char* source="local n=0;for k,q in pairs(_G) do if k:match('^__sv2_bridge_callback_%d+$') and not q.closed then n=n+1;SV:setTimeout(150,q.callback) end end;assert(n==1)";
@@ -76,6 +132,10 @@ static void callback_end_main(void* parameter) {
     yyjson_mut_obj_add_bool(p->capture->doc,p->root,"callbackEnvironmentEnded",!api_sv_session_env());
 }
 static int structured_bridge_oracle(yyjson_val* request,Capture* c,yyjson_mut_val* root) {
+    if(yyjson_obj_get(request,"callbackLifetime")) {
+        CallbackLifetimeProbe p={c,root,request,SV_ERR_NOT_READY};
+        return api_sv_run_on_main_thread(callback_lifetime_main,&p)?p.status:SV_ERR_NOT_READY;
+    }
     if(yyjson_obj_get(request,"publicationKind"))return publication_capacity(request,c,root);
     if(yyjson_obj_get(request,"callbackPollHandle"))return callback_poll_capacity(request,c,root);
     if(yyjson_get_bool(yyjson_obj_get(request,"callbackEnd"))) {

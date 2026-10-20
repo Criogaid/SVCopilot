@@ -897,6 +897,31 @@ def render():
                     if name == 'sv_note_set_pitch':
                         gap += '；本组合pitch调用的是官方bridge closure，不是该C导出的新增独立调用证据，原C setter验收范围保持'
                     done += '；实际C即时active与end环境销毁状态、完整捕获模型／TimeAxis／current、两笔history逐级undo／redo／undo、旧callback两次拒绝和fresh timer原始调用独立复算；所有owner／session及原生重开clean恢复，同进程同DLL无产品重编或重启。live-v1仅helper漏end准入返回terminal20，未执行end且完整恢复；helpers-v2补准入后live-v2通过'
+                if name in {'TrackMixer.getFxParams','TrackMixer.setFxParams','NoteGroup.getScale','NoteGroup.setScale'}:
+                    source += '；captures/revalidation-20261020/structured-writes/live-v1/report.json；captures/revalidation-20261020/structured-writes/replay-v2/report.json'
+                    status = '限定通过；bridge FX／scale真实改值'
+                    gap = '新增限样例的普通bridge稀疏嵌套FX改值与一个现有库组scale：setter使用eq／编号filter字典／整数type／dryWet，getter使用postRoomEq／filter数组／type名称／dryWetRatio，不能原样往返视为完整写入。FX只改首filter gain及reverb enabled／type／dryWet，其余完整字段保持；Dorian／F#作用于同UUID全部引用。非任意FX字典、非法原生根类型、全部coercion、音频DSP或其它业务族保证'
+                    done = '一个FX事务完成undo／redo／undo；官方非undo scale不新增history且不随FX撤销回退，随后显式恢复。嵌套无效token在host调用前-32602，正常getter及模型/history保持；文件独立FX float32／scale枚举、实际wire／官方读回、完整捕获模型／TimeAxis／current与clean重开恢复及全部owner释放经raw独立复算，同进程同DLL无产品重编或重启'
+                if name in {'sv_mixer_get_fx_params_v2','sv_mixer_set_fx_params_v2'}:
+                    source += '；captures/revalidation-20261020/structured-writes/live-v1/report.json；captures/revalidation-20261020/structured-writes/replay-v2/report.json'
+                    gap += '；新增phase5仅为普通bridge FX真实改值／读回及非undo scale组合，复用原v2 schema／history合同；不是这两个C导出的新增独立调用证据，原C验收范围保持'
+                if name in {'SV.setTimeout','Note.getParent','Note.getIndexInParent',
+                            'SV_ENV_SLOT_EVALUATE_VALUE','SV_ENV_SLOT_RELEASE',
+                            'SV_VA_LUA_VALUE_WRAPPER_TABLE','SV_LUA_VALUE_FIELD_STATE','SV_LUA_VALUE_FIELD_KIND',
+                            'SV_LUA_VALUE_ACCESS_BYTES','SvHostLuaEvaluateValueFn',
+                            'SV_VA_VALUE_DICTIONARY_INSERT','SV_VA_VALUE_ARRAY_APPEND',
+                            'SvHostDictionaryInsertFn','SvHostValueArrayAppendFn',
+                            'SV_VA_BINDING_UNWRAP','SvHostBindingUnwrapFn','SV_VA_HANDLE_VTABLE',
+                            'SV_THUNK_HANDLE_FIELD_CELL','SV_THUNK_HANDLE_FIELD_TOKEN','SV_THUNK_TOKEN_FIELD_ALIVE'} or (
+                            kind == 'Required wire capability' and name in {'bridge.callback.create','bridge.callback.poll'}):
+                    source += '；captures/revalidation-20261020/callback-lifetime/static-v1/luaDynamicObjectToTable.json；captures/revalidation-20261020/callback-lifetime/static-v1/annotations.json；captures/revalidation-20261020/callback-lifetime/live-v2/report.json；captures/revalidation-20261020/callback-lifetime/replay-v2/report.json'
+                    status += '；嵌套callback持有／重载限定实机通过'
+                    callback_scope = '固定collector传嵌套容器、两个Note wrapper及Track，队列ack和collector free后模型owner仍可读；同Lua Note可产生不同外层wrapper／wire token，分别按saved pitch、index1、parent UUID核身份及释放。非空队列与2500ms timer在同GUI原生重开78ms后，旧模型及callback token均-32004；host时钟跨5797ms确认到期后fresh collector仅一个argc0事件且后续empty。非物理取消timer、所有async／任意yield／复杂返回或普遍模型寿命保证'
+                    if name == 'SV.setTimeout' or (kind == 'Required wire capability' and name.startswith('bridge.callback.')):
+                        gap = callback_scope
+                    else:
+                        gap += '；新增限定：' + callback_scope
+                    done += '；完整原／loaded字节、固定源及实际raw wire独立复算，所有发布owner／session和完整捕获模型／TimeAxis／current／history及文件恢复；同产品同进程无重启。live-v1错误alias假设、replay-v1错误要求finish无额外commits字段的工具失败均保留，修工具未改产品'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

@@ -1,5 +1,17 @@
 # 当前进度与待办
 
+## 2026-10-20 回调持有／重载与bridge FX／scale真实改值已验收
+
+`callback-lifetime/live-v2`完成嵌套字典／数组、两处同一Note及Track参数的实际poll：消费事件并free collector后，独立模型owner仍可用；两个Note按pitch、索引1及父组UUID与样例核对。相同Lua模型表可能转换成不同外层包装器，不能用token相等判断模型身份。该链由新增完整B83310与既有逆转换证据闭合，IDA注释已保存并读回。`live-v1`保留错误token别名假设导致的工具失败，已完整恢复，修工具后同DLL通过v2。
+
+同一GUI操作先排入非空事件和2500ms timer，再通过实际C dispatcher原生重开副本；加载于78ms内完成。旧模型和callback token均拒绝，新collector的timer恰好交付一次；宿主时钟确认旧timer期限已过后，新队列仍为空。静态weak-owner分支说明旧环境调用被跳过，不宣称物理取消任务或任意异步安全。
+
+独立`callback-lifetime/replay-v2`核原始source／RPC／C快照／完整原和loaded bytes通过；`replay-v1`保留验证器误要求finish结果无额外commits字段的失败，修正真实schema后仅离线复算，没有重跑宿主。
+
+`structured-writes/{live-v1,replay-v2}`关闭普通bridge的FX／scale真实改值缺口：稀疏嵌套FX输入改变EQ gain及reverb的enabled／type／dryWet，其余字段保持；一笔FX事务的undo／redo／undo期间Dorian/F# scale保持，随后显式恢复。非法嵌套模型token在native前拒绝。`replay-v1`保留验证器漏记自身snapshot角色的失败，修后离线复算通过，未重复宿主操作。
+
+两项均完整恢复模型、TimeAxis、current、history0/0/clean及源／副本；沿用PID50164／同DLL，无产品重编或重启。第4批本计划的代表性寿命组合已完成，第5批第一组完成；目录余下业务族、第3批安装descriptor正向及三库绑定、第6批计算／音频和第7批UI／复杂回调仍开放。下一步从尚无适用业务证据的方法族推进，并核音频取得／渲染的自动完成与释放路径。
+
 ## 2026-10-20 Track／嵌入子对象与混合session实机验收通过
 
 沿用PID50164和已部署DLL，无产品重编或重启。`track-weak-lifetime/{live-v1,replay-v1}`首轮通过：删除样例最后一个非current空Track后，旧Track、Mixer及mainRef均原生拒绝；undo重建的对象可读、旧Track不复活；redo使替代Mixer失效。拒绝后正常调用和模型/history保持。undo重建主组的UUID由官方getter独立核对，其余捕获字段保持；三代wrapper均释放，最终原生重开恢复完整模型、TimeAxis、current、history0/0/clean及文件字节。
