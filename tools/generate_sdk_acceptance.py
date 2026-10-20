@@ -11,6 +11,7 @@ import re
 import subprocess
 
 from audit_c_abi_ida import without_comments
+from revalidate_binding_string_current import NAMES as BINDING_STRING_ABI
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'docs/SDK_ACCEPTANCE.md'
@@ -551,6 +552,11 @@ def render():
                     source += '；captures/revalidation-20261019/thunk-errors-static/ida-api-v2/report.json；captures/revalidation-20261019/thunk-errors/replay-v2/report.json；captures/revalidation-20261019/thunk-errors/live-v1/report.json'
                     gap = '两层真实Lua C帧/宿主pcall捕获wrong-self及int/String非法索引；参数释放/后续正常Curve/C Note CRUD/history恢复；仅NULL continuation，不保证stale/SEH/OOM/async/yield或模型回滚'
                     done = '完整API/core/CallInfo/FH4与原PE及loaded字节相同；原thunk叶路径仅替换保护调用和错误返回；SDK/adapter与离线边界通过，实际原生终态/恢复重放通过'
+                if name in BINDING_STRING_ABI:
+                    status = '静态通过；当前binding/String消费者复用'
+                    source += '；captures/revalidation-20261019/binding-string-current/ida-final/report.json；captures/revalidation-20261019/binding-string-current/reuse-final-v2/report.json'
+                    gap = '完整unwrap/UTF8 ctor/String copy-release及pool get/prune/intern已核；当前实编私有源码保持，原实际C文本/错误清理/history恢复适用；不外推stale/并发弱token、强制TLS/pruning、OOM或普遍无泄漏'
+                    done = '借用模型与owned Identifier/String分开；ctor复制/返回out，release不清slot且忽略返回；pool外锁/递归prune及owned key清理接线保持。IAT身份沿用已核独立import证据，无新宿主调用'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

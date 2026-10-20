@@ -12,6 +12,14 @@
 
 本次没有运行宿主模型业务或改产品执行代码；旧范围经当前叶路径和已验收共享保护接线复用，不宣称新增公开Control C API、bridge结构化setPoints、malformed输入原子/rollback、任意矩阵、nested、非空deferred、per-destructor、stale或observer/audio行为。事务/native-parity skills纠正全模型套Note管线、错误历史边界顺序/过时owner和通用输入表；只认证此次核实内容，未做模型路由试验。当前header仅注释变化，编译/实机基线保持671868e；IDA追加新证据保存读回，当前运行身份另transport只读复核。
 
+## 当前关闭：共享binding/String及pool消费者
+
+`captures/revalidation-20261019/binding-string-current/ida-final/report.json`把unwrap BC2FA0、UTF8 ctor 8059A0、String retain 7FDA00/release 709960及pool F08AF0/F08C80/EEE270完整原字节和当前IDA边界关联。解包遍历24B属性，用__ptr__的Var getObject/RTTI取得weak handle，检查token+28h指向的alive+8再读cell+10h；返回borrowed模型，不延长生命周期。Identifier临时引用在函数内释放。构造复制NUL UTF8、返回out；header refcount int32+0/capacity uint64+8/text+10h。retain复制并加一，release除singleton外原子减一，存值到-1时释放header；不清slot，其返回被SDK忽略，不解释为status。
+
+pool getter无有效输入但可TLS初始化；prune取pool、可递归锁/清String/收缩；intern取out/pool/const char**，found/new均交caller独立owned String，调用者持外锁并释放key。`reuse-final-v2`核全部当前实编私有C/C++/header tokens与671868e冻结源一致、输出hash不变；thunk-errors独立raw oracle源码及所有输入不变，原C长Unicode文本、protected错误后的正常调用和完整model/history恢复可复用。IAT旧PID观测另核owner/FILETIME、原输入/system文件hash/export RVA、原own-process试验输出/二进制；这是历史有效证据，不是重新探测当前进程。
+
+IDA旧Rust convention、解包多余RDX/错误String release返回已改为有效Win64调用类型；保留旧注释并追加范围、保存。忽略返回的void只是SDK调用合同，不推断原函数有可用成功值。header仅旁注，无新宿主调用或产品行为变化；不外推stale/weak token并发、强制lazy init/pruning、OOM、异常清理或普遍无泄漏。早期reuse-final因IDA嵌入Python无pefile导致未生成输入，移为CLI依赖后通过，失败保留。
+
 ## 当前关闭：共享thunk错误保护与代表性C消费者
 
 `thunk-errors-static/ida-api-v2`补齐Lua pushCClosure/light userdata/toUserdata、checkStack/getTop/setTop、callK/pcallK及CallInfo创建/返回链完整原PE和IDA字节。零upvalue C函数与light userdata入栈不分配GC owner；checkStack扩展容量/拒绝返回0。pcall使用NULL continuation、nargs1/nresults0/errfunc0，内部原生C++ catch-all与失败帧/hook/errorfunc/close/errorobject/shrink恢复有完整静态链。两层C回调真实创建current/previous ci，满足B84760的上一非base帧前提。

@@ -1898,6 +1898,13 @@ typedef void (*SvHostProjectOpenFn)(void* document, uintptr_t* owned_path);
  * RAX=out slot observed; SDK release leaves its slot unchanged. Centralized
  * types rebuilt/deployed after nonidentical optimized assembly, not merely
  * inferred equivalent. No universal leak/lifetime proof. */
+/* RV CURRENT build131585 binding-string-current/{ida-final,reuse-final-v2}:
+ * complete ctor/release/String-copy bytes and current IDA bounds match the
+ * original PE. All compiled private source tokens match thunk-errors build;
+ * retained actual C Unicode/long text, protected rejection and history/clean
+ * restoration remain applicable. No new host call or universal leak/OOM proof.
+ * Native release return is ignored; void models SDK usage, not a host status.
+ * Constructor copies bytes but is not the SDK's UTF-8 validation boundary. */
 typedef uintptr_t* (*SvHostUtf8StringCtorFn)(uintptr_t* out_slot, const char* utf8);
 typedef void (*SvHostStringReleaseFn)(uintptr_t* slot);
 /* RV STATIC build131585 track-retention-v1/database-static-v1: effective
@@ -3301,6 +3308,13 @@ typedef struct {
  * OBJECT value, casts to weak-handle TD, checks token+8 int32 nonzero, then
  * returns **(handle+0x10). Missing/failed cast ->NULL. Does not make stale
  * objects readable or establish general lifetime safety. */
+/* RV CURRENT build131585 binding-string-current/{ida-final,reuse-final-v2}:
+ * whole unwrap/pool-get/prune/intern functions match original bytes/current
+ * IDA bounds; compiled consumers including synthetic weak-handle wiring are
+ * unchanged. Actual C Note text/history and protected-error restoration reuse
+ * thunk-errors. This proves the exercised current consumer, not arbitrary
+ * weak-token races, forced lazy init/pruning, contention or allocation failure.
+ * Unwrap's identifier owner and returned borrowed model are distinct. */
 #define SV_VA_BINDING_UNWRAP          0x140BC2FA0ULL
 /* RV STATIC build131585 inline-signatures-v1/static-v1/bindingUnwrap:
  * effective RCX=DynamicObject*, RAX=borrowed raw model or NULL. Incoming

@@ -2,6 +2,12 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
+## 2026-10-19 当前接续：共享binding/String消费者已签核
+
+`binding-string-current/ida-final`核unwrap、UTF8 ctor/String retain-release、pool get/prune/intern完整函数原字节/IDA边界；`reuse-final-v2`证明当前完整实编私有源tokens和thunk-errors独立raw oracle/所有输入保持，原IAT/system export/own-process锁证据重算。模型borrow与owned String/key分开，release不清slot，prune有副作用且caller外锁保持。IDA修正7个有效Win64签名，忽略返回不新增status合同；旧有用注释保留，最终保存读回见本批checkpoint。
+
+当前header仅旁注；没有部署或新宿主调用，沿用671868e模型恢复和构建。下段PID/FILETIME是最后已验证owner，操作前重新确认，本轮不宣称新运行状态。早期reuse-final缺失IDA输出源于IDA嵌入Python无pefile；依赖移至CLI后通过，非host失败。继续核Note time-interface/容器消费者；installed/activated inventory与非空F0仍开放。
+
 ## 2026-10-19 当前接续：Control消费者当前适用性已签核
 
 `pitch-control-current/ida-complete`核四域完整保留函数字节/IDA边界/表，补Group+180→7747B0→775690→769650→73FEA0容量链；1B8为int32容量，不只样例推断。`reuse-v4`已passed_current_control_consumers_and_retained_crud，按编译producer/source/binary、原flags预处理、used ABI/签名/所选生成目录及原始file/owned清理/history恢复关联当前Control消费者。原四诊断头与最新transient producer相同，旧版本的完整函数仅已核arity准入或原模式不可达的新transform分支；新增解析exports在当前DLL存在。thunk只intern可见性加671868e已验共享保护。

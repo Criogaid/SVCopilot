@@ -2,6 +2,12 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-19：共享binding/String消费者签核
+
+解包、UTF-8 String构造/retain/release和Identifier pool的完整原函数字节、IDA边界与当前消费者已核。明确raw模型为borrowed、intern key为owned；构造复制且返回out，release消费一引用而不清slot；prune有副作用，外层锁不可省略。IDA原Rust convention/错误返回类型改为已核有效Win64签名，忽略返回不解释为成功状态。
+
+`binding-string-current/ida-final`与`reuse-final-v2`核当前完整实编私有源码、原独立raw C文本/错误恢复/history oracle及其所有输入保持；另复算原IAT export身份与own-process递归锁证据，不重新调用旧PID。产品只有旁注，无重建/部署/新模型业务；原失败保持。剩余真实installed/activated inventory、F0非空来源及其它私有消费者继续开放；下一步核生产Note读取的time-interface/容器接线。
+
 ## 2026-10-19：Control增删改与pending消费者复用签核
 
 Point/Curve原生工厂、集合增删、五setter、pending拒绝和两次有限snapshot平移的证据已关联到当前消费者。`pitch-control-current/ida-complete`核完整原函数/表与当前IDA；另补Group容量的indexed/sorted/pointer insert→resize链，确认1B8为int32容量。`reuse-v4`核各编译producer/source/binary、原flags预处理的完整Control函数、used ABI/签名/目录项和原始file/owned清理/history恢复；不重复宿主业务。
