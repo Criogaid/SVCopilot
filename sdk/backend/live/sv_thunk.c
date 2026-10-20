@@ -9,7 +9,7 @@
  * Object var: refcounted wrapper pointer (tag 0x1415C38B0, tag+0x38 = identity
  * getObject). Results own a native reference; use native_copy/native_release
  * on the GUI thread. Borrowed arguments and synthetic self wrappers are not
- * owned results. Some older consumers still leak results pending conversion. */
+ * owned results. Each consumer must release or transfer its owned result. */
 
 #include "sv_internal.h"
 

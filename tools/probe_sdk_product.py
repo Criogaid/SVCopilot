@@ -49,6 +49,7 @@ def main():
     mode.add_argument('--null-result', action='store_true')
     mode.add_argument('--note-onset-signed',action='store_true')
     mode.add_argument('--note-pitch-conversion',action='store_true')
+    mode.add_argument('--legacy-wrapper',action='store_true')
     parser.add_argument('--expect-onset-rejection',action='store_true',help='Record the old installed C refusal, not a passing signed-onset implementation')
     parser.add_argument('--expect-pitch-rejection',action='store_true')
     parser.add_argument('--thunk-errors',action='store_true',help='With --note-rpc, verify protected native rejections before C CRUD/history')
@@ -222,7 +223,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -303,6 +304,40 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.legacy_wrapper:
+            report['limits']=['Legacy wrapper probe/project path and read-only chain; cleanup control-flow/release counts verified offline, no live per-destructor/refcount trace. No arbitrary raw receiver, multiple document/ABA or universal lifetime claim.']
+            static_path=ROOT/'captures/revalidation-20261019/binding-wrapper/static'
+            static=retain(static_path/'index.json');image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            for item in static['functions']:
+                body=retain(static_path/(item['label']+'.json'));a,b=int(body['va'],16),int(body['end_va'],16)
+                same('legacy complete original bytes',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                gate['ranges'].append(dict(label=item['label'],address=a,hex=body['bytes_hex']))
+            for item in static['tables']:gate['ranges'].append(dict(label=item['va'],address=int(item['va'],16),hex=item['bytes_hex']))
+            method_table=retain(ROOT/'captures/revalidation-20261019/binding-wrapper/method-table.json')
+            gate['ranges'].append(dict(label='SV.getProject method prefix',address=int(method_table['table'],16),hex=method_table['bytes_hex']))
+            baseline=native('legacy-baseline')['after'];file_projection(baseline,fixture,check)
+            needs_restore=True
+            wire=rpc('session.wire');same('legacy wired',wire['ok'],True)
+            p=rpc('invoke.chain',{'steps':'SV.getProject;probe'})['steps'][-1]
+            same('legacy document direct',int(p['doc'],16),int(wire['document'],16))
+            same('legacy project direct',int(p['p2718'],16),int(wire['project'],16))
+            same('legacy native weak cell',int(p['raw'],16),int(wire['project'],16))
+            c=rpc('invoke.chain',{'steps':'cast.self=@raw='+wire['project']})['steps'][0]
+            same('legacy cast cell and native unwrap',[int(c[k],16) for k in ('value','unwrapped')],[int(wire['project'],16)]*2)
+            check('legacy cast handle/cell present',all(int(c[k],16) for k in ('h','cell')))
+            for label in ('before-limit','after-limit'):
+                text=rpc('invoke.chain',{'steps':'SV.getProject;Project.getFileName'})['steps'][-1]
+                same('legacy native string JSON '+label,text['value'],baseline['path'])
+                if label=='before-limit':
+                    error=rpc('invoke.chain',{'steps':';'.join(['SV.getProject']+['SV.getProject:self=@sv']*34)},error=-32001)
+                    check('legacy bounded output error','too large' in error['message'])
+            info=rpc('sv_get_project_info')
+            duration=rpc('invoke.chain',{'steps':'SV.getProject;Project.getDuration'})['steps'][-1]
+            same('legacy signed64 duration',duration['value'],info['durationBlick'])
+            finish();final=native('legacy-final')['after'];same('legacy complete model/history restore',final,baseline)
+            file_projection(final,fixture,check)
+            for path in (fixture_path,Path(owner['fixture']['source'])):same('legacy source/copy bytes',sha(path),owner['fixture']['sha256'])
+            needs_restore=False;report.update(status='passed_production_legacy_wrapper',restored=True);return
         if args.note_pitch_conversion:
             report['limits']=['Attached sample Note; C double pitch truncation at lower/upper boundaries, shared bare/group path, one actual refusal and history. No string/bool/INT64 wrapping, stale, arbitrary receiver or audio proof. Mock wire time conversion checked offline separately.']
             image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
@@ -1216,7 +1251,7 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:

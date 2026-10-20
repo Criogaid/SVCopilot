@@ -1,5 +1,13 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：document／weak wrapper实际消费者与legacy结果owner
+
+`binding-wrapper/static`完整native树／Document迭代、SV.getProject、BC2FA0和env ctor与PE／IDA一致；Project为Document+2718，树node payload+28，env namespace+88借用。entry是{id,tag,value}，OBJECT value直接为weak handle；token+28／alive int32+8／cell+10，不再将handle重解释为Var。`method-table.json`核SV.getProject三slot prefix及直接slot2的16B closure／24B context；不是vtable总长或多窗口active选择。IDA有效Win64签名／追加地址旁注保存读回，保留旧function comments。
+
+旧实际产品probe返回代码地址而typed C Project为模型指针；duration249182796800被截为74693632，raw原件与旧源保留。回调漏清理为旧源码证据，不冒充实机refcount轨迹。现legacy callback保留最后真实OBJECT供后续步骤，替换／正常／失败／超限均按native owner清理；借用synthetic cast shell不进入cleanup。复用已有ARRAY view与JSON writer，字符串复制转义、INT64完整编码、超限-32001，停止手工长度累加；未改通用raw参数／nested输入合同。
+
+`build-v1`完整SDK／adapter／回归通过，新部署`live-v1/replay-v1`核实际C／file／loaded字节、pointer/cell/native unwrap、字符串、完整时长、超限后恢复和全模型／history／源副本保持；正常／失败／替换／超限释放次数是生产片段隔离回归。首次链接缺stub失败保留后修正。最终PID32068／FILETIME134369394861891159、DLL／fixture／inactive无probe见transport-final；不是host析构次数、任意raw／stale／ABA、borrowed-input copy或完整生命周期证明。inventory、非空F0与其它实际私有消费者仍开放。
+
 ## 当前关闭：播放控制音频依赖的实际接线
 
 `playback-dependencies/static`复用原完整函数／所用表前缀，逐字节核当前IDA边界与原PE。AB6D9E载入document+22F8的EDX经过channel switch不变，AB6E21 slot9接收selector，EBX另存衍生声道数；746770写+28／+741A0。原“EDX意义未定”已解明。sample／stream init保留EDX frames和第三参XMM2 rate，wrapper ratio后传递原binary64结果；32 padding／4 alignment及1E8 allocation来自完整caller。TimeAxis signed64输入／double返回有效Win64类型同步IDA，SDK声明无需改变。

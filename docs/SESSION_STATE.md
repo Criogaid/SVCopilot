@@ -2,7 +2,15 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-20 当前接续：播放控制依赖已限定签核
+## 2026-10-20 当前接续：legacy wrapper链修复已部署
+
+当前owner为`binding-wrapper/deployment/report.json`：PID32068，FILETIME134369394861891159，start2026-10-20T03:11:26.1891150Z；安装／本地DLL SHAf7a50ab4f60550517cf8d7da63db4a999c99bac25d4a95a0438b0b55750238d2，exe沿报告。原PID42100已exact-owner终止，不再管理。新fixture位于本批deployment/fixture，源／副本SHA577adfb…56098。`live-v1`最新closed native reference，`transport-final.json`确认inactive／commits1、两DWM无probe及存活。
+
+`before-rpc`保留旧probe工程指针错误，`before-duration`旧C时长249182796800对legacy74693632；old源冻结表明未释放结果，before-rpc状态中的leak字样是静态结论，非动态释放观测。现回调用直接Document+2718及entry.value weak handle，查key／tag／span／table；结果按真实owner保存／替换／清理，复制字符串及共享JSON限长，INT64不再截断。`offline`首次缺shared JSON路由stub链接失败保留，`offline-v2`及完整`build-v1`通过；初次transport父目录缺失未写出报告，建目录后重验通过，非host故障。
+
+`static`完整树／Project／unwrap／env ctor和表核PE/IDA；method-table证明三slot prefix与closure/context区别，树root不是active多文档选择。`live-v1/replay-v1`实际C文件模型、pointer/weak/native unwrap、字符串／完整时长／超限恢复与history保持通过；释放次数仅生产回调隔离，不扩称任意raw、borrowed copy/escape、stale／ABA或全生命周期。IDA追加地址注释／类型保存exact读回；layout/cores/thunk最后仅补旁注，执行tokens保持实编产品。无pending操作，IDB hash／commit见checkpoint.json。目标active；真实inventory、非空F0及剩余实际私有消费者未完，下一步核SDK准入策略／跨度及未签核方法。
+
+## 2026-10-20 当时接续：播放控制依赖已限定签核
 
 `playback-dependencies/static`复核原完整函数／表与当前IDA／PE；AB6D9E将document+22F8 selector载入EDX，经不改EDX的声道分支于AB6E21交slot9，746770保存至stream+28／+741A0。补正IDA有效Win64 TimeAxis double返回及init三输入；ignored return不解释为成功。地址注释exact读回并保存，保留原function comments。
 

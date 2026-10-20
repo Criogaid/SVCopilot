@@ -2094,7 +2094,7 @@ typedef void (*SvHostVarCopyFn)(uintptr_t* destination_value, const uintptr_t* s
  * observed on GUI54176 before any post-factory model getter. Implicit finish
  * leaves env owned/inactive; discard returns env to NULL. No atomic trace. */
 #define SV_ENV_FIELD_DOCUMENT   0x08           /* RV STATIC+LIVE build131585 session-foundation-v1: document*, baseCtor uses runner global/fallback; SDK ctor observed NULL. document() tree fallback is not proof this slot is wired. sdk-live-v5 verifies actual non-NULL slot before source. */
-#define SV_ENV_FIELD_SV_WRAPPER 0x88           /* SV global wrapper (Register_SV_namespace) */
+#define SV_ENV_FIELD_SV_WRAPPER 0x88           /* native env-owned SV namespace wrapper; borrowed until env release */
 
 /* ------------------------------------------------------------------------
  * Consolidated host field offsets & helper VAs (single source: moved here
@@ -3120,7 +3120,12 @@ typedef struct {
     uint32_t type_descriptor_rva, hierarchy_rva, self_rva;
 } SvHostRttiLocator;
 
-/* Document tree (stable from host startup): hdr = [root]; doc = [[hdr+8]+0x28] */
+/* Document tree: hdr=[global], node=[hdr+8] is the tree root, Document*=node+28.
+ * binding-wrapper/static: native key traversal and document iteration verify
+ * container/value roles; this is not an active-document/multi-window selector.
+ * GUI single-document SDK consumer reused; live-v1/replay-v1 matches env's
+ * document and typed C Project. Legacy probe's extra vtable dereference fixed.
+ * Borrowed nodes/documents require their owner alive, not stable addresses. */
 #define SV_VA_DOC_TREE_ROOT           0x14191CB80ULL
 #define SV_DOC_NODE_VALUE_OFF         0x28
 #define SV_DOC_TREE_FIELD_NODE         8    /* root header -> node pointer */
@@ -3290,6 +3295,10 @@ typedef struct {
  * tests cover nested weak-handle model retention and rollback. No general
  * model lifetime/generation or arbitrary DynamicObject contract is inferred. */
 #define SV_VA_WRAPPER_VT              0x1415C55F0ULL
+/* RV binding-wrapper/{static,live-v1,replay-v1}: diagnostic scans __ptr__ by
+ * Identifier text, reads direct entry.value as weak handle, and checks spans/
+ * known handle table before token/cell. A first property is not a Var pointer.
+ * Actual native unwrap and C Project agree; no stale/ABA/lifetime guarantee. */
 /* RV STATIC build131585 rtti-current: official model BODYs put JEFUHNTJ in
  * R8 (source) and MIDUYS in R9 (target); fifth arg0. The C probe already used
  * this correct order. Old comments reversed source/target. MIDUYS denotes
@@ -3367,6 +3376,9 @@ typedef uintptr_t* (*SvHostIdentifierInternFn)(uintptr_t* out,uintptr_t pool,con
  * not the validity of this native target after model deletion. */
 #define SV_VA_HANDLE_VTABLE           0x141597128ULL /* RV STATIC build131585 properties-static-v1/0x140bc2fa0.json: weak model handle in wrapper __ptr__; distinguish from plain DynamicObject. Bridge nested-model retain/rollback is offline-tested, not arbitrary live lifetime proof. */
 #define SV_THUNK_TABLE_BYTES          24
+/* RV binding-wrapper/method-table.json: this is the required three-slot
+ * prefix, not a complete vtable size. SV.getProject slot2 directly takes the
+ * closure (env+8), result and separate24B CallContext; argc at+10. */
 #define SV_THUNK_METHOD_INVOKE_OFFSET 16     /* method table slot 2 */
 
 /* Thunk result ARRAY object: {vt, refcnt, +0x10 varArrPtr, +0x18 cap, +0x1C cnt};
@@ -3382,6 +3394,10 @@ typedef uintptr_t* (*SvHostIdentifierInternFn)(uintptr_t* out,uintptr_t pool,con
 #define SV_THUNK_HANDLE_FIELD_WORD8   offsetof(SvThunkHandle, f8)     /* diagnostic reads a whole word, including pad */
 #define SV_THUNK_TOKEN_FIELD_ALIVE   8
 #define SV_THUNK_TOKEN_WORDS         2
+/* SDK-owned synthetic token has two QWORDs; alive is the low int32 at+8.
+ * BC2FA0 reads handle.token at+28 and its int32 flag+8 before loading through
+ * handle.cell at+10.
+ * This storage view is not a native allocation size or a model retention. */
 #define SV_THUNK_ENTRY_FIELD_TAG     offsetof(SvThunkEntry, tag)
 #define SV_THUNK_ENTRY_FIELD_VALUE   offsetof(SvThunkEntry, value)
 #define SV_THUNK_ENTRY_VALUE_INDEX   (SV_THUNK_ENTRY_FIELD_VALUE / sizeof(uintptr_t))     /* uintptr_t index; not a byte offset */
@@ -3521,6 +3537,12 @@ typedef struct {
     uintptr_t f32;
     uintptr_t token;
 } SvThunkHandle;
+/* RV binding-wrapper/static: view through token+28, with cell+10 and+8 word.
+ * SDK synthetic shells are borrowed and never enter native cleanup. Legacy
+ * chain now retains its last real OBJECT result through following calls and
+ * releases all real results on success/error/limit; isolated callback verifies
+ * release counts, live replay verifies pointer/string/int64 and full restore.
+ * No native destructor trace or arbitrary borrowed-input copy/escape claim. */
 /* Actual invoker context: separate self/argument pointers, not a trailing-slot array. */
 typedef struct {
     uintptr_t self_p;

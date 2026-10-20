@@ -172,8 +172,8 @@ int  sv_session_commit_count(void) { return g_sessionCommitCount; }
 
 void* sv_session_env(void) { return g_sessionEnv; }
 
-/* Verified live: the document slot tree exists from host startup.
- * chain: hdr = [0x14191CB80]; node = [hdr+8]; doc = [node+0x28] (sv_layout.h). */
+/* GUI-only borrowed document tree root/value chain; single-document consumer.
+ * Roles, evidence and multiple-document/lifetime limits are in sv_layout.h. */
 
 static void* sv_resolve_document_from_tree(void) {
     uintptr_t hdr = *(uintptr_t*)SV_VA_DOC_TREE_ROOT;

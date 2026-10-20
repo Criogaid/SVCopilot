@@ -142,6 +142,7 @@ def main():
         subprocess.run(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                         "-I", directory, "-I", "sdk/include", "-I", "sdk/backend/live",
                         "sdk/tests/test_invoke_chain_arity.c", "sdk/backend/live/sv_thunk_tables.c",
+                        "sdk/core/sv_bridge_json.c",
                         "sdk/third_party/yyjson/yyjson.c", "-o", str(chain)], cwd=ROOT, check=True)
         subprocess.run([str(chain)], cwd=directory, check=True, timeout=30)
         project_start = project_source.index("static void project_open_rpc(")

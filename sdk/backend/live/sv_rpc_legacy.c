@@ -216,93 +216,111 @@ static const char* thunk_kind_name(SvThunkKind k) {
     }
 }
 
+/* Diagnostic snapshots borrow live GUI storage; never follow an arbitrary
+ * first property as a Var or treat a document vtable as the document itself. */
+typedef struct {
+    uintptr_t wrapper, vt, entries, handle, raw;
+    SvThunkEntry entry;
+    SvThunkHandle weak;
+    int32_t count;
+} InvokeWrapperProbe;
+
+static bool invoke_chain_probe(void* wrapper, InvokeWrapperProbe* probe) {
+    if (!sv_memory_readable(wrapper, sizeof(SvThunkRawWrapper))) return false;
+    const SvThunkRawWrapper* w = (const SvThunkRawWrapper*)wrapper;
+    if (w->vt != SV_VA_WRAPPER_VT || w->count < 0 || w->capacity < w->count ||
+        w->count > BRIDGE_RESULT_MAX_ELEMENTS ||
+        (w->count && !sv_memory_readable((void*)w->entries, sizeof(SvThunkEntry) * (size_t)w->count))) return false;
+    probe->wrapper = (uintptr_t)wrapper; probe->vt = w->vt;
+    probe->entries = w->entries; probe->count = w->count;
+    const SvThunkEntry* entries = (const SvThunkEntry*)w->entries;
+    if (w->count) probe->entry = entries[0];
+    for (int32_t i = 0; i < w->count; i++) {
+        const SvThunkEntry* entry = entries + i;
+        if (entry->tag != SV_THUNK_TAG_OBJECT ||
+            !sv_memory_readable((void*)entry->id, sizeof("__ptr__")) ||
+            memcmp((void*)entry->id, "__ptr__", sizeof("__ptr__")) ||
+            !sv_memory_readable((void*)entry->value, sizeof(SvThunkHandle))) continue;
+        const SvThunkHandle* handle = (const SvThunkHandle*)entry->value;
+        if (handle->vt != SV_VA_HANDLE_VTABLE) continue;
+        probe->entry = *entry; probe->handle = entry->value; probe->weak = *handle;
+        if (sv_memory_readable((void*)handle->token, SV_THUNK_TOKEN_FIELD_ALIVE + sizeof(int32_t)) &&
+            *(const int32_t*)(handle->token + SV_THUNK_TOKEN_FIELD_ALIVE) &&
+            sv_memory_readable((void*)handle->cell, sizeof(uintptr_t)))
+            probe->raw = *(const uintptr_t*)handle->cell;
+        break;
+    }
+    return true;
+}
+
+static bool invoke_chain_pointer(yyjson_mut_doc* doc, yyjson_mut_val* value,
+                                 const char* key, uintptr_t pointer) {
+    char text[32]; snprintf(text, sizeof(text), "%llx", (unsigned long long)pointer);
+    return yyjson_mut_obj_add_strcpy(doc, value, key, text);
+}
+
 static void invoke_chain_main_cb(void* param) {
     InvokeChainCtx* ic = (InvokeChainCtx*)param;
+    SvThunkVar previous = {0}, result = {0};
+    yyjson_mut_doc* document = yyjson_mut_doc_new(NULL);
+    yyjson_mut_val* root = document ? yyjson_mut_obj(document) : NULL;
+    yyjson_mut_val* steps = document ? yyjson_mut_arr(document) : NULL;
+    bool encoded = root && steps && yyjson_mut_obj_add_val(document, root, "steps", steps);
     void* prevWrapper = sv_thunk_env_sv_wrapper();
-    if (!prevWrapper) {
-        ic->ok = false;
-        snprintf(ic->err, sizeof(ic->err), "no SV wrapper (session not begun)");
-        return;
+    ic->len = 0;
+    if (!prevWrapper || !encoded) {
+        snprintf(ic->err, sizeof(ic->err), "%s", !prevWrapper ? "no SV wrapper (session not begun)" : "encoding failed");
+        goto done;
     }
-    ic->len = (size_t)snprintf(ic->out, sizeof(ic->out), "{\"steps\":[");
     char* cursor = ic->steps;
     while (cursor && *cursor) {
         char* semi = strchr(cursor, ';');
         if (semi) *semi = 0;
-        /* reserved step: dump prevWrapper deep chain without invoking */
-        if (strcmp(cursor, "probe") == 0) {
-            uintptr_t w = (uintptr_t)prevWrapper;
-            uintptr_t vt = *(uintptr_t*)w;
-            uintptr_t vec = *(uintptr_t*)(w + SV_WRAPPER_FIELD_ENTRIES);          /* member-table vector begin */
-            uintptr_t e0 = 0, e1 = 0, e2 = 0, h0 = 0, h8 = 0, h16 = 0, h40 = 0;
-            if (vec > SV_DIAG_PTR_FLOOR && vec < SV_DIAG_PTR_CEILING) {
-                e0 = *(uintptr_t*)vec; e1 = *(uintptr_t*)(vec + SV_THUNK_ENTRY_FIELD_TAG); e2 = *(uintptr_t*)(vec + SV_THUNK_ENTRY_FIELD_VALUE);
-                if (e2 > SV_DIAG_PTR_FLOOR && e2 < SV_DIAG_PTR_CEILING) {   /* entry = {id, tag, value=handle} */
-                    h0 = *(uintptr_t*)e2; h8 = *(uintptr_t*)(e2 + SV_THUNK_HANDLE_FIELD_WORD8);
-                    h16 = *(uintptr_t*)(e2 + SV_THUNK_HANDLE_FIELD_CELL); h40 = *(uintptr_t*)(e2 + SV_THUNK_HANDLE_FIELD_TOKEN);
-                }
+        yyjson_mut_val* step = yyjson_mut_obj(document);
+        if (!step) { encoded = false; goto done; }
+        if (!strcmp(cursor, "probe")) {
+            InvokeWrapperProbe p = {0};
+            if (!invoke_chain_probe(prevWrapper, &p)) {
+                snprintf(ic->err, sizeof(ic->err), "invalid wrapper probe"); goto done;
             }
-            uintptr_t env2 = (uintptr_t)g_sessionEnv;
-            uintptr_t doc = *(uintptr_t*)(env2 + SV_ENV_FIELD_DOCUMENT);
-            uintptr_t doc8 = (doc > SV_DIAG_PTR_FLOOR && doc < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)doc : 0;
-            uintptr_t p2718 = (doc8 > SV_DIAG_PTR_FLOOR && doc8 < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)(doc8 + SV_DOC_FIELD_PROJECT) : 0;
-            if (ic->len > 10) ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, ",");
-            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
-                                        "{\"name\":\"probe\",\"w\":\"%llx\",\"vt\":\"%llx\",\"vec\":\"%llx\",\"e0\":\"%llx\",\"e1\":\"%llx\",\"e2\":\"%llx\",\"h0\":\"%llx\",\"h8\":\"%llx\",\"h16\":\"%llx\",\"h40\":\"%llx\",\"doc\":\"%llx\",\"p2718\":\"%llx\"}",
-                                        (unsigned long long)w, (unsigned long long)vt,
-                                        (unsigned long long)vec, (unsigned long long)e0,
-                                        (unsigned long long)e1, (unsigned long long)e2,
-                                        (unsigned long long)h0, (unsigned long long)h8,
-                                        (unsigned long long)h16, (unsigned long long)h40,
-                                        (unsigned long long)doc, (unsigned long long)p2718);
-            cursor = semi ? semi + 1 : NULL;
-            continue;
+            uintptr_t doc = 0, project = 0;
+            if (sv_memory_readable(g_sessionEnv, SV_ENV_FIELD_DOCUMENT + sizeof(uintptr_t)))
+                doc = *(const uintptr_t*)((uintptr_t)g_sessionEnv + SV_ENV_FIELD_DOCUMENT);
+            if (sv_memory_readable((void*)doc, SV_DOC_FIELD_PROJECT + sizeof(uintptr_t)))
+                project = *(const uintptr_t*)(doc + SV_DOC_FIELD_PROJECT);
+            uintptr_t word8 = 0; memcpy(&word8, &p.weak.f8, sizeof(word8));
+            encoded = yyjson_mut_obj_add_str(document, step, "name", "probe") &&
+                invoke_chain_pointer(document, step, "w", p.wrapper) && invoke_chain_pointer(document, step, "vt", p.vt) &&
+                invoke_chain_pointer(document, step, "vec", p.entries) && invoke_chain_pointer(document, step, "e0", p.entry.id) &&
+                invoke_chain_pointer(document, step, "e1", p.entry.tag) && invoke_chain_pointer(document, step, "e2", p.entry.value) &&
+                invoke_chain_pointer(document, step, "h0", p.weak.vt) && invoke_chain_pointer(document, step, "h8", word8) &&
+                invoke_chain_pointer(document, step, "h16", p.weak.cell) && invoke_chain_pointer(document, step, "h40", p.weak.token) &&
+                invoke_chain_pointer(document, step, "doc", doc) && invoke_chain_pointer(document, step, "p2718", project) &&
+                invoke_chain_pointer(document, step, "raw", p.raw) && yyjson_mut_arr_append(steps, step);
+            if (!encoded) goto done;
+            cursor = semi ? semi + 1 : NULL; continue;
         }
-        /* cast probe: run the exact read-only cast+unwrap chain thunks use */
         if (!strncmp(cursor, "cast.self=@raw=", 15)) {
             uintptr_t raw = (uintptr_t)strtoull(cursor + 15, NULL, 16);
-            SvThunkVar wv;
-            char msg[256] = "";
-            const char* stage = "wrap";
-            if (sv_thunk_wrap_object(&wv, (void*)raw) != SV_OK) {
-                snprintf(msg, sizeof(msg), "wrap failed");
-            } else {
-                stage = "cast";
-                void* base = ((SvHostDynamicCastFn)SV_VA_DYNAMIC_CAST)(
-                                (void*)wv.value, 0, (void*)SV_TD_JEFUHNTJ, (void*)SV_TD_MIDUYS, 0);
-                if (!base) {
-                    snprintf(msg, sizeof(msg), "cast1 failed");
-                } else {
-                    stage = "unwrap";
-                    /* step-by-step internals: entry scan, entry var, handle, token, cell */
-                    uintptr_t* ent = *(uintptr_t**)((uintptr_t)base + SV_WRAPPER_FIELD_ENTRIES);
-                    int cnt = *(int*)((uintptr_t)base + SV_WRAPPER_FIELD_COUNT);
-                    uintptr_t ev0 = ent ? ent[0] : 0;   /* entry.id */
-                    uintptr_t ev2 = ent ? ent[SV_THUNK_ENTRY_VALUE_INDEX] : 0;   /* legacy diagnostic follows value as &var; interpretation intentionally unchanged */
-                    uintptr_t var_tag = (ev2 > SV_DIAG_PTR_FLOOR && ev2 < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)ev2 : 0;
-                    uintptr_t handle_p = (ev2 > SV_DIAG_PTR_FLOOR && ev2 < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)(ev2 + SV_THUNK_VAR_FIELD_VALUE) : 0;
-                    uintptr_t hvt = (handle_p > SV_DIAG_PTR_FLOOR && handle_p < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)handle_p : 0;
-                    uintptr_t htok = (handle_p > SV_DIAG_PTR_FLOOR && handle_p < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)(handle_p + SV_THUNK_HANDLE_FIELD_TOKEN) : 0;
-                    uint32_t tok8 = (htok > SV_DIAG_PTR_FLOOR && htok < SV_DIAG_PTR_CEILING) ? *(uint32_t*)(htok + SV_THUNK_TOKEN_FIELD_ALIVE) : 0;
-                    uintptr_t hcell = (handle_p > SV_DIAG_PTR_FLOOR && handle_p < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)(handle_p + SV_THUNK_HANDLE_FIELD_CELL) : 0;
-                    uintptr_t cellv = (hcell > SV_DIAG_PTR_FLOOR && hcell < SV_DIAG_PTR_CEILING) ? *(uintptr_t*)hcell : 0;
-                    /* Same layout-owned one-argument unwrap as sv_thunk.c;
-                     * this legacy diagnostic is not arbitrary-wrapper proof. */
-                    void* got = ((SvHostBindingUnwrapFn)SV_VA_BINDING_UNWRAP)(base);
-                    snprintf(msg, sizeof(msg), "%s->%llx base-wv=%lld cnt=%d id=%llx var.tag=%llx h=%llx cell=%llx",
-                             stage, (unsigned long long)(uintptr_t)got,
-                             (long long)((uintptr_t)base - wv.value), cnt,
-                             (unsigned long long)ev0, (unsigned long long)var_tag,
-                             (unsigned long long)handle_p, (unsigned long long)cellv);
-
-                }
-            }
-            if (ic->len > 10) ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, ",");
-            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
-                                        "{\"name\":\"cast\",\"raw\":\"%llx\",\"stage\":\"%.16s\",\"msg\":\"%.48s\"}",
-                                        (unsigned long long)raw, stage, msg);
-            cursor = semi ? semi + 1 : NULL;
-            continue;
+            SvThunkVar wrapped = {0}; InvokeWrapperProbe p = {0};
+            bool wrapped_ok = sv_thunk_wrap_object(&wrapped, (void*)raw) == SV_OK;
+            void* got = NULL;
+            if (wrapped_ok && invoke_chain_probe((void*)wrapped.value, &p))
+                got = sv_thunk_probe_wrapper((void*)wrapped.value);
+            char message[256];
+            snprintf(message, sizeof(message), "unwrap->%llx cnt=%d h=%llx cell=%llx",
+                     (unsigned long long)(uintptr_t)got, p.count,
+                     (unsigned long long)p.handle, (unsigned long long)p.raw);
+            encoded = yyjson_mut_obj_add_str(document, step, "name", "cast") &&
+                invoke_chain_pointer(document, step, "raw", raw) &&
+                yyjson_mut_obj_add_str(document, step, "stage", wrapped_ok ? "unwrap" : "wrap") &&
+                yyjson_mut_obj_add_strcpy(document, step, "msg", message) &&
+                invoke_chain_pointer(document, step, "h", p.handle) &&
+                invoke_chain_pointer(document, step, "cell", p.weak.cell) &&
+                invoke_chain_pointer(document, step, "value", p.raw) &&
+                invoke_chain_pointer(document, step, "unwrapped", (uintptr_t)got) && yyjson_mut_arr_append(steps, step);
+            if (!encoded) goto done;
+            cursor = semi ? semi + 1 : NULL; continue;
         }
         /* token = Class.method[:arg[,arg...]] with arg in {self=@sv|@prev, i=N, @prev} */
         char* colon = strchr(cursor, ':');
@@ -362,12 +380,12 @@ static void invoke_chain_main_cb(void* param) {
         if (entry && !sv_thunk_flat_args_allowed(entry->name)) {
             ic->ok = false;
             snprintf(ic->err, sizeof(ic->err), "step %.60s requires typed FX parameters", cursor);
-            return;
+            goto done;
         }
         if (argErr || !entry) {
             ic->ok = false;
             snprintf(ic->err, sizeof(ic->err), "bad step \"%.60s\"", cursor);
-            return;
+            goto done;
         }
         /* RV factory-arity-v1: inclusive catalogue bounds, live0/3 refusal;
          * successful legacy1/2 admission is offline only. Omit name quotes
@@ -382,93 +400,83 @@ static void invoke_chain_main_cb(void* param) {
             else
                 snprintf(ic->err, sizeof(ic->err),
                          "step %.60s wants %d..%d args, got %d", cursor, entry->arity_min, entry->arity_max, argc);
-            return;
+            goto done;
         }
         SvThunkVar selfVar;
         sv_thunk_var_object(&selfVar, selfWrapper);
-        SvThunkVar result = { 0, 0 };
         sv_error_t rc = sv_thunk_invoke((const void*)entry->table, &selfVar, args, argc, &result);
         SvThunkKind kind = sv_thunk_result_kind(&result);
         if (rc != SV_OK || kind == SV_THUNK_UNKNOWN) {
-            ic->ok = false;
-            snprintf(ic->err, sizeof(ic->err), "step \"%.60s\" rc=%d tag=%llx",
-                     cursor, (int)rc, (unsigned long long)result.tag);
-            return;
+            snprintf(ic->err, sizeof(ic->err), "step %.60s rc=%d tag=%llx", cursor, (int)rc, (unsigned long long)result.tag);
+            goto done;
         }
-        if (ic->len > 10) ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, ",");
-        if (kind == SV_THUNK_NUMBER && result.tag == SV_THUNK_TAG_DOUBLE) {
-            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
-                                        "{\"name\":\"%s\",\"kind\":\"number\",\"value\":%.6g}",
-                                        cursor, sv_thunk_double_value(&result));
-        } else if (kind == SV_THUNK_NUMBER) {
-            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
-                                        "{\"name\":\"%s\",\"kind\":\"number\",\"value\":%d}",
-                                        cursor, sv_thunk_number_value(&result));
+        encoded = yyjson_mut_obj_add_strcpy(document, step, "name", cursor) &&
+                  yyjson_mut_obj_add_str(document, step, "kind", thunk_kind_name(kind));
+        if (kind == SV_THUNK_NUMBER) {
+            if (result.tag == SV_THUNK_TAG_DOUBLE)
+                encoded = encoded && yyjson_mut_obj_add_real(document, step, "value", sv_thunk_double_value(&result));
+            else if (result.tag == SV_THUNK_TAG_INT64)
+                encoded = encoded && yyjson_mut_obj_add_sint(document, step, "value", (int64_t)result.value);
+            else encoded = encoded && yyjson_mut_obj_add_int(document, step, "value", sv_thunk_number_value(&result));
         } else if (kind == SV_THUNK_BOOL) {
-            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
-                                        "{\"name\":\"%s\",\"kind\":\"boolean\",\"value\":%s}",
-                                        cursor, sv_thunk_bool_value(&result) ? "true" : "false");
+            encoded = encoded && yyjson_mut_obj_add_bool(document, step, "value", sv_thunk_bool_value(&result));
         } else if (kind == SV_THUNK_ARRAY) {
-            /* array obj: {vt, refcnt, +0x10 varArrPtr, +0x18 cap(i32), +0x1C cnt(i32)};
-             * each element is a 16B var {tag, value}; number tag = 0x1415C0F80 */
-            uintptr_t arr = result.value;
-            uintptr_t els = 0; int32_t cnt = 0;
-            if (arr > SV_DIAG_PTR_FLOOR && arr < SV_DIAG_PTR_CEILING) {
-                els = *(uintptr_t*)(arr + SV_ARRAY_FIELD_ELEMENTS);
-                cnt = *(int32_t*)(arr + SV_ARRAY_FIELD_COUNT);
-                if (cnt < 0 || cnt > 4096) cnt = 0;
-                if (!(els > SV_DIAG_PTR_FLOOR && els < SV_DIAG_PTR_CEILING)) { els = 0; cnt = 0; }
+            const SvThunkVar* elements = NULL; int count = 0;
+            if (!sv_thunk_array_view(&result, &elements, &count) || count > 4096) {
+                snprintf(ic->err, sizeof(ic->err), "invalid result array"); goto done;
             }
-            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
-                                        "{\"name\":\"%s\",\"kind\":\"array\",\"count\":%d,\"values\":[",
-                                        cursor, cnt);
-            for (int i = 0; i < cnt && i < 64; i++) {
-                uintptr_t tag = *(uintptr_t*)(els + SV_THUNK_VAR_BYTES*i);
-                uintptr_t val = *(uintptr_t*)(els + SV_THUNK_VAR_BYTES*i + SV_THUNK_VAR_FIELD_VALUE);
-                if (i) ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, ",");
-                if (tag == SV_THUNK_TAG_NUMBER)
-                    ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
-                                                "%d", (int32_t)(uint32_t)val);
-                else if (tag == SV_THUNK_TAG_BOOL) {
-                    SvThunkVar element = { tag, val };
-                    ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
-                                                "%s", sv_thunk_bool_value(&element) ? "true" : "false");
-                } else if (tag == SV_THUNK_TAG_OBJECT)
-                    ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
-                                                "\"obj:%llx\"", (unsigned long long)val);
-                else if (tag == SV_THUNK_TAG_VOID || tag == SV_THUNK_TAG_NULL)
-                    ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, "null");
-                else
-                    ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
-                                                "\"tag:%llx\"", (unsigned long long)tag);
+            yyjson_mut_val* values = yyjson_mut_arr(document);
+            encoded = encoded && values && yyjson_mut_obj_add_int(document, step, "count", count) &&
+                      yyjson_mut_obj_add_val(document, step, "values", values);
+            for (int32_t i = 0; encoded && i < count && i < 64; i++) {
+                const SvThunkVar* value = elements + i;
+                yyjson_mut_val* item;
+                if (value->tag == SV_THUNK_TAG_NUMBER) item = yyjson_mut_int(document, sv_thunk_number_value(value));
+                else if (value->tag == SV_THUNK_TAG_INT64) item = yyjson_mut_sint(document, (int64_t)value->value);
+                else if (value->tag == SV_THUNK_TAG_DOUBLE) item = yyjson_mut_real(document, sv_thunk_double_value(value));
+                else if (value->tag == SV_THUNK_TAG_BOOL) item = yyjson_mut_bool(document, sv_thunk_bool_value(value));
+                else if (value->tag == SV_THUNK_TAG_VOID || value->tag == SV_THUNK_TAG_NULL) item = yyjson_mut_null(document);
+                else {
+                    char text[40]; snprintf(text, sizeof(text), "%s:%llx", value->tag == SV_THUNK_TAG_OBJECT ? "obj" : "tag",
+                                           (unsigned long long)(value->tag == SV_THUNK_TAG_OBJECT ? value->value : value->tag));
+                    item = yyjson_mut_strcpy(document, text);
+                }
+                encoded = item && yyjson_mut_arr_append(values, item);
             }
-            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, "]}");
         } else if (kind == SV_THUNK_STRING) {
-            /* thunk stores the String's CharPointer directly (UTF-8 C string) */
-            char sb[128]; size_t su = 0;
-            const char* chars = (const char*)result.value;
-            if ((uintptr_t)chars > SV_DIAG_PTR_FLOOR && (uintptr_t)chars < SV_DIAG_PTR_CEILING) {
-                for (int k = 0; chars[k] && su < sizeof(sb) - 8 && k < 100; k++)
-                    sb[su++] = ((uint8_t)chars[k] >= 0x20) ? chars[k] : '?';   /* pass UTF-8 bytes through */
-            }
-            sb[su] = 0;
-            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
-                                        "{\"name\":\"%s\",\"kind\":\"string\",\"value\":\"%s\"}",
-                                        cursor, sb);
+            if (!sv_memory_readable((void*)result.value, 1)) { snprintf(ic->err, sizeof(ic->err), "invalid result string"); goto done; }
+            encoded = encoded && yyjson_mut_obj_add_strcpy(document, step, "value", (const char*)result.value);
         } else if (kind == SV_THUNK_NULL) {
-            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
-                                        "{\"name\":\"%s\",\"kind\":\"null\",\"value\":null}", cursor);
-        } else {
-            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
-                                        "{\"name\":\"%s\",\"kind\":\"%s\",\"value\":\"%llx\"}",
-                                        cursor, thunk_kind_name(kind),
-                                        (unsigned long long)result.value);
-        }
-        if (kind == SV_THUNK_OBJECT) prevWrapper = (void*)result.value;
+            encoded = encoded && yyjson_mut_obj_add_null(document, step, "value");
+        } else encoded = encoded && invoke_chain_pointer(document, step, "value", result.value);
+        encoded = encoded && yyjson_mut_arr_append(steps, step);
+        if (!encoded) goto done;
+        if (kind == SV_THUNK_OBJECT) {
+            rc = sv_thunk_native_release(&previous);
+            if (rc == SV_OK) {
+                previous = result; result = (SvThunkVar){0}; prevWrapper = (void*)previous.value;
+            }
+        } else rc = sv_thunk_native_release(&result);
+        if (rc != SV_OK) { snprintf(ic->err, sizeof(ic->err), "result cleanup failed"); goto done; }
         cursor = semi ? semi + 1 : NULL;
     }
-    ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, "]}");
+    ic->len = bridge_write_json(ic->out, sizeof(ic->out), root);
+    if (ic->len == BRIDGE_OVERFLOW || ic->len == BRIDGE_ENCODING_ERROR) {
+        ic->len = 0; snprintf(ic->err, sizeof(ic->err), "result too large or encoding failed");
+    }
+done:
+    {
+        sv_error_t result_cleanup = sv_thunk_native_release(&result);
+        sv_error_t previous_cleanup = sv_thunk_native_release(&previous);
+        if (result_cleanup != SV_OK || previous_cleanup != SV_OK) {
+            if (!ic->err[0]) snprintf(ic->err, sizeof(ic->err), "result cleanup failed");
+        }
+        if (!encoded && !ic->err[0]) snprintf(ic->err, sizeof(ic->err), "encoding failed");
+        ic->ok = !ic->err[0];
+        yyjson_mut_doc_free(document);
+    }
 }
+
 typedef struct {
     const char* source;
     int rc;
@@ -1492,8 +1500,7 @@ untime\eval-out.json; we return that file. */
             return 0;
         }
         if (!ic.ok) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32001,\"message\":\"%s\"}}", req_id, ic.err);
+            bridge_err(out_response, max_response_len, req_id, -32001, ic.err);
             return 0;
         }
         snprintf(out_response, max_response_len,

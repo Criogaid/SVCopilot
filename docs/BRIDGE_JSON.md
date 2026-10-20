@@ -43,6 +43,10 @@ legacy `sv_get_track_info` 与 `sv_get_notes` 改用JSON编码器并立即复制
 
 `Project.getNoteGroup` 按 UUID 字符串查询未命中时，返回 JSON `null`。这是宿主的正常空结果，官方 Lua 对应 `nil`；数值索引越界仍按原生错误路径处理。私有调用层区分 NULL、VOID 和未知 tag，空结果及数组中的空元素均不读取值槽或建立对象 handle。
 
+### `invoke.chain` legacy诊断
+
+结果仍为`{steps:[...]}`，OBJECT值保留诊断地址形式；native真实结果在GUI持有到后续步骤或复制完成后释放，synthetic shell为借用。INT64按完整signed64编码，String经JSON转义／复制；整个结果须放入2048B缓冲，超限返回`-32001`并清理，不发布残缺JSON。ARRAY仍是首64项的诊断表示，不提供递归typed结果。`probe.p2718`直接取Document的Project槽，新增`raw`显示有效weak cell目标；`cast`新增`h/cell/value/unwrapped`，与旧`stage/msg`并存。参数解析、raw对象输入和多文档选择不因此获得通用支持；释放次数为隔离证据，非实机析构轨迹。
+
 ### `diag.chain` 诊断快照
 
 此live诊断在一次GUI派发内读取typed模型，保留原字段：`pitchRaw`是canonical值，`undoState`/`stPitch`是owned clone指针/值，缺少Note或clone时仍保留原十六进制标记。导航复用C SDK，失败派发或未通过clone类型/跨度检查返回`-32005`，不返回部分快照。它不开始或完成caller session，不提供任意stale指针/并发删除安全保证。样例空组、C插入后非空、undo/redo及显式session保持的证据见`diag-chain/live-v1`和独立`replay-final`；活动clone分支没有新增live覆盖。

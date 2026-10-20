@@ -15,6 +15,7 @@ from revalidate_binding_string_current import NAMES as BINDING_STRING_ABI
 from verify_diag_chain_evidence import NOTE_ABI
 from revalidate_automation_read_current import METHODS as AUTOMATION_READ_METHODS, OWNERSHIP_ABI
 from revalidate_playback_dependencies import DEPENDENCY_ABI as PLAYBACK_DEPENDENCY_ABI
+from verify_legacy_chain import NAMES as BINDING_WRAPPER_ABI
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'docs/SDK_ACCEPTANCE.md'
@@ -353,6 +354,11 @@ def render():
                     source += '；captures/revalidation-20261019/playback-dependencies/static/report.json；captures/revalidation-20261019/playback-dependencies/dependencies-current-reuse/report.json'
                     gap = '完整函数/表及当前准入接线已核，原实际C play/pause的wrapper创建/复用、速率、session/history与完整恢复复算；仅loop0/pauseBehavior0/mode0。无独立音频调用、replacement/free计数、波形、逐callback或任意queue/lifetime证明'
                     done = 'slot9的EDX为document selector，非EBX声道数；init保留EDX frames/XMM2 rate，TimeAxis转换为RCX/RDX→XMM0。ACCESS_BYTES仅SDK读取跨度，allocation1E8来自真实caller；当前产品执行tokens与已部署构建保持，无重建或新host操作'
+                if name in BINDING_WRAPPER_ABI:
+                    status = '修复通过；document与wrapper实际消费者'
+                    source += '；captures/revalidation-20261019/binding-wrapper/static/index.json；captures/revalidation-20261019/binding-wrapper/method-table.json；captures/revalidation-20261019/binding-wrapper/build-v1/report.json；captures/revalidation-20261019/binding-wrapper/replay-v1/report.json'
+                    gap = '旧legacy probe多解引用document、误把weak handle当Var及INT64截断已修复；回调释放全部real结果、复制后编码字符串并显式拒绝超限。释放次数为隔离回归，非宿主析构轨迹；不扩称多文档active选择、任意raw/stale/ABA、borrowed-input copy或全生命周期'
+                    done = '完整原函数/表与PE/IDA一致；root node+28与env+88为borrowed，entry.value直接weak handle，token+28/alive+8/cell+10。method3slot prefix/closure16/context24分开；新产品实际C/weak/unwrap/完整时长/string/limit恢复与全模型/history/file保持，完整构建回归及raw复算通过'
                 if name in {
                     'sv_group_ref_get_time_offset','sv_group_ref_get_pitch_offset','sv_mixer_get_gain_db','sv_mixer_get_pan',
                     'sv_track_is_bounced','sv_track_is_muted','sv_track_is_solo',
