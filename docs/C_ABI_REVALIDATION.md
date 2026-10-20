@@ -1,5 +1,17 @@
 # C ABI 独立复核：先读
 
+## 2026-10-20 RPC交付与写入边界修复
+
+证据根`captures/revalidation-20261020/rpc-followup/`。`old-live-v2`通过当前已导出的`sv_rpc_dispatch`真实C调用，用128B短id和64B长id两种响应边界复现队列提前ack：40次固定Lua回调保留32、溢出8，失败响应后只剩9..32且dropped被清零。两个singer别名对无donor名称回报ok且模型不变，确认是假成功。`old-live-v1`仅在末尾遗漏TimeAxis采集而KeyError；原件保留，没有模型写入。
+
+`bridge_ok`现返回完整响应是否写入成功；poll在此之后才ack，未发布的新对象handle释放，原有handle保留。离线另覆盖对象owner回滚、ack失败和顺序消费；`live-v1`两种真实C容量失败后均完整取回1..32、dropped8仅一次，C guard保持。没有扩大32事件队列或承诺并发/OOM/任意回调逻辑。
+
+两个singer别名保留singer参数/响应，复用现有主轨donor查找及C descriptor setter。实机临时将track0从Natalie 2绑定到工程已有Mo Xu，七字段及继承Ref的C读回匹配独立样例投影，第二别名no-op不新增记录；undo/redo/undo恢复。未知名称/小数/超范围/嵌套诱饵拒绝且全模型/history保持；这不证明任意安装声库名称解析或合成可用性。
+
+四个Tempo/Meter写RPC由无host细节的core owner验证直接params，使用精确int64/int32、错误映射和GUI session所有权，完整success放不进buffer时不派发。实机705600000blick处173.5BPM及measure3处7/8的增删/C位置读回和undo/redo/undo/undo通过；两个tempo存在时，缺失位置及错误/嵌套/溢出位置拒绝，不删除0处原tempo。大整数极值、非2幂拍号、受控SDK/finish失败及容量门禁为离线范围。
+
+`build-v1`完整SDK/adapter与离线回归exit0；exact-owner一次部署后`live-v1`30 native终态/95 RPC通过，`replay-v1`独立3160检查核原始响应、完整模型、历史游标、文件投影、原/loaded bytes、冻结输入/产物及身份。最终native open恢复样例history0/0/clean，source/copy SHA保持；`host-after.json`核inactive/commits15和无probe。公共C ABI与host地址/声明未改，仅复用已验证调用链；当前owner见SESSION_STATE.md。`sv_tune`两个别名仍为未接通回显，单独排队，不纳入本批成功范围。
+
 ## 2026-10-20 四项扩展的当前证据与边界
 
 `expanded-capabilities/writes-live-v1`、`writes-replay-v1`已闭环Project/NoteGroup两种metadata布局的字符串插入、Group remove/clear、实际C undo/redo/undo及独立官方Lua读回；五点常量0.5曲线的simplify返回true并真实减为两点，history及准备阶段撤销均恢复。最终native重开字节一致样例副本，完整捕获模型/history0/0/clean和文件字节保持。此项已提交3c038af。

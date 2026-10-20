@@ -39,10 +39,10 @@ static void reset(void) {
     strcpy(databases[1].language_override,"override");strcpy(databases[1].phoneset_override,"override2");
     dispatches=writes=reads=finishes=0;active=false;write_status=readback_status=finish_status=SV_OK;dispatch_enabled=true;
 }
-static yyjson_doc* request(const char* params,int expected_error) {
+static yyjson_doc* request_field(const char* params,int expected_error,const char* name_key) {
     char input[2048];unsigned char out[4097];memset(out,0x5a,sizeof(out));
     snprintf(input,sizeof(input),"{\"method\":\"sv_bind_singer\",\"params\":%s,\"id\":\"wire\\\"\"}",params);
-    assert(bind_database_rpc(input,(char*)out,4096,"\"wire\\\"\"")==0);
+    assert(bind_database_rpc(input,(char*)out,4096,"\"wire\\\"\"",name_key)==0);
     assert(out[4096]==0x5a && memchr(out,0,4096));
     yyjson_doc* doc=yyjson_read((char*)out,strlen((char*)out),0);assert(doc);
     yyjson_val* root=yyjson_doc_get_root(doc),*error=yyjson_obj_get(root,"error");
@@ -51,7 +51,9 @@ static yyjson_doc* request(const char* params,int expected_error) {
     else assert(!error && yyjson_obj_get(root,"result"));
     return doc;
 }
+static yyjson_doc* request(const char* params,int expected_error) { return request_field(params,expected_error,"name"); }
 static void error(const char* params,int code) { yyjson_doc_free(request(params,code)); }
+static void singer_error(const char* params,int code) { yyjson_doc_free(request_field(params,code,"singer")); }
 int main(void) {
     reset();yyjson_doc* doc=request("{\"name\":\"plain\"}",0);yyjson_doc_free(doc);
     assert(writes==1 && dispatches==1 && !active && finishes==2 && !memcmp(&databases[0],&databases[1],sizeof(databases[0])));
@@ -77,5 +79,33 @@ int main(void) {
     reset();write_status=SV_ERR_INTERNAL;error("{\"name\":\"plain\"}",-32000);assert(writes==1 && !active);
     reset();readback_status=SV_ERR_INTERNAL;error("{\"name\":\"plain\"}",-32000);assert(writes==1 && !active);
     reset();finish_status=SV_ERR_INTERNAL;error("{\"name\":\"plain\"}",-32000);assert(!writes);
+    /* The compatibility singer field must reach the same actual setter and
+     * retain only its original response fields, using the host readback. */
+    reset();strcpy(databases[1].name,"歌\"\\\n🎵");
+    doc=request_field("{\"singer\":\"\\u6b4c\\\"\\\\\\n\\ud83c\\udfb5\"}",0,"singer");
+    result=yyjson_obj_get(yyjson_doc_get_root(doc),"result");
+    assert(yyjson_obj_size(result)==3);
+    assert(yyjson_equals_str(yyjson_obj_get(result,"status"),"ok"));
+    assert(yyjson_get_int(yyjson_obj_get(result,"trackIndex"))==0);
+    assert(yyjson_equals_str(yyjson_obj_get(result,"singer"),databases[1].name));
+    yyjson_doc_free(doc);
+    assert(writes==1 && dispatches==1 && finishes==2 && !active && !memcmp(&databases[0],&databases[1],sizeof(databases[0])));
+    const char* bad_singers[]={"null","{}","{\"name\":\"plain\"}","{\"singer\":false}",
+        "{\"singer\":\"\"}","{\"singer\":\"plain\\u0000x\"}",
+        "{\"singer\":\"plain\",\"trackIndex\":-1}","{\"singer\":\"plain\",\"trackIndex\":0.5}",
+        "{\"singer\":\"plain\",\"trackIndex\":4294967296}","{\"singer\":\"plain\",\"trackIndex\":\"0\"}",
+        "{\"singer\":\"plain\",\"trackIndex\":true}","{\"singer\":\"plain\",\"singer\":\"other\"}",
+        "{\"singer\":\"plain\",\"trackIndex\":0,\"trackIndex\":1}","{\"shadow\":{\"singer\":\"plain\"}}"};
+    for(size_t i=0;i<sizeof(bad_singers)/sizeof(*bad_singers);i++){
+        reset();singer_error(bad_singers[i],-32602);assert(!dispatches && !writes && !reads);
+    }
+    reset();snprintf(params,sizeof(params),"{\"singer\":\"%s\"}",long_name);
+    singer_error(params,-32602);assert(!dispatches && !writes && !reads);
+    reset();singer_error("{\"shadow\":{\"singer\":\"plain\"},\"singer\":\"missing\"}",-32602);assert(!writes && !active);
+    reset();singer_error("{\"singer\":\"plain\",\"trackIndex\":2}",-32002);assert(!writes && !reads);
+    reset();dispatch_enabled=false;singer_error("{\"singer\":\"plain\"}",-32000);assert(!writes && !reads);
+    reset();write_status=SV_ERR_INTERNAL;singer_error("{\"singer\":\"plain\"}",-32000);assert(writes==1 && !active);
+    reset();readback_status=SV_ERR_INTERNAL;singer_error("{\"singer\":\"plain\"}",-32000);assert(writes==1 && !active);
+    reset();finish_status=SV_ERR_INTERNAL;singer_error("{\"singer\":\"plain\"}",-32000);assert(!writes);
     puts("Database bind JSON/GUI/error contract: passed");return 0;
 }

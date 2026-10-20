@@ -1,6 +1,7 @@
 /* Public C entry, linked to the actual full live dispatcher or mock backend.
  * Live GUI callbacks are refused here: no host functions or model ABI calls. */
 #include "sv_rpc_dispatcher.h"
+#include "sv_sdk.h"
 #include "../core/sv_bridge_json.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -25,12 +26,12 @@ void bridge_dispatch_parsed(const char* op, yyjson_val* params, char* out, size_
 static int failures;
 #define CHECK(c) do { if (!(c)) { fprintf(stderr, "FAIL %d: %s\n", __LINE__, #c); ++failures; } } while (0)
 
-static void request(const char* input, const char* expected_id, int error_code, size_t capacity) {
+static int request(const char* input, const char* expected_id, int error_code, size_t capacity) {
     unsigned char output[4096]; memset(output, 0x5a, sizeof(output));
     int code = sv_rpc_dispatch(input, (char*)output, capacity);
     for (size_t i = capacity; i < sizeof(output); ++i) CHECK(output[i] == 0x5a);
     CHECK(code == 0);
-    if (code) return;
+    if (code) return 0;
     CHECK(memchr(output, 0, capacity));
     yyjson_doc* response = yyjson_read((char*)output, strnlen((char*)output, capacity), 0);
     yyjson_doc* reference = yyjson_read(expected_id, strlen(expected_id), 0);
@@ -41,7 +42,9 @@ static void request(const char* input, const char* expected_id, int error_code, 
     yyjson_val* error = yyjson_obj_get(root, "error");
     if (error_code) CHECK(yyjson_get_int(yyjson_obj_get(error, "code")) == error_code);
     else CHECK(yyjson_obj_get(root, "result") && !error);
+    int sdk_code = yyjson_get_int(yyjson_obj_get(error, "sdkCode"));
     yyjson_doc_free(response); yyjson_doc_free(reference);
+    return sdk_code;
 }
 
 int main(void) {
@@ -81,6 +84,22 @@ int main(void) {
     request("{\"method\":\"sv_edit_note\",\"params\":{\"lyrics\":\"x\",\"duration\":0},\"id\":38}", "38", -32602, 4096);
     request("{\"method\":\"sv_remove_note\",\"params\":{\"note\":0.5},\"id\":39}", "39", -32602, 4096);
     CHECK(gui_calls == 0);
+    request("{\"method\":\"sv_set_singer\",\"params\":{\"singer\":\"x\",\"trackIndex\":0.5},\"id\":40}", "40", -32602, 4096);
+    request("{\"method\":\"sv_set_track_singer\",\"params\":{\"singer\":\"x\",\"singer\":\"y\"},\"id\":41}", "41", -32602, 4096);
+    CHECK(gui_calls == 0);
+    request("{\"method\":\"sv_set_singer\",\"params\":{\"singer\":\"x\"},\"id\":42}", "42", -32000, 4096);
+    request("{\"method\":\"sv_set_track_singer\",\"params\":{\"singer\":\"x\",\"trackIndex\":1},\"id\":43}", "43", -32000, 4096);
+    CHECK(gui_calls == 2);
+    CHECK(request("{\"method\":\"sv_add_tempo_mark\",\"params\":{\"blick\":0},\"id\":44}", "44", -32602, 4096) == SV_ERR_INVALID_ARG);
+    CHECK(request("{\"method\":\"sv_remove_tempo_mark\",\"params\":{},\"id\":45}", "45", -32602, 4096) == SV_ERR_INVALID_ARG);
+    CHECK(request("{\"method\":\"sv_add_meter_mark\",\"params\":{\"measure\":0,\"num\":4.5,\"den\":4},\"id\":46}", "46", -32602, 4096) == SV_ERR_INVALID_ARG);
+    CHECK(request("{\"method\":\"sv_remove_meter_mark\",\"params\":{\"nested\":{\"measure\":0}},\"id\":47}", "47", -32602, 4096) == SV_ERR_INVALID_ARG);
+    CHECK(gui_calls == 2);
+    CHECK(request("{\"method\":\"sv_add_tempo_mark\",\"params\":{\"blick\":-1,\"bpm\":137.5},\"id\":48}", "48", -32000, 4096) == SV_ERR_NOT_READY);
+    CHECK(request("{\"method\":\"sv_remove_tempo_mark\",\"params\":{\"blick\":0},\"id\":49}", "49", -32000, 4096) == SV_ERR_NOT_READY);
+    CHECK(request("{\"method\":\"sv_add_meter_mark\",\"params\":{\"measure\":0,\"num\":17,\"den\":3},\"id\":50}", "50", -32000, 4096) == SV_ERR_NOT_READY);
+    CHECK(request("{\"method\":\"sv_remove_meter_mark\",\"params\":{\"measure\":0},\"id\":51}", "51", -32000, 4096) == SV_ERR_NOT_READY);
+    CHECK(gui_calls == 6);
 #endif
     printf("Public RPC envelope/ID/guard/response contract: %d failures\n", failures);
     return failures != 0;

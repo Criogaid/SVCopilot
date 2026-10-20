@@ -1,5 +1,13 @@
 # 当前进度与待办
 
+## 2026-10-20 三处RPC正确性修复已完成实机验收
+
+回调poll现在等完整JSON-RPC响应（含id）写入成功后才消费队列；旧DLL小缓冲/长id各丢8事件的缺陷已复现，新DLL保留32事件和dropped8并仅交付一次。`sv_set_singer`／`sv_set_track_singer`移除假成功，复用当前工程主轨donor的真实数据库绑定、读回和撤销。四个Tempo/Meter写RPC改为严格直接params、精确整数及真实SDK错误，缺失位置不再默认0。
+
+`captures/revalidation-20261020/rpc-followup/`保留旧版复现、完整build-v1、一次部署、live-v1及独立replay-v1。实际C读回覆盖两个别名绑定/no-op、速度与拍号增删、非法输入下完整状态保持及undo/redo；30 native终态、95 RPC，独立复算3160检查通过，工程/history0/0/clean恢复。host-after确认会话inactive、无probe、同owner/DLL及文件字节保持。精确当前PID17108和FILETIME见SESSION_STATE.md。
+
+下一批优先修复`sv_tune`／`sv_tune_track`只回显的问题：接通已定义的tension/breathiness；未定义目标/单位的vibrato/pitchShift在写入前明确拒绝，并验证实际读回/稀疏写入/撤销。所有宿主方法高层业务、modal、任意callback返回/yield和硬件音频仍不作全覆盖承诺。此前三库描述字段实机结论保留原登录会话范围，本批没有重新查询或修改授权状态。
+
 ## 2026-10-20 登录后实机验收通过：语言、音域缺口关闭
 
 用户在同一客户端登录后，`voice-registry-publish-v1/signed-in-20261020`持锁快照得到100条manager记录、3个本地版本、4个产品和177条catalogue；真实RPC恰好返回Teto201、AVER200、Mai201。沿用PID34840/FILETIME134369631393333307及原DLL，本轮未重启、重开工程或操作授权缓存。

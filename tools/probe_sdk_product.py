@@ -58,6 +58,8 @@ def main():
     mode.add_argument('--write-scenarios',action='store_true')
     mode.add_argument('--native-cores',action='store_true')
     mode.add_argument('--structured-bridge',action='store_true')
+    mode.add_argument('--rpc-followup',action='store_true')
+    parser.add_argument('--expect-rpc-defects',action='store_true',help='Record callback delivery loss and false singer success on the previous deployed artifact')
     parser.add_argument('--expect-catalogue-errors',action='store_true')
     parser.add_argument('--expect-nested-errors',action='store_true',help='Record old wrong inherited index closures before the generated catalogue fix')
     parser.add_argument('--inventory-observe',action='store_true',help='With installed-singers, observe manager header once without worker scans')
@@ -72,6 +74,7 @@ def main():
     parser.add_argument('--diag-chain',action='store_true',help='With --batch-notes, check GUI diagnostic snapshots against actual C states')
     parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
     args = parser.parse_args()
+    if args.expect_rpc_defects and not args.rpc_followup:parser.error('--expect-rpc-defects requires --rpc-followup')
     if args.installed_f0_name and (not args.computed_pitch or not args.inventory_live):
         parser.error('--installed-f0-name requires --computed-pitch and --inventory-live')
     if args.voice_properties and not args.installed_singers:parser.error('--voice-properties requires --installed-singers')
@@ -254,7 +257,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -270,10 +273,11 @@ def main():
                 address, end = int(body['va'], 16), int(body['end_va'], 16)
                 same('complete Track original bytes ' + key, body['bytes_hex'], image[address - 0x140000000:end - 0x140000000].hex())
                 gate['ranges'].append({'label': key, 'address': address, 'hex': body['bytes_hex']})
-        if args.timeaxis_final or args.reference_offsets:
+        if args.timeaxis_final or args.reference_offsets or args.rpc_followup:
             image = (ROOT / 'captures/synthv-unpacked-fixed.exe').read_bytes()
             directories = ('revalidation-20261019/ref-offsets/static',) if args.reference_offsets else (
                 'revalidation-20261019/timeaxis-final/static', 'revalidation-20261018/timeaxis-crud-v1/static-v1')
+            if args.rpc_followup:directories=('revalidation-20261018/timeaxis-crud-v1/static-v1',)
             for directory in directories:
                 static_path = ROOT / 'captures' / directory
                 static = retain(static_path / 'index.json')
@@ -315,11 +319,12 @@ def main():
                     same('readiness static original bytes', body['bytes_hex'], image[address - 0x140000000:end - 0x140000000].hex())
                     if not any(x['address'] == address for x in gate['ranges']):
                         gate['ranges'].append({'label': 'readiness-' + body['label'], 'address': address, 'hex': body['bytes_hex']})
-        if args.voice_bindings or args.database_rpc or args.voice_rpc or args.installed_f0_name:
+        if args.voice_bindings or args.database_rpc or args.voice_rpc or args.installed_f0_name or args.rpc_followup:
             proof = retain(ROOT/'captures/revalidation-20261019/voice-current/ida-gate.json')
             same('Voice/DB complete IDA functions', proof['status'], 'complete_original_functions_match_authoritative_IDA')
             image = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
             for item in proof['ranges']:
+                if args.rpc_followup and item['label'] not in ('databaseSetter','descriptorEqual','descriptorAssign','descriptorCopy','databaseActionUndo','databaseActionPerform','actionPerformBridge','resolvedDescriptor','releaseDescriptor','utf8_ctor','string_release'):continue
                 address = item['address']-0x140000000
                 same('Voice/DB original bytes', item['hex'], image[address:address+len(item['hex'])//2].hex())
                 gate['ranges'].append(item)
@@ -335,11 +340,17 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
-        if args.structured_bridge:
-            from exercise_structured_bridge import exercise
-            report['sources']['tools/exercise_structured_bridge.py']=sha(ROOT/'tools/exercise_structured_bridge.py')
+        if args.structured_bridge or args.rpc_followup:
+            if args.rpc_followup:
+                from exercise_rpc_followup import exercise
+                for source in ('tools/exercise_rpc_followup.py','sdk/backend/live/sv_bridge_callbacks.h','sdk/core/sv_bridge_json.c','sdk/core/sv_rpc_timeaxis.c'):
+                    report['sources'][source]=sha(ROOT/source)
+            else:
+                from exercise_structured_bridge import exercise
+                report['sources']['tools/exercise_structured_bridge.py']=sha(ROOT/'tools/exercise_structured_bridge.py')
             report['limits']=['Owned nested JSON through metadata, scale and FX methods; two new verified registrations; fixed native Lua event collectors passed to actual setTimeout. No arbitrary Lua RPC, modal UI, cancellation of native jobs, external audio or arbitrary stale model lifetime support.']
             check('structured oracle helper','structured-bridge' in build['features'])
+            if args.rpc_followup:check('TimeAxis snapshot helper','timeaxis' in build['features'])
             image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
             for folder in ('bridge-static-v1','callback-error-static-v1','callback-resume-static-v2','callback-stack-static-v2'):
                 directory=ROOT/'captures/revalidation-20261020/expanded-capabilities'/folder
@@ -350,15 +361,23 @@ def main():
                     if not any(x['address']==a for x in gate['ranges']):
                         gate['ranges'].append(dict(label=row['label'],address=a,hex=body['bytes_hex']))
                 for row in index['tables']:gate['ranges'].append(dict(label='table-'+row['va'],address=int(row['va'],16),hex=row['bytes_hex']))
-            baseline=native('bridge-initial')['after'];file_projection(baseline,fixture,check);needs_restore=True
-            report['structured_bridge']=exercise(bridge,obj,native,rpc,same,check,handles,diagnose=args.callback_diagnostics)
+            baseline=native('bridge-initial')['after'];file_projection(baseline,fixture,check)
+            needs_restore=not args.expect_rpc_defects
+            if args.rpc_followup:
+                report['limits']=['Serialized owned sample: complete callback response capacity including long IDs; two legacy singer aliases bind a current-project donor; four TimeAxis mutation routes validate before GUI and preserve SDK errors. No arbitrary installed-voice resolution, concurrent poll, modal UI, audible output or universal host-method coverage.']
+                report['rpc_followup']=exercise(native,rpc,same,check,handles,baseline,old=args.expect_rpc_defects)
+            else:report['structured_bridge']=exercise(bridge,obj,native,rpc,same,check,handles,diagnose=args.callback_diagnostics)
             for token in reversed(handles):same('free structured owner',rpc('bridge.free',{'handle':token})['freed'],True)
-            handles.clear();finish();rpc('ui.open_project',{'path':str(fixture_path)})
+            handles.clear();finish()
+            if not args.expect_rpc_defects:rpc('ui.open_project',{'path':str(fixture_path)})
             final=native('bridge-final')['after'];same('structured whole model restored',final['tracks'],baseline['tracks']);file_projection(final,fixture,check)
+            if args.rpc_followup:same('followup TimeAxis restored',final['timeaxis'],baseline['timeaxis'])
             same('structured clean history',[final['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False]);needs_restore=False
             for path in (fixture_path,Path(owner['fixture']['source'])):same('structured fixture bytes',sha(path),owner['fixture']['sha256'])
             same('structured timers drained/bounded survival',process.state(10000),(True,None))
-            report.update(status='observed_native_callback_prerequisites' if args.callback_diagnostics else 'passed_owned_structured_bridge_and_native_callbacks',restored=True);return
+            status='observed_native_callback_prerequisites' if args.callback_diagnostics else 'passed_owned_structured_bridge_and_native_callbacks'
+            if args.rpc_followup:status='observed_rpc_followup_defects' if args.expect_rpc_defects else 'passed_rpc_followup_mutations_and_delivery'
+            report.update(status=status,restored=True);return
         if args.native_cores:
             report['limits']=['Independent native audio constructor/ratio/init/release/deleting destructor with a verified diagnostic AudioSource on GUI. No hardware device, playback stream, audible output, concurrent audio or universal core support.']
             check('native cores helper','native-cores' in build['features'])
@@ -1605,8 +1624,9 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
+                        if args.rpc_followup:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:
                         axis_state('recovery restored', recovery, baseline['timeaxis'])

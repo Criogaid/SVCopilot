@@ -48,7 +48,9 @@ legacy `sv_get_track_info` 与 `sv_get_notes` 改用JSON编码器并立即复制
 
 `bridge.callback.create {}`返回`{__handle__:id,__type__:"ScriptCallback"}`。把这个结果或`{"__handle__":id}`作为普通`bridge.call.args`参数传给原生方法，例如`SV.setTimeout`的第二参。它是真实Lua Function的原生wrapper，collector固定返回nil；不提供调用者Lua代码或同步业务返回逻辑，`session.eval`仍未开放。
 
-`bridge.callback.poll {handle:id,limit:8}`返回`{events:[...],dropped:0}`；limit为1..8整数、默认8。每个事件有`argc`和非nil的`arg1`、`arg2`等字段，所以nil位置仍可从argc判断。每collector保留32条，之后的事件计入dropped。成功编码后才移除本次事件并清空已回报的dropped；编码超限返回-32006且保留队列。原生脚本错误返回-32005及有界错误信息。mock仍只实现原有方法子集。
+`bridge.callback.poll {handle:id,limit:8}`返回`{events:[...],dropped:0}`；limit为1..8整数、默认8。每个事件有`argc`和非nil的`arg1`、`arg2`等字段，所以nil位置仍可从argc判断。每collector保留32条，之后的事件计入dropped。包含JSON-RPC信封与转义后id的完整成功响应写入调用者缓冲区后，才移除本次事件并清空已回报的dropped；结果树能编码但完整响应放不下时，同样保留事件及dropped，释放本次未发布结果新建的参数句柄。容量不足返回-32006；连完整错误都放不下时按公共C入口合同失败并清空输出。原生脚本或队列确认错误返回-32005。这里的成功边界是完整C响应，不承诺网络断开后的投递确认。mock仍只实现原有方法子集。
+
+2026-10-20新增的`test_bridge_json.c`隔离回归覆盖小响应缓冲、长id占用、未发布对象句柄释放、确认失败及扩大缓冲后有序取回32条事件。`rpc-followup/old-live-v2`实际C复现两种容量失败均丢前8事件；`live-v1`及独立`replay-v1`验证失败后仍从1开始完整交付32事件，dropped8只确认一次，guard保持。此前真实timer和生命周期证据仍按`expanded-capabilities/bridge-live-v4`原范围适用。
 
 创建collector显式开始SDK session；`session.finish`或真实C `sv_session_end`使其过期，poll返回-32004，作为函数参数使用返回-32602。C newUndoRecord的通用commit计数变化不会误使其过期。`bridge.free`关闭collector并释放其native owner；宿主已经复制的timer/job继续按自己的寿命运行，不承诺取消任务。工程重载重置handles。没有`session.end` RPC；C end的pending-timer分支由同一GUI callback内先排timer、再结束env的native验收覆盖。旧的死协程错误来自slot10函数结果双重弹栈，已在私有求值器修正，原失败保留为历史证据。
 
@@ -81,6 +83,8 @@ legacy `sv_get_track_info` 与 `sv_get_notes` 改用JSON编码器并立即复制
 `database-setters-v1` 另修复公共 C `sv_track_set_database`／`sv_group_ref_set_database`：复制完整七字段并逐字段有界UTF8验证，在同一GUI回调完成类型／mainRef解析及session/history；不会用同名donor丢弃其它字段。已实测4绑定／8no-op／12history／20拒绝及完整恢复。API调用者提供known-good非空name描述；它不查询安装／激活。legacy `sv_bind_singer`／`sv_set_database` 从当前工程的主轨绑定寻找同名donor，再调用这条C路径；它不查询installed inventory，也不搜索额外Ref作为donor。
 
 这两个live别名现在按JSON对象解析`params`：`name`解码后必须非空、无NUL且小于64 UTF-8字节；`trackIndex`缺省0，显式值须为非负int32整数。重复的name／trackIndex、嵌套同名诱饵、超长文本、小数／字符串／超范围索引不会被截断或代用为0。参数错误-32602，找不到目标轨-32002，无匹配可读主轨绑定-32602；SDK绑定、读回或session收尾失败-32000。成功schema保持`{status,trackIndex,name,language,phoneset}`，所有文本通过JSON编码。校验完成后在同一GUI回调查donor、复制完整七字段、执行setter与读回；成功绑定仍独立提交，已存在的session会先finish，读回产生的session也完成通知。失败不会撤销已完成的模型写入。专项和完整SDK离线回归通过；`bind-database-json/live/report.json`实际覆盖转义名称绑定、alias no-op、拒绝、C读回、undo／redo／undo与完整工程/history恢复。mock方法集合未新增这些live别名。
+
+`sv_set_singer`／`sv_set_track_singer`现复用上述同一绑定与读回路径，移除原先只回显参数的假成功。两者保留`params.singer`及成功结果`{status,trackIndex,singer}`；返回singer来自实际数据库读回。名称、索引及错误规则与上述name别名相同，名称须精确匹配当前工程主轨已有绑定；仅在安装列表中出现并不足以作为这四个RPC的donor。`singer-aliases/offline-v1/report.json`保存严格C边界和完整live dispatcher隔离回归。`rpc-followup/old-live-v2`复现未知名称假成功；`live-v1`及独立`replay-v1`通过两个别名拒绝、转义键真实绑定、第二别名no-op、七字段C读回、undo／redo／undo和完整恢复；已安装声库的任意名称解析不在这条donor路径内。
 
 
 实际 C Track/Ref 四入口的14写／13拒绝／42 history及恢复后的42完整官方voice已在 [独立重放](../captures/revalidation-20261018/voice-setters-v1/sdk-replay-v2/report.json)核对。上述C-only批次没有覆盖当时legacy `sv_set_voice` 的旧数字／字符串提取、double→int singers 转换和响应编码；以下为后续独立修复的live wire合同。`bridge.call` 的通用 dictionary 输入、preset／mode 参数写入与完整合成不在本批证明范围。
@@ -118,6 +122,20 @@ live要求`params`为对象，trackIndex缺省0，显式值须为非负int32整�
 可选`vdbUri`正确解码且小于256 UTF8字节，非空时按C setter断言当前数据库名称；可选`vocalMode`小于32字节，只断言当前存储的preset标签，不能用它选择preset。两者都不改变数据库／preset。只写mask中指定的八个声学字段，未提供字段保持。成功schema仍为`{status,trackIndex,vdbUri}`，vdbUri由实际C读回并JSON编码；SDK错误保留sdkCode，参数错误-32602、UNSUPPORTED -32006、其它失败-32000，不再把读回或通知失败当成功。模型写入已完成后出现错误不会自动回滚。
 
 GUI回调内完成可选标签断言、masked setter、读回与收尾；本次隐式创建的session完成通知后结束，进入时已有session则留给caller finish。直接C接口接受的NaN／Inf不由JSON传输。示例：`{"method":"sv_set_voice","params":{"trackIndex":0,"tension":1.5,"singers":2}}`。专项与完整SDK离线回归通过；`set-voice-json/live/report.json`实际覆盖拒绝与通知、完整C位值、已有session保留、no-op及undo／redo／undo和工程恢复。mock方法集合未新增此live endpoint。
+
+### Tempo／Meter 写入RPC
+
+`sv_add_tempo_mark`必填`blick`和`bpm`，`sv_remove_tempo_mark`必填`blick`；blick为完整signed-int64范围内的JSON整数，允许负值，不经double转换，`0.0`或指数形式也不作为整数接受。bpm须为有限正数。`sv_add_meter_mark`必填`measure`、`num`、`den`，`sv_remove_meter_mark`必填`measure`；measure为非负int32整数，num／den为正int32整数，不额外要求den为2的幂。
+
+四个live入口由`sv_rpc_timeaxis.c`解析params直接成员；缺失、错误类型、越界、重复已知字段返回`-32602`，不会默认成零、截断小数或使用嵌套同名字段。未知扩展字段忽略。完整成功响应无法放入调用者缓冲区时，在派发和修改之前拒绝；通过验证后，一次GUI回调导航到当前TimeAxis并调用对应公开C接口。只finish本次隐式开启的session，保留已有caller session。
+
+成功仍返回`{status:"ok"}`；失败改为JSON-RPC error，保留SDK错误：INVALID_ARG映射-32602、OUT_OF_PROJECT映射-32004、UNSUPPORTED映射-32006、OUT_OF_RANGE映射-32007，其余映射-32000。错误容量不足仍沿用公共响应合同。最后一个tempo／meter标记的保护继续由既有C接口执行。setter已执行后发生finish或响应错误不自动回滚。
+
+`test_rpc_timeaxis.c`的实际生产解析器隔离回归通过，覆盖精确int64、必填／重复／嵌套诱饵拒绝、四条C路径、受控SDK错误、session所有权和容量预检；完整dispatcher离线回归另核四条路由。`rpc-followup/live-v1`及独立`replay-v1`通过705600000blick处173.5BPM与measure3处7/8的真实增删、C值/位置读回及各自undo／redo／undo／undo；有两个tempo时缺失／错误类型／嵌套／溢出位置整单拒绝，完整模型/history保持。最终native重开样例副本并恢复history0/0/clean，文件字节不变。
+
+### 尚未接通的调音别名
+
+`sv_tune`／`sv_tune_track`当前仍仅回显输入，不执行模型写入，不能据成功响应认定调音完成。已有`sv_set_voice`可真实写入tension／breathiness；旧别名的vibrato／pitchShift未定义目标和单位，下一批须明确拒绝未支持字段，并接通已定义字段及实际读回/history。
 
 
 `sdk/backend/mock/server.py --port <port>` 以 loopback HTTP 运行 mock DLL，单线程，最大请求 65536 字节，要求一个十进制 Content-Length，不接受 Transfer-Encoding。bridge 支持的方法由 `sdk/backend/mock/sv_mock_bridge.c` 的表定义，mock 不等于宿主能力清单。

@@ -1,5 +1,15 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：回调交付、声库别名与TimeAxis写RPC已修复并实机验收
+
+当前owner为`captures/revalidation-20261020/rpc-followup/deployment-v1/report.json`：PID17108，creation FILETIME134369724477373197，start2026-10-20T12:20:47.7373190Z，DLL SHA256 `c7d72af42d22950c3881250a21fb5c5219c0cacc610abce31a299477ba395cc6`。旧PID34840经exact-owner替换，本轮只重启一次；启动观察30秒后native open字节一致样例副本。源/副本SHA仍`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。未操作账户、授权或缓存；本批声库测试为工程内已有主轨descriptor复制，不是新进程的installed inventory验收。
+
+`build-v1`冻结665份源，SDK/adapter完整构建及全量离线回归均exit0。`native-build-v2`为strict helper；`old-live-v2`在旧DLL复现小缓冲/长id分别丢前8回调，以及未知singer假成功。`old-live-v1`末尾因helper未启用TimeAxis快照而KeyError的失败保留；该次没有模型写入，修正后才完成v2。`live-v1/report.json`是最新closed native reference，status=passed_rpc_followup_mutations_and_delivery、restored=true、pending_remote_completion=false：30 native终态、95 RPC，回调32事件/dropped8完整交付，两个singer别名真实绑定/no-op/history，四个TimeAxis写RPC真实增删、非法参数不改状态及undo/redo恢复均通过。
+
+`replay-v1`独立复算3160检查通过；核实际C response、序列、完整模型、源工程投影、原/loaded bytes和冻结构建/实际DLL。`host-after.json`核同一FILETIME、inactive/commits15、无probe、两份fixture与安装/本地DLL保持。`compiled-sources-current.json`核当前158份SDK/adapter源及4个产物与build-v1逐字节一致；随后仅更新文档/总表生成器与独立复算脚本。最终native重开后history0/0/clean。当前没有pending操作，不需要为此再次重启或重跑既有场景。本批复用已有host ABI，未新增地址/声明或IDA命名。
+
+下一项明确缺口：`sv_tune`／`sv_tune_track`仍只回显。维护源码没有客户端调用；tension/breathiness可复用masked voice setter，vibrato/pitchShift尚无目标与单位合同，应在任何写入前明确UNSUPPORTED，不能猜映射或忽略后部分成功。接通时须在root getter前捕获session所有权，并新增实际稀疏写入/拒绝/history证据。modal/任意callback返回/yield、设备波形、任意安装声库名称解析仍按原边界；下方旧owner与待办按采集时点理解。
+
 ## 2026-10-20 当前接续：用户登录后，声库描述字段实际C/RPC已通过
 
 继续沿用`voice-properties-acceptance/deployment-v1/report.json`：PID34840，creation FILETIME134369631393333307，start2026-10-20T09:45:39.3333300Z，DLL73657fdaf83ffe56d5b09a4b2fd4ed5506742700ec5ff2e9a8252b9f02b25296。本轮没有重启、重开工程或授权/cache操作。用户提供当前产品页截图并明确已登录；此前等待用户确认的疑点已结束。新持锁库存`voice-registry-publish-v1/signed-in-20261020`读到100 manager/3 local versions/4 products/177 catalogue，RPC返回恰好三库。

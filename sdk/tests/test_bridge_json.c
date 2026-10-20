@@ -40,6 +40,11 @@ static uintptr_t pitch_model;
 typedef struct {SvThunkVar value;int refs;} TestOwner;
 static TestOwner argument_owners[2048];
 static int argument_allocations;
+static bool callback_test_active, callback_ack_failure, callback_has_model;
+static unsigned char callback_env[SV_ENV_FIELD_LUA_STATE+sizeof(uintptr_t)];
+static unsigned char callback_wrapper[SV_LUA_VALUE_ACCESS_BYTES];
+static int callback_count, callback_first, callback_dropped, callback_acks;
+static sv_error_t callback_eval_stub(const char* source,SvThunkVar* out);
 #define CHECK(condition) do { if (!(condition)) { \
     fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #condition); failed++; \
 } } while (0)
@@ -77,13 +82,14 @@ static void test_pitch_control_types(void) {
     }
 }
 
-void* sv_session_env(void) { return NULL; }
-bool sv_session_is_active(void) { return false; }
+void* sv_session_env(void) { return callback_test_active?callback_env:NULL; }
+bool sv_session_is_active(void) { return callback_test_active; }
 int sv_session_commit_count(void) { return 0; }
 uint64_t sv_session_callback_epoch(void) { return 0; }
 const char* host_session_script_error(void) { return NULL; }
 sv_error_t host_eval_value_gui(const char* source,SvThunkVar* out) {
-    (void)source;*out=(SvThunkVar){0};return SV_ERR_UNSUPPORTED;
+    *out=(SvThunkVar){0};
+    return callback_test_active?callback_eval_stub(source,out):SV_ERR_UNSUPPORTED;
 }
 sv_error_t sv_session_begin(void) { return SV_ERR_NOT_READY; }
 sv_error_t sv_session_wire(void) { return SV_ERR_NOT_READY; }
@@ -151,6 +157,117 @@ sv_error_t sv_thunk_value_insert(SvThunkVar* container,const char* key,const SvT
         ((SvThunkEntry*)o->entries)[o->count++]=(SvThunkEntry){(uintptr_t)strdup(key),copy.tag,copy.value};o->capacity=o->count;
     }
     return SV_OK;
+}
+
+/* Model only the Lua collector at the native evaluation boundary. Poll still
+ * runs the real bridge encoder, response writer, handle owner and ack order. */
+static sv_error_t callback_eval_stub(const char* source,SvThunkVar* out) {
+    CHECK(gui_depth>0);
+    unsigned sequence=0;int count=0;
+    if(sscanf(source,"local q=_G.__sv2_bridge_callback_%u;assert(q);local a={};for i=1,math.min(%d,",&sequence,&count)==2) {
+        CHECK(sequence==1&&count>=1&&count<=8);
+        if(count>callback_count)count=callback_count;
+        char json[2048];size_t used=(size_t)snprintf(json,sizeof(json),"{\"events\":[");
+        for(int i=0;i<count;i++)used+=(size_t)snprintf(json+used,sizeof(json)-used,
+            "%s{\"argc\":1,\"arg1\":%d}",i?",":"",callback_first+i);
+        snprintf(json+used,sizeof(json)-used,"],\"dropped\":%d}",callback_dropped);
+        yyjson_doc* doc=yyjson_read(json,strlen(json),0);
+        sv_error_t status=bridge_owned_value(yyjson_doc_get_root(doc),out);yyjson_doc_free(doc);
+        if(status==SV_OK&&callback_has_model&&count) {
+            SvThunkRawWrapper* root=(void*)out->value;
+            SvThunkEntry* entries=(void*)root->entries;
+            SvThunkBorrowedArray* events=(void*)entries[0].value;
+            SvThunkVar* first=(void*)events->elements;
+            SvThunkVar model={SV_THUNK_TAG_OBJECT,probe_object};
+            status=sv_thunk_value_insert(first,"arg2",&model);
+        }
+        return status;
+    }
+    if(sscanf(source,"local q=_G.__sv2_bridge_callback_%u;for i=1,%d do table.remove",&sequence,&count)==2) {
+        CHECK(sequence==1&&count>=0&&count<=callback_count);
+        callback_acks++;
+        if(callback_ack_failure)return SV_ERR_INTERNAL;
+        callback_count-=count;callback_first+=count;callback_dropped=0;
+        *out=(SvThunkVar){SV_THUNK_TAG_VOID,0};return SV_OK;
+    }
+    CHECK(strstr(source,"q.closed=true")!=NULL);
+    *out=(SvThunkVar){SV_THUNK_TAG_VOID,0};return SV_OK;
+}
+
+static yyjson_doc* callback_poll(int token,const char* id,size_t capacity) {
+    char request[4096];unsigned char output[4096];
+    snprintf(request,sizeof(request),"{\"id\":%s,\"params\":{\"handle\":%d,\"limit\":8}}",id,token);
+    memset(output,0x5a,sizeof(output));
+    bridge_dispatch("callback.poll",request,(char*)output,capacity);
+    for(size_t i=capacity;i<sizeof(output);i++)CHECK(output[i]==0x5a);
+    CHECK(memchr(output,0,capacity)!=NULL);
+    yyjson_doc* doc=yyjson_read((char*)output,strlen((char*)output),0);
+    CHECK(doc!=NULL);return doc;
+}
+
+static void callback_queue_reset(void) {
+    callback_count=32;callback_first=1;callback_dropped=8;callback_acks=0;
+}
+
+static void test_callback_delivery(void) {
+    callback_test_active=true;
+    uintptr_t state=(uintptr_t)&callback_test_active;
+    memcpy(callback_env+SV_ENV_FIELD_LUA_STATE,&state,sizeof(state));
+    uintptr_t table=SV_VA_LUA_VALUE_WRAPPER_TABLE;
+    memcpy(callback_wrapper,&table,sizeof(table));
+    memcpy(callback_wrapper+SV_LUA_VALUE_FIELD_STATE,&state,sizeof(state));
+    gui_depth++;
+    int token=bridge_handle_new((uintptr_t)callback_wrapper,"ScriptCallback");
+    gui_depth--;
+    BridgeHandle* handle=bridge_handle_lookup(token);CHECK(handle!=NULL);
+    if(!handle){callback_test_active=false;return;}
+    handle->callback_id=1;handle->callback_env=callback_env;handle->callback_epoch=0;
+    callback_queue_reset();
+
+    yyjson_doc* doc=callback_poll(token,"1",128);
+    CHECK(yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc),"error"),"code"))==-32006);
+    CHECK(callback_count==32&&callback_first==1&&callback_dropped==8&&callback_acks==0);
+    yyjson_doc_free(doc);
+
+    char long_id[303];long_id[0]='"';memset(long_id+1,'x',300);long_id[301]='"';long_id[302]=0;
+    doc=callback_poll(token,long_id,512);
+    CHECK(yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc),"error"),"code"))==-32006);
+    CHECK(yyjson_get_len(yyjson_obj_get(yyjson_doc_get_root(doc),"id"))==300);
+    CHECK(callback_count==32&&callback_first==1&&callback_dropped==8&&callback_acks==0);
+    yyjson_doc_free(doc);
+
+    /* Retained model wrappers must be rolled back with an unpublished result. */
+    SvThunkHandle weak={.vt=SV_VA_HANDLE_VTABLE};
+    SvThunkEntry ptr={(uintptr_t)"__ptr__",SV_THUNK_TAG_OBJECT,(uintptr_t)&weak};
+    SvThunkRawWrapper model={SV_VA_WRAPPER_VT,1,(uintptr_t)&ptr,1,1};
+    probe_object=(uintptr_t)&model;probe_refs=1;callback_has_model=true;
+    doc=callback_poll(token,"1",128);
+    CHECK(yyjson_obj_get(yyjson_doc_get_root(doc),"error")!=NULL);
+    CHECK(probe_refs==1&&callback_count==32&&callback_dropped==8&&callback_acks==0);
+    yyjson_doc_free(doc);
+    callback_ack_failure=true;
+    doc=callback_poll(token,"1",sizeof(long_id)+2048);
+    CHECK(yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc),"error"),"code"))==-32005);
+    CHECK(probe_refs==1&&callback_count==32&&callback_dropped==8&&callback_acks==1);
+    yyjson_doc_free(doc);
+    callback_ack_failure=false;callback_has_model=false;probe_object=0;probe_refs=0;
+
+    for(int batch=0;batch<4;batch++) {
+        doc=callback_poll(token,"1",4096);
+        yyjson_val* result=yyjson_obj_get(yyjson_doc_get_root(doc),"result");
+        yyjson_val* events=yyjson_obj_get(result,"events");
+        CHECK(yyjson_arr_size(events)==8);
+        CHECK(yyjson_get_int(yyjson_obj_get(result,"dropped"))==(batch?0:8));
+        for(int i=0;i<8;i++)CHECK(yyjson_get_int(yyjson_obj_get(yyjson_arr_get(events,(size_t)i),"arg1"))==batch*8+i+1);
+        yyjson_doc_free(doc);
+    }
+    doc=callback_poll(token,"1",4096);
+    yyjson_val* result=yyjson_obj_get(yyjson_doc_get_root(doc),"result");
+    CHECK(yyjson_arr_size(yyjson_obj_get(result,"events"))==0);
+    CHECK(yyjson_get_int(yyjson_obj_get(result,"dropped"))==0&&callback_count==0);
+    yyjson_doc_free(doc);
+    gui_depth++;bridge_handle_free(token);gui_depth--;
+    CHECK(argument_allocations==0);callback_test_active=false;
 }
 sv_error_t sv_thunk_invoke(const void* table, const SvThunkVar* self,
                            const SvThunkVar* args, int argc, SvThunkVar* result) {
@@ -771,6 +888,7 @@ int main(void) {
         yyjson_doc_free(doc);
     }
     test_dictionary_lifetime();
+    test_callback_delivery();
     test_result_lifetime(); /* registry-reset cases invalidate the base handles */
     test_handle_numbers();
     test_handle_identity();

@@ -22,7 +22,9 @@ bool bridge_validate_arguments(yyjson_val* arguments);
 
 size_t bridge_write_json(char* out, size_t max, yyjson_mut_val* value);
 void bridge_err(char* out, size_t max, const char* id, int code, const char* msg);
-void bridge_ok(char* out, size_t max, const char* id, const char* result_json);
+/* True only when the complete success envelope fits. False writes the existing
+ * bounded error response; callers with deferred side effects must not commit. */
+bool bridge_ok(char* out, size_t max, const char* id, const char* result_json);
 bool bridge_copy_string(yyjson_val* value, char* out, size_t max);
 int bridge_json_get_handle(yyjson_val* value);
 /* Opaque positive int32 tokens, 512 simultaneous slots. A slot remembers its

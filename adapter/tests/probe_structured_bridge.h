@@ -1,5 +1,31 @@
 /* Fixed official Lua assertions and callback emissions. Caller supplies only
  * a boolean presence expectation or a bounded emission mode, never source. */
+#include "sv_rpc_dispatcher.h"
+static int callback_poll_capacity(yyjson_val* request,Capture* c,yyjson_mut_val* root) {
+    yyjson_val* handle=yyjson_obj_get(request,"callbackPollHandle");
+    yyjson_val* cap=yyjson_obj_get(request,"callbackPollCapacity");
+    if(!yyjson_is_int(handle)||yyjson_get_sint(handle)<1||yyjson_get_sint(handle)>INT_MAX||
+       !yyjson_is_int(cap)||yyjson_get_sint(cap)<64||yyjson_get_sint(cap)>4096)return SV_ERR_INVALID_ARG;
+    HMODULE adapter=GetModuleHandleW(L"dwmapi.dll");
+    __typeof__(&sv_rpc_dispatch) dispatch=adapter?(__typeof__(&sv_rpc_dispatch))(uintptr_t)GetProcAddress(adapter,"sv_rpc_dispatch"):NULL;
+    if(!dispatch)return SV_ERR_UNSUPPORTED;
+    char id[96]="55",wire[512];
+    if(yyjson_get_bool(yyjson_obj_get(request,"callbackPollLongId"))) {
+        id[0]='"';memset(id+1,'i',80);id[81]='"';id[82]=0;
+    }
+    snprintf(wire,sizeof(wire),"{\"jsonrpc\":\"2.0\",\"method\":\"bridge.callback.poll\",\"params\":{\"handle\":%d,\"limit\":8},\"id\":%s}",(int)yyjson_get_sint(handle),id);
+    struct {uint64_t prefix;unsigned char data[4096];uint64_t suffix;} storage;
+    memset(&storage,0x5a,sizeof(storage));size_t capacity=(size_t)yyjson_get_sint(cap);
+    int status=dispatch(wire,(char*)storage.data,capacity);
+    bool guards=storage.prefix==UINT64_C(0x5a5a5a5a5a5a5a5a)&&storage.suffix==storage.prefix;
+    for(size_t i=capacity;i<sizeof(storage.data);i++)if(storage.data[i]!=0x5a)guards=false;
+    bool terminated=memchr(storage.data,0,capacity)!=NULL;
+    yyjson_mut_val* row=yyjson_mut_obj(c->doc);yyjson_mut_obj_add_val(c->doc,root,"callbackPollC",row);
+    text(c->doc,row,"request",wire);text(c->doc,row,"response",terminated?(char*)storage.data:NULL);
+    yyjson_mut_obj_add_int(c->doc,row,"status",status);yyjson_mut_obj_add_uint(c->doc,row,"capacity",capacity);
+    yyjson_mut_obj_add_bool(c->doc,row,"guards",guards);
+    return guards&&terminated?SV_OK:SV_ERR_INTERNAL;
+}
 typedef struct {Capture* capture;yyjson_mut_val* root;int status;} CallbackEndProbe;
 static void callback_end_main(void* parameter) {
     CallbackEndProbe* p=parameter;
@@ -11,6 +37,7 @@ static void callback_end_main(void* parameter) {
     yyjson_mut_obj_add_bool(p->capture->doc,p->root,"callbackEnvironmentEnded",!api_sv_session_env());
 }
 static int structured_bridge_oracle(yyjson_val* request,Capture* c,yyjson_mut_val* root) {
+    if(yyjson_obj_get(request,"callbackPollHandle"))return callback_poll_capacity(request,c,root);
     if(yyjson_get_bool(yyjson_obj_get(request,"callbackEnd"))) {
         CallbackEndProbe p={c,root,SV_ERR_NOT_READY};
         if(!api_sv_run_on_main_thread(callback_end_main,&p))return SV_ERR_NOT_READY;

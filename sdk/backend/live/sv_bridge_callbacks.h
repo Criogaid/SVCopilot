@@ -79,6 +79,8 @@ static void bridge_callback_dispatch(const char* op,yyjson_val* params,char* out
         "local q=_G.__sv2_bridge_callback_%u;assert(q);local a={};for i=1,math.min(%d,#q.events) do a[i]=q.events[i] end;return {events=a,dropped=q.dropped}",handle->callback_id,limit);
     SvThunkVar value={0};sv_error_t status=host_eval_value_gui(source,&value);
     char result[BRIDGE_RESULT_MAX_BYTES+1];size_t length=BRIDGE_ENCODING_ERROR;
+    bool existing[BRIDGE_MAX_HANDLES+1];
+    for(int h=1;h<=BRIDGE_MAX_HANDLES;h++)existing[h]=s_handles[h].used;
     if(status==SV_OK)length=bridge_encode_result(result,sizeof(result),&value,NULL);
     /* Count the returned events while the original native owner is alive. */
     int delivered=0;
@@ -92,10 +94,16 @@ static void bridge_callback_dispatch(const char* op,yyjson_val* params,char* out
         snprintf(message,sizeof(message),"callback poll failed (sdkCode %d): %s",status,error?error:"result encoding failed; queue retained");
         bridge_err(out,capacity,id,length==BRIDGE_OVERFLOW?-32006:-32005,message);return;
     }
-    /* Encode before consuming. No GUI callback can interleave with this
-     * synchronous poll; an encoding failure preserves all pending events. */
+    /* The caller's capacity includes the envelope and escaped request ID.
+     * Successful result-tree encoding alone must not acknowledge delivery. */
+    if(!bridge_ok(out,capacity,id,result))goto unpublished;
+    /* No GUI callback can interleave with this synchronous poll. */
     snprintf(source,sizeof(source),"local q=_G.__sv2_bridge_callback_%u;for i=1,%d do table.remove(q.events,1) end;q.dropped=0",handle->callback_id,delivered);
     status=host_eval_value_gui(source,&value);sv_thunk_native_release(&value);
-    if(status!=SV_OK){bridge_err(out,capacity,id,-32005,"callback acknowledgement failed");return;}
-    bridge_ok(out,capacity,id,result);
+    if(status==SV_OK)return;
+    bridge_err(out,capacity,id,-32005,"callback acknowledgement failed");
+unpublished:
+    /* A failed response exposes none of the newly retained argument handles. */
+    for(int h=1;h<=BRIDGE_MAX_HANDLES;h++)
+        if(!existing[h]&&s_handles[h].used)bridge_handle_free_slot(h);
 }

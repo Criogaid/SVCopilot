@@ -85,9 +85,13 @@ void bridge_err(char* out, size_t max, const char* id, int code, const char* msg
     }
 }
 
-void bridge_ok(char* out, size_t max, const char* id, const char* result_json) {
+bool bridge_ok(char* out, size_t max, const char* id, const char* result_json) {
     int len = snprintf(out, max, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":%s}", id, result_json);
-    if (len < 0 || (size_t)len >= max) bridge_err(out, max, id, -32006, "resultTooLarge");
+    if (len < 0 || (size_t)len >= max) {
+        bridge_err(out, max, id, -32006, "resultTooLarge");
+        return false;
+    }
+    return true;
 }
 
 bool bridge_copy_string(yyjson_val* value, char* out, size_t max) {

@@ -14,6 +14,7 @@
 #include "sv_internal.h"
 #include "../../third_party/yyjson/yyjson.h"
 #include "../../core/sv_bridge_json.h"
+#include "../../core/sv_rpc_timeaxis.h"
 #include <limits.h>
 #include <float.h>
 
@@ -1211,7 +1212,10 @@ static void bind_database_main(void* parameter) {
     if (call->status == SV_OK) call->code = 0;
 }
 
-static int bind_database_rpc(const char* request, char* out, size_t capacity, const char* id) {
+/* The singer aliases retain their wire field names, but use the same
+ * project-main-track donor lookup, native assignment and readback owner. */
+static int bind_database_rpc(const char* request, char* out, size_t capacity, const char* id,
+                             const char* name_key) {
     yyjson_doc* input = yyjson_read(request, strlen(request), 0);
     yyjson_val* params = yyjson_obj_get(yyjson_doc_get_root(input), "params");
     RpcBindDatabase call = {.code = -32000, .status = SV_ERR_NOT_READY};
@@ -1221,14 +1225,19 @@ static int bind_database_rpc(const char* request, char* out, size_t capacity, co
         yyjson_obj_iter iter = yyjson_obj_iter_with(params);
         yyjson_val* key;
         while ((key = yyjson_obj_iter_next(&iter))) {
-            if (yyjson_equals_str(key, "name") && ++names != 1) valid = false;
+            if (yyjson_equals_str(key, name_key) && ++names != 1) valid = false;
             if (yyjson_equals_str(key, "trackIndex") && ++indices != 1) valid = false;
         }
-        valid = valid && bridge_copy_string(yyjson_obj_get(params, "name"), call.name, sizeof(call.name)) && call.name[0];
+        valid = valid && bridge_copy_string(yyjson_obj_get(params, name_key), call.name, sizeof(call.name)) && call.name[0];
         valid = valid && rpc_track_index(params, &call.track_index);
     }
     yyjson_doc_free(input);
-    if (!valid) { bridge_err(out, capacity, id, -32602, "params require a nonempty name and an optional nonnegative int32 trackIndex"); return 0; }
+    if (!valid) {
+        bridge_err(out, capacity, id, -32602, !strcmp(name_key, "singer") ?
+            "params require a nonempty singer and an optional nonnegative int32 trackIndex" :
+            "params require a nonempty name and an optional nonnegative int32 trackIndex");
+        return 0;
+    }
     if (!sv_run_on_main_thread(bind_database_main, &call)) call.status = SV_ERR_NOT_READY;
     if (call.code) {
         char message[128];
@@ -1241,9 +1250,11 @@ static int bind_database_rpc(const char* request, char* out, size_t capacity, co
     yyjson_mut_val* result = document ? yyjson_mut_obj(document) : NULL;
     bool ok = result && yyjson_mut_obj_add_str(document, result, "status", "ok") &&
         yyjson_mut_obj_add_int(document, result, "trackIndex", call.track_index) &&
-        yyjson_mut_obj_add_strcpy(document, result, "name", call.result.name) &&
-        yyjson_mut_obj_add_strcpy(document, result, "language", call.result.language) &&
-        yyjson_mut_obj_add_strcpy(document, result, "phoneset", call.result.phoneset);
+        yyjson_mut_obj_add_strcpy(document, result, name_key, call.result.name);
+    if (ok && !strcmp(name_key, "name")) {
+        ok = yyjson_mut_obj_add_strcpy(document, result, "language", call.result.language) &&
+             yyjson_mut_obj_add_strcpy(document, result, "phoneset", call.result.phoneset);
+    }
     rpc_json_result(document, ok ? result : NULL, id, out, capacity);
     return 0;
 }
@@ -1254,7 +1265,8 @@ static int rpc_dispatch_legacy(const char* json_request, char* out_response, siz
         track_name_rpc(json_request, !strcmp(method, "sv_set_track_name"), out_response, max_response_len);
         return 0;
     }
-    if (sv_rpc_singers(json_request, method, out_response, max_response_len) ||
+    if (sv_rpc_timeaxis(json_request, method, out_response, max_response_len) ||
+        sv_rpc_singers(json_request, method, out_response, max_response_len) ||
         sv_rpc_scalar(json_request, method, out_response, max_response_len)) {
         return 0;
     }
@@ -1725,7 +1737,10 @@ untime\eval-out.json; we return that file. */
     /* sv_get_voice is handled by the shared validated JSON owner above. */
 
     if (!strcmp(method, "sv_bind_singer") || !strcmp(method, "sv_set_database"))
-        return bind_database_rpc(json_request, out_response, max_response_len, req_id);
+        return bind_database_rpc(json_request, out_response, max_response_len, req_id, "name");
+
+    if (!strcmp(method, "sv_set_singer") || !strcmp(method, "sv_set_track_singer"))
+        return bind_database_rpc(json_request, out_response, max_response_len, req_id, "singer");
 
     if (!strcmp(method, "sv_set_voice"))
         return set_voice_rpc(json_request, out_response, max_response_len, req_id);
@@ -1758,28 +1773,6 @@ untime\eval-out.json; we return that file. */
         return 0;
     }
 
-
-    /* Method: sv_set_singer */
-    /* Method: sv_set_singer */
-    if (strcmp(method, "sv_set_singer") == 0 || strcmp(method, "sv_set_track_singer") == 0) {
-        int track_idx = 0;
-        char singer[128] = "";
-        json_get_int(json_request, "trackIndex", &track_idx);
-        if (!json_get_string(json_request, "singer", singer, sizeof(singer)) || singer[0] == '\0') {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Invalid params: singer name cannot be empty\"}}", req_id);
-            return 0;
-        }
-        if (track_idx < 0) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"Invalid params: trackIndex must be >= 0\"}}", req_id);
-            return 0;
-        }
-        snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"trackIndex\":%d,\"singer\":\"%s\"}}",
-                 req_id, track_idx, singer);
-        return 0;
-    }
 
     if (!strcmp(method, "sv_add_notes") || !strcmp(method, "sv_batch_edit_notes"))
         return add_notes_rpc(json_request, out_response, max_response_len, req_id);
@@ -1830,37 +1823,6 @@ untime\eval-out.json; we return that file. */
                  req_id, index, (long long)m.blick, m.measure, m.numerator, m.denominator);
         return 0;
     }
-    if (strcmp(method, "sv_add_tempo_mark") == 0) {
-        long long blick = 0; double bpm = 0;
-        json_get_int64(json_request, "blick", (int64_t*)&blick);
-        json_get_double(json_request, "bpm", &bpm);
-        sv_error_t rc = sv_timeaxis_add_tempo_mark(sv_project_get_time_axis(sv_get_current_project()), (int64_t)blick, bpm);
-        snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"%s\"}}", req_id, rc == SV_OK ? "ok" : "error");
-        return 0;
-    }
-    if (strcmp(method, "sv_remove_tempo_mark") == 0) {
-        long long blick = 0;
-        json_get_int64(json_request, "blick", (int64_t*)&blick);
-        sv_error_t rc = sv_timeaxis_remove_tempo_mark(sv_project_get_time_axis(sv_get_current_project()), (int64_t)blick);
-        snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"%s\"}}", req_id, rc == SV_OK ? "ok" : "error");
-        return 0;
-    }
-    if (strcmp(method, "sv_add_meter_mark") == 0) {
-        int measure = -1, num = 0, den = 0;
-        json_get_int(json_request, "measure", &measure);
-        json_get_int(json_request, "num", &num);
-        json_get_int(json_request, "den", &den);
-        sv_error_t rc = sv_timeaxis_add_meter_mark(sv_project_get_time_axis(sv_get_current_project()), measure, num, den);
-        snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"%s\"}}", req_id, rc == SV_OK ? "ok" : "error");
-        return 0;
-    }
-    if (strcmp(method, "sv_remove_meter_mark") == 0) {
-        int measure = -1;
-        json_get_int(json_request, "measure", &measure);
-        sv_error_t rc = sv_timeaxis_remove_meter_mark(sv_project_get_time_axis(sv_get_current_project()), measure);
-        snprintf(out_response, max_response_len, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"%s\"}}", req_id, rc == SV_OK ? "ok" : "error");
-        return 0;
-    }
 
     /* 11. Method: tools/list (MCP standard tool catalog discovery) */
     if (strcmp(method, "tools/list") == 0 || strcmp(method, "rpc.discover") == 0) {
@@ -1868,7 +1830,7 @@ untime\eval-out.json; we return that file. */
                  "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"tools\":["
                  "{\"name\":\"sv_get_project_info\",\"description\":\"Query active project metadata and playback state\"},"
                  "{\"name\":\"sv_add_track\",\"description\":\"Add a new track with specified name and singer\"},"
-                 "{\"name\":\"sv_set_singer\",\"description\":\"Assign voice database / singer to track\"},"
+                 "{\"name\":\"sv_set_singer\",\"description\":\"Copy an existing main-track voice database binding in this project to the target track\"},"
                  "{\"name\":\"sv_add_notes\",\"description\":\"Batch insert lyrics, notes, onsets and phonemes\"},"
                  "{\"name\":\"sv_tune_track\",\"description\":\"Tune vocal tension, vibrato and breathiness\"},"
                  "{\"name\":\"sv_select_track\",\"description\":\"Select current track by index\"},"

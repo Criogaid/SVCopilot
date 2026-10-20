@@ -318,6 +318,14 @@ def main():
         ], cwd=ROOT, check=True)
         subprocess.run([str(rpc_offsets)], cwd=directory, check=True, timeout=30)
 
+        timeaxis_rpc = Path(directory) / "test_rpc_timeaxis.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-I", "sdk/include",
+            "sdk/tests/test_rpc_timeaxis.c", "sdk/core/sv_rpc_timeaxis.c", "sdk/core/sv_bridge_json.c",
+            "sdk/third_party/yyjson/yyjson.c", "-o", str(timeaxis_rpc),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(timeaxis_rpc)], cwd=directory, check=True, timeout=30)
+
         mock_bridge = Path(directory) / "test_mock_bridge.exe"
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
@@ -385,7 +393,7 @@ def main():
         subprocess.run([str(voice_write)], cwd=directory, check=True, timeout=30)
 
         for backend, sources in (("mock", [str(mock), "sdk/backend/mock/sv_mock_bridge.c"]),
-                                 ("live", ["-DTEST_LIVE_DISPATCH", "sdk/backend/live/sv_rpc_legacy.c",
+                                 ("live", ["-DTEST_LIVE_DISPATCH", "sdk/backend/live/sv_rpc_legacy.c", "sdk/core/sv_rpc_timeaxis.c",
                                            "sdk/lib/libsv_live.a", "-luser32"])):
             dispatcher = Path(directory) / ("test_rpc_dispatch_" + backend + ".exe")
             # The full legacy TU retains production's pre-existing warnings;
