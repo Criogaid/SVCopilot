@@ -19,7 +19,7 @@ def main():
     out.mkdir(parents=True);src=out/'src'
     report={'status':'incomplete','features':['fx'],'sources':[],'commands':[],'limits':['Build and own-process fixed tree only; no host calls.']}
     try:
-        files=('adapter/tests/probe_track_removal_native.c','adapter/tests/probe_fx_write.h',
+        files=('adapter/tests/probe_track_removal_native.c','adapter/tests/probe_thunk_cache.h','adapter/tests/probe_fx_write.h',
                'adapter/tests/fx_input_tree.h','adapter/tests/test_fx_input_tree.c',
                'sdk/backend/live/sv_fx_input.h',
                'sdk/include/sv_sdk.h','sdk/backend/live/sv_layout.h','sdk/backend/live/sv_internal.h',

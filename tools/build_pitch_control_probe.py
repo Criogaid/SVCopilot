@@ -19,7 +19,7 @@ def main():
     if a.pending and not(a.setters and a.notes):p.error('--pending requires --setters --notes')
     r={'status':'incomplete','features':['pitch-controls-read']+(['pitch-controls-write'] if a.write else [])+(['notes'] if a.notes else [])+(['pitch-controls-setters'] if a.setters else [])+(['pitch-controls-pending'] if a.pending else []),'sources':[],'commands':[]}
     try:
-        for relative in ('adapter/tests/probe_track_removal_native.c','adapter/tests/probe_pitch_control_reads.h',
+        for relative in ('adapter/tests/probe_track_removal_native.c','adapter/tests/probe_thunk_cache.h','adapter/tests/probe_pitch_control_reads.h',
                          'sdk/include/sv_sdk.h','sdk/backend/live/sv_layout.h','sdk/backend/live/sv_internal.h',
                          'sdk/backend/live/sv_thunk.c','sdk/backend/live/sv_thunk_tables.c','sdk/backend/live/sv_thunk_tables.h',
                          'sdk/core/sv_voice_contract.h','sdk/third_party/yyjson/yyjson.c','sdk/third_party/yyjson/yyjson.h')+(('adapter/tests/probe_pitch_control_mutations.h',) if a.write else ())+(('adapter/tests/probe_pitch_control_setters.h',) if a.setters else ())+(('adapter/tests/probe_pitch_control_pending.h',) if a.pending else ()):

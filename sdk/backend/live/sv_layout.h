@@ -3730,4 +3730,40 @@ typedef SvThunkVar* (*SvHostClosureInvokeFn)(SvThunkClosure* closure,
                                            SvThunkVar* out,
                                            SvThunkContext* context);
 
+/* SV_PROBE_RETAKES_LAYOUT_BEGIN */
+#ifdef SV_PROBE_RETAKES
+/* Diagnostic-only build131585 raw reader. RV scoped live/replay:
+ * retake-core/live-v2 + replay-v2 match every saved Note occurrence's take
+ * fields, generated ID1 seed records and three transactions of history.
+ * Auxiliary+14 starts from observation, not a serialized oracle. No audio,
+ * base0 deletion, arbitrary ID/lifetime or concurrent-access guarantee.
+ * No product definition/call ABI. Note_getRetakes_body.json in
+ * remaining-catalogue/static-v1 passes typed Note+C8 to the list factory;
+ * sv_access.c note_at_main already returns the typed Note RTTI result.
+ * retake-core/static-v1/generateTakeCore.json and static-v2/insertTakeCore.json
+ * prove the pointer array and independently allocated/copied24B records.
+ * static-v3/serializeTakeList.json proves signed ID/active, unsigned seed
+ * names/order and liked; auxiliary+14 is not serialized. All full function
+ * bytes match the original unpacked build. GUI/readability checks establish
+ * only a synchronous point-in-time diagnostic, not concurrent lifetime. */
+#define SV_NOTE_PROBE_FIELD_RETAKES       0xC8
+#define SV_RETAKES_PROBE_FIELD_COLLECTION 0x38
+#define SV_RETAKES_PROBE_FIELD_ACTIVE     0x48
+#define SV_RETAKES_PROBE_MAX_COUNT        256
+typedef struct {
+    uintptr_t data;
+    int32_t capacity;
+    int32_t count;
+} SvProbeRetakesCollection;
+typedef struct {
+    int32_t id;
+    uint8_t liked;
+    uint8_t padding[3];
+    uint32_t seed_duration;
+    uint32_t seed_pitch;
+    uint32_t seed_timbre;
+    int32_t aux;
+} SvProbeRetakeRecord;
+#endif
+/* SV_PROBE_RETAKES_LAYOUT_END */
 #endif /* SV_LAYOUT_H */

@@ -9,6 +9,7 @@ import struct
 from probe_factory_arities import file_projection
 from probe_pitch_control_collections import semantic
 from verify_owner_publication import content, filetime, sha
+from verify_retake import verify_diagnostic_layout
 from verify_write_scenarios import verify_native_steps
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -174,7 +175,7 @@ def main():
     assert out.is_relative_to(ROOT / 'captures') and not out.exists()
     out.mkdir(parents=True)
     for name in ('verify_curve_wire.py', 'verify_owner_publication.py', 'verify_write_scenarios.py',
-                 'probe_factory_arities.py', 'probe_pitch_control_collections.py'):
+                 'probe_factory_arities.py', 'probe_pitch_control_collections.py', 'verify_retake.py'):
         (out / name).write_bytes((ROOT / 'tools' / name).read_bytes())
     report = {'status': 'incomplete', 'checks': [], 'inputs': {}, 'limits': [
         'One existing saved 208-point curve, four nested wire pairs, sorted three-point replacement, and undo/redo/undo.',
@@ -219,8 +220,12 @@ def main():
               sha(args.build_report.parent / 'outputs/adapter/dwmapi.dll') == owner['installed_after_sha256'])
         compiled = {row['path']: row['sha256'] for row in build['sources']}
         product = {path: digest for path, digest in run['sources'].items() if path.startswith(('sdk/', 'adapter/'))}
+        projected_layout = 'diagnostic_layout' in run
+        if projected_layout:
+            verify_diagnostic_layout(run['diagnostic_layout'], build, helper, run, check)
         check('actual product sources match frozen build', bool(product)
-              and all(compiled.get(path) == digest for path, digest in product.items()))
+              and all(compiled.get(path) == digest for path, digest in product.items()
+                      if not (projected_layout and path == 'sdk/backend/live/sv_layout.h')))
         producer_tools = {'tools/probe_sdk_product.py': 'tool.py',
                           'tools/exercise_curve_wire.py': 'exercise_curve_wire.py',
                           'tools/probe_pitch_control_collections.py': 'probe_pitch_control_collections.py'}

@@ -1,5 +1,17 @@
 # 当前进度与待办
 
+## 2026-10-20 Retake实机验收通过；诊断缓存重复释放已修复
+
+`retake-core/{live-v2,replay-v2}`关闭既有Note的Retake业务缺口：普通bridge的`generateTake(true,false,true)`返回ID1，实际记录为duration／pitch／timbre seeds 1／0／1、liked=false；保留base0，随后激活并删除ID1。不存在的active ID按官方VOID无变化。生成、激活、删除各一笔事务，逐级undo／redo／undo与完整原始记录一致；删除active时回到0并移除ID1的两项变化同属一笔事务。两个直接动作来自完整静态core，实机未计数action节点。最终模型、TimeAxis、current、history0/0/clean、文件及owner／session恢复通过。这是seed记录业务，音频生成仍待验收。
+
+本轮发现并修复诊断探针的共用Identifier重复释放：组合automation与pitch-controls时，两处清理释放同一`s_ptrId`，而宿主String release不清空输入槽。现在由单一GUI清理先清空缓存和借用env，再释放局部owner；实际header回归覆盖宿主不清槽及重复清理。修复后`retake-core/fixed-curve-{live-v1,replay-v1}`重新通过曲线实际改点、history、完整重载和释放。旧`curve-wire/{live-v1,replay-v1}`的raw功能证据保留，cleanup验收由本次结果替代；独立Control历史构建不受该组合缺陷影响。
+
+`retake-core/live-v1`在`getNote`、任何Retake写入之前连接中断，exact PID50164已退出，VEH记录C0000374堆损坏；原控制器未保留退出码。`failure-observation-v1`保留证据，`read-control-{v1,replay-v1}`只读对照通过，旧组合helper在恢复宿主上的曲线对照失败也保留。缓存重复释放有静态及旧编译产物证据，但不能从堆损坏检测位置推定那次退出的具体破坏写入。产品SDK未改。
+
+严格Retake／Curve、FX和attribute helper构建、完整离线原生回归通过。`retake-core/compiled-sources-current/report.json`核产品源及四产物保持；`sv_layout.h`仅新增guarded诊断布局，正常C／C++预处理与冻结产品相同，验收后的旁注改动也核为仅注释。`host-after.json`核新owner PID39716、同DLL、inactive／commits3、无探针及两份fixture保持。必要的exact-owner替换使用原产品DLL，没有产品重编或账户／cache操作。
+
+第5批Retake代表性业务关闭，目录余下业务族、第3批安装descriptor正向／三库绑定及第6、7批仍开放。下一步推进已收敛的真实音频pull被动采集及完成／停止／释放前提，不重复已通过的记录业务。
+
 ## 2026-10-20 bridge曲线点集真实写入已验收；Retake与音频后续路径已收敛
 
 `curve-wire/{live-v1,replay-v1}`关闭普通bridge的`PitchControlCurve.setPoints`嵌套数组接线缺口：样例唯一Curve的208个原点由文件、原始树和完整owned官方getter独立核对；四个无序／重复点对经实际setter变为三个排序唯一点，小结果由普通bridge读回。一笔事务的undo／redo／undo完整恢复208点，非法嵌套模型token在native前拒绝，后续正常getter可用。redo后重新取得Curve，不假设旧wrapper跨撤销存活；没有扩展既有wire预算或新增公开Control C接口。

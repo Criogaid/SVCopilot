@@ -70,6 +70,9 @@ def main():
     mode.add_argument('--callback-lifetime',action='store_true')
     mode.add_argument('--structured-writes',action='store_true')
     mode.add_argument('--curve-wire',action='store_true')
+    mode.add_argument('--retakes',action='store_true')
+    parser.add_argument('--retake-read-control',action='store_true',help='With --retakes, compare the same getter chain before and after the read-only native snapshot; no Retake writes')
+    parser.add_argument('--product-build-report',type=Path,help='Frozen SDK/adapter build required for Retake diagnostic-only layout equivalence')
     parser.add_argument('--expect-rpc-defects',action='store_true',help='Record callback delivery loss and false singer success on the previous deployed artifact')
     parser.add_argument('--expect-catalogue-errors',action='store_true')
     parser.add_argument('--expect-nested-errors',action='store_true',help='Record old wrong inherited index closures before the generated catalogue fix')
@@ -85,6 +88,8 @@ def main():
     parser.add_argument('--diag-chain',action='store_true',help='With --batch-notes, check GUI diagnostic snapshots against actual C states')
     parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
     args = parser.parse_args()
+    if args.retakes and not args.product_build_report:parser.error('--retakes requires --product-build-report')
+    if args.retake_read_control and not args.retakes:parser.error('--retake-read-control requires --retakes')
     if args.expect_rpc_defects and not args.rpc_followup:parser.error('--expect-rpc-defects requires --rpc-followup')
     if args.installed_f0_name and (not args.computed_pitch or not args.inventory_live):
         parser.error('--installed-f0-name requires --computed-pitch and --inventory-live')
@@ -181,6 +186,7 @@ def main():
                    'automationWrite': query or base_query, 'ranges': gate['ranges'], 'output': str(target)}
         if structured is not None:request.update(structured)
         if args.curve_wire:request['pitchControlsRead']=True
+        if args.retakes:request['retakesRead']=True
         if f0 is not None:
             request['f0'] = f0
         if timeaxis is not None:
@@ -241,13 +247,13 @@ def main():
         handles.append(token)
         return token
 
-    def restore_lifetime_fixture(prefix, normalize=None):
+    def restore_lifetime_fixture(prefix, normalize=None, projector=file_projection):
         nonlocal needs_restore
         for token in reversed(handles):
             same('free '+prefix+' owner',rpc('bridge.free',{'handle':token}),{'freed':True})
         handles.clear(); finish()
         rpc('ui.open_project',{'path':str(fixture_path)})
-        final = native(prefix+'-final')['after']; file_projection(final,fixture,check)
+        final = native(prefix+'-final')['after']; projector(final,fixture,check)
         initial_content = normalize(baseline) if normalize else baseline
         final_content = normalize(final) if normalize else final
         for key in ('tracks','timeaxis','current'):
@@ -286,7 +292,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -369,6 +375,103 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.retakes or (args.curve_wire and args.product_build_report):
+            product_build = retain(args.product_build_report)
+            same('Retake product baseline build',product_build['status'],'passed_sdk_and_adapter_builds_sources_frozen')
+            layout_relative = 'sdk/backend/live/sv_layout.h'
+            old_layout = args.product_build_report.resolve().parent/'sources'/layout_relative
+            new_layout = helpers/'src'/layout_relative
+            begin,end = '/* SV_PROBE_RETAKES_LAYOUT_BEGIN */','/* SV_PROBE_RETAKES_LAYOUT_END */'
+            original = old_layout.read_text(encoding='utf-8')
+            current = new_layout.read_text(encoding='utf-8')
+            check('one guarded diagnostic layout block',current.count(begin)==current.count(end)==1)
+            first,last = current.index(begin),current.index(end)+len(end)
+            check('diagnostic layout guard',current[first:last].splitlines()[1]=='#ifdef SV_PROBE_RETAKES')
+            same('unchanged complete product layout projection',current[:first]+current[last+1:],original)
+            report['diagnostic_layout'] = dict(macro='SV_PROBE_RETAKES',begin=begin,end=end,
+                baseline_path=str(old_layout),baseline_sha256=sha(old_layout),
+                current_path=str(new_layout),current_sha256=sha(new_layout),projection_equal=True,preprocessed=[])
+            for category in ('sources','outputs'):
+                for row in product_build[category]:
+                    relative = row['path']
+                    if not relative.startswith(('sdk/','adapter/')) or relative.startswith(('adapter/tests/','sdk/tests/')):continue
+                    if relative==layout_relative:
+                        same('Retake frozen baseline header',sha(old_layout),row['sha256']); continue
+                    same('Retake unchanged product '+relative,sha(ROOT/relative),row['sha256'])
+                    if category=='sources':
+                        check('Retake guard undefined in product '+relative,
+                              b'SV_PROBE_RETAKES' not in (ROOT/relative).read_bytes())
+            for compiler, language in (('gcc','c'),('g++','c++')):
+                before,after = out/('layout-'+language.replace('+','p')+'-before.i'),out/('layout-'+language.replace('+','p')+'-after.i')
+                argv_before = [compiler,'-E','-P','-x',language,str(old_layout),'-o',str(before)]
+                argv_after = [compiler,'-E','-P','-x',language,str(new_layout),'-o',str(after)]
+                first_run = subprocess.run(argv_before,capture_output=True,text=True,timeout=60)
+                second_run = subprocess.run(argv_after,capture_output=True,text=True,timeout=60)
+                item = dict(compiler=compiler,argv_before=argv_before,argv_after=argv_after,
+                    exit_before=first_run.returncode,exit_after=second_run.returncode,before=str(before),after=str(after),
+                    stderr_before=first_run.stderr,stderr_after=second_run.stderr)
+                report['diagnostic_layout']['preprocessed'].append(item)
+                check('Retake product layout preprocess '+language,first_run.returncode==second_run.returncode==0)
+                item.update(sha256_before=sha(before),sha256_after=sha(after))
+                same('Retake identical product header preprocessing '+language,sha(before),sha(after))
+        if args.retakes:
+            from exercise_retake import exercise, semantic, fixture_projection
+            for source, snapshot_name in (
+                    ('tools/exercise_retake.py','exercise_retake.py'),
+                    ('tools/probe_factory_arities.py','probe_factory_arities.py')):
+                (out/snapshot_name).write_bytes((ROOT/source).read_bytes())
+                report['sources'][source] = sha(ROOT/source)
+            report['sources']['sdk/backend/live/bridge.c'] = sha(ROOT/'sdk/backend/live/bridge.c')
+            check('Retake helper features', {'retakes-read','timeaxis'} <= set(build['features']))
+            image = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            catalogue = ROOT/'captures/revalidation-20261020/remaining-catalogue/static-v1/functions'
+            paths = [catalogue/(name+'_'+suffix+'.json')
+                     for name in ('Note_getRetakes','RetakeList_getNumTakes','RetakeList_generateTake',
+                                  'RetakeList_setActiveTake','RetakeList_deleteTake','Project_newUndoRecord')
+                     for suffix in ('body','invoker')]
+            paths.append(ROOT/'captures/revalidation-20261020/retake-core/static-v3/serializeTakeList.json')
+            if args.retake_read_control:
+                paths.extend(ROOT/'captures/revalidation-20261020/retake-core/fault-static-v1'/(name+'.json')
+                             for name in ('noteGetNoteBody','noteGetNoteClosure','envWrap'))
+            for directory in ('static-v1','static-v2'):
+                folder = ROOT/'captures/revalidation-20261020/retake-core'/directory
+                index = retain(folder/'index.json')
+                paths.extend(folder/(row['label']+'.json') for row in index['functions'])
+                for row in index.get('tables',[]):
+                    address,raw = int(row['va'],16),row['bytes_hex']
+                    same('Retake whole original action table',raw,image[address-0x140000000:address-0x140000000+len(raw)//2].hex())
+                    gate['ranges'].append(dict(label='Retake-action-'+row['va'],address=address,hex=raw))
+            for path in paths:
+                body = retain(path); address,end_address = int(body['va'],16),int(body['end_va'],16)
+                same('Retake whole original function',body['bytes_hex'],image[address-0x140000000:end_address-0x140000000].hex())
+                if not any(row['address']==address for row in gate['ranges']):
+                    gate['ranges'].append(dict(label=path.stem,address=address,hex=body['bytes_hex']))
+            check('bounded complete Retake gate',0<len(gate['ranges'])<=64)
+            def control_getter(label):
+                project = obj('getProject'); track = obj('getTrack',project,[1])
+                reference = obj('getGroupReference',track,[2]); group = obj('getTarget',reference)
+                group_id = fixture['tracks'][0]['groups'][0]['groupID']
+                saved_group = next(group for group in fixture['library'] if group['uuid']==group_id)
+                same(label+' control group UUID',bridge('getUUID',group),group_id)
+                same(label+' bounded official note count',bridge('getNumNotes',group),len(saved_group['notes']))
+                check(label+' existing first note',bool(saved_group['notes']))
+                note = obj('getNote',group,[1])
+                same(label+' control first Note pitch',bridge('getPitch',note),saved_group['notes'][0]['pitch'])
+                for token in reversed(handles):
+                    same(label+' free control owner',rpc('bridge.free',{'handle':token}),{'freed':True})
+                handles.clear(); finish()
+            if args.retake_read_control:control_getter('before-native')
+            baseline = native('retake-initial')['after']; fixture_projection(baseline,fixture,check); needs_restore = True
+            if args.retake_read_control:
+                control_getter('after-native')
+                restore_lifetime_fixture('retake',semantic,fixture_projection)
+                report.update(status='passed_retake_read_control',restored=True,
+                    limits=['The same bounded first Note getter chain before and after one raw Retake snapshot; no Retake writes or root-cause exclusion of latent heap corruption.'])
+                return
+            report['limits'] = ['One attached saved RetakeList; generate a last ID1 record, switch active, delete only that new ID and undo/redo all three transactions. This verifies seed records, not acoustic generation, audio, base0 deletion, arbitrary lifetime or concurrent access. Auxiliary record counter has no serialized fixture oracle.']
+            report['retake'] = exercise(bridge,obj,native,rpc,same,check,handles,baseline)
+            restore_lifetime_fixture('retake',semantic,fixture_projection)
+            report.update(status='passed_retake',restored=True); return
         if args.curve_wire:
             from exercise_curve_wire import exercise
             from probe_pitch_control_collections import semantic
@@ -473,7 +576,7 @@ def main():
             report['callback_lifetime'] = exercise(bridge,obj,native,rpc,same,check,handles,baseline)
             restore_lifetime_fixture('callback-lifetime')
             report.update(status='passed_callback_lifetime',restored=True); return
-        if args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire:
+        if args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes:
             if args.track_weak_lifetime:
                 from exercise_track_weak_lifetime import exercise
                 mode_name, prefix = 'track_weak_lifetime', 'track-weak'
@@ -2047,22 +2150,27 @@ def main():
         raise
     finally:
         if process is not None:
+            observed = process.state()
+            report['host_before_cleanup'] = dict(zip(('alive','exit_code'),observed))
+            if not observed[0]:
+                report['remote_terminal'] = 'Exact held host process has exited; no remote thread remains.'
+                report['pending_remote_completion'] = False
             # No blind mutation retry or reload after an ambiguous completion.
-            if not report['pending_remote_completion'] and process.state() == (True, None):
+            if not report['pending_remote_completion'] and observed == (True, None):
                 for token in reversed(handles):
                     rpc('bridge.free', {'handle': token})
                 finish()
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final',structured={'groupScaleRead':True} if args.structured_writes else None)['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire:
-                        if args.curve_wire:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes:
+                        if args.retakes or args.curve_wire:
                             same('recovery restored Track model',semantic(recovery)['tracks'],semantic(baseline)['tracks'])
                         elif args.structured_writes:
                             same('recovery restored Track model',without_scale_addresses(recovery)['tracks'],without_scale_addresses(baseline)['tracks'])
                         else:
                             same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
-                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
+                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:
                         axis_state('recovery restored', recovery, baseline['timeaxis'])

@@ -1,6 +1,6 @@
 # 后续工作计划
 
-规划基线：2026-10-20，提交`21ab153`，持续更新至`a2296d5`后的回调与结构化写入验收。第1批及第2批的tune／pitch、六个读取、九个导航／控制和mixer子包已完成，证据分别见`captures/revalidation-20261020/owner-publication/`及`product-controls/`的冻结构建、实机与独立复算。`scalar-boundaries/{build-v1,live-v1,replay-v1}`完成shared scalar／voice read、track name和legacy main_ref边界，并验证已有普通bridge的library Ref创建、挂接及撤销恢复工作流。最新`rpc-session-cleanup/{build-v2,live-v2,replay-v1}`关闭第2批已列的批量音符、工程singers列表冷session及add_track重复字段三个缺口；不据此宣称所有legacy／SDK接口全面完成。第3批已实现安装版本descriptor查询与直接绑定入口，实际C／RPC的NOT_READY拒绝和独立复算通过，正向producer／三库绑定仍待就绪注册状态。第4批Note、Track／嵌入对象、混合session及回调持有／重载的代表性组合已完成，第5批FX／scale首组完成；目录余下业务族及第6、7批继续开放；具体进程身份在执行前按[SESSION_STATE.md](SESSION_STATE.md)重新核实。
+规划基线：2026-10-20，提交`21ab153`，持续更新至`6d87d2a`后的Retake验收与诊断缓存修复。第1批及第2批的tune／pitch、六个读取、九个导航／控制和mixer子包已完成，证据分别见`captures/revalidation-20261020/owner-publication/`及`product-controls/`的冻结构建、实机与独立复算。`scalar-boundaries/{build-v1,live-v1,replay-v1}`完成shared scalar／voice read、track name和legacy main_ref边界，并验证已有普通bridge的library Ref创建、挂接及撤销恢复工作流。`rpc-session-cleanup/{build-v2,live-v2,replay-v1}`关闭第2批已列的批量音符、工程singers列表冷session及add_track重复字段三个缺口；不据此宣称所有legacy／SDK接口全面完成。第3批已实现安装版本descriptor查询与直接绑定入口，实际C／RPC的NOT_READY拒绝和独立复算通过，正向producer／三库绑定仍待就绪注册状态。第4批Note、Track／嵌入对象、混合session及回调持有／重载的代表性组合已完成，第5批FX／scale、Curve和Retake代表性业务完成；目录余下业务族及第6、7批继续开放；具体进程身份在执行前按[SESSION_STATE.md](SESSION_STATE.md)重新核实。
 
 目标：补齐现有产品接口的正确性和对象生命周期，打通已安装声库到实际使用的流程，再扩大宿主方法和音频的实机覆盖。每批交付代码、合同、针对性回归和可复算的实机证据。
 
@@ -12,7 +12,7 @@
 | 2 | 已完成本计划所列产品RPC修复 | batch notes／工程singers列表冷session；add_track已知字段重复准入已收尾 | 针对性实机、独立复算与恢复通过；保留既有setter/history合同，不扩大为所有legacy／SDK已验收 |
 | 3 | P1：已安装声库直接绑定，入口已实现／正向待验 | C准确版本查询及两个shared RPC；真实NOT_READY拒绝已核 | 无同名工程donor时，三库分别绑定、读回、撤销恢复并核计算就绪 |
 | 4 | 已完成本计划代表性生命周期范围 | Note／Track／嵌入对象、混合session及callback持有／pending reload | 独立复算和完整清理通过，不外推任意对象／异步／并发寿命 |
-| 5 | P1：FX／scale与Curve嵌套点集真实改值已完成，目录业务覆盖继续 | 下一项Retake seed记录／active／删除及history | 每项有具体输入、独立预期和明确支持范围，不以注册地址代替实机证明 |
+| 5 | P1：FX／scale、Curve嵌套点集及Retake代表性业务已完成，目录覆盖继续 | 按消费者选择其余尚无适用业务证据的方法族 | 每项有具体输入、独立预期和明确支持范围，不以注册地址代替实机证明 |
 | 6 | P2：三库实际计算、音频与客户端流程 | 最小业务流程；渲染/音频取得路径调查与验收 | 真实结果、未就绪状态、资源释放和恢复可验证 |
 | 7 | P2：UI、复杂回调与独立core余项 | 逐项核可自动完成的调用及关闭路径 | 可支持项有实机证据；无法满足当前合同的项明确原因和依赖 |
 
@@ -73,7 +73,9 @@
 
    第一组已由`structured-writes/{live-v1,replay-v2}`完成：普通bridge真实嵌套FX改值，独立file／C／官方getter核无关字段保持；嵌套无效token前置拒绝；FX一笔native事务undo／redo／undo期间有效Dorian/F# scale不回退，再显式恢复。完整模型／TimeAxis／current／history／文件恢复。setter用eq／编号filter／integer reverb type／dryWet，getter的postRoomEq／filters数组／typename／dryWetRatio不构成通用setter模板；完整FX C v2旧验收保持，不宣称本组合新增独立C调用。
 
-   Curve嵌套点集已由`curve-wire/{live-v1,replay-v1}`完成：实际普通bridge输入四个无序／重复点对，208点既有Curve改为三点，完整native官方／原始树与file预期一致；undo／redo／undo恢复，非法嵌套token前置拒绝、重新取得Curve和完整clean恢复通过。沿用同产品／客户端，不扩展wire预算或重做既有Control矩阵。下一项Retake已由`retake-core/static-v1,v2`核独立entry／action副本及增删／active undo/redo链；实机仅操作新生末尾ID1，保留base0，独立核seed记录、active及三事务history。删除active包含切0和删除两动作，分组仍须实测；不把seed记录生成叫音频生成。
+   Curve嵌套点集由`retake-core/fixed-curve-{live-v1,replay-v1}`完成：实际普通bridge输入四个无序／重复点对，208点既有Curve改为三点，完整native官方／原始树与file预期一致；undo／redo／undo恢复，非法嵌套token前置拒绝、重新取得Curve和完整clean恢复通过。旧`curve-wire/{live-v1,replay-v1}`功能raw保留，其组合诊断helper重复释放cached Identifier的cleanup验收已撤回；修复为单一共享GUI清理并完成本次复验，产品未改。不扩展wire预算或重做既有Control矩阵。
+
+   Retake已由`retake-core/{live-v2,replay-v2}`完成既有Note的代表性业务：生成ID1（三seed 1／0／1、liked=false）、激活并删除新生ID1，保留base0；缺失active ID为VOID无变化。三笔事务逐级undo／redo／undo及完整恢复通过，删除active的切0和移除在同一事务恢复。静态证明两个直接动作，实机未计数内部节点；seed记录操作不代表音频生成。`static-v1,v2,v3`及Note.getRetakes完整证据核指针链、独立24B记录、动作副本和序列化字段；新布局只在诊断guard启用，正常产品C／C++预处理保持。
 
    随后从369项目录按业务族选择尚无适用动态证据的方法，先处理模型读写及SVCopilot实际需要的方法，再处理UI。更新现有验收总表，逐项记录静态结论、实际可调用输入、有效副作用、所有权、错误和缺口。共用闭包证据复用，消费者仍须核接线与特有语义；不按方法数堆重复测试，也不把整个目录改标“已实机通过”。
 
@@ -89,7 +91,7 @@
 
    对modal/widget/clipboard、需要业务返回值的callback、yield及未实际调用core列出具体消费者和前置条件。先核调用、完成、取消/关闭和owner释放路径，证明可零人工收尾后才执行。全程使用已验证宿主方法，不使用模拟点击/键盘。没有可验证自动化路径的项保留明确未支持结论；若需要协议扩展，先定义返回值、取消、错误和寿命，再实现与实机验收。
 
-执行安排：第1、2批已列缺口完成；第3批入口和拒绝路径已实现／验收，正向等待就绪注册状态。第4批代表性寿命组合及第5批FX／scale首组已完成，下一步推进第5批目录余下业务族，以及第6批音频取得／渲染的自动完成及释放前提，第7批按业务需求和可自动完成的条件推进。所有宿主修改测试串行执行，同一进程同一时刻只有一个操作owner。
+执行安排：第1、2批已列缺口完成；第3批入口和拒绝路径已实现／验收，正向等待就绪注册状态。第4批代表性寿命组合及第5批FX／scale、Curve、Retake业务已完成，下一步优先推进第6批真实音频pull的限量被动采集和停止／释放前提，并按实际消费者推进第5批目录余项；第7批按业务需求和可自动完成的条件推进。所有宿主修改测试串行执行，同一进程同一时刻只有一个操作owner。
 
 原36～72个有效工作小时的后续预算包含现已完成的第4批及FX／scale首组，保留为原规划记录，不再作为当前剩余工时。声库正向依赖就绪注册状态；音频取得及复杂回调ABI仍有未核前提，待这些前提收敛后再估余量。已通过证据按适用范围复用，不为增加覆盖数量重复测试。
 

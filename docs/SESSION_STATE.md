@@ -1,5 +1,19 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：Retake及修复后Curve验收已完成
+
+当前owner为`captures/revalidation-20261020/retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z；DLL SHA256仍为`320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。测试副本在该deployment的`fixture/Sample Project.svp`，源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。宿主因诊断损坏作必要替换，产品未重编；原PID50164及恢复对照PID35772均为历史owner，不能再使用。仅用Sol子代理，不恢复Astra。
+
+最新closed native reference为`retake-core/live-v2/report.json`：`passed_retake`、restored=true、pending_remote_completion=false；独立`replay-v2`为`passed_retake_raw_evidence_replay`。样例track0／ref1／note0（C零基；UUID56a3c470-ed6b-4797-aa5c-ae21aa352877）经getNumNotes确认后取Note／Retakes。生成ID1的三seed为1／0／1，liked=false、aux1；保留base0，激活及删除ID1，各一笔事务，九步undo／redo／undo及逐阶段完整模型一致。不存在的active ID为VOID无变化。静态两个直接动作不等于实机action节点计数；未验音频、删除base0、其它flag组合或失效Retake wrapper。
+
+诊断helper旧组合终态重复释放同一`s_ptrId`：String release不清输入槽，automation和pitch清理先后消费了同一owner。修为`probe_thunk_cache.h`的单次GUI清理，先清缓存／env再释放局部owner；实际header离线回归及严格automation／FX／attribute构建通过。`fixed-curve-live-v1`与`fixed-curve-replay-v1`通过真实改点、history、完整重载和清理，替代下方旧curve-wire记录的cleanup验收；旧raw业务证据保留。`cached-id-static-v1`保留完整intern／release及旧DLL反汇编，IDA保存并读回，checkpoint SHA `5e5e46009264a0c19e1c6528cef6df7f7835e121e1414ba672e3f83480fd79a3`。
+
+失败证据仍在：`live-v1`于getNote、所有Retake写入前连接中断；`failure-observation-v1`核exact PID50164已不存在和同PID C0000374 VEH，原控制器未保存exit code。恢复宿主上的`read-control-v1`及独立复算通过；旧组合helper的`curve-predecessor-control-v1`随后失败，未把聚合读取-5冒充FX C返回。发现的重复释放是明确诊断缺陷，但不能由检测栈直接归因PID50164的具体损坏写入。`mixer-failure-v1`仅本地准备时误读Process.pid，未启动native job；对应旧宿主已由exact-owner部署替换，没有遗留远程操作。
+
+`helpers-v3`是当前严格Retake／Curve helper；`offline-v1`完整原生回归exit0。`compiled-sources-current/report.json`证明产品源码及四产物保持：layout唯一新增块仅在SV_PROBE_RETAKES启用，未定义时C／C++预处理与冻结产品完全相同。实机后只更新了块内证据旁注，当前与helper的诊断代码／类型／常量及启用guard的预处理也相同，不能声称整个header hash未变。
+
+`host-after.json`为只读终态通过：同FILETIME／DLL／fixture、session inactive／commits3，无probe、无pending；native重开后的完整模型／TimeAxis／current／history0/0/clean及文件恢复已由live/replay核定。执行下一实机前仍重新核身份。第5批Retake代表性范围完成，下一推进音频真实pull限量采集与自动停止／释放前提；第3批正向、目录余项、第6、7批保持开放。以下章节均保留其历史时点。
+
 ## 2026-10-20 当前接续：普通bridge曲线点集已验收
 
 当前owner仍为`installed-database-descriptor/deployment-v1/report.json`：PID50164／FILETIME134369844551881100／start2026-10-20T15:40:55.1881100Z，DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。副本位于该deployment的`fixture/Sample Project.svp`，源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。本轮无产品重编、部署或重启；子代理仅用Sol，不恢复Astra。

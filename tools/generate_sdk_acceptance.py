@@ -925,12 +925,26 @@ def render():
                 if kind == 'Generated closure catalogue' and name in {
                         'NoteGroup.getNumPitchControls','NoteGroup.getPitchControl',
                         'PitchControlCurve.setPoints','PitchControlCurve.getPoints'}:
-                    source += '；captures/revalidation-20261020/curve-wire/live-v1/report.json；captures/revalidation-20261020/curve-wire/replay-v1/report.json'
+                    source += '；captures/revalidation-20261020/retake-core/fixed-curve-live-v1/report.json；captures/revalidation-20261020/retake-core/fixed-curve-replay-v1/report.json；captures/revalidation-20261020/retake-core/cached-id-static-v1/index.json'
                     status += '；普通bridge曲线数组限定实机通过'
                     if name == 'PitchControlCurve.setPoints':
                         gap = gap.replace('或新增bridge结构化array支持', '')
                     gap += '；新增仅样例唯一既有Curve的普通bridge接线：四个无序／重复嵌套点对经setPoints规范为三点，getNumPitchControls及typed getPitchControl按文件定位，getPoints实际返回三点数组；原208点由完整native官方getPoints与原始树／文件核对，不宣称原208点可越过既有wire预算。非新增公开Control C接口、任意coercion／malformed原子性、插值、weak wrapper寿命或其它Control方法族保证'
-                    done += '；一笔真实事务完成undo／redo／undo，原208点完整恢复；嵌套非法模型token在native前-32602，正常getter及完整模型/history保持；redo后重新取得当前Curve wrapper读回，不依赖旧token跨撤销存活。全部owner释放、通知收尾和native重开后完整捕获模型／TimeAxis／current／history0/0/clean及源／副本字节恢复经独立raw复算；同产品同进程无产品重编或重启，既有512元素／2048字节wire合同保持'
+                    done += '；一笔真实事务完成undo／redo／undo，原208点完整恢复；嵌套非法模型token在native前-32602，正常getter及完整模型/history保持；redo后重新取得当前Curve wrapper读回，不依赖旧token跨撤销存活。全部owner释放、通知收尾和native重开后完整捕获模型／TimeAxis／current／history0/0/clean及源／副本字节恢复经独立raw复算；既有512元素／2048字节wire合同保持。旧curve-wire/live-v1及replay-v1保留raw功能证据，但其cleanup验收撤回：build_automation_probe组合automation与pitch-controls时两处清理重复释放同一cached Identifier；现由单一共享诊断清理释放并清零，fixed-curve实机及独立复算通过，未改产品。此前独立Control历史构建不因该新增组合缺陷被改判'
+                if name in {'SV_NOTE_PROBE_FIELD_RETAKES','SV_RETAKES_PROBE_FIELD_COLLECTION',
+                            'SV_RETAKES_PROBE_FIELD_ACTIVE','SV_RETAKES_PROBE_MAX_COUNT',
+                            'SvProbeRetakesCollection','SvProbeRetakeRecord'}:
+                    source += '；captures/revalidation-20261020/remaining-catalogue/static-v1/functions/Note_getRetakes_body.json；captures/revalidation-20261020/retake-core/static-v1/index.json；captures/revalidation-20261020/retake-core/static-v2/index.json；captures/revalidation-20261020/retake-core/static-v3/index.json；captures/revalidation-20261020/retake-core/live-v2/report.json；captures/revalidation-20261020/retake-core/replay-v2/report.json'
+                    status = '静态及限定实机通过；仅guarded诊断布局'
+                    gap = '仅SV_PROBE_RETAKES诊断guard启用，产品未定义该macro；不是新增公开C接口或生产调用ABI。GUI同步只读每个Note内嵌列表与独立24B记录，count／active／id／liked／三项uint32 seed按文件完整核对；非序列化aux仅原始观测及本次生成预期。最大count256是reader拒绝策略，不是宿主容量上限；不保证并发／删除后的生命周期'
+                    done = '完整原／loaded字节及Note typed指针到内嵌列表路径已核；无新增host调用或模型原始写入。全部文件持久化字段与同UUID引用、aux原值及生成变化经独立raw复算；移除完整guard块后layout与冻结产品头相同，未启用guard的C／C++预处理输出相同，产品源码及输出保持'
+                if kind == 'Generated closure catalogue' and name in {
+                        'Note.getRetakes','RetakeList.getNumTakes','RetakeList.generateTake',
+                        'RetakeList.setActiveTake','RetakeList.deleteTake'}:
+                    source += '；captures/revalidation-20261020/retake-core/static-v1/index.json；captures/revalidation-20261020/retake-core/static-v2/index.json；captures/revalidation-20261020/retake-core/static-v3/index.json；captures/revalidation-20261020/retake-core/live-v2/report.json；captures/revalidation-20261020/retake-core/replay-v2/report.json'
+                    status = '限定通过；既有attached Note的Retake业务与history'
+                    gap = '仅样例一个既有attached Note，经getNumNotes确认后getNote／getRetakes；保留base0，只生成／激活／删除ID1。generateTake(true,false,true)返回实际ID1，duration／pitch／timbre seeds为1／0／1，liked=false，aux按原始记录独立推算为1；不存在的active ID为官方VOID无变化。不覆盖空列表生成、删除base0／任意旧记录、音频生成完成、所有flag／coercion／失效wrapper或新增公开Retake C导出保证'
+                    done = '普通bridge与每个Note的实际raw列表／独立记录按源文件及完整静态core／action链复算，共享UUID全部引用一致；生成、激活、删除各一笔事务，活动ID1删除先回到0再移除。静态core记录两项直接Retake动作，实机证明两项变化在同一事务undo／redo，不是实际action节点计数或无观察者附加动作证明。三笔history逐级undo／redo／undo至原模型，显式session／owner清理与native重开后完整模型／TimeAxis／current／history0/0/clean及文件字节恢复通过；同产品，live-v1在任何Retake写入前的堆损坏检测失败保留，不冒称该失败已完成业务'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

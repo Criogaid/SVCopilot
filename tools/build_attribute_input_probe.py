@@ -19,7 +19,7 @@ def main():
     report = {'status': 'incomplete', 'features': ['attribute-input-admission'] + (['attribute-write'] if a.write else []) + (['scale-setters'] if a.scale else []), 'sources': [], 'commands': [],
               'limits': ['Own-process builder/cleanup only; native admission requires a separate exact-owner controller.']}
     try:
-        for relative in ('adapter/tests/probe_track_removal_native.c', 'adapter/tests/probe_attribute_input.h',
+        for relative in ('adapter/tests/probe_track_removal_native.c', 'adapter/tests/probe_thunk_cache.h', 'adapter/tests/probe_attribute_input.h',
                          'adapter/tests/attribute_input_tree.h', 'adapter/tests/test_attribute_input_tree.c',
                          'sdk/include/sv_sdk.h', 'sdk/backend/live/sv_layout.h', 'sdk/backend/live/sv_internal.h',
                          'sdk/backend/live/sv_thunk.c', 'sdk/backend/live/sv_thunk_tables.c', 'sdk/backend/live/sv_thunk_tables.h',

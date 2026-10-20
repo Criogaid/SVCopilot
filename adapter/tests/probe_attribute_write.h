@@ -1,9 +1,6 @@
 /* Official setter, fixed admitted graph only. No raw model writes. */
 #include "attribute_result_bits.h"
 typedef struct { Capture* capture;yyjson_val* request;yyjson_mut_val* out;DWORD gui;int status,finish;bool called; } AttrWrite;
-static void attr_cache_clear_main(void* unused) {
-    (void)unused;if(s_ptrId)((SvHostStringReleaseFn)SV_VA_JUCE_STRING_RELEASE)(&s_ptrId);
-}
 static void attr_write_main(void* parameter) {
     AttrWrite* c=parameter;Capture* capture=c->capture;yyjson_mut_doc* d=capture->doc;yyjson_mut_val* out=c->out;
     c->gui=GetCurrentThreadId();c->status=SV_ERR_INVALID_ARG;c->finish=SV_OK;

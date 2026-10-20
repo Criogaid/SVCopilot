@@ -1,11 +1,6 @@
 /* GUI-only diagnostic, build131585. Static evidence pitch-controls-v1/static-v2:
  * typed Group vector and complete Point/Curve fields; no setters/host ownership.
  * Snapshot lifetime is limited to the synchronous GUI callback. */
-static void pitch_cache_clear_main(void* unused) {
-    (void)unused;
-    if(s_ptrId)((SvHostStringReleaseFn)SV_VA_JUCE_STRING_RELEASE)(&s_ptrId);
-    s_ptrId=0;g_sessionEnv=NULL;
-}
 static bool pitch_official_points(Capture* c,void* nested,yyjson_mut_val* item) {
     SvThunkVar self={0},result={0};bool valid=false;
     g_sessionEnv=api_sv_session_env();

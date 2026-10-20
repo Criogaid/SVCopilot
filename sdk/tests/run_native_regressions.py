@@ -18,6 +18,10 @@ def main():
                        text=True, cwd=ROOT, check=True)
 
     with tempfile.TemporaryDirectory(prefix="sv2-regressions-") as directory:
+        cache_test=Path(directory)/'test_probe_thunk_cache.exe'
+        subprocess.run(['gcc','-std=c11','-O2','-Wall','-Wextra','-Werror',
+                        'adapter/tests/test_probe_thunk_cache.c','-o',str(cache_test)],cwd=ROOT,check=True)
+        subprocess.run([str(cache_test)],cwd=directory,check=True,timeout=30)
         cores=(ROOT/'sdk/backend/live/sv_cores.c').read_text(encoding='utf-8')
         start=cores.index('static volatile LONG s_initialized;')
         end=cores.index('/* Root/editor and Project read snapshots',start)

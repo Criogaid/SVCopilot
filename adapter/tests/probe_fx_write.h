@@ -13,10 +13,6 @@ typedef struct {
     Capture* capture;yyjson_val* query;yyjson_mut_val* output;
     DWORD gui;int status,finish_status;bool called;
 } FxWriteCall;
-static void fx_cache_clear_main(void* unused) {
-    (void)unused;
-    if(s_ptrId)((SvHostStringReleaseFn)SV_VA_JUCE_STRING_RELEASE)(&s_ptrId);
-}
 static bool fx_validate_values(yyjson_val* array,double values[FX_TREE_FIELDS],uint32_t mask) {
     static const double lower[FX_TREE_FIELDS]={
         0,0,0,5,-15,0,25,-24,.1,25,-24,.1,25,-24,.1,20,-24,0,0,1,-70,0,0,0,.1,0};

@@ -18,7 +18,7 @@
 #include "sv_sdk.h"
 #include "sv_layout.h"
 #include "yyjson.h"
-#if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX) || defined(SV_PROBE_ATTRIBUTES) || defined(SV_PROBE_PITCH_READS) || defined(SV_PROBE_MATH)
+#if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX) || defined(SV_PROBE_ATTRIBUTES) || defined(SV_PROBE_ATTRIBUTE_WRITE) || defined(SV_PROBE_PITCH_READS) || defined(SV_PROBE_MATH)
 #include <limits.h>
 #include "sv_internal.h"
 #include "sv_thunk_tables.h"
@@ -32,6 +32,9 @@ void* g_sessionEnv;
 #include "../../sdk/backend/live/sv_thunk.c"
 #include "../../sdk/backend/live/sv_thunk_tables.c"
 #endif
+#endif
+#if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX) || defined(SV_PROBE_ATTRIBUTE_WRITE) || defined(SV_PROBE_PITCH_READS)
+#include "probe_thunk_cache.h"
 #endif
 #define APIS(X) \
  X(sv_run_on_main_thread) X(sv_get_current_project) X(sv_get_main_editor) \
@@ -170,6 +173,9 @@ typedef struct {
     sv_track_t* argument;
     DWORD gui;
     bool valid, active, extended, voice_state, inventory, inventory_header_only, registry_state, registry_session_presence_only, project_singers, local_database, playback_read, playback_observation, playback_transport, playback_init, group_scale, pitch_controls;
+#ifdef SV_PROBE_RETAKES
+    bool retakes_read;
+#endif
     sv_playback_t* playback;
     bool installed_singers;
     yyjson_val* singer_queries;
@@ -227,7 +233,17 @@ static bool history_read(Capture* c,yyjson_mut_val* snapshot) {
 }
 static bool mixer_read(Capture* c,sv_track_t* track,yyjson_mut_val* output) {
     sv_mixer_t* mixer=api_sv_track_get_mixer(track);sv_fx_params_v2_t fx={0};
-    if(!mixer||api_sv_mixer_get_fx_params_v2(mixer,&fx)!=SV_OK)return false;
+    sv_error_t status=mixer?api_sv_mixer_get_fx_params_v2(mixer,&fx):SV_ERR_NOT_READY;
+    if(!mixer||status!=SV_OK) {
+#ifdef SV_PROBE_RETAKES
+        yyjson_mut_val* failure=yyjson_mut_obj(c->doc);
+        yyjson_mut_obj_add_uint(c->doc,failure,"receiver",(uintptr_t)mixer);
+        yyjson_mut_obj_add_bool(c->doc,failure,"getterCalled",mixer!=NULL);
+        yyjson_mut_obj_add_int(c->doc,failure,"status",status);
+        yyjson_mut_obj_add_val(c->doc,output,"mixerReadFailure",failure);
+#endif
+        return false;
+    }
     yyjson_mut_doc* d=c->doc;yyjson_mut_val* m=yyjson_mut_obj(d),*values=yyjson_mut_arr(d);
     yyjson_mut_obj_add_real(d,m,"gainDecibel",api_sv_mixer_get_gain_db(mixer));
     yyjson_mut_obj_add_real(d,m,"pan",api_sv_mixer_get_pan(mixer));
@@ -582,10 +598,6 @@ done:
 #endif
 #ifdef SV_PROBE_AUTOMATION
 typedef struct { sv_project_t* project; yyjson_val* query; SvThunkVar owned; sv_automation_t* curve; int status; } CurveHandle;
-static void curve_cache_clear_main(void* parameter) {
-    (void)parameter;
-    if(s_ptrId)((SvHostStringReleaseFn)SV_VA_JUCE_STRING_RELEASE)(&s_ptrId);
-}
 static void curve_open_main(void* parameter) {
     CurveHandle* c=parameter; c->status=SV_ERR_NOT_READY;
     yyjson_val* ti=yyjson_obj_get(c->query,"track"),*ri=yyjson_obj_get(c->query,"ref");
@@ -1167,6 +1179,9 @@ static int playback_seed_request(yyjson_val* request,Capture* before,yyjson_mut_
 #ifdef SV_PROBE_PITCH_READS
 #include "probe_pitch_control_reads.h"
 #endif
+#ifdef SV_PROBE_RETAKES
+#include "probe_retake_reads.h"
+#endif
 #ifdef SV_PROBE_TIMEAXIS
 #include "probe_timeaxis.h"
 #endif
@@ -1274,6 +1289,9 @@ static void snapshot_main(void* parameter) {
                 text(d,v,"phonemes",api_sv_note_get_phonemes(note));
                 yyjson_mut_obj_add_int(d,v,"detune",api_sv_note_get_detune(note));
                 text(d,v,"language",api_sv_note_get_language_override(note));
+#ifdef SV_PROBE_RETAKES
+                if(c->retakes_read&&!retakes_read(c,note,v))return;
+#endif
             }
         }
     }
@@ -1653,6 +1671,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     before.playback_init=after.playback_init=yyjson_get_bool(yyjson_obj_get(request,"playbackInitRead"));
     before.group_scale=after.group_scale=yyjson_get_bool(yyjson_obj_get(request,"groupScaleRead"));
     before.pitch_controls=after.pitch_controls=yyjson_get_bool(yyjson_obj_get(request,"pitchControlsRead"));
+#ifdef SV_PROBE_RETAKES
+    before.retakes_read=after.retakes_read=yyjson_get_bool(yyjson_obj_get(request,"retakesRead"));
+#endif
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
     before.attribute_query=after.attribute_query=yyjson_obj_get(request,"attributeTarget");
 #endif
@@ -1833,17 +1854,8 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     yyjson_mut_obj_add_int(d,root,"cleanupStatus",cleanup);
     yyjson_mut_obj_add_uint(d,root,"guiAfter",after.gui);
     yyjson_mut_obj_add_val(d,root,"after",after.snapshot?after.snapshot:yyjson_mut_null(d));
-#ifdef SV_PROBE_AUTOMATION
-    if(!api_sv_run_on_main_thread(curve_cache_clear_main,NULL))return 22;
-#endif
-#ifdef SV_PROBE_FX
-    if(!api_sv_run_on_main_thread(fx_cache_clear_main,NULL))return 23;
-#endif
-#ifdef SV_PROBE_ATTRIBUTE_WRITE
-    if(!api_sv_run_on_main_thread(attr_cache_clear_main,NULL))return 24;
-#endif
-#ifdef SV_PROBE_PITCH_READS
-    if(!api_sv_run_on_main_thread(pitch_cache_clear_main,NULL))return 25;
+#if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX) || defined(SV_PROBE_ATTRIBUTE_WRITE) || defined(SV_PROBE_PITCH_READS)
+    if(!api_sv_run_on_main_thread(probe_thunk_cache_clear_main,NULL))return 22;
 #endif
     size_t length=0;char* payload=yyjson_mut_write(d,0,&length);
     bool saved=payload&&write_report(output,payload,length);
