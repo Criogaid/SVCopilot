@@ -78,6 +78,9 @@ int main(void) {
     request("{\"method\":\"sv_bind_singer\",\"params\":{\"name\":\"x\",\"name\":\"y\"},\"id\":33}", "33", -32602, 4096);
     request("{\"method\":\"sv_set_voice\",\"params\":{\"tension\":1,\"singers\":2.5},\"id\":34}", "34", -32602, 4096);
     request("{\"method\":\"sv_set_voice\",\"params\":{\"tension\":\"1\",\"singers\":2},\"id\":35}", "35", -32602, 4096);
+    request("{\"jsonrpc\":\"2.0\",\"method\":\"sv_add_track\",\"params\":{\"name\":\"first\",\"na\\u006de\":false},\"id\":92}", "92", -32602, 4096);
+    request("{\"jsonrpc\":\"2.0\",\"method\":\"sv_add_track\",\"params\":{\"singer\":\"\",\"singer\":\"hidden\"},\"id\":93}", "93", -32602, 4096);
+    request("{\"method\":\"sv_list_singers\",\"params\":[],\"id\":94}", "94", -32602, 4096);
     CHECK(gui_calls == 0);
     request("{\"method\":\"sv_add_notes\",\"params\":{\"notes\":[{}, {\"duration\":0}]},\"id\":36}", "36", -32602, 4096);
     request("{\"method\":\"sv_batch_edit_notes\",\"params\":{\"notes\":[{\"pitch\":127.5}]},\"id\":37}", "37", -32602, 4096);
@@ -140,7 +143,9 @@ int main(void) {
         {"sv_get_voice", "{\"trackIndex\":0}"},
         {"sv_get_track_name", "{\"trackIndex\":0}"},
         {"sv_set_track_name", "{\"trackIndex\":0,\"name\":\"轨名\"}"},
-        {"sv_track_add_main_ref", "{}"}
+        {"sv_track_add_main_ref", "{}"},
+        {"sv_list_singers", "{}"}, {"sv_list_installed_singers", "{}"},
+        {"sv_add_notes", "{\"notes\":[{}]}"}, {"sv_batch_edit_notes", "{\"notes\":[{}]}"}
     };
     for (size_t i = 0; i < sizeof(routed)/sizeof(*routed); ++i) {
         char input[512];

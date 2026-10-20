@@ -1,5 +1,15 @@
 # C ABI 独立复核：先读
 
+## 2026-10-20 批量插入／声库列表session收尾及新增轨道准入
+
+证据根[`captures/revalidation-20261020/rpc-session-cleanup/`](../captures/revalidation-20261020/rpc-session-cleanup/)。batch与共享singers回调在首次root／count读取前捕获session归属，零结果和失败均收尾自有session，已有caller保持；batch的refreshed仅在本次自有finish成功时为true。singers保留查询首错与cleanupCode，复用完整ID／响应容量检查；installed不回退到工程绑定或主动激活session。add-track的直接name／singer重复（含转义同名键）在操作前拒绝，未知扩展兼容。写后响应失败不撤销宿主模型。
+
+`build-v2`完整SDK／adapter均exit0；`live-v2`为`passed_rpc_session_cleanup`、restored=true、pending_remote_completion=false，独立`replay-v1`为`passed_rpc_session_cleanup_raw_evidence_replay`。九项真实导出C边界核batch冷／caller导航拒绝、工程列表冷／caller与容量／长id响应、add-track重复拒绝无操作。冷session实际插入两个音符，C和官方getter及undo／redo／undo吻合。Unicode新轨add／redo选择index11；undo选择的合法survivor由官方getCurrentTrack／getIndexInParent核对，redo新主组UUID按合法格式与官方读回核定。其余完整采集模型／TimeAxis保持，最终current、history0/0/clean及源／副本字节恢复。
+
+保留`build-v1`测试请求遗漏jsonrpc的失败与`live-v1`工具误要求add-track后current不变的失败；live-v1完整恢复、无pending，修工具后同DLL完成v2，只有一次部署。`compiled-sources-current.json`核171份SDK／adapter源及四项产物精确匹配build-v2。owner为`deployment-v1/report.json`：PID30584／FILETIME134369820022914219，start2026-10-20T15:00:02.2914210Z，DLL SHA256 `66888428ec4d0d9de6dc595e3cf581c97a2364b935218c2e5c72ec795124c8ed`。`host-after.json`为read_only_transport_passed，inactive／commits37、同owner／DLL／两份fixture哈希且无probe；源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。
+
+限定：installed共享wire本批仅隔离覆盖，不构成新live库存／就绪验证，不推定新host三库ready；列表malloc失败仅静态核查，没有实机故障注入。未证明音频、任意对象生命周期；阶段3–7仍开放。下方历史未完成项按原时点保留，本批仅关闭上述限定范围。
+
 ## 2026-10-20 scalar／轨名边界与现有bridge库组引用
 
 证据根[`captures/revalidation-20261020/scalar-boundaries/`](../captures/revalidation-20261020/scalar-boundaries/)。共享scalar／voice读取及live轨名入口在根getter之前记录session归属，所有早退收尾本次隐式session，保留已有caller；直接已知字段重复（含转义同名）拒绝，未知字段维持兼容。写入前检查完整成功信封容量，轨名保留255 UTF-8字节合同，借用文本在GUI回调内复制。可见SDK和cleanup错误保留各入口的typed字段；小容量／长id无法完整回复时，公共C入口返回-1并清空out。沿用既有C setter与history，不增加运行时地址、公开C接口或raw模型写入。

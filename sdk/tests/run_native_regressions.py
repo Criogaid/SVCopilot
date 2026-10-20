@@ -126,6 +126,9 @@ def main():
 
         # Compile the actual JSON boundary separately from unrelated legacy RPCs.
         project_source = (ROOT / "sdk/backend/live/sv_rpc_legacy.c").read_text(encoding="utf-8")
+        def legacy_function(signature):
+            start = project_source.index(signature)
+            return project_source[start:project_source.index('\n}', start) + 2]
         diag_start = project_source.index("typedef struct { char result[512]; sv_error_t status; } DiagChainRead;")
         diag_end = project_source.index("/* Lightweight JSON string helper", diag_start)
         (Path(directory) / "diag_chain_under_test.c").write_text(project_source[diag_start:diag_end], encoding="utf-8")
@@ -158,7 +161,8 @@ def main():
         subprocess.run([str(project_json)], cwd=directory, check=True, timeout=30)
         add_start = project_source.index("typedef struct { const char* name; int index; sv_error_t status; } AddTrackRpc;")
         add_end = project_source.index("\nint sv_rpc_dispatch(", add_start)
-        (Path(directory) / "track_add_under_test.c").write_text(project_source[add_start:add_end], encoding="utf-8")
+        (Path(directory) / "track_add_under_test.c").write_text(
+            legacy_function('static bool rpc_unique_fields(') + '\n' + project_source[add_start:add_end], encoding="utf-8")
         track_json = Path(directory) / "test_rpc_track_add.exe"
         subprocess.run(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                         "-I", directory, "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_rpc_track_add.c",
@@ -336,9 +340,6 @@ def main():
         ], cwd=ROOT, check=True)
         subprocess.run([str(mock_bridge)], cwd=directory, check=True, timeout=30)
 
-        def legacy_function(signature):
-            start = project_source.index(signature)
-            return project_source[start:project_source.index('\n}', start) + 2]
         # Preserve the actual mock-model text/long-list tests against the new
         # production read owner; controlled failure stubs are tested separately.
         legacy_reads = Path(directory) / 'test_rpc_legacy_reads.exe'

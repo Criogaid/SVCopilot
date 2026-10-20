@@ -1,6 +1,6 @@
 # 后续工作计划
 
-规划基线：2026-10-20，提交`21ab153`。第1批及第2批的tune／pitch、六个读取、九个导航／控制和mixer子包已完成，证据分别见`captures/revalidation-20261020/owner-publication/`及`product-controls/`的冻结构建、实机与独立复算。最新`scalar-boundaries/{build-v1,live-v1,replay-v1}`及首轮部署后只读复核通过，完成shared scalar／voice read、track name和legacy main_ref边界，并验证已有普通bridge的library Ref创建、挂接及撤销恢复工作流。第2批仍有下列三个具体后续，第3至7批继续开放；具体进程身份在执行前按[SESSION_STATE.md](SESSION_STATE.md)重新核实。
+规划基线：2026-10-20，提交`21ab153`。第1批及第2批的tune／pitch、六个读取、九个导航／控制和mixer子包已完成，证据分别见`captures/revalidation-20261020/owner-publication/`及`product-controls/`的冻结构建、实机与独立复算。`scalar-boundaries/{build-v1,live-v1,replay-v1}`完成shared scalar／voice read、track name和legacy main_ref边界，并验证已有普通bridge的library Ref创建、挂接及撤销恢复工作流。最新`rpc-session-cleanup/{build-v2,live-v2,replay-v1}`关闭第2批已列的批量音符、工程singers列表冷session及add_track重复字段三个缺口；不据此宣称所有legacy／SDK接口全面完成。第3至7批继续开放，下一步实现安装版本descriptor查询与绑定；具体进程身份在执行前按[SESSION_STATE.md](SESSION_STATE.md)重新核实。
 
 目标：补齐现有产品接口的正确性和对象生命周期，打通已安装声库到实际使用的流程，再扩大宿主方法和音频的实机覆盖。每批交付代码、合同、针对性回归和可复算的实机证据。
 
@@ -9,7 +9,7 @@
 | 批次 | 优先级与目标 | 主要交付 | 进入下一步的条件 |
 | --- | --- | --- | --- |
 | 1 | 已完成：响应失败后的资源与session正确性 | 未发布句柄清理；冷环境及调用者session归属 | 本批代表性实机及隔离边界通过，资源清理不等于模型回滚 |
-| 2 | P0：已完成上述产品子包，关闭剩余明确边界 | batch notes／工程singers列表冷session；add_track已知字段重复准入 | 隐式session正确收尾；重复已知参数在操作前拒绝；保留既有setter/history合同 |
+| 2 | 已完成本计划所列产品RPC修复 | batch notes／工程singers列表冷session；add_track已知字段重复准入已收尾 | 针对性实机、独立复算与恢复通过；保留既有setter/history合同，不扩大为所有legacy／SDK已验收 |
 | 3 | P1：已安装声库直接绑定 | 从宿主注册版本取得有效descriptor，新增明确绑定入口 | 无同名工程donor时，三库分别绑定、读回、撤销恢复并核计算就绪 |
 | 4 | P1：模型删除、撤销与混合调用生命周期 | weak对象、子对象、callback和跨入口session的组合验收 | 旧token不误指替代对象；失败后仍可正常调用；完整清理 |
 | 5 | P1：结构化真实写入和目录业务覆盖 | FX/scale改值；其余方法按业务族补场景 | 每项有具体输入、独立预期和明确支持范围，不以注册地址代替实机证明 |
@@ -24,7 +24,7 @@
 
    `set_voice_main`现于Project导航之前确定session归属，getter隐式建session后的正常与拒绝路径按该归属收尾。tune实机覆盖隐式通知完成及调用者显式session保持，导航／setter等受控失败由隔离测试覆盖。数据库绑定RPC仍保留已有独立提交合同；跨入口混合生命周期留在第4批。
 
-2. **修复剩余产品RPC。**
+2. **本计划所列产品RPC修复：已完成。**
 
    已完成tune／pitch子包：两个tune别名执行tension／breathiness稀疏写入并返回实际C值，未定义的vibrato／pitchShift整单拒绝；`sv_set_pitch`严格解析并返回实际存储pitch，不额外建立undo记录。`owner-publication/live-v1`及`replay-v1`覆盖拒绝、字段保持、实际写入、no-op／session和撤销恢复。pitch场景为一个已有组中的单音符，样例中该组只有一个引用，不宣称多共享引用覆盖。
 
@@ -39,27 +39,31 @@
 
    `sv_track_add_main_ref`已改为严格参数、请求局部状态、真实typed错误及隐式session收尾，删除多余undo记录；按trackIndex取得的attached Track仍由现C合同返回INVALID_ARG，没有新增该legacy入口的成功能力。正常需求已通过已有普通bridge完成：以library组为参数创建Ref、挂接到Track并验证undo／redo／undo及完整恢复。embedded main ref本已存在于索引0；不放宽detached-only C合同，也不再把正常引用工作流列为待实现。shared voice read新增边界仅由本批隔离回归核验，不扩称新实机读取证明。
 
-   **第2批仍需合并处理的明确后续：**
+   **第2批最后三个已列缺口已关闭：**
 
-   - `add_notes_main`及两个批量插入别名：将session归属捕获移到首个root getter之前，让无group／分配失败等早返回也完成本次隐式session。保持既有本批工厂owner清理、实际added及单次插入事务合同。
-   - `sv_list_singers`：shared列表callback在调用项目count／scan前记录归属，对成功、零项和错误统一收尾，避免项目根查询在冷环境留下session。安装列表使用同一wrapper时按真实active状态处理，不假称其无root的库存owner也存在同一泄漏。
-   - `sv_add_track`：补直接params中已知name／singer字段重复拒绝，避免只处理首个值而忽略重复中的非法名称或非空singer；不改已验证创建／挂接C owner和history。
+   - `add_notes_main`及两个批量插入别名：session归属现于首个root getter之前捕获，无group／分配失败等早退出统一收尾；保留本批工厂owner清理、实际added及单次插入事务合同。实机覆盖冷态及caller导航拒绝，一次冷态批量插入两个音符，由官方与C读回并完成undo／redo／undo；分配等受控失败由隔离回归证明。
+   - `sv_list_singers`：shared列表callback在项目count／scan前记录归属，成功、零项和错误统一收尾，显式caller保留；安装列表使用同一wrapper时按真实active状态收尾，不引入库存fallback。共享JSON信封现完整编码成功／错误和id，实机覆盖工程列表冷态／caller及小容量／长id，零项和SDK／cleanup失败等分支由隔离回归核验；不扩称新增安装列表实机覆盖。
+   - `sv_add_track`：直接params中已知name／singer重复拒绝，包含转义后同名的键；沿用既有创建／挂接C owner和history。实机拒绝直接／转义重复字段，正常Unicode轨名创建成功，selected current由官方读回；redo重建主组UUID后重新查询，不要求旧UUID或旧指针复活。
 
-   列表完整编码错误处理、其它写路由的可预知响应容量预检是可选一致性增强。现公共合同已明确响应失败不回滚宿主操作、不能盲目重试；仅因编码在写后不能判定所有路由违约，也不将这批目标扩大成全路由原子事务或通用重写。
+   证据根`captures/revalidation-20261020/rpc-session-cleanup/`：`build-v2`的SDK及adapter构建均退出0，`live-v2`记录`passed_rpc_session_cleanup`、`restored=true`、`pending_remote_completion=false`，`replay-v1`独立复算通过。9个raw C场景覆盖上述边界；实际写入后完整模型、TimeAxis、current、history及工程文件恢复。`compiled-sources-current.json`确认171份SDK／adapter源及4项产物与冻结构建完全匹配，`host-after.json`只读终态复核通过，session为inactive／commits37。
 
-   后续针对变化验证重复键、嵌套诱饵、错误类型、边界、Unicode和实际状态；写入验证未提供字段保持及宿主本来支持的history。样例主组可能为空，音符场景通过实际计数选择有内容的Ref。更新tools/list及文档，使工具说明与真实能力一致。诊断raw入口和JSON-RPC batch/notification规范不混入这批产品修复。
+   保留失败证据：`build-v1`因新增离线测试请求漏写`jsonrpc:"2.0"`失败，补正测试后通过，未为此修改产品；`live-v1`因工具错误假设新建轨道不改变current而失败，但已恢复且无未完成远程操作。修正工具后沿用同一DLL完成`live-v2`，没有额外部署。
+
+   其它写路由的可预知响应容量预检仍是可选一致性增强。现公共合同明确响应失败不回滚宿主操作、不能盲目重试；仅因编码在写后不能判定所有路由违约，也不将这批目标扩大成全路由原子事务或通用重写。诊断raw入口和JSON-RPC batch/notification规范不混入这批产品修复。
 
 3. **打通已安装声库到实际绑定。**
 
-   当前库存查询有效，但四个便捷绑定RPC只在当前工程主轨寻找donor；这是能力边界，不是未知名称拒绝的实现错误。静态调查已定位宿主从注册版本生成descriptor的producer，尚未实际调用；继续核可调用前置、完整七字段和所有权，再用受控原生观察验证。已有descriptor lookup接收descriptor，不能当生成器使用；静态发现不表示安装条目绑定入口已实现。
+   当前库存查询有效，但四个便捷绑定RPC只在当前工程主轨寻找donor；这是能力边界，不是未知名称拒绝的实现错误。宿主从注册版本生成descriptor的producer已有完整静态证据，尚未实际调用；下一步落实七字段查询及所有权方案，再验证实际查询与绑定。已有descriptor lookup接收descriptor，不能当生成器使用；静态发现不表示安装条目绑定入口已实现。
 
    待实现方案为按现安装列表的准确name与opaque version字符串唯一选择当前preferred已初始化本地版本，不按SemVer猜测或静默选首项。沿现有manager锁和筛选owner，在锁内为七槽分别构造有效空String，调用已核producer，复制完整SDK descriptor并释放全部String，再解锁；借用version不逃逸，可避免新增shared-reference retain ABI。绑定在锁外复用现有`sv_track_set_database`／`sv_group_ref_set_database`，不重复实现setter。无匹配或歧义拒绝，未就绪保留NOT_READY，失败不改输出。该查询／新选择入口和锁内producer调用尚未实现、尚未实机。
 
-   设计明确的安装条目/版本选择入口及同名歧义规则，复用已验证数据库setter；保持现有donor入口含义。对Teto、AVER、Mai分别在没有同名donor的测试工程验证绑定、七字段及继承读回、no-op、undo/redo、正常计算就绪和恢复。不存在或未就绪返回真实错误，不从在线目录补造库存，不修改授权状态。此批静态调查可与第2批剩余实现并行，宿主验证仍串行执行。
+   设计明确的安装条目/版本选择入口及同名歧义规则，复用已验证数据库setter；保持现有donor入口含义。对Teto、AVER、Mai分别在没有同名donor的测试工程验证绑定、七字段及继承读回、no-op、undo/redo、正常计算就绪和恢复。不存在或未就绪返回真实错误，不从在线目录补造库存，不修改授权状态。复用`installed-database-descriptor/static-v1`已核producer，宿主验证仍串行执行。
 
 4. **验证模型与回调生命周期。**
 
-   token代际、free及正常工程重载已有证据；新增重点是底层对象删除后的weak wrapper。先核官方weak-target处理，再覆盖Note、Track及嵌入Mixer/Ref的删除→旧token接收者/参数→undo→redo→重新获取。旧token不得误指替代对象；C裸指针仍遵守删除后重新查询的合同。
+   token代际、free及正常工程重载已有证据；新增重点是底层对象删除后的weak wrapper。Note最小场景的静态前置已核：`object-creation-v1/handles-static-v1,v3`的wrapper／control所有权、`note-collection-setters-v1/static-v1,v3,v4,v6`的删除／析构及undo新建Note、`note-read-boundary-v1/static-v2/pitch.json`和`binding-wrapper/static/bindingUnwrap.json`的解包拒绝可复用；前述路径分别位于`captures/revalidation-20261018/`，最后的`binding-wrapper`位于`revalidation-20261019/`。旧wrapper持有weak control，删除后官方解包检查失效状态；undo创建替代Note，当前bridge沿用真实wrapper和受保护官方调用。
+
+   下一条必要实机仅保留一个Note旧token：官方delete→旧token作为`getPitch`接收者及`NoteGroup.addNote`参数→undo后重新获取并核内容、旧token仍拒绝→redo后替代token失效→再次undo／重新获取及完整恢复。错误后正常getter仍须可用，拒绝不得额外改变模型／history。该组合尚未实机，静态结论不代替验收；后续再扩展Track及嵌入Mixer/Ref。旧token不得误指替代对象，C裸指针仍遵守删除后重新查询的合同。
 
    增加显式session中C、bridge和legacy混合写入/拒绝/finish/end，核通知、undo分组、异常后的环境重建和callback epoch。回调补嵌套容器及模型参数的持有/释放、非空队列和待执行timer时的工程重载、新session再次使用。保留原固定nil返回合同；同步返回逻辑与yield另在第7批定义。
 
@@ -79,10 +83,10 @@
 
    对modal/widget/clipboard、需要业务返回值的callback、yield及未实际调用core列出具体消费者和前置条件。先核调用、完成、取消/关闭和owner释放路径，证明可零人工收尾后才执行。全程使用已验证宿主方法，不使用模拟点击/键盘。没有可验证自动化路径的项保留明确未支持结论；若需要协议扩展，先定义返回值、取消、错误和寿命，再实现与实机验收。
 
-执行安排：第1批和上述第2批产品子包已完成，下一步合并处理批量插入／工程声库列表的冷session及add_track已知字段重复准入，随后继续第3批descriptor producer的受控验证；第4批的纯验证可复用当前已验证产物。第3、4批形成稳定基础后做第5、6批，第7批按业务需求和可自动完成的条件推进。所有宿主修改测试串行执行，同一进程同一时刻只有一个操作owner。
+执行安排：第1批和第2批已列产品RPC缺口已完成，下一步实现第3批安装版本descriptor查询并复用现有setter完成绑定；第4批先做上述Note旧token最小场景，可复用当前已验证产物。第3、4批形成稳定基础后做第5、6批，第7批按业务需求和可自动完成的条件推进。所有宿主修改测试串行执行，同一进程同一时刻只有一个操作owner。
 
-剩余工期估算为40～80个有效工作小时，约5～10个8小时工作日：下一批RPC收尾4～8小时，声库直接绑定8～16小时，生命周期／结构化写入12～24小时，三库计算／音频／复杂回调余项16～32小时。这是按当前已知范围的预算，不是固定交期；尚未核定的音频或回调ABI可能使工期超出。已通过证据按适用范围复用，不为增加覆盖数量重复测试。
+此前40～80个有效工作小时、约5～10个8小时工作日的预算包含RPC收尾4～8小时；该项现已关闭。余下三部分沿用原估算：声库直接绑定8～16小时，生命周期／结构化写入12～24小时，三库计算／音频／复杂回调余项16～32小时，合计36～72个有效工作小时。这是按已知范围的预算，不是固定交期；尚未核定的音频或回调ABI可能使工期超出，不据本轮运行耗时重新外推。已通过证据按适用范围复用，不为增加覆盖数量重复测试。
 
 每批完成条件统一为：目标源码/合同可审查；相关离线边界和构建通过；部署匹配产物；实际C或官方独立读回与预期一致；宿主支持的撤销/重做完成；测试副本与源文件保持、模型恢复、session与临时owner收尾；原始记录独立复算；现有总表与会话记录更新。部署前合并已就绪改动，通常每个产品交付批次一次必要重启；纯文档、静态调查和适用性复核不触发重启。
 
-当前下一交付是第2批剩余产品RPC，第3批继续从已定位producer推进实际调用。第4至7批及其它未完成项目保持开放；已完成范围以对应实机与独立复算记录为准。
+当前下一交付是第3批安装版本descriptor实际查询与绑定。第3至7批及其它未完成项目保持开放；已完成范围以对应实机与独立复算记录为准。

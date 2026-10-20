@@ -1,5 +1,17 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：第2批列明的RPC收尾缺口已关闭
+
+当前owner为`captures/revalidation-20261020/rpc-session-cleanup/deployment-v1/report.json`：PID30584，creation FILETIME134369820022914219，start2026-10-20T15:00:02.2914210Z，DLL SHA256 `66888428ec4d0d9de6dc595e3cf581c97a2364b935218c2e5c72ec795124c8ed`。只部署一次；此前PID29952为历史归属。当前测试副本为该deployment下`fixture/Sample Project.svp`，源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。下次操作前仍须重新核验身份。
+
+本批`build-v2`完整SDK／adapter及离线回归通过，`compiled-sources-current.json`确认171份SDK／adapter源码及4项产物精确匹配。最新closed native reference为`rpc-session-cleanup/live-v2/report.json`：`passed_rpc_session_cleanup`、restored=true、pending_remote_completion=false；独立`replay-v1`为`passed_rpc_session_cleanup_raw_evidence_replay`。批量插入在root前捕获归属并统一早退收尾；工程声库列表统一count／scan／zero／error收尾，caller保留，installed不额外激活或回退；建轨直接name／singer重复在操作前拒绝。
+
+实际导出C覆盖冷态／caller导航拒绝、五项工程绑定列表、容量／长id和重复参数；冷态两个音符与Unicode新轨的C／官方读回、undo／redo／undo通过。新轨add／redo选中本轨，undo选中合法存续轨，每阶段官方索引读回与C一致；redo新主组UUID重新获取并与官方一致，其余完整模型保持。最终原生重开副本，采集模型、TimeAxis、current、history0/0/clean和文件字节恢复。`host-after.json`终态`read_only_transport_passed`、inactive／commits37、无probe、同owner/DLL/fixture保持，无pending操作。
+
+保留失败：`build-v1`因新增分派测试漏带建轨要求的jsonrpc版本而失败，修正测试后build-v2通过；`live-v1`因工具错误要求建轨后current保持0而失败，已完整恢复且无pending。历史原始记录同样显示建轨／撤销会改变当前选择；修正工具后沿用同一DLL完成live-v2。预检另复用了已有redo重建主组UUID证据。两次执行工具快照分别保留，工具修正未改变产物或额外部署；建轨仍要求显式jsonrpc版本，见wire合同。列表分配失败仅静态收尾检查，installed共享wire的新增边界仅隔离证据，不扩称新库存就绪、音频或任意对象寿命保证。
+
+下一步进入第3批：基于已有`installed-database-descriptor/static-v1`的producer，落实准确name／opaque version选择、锁内七String初始化／复制／释放和锁外复用数据库setter，完成三库直接绑定验收。第4批已有Note weak-target完整静态链可复用，下一必要场景为删除后旧token的receiver／参数拒绝及undo／redo重新查询；尚未实机。第3至7批继续开放，下方状态均保留原时点含义。
+
 ## 2026-10-20 当前接续：scalar／轨名边界与库组引用组合已验收
 
 当前owner为[`scalar-boundaries/deployment-v1/report.json`](../captures/revalidation-20261020/scalar-boundaries/deployment-v1/report.json)：PID29952，creation FILETIME134369799702693814，start2026-10-20T14:26:10.2693810Z，DLL SHA256 `20207d2ea63d1239e8c1f06f86c0659fbc47ebb2166dccdb90948cb4fb31358e`。当前副本为该deployment下`fixture/Sample Project.svp`；源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。此前PID45160的记录为历史归属，后续操作仍须重新核验当前身份。

@@ -1,5 +1,5 @@
 /* Resolve the public entry from the deployed adapter; retain raw C responses.
- * Fixed read/rejection cases or one bounded scalar/name request. The enclosing
+ * Fixed read/rejection cases or one bounded product request. The enclosing
  * exact-owner probe captures model/history before and after. */
 #include "sv_rpc_dispatcher.h"
 static int rpc_scalar_request(yyjson_val* request, Capture* before, yyjson_mut_val* root,
@@ -18,7 +18,8 @@ static int rpc_scalar_request(yyjson_val* request, Capture* before, yyjson_mut_v
         "sv_set_group_ref_time_offset", "sv_set_group_ref_pitch_offset", "sv_set_track_muted",
         "sv_set_track_solo", "sv_set_track_bounced", "sv_set_mixer_gain", "sv_set_mixer_pan",
         "sv_set_note_lyrics", "sv_set_note_phonemes", "sv_get_voice", "sv_get_track_name",
-        "sv_set_track_name", "sv_track_add_main_ref"
+        "sv_set_track_name", "sv_track_add_main_ref", "sv_add_notes", "sv_batch_edit_notes",
+        "sv_list_singers", "sv_list_installed_singers", "sv_add_track"
     };
     bool accepted = false;
     for (size_t i = 0; i < sizeof(allowed)/sizeof(*allowed); ++i)

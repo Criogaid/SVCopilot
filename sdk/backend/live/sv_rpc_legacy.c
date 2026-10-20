@@ -576,6 +576,9 @@ static void add_track_rpc_main(void* parameter) {
     }
 }
 
+static bool
+rpc_unique_fields(yyjson_val* object, const char* const* names, size_t count);
+
 static void add_track_rpc(const char* request, char* out, size_t capacity) {
     yyjson_doc* input = yyjson_read(request, strlen(request), 0);
     if (!input) { bridge_err(out, capacity, "null", -32700, "invalid JSON"); return; }
@@ -587,12 +590,15 @@ static void add_track_rpc(const char* request, char* out, size_t capacity) {
     yyjson_val* params = yyjson_obj_get(root, "params");
     yyjson_val* name = yyjson_obj_get(params, "name");
     yyjson_val* singer = yyjson_obj_get(params, "singer");
+    const char* keys[] = {"name", "singer"};
     if (!yyjson_is_obj(root) || !valid_id ||
         !yyjson_equals_str(yyjson_obj_get(root, "jsonrpc"), "2.0") ||
         !yyjson_equals_str(yyjson_obj_get(root, "method"), "sv_add_track")) {
         bridge_err(out, capacity, req_id, -32600, "invalid request method, version or id");
     } else if (id && !encoded_id) {
         bridge_err(out, capacity, "null", -32603, "id encoding failed");
+    } else if (params && !rpc_unique_fields(params, keys, sizeof(keys)/sizeof(*keys))) {
+        bridge_err(out, capacity, req_id, -32602, "params must be an object without duplicate name or singer fields");
     } else if ((params && !yyjson_is_obj(params)) ||
                (name && (!yyjson_is_str(name) || strlen(yyjson_get_str(name)) != yyjson_get_len(name))) ||
                (singer && (!yyjson_is_str(singer) || strlen(yyjson_get_str(singer)) != yyjson_get_len(singer)))) {
@@ -708,15 +714,16 @@ static bool rpc_note_text(yyjson_val* value, const char** out) {
 
 static void add_notes_main(void* parameter) {
     RpcAddNotes* call = parameter;
+    const bool own_session = !sv_session_is_active();
+    sv_note_t** created = NULL;
+    int prepared = 0;
     sv_project_t* project = sv_get_current_project();
     sv_track_t* track = project ? sv_project_get_track(project, call->track_index) : NULL;
     sv_note_group_t* group = track ? sv_track_get_main_group(track) : NULL;
-    if (!group) { call->status = SV_ERR_OUT_OF_PROJECT; return; }
-    sv_note_t** created = calloc((size_t)call->count, sizeof(*created));
-    if (!created) { call->status = SV_ERR_INTERNAL; return; }
-    const bool own_session = !sv_session_is_active();
-    call->status = own_session ? sv_session_begin() : SV_OK;
-    int prepared = 0;
+    if (!group) { call->status = SV_ERR_OUT_OF_PROJECT; goto finish; }
+    created = calloc((size_t)call->count, sizeof(*created));
+    if (!created) { call->status = SV_ERR_INTERNAL; goto finish; }
+    call->status = sv_session_is_active() ? SV_OK : sv_session_begin();
     for (int i = 0; call->status == SV_OK && i < call->count; ++i) {
         RpcBatchNote* input = &call->notes[i];
         sv_note_t* note = created[i] = sv_note_create();
@@ -736,6 +743,9 @@ static void add_notes_main(void* parameter) {
         if (call->cleanup == SV_OK) call->cleanup = cleanup;
     }
     if (call->status == SV_OK) call->status = call->cleanup;
+finish:
+    /* The first getter may have activated a previously cold environment.
+     * All exits complete only the bracket owned by this RPC. */
     if (own_session && sv_session_is_active()) {
         sv_error_t cleanup = sv_session_finish();
         if (call->cleanup == SV_OK) call->cleanup = cleanup;

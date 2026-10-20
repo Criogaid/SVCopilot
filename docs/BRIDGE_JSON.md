@@ -198,7 +198,9 @@ session归属在根Project getter前记录，覆盖getter隐式激活后导航�
 
 推荐显式`timeUnit:"blick"`，onset/duration须为非负signed-int64范围内的JSON整数，duration须大于0，且结尾不得溢出。不传timeUnit保留旧兼容转换：小于100乘每拍blick，小于10000000乘1000，其余直接视作blick；转换检查溢出，正浮点值截去小数部分。其他显式timeUnit拒绝。例：`{"method":"sv_add_notes","params":{"timeUnit":"blick","notes":[{"pitch":60,"onset":0,"duration":705600000,"lyrics":"歌"}]}}`。
 
-GUI内先创建并设置所有独立音符，再通过官方addNote路径一次事务插入。只释放本批保留的工厂wrapper；隐式session负责finish，已有session留给caller完成。成功保留status/diagStatus/trackIndex/added/notesCount/durationBlick/refreshed；durationBlick为本批最大结尾，refreshed表示本次隐式session已成功finish。实际宿主中途插入／释放／finish失败返回SDK错误与cleanupCode、实际added和请求notesCount，不能假报整批成功，也不承诺自动回滚已插入前缀。
+GUI回调在首次Project／Track／主组导航之前记录session归属；缺少目标、分配失败以及后续失败均进入统一收尾。只在进入时没有caller session且查询／操作后确实active时finish，保留已有caller session。GUI内先创建并设置所有独立音符，再通过官方addNote路径一次事务插入；只释放本批保留的工厂wrapper。
+
+成功保留status/diagStatus/trackIndex/added/notesCount/durationBlick/refreshed；durationBlick为本批最大结尾，只有本次实际finish了自有session且finish成功时refreshed才为true，caller session中的成功插入为false。导航／插入／释放／finish失败保留首个SDK错误，并返回cleanupCode、实际added和请求notesCount；不能假报整批成功，也不承诺自动回滚已插入前缀。响应仍受公共完整信封检查约束；写入后的编码／容量失败不会撤销模型变化，不是写前容量准入或全局原子性保证。
 
 `batch-notes-json/live/report.json`验证非法尾项不改模型/history、Unicode及小blick的三音符C读回、单次undo/redo/undo、alias插入、显式session保留和完整工程恢复；离线覆盖65音符及受控工厂／setter／附加／finish失败。mock方法集合未新增此live endpoint。
 
@@ -271,13 +273,25 @@ live bridge 将未标注返回类（顶层传入 `Unknown`，嵌套传入NULL）
 
 另已补齐公开C language／detune两个原有getter导出，451个Note上902次GUI C调用与独立文件／官方标量读取一致。它们的C调用证据独立于字典wire；旧版`sv_mixer_get_fx_params`仍UNSUPPORTED，完整v2 getter见上文。
 
-`sv_list_singers` 由 mock/live 共用的 `sdk/core/sv_rpc_singers.c` 编码，枚举各轨 mainRef 再 extra Refs 的有效工程绑定，按精确名称去重并保留首个描述；返回 `{count,singers}`，各项字段仍为 `name/vendor/version/lang/pitchRange/vdbUri`，其中 `vdbUri` 在本版本是数据库名称。完整收集后使用 yyjson 编码，不再固定截断为16项或手工拼接未转义字符串；id 保留。要求 params 缺省或 object；其它类型返回 -32602。顶层 legacy method 路由限制没有因此全部修复。
+`sv_list_singers` 由 mock/live 共用的 `sdk/core/sv_rpc_singers.c` 编码，枚举各轨 mainRef 再 extra Refs 的有效工程绑定，按精确名称去重并保留首个描述；返回 `{count,singers}`，各项字段仍为 `name/vendor/version/lang/pitchRange/vdbUri`，其中 `vdbUri` 在本版本是数据库名称。完整收集后使用 yyjson 编码，不再固定截断为16项或手工拼接未转义字符串。两种列表查询均复用公共请求／响应信封，完整保留id；params缺省或object，其他类型返回-32602，未知扩展字段忽略。公共method解码与重复信封成员规则同样适用，不因此扩大其它legacy payload的校验范围。
+
+共享GUI回调在count及可能触发冷启动的Project root读取之前捕获session归属。count为零、负错误、分配失败、scan失败或返回数量异常，均经过同一收尾；成功列表只使用scan实际返回的记录。只有进入时没有caller session且查询后确实active才finish，caller session始终保留。SDK查询错误保留为sdkCode，独立cleanupCode记录finish结果；查询成功而finish失败也返回错误。UNSUPPORTED映射-32006，OUT_OF_RANGE映射-32007，其余SDK／finish错误映射-32000。
+
+列表查询及自有session收尾先完成，再编码完整响应。结果超出容量返回-32006 `resultTooLarge`，编码失败返回-32603；完整错误也容纳不下时，可写out清空，公共C `sv_rpc_dispatch`返回-1，不发布截断列表或截短id。这是响应一致性与资源收尾合同，不承诺因响应失败撤销宿主动作。
 
 `sv_list_installed_singers` 现通过独立 `sv_singers_get_installed_count` / `sv_singers_scan_installed` 返回宿主已注册且初始化成功的首选本地版本，schema 同 `{count,singers}`。仅在线目录项排除；`version` 是本地版本标识（如201），`vdbUri` 是准确名称，`lang/pitchRange`现读取同一持锁manager entry的描述字段（+118h语言数组、+70h音域String），语言按宿主顺序用逗号连接；缺失描述保持空串，超出固定C字段容量则拒绝且输出保持。完整原生metadata读写／catalogue合并函数已核，字段可能来自catalogue描述，并不表示实际phoneme能力或强制音高边界；只对已筛出的真实本地版本读取，不能用描述记录证明安装。新增字段已由`voice-properties-acceptance/signed-in-live-v1`及独立`signed-in-replay-v1`完成真实worker C/RPC验收：三个language均japanese，Mai 2音域B3 - B4，Teto/AVER为空；容量拒绝输出保持，完整工程/history与文件字节不变。这是用户登录后同一进程的当前会话，不证明自动离线冷启动。宿主尚未注册或首选版本不可用返回 `code:-32000,sdkCode:-5`，不把未就绪当零安装；参数合同与 `sv_list_singers` 相同。它查询已有状态，不刷新账户或执行新的授权验证。build131585三个实际C/RPC结果与独立本地元数据一致，见 `installed-singers/{live-v1,replay-v1}`。mock使用其明确模拟的四条catalogue。旧工程伪库存和随后固定UNSUPPORTED均已替换；工程查询与安装查询保持独立。
 
+installed实际查询只读取现有manager快照，不经Project root，不因本次共享收尾逻辑主动创建session；正常未激活session时不额外finish。installed错误不回退到工程绑定或模拟数据，进入时已有caller session也不结束。
+
 公开 C count/scan 无固定16/8结果上限，返回非负数量或负的 `sv_error_t`。scan 的 NULL 输出为-2，非正容量为-3，容量不足为-7；失败不写输出，成功只写返回的记录。live `sv_is_voice_valid` 仅作精确工程名称匹配，NULL/空/读取失败均false；mock另有明确模拟的 catalogue。签名／结构／导出保持，旧截断和 substring 接受行为已改变。实机 [fixed-live-v2](../captures/revalidation-20261018/project-singers-v1/fixed-live-v2/report.json)／[fixed-replay-v3](../captures/revalidation-20261018/project-singers-v1/fixed-replay-v3/report.json)覆盖11轨／42Refs／5名称、worker/GUI、容量1/8/16/64及装饰名称反例；20个 extra-only 名称和字符串转义等在隔离测试中覆盖，不冒充实机最大规模证明。
 
-legacy `sv_add_track` 现使用yyjson解码name并编码响应，按真实C `sv_track_create`／`sv_project_add_track`执行；成功返回 `{status:"ok",trackIndex:<zero-based>,trackName:<decoded name>}`，创建或挂接失败不再返回旧末轨假成功，未移交owner在GUI清理。非空 `singer` 返回参数错误，数据库身份绑定仍需专用接口。`object-creation-v1/c-live-v4` 覆盖Unicode／emoji／引号／换行／反斜杠输入的实际C调用、读取、session和undo/redo/undo，源码边界测试覆盖错误传播／编码／拒绝。这不扩大bridge.call的容量或对象类型合同。
+legacy `sv_add_track` 仍要求显式`jsonrpc:"2.0"`，省略时返回-32600；公共信封的缺省版本兼容不会取消该入口既有的额外要求。它只解释params直接成员name／singer；已知字段重复在GUI派发、工厂创建或挂接之前返回-32602，包括JSON转义后相同的键。未知扩展字段及其重复保持兼容，嵌套同名字段不代替直接参数。params缺省或object；name／singer提供时须为无嵌入NUL的字符串。name缺省仍为`Track 1`，显式空name保持原行为；singer缺省／空串可用，非空仍返回-32000，数据库身份绑定需专用接口。
+
+该入口使用yyjson解码name并编码响应，按真实C `sv_track_create`／`sv_project_add_track`执行；成功返回 `{status:"ok",trackIndex:<zero-based>,trackName:<decoded name>}`，创建或挂接失败不再返回旧末轨假成功，未移交owner在GUI清理。原有创建／挂接／undo及session归属合同保持；写入后的响应编码／容量失败不回滚已挂接Track，不能当成全局写前容量保证。`object-creation-v1/c-live-v4` 覆盖Unicode／emoji／引号／换行／反斜杠输入的实际C调用、读取、session和undo/redo/undo，源码边界测试覆盖错误传播／编码／拒绝。这不扩大bridge.call的容量或对象类型合同。
+
+本轮[rpc-session-cleanup/build-v2](../captures/revalidation-20261020/rpc-session-cleanup/build-v2/report.json)完整SDK／adapter构建通过，[live-v2](../captures/revalidation-20261020/rpc-session-cleanup/live-v2/report.json)为`passed_rpc_session_cleanup`，独立[replay-v1](../captures/revalidation-20261020/rpc-session-cleanup/replay-v1/report.json)为`passed_rpc_session_cleanup_raw_evidence_replay`。九项实际导出C边界覆盖batch冷／caller导航拒绝、工程列表冷／caller读取及小容量完整错误／长id空out、add-track的name及转义singer重复无操作。冷session中实际插入两个音符，C与官方getter读回及undo／redo／undo通过；Unicode新轨add／redo选择index11，undo后的合法survivor由官方getCurrentTrack／getIndexInParent独立核对。redo重建主组UUID按合法格式及官方读回核验，不错误要求旧UUID保持；其余完整采集模型、TimeAxis及最终current／history0/0/clean恢复，源／副本字节保持，restored=true、pending_remote_completion=false。
+
+保留`build-v1`隔离测试遗漏jsonrpc造成的失败，以及`live-v1`工具误要求新增轨道后current不变的失败；后者完整恢复且无pending，修正工具后同DLL完成v2，一次部署。171份SDK／adapter源和四项产物匹配冻结build-v2，`host-after.json`只读收尾通过、session inactive且无probe。本批installed共享wire仅有隔离覆盖，没有新增实机库存／就绪或音频证明；列表分配失败仅静态核查，不冒充实机验证，也不扩大为任意对象寿命保证。阶段3–7仍未完成。
 
 这三个C Track接口的模型寿命与wire token独立：detached工厂对象由SDK native owner持有，finish保留，end／eval错误／工程open销毁未移交者；成功addTrack转交Project。返回裸指针不是bridge handle，调用方不得在对象删除、撤销或工程替换后继续使用。redo可生成新主组UUID及新模型地址，必须重新查询。实机创建／挂接及清理范围见[C ABI专项](C_ABI_REVALIDATION.md)的实际C批次，不能从导出齐全推断所有方法安全。
 

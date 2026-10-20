@@ -2,6 +2,14 @@
 
 后续执行顺序、依赖与逐批完成条件见[后续工作计划](NEXT_WORK_PLAN.md)（规划基线`21ab153`，执行状态持续更新）。下列历史章节保留采集时点的范围与进程身份。
 
+## 2026-10-20 第2批已列RPC收尾缺口已实机验收
+
+批量音符插入现于首个root getter前捕获session归属，导航／分配早失败统一收尾并保留工厂owner清理；工程singers列表对成功、零项和错误统一收尾，显式caller保持，成功／错误／id由共享JSON层完整编码。`sv_add_track`拒绝直接及转义后的已知重复字段，沿用既有创建与history owner。实机9个raw C场景覆盖batch冷态／caller导航拒绝、工程列表冷态／caller及小容量／长id、add_track直接／转义重复；一次冷态批量插入两个音符，由官方与C读回并完成undo／redo／undo。Unicode轨名正常创建，selected current由官方核对，redo重建主组UUID后重新查询；完整模型、TimeAxis、current、history及工程文件恢复。
+
+证据根`captures/revalidation-20261020/rpc-session-cleanup/`：`build-v2`的SDK／adapter构建均退出0，`live-v2`为`passed_rpc_session_cleanup`、`restored=true`、`pending_remote_completion=false`，独立`replay-v1`通过。`compiled-sources-current.json`核171份SDK／adapter源及4项产物与冻结构建完全匹配，`host-after.json`只读终态复核通过，session为inactive／commits37。保留`build-v1`新增测试漏写`jsonrpc:"2.0"`的失败，修测试未改产品；`live-v1`因工具错误假设创建后current不变而失败，但已完整恢复。修工具后沿用同一DLL通过`live-v2`，没有额外部署。
+
+第2批此前列出的三个缺口关闭，不扩大为所有legacy／SDK全面完成；零项、批量分配及SDK／cleanup失败等受控边界按隔离证据范围记录，列表malloc失败仅静态核查。第3至7批开放，下一步为已静态核定producer的安装版本descriptor实际查询与绑定。Note删除后旧token接收者／参数及undo／redo／重新获取的最小生命周期场景已具备可复用静态前置，尚未实机；不重做已有free／reload代次验收，也不推定音频或其它生命周期已通过。
+
 ## 2026-10-20 scalar／名称边界及正常库引用工作流已实机验收
 
 shared scalar／voice read和track name现于首个root getter前确定session归属，冷环境及早失败统一收尾，显式调用者session保持；重复已识别参数在操作前拒绝，未知扩展字段兼容。标量／名称写入先检查完整成功响应和id容量，文本在finish前复制，SDK及cleanup错误真实返回。实机覆盖15个raw C边界场景和5项实际写入，包括冷态、重复字段、短容量／长id、调用者session及文本保持；正常可撤销写入完成实际读回和撤销恢复。

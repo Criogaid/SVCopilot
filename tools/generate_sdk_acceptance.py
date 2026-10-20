@@ -261,7 +261,9 @@ def render():
                     source += '；sdk/tests/test_rpc_reads.c；sdk/tests/test_rpc_control.c；sdk/tests/test_rpc_mixer.c；captures/revalidation-20261020/product-controls/live-v2/report.json；captures/revalidation-20261020/product-controls/replay-v1/report.json'
                     gap += '；六读取/九控制/mixer严格直接参数及实际结果通过，非零选区/完整轨名、normalized reverbMix到FXv2且保持其余字段、三记录history与seek/play/pause恢复已核；C history false不区分空历史/内部拒绝'
                     source += '；sdk/tests/test_rpc_scalar.c；sdk/tests/test_rpc_track_name.c；sdk/tests/test_rpc_main_ref.c；captures/revalidation-20261020/scalar-boundaries/live-v1/report.json；captures/revalidation-20261020/scalar-boundaries/replay-v1/report.json'
-                    gap += '；scalar/name及main_ref的冷session、已识别重复字段和完整响应容量边界已核；真实小数pitch、Unicode轨名/歌词与caller session、实际读回/history及恢复通过。legacy main_ref继续真实拒绝attached Track，普通库组挂接由现有bridge组合实测。批量音符/工程声库列表冷session收尾及add_track重复准入仍开放；写后响应失败不承诺模型回滚，非全部legacy语义证明'
+                    gap += '；scalar/name及main_ref的冷session、已识别重复字段和完整响应容量边界已核；真实小数pitch、Unicode轨名/歌词与caller session、实际读回/history及恢复通过。legacy main_ref继续真实拒绝attached Track，普通库组挂接由现有bridge组合实测'
+                    source += '；sdk/tests/test_rpc_singers.c；sdk/tests/test_rpc_track_add.c；captures/revalidation-20261020/rpc-session-cleanup/live-v2/report.json；captures/revalidation-20261020/rpc-session-cleanup/replay-v1/report.json'
+                    gap += '；批量音符/工程声库列表冷session及早失败收尾、caller保留和add_track已识别重复字段准入已核；真实冷态双音符与Unicode新轨、官方/C读回/history及完整恢复通过。建轨/撤销的当前选择按官方读回，redo主组UUID重新获取；非新installed就绪或任意生命周期证明。第2批列明缺口关闭，第3至7批仍开放；写后响应失败不承诺模型回滚，非全部legacy语义证明'
                 if name in ('sv_mock_reset', 'sv_mock_create_project', 'sv_mock_create_track',
                             'sv_mock_create_group', 'sv_mock_create_group_ref', 'sv_mock_create_note',
                             'sv_mock_create_automation', 'sv_mock_playback_tick'):

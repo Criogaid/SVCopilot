@@ -12,10 +12,12 @@ static FakeNote pool[128];
 static int creates, model_count, dispatches, releases, release_lookups, attaches, finishes, boundaries;
 static int create_fail_after=-1, attach_fail_after=-1;
 static bool active, dispatch_enabled=true, unrelated_owner=true;
+static bool lazy_root, project_available=true, group_available=true;
+static int allocations, fail_allocation=-1;
 static sv_error_t setter_error, attach_error, finish_error, cleanup_error;
-sv_project_t* sv_get_current_project(void){return (sv_project_t*)(uintptr_t)1;}
+sv_project_t* sv_get_current_project(void){if(lazy_root)active=true;return project_available?(sv_project_t*)(uintptr_t)1:NULL;}
 sv_track_t* sv_project_get_track(sv_project_t* p,int i){assert(p);return i==0?(sv_track_t*)(uintptr_t)2:NULL;}
-sv_note_group_t* sv_track_get_main_group(sv_track_t* t){assert(t);return (sv_note_group_t*)(uintptr_t)3;}
+sv_note_group_t* sv_track_get_main_group(sv_track_t* t){assert(t);return group_available?(sv_note_group_t*)(uintptr_t)3:NULL;}
 sv_note_t* sv_note_create(void){
     if(creates==create_fail_after)return NULL;
     assert(creates<128);FakeNote* n=&pool[creates++];n->owned=true;return (sv_note_t*)n;
@@ -45,10 +47,14 @@ sv_error_t sv_session_begin(void){active=true;return SV_OK;}
 sv_error_t sv_session_finish(void){finishes++;if(finish_error)return finish_error;active=false;return SV_OK;}
 bool sv_run_on_main_thread(void(*cb)(void*),void* arg){dispatches++;if(!dispatch_enabled)return false;cb(arg);return true;}
 void bridge_dispatch_parsed(const char* op,yyjson_val* p,char* out,size_t n,const char* id){(void)op;(void)p;(void)out;(void)n;(void)id;assert(false);}
+static void* batch_calloc(size_t count,size_t size){return allocations++==fail_allocation?NULL:calloc(count,size);}
+#define calloc batch_calloc
 #include "add_notes_under_test.c"
+#undef calloc
 static void reset(void){
     memset(pool,0,sizeof(pool));creates=model_count=dispatches=releases=release_lookups=attaches=finishes=boundaries=0;
     active=false;dispatch_enabled=unrelated_owner=true;create_fail_after=attach_fail_after=-1;
+    lazy_root=false;project_available=group_available=true;allocations=0;fail_allocation=-1;
     setter_error=attach_error=finish_error=cleanup_error=SV_OK;
 }
 static yyjson_doc* request(const char* params,int code,int added){
@@ -96,5 +102,13 @@ int main(void){
     reset();attach_fail_after=1;attach_error=SV_ERR_INTERNAL;error("{\"notes\":[{},{},{}]}",-32000,1);assert(creates==3 && model_count==1 && releases==2 && !active);
     reset();finish_error=SV_ERR_INTERNAL;error("{\"notes\":[{}]}",-32000,1);assert(model_count==1 && active);
     reset();active=true;doc=request("{\"notes\":[{}]}",0,1);assert(!yyjson_get_bool(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc),"result"),"refreshed")));yyjson_doc_free(doc);assert(active && !finishes);
+    reset();lazy_root=true;doc=request("{\"notes\":[{}]}",0,1);assert(yyjson_get_bool(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc),"result"),"refreshed")));yyjson_doc_free(doc);assert(!active && finishes==1 && model_count==1);
+    reset();lazy_root=true;error("{\"trackIndex\":1,\"notes\":[{}]}",-32602,0);assert(!active && finishes==1 && !creates && !attaches);
+    reset();lazy_root=true;project_available=false;error("{\"notes\":[{}]}",-32602,0);assert(!active && finishes==1 && !creates);
+    reset();lazy_root=true;group_available=false;error("{\"notes\":[{}]}",-32602,0);assert(!active && finishes==1 && !creates);
+    reset();lazy_root=true;fail_allocation=1;error("{\"notes\":[{}]}",-32000,0);assert(!active && finishes==1 && !creates);
+    reset();lazy_root=true;active=true;error("{\"trackIndex\":1,\"notes\":[{}]}",-32602,0);assert(active && !finishes && !creates);
+    reset();lazy_root=true;finish_error=SV_ERR_INTERNAL;doc=request("{\"trackIndex\":1,\"notes\":[{}]}",-32602,0);
+    yyjson_val* failure=yyjson_obj_get(yyjson_doc_get_root(doc),"error");assert(yyjson_get_int(yyjson_obj_get(failure,"sdkCode"))==SV_ERR_OUT_OF_PROJECT && yyjson_get_int(yyjson_obj_get(failure,"cleanupCode"))==SV_ERR_INTERNAL);yyjson_doc_free(doc);assert(active && finishes==1);
     puts("Batch notes JSON/preparation/cleanup/error contract: passed");return 0;
 }
