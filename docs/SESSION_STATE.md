@@ -1,10 +1,12 @@
 # 会话状态：独立重新验证
 
-## 2026-10-20 当前接续：冷启动实测SDK-5，目录响应API401
+## 2026-10-20 当前接续：用户确认离线授权；当前进程尚未观察到离线标记
 
 当前owner为`captures/revalidation-20261020/voice-properties-acceptance/deployment-v1/report.json`：PID34840，creation FILETIME134369631393333307，start2026-10-20T09:45:39.3333300Z，DLL SHA256 `73657fdaf83ffe56d5b09a4b2fd4ed5506742700ec5ff2e9a8252b9f02b25296`。旧35784已exact-owner替换。build-v1完整SDK/adapter与回归通过，启动后30秒内无SDK/RPC业务调用，再native open字节一致fixture；源/副本SHA仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。
 
-live-v1为真实正向验收失败，不能改标通过：实际C count及4种容量scan均-5且buffer保持、模型未变；`voice-registry-publish-v1/cold-start-20261020`的真实RPC返回sdkCode=-5、phase0和三个空表。`inventory-source/response-observer-cold-live-20261020`正常请求响应103B有效JSON/API401、hasSessionCredential=false；完成callback/refs0/barrier及原slot恢复后卸载。API状态不等于HTTP状态或授权无效。`voice-properties-acceptance/failure-replay-v1.json`重算失败原件，并从exact-owned进程独立ReadProcessMemory核响应slot仍为原735FD0。`compiled-sources-current.json`核当前全部SDK及adapter产品源/输出与build-v1完全相同；最终`host-final-v2.json`核同一FILETIME、inactive/commits1、无probe、两份fixture及安装/本地DLL哈希保持，最新closed reference为上述cold catalogue report。正向语言/音域仍未验收；已异步询问用户平时正常登录/离线授权使用方式，尚未答复。不要重新空表轮询或再重复同样重启；先解决正常使用前提。下方均为上批历史状态。
+live-v1为真实正向验收失败，不能改标通过：实际C count及4种容量scan均-5且buffer保持、模型未变；`voice-registry-publish-v1/cold-start-20261020`的真实RPC返回sdkCode=-5、phase0和三个空表。`inventory-source/response-observer-cold-live-20261020`正常请求响应103B有效JSON/API401、hasSessionCredential=false；完成callback/refs0/barrier及原slot恢复后卸载。API状态不等于HTTP状态或授权无效，也不能解释离线授权。`voice-properties-acceptance/failure-replay-v1.json`重算失败原件，并从exact-owned进程独立ReadProcessMemory核响应slot仍为原735FD0。`compiled-sources-current.json`核当前全部SDK及adapter产品源/输出与build-v1完全相同；`host-final-v2.json`核同一FILETIME、inactive/commits1、无probe、两份fixture及安装/本地DLL哈希保持，最新closed native reference为上述cold catalogue report。
+
+用户已回答：在线/离线两者都用，目前离线授权，因频繁重启而采用。不要再以等待这个回答为阻塞。沿用同一进程，本轮未重启/请求网络/调用授权或缓存函数。`offline-source-static-v1/v2`保存完整原字节：A61F50 telemetry读registry+58的offline_license；AFCA20 -> AF55F0(+68,+30,+A8)的离线恢复会填同一产品数组并置+58=1，AFBE10/AA6FE0消费它，未发现SDK只支持在线来源。manager+20由009690填CPU/GPU设备，与离线声库无关。`offline-flags-live-v1.json`精确owner的两次只读RPM标量观察均+58=false、phase0、products/catalogue/managerEntries=0；不证明授权无效或恢复失败原因，也不是原子容器快照。`offline-before-v1.json`确认同进程、inactive/commits1、无probe、文件/产物保持。IDA A61F50旁注已保存并exact读回，见`offline-ida-final`。正向语言/音域仍未验收；已询问当前客户端是否明确显示离线已激活，以区分当前窗口状态与此前记录。无答复时保留此疑点，不能自行启停离线授权或操作缓存。下方均为上批历史状态。
 
 ## 2026-10-20 当前接续：结构化桥接与原生回调已验收，声库新字段仍阻塞
 
