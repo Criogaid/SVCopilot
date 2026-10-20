@@ -1,5 +1,15 @@
 # C ABI 独立复核：先读
 
+## 继续核定：NestedObject 继承与错误目录修正
+
+`revalidation-20261020/nested-bindings/static-v1`保存48完整函数／10组闭包表，当前IDA边界及原PE字节一致。BC2C90总是注册getParent/isMemoryManaged，仅includeIndex非零注册A210通用索引。Ref注册关闭该开关，再显式安装BF88专用闭包；其BODY BAF020必须cast到Ref、处理main和extra索引，不是通用实现。旧shared-impl传播据此产生11个错误别名：Mixer、RetakeList和抽象ScriptableNestedObject改为A210；ArrangementSelectionState、ArrangementView、CoordinateSystem、MainEditorView、PlaybackControl、Project、TimeAxis、TrackInnerSelectionState的getIndexInParent从生成目录移除。八个阴性结论在总表独立保留，不伪作支持能力或悄然删除审计范围。
+
+`types-v1`的78段原始RTTI证明11个具体类均满足ScriptData注册谓词：Project属于第二个scriptable基类，metadata相对该基类+40；其余为第一类+30。Point/Curve的scriptable基类需相对完整对象调整+8。六个metadata BODY的argc、String转换／set空key拒绝、native Var owning copy/release、keys的owned数组已核。set/remove/clear以recordFlag1进入官方action路径；本批只签静态机制，不宣称新增实机metadata写入、undo或任意生命周期验收。Parent经虚调用返回raw parent并由env包装为owned对象或NULL；managed返回BOOL；通用index从provider虚槽取得索引、缺provider取-1，再加env index base。
+
+真实旧DLL `live-before-verified`保留两个错误闭包拒绝；独立官方Lua证实八类无该成员、Mixer/RetakeList均返回1。`build-v1`完整SDK／adapter及离线边界回归通过。按exact-owner替换旧PID42260后，新PID52176/FILETIME134369477077743778，DLL21ab59b9355a57c621d52c9efaee4d1dcea133113692f56aa6c3423e77cf9919。`live-after`实际桥接与官方Lua返回一致，八个缺失成员在native之前拒绝；完整捕获模型、history0/0、源／副本字节保持，所有wrapper释放、finish及helper卸载完成。`replay-final`独立复算600检查通过；`host-final.json`确认inactive/commits2、无probe、同进程存活。
+
+保留失败：最初Lua oracle错误要求宿主闭包为function类型，实际为可调用userdata；受限结果文件定位该断言，改为检查存在并实际调用。独立verifier首次误要求run/unload终态行相邻，忽略中间thread行，修正后复算原记录。均非宿主崩溃或业务失败。IDA最终live注释初次读回仅1024字符前缀，保留原段并缩短新注释，重新保存／exact读回；最终checkpoint在本批。原失败产物不改写。JSON仍由生成器产生，保持原换行；C生成文件LF，未手改映射。当前待核238项，下一批继续剩余注册／ABI。
+
 ## 继续核定：Automation 诊断树、暂存与模式
 
 `revalidation-20261020/automation-diagnostics/ida-final`核56个完整函数／表与当前IDA边界及原PE一致；`reuse-verified`核维护诊断函数、所用常量和五声明对原compiled helper的适用性，重放原scalar/vector、模式0/1/2及两次shift的文件／native／history与恢复oracle。没有新宿主调用；不扩称碰撞、clamp、完整GUI拖动或任意生命周期。

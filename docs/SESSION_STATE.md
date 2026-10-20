@@ -1,5 +1,13 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前继续：继承目录修正已部署，剩余238项
+
+新owner `captures/revalidation-20261020/nested-bindings/deployment/report.json`：PID52176，FILETIME134369477077743778，start2026-10-20T05:28:27.7743770Z，DLL SHA21ab59b9355a57c621d52c9efaee4d1dcea133113692f56aa6c3423e77cf9919。fixture沿本批deployment/fixture，源／副本SHA仍577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098。最新closed native reference为`nested-bindings/live-after/report.json`；`host-final.json`确认inactive/commits2、无probe、同进程存活及无pending操作。旧PID42260已exact-owner终止，不再管理。
+
+48完整函数／10组表、11具体scriptable类／78段RTTI核原字节。原getIndexInParent shared-impl传播11项错误：Mixer/RetakeList/抽象ScriptableNestedObject用通用A210；八个view/controller/project/time-axis方法不注册，已由生成器移除，并在总表独立保留阴性结论。旧DLL真实两个拒绝、官方Lua缺失8/索引1和新DLL实机一致，完整模型/history0/0／文件字节保持。build-v1完整SDK/adapter与回归通过；replay-final600检查全过。IDA最终旁注已保存exact读回；首次1024字符前缀问题保留，缩短后通过。当前待核238项：122目录＋55字段＋50地址＋10函数声明＋1聚合。
+
+ScriptData共用闭包仅静态机制签核，不扩称新metadata写入/history；Point/Curve scriptable基类+8，Project变体metadata+40、其它+30。后续不用重复本批只读业务。正在继续SV/WidgetValue/selection及诊断ABI：全局registrar静态提取在refreshSidePanel间接虚调用上将call [rax+40]误当BODY0x40，保留两个失败输出在`remaining-catalogue/global-registrations*`；先修现有extractor的direct-call识别再继续，无新宿主调用。以下旧时点按原样保留。
+
 ## 2026-10-20 当前继续：未核逆向范围已重新进入工作队列
 
 用户要求继续全部未签核范围。Automation诊断首批已核：四树/header/key-array/模式定义及输入声明、BODY与closure区别；标量working优先和base空时列表为空的不同语义、original-relative shift及真实history旧证据按当前消费者复用。`revalidation-20261020/automation-diagnostics/{ida-final,reuse-verified}`为当前完整静态与适用性结论；三项旧vector字段解释已否定。clone static verifier从whole-catalogue hash改为完整消费投影，保留原失败。没有新业务调用、部署或宿主观察；当前PID42260只是上批owner记录，接续live前必须重新核实。

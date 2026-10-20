@@ -1,4 +1,4 @@
-/* Auto-generated from thunk-tables/arities/returns (374 tables).
+/* Auto-generated from thunk-tables/arities/returns (366 tables).
  * table = method-closure vtable; arity_min/max = -1 unknown; ret = returned
  * object class for handle-typed results (null string when scalar). */
 #include "sv_thunk_tables.h"
@@ -6,7 +6,6 @@
 const SvThunkTableEntry sv_thunk_tables[] = {
     { "ArrangementSelectionState.clearAll", 0x141599c80ULL, 0, 0, NULL },
     { "ArrangementSelectionState.clearGroups", 0x14159a2b8ULL, 0, 0, NULL },
-    { "ArrangementSelectionState.getIndexInParent", 0x14159bf88ULL, 0, 0, NULL },
     { "ArrangementSelectionState.getParent", 0x14159ba10ULL, 0, 0, "NestedObject" },
     { "ArrangementSelectionState.getSelectedGroups", 0x14159a5a8ULL, 0, 0, NULL },
     { "ArrangementSelectionState.hasSelectedContent", 0x14159abe8ULL, 0, 0, NULL },
@@ -17,7 +16,6 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "ArrangementSelectionState.registerSelectionCallback", 0x1415991b8ULL, 1, 1, NULL },
     { "ArrangementSelectionState.selectGroup", 0x141599f38ULL, 1, 1, NULL },
     { "ArrangementSelectionState.unselectGroup", 0x14159a6c0ULL, 1, 1, NULL },
-    { "ArrangementView.getIndexInParent", 0x14159bf88ULL, 0, 0, NULL },
     { "ArrangementView.getNavigation", 0x14159bea8ULL, 0, 0, "CoordinateSystem" },
     { "ArrangementView.getParent", 0x14159ba10ULL, 0, 0, "NestedObject" },
     { "ArrangementView.getSelection", 0x14159b020ULL, 0, 0, "ArrangementSelectionState" },
@@ -43,7 +41,6 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "Automation.removeScriptData", 0x14159aed0ULL, 1, 1, NULL },
     { "Automation.setScriptData", 0x14159b4f8ULL, 2, 2, NULL },
     { "Automation.simplify", 0x1415997b0ULL, 2, 2, NULL },
-    { "CoordinateSystem.getIndexInParent", 0x14159bf88ULL, 0, 0, NULL },
     { "CoordinateSystem.getParent", 0x14159ba10ULL, 0, 0, "NestedObject" },
     { "CoordinateSystem.getTimePxPerUnit", 0x1415994a0ULL, 0, 0, NULL },
     { "CoordinateSystem.getTimeViewRange", 0x14159c228ULL, 0, 0, NULL },
@@ -66,7 +63,6 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "GroupSelection.unselectGroup", 0x14159a6c0ULL, 1, 1, NULL },
     { "MainEditorView.getCurrentGroup", 0x14159b338ULL, 0, 0, "NoteGroupReference" },
     { "MainEditorView.getCurrentTrack", 0x14159c1f0ULL, 0, 0, "Track" },
-    { "MainEditorView.getIndexInParent", 0x14159bf88ULL, 0, 0, NULL },
     { "MainEditorView.getNavigation", 0x14159aac0ULL, 0, 0, "CoordinateSystem" },
     { "MainEditorView.getParent", 0x14159ba10ULL, 0, 0, "NestedObject" },
     { "MainEditorView.getSelection", 0x14159c260ULL, 0, 0, "TrackInnerSelectionState" },
@@ -190,7 +186,6 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "PitchControlPoint.setPitch", 0x14159adb8ULL, 1, 1, NULL },
     { "PitchControlPoint.setPosition", 0x14159b3e0ULL, 1, 1, NULL },
     { "PitchControlPoint.setScriptData", 0x14159b4f8ULL, 2, 2, NULL },
-    { "PlaybackControl.getIndexInParent", 0x14159bf88ULL, 0, 0, NULL },
     { "PlaybackControl.getParent", 0x14159ba10ULL, 0, 0, "NestedObject" },
     { "PlaybackControl.getPlayhead", 0x14159a168ULL, 0, 0, NULL },
     { "PlaybackControl.getStatus", 0x14159c068ULL, 0, 0, NULL },
@@ -205,7 +200,6 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "Project.clearScriptData", 0x141599138ULL, 0, 0, NULL },
     { "Project.getDuration", 0x14159a858ULL, 0, 0, NULL },
     { "Project.getFileName", 0x14159a248ULL, 0, 0, NULL },
-    { "Project.getIndexInParent", 0x14159bf88ULL, 0, 0, NULL },
     { "Project.getNoteGroup", 0x141599900ULL, 1, 1, "NoteGroup" },
     { "Project.getNumNoteGroupsInLibrary", 0x1415999e0ULL, 0, 0, NULL },
     { "Project.getNumTracks", 0x14159b140ULL, 0, 0, NULL },
@@ -224,7 +218,7 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "RetakeList.clearScriptData", 0x141599138ULL, 0, 0, NULL },
     { "RetakeList.deleteTake", 0x14159ac20ULL, 1, 1, NULL },
     { "RetakeList.generateTake", 0x1415999a8ULL, 3, 3, NULL },
-    { "RetakeList.getIndexInParent", 0x14159bf88ULL, 0, 0, NULL },
+    { "RetakeList.getIndexInParent", 0x14159a210ULL, 0, 0, NULL },
     { "RetakeList.getNumTakes", 0x14159c0d8ULL, 0, 0, NULL },
     { "RetakeList.getParent", 0x14159ba10ULL, 0, 0, "NestedObject" },
     { "RetakeList.getScriptData", 0x14159a490ULL, 1, 1, NULL },
@@ -270,7 +264,7 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "SV.showYesNoCancelBox", 0x14159b968ULL, 2, 2, NULL },
     { "SV.showYesNoCancelBoxAsync", 0x141599cb8ULL, 3, 3, NULL },
     { "ScriptableNestedObject.clearScriptData", 0x141599138ULL, 0, 0, NULL },
-    { "ScriptableNestedObject.getIndexInParent", 0x14159bf88ULL, 0, 0, NULL },
+    { "ScriptableNestedObject.getIndexInParent", 0x14159a210ULL, 0, 0, NULL },
     { "ScriptableNestedObject.getParent", 0x14159ba10ULL, 0, 0, "NestedObject" },
     { "ScriptableNestedObject.getScriptData", 0x14159a490ULL, 1, 1, NULL },
     { "ScriptableNestedObject.getScriptDataKeys", 0x14159ae60ULL, 0, 0, NULL },
@@ -290,7 +284,6 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "TimeAxis.getAllMeasureMarks", 0x14159b0d0ULL, 0, 0, NULL },
     { "TimeAxis.getAllTempoMarks", 0x141599100ULL, 0, 0, NULL },
     { "TimeAxis.getBlickFromSeconds", 0x14159ad38ULL, 1, 1, NULL },
-    { "TimeAxis.getIndexInParent", 0x14159bf88ULL, 0, 0, NULL },
     { "TimeAxis.getMeasureAt", 0x14159b7a8ULL, 1, 1, NULL },
     { "TimeAxis.getMeasureMarkAt", 0x14159b290ULL, 1, 1, NULL },
     { "TimeAxis.getMeasureMarkAtBlick", 0x141599b30ULL, 1, 1, NULL },
@@ -332,7 +325,6 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "TrackInnerSelectionState.clearGroups", 0x14159a2b8ULL, 0, 0, NULL },
     { "TrackInnerSelectionState.clearNotes", 0x14159ab40ULL, 0, 0, NULL },
     { "TrackInnerSelectionState.clearPitchControls", 0x14159b680ULL, 0, 0, NULL },
-    { "TrackInnerSelectionState.getIndexInParent", 0x14159bf88ULL, 0, 0, NULL },
     { "TrackInnerSelectionState.getParent", 0x14159ba10ULL, 0, 0, "NestedObject" },
     { "TrackInnerSelectionState.getSelectedGroups", 0x14159a5a8ULL, 0, 0, NULL },
     { "TrackInnerSelectionState.getSelectedNotes", 0x14159b648ULL, 0, 0, NULL },
@@ -357,7 +349,7 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "TrackMixer.clearScriptData", 0x141599138ULL, 0, 0, NULL },
     { "TrackMixer.getFxParams", 0x141599090ULL, 0, 0, NULL },
     { "TrackMixer.getGainDecibel", 0x14159bc78ULL, 0, 0, NULL },
-    { "TrackMixer.getIndexInParent", 0x14159bf88ULL, 0, 0, NULL },
+    { "TrackMixer.getIndexInParent", 0x14159a210ULL, 0, 0, NULL },
     { "TrackMixer.getPan", 0x14159b700ULL, 0, 0, NULL },
     { "TrackMixer.getParent", 0x14159ba10ULL, 0, 0, "NestedObject" },
     { "TrackMixer.getScriptData", 0x14159a490ULL, 1, 1, NULL },
@@ -379,4 +371,4 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "WidgetValue.setValue", 0x141599d40ULL, 1, 1, NULL },
     { "WidgetValue.setValueChangeCallback", 0x141599b68ULL, 1, 1, NULL },
 };
-const int sv_thunk_table_count = 374;
+const int sv_thunk_table_count = 366;

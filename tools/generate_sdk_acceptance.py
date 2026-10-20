@@ -17,6 +17,7 @@ from revalidate_automation_read_current import METHODS as AUTOMATION_READ_METHOD
 from revalidate_playback_dependencies import DEPENDENCY_ABI as PLAYBACK_DEPENDENCY_ABI
 from verify_legacy_chain import NAMES as BINDING_WRAPPER_ABI
 from revalidate_sdk_admission import POLICIES as ADMISSION_POLICIES, SPANS as ADMISSION_SPANS, NATIVE_FACTS as ADMISSION_FACTS, METHODS as ADMISSION_METHODS
+from extract_nested_bindings_ida import NO_INDEX as NESTED_NO_INDEX, SHARED_TABLES as NESTED_SHARED_TABLES
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'docs/SDK_ACCEPTANCE.md'
@@ -90,6 +91,8 @@ def collect():
     tables = json.loads((ROOT / 'captures/thunk-tables.json').read_text(encoding='utf-8'))
     for name in tables:
         items.append(('Generated closure catalogue', name, 'captures/thunk-tables.json', 0))
+    for cls in NESTED_NO_INDEX:
+        items.append(('Disproved catalogue entry', cls+'.getIndexInParent', 'tools/extract_nested_bindings_ida.py', 0))
     keys = [(kind, name) for kind, name, _, _ in items]
     if len(set(keys)) != len(keys):
         raise RuntimeError('Duplicate inventory keys')
@@ -114,6 +117,7 @@ def render():
              '无引用的 layout 定义仍保留。词法提取不等于完整 C 调用图。', '',
              '任务明确要求的安装声库 RPC 单列为 Required wire capability；从共享派发器提取，',
              '不计入公开 C 或 native closure；其实现使用独立的已注册本地版本 C 查询。', '',
+             'Disproved catalogue entry保留已从生成目录删除的错误推导，单列阴性结论，不计为可调用方法。', '',
              '状态：待核证＝尚无适用性签核；待复用＝找到旧证据入口，先核对源码／宿主／构建后采用；',
              '缺口＝已知不满足合同；静态通过＝仅明确的静态结论。引用源码、旧报告或旁注本身不证明通过。',
              '读取采用样例文件独立预期；共用 ABI 验证一次，消费者核对接线；写路径验收包含读回、',
@@ -734,6 +738,21 @@ def render():
                     source += '；captures/revalidation-20261019/selection-grid-current/ida-final/report.json；captures/revalidation-20261019/selection-grid-current/reuse-final/report.json'
                     gap = '限维护adapter/tests原生消费者；clear BOOL是提交编辑，非选中变化；Ref180为弱句柄，token存活才解cell。getter可建point set；grid派生/base vptr不同。实机仅原有效Note/INT64 keys、fixed8/snap1及已初始化两偏好，非pending clear/全UI/expired/stale/任意设置或通用wire数组'
                     done = '完整closure/BODY/固定argc、ctor/lookup/弱绑定、grid及偏好函数/RTTI/描述符核当前IDA与PE；当前整个helper/used ABI及原编译来源保持。原file/official/C、选择CRUD/快照/history/恢复和signed snap oracle源/全输入hash有效；无新增host操作，IDA有效Win64类型保存'
+                if kind == 'Generated closure catalogue' and name.rsplit('.',1)[1] in NESTED_SHARED_TABLES and status.startswith(('待核证','待复用')):
+                    status = '静态通过；NestedObject共用闭包与继承'
+                    source += '；captures/revalidation-20261020/nested-bindings/static-v1/registrations.json；captures/revalidation-20261020/nested-bindings/types-v1/report.json；captures/revalidation-20261020/nested-bindings/replay-final/report.json'
+                    gap = '完整注册/slot2/BODY、固定argc、转换及native Var所有权已核；ScriptData仅两scriptable RTTI基类，11具体类继承和Point/Curve调整+8已核；非新增metadata写入/history或stale安全证明'
+                    done = '48完整函数/10组表和78段RTTI与原映像一致；Parent为owned wrapper或NULL、managed BOOL、generic index provider+env base；Ref专用索引保持。抽象类别名不是单独具体类注册'
+                if kind == 'Generated closure catalogue' and name in ('TrackMixer.getIndexInParent','RetakeList.getIndexInParent'):
+                    status = '限定通过；当前桥接与官方Lua索引'
+                    source += '；captures/revalidation-20261020/nested-bindings/live-before-verified/report.json；captures/revalidation-20261020/nested-bindings/live-after/report.json；captures/revalidation-20261020/nested-bindings/replay-final/report.json'
+                    gap = '样例附着Mixer/RetakeList返回1，与独立官方Lua一致；非任意detached/worker/stale receiver；ScriptData写入未做新实机验收'
+                    done = '旧Ref专用闭包实机拒绝已保存，改用A210通用闭包后通过；全捕获模型/history、文件字节、owned wrapper释放和通知完成保持'
+                if kind == 'Disproved catalogue entry':
+                    status = '已否定；宿主未注册且目录已移除'
+                    source += '；captures/revalidation-20261020/nested-bindings/static-v1/registrations.json；captures/revalidation-20261020/nested-bindings/live-after/report.json'
+                    gap = '旧shared-impl传播错误；不能将Ref闭包分派给这些类，也不能凭通用基类方法存在就补注册'
+                    done = '完整具体注册关闭includeIndex且无override；官方Lua lookup为nil，新桥接在native之前unknown method拒绝；保留阴性条目防止范围消失'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

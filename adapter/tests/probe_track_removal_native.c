@@ -1509,7 +1509,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
        &&strcmp(action,"rpc-dispatch")
 #endif
 #ifdef SV_PROBE_AUTOMATION
-       &&strcmp(action,"automation")&&strcmp(action,"automation-transient")
+       &&strcmp(action,"automation")&&strcmp(action,"automation-transient")&&strcmp(action,"nested-oracle")
 #endif
 #ifdef SV_PROBE_SELECTION_READS
        &&strcmp(action,"selection-reads")
@@ -1685,6 +1685,41 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #ifdef SV_PROBE_AUTOMATION
             else if(!strcmp(action,"automation"))status=automation_write(request,&before,root);
             else if(!strcmp(action,"automation-transient"))status=automation_transient(&before,root);
+            else if(!strcmp(action,"nested-oracle")) {
+                /* Read-only official Lua method lookup, independent of our C
+                 * closure catalogue. No arbitrary caller-supplied source. */
+                const char* prefix="local p=SV:getProject()\n"
+                    "assert(p.getIndexInParent==nil)\n"
+                    "assert(p:getTimeAxis().getIndexInParent==nil)\n"
+                    "local e=SV:getMainEditor()\n"
+                    "assert(e.getIndexInParent==nil)\n"
+                    "assert(e:getNavigation().getIndexInParent==nil)\n"
+                    "assert(e:getSelection().getIndexInParent==nil)\n"
+                    "local a=SV:getArrangement()\n"
+                    "assert(a.getIndexInParent==nil)\n"
+                    "assert(a:getSelection().getIndexInParent==nil)\n"
+                    "assert(SV:getPlayback().getIndexInParent==nil)\n"
+                    "local m=p:getTrack(1):getMixer()\n"
+                    "local r=p:getTrack(7):getGroupReference(2):getTarget():getNote(1):getRetakes()\n"
+                    "assert(m.getIndexInParent~=nil)\n"
+                    "assert(r.getIndexInParent~=nil)\n"
+                    "assert(type(m:getIndexInParent())=='number')\n"
+                    "assert(type(r:getIndexInParent())=='number')\n"
+                    "f:write(string.format('m=%.0f\\nr=%.0f\\n',m:getIndexInParent(),r:getIndexInParent()))\n";
+                const char* output_path=yyjson_get_str(yyjson_obj_get(request,"nestedOutput"));
+                const char* allowed="E:/Github/SV2/captures/revalidation-20261020/nested-bindings/";
+                bool path_valid=output_path&&!strncmp(output_path,allowed,strlen(allowed))&&!strstr(output_path,"..")&&strlen(output_path)<512;
+                if(path_valid)for(const unsigned char* p=(const unsigned char*)output_path;*p;p++)if(*p<32||*p>126||*p==']'||*p=='\\')path_valid=false;
+                char source[3072];int n=path_valid?snprintf(source,sizeof(source),"local f=assert(io.open([[%s]],'wb'))\nlocal ok,e=pcall(function()\n%s",output_path,prefix):-1;
+                yyjson_val* expected=yyjson_obj_get(request,"nestedExpected");
+                bool valid=path_valid&&(!expected||(yyjson_is_arr(expected)&&yyjson_arr_size(expected)==2&&yyjson_is_int(yyjson_arr_get(expected,0))&&yyjson_is_int(yyjson_arr_get(expected,1))));
+                if(valid&&expected)n+=snprintf(source+n,sizeof(source)-(size_t)n,
+                    "assert(m:getIndexInParent()==%lld)\nassert(r:getIndexInParent()==%lld)\n",
+                    (long long)yyjson_get_sint(yyjson_arr_get(expected,0)),(long long)yyjson_get_sint(yyjson_arr_get(expected,1)));
+                if(valid&&n>=0&&(size_t)n<sizeof(source))n+=snprintf(source+n,sizeof(source)-(size_t)n,"end)\nf:write(ok and 'ok' or tostring(e));assert(f:close());assert(ok,tostring(e))\n");
+                if(!valid||n<0||(size_t)n>=sizeof(source))status=SV_ERR_INVALID_ARG;
+                else {text(d,root,"nestedLuaSource",source);status=api_sv_session_eval(source);}
+            }
 #endif
 #ifdef SV_PROBE_SELECTION_READS
             else if(!strcmp(action,"selection-reads"))status=selection_reads(&before,root);

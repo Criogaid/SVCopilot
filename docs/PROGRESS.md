@@ -5,6 +5,14 @@
 
 本轮已关闭真实本地声库枚举和非空 F0 两项缺口。用户确认三个声库均已购买、可用；当前宿主已注册三个初始化成功的本地版本，C/RPC 实际返回与独立元数据一致。此前空表仅代表当时状态，不能解释为未购买或激活失败。当前公开 C 接口与产品实际消费的私有 ABI 均已有逐项限定结论，原有重点缺口全部有实现验收或宿主限制结论。诊断／无消费者定义及未实际调用的生成目录项保留待核状态，不计入产品已验证能力。
 
+## 2026-10-20 继续逆向：继承目录错误已修复并验收
+
+共用NestedObject／ScriptData批次完成：48完整函数／10组表及11具体类的78段RTTI核原字节；Point/Curve基类调整+8，Project与其它类的metadata布局不同。完整BODY验证转换／固定argc及owning结果；未将静态metadata action机制升级为新的写入/history实机结论。
+
+修正3个错误通用索引映射，删除8个宿主未注册的索引方法并在总表单列阴性结论。旧实机错误、独立官方Lua lookup、修正版bridge结果和全捕获模型／history0/0保持均有记录，replay-final600检查通过。完整SDK／adapter构建和离线回归通过；当前owner为`revalidation-20261020/nested-bindings/deployment/report.json`，PID52176／FILETIME134369477077743778，DLL21ab59b9…cf9919；最新closed reference为`live-after/report.json`，host-final确认inactive/commits2、无probe及同进程存活。fixture源／副本SHA仍577adfb…56098。IDA旁注已保存exact读回。
+
+当前待核238项：122生成目录项、55字段／常量、50私有地址、10函数声明、1聚合布局。以下366数目是上一批采集时点。下一步继续SV／WidgetValue及selection剩余闭包和维护诊断ABI；全球注册提取先遇到refreshSidePanel的间接虚调用被旧extractor误当地址0x40，需修正静态提取器，不向宿主试调未知ABI。
+
 ## 2026-10-20 继续逆向：Automation 诊断布局与调用语义
 
 已核定四棵点树、16B树header及借用key-array、模式／定义记录和stage/shift/commit声明；标量求值优先working，而列表在base为空时提前返回，两者不是同一视图。连续shift相对original快照，不累积。原文件／真实native／owned结果／history与恢复记录已重放；当前维护诊断函数、常量和五声明与原compiled helper匹配。证据在`revalidation-20261020/automation-diagnostics/{ida-final,reuse-verified}`；完整原函数与当前IDA/PE一致，没有新宿主调用或产品改动。

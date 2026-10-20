@@ -53,6 +53,8 @@ def main():
     mode.add_argument('--legacy-wrapper',action='store_true')
     mode.add_argument('--admission-roots',action='store_true')
     mode.add_argument('--installed-singers',action='store_true')
+    mode.add_argument('--nested-bindings',action='store_true')
+    parser.add_argument('--expect-nested-errors',action='store_true',help='Record old wrong inherited index closures before the generated catalogue fix')
     parser.add_argument('--expected-voices',type=Path,help='Independently decoded physical metadata; used only as the installed query test oracle')
     parser.add_argument('--expect-onset-rejection',action='store_true',help='Record the old installed C refusal, not a passing signed-onset implementation')
     parser.add_argument('--expect-pitch-rejection',action='store_true')
@@ -66,6 +68,7 @@ def main():
         parser.error('--installed-f0-name requires --computed-pitch and --inventory-live')
     if args.installed_singers and not (args.expected_voices and args.inventory_live):
         parser.error('--installed-singers requires --expected-voices and --inventory-live')
+    if args.expect_nested_errors and not args.nested_bindings:parser.error('--expect-nested-errors requires --nested-bindings')
     if args.expect_math_mismatch and not args.math:parser.error('--expect-math-mismatch requires --math')
     if args.thunk_errors and not args.note_rpc:parser.error('--thunk-errors requires --note-rpc')
     if args.diag_chain and not args.batch_notes:parser.error('--diag-chain requires --batch-notes')
@@ -143,7 +146,7 @@ def main():
             same('finish notifications', rpc('session.finish')['ok'], True)
 
     def native(label, action='read', query=None, wanted=0, f0=None, timeaxis=None, explicit=False,
-               voice_write=None, database_write=None, note_write=None):
+               voice_write=None, database_write=None, note_write=None, nested_expected=None):
         same('native listener identity', snapshot(), owner['after'])
         finish()
         path = out / (label + '-request.json')
@@ -162,6 +165,8 @@ def main():
         if args.f0_readiness:
             request['inventoryHeaderOnly'] = True
         if args.installed_singers:request['installedSingers']=True
+        if nested_expected is not None:request['nestedExpected']=nested_expected
+        if action=='nested-oracle':request['nestedOutput']=(out/'official-lua.txt').as_posix()
         path.write_text(json.dumps(request) + '\n', encoding='utf-8')
         row = {'label': label, 'request': str(path), 'request_sha256': sha(path)}
         report['steps'].append(row)
@@ -234,7 +239,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -315,6 +320,46 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.nested_bindings:
+            report['limits']=['Read-only concrete inherited index registration and official Lua lookup; abstract ScriptableNestedObject alias is static only. No metadata writes, new history semantics, stale receiver or audio proof.']
+            static_path=ROOT/'captures/revalidation-20261020/nested-bindings/static-v1/functions'
+            static=retain(static_path/'index.json');image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            for item in static['functions']:
+                body=retain(static_path/(item['label']+'.json'));a,b=int(body['va'],16),int(body['end_va'],16)
+                same('nested complete original bytes',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                gate['ranges'].append(dict(label=item['label'],address=a,hex=body['bytes_hex']))
+            for item in static['tables']:gate['ranges'].append(dict(label=item['va'],address=int(item['va'],16),hex=item['bytes_hex']))
+            baseline=native('nested-baseline')['after'];file_projection(baseline,fixture,check)
+            roots=rpc('bridge.root')
+            for row in roots.values():handles.append(row['__handle__'])
+            p=roots['project']['__handle__'];editor=roots['mainEditor']['__handle__'];arr=roots['arrangement']['__handle__']
+            track=obj('getTrack',p,[1]);mixer=obj('getMixer',track)
+            target_track=obj('getTrack',p,[7]);ref=obj('getGroupReference',target_track,[2]);group=obj('getTarget',ref)
+            note=obj('getNote',group,[1]);retakes=obj('getRetakes',note)
+            expected=[]
+            for handle in (mixer,retakes):
+                if args.expect_nested_errors:
+                    failure=bridge('getIndexInParent',handle,error=-32005)
+                    check('old wrong closure invocation failed',bool(failure['message']))
+                else:
+                    value=bridge('getIndexInParent',handle);check('correct inherited index numeric',type(value) is int);expected.append(value)
+            absent=[p,roots['playback']['__handle__'],editor,arr,obj('getTimeAxis',p),obj('getNavigation',editor),obj('getSelection',editor),obj('getSelection',arr)]
+            if not args.expect_nested_errors:
+                for handle in absent:
+                    failure=bridge('getIndexInParent',handle,error=-32601)
+                    check('unregistered method refused before native call','unknown method' in failure['message'])
+            oracle=native('nested-official-oracle','nested-oracle',nested_expected=expected if expected else None)
+            oracle_path=out/'official-lua.txt';oracle_text=oracle_path.read_text(encoding='utf8')
+            report['official_lua_output']={'path':str(oracle_path),'sha256':sha(oracle_path),'text':oracle_text}
+            check('official Lua completed',oracle_text.endswith('\nok'))
+            if expected:same('independent Lua indices',oracle_text,f'm={expected[0]}\nr={expected[1]}\nok')
+            same('official Lua read-only model/history',{k:v for k,v in oracle['after'].items() if k!='sessionActive'},{k:v for k,v in baseline.items() if k!='sessionActive'})
+            for token in reversed(handles):same('free nested owner',rpc('bridge.free',{'handle':token})['freed'],True)
+            handles.clear();finish();final=native('nested-final')['after']
+            same('nested complete model/history unchanged',final,baseline);file_projection(final,fixture,check)
+            for path in (fixture_path,Path(owner['fixture']['source'])):same('nested source/copy bytes',sha(path),owner['fixture']['sha256'])
+            same('nested bounded survival',process.state(10000),(True,None))
+            report.update(status='observed_old_inherited_index_errors' if args.expect_nested_errors else 'passed_nested_index_catalogue_and_official_lua',restored=True);return
         if args.installed_singers:
             report['limits']=['Registered preferred initialized local versions, not a fresh license validation. Empty language/pitchRange are deliberate. No account/cache operations or catalogue fallback.']
             check('helper installed C exports', 'installed-singers' in build['features'])

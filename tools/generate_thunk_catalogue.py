@@ -1,4 +1,4 @@
-"""Regenerate the three catalogue inputs and C table with verified additions.
+"""Regenerate catalogue inputs and C with verified registration corrections.
 
 Existing entries must regenerate the current C file exactly before additions.
 All output is created under a new captures directory; deployment is separate.
@@ -37,13 +37,19 @@ def render(tables, arities, returns):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--registrations", type=Path, required=True)
-    parser.add_argument("--include", action="append", required=True)
+    parser.add_argument("--include", action="append", default=[])
+    parser.add_argument('--remove', action='append', default=[],
+                        help='Remove a disproved NestedObject index alias using the complete negative registration proof')
     parser.add_argument("--replace", action="append", default=[],
                         help="Explicitly permit a byte-verified arity correction for an included existing method")
     parser.add_argument('--replace-table',action='append',default=[],
                         help='Explicitly permit a registration-proven closure table correction for an included existing method')
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    if not args.include and not args.remove:
+        parser.error('At least one --include or --remove is required')
+    if set(args.include) & set(args.remove):
+        parser.error('--include and --remove must be disjoint')
     out = args.out.resolve()
     if out.exists() or not out.is_relative_to(ROOT / "captures"):
         raise SystemExit("Output must be NEW below captures")
@@ -60,6 +66,7 @@ def main():
     additions = {}
     corrections = {}
     table_corrections = {}
+    removals = {}
     if not set(args.replace) <= set(args.include):
         raise ValueError('--replace must name an included method')
     if not set(args.replace_table) <= set(args.include):
@@ -81,14 +88,23 @@ def main():
         else:
             maps["tables"][name], maps["arities"][name] = entry["table"], entry["arity"]
             additions[name] = entry
+    if args.remove:
+        from extract_nested_bindings_ida import verify_absence
+        for name in args.remove:
+            proof = verify_absence(extracted, name, ROOT/'captures/synthv-unpacked-fixed.exe')
+            if name not in maps['tables']:
+                raise RuntimeError('Removed entry is not in the inherited catalogue: '+name)
+            removals[name] = {'before': {kind: data.get(name) for kind,data in maps.items()}, 'evidence': proof}
+            for data in maps.values():
+                data.pop(name, None)
     for kind, data in maps.items():
         (out / ("thunk-" + kind + ".json")).write_text(json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     (out / "sv_thunk_tables.c").write_text(render(maps["tables"], maps["arities"], maps["returns"]), encoding="utf-8",newline='\n')
     report = {"status": "generated", "inputs": {k: {"path": str(p), "sha256": sha(p)} for k, p in paths.items()},
               "registration": {"path": str(args.registrations.resolve()), "sha256": sha(args.registrations)},
               "generator_sha256": sha(Path(__file__)), "baseline_exact": True, "additions": additions,
-              "corrections": corrections,"table_corrections":table_corrections,
-              "count": len(maps["tables"]), "limits": ["Existing entries preserved, not newly behavior-verified.",
+              "corrections": corrections,"table_corrections":table_corrections,"removals":removals,
+              "count": len(maps["tables"]), "limits": ["Other existing entries preserved, not newly behavior-verified.",
                                                           "No build, deployment or live registration performed by this generator."]}
     (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"status": "generated", "count": report["count"], "additions": list(additions)}))
