@@ -59,7 +59,7 @@ int main(void) {
     void* tables = VirtualAlloc((void*)0x1415C0000ULL, 65536,
                                MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
     if (!tables) return 2;
-    uintptr_t scalar_tags[] = {SV_THUNK_TAG_VOID, SV_THUNK_TAG_BOOL, SV_THUNK_TAG_NUMBER,
+    uintptr_t scalar_tags[] = {SV_THUNK_TAG_VOID, SV_THUNK_TAG_NULL, SV_THUNK_TAG_BOOL, SV_THUNK_TAG_NUMBER,
                               SV_THUNK_TAG_INT64, SV_THUNK_TAG_DOUBLE};
     for (size_t i = 0; i < sizeof(scalar_tags)/sizeof(*scalar_tags); i++) {
         set_table(scalar_tags[i], (uintptr_t)scalar_copy, (uintptr_t)scalar_cleanup);
@@ -70,6 +70,8 @@ int main(void) {
         CHECK(copy.tag == 0 && copy.value == 0);
         CHECK(source.value == UINT64_C(0x12345678abcdef01));
     }
+    SvThunkVar null_value = {SV_THUNK_TAG_NULL, UINT64_C(0x12345678abcdef01)};
+    CHECK(sv_thunk_result_kind(&null_value) == SV_THUNK_NULL);
     set_table(SV_THUNK_TAG_OBJECT, (uintptr_t)object_copy, (uintptr_t)object_cleanup);
     set_table(SV_THUNK_TAG_ARRAY, (uintptr_t)object_copy, (uintptr_t)object_cleanup);
     set_table(SV_THUNK_TAG_STRING, (uintptr_t)text_copy, (uintptr_t)text_cleanup);

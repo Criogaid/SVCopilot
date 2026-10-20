@@ -664,6 +664,12 @@ static void test_handle_numbers(void) {
 }
 
 int main(void) {
+    /* Null producers may leave the value slot untouched. Encoding must not
+     * inspect it or create a model handle, even with a declared return class. */
+    char null_json[32];
+    SvThunkVar null_result = {SV_THUNK_TAG_NULL, UINT64_MAX};
+    CHECK(bridge_encode_result(null_json, sizeof(null_json), &null_result, "NoteGroup") == 4);
+    CHECK(strcmp(null_json, "null") == 0);
     gui_depth++;
     CHECK(bridge_handle_new(0x123450, "Note") == 1);
     CHECK(bridge_handle_new(0x234560, "NoteGroupReference") == 2);

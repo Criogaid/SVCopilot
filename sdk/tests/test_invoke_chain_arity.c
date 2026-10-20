@@ -8,6 +8,7 @@
 
 void* g_sessionEnv;
 static int calls, last_count, failed;
+static bool null_result;
 void* sv_thunk_env_sv_wrapper(void) { return (void*)0x123450; }
 sv_error_t sv_thunk_wrap_object(SvThunkVar* v, void* raw) { *v=(SvThunkVar){SV_THUNK_TAG_OBJECT,(uintptr_t)raw}; return SV_OK; }
 void sv_thunk_var_object(SvThunkVar* v, void* raw) { *v=(SvThunkVar){SV_THUNK_TAG_OBJECT,(uintptr_t)raw}; }
@@ -16,11 +17,11 @@ void sv_thunk_var_double(SvThunkVar* v, double d, int slot) { (void)slot; v->tag
 int32_t sv_thunk_number_value(const SvThunkVar* v) { return (int32_t)v->value; }
 double sv_thunk_double_value(const SvThunkVar* v) { double d;memcpy(&d,&v->value,8);return d; }
 bool sv_thunk_bool_value(const SvThunkVar* v) { return (v->value&255)!=0; }
-SvThunkKind sv_thunk_result_kind(const SvThunkVar* v) { (void)v;return SV_THUNK_VOID; }
+SvThunkKind sv_thunk_result_kind(const SvThunkVar* v) { return v->tag == SV_THUNK_TAG_NULL ? SV_THUNK_NULL : SV_THUNK_VOID; }
 sv_error_t sv_thunk_invoke(const void* table,const SvThunkVar* self,const SvThunkVar* args,int argc,SvThunkVar* result) {
     (void)table;(void)args;
     if(self->value!=0x123450) failed++;
-    calls++;last_count=argc;*result=(SvThunkVar){SV_THUNK_TAG_VOID,0};return SV_OK;
+    calls++;last_count=argc;*result=(SvThunkVar){null_result ? SV_THUNK_TAG_NULL : SV_THUNK_TAG_VOID,UINTPTR_MAX};return SV_OK;
 }
 /* The extracted historical diagnostic has two unused probe-only locals. */
 #pragma GCC diagnostic push
@@ -36,7 +37,14 @@ static void run(const char* method,int count,int want) {
     CHECK(ctx.ok==(want!=0) && calls==want);
     if(want) {
         CHECK(last_count==count);
-        yyjson_doc* d=yyjson_read(ctx.out,ctx.len,0);CHECK(d!=NULL);yyjson_doc_free(d);
+        yyjson_doc* d=yyjson_read(ctx.out,ctx.len,0);CHECK(d!=NULL);
+        if (null_result && d) {
+            yyjson_val* step=yyjson_arr_get(yyjson_obj_get(yyjson_doc_get_root(d),"steps"),0);
+            const char* kind=yyjson_get_str(yyjson_obj_get(step,"kind"));
+            CHECK(kind && !strcmp(kind,"null"));
+            CHECK(yyjson_is_null(yyjson_obj_get(step,"value")));
+        }
+        yyjson_doc_free(d);
     } else if (!strcmp(method,"TrackMixer.setFxParams")) {
         CHECK(strstr(ctx.err,"requires typed FX parameters") != NULL && !strchr(ctx.err,'"'));
     } else CHECK(strstr(ctx.err,(!strcmp(method,"SV.create") || !strcmp(method,"Automation.remove"))?"wants 1..2 args":"wants 0 args")!=NULL);
@@ -46,5 +54,6 @@ int main(void) {
     run("Note.getPitch",0,1);run("Note.getPitch",1,0);
     for(int count=0;count<=3;count++)run("Automation.remove",count,count==1||count==2);
     run("TrackMixer.setFxParams",1,0);
+    null_result=true;run("Project.getNoteGroup",1,1);
     printf("Legacy chain arity: %d failures\n",failed);return failed?1:0;
 }

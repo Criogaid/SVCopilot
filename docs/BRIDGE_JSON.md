@@ -39,6 +39,10 @@ legacy `sv_get_track_info` 与 `sv_get_notes` 改用JSON编码器并立即复制
 
 共享 envelope parser 要求顶层 object、params object，以及缺省/string/number/null 的 id。错误码包括 JSON 解析失败 `-32700`、envelope 错误 `-32600`、参数错误 `-32602`。本页没有宣称完整 JSON-RPC 规范符合性。
 
+### 原生空结果
+
+`Project.getNoteGroup` 按 UUID 字符串查询未命中时，返回 JSON `null`。这是宿主的正常空结果，官方 Lua 对应 `nil`；数值索引越界仍按原生错误路径处理。私有调用层区分 NULL、VOID 和未知 tag，空结果及数组中的空元素均不读取值槽或建立对象 handle。
+
 ### `diag.chain` 诊断快照
 
 此live诊断在一次GUI派发内读取typed模型，保留原字段：`pitchRaw`是canonical值，`undoState`/`stPitch`是owned clone指针/值，缺少Note或clone时仍保留原十六进制标记。导航复用C SDK，失败派发或未通过clone类型/跨度检查返回`-32005`，不返回部分快照。它不开始或完成caller session，不提供任意stale指针/并发删除安全保证。样例空组、C插入后非空、undo/redo及显式session保持的证据见`diag-chain/live-v1`和独立`replay-final`；活动clone分支没有新增live覆盖。

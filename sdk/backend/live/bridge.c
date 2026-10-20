@@ -210,6 +210,7 @@ static yyjson_mut_val* bridge_result_value(yyjson_mut_doc* doc, const SvThunkVar
         }
         return array;
     }
+    case SV_THUNK_NULL:
     case SV_THUNK_VOID: return yyjson_mut_null(doc);
     default: return NULL;
     }

@@ -206,6 +206,7 @@ typedef struct {
 static const char* thunk_kind_name(SvThunkKind k) {
     switch (k) {
     case SV_THUNK_VOID: return "void";
+    case SV_THUNK_NULL: return "null";
     case SV_THUNK_NUMBER: return "number";
     case SV_THUNK_BOOL: return "boolean";
     case SV_THUNK_OBJECT: return "object";
@@ -435,7 +436,7 @@ static void invoke_chain_main_cb(void* param) {
                 } else if (tag == SV_THUNK_TAG_OBJECT)
                     ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
                                                 "\"obj:%llx\"", (unsigned long long)val);
-                else if (tag == SV_THUNK_TAG_VOID)
+                else if (tag == SV_THUNK_TAG_VOID || tag == SV_THUNK_TAG_NULL)
                     ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len, "null");
                 else
                     ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
@@ -454,6 +455,9 @@ static void invoke_chain_main_cb(void* param) {
             ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
                                         "{\"name\":\"%s\",\"kind\":\"string\",\"value\":\"%s\"}",
                                         cursor, sb);
+        } else if (kind == SV_THUNK_NULL) {
+            ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
+                                        "{\"name\":\"%s\",\"kind\":\"null\",\"value\":null}", cursor);
         } else {
             ic->len += (size_t)snprintf(ic->out + ic->len, sizeof(ic->out) - ic->len,
                                         "{\"name\":\"%s\",\"kind\":\"%s\",\"value\":\"%llx\"}",

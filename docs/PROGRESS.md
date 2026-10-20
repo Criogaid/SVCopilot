@@ -2,6 +2,12 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-19：UUID未命中空结果修复
+
+Project library复核发现共享返回类型缺口：UUID查询未命中返回原生NULL tag1415C0ED0，SDK此前误报INTERNAL。完整原函数/表及官方Var→Lua链确认对应nil；现补私有NULL分类、bridge/legacy JSON null，值槽不解引用，未知tag和setter VOID校验保持。
+
+`null-result/build-v1` SDK/adapter与完整离线回归通过；后补legacy NULL专项通过。新部署`live-v1`缺失/正常UUID及owner释放通过，真实C文件模型/history与源/副本保持；`replay-final`独立重放通过，原生驱动均终态。ABI旁注、总表及IDA保存同步。真实installed/activated inventory、非空F0和其余私有消费者仍未完成；下一步继续Project library/parent当前C消费者适用性，不重复这两条已完成查询。
+
 ## 2026-10-19：Automation读取及Var所有权签核
 
 验收表已纠正方法名前缀误匹配：`Automation.get`不再被`getAllPoints/getType/getDefinition`误算为生产C消费者。三条真实闭包的0参、STRING/ARRAY/OBJECT返回及完整原函数/当前IDA、八tag表至copy+60的前缀和copy/cleanup/析构接线已核。当前Automation模块仅将原数组查看函数等价迁入共用头；返回child借用到outer cleanup前，文本为caller副本。

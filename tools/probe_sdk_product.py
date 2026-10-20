@@ -46,6 +46,7 @@ def main():
     mode.add_argument('--voice-rpc',action='store_true')
     mode.add_argument('--batch-notes',action='store_true')
     mode.add_argument('--note-rpc',action='store_true')
+    mode.add_argument('--null-result', action='store_true')
     parser.add_argument('--thunk-errors',action='store_true',help='With --note-rpc, verify protected native rejections before C CRUD/history')
     parser.add_argument('--diag-chain',action='store_true',help='With --batch-notes, check GUI diagnostic snapshots against actual C states')
     parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
@@ -214,7 +215,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -295,6 +296,31 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.null_result:
+            report['limits'] = ['Read-only missing/present UUID lookup and native result cleanup; no new mutation/history claim.']
+            static = retain(ROOT/'captures/revalidation-20261019/null-result/static/report.json')
+            same('null static gate', static['status'], 'passed_static_null_result')
+            image = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            for row in static['ranges']:
+                same('original null ABI bytes', row['hex'], image[row['address']-0x140000000:row['address']-0x140000000+len(row['hex'])//2].hex())
+            gate['ranges'] = static['ranges']
+            value = native('null-baseline'); baseline = value['after']
+            file_projection(baseline, fixture, check)
+            same('baseline read preserves model/history', value['before'], baseline)
+            ph = obj('getProject')
+            missing = '00000000-0000-0000-0000-000000000000'
+            check('missing UUID absent in fixture', all(g['uuid'] != missing for g in fixture['library']))
+            same('missing UUID is JSON null', bridge('getNoteGroup', ph, [missing]), None)
+            expected = fixture['library'][0]['uuid']
+            gh = obj('getNoteGroup', ph, [expected])
+            same('subsequent UUID hit identity', bridge('getUUID', gh), expected)
+            for token in reversed(handles): same('free null lookup owner', rpc('bridge.free', {'handle': token})['freed'], True)
+            handles.clear(); finish()
+            same('complete C model/history unchanged', native('null-final')['after'], baseline)
+            for path in (fixture_path, Path(owner['fixture']['source'])):
+                same('final fixture bytes', sha(path), owner['fixture']['sha256'])
+            report.update(status='passed_deployed_null_result', restored=True)
+            save(); print(json.dumps(dict(status=report['status'], restored=True))); return 0
         if args.batch_notes or args.note_rpc:
             report['limits'] = ['Batch insertion through production C setters/factory and one host transaction; historical alias inserts new notes.',
                                 'No atomic rollback promise after native insertion/cleanup failure, concurrent or OOM proof. Legacy magnitude-based time conversion retained; explicit blick is exact integer.']

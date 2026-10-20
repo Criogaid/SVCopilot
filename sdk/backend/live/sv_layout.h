@@ -2104,6 +2104,12 @@ static inline bool sv_is_host_object(const void* ptr, size_t bytes) {
 #define SV_THUNK_TAG_DOUBLE   0x1415C1000ULL   /* double value stored inline */
 #define SV_THUNK_TAG_OBJECT   0x1415C38B0ULL   /* +0x38 identity getObject: wrapper* */
 #define SV_THUNK_TAG_VOID     0x1415C0CC0ULL
+/* RV STATIC build131585 null-result/static: Project.getNoteGroup BODY
+ * BA0280 returns this distinct null tag when UUID lookup BF0760 misses.
+ * Flag byte1=1; official Var->Lua B835D0 maps flags0/1 to Lua nil.
+ * +58 cleanup7067D0 is no-op; +60 copy7FD4C0 copies the value slot.
+ * The producer need not initialize value: never decode it as a pointer. */
+#define SV_THUNK_TAG_NULL     0x1415C0ED0ULL
 #define SV_THUNK_TAG_STRING   0x1415C3A50ULL
 #define SV_THUNK_TAG_ARRAY    0x1415C0E50ULL
 /* RV STATIC V1, build131585: these eight tag tables have cleanup at +0x58

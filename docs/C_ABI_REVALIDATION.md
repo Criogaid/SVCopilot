@@ -1,5 +1,15 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：UUID未命中的原生空结果误报
+
+`null-result/static`核完整getNoteGroup closure/BODY、BF0760 UUID lookup、官方Lua回调/Var转换和scalar copy/cleanup，与权威IDA及原PE字节一致。BA0280数值分支保留env索引基和bounds；String未命中返回独立tag1415C0ED0且不必初始化value。tag flag1=1；B835D0检查flags0/1，直接写Lua nil并推进stack top，不解引用value。NULL的58/60指向7067D0 no-op与7FD4C0 QWORD copy，和VOID相同，但类型身份不同。
+
+原`sv_thunk_result_kind`不认识NULL，使正常查询返回INTERNAL；现在新增私有NULL kind，bridge根值/递归子值输出JSON null，legacy根值/数组元素同步。未知tag仍拒绝，setter原VOID期望保持。旧八tag的分类分支、native copy/release和其它读取接线未改；上批Automation证据按原tag范围继续适用，当前差异限定为这一新分类分支。没有公共C ABI或模型事务变化。
+
+`build-v1`完整SDK/adapter及离线回归通过；NULL值槽含非零垃圾位的分类、owning copy/release和带返回类的bridge编码通过。构建后新增legacy根NULL专项，`legacy-test/report.json`通过；该测试源码与构建冻结中的旧版明确区分，不要求为测试改动重建产品。`live-v1`在新产品和字节一致样例副本上通过缺失UUID→JSON null、随后正常UUID→owned handle→UUID、释放和finish；两次真实worker C完整文件模型/history保持，两个原生驱动run0/unload1，无pending。`replay-final`独立核原始请求/输出、完整静态/loaded字节、编译产品输入及归属；源和副本哈希保持。
+
+IDA追加注释、有效Win64 Var-to-Lua签名已保存并读回。此项不补签整个Project library C路径、其它NULL producer、任意stale/并发或安装/激活inventory；后者及F0非空来源仍开放。当前owner见SESSION_STATE。
+
 ## 当前关闭：Automation三读取及共用Var所有权
 
 `automation-read-current/ida-final-v2`核getType/getAllPoints/getDefinition slot2→BODY、copy-all core、definition ctor/dtor、Var操作及容器析构的完整原函数和八tag表至copy+60的104B前缀，与当前IDA边界/PE相同。固定argc0；slot2的closure与BODY的env-cell分开。getType交owned String；getAllPoints交owned ARRAY，子pair为INT64 blick/提升float32的DOUBLE；getDefinition交普通owned DynamicObject，range为两个DOUBLE的ARRAY。原正常/600点SDK读取及definition/range原始记录独立复算或按verifier/全部输入hash保持复用。

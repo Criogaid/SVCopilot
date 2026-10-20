@@ -43,7 +43,7 @@ sv_error_t host_automation_validate_value(sv_automation_t* curve, double value);
 /* sv_thunk.c (L2) — generic host method-closure invoker (ledger §18) */
 typedef enum {
     SV_THUNK_VOID = 0, SV_THUNK_NUMBER, SV_THUNK_OBJECT, SV_THUNK_STRING,
-    SV_THUNK_ARRAY, SV_THUNK_BOOL, SV_THUNK_UNKNOWN
+    SV_THUNK_ARRAY, SV_THUNK_BOOL, SV_THUNK_NULL, SV_THUNK_UNKNOWN
 } SvThunkKind;
 /* GUI-only borrowed ARRAY view; keep the native outer owner alive until all
  * elements have been decoded. Shared by Automation and computed pitch reads;

@@ -69,6 +69,7 @@ SvThunkKind sv_thunk_result_kind(const SvThunkVar* r) {
     if (r->tag == SV_THUNK_TAG_DOUBLE) return SV_THUNK_NUMBER;   /* printed via double_value */
     if (r->tag == SV_THUNK_TAG_OBJECT) return SV_THUNK_OBJECT;
     if (r->tag == SV_THUNK_TAG_VOID)   return SV_THUNK_VOID;
+    if (r->tag == SV_THUNK_TAG_NULL)   return SV_THUNK_NULL;
     if (r->tag == SV_THUNK_TAG_STRING) return SV_THUNK_STRING;
     if (r->tag == SV_THUNK_TAG_ARRAY)  return SV_THUNK_ARRAY;
     return SV_THUNK_UNKNOWN;

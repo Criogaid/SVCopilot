@@ -594,6 +594,11 @@ def render():
                     source += '；captures/revalidation-20261019/automation-read-current/ida-final-v2/report.json；captures/revalidation-20261019/automation-read-current/reuse-final-v2/report.json'
                     gap = '八tag身份及58/60 owning槽、16B Var/24B entry/32B容器与完整函数匹配；不是所有转换槽语义或任意borrowed值的copy/释放许可；已有真实C返回/清理按原范围复用'
                     done = 'String减至-1释放text-16；ARRAY/OBJECT refs+8 old1时虚析构；嵌套child与key逐项清理。当前叶helper及实编模块保持；owned/borrowed由caller合同决定，读取span不等于存活'
+                if name in ('Project.getNoteGroup', 'SV_THUNK_TAG_NULL'):
+                    status = '静态通过；UUID空结果及正常命中实机通过'
+                    source += '；captures/revalidation-20261019/null-result/static/report.json；captures/revalidation-20261019/null-result/replay-final/report.json；captures/revalidation-20261019/null-result/live-v1/report.json'
+                    gap = '完整BODY区分数值索引与UUID String；缺失UUID的NULL tag按官方Lua转nil并编码JSON null，值槽不解引用；不外推其它null producer或全部library C调用适用性'
+                    done = '完整原函数/表前缀及loaded字节匹配；原生no-op cleanup/QWORD copy已核。当前产品缺失/命中查询、对象释放、C文件模型/history保持及源/副本哈希通过，无新模型写入'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')
