@@ -61,6 +61,7 @@ def main():
     mode.add_argument('--rpc-followup',action='store_true')
     mode.add_argument('--owner-publication',action='store_true')
     mode.add_argument('--product-controls',action='store_true')
+    mode.add_argument('--scalar-boundaries',action='store_true')
     parser.add_argument('--expect-rpc-defects',action='store_true',help='Record callback delivery loss and false singer success on the previous deployed artifact')
     parser.add_argument('--expect-catalogue-errors',action='store_true')
     parser.add_argument('--expect-nested-errors',action='store_true',help='Record old wrong inherited index closures before the generated catalogue fix')
@@ -259,7 +260,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -342,6 +343,87 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.scalar_boundaries:
+            from exercise_scalar_boundaries import exercise
+            (out/'exercise_scalar_boundaries.py').write_bytes((ROOT/'tools/exercise_scalar_boundaries.py').read_bytes())
+            for source in ('tools/exercise_scalar_boundaries.py', 'sdk/core/sv_rpc_scalar.c',
+                           'sdk/backend/live/sv_rpc_track_name.h', 'sdk/backend/live/sv_rpc_main_ref.h'):
+                report['sources'][source] = sha(ROOT/source)
+            check('scalar helper features', {'names','timeaxis','rpc-dispatch'} <= set(build['features']))
+            image = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            directories = [
+                ('revalidation-20261019/ref-offsets/static', None),
+                ('revalidation-20261018/name-setters-v1/static-v1', {'trackClosure','trackBody','trackCore'}),
+                ('revalidation-20261018/name-setters-v1/static-v2', {'trackActionCtor'}),
+                ('revalidation-20261018/name-setters-v1/static-v3', {'trackUndo','trackRedo'}),
+                ('revalidation-20261018/note-text-v1/static-v1', {'lyrics'}),
+                ('revalidation-20261018/object-creation-v1/entry-static-v1', {'factory_invoker','track_add_ref_invoker','track_add_ref_body'}),
+                ('revalidation-20261018/object-creation-v1/factory-static-v1', {'factory_body','ref_ctor','track_add_ref_core'}),
+                ('revalidation-20261018/object-creation-v1/factory-dispatch-static-v1', None),
+                ('revalidation-20261018/object-creation-v1/sorted-ref-static-v1', None),
+                ('revalidation-20261018/object-creation-v1/ownership-static-v1', {'ref_undo_ctor'}),
+            ]
+            unique = {}
+            for relative, selected in directories:
+                directory = ROOT/'captures'/relative; index = retain(directory/'index.json')
+                for row in index['functions']:
+                    if selected is not None and row['label'] not in selected: continue
+                    body = retain(directory/(row['label']+'.json')); address,end = int(body['va'],16),int(body['end_va'],16)
+                    same('scalar original whole function', body['bytes_hex'], image[address-0x140000000:end-0x140000000].hex())
+                    unique[address] = dict(label=row['label'],address=address,hex=body['bytes_hex'])
+                if selected is None:
+                    for row in index.get('tables', []):
+                        address,raw = int(row['va'],16),row['bytes_hex']
+                        same('scalar original table',raw,image[address-0x140000000:address-0x140000000+len(raw)//2].hex())
+                        unique[address] = dict(label='table-'+row['va'],address=address,hex=raw)
+            path = ROOT/'captures/revalidation-20261018/notification-chain-v1/static-v1/projectNewUndo.json'
+            body = retain(path); address,end = int(body['va'],16),int(body['end_va'],16)
+            same('scalar original undo boundary',body['bytes_hex'],image[address-0x140000000:end-0x140000000].hex())
+            unique[address] = dict(label='projectNewUndo',address=address,hex=body['bytes_hex'])
+            gate['ranges'] = list(unique.values()); check('bounded scalar gates',0<len(unique)<=64)
+            baseline = native('scalar-initial')['after']; file_projection(baseline,fixture,check); needs_restore = True
+            report['limits'] = ['Representative scalar/name wire boundaries and existing bridge library-reference attachment on the owned sample. No raw model writes, added ABI, arbitrary lifetime/concurrency or audio-output guarantee. The detached-only main-reference C contract remains unchanged.']
+            report['scalar_boundaries'] = exercise(bridge,obj,native,rpc,same,check,handles,baseline)
+
+            # The normal attached-Track workflow uses the existing bridge:
+            # create a reference to a Project library group, then attach it.
+            def reference_owner(method, handle=None, values=None):
+                token = bridge(method,handle,values)['__handle__']
+                if token not in handles: handles.append(token)
+                return token
+            project = reference_owner('getProject'); track = reference_owner('Project.getTrack',project,[1])
+            group = reference_owner('Project.getNoteGroup',project,[1])
+            group_uuid = fixture['library'][0]['uuid']
+            same('library donor actual UUID',bridge('NoteGroup.getUUID',group),group_uuid)
+            reference = reference_owner('create',values=['NoteGroupReference',{'__handle__':group}])
+            same('normal reference new history boundary',rpc('sv_new_undo_record'),{'status':'ok'})
+            added = bridge('Track.addGroupReference',track,[{'__handle__':reference}])
+            check('normal reference actual official index',isinstance(added,(int,float)) and not isinstance(added,bool) and added>=2 and int(added)==added)
+            finish(); attached = native('library-ref-attached')['after']; index = int(added)-1
+            expected = copy.deepcopy(baseline['tracks']); actual = attached['tracks'][0]['refs'][index]
+            same('normal reference target UUID',actual['uuid'],group_uuid)
+            same('normal reference target notes',actual['notes'],next(r['notes'] for t in baseline['tracks'] for r in t['refs'] if r['uuid']==group_uuid))
+            same('normal reference default offsets',[actual['offset'],actual['pitchOffset']],[0,0])
+            expected[0]['refs'].insert(index,actual)
+            same('normal reference preserves other model fields',attached['tracks'],expected)
+            same('normal reference native count',len(attached['tracks'][0]['refs']),len(baseline['tracks'][0]['refs'])+1)
+            same('normal reference history applied',attached['history']['cursor'],1)
+            # Release borrowed model handles before history deletes/recreates it.
+            for token in reversed(handles): same('free scalar/reference owner',rpc('bridge.free',{'handle':token}),{'freed':True})
+            handles.clear(); finish()
+            for label,action in (('library-ref-undo','undo'),('library-ref-redo','redo'),('library-ref-undo-final','undo')):
+                state = native(label,action)['after']
+                same('normal reference '+action+' complete model',state['tracks'],expected if action=='redo' else baseline['tracks'])
+                same('normal reference '+action+' TimeAxis',state['timeaxis'],baseline['timeaxis'])
+                same('normal reference '+action+' cursor',state['history']['cursor'],int(action=='redo'))
+            finish(); rpc('ui.open_project',{'path':str(fixture_path)})
+            final = native('scalar-final')['after']; file_projection(final,fixture,check)
+            for key in ('tracks','timeaxis','current'): same('restored scalar '+key,final[key],baseline[key])
+            same('clean scalar history',[final['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
+            needs_restore = False
+            for path in (fixture_path,Path(owner['fixture']['source'])): same('scalar source/copy bytes',sha(path),owner['fixture']['sha256'])
+            same('bounded scalar survival',process.state(10000),(True,None))
+            report.update(status='passed_scalar_name_boundaries',restored=True); return
         if args.product_controls:
             from exercise_product_controls import exercise
             from probe_playback_reads import collect_ranges
@@ -1684,9 +1766,9 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
-                        if args.rpc_followup or args.owner_publication or args.product_controls:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
+                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:
                         axis_state('recovery restored', recovery, baseline['timeaxis'])

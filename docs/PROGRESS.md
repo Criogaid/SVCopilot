@@ -2,6 +2,16 @@
 
 后续执行顺序、依赖与逐批完成条件见[后续工作计划](NEXT_WORK_PLAN.md)（规划基线`21ab153`，执行状态持续更新）。下列历史章节保留采集时点的范围与进程身份。
 
+## 2026-10-20 scalar／名称边界及正常库引用工作流已实机验收
+
+shared scalar／voice read和track name现于首个root getter前确定session归属，冷环境及早失败统一收尾，显式调用者session保持；重复已识别参数在操作前拒绝，未知扩展字段兼容。标量／名称写入先检查完整成功响应和id容量，文本在finish前复制，SDK及cleanup错误真实返回。实机覆盖15个raw C边界场景和5项实际写入，包括冷态、重复字段、短容量／长id、调用者session及文本保持；正常可撤销写入完成实际读回和撤销恢复。
+
+legacy `sv_track_add_main_ref`已完成严格解析、请求局部状态、typed错误和隐式session收尾；对按trackIndex取得的attached Track继续返回INVALID_ARG，未声称新增成功能力。正常库引用需求使用已有普通bridge，以library组为参数创建Ref再挂接Track，完成undo／redo／undo和完整恢复。embedded main ref已存在于索引0，detached-only C合同保持。shared voice read新增边界仅由本批隔离回归核验，不扩称新实机读取证明。
+
+证据根`captures/revalidation-20261020/scalar-boundaries/`：冻结`build-v1`、`live-v1`及独立`replay-v1`通过，实机结论`passed_scalar_name_boundaries`、`restored=true`、无未完成远程操作；模型/history与工程文件完整恢复。`host-after.json`首轮部署后只读复核通过，`compiled-sources-current.json`确认当前产品源及产物匹配冻结构建。本批复用既有host ABI，不扩称任意对象寿命、并发或音频输出。
+
+第2批明确剩余为批量音符插入的冷session归属／早返回、工程singers列表的冷session收尾，以及add_track已知name／singer重复准入。列表完整编码和其它写路由容量预检属于可选增强；既有公共合同仍是响应失败不回滚已执行动作、不可盲目重试，不新增全路由原子承诺。第3至7批保持开放；安装版本descriptor的name／opaque version选择、锁内七String生成／复制／释放及锁外复用现setter仍只是待实现、待实机方案。
+
 ## 2026-10-20 读取、混音、选择和播放RPC已实机验收
 
 六条读取与九条选择/history/播放路由已改用直接JSON参数、实际C结果及统一隐式session收尾。错误类型不再当缺省，借用文本在后续getter/finish前复制；选轨返回实际选中索引与完整编码名称，选区返回真实int64偏移。混音支持gainDb、pan及明确的normalized reverbMix→完整FX v2 dryWetRatio映射，保持enabled和其余FX；全部字段先校验、响应容量先门禁，晚失败如实报告已完成前缀。

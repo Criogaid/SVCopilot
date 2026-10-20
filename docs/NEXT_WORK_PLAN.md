@@ -1,6 +1,6 @@
 # 后续工作计划
 
-规划基线：2026-10-20，提交`21ab153`。执行进度更新：第1批及第2批的tune／pitch子包已完成，证据见`captures/revalidation-20261020/owner-publication/`的冻结构建、`live-v1`及独立`replay-v1`。第2批的六个读取、九个导航／控制及mixer入口也已实机通过，证据见`captures/revalidation-20261020/product-controls/`的`build-v1`、`live-v2`及独立`replay-v1`（1140项检查、0失败，复算127次RPC和17份native记录）。第2批仍有下列后续，第3至7批继续开放；具体进程身份在执行前按[SESSION_STATE.md](SESSION_STATE.md)重新核实。
+规划基线：2026-10-20，提交`21ab153`。第1批及第2批的tune／pitch、六个读取、九个导航／控制和mixer子包已完成，证据分别见`captures/revalidation-20261020/owner-publication/`及`product-controls/`的冻结构建、实机与独立复算。最新`scalar-boundaries/{build-v1,live-v1,replay-v1}`及首轮部署后只读复核通过，完成shared scalar／voice read、track name和legacy main_ref边界，并验证已有普通bridge的library Ref创建、挂接及撤销恢复工作流。第2批仍有下列三个具体后续，第3至7批继续开放；具体进程身份在执行前按[SESSION_STATE.md](SESSION_STATE.md)重新核实。
 
 目标：补齐现有产品接口的正确性和对象生命周期，打通已安装声库到实际使用的流程，再扩大宿主方法和音频的实机覆盖。每批交付代码、合同、针对性回归和可复算的实机证据。
 
@@ -9,7 +9,7 @@
 | 批次 | 优先级与目标 | 主要交付 | 进入下一步的条件 |
 | --- | --- | --- | --- |
 | 1 | 已完成：响应失败后的资源与session正确性 | 未发布句柄清理；冷环境及调用者session归属 | 本批代表性实机及隔离边界通过，资源清理不等于模型回滚 |
-| 2 | P0：tune／pitch、六读取、九控制及mixer已完成，其余继续 | shared scalar／track name边界；main_ref可用产品合同 | 非法输入不产生操作；成功来自实际读回；错误真实传播；冷环境正确收尾 |
+| 2 | P0：已完成上述产品子包，关闭剩余明确边界 | batch notes／工程singers列表冷session；add_track已知字段重复准入 | 隐式session正确收尾；重复已知参数在操作前拒绝；保留既有setter/history合同 |
 | 3 | P1：已安装声库直接绑定 | 从宿主注册版本取得有效descriptor，新增明确绑定入口 | 无同名工程donor时，三库分别绑定、读回、撤销恢复并核计算就绪 |
 | 4 | P1：模型删除、撤销与混合调用生命周期 | weak对象、子对象、callback和跨入口session的组合验收 | 旧token不误指替代对象；失败后仍可正常调用；完整清理 |
 | 5 | P1：结构化真实写入和目录业务覆盖 | FX/scale改值；其余方法按业务族补场景 | 每项有具体输入、独立预期和明确支持范围，不以注册地址代替实机证明 |
@@ -28,24 +28,32 @@
 
    已完成tune／pitch子包：两个tune别名执行tension／breathiness稀疏写入并返回实际C值，未定义的vibrato／pitchShift整单拒绝；`sv_set_pitch`严格解析并返回实际存储pitch，不额外建立undo记录。`owner-publication/live-v1`及`replay-v1`覆盖拒绝、字段保持、实际写入、no-op／session和撤销恢复。pitch场景为一个已有组中的单音符，样例中该组只有一个引用，不宣称多共享引用覆盖。
 
-   本次完成六个读取、九个导航／控制及mixer入口，复用已经验证的C owner，没有新增宿主ABI。`product-controls/live-v2`记录`passed_strict_product_reads_and_controls`、`restored=true`、无未完成远程操作，独立`replay-v1`已复算通过：
+   已完成六个读取、九个导航／控制及mixer入口，复用已经验证的C owner，没有新增宿主ABI。`product-controls/live-v2`记录`passed_strict_product_reads_and_controls`、`restored=true`、无未完成远程操作，独立`replay-v1`已复算通过：
 
    - 写入：`sv_set_mixer_params`严格验证全部字段，gain/pan通过现有setter写入并返回实际读回。`reverbMix`现明确定义为normalized `0..1`，映射完整FX v2的`reverb.dryWetRatio`；先读取完整快照，只改该字段，保持`enabled`、类型及其它FX参数。返回宿主float32投影后的实际值；多字段请求保留各setter的history，后续字段失败时报告已完成字段，不宣称整单原子回滚。旧FX结构继续按原合同UNSUPPORTED。
    - 导航／控制：选轨检查setter结果并返回实际选中轨道及编码后的名称，宿主忽略instrumental目标时不回显请求索引；选区读取实际`groupTimeOffset`。seek的seconds必填、有限且非负；play/pause传播真实SDK错误，状态和位置来自实际getter，不假定play后立即为PLAYING。
    - history：GUI派发失败、无Project和newUndoRecord的typed错误真实传播。现有C undo/redo仅返回bool，`false`既可能是无历史，也可能是C内部拒绝，RPC无法进一步区分；不把它伪造成typed错误。实际应用history可按现C合同结束已有session，newUndoRecord不强行结束调用者session；其余仅收尾本次隐式session。
    - 读取：track_info、get_notes、project_info、TimeAxis info及两个get使用直接params／整数校验，保留合法缺省值。文本在下一getter或session收尾前复制，输出保留Unicode和精确数值，容量不足返回完整错误。读取路由保留忽略未知字段的兼容行为，只拒绝已识别字段重复；不把嵌套字段当直接参数。
 
-   **第2批后续仍未完成：**
+   最新完成shared scalar／voice read与track name边界：首个Project getter前记录session归属，冷环境成功和早失败按归属收尾，显式caller保留；已识别参数重复拒绝，未知扩展字段兼容。标量／名称写入前检查完整成功响应及id容量，读回文本在finish前复制，真实SDK／cleanup错误保留。名称维持255 UTF-8字节合同，官方非undo的`Track.setBounced`不额外建立事务。`scalar-boundaries/live-v1`覆盖15个raw C边界场景和5项真实写入，包括冷态、重复字段、容量拒绝、调用者session及文本；`replay-v1`已独立复算，完整模型、history和工程文件恢复。`host-after.json`及`compiled-sources-current.json`分别记录首轮只读复核和当前产物与冻结构建保持。
 
-   - `sdk/core/sv_rpc_scalar.c`的shared scalar和`sv_get_track_name`／`sv_set_track_name`：在首个Project getter前记录session归属，对冷环境成功、导航／setter／读回失败统一收尾，仅保留显式调用者session。当前cold getter可先开启session，使下层C setter误判归属。底层已验收C setter继续负责官方undo；`Track.setBounced`保持官方非undo语义，不额外增加事务。
-   - 同批入口补直接params内重复字段拒绝，以及写入前完整响应／id容量预检。目前`yyjson_obj_get`取首个重复值，响应编码不足又在写入后才发现，可能向客户端报失败但模型已改变。名称先保持既有255 UTF-8字节合同；修复需覆盖真实SDK／cleanup错误、Unicode文本所有权和失败后状态。
-   - `sv_track_add_main_ref`：当前RPC按工程trackIndex取得attached Track，现C合同仅允许detached Track，因此该产品入口没有可成功的正常请求；embedded main ref本已存在于索引0。下一步确认实际产品需求，定义可用入口及对象／library donor归属，再复用适用的C owner。严格索引、请求局部参数、隐式session收尾和删除多余newUndoRecord只是边界清理，不能代表功能完成；不以改报UNSUPPORTED结案，也不放宽已核定的attached拒绝。
+   `sv_track_add_main_ref`已改为严格参数、请求局部状态、真实typed错误及隐式session收尾，删除多余undo记录；按trackIndex取得的attached Track仍由现C合同返回INVALID_ARG，没有新增该legacy入口的成功能力。正常需求已通过已有普通bridge完成：以library组为参数创建Ref、挂接到Track并验证undo／redo／undo及完整恢复。embedded main ref本已存在于索引0；不放宽detached-only C合同，也不再把正常引用工作流列为待实现。shared voice read新增边界仅由本批隔离回归核验，不扩称新实机读取证明。
+
+   **第2批仍需合并处理的明确后续：**
+
+   - `add_notes_main`及两个批量插入别名：将session归属捕获移到首个root getter之前，让无group／分配失败等早返回也完成本次隐式session。保持既有本批工厂owner清理、实际added及单次插入事务合同。
+   - `sv_list_singers`：shared列表callback在调用项目count／scan前记录归属，对成功、零项和错误统一收尾，避免项目根查询在冷环境留下session。安装列表使用同一wrapper时按真实active状态处理，不假称其无root的库存owner也存在同一泄漏。
+   - `sv_add_track`：补直接params中已知name／singer字段重复拒绝，避免只处理首个值而忽略重复中的非法名称或非空singer；不改已验证创建／挂接C owner和history。
+
+   列表完整编码错误处理、其它写路由的可预知响应容量预检是可选一致性增强。现公共合同已明确响应失败不回滚宿主操作、不能盲目重试；仅因编码在写后不能判定所有路由违约，也不将这批目标扩大成全路由原子事务或通用重写。
 
    后续针对变化验证重复键、嵌套诱饵、错误类型、边界、Unicode和实际状态；写入验证未提供字段保持及宿主本来支持的history。样例主组可能为空，音符场景通过实际计数选择有内容的Ref。更新tools/list及文档，使工具说明与真实能力一致。诊断raw入口和JSON-RPC batch/notification规范不混入这批产品修复。
 
 3. **打通已安装声库到实际绑定。**
 
    当前库存查询有效，但四个便捷绑定RPC只在当前工程主轨寻找donor；这是能力边界，不是未知名称拒绝的实现错误。静态调查已定位宿主从注册版本生成descriptor的producer，尚未实际调用；继续核可调用前置、完整七字段和所有权，再用受控原生观察验证。已有descriptor lookup接收descriptor，不能当生成器使用；静态发现不表示安装条目绑定入口已实现。
+
+   待实现方案为按现安装列表的准确name与opaque version字符串唯一选择当前preferred已初始化本地版本，不按SemVer猜测或静默选首项。沿现有manager锁和筛选owner，在锁内为七槽分别构造有效空String，调用已核producer，复制完整SDK descriptor并释放全部String，再解锁；借用version不逃逸，可避免新增shared-reference retain ABI。绑定在锁外复用现有`sv_track_set_database`／`sv_group_ref_set_database`，不重复实现setter。无匹配或歧义拒绝，未就绪保留NOT_READY，失败不改输出。该查询／新选择入口和锁内producer调用尚未实现、尚未实机。
 
    设计明确的安装条目/版本选择入口及同名歧义规则，复用已验证数据库setter；保持现有donor入口含义。对Teto、AVER、Mai分别在没有同名donor的测试工程验证绑定、七字段及继承读回、no-op、undo/redo、正常计算就绪和恢复。不存在或未就绪返回真实错误，不从在线目录补造库存，不修改授权状态。此批静态调查可与第2批剩余实现并行，宿主验证仍串行执行。
 
@@ -71,7 +79,9 @@
 
    对modal/widget/clipboard、需要业务返回值的callback、yield及未实际调用core列出具体消费者和前置条件。先核调用、完成、取消/关闭和owner释放路径，证明可零人工收尾后才执行。全程使用已验证宿主方法，不使用模拟点击/键盘。没有可验证自动化路径的项保留明确未支持结论；若需要协议扩展，先定义返回值、取消、错误和寿命，再实现与实机验收。
 
-执行安排：第1批及第2批的tune／pitch、六读取、九控制和mixer子包已完成，下一步推进第2批shared scalar／track name边界与main_ref产品合同，并继续第3批descriptor producer的受控验证；第4批的纯验证可复用当前已验证产物。第3、4批形成稳定基础后做第5、6批，第7批按业务需求和可自动完成的条件推进。所有宿主修改测试串行执行，同一进程同一时刻只有一个操作owner。
+执行安排：第1批和上述第2批产品子包已完成，下一步合并处理批量插入／工程声库列表的冷session及add_track已知字段重复准入，随后继续第3批descriptor producer的受控验证；第4批的纯验证可复用当前已验证产物。第3、4批形成稳定基础后做第5、6批，第7批按业务需求和可自动完成的条件推进。所有宿主修改测试串行执行，同一进程同一时刻只有一个操作owner。
+
+剩余工期估算为40～80个有效工作小时，约5～10个8小时工作日：下一批RPC收尾4～8小时，声库直接绑定8～16小时，生命周期／结构化写入12～24小时，三库计算／音频／复杂回调余项16～32小时。这是按当前已知范围的预算，不是固定交期；尚未核定的音频或回调ABI可能使工期超出。已通过证据按适用范围复用，不为增加覆盖数量重复测试。
 
 每批完成条件统一为：目标源码/合同可审查；相关离线边界和构建通过；部署匹配产物；实际C或官方独立读回与预期一致；宿主支持的撤销/重做完成；测试副本与源文件保持、模型恢复、session与临时owner收尾；原始记录独立复算；现有总表与会话记录更新。部署前合并已就绪改动，通常每个产品交付批次一次必要重启；纯文档、静态调查和适用性复核不触发重启。
 

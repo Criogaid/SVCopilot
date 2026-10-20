@@ -117,7 +117,12 @@ int main(void) {
         "{\"method\":\"sv_select_track\",\"params\":{\"index\":true},\"id\":90}",
         "{\"method\":\"sv_playback_seek\",\"params\":{\"nested\":{\"seconds\":1}},\"id\":90}",
         "{\"method\":\"sv_set_mixer_params\",\"params\":{},\"id\":90}",
-        "{\"method\":\"sv_new_undo_record\",\"params\":{\"unexpected\":1},\"id\":90}"
+        "{\"method\":\"sv_new_undo_record\",\"params\":{\"unexpected\":1},\"id\":90}",
+        "{\"method\":\"sv_set_mixer_pan\",\"params\":{\"trackIndex\":0,\"value\":0.5,\"value\":0.5},\"id\":90}",
+        "{\"method\":\"sv_get_voice\",\"params\":{\"trackIndex\":0,\"trackIndex\":0},\"id\":90}",
+        "{\"method\":\"sv_set_track_name\",\"params\":{\"trackIndex\":0,\"name\":\"A\",\"name\":\"B\"},\"id\":90}",
+        "{\"method\":\"sv_get_track_name\",\"params\":{\"trackIndex\":false},\"id\":90}",
+        "{\"method\":\"sv_track_add_main_ref\",\"params\":{\"trackIndex\":0,\"trackIndex\":1},\"id\":90}"
     };
     for (size_t i = 0; i < sizeof(invalid_routes)/sizeof(*invalid_routes); ++i)
         CHECK(request(invalid_routes[i], "90", -32602, 4096) == SV_ERR_INVALID_ARG);
@@ -130,7 +135,12 @@ int main(void) {
         {"sv_playback_play", "{}"}, {"sv_playback_pause", "{}"},
         {"sv_playback_seek", "{\"seconds\":2.5}"}, {"sv_playback_status", "{}"},
         {"sv_new_undo_record", "{}"}, {"sv_undo", "{}"}, {"sv_redo", "{}"},
-        {"sv_set_mixer_params", "{\"gainDb\":-3.25,\"pan\":-0.25,\"reverbMix\":0.3}"}
+        {"sv_set_mixer_params", "{\"gainDb\":-3.25,\"pan\":-0.25,\"reverbMix\":0.3}"},
+        {"sv_set_mixer_pan", "{\"trackIndex\":0,\"value\":0.5}"},
+        {"sv_get_voice", "{\"trackIndex\":0}"},
+        {"sv_get_track_name", "{\"trackIndex\":0}"},
+        {"sv_set_track_name", "{\"trackIndex\":0,\"name\":\"轨名\"}"},
+        {"sv_track_add_main_ref", "{}"}
     };
     for (size_t i = 0; i < sizeof(routed)/sizeof(*routed); ++i) {
         char input[512];
@@ -138,6 +148,10 @@ int main(void) {
         CHECK(request(input, "91", -32000, 4096) == SV_ERR_NOT_READY);
         CHECK(gui_calls == 10 + (int)i);
     }
+    int before_capacity = gui_calls;
+    CHECK(sv_rpc_dispatch("{\"method\":\"sv_set_mixer_pan\",\"params\":{\"trackIndex\":0,\"value\":0.5},\"id\":\"0123456789012345678901234567890123456789012345678901234567890123456789\"}", small, sizeof(small)) == -1 && !small[0]);
+    CHECK(sv_rpc_dispatch("{\"method\":\"sv_set_track_name\",\"params\":{\"trackIndex\":0,\"name\":\"轨名\"},\"id\":\"0123456789012345678901234567890123456789012345678901234567890123456789\"}", small, sizeof(small)) == -1 && !small[0]);
+    CHECK(gui_calls == before_capacity);
 #endif
     printf("Public RPC envelope/ID/guard/response contract: %d failures\n", failures);
     return failures != 0;

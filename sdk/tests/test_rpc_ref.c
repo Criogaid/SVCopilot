@@ -1,7 +1,11 @@
 /* SDK offset JSON contract, executed against the offline backend. */
 #include "sv_mock.h"
 #include <assert.h>
+#include <stdio.h>
 #include "../core/sv_rpc_scalar.c"
+void bridge_dispatch_parsed(const char* op, yyjson_val* params, char* out, size_t capacity, const char* id) {
+    (void)op; (void)params; (void)out; (void)capacity; (void)id; assert(false);
+}
 
 static yyjson_doc* request(const char* params, bool pitch) {
     char input[1024], output[2048];
@@ -35,6 +39,9 @@ int main(void) {
         "{\"trackIndex\":0,\"refIndex\":0,\"value\":\"12\"}",
         "{\"trackIndex\":0,\"refIndex\":0,\"value\":true}",
         "{\"trackIndex\":0,\"refIndex\":0,\"value\":9223372036854775808}",
+        "{\"trackIndex\":0,\"trackIndex\":1,\"refIndex\":0,\"value\":0}",
+        "{\"trackIndex\":0,\"refIndex\":0,\"refIndex\":1,\"value\":0}",
+        "{\"trackIndex\":0,\"refIndex\":0,\"value\":0,\"val\\u0075e\":1}",
     };
     for (size_t i = 0; i < sizeof(invalid)/sizeof(*invalid); i++) {
         doc = request(invalid[i], false);

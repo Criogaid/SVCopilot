@@ -307,14 +307,14 @@ def main():
         ], cwd=ROOT, check=True)
         voice_rpc = Path(directory) / "test_rpc_voice.exe"
         subprocess.run(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-I", "sdk/include",
-                        "sdk/tests/test_rpc_voice.c", str(mock), "sdk/third_party/yyjson/yyjson.c",
+                        "sdk/tests/test_rpc_voice.c", str(mock), "sdk/core/sv_bridge_json.c", "sdk/third_party/yyjson/yyjson.c",
                         "-o", str(voice_rpc)], cwd=ROOT, check=True)
         subprocess.run([str(voice_rpc)], cwd=directory, check=True, timeout=30)
         rpc_offsets = Path(directory) / "test_rpc_ref.exe"
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
             "-I", "sdk/include", "sdk/tests/test_rpc_ref.c", str(mock),
-            "sdk/third_party/yyjson/yyjson.c", "-o", str(rpc_offsets),
+            "sdk/core/sv_bridge_json.c", "sdk/third_party/yyjson/yyjson.c", "-o", str(rpc_offsets),
         ], cwd=ROOT, check=True)
         subprocess.run([str(rpc_offsets)], cwd=directory, check=True, timeout=30)
 
@@ -350,7 +350,7 @@ def main():
         bind_start = project_source.index("/* Bind only a descriptor already readable")
         bind_end = project_source.index("static int rpc_dispatch_legacy(", bind_start)
         bind_source = legacy_function('static void rpc_json_result(') + '\n' + legacy_function('static bool rpc_track_index(') + '\n' + project_source[bind_start:bind_end]
-        for name in ('reads', 'control', 'mixer'):
+        for name in ('reads', 'control', 'mixer', 'main_ref'):
             bind_source = bind_source.replace('#include "sv_rpc_'+name+'.h"', '')
         (Path(directory) / 'bind_database_under_test.c').write_text(bind_source, encoding='utf-8')
         bind = Path(directory) / 'test_rpc_bind_database.exe'
@@ -390,11 +390,13 @@ def main():
         mixer_helpers = '\n'.join(legacy_function(sig) for sig in
             ('static bool rpc_track_index(', 'static bool rpc_unique_fields('))
         (Path(directory)/'mixer_helpers_under_test.c').write_text(mixer_helpers, encoding='utf-8')
-        for name in ('reads', 'control', 'mixer'):
+        (Path(directory)/'main_ref_helpers_under_test.c').write_text(mixer_helpers, encoding='utf-8')
+        for name in ('reads', 'control', 'mixer', 'main_ref', 'track_name', 'scalar'):
             target = Path(directory)/('test_rpc_'+name+'.exe')
+            extra = ['sdk/core/sv_rpc_scalar.c'] if name == 'scalar' else []
             subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-I', directory,
                             '-I', 'sdk/include', 'sdk/tests/test_rpc_'+name+'.c',
-                            'sdk/core/sv_bridge_json.c', 'sdk/third_party/yyjson/yyjson.c', '-o', str(target)],
+                            *extra, 'sdk/core/sv_bridge_json.c', 'sdk/third_party/yyjson/yyjson.c', '-o', str(target)],
                            cwd=ROOT, check=True)
             subprocess.run([str(target)], cwd=directory, check=True, timeout=30)
 

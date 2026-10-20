@@ -492,101 +492,7 @@ static void session_begin_wire_cb(void* param)
     *(int*)param = (int)sv_session_wire();
 }
 
-/* single-slot param for sv_track_add_main_ref (GUI-thread only, no concurrency) */
-static int s_addRefTrackIdx;
-static void MainThreadAddMainRefCallback(void* param) {
-    sv_project_t* proj = sv_get_current_project();
-    if (!proj) { *(int*)param = -1; return; }
-    sv_track_t* trk = sv_project_get_track(proj, s_addRefTrackIdx);
-    if (!trk) { *(int*)param = -2; return; }
-    int idx = sv_track_add_main_group_ref(trk);
-    if (idx >= 0) sv_project_new_undo_record(proj);
-    *(int*)param = idx;
-}
-
-#define RPC_NAME_BYTES 256
-typedef struct {
-    int track_index;
-    const char* input;
-    char value[RPC_NAME_BYTES];
-    sv_error_t status;
-} RpcTrackName;
-
-static void track_name_main(void* param) {
-    RpcTrackName* call = param;
-    sv_track_t* track = sv_project_get_track(sv_get_current_project(), call->track_index);
-    if (!track) { call->status = SV_ERR_OUT_OF_PROJECT; return; }
-    if (call->input) {
-        call->status = sv_track_set_name(track, call->input);
-        if (call->status != SV_OK) return;
-    }
-    const char* name = sv_track_get_name(track);
-    size_t length = strnlen(name, sizeof(call->value));
-    if (length == sizeof(call->value)) { call->status = SV_ERR_OUT_OF_RANGE; return; }
-    memcpy(call->value, name, length + 1);
-    call->status = SV_OK;
-}
-
-static void track_name_rpc(const char* request, bool setter, char* out, size_t capacity) {
-    /* Use the same JSON library as bridge.*, not the legacy substring helpers. */
-    const char fallback[] = "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603}}";
-    memcpy(out, fallback, sizeof(fallback));
-    yyjson_doc* input = yyjson_read(request, strlen(request), 0);
-    yyjson_val* root = yyjson_doc_get_root(input);
-    yyjson_val* id = yyjson_obj_get(root, "id");
-    yyjson_val* params = yyjson_obj_get(root, "params");
-    yyjson_val* index = yyjson_obj_get(params, "trackIndex");
-    yyjson_val* name = yyjson_obj_get(params, "name");
-    bool valid_id = !id || yyjson_is_str(id) || yyjson_is_num(id) || yyjson_is_null(id);
-    int error_code = -32602;
-    char error[160] = "params.trackIndex must be a nonnegative int32";
-    RpcTrackName call = {0};
-    if (!input) {
-        error_code = -32700; strcpy(error, "invalid JSON");
-    } else if (!yyjson_is_obj(root) || !valid_id || !yyjson_equals_str(yyjson_obj_get(root, "method"),
-               setter ? "sv_set_track_name" : "sv_get_track_name")) {
-        error_code = -32600; strcpy(error, "invalid request method or id");
-    } else if (!yyjson_is_obj(params) || !yyjson_is_int(index) ||
-               yyjson_get_sint(index) < 0 || yyjson_get_sint(index) > INT_MAX) {
-        /* Keep the trackIndex validation error. */
-    } else if (setter && (!yyjson_is_str(name) || yyjson_get_len(name) >= RPC_NAME_BYTES ||
-                          memchr(yyjson_get_str(name), 0, yyjson_get_len(name)))) {
-        snprintf(error, sizeof(error), "params.name must be a string without NUL, shorter than %u UTF-8 bytes", RPC_NAME_BYTES);
-    } else {
-        call.track_index = (int)yyjson_get_sint(index);
-        call.input = setter ? yyjson_get_str(name) : NULL;
-        if (!sv_run_on_main_thread(track_name_main, &call)) {
-            error_code = -32000; strcpy(error, "dispatchFailed");
-        } else if (call.status != SV_OK) {
-            error_code = call.status == SV_ERR_OUT_OF_PROJECT ? -32004 :
-                         call.status == SV_ERR_OUT_OF_RANGE ? -32006 : -32602;
-            snprintf(error, sizeof(error), "track name operation failed (SDK %d)", call.status);
-        } else error_code = 0;
-    }
-    yyjson_mut_doc* output = yyjson_mut_doc_new(NULL);
-    if (output) {
-        yyjson_mut_val* response = yyjson_mut_obj(output);
-        yyjson_mut_val* payload = yyjson_mut_obj(output);
-        yyjson_mut_val* response_id = id && valid_id ? yyjson_val_mut_copy(output, id) : yyjson_mut_null(output);
-        bool ok = yyjson_mut_obj_add_str(output, response, "jsonrpc", "2.0")
-            && yyjson_mut_obj_add_val(output, response, "id", response_id);
-        if (error_code) {
-            ok = ok && yyjson_mut_obj_add_int(output, payload, "code", error_code)
-                && yyjson_mut_obj_add_str(output, payload, "message", error)
-                && yyjson_mut_obj_add_val(output, response, "error", payload);
-        } else {
-            ok = ok && yyjson_mut_obj_add_str(output, payload, "status", "ok")
-                && yyjson_mut_obj_add_str(output, payload, "name", call.value)
-                && yyjson_mut_obj_add_val(output, response, "result", payload);
-        }
-        size_t length = 0;
-        char* encoded = ok ? yyjson_mut_val_write(response, 0, &length) : NULL;
-        if (encoded && length < capacity) memcpy(out, encoded, length + 1);
-        free(encoded);
-        yyjson_mut_doc_free(output);
-    }
-    yyjson_doc_free(input);
-}
+#include "sv_rpc_track_name.h"
 
 /* Project replacement accepts decoded UTF-8, never raw JSON escape bytes.
  * RV project-open-json-v1: root-reads-v1/retention-live-v1 reproduces the old
@@ -1244,6 +1150,7 @@ static int bind_database_rpc(const char* request, char* out, size_t capacity, co
 #include "sv_rpc_reads.h"
 #include "sv_rpc_control.h"
 #include "sv_rpc_mixer.h"
+#include "sv_rpc_main_ref.h"
 
 static int rpc_dispatch_legacy(const char* json_request, char* out_response, size_t max_response_len,
                                const char* method, const char* req_id) {
@@ -1314,27 +1221,8 @@ untime\eval-out.json; we return that file. */
     if (!strcmp(method, "sv_remove_note") || !strcmp(method, "sv_edit_note"))
         return edit_note_rpc(json_request, out_response, max_response_len, req_id, !strcmp(method, "sv_remove_note"));
 
-    if (strcmp(method, "sv_track_add_main_ref") == 0) {
-        int track_idx = 0, rc = -99;
-        json_get_int(json_request, "trackIndex", &track_idx);
-        /* params via closure-free static (single-slot, main-thread only) */
-        s_addRefTrackIdx = track_idx;
-        bool dispatched = sv_run_on_main_thread(MainThreadAddMainRefCallback, &rc);
-        if (!dispatched) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32000,\"message\":\"Host GUI thread busy (dispatch timeout)\"}}", req_id);
-            return 0;
-        }
-        if (rc < 0) {
-            snprintf(out_response, max_response_len,
-                     "{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"add main ref failed (status %d)\"}}", req_id, rc);
-            return 0;
-        }
-        snprintf(out_response, max_response_len,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"status\":\"ok\",\"refIndex\":%d,\"refsCount\":%d}}",
-                 req_id, rc, sv_track_get_num_groups(sv_project_get_track(sv_get_current_project(), track_idx)));
-        return 0;
-    }
+    if (!strcmp(method, "sv_track_add_main_ref"))
+        return main_ref_rpc(json_request, out_response, max_response_len, req_id);
 
     if (strcmp(method, "ui.drop_file") == 0) {
         char path[512] = {0};

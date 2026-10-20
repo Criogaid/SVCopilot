@@ -1,5 +1,15 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：scalar／轨名边界与库组引用组合已验收
+
+当前owner为[`scalar-boundaries/deployment-v1/report.json`](../captures/revalidation-20261020/scalar-boundaries/deployment-v1/report.json)：PID29952，creation FILETIME134369799702693814，start2026-10-20T14:26:10.2693810Z，DLL SHA256 `20207d2ea63d1239e8c1f06f86c0659fbc47ebb2166dccdb90948cb4fb31358e`。当前副本为该deployment下`fixture/Sample Project.svp`；源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。此前PID45160的记录为历史归属，后续操作仍须重新核验当前身份。
+
+证据根`captures/revalidation-20261020/scalar-boundaries/`。`build-v1`完整SDK／adapter及离线回归通过；最新closed native reference为`live-v1/report.json`，status=`passed_scalar_name_boundaries`、restored=true、pending_remote_completion=false。15项实际导出C边界覆盖冷导航、重复参数、响应容量／长id、caller保持及main-ref拒绝；五笔真实写入为Ref pitch、轨名、caller Ref pitch／轨名及lyrics，实际读回和历史恢复通过。现有bridge另完成正常library Ref创建／挂接，先释放临时token，再undo／redo／undo验证完整采集模型。旧`sv_track_add_main_ref`仍真实拒绝attached Track；主引用已存在于embedded索引0，没有新增普通成功入口或放宽detached-only C合同。
+
+`replay-v1`独立复算原始请求、响应、C快照、fixture及原／loaded bytes通过；live和replay均首轮完成，无工具假设修正或失败重跑。最终采集模型、TimeAxis、current、history0/0/clean及文件字节恢复。`compiled-sources-current.json`确认171份SDK／adapter源码与4项产物精确匹配冻结构建；`host-after.json`为`read_only_transport_passed`，同owner、session inactive／commits16、无probe，DLL及两份fixture哈希保持，无pending操作。
+
+本批不证明波形／可听输出、任意对象生命周期或新建共享引用后的多引用编辑传播。mock及shared `sv_get_voice`新增边界的隔离回归不作为新live voice验证；不能推定PID29952的三库已ready。第2批余下batch-notes／singers冷session收尾及`sv_add_track`重复参数准入，阶段3–7仍开放；descriptor producer沿已有静态证据继续，不重做已核问题。下方owner、未完成项与结论均保留其历史采集时点。
+
 ## 2026-10-20 当前接续：读取、混音及控制RPC已验收
 
 当前owner：`captures/revalidation-20261020/product-controls/deployment-v1/report.json`，PID45160，creation FILETIME134369778914480578，start2026-10-20T13:51:31.4480570Z，DLL SHA256 `db1d9577432958ebe78fbd8ebda412da6ac19bb3133929a764adc8d13b66638b`。旧PID44572已exact-owner替换，本批一次部署、启动观察30秒，再native open字节一致副本；源/副本SHA仍`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。没有账户、授权或cache操作，不推定重启后的声库就绪。

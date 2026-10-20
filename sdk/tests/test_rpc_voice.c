@@ -24,6 +24,9 @@ static bool dispatch(void (*cb)(void*),void* arg) { dispatches++;if(!dispatch_en
 #define sv_track_get_database read_db
 #define sv_run_on_main_thread dispatch
 #include "../core/sv_rpc_scalar.c"
+void bridge_dispatch_parsed(const char* op, yyjson_val* params, char* out, size_t capacity, const char* id) {
+    (void)op; (void)params; (void)out; (void)capacity; (void)id; assert(false);
+}
 
 static yyjson_doc* request(const char* params) {
     char input[512],output[4096];
@@ -51,14 +54,16 @@ int main(void) {
      * unknown mock singer to manufacture host inventory/identity evidence. */
     escaped=true;
     doc=request("{\"trackIndex\":0}");v=yyjson_obj_get(yyjson_doc_get_root(doc),"result");assert(yyjson_equals_str(yyjson_obj_get(v,"vdbUri"),escaped_name));assert(yyjson_equals_str(yyjson_obj_get(yyjson_obj_get(v,"database"),"languageOverride"),"override"));yyjson_doc_free(doc);escaped=false;
-    const char* invalid[]={"null","{}","{\"trackIndex\":true}","{\"trackIndex\":-1}","{\"trackIndex\":0.5}","{\"trackIndex\":2147483648}","{\"trackIndex\":\"0\"}"};
+    const char* invalid[]={"null","{}","{\"trackIndex\":true}","{\"trackIndex\":-1}","{\"trackIndex\":0.5}","{\"trackIndex\":2147483648}","{\"trackIndex\":\"0\"}",
+        "{\"trackIndex\":0,\"trackIndex\":1}","{\"trackIndex\":0,\"track\\u0049ndex\":1}"};
     int old=dispatches;for(size_t i=0;i<sizeof(invalid)/sizeof(*invalid);i++)error(invalid[i],-32602,0);assert(dispatches==old);
     error("{\"trackIndex\":1}",-32004,SV_ERR_OUT_OF_PROJECT);
     voice_status=SV_ERR_UNSUPPORTED;old=db_calls;error("{\"trackIndex\":0}",-32006,SV_ERR_UNSUPPORTED);assert(db_calls==old);voice_status=SV_OK;
     db_status=SV_ERR_INTERNAL;error("{\"trackIndex\":0}",-32000,SV_ERR_INTERNAL);db_status=SV_OK;
     dispatch_enabled=false;old=voice_calls;error("{\"trackIndex\":0}",-32000,SV_ERR_NOT_READY);assert(voice_calls==old);dispatch_enabled=true;
     input.loudnessDb=INFINITY;assert(sv_group_ref_set_voice_fields(ref,&input,SV_VOICE_F_LOUDNESS)==SV_OK);error("{\"trackIndex\":0}",-32006,SV_ERR_UNSUPPORTED);
-    char tiny[20],before[20];memset(tiny,0xA5,sizeof(tiny));memcpy(before,tiny,sizeof(tiny));assert(sv_rpc_scalar("{}","sv_get_voice",tiny,sizeof(tiny)) && !memcmp(tiny,before,sizeof(tiny)));
+    char tiny[20];memset(tiny,0xA5,sizeof(tiny));assert(sv_rpc_scalar("{}","sv_get_voice",tiny,sizeof(tiny)) && !tiny[0]);
+    for(size_t i=1;i<sizeof(tiny);++i)assert((unsigned char)tiny[i]==0xA5);
     char out[512];assert(sv_rpc_scalar("{bad","sv_get_voice",out,sizeof(out)));doc=yyjson_read(out,strlen(out),0);assert(doc && yyjson_get_int(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc),"error"),"code"))==-32700);yyjson_doc_free(doc);
     assert(!sv_rpc_scalar("{}","unknown",out,sizeof(out)));sv_mock_reset();puts("Canonical voice JSON: passed");return 0;
 }

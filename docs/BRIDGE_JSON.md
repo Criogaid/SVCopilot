@@ -129,13 +129,53 @@ live只接受直接字段`trackIndex`、`gainDb`、`pan`、`reverbMix`。`trackI
 
 ## 离线服务与实机的区别
 
+### 共享scalar写入边界
+
+`sdk/core/sv_rpc_scalar.c`由live和mock共用，只读取params直接字段。`params`必须是object，下面列出的索引和`value`均必填；索引须为非负int32 JSON整数，不接受布尔、字符串、小数或溢出。每条路由只检查它解释的已知字段是否重复，解码后的转义同名键也算重复；未知扩展字段保留兼容并忽略。嵌套字段不能补齐缺失的必填值。
+
+| 方法 | 必填索引 | `value`合同 |
+| --- | --- | --- |
+| `sv_set_group_ref_time_offset` | `trackIndex,refIndex` | 完整signed int64 blick整数，允许负值 |
+| `sv_set_group_ref_pitch_offset` | `trackIndex,refIndex` | 有限数值，范围INT32_MIN..INT32_MAX；C层向零截断后存储 |
+| `sv_set_track_muted`／`sv_set_track_solo`／`sv_set_track_bounced` | `trackIndex` | JSON boolean |
+| `sv_set_mixer_gain` | `trackIndex` | 有限数值[-24,24] dB |
+| `sv_set_mixer_pan` | `trackIndex` | 有限数值[-1,1] |
+| `sv_set_note_lyrics`／`sv_set_note_phonemes` | `trackIndex,refIndex,noteIndex` | 无嵌入NUL的UTF-8 string，允许空串 |
+
+成功为`{value:<实际C getter结果>}`；例如pitch offset 2.75读回2。借用文本在GUI回调内复制，再完成通知和编码；只沿用各C setter的原生历史语义，`setBounced`仍不增加undo。整个成功信封包含转义后的id，在GUI／根导航前检查能否放入输出缓冲：数字预留相应类型的最大编码宽度，文本使用实际请求的完整JSON转义结果。容量拒绝不会调用setter；长id使连完整错误也无法容纳时，公共C入口返回-1并清空out，而非发布截断JSON。
+
+session归属在根Project getter前记录，覆盖getter隐式激活后导航失败的早退；只finish本次隐式session，进入时已有active session保留。参数／C `INVALID_ARG`为`-32602`，其它可见SDK／读回／收尾失败保持此scalar路由原来的`-32000`映射。可完整编码的业务错误带`sdkCode`、`cleanupCode`和`attempted`；attempted只表示已经调用setter，不证明没有部分效果。写后读回或finish失败不自动回滚模型。容量／编码错误继续适用公共响应合同。
+
+### `sv_get_track_name`／`sv_set_track_name`
+
+这两个live入口要求params对象及必填的直接`trackIndex`，须为非负int32整数；setter还要求直接`name`。已知参数重复（含转义同名）、错误类型、嵌套替代值和非法索引拒绝，未知扩展字段忽略。名称合同保持为最多255个UTF-8字节、无嵌入NUL，允许空串；256字节及更长输入不会截断。getter读到现有名称超出同一缓冲容量时返回`-32006`，不输出部分名称。
+
+成功保持`{status:"ok",name:<实际读回>}`，支持Unicode、emoji、引号、反斜杠和换行。setter在GUI前检查完整转义名称和id的成功响应容量；实际模型操作及getter文本复制在同一个GUI回调，session归属在根getter前取得，所有早退仅finish本次隐式session。错误保留`sdkCode`、`cleanupCode`与`mutationMayHaveOccurred`：参数及`INVALID_ARG`／`NULL_PTR`为`-32602`，目标轨不在工程为`-32004`，读取长度超限／`UNSUPPORTED`为`-32006`，其它SDK／收尾错误为`-32000`。不会为改名追加C setter之外的undo边界；收尾失败不撤销已经发生的改名。
+
+### 旧 `sv_track_add_main_ref` 与正常库组引用
+
+旧RPC仍按`trackIndex`从当前Project取得Track，这样取得的正常Track始终是attached；其主组和主引用已嵌入Track，C索引0已经存在。`sv_track_add_main_group_ref`的已验证合同只允许detached Track额外共享自己的主组，因此此旧RPC对正常工程轨返回真实`INVALID_ARG`（wire `-32602`），没有可成功的普通新增请求。本轮不放宽C合同、不补造成功结果，也不将旧mock初始化主组的行为当作live语义。
+
+该兼容入口现用请求局部回调数据替代全局索引槽。`params`缺省或object，直接`trackIndex`缺省0，显式值须为非负int32整数；重复该已知键拒绝，未知字段忽略。完整成功响应按最大索引／计数在GUI前检查容量；根getter前记录session归属，早退也完成本次隐式session，调用者已有active session保留。保留真实C负错误码及非负结果读回，不额外执行`newUndoRecord`。业务错误带`sdkCode`、`cleanupCode`和`mutationMayHaveOccurred`；参数／空对象／目标范围类错误映射`-32602`，UNSUPPORTED为`-32006`，其余为`-32000`。错误消息区分attached限制、未就绪、目标缺失和收尾失败。
+
+正常的“把当前工程库组加入轨道”使用现有`bridge.call`组合，不新增wire或C API：
+
+1. `getProject`取得Project；在它上面调用`Project.getTrack(trackIndex+1)`和`Project.getNoteGroup(libraryIndex+1)`，保留真实返回的Track／NoteGroup句柄，并可用`NoteGroup.getUUID`核对donor。
+2. 调用全局`create`，args为`["NoteGroupReference",{"__handle__":groupHandle}]`，保留返回的新Ref owner。factory返回的类型元数据可能是`Unknown`；作为对象参数传递不要求猜测类型名称。
+3. 调用`sv_new_undo_record`后，在Track句柄上调用`Track.addGroupReference`，args为`[{"__handle__":refHandle}]`。官方返回索引为Lua一基；对应C索引为返回值减1。新引用按宿主范围排序插入，不保证追加到末尾。
+4. 按需finish活动session，核对实际目标、索引及数量。对每个临时句柄恰好free一次；挂接后模型归Track所有，释放wire owner不等于删除已挂接模型。历史操作可能删除／重建Ref，故应在undo前释放此新Ref句柄，后续需要时重新查询。
+
+本批[scalar-boundaries/live-v1](../captures/revalidation-20261020/scalar-boundaries/live-v1/report.json)及独立[replay-v1](../captures/revalidation-20261020/scalar-boundaries/replay-v1/report.json)首轮通过，未发生工具假设修正或失败重跑。15项实际导出C边界覆盖冷导航失败、重复直接参数、小容量／长id、caller session保持和旧main-ref的真实attached拒绝；五笔实际写入为两次Ref pitch offset、两次Unicode轨名和一次含引号／反斜杠／换行的lyrics，核对实际读回、通知收尾及相应历史。共享voice读取新增的重复参数及收尾边界仍按隔离回归范围解释，其既有实机读取证据见下节。
+
+同批现有bridge组合完成普通library Ref的真实创建／挂接，核对donor UUID、文件音符、实际插入索引、默认offset、继承数据库及原有完整模型保持；所有临时句柄在undo前释放，随后undo／redo／undo均核对C状态与历史游标。最终采集的完整模型、TimeAxis、当前轨及history0/0/clean恢复，源fixture和测试副本字节不变，报告为`restored:true`、`pending_remote_completion:false`；收尾只读传输检查通过且session inactive。171份SDK／adapter源码及4项产物与本次完整冻结构建一致。本批不提供波形／可听输出、任意对象生命周期，或新建共享引用后的多引用编辑传播保证。
+
 ### `sv_get_voice` 的稀疏声学结果（voice-c-v1）
 
-该 endpoint 由 `sdk/core/sv_rpc_scalar.c` 统一编码，mock/live 共用，要求 `params.trackIndex` 为非负 int32 整数。响应保留请求 id，并正确转义字符串；返回 `status`、`vdbUri`（有效数据库名称）、`vocalMode`（本地存储的 preset 标签）、`database`、`singers`、`spacing`。`database` 包含 `name/language/phoneset/languageOverride/phonesetOverride/backend/version`。名称与绑定描述不能证明音源安装或激活。
+该 endpoint 由 `sdk/core/sv_rpc_scalar.c` 统一编码，mock/live 共用，要求params对象及必填的直接`trackIndex`，值为非负int32 JSON整数。重复trackIndex（包括解码后的转义同名键）、错误类型／越界和嵌套替代值拒绝；未知扩展字段忽略。响应保留请求 id，并正确转义字符串；返回 `status`、`vdbUri`（有效数据库名称）、`vocalMode`（本地存储的 preset 标签）、`database`、`singers`、`spacing`。`database` 包含 `name/language/phoneset/languageOverride/phonesetOverride/backend/version`。名称与绑定描述不能证明音源安装或激活。
 
 六项局部声学字段为 `loudness/tension/breathiness/gender/toneShift/consonantStrength`；未设置的 C float 是 NaN，JSON **省略对应键**，显式零仍输出。不能将缺省解读为零。完整 mode 参数字典继续通过官方 `getVoice` 读取；`vocalMode` 不是该字典，也不表示最终发声继承结果。非 NaN 的无穷值或非有限 spacing 返回 `-32006`，不输出非法 JSON 数值。
 
-非法 index 类型／负数／int32 溢出返回 `-32602`，不存在的轨道返回 `-32004`，固定 C 字段容纳不下的字符串返回 `-32006`，其余读取失败保留 SDK 错误。getter 首错立即返回；失败不能继续以未初始化数据执行 `sv_set_voice`。结果按调用方容量完整编码，容量不足返回内部错误，不截断；不套用 bridge 结果的 2048 字节限制。
+非法 index 类型／负数／int32 溢出返回 `-32602`，不存在的轨道返回 `-32004`，UNSUPPORTED及不可JSON表达的结果返回`-32006`，其余读取失败为`-32000`。业务错误包含`sdkCode`、`cleanupCode`和`attempted:false`。getter首错立即返回；session归属在根getter前记录，早退仅finish本次隐式session，已有caller session保留。读回完成后按调用方容量编码完整信封，容量不足为`-32006`，分配／编码失败为`-32603`；不套用bridge结果的2048字节限制。长id使完整错误也无法放入缓冲时，公共C入口返回-1并清空out。
 
 实机 [sdk-live-v1](../captures/revalidation-20261018/voice-c-v1/sdk-live-v1/report.json) 的 11 轨结果及六种 index 拒绝，通过 [sdk-replay-v1](../captures/revalidation-20261018/voice-c-v1/sdk-replay-v1/report.json) 独立按原始响应与文件重放。NaN 省略、显式零、转义、id、SDK 首错及容量边界另由隔离 `test_rpc_voice.c` 验证；未将隔离场景宣称为全部实机边界。
 

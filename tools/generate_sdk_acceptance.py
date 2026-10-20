@@ -259,7 +259,9 @@ def render():
                     source += '；sdk/tests/test_rpc_pitch.c；captures/revalidation-20261020/owner-publication/live-v1/report.json；captures/revalidation-20261020/owner-publication/replay-v1/report.json'
                     gap += '；tune两别名真实masked tension/breathiness及稀疏/no-op/history，vibrato/pitchShift无定义而整单拒绝；pitch严格数值/索引并实际61.9→61读回/history。普通bridge完整响应失败清未发布owner，非模型回滚'
                     source += '；sdk/tests/test_rpc_reads.c；sdk/tests/test_rpc_control.c；sdk/tests/test_rpc_mixer.c；captures/revalidation-20261020/product-controls/live-v2/report.json；captures/revalidation-20261020/product-controls/replay-v1/report.json'
-                    gap += '；六读取/九控制/mixer严格直接参数及实际结果通过，非零选区/完整轨名、normalized reverbMix到FXv2且保持其余字段、三记录history与seek/play/pause恢复已核；C history false不区分空历史/内部拒绝。剩余scalar/name冷session/重复字段/响应门禁和attached main_ref产品合同仍开放，非全部legacy语义证明'
+                    gap += '；六读取/九控制/mixer严格直接参数及实际结果通过，非零选区/完整轨名、normalized reverbMix到FXv2且保持其余字段、三记录history与seek/play/pause恢复已核；C history false不区分空历史/内部拒绝'
+                    source += '；sdk/tests/test_rpc_scalar.c；sdk/tests/test_rpc_track_name.c；sdk/tests/test_rpc_main_ref.c；captures/revalidation-20261020/scalar-boundaries/live-v1/report.json；captures/revalidation-20261020/scalar-boundaries/replay-v1/report.json'
+                    gap += '；scalar/name及main_ref的冷session、已识别重复字段和完整响应容量边界已核；真实小数pitch、Unicode轨名/歌词与caller session、实际读回/history及恢复通过。legacy main_ref继续真实拒绝attached Track，普通库组挂接由现有bridge组合实测。批量音符/工程声库列表冷session收尾及add_track重复准入仍开放；写后响应失败不承诺模型回滚，非全部legacy语义证明'
                 if name in ('sv_mock_reset', 'sv_mock_create_project', 'sv_mock_create_track',
                             'sv_mock_create_group', 'sv_mock_create_group_ref', 'sv_mock_create_note',
                             'sv_mock_create_automation', 'sv_mock_playback_tick'):
@@ -857,6 +859,11 @@ def render():
                     source+='；captures/revalidation-20261020/voice-properties-acceptance/signed-in-live-v1/report.json；captures/revalidation-20261020/voice-properties-acceptance/signed-in-replay-v1/report.json'
                     gap+='；新增描述字段现有独立正向实机：登录后同一进程三库，非自动离线冷启动、有效phoneme或硬音域保证；旧SDK-5/API401仅历史诊断'
                     done+='；新增字段实际worker C/RPC、独立描述oracle、容量拒绝/尾部保持及完整清理已核，范围同SV_DB_ENTRY_FIELD_LANGUAGES/PITCH_RANGE两行'
+                if kind == 'Generated closure catalogue' and name in ('SV.create','Track.addGroupReference'):
+                    source += '；captures/revalidation-20261020/scalar-boundaries/live-v1/report.json；captures/revalidation-20261020/scalar-boundaries/replay-v1/report.json'
+                    status = '限定通过；既有工厂及普通库组引用组合'
+                    gap += '；新增实机限NoteGroupReference以现有library组为参数创建，挂接到已有Track，核实际返回的一基索引及目标UUID/音符；不改变legacy main_ref的attached拒绝，也不扩称任意Ref拓扑或失效对象安全'
+                    done += '；先释放全部已发布token，再native undo/redo/undo，完整捕获模型/TimeAxis/current/history与源/副本恢复；普通新Ref其它默认字段无独立通用oracle'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

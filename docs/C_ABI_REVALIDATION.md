@@ -1,5 +1,17 @@
 # C ABI 独立复核：先读
 
+## 2026-10-20 scalar／轨名边界与现有bridge库组引用
+
+证据根[`captures/revalidation-20261020/scalar-boundaries/`](../captures/revalidation-20261020/scalar-boundaries/)。共享scalar／voice读取及live轨名入口在根getter之前记录session归属，所有早退收尾本次隐式session，保留已有caller；直接已知字段重复（含转义同名）拒绝，未知字段维持兼容。写入前检查完整成功信封容量，轨名保留255 UTF-8字节合同，借用文本在GUI回调内复制。可见SDK和cleanup错误保留各入口的typed字段；小容量／长id无法完整回复时，公共C入口返回-1并清空out。沿用既有C setter与history，不增加运行时地址、公开C接口或raw模型写入。
+
+`build-v1`完整SDK／adapter与离线回归通过。`live-v1`的15项实际导出C边界核冷导航失败、已知重复字段、容量／长id、caller保留及旧main-ref的attached拒绝；五笔真实写入为隐式Ref pitch／轨名、caller Ref pitch／轨名和lyrics，实际C／官方getter、通知收尾及历史恢复通过。`sv_track_add_main_ref`从Project取得的Track始终attached，其主引用已在embedded索引0；底层detached-only C合同和真实INVALID_ARG保持，不能将该兼容RPC记为正常新增成功。
+
+正常库组挂接通过现有`getProject`、`Project.getTrack/getNoteGroup`、`create("NoteGroupReference",groupHandle)`和`Track.addGroupReference`完成，无新API。实际Lua返回索引转换为零基后核对插入位置、donor UUID、独立文件notes、默认offset、继承数据库及全部原有模型；临时token在undo前全部释放，随后undo／redo／undo核对完整采集模型、TimeAxis及历史。最终原生重开字节一致副本，模型、current、history0/0/clean恢复，源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。
+
+`live-v1`为`passed_scalar_name_boundaries`、restored=true、pending_remote_completion=false；`replay-v1`为`passed_scalar_boundaries_raw_evidence_replay`，均首轮通过，无工具假设修正或失败重跑。`compiled-sources-current.json`核171份SDK／adapter源及4项产物与冻结构建精确一致。owner为`deployment-v1/report.json`，PID29952／FILETIME134369799702693814，start2026-10-20T14:26:10.2693810Z，DLL SHA256 `20207d2ea63d1239e8c1f06f86c0659fbc47ebb2166dccdb90948cb4fb31358e`；`host-after.json`只读收尾通过、inactive／commits16、同owner及文件哈希保持。当前接续见SESSION_STATE.md。
+
+限定：本轮shared voice新增边界及mock分支仍是隔离证据，不构成新live声库验证；不推定新host三库就绪，不证明波形／可听输出、任意生命周期或新Ref的多引用编辑传播。batch-notes／singers冷session收尾、`sv_add_track`重复准入及阶段3–7保持开放。下方旧章节按原时点保留。
+
 ## 2026-10-20 产品读取、混音和控制边界
 
 六条读取在一个GUI callback内使用既有public C getter，直接params校验、精确int64与即时借用文本复制；九条控制复用既有选择/播放/history owner，保留实际setter错误、当前选择及读取结果。mixer先取得完整FX v2并校验，wire reverbMix明确为0..1 dryWetRatio且保持enabled/其余字段，再按gain→pan→FX调用原C setter；没有新增undo分组或晚失败原子回滚。三个私有wire header不拥有运行时ABI。
