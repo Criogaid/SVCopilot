@@ -8,6 +8,19 @@ from probe_factory_arities import file_projection
 ROOT=Path(__file__).resolve().parents[1]
 
 
+def verify_native_steps(live,load,check,image):
+    steps={}
+    for row in live['steps']:
+        q=load(row['request']);v=load(row['output']);steps[row['label']]=v
+        check('native terminal '+row['label'],row['driver_exit']==0 and 'run terminal 0\n' in row['driver_stdout'] and row['driver_stdout'].endswith('unload terminal 1\n'))
+        check('native GUI/status '+row['label'],v['snapshotValid'] and v['pid']==live['pid'] and v['guiBefore']==v['guiAfter']!=v['worker'] and all(v[k]==0 for k in ('setupStatus','status','cleanupStatus')))
+        check('complete loaded ranges '+row['label'],len(q['ranges'])==len(v['loadedByteChecks'])>0)
+        for want,got in zip(q['ranges'],v['loadedByteChecks']):
+            start=want['address']-0x140000000;raw=bytes.fromhex(want['hex'])
+            check('original/loaded '+want['label'],got['match'] and got['actualHex']==want['hex'] and image[start:start+len(raw)]==raw)
+    return steps
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--live',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
@@ -22,15 +35,7 @@ def main():
     try:
         live=load(a.live/'report.json');image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
         check('completed/restored run',live['status']=='passed_attached_metadata_and_reducing_simplify_history' and live['restored'] and not live['pending_remote_completion'] and all(c['passed'] for c in live['checks']))
-        steps={}
-        for row in live['steps']:
-            q=load(row['request']);v=load(row['output']);steps[row['label']]=v
-            check('native terminal '+row['label'],row['driver_exit']==0 and 'run terminal 0\n' in row['driver_stdout'] and row['driver_stdout'].endswith('unload terminal 1\n'))
-            check('native GUI/status '+row['label'],v['snapshotValid'] and v['pid']==live['pid'] and v['guiBefore']==v['guiAfter']!=v['worker'] and all(v[k]==0 for k in ('setupStatus','status','cleanupStatus')))
-            check('complete loaded ranges '+row['label'],len(q['ranges'])==len(v['loadedByteChecks'])>0)
-            for want,got in zip(q['ranges'],v['loadedByteChecks']):
-                start=want['address']-0x140000000;raw=bytes.fromhex(want['hex'])
-                check('original/loaded '+want['label'],got['match'] and got['actualHex']==want['hex'] and image[start:start+len(raw)]==raw)
+        steps=verify_native_steps(live,load,check,image)
         baseline=steps['writes-initial']['after'];final=steps['writes-final']['after']
         fixture=load(baseline['path']);file_projection(baseline,fixture,check);file_projection(final,fixture,check)
         check('whole captured model restored',final['tracks']==baseline['tracks'])

@@ -1,4 +1,4 @@
-/* Auto-generated from thunk-tables/arities/returns (367 tables).
+/* Auto-generated from thunk-tables/arities/returns (369 tables).
  * table = method-closure vtable; arity_min/max = -1 unknown; ret = returned
  * object class for handle-typed results (null string when scalar). */
 #include "sv_thunk_tables.h"
@@ -128,6 +128,7 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "NoteGroup.removePitchControl", 0x141599708ULL, 1, 1, NULL },
     { "NoteGroup.removeScriptData", 0x14159aed0ULL, 1, 1, NULL },
     { "NoteGroup.setName", 0x14159b108ULL, 1, 1, NULL },
+    { "NoteGroup.setScale", 0x141599628ULL, 1, 1, NULL },
     { "NoteGroup.setScriptData", 0x14159b4f8ULL, 2, 2, NULL },
     { "NoteGroupReference.clearScriptData", 0x141599138ULL, 0, 0, NULL },
     { "NoteGroupReference.clone", 0x141598fb0ULL, 0, 0, "NoteGroupReference" },
@@ -182,6 +183,7 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "PitchControlPoint.getScriptDataKeys", 0x14159ae60ULL, 0, 0, NULL },
     { "PitchControlPoint.hasScriptData", 0x14159a970ULL, 1, 1, NULL },
     { "PitchControlPoint.isMemoryManaged", 0x14159bd58ULL, 0, 0, NULL },
+    { "PitchControlPoint.isTemporary", 0x14159bb28ULL, 0, 0, NULL },
     { "PitchControlPoint.removeScriptData", 0x14159aed0ULL, 1, 1, NULL },
     { "PitchControlPoint.setPitch", 0x14159adb8ULL, 1, 1, NULL },
     { "PitchControlPoint.setPosition", 0x14159b3e0ULL, 1, 1, NULL },
@@ -372,4 +374,4 @@ const SvThunkTableEntry sv_thunk_tables[] = {
     { "WidgetValue.setValue", 0x141599d40ULL, 1, 1, NULL },
     { "WidgetValue.setValueChangeCallback", 0x141599b68ULL, 1, 1, NULL },
 };
-const int sv_thunk_table_count = 367;
+const int sv_thunk_table_count = 369;

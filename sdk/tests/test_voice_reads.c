@@ -71,6 +71,8 @@ static void installed_inventory(void) {
     SvVoiceArrayHeader header={(uintptr_t)pairs,3,3};
     SvVoiceVersionKey keys[2]={{201,'.',{0},0},{201,'b',{0},3}};
     const char* names[]={"Installed A","已安装声库"};
+    uintptr_t language_texts[]={(uintptr_t)"japanese",(uintptr_t)"english"};
+    SvVoiceArrayHeader languages={(uintptr_t)language_texts,2,2};
     LPCRITICAL_SECTION lock=(LPCRITICAL_SECTION)((char*)manager+SV_DB_MANAGER_FIELD_LOCK);
     InitializeCriticalSection(lock);
     manager[0]=SV_TAG_VOICE_DB_MANAGER;
@@ -87,6 +89,8 @@ static void installed_inventory(void) {
         memcpy((char*)entries[i]+SV_DB_ENTRY_FIELD_VERSIONS,&vector,sizeof(vector));
         memcpy((char*)entries[i]+SV_DB_ENTRY_FIELD_PREFERRED,&keys[i],sizeof(keys[i]));
         *(uintptr_t*)((char*)entries[i]+SV_DB_ENTRY_FIELD_VENDOR)=(uintptr_t)"Vendor";
+        *(uintptr_t*)((char*)entries[i]+SV_DB_ENTRY_FIELD_PITCH_RANGE)=(uintptr_t)(i?"":"B3 - B4");
+        if(!i)memcpy((char*)entries[i]+SV_DB_ENTRY_FIELD_LANGUAGES,&languages,sizeof(languages));
     }
     installed_manager=(uintptr_t)manager;
     sv_singer_info_t out[4],saved[4];memset(out,0xA5,sizeof(out));memcpy(saved,out,sizeof(out));
@@ -98,8 +102,16 @@ static void installed_inventory(void) {
     CHECK(!strcmp(out[0].name,names[0])&&!strcmp(out[1].name,names[1]));
     CHECK(!strcmp(out[0].version,"201")&&!strcmp(out[1].version,"201b3"));
     CHECK(!strcmp(out[0].vendor,"Vendor")&&!strcmp(out[0].vdbUri,names[0]));
-    CHECK(!out[0].language[0]&&!out[0].pitchRange[0]&&!memcmp(out+2,saved+2,2*sizeof(*out)));
+    CHECK(!strcmp(out[0].language,"japanese,english")&&!strcmp(out[0].pitchRange,"B3 - B4"));
+    CHECK(!out[1].language[0]&&!out[1].pitchRange[0]&&!memcmp(out+2,saved+2,2*sizeof(*out)));
     memset(out,0xA5,sizeof(out));
+    language_texts[1]=(uintptr_t)"a-language-name-that-does-not-fit";
+    CHECK(sv_singers_scan_installed(out,4)==SV_ERR_UNSUPPORTED&&!memcmp(out,saved,sizeof(out)));
+    language_texts[1]=(uintptr_t)"english";
+    SvVoiceArrayHeader malformed=languages;malformed.count=3;
+    memcpy((char*)entries[0]+SV_DB_ENTRY_FIELD_LANGUAGES,&malformed,sizeof(malformed));
+    CHECK(sv_singers_scan_installed(out,4)==SV_ERR_NOT_READY&&!memcmp(out,saved,sizeof(out)));
+    memcpy((char*)entries[0]+SV_DB_ENTRY_FIELD_LANGUAGES,&languages,sizeof(languages));
     *((char*)versions[1]+SV_DB_VERSION_FIELD_INITIALIZED)=0;
     CHECK(sv_singers_scan_installed(out,4)==SV_ERR_NOT_READY&&!memcmp(out,saved,sizeof(out)));
     *((char*)versions[1]+SV_DB_VERSION_FIELD_INITIALIZED)=1;

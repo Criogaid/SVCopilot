@@ -1,16 +1,13 @@
 # 当前进度与待办
 
-## 2026-10-20 扩展验收：元数据 action 与实际曲线简化通过
+## 2026-10-20 四项扩展：写入、独立core与桥接通过；声库描述字段仍有实机阻塞
 
-用户继续要求四项扩展。`expanded-capabilities/writes-live-v1`及`writes-replay-v1`已完成Project/NoteGroup两种metadata布局字符串插入、Group remove/clear、真实C undo/redo/undo和独立官方Lua读回。通过官方clear/add构造五点常量直线，simplify确实返回true并减至两端点；撤销／重做／撤销及准备阶段撤销均恢复预期点。最后native重开字节一致样例副本，完整捕获模型、history0/0、clean与源／副本哈希保持，无pending操作。
+- 共用metadata：Project/NoteGroup两种布局的实际字符串写入、Group remove/clear与C undo/redo/undo通过；五点常量曲线simplify真实减为两端点并可撤销恢复。证据`expanded-capabilities/writes-live-v1`、`writes-replay-v1`，已提交`3c038af`。
+- 独立调用：GUI上真实audio ctor/ratio/init/release/deleting dtor使用受控AudioSource，观测480帧、48000.00000000001Hz、init1/release1/sourceDestroy0；raw root、TimeAxis与detached Automation add也通过。`cores-live-v1`、`cores-replay-v2`另以样例160BPM独立推导时间值。不代表设备、波形或任意mode/生命周期。
+- 桥接：递归字典/数组/null/BOOL、原生事件collector已实现并验收；目录补入NoteGroup.setScale与PitchControlPoint.isTemporary，当前369项包含全部已复核直接注册。`bridge-live-v4`、`bridge-replay-v1`覆盖嵌套metadata真实history、scale/FX字典无变化往返、真实timer/混合参数、32事件/8条poll/溢出计数、C undo边界保持callback、finish及待执行timer前真实C end后的拒绝与清理。UI/modal/clipboard、任意callback返回逻辑/yield及全部方法高层实机仍不在该结论内。
+- 声库：SV_DB_ENTRY_FIELD_LANGUAGES/+118h与SV_DB_ENTRY_FIELD_PITCH_RANGE/+70h的原始serializer/parser/merge已核，持锁读取与容量/输出保持已实现、离线通过。这是可来自catalogue的描述信息，不是实际phoneme能力/硬音高边界。`voice-live-v2`返回NOT_READY；最新`voice-header-v3`仍见manager0，新增字段C/RPC实机未完成。旧三库库存验收保留原字段范围，不用JSON伪造库存，不操作账户/cache。
 
-当前owner仍remaining-catalogue/deployment的PID74496、FILETIME134369486906112823及DLL5e01059a…c8114；最新closed native reference改为expanded-capabilities/writes-live-v1/report.json。没有产品代码修改或部署。write-static-v1保存完整simplify core和两种metadata action构造器；原注册／closure及布局证据按当前原始字节／loaded bytes复用。该批仅字符串metadata与常量线，不扩大为任意字典、简化算法极值或完整生命周期。其余三项（独立底层调用、桥接字典／回调与覆盖、声库附加信息）正在推进，不能沿用上一批清单收尾来称这些新增目标已完成。
-
-
-更新：2026-10-20。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
-
-
-本轮已关闭真实本地声库枚举和非空 F0 两项缺口。用户确认三个声库均已购买、可用；当前宿主已注册三个初始化成功的本地版本，C/RPC 实际返回与独立元数据一致。此前空表仅代表当时状态，不能解释为未购买或激活失败。当前公开 C 接口与产品实际消费的私有 ABI 均已有逐项限定结论，原有重点缺口全部有实现验收或宿主限制结论。原待核清单现已逐项给出实机、静态、阴性或策略结论；未实际调用的条目不计入产品已验证能力。
+`bridge-build-v6`完整SDK/adapter及离线原生回归通过，当前部署`bridge-deployment-v4`；`host-final.json`确认session inactive、无probe、精确身份与文件保持，当前产品源/产物与冻结构建匹配。原生函数返回转成registry owner会消费Lua栈值，slot10又相对弹栈；已修正私有值求值器仅在成功status0时恢复调用前绝对top，错误状态仍销毁环境。先前math库推测已撤回；旧失败和未开放session.end RPC的测试错误保留，end验收改用已有真实C接口。详细范围见C_ABI_REVALIDATION.md，总表以SDK_ACCEPTANCE.md为准。captures证据均在`captures/revalidation-20261020/expanded-capabilities/`，以下旧记录保留各自采集时点。
 
 ## 2026-10-20 本轮收尾：原待核清单已逐项核定
 

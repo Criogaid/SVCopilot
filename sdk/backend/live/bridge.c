@@ -27,6 +27,9 @@ typedef struct {
     char type[40];        /* "Class" from the method table name */
     bool used;
     int token;           /* last issued ID; survives free/reset/rollback */
+    unsigned callback_id;
+    void* callback_env;
+    uint64_t callback_epoch;
 } BridgeHandle;
 
 /* RV LIVE-READ build131585: captures/revalidation-20261018/handle-identity-v1/
@@ -39,6 +42,8 @@ typedef struct {
  * Registry lookup and native ownership operations stay on the GUI thread. */
 static BridgeHandle s_handles[BRIDGE_MAX_HANDLES + 1];
 static char s_argStrings[BRIDGE_MAX_ARGS][BRIDGE_ARG_STRING_BYTES];
+static void bridge_callback_cleanup(BridgeHandle* handle);
+static bool bridge_callback_usable(BridgeHandle* handle);
 
 static BridgeHandle* bridge_handle_lookup(int token) {
     int slot = bridge_handle_slot(token);
@@ -63,6 +68,7 @@ static int bridge_handle_new(uintptr_t value, const char* type) {
             s_handles[i].used = true;
             s_handles[i].value = owned.value;
             s_handles[i].token = token;
+            s_handles[i].callback_id=0;s_handles[i].callback_env=NULL;
             snprintf(s_handles[i].type, sizeof(s_handles[i].type), "%s", type ? type : "Unknown");
             return token;
         }
@@ -74,11 +80,13 @@ static int bridge_handle_new(uintptr_t value, const char* type) {
  * erase the last-issued token on native release, project reset or rollback. */
 static void bridge_handle_free_slot(int h) {
     if (!s_handles[h].used) return;
+    if(s_handles[h].callback_id)bridge_callback_cleanup(&s_handles[h]);
     SvThunkVar owned = {SV_THUNK_TAG_OBJECT, s_handles[h].value};
     if (sv_thunk_native_release(&owned) == SV_OK) {
         s_handles[h].used = false;
         s_handles[h].value = 0;
         s_handles[h].type[0] = 0;
+        s_handles[h].callback_id=0;s_handles[h].callback_env=NULL;
     }
 }
 
@@ -236,10 +244,56 @@ static size_t bridge_encode_result(char* out, size_t max, const SvThunkVar* r,
 }
 
 
-static int bridge_parse_args(yyjson_val* params, SvThunkVar* args, int max_args) {
+static sv_error_t bridge_owned_value(yyjson_val* value,SvThunkVar* out) {
+    *out=(SvThunkVar){0};
+    if(yyjson_is_str(value))return sv_thunk_value_string(out,yyjson_get_str(value));
+    if(yyjson_is_null(value)){*out=(SvThunkVar){SV_THUNK_TAG_NULL,0};return SV_OK;}
+    if(yyjson_is_bool(value)){*out=(SvThunkVar){SV_THUNK_TAG_BOOL,yyjson_get_bool(value)};return SV_OK;}
+    if(yyjson_is_num(value)) {
+        double n=yyjson_get_num(value);
+        if(n>=INT32_MIN&&n<=INT32_MAX&&trunc(n)==n)sv_thunk_var_number(out,(int32_t)n);
+        else sv_thunk_var_double(out,n,0);
+        return SV_OK;
+    }
+    yyjson_val* token=yyjson_obj_get(value,"__handle__");
+    if(token) {
+        BridgeHandle* handle=bridge_handle_lookup(bridge_json_get_handle(token));
+        if(!handle||(handle->callback_id&&!bridge_callback_usable(handle)))return SV_ERR_INVALID_ARG;
+        SvThunkVar borrowed={SV_THUNK_TAG_OBJECT,handle->value};
+        return sv_thunk_native_copy(out,&borrowed);
+    }
+    bool array=yyjson_is_arr(value);
+    sv_error_t status=sv_thunk_value_container(out,array);
+    if(status!=SV_OK)return status;
+    size_t i,count;yyjson_val *key,*child;
+    if(array) {
+        yyjson_arr_foreach(value,i,count,child) {
+            SvThunkVar owned={0};status=bridge_owned_value(child,&owned);
+            if(status==SV_OK)status=sv_thunk_value_insert(out,NULL,&owned);
+            sv_error_t cleanup=sv_thunk_native_release(&owned);if(status==SV_OK)status=cleanup;
+            if(status!=SV_OK)break;
+        }
+    } else {
+        yyjson_obj_foreach(value,i,count,key,child) {
+            SvThunkVar owned={0};status=bridge_owned_value(child,&owned);
+            if(status==SV_OK)status=sv_thunk_value_insert(out,yyjson_get_str(key),&owned);
+            sv_error_t cleanup=sv_thunk_native_release(&owned);if(status==SV_OK)status=cleanup;
+            if(status!=SV_OK)break;
+        }
+    }
+    if(status!=SV_OK)sv_thunk_native_release(out);
+    return status;
+}
+
+static void bridge_release_args(SvThunkVar* args,unsigned owned) {
+    for(int i=BRIDGE_MAX_ARGS-1;i>=0;i--)if(owned&(1u<<i))sv_thunk_native_release(&args[i]);
+}
+
+static int bridge_parse_args(yyjson_val* params, SvThunkVar* args, int max_args,unsigned* owned) {
+    *owned=0;
     yyjson_val* array = yyjson_obj_get(params, "args");
     if (!array) return 0;
-    if (!yyjson_is_arr(array) || yyjson_arr_size(array) > (size_t)max_args) return -1;
+    if (!bridge_validate_arguments(array) || yyjson_arr_size(array) > (size_t)max_args) return -1;
     size_t i, count;
     yyjson_val* value;
     yyjson_arr_foreach(array, i, count, value) {
@@ -248,7 +302,7 @@ static int bridge_parse_args(yyjson_val* params, SvThunkVar* args, int max_args)
             args[i].tag = SV_THUNK_TAG_STRING;
             args[i].value = (uintptr_t)s_argStrings[i];
         } else if (yyjson_is_bool(value)) {
-            sv_thunk_var_number(&args[i], yyjson_get_bool(value) ? 1 : 0);
+            args[i]=(SvThunkVar){SV_THUNK_TAG_BOOL,yyjson_get_bool(value)};
         } else if (yyjson_is_num(value)) {
             double number = yyjson_get_num(value);
             if (!isfinite(number)) return -1;
@@ -256,16 +310,21 @@ static int bridge_parse_args(yyjson_val* params, SvThunkVar* args, int max_args)
                 sv_thunk_var_number(&args[i], (int32_t)number);
             else
                 sv_thunk_var_double(&args[i], number, (int)i);
-        } else if (yyjson_is_obj(value)) {
+        } else if (yyjson_is_obj(value)&&yyjson_obj_get(value,"__handle__")) {
             int handle = bridge_json_get_handle(yyjson_obj_get(value, "__handle__"));
             BridgeHandle* entry = bridge_handle_lookup(handle);
-            if (!entry) return -1;
+            if (!entry||(entry->callback_id&&!bridge_callback_usable(entry))) goto failed;
             sv_thunk_var_object(&args[i], (void*)entry->value);
+        } else if(yyjson_is_arr(value)||yyjson_is_obj(value)||yyjson_is_null(value)) {
+            if(bridge_owned_value(value,&args[i])!=SV_OK)goto failed;
+            *owned|=1u<<i;
         } else {
-            return -1;
+            goto failed;
         }
     }
     return (int)yyjson_arr_size(array);
+failed:
+    bridge_release_args(args,*owned);*owned=0;return -1;
 }
 
 typedef struct {
@@ -293,6 +352,8 @@ static bool bridge_ensure_session_ready(void) {
     doc = *(void**)((uintptr_t)env + SV_ENV_FIELD_DOCUMENT);
     return doc && is_valid_ptr(doc);
 }
+
+#include "sv_bridge_callbacks.h"
 
 static void bridge_call_main_cb(void* param) {
     BridgeCallCtx* bc = (BridgeCallCtx*)param;
@@ -322,7 +383,7 @@ static void bridge_call_main_cb(void* param) {
     for (int i = 0; i < sv_thunk_table_count; i++) {
         if (strcmp(sv_thunk_tables[i].name, full) == 0) { entry = &sv_thunk_tables[i]; break; }
     }
-    if (!entry || !sv_thunk_flat_args_allowed(entry->name)) {
+    if (!entry) {
         bc->rc_code = -32601;
         snprintf(bc->rc_msg, sizeof(bc->rc_msg), "unknown method %.120s", full);
         return;
@@ -395,6 +456,9 @@ static void bridge_call_main_cb(void* param) {
 
 static void bridge_dispatch_main(const char* op, yyjson_val* params,
                                    char* out_response, size_t max_response_len, const char* req_id) {
+    if(!strcmp(op,"callback.create")||!strcmp(op,"callback.poll")) {
+        bridge_callback_dispatch(op,params,out_response,max_response_len,req_id);return;
+    }
     if (strcmp(op, "ping") == 0) {
         bridge_ok(out_response, max_response_len, req_id, "{\"pong\":true}");
         return;
@@ -463,23 +527,27 @@ static void bridge_dispatch_main(const char* op, yyjson_val* params,
             bridge_err(out_response, max_response_len, req_id, -32602, "params.method must be a nonempty, bounded string without NUL");
             return;
         }
-        bc.argc = bridge_parse_args(params, bc.args, BRIDGE_MAX_ARGS);
+        unsigned owned_args=0;
+        bc.argc = bridge_parse_args(params, bc.args, BRIDGE_MAX_ARGS,&owned_args);
         if (bc.argc < 0) {
-            bridge_err(out_response, max_response_len, req_id, -32602, "params.args must contain bounded strings without NUL, finite numbers, booleans or live handle objects");
+            bridge_err(out_response, max_response_len, req_id, -32602, "invalid or oversized argument tree, string or handle");
             return;
         }
         yyjson_val* handle = yyjson_obj_get(params, "handle");
         if (handle) {
             bc.handle = bridge_json_get_handle(handle);
             if (!bridge_handle_lookup(bc.handle)) {
+                bridge_release_args(bc.args,owned_args);
                 bridge_err(out_response, max_response_len, req_id, -32004, "bad handle");
                 return;
             }
         }
         if (!sv_run_on_main_thread(bridge_call_main_cb, &bc)) {
+            bridge_release_args(bc.args,owned_args);
             bridge_err(out_response, max_response_len, req_id, -32000, "dispatchFailed");
             return;
         }
+        bridge_release_args(bc.args,owned_args);
         if (bc.rc_code != 0) {
             bridge_err(out_response, max_response_len, req_id, bc.rc_code, bc.rc_msg);
             return;

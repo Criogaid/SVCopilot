@@ -195,7 +195,7 @@ void bridge_dispatch_parsed(const char* op, yyjson_val* params, char* out, size_
                 yyjson_val* arg = yyjson_arr_get(args, 0);
                 ArgumentKind kind = methods[i].argument;
                 size_t count = kind == NONE ? 0 : 1;
-                if (args && !yyjson_is_arr(args)) { code = -32602; error = "params.args must be an array"; }
+                if (!bridge_validate_arguments(args)) { code = -32602; error = "invalid or oversized argument tree"; }
                 else if (yyjson_arr_size(args) != count) { code = -32002; error = "wrong argument count"; }
                 else if ((kind == INDEX && (!yyjson_is_int(arg) || yyjson_get_sint(arg) < 1 || yyjson_get_sint(arg) > INT_MAX)) ||
                          (kind == REAL && (!yyjson_is_num(arg) || !isfinite(yyjson_get_num(arg)))) ||

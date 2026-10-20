@@ -1,11 +1,14 @@
 # 会话状态：独立重新验证
 
-## 2026-10-20 扩展验收：元数据 action 与实际曲线简化通过
+## 2026-10-20 当前接续：结构化桥接与原生回调已验收，声库新字段仍阻塞
 
-用户继续要求四项扩展。`expanded-capabilities/writes-live-v1`及`writes-replay-v1`已完成Project/NoteGroup两种metadata布局字符串插入、Group remove/clear、真实C undo/redo/undo和独立官方Lua读回。通过官方clear/add构造五点常量直线，simplify确实返回true并减至两端点；撤销／重做／撤销及准备阶段撤销均恢复预期点。最后native重开字节一致样例副本，完整捕获模型、history0/0、clean与源／副本哈希保持，无pending操作。
+当前专用owner为`captures/revalidation-20261020/expanded-capabilities/bridge-deployment-v4/report.json`：PID35784，creation FILETIME134369583751350950，start2026-10-20T08:26:15.1350950Z，DLL SHA256 `fcf3e72add7b7edfdf1a2d58e910508caa8e00f1a04f05be2ac6ca4425fe332a`。这个PID曾被旧宿主使用，必须核对本次FILETIME，不能复用bridge-open-resumed中的同PID身份。旧PID35524已exact-owner替换；更早15300已由OpenProcess错误87证明终止，没有退出原因结论。
 
-当前owner仍remaining-catalogue/deployment的PID74496、FILETIME134369486906112823及DLL5e01059a…c8114；最新closed native reference改为expanded-capabilities/writes-live-v1/report.json。没有产品代码修改或部署。write-static-v1保存完整simplify core和两种metadata action构造器；原注册／closure及布局证据按当前原始字节／loaded bytes复用。该批仅字符串metadata与常量线，不扩大为任意字典、简化算法极值或完整生命周期。其余三项（独立底层调用、桥接字典／回调与覆盖、声库附加信息）正在推进，不能沿用上一批清单收尾来称这些新增目标已完成。
+完整构建/回归为`expanded-capabilities/bridge-build-v6`；当前strict helper为`bridge-helpers-v6`。完整实机`bridge-live-v4`及独立`bridge-replay-v1`通过；最新closed native reference是随后只读库存前提观察`voice-header-v3/report.json`，restored=true、pending_remote_completion=false，manager_count=0。源/当前部署fixture副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`，完整捕获模型恢复、history0/0且clean；session已finish，无遗留helper远程操作。 `host-final.json`随后确认inactive/commits22、无probe、精确FILETIME和安装/本地DLL及两份fixture哈希保持。`compiled-sources-current.json`核当前全部SDK及adapter产品源/产物与build-v6冻结一致；之后只有helper/workflow/docs调整，最终helper-v6另经严格编译。
 
+metadata/真实简化已由writes-live-v1/replay-v1完成；独立audio及root/TimeAxis/detached add由cores-live-v1/replay-v2完成。递归JSON和固定callback collector已完成代表性实机：timer、混合参数、overflow、C undo boundary保持、finish失效，以及在同一GUI callback内排timer再真实C end的weak-owner清理。原生slot10函数结果双重弹栈导致cannot resume dead coroutine；修正后同路径返回argc0事件。库缺失推测撤回。session.end没有RPC路由，测试已改为C sv_session_end；不为旧测试添加接口。
+
+唯一仍未实机完成的新增项目是语言/音域描述字段。完整原函数已核、C实现/离线测试已通过；新宿主manager0，不能把旧三库name/vendor/version实机结论升级给新字段。等待正常注册本地版本前提变化；不要再空表循环、刷新/读取账户缓存或从catalogue填造SDK库存。UI/modal/clipboard、任意callback返回逻辑/yield、设备/波形及其它生命周期仍只有原有限静态/分域证据。下方旧owner/待核数仅为采集历史。
 
 ## 2026-10-20 当前收尾：原待核清单已核定，无待复用行
 

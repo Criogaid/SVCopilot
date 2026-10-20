@@ -618,8 +618,11 @@ bool       sv_is_voice_valid(const char* vdb_uri);
 
 /* Registered local databases, independent of project bindings and online
  * catalogue entries. One record per database, using its preferred initialized
- * local version. name/vendor/version/vdbUri are supplied; language/pitchRange
- * are empty. Live vdbUri is the exact database name; version is the host's
+ * local version. language is the registered metadata's language names joined
+ * by commas in host order; pitchRange is its descriptive range String (empty
+ * when unspecified). These are not effective phoneme language or synthesis
+ * bounds. Oversized metadata fails without truncating output. Live vdbUri is
+ * the exact database name; version is the host's
  * version identifier (for example "201"), not a Studio version number.
  * An absent/unpopulated manager or unavailable preferred version returns
  * SV_ERR_NOT_READY. This queries existing host state; it never initializes a

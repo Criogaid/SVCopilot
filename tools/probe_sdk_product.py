@@ -56,8 +56,13 @@ def main():
     mode.add_argument('--nested-bindings',action='store_true')
     mode.add_argument('--catalogue-reads',action='store_true')
     mode.add_argument('--write-scenarios',action='store_true')
+    mode.add_argument('--native-cores',action='store_true')
+    mode.add_argument('--structured-bridge',action='store_true')
     parser.add_argument('--expect-catalogue-errors',action='store_true')
     parser.add_argument('--expect-nested-errors',action='store_true',help='Record old wrong inherited index closures before the generated catalogue fix')
+    parser.add_argument('--inventory-observe',action='store_true',help='With installed-singers, observe manager header once without worker scans')
+    parser.add_argument('--voice-properties',action='store_true',help='With installed-singers, compare registered descriptive language/range with independent metadata')
+    parser.add_argument('--callback-diagnostics',action='store_true',help='With structured-bridge, inspect fixed callback library/global prerequisites only')
     parser.add_argument('--expected-voices',type=Path,help='Independently decoded physical metadata; used only as the installed query test oracle')
     parser.add_argument('--expect-onset-rejection',action='store_true',help='Record the old installed C refusal, not a passing signed-onset implementation')
     parser.add_argument('--expect-pitch-rejection',action='store_true')
@@ -69,6 +74,8 @@ def main():
     args = parser.parse_args()
     if args.installed_f0_name and (not args.computed_pitch or not args.inventory_live):
         parser.error('--installed-f0-name requires --computed-pitch and --inventory-live')
+    if args.voice_properties and not args.installed_singers:parser.error('--voice-properties requires --installed-singers')
+    if args.callback_diagnostics and not args.structured_bridge:parser.error('--callback-diagnostics requires --structured-bridge')
     if args.installed_singers and not (args.expected_voices and args.inventory_live):
         parser.error('--installed-singers requires --expected-voices and --inventory-live')
     if args.expect_nested_errors and not args.nested_bindings:parser.error('--expect-nested-errors requires --nested-bindings')
@@ -150,14 +157,15 @@ def main():
             same('finish notifications', rpc('session.finish')['ok'], True)
 
     def native(label, action='read', query=None, wanted=0, f0=None, timeaxis=None, explicit=False,
-               voice_write=None, database_write=None, note_write=None, nested_expected=None):
+               voice_write=None, database_write=None, note_write=None, nested_expected=None,structured=None,preserve_session=False):
         same('native listener identity', snapshot(), owner['after'])
-        finish()
+        if not preserve_session:finish()
         path = out / (label + '-request.json')
         target = out / (label + '-native.json')
         request = {'action': action, 'argument': 'project', 'index': 0, 'extended': True,
                    'voiceState': True, 'localDatabase': True, 'expectedPath': str(fixture_path),
                    'automationWrite': query or base_query, 'ranges': gate['ranges'], 'output': str(target)}
+        if structured is not None:request.update(structured)
         if f0 is not None:
             request['f0'] = f0
         if timeaxis is not None:
@@ -168,7 +176,8 @@ def main():
         request['explicit'] = explicit
         if args.f0_readiness:
             request['inventoryHeaderOnly'] = True
-        if args.installed_singers:request['installedSingers']=True
+        if args.installed_singers and not args.inventory_observe:request['installedSingers']=True
+        if args.inventory_observe:request['inventoryHeaderOnly']=True
         if nested_expected is not None:request['nestedExpected']=nested_expected
         if action=='nested-oracle':request['nestedOutput']=(out/'official-lua.txt').as_posix()
         if action=='write-oracle':request['writeOutput']=(out/(label+'-official.txt')).as_posix()
@@ -194,7 +203,7 @@ def main():
               and value['guiBefore'] == value['guiAfter'] != value['worker'])
         same(label + ' loaded ABI bytes', [x['actualHex'] for x in value['loadedByteChecks']], [x['hex'] for x in gate['ranges']])
         check(label + ' bytes match', all(x['match'] for x in value['loadedByteChecks']))
-        finish()
+        if not preserve_session:finish()
         return value
 
     def points(label, state, expected):
@@ -245,7 +254,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -326,6 +335,55 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.structured_bridge:
+            from exercise_structured_bridge import exercise
+            report['sources']['tools/exercise_structured_bridge.py']=sha(ROOT/'tools/exercise_structured_bridge.py')
+            report['limits']=['Owned nested JSON through metadata, scale and FX methods; two new verified registrations; fixed native Lua event collectors passed to actual setTimeout. No arbitrary Lua RPC, modal UI, cancellation of native jobs, external audio or arbitrary stale model lifetime support.']
+            check('structured oracle helper','structured-bridge' in build['features'])
+            image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            for folder in ('bridge-static-v1','callback-error-static-v1','callback-resume-static-v2','callback-stack-static-v2'):
+                directory=ROOT/'captures/revalidation-20261020/expanded-capabilities'/folder
+                index=retain(directory/'index.json')
+                for row in index['functions']:
+                    body=retain(directory/(row['label']+'.json'));a,b=int(body['va'],16),int(body['end_va'],16)
+                    same('bridge complete original bytes',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                    if not any(x['address']==a for x in gate['ranges']):
+                        gate['ranges'].append(dict(label=row['label'],address=a,hex=body['bytes_hex']))
+                for row in index['tables']:gate['ranges'].append(dict(label='table-'+row['va'],address=int(row['va'],16),hex=row['bytes_hex']))
+            baseline=native('bridge-initial')['after'];file_projection(baseline,fixture,check);needs_restore=True
+            report['structured_bridge']=exercise(bridge,obj,native,rpc,same,check,handles,diagnose=args.callback_diagnostics)
+            for token in reversed(handles):same('free structured owner',rpc('bridge.free',{'handle':token})['freed'],True)
+            handles.clear();finish();rpc('ui.open_project',{'path':str(fixture_path)})
+            final=native('bridge-final')['after'];same('structured whole model restored',final['tracks'],baseline['tracks']);file_projection(final,fixture,check)
+            same('structured clean history',[final['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False]);needs_restore=False
+            for path in (fixture_path,Path(owner['fixture']['source'])):same('structured fixture bytes',sha(path),owner['fixture']['sha256'])
+            same('structured timers drained/bounded survival',process.state(10000),(True,None))
+            report.update(status='observed_native_callback_prerequisites' if args.callback_diagnostics else 'passed_owned_structured_bridge_and_native_callbacks',restored=True);return
+        if args.native_cores:
+            report['limits']=['Independent native audio constructor/ratio/init/release/deleting destructor with a verified diagnostic AudioSource on GUI. No hardware device, playback stream, audible output, concurrent audio or universal core support.']
+            check('native cores helper','native-cores' in build['features'])
+            image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            directory=ROOT/'captures/revalidation-20261020/expanded-capabilities/audio-static-v2'
+            index=retain(directory/'index.json')
+            for row in index['functions']:
+                body=retain(directory/(row['label']+'.json'));a,b=int(body['va'],16),int(body['end_va'],16)
+                same('native core complete original bytes',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                gate['ranges'].append(dict(label=row['label'],address=a,hex=body['bytes_hex']))
+            directory=ROOT/'captures/revalidation-20261020/layout-remainder/static-v1/functions'
+            for label in ('automationAddCore',):
+                body=retain(directory/(label+'.json'));a,b=int(body['va'],16),int(body['end_va'],16)
+                same('raw Automation add complete bytes',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                gate['ranges'].append(dict(label=label,address=a,hex=body['bytes_hex']))
+            baseline=native('cores-initial')['after'];file_projection(baseline,fixture,check)
+            value=native('cores-independent','native-cores');result=value['nativeCores']
+            same('independent cores leave full model/history',value['after'],baseline)
+            check('independent audio/source callbacks',result['valid'] and result['sourceFrames']==480 and result['sourceRate']==(48000/44100)*44100 and result['initializeCalls']==1 and result['releaseCalls']==1 and result['sourceDestroyCalls']==0)
+            p=obj('getProject');axis=obj('getTimeAxis',p);same('direct axis conversion vs official closure',result['blickAt1_25'],bridge('getBlickFromSeconds',axis,[1.25]))
+            for token in reversed(handles):same('free core oracle owner',rpc('bridge.free',{'handle':token})['freed'],True)
+            handles.clear();finish();final=native('cores-final')['after'];same('native cores final model/history',final,baseline)
+            for path in (fixture_path,Path(owner['fixture']['source'])):same('native core fixture bytes',sha(path),owner['fixture']['sha256'])
+            same('native cores bounded survival',process.state(10000),(True,None))
+            report.update(status='passed_independent_native_audio_and_detached_cores',restored=True);return
         if args.write_scenarios:
             from exercise_write_scenarios import exercise
             report['sources']['tools/exercise_write_scenarios.py']=sha(ROOT/'tools/exercise_write_scenarios.py')
@@ -459,7 +517,8 @@ def main():
             same('nested bounded survival',process.state(10000),(True,None))
             report.update(status='observed_old_inherited_index_errors' if args.expect_nested_errors else 'passed_nested_index_catalogue_and_official_lua',restored=True);return
         if args.installed_singers:
-            report['limits']=['Registered preferred initialized local versions, not a fresh license validation. Empty language/pitchRange are deliberate. No account/cache operations or catalogue fallback.']
+            report['voice_properties']=args.voice_properties
+            report['limits']=['Registered preferred initialized local versions, not a fresh license validation. Language/range are descriptive entry metadata, not effective phoneme language or synthesis bounds. Missing range remains empty. No account/cache operations or catalogue fallback.']
             check('helper installed C exports', 'installed-singers' in build['features'])
             previous=retain(args.inventory_live/'report.json')
             same('native inventory completed',previous['status'],'passed')
@@ -471,12 +530,28 @@ def main():
             for row in gate['ranges']:
                 a=row['address']-0x140000000
                 same('inventory complete original bytes '+row['label'],row['hex'],image[a:a+len(row['hex'])//2].hex())
+            if args.voice_properties:
+                for folder in ('voice-properties-static-v1','voice-properties-static-v2'):
+                    directory=ROOT/'captures/revalidation-20261020/expanded-capabilities'/folder
+                    index=retain(directory/'index.json')
+                    for row in index['functions']:
+                        body=retain(directory/(row['label']+'.json'));a,b=int(body['va'],16),int(body['end_va'],16)
+                        same('voice properties complete original bytes',body['bytes_hex'],image[a-0x140000000:b-0x140000000].hex())
+                        if not any(r['address']==a for r in gate['ranges']):gate['ranges'].append(dict(label=row['label'],address=a,hex=body['bytes_hex']))
+            if args.inventory_observe:
+                observed=native('inventory-observation');baseline=observed['before'];same('inventory observation unchanged',observed['after'],baseline);file_projection(baseline,fixture,check)
+                report.update(status='observed_locked_inventory_header',manager_count=baseline['voiceInventory']['count'],restored=True);return
             physical=retain(args.expected_voices)
             same('independent metadata decoded',physical['status'],'physical_metadata_decoded')
             expected=[]
             for row in physical['voices']:
                 same('metadata file unchanged',sha(row['metadata_path']),row['sha256'])
-                expected.append({**{k:row[k] for k in ('name','vendor','version')},'language':'','pitchRange':'','vdbUri':row['name']})
+                properties={'language':'','pitchRange':''}
+                if args.voice_properties:
+                    same('one independent metadata match',len(row['catalogue_matches']),1)
+                    meta=row['catalogue_matches'][0];same('metadata description hash',sha(meta['path']),meta['sha256']);description=retain(meta['path'])
+                    properties={'language':','.join(description['languages']),'pitchRange':description['pitchRange']}
+                expected.append({**{k:row[k] for k in ('name','vendor','version')},**properties,'vdbUri':row['name']})
             check('nonempty independent expected names',bool(expected) and len({r['name'] for r in expected})==len(expected))
             report['expected_installed']=expected
             observed=native('installed-read')
@@ -1530,7 +1605,7 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:

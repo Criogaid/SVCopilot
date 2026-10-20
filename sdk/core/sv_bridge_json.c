@@ -5,6 +5,57 @@
 #include <stdlib.h>
 #include <string.h>
 
+static bool bridge_argument_value(yyjson_val* v,unsigned depth,size_t* nodes,size_t* bytes) {
+    if(depth>BRIDGE_RESULT_MAX_DEPTH||!*nodes)return false;
+    --*nodes;
+    if(yyjson_is_str(v)) {
+        size_t n=yyjson_get_len(v);
+        if(n>=BRIDGE_ARG_STRING_BYTES||n>*bytes||memchr(yyjson_get_str(v),0,n))return false;
+        *bytes-=n;return true;
+    }
+    if(yyjson_is_num(v))return isfinite(yyjson_get_num(v));
+    if(yyjson_is_null(v)||yyjson_is_bool(v))return true;
+    if(yyjson_is_arr(v)) {
+        size_t i,n;yyjson_val* child;
+        yyjson_arr_foreach(v,i,n,child)if(!bridge_argument_value(child,depth+1,nodes,bytes))return false;
+        return true;
+    }
+    if(yyjson_is_obj(v)) {
+        size_t i,n;yyjson_val *key,*child;
+        yyjson_obj_foreach(v,i,n,key,child) {
+            size_t length=yyjson_get_len(key);
+            if(!length||length>=BRIDGE_METHOD_BYTES||length>*bytes||memchr(yyjson_get_str(key),0,length)||
+               yyjson_equals_str(key,"__ptr__"))return false;
+            *bytes-=length;
+            /* Duplicate keys must not create competing native properties. */
+            size_t j,m;yyjson_val *prior,*ignored;
+            yyjson_obj_foreach(v,j,m,prior,ignored) {
+                if(j>=i)break;
+                if(yyjson_equals(prior,key))return false;
+            }
+            if(!bridge_argument_value(child,depth+1,nodes,bytes))return false;
+        }
+        yyjson_val* handle=yyjson_obj_get(v,"__handle__");
+        if(handle) {
+            if(bridge_json_get_handle(handle)<0||yyjson_obj_size(v)>2)return false;
+            yyjson_val* type=yyjson_obj_get(v,"__type__");
+            if(yyjson_obj_size(v)==2&&(!type||!yyjson_is_str(type)))return false;
+        }
+        return true;
+    }
+    return false;
+}
+
+bool bridge_validate_arguments(yyjson_val* arguments) {
+    if(!arguments)return true;
+    if(!yyjson_is_arr(arguments)||yyjson_arr_size(arguments)>BRIDGE_MAX_ARGS)return false;
+    size_t nodes=BRIDGE_RESULT_MAX_ELEMENTS,bytes=BRIDGE_ARGUMENT_MAX_BYTES;
+    size_t i,n;yyjson_val* value;
+    yyjson_arr_foreach(arguments,i,n,value)
+        if(!bridge_argument_value(value,0,&nodes,&bytes))return false;
+    return true;
+}
+
 size_t bridge_write_json(char* out, size_t max, yyjson_mut_val* value) {
     size_t len = 0;
     char* json = yyjson_mut_val_write(value, 0, &len);

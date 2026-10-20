@@ -1,11 +1,20 @@
 # C ABI 独立复核：先读
 
-## 2026-10-20 扩展验收：元数据 action 与实际曲线简化通过
+## 2026-10-20 四项扩展的当前证据与边界
 
-用户继续要求四项扩展。`expanded-capabilities/writes-live-v1`及`writes-replay-v1`已完成Project/NoteGroup两种metadata布局字符串插入、Group remove/clear、真实C undo/redo/undo和独立官方Lua读回。通过官方clear/add构造五点常量直线，simplify确实返回true并减至两端点；撤销／重做／撤销及准备阶段撤销均恢复预期点。最后native重开字节一致样例副本，完整捕获模型、history0/0、clean与源／副本哈希保持，无pending操作。
+`expanded-capabilities/writes-live-v1`、`writes-replay-v1`已闭环Project/NoteGroup两种metadata布局的字符串插入、Group remove/clear、实际C undo/redo/undo及独立官方Lua读回；五点常量0.5曲线的simplify返回true并真实减为两点，history及准备阶段撤销均恢复。最终native重开字节一致样例副本，完整捕获模型/history0/0/clean和文件字节保持。此项已提交3c038af。
 
-当前owner仍remaining-catalogue/deployment的PID74496、FILETIME134369486906112823及DLL5e01059a…c8114；最新closed native reference改为expanded-capabilities/writes-live-v1/report.json。没有产品代码修改或部署。write-static-v1保存完整simplify core和两种metadata action构造器；原注册／closure及布局证据按当前原始字节／loaded bytes复用。该批仅字符串metadata与常量线，不扩大为任意字典、简化算法极值或完整生命周期。其余三项（独立底层调用、桥接字典／回调与覆盖、声库附加信息）正在推进，不能沿用上一批清单收尾来称这些新增目标已完成。
+`audio-static-v2`完整函数和四槽表前缀与原PE/IDA一致；`cores-live-v1`独立GUI调用真实wrapper ctor/ratio/init/release/deleting dtor1，mode0/channels2、SDK-owned AudioSource。负ratio到0；441帧/44100Hz经48000/44100倍率传入source480帧/48000.00000000001Hz，init1/release1/sourceDestroy0，未使用设备或播放流。同时实际调用raw nested-root得到typed C Project、TimeAxis1.25秒得2352000000blick、owned detached clone add(record0)后单点完全读回并释放。`cores-replay-v2`另按样例独立160BPM推导时间值，复算原始字节/GUI/终态和完整恢复；不扩称音频设备、可听波形、其它mode/任意core输入或生命周期。
 
+`bridge-static-v1`及`callback-error-static-v1`、`callback-resume-static-v2`、`callback-stack-static-v2`保存完整原函数/表，最新实机逐字节核loaded image。新增NoteGroup.setScale与PitchControlPoint.isTemporary，当前369目录覆盖已复核的全部直接注册，旧项映射/arity/return无其它改动。递归参数支持null/BOOL/有限数/UTF8/数组/普通字典及嵌套opaque handle；8参数、512值、8层、字符串<256B、键<96B、累计文本8192B，不接受重复/空/NUL键或__ptr__。纯值owner按原B839D0初始化，native insert复制子Var/Identifier，错误和正常路径均释放；不直接修改模型字段。
+
+callback.create/poll提供固定Lua collector的原生Function wrapper，非任意Lua RPC。每collector32事件，poll1..8，显式argc保留nil参数位置，overflow计数随成功ack消耗；finish/disposal epoch与通用commit计数分开。slot10 B855A0会相对pop结果，B839D0函数转换的E562D0 registryRef已先消费栈顶，首次实现造成栈下溢，后续timer报cannot resume dead coroutine。`callback-diagnostics-v2`保存真实错误；math库推测被否定。现用已核GetTop/SetTop仅在成功status0时恢复原top；真正脚本错误仍在返回后销毁env，borrowed错误String在observer回调内复制成有界UTF8诊断，不改官方observer或模型语义。
+
+`bridge-build-v6`完整SDK/adapter/离线回归通过；`bridge-live-v4`及`bridge-replay-v1`通过嵌套metadata真实C history与独立Lua、空容器/null/Unicode/BOOL、scale/FX无变化字典往返、Point.isTemporary=false、真实定时回调、混合参数、32保留+8丢弃、poll只消费一次、C newUndoRecord不误使callback失效、finish拒绝、同一GUI回调排150ms timer后真实C sv_session_end并立即观察env已销毁。旧session.end RPC测试的-32601保留；没有新增该RPC。最终完整native重开、history0/0/clean、文件哈希和10秒存活通过，所有helper已终态卸载。它不证明取消原生job、modal/widget/clipboard、任意callback返回逻辑/yield或所有方法高层实机支持。
+
+声库附加字段：SV_DB_ENTRY_FIELD_LANGUAGES(+118h Array<String>)与SV_DB_ENTRY_FIELD_PITCH_RANGE(+70h String)经`voice-properties-static-v1/v2`完整serializer/parser/merge核原字节。只在已有首选initialized1/loadFailed0本地版本过滤之后持锁读取；语言顺序逗号连接，容量/非法header拒绝且输出保持。描述可以来自catalogue，不是安装/激活证据、有效phoneme语言或硬合成音域。离线边界通过，但`voice-live-v2`真实C返回-5；最新`voice-header-v3`在本次owner中仍manager0。新字段实际C/RPC仍未验收，不把原三库库存/F0验收扩充给新实现，也不从磁盘/catalogue回填或操作账户/cache。正常注册前提变化后，使用snapshot_voice_properties.py冻结独立描述oracle，再--voice-properties验收并以matching --build-report复算。
+
+当前owner、FILETIME/DLL/fixture及latest closed reference见SESSION_STATE.md；IDA本批改正了把resume称pcall、把slot10 pop称绝对恢复的旧旁注，保存/读回checkpoint在expanded-capabilities。下方旧批次按原时点和范围保留。
 
 ## 本轮收尾：剩余私有声明已逐项限定核定
 

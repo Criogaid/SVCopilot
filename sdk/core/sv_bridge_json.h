@@ -14,6 +14,9 @@
 #define BRIDGE_RESULT_MAX_BYTES 2048
 #define BRIDGE_RESULT_MAX_ELEMENTS 512
 #define BRIDGE_RESULT_MAX_DEPTH 8
+#define BRIDGE_ARGUMENT_MAX_BYTES 8192
+/* Whole argument tree, shared by live/mock before backend interpretation. */
+bool bridge_validate_arguments(yyjson_val* arguments);
 #define BRIDGE_OVERFLOW ((size_t)-1)
 #define BRIDGE_ENCODING_ERROR ((size_t)-2)
 

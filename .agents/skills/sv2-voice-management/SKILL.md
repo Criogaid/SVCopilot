@@ -43,7 +43,10 @@ description: Enumerate registered local voicebanks or project bindings, and read
   before unlocking. Catalogue-only records are excluded. Unpopulated state or
   an unavailable preferred version yields NOT_READY, not zero installed.
   `name/vendor/version/vdbUri` are supplied; `vdbUri` is the exact database name,
-  version is the host identifier (such as201), and language/pitchRange are empty.
+  version is the host identifier (such as201). The newer descriptive language
+  and pitchRange reader is statically verified, with offline boundary tests;
+  its live acceptance is still blocked by the current empty manager. Do not
+  attribute the old three-bank acceptance to these newly read fields.
   No lazy initialization, refresh, account/cache operations or physical/catalogue
   fallback. This is a query of registered local versions, not fresh license validation.
 - `sv_group_ref_get_database(ref, out)` / `sv_track_get_database(track, out)` —
@@ -102,6 +105,18 @@ ownership, compiled-source applicability and complete cleanup.
 
 ## Registered inventory verification and limits
 
+- Descriptive metadata uses the admitted manager entry's `+0x118` String array
+  and `+0x70` pitchRange String. Complete serializers/parsers and catalogue merge
+  match the original image (`expanded-capabilities/voice-properties-static-v1/v2`).
+  Language names are joined in host order with commas; oversized/ambiguous
+  values fail without changing caller output. These descriptions can originate
+  in catalogue records; they prove neither installation nor effective phonemes
+  or hard synthesis bounds. Always retain the independent initialized-local-
+  version filter. `voice-live-v2` returned NOT_READY; `voice-header-v1/v2`
+  observed count0. Do not replace that blocker with catalogue or disk results.
+  For a nonempty manager, freeze the independent descriptive test oracle with
+  `snapshot_voice_properties.py`, run installed acceptance with
+  `--voice-properties`, and replay with the matching explicit `--build-report`.
 - Build131585 `revalidation-20261020/installed-singers/{live-v1,replay-final}`
   verifies actual exported worker C and RPC against three independently decoded
   physical metadata records; source/copy bytes, captured model and clean history

@@ -80,6 +80,11 @@ def collect():
         raise RuntimeError('Required inventory wire capability has no dispatch owner')
     for name, (path, line) in wire_owners.items():
         items.append(('Required wire capability', name, path, line))
+    bridge_path='sdk/backend/live/bridge.c'
+    for op in ('callback.create','callback.poll'):
+        match=re.search(r'\bstrcmp\s*\(\s*op\s*,\s*"'+re.escape(op)+r'"',sources[bridge_path])
+        if not match:raise RuntimeError('Missing callback dispatch: '+op)
+        items.append(('Required wire capability','bridge.'+op,bridge_path,sources[bridge_path].count('\n',0,match.start())+1))
     layout = 'sdk/backend/live/sv_layout.h'
     code = sources[layout]
     for match in re.finditer(r'^[ \t]*#define[ \t]+(SV_\w+)[ \t]+[^\s][^\n]*', code, re.M):
@@ -118,8 +123,8 @@ def render():
              '`sv_layout.h`、生成目录输入及实际源码消费者提取；`--check` 检测范围和接线漂移。',
              '各类别独立计数，不相加为函数总数。消费者列列出实际引用文件（含测试）；',
              '无引用的 layout 定义仍保留。词法提取不等于完整 C 调用图。', '',
-             '任务明确要求的安装声库 RPC 单列为 Required wire capability；从共享派发器提取，',
-             '不计入公开 C 或 native closure；其实现使用独立的已注册本地版本 C 查询。', '',
+             '安装声库 RPC 与 callback.create/poll 单列为 Required wire capability；从实际派发器提取，',
+             '不计入公开 C 或 native closure；库存查询与固定原生事件collector的验收范围分别记录。', '',
              'Disproved catalogue entry保留已从生成目录删除的错误推导，单列阴性结论，不计为可调用方法。', '',
              '状态：待核证＝尚无适用性签核；待复用＝找到旧证据入口，先核对源码／宿主／构建后采用；',
              '缺口＝已知不满足合同；静态通过＝仅明确的静态结论。引用源码、旧报告或旁注本身不证明通过。',
@@ -142,6 +147,8 @@ def render():
                       '| --- | --- | --- | --- | --- |']
             for name, path, line in rows:
                 callers = sorted(p for p in uses.get(name, {}) if p != path)
+                if kind=='Required wire capability' and name.startswith('bridge.callback.'):
+                    callers=sorted(p for p,code in sources.items() if p!=path and re.search(r'[\'"]'+re.escape(name)+r'[\'"]',code))
                 if kind == 'Generated closure catalogue':
                     # A short method such as Automation.get must not inherit
                     # callers of Automation.getAllPoints/getType/etc.
@@ -803,6 +810,31 @@ def render():
                     source+='；captures/revalidation-20261020/expanded-capabilities/writes-live-v1/report.json；captures/revalidation-20261020/expanded-capabilities/writes-replay-v1/report.json'
                     gap='Project/NoteGroup两种metadata布局的字符串插入，Group remove/clear与真实undo/redo；simplify为五点常量线确实减至两端点；不外推任意schema/算法极值/并发/stale'
                     done='实际桥接调用、C history/完整捕获模型与官方Lua独立读回一致；五点→两点及undo/redo/undo、所有权/通知和native重开clean恢复，源/副本字节保持'
+                if name in ('SV_VA_PLAYBACK_AUDIO_CTOR','SV_VA_PLAYBACK_AUDIO_RATIO','SvHostPlaybackAudioCtorFn','SvHostPlaybackAudioRatioFn','SvHostPlaybackAudioInitFn','SvHostAudioDestroyFn','SvHostAudioReleaseFn','SV_PLAYBACK_AUDIO_WRAPPER_SLOT_RELEASE','SV_PLAYBACK_AUDIO_WRAPPER_SLOT_INIT','SV_PLAYBACK_AUDIO_WRAPPER_SLOT_DESTROY','SV_PLAYBACK_AUDIO_WRAPPER_ALLOCATION_BYTES','SV_VA_PLAYBACK_AUDIO_WRAPPER_TABLE','SV_PLAYBACK_AUDIO_WRAPPER_FIELD_RATIO','SV_PLAYBACK_AUDIO_WRAPPER_FIELD_CHANNELS','SV_VA_NESTED_ROOT_LOOKUP','SvHostNestedRootLookupFn','SV_VA_TIMEAXIS_BLICK_FROM_SECONDS_NATIVE','SvHostBlickFromSecondsFn','SV_VA_AUTO_ADD_NATIVE','SvHostAutomationAddFn'):
+                    status='限定通过；独立native core调用'
+                    source+='；captures/revalidation-20261020/expanded-capabilities/audio-static-v2/index.json；captures/revalidation-20261020/expanded-capabilities/cores-live-v1/report.json；captures/revalidation-20261020/expanded-capabilities/cores-replay-v2/report.json'
+                    gap='GUI受控AudioSource、mode0/channels2实际ctor/ratio/init/release/dtor；root/TimeAxis读取及detached curve add(record0)。非设备/波形/其它mode/任意生命周期或新的公开C接口'
+                    done='完整原函数和loaded字节一致；480帧/原生一ULP采样率、init1/release1/sourceDestroy0、独立文件BPM推导时间值、单点读回/owner释放、全捕获模型/history与文件保持'
+                if name in ('SV_ENV_SLOT_EVALUATE_VALUE','SV_VA_LUA_VALUE_WRAPPER_TABLE','SV_LUA_VALUE_FIELD_STATE','SV_LUA_VALUE_FIELD_KIND','SV_LUA_VALUE_ACCESS_BYTES','SvHostLuaEvaluateValueFn','SV_VA_VALUE_DICTIONARY_INSERT','SV_VA_VALUE_ARRAY_APPEND','SvHostDictionaryInsertFn','SvHostValueArrayAppendFn') or (kind=='Required wire capability' and name.startswith('bridge.callback.')):
+                    status='限定通过；递归值与原生回调'
+                    source+='；captures/revalidation-20261020/expanded-capabilities/bridge-static-v1/index.json；captures/revalidation-20261020/expanded-capabilities/callback-stack-static-v2/index.json；captures/revalidation-20261020/expanded-capabilities/bridge-live-v4/report.json；captures/revalidation-20261020/expanded-capabilities/bridge-replay-v1/report.json'
+                    gap='固定Lua collector，32事件/每poll最多8/溢出计数；实际timer/混合参数、finish/end失效。非任意Lua RPC、callback返回逻辑、modal/UI/yield/取消原生任务或全部方法实机支持'
+                    done='值owner复制/释放、空容器/null/BOOL、真实metadata history；修复slot10函数返回双重弹栈，仅成功status0恢复绝对top；异步错误复制，C undo边界不误使callback过期，pending timer后真实C end与完整恢复'
+                if kind=='Generated closure catalogue' and name in ('NoteGroup.setScale','PitchControlPoint.isTemporary','TrackMixer.setFxParams','SV.setTimeout','NoteGroup.setScriptData','NoteGroup.getScriptData'):
+                    status='限定通过；结构化输入／回调路径'
+                    source+='；captures/revalidation-20261020/expanded-capabilities/bridge-live-v4/report.json；captures/revalidation-20261020/expanded-capabilities/bridge-replay-v1/report.json'
+                    gap='NoteGroup嵌套metadata实际写入/history；scale/FX字典为无变化往返；detached Point.isTemporary=false；setTimeout使用原生Lua collector。其余setter业务与UI/任意callback逻辑不外推'
+                    done='全部已复核直接注册包含在当前369目录，新增两项真实slot2/BODY；raw C、独立Lua与JSON读回，队列/失效/通知/完整clean恢复通过'
+                if name in ('SV_DB_ENTRY_FIELD_PITCH_RANGE','SV_DB_ENTRY_FIELD_LANGUAGES'):
+                    status='静态通过；新增字段实机前提阻塞'
+                    source+='；captures/revalidation-20261020/expanded-capabilities/voice-properties-static-v1/index.json；captures/revalidation-20261020/expanded-capabilities/voice-properties-static-v2/index.json；captures/revalidation-20261020/expanded-capabilities/voice-live-v2/report.json；captures/revalidation-20261020/expanded-capabilities/voice-header-v3/report.json'
+                    gap='已实现持锁读取与离线容量/拒绝/输出保持；描述可来自catalogue，不能证明安装或引擎语言/硬音域。当前宿主manager0，真实C/RPC新增字段仍未验收'
+                    done='已有serializer/parser/merge完整原字节和当前消费者；等待正常已注册本地版本前提，按独立描述元数据完成一次实际C/RPC及恢复；不操作账户/cache或用JSON伪库存'
+                if name in ('sv_list_installed_singers','sv_singers_get_installed_count','sv_singers_scan_installed'):
+                    status='原库存验收通过；新增描述字段待实机'
+                    source+='；captures/revalidation-20261020/expanded-capabilities/voice-header-v3/report.json'
+                    gap+='；新language/pitchRange静态来源和实现已核、离线通过，当前manager0阻塞新增字段实机，不能沿用旧三库结果称新版本整体通过'
+                    done+='；新增字段完成条件同SV_DB_ENTRY_FIELD_LANGUAGES/PITCH_RANGE两行'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

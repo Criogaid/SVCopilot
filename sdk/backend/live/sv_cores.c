@@ -146,20 +146,37 @@ sv_error_t sv_track_set_voice_fields(sv_track_t* track, const sv_voice_info_t* i
  * counts only; complete error callbacks record C failure without a modal UI.
  * The five observed callback signatures are centralized in sv_layout.h. */
 static sv_error_t s_eval_status = SV_OK;
+static char s_eval_message[256];
+const char* host_session_script_error(void) { return s_eval_status==SV_OK?NULL:s_eval_message; }
+/* Observer String pointers are borrowed for this synchronous callback. Keep
+ * an owned, bounded UTF-8 diagnostic before the native temporary is released. */
+static void session_error_message(const uintptr_t* message) {
+    s_eval_message[0]=0;
+    if(!message||!*message)return;
+    const char* text=(const char*)*message;size_t n=strnlen(text,sizeof(s_eval_message)-1);
+    while(n&&!MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,text,(int)n,NULL,0))n--;
+    memcpy(s_eval_message,text,n);s_eval_message[n]=0;
+}
+/* Finish/disposal identity is separate from the legacy commit count, which
+ * also increments for C newUndoRecord without ending the caller's session. */
+static uint64_t s_callback_epoch;
+uint64_t sv_session_callback_epoch(void) { return s_callback_epoch; }
 static void sv_observer_release(void* self, uint32_t flags) { (void)self; (void)flags; }
 static void sv_observer_on_finish(void* self, void* env) {
     (void)self; (void)env;
     g_sessionCommitCount++;
+    s_callback_epoch++;
     g_sessionActive = false;
 }
 static void sv_observer_runtime_error(void* self, void* env, const uintptr_t* message, const void* location) {
-    (void)self; (void)env; (void)message; (void)location; s_eval_status = SV_ERR_INTERNAL;
+    (void)self; (void)env; (void)location;session_error_message(message);s_eval_status = SV_ERR_INTERNAL;
 }
 static void sv_observer_compile_error(void* self, void* env, const uintptr_t* message) {
-    (void)self; (void)env; (void)message; s_eval_status = SV_ERR_INTERNAL;
+    (void)self; (void)env;session_error_message(message);s_eval_status = SV_ERR_INTERNAL;
 }
 static void sv_observer_invocation_error(void* self, void* env, const void* error, const void* location) {
-    (void)self; (void)env; (void)error; (void)location; s_eval_status = SV_ERR_INTERNAL;
+    (void)self; (void)env; (void)error; (void)location;
+    snprintf(s_eval_message,sizeof(s_eval_message),"native method invocation error");s_eval_status = SV_ERR_INTERNAL;
 }
 static const SvHostScriptObserverVtable s_svObserverVtable = {
     sv_observer_release, sv_observer_on_finish, sv_observer_runtime_error,
@@ -242,6 +259,7 @@ static sv_error_t session_finish_gui(void) {
 }
 
 static sv_error_t session_discard_gui(void) {
+    s_callback_epoch++;
     g_sessionActive = false;
     /* C factories retain native wrappers until transfer or environment discard.
      * Includes end, project open and error disposal; finish keeps them alive.
@@ -306,6 +324,41 @@ static sv_error_t session_eval_gui(const char* source) {
         if (cleanup != SV_OK) return cleanup;
     }
     return s_eval_status;
+}
+
+sv_error_t host_eval_value_gui(const char* source,SvThunkVar* out) {
+    if(!source||!out||!MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,source,-1,NULL,0))return SV_ERR_INVALID_ARG;
+    *out=(SvThunkVar){0};bool active=g_sessionActive;
+    sv_error_t status=session_begin_gui();
+    if(status==SV_OK)status=session_wire_gui();
+    if(status!=SV_OK)return status;
+    uintptr_t* table=*(uintptr_t**)g_sessionEnv;
+    if(!sv_memory_readable(table,(SV_ENV_SLOT_EVALUATE_VALUE+1)*sizeof(uintptr_t))||
+       !sv_memory_readable((void*)table[SV_ENV_SLOT_EVALUATE_VALUE],1))return SV_ERR_NOT_READY;
+    void* state=*(void**)((uintptr_t)g_sessionEnv+SV_ENV_FIELD_LUA_STATE);
+    if(!sv_memory_readable(state,SV_LUA_FIELD_STATUS+1)||
+       *(uint8_t*)((uintptr_t)state+SV_LUA_FIELD_STATUS)!=0)return SV_ERR_NOT_READY;
+    int top=((SvHostLuaGetTopFn)SV_VA_LUA_GET_TOP)(state);
+    s_eval_status=SV_OK;
+    SvThunkVar* returned=((SvHostLuaEvaluateValueFn)table[SV_ENV_SLOT_EVALUATE_VALUE])(g_sessionEnv,out,&source);
+    status=s_eval_status;
+    if(returned!=out&&status==SV_OK)status=SV_ERR_INTERNAL;
+    /* B839D0's function conversion transfers the top into a registry owner.
+     * Slot10 then also pops its result count. Restore the successful call's
+     * original absolute top with Lua's API, while status/CallInfo are valid.
+     * This does not repair a failed coroutine: errors still dispose it below. */
+    if(status==SV_OK&&*(uint8_t*)((uintptr_t)state+SV_LUA_FIELD_STATUS)==0)
+        ((SvHostLuaSetTopFn)SV_VA_LUA_SET_TOP)(state,top);
+    else if(status==SV_OK)status=SV_ERR_INTERNAL;
+    if(status!=SV_OK) {
+        sv_thunk_native_release(out);
+        sv_error_t cleanup=session_discard_gui();
+        return cleanup==SV_OK?status:cleanup;
+    }
+    /* Preserve the caller's bracket. Creating a callback explicitly begins
+     * one; freeing a callback after finish must not reactivate its siblings. */
+    if(!active)status=session_finish_gui();
+    return status;
 }
 
 typedef enum { SESSION_BEGIN, SESSION_FINISH, SESSION_END, SESSION_WIRE,

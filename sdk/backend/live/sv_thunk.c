@@ -13,7 +13,7 @@
 
 #include "sv_internal.h"
 
-#define SV_THUNK_MAX_ARGS 4
+#define SV_THUNK_MAX_ARGS 8 /* SDK capacity policy; per-method native arity is separate. */
 
 /* Static self wrapper is borrowed and must never enter native refcount code. */
 static SvThunkRawWrapper s_synthetic_wrapper;
@@ -109,6 +109,44 @@ sv_error_t sv_thunk_native_release(SvThunkVar* owned) {
 
 int32_t sv_thunk_number_value(const SvThunkVar* r) {
     return (int32_t)(uint32_t)(r ? r->value : 0);
+}
+
+sv_error_t sv_thunk_value_container(SvThunkVar* out,bool array) {
+    if(!out)return SV_ERR_NULL_PTR;
+    /* Complete original Lua converter initializes precisely these32 bytes.
+     * This is a native heap value, independent of model/session lifetime. */
+    void* memory=((SvHostAllocateFn)SV_VA_HOST_OPERATOR_NEW)(sizeof(SvThunkRawWrapper));
+    if(!memory)return SV_ERR_INTERNAL;
+    memset(memory,0,sizeof(SvThunkRawWrapper));
+    *(uintptr_t*)memory=array?SV_VA_VAR_ARRAY_VTABLE:SV_VA_WRAPPER_VT;
+    ((SvThunkBorrowedArray*)memory)->refs=1;
+    *out=(SvThunkVar){array?SV_THUNK_TAG_ARRAY:SV_THUNK_TAG_OBJECT,(uintptr_t)memory};
+    return SV_OK;
+}
+
+sv_error_t sv_thunk_value_string(SvThunkVar* out,const char* text) {
+    if(!out||!text||!MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,text,-1,NULL,0))return SV_ERR_INVALID_ARG;
+    *out=(SvThunkVar){SV_THUNK_TAG_STRING,0};
+    ((SvHostUtf8StringCtorFn)SV_VA_JUCE_STRING_FROM_UTF8)(&out->value,text);
+    return SV_OK;
+}
+
+sv_error_t sv_thunk_value_insert(SvThunkVar* container,const char* key,const SvThunkVar* child) {
+    if(!container||!child||!container->value)return SV_ERR_INVALID_ARG;
+    if(container->tag==SV_THUNK_TAG_ARRAY) {
+        if(key||*(uintptr_t*)container->value!=SV_VA_VAR_ARRAY_VTABLE)return SV_ERR_INVALID_ARG;
+        SvThunkBorrowedArray* array=(void*)container->value;
+        ((SvHostValueArrayAppendFn)SV_VA_VALUE_ARRAY_APPEND)(&array->elements,child);
+        return SV_OK;
+    }
+    if(container->tag!=SV_THUNK_TAG_OBJECT||!key||!key[0]||
+       *(uintptr_t*)container->value!=SV_VA_WRAPPER_VT)return SV_ERR_INVALID_ARG;
+    uintptr_t identifier=sv_thunk_intern_id(key);
+    if(!identifier)return SV_ERR_INTERNAL;
+    SvThunkRawWrapper* dictionary=(void*)container->value;
+    ((SvHostDictionaryInsertFn)SV_VA_VALUE_DICTIONARY_INSERT)(&dictionary->entries,&identifier,child);
+    ((SvHostStringReleaseFn)SV_VA_JUCE_STRING_RELEASE)(&identifier);
+    return SV_OK;
 }
 
 void* sv_thunk_env_sv_wrapper(void) {

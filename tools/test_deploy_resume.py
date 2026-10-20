@@ -156,6 +156,53 @@ class ResumeGuards(unittest.TestCase):
                 deploy.replace_exited_owned(args, self.out, self.report)
         self.assertFalse((self.out / 'fixture').exists())
 
+    def open_args(self):
+        (self.root/'adapter/dwmapi.dll').write_bytes(b'old')
+        self.open_prior={
+            'status':'failed','new_pid':123,'after_spawn':self.prior['before'],
+            'creation_flags':'DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP',
+            'spawned_process_exit_code':None,'installed_after_sha256':sha(self.root/'installed/dwmapi.dll'),
+            'fixture':self.prior['fixture'],'build_logs':[], 'dwmapi_modules':[],
+            'loaded_adapter_module':{},'deployment_utc':'original',
+            'calls':[{'request':{'method':'ui.open_project'},'http_status':200,
+                      'response':json.dumps({'error':{'code':-32000,'message':'open failed (sdkCode -5)'}})}]}
+        self.write(self.failed,self.open_prior)
+        return SimpleNamespace(resume_open_report=self.failed,pid=123)
+
+    def test_open_resume_requires_completed_refusal(self):
+        args=self.open_args();self.open_prior['calls'][0].pop('response');self.write(self.failed,self.open_prior)
+        with patch.object(deploy,'Process') as process:
+            with self.assertRaisesRegex(RuntimeError,'terminal NOT_READY'):
+                deploy.resume_owned_open(args,self.report,lambda *a,**k:self.fail('unexpected RPC'))
+            process.assert_not_called()
+
+    def test_open_resume_rejects_pid_reuse_before_rpc(self):
+        args=self.open_args();identity=self.prior['before'];closed=[]
+        target=SimpleNamespace(path=self.executable,state=lambda:(True,None),close=lambda:closed.append(True))
+        with patch.object(deploy,'Process',return_value=target),patch.object(deploy,'snapshot',side_effect=[identity,{**identity,'started':'replacement'}]):
+            with self.assertRaisesRegex(RuntimeError,'identity changed'):
+                deploy.resume_owned_open(args,self.report,lambda *a,**k:self.fail('unexpected RPC'))
+        self.assertEqual(closed,[True])
+
+    def test_open_resume_requires_unchanged_deployed_artifact(self):
+        args=self.open_args();(self.root/'installed/dwmapi.dll').write_bytes(b'changed')
+        target=SimpleNamespace(path=self.executable,state=lambda:(True,None),close=lambda:None)
+        with patch.object(deploy,'Process',return_value=target),patch.object(deploy,'snapshot',return_value=self.prior['before']):
+            with self.assertRaisesRegex(RuntimeError,'build or fixture changed'):
+                deploy.resume_owned_open(args,self.report,lambda *a,**k:self.fail('unexpected RPC'))
+
+    def test_open_resume_reads_prerequisite_and_opens_once_without_redeploy(self):
+        args=self.open_args();calls=[]
+        target=SimpleNamespace(path=self.executable,state=lambda:(True,None),close=lambda:None)
+        def rpc(method,params=None,timeout=5):
+            calls.append(method)
+            return {'fileName':self.prior['fixture']['copy'],'trackCount':0} if method=='sv_get_project_info' else {'status':'ok'}
+        with patch.object(deploy,'Process',return_value=target),patch.object(deploy,'snapshot',return_value=self.prior['before']),patch.object(deploy.subprocess,'Popen') as spawn:
+            deploy.resume_owned_open(args,self.report,rpc);spawn.assert_not_called()
+        self.assertEqual(calls,['sv_get_project_info','ui.open_project','sv_get_project_info'])
+        self.assertEqual(self.report['status'],'deployed_and_open_readback_passed')
+        self.assertEqual((self.root/'installed/dwmapi.dll').read_bytes(),b'old')
+
 
 if __name__ == "__main__":
     unittest.main()

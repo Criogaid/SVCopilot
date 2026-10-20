@@ -9,11 +9,17 @@
 #define sv_thunk_native_copy unused_native_copy
 #define sv_thunk_native_release unused_native_release
 #define sv_thunk_probe_wrapper unused_live_probe_wrapper
+#define sv_thunk_value_container unused_value_container
+#define sv_thunk_value_insert unused_value_insert
+#define sv_thunk_value_string unused_value_string
 #include "../backend/live/sv_thunk.c"
 #undef sv_thunk_invoke
 #undef sv_thunk_native_copy
 #undef sv_thunk_native_release
 #undef sv_thunk_probe_wrapper
+#undef sv_thunk_value_container
+#undef sv_thunk_value_insert
+#undef sv_thunk_value_string
 static void* pitch_cast_stub(void*, int, const void*, const void*, int);
 #undef SV_VA_DYNAMIC_CAST
 #define SV_VA_DYNAMIC_CAST ((uintptr_t)pitch_cast_stub)
@@ -31,6 +37,9 @@ static uintptr_t probe_object, probe_array, probe_dictionary;
 static int probe_refs, probe_array_released;
 static int pitch_kind, pitch_casts;
 static uintptr_t pitch_model;
+typedef struct {SvThunkVar value;int refs;} TestOwner;
+static TestOwner argument_owners[2048];
+static int argument_allocations;
 #define CHECK(condition) do { if (!(condition)) { \
     fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #condition); failed++; \
 } } while (0)
@@ -69,6 +78,13 @@ static void test_pitch_control_types(void) {
 }
 
 void* sv_session_env(void) { return NULL; }
+bool sv_session_is_active(void) { return false; }
+int sv_session_commit_count(void) { return 0; }
+uint64_t sv_session_callback_epoch(void) { return 0; }
+const char* host_session_script_error(void) { return NULL; }
+sv_error_t host_eval_value_gui(const char* source,SvThunkVar* out) {
+    (void)source;*out=(SvThunkVar){0};return SV_ERR_UNSUPPORTED;
+}
 sv_error_t sv_session_begin(void) { return SV_ERR_NOT_READY; }
 sv_error_t sv_session_wire(void) { return SV_ERR_NOT_READY; }
 bool sv_run_on_main_thread(void (*cb)(void*), void* param) {
@@ -79,6 +95,7 @@ sv_error_t sv_thunk_native_copy(SvThunkVar* out, const SvThunkVar* source) {
     CHECK(gui_depth > 0);
     native_copies++; *out = *source;
     if (source->tag == SV_THUNK_TAG_OBJECT && source->value == probe_object) probe_refs++;
+    for(size_t i=0;i<2048;i++)if(argument_owners[i].refs&&argument_owners[i].value.value==source->value&&argument_owners[i].value.tag==source->tag) {argument_owners[i].refs++;break;}
     return SV_OK;
 }
 sv_error_t sv_thunk_native_release(SvThunkVar* owned) {
@@ -90,7 +107,49 @@ sv_error_t sv_thunk_native_release(SvThunkVar* owned) {
     }
     if (owned->value == probe_dictionary && owned->tag == SV_THUNK_TAG_OBJECT)
         probe_refs--; /* sole model-wrapper child owned by dictionary */
+    for(size_t i=0;i<2048;i++)if(argument_owners[i].refs&&argument_owners[i].value.value==owned->value&&argument_owners[i].value.tag==owned->tag) {
+        if(--argument_owners[i].refs==0) {
+            if(owned->tag==SV_THUNK_TAG_ARRAY) {
+                SvThunkBorrowedArray* a=(void*)owned->value;
+                for(int j=0;j<a->count;j++)sv_thunk_native_release((SvThunkVar*)a->elements+j);
+                free((void*)a->elements);
+            } else if(owned->tag==SV_THUNK_TAG_OBJECT) {
+                SvThunkRawWrapper* o=(void*)owned->value;
+                for(int j=0;j<o->count;j++) {SvThunkEntry* e=(SvThunkEntry*)o->entries+j;sv_thunk_native_release((SvThunkVar*)&e->tag);free((void*)e->id);}
+                free((void*)o->entries);
+            }
+            free((void*)owned->value);argument_allocations--;
+        }
+        break;
+    }
     *owned = (SvThunkVar){0};
+    return SV_OK;
+}
+static sv_error_t register_argument(SvThunkVar* out,uintptr_t tag,void* value) {
+    for(size_t i=0;i<2048;i++)if(!argument_owners[i].refs) {
+        *out=(SvThunkVar){tag,(uintptr_t)value};argument_owners[i]=(TestOwner){*out,1};argument_allocations++;return SV_OK;
+    }
+    free(value);return SV_ERR_INTERNAL;
+}
+sv_error_t sv_thunk_value_container(SvThunkVar* out,bool array) {
+    CHECK(gui_depth>0);SvThunkRawWrapper* value=calloc(1,sizeof(*value));
+    value->vt=array?SV_VA_VAR_ARRAY_VTABLE:SV_VA_WRAPPER_VT;
+    return register_argument(out,array?SV_THUNK_TAG_ARRAY:SV_THUNK_TAG_OBJECT,value);
+}
+sv_error_t sv_thunk_value_string(SvThunkVar* out,const char* text) {
+    CHECK(gui_depth>0);return register_argument(out,SV_THUNK_TAG_STRING,strdup(text));
+}
+sv_error_t sv_thunk_value_insert(SvThunkVar* container,const char* key,const SvThunkVar* child) {
+    CHECK(gui_depth>0);SvThunkVar copy={0};sv_thunk_native_copy(&copy,child);
+    if(container->tag==SV_THUNK_TAG_ARRAY) {
+        SvThunkBorrowedArray* a=(void*)container->value;
+        a->elements=(uintptr_t)realloc((void*)a->elements,sizeof(copy)*(size_t)(a->count+1));
+        ((SvThunkVar*)a->elements)[a->count++]=copy;a->capacity=a->count;
+    } else {
+        SvThunkRawWrapper* o=(void*)container->value;
+        o->entries=(uintptr_t)realloc((void*)o->entries,sizeof(SvThunkEntry)*(size_t)(o->count+1));
+        ((SvThunkEntry*)o->entries)[o->count++]=(SvThunkEntry){(uintptr_t)strdup(key),copy.tag,copy.value};o->capacity=o->count;
+    }
     return SV_OK;
 }
 sv_error_t sv_thunk_invoke(const void* table, const SvThunkVar* self,
@@ -98,7 +157,7 @@ sv_error_t sv_thunk_invoke(const void* table, const SvThunkVar* self,
     (void)table; (void)self;
     invoked++;
     memcpy(captured, args, (size_t)argc * sizeof(*args));
-    *result = echo_argument && argc ? args[0] : returned;
+    if(echo_argument&&argc)sv_thunk_native_copy(result,&args[0]);else *result=returned;
     return SV_OK;
 }
 
@@ -218,11 +277,30 @@ static void test_argument_scope(void) {
     CHECK(captured[0].value == s_handles[1].value);
     CHECK(captured[1].value == s_handles[2].value);
     yyjson_doc_free(doc);
-    reject("{\"handle\":1,\"method\":\"setTimeRange\",\"args\":[{},{\"__handle__\":2}]}");
-    reject("{\"handle\":1,\"method\":\"setPitch\",\"args\":[{},60]}");
+    reject("{\"handle\":1,\"method\":\"setTimeRange\",\"args\":[{\"__ptr__\":1},{\"__handle__\":2}]}");
+    reject("{\"handle\":1,\"method\":\"setPitch\",\"args\":[{\"a\":1,\"a\":2},60]}");
     reject("{\"handle\":1,\"method\":\"getPitch\",\"args\":{}}");
     reject("{\"handle\":1,\"method\":\"setPitch\",\"args\":[{\"__handle__\":1.5}]}");
     reject("{\"handle\":1,\"method\":\"setPitch\",\"args\":[{\"__handle__\":\"1\"}]}");
+}
+
+static void test_owned_arguments(void) {
+    echo_argument=true;
+    const char* values[]={"true","false","null","{}","[]","[1,null,true,{\"text\":\"音乐\",\"empty\":{}},[]]",
+                          "{\"nested\":[null,{\"flag\":false}],\"number\":0.5}"};
+    for(size_t i=0;i<sizeof(values)/sizeof(*values);i++) {
+        char params[1024];snprintf(params,sizeof(params),"{\"handle\":1,\"method\":\"Note.setAttributes\",\"args\":[%s]}",values[i]);
+        yyjson_doc* doc=call(params),*expected=yyjson_read(values[i],strlen(values[i]),0);
+        CHECK(invoked==1&&yyjson_equals(yyjson_obj_get(yyjson_doc_get_root(doc),"result"),yyjson_doc_get_root(expected)));
+        CHECK(argument_allocations==0);yyjson_doc_free(doc);yyjson_doc_free(expected);
+    }
+    /* A stale nested handle after two allocations must release the entire
+     * partially built tree and must never invoke a host method. */
+    reject("{\"handle\":1,\"method\":\"Note.setAttributes\",\"args\":[{\"a\":[\"first\",{\"__handle__\":2147483647}]}]}");
+    CHECK(argument_allocations==0);
+    reject("{\"handle\":1,\"method\":\"Note.setAttributes\",\"args\":[[[[[[[[[[1]]]]]]]]]]}");
+    CHECK(argument_allocations==0);
+    echo_argument=false;returned=(SvThunkVar){SV_THUNK_TAG_VOID,0};
 }
 
 static void test_invalid_json(void) {
@@ -678,6 +756,7 @@ int main(void) {
     test_catalogue_arities();
     test_strings();
     test_argument_scope();
+    test_owned_arguments();
     test_invalid_json();
     test_arrays();
     test_dictionaries();

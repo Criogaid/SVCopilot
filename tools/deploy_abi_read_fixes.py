@@ -51,6 +51,53 @@ def require_empty_listener():
         raise RuntimeError("RPC port is occupied; do not resume or manage its owner")
 
 
+def resume_owned_open(args, report, rpc):
+    """Continue only a completed NOT_READY refusal, without another deployment."""
+    prior_path=args.resume_open_report.resolve()
+    if not prior_path.is_relative_to(ROOT/'captures'):
+        raise RuntimeError('Open-resume report must be retained below captures')
+    prior=json.loads(prior_path.read_bytes())
+    calls=[c for c in prior['calls'] if c['request']['method']=='ui.open_project']
+    if (prior['status']!='failed' or prior.get('new_pid')!=args.pid or
+        prior.get('creation_flags')!='DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP' or
+        prior.get('spawned_process_exit_code') is not None or len(calls)!=1 or
+        calls[0].get('http_status')!=200 or
+        json.loads(calls[0].get('response','{}')).get('error')!=
+            {'code':-32000,'message':'open failed (sdkCode -5)'}):
+        raise RuntimeError('Resume requires a terminal NOT_READY open response from our spawned host')
+    before=snapshot();process=Process(args.pid)
+    try:
+        if before!=prior['after_spawn'] or not process.state()[0] or process.path.resolve()!=Path(before['path']).resolve() or snapshot()!=before:
+            raise RuntimeError('Spawned process identity changed')
+        built=ROOT/'adapter/dwmapi.dll';installed=process.path.with_name('dwmapi.dll')
+        copy=Path(prior['fixture']['copy']).resolve();expected=json.loads(FIXTURE.read_bytes().rstrip(b'\0'))
+        if (sha(built)!=prior['installed_after_sha256'] or sha(installed)!=sha(built) or
+            not copy.is_relative_to(ROOT/'captures') or sha(copy)!=sha(FIXTURE) or
+            sha(FIXTURE)!=prior['fixture']['sha256'] or report['build_logs']!=prior['build_logs']):
+            raise RuntimeError('Deployed build or fixture changed')
+        for key in ('new_pid','creation_flags','after_spawn','loaded_adapter_module','dwmapi_modules',
+                    'installed_after_sha256','fixture','deployment_utc'):
+            report[key]=prior[key]
+        report['resumed_open_from']={'path':str(prior_path),'sha256':sha(prior_path)}
+        # A successful typed project read now proves document/GUI availability.
+        # This is a new prerequisite observation, never a loop of open requests.
+        report['open_prerequisite']=rpc('sv_get_project_info',timeout=40)
+        verify_project_open(report,rpc,copy,expected)
+        if not process.state()[0]:raise RuntimeError('Owned process exited during open')
+    finally:process.close()
+
+
+def verify_project_open(report,rpc,copy,expected):
+    report['open_result']=rpc('ui.open_project',{'path':str(copy)},timeout=60)
+    info=rpc('sv_get_project_info');report['loaded_project']=info
+    if Path(info['fileName']).resolve()!=copy or info['trackCount']!=len(expected['tracks']):
+        raise RuntimeError('Native open readback mismatch')
+    report['after']=snapshot()
+    if report['after']!=report['after_spawn']:raise RuntimeError('Listener identity changed during native open')
+    if sha(FIXTURE)!=report['fixture']['sha256'] or sha(copy)!=sha(FIXTURE):raise RuntimeError('Fixture bytes changed')
+    report['status']='deployed_and_open_readback_passed'
+
+
 def replace_exited_owned(args, out, report):
     """Prepare replacement only for a terminal host created by our own report.
 
@@ -144,9 +191,13 @@ def main():
                         help="Resume a failed pre-copy termination only after proving the old PID terminal")
     parser.add_argument("--replace-exited-owned", action="store_true",
                         help="Replace an already terminal ownership-proven test host; never terminates a process")
+    parser.add_argument('--resume-open-report',type=Path,
+                        help='Continue one completed NOT_READY project-open refusal on the same owned host')
     args = parser.parse_args()
     if args.replace_exited_owned and (not args.owned_report or args.resume_report):
         parser.error('--replace-exited-owned requires --owned-report and excludes --resume-report')
+    if args.resume_open_report and (args.owned_report or args.resume_report or args.replace_exited_owned):
+        parser.error('--resume-open-report excludes deployment/replacement modes')
     out = (ROOT / args.out).resolve()
     if not out.is_relative_to(ROOT / "captures") or out.exists():
         raise SystemExit("Output must be NEW below captures")
@@ -188,6 +239,10 @@ def main():
             save()
 
     try:
+        if args.resume_open_report:
+            resume_owned_open(args,report,rpc)
+            print(json.dumps({'status':report['status'],'pid':args.pid,'resumed_open':True}),flush=True)
+            return
         if args.replace_exited_owned:
             executable, built, installed, copy, expected = replace_exited_owned(args, out, report)
         elif args.resume_report:
@@ -231,17 +286,7 @@ def main():
         if len(matching) != 1:
             raise RuntimeError("Expected exactly one adapter module at the installation path")
         report["loaded_adapter_module"] = matching[0]
-        report["open_result"] = rpc("ui.open_project", {"path": str(copy)}, timeout=60)
-        after_info = rpc("sv_get_project_info")
-        report["loaded_project"] = after_info
-        if Path(after_info["fileName"]).resolve() != copy or after_info["trackCount"] != len(expected["tracks"]):
-            raise RuntimeError("Native open readback mismatch")
-        report["after"] = snapshot()
-        if report["after"] != report["after_spawn"]:
-            raise RuntimeError("Listener identity changed during native open")
-        if sha(FIXTURE) != report["fixture"]["sha256"] or sha(copy) != sha(FIXTURE):
-            raise RuntimeError("Fixture bytes changed")
-        report["status"] = "deployed_and_open_readback_passed"
+        verify_project_open(report,rpc,copy,expected)
         print(json.dumps({"status": report["status"], "pid": child.pid, "fixture": str(copy)}), flush=True)
     except Exception as exc:
         report.update(status="failed", failure=repr(exc))

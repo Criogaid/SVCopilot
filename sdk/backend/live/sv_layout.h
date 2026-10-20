@@ -857,7 +857,9 @@ typedef void (*SvHostNoteGroupRemoveFn)(void* group, int32_t index, uint8_t hist
  * SDK core call, native atomic-refcount trace or arbitrary edit-state proof. */
 #define SV_VA_AUTO_ADD_NATIVE          0x140be40c0ULL /* Current closure caller admission: automation-add (2026-10-19), not a direct core call. */
 /* CURRENT layout-remainder: RCX/RDX/XMM2/R9B inputs, AL bool; complete
- * native core/caller unchanged. Declaration only, no new direct core call. */
+ * native core/caller unchanged. Expanded cores-live-v1 directly called it on
+ * an owned cleared Automation clone with record0: one exact point, then release;
+ * cores-replay-v1 independently replays raw output. Attached model untouched. */
 typedef uint8_t (*SvHostAutomationAddFn)(void* automation,int64_t blick,float value,uint8_t record_undo);
 /* RV STATIC build131585 timeaxis-crud-v1/{static-v1,cores-static-v1}:
  * These are script BODY functions (env wrapper, result*, CallContext*),
@@ -2565,6 +2567,17 @@ typedef void (*SvHostProductCatalogueLoadFn)(void* registry,SvHostCatalogueCalla
 #define SV_DB_ENTRY_FIELD_KEY          0x20
 #define SV_DB_ENTRY_FIELD_PRODUCT_ID   0x28
 #define SV_DB_ENTRY_FIELD_PATH         0x30
+/* STATIC build131585 expanded-capabilities/voice-properties-static-v1/v2:
+ * entry serializer AADE60 emits +70h as pitchRange String and +118h as
+ * languages Array<String>; AACDB0 reloads the same fields from metadata and
+ * AAEC00 merges record languages / formatted pitch limits into them. These
+ * are descriptive entry metadata, not an engine's effective phoneme language
+ * or hard synthesis limits. Read only after actual local-version admission.
+ * New metadata-field LIVE acceptance remains blocked: voice-live-v2 returned
+ * NOT_READY and voice-header-v1/v2 observed count0; old three-bank inventory
+ * acceptance proves the existing identity/version filter, not these fields. */
+#define SV_DB_ENTRY_FIELD_PITCH_RANGE  0x70
+#define SV_DB_ENTRY_FIELD_LANGUAGES    0x118
 /* RV STATIC build131585 inventory-source/installed-status-{static,producer}:
  * A6B030's JSON versionLatestInstalled and D70370's UI version both use +44h
  * only if its signed major>0; otherwise they use the fallback key at +38h.
@@ -2846,8 +2859,9 @@ typedef double (*SvHostSecondsFromBlickFn)(void* axis, int64_t blick);
  * rechecked. RCX axis/RDX signed blick -> XMM0; pure tempo-cache conversion.
  * Original actual C play admission and full restore reused, no new host call. */
 /* CURRENT layout-remainder: complete C07E30 consumes RCX/XMM1, truncates
- * tempo integration to signed int64 in RAX. Unused direct typedef, not a new
- * standalone invocation or nonfinite/overflow/concurrent cache guarantee. */
+ * tempo integration to signed int64 in RAX. Expanded cores-live-v1 directly
+ * returned2352000000 at1.25s on sample TimeAxis, equal official conversion;
+ * no nonfinite/overflow/concurrent cache guarantee. */
 typedef int64_t (*SvHostBlickFromSecondsFn)(void* axis, double seconds);
 /* RV STATIC+LIVE: tempoBuilder BCDE00 reads {int64 blick,double bpm,double
  * positionSeconds};24B descriptor behind each8B pointer. Matrix-v2 compares
@@ -3064,8 +3078,9 @@ typedef struct {
 #define SV_DOC_FIELD_AUDIO_LAYOUT                 0x22F8
 #define SV_VA_NESTED_ROOT_LOOKUP                  0x140D9A920ULL
 /* CURRENT layout-remainder: D9A920 returns the last provider+28h link in
- * RAX; no cycle/bad-pointer guard in this native walk. Static declaration,
- * never infer lifetime/admission from a readable starting pointer. */
+ * RAX; no cycle/bad-pointer guard in this native walk. Expanded cores-live-v1
+ * direct verified-group call returned typed Project pointer. Do not infer
+ * lifetime/admission from a readable starting pointer. */
 typedef void* (*SvHostNestedRootLookupFn)(void* object);
 /* STATIC table141595D00 prefix12: slots9/10/11 =746770/746700/B52D50.
  * Slot9 writes flag+2Ch, stores EDX audio-layout selector into+28h/+741A0h;
@@ -3088,6 +3103,8 @@ typedef void* (*SvHostNestedRootLookupFn)(void* object);
  * destruction counts, audible output and complete lifetimes unproved. */
 #define SV_VA_PLAYBACK_AUDIO_WRAPPER_TABLE        0x1415B7E70ULL
 #define SV_PLAYBACK_AUDIO_WRAPPER_ALLOCATION_BYTES 0x1E8
+#define SV_VA_PLAYBACK_AUDIO_CTOR                  0x140E6BCA0ULL
+#define SV_VA_PLAYBACK_AUDIO_RATIO                 0x140E6BC20ULL
 #define SV_PLAYBACK_AUDIO_WRAPPER_FIELD_SOURCE    0x08
 /* STATIC transport-dependencies-static-v1 ctor/ratio setter: owned wrapper
  * double ratio+18h and int32 channels+1C8h. SCOPED INDIRECT LIVE
@@ -3120,6 +3137,22 @@ typedef void* (*SvHostNestedRootLookupFn)(void* object);
 typedef void* (*SvHostPlaybackAudioCtorFn)(void* memory,void* source,uint8_t mode,int32_t channels);
 typedef void (*SvHostPlaybackAudioRatioFn)(void* wrapper,double ratio);
 typedef void (*SvHostPlaybackAudioInitFn)(void* wrapper,int32_t frames,double rate);
+/* STATIC expanded-capabilities/audio-static-v1: slot0 is the MSVC deleting
+ * destructor (self, low-byte flags); flag1 frees host-new storage. Slot2 calls
+ * borrowed source.slot2 then releases buffers. Mode0 never destroys source.
+ * These types also define the diagnostic SDK-owned source callbacks; its
+ * storage is never passed to host delete. No physical audio device required. */
+typedef void (*SvHostAudioDestroyFn)(void* object,uint8_t flags);
+typedef void (*SvHostAudioReleaseFn)(void* object);
+#define SV_PLAYBACK_AUDIO_WRAPPER_SLOT_RELEASE    2
+/* CURRENT expanded-capabilities/audio-static-v2 + cores-live-v1/replay-v1:
+ * standalone GUI ctor/ratio/init/release/deleting-dtor1 were actually called
+ * with SDK-owned diagnostic source, mode0/channels2. Negative ratio became0;
+ * ratio48000/44100, input441frames/44100Hz -> source480frames and
+ * 48000.00000000001Hz. Observed init1/release1/sourceDestroy0; host wrapper
+ * deleted and detached Automation owner released, full model/history clean.
+ * This extends the historical indirect-only evidence above. No device,
+ * audible output, other modes or universal lifetime support is claimed. */
 
 /* Shared read-only GUI admission for native AB7910 in both getters and
  * transport. Caller has admitted the adjusted A8h Playback span. Preserve
@@ -3238,6 +3271,21 @@ typedef struct {
  * make direct invalid MinGW closure calls safe; callback7 has no ordinary
  * return guarantee. The observer table14159C420 is a distinct five-slot ABI. */
 #define SV_ENV_SLOT_RUN_SOURCE        9      /* RV STATIC+LIVE build131585 session-foundation-v1/{static-v1,sdk-live-v5}: void(env*, const char* const*); R8 overwritten with private result-count storage. No caller statusOut. Exact UTF-8 borrowed synchronously, no truncation. */
+/* STATIC expanded-capabilities/callback-static-v1: slot10 B855A0 accepts
+ * (env, owned Var*out, const char* const*), evaluates source through B84F00,
+ * converts the top returned Lua value using B839D0, then pops result count.
+ * callback-stack-static-v1 proves function conversion E562D0 itself consumes
+ * the top into a registry owner: the slot's extra pop underflows it. Private
+ * host_eval_value_gui saves/restores absolute top with existing Lua APIs only
+ * after successful status0 evaluation; errored coroutines are still disposed.
+ * callback-diagnostics-v2 captured the former cannot-resume-dead error.
+ * Slot15 sets finished+90h; timer env.slot4 skips callbacks while finished.
+ * Value registry761D80 invalidates Lua-owned wrappers' state+10h on disposal. */
+#define SV_ENV_SLOT_EVALUATE_VALUE    10
+#define SV_VA_LUA_VALUE_WRAPPER_TABLE 0x141597490ULL
+#define SV_LUA_VALUE_FIELD_STATE     0x10
+#define SV_LUA_VALUE_FIELD_KIND      0x20
+#define SV_LUA_VALUE_ACCESS_BYTES    0x28
 /* RV STATIC+LIVE build131585 note-time-v1: slot15=140B852E0, effective
  * void(env*), return unused. Sets env+90h then callback(observer,env) slot1.
  * One active-session finish observed per time-probe run, followed by no finish
@@ -3568,6 +3616,18 @@ typedef uintptr_t* (*SvHostVarStringFn)(uintptr_t* out, const uintptr_t* value_s
  * value at8. These bytes do not encode whether a value is owned or borrowed;
  * ownership belongs to the caller contract, not merely the tag. */
 typedef struct { uintptr_t tag; uintptr_t value; } SvThunkVar;
+typedef SvThunkVar* (*SvHostLuaEvaluateValueFn)(void* env,SvThunkVar* out,const char* const* source);
+/* STATIC expanded-capabilities/{structured-arguments-static-v2,
+ * value-owners-static-v1}: B839D0 constructs native32B dictionaries/arrays,
+ * refs at+8 initialized0 then retained once for the returned Var. F2DC40
+ * copies Identifier+Var into a24B property;762180 copies Var into16B array
+ * elements. Their native deleting destructors release all children and host
+ * storage. The SDK may construct these pure value owners, never model fields.
+ * Children and Identifiers remain owned until native insertion has copied them. */
+#define SV_VA_VALUE_DICTIONARY_INSERT  0x140F2DC40ULL
+#define SV_VA_VALUE_ARRAY_APPEND       0x140762180ULL
+typedef void (*SvHostDictionaryInsertFn)(void* header,const uintptr_t* key,const SvThunkVar* value);
+typedef void (*SvHostValueArrayAppendFn)(void* header,const SvThunkVar* value);
 /* STATIC same batch:32B array object, distinct from DynamicObject entries.
  * Header fields are data pointer/int32 capacity/int32 count;16B Var stride.
  * SCOPED LIVE same batch admits borrowed2/0 element headers on GUI.

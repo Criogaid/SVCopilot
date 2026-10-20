@@ -26,6 +26,7 @@ def main():
     p.add_argument('--live',type=Path,required=True)
     p.add_argument('--deployed-artifact',type=Path,required=True)
     p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--build-report',type=Path,help='Explicit frozen product build for this run')
     a=p.parse_args();out=a.out.resolve()
     assert out.is_relative_to(ROOT/'captures') and not out.exists()
     out.mkdir(parents=True);(out/'tool.py').write_bytes(Path(__file__).read_bytes())
@@ -36,6 +37,11 @@ def main():
     def read(path):
         report['inputs'].append({'path':str(Path(path).resolve()),'sha256':sha(path)})
         return load(path)
+    def input_with_status(run,status):
+        matches=[Path(row['path']) for row in run['inputs'] if Path(row['path']).suffix.lower()=='.json'
+                 and isinstance((value:=load(row['path'])),dict) and value.get('status')==status]
+        check('one retained '+status+' input',len(matches)==1)
+        return read(matches[0])
     def content(snapshot):
         result=copy.deepcopy(snapshot)
         # Curve address can change when the native project loader restores it.
@@ -45,7 +51,7 @@ def main():
         run=read(a.live/'report.json')
         check('completed and restored',run['restored'] and not run['pending_remote_completion'])
         for row in run['inputs']:check('retained producer input '+row['path'],sha(row['path'])==row['sha256'])
-        owner=next(read(x['path']) for x in run['inputs'] if Path(x['path']).name=='report.json' and 'deployment' in Path(x['path']).parts)
+        owner=input_with_status(run,'deployed_and_open_readback_passed')
         check('exact detached ownership',owner['creation_flags']=='DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP' and owner['after']==run['identity'] and owner['new_pid']==run['pid'])
         check('retained actual DLL',sha(a.deployed_artifact)==owner['installed_after_sha256'])
         for key in ('source','copy'):check('fixture bytes '+key,sha(owner['fixture'][key])==owner['fixture']['sha256'])
@@ -85,8 +91,15 @@ def main():
             check('full captured restoration',content(steps['f0-final'][1]['after'])==content(baseline))
             report['status']='passed_real_installed_voice_f0_replay'
         elif run['status']=='passed_installed_singers_c_and_rpc':
-            physical=next(read(x['path']) for x in run['inputs'] if Path(x['path']).name.startswith('physical-metadata'))
-            expected=[dict(name=x['name'],vendor=x['vendor'],version=x['version'],language='',pitchRange='',vdbUri=x['name']) for x in physical['voices']]
+            physical=input_with_status(run,'physical_metadata_decoded')
+            expected=[]
+            for x in physical['voices']:
+                properties=dict(language='',pitchRange='')
+                if run.get('voice_properties'):
+                    check('one independent metadata record',len(x['catalogue_matches'])==1)
+                    meta=x['catalogue_matches'][0];check('independent description bytes',sha(meta['path'])==meta['sha256'])
+                    description=read(meta['path']);properties=dict(language=','.join(description['languages']),pitchRange=description['pitchRange'])
+                expected.append(dict(name=x['name'],vendor=x['vendor'],version=x['version'],vdbUri=x['name'],**properties))
             for row in physical['voices']:check('independent metadata bytes '+row['name'],sha(row['metadata_path'])==row['sha256'])
             q,v=steps['installed-read'];baseline=v['before'];result=v['workerInstalledSingers']
             file_projection(baseline,fixture,check)
@@ -104,8 +117,14 @@ def main():
             expected_wire=[{('lang' if k=='language' else k):v for k,v in x.items()} for x in expected]
             check('real RPC matches independent metadata',wire['count']==len(expected) and sorted(wire['singers'],key=lambda x:x['name'])==sorted(expected_wire,key=lambda x:x['name']))
             check('full readonly model/history restoration',steps['installed-final'][1]['after']==baseline)
-            for row in load(a.live.parent/'build-v1/sources.json'):
-                check('retained product source '+row['path'],sha(row['snapshot'])==row['sha256'])
+            if a.build_report:
+                build=read(a.build_report);check('product build passed',build['status']=='passed_sdk_and_adapter_builds_sources_frozen' and all(x['exit']==0 for x in build['commands']))
+                for row in build['sources']:
+                    check('retained compiled source '+row['path'],sha(a.build_report.parent/'sources'/row['path'])==row['sha256'])
+                check('actual deployed artifact from this build',any(row['path']=='adapter/dwmapi.dll' and row['sha256']==sha(a.deployed_artifact) for row in build['outputs']))
+            else:
+                for row in load(a.live.parent/'build-v1/sources.json'):
+                    check('retained product source '+row['path'],sha(row['snapshot'])==row['sha256'])
             report['status']='passed_installed_singers_c_rpc_replay'
         else:raise ValueError('Not a supported completed positive run')
     except Exception as exc:

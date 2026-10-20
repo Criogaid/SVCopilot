@@ -90,7 +90,7 @@ void* g_sessionEnv;
 #define PITCH_PENDING_APIS(X)
 #endif
 #ifdef SV_PROBE_AUTOMATION
-#define AUTOMATION_APIS(X) X(sv_session_eval) X(sv_project_new_undo_record)
+#define AUTOMATION_APIS(X) X(sv_session_eval) X(sv_project_new_undo_record) X(sv_session_commit_count)
 #else
 #define AUTOMATION_APIS(X)
 #endif
@@ -1185,6 +1185,12 @@ static int playback_seed_request(yyjson_val* request,Capture* before,yyjson_mut_
 #ifdef SV_PROBE_WRITE_SCENARIOS
 #include "probe_write_scenarios.h"
 #endif
+#ifdef SV_PROBE_NATIVE_CORES
+#include "probe_native_cores.h"
+#endif
+#ifdef SV_PROBE_STRUCTURED_BRIDGE
+#include "probe_structured_bridge.h"
+#endif
 static void snapshot_main(void* parameter) {
     Capture* c = parameter;
     yyjson_mut_doc* d = c->doc;
@@ -1516,6 +1522,12 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_AUTOMATION
        &&strcmp(action,"automation")&&strcmp(action,"automation-transient")&&strcmp(action,"nested-oracle")
+#ifdef SV_PROBE_STRUCTURED_BRIDGE
+       &&strcmp(action,"structured-oracle")
+#endif
+#ifdef SV_PROBE_NATIVE_CORES
+       &&strcmp(action,"native-cores")
+#endif
 #ifdef SV_PROBE_WRITE_SCENARIOS
        &&strcmp(action,"write-oracle")
 #endif
@@ -1697,6 +1709,12 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #ifdef SV_PROBE_AUTOMATION
             else if(!strcmp(action,"automation"))status=automation_write(request,&before,root);
             else if(!strcmp(action,"automation-transient"))status=automation_transient(&before,root);
+#ifdef SV_PROBE_STRUCTURED_BRIDGE
+            else if(!strcmp(action,"structured-oracle"))status=structured_bridge_oracle(request,&before,root);
+#endif
+#ifdef SV_PROBE_NATIVE_CORES
+            else if(!strcmp(action,"native-cores"))status=native_cores_request(&before,root);
+#endif
 #ifdef SV_PROBE_WRITE_SCENARIOS
             else if(!strcmp(action,"write-oracle"))status=write_scenario_oracle(request,&before,root);
 #endif

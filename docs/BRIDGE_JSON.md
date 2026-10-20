@@ -1,6 +1,6 @@
 # 本轮核查的 JSON 桥接边界
 
-本页由当前源码与本轮离线检查重新整理。旧说明的[完整原文](archive/2026-10-18-inherited-records/originals/docs/BRIDGE_JSON.md)已归档。业务语义和实机覆盖以[验证台账](REVALIDATION.md)为准。
+本页由当前源码与本轮离线检查重新整理。旧说明的[完整原文](archive/2026-10-18-inherited-records/originals/docs/BRIDGE_JSON.md)已归档。当前范围见[进度入口](PROGRESS.md)和[C ABI专项](C_ABI_REVALIDATION.md)，历史领域证据保留在[验证台账](REVALIDATION.md)。
 
 ## 共享限制
 
@@ -27,17 +27,30 @@ legacy `sv_get_track_info` 与 `sv_get_notes` 改用JSON编码器并立即复制
 | 最多参数 | 8 |
 | 方法字符串缓冲 | 96 字节，含终止符 |
 | 参数字符串缓冲 | 256 字节，含终止符 |
+| 输入容器预算 | 累计512个值、8层嵌套、键与字符串合计8192字节；字典键小于96字节 |
 | 结果字节限制常量 | 2048 |
 | 结果容器项目上限 | live 结果树累计512，数组元素与普通字典属性共用预算 |
 | 结果容器嵌套深度 | live 数组／普通字典混合最多8层；过限返回 `-32006` |
 
 参数字符串复制要求 JSON 字符串能放入缓冲，且不含内嵌 NUL；边界按字节计数。各 backend 对常量的使用范围不同，不能将桥接限制推及所有 legacy RPC。
 
+`bridge.call.args` 接受 JSON null、boolean、有限数、字符串、数组及普通字典，保留空数组／空字典和数组中的null。布尔值使用原生BOOL。数值仍按原int32／double规则转换，不保证宽int64输入精确。重复或空字典键、嵌入NUL、`__ptr__`、超预算树在调用前拒绝。`{"__handle__":id}`（可带`__type__`）仍表示原生对象引用；该键保留，不能作为普通业务属性。嵌套过期token同样返回-32602。live在GUI构造独立原生值owner，插入时复制子owner，调用后释放；宿主setter保留的值不借用请求缓冲。mock复用输入校验，但仍只实现其既有方法子集。
+
+递归输入与固定回调的实机证据为`expanded-capabilities/bridge-live-v4`及独立`bridge-replay-v1`：嵌套metadata、空容器、null、Unicode及真假布尔读回与独立官方Lua一致，真实undo/redo/undo恢复；scale和FX为字典路径的无变化往返。新目录包含NoteGroup.setScale和PitchControlPoint.isTemporary，当前369项覆盖全部已复核直接注册；其余方法仍按各自静态／分域实机范围解释。
+
 句柄编号包含槽位代际；客户端只能保存返回的编号，不应以编号索引512项数组或自行构造。free、工程重载和mock reset均保留代际记录，旧编号不能解析为替代对象。对过期接收者调用返回`-32004`（裸方法及完整类名方法一致），过期对象参数返回`-32602`；合法但过期编号的free保持幂等成功，不影响新登记项。每个槽位用尽正int32编号后永久退役，不回绕；512是同时容量，不是累计分配上限。编号只在当前服务进程内有效，重连到新进程后必须重新取得根对象。
 
 修复前实机证据见`captures/revalidation-20261018/handle-identity-v1/baseline-v1/`：旧编号读到另一轨道，过期free使新登记项失效；工程重载后也复现。修复后[live-v1](../captures/revalidation-20261018/handle-identity-v1/live-v1/report.json)共3,143 RPC／2,105检查，含520轮分配／释放、复用后stale bare／qualified接收者、对象参数和stale free／同副本重载，全部通过；完整内容、曲线、属性／FX及原生所有权回归另通过。编号耗尽／退役和512同时容量由实际live bridge.c的隔离C测试覆盖，未称为实机最大容量验证。该编号机制不证明底层weak target在模型删除后仍有效，详情见[C ABI专项](C_ABI_REVALIDATION.md)。
 
 共享 envelope parser 要求顶层 object、params object，以及缺省/string/number/null 的 id。错误码包括 JSON 解析失败 `-32700`、envelope 错误 `-32600`、参数错误 `-32602`。本页没有宣称完整 JSON-RPC 规范符合性。
+
+### 原生事件回调（live）
+
+`bridge.callback.create {}`返回`{__handle__:id,__type__:"ScriptCallback"}`。把这个结果或`{"__handle__":id}`作为普通`bridge.call.args`参数传给原生方法，例如`SV.setTimeout`的第二参。它是真实Lua Function的原生wrapper，collector固定返回nil；不提供调用者Lua代码或同步业务返回逻辑，`session.eval`仍未开放。
+
+`bridge.callback.poll {handle:id,limit:8}`返回`{events:[...],dropped:0}`；limit为1..8整数、默认8。每个事件有`argc`和非nil的`arg1`、`arg2`等字段，所以nil位置仍可从argc判断。每collector保留32条，之后的事件计入dropped。成功编码后才移除本次事件并清空已回报的dropped；编码超限返回-32006且保留队列。原生脚本错误返回-32005及有界错误信息。mock仍只实现原有方法子集。
+
+创建collector显式开始SDK session；`session.finish`或真实C `sv_session_end`使其过期，poll返回-32004，作为函数参数使用返回-32602。C newUndoRecord的通用commit计数变化不会误使其过期。`bridge.free`关闭collector并释放其native owner；宿主已经复制的timer/job继续按自己的寿命运行，不承诺取消任务。工程重载重置handles。没有`session.end` RPC；C end的pending-timer分支由同一GUI callback内先排timer、再结束env的native验收覆盖。旧的死协程错误来自slot10函数结果双重弹栈，已在私有求值器修正，原失败保留为历史证据。
 
 ### 原生空结果
 
@@ -125,7 +138,7 @@ live bridge 将未标注返回类（顶层传入 `Unknown`，嵌套传入NULL）
 
 公开 C 读取新增 `sv_mixer_get_fx_params_v2(mixer, &snapshot)`，输出 `sv_fx_params_v2_t`，完整保留官方 `room`、`postRoomEq`（3 个有序 filters，各含 freq/gain/q，以及独立 lowShelf）、`compressor`（attack/ratio/threshold）、`reverb`（type/preDelay/decay/dryWetRatio）。数值使用 double，按官方 getter 原值返回，不沿用旧结构未经核实的单位、范围或额外字段；type 枚举对应 clean/hall/room。这是独立的固定版本结构，旧结构大小和函数签名不变。live 同步在 GUI 线程校验 Mixer 类型、调用官方 closure、复制结果并释放唯一外层 native owner；输出完全归 caller 所有，无需 free，后续读取或 session 销毁不会使它失效。NULL 返回 NULL_PTR，错误对象返回 INVALID_ARG，无法派发返回 NOT_READY，未知或畸形结果返回 INTERNAL；失败不改变输出。不经过 bridge JSON 编码，不结束已有 session。mock 未建模这份完整 schema，v2 明确返回 UNSUPPORTED；旧 mock FX 不作为 live 证明。该getter本身只读；完整公开写入现由下面的v2 setter提供。
 
-公开C写入现使用`sv_mixer_set_fx_params_v2`：先取得完整v2快照，修改需要的字段，再调用setter；若读取开启了session，最后由caller finish。C层转换官方`eq`／`dryWet`、canonical filter对象和整数type，拒绝非法范围／NaN／Inf，精确接受getter的float32端点投影。实际C写入、official/C读回、undo/redo及恢复见`captures/revalidation-20261019/fx-public/live/report.json`。`bridge.call`与`invoke.chain`的flat参数不能表达这份嵌套输入，分别返回-32601和-32001；目录存在不代表任意输入可调用。旧legacy结构无法无损映射，旧live get/set继续明确拒绝；mock完整v2也不虚构支持。
+公开C写入现使用`sv_mixer_set_fx_params_v2`：先取得完整v2快照，修改需要的字段，再调用setter；若读取开启了session，最后由caller finish。C层转换官方`eq`／`dryWet`、canonical filter对象和整数type，拒绝非法范围／NaN／Inf，精确接受getter的float32端点投影。实际C写入、official/C读回、undo/redo及恢复见`captures/revalidation-20261019/fx-public/live/report.json`。`bridge.call`现能传递该嵌套输入，已验收getter字典的无变化往返；专用C setter的实际修改/history证据仍单独适用。legacy `invoke.chain`仍为flat参数并返回-32001；目录存在不代表全部高层场景都已验收。旧legacy结构无法无损映射，旧live get/set继续明确拒绝；mock完整v2也不虚构支持。
 
 实机证据为 [bridge-live-v1](../captures/revalidation-20261018/structured-reads-v1/bridge-live-v1/report.json)：451属性／11 FX、1,526 RPC、6,901检查。每份 JSON 与原生owned结果相符，GUI线程观察到每个外层结果的cleanup。完整FX与文件相符；属性按官方投影比较，107个保存的phoneme `alt:0` 未被官方builder返回，逐条保留在 `file_only_differences`，不从文件补造。原 [native-v1失败](../captures/revalidation-20261018/structured-reads-v1/native-v1/report.json)保持不变。
 
@@ -133,11 +146,11 @@ live bridge 将未标注返回类（顶层传入 `Unknown`，嵌套传入NULL）
 
 补充[变化输入核验](../captures/revalidation-20261018/structured-boundary-v1/matrix-sdk-v2/report.json)：11份不同FX配置含20个enabled效果器、变化的非零参数／正负EQ gain和clean/hall/room三类；12份显式属性override覆盖8种数值、布尔组合、English/arpabet与四个phoneme字段。完整451属性／11 FX的原生字典、wire及文件投影一致，原有容量／所有权边界不变。加载派生fixture后恢复原示例副本；这是读取／加载覆盖，不是setter／undo或音频效果证明。
 
-另已补齐公开C language／detune两个原有getter导出，451个Note上902次GUI C调用与独立文件／官方标量读取一致。它们的C调用证据独立于字典wire；公开C FX getter仍UNSUPPORTED。
+另已补齐公开C language／detune两个原有getter导出，451个Note上902次GUI C调用与独立文件／官方标量读取一致。它们的C调用证据独立于字典wire；旧版`sv_mixer_get_fx_params`仍UNSUPPORTED，完整v2 getter见上文。
 
 `sv_list_singers` 由 mock/live 共用的 `sdk/core/sv_rpc_singers.c` 编码，枚举各轨 mainRef 再 extra Refs 的有效工程绑定，按精确名称去重并保留首个描述；返回 `{count,singers}`，各项字段仍为 `name/vendor/version/lang/pitchRange/vdbUri`，其中 `vdbUri` 在本版本是数据库名称。完整收集后使用 yyjson 编码，不再固定截断为16项或手工拼接未转义字符串；id 保留。要求 params 缺省或 object；其它类型返回 -32602。顶层 legacy method 路由限制没有因此全部修复。
 
-`sv_list_installed_singers` 现通过独立 `sv_singers_get_installed_count` / `sv_singers_scan_installed` 返回宿主已注册且初始化成功的首选本地版本，schema 同 `{count,singers}`。仅在线目录项排除；`version` 是本地版本标识（如201），`vdbUri` 是准确名称，`lang/pitchRange` 无已核来源，保持空串。宿主尚未注册或首选版本不可用返回 `code:-32000,sdkCode:-5`，不把未就绪当零安装；参数合同与 `sv_list_singers` 相同。它查询已有状态，不刷新账户或执行新的授权验证。build131585三个实际C/RPC结果与独立本地元数据一致，见 `installed-singers/{live-v1,replay-v1}`。mock使用其明确模拟的四条catalogue。旧工程伪库存和随后固定UNSUPPORTED均已替换；工程查询与安装查询保持独立。
+`sv_list_installed_singers` 现通过独立 `sv_singers_get_installed_count` / `sv_singers_scan_installed` 返回宿主已注册且初始化成功的首选本地版本，schema 同 `{count,singers}`。仅在线目录项排除；`version` 是本地版本标识（如201），`vdbUri` 是准确名称，`lang/pitchRange`现读取同一持锁manager entry的描述字段（+118h语言数组、+70h音域String），语言按宿主顺序用逗号连接；缺失描述保持空串，超出固定C字段容量则拒绝且输出保持。完整原生metadata读写／catalogue合并函数已核，字段可能来自catalogue描述，并不表示实际phoneme能力或强制音高边界；只对已筛出的真实本地版本读取，不能用描述记录证明安装。新增字段的实机验收仍受当前manager为空阻塞，旧三库实机证据只覆盖name/vendor/version等原字段。宿主尚未注册或首选版本不可用返回 `code:-32000,sdkCode:-5`，不把未就绪当零安装；参数合同与 `sv_list_singers` 相同。它查询已有状态，不刷新账户或执行新的授权验证。build131585三个实际C/RPC结果与独立本地元数据一致，见 `installed-singers/{live-v1,replay-v1}`。mock使用其明确模拟的四条catalogue。旧工程伪库存和随后固定UNSUPPORTED均已替换；工程查询与安装查询保持独立。
 
 公开 C count/scan 无固定16/8结果上限，返回非负数量或负的 `sv_error_t`。scan 的 NULL 输出为-2，非正容量为-3，容量不足为-7；失败不写输出，成功只写返回的记录。live `sv_is_voice_valid` 仅作精确工程名称匹配，NULL/空/读取失败均false；mock另有明确模拟的 catalogue。签名／结构／导出保持，旧截断和 substring 接受行为已改变。实机 [fixed-live-v2](../captures/revalidation-20261018/project-singers-v1/fixed-live-v2/report.json)／[fixed-replay-v3](../captures/revalidation-20261018/project-singers-v1/fixed-replay-v3/report.json)覆盖11轨／42Refs／5名称、worker/GUI、容量1/8/16/64及装饰名称反例；20个 extra-only 名称和字符串转义等在隔离测试中覆盖，不冒充实机最大规模证明。
 

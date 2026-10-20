@@ -111,6 +111,16 @@ sv_error_t host_created_note_discard_if_owned(sv_note_t* note);
  * without calling through their tables. Source ownership survives a copy. */
 sv_error_t sv_thunk_native_copy(SvThunkVar* out, const SvThunkVar* source);
 sv_error_t sv_thunk_native_release(SvThunkVar* owned);
+/* GUI-only native pure value owners. Insertion retains/copies a child, and
+ * release recursively destroys the tree. They are not synthetic model shells. */
+sv_error_t sv_thunk_value_container(SvThunkVar* out,bool array);
+sv_error_t sv_thunk_value_insert(SvThunkVar* container,const char* key,const SvThunkVar* child);
+sv_error_t sv_thunk_value_string(SvThunkVar* out,const char* text);
+/* GUI only, private fixed bridge callback lifecycle expressions, never a
+ * public arbitrary-source RPC. Returns an owned native value. */
+sv_error_t host_eval_value_gui(const char* source,SvThunkVar* out);
+uint64_t sv_session_callback_epoch(void);
+const char* host_session_script_error(void);
 extern void* g_sessionEnv;
 extern int   g_sessionCommitCount;
 extern bool  g_sessionActive;

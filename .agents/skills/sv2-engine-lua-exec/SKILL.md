@@ -116,3 +116,24 @@ For new live uncertainty, extend the existing native WinAPI diagnostic transport
 record exact process/ABI identity and terminal completion, then independently
 verify outputs and restoration. Do not repeat already verified script cases
 solely to increase coverage.
+
+## Fixed native event collectors
+
+The live JSON bridge now provides `bridge.callback.create/poll`; normal opaque
+handles carry its real native Lua function into arguments such as setTimeout.
+Use the documented bounded collector, not arbitrary-source RPC or a borrowed
+C callback target. `expanded-capabilities/bridge-live-v4` and `bridge-replay-v1`
+verify timer/mixed args/overflow, C undo-boundary preservation, finish expiration
+and GUI-scheduled pending timer followed by actual C end. This does not verify
+modal UI, callback return logic, yield, cancellation or every async host method.
+See `docs/BRIDGE_JSON.md` for the wire contract.
+
+For private owned-value evaluation, env.slot10 B855A0 relatively pops its results.
+B839D0's function branch already consumes top through registryRef E562D0. The
+initial bridge underflowed the stack and the next timer produced `cannot resume
+dead coroutine` (`callback-diagnostics-v2`). `host_eval_value_gui` now saves top
+with the verified Lua API and restores the original absolute top only after
+successful status0 evaluation. Failed coroutines still require disposal after
+return. Do not replace this with raw state writes or treat top restoration as
+error recovery. The earlier math-library hypothesis was disproved by the native
+error/complete function chain and is not a library-availability conclusion.

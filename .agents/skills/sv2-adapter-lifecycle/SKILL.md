@@ -45,6 +45,16 @@ operation under observation; do not retry termination, reopen or redeploy over
 it. The tool's resume/exited-owner modes require its explicit terminal and
 ownership gates. Consult the tool before using those modes.
 
+A completed `ui.open_project` response with SDK NOT_READY can precede a usable
+document. Preserve that failure, inspect the specific GUI/document prerequisite,
+then use `--resume-open-report <failed report>` on the same owned PID with the
+same successful build logs and a new output directory. This mode first requires
+a successful typed project read and rechecks process, DLL and fixture identity;
+it performs one native open and readback without terminating, copying or spawning.
+It rejects transport timeouts and other failures. Never resume an ambiguous call
+or edit the old report to label it successful. Build131585 evidence:
+`expanded-capabilities/bridge-deployment` and `bridge-open-resumed`.
+
 ## 3. Host Process Lifecycle & Detached Spawning
 
 Launch dedicated test hosts with both required creation flags. Resolve `exe`

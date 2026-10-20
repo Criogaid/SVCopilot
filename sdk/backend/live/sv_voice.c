@@ -127,6 +127,29 @@ static bool installed_read(uintptr_t base,size_t offset,void* out,size_t size) {
     memcpy(out,(const void*)(base+offset),size);return true;
 }
 
+/* Preserve host order, comma-separated in the existing scalar C field. Never
+ * truncate a language or silently discard the rest of a multilingual list. */
+static sv_error_t installed_languages(uintptr_t entry,char* out,size_t capacity) {
+    SvVoiceArrayHeader languages;
+    if(!installed_read(entry,SV_DB_ENTRY_FIELD_LANGUAGES,&languages,sizeof(languages))||
+       languages.count<0||languages.capacity<languages.count||
+       (size_t)languages.count>SIZE_MAX/sizeof(uintptr_t)||
+       (languages.count&&(!languages.data||!sv_memory_readable((void*)languages.data,(size_t)languages.count*sizeof(uintptr_t)))))return SV_ERR_NOT_READY;
+    size_t used=0;out[0]=0;
+    for(int i=0;i<languages.count;i++) {
+        uintptr_t text=0;char language[sizeof(((sv_singer_info_t*)0)->language)];
+        if(!installed_read(languages.data,(size_t)i*sizeof(uintptr_t),&text,sizeof(text)))return SV_ERR_NOT_READY;
+        sv_error_t status=voice_text(text,language,sizeof(language));
+        if(status!=SV_OK)return status;
+        size_t length=strlen(language);
+        if(!length||strchr(language,','))return SV_ERR_UNSUPPORTED;
+        if(length+(i?1u:0u)>=capacity-used)return SV_ERR_UNSUPPORTED;
+        if(i)out[used++]=',';
+        memcpy(out+used,language,length+1);used+=length;
+    }
+    return SV_OK;
+}
+
 static void installed_singers_main(void* parameter) {
     InstalledSingersRead* call=parameter;
     uintptr_t manager=0,table=0;
@@ -173,12 +196,17 @@ static void installed_singers_main(void* parameter) {
         const unsigned char* bytes=(const unsigned char*)selected;
         if(bytes[SV_DB_VERSION_FIELD_INITIALIZED]!=1||bytes[SV_DB_VERSION_FIELD_LOAD_FAILED])goto done;
         sv_singer_info_t* row=&call->items[call->count];
-        uintptr_t name=0,vendor=0;
+        uintptr_t name=0,vendor=0,pitch=0;
         if(!installed_read(selected,SV_DB_VERSION_FIELD_NAME,&name,sizeof(name))||
-           !installed_read(entry.object,SV_DB_ENTRY_FIELD_VENDOR,&vendor,sizeof(vendor)))goto done;
+           !installed_read(entry.object,SV_DB_ENTRY_FIELD_VENDOR,&vendor,sizeof(vendor))||
+           !installed_read(entry.object,SV_DB_ENTRY_FIELD_PITCH_RANGE,&pitch,sizeof(pitch)))goto done;
         call->status=voice_text(name,row->name,sizeof(row->name));
         if(call->status!=SV_OK)goto done;
         call->status=voice_text(vendor,row->vendor,sizeof(row->vendor));
+        if(call->status!=SV_OK)goto done;
+        call->status=voice_text(pitch,row->pitchRange,sizeof(row->pitchRange));
+        if(call->status!=SV_OK)goto done;
+        call->status=installed_languages(entry.object,row->language,sizeof(row->language));
         if(call->status!=SV_OK)goto done;
         call->status=SV_ERR_NOT_READY;
         if(!row->name[0]||!preferred.tag||preferred.minor<0)goto done;
