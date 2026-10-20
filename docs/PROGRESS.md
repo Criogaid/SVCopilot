@@ -2,6 +2,12 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-20：Project库挂接与parent接线复用签核
+
+两条库查询的完整closure/BODY、UUID String复制及Note/Automation/Ref主vtable→parent/detached leaf已按原字节核定。当前C库校验/Project挂接、owner与used常量保持；补充重放原populated挂接/缺库拒绝/history及恢复，使此前仅签main-ref的适用范围覆盖库挂接。parent是借用接口，经RTTI取得Group/Track；完整scalar owner与原实际C Note/history producer保持，未新造Ref/Automation或pending实机覆盖。
+
+`library-parent-current/static`、`navigation-replay`及`object-creation-v1/current-library-parent-reuse-final-20261020`通过；ABI旁注/表和IDA有效Win64类型保存同步。产品仅旁注，执行tokens与null-result实编来源相同，无重建/部署/新宿主业务。真实installed/activated inventory、非空F0及其余未签核消费者仍开放；下一步检查当前Track/Group集合变更的剩余私有事务接线，原库查询/挂接正常场景不再重复。
+
 ## 2026-10-19：UUID未命中空结果修复
 
 Project library复核发现共享返回类型缺口：UUID查询未命中返回原生NULL tag1415C0ED0，SDK此前误报INTERNAL。完整原函数/表及官方Var→Lua链确认对应nil；现补私有NULL分类、bridge/legacy JSON null，值槽不解引用，未知tag和setter VOID校验保持。

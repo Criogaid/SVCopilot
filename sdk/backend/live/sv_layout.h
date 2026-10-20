@@ -971,6 +971,12 @@ typedef uint8_t (*SvHostAutomationAddFn)(void* automation,int64_t blick,float va
  * RV LIVE c-live-v4/c-replay-v1: missing main UUID returns OUT_OF_PROJECT
  * before addTrack BODY; populated library Ref attaches successfully. Detached
  * unresolved/cloned UUID binding is still static-only, not live-proven. */
+/* RV STATIC library-parent-current/static: C11930 copies owned Group UUID
+ * String at+40 into Ref+48. This is stored identity, separate from +200 raw
+ * target. Current track_validate_library matches this String against owned
+ * Project.getNoteGroup results before each result release. Historical C
+ * populated Track attachment/missing-library rejection reused after exact
+ * consumer/used-constant checks; not installed inventory or stale safety. */
 #define SV_REF_FIELD_TARGET_UUID        0x48
 /* Reference offset ABI: host thunks 140BAD450 / 140BAD150 and their getters. */
 /* Later note-resize-reference-v1 static-v1/static-replay-v1(15) freshly
@@ -1238,6 +1244,13 @@ typedef void (*SvHostPitchControlTransformFn)(void* complete,const float coeffic
 /* RV LIVE note-text-setters-v1/live-v4: four text C entrypoints, two indices;
  * explicit wrong group/type and real Note-pending rejection also verified. */
 #define SV_NESTED_SLOT_GET_PARENT       3
+/* RV STATIC build131585 library-parent-current/static: Note primaryCCD0,
+ * Automation CA50 and Ref CB38 constructors install vtables whose slot3 is
+ * 709A80: RAX=[RCX+28h]. Effective Win64 borrowed ParentObject*(rawModel*),
+ * no secondary-this adjustment. Current scalar owner casts this returned
+ * interface using ParentObject TD to Group or Track; never treat it as a
+ * raw Group. Full scalar owner matches the actual C Note/history producer;
+ * no new Ref/Automation live, lifetime or universal subclass claim. */
 typedef void* (*SvHostParentQueryFn)(void* nested_object);
 /* RV STATIC build131585 navigation-v1/static-v2/trackIndex and
  * provider-static-v1: effective MS x64 int32(provider*, indexed_object*).
@@ -2261,6 +2274,10 @@ typedef int64_t (*SvHostNoteTimeFn)(void* secondary_this);
  * gives provider!=0/C detached=false; redo Note resolved anew from Group.
  * This is an index-provider interface, NOT a typed NoteGroup*; no dangling
  * reads or general NestedObject subtype/ownership equivalence follows. */
+/* RV STATIC library-parent-current/static: 709A80 returns this borrowed
+ * polymorphic ParentObject/index-provider; D9B110 tests it for NULL as the
+ * detached predicate. Note/Automation/Ref primary-vtable constructor links
+ * checked. Ownership/type requires RTTI; this is not a raw NoteGroup field. */
 #define SV_NESTED_FIELD_INDEX_PROVIDER 0x28 /* Current Note convenience getter admission: note-capabilities (2026-10-19), including old detached->attached C evidence. */
 /* RV same batch: BBF090 reads borrowed String text at+0xB8; exported C
  * const char*(Note*) matches451 file/official reads, including12 English

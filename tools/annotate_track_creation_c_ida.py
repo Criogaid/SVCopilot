@@ -7,6 +7,51 @@ from annotate_object_creation_ida import checkpoint
 
 ROOT = Path(__file__).resolve().parents[1]
 BATCH = ROOT / 'captures/revalidation-20261018/object-creation-v1'
+CONSUMER_FUNCTIONS = {
+    'libraryCountClosure': 0x140B8F770, 'libraryCountBody': 0x140BA1140,
+    'libraryGroupClosure': 0x140B8FB90, 'libraryGroupBody': 0x140BA0280,
+    'nestedParent': 0x140709A80, 'nestedDetached': 0x140D9B110,
+    'noteCtor': 0x140BEACD0, 'automationCtor': 0x140BE39D0,
+    'refDefaultCtor': 0x140C0D2F0, 'refTargetCtor': 0x140C11930,
+}
+
+
+def capture_consumers(db, output):
+    """Bounded static evidence for current library and parent consumers."""
+    import struct
+    from annotate_lock_imports_ida import identity, sha
+    image, idb = identity(db)
+    raw = image.read_bytes()
+    out = Path(output).resolve()
+    assert out.is_relative_to(ROOT/'captures') and not out.exists()
+    out.mkdir(parents=True)
+    (out/'extractor.py').write_bytes(Path(__file__).read_bytes())
+    report = dict(status='incomplete', image=str(image), image_sha256=sha(image),
+                  idb=str(idb), functions=[], tables=[])
+    for label, address in CONSUMER_FUNCTIONS.items():
+        f = db.functions.get_at(address)
+        assert f and f.start_ea == address and 0 < f.end_ea-address < 32768
+        code = db.bytes.get_bytes_at(address, f.end_ea-address)
+        assert code == raw[address-0x140000000:f.end_ea-0x140000000], label
+        path = out/(label+'.json')
+        path.write_text(json.dumps(dict(va=hex(address), end_va=hex(f.end_ea), bytes_hex=code.hex(),
+            disassembly=db.functions.get_disassembly(f), pseudocode=db.functions.get_pseudocode(f).to_text()), indent=2)+'\n', encoding='utf8')
+        report['functions'].append(dict(label=label, path=str(path), sha256=sha(path)))
+    tables = [('NotePrimaryPrefix', 0x14159CCD0, 4, 0x140709A80),
+              ('AutomationPrimaryPrefix', 0x14159CA50, 4, 0x140709A80),
+              ('RefPrimaryPrefix', 0x14159CB38, 4, 0x140709A80),
+              ('libraryCountClosure', 0x1415999E0, 3, 0x140B8F770),
+              ('libraryGroupClosure', 0x141599900, 3, 0x140B8FB90)]
+    for label, address, count, last in tables:
+        code = db.bytes.get_bytes_at(address, count*8)
+        assert code == raw[address-0x140000000:address-0x140000000+count*8]
+        assert struct.unpack('<'+'Q'*count, code)[-1] == last, label
+        report['tables'].append(dict(label=label, va=hex(address), bytes_hex=code.hex()))
+    report['status'] = 'passed_library_parent_static'
+    (out/'report.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf8')
+    return dict(status=report['status'], functions=len(report['functions']))
+
+
 FACTS = {
     'factory-static-v1/factory_body': 'BODY(env-cell,Var*out,ctx),1..2 args: optional argv[1] receives two owning copies through tag+60h and cleanup through tag+58h. Borrowed synthetic OBJECT shells cannot be used here. Fixed C obtains real owned Group result from Track.getGroupReference(1)->Ref.getTarget, retains it across SV.create and cleans it afterwards. C NULL-name/long UTF8 Track and detached main Ref creation/disposal passed. Earlier c-live-v2 PID83240 exit has no final exception attribution.',
     'factory-dispatch-static-v1/factory_dispatch': 'Actual C Track factory retains the owned native OBJECT wrapper in a GUI-only SDK owner list. finish retains it; end/eval-error/open discard releases untransferred models; successful Project.addTrack transfers model ownership then releases SDK wrapper. Does not introduce a new raw allocation/free ABI.',

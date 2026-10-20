@@ -599,6 +599,19 @@ def render():
                     source += '；captures/revalidation-20261019/null-result/static/report.json；captures/revalidation-20261019/null-result/replay-final/report.json；captures/revalidation-20261019/null-result/live-v1/report.json'
                     gap = '完整BODY区分数值索引与UUID String；缺失UUID的NULL tag按官方Lua转nil并编码JSON null，值槽不解引用；不外推其它null producer或全部library C调用适用性'
                     done = '完整原函数/表前缀及loaded字节匹配；原生no-op cleanup/QWORD copy已核。当前产品缺失/命中查询、对象释放、C文件模型/history保持及源/副本哈希通过，无新模型写入'
+                if name in ('Project.getNumNoteGroupsInLibrary', 'Project.getNoteGroup', 'SV_REF_FIELD_TARGET_UUID'):
+                    status = '静态通过；当前C库挂接消费者复用'
+                    source += '；captures/revalidation-20261019/library-parent-current/static/report.json；captures/revalidation-20261018/object-creation-v1/current-library-parent-reuse-final-20261020/report.json'
+                    gap = '库count固定0参/NUMBER，取组固定1参/base1 numeric/owned OBJECT；当前C校验比较Ref存储UUID48与Group UUID40并在release前读完；旧populated挂接/缺库拒绝/history按原范围复用，不补签全部工厂或任意拓扑'
+                    done = '完整closure/BODY/Ref ctor及表前缀与PE/IDA相同；整条C校验/挂接/owner与used常量保持，目录只升级为兼容固定实参的known range；String UUID空结果另有当前产品验收'
+                if name in ('SV_NESTED_SLOT_GET_PARENT', 'SvHostParentQueryFn', 'SV_NESTED_FIELD_INDEX_PROVIDER'):
+                    status = '静态通过；当前parent消费者复用'
+                    source += '；captures/revalidation-20261019/library-parent-current/static/report.json；captures/revalidation-20261018/object-creation-v1/current-library-parent-reuse-final-20261020/report.json'
+                    gap = 'Note/Automation/Ref primary slot3同为709A80，返回借用ParentObject+28；D9B110测试NULL为detached。当前owner按ParentObject RTTI转Group/Track，不把接口当raw Group；不扩称任意子类/生命周期或新增Ref/Automation live'
+                    done = '完整构造器/leaf/主vtable前缀字节一致；有效Win64指针/AL bool类型已核。完整scalar owner与actual C Note/history编译源一致，原独立oracle verifier/所有输入hash保持，未重复实机'
+                if name == 'sv_project_add_track':
+                    source += '；captures/revalidation-20261018/object-creation-v1/current-library-parent-reuse-final-20261020/report.json'
+                    gap += '；library校验/Project挂接当前源码及固定参数接线与原C populated/缺库拒绝/history producer保持，非main-ref分支补充复用通过'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

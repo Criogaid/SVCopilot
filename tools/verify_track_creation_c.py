@@ -18,6 +18,57 @@ ROOT = reads.ROOT
 BATCH = ROOT / 'captures/revalidation-20261018/object-creation-v1'
 
 
+def verify_consumer_static(path, load, check):
+    """Reuse current static wiring and an immutable independent C oracle."""
+    from annotate_track_creation_c_ida import CONSUMER_FUNCTIONS
+    from revalidate_binding_string_current import tokens
+    from verify_track_removal_native import function_tokens
+    static = load(path)
+    image = Path(static['image'])
+    check('current library/parent static capture', static['status'] == 'passed_library_parent_static')
+    check('original image identity', reads.sha(image) == static['image_sha256'])
+    check('authoritative static database', Path(static['idb']) == ROOT/'captures/synthv-unpacked-fixed.exe.i64')
+    raw = image.read_bytes()
+    check('complete selected function set', {row['label'] for row in static['functions']} == set(CONSUMER_FUNCTIONS))
+    for row in static['functions']:
+        body = load(row['path']);a,b = int(body['va'],16),int(body['end_va'],16)
+        check('retained complete function '+row['label'], reads.sha(Path(row['path'])) == row['sha256'] and
+              a == CONSUMER_FUNCTIONS[row['label']] and body['bytes_hex'] == raw[a-0x140000000:b-0x140000000].hex())
+    for row in static['tables']:
+        a = int(row['va'],16)-0x140000000
+        check('current native table prefix '+row['label'], row['bytes_hex'] == raw[a:a+len(row['bytes_hex'])//2].hex())
+    # This frozen checker independently reconstructed actual C Note edits,
+    # history and restoration. Reuse it and all of its immutable inputs;
+    # do not re-run its obsolete whole-source identity assertions today.
+    prior = ROOT/'captures/revalidation-20261019/thunk-errors/replay-v2'
+    oracle = load(prior/'report.json')
+    check('independent C Note oracle', oracle['status'] == 'passed_shared_thunk_replacement_and_raw_terminals')
+    check('same independent oracle verifier', reads.sha(prior/'tool.py') == reads.sha(ROOT/'tools/verify_thunk_error_boundary.py'))
+    for source,digest in oracle['inputs'].items():
+        check('immutable C oracle input '+source, reads.sha(Path(source)) == digest)
+    built = ROOT/'captures/revalidation-20261019/thunk-errors/build-v1'
+    manifest = load(built/'report.json')
+    for relative in ('sdk/backend/live/sv_scalar_setters.cpp', 'sdk/backend/live/sv_thunk.c'):
+        frozen = built/'sources'/relative
+        check('compiled parent/boundary owner '+relative, reads.sha(frozen) == next(row['sha256'] for row in manifest['sources'] if row['path'] == relative))
+        if relative.endswith('.cpp'):
+            check('entire parent/transaction consumer preserved', tokens(frozen.read_text(encoding='utf8')) == tokens((ROOT/relative).read_text(encoding='utf8')))
+        else:
+            for name in ('sv_thunk_invoke','sv_thunk_native_operation','sv_thunk_native_release','sv_thunk_wrap_object','sv_thunk_probe_wrapper'):
+                check('shared boundary preserved '+name, function_tokens(frozen,name) == function_tokens(ROOT/relative,name))
+            before = function_tokens(frozen,'sv_thunk_result_kind')
+            after = ' '.join(function_tokens(ROOT/relative,'sv_thunk_result_kind'))
+            addition = ' '.join(tokens('if (r->tag == SV_THUNK_TAG_NULL) return SV_THUNK_NULL;'))
+            check('only added independent NULL classification', after.count(addition) == 1 and after.replace(addition,'').split() == before)
+    header = (ROOT/'sdk/backend/live/sv_layout.h').read_text(encoding='utf8')
+    declaration = re.search(r'typedef\s+void\s*\*\s*\(\*SvHostParentQueryFn\)\([^;]+;', without_comments(header))
+    check('effective borrowed parent signature', declaration is not None and tokens(declaration[0]) == tokens('typedef void* (*SvHostParentQueryFn)(void* nested_object);'))
+    macros = dict(re.findall(r'^#define\s+(SV_\w+)\s+([^\r\n]+)', without_comments(header), re.M))
+    for name,value in {'SV_NESTED_SLOT_GET_PARENT':'3', 'SV_NESTED_FIELD_INDEX_PROVIDER':'0x28',
+                       'SV_REF_FIELD_TARGET_UUID':'0x48', 'SV_GROUP_FIELD_UUID':'0x40'}.items():
+        check('selected native field/slot '+name, macros.get(name,'').strip() == value)
+
+
 def verify_product(directory, report, load, check):
     """Production RPC calls C factories; native snapshots supply C readback."""
     run=load(directory/'report.json');owner=load(run['inputs'][0]['path'])
@@ -105,10 +156,12 @@ def main():
     parser.add_argument('--built-sources', type=Path)
     parser.add_argument('--checkpoint', type=Path)
     parser.add_argument('--product',action='store_true',help='Replay current production C Track path and native readback/history')
-    parser.add_argument('--historical',action='store_true',help='Replay old C cases and sign unchanged main-ref consumers, without current process/global-build identity')
+    parser.add_argument('--historical',action='store_true',help='Replay old C cases and sign unchanged library/main-ref attachment consumers, without current process/global-build identity')
+    parser.add_argument('--consumer-static', type=Path, help='With historical, verify current library/parent static capture and reused C parent oracle')
     args = parser.parse_args()
     if args.product and any((args.historical,args.built_sources,args.sources,args.checkpoint,args.content)):parser.error('Product replay is separate from historical/source/checkpoint replay')
     if args.historical and (args.product or not args.built_sources or args.sources or args.checkpoint):parser.error('Historical reuse requires --built-sources and excludes product/current-source/IDB checks')
+    if args.consumer_static and not args.historical:parser.error('--consumer-static requires --historical')
     out = args.out.resolve()
     if out.exists() or not out.is_relative_to(BATCH):
         raise SystemExit('Use NEW output below object-creation-v1')
@@ -349,8 +402,14 @@ def main():
                 path='sdk/backend/live/sv_track.c';previous=args.built_sources/path;current=ROOT/path
                 check('historical compiled adapter',reads.sha(args.built_sources/'adapter/dwmapi.dll')==owned['installed_after_sha256'])
                 names=('track_typed','track_invoke','track_release','track_session_begin','track_session_finish',
-                       'track_factory','track_main_target','sv_track_add_main_group_ref')
-                for name in names:check('unchanged main-ref consumer '+name,function_tokens(previous,name)==function_tokens(current,name))
+                       'track_factory','track_main_target','sv_track_add_main_group_ref',
+                       'track_validate_library','sv_project_add_track')
+                for name in names:check('unchanged attachment consumer '+name,function_tokens(previous,name)==function_tokens(current,name))
+                lookup=' '.join(function_tokens(previous,'track_method'))
+                old_guard='sv_thunk_tables [ i ] . arity = = count'
+                new_guard='sv_thunk_arity_known_accepts ( & sv_thunk_tables [ i ] , count )'
+                check('one original exact arity guard',lookup.count(old_guard)==1)
+                check('only reviewed arity lookup change',lookup.replace(old_guard,new_guard).split()==function_tokens(current,'track_method'))
                 # The attachment body changed only the owner name. In the
                 # main_ref branch that cleanup is skipped; the factory owner
                 # implementation is also equal under these explicit renames.
@@ -366,16 +425,20 @@ def main():
                 check('owner aggregate preserved',declarations[0]==declarations[1])
                 needed=set(t for name in names+('track_attach_main',) for t in function_tokens(previous,name) if t.startswith('SV_'))
                 retained_macros=macros((args.built_sources/'sdk/backend/live/sv_layout.h').read_text(encoding='utf-8'))
-                check('main-ref constants preserved',all(new.get(k)==v for k,v in retained_macros.items() if k in needed))
+                check('attachment constants preserved',all(new.get(k)==v for k,v in retained_macros.items() if k in needed))
                 previous_table=(args.built_sources/'sdk/backend/live/sv_thunk_tables.c').read_text(encoding='utf-8')
                 current_table=(ROOT/'sdk/backend/live/sv_thunk_tables.c').read_text(encoding='utf-8')
-                for name,argc in (('SV.create',2),('Track.getGroupReference',1),('NoteGroupReference.getTarget',0),('Track.addGroupReference',1)):
+                for name,argc in (('SV.create',2),('Track.getGroupReference',1),('NoteGroupReference.getTarget',0),('Track.addGroupReference',1),
+                                  ('Project.getNumNoteGroupsInLibrary',0),('Project.getNoteGroup',1),('Project.addTrack',1)):
                     before=re.search(r'\{\s*"'+re.escape(name)+r'",\s*(0x[0-9a-f]+)ULL,\s*(\d+),',previous_table,re.I)
                     after=re.search(r'\{\s*"'+re.escape(name)+r'",\s*(0x[0-9a-f]+)ULL,\s*(\d+),\s*(\d+),',current_table,re.I)
-                    check('same main-ref table/admission '+name,before and after and int(before[1],16)==int(after[1],16) and int(before[2])==argc and int(after[2])<=argc<=int(after[3]))
+                    check('same attachment table/admission '+name,before and after and int(before[1],16)==int(after[1],16) and int(before[2])==argc and int(after[2])<=argc<=int(after[3]))
                 check('known inclusive C admission','sv_thunk_arity_known_accepts' in function_tokens(current,'track_method'))
-                report['limits']=['Retained C matrix is historical evidence. Current applicability signed for main-ref attachment consumers and compatible fixed arguments only.',
+                report['limits']=['Retained C matrix is historical evidence. Current applicability signed for library-aware Project attachment and main-ref attachment consumers with compatible fixed arguments only.',
                                   'Current Track factory/RPC and owner transfer are accepted by the separate current-product report; no new atomic lifetime or all-topology proof.']
+                if args.consumer_static:
+                    verify_consumer_static(args.consumer_static, load, check)
+                    report['limits'].append('Parent slot/three primary-vtable prefixes and constructors are static proof; unchanged full scalar owner reuses actual C Note/history evidence, not new Automation/Ref/pending live coverage.')
         if args.content:
             content = load(args.content / 'report.json')
             check('restored content terminal', content['status'] == 'passed' and all(c['passed'] for c in content['checks']) and content['before'] == content['after'] == live['after'])

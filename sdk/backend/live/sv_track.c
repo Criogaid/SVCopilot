@@ -204,7 +204,11 @@ sv_track_t* sv_track_create(const char* name) {
  * RV STATIC c-getters-static-v1/v2: count BODY BA1140 -> NUMBER; getNoteGroup
  * BODY BA0280 takes Lua-base1 numeric index -> owned OBJECT. UUID lookup is
  * a different branch, not exercised by this consumer. LIVE c-live-v4 verifies
- * missing-main rejection and attachment of a library-populated official Track. */
+ * missing-main rejection and attachment of a library-populated official Track.
+ * RV CURRENT library-parent-current/static and current-library-parent-reuse:
+ * whole validation/attachment functions and used constants match that compiled
+ * producer; closure tables retain compatible fixed arguments. Main-ref and
+ * Project attachment are both signed; this does not revalidate all factories. */
 static sv_error_t track_validate_library(void* project, void* track) {
     int count = sv_track_get_num_groups(track);
     if (count < 1) return SV_ERR_NOT_READY;

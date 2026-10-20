@@ -2,7 +2,15 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-19 当前接续：UUID空结果修复已部署
+## 2026-10-20 当前接续：库挂接与parent调用接线已签核
+
+`library-parent-current/static`完整两条库closure/BODY、四构造器/parent/detached leaf及所用主vtable前缀核PE/IDA。Note/Auto/Ref slot3→709A80返回借用+28接口，D9B110的AL bool为detached；有效Win64类型/注释已保存读回。`navigation-replay`复算原固定C导航；`object-creation-v1/current-library-parent-reuse-final-20261020`补签原C库校验/Project挂接的当前适用性，整函数/owner/used常量保持，arity lookup只有已审known-range升级。旧factory矩阵未一并扩称当前通过。
+
+完整scalar owner与thunk-errors实编/实际C Note/history来源相同；独立oracle的verifier和全输入hash保持，共享thunk只有上批NULL分类分支差异。当前产品仅旁注，执行tokens匹配null-result/build-v1，无重建/部署/新宿主业务。下段PID50584是上批最后观察，不是本轮存活声明，操作前按owner重验。IDB保存后hash及本批commit见本地library-parent-current/checkpoint.json。
+
+总目标active；真实inventory及非空F0阻塞不变，其余实际私有消费者继续。下一步检查Track/Group集合变更的剩余事务接线，不重复已验收库正常查询/挂接。
+
+## 2026-10-19 当时接续：UUID空结果修复已部署
 
 Project.getNoteGroup按UUID未命中返回独立NULL tag，旧SDK误报INTERNAL；现已识别并在bridge/legacy输出JSON null。完整closure/BODY/UUID lookup/官方Lua转换/copy/cleanup与PE、IDA及loaded字节一致。`null-result/build-v1`完整SDK/adapter及回归通过，后补legacy-test通过；`live-v1`缺失/命中、owner释放、finish及两次真实C文件模型/history保持通过，`replay-final`独立复算通过。没有模型写入或公共C ABI变化；其余八tag读取证据在原范围保持，新分类分支另补本批证据。
 

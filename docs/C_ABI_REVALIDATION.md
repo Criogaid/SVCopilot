@@ -1,5 +1,15 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：Project库挂接与parent私有接线
+
+`library-parent-current/static`核两条library closure/BODY、Note/Automation/Ref完整构造器、Ref目标构造器、parent/detached leaf和所用表前缀，与原PE/权威IDA完整字节一致。count argc0从Project+BC返回NUMBER；getNoteGroup argc1的numeric分支扣env base1，按count查Project+B0并交owned Group wrapper。C11930从Group+40复制保有的UUID String到Ref+48，raw target另在+200。当前C在wrapper释放前比较UUID，不把target指针相等当库成员证明；UUID String/null分支仍用上批产品证据。
+
+Note primary14159CCD0、Automation14159CA50、Ref14159CB38的slot3均为709A80，RCX为raw模型，返回借用ParentObject/index-provider+28；slot1的D9B110检查该字段NULL并返回AL bool。构造器完整指令确认主vptr而非+38 secondary接口。当前scalar owner先用ParentObject RTTI转Group/Track，再检查required parent及pending；不能直接把+28当raw Group。IDA两条旧Rust类型已改为有效Win64签名，注释保存读回；不声称任意子类、对象存活、并发或新的Ref/Automation live覆盖。
+
+`object-creation-v1/current-library-parent-reuse-final-20261020`独立重放原c-live-v4的实际C populated/empty Track挂接、缺库/attached/错类型拒绝及history/恢复。整条track_validate_library、sv_project_add_track、挂接/owner函数和used常量与原编译producer保持；track_method只将原固定arity字段比较升级为known-range，所选固定实参/表地址保持兼容。当前适用性从原main-ref限定扩展到Project库校验/挂接，未补签所有旧factory场景。`library-parent-current/navigation-replay`复算原C/官方/文件导航并核当前固定消费者。
+
+完整scalar owner与`thunk-errors/build-v1`实际C Note/history producer执行tokens一致；原独立oracle verifier及所有输入hash保持。共享invoke/wrap/release叶接线相同，result_kind只新增上批已验收NULL分支。当前私有生产源码仅旁注改动，未重建/部署或新增宿主业务；沿用null-result产品构建/恢复，运行身份仅为上次观察，后续操作需重验。真实installed/activated inventory、非空F0来源及其余私有消费者仍开放。
+
 ## 当前关闭：UUID未命中的原生空结果误报
 
 `null-result/static`核完整getNoteGroup closure/BODY、BF0760 UUID lookup、官方Lua回调/Var转换和scalar copy/cleanup，与权威IDA及原PE字节一致。BA0280数值分支保留env索引基和bounds；String未命中返回独立tag1415C0ED0且不必初始化value。tag flag1=1；B835D0检查flags0/1，直接写Lua nil并推进stack top，不解引用value。NULL的58/60指向7067D0 no-op与7FD4C0 QWORD copy，和VOID相同，但类型身份不同。
