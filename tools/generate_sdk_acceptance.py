@@ -509,6 +509,38 @@ def render():
                     source += '；captures/revalidation-20261019/rtti-current/replay.json；captures/revalidation-20261019/rtti-current/static-v2/index.json；captures/revalidation-20261019/rtti-current/ref-static/index.json'
                     gap = '完整原字节/类型名/官方cast实参及Win64签名已核；修正wrapper方向注释及IDA合并边界，当前C执行token保持；不证明任意指针/RTTI存活或异常安全'
                     done = 'PE unwind独立分开dynamicCast及邻函数；R8 source/R9 target、stack+20h flag0及对照复算通过；只复用既有C模型/history范围，无新宿主操作'
+                control_methods = {
+                    'NoteGroup.addPitchControl','NoteGroup.removePitchControl',
+                    'PitchControlPoint.setPitch','PitchControlPoint.setPosition',
+                    'PitchControlCurve.setPitch','PitchControlCurve.setPosition','PitchControlCurve.setPoints',
+                }
+                control_abi = {
+                    'SV_PITCH_CONTROL_FIELD_TRANSIENT','SV_PITCH_CONTROL_FIELD_ID','SV_PITCH_CONTROL_FIELD_UNDO_CLONE',
+                    'SV_PITCH_CONTROL_FIELD_POSITION','SV_PITCH_CONTROL_FIELD_PITCH','SV_PITCH_CURVE_FIELD_TREE','SV_PITCH_CURVE_FIELD_COUNT',
+                    'SV_GROUP_FIELD_CHILD_SNAPSHOTS','SV_GROUP_FIELD_CHILD_SNAPSHOT_ACTIVE',
+                    'SV_VA_CONTROL_UNDO_PREPARE','SV_VA_CONTROL_UNDO_COMMIT','SvHostControlUndoPrepareFn','SvHostControlUndoCommitFn',
+                    'SV_VA_PITCH_POINT_TRANSFORM','SV_VA_PITCH_CURVE_TRANSFORM','SV_PITCH_CONTROL_TRANSFORM_SLOT_OFFSET',
+                    'SvHostPitchControlTransformFn','SV_VA_PITCH_CURVE_GET_POINTS_TABLE',
+                }
+                if name in control_methods | control_abi:
+                    status = '限定通过；当前Control消费者及CRUD复用'
+                    source += '；captures/revalidation-20261019/pitch-control-current/ida-complete/report.json；captures/revalidation-20261019/pitch-control-current/reuse-v4/report.json'
+                    gap = '原生诊断C工厂/增删/五setter及history、pending拒绝/两次有限平移复用；4C只验默认/采样0；非公开Control C接口或新增bridge结构化array支持；不外推malformed原子/nested/任意matrix/stale/observer/audio'
+                    done = '当前原函数字节/IDA与编译producer及原始file/owned清理/history恢复匹配；原flags预处理仅已核arity门禁/不可达新transform分支变化；2C4 child括号与Note 2C0/2C9语义分开，共享保护另验'
+                if name == 'SV_GROUP_FIELD_PITCH_CONTROL_CAPACITY':
+                    status = '限定通过；Control容量布局'
+                    source += '；captures/revalidation-20261019/pitch-control-current/ida-complete/report.json；captures/revalidation-20261019/pitch-control-current/reuse-v4/report.json'
+                    gap = 'Group+180传入indexed/sorted/pointer insert，int32 capacity+38=>1B8；普通样例/CRUD计数一致，不是helper直接调用/并发生命周期或OOM签核'
+                    done = 'C124E0→7747B0→775690→769650及73FEA0完整字节/宽度/8字节分配与IDA相同，相关读取消费者值保持'
+                if name in ('SV_GROUP_FIELD_DEFERRED_CONTROL_DATA','SV_GROUP_FIELD_DEFERRED_CONTROL_CAPACITY','SV_GROUP_FIELD_DEFERRED_CONTROL_COUNT'):
+                    status = '静态通过；deferred布局及空前置'
+                    source += '；captures/revalidation-20261019/pitch-control-current/ida-complete/report.json；captures/revalidation-20261019/pitch-control-current/reuse-v4/report.json'
+                    gap = 'C09650读取/清理data2B0、int32 capacity2B8/count2BC；当前诊断仅count0准入，非空deferred释放/通知仍未实机验'
+                    done = '完整原函数与IDA/PE一致，原pending/transform消费者保持空集合前置；不把静态非空分支升为实机通过'
+                if name == 'SV.create':
+                    source += '；captures/revalidation-20261019/pitch-control-current/reuse-v4/report.json'
+                    status = '范围静态通过；Note/Track C及Control原生工厂限定通过'
+                    gap += '；Point/Curve argc2默认值/owned包装器、挂接转移和释放由Control原生C诊断复用，未新增公开Control工厂'
                 if name in ('SvHostClosureInvokeFn','SV_THUNK_METHOD_INVOKE_OFFSET',
                             'SV_ENV_FIELD_LUA_STATE','SV_LUA_FIELD_STATUS','SV_VA_LUA_CHECK_STACK',
                             'SV_VA_LUA_GET_TOP','SV_VA_LUA_SET_TOP','SV_VA_LUA_PUSH_C_CLOSURE',

@@ -1,5 +1,17 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：Control原生增删改、pending与有限snapshot编辑的当前适用性
+
+`pitch-control-current/ida-complete`将pitch-control-mutations-v1、pitch-control-setters-v1、pending-edit-v1、control-transient-v1的全部保留函数/表与当前权威IDA边界、原PE完整字节匹配。原Control prepare/commit是C0E180/C0DE30，使用child snapshots 2C4；Note pending 2C0的setter拒绝和commit内2C9 flag不能混成同一括号/has-pending位。当前原生声明、Var/借用array/context、类型及used宏保持。
+
+补齐容量静态链：C124E0将Group+180传到7747B0→775690→769650，后者读data+30/int32 count+3C，对比int32 capacity+38并增长；73FEA0以8*capacity分配且保存int32 capacity。因此Group的data1B0/capacity1B8/count1BC有完整生产者链，不只依赖样例中capacity>=count。Curve count68的uint64及deferred data2B0/int32 cap2B8/count2BC保留完整ctor/清理静态证据；deferred实际仅空前置，不推非空释放签核。
+
+`reuse-v4`验证所有实际原native producer的编译命令exit0、冻结source/binary hash。用各自原feature flags预处理旧/当前helper，全部原Control函数及snapshot_main保持，差异严格限定：collections的pc_invoke增加known-arity准入（原getter0/setter1/factory2有效）；旧pending增加transform flag/guard/循环，原note/child/reject模式不可达；transform本身另有原实机证据。load_api只新增解析且当前DLL提供的exports。最新四个Control头逐token完全相同；全部原thunk执行代码仅intern的static移除，再由671868e共享保护替换证明接到当前。不是拿新名称或checkpoint旧哈希代替ABI证据。
+
+原有独立static/file/native/history oracles按源/输入哈希复用与重放，保留原范围：默认Point/Curve、detached包装器释放与挂接所有权、增删及history；五setter的float32负/高pitch、位置排序、unsorted/duplicate点集到唯一排序、非空/清空；Note/Control真实pending克隆和Lua pcall拒绝；两次从同一snapshot的有限平移、canonical/clone不同读数和history。各原run/unload终态、owned参数/result清理、其它完整捕获字段与最终model/history/source-copy恢复均检查。原失败保持；reuse-v2是验证器字符串token切分不一致，后统一与function_tokens的字符串规则通过，无host/SDK失败。
+
+本次没有运行宿主模型业务或改产品执行代码；旧范围经当前叶路径和已验收共享保护接线复用，不宣称新增公开Control C API、bridge结构化setPoints、malformed输入原子/rollback、任意矩阵、nested、非空deferred、per-destructor、stale或observer/audio行为。事务/native-parity skills纠正全模型套Note管线、错误历史边界顺序/过时owner和通用输入表；只认证此次核实内容，未做模型路由试验。当前header仅注释变化，编译/实机基线保持671868e；IDA追加新证据保存读回，当前运行身份另transport只读复核。
+
 ## 当前关闭：共享thunk错误保护与代表性C消费者
 
 `thunk-errors-static/ida-api-v2`补齐Lua pushCClosure/light userdata/toUserdata、checkStack/getTop/setTop、callK/pcallK及CallInfo创建/返回链完整原PE和IDA字节。零upvalue C函数与light userdata入栈不分配GC owner；checkStack扩展容量/拒绝返回0。pcall使用NULL continuation、nargs1/nresults0/errfunc0，内部原生C++ catch-all与失败帧/hook/errorfunc/close/errorobject/shrink恢复有完整静态链。两层C回调真实创建current/previous ci，满足B84760的上一非base帧前提。

@@ -5,154 +5,89 @@ description: Reverse-engineer and implement host mutation pipelines with full un
 
 # Host Mutation Pipeline & Undo Transaction Methodology
 
-Use this methodology when replacing raw memory field writes with legitimate, host-native function calls to ensure data validation, acoustic inference re-evaluation, UI view repainting, and `Ctrl+Z` undoability.
+Recover the selected method's validation, ownership, transaction and notification
+chain from the authoritative IDA database and original PE. Then implement through
+its existing SDK owner. A familiar prepare/commit name or readable parent pointer
+does not establish the correct domain or calling convention.
 
-Current workspace constraints require the native WinAPI diagnostic transport on
-an exactly owned test process. The historical Frida and raw-socket examples
-below are not runnable workflows here. Reuse the maintained domain probes and
-HTTP/RPC owners; see `docs/PROGRESS.md` for verified source and build scope.
+Use the native WinAPI diagnostic transport on an exactly owned disposable test
+host. Read the lifecycle skill before a live run. Historical Frida, raw socket,
+input simulation and raw model-write recipes are not runnable workflows here.
 
-## 1. The 6-Phase Host Mutation Protocol
+## Select the transaction owner
 
-Any state change in Synthesizer V Studio 2 Pro (pitch, onset, duration, lyrics, voice assignments, mixer parameters) must participate in the host's 6-phase transaction protocol:
+For Note scalars, use the public C setter and the shared GUI implementation in
+[sv_scalar_setters.cpp](../../../sdk/backend/live/sv_scalar_setters.cpp). It resolves
+the typed parent, validates pending state, begins/wires only when needed, and opens
+the history boundary before invoking the official setter closure. The official
+Note closure performs its prepare/notify/commit. Do not add a second bracket or
+write the model field yourself. Note+28h is an index provider, not its parent.
 
-```text
-1. Pre-Check & Validation  ──> Reject invalid bounds before modifying state
-2. Undo Preparation        ──> 0x140c109b0: Snapshots old values
-3. Memory Field Mutation   ──> Updates field (scalar, string, or descriptor)
-4. Observer Notification   ──> 0x140beab20: Dispatches change to AI model queue
-5. Undo Commit             ──> 0x140c104f0: Pushes undo entry to UndoManager
-6. History Checkpoint      ──> 0x140d9a9f0: Project::newUndoRecord anchors step
-```
+For PitchControlPoint/Curve, the verified build131585 transaction is distinct:
 
-## 2. Reconstructing Function Call Parameters
+- `SV_VA_CONTROL_UNDO_PREPARE`: `(Group*, int32 index, uint8 flush_deferred)`.
+  Creates an owned complete Control clone at `+58h` and increments Group child
+  snapshots `+2C4h`. It is not the Note prepare at C109B0.
+- `SV_VA_CONTROL_UNDO_COMMIT`: `(Group*, int32 index, int32 target, uint8 record)`
+  returns the resulting index, releases the snapshot, reorders, notifies and
+  records the action. It is not the Note commit at C104F0.
+- Ordinary Control setters reject Group Note-pending `+2C0h`, then use the
+  Control bracket. `+2C9h` is set during commit; it is not a has-pending flag.
+- Control pitch stores float32 and accepts the verified finite negative/high
+  values; do not apply Note's pitch rules. Position changes may reorder the
+  collection, so re-resolve by returned index or verified identity.
 
-When analyzing a setter thunk (e.g. from `captures/invoker-marshalling-full.json`):
-1. **Locate `prepareUndo`**:
-   Search for calls to `0x140c109b0`. It takes `(container_object, item_index)`.
-2. **Locate `notifyDirty`**:
-   Search for calls to `0x140beab20`. It takes `(modified_item)` and dispatches via `0x140d9b120` to registered listeners.
-3. **Locate `commitUndo`**:
-   Search for calls to `0x140c104f0`. It takes `(container_object, item_index, -1, 1)`.
-4. **Locate `newUndoRecord`**:
-   Search for virtual call `[project + 0x00] -> vtable[8]` (`+0x40`) or static `0x140d9a9f0`.
+The runtime constants, signatures and evidence limits belong in
+[sv_layout.h](../../../sdk/backend/live/sv_layout.h). The factory/add/remove,
+setter, pending and finite translation workflows are in the existing
+`probe_pitch_control_*.py` / `probe_control_*.py` tools. Read the selected tool's
+request schema and maintained native helper before execution. Source evolution
+and retained actual C/history evidence are checked by
+[revalidate_pitch_control_current.py](../../../tools/revalidate_pitch_control_current.py).
 
-## 3. Safe Container Index Search Pattern
+Reference offsets, voice/database bindings, FX, Automation and Playback have
+separate owners. Follow their verified closure and session rules; do not choose
+Note or Control brackets merely because the target lives in a group. Officially
+non-undoable operations must not acquire invented history behavior.
 
-To avoid brittle virtual `indexOf` calls that risk unwrapping crashes on raw objects, search the container's verified array in pure C:
+## Ownership and refusal
 
-```c
-int idx = -1;
-int count = *(int32_t*)((uintptr_t)parentGroup + SV_GROUP_FIELD_NOTE_COUNT); // +0x94
-uintptr_t* arr = *(uintptr_t**)((uintptr_t)parentGroup + SV_GROUP_FIELD_NOTE_ARRAY); // +0x88
+Factory results own wrappers; a detached managed model can die when its last
+native owner is released. Collection attachment transfers model ownership through
+the host core. Release the wrapper through the verified native Var cleanup,
+never by deleting the raw model. Do not read removed or undone child pointers;
+re-resolve the current collection after history operations.
 
-if (arr && count > 0 && count < 100000 && is_valid_ptr(arr)) {
-    for (int i = 0; i < count; i++) {
-        if (arr[i] == (uintptr_t)item) {
-            idx = i;
-            break;
-        }
-    }
-}
-```
+Keep String/array argument owners alive through synchronous GUI execution.
+Curve.setPoints clears before per-element validation, so a caught malformed-input
+error does not imply atomic rejection or rollback. The native setter-input owner
+builds verified pairs and releases them after the call; do not pass arbitrary
+borrowed array shells to a copying input path.
 
-## 4. UI Repaint & Session Commit Synchronization
+Direct closure calls go through `sv_thunk_invoke`. Its two real Lua C frames and
+host pcall support InvocationError formatting and recovery. This does not make
+invalid/stale pointers, SEH, allocation failure, async or yield safe. Use the
+engine Lua skill for source evaluation and its different failed-coroutine cleanup.
 
-After the transaction is committed:
-- Invoke the session finish routine (slot15 target `0x140b852e0`):
-  * Sets `env + 0x90 = 1` (session dirty flag).
-  * Calls `observer->vtable[1](observer, env)`. SDK's observer increments bookkeeping and deactivates; the official runner observer schedules environment completion, not a universal window invalidate. See `session-foundation-v1` and the engine Lua skill.
-- Call `0x140d9a9f0(project)` to guarantee the undo history entry is anchored.
+## Complete and verify
 
-## 5. Verification Matrix
-- **Data Validation Test**: Check the typed C error in `sv_sdk.h` (`SV_ERR_INVALID_ARG` is -3); JSON-RPC error codes are a separate wire contract. Rejected inputs must preserve model/history.
-- **Forward Mutation Test**: Pass a valid parameter; verify the field updates and read-back confirms the new value.
-- **Notification Test**: Verify the domain's official setter notification chain and readback/history. A `commits` counter increment proves session bookkeeping only.
-- **Rollback Test**: do NOT rely on synthesized `Ctrl+Z` (`keybd_event`/`SendInput`) — observed to
-  reach none of the hooked undo functions in this headless-launch context. Use the native path
-  instead: `sv_project_undo`/`sv_project_redo` (`UndoManager::undo` `0x140f4a640` / `redo`
-  `0x140f4a4b0`, dispatched on the GUI thread), then re-read and verify the value reverts to the
-  pre-mutation baseline and reapplies after redo (gate 5 of `sdk/tests/verify_parity.py`).
+Finish only an implicitly owned SDK session; retain an explicit caller's session.
+The SDK finish observer counts/deactivates. It does not by itself prove paint,
+audio, model notifications or undo. Do not call newUndoRecord after finish as a
+universal notification or history anchor: the current shared mutation owner opens
+its boundary before the official setter, and the next action consumes it.
 
-## Complete Runnable Examples
+Use a byte-exact sample-project copy loaded through the verified internal method.
+Verify a representative write/readback, the static analysis's key refusal branch,
+official undo/redo where supported, wrapper/argument cleanup and complete final
+model/history restoration. Keep old failures and scope limits. Reuse unchanged
+compiled paths after checking their source, ABI and producer identity; do not
+repeat the same host matrix to increase coverage numbers. Native undo/redo uses
+the GUI-dispatched public C APIs, never synthesized Ctrl+Z.
 
-### Example A: Direct Execution of Host 4-Function Mutation Pipeline on Live Host
-```bash
-python -X utf8 - <<'EOF'
-import frida, time, json, socket
-pid = [p.pid for p in frida.enumerate_devices()[0].enumerate_processes() if p.name == "synthv-studio.exe"][0]
-s = frida.attach(pid)
-sc = s.create_script(r"""
-let armed = false; const out = [];
-function executeNativePipeline(targetNote, parentGroup, targetIdx, newPitch) {
-  // 1. Prepare Undo Transaction (0x140c109b0)
-  const fnPrepare = new NativeFunction(ptr('0x140c109b0'), 'void', ['pointer','int32']);
-  fnPrepare(parentGroup, targetIdx);
-  out.push('1. prepareUndo: ok');
-
-  // 2. Perform Memory Field Mutation
-  targetNote.add(0x64).writeS32(newPitch);
-  out.push('2. field write: ok (' + newPitch + ')');
-
-  // 3. Mark Note Dirty & Notify Model Observers (0x140beab20)
-  const fnMarkDirty = new NativeFunction(ptr('0x140beab20'), 'void', ['pointer']);
-  fnMarkDirty(targetNote);
-  out.push('3. markDirty: ok');
-
-  // 4. Commit Undo Entry to Project UndoManager (0x140c104f0)
-  const fnCommit = new NativeFunction(ptr('0x140c104f0'), 'void', ['pointer','int32','int32','uint8']);
-  fnCommit(parentGroup, targetIdx, -1, 1);
-  out.push('4. commitUndo: ok');
-}
-// Armed via hook on UI thread:
-const svc = Process.findModuleByName('dwmapi.dll').getExportByName('sv_get_current_project');
-Interceptor.attach(svc, {
-  onEnter: function() {
-    if (!armed) return;
-    armed = false;
-    function rp(p){try{return p.readPointer();}catch(e){return null;}}
-    const proj = rp(rp(rp(rp(ptr('0x14191CB80')).add(8)).add(0x28)).add(0x2718));
-    const t0 = rp(rp(proj.add(0xC0)));
-    const grp = rp(rp(rp(t0.add(0x608))).add(0x200));
-    const note = rp(rp(grp.add(0x88)));
-    executeNativePipeline(note, grp, 0, 75);
-    // 5. Anchor history checkpoint (0x140d9a9f0)
-    new NativeFunction(ptr('0x140d9a9f0'), 'void', ['pointer'])(proj);
-    out.push('5. newUndoRecord: ok');
-  }
-});
-rpc.exports = { arm: function(){ armed = true; }, out: function(){ return out; } };
-""")
-sc.load()
-sc.exports_sync.arm()
-soc = socket.create_connection(('127.0.0.1', 28765), timeout=5)
-soc.sendall(json.dumps({'jsonrpc':'2.0','id':1,'method':'sv_get_project_info','params':{}}).encode())
-soc.recv(65536); soc.close()
-time.sleep(1)
-print("[*] Pipeline Execution Result:\n", json.dumps(sc.exports_sync.out(), indent=2))
-s.detach()
-EOF
-```
-
-### Example B: Verify Data Validation Rejection & Acceptance via RPC
-```bash
-python -X utf8 - <<'EOF'
-import socket, json
-def rpc(method, params=None):
-    s = socket.create_connection(('127.0.0.1', 28765), timeout=5)
-    s.sendall(json.dumps({'jsonrpc':'2.0','id':1,'method':method,'params':params or {}}).encode())
-    b = b''
-    while True:
-        chunk = s.recv(65536)
-        if not chunk: break
-        b += chunk
-        if b'}' in b: break
-    s.close()
-    return json.loads(b.decode(errors='replace').split('\r\n\r\n')[-1])
-
-print("1. Reject negative pitch:", rpc("sv_set_pitch", {"track": 0, "ref": 0, "note": 0, "pitch": -5.0}))
-print("2. Reject pitch > 127:  ", rpc("sv_set_pitch", {"track": 0, "ref": 0, "note": 0, "pitch": 130.0}))
-print("3. Accept valid pitch:  ", rpc("sv_set_pitch", {"track": 0, "ref": 0, "note": 0, "pitch": 65.0}))
-print("4. Read back notes:     ", rpc("sv_get_notes", {"track": 0, "ref": 0, "max": 5}))
-EOF
-```
+The Control evidence covers default Point/Curve factories and collection history,
+five setters, Note/Control pending distinctions and two finite translations from
+a common snapshot. It does not certify arbitrary affine matrices, deferred
+nonempty collections, nested edits, per-destructor traces, all observer callbacks
+or audible rendering. See [C ABI revalidation](../../../docs/C_ABI_REVALIDATION.md)
+and [current progress](../../../docs/PROGRESS.md) before extending that scope.

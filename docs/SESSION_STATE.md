@@ -2,6 +2,14 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
+## 2026-10-19 当前接续：Control消费者当前适用性已签核
+
+`pitch-control-current/ida-complete`核四域完整保留函数字节/IDA边界/表，补Group+180→7747B0→775690→769650→73FEA0容量链；1B8为int32容量，不只样例推断。`reuse-v4`已passed_current_control_consumers_and_retained_crud，按编译producer/source/binary、原flags预处理、used ABI/签名/所选生成目录及原始file/owned清理/history恢复关联当前Control消费者。原四诊断头与最新transient producer相同，旧版本的完整函数仅已核arity准入或原模式不可达的新transform分支；新增解析exports在当前DLL存在。thunk只intern可见性加671868e已验共享保护。
+
+已签核原范围：Point/Curve默认工厂/挂接转移/集合增删/history，五setter及float32/排序/点集，Note/Control pending区分/克隆/拒绝，以及两次有限snapshot平移的canonical/clone不同读数与恢复。deferred只空前置；未新增公开Control C API、bridge array支持、malformed原子/rollback、任意matrix/nested/stale/per-destructor/observer/audio结论。reuse-v2为工具字符串token不一致，原失败保留，非宿主失败。
+
+产品只有header旁注更新，执行token与671868e保持，无重建/部署/新模型调用；继续复用其实际C恢复和build证据。当前owner仍PID52564/FILETIME134369292904408796，详见下段，操作前重验。事务/native-parity skills纠正Note管线泛化/owner/历史边界顺序；元数据/触发/语言保持，模型路由未测。IDA新证据追加/保存读回见本批checkpoint。下一步按总表继续其它实际消费者；真实installed/activated inventory及F0非空来源仍开放。
+
 ## 2026-10-19 当前接续：共享thunk错误保护通过
 
 已实现`sv_thunk_invoke`两层真实Lua C帧+host pcall；context为同步借用，checkStack/getTop/setTop及NULL continuation API位于layout。拒绝failed Lua status/容量不足；错误后原native String参数释放、recognized partial result caller清理，caller session保持，无raw模型写/rollback。完整静态API/core/CallInfo/FH4见`thunk-errors-static/ida-api-v2`。`thunk-errors/build-v1`SDK/adapter exit0，离线真实invoker拒绝/后续正常/嵌套与所有权通过。

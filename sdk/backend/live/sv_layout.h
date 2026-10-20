@@ -1041,8 +1041,8 @@ typedef void* (*SvHostDynamicCastFn)(void* object, int vf_delta,
  * No setter/pending/interpolation/stale-lifetime/other-subclass proof. */
 /* RV CURRENT build131585 pitch-controls-current: complete retained read
  * BODYs/closures/descriptors match current IDA and the original PE. Whole
- * encoder, handle ownership, argument parsing and thunk code are preserved;
- * only exactly reviewed callback admission guards differ. Replayed original
+ * encoder, handle ownership, argument parsing and thunk leaf code are preserved;
+ * shared protected entry is verified in thunk-errors/replay-v2. Replayed original
  * RPC/native/file evidence retains the normal-read scope and wire limits. */
 #define SV_TD_PITCH_CONTROL_POINT       0x1418ADFD8ULL
 #define SV_TD_PITCH_CONTROL_CURVE       0x1418AE000ULL
@@ -1060,9 +1060,14 @@ typedef void* (*SvHostDynamicCastFn)(void* object, int vf_delta,
  * Not a public C getter/setter, no temporary-state/CRUD proof. */
 /* RV CURRENT same replay: DATA/COUNT, complete->Nested+8, POSITION/PITCH
  * used by normal-read diagnostics preserve their verified widths/values.
- * Capacity and other mutation/transient fields need their separate evidence;
+ * Capacity and other mutation/transient fields use the separate evidence below;
  * no borrowed container lifetime or new canonical/pending claim is added. */
 #define SV_GROUP_FIELD_PITCH_CONTROL_DATA     0x1B0
+/* RV CURRENT build131585 pitch-control-current/ida-complete: C124E0 passes
+ * Group+180h through7747B0/775690 to769650; data+30h, int32 cap+38h/count+3Ch.
+ * 73FEA0 resizes8-byte entries and stores int32 cap. Complete original bytes
+ * and current IDA matched; ordinary sample/CRUD observations reused below.
+ * This does not certify standalone container-helper calls or allocation failure. */
 #define SV_GROUP_FIELD_PITCH_CONTROL_CAPACITY 0x1B8
 #define SV_GROUP_FIELD_PITCH_CONTROL_COUNT    0x1BC
 #define SV_PITCH_CONTROL_NESTED_OFFSET        0x08
@@ -1111,7 +1116,18 @@ typedef void* (*SvHostDynamicCastFn)(void* object, int vf_delta,
  * model/history restoration and native clean reopen pass. Completed
  *2C0/2C4/2C9 zero is not an active pending-window observation.
  * setPoints clears tree before per-element checks; malformed input is not
- * necessarily atomic and must not be probed by a direct throwing C call. */
+ * necessarily atomic. Invoke through the shared protected owner; a caught
+ * error does not roll back preceding changes.
+ * RV CURRENT build131585 pitch-control-current/reuse-v4: all four maintained
+ * Control diagnostic headers match the compiled transient producer. Earlier
+ * feature-flag preprocessing preserves original Control functions; only known
+ * arity admission and inactive transform branches were added. Original native
+ * source/binary identities, complete host bytes and raw file/history/cleanup
+ * evidence rechecked. Current thunk leaf code differs only by intern linkage
+ * and separately verified host protection. Reuses factory/CRUD, five setters,
+ * pending refusals and two finite snapshot translations; no new host calls,
+ * malformed-input atomicity, arbitrary matrix, nested/deferred-nonempty,
+ * per-destructor, stale or observer/audio proof. */
 #define SV_PITCH_CONTROL_FIELD_TRANSIENT      0x4C
 #define SV_PITCH_CONTROL_FIELD_ID             0x50
 #define SV_PITCH_CONTROL_FIELD_UNDO_CLONE     0x58

@@ -2,6 +2,14 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-19：Control增删改与pending消费者复用签核
+
+Point/Curve原生工厂、集合增删、五setter、pending拒绝和两次有限snapshot平移的证据已关联到当前消费者。`pitch-control-current/ida-complete`核完整原函数/表与当前IDA；另补Group容量的indexed/sorted/pointer insert→resize链，确认1B8为int32容量。`reuse-v4`核各编译producer/source/binary、原flags预处理的完整Control函数、used ABI/签名/目录项和原始file/owned清理/history恢复；不重复宿主业务。
+
+当前四个Control诊断头与原transient producer相同；旧collections只新增准入门禁，旧pending仅新增在原模式下为false的transform分支；新增exports均在当前DLL中。原thunk只改intern可见性和另已验收的共享保护。IDB/ABI旁注/总表更新，deferred非空、malformed setPoints原子性、nested/任意matrix/stale/observer/audio仍明确未验；没有新增公开Control C接口或bridge array支持。
+
+事务及native-parity skills已纠正Note/Control管线混用、过时owner名称及finish后追加newUndoRecord的误导，保留名称/触发/语言；未做模型路由试验。产品仅旁注，无重建部署/新模型调用；沿用671868e实际模型恢复与构建，运行状态另只读复验。下一步继续其余未签核实际消费者；installed/activated inventory与F0非空来源仍开放。
+
 ## 2026-10-19：直接thunk错误保护修复通过
 
 `sv_thunk_invoke`现在用两层真实Lua C回调进入宿主pcall。错误构造器有合法上一调用帧，宿主捕获InvocationError并恢复frame/hook/errorfunc/栈；SDK释放复制参数并返回INTERNAL，caller session保持。正常调用仍使用原closure/Var/context与结果owner，没有raw模型写或新事务边界。

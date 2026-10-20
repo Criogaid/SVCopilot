@@ -14,10 +14,13 @@ Writing `*(int32_t*)((uintptr_t)note + 0x64) = pitch;` directly bypasses the hos
 
 ## 1. Verified Host Setter Pipeline
 
-Every note mutation in Synthesizer V must execute a 4-function host pipeline on the host UI thread:
+Verified Note scalar closures execute their host prepare/notify/commit on the
+GUI thread. Use the existing public C setter owner; collection operations and
+other domains have different pipelines. In particular, PitchControl uses the
+child-snapshot bracket described in the transaction-pipeline skill.
 
-Use `host_set_value` for verified scalar thunks, or the existing
-`host_note_mutate_in_group` implementation for numeric note fields. Do not
+Use `host_set_value` for its verified scalar methods and `host_set_note_value`
+for Note scalars, including required-group assertions. Do not
 reconstruct a parent group from `note + 0x28`: that is an index-provider
 interface. Resolve the parent through the note's virtual parent query and RTTI,
 then reject unfinished group edits before invoking host mutation logic.
@@ -32,24 +35,31 @@ then reject unfinished group edits before invoking host mutation logic.
 
 ## 2. Input Validation Rules
 
-The C API must reject illegal parameters identically to the host's C++ invokers (`0x140bcb9e0`):
+Recover conversions and bounds from the selected official BODY, then preserve
+the named public C contract. BCB9E0 constructs arity errors; it is not the
+general parameter validator. The rules below are scoped to their named APIs,
+not universal rules for every model class.
 
 | Parameter | Valid Range | Return Code on Error |
 |---|---|---|
-| Pitch | `0.0 <= pitch <= 127.0 && !isnan(pitch)` | `SV_ERR_INVALID_ARG` (-3) |
-| Onset | `onset_blick >= 0` | `SV_ERR_INVALID_ARG` (-3) |
-| Duration | `duration_blick > 0` | `SV_ERR_INVALID_ARG` (-3) |
-| Pan | `-1.0 <= pan <= 1.0 && !isnan(pan)` | `SV_ERR_INVALID_ARG` (-3) |
-| String pointers | Non-NULL, valid UTF-8 | `SV_ERR_NULL_PTR` / `SV_ERR_INVALID_ARG` |
-| Track index | `0 <= track_index < numTracks` | `SV_ERR_OUT_OF_PROJECT` (-4) |
-| Note index | `0 <= note_index < numNotes` | `SV_ERR_INVALID_ARG` (-3) |
+| C Note pitch | finite, `0.0 <= pitch <= 127.0`; native integer storage truncates | `SV_ERR_INVALID_ARG` (-3) |
+| C Note onset | `onset_blick >= 0` | `SV_ERR_INVALID_ARG` (-3) |
+| C Note duration | `duration_blick > 0` | `SV_ERR_INVALID_ARG` (-3) |
+| C mixer pan | finite, `-1.0 <= pan <= 1.0` | `SV_ERR_INVALID_ARG` (-3) |
+| C Note text | valid UTF-8; bare NULL means empty, required-group variant requires non-NULL | `SV_ERR_NULL_PTR` / `SV_ERR_INVALID_ARG` |
+| Collection indices | Function-specific zero-based C bounds; native Lua closures use their own index base | The selected C function's typed error, not an invented global index code |
 
 ## 3. UI Refresh & Session Commit
 
-At the end of a mutation sequence (or within `sv_session_finish`), call:
-1. `env->vtable[15](env)` (slot target `0x140b852e0`): Sets `env + 0x90 = 1` and calls `observer->vtable[1](observer, env)`.
-2. `Project::newUndoRecord(project)` (`0x140d9a9f0`): Anchors the undo group.
-3. SDK's observer counts/deactivates the session. Neither that counter nor the undo boundary proves repaint: verify the domain's actual setter notifications and final model/history separately. See `session-foundation-v1` and the engine Lua skill; the byte-identical `0x140b82010` is not this vtable slot's target.
+The current shared mutation owner calls `Project::newUndoRecord` before the
+official setter when that operation needs a new boundary. It finishes only an
+implicitly owned session after the operation; an explicit caller session stays
+open. Do not append another newUndoRecord after finish as a universal anchor.
+`env->vtable[15]` (target `0x140b852e0`) sets `env+0x90` and calls observer slot1.
+SDK's observer counts/deactivates; neither that counter nor the undo boundary
+proves repaint. Verify the domain's actual notifications and final model/history.
+See `session-foundation-v1` and the engine Lua skill; byte-identical B82010 is
+not this vtable slot's target.
 
 ## 4. Verification Gate
 
