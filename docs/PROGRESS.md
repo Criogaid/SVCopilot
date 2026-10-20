@@ -2,6 +2,12 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-20：播放控制私有依赖签核
+
+`playback-dependencies/static`将原完整播放／暂停、TimeAxis转换、sample／stream／embedded reset／音频初始化与所用表前缀核当前IDA和PE。新解明slot9：EDX为document音频布局selector，分支只在EBX计算声道数；原“参数意义未定”旁注纠正。IDA遗漏的init第三参XMM2及有效Win64类型已补正保存，SDK现有声明／执行代码正确。
+
+`dependencies-current-reuse`核当前GUI准入／SessionFinish／所用ABI与原compiled producer，独立重放原实际C play/pause、wrapper创建／复用、速率和全模型／history恢复；不重跑宿主业务。只签loop0／pauseBehavior0／mode0间接依赖，不扩称独立音频调用、replacement／free计数、波形或任意队列寿命。ACCESS_BYTES仅SDK跨度。产品仅旁注，沿用fd77612构建；真实inventory、非空F0及其它私有消费者仍开放。下一步核文档树根与binding wrapper实际消费者。
+
 ## 2026-10-20：修复Note音高转换边界与mock时间wire
 
 完整setPitch BODY先把Var转int32再校验0..127；DOUBLE转换向零截断，故-0.5／127.5合法。旧C两入口按原double边界拒绝，已实机复现并保留。现live／mock共用纯转换规则；mock通用bridge另去除额外非负／整数time限制，复用现有int64转换。typed C时间仍为exact int64，便捷RPC独立bounds保持。

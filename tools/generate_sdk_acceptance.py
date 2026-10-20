@@ -14,6 +14,7 @@ from audit_c_abi_ida import without_comments
 from revalidate_binding_string_current import NAMES as BINDING_STRING_ABI
 from verify_diag_chain_evidence import NOTE_ABI
 from revalidate_automation_read_current import METHODS as AUTOMATION_READ_METHODS, OWNERSHIP_ABI
+from revalidate_playback_dependencies import DEPENDENCY_ABI as PLAYBACK_DEPENDENCY_ABI
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'docs/SDK_ACCEPTANCE.md'
@@ -347,6 +348,11 @@ def render():
                     source += '；captures/revalidation-20261018/playback-v1/current-control-reuse-final-v2-20261019/report.json；captures/revalidation-20261018/playback-v1/current-read-replay-v3-20261019/report.json；captures/revalidation-20261018/playback-v1/current-seek-replay-v2-20261019/report.json；captures/revalidation-20261018/playback-v1/current-head-replay-20261019/report.json；captures/revalidation-20261018/playback-v1/current-observer-replay-20261019/report.json'
                     gap = '实际C停止/活动读取、seek/拒绝/非undo、loop0的play/pause及恢复已复用；document/display消费已证，非逐callback或像素/波形证明'
                     done = '当前consumer/依赖/布局/ABI相符；seek新增TimeAxis guard不可达、固定1参准入等价；旧paused guard前缀等价，active span增强由后续control/bracket覆盖'
+                if name in PLAYBACK_DEPENDENCY_ABI:
+                    status = '限定通过；当前播放控制依赖'
+                    source += '；captures/revalidation-20261019/playback-dependencies/static/report.json；captures/revalidation-20261019/playback-dependencies/dependencies-current-reuse/report.json'
+                    gap = '完整函数/表及当前准入接线已核，原实际C play/pause的wrapper创建/复用、速率、session/history与完整恢复复算；仅loop0/pauseBehavior0/mode0。无独立音频调用、replacement/free计数、波形、逐callback或任意queue/lifetime证明'
+                    done = 'slot9的EDX为document selector，非EBX声道数；init保留EDX frames/XMM2 rate，TimeAxis转换为RCX/RDX→XMM0。ACCESS_BYTES仅SDK读取跨度，allocation1E8来自真实caller；当前产品执行tokens与已部署构建保持，无重建或新host操作'
                 if name in {
                     'sv_group_ref_get_time_offset','sv_group_ref_get_pitch_offset','sv_mixer_get_gain_db','sv_mixer_get_pan',
                     'sv_track_is_bounced','sv_track_is_muted','sv_track_is_solo',

@@ -2,7 +2,15 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-20 当前接续：Note pitch转换修复已部署
+## 2026-10-20 当前接续：播放控制依赖已限定签核
+
+`playback-dependencies/static`复核原完整函数／表与当前IDA／PE；AB6D9E将document+22F8 selector载入EDX，经不改EDX的声道分支于AB6E21交slot9，746770保存至stream+28／+741A0。补正IDA有效Win64 TimeAxis double返回及init三输入；ignored return不解释为成功。地址注释exact读回并保存，保留原function comments。
+
+`dependencies-current-reuse`核当前完整C播放准入／session／callback布局／used ABI与原实编producer，复算原actual C控制raw／loaded字节／file与全模型history恢复。仅loop0／pauseBehavior0／mode0、native wrapper创建／复用间接证据；非独立音频调用／全生命周期／波形。静态采集首次在IDA import capstone失败、尚未建输出或调用host；改用IDA原生指令完成有界寄存器流检查。
+
+本轮无host操作、产品重建／部署，layout只有旁注；执行tokens与note-pitch-conversion/build-v1保持。当前owner／最新closed reference／最后存活观察仍为下段note-pitch-conversion PID42100，继续实机前必须重验；本轮不声称新存活。IDB hash／commit见本批checkpoint.json。目标active；inventory／非空F0与剩余实际私有消费者未完成，下一步核document tree及binding wrapper。
+
+## 2026-10-20 当时接续：Note pitch转换修复已部署
 
 当前owner为`note-pitch-conversion/deployment/report.json`：PID42100，FILETIME134369381578041382，start2026-10-20T02:49:17.8041380Z；exe沿报告。安装／本地DLL SHAaed9942ae14210b2061fd6240b4738e44a1580f5ece2b255dffbd3d2fe3cc5f7。原PID84560已exact-owner终止，不再管理。fixture位于本批deployment/fixture，源／副本仍SHA577adfb…56098；`live-v1`为最新closed native reference，`transport-final.json`确认inactive／commits8、两DWM无probe及存活。
 

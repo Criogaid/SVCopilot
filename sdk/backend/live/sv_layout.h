@@ -2775,6 +2775,10 @@ typedef void (*SvHostAutomationCommitFn)(void* curve);
 #define SV_VA_TIMEAXIS_SECONDS_FROM_BLICK_NATIVE 0x140C07D00ULL
 #define SV_VA_TIMEAXIS_BLICK_FROM_SECONDS_NATIVE 0x140C07E30ULL
 typedef double (*SvHostSecondsFromBlickFn)(void* axis, int64_t blick);
+/* RV playback-dependencies/static + dependencies-current-reuse: complete
+ * native bytes/IDA Win64 signature and current playback_loop_seconds caller
+ * rechecked. RCX axis/RDX signed blick -> XMM0; pure tempo-cache conversion.
+ * Original actual C play admission and full restore reused, no new host call. */
 typedef int64_t (*SvHostBlickFromSecondsFn)(void* axis, double seconds);
 /* RV STATIC+LIVE: tempoBuilder BCDE00 reads {int64 blick,double bpm,double
  * positionSeconds};24B descriptor behind each8B pointer. Matrix-v2 compares
@@ -2954,8 +2958,10 @@ typedef struct {
 #define SV_AUDIO_LAYOUT_TWO_CHANNELS_B            0x20000011
 #define SV_AUDIO_LAYOUT_FOUR_CHANNELS             0x20000021
 /* RV STATIC same batch streamPrepare/Stop/Resume; known implementations'
- * access spans, not allocation sizes. Never call slot9 independently: its
- * EDX input meaning at the native caller remains unresolved. */
+ * access spans, not allocation sizes. playback-dependencies/static resolves
+ * slot9 EDX: AB6D9E loads document+22F8 selector, channel switch only derives
+ * EBX; AB6E21 forwards original selector, stored at stream+28/+741A0.
+ * SDK only admits the official core; no independent slot9 invocation. */
 #define SV_VA_PLAYBACK_STREAM_PREPARE_CONTROL      0x140746770ULL
 #define SV_VA_PLAYBACK_STREAM_STOP_CONTROL         0x140746700ULL
 #define SV_VA_PLAYBACK_STREAM_RESUME_CONTROL       0x140B52D50ULL
@@ -2990,8 +2996,8 @@ typedef struct {
 #define SV_VA_NESTED_ROOT_LOOKUP                  0x140D9A920ULL
 typedef void* (*SvHostNestedRootLookupFn)(void* object);
 /* STATIC table141595D00 prefix12: slots9/10/11 =746770/746700/B52D50.
- * Slot9 writes flag+2Ch, consumes EDX into+28h/+741A0h. Its caller's EDX
- * meaning is unresolved; do not infer a one-argument signature from syntax.
+ * Slot9 writes flag+2Ch, stores EDX audio-layout selector into+28h/+741A0h;
+ * playback-dependencies/static checks full caller bytes/register flow.
  * Slot10 sets+2Dh=1; slot11 locks+78h and resumes/drains viaB51F90. */
 #define SV_PLAYBACK_STREAM_SLOT_PREPARE_CONTROL   9
 #define SV_PLAYBACK_STREAM_SLOT_STOP_CONTROL      10
@@ -3027,6 +3033,14 @@ typedef void* (*SvHostNestedRootLookupFn)(void* object);
 #define SV_PLAYBACK_AUDIO_WRAPPER_SLOT_DESTROY    0
 #define SV_PLAYBACK_AUDIO_INIT_PADDING_FRAMES     32
 #define SV_PLAYBACK_AUDIO_INIT_ALIGNMENT_FRAMES   4
+/* RV playback-dependencies/static + dependencies-current-reuse: all complete
+ * play/pause/time/sample/stream/reset/init functions and used table prefixes
+ * match PE/current IDA. Current GUI admission/SessionFinish and used ABI match
+ * original compiled C play/pause producer; raw original model/history/full
+ * restore replayed. SDK spans above are admission, not allocation sizes.
+ * Wrapper/new/reuse and rate48000/44100 evidence remains indirect loop0,
+ * pauseBehavior0/mode0 only; no standalone audio init, replacement/free-count,
+ * waveform, every callback or arbitrary queue/lifetime claim. */
 typedef void* (*SvHostPlaybackAudioCtorFn)(void* memory,void* source,uint8_t mode,int32_t channels);
 typedef void (*SvHostPlaybackAudioRatioFn)(void* wrapper,double ratio);
 typedef void (*SvHostPlaybackAudioInitFn)(void* wrapper,int32_t frames,double rate);

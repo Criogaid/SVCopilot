@@ -1,5 +1,13 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：播放控制音频依赖的实际接线
+
+`playback-dependencies/static`复用原完整函数／所用表前缀，逐字节核当前IDA边界与原PE。AB6D9E载入document+22F8的EDX经过channel switch不变，AB6E21 slot9接收selector，EBX另存衍生声道数；746770写+28／+741A0。原“EDX意义未定”已解明。sample／stream init保留EDX frames和第三参XMM2 rate，wrapper ratio后传递原binary64结果；32 padding／4 alignment及1E8 allocation来自完整caller。TimeAxis signed64输入／double返回有效Win64类型同步IDA，SDK声明无需改变。
+
+`dependencies-current-reuse`核当前播放C wrapper／GUI准入／session／callback布局与原compiled source及used ABI，并以原raw oracle复算实际play／pause、wrapper创建／复用、source rate、官方／C／file读数及全模型／history恢复；不重复宿主调用。只签loop0／pauseBehavior0／mode0间接路径，非独立init、wrapper replacement／free计数、波形、逐callback或完整queue/lifetime证明。ACCESS_BYTES是SDK准入跨度，不能推广为分配尺寸或任意虚表实现保证。
+
+产品只有旁注，保持fd77612实编执行tokens／输出，无新构建部署或mutable host观察。IDA地址注释与类型保存并exact读回；最初IDA缺capstone的采集在建立输出前失败，改用原生IDA指令后通过。inventory、非空F0及其它实际私有消费者继续开放。
+
 ## 当前关闭：Note pitch先转换合同与mock time wire
 
 `note-pitch-conversion/static`完整BBC310及7FD7F0／7FD800／7FD550与当前IDA／PE一致。setPitch先消费tag+10 int32，再unsigned<=127；DOUBLE的CVTTSD2SI EAX向零截断，合法有限输入为(-1,128)。旧C按原double的[0,127]拒绝过严，两个入口已实机复现；现live／mock共用host-free规则，并保留typed parent／pending／GUI／通知／undo路径。整数tag low32包装不属于公开double合同。mock bridge的额外onset非负／time整数限制亦移除，复用既有int64转换；JSON数经double，typed C时间为exact int64，便捷add/edit RPC独立bounds不变。
