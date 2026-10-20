@@ -1,5 +1,17 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：Track／嵌入子对象及跨入口session已验收
+
+继续沿用`installed-database-descriptor/deployment-v1/report.json`的PID50164，creation FILETIME134369844551881100，start2026-10-20T15:40:55.1881100Z，DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。副本仍为该deployment下`fixture/Sample Project.svp`，源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。本轮无产品构建、部署或重启；后续执行前重验身份。
+
+最新closed native reference为`captures/revalidation-20261020/mixed-session/live-v2/report.json`：`passed_mixed_session`、restored=true、pending_remote_completion=false；独立`replay-v1`为`passed_mixed_session_raw_evidence_replay`。C轨名／bridge音高／legacy轨名混用、两事务六步history、原生错误恢复、finish／C end的callback epoch和新timer已核。此前`live-v1`因probe未准入end而run terminal20，未执行该动作；完整恢复后修helper，`track-weak-lifetime/helpers-v2`严格编译并完成v2，无产品变化。
+
+`track-weak-lifetime/live-v1`及`replay-v1`首轮通过Track／嵌入Mixer／mainRef weak场景，含五次原生拒绝、正常调用继续、三代对象及两次undo／一次redo；undo新主组UUID仅按官方getter核对，不强造原UUID。全部owner释放，最终原生重开后完整模型、TimeAxis、current、history0/0/clean及源／副本恢复。新析构函数完整原字节证据与已保存IDA注释在`track-weak-lifetime/static-v1`；产品源及四产物适用性在`compiled-sources-current.json`，probe输入与产品源分开记录。
+
+第4批其余callback持有／非空队列／待执行timer重载继续开放，随后第5批bridge FX／scale真实改值。第3批descriptor正向及三库绑定仍未验，不能把旧登录会话库存外推当前就绪；不重复刷新／重启／操作账户缓存。仅用非Astra子代理，不恢复原Astra代理。下列章节按历史采集时点理解。
+
+`mixed-session/host-after.json`只读终态为`read_only_transport_passed`：同FILETIME／DLL／两份fixture，session inactive／commits24，无probe或pending操作。下一次实机仍须重新核对身份；不必为已有通过场景重启或重复验收。
+
 ## 2026-10-20 当前接续：安装版本入口已实现，Note weak组合已验收
 
 当前owner为`captures/revalidation-20261020/installed-database-descriptor/deployment-v1/report.json`：PID50164，creation FILETIME134369844551881100，start2026-10-20T15:40:55.1881100Z，DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。本批一次必要部署替换旧30584；新进程自然观察30秒后原生打开该deployment下`fixture/Sample Project.svp`。源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。执行前仍需重验可变进程身份。

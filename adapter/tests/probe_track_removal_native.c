@@ -1290,6 +1290,23 @@ static void begin_main(void* parameter) {
 static void finish_main(void* parameter) {
     Capture* c=parameter;c->status=api_sv_session_finish();
 }
+/* Measure the public C end before post-call model getters can lazily rebuild
+ * the environment. This is a probe action, not a new product RPC. */
+static int session_end_probe(Capture* capture,yyjson_mut_val* root) {
+    void* environment=api_sv_session_env();
+    bool active=api_sv_session_is_active();
+    int status=api_sv_session_end();
+    yyjson_mut_doc* document=capture->doc;
+    yyjson_mut_val* result=yyjson_mut_obj(document);
+    yyjson_mut_obj_add_val(document,root,"sessionEndC",result);
+    yyjson_mut_obj_add_int(document,result,"status",status);
+    yyjson_mut_obj_add_uint(document,result,"worker",GetCurrentThreadId());
+    yyjson_mut_obj_add_bool(document,result,"environmentBefore",environment!=NULL);
+    yyjson_mut_obj_add_bool(document,result,"environmentAfter",api_sv_session_env()!=NULL);
+    yyjson_mut_obj_add_bool(document,result,"activeBefore",active);
+    yyjson_mut_obj_add_bool(document,result,"activeAfter",api_sv_session_is_active());
+    return status;
+}
 static void argument_main(void* parameter) {
     Capture* c=parameter;c->argument=api_sv_project_get_track(c->project,0);
 }
@@ -1510,7 +1527,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     yyjson_val* index=yyjson_obj_get(request,"index");
     if(!input||!action||!output||!argument||!expected_path||!yyjson_is_int(index)||
        yyjson_get_sint(index)<INT32_MIN||yyjson_get_sint(index)>INT32_MAX||
-       (strcmp(action,"read")&&strcmp(action,"remove")&&strcmp(action,"undo")&&strcmp(action,"redo")&&strcmp(action,"finish")&&strcmp(action,"voice")&&strcmp(action,"database")
+       (strcmp(action,"read")&&strcmp(action,"remove")&&strcmp(action,"undo")&&strcmp(action,"redo")&&strcmp(action,"finish")&&strcmp(action,"end")&&strcmp(action,"voice")&&strcmp(action,"database")
 #ifdef SV_PROBE_MATH
        &&strcmp(action,"math")
 #endif
@@ -1685,6 +1702,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
             else if(!strcmp(action,"undo"))status=api_sv_project_undo(project)?SV_OK:SV_ERR_INTERNAL;
             else if(!strcmp(action,"redo"))status=api_sv_project_redo(project)?SV_OK:SV_ERR_INTERNAL;
             else if(!strcmp(action,"finish"))status=api_sv_session_finish();
+            else if(!strcmp(action,"end"))status=session_end_probe(&before,root);
 #ifdef SV_PROBE_MATH
             else if(!strcmp(action,"math"))status=math_probe(&before,root);
 #endif

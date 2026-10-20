@@ -1,7 +1,7 @@
-"""Accept deployed Automation.remove or computed pitch through real C/RPC paths.
+"""Exercise deployed SDK domains through the exact-owner native/RPC transport.
 
-One sample curve, C point-index deletion, bridge and legacy range deletion.
-Reuse the exact-owner native transport; no new ABI or raw model writes.
+Each mode uses its retained static gates and independent sample expectations;
+mutations finish notifications and restore the disposable fixture.
 """
 import argparse
 import copy
@@ -65,6 +65,8 @@ def main():
     mode.add_argument('--rpc-session-cleanup',action='store_true')
     mode.add_argument('--installed-database',action='store_true')
     mode.add_argument('--note-weak-lifetime',action='store_true')
+    mode.add_argument('--track-weak-lifetime',action='store_true')
+    mode.add_argument('--mixed-session',action='store_true')
     parser.add_argument('--expect-rpc-defects',action='store_true',help='Record callback delivery loss and false singer success on the previous deployed artifact')
     parser.add_argument('--expect-catalogue-errors',action='store_true')
     parser.add_argument('--expect-nested-errors',action='store_true',help='Record old wrong inherited index closures before the generated catalogue fix')
@@ -235,6 +237,21 @@ def main():
         handles.append(token)
         return token
 
+    def restore_lifetime_fixture(prefix):
+        nonlocal needs_restore
+        for token in reversed(handles):
+            same('free '+prefix+' owner',rpc('bridge.free',{'handle':token}),{'freed':True})
+        handles.clear(); finish()
+        rpc('ui.open_project',{'path':str(fixture_path)})
+        final = native(prefix+'-final')['after']; file_projection(final,fixture,check)
+        for key in ('tracks','timeaxis','current'):
+            same('restored '+prefix+' '+key,final[key],baseline[key])
+        same('clean '+prefix+' history',[final['history'][key] for key in ('count','cursor','stampMismatch')],[0,0,False])
+        needs_restore = False
+        for path in (fixture_path,Path(owner['fixture']['source'])):
+            same(prefix+' source/copy bytes',sha(path),owner['fixture']['sha256'])
+        same('bounded '+prefix+' survival',process.state(10000),(True,None))
+
     try:
         report['sources'] = {path: sha(ROOT / path) for path in (
             'sdk/backend/live/sv_live.c', 'sdk/backend/live/sv_internal.h',
@@ -263,7 +280,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.note_weak_lifetime):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -346,6 +363,60 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
+        if args.track_weak_lifetime or args.mixed_session:
+            if args.track_weak_lifetime:
+                from exercise_track_weak_lifetime import exercise
+                mode_name, prefix = 'track_weak_lifetime', 'track-weak'
+                evidence = {
+                    'revalidation-20261018/track-removal-v1/static-v1': ['removeCore','actionRemove'],
+                    'revalidation-20261018/object-creation-v1/ownership-static-v1': ['track_undo_ctor'],
+                    'revalidation-20261018/object-creation-v1/redo-uuid-static-v1': ['track_action_slot2','track_copy_fields'],
+                    'revalidation-20261018/object-creation-v1/redo-uuid-static-v2': ['track_action_perform'],
+                    'revalidation-20261018/object-creation-v1/redo-uuid-static-v3': ['track_action_reinsert'],
+                    'revalidation-20261018/object-creation-v1/destructors-static-v1': ['track_dtor'],
+                    'revalidation-20261020/track-weak-lifetime/static-v1': ['mainRefDtor','mainGroupDtor','mixerDtor'],
+                    'revalidation-20261018/object-creation-v1/handles-static-v1': ['owning_handle_ctor'],
+                    'revalidation-20261018/note-collection-setters-v1/static-v6': ['nestedDtor'],
+                    'revalidation-20261019/binding-wrapper/static': ['bindingUnwrap'],
+                    'revalidation-20261018/navigation-v1/static-v2': ['mixer','ref'],
+                    'revalidation-20261018/model-scalars-v1/static-v1': ['mixerPan','refTime'],
+                    'revalidation-20261018/model-text-v1/static-v1': ['trackName'],
+                    'revalidation-20261018/object-creation-v1/constructors-static-v1': ['track_ctor'],
+                }
+                report['limits'] = ['One existing empty noncurrent Track and embedded Mixer/main-reference weak wrappers. Undo constructs replacement objects and a fresh main-group UUID; official getter and C readback must agree. No raw C pointer use after deletion or universal object/callback lifetime claim.']
+            else:
+                from exercise_mixed_session import exercise
+                mode_name, prefix = 'mixed_session', 'mixed-session'
+                evidence = {
+                    'revalidation-20261018/name-setters-v1/static-v1': ['trackCore','trackClosure','trackBody'],
+                    'revalidation-20261018/name-setters-v1/static-v2': ['trackActionCtor'],
+                    'revalidation-20261018/name-setters-v1/static-v3': ['trackUndo','trackRedo'],
+                    'revalidation-20261018/note-numeric-setters-v1/static-v1': ['set_pitch'],
+                    'revalidation-20261018/note-numeric-setters-v1/static-v2': ['pitch_invoker'],
+                    'revalidation-20261018/notification-chain-v1/static-v1': ['projectNewUndo'],
+                    'revalidation-20261019/thunk-errors-static/ida-v1': ['protectedCall','rawProtected','rawProtectedCatch'],
+                    'revalidation-20261018/session-foundation-v1/static-v1': ['luaCtor','finish','luaRelease','luaDtor'],
+                    'revalidation-20261020/expanded-capabilities/bridge-static-v1': ['timerBody','timerCallback'],
+                    'revalidation-20261020/expanded-capabilities/callback-static-v1': ['envInvoke'],
+                }
+                report['limits'] = ['One explicit session combining actual C Track-name, generic bridge Note-pitch and legacy Track-name writes. Two actual undo transactions, protected native error recovery, C end callback invalidation and one fresh timer. No arbitrary callback return/yield, concurrency or all-domain batching guarantee.']
+            source = 'tools/exercise_'+mode_name+'.py'
+            (out/Path(source).name).write_bytes((ROOT/source).read_bytes())
+            for item in (source,'sdk/backend/live/bridge.c'):
+                report['sources'][item] = sha(ROOT/item)
+            check('lifetime helper features', {'names','timeaxis','rpc-dispatch'} <= set(build['features']))
+            image = (ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            for relative, labels in evidence.items():
+                for label in labels:
+                    body = retain(ROOT/'captures'/relative/(label+'.json'))
+                    address,end = int(body['va'],16),int(body['end_va'],16)
+                    same('lifetime whole original function',body['bytes_hex'],image[address-0x140000000:end-0x140000000].hex())
+                    gate['ranges'].append(dict(label=label,address=address,hex=body['bytes_hex']))
+            check('bounded lifetime ABI gate',0<len(gate['ranges'])<=64)
+            baseline = native(prefix+'-initial')['after']; file_projection(baseline,fixture,check); needs_restore = True
+            report[mode_name] = exercise(bridge,obj,native,rpc,same,check,handles,baseline)
+            restore_lifetime_fixture(prefix)
+            report.update(status='passed_'+mode_name,restored=True); return
         if args.note_weak_lifetime:
             from exercise_note_weak_lifetime import exercise
             (out/'exercise_note_weak_lifetime.py').write_bytes((ROOT/'tools/exercise_note_weak_lifetime.py').read_bytes())
@@ -373,15 +444,7 @@ def main():
             baseline = native('note-weak-initial')['after']; file_projection(baseline,fixture,check); needs_restore = True
             report['limits'] = ['One existing Note weak wrapper across official deletion, undo replacement and redo. Receiver/argument refusal and subsequent normal calls only; raw C pointers must still be reacquired after deletion. No universal Track/embedded-child/callback/concurrent lifetime guarantee.']
             report['note_weak_lifetime'] = exercise(bridge,obj,native,rpc,same,check,handles,baseline)
-            for token in reversed(handles): same('free note weak owner',rpc('bridge.free',{'handle':token}),{'freed':True})
-            handles.clear(); finish(); rpc('ui.open_project',{'path':str(fixture_path)})
-            final = native('note-weak-final')['after']; file_projection(final,fixture,check)
-            for key in ('tracks','timeaxis','current'): same('restored note weak '+key,final[key],baseline[key])
-            same('clean note weak history',[final['history'][key] for key in ('count','cursor','stampMismatch')],[0,0,False])
-            needs_restore = False
-            for path in (fixture_path,Path(owner['fixture']['source'])):
-                same('note weak source/copy bytes',sha(path),owner['fixture']['sha256'])
-            same('bounded note weak survival',process.state(10000),(True,None))
+            restore_lifetime_fixture('note-weak')
             report.update(status='passed_note_weak_lifetime',restored=True); return
         if args.installed_database:
             from exercise_installed_database import exercise
@@ -1882,9 +1945,9 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final')['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session:
                         same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
-                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
+                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:
                         axis_state('recovery restored', recovery, baseline['timeaxis'])

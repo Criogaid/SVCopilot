@@ -1,6 +1,6 @@
 # 后续工作计划
 
-规划基线：2026-10-20，提交`21ab153`。第1批及第2批的tune／pitch、六个读取、九个导航／控制和mixer子包已完成，证据分别见`captures/revalidation-20261020/owner-publication/`及`product-controls/`的冻结构建、实机与独立复算。`scalar-boundaries/{build-v1,live-v1,replay-v1}`完成shared scalar／voice read、track name和legacy main_ref边界，并验证已有普通bridge的library Ref创建、挂接及撤销恢复工作流。最新`rpc-session-cleanup/{build-v2,live-v2,replay-v1}`关闭第2批已列的批量音符、工程singers列表冷session及add_track重复字段三个缺口；不据此宣称所有legacy／SDK接口全面完成。第3批已实现安装版本descriptor查询与直接绑定入口，实际C／RPC的NOT_READY拒绝和独立复算通过，正向producer／三库绑定仍待就绪注册状态。第4批Note weak wrapper删除／undo／redo组合已实机通过，其它寿命组合及第5至7批继续开放；具体进程身份在执行前按[SESSION_STATE.md](SESSION_STATE.md)重新核实。
+规划基线：2026-10-20，提交`21ab153`，持续更新至`19ad04c`后的生命周期验收。第1批及第2批的tune／pitch、六个读取、九个导航／控制和mixer子包已完成，证据分别见`captures/revalidation-20261020/owner-publication/`及`product-controls/`的冻结构建、实机与独立复算。`scalar-boundaries/{build-v1,live-v1,replay-v1}`完成shared scalar／voice read、track name和legacy main_ref边界，并验证已有普通bridge的library Ref创建、挂接及撤销恢复工作流。最新`rpc-session-cleanup/{build-v2,live-v2,replay-v1}`关闭第2批已列的批量音符、工程singers列表冷session及add_track重复字段三个缺口；不据此宣称所有legacy／SDK接口全面完成。第3批已实现安装版本descriptor查询与直接绑定入口，实际C／RPC的NOT_READY拒绝和独立复算通过，正向producer／三库绑定仍待就绪注册状态。第4批Note、Track／嵌入子对象weak组合及C／bridge／legacy混合session已实机通过，其余callback寿命组合及第5至7批继续开放；具体进程身份在执行前按[SESSION_STATE.md](SESSION_STATE.md)重新核实。
 
 目标：补齐现有产品接口的正确性和对象生命周期，打通已安装声库到实际使用的流程，再扩大宿主方法和音频的实机覆盖。每批交付代码、合同、针对性回归和可复算的实机证据。
 
@@ -11,7 +11,7 @@
 | 1 | 已完成：响应失败后的资源与session正确性 | 未发布句柄清理；冷环境及调用者session归属 | 本批代表性实机及隔离边界通过，资源清理不等于模型回滚 |
 | 2 | 已完成本计划所列产品RPC修复 | batch notes／工程singers列表冷session；add_track已知字段重复准入已收尾 | 针对性实机、独立复算与恢复通过；保留既有setter/history合同，不扩大为所有legacy／SDK已验收 |
 | 3 | P1：已安装声库直接绑定，入口已实现／正向待验 | C准确版本查询及两个shared RPC；真实NOT_READY拒绝已核 | 无同名工程donor时，三库分别绑定、读回、撤销恢复并核计算就绪 |
-| 4 | P1：生命周期，Note weak组合已通过 | 继续Track／嵌入子对象、callback和跨入口session组合 | 旧token不误指替代对象；失败后仍可正常调用；完整清理 |
+| 4 | P1：生命周期，Note／Track／嵌入对象及混合session已通过 | 继续callback容器／模型参数持有和待执行timer重载 | 旧token不误指替代对象；失败后仍可正常调用；完整清理 |
 | 5 | P1：结构化真实写入和目录业务覆盖 | FX/scale改值；其余方法按业务族补场景 | 每项有具体输入、独立预期和明确支持范围，不以注册地址代替实机证明 |
 | 6 | P2：三库实际计算、音频与客户端流程 | 最小业务流程；渲染/音频取得路径调查与验收 | 真实结果、未就绪状态、资源释放和恢复可验证 |
 | 7 | P2：UI、复杂回调与独立core余项 | 逐项核可自动完成的调用及关闭路径 | 可支持项有实机证据；无法满足当前合同的项明确原因和依赖 |
@@ -65,9 +65,9 @@
 
    Note最小组合已由 `note-weak-lifetime/{live-v1,replay-v1}` 首轮实机及独立重放完成：官方delete后旧token作为getPitch receiver和addNote参数均-32005；undo重新取得替代Note并核字段，旧token仍拒绝；redo后替代token失效，再undo／重新取得。每次拒绝后正常getter可用，无额外模型/history变化；全部owner释放、原生重开后完整模型／TimeAxis／current／history0/0/clean及源／副本恢复。该结论不使删除后的C裸指针有效，不扩称Track／嵌入子对象／callback或并发寿命。
 
-   下一步扩展Track及嵌入Mixer/Ref的最小必要场景；旧token不得误指替代对象，C裸指针仍遵守删除后重新查询的合同。不重做free／reload代次矩阵。
+   Track及嵌入Mixer／mainRef已由`track-weak-lifetime/{live-v1,replay-v1}`首轮完成：删除后三种旧receiver拒绝，undo重建不使旧Track复活，redo使替代Mixer失效，拒绝后正常Project getter可用且模型/history保持。新主组UUID由官方getter与C独立匹配，其余捕获内容保持；三代wrapper释放和原生重开恢复通过。C裸指针仍须删除后重新查询，不扩称populated Track、其它子对象或并发寿命，不重做free／reload代次矩阵。
 
-   增加显式session中C、bridge和legacy混合写入/拒绝/finish/end，核通知、undo分组、异常后的环境重建和callback epoch。回调补嵌套容器及模型参数的持有/释放、非空队列和待执行timer时的工程重载、新session再次使用。保留原固定nil返回合同；同步返回逻辑与yield另在第7批定义。
+   显式session中实际C轨名、bridge音高及legacy轨名混用已由`mixed-session/{live-v2,replay-v1}`完成：caller与callback保持、两事务六步native history、原生非法索引后正常调用、finish／C end使旧collector失效、普通模型token跨end及新环境timer单次交付均通过。`live-v1`的probe准入遗漏及完整恢复保留；修helper后同产品DLL通过，没有额外部署。余下回调补嵌套容器及模型参数的持有/释放、非空队列和待执行timer时的工程重载。保留原固定nil返回合同；同步返回逻辑与yield另在第7批定义。
 
 5. **扩大结构化写入与宿主目录的实际覆盖。**
 
@@ -85,10 +85,10 @@
 
    对modal/widget/clipboard、需要业务返回值的callback、yield及未实际调用core列出具体消费者和前置条件。先核调用、完成、取消/关闭和owner释放路径，证明可零人工收尾后才执行。全程使用已验证宿主方法，不使用模拟点击/键盘。没有可验证自动化路径的项保留明确未支持结论；若需要协议扩展，先定义返回值、取消、错误和寿命，再实现与实机验收。
 
-执行安排：第1、2批已列缺口完成；第3批入口和拒绝路径已实现／验收，正向等待就绪注册状态。第4批Note旧token最小场景已通过，下一步复用当前产物完成其它模型／子对象与混合session场景。第3、4批形成稳定基础后做第5、6批，第7批按业务需求和可自动完成的条件推进。所有宿主修改测试串行执行，同一进程同一时刻只有一个操作owner。
+执行安排：第1、2批已列缺口完成；第3批入口和拒绝路径已实现／验收，正向等待就绪注册状态。第4批Note、Track／嵌入对象和混合session已通过，下一步复用当前产物完成callback持有及pending reload必要组合。第3、4批形成稳定基础后做第5、6批，第7批按业务需求和可自动完成的条件推进。所有宿主修改测试串行执行，同一进程同一时刻只有一个操作owner。
 
 此前40～80个有效工作小时、约5～10个8小时工作日的预算包含RPC收尾4～8小时；该项现已关闭。余下三部分沿用原估算：声库直接绑定8～16小时，生命周期／结构化写入12～24小时，三库计算／音频／复杂回调余项16～32小时，合计36～72个有效工作小时。这是按已知范围的预算，不是固定交期；尚未核定的音频或回调ABI可能使工期超出，不据本轮运行耗时重新外推。已通过证据按适用范围复用，不为增加覆盖数量重复测试。
 
 每批完成条件统一为：目标源码/合同可审查；相关离线边界和构建通过；部署匹配产物；实际C或官方独立读回与预期一致；宿主支持的撤销/重做完成；测试副本与源文件保持、模型恢复、session与临时owner收尾；原始记录独立复算；现有总表与会话记录更新。部署前合并已就绪改动，通常每个产品交付批次一次必要重启；纯文档、静态调查和适用性复核不触发重启。
 
-当前下一交付为第4批其它对象及混合session寿命；第3批descriptor正向／三库实际绑定保持待验，第5至7批及其它未完成项目保持开放；已完成范围以对应实机与独立复算记录为准。
+当前下一交付为第4批callback持有及待执行timer重载寿命；第3批descriptor正向／三库实际绑定保持待验，第5至7批及其它未完成项目保持开放；已完成范围以对应实机与独立复算记录为准。

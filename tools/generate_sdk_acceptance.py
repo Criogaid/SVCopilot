@@ -877,6 +877,26 @@ def render():
                     status += '；Note weak组合实机通过'
                     gap += '；新增限一个现有Note：delete后旧token receiver／参数-32005，undo重新取新对象而旧token不复活，redo使替代token失效，拒绝后正常getter及模型/history保持；非其它对象族或C裸指针失效后安全'
                     done += '；全部wire owner释放及原生重开恢复完整捕获模型／TimeAxis／current／history0/0/clean和源／副本字节，独立raw重放通过'
+                if name in {'Project.removeTrack','Track.getMixer','Track.getGroupReference','Track.getName',
+                            'TrackMixer.getPan','NoteGroupReference.getTimeOffset',
+                            'SV_VA_PROJECT_REMOVE_TRACK','SV_VA_PROJ_REMOVE_TRACK_NATIVE',
+                            'SV_TRACK_FIELD_MIXER','SV_TRACK_FIELD_MAIN_REF',
+                            'SV_VA_BINDING_UNWRAP','SvHostBindingUnwrapFn','SV_VA_HANDLE_VTABLE',
+                            'SV_THUNK_HANDLE_FIELD_CELL','SV_THUNK_HANDLE_FIELD_TOKEN'}:
+                    source += '；captures/revalidation-20261020/track-weak-lifetime/static-v1/index.json；captures/revalidation-20261020/track-weak-lifetime/static-v1/annotations.json；captures/revalidation-20261020/track-weak-lifetime/live-v1/report.json；captures/revalidation-20261020/track-weak-lifetime/replay-v1/report.json'
+                    status += '；Track及嵌入子对象weak组合实机通过'
+                    gap += '；新增限样例最后非current空Track及其TrackMixer／mainRef：官方remove后三个旧receiver均-32005，undo重建不使旧Track复活，redo后替代Mixer拒绝；非populated Track／其它子对象／并发寿命或C裸指针删除后调用保证'
+                    done += '；五次拒绝后正常Project getter可用且模型/history保持，undo仅新生mainGroup UUID可变并由官方getUUID独立核对；三代wrapper清理、两次undo／一次redo、原生重开后完整模型／TimeAxis／current／history0/0/clean及源／副本保持，raw独立复算通过，同进程同DLL无重启'
+                if name in {'sv_session_begin','sv_session_finish','sv_session_end','sv_session_is_active',
+                            'sv_track_set_name','sv_set_track_name','sv_note_set_pitch',
+                            'Track.setName','Track.getName','Note.setPitch','Project.getTrack','SV.setTimeout'} or (
+                            kind == 'Required wire capability' and name in {'bridge.callback.create','bridge.callback.poll'}):
+                    source += '；captures/revalidation-20261020/mixed-session/live-v2/report.json；captures/revalidation-20261020/mixed-session/replay-v1/report.json'
+                    status += '；C／bridge／legacy混合session限定实机通过'
+                    gap += '；新增限显式caller中的实际C轨名、bridge Note.setPitch与legacy轨名组合：保留既有两笔事务合同，官方无效Track索引后继续可用；finish／实际C end使旧callback失效，新环境timer仅交付一次。非所有入口混用、任意嵌套／模型callback参数／非空队列重载／复杂返回或并发生命期保证'
+                    if name == 'sv_note_set_pitch':
+                        gap += '；本组合pitch调用的是官方bridge closure，不是该C导出的新增独立调用证据，原C setter验收范围保持'
+                    done += '；实际C即时active与end环境销毁状态、完整捕获模型／TimeAxis／current、两笔history逐级undo／redo／undo、旧callback两次拒绝和fresh timer原始调用独立复算；所有owner／session及原生重开clean恢复，同进程同DLL无产品重编或重启。live-v1仅helper漏end准入返回terminal20，未执行end且完整恢复；helpers-v2补准入后live-v2通过'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

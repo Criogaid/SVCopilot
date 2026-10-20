@@ -1,5 +1,13 @@
 # 当前进度与待办
 
+## 2026-10-20 Track／嵌入子对象与混合session实机验收通过
+
+沿用PID50164和已部署DLL，无产品重编或重启。`track-weak-lifetime/{live-v1,replay-v1}`首轮通过：删除样例最后一个非current空Track后，旧Track、Mixer及mainRef均原生拒绝；undo重建的对象可读、旧Track不复活；redo使替代Mixer失效。拒绝后正常调用和模型/history保持。undo重建主组的UUID由官方getter独立核对，其余捕获字段保持；三代wrapper均释放，最终原生重开恢复完整模型、TimeAxis、current、history0/0/clean及文件字节。
+
+`mixed-session/{live-v2,replay-v1}`通过：显式caller内实际worker C轨名、bridge音高和legacy轨名写入保持同一callback可用，形成两笔事务，六步native undo/redo恢复与预期一致；原生非法索引后正常getter及callback继续可用。finish及实际C end分别使旧collector失效，普通模型token跨end可用，新环境timer恰好交付一次。`live-v1`保留测试helper漏加end准入的失败和完整恢复；修helper并严格编译后同DLL通过v2，未改产品。
+
+`track-weak-lifetime/compiled-sources-current.json`确认产品源与四项产物匹配既有冻结构建；变化仅在独立probe及工具。`mixed-session/host-after.json`确认同owner／DLL、session inactive／commits24、无probe及文件保持。第4批尚余callback容器／模型参数持有、非空队列及pending timer重载等寿命场景；第3批descriptor正向／三库直接绑定与第5至7批仍开放，下一步继续callback必要组合，再做bridge FX／scale真实改值。
+
 ## 2026-10-20 安装版本入口已实现；Note失效句柄实机验收通过
 
 新增公开C `sv_singers_get_installed_database(name,version,out)`，以及shared RPC `sv_get_installed_database`／`sv_bind_installed_singer`。按准确name与opaque version唯一选择当前preferred已初始化本地版本，沿既有manager锁完成七String初始化、官方producer、完整复制及释放；绑定于锁外复用原数据库setter。参数、歧义、输出保持、部分String清理、容量门禁、实际读回与caller session保留由隔离回归验证。原donor绑定别名保持原合同。
