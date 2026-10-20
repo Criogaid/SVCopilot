@@ -20,21 +20,25 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch",type=Path,required=True)
     parser.add_argument("--out",type=Path,required=True)
+    parser.add_argument("--historical",action="store_true",help="Replay immutable old C/file evidence; current consumer applicability is separate")
     args=parser.parse_args(); batch=args.batch.resolve(); output=args.out.resolve()
     if output.exists() or not output.is_relative_to(batch) or not batch.is_relative_to(ROOT/"captures"):
         raise SystemExit("Output must be NEW below a captures batch")
     result={"utc":datetime.now(timezone.utc).isoformat(),"scope":"SDK curve batch; full ABI goal remains active/incomplete",
-            "tool_sha256":sha(Path(__file__)),"checks":[]}
+            "tool_sha256":sha(Path(__file__)),"checks":[],"inputs":{}}
 
-    def read(path): return json.loads(path.read_text(encoding="utf-8"))
+    def read(path):
+        result["inputs"][str(path.resolve())] = sha(path)
+        return json.loads(path.read_bytes().rstrip(b"\0"))
     def check(name,actual,expected):
         result["checks"].append({"name":name,"actual":actual,"expected":expected,"passed":actual==expected})
 
     deployment=read(batch/"deployment-v1/report.json")
     check("deployment.status",deployment["status"],"deployed_and_open_readback_passed")
-    check("current.process",snapshot(),deployment["after"])
-    check("current.local_adapter",sha(ROOT/"adapter/dwmapi.dll"),deployment["installed_after_sha256"])
-    check("current.installed_adapter",sha(Path(deployment["after"]["path"]).with_name("dwmapi.dll")),deployment["installed_after_sha256"])
+    if not args.historical:
+        check("current.process",snapshot(),deployment["after"])
+        check("current.local_adapter",sha(ROOT/"adapter/dwmapi.dll"),deployment["installed_after_sha256"])
+        check("current.installed_adapter",sha(Path(deployment["after"]["path"]).with_name("dwmapi.dll")),deployment["installed_after_sha256"])
     check("source.unchanged",sha(FIXTURE),"577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098")
     check("loaded.copy.bytes",sha(Path(deployment["fixture"]["copy"])),sha(FIXTURE))
     for name in ("content-live-v1","restored-content-v1"):
@@ -48,7 +52,8 @@ def main():
     def sdk_evidence(directory,fixture_path,limit_expected):
         name=directory.relative_to(batch).as_posix()
         report=read(directory/"report.json")
-        fixture=json.loads(fixture_path.read_bytes().rstrip(b"\0"))
+        fixture=read(fixture_path)
+        result["inputs"][str((directory/"sdk.jsonl").resolve())] = sha(directory/"sdk.jsonl")
         rows=[json.loads(line) for line in (directory/"sdk.jsonl").read_text(encoding="utf-8").splitlines()]
         events=read(directory/"native-events.json")
         groups=fixture["library"]+[t["mainGroup"] for t in fixture["tracks"]]
@@ -106,6 +111,16 @@ def main():
         for t in index["tables"]:
             start=int(t["va"],16)-0x140000000
             check(directory.name+".table"+t["va"],bytes.fromhex(t["bytes_hex"])==raw[start:start+len(t["bytes_hex"])//2],True)
+    if args.historical:
+        # Preserve the old file/native oracle without asserting that an old
+        # process, IDB hash or source snapshot is still current. The current
+        # ABI and consumer comparison belongs to the calling revalidator.
+        result["scope"] = "Retained raw C/file/owned cleanup evidence only; no current host observation"
+        result["historical"] = True
+        result["status"] = "passed" if all(c["passed"] for c in result["checks"]) else "failed"
+        output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        print(json.dumps({"status":result["status"],"historical":True}))
+        return 0 if result["status"] == "passed" else 1
     checkpoint=read(batch/"checkpoint.json")
     check("ida.saved",sha(Path(checkpoint["idb"])),checkpoint["sha256"])
     check("ida.annotations",len(checkpoint["readback"]),3)

@@ -1,5 +1,13 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：Automation三读取及共用Var所有权
+
+`automation-read-current/ida-final-v2`核getType/getAllPoints/getDefinition slot2→BODY、copy-all core、definition ctor/dtor、Var操作及容器析构的完整原函数和八tag表至copy+60的104B前缀，与当前IDA边界/PE相同。固定argc0；slot2的closure与BODY的env-cell分开。getType交owned String；getAllPoints交owned ARRAY，子pair为INT64 blick/提升float32的DOUBLE；getDefinition交普通owned DynamicObject，range为两个DOUBLE的ARRAY。原正常/600点SDK读取及definition/range原始记录独立复算或按verifier/全部输入hash保持复用。
+
+八tag的58 cleanup/60 copy均指向已核函数：scalar/VOID no-op cleanup与QWORD copy，String text-16加减引用，ARRAY/OBJECT int32 refs+8；old refs1时进入deleting vt slot0(flags1)。Array32B(data16/cap24/count28)、Var16B、dictionary32B/entry24B的child与owned key清理完整，native cleanup不清slot，SDK wrapper另清自身Var。caller必须区分owned与borrowed，不能把结构/标签当任意copy/释放许可；没有新增cold/pending/SEH/生命周期或audio结论。
+
+`reuse-final-v2`核当前整个sv_automation模块仅automation_array→shared sv_thunk_array_view等价迁移；共享view完整body和result-kind/native operation/copy/release/wrap叶helper保持。当前private源码执行tokens匹配190210f实编源，宿主保护调用另有既有验收，不重复实机。原curve verifier新增historical早退，只重放immutable文件/C/native/清理数据，不把旧PID/IDB hash/源码当当前状态。验收表按完整方法token匹配，纠正Automation.get等短名前缀的虚假直接消费者；未知目录项仍未知。ABI/当前表和IDA有效Win64类型已更新保存；无产品执行代码变化。
+
 ## 当前关闭：Note时间/容器布局与诊断GUI快照
 
 `diag-chain/static-complete.json`核17个完整原函数、当前IDA边界及Note time vtable prefix。onset/duration以Note+38h为secondary-this，slot1/2返回signed int64；secondary+E0 flag=>Note118，saved E8/F0=>120/128，canonical38/40=>70/78。pitch独立选130处owned clone的int32+64。C109B0/C104F0、ctor及官方getter的完整原字节相同。BB21B0传Group58到锁定70EB40，array30/count3C=>Group88/94。Note138/Group2C4为SDK跨度，不是allocation size；旧UNDO_STATE只是130别名，无当前消费者。旧time/pitch原始记录已重算，未新造pending状态。

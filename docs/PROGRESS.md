@@ -2,6 +2,12 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-19：Automation读取及Var所有权签核
+
+验收表已纠正方法名前缀误匹配：`Automation.get`不再被`getAllPoints/getType/getDefinition`误算为生产C消费者。三条真实闭包的0参、STRING/ARRAY/OBJECT返回及完整原函数/当前IDA、八tag表至copy+60的前缀和copy/cleanup/析构接线已核。当前Automation模块仅将原数组查看函数等价迁入共用头；返回child借用到outer cleanup前，文本为caller副本。
+
+`automation-read-current/reuse-final-v2`复用原样例/600点C读取、definition及range原始oracle，核verifier与完整输入hash、当前实编private源码/叶helper保持；旧SDK curve verifier新增只读historical模式，区分旧证据与当前PID/IDB/源码。未重部署或新增宿主业务；当前构建沿用190210f。ABI旁注/表与IDA类型/证据保存同步。真实installed/activated inventory、F0非空来源及其余私有消费者仍开放；下一步核Project library/parent导航消费者。
+
 ## 2026-10-19：诊断跨线程读取修复及Note布局签核
 
 `diag.chain`原在RPC线程直接解引用Ref/Note数组和undo clone，仅按地址下限判断clone。现用一次GUI快照、公开typed导航及clone类型/跨度检查；canonical与snapshot pitch及旧JSON字段保持，拒绝失败快照，不把缺失派发当成功。静态缺陷已修复，没有新崩溃复现。Note secondary-this/slot、canonical/saved/clone与集合布局的完整原函数/当前IDA已核；ACCESS_BYTES明确为SDK准入跨度。

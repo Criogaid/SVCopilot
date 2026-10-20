@@ -1,4 +1,10 @@
 /* Read-only Automation getters through the official method closures.
+ * CURRENT build131585 automation-read-current/{ida-final-v2,reuse-final-v2}:
+ * getType/getAllPoints/getDefinition complete closures/BODYs and native
+ * ownership chain match original bytes/IDA. This module only relocates the
+ * exact automation_array implementation to shared sv_thunk_array_view;
+ * retained normal/boundary actual C/file/owned cleanup evidence applies.
+ * No new cold/pending/observer/audio or arbitrary lifecycle claim.
  * RV build131585: curve-sdk-v2/static, curve-sdk-v1/ownership-v1.
  * Native results are decoded and released on the GUI thread.
  * LIVE sdk-live-v1: all351 sample curves/84 points via actual DLL exports;

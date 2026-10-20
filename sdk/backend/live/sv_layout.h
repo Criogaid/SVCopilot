@@ -2117,6 +2117,18 @@ static inline bool sv_is_host_object(const void* ptr, size_t bytes) {
  * release2->1, free1->destructor; nested ARRAY cleanup and STRING cleanup
  * observed on the window GUI thread. STRING/scalar copy remain static only;
  * no general leak, generation/ABA, or borrowed-value ownership guarantee. */
+/* CURRENT build131585 automation-read-current/{ida-final-v2,reuse-final-v2}:
+ * eight104B tag-table prefixes through copy+60h and complete copy/cleanup/destructor functions
+ * match original PE/current IDA. Selected three Automation closures require
+ * argc0 and return owned String/ARRAY/DynamicObject. Var is16B, entries24B,
+ * container headers32B; child Vars/keys borrow until outer cleanup. Native
+ * object refs are int32+8 (a C wrapper's opaque f8 also contains padding).
+ * Value-slot pointers are distinct from Var pointers. Reference cleanup
+ * tests atomic OLD refs==1 before deleting virtual slot0(flags1); String
+ * tests stored count==-1 at text-16. Neither native cleanup clears its slot;
+ * the SDK owning wrapper clears its own Var after cleanup. Existing actual
+ * C/file/owned-release evidence reused; copy/conversion/lifetime of arbitrary
+ * borrowed/synthetic values is not certified by tag or readable storage. */
 #define SV_VAR_CLEANUP_OFFSET 0x58 /* effective void(uintptr_t* value_slot) */
 #define SV_VAR_COPY_OFFSET    0x60 /* effective void(uintptr_t* dst, const uintptr_t* src); dst must be unowned */
 /* Effective return values are unused. Value-slot pointers, never &Var;
@@ -3392,7 +3404,7 @@ typedef uintptr_t* (*SvHostIdentifierInternFn)(uintptr_t* out,uintptr_t pool,con
 
 /* Thunk result ARRAY object: {vt, refcnt, +0x10 varArrPtr, +0x18 cap, +0x1C cnt};
  * each element is a 16B SvThunkVar {tag, value} */
-#define SV_ARRAY_FIELD_ELEMENTS       0x10 /* RV LIVE-READ L3: nested point arrays decode all84 saved points; 351 collections incl344 empty. Ownership still unverified. */
+#define SV_ARRAY_FIELD_ELEMENTS       0x10 /* CURRENT automation-read-current: native32B owner data pointer; retained C file/cleanup evidence. Borrow children until outer cleanup; not arbitrary lifetime proof. */
 #define SV_ARRAY_FIELD_COUNT          0x1C /* RV LIVE-READ L3: int32 count matches351 complete file collections; excludes capacity/lifetime proof. */
 /* Wrapper (mIDUYs3s) embedded BindingVector: +0x10 entry array, +0x18 cap, +0x1C count */
 #define SV_WRAPPER_FIELD_ENTRIES      offsetof(SvThunkRawWrapper, entries)

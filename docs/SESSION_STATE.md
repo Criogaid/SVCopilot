@@ -2,6 +2,12 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
+## 2026-10-19 当前接续：Automation读取及Var所有权已签核
+
+`automation-read-current/ida-final-v2`匹配完整原函数/当前IDA边界、三closure表及八tag表至copy+60的104B前缀。getType/getAllPoints/getDefinition固定0参，分别返回owned STRING、ARRAY(INT64 blick/DOUBLE float32 pairs)、OBJECT(range ARRAY2 DOUBLE)。Var16B/entry24B/container32B、value-slot copy60/cleanup58、native int32 refs+8与嵌套child/key清理已核；不把tag或可读内存当borrowed生命周期保证。IDA纠正所选BODY/slot2及copy/cleanup有效Win64类型，追加证据保存/读回见checkpoint。
+
+`reuse-final-v2`证明当前完整Automation模块仅数组view等价迁移、所选thunk叶helper与原producer一致；关联190210f实际编译源、原SDK正常/600点/definition/range独立raw oracle及所有输入hash。旧curve verifier新增historical模式只重放原记录，不联系旧PID或断言旧IDB hash当前仍相同。验收表前缀误匹配已修正，Automation.get没有生产C直接引用。产品仅旁注，无重建/部署/新宿主调用；下段PID12168是最后验证owner，本轮没有新的运行状态观察。真实inventory及非空F0继续开放；接着核Project library/parent导航。
+
 ## 2026-10-19 当前接续：diag.chain修复及Note时间/容器签核
 
 `diag-chain/static-complete.json`把Note时间/clone/构造/括号及集合17个完整原函数与当前IDA/PE匹配。时间参数是Note+38h，slot1/2 signed int64按118 flag选择120/128或70/78；pitch另选130 clone的64。Group58集合锁定array30/count3C=>Group88/94。跨度Note138/Group2C4只是SDK准入策略。旧time/pitch原始证据重放通过，当前读取实现保持。

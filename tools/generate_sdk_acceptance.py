@@ -13,6 +13,7 @@ import subprocess
 from audit_c_abi_ida import without_comments
 from revalidate_binding_string_current import NAMES as BINDING_STRING_ABI
 from verify_diag_chain_evidence import NOTE_ABI
+from revalidate_automation_read_current import METHODS as AUTOMATION_READ_METHODS, OWNERSHIP_ABI
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'docs/SDK_ACCEPTANCE.md'
@@ -81,6 +82,15 @@ def collect():
 
 def render():
     items, uses, evidence, sources = collect()
+    # Extract qualified tokens once per source instead of scanning every file
+    # once per catalogue method. Preserve full tokens, including dotted suffixes.
+    method_uses = {name: [] for kind, name, _, _ in items if kind == 'Generated closure catalogue'}
+    qualified = re.compile(r'(?<![\w.])[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+(?![\w.])')
+    for path, code in sources.items():
+        if path == 'sdk/backend/live/sv_thunk_tables.c':
+            continue
+        for name in set(qualified.findall(code)) & method_uses.keys():
+            method_uses[name].append(path)
     lines = ['# SDK 验收总表', '',
              '由 `python -X utf8 tools/generate_sdk_acceptance.py` 从全部维护中的公开 C 头文件、',
              '`sv_layout.h`、生成目录输入及实际源码消费者提取；`--check` 检测范围和接线漂移。',
@@ -108,7 +118,9 @@ def render():
             for name, path, line in rows:
                 callers = sorted(p for p in uses.get(name, {}) if p != path)
                 if kind == 'Generated closure catalogue':
-                    callers = sorted(p for p, text in sources.items() if name in text and p != 'sdk/backend/live/sv_thunk_tables.c')
+                    # A short method such as Automation.get must not inherit
+                    # callers of Automation.getAllPoints/getType/etc.
+                    callers = sorted(method_uses[name])
                 consumer = ', '.join(callers) or ('无直接引用；目录项由 bridge／legacy 动态查找'
                                                 if kind == 'Generated closure catalogue' else '无外部引用')
                 refs = evidence.get(name, [])[:2]
@@ -572,6 +584,16 @@ def render():
                     if name == 'SV_NOTE_FIELD_UNDO_STATE':
                         status = '静态通过；旧诊断别名无产品消费者'
                         gap = '与PITCH_SNAPSHOT同为130处owned Note*；新诊断统一用PITCH_SNAPSHOT，别名保留历史命名，不是第二种undo状态'
+                if name in AUTOMATION_READ_METHODS:
+                    status = '限定通过；当前Automation读取消费者复用'
+                    source += '；captures/revalidation-20261019/automation-read-current/ida-final-v2/report.json；captures/revalidation-20261019/automation-read-current/reuse-final-v2/report.json'
+                    gap = '三closure固定0参、STRING/ARRAY/OBJECT及完整原函数/所有权链已核；当前C模块仅数组view等价迁移，原样例/600点/definition raw C证据复用；不扩称cold/pending/任意生命周期或新实机'
+                    done = '原file/native/SDK/清理oracle及全部输入hash保持，当前实际编译consumer/叶helper相同；返回owned，数组/字典child借用到outer cleanup前，caller文本副本独立'
+                if name in OWNERSHIP_ABI:
+                    status = '静态通过；Var布局及owning copy/cleanup接线'
+                    source += '；captures/revalidation-20261019/automation-read-current/ida-final-v2/report.json；captures/revalidation-20261019/automation-read-current/reuse-final-v2/report.json'
+                    gap = '八tag身份及58/60 owning槽、16B Var/24B entry/32B容器与完整函数匹配；不是所有转换槽语义或任意borrowed值的copy/释放许可；已有真实C返回/清理按原范围复用'
+                    done = 'String减至-1释放text-16；ARRAY/OBJECT refs+8 old1时虚析构；嵌套child与key逐项清理。当前叶helper及实编模块保持；owned/borrowed由caller合同决定，读取span不等于存活'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')
