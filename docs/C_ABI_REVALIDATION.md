@@ -1,5 +1,15 @@
 # C ABI 独立复核：先读
 
+## 当前开放：direct thunk错误边界与Lua调用帧
+
+`thunk-errors-static/ida-v1/report.json`通过完整函数原PE字节/权威IDA核对。bridge_call_main_cb只对bare方法拼接handle类；qualified方法可向Curve选择Point getter。BB6720在RTTI不匹配后调用env slot7 B84D30；其先经B84760获取上一Lua帧，再构造InvocationError并走E56A80→E4DC80→E4D820。SDK observer三类错误处理适用于官方source runner，不能捕获direct thunk的这一分支。未执行错误self或制造崩溃。
+
+B84760读取L+20h当前ci，跳过一层；仅前一ci不是L+60h base时才给debug结构i_ci赋值。base/sole-C-frame路径保留未初始化栈值，E55F00的非`>`分支会读取ar+80h并解引用。现有直接C thunk不创建CallInfo帧，所以仅给现调用外面加catch仍不满足错误构造器前提。此结论来自完整控制流和原字节，不把IDA旧名称或旧pcall拒绝证据当作direct安全证明。
+
+E4D760的PE unwind、FH4压缩FuncInfo/try/handler表和1411D7E00 funclet独立解码：一个C++ catch-all，正常status0；catch把仍为0的status改成-1，已由luaThrow设置的status保留。恢复旧errorJmp及调用计数，但不创建ci；不代表捕获任意SEH或失效对象。E4C120在其外保存/恢复ci、allowhook、errorfunc，并经close/errorobject/shrink整理失败栈。两者没有新产品调用者，不先加入运行常量或声称可调用。
+
+下一修复方向为经已核Lua公开C API建立真实嵌套C调用帧，再在统一sv_thunk_invoke owner进入宿主保护调用并回收错误栈/参数/result；需先核callback、pcall、push和context读取ABI。两层C帧目前只是候选，不是已经安全的实现。normal领域证据保留限定结论，总表共享slot/signature明确标记错误路径未修复；没有产品代码、部署或新模型调用。
+
 ## 当前关闭：PitchControl正常读取的当前消费者
 
 `pitch-controls-current/replay-closed`复用已修复家族标签的真实原始RPC/native/file数据。原compiled source冻结哈希、SDK/adapter build→部署DLL→exact live producer相连；Point/Curve BODY、slot2 closure、descriptor完整字节及IDA边界在当前权威库重新匹配。正常组计数、完整对象到Nested的+8调整、位置int64/pitch float32及Curve tree读取保持。Point/Curve RTTI必须恰好命中一个，再保留结果handle；相同DynamicObject的wrapper引用不等于持有raw model生命周期。

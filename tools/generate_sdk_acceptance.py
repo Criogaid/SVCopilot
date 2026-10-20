@@ -505,6 +505,11 @@ def render():
                     source += '；captures/revalidation-20261019/rtti-current/replay.json；captures/revalidation-20261019/rtti-current/static-v2/index.json；captures/revalidation-20261019/rtti-current/ref-static/index.json'
                     gap = '完整原字节/类型名/官方cast实参及Win64签名已核；修正wrapper方向注释及IDA合并边界，当前C执行token保持；不证明任意指针/RTTI存活或异常安全'
                     done = 'PE unwind独立分开dynamicCast及邻函数；R8 source/R9 target、stack+20h flag0及对照复算通过；只复用既有C模型/history范围，无新宿主操作'
+                if name in ('SvHostClosureInvokeFn','SV_THUNK_METHOD_INVOKE_OFFSET'):
+                    status = '签名静态通过；直接错误路径未修复'
+                    source += '；captures/revalidation-20261019/thunk-errors-static/ida-v1/report.json'
+                    gap = 'qualified方法不验证handle类；错误BODY进入Lua slot7，traceback要求上一非base调用帧，当前direct thunk未建立；也无宿主C++错误边界'
+                    done = '保留正常读取/写入的各域证据；统一修复须建立有效Lua调用帧并通过宿主保护入口，核错误返回/清理/后续调用；仅包raw protected不够'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

@@ -2,6 +2,14 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
+## 2026-10-19 当前接续：direct thunk错误帧/异常边界
+
+PitchControl正常读复用已提交92c2724。新`thunk-errors-static/ida-v1`完整原字节/IDA及PE FH4表证明错误self进入B84D30(slot7)，先调用B84760查上一Lua帧。B84760仅在previous ci非base时赋debug.i_ci；E55F00随后解引用。当前sv_thunk_invoke直接调用closure，无Lua CallInfo帧、无MSVC错误边界。不要直接wrong-self探险，也不要将observer记录器当捕获边界；本轮无实际崩溃/host错误调用。
+
+E4D760(raw protected)的Win64三参是L/callback(L,opaque)/opaque，返回status；FH4 catch-all funclet1411D7E00把尚0状态设-1，恢复errorJmp/调用计数。E4C120外层五参含旧top相对stack字节偏移和errfunc，失败恢复frame/hook/errfunc并close/errorobject/shrink。但这些调用自身不创建Lua帧，单包raw protected不安全。下一步核Lua公开C API pushCclosure/pushLightUserdata/toUserdata/call/pcall等入口，用两层真实C帧满足traceback，是待核候选，不是可直接执行的ABI。getTop E56BE0、setTop E56E80完整已捕获；不新增产品常量直至调用链完成。
+
+产品源码与92c2724保持，没有新部署/业务模型调用；owned host仍为PID77636/FILETIME134369264478235199，使用前再验证。native job无pending。IDA追加新事实后保存/hash见本批checkpoint，旧保存hash仅代表原时点。总表共享slot/signature已显式开放错误路径；installed/activated与F0非空样本继续开放。
+
 ## 2026-10-19 当前接续：PitchControl正常读取接线已签核
 
 `pitch-controls-current/replay-closed/report.json`为passed_raw_pitch_control_reads_fixed_current_consumers。原pitch-controls-v1/fixed-live-v2 compiled producer/部署/native终态/原始RPC/完整文件预期重新关联和复算；原Point/Curve误标签失败保留，修复后普通getters分派/owned释放和完整模型/history保持复用。Curve完整native点集与float32文件相同，wire仍按原512元素/2048字节拒绝大结果，不冒充完整bridge曲线成功。

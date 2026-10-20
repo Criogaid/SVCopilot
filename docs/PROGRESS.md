@@ -2,6 +2,12 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-19：直接thunk错误路径已定位，修复开放
+
+`thunk-errors-static/ida-v1`完整原字节/权威IDA及PE异常元数据确认：qualified方法绕过handle类名拼接，Point getter错误self进入Lua env slot7；错误构造器B84760要求当前帧的上一帧不是base，随后E55F00解引用该debug帧。当前direct thunk没有建立Lua CallInfo帧；既有observer错误记录不保护这条直接调用。此为静态缺陷，不是新崩溃复现。
+
+宿主raw protected E4D760有真实C++ catch-all并恢复errorJmp/调用计数，E4C120另恢复frame/hook/errorfunc并整理错误栈；但raw protected自身不建立Lua帧，单独包裹仍不足。下一步核Lua公开C调用入口，以真实嵌套C帧满足traceback，再统一保护sv_thunk_invoke并验错误清理/正常后续调用。两层C帧只是候选，尚无ABI/运行签核；不执行裸wrong-self探针。正常PitchControl读取在92c2724签核，产品未改；inventory/F0非空来源仍开放。
+
 ## 2026-10-19：PitchControl正常读取的接线复用
 
 Point/Curve家族标签、RTTI分类和选定读取的当前实现已签核。完整encoder、handle所有权/释放、解析/派发、thunk代码与实际原验收producer保持；callback新增门禁对固定读取arity等价。完整原BODY/slot2/descriptor与当前IDA和PE一致，原始RPC/native读数按样例重新复算并保持恢复证明。Curve大结果仍受原wire合同限制，完整native读数与wire溢出分开。
