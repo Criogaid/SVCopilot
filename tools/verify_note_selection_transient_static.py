@@ -14,13 +14,14 @@ RESIZE_MANIFESTS = (
     'note-prepare-clear-v1/static-v1',
 )
 
-def compare_current_ida(db, output, include_resize=False):
+def compare_current_ida(db, output, include_resize=False, additional_manifests=()):
     """Compare complete retained bodies/tables without duplicating dumps."""
     from annotate_lock_imports_ida import identity
     image,idb=identity(db);raw=image.read_bytes();out=Path(output).resolve()
     assert out.is_relative_to(ROOT/'captures') and not out.exists();out.mkdir(parents=True)
     manifests=[BATCH/'static-v2/functions/index.json']
     if include_resize:manifests.extend(BATCH.parent/rel/'functions/index.json' for rel in RESIZE_MANIFESTS)
+    manifests.extend(Path(p).resolve() for p in additional_manifests)
     rows=[];tables=[]
     for manifest_path in manifests:
         manifest=json.loads(manifest_path.read_bytes())

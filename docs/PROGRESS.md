@@ -2,6 +2,12 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-20：selection导航、弱Ref与grid合同复用
+
+`selection-grid-current/ida-final`核完整selection closure／BODY及固定argc、ctor／lookup／弱绑定、grid／偏好函数、RTTI和原描述符。当前原生helper／used ABI与编译来源保持；`reuse-final`复用原选择CRUD、file／official／C读回、快照／history／恢复及signed snap证据。BOOL clear表示提交编辑；Ref180为弱句柄；point getter可创建set；editor派生grid不同于UI局部base grid。固定8／snap1及两项已初始化偏好之外仅有静态结论。
+
+IDA有效Win64类型保存读回，layout仅旁注，无产品行为／构建／部署或宿主操作。新增比较器曾误覆写一个历史提取JSON，已从原Git blob恢复并核原哈希，失败保留且输出路径变量已修正；不并入通过证据。验收表与边界检查同步。真实inventory、非空F0和剩余实际私有消费者仍开放；下一步核Note onset负值拒绝与官方BODY是否一致。
+
 ## 2026-10-20：Note selection直接ABI与瞬态证据复用
 
 prepare／commit／move／resize完整原函数字节已核当前IDA。四条有效Win64调用均忽略返回；move必须保留第四占位和第五Ref。SDK声明正确，补正了IDA遗留的double／Rust类型。originals为独立312B值副本，commit后可保留，不能用count判断pending；flag1先清duration再复制，getter仍读undo快照。

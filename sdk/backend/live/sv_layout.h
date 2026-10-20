@@ -1420,67 +1420,48 @@ typedef void* (*SvHostNoteCollectionAtFn)(void* collection, int32_t index);
 #define SV_DOC_FIELD_PLAYBACK           0xE8 /* RV STATIC+LIVE build131585 root-reads-v1/{static-v1,sdk-live-v1}: embedded Playback, not pointer slot; official/C borrowed pointer+stopped-status agree; worker GUI RTTI. */
 #define SV_WIN_FIELD_MAIN_EDITOR        0x168 /* RV STATIC+LIVE build131585 root-reads-v1/{static-v1,sdk-live-v1}: borrowed MainEditorView* slot; helper/read/RTTI onGUI34760; multiwindow lifetime unverified. */
 #define SV_VA_GET_ACTIVE_WINDOW         0x140ac65c0ULL
-/* RV STATIC build131585 selected-points-controller-v1/selection-static-v3:
- * official MainEditorView.getSelection BODY B970C0 wraps editor+C8h;
- * getSelectedPoints BODY B9B230 casts NestedObject to TD1418AF768.
- * Embedded borrowed object, not a pointer slot. LIVE inspection-live-v1/
- * live-v3: official cast + GUI50972 address equality with editor+C8h;
- * bridge editor/selection owners held. Multiwindow/lifetime races untested. */
-/* RV STATIC + no-hook SCOPED LIVE build131585 selection-reads-v1:
- * static-v2/static-replay-v1 rederive getSelection closure/env+8/BODY and
- * typed selection cast; live-v2/replay-v2 hold the true owned OBJECT while
- * all reads run on GUI. Raw result equals editor+C8, primary vptr below.
- * 15 phases: Note0/2, duplicates, point2/4/3, mixed and clear; not arbitrary
- * receiver/lifetime or invalid-input proof. Historical Frida leads above
- * are not the basis of this new verification. */
+/* RV20261020 build131585 selection-grid-current/ida-final,reuse-final:
+ * full getSelection/selection closures/BODY, ctor and primary COL/table agree
+ * with current authoritative IDA and original PE. getSelection wraps the
+ * embedded editor+C8 object, not a pointer slot. TD1418AF768 and primary
+ * vptr14159D2A8 identify it; the native result owns a wrapper, not the editor.
+ * Current complete native reader/used ABI match its compiled producer.
+ * Original selection-reads-v1/replay-v2 independently checks file/official/
+ * actual C values, mixed Note/point selections, duplicates/removal/clear,
+ * unchanged model, no-shift stage/commit history and complete restoration.
+ * Other shared wrapper/Var/native-call ownership has separate current proof.
+ * No new host call, multiwindow, expired/stale or concurrent lifetime proof. */
 #define SV_EDITOR_FIELD_SELECTION       0xC8
 #define SV_TD_TRACK_SELECTION           0x1418AF768ULL
-/* RV STATIC same batch selection-static-v1/v2: primary COL141617960
- * offset0, ctor C04600 installs table14159D2A8 (also secondary bases).
- * Slots9/10/11 are has-content/bool unfinished/clear(uint8 commit).
- * Clear may COMMIT pending edits; bool result is not selection emptiness.
- * LIVE primary vptr identity checked on GUI50972; slots9/11 and clearAll
- * cleanup remain static-only. No direct virtual calls were used. */
-/* Same new batch: ctor installs primary table; original slots9/10/11 are
- * BF93A0/BF9410/BF5460. Official virtual calls return real BOOL. clearAll,
- * clearNotes and unselectNote return whether edits were committed, not
- * whether selection changed: tested no-pending clears/removal return false
- * while actual Note/point arrays change. No direct virtual call admitted. */
+/* Primary slots9/10/11 = BF93A0/BF9410/BF5460. Official has-content and
+ * unfinished return BOOL; clearAll/clearNotes/unselectNote BOOL means that
+ * edits were committed, NOT that selection changed or became empty. Native
+ * clear can commit pending edits. Retained no-pending clear/removal returns
+ * false while arrays change; pending-clear/full UI behavior is static only.
+ * No direct virtual invocation admitted by the maintained native reader. */
 #define SV_VT_TRACK_SELECTION           0x14159D2A8ULL
-/* RV STATIC selection-static-v1/has_unfinished + v2/curve_has_unfinished:
- * bool(selection*) in AL, primary slot10. Includes note/pitch snapshots,
- * other selected snapshots and current-group curves' selected-tree counts.
- * LIVE live-v3/verification-live-v4: direct bool0/1/1/0 during partial2/all4
- * curve edits, official getter false before/after; Note/pitch/other cases
- * remain static-only. No parent unfinished-counter inference. */
-/* RV STATIC + indirect no-hook LIVE same batch: effective bool(selection*)
- * AL, official virtual slot10; freshly rederived Note+118 and tail BF9310.
- * Official getter false/true/false around native Automation stage/commit
- * with unchanged values. Current-group curve selected count68 is tested;
- * Note/pitch/other pending branches and a direct diagnostic call are not. */
+/* Effective AL bool(selection*), slot10. Checks selected Note time snapshots,
+ * other selection snapshots, then BF9310 curve selected-count68 through the
+ * current Ref. Original actual official queries cover Note and curve pending
+ * transitions; direct-call ABI is static, not a new direct diagnostic run. */
 #define SV_VA_SELECTION_HAS_UNFINISHED  0x140BF9410ULL
-/* RV STATIC static-v1/bind_current_ref + selection-static-v2/ctor:
- * owned weak-handle pointer slot; resolve cell+10h only if token+28h
- * exists and token+8 alive is nonzero. LIVE inspection-live-v1/live-v3:
- * GUI resolves actual C-selected Ref track6/ref1 vs file UUID/offset.
- * Owners held throughout; expiry/concurrent invalidation not exercised. */
-/* Same fresh batch: native GUI weak token+28/alive+8,cell+10 resolves actual
- * C current Ref track6/ref1 through all15 phases; previous navigation restored.
- * No expired token or concurrent lifetime case. */
+/* Selection+180 owns a refcounted WEAK handle pointer. Native70AEE0 resolves
+ * token+28, int32 alive+8, then cell+10 and typed Ref before equality; replacing
+ * a binding retains its new handle and releases the old one. This is not a
+ * strong model owner. Current native phases resolve the exact C-selected Ref
+ * on GUI and restore previous navigation while true wrapper owners live.
+ * Missing/dead handles return false in native curve unfinished queries;
+ * expired/replaced/concurrent models are not certified by readable storage. */
 #define SV_SELECTION_FIELD_REF_HANDLE   0x180
-/* RV STATIC ctor/763550/getSelectedPoints in this batch: 16B owned
- * pointer array {data, int32 capacity, int32 count}. 32B pointed set:
- * uint32 ParamID at0, owned String suffix at8; blick array at10h.
- * Lookup/getter can ALLOCATE missing entries; read is not side-effect-free.
- * Key elements are int64 blicks, never point indices. LIVE live-v3:
- * type8 empty suffix, partial2/all4 lists ->empty while staged ->moved keys
- * after commit, vs official getter/file+16. 12 sets before first commit,
- * 9 rebuilt sets after; never assume fixed container count or set pointers. */
-/* Same fresh batch: canonical E8/F4 pointer/count vs official INT64 ARRAY
- * in15 phases. getSelectedPoints may allocate missing set (763550), but all
- * sampled sets already exist. No fixed set count/lifetime contract. Native
- * curve commit notification clears the selected list even with no shift;
- * explicit reselection supplies actual4->3 removal after undo. */
+/* Owned pointer array atE8: int32 capacityF0/countF4. Each pointed set is32B:
+ * uint32 ParamID0, owned String suffix8, int64-blick array header10 (data,
+ * int32 capacity18/count1C). Complete ctor/763550/getSelectedPoints establish
+ * layout. Lookup/getter can ALLOCATE a missing set: not a pure field getter.
+ * Current raw/official arrays agree for mouthOpening ParamID8/empty suffix
+ * and actual existing keys. No fixed count/pointer lifetime or point indices;
+ * commit notification may clear lists and later getter/reselection rebuilds.
+ * Native setter input copies borrowed INT64 ARRAY children before consuming
+ * its own host key buffer; this does not certify generic nested wire input. */
 #define SV_SELECTION_FIELD_POINT_SETS   0xE8
 #define SV_SELECTION_FIELD_SET_COUNT    0xF4
 /* RV STATIC selection-parent-counters-v1/static-v1: embedded Note-selection
@@ -1573,16 +1554,15 @@ typedef void (*SvHostNoteSelectionMoveFn)(void* selection,int64_t delta,
 #define SV_NOTE_SELECTION_ADJACENT_MIN_BLICK 44100000
 typedef void (*SvHostNoteSelectionResizeFn)(void* selection,uint8_t left,
                                           int32_t pixels,void* grid,void* reference);
-/* Same fresh static: UIA passes real editor+B8 pointer; normal UI resize
- * builds a call-local instance with primary vptr14158DD58 and same fields.
- * grid-static-v1/grid-static-replay-v1(48): actual editor owns derived grid
- * vptr1415A23C0, RTTI contains base at offset0; ctor writes scale48/mode5C/
- * snap61. REJECTED read-live-v1/v2: expecting base vptr on editor+B8 was
- * a diagnostic type-gate error, not a host call failure; no snap invoked.
- * LIVE read-live-v3/read-replay-v1(213): derived identity, positive scale,
- * fixed division8/snap1. Full model/current/history/session unchanged.
- * Borrow actual host grid while editor lives on GUI; no synthetic copy or
- * grid-field writes admitted. Values/division/snap mode are live state. */
+/* RV20261020 same current batch: full editor owner/derived ctor, original
+ * RTTI and grid cores/descriptors agree with IDA/PE. Editor+B8 is a borrowed
+ * derived grid pointer1415A23C0; normal UI local grid uses base14158DD58.
+ * Derived RTTI has the base at nonvirtual offset0; do not require base vptr
+ * on the editor object. Earlier read-live-v1/v2 type-gate failures retained.
+ * Current full helper/used constants/signatures equal its compiled producer.
+ * note-selection-resize-v1/read-replay-v1 independently covers actual fixed
+ * division8/snap1, signed snap results, initialized preferences and unchanged
+ * model/current/history. Never fabricate a grid or write grid fields. */
 #define SV_EDITOR_FIELD_TIME_GRID      0xB8
 #define SV_TIME_GRID_FIELD_SCALE       0x48
 #define SV_TIME_GRID_FIELD_DIVISION    0x5C
@@ -1591,44 +1571,34 @@ typedef void (*SvHostNoteSelectionResizeFn)(void* selection,uint8_t left,
 #define SV_VT_TIME_GRID_EDITOR         0x1415A23C0ULL
 #define SV_TIME_GRID_DIVISION_AUTOMATIC 0xFF01
 #define SV_TIME_GRID_RESIZE_FALLBACK_DIVISION 32
-/* Effective int32 EAX division consumer. Uses double scale48, raw mode5C,
- * 5px threshold or10px for automaticFF01. Zero mode starts division1;
- * not the resize minimum's zero-mode fallback32. LIVE same read replay:
- * actual fixed mode8/scale1.3307823129251702e-7 returns division8. Other
- * modes and zoom values are static-only; no standalone UI zoom proof. */
+/* Effective signed int32 EAX division consumed by native snap/resize. Double
+ * scale48, raw mode5C; 5px threshold,10px for automaticFF01. Mode0 starts
+ * division1, DISTINCT from resize minimum's fallback32. Wide division inside
+ * the core is not a separate public 64-bit result contract. Retained live is
+ * fixed mode8 only; arbitrary zoom/modes and invalid grid are not certified. */
 #define SV_VA_TIME_GRID_AUTOMATIC       0x140C8CE90ULL
 typedef int32_t (*SvHostTimeGridAutomaticFn)(void* grid);
-/* Effective int64(grid*,int64 value,int64 minimum,int64 base,uint8 left).
- * raw division0 or snap byte61==0 returns input; else integer nearest-grid
- * rounding with edge minimum adjustment. Uses actual Ref absolute times.
- * LIVE read-live-v3/read-replay-v1:42 exact results vs independent signed
- * quotient oracle,6 negative inputs,18 left/15 right minimum adjustments,
- *24 nonidentity results. Actual editor grid8/snap1 only. No disabled/FF01/
- * odd-quantum/resize behavior proof in that read batch.
- * Later10case write matrix also corroborates native snap composition for
- * selected minimum/absolute origin/adjacent bounds, same fixed8/snap1.
- * Build131585,GUI10580/PID64984. */
+/* Signed64(grid*,value,minimum,base,uint8 left), returnRAX. Division0 or
+ * snap61==0 returns input; otherwise native signed nearest-grid rounding and
+ * edge minimum adjustment. Resize supplies global Ref coordinates before
+ * converting local. Original signed quotient oracle includes negative inputs
+ * and both edge adjustments; fixed8/snap1 only. Disabled/FF01/other modes
+ * remain complete STATIC evidence, not new live or full UI certification. */
 #define SV_VA_TIME_GRID_SNAP            0x140C8D830ULL
 typedef int64_t (*SvHostTimeGridSnapFn)(void* grid,int64_t value,int64_t minimum,
                                      int64_t base,uint8_t left);
-/* Same static: no-arg singleton getter may initialize if slotNULL. Require
- * already nonNULL slot before diagnostics, then pointer identity with getter.
- * Bool query consumes real24B descriptor {narrow group*,narrow key*,byte
- * default at16}, returns bool inAL, manages its own native Var/String temps.
- * Only the two original Editor descriptors below are in diagnostic scope.
- * LIVE same read replay: initialized slot/getter pointer identical, both
- * original descriptors yield AL1; no preference writes. These observations
- * do not yet prove placement/resizing behavior or configuration persistence.
- * Later10case resize matrix corroborates enabled resizing descriptor:
- * single selection trims adjacent, pair leaves unselected neighbours intact.
- * Placement, disabled mode and configuration persistence still unproved. */
+/* No-input singleton getter returns pointer but CAN initialize/allocate if
+ * slotNULL. Current diagnostics first require initialized nonNULL slot, then
+ * compare identity. Bool query takes a real24B descriptor {narrow group*,
+ * narrow key*,default byte16}, returns AL, owns/releases its String/Var temps.
+ * Scope is only these two original Editor descriptors, both default1 and
+ * observed1. Retained resize/move oracles corroborate enabled neighbour trim;
+ * this is not a global configuration/activation query or persistence proof.
+ * Disabled settings, lazy initialization and preference writes untested. */
 #define SV_VA_PREFERENCES_INSTANCE_SLOT 0x14191CBF8ULL
 #define SV_VA_PREFERENCES_GET           0x140703A40ULL
 #define SV_VA_PREFERENCES_BOOL          0x140707410ULL
 #define SV_VA_PREF_OVERLAPLESS_PLACEMENT 0x141365FF8ULL
-/* note-move-boundaries-v1: original initialized descriptor AL1 and pointer
- * identity preserved;4left/right neighbour cases corroborate placement
- * trim,2floor cases among them. No preference writes/persistence proof. */
 #define SV_VA_PREF_OVERLAPLESS_RESIZING  0x141366010ULL
 typedef void* (*SvHostPreferencesGetFn)(void);
 typedef uint8_t (*SvHostPreferencesBoolFn)(void* preferences,const void* descriptor);

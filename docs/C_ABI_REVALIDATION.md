@@ -1,5 +1,13 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：selection导航、弱Ref、point-set与grid消费者
+
+`selection-grid-current/ida-final`复用既有完整函数比较器，补selection closure／BODY／固定argc、ctor／lookup、70AEE0弱绑定及曲线stage／commit，核当前IDA／PE完整字节，并核grid RTTI、原偏好描述符／字符串和selection primary COL。getSelection交owned wrapper指向editor+C8；selection+180持有refcounted弱句柄，经token28／alive8才解cell10及typed Ref，替换时释放旧handle，不强持模型。clearAll／clearNotes／unselectNote的BOOL是是否提交编辑，不是选择变化；point getter可创建32B set，E8 pointer array与suffix／int64 keys布局不提供固定count或指针寿命保证。
+
+`reuse-final`核当前整个维护原生helper／used常量与类型及原编译producer，原selection和grid独立oracle源码／全输入hash保持；选择CRUD、官方／实际C与文件、no-shift stage／commit history、快照分歧／完整恢复及signed snap直接复用。grid派生primary1415A23C0与UI局部base14158DD58不同，RTTI base位于nonvirtual offset0；automatic按EAX有符号division消费，snap用signed64参数／返回；偏好getter可初始化，当前helper先要求已初始化slot并核指针。只签fixed8／snap1及两项原Editor偏好、正向Note／INT64 keys，非pending clear／全UI／任意模式、通用wire数组、expired／stale／异常或全局配置／授权来源。
+
+IDA有效Win64类型追加保存读回；layout仅改旁注，执行tokens保持7b48a5c，无新host业务或产品重部署。新增比较器输出变量与输入循环变量冲突，曾覆盖一个历史commit.json；原Git6733e5e blob逐字节恢复后与原报告SHA一致，修正输出目标并完成复算。失败／错误输出／恢复证据均留本地，旧输入没有改哈希。真实inventory、非空F0及剩余实际私有消费者仍开放。
+
 ## 当前关闭：Note selection直接调用与瞬态证据适用性
 
 `note-selection-current/ida-complete`将原transient／resize／grid／edge／move-boundary／flag1保留完整函数与当前权威IDA边界及PE字节匹配。prepare为selection、uint8 flag；commit单selection；move为selection、signed64 delta、signed32 pitch、第四占位、第五实际Ref；resize为selection、uint8 left、signed32 pixels、实际grid、第五Ref。SDK四声明原已正确，IDA遗留double／Rust类型改为有效Win64忽略返回合同并保存读回，不推断原生成功值。prepare先保存undo，再按flag1清canonical duration，再复制originals；后者是独立Array<Note>的312B值副本，缓存可跨commit／history保留。commit处理selected及另行prepared的邻居并清48／50。

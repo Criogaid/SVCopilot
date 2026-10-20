@@ -627,6 +627,23 @@ def render():
                     source += '；captures/revalidation-20261019/note-selection-current/ida-complete/report.json；captures/revalidation-20261019/note-selection-current/reuse-verified/report.json；captures/revalidation-20261018/note-selection-transient-v1/current-replay-20261020/report.json'
                     gap = '签核限adapter/tests维护的原生消费者，非历史Python工具准入；四core忽略返回，move第四占位/第五Ref保持。originals是312B值副本且可保留，非pending；flag1先清duration再复制。仅原固定grid/preference、有效pitch、Ref/邻居/core分支，非全UI/任意输入/异常或新的公开C接口'
                     done = '完整原函数字节匹配当前IDA/PE，当前helper及used ABI/三C getter与原编译源保持；旧resize的alias/flag/move新增分支逐项核兼容。原文件/官方/C、快照分歧/提交、undo/redo/清理/全模型恢复oracle有效，未重复宿主业务；IDA有效Win64类型保存'
+                if name in ('SV_EDITOR_FIELD_SELECTION','SV_TD_TRACK_SELECTION','SV_VT_TRACK_SELECTION',
+                            'SV_VA_SELECTION_HAS_UNFINISHED','SV_SELECTION_FIELD_REF_HANDLE',
+                            'SV_SELECTION_FIELD_POINT_SETS','SV_SELECTION_FIELD_SET_COUNT',
+                            'SV_POINT_SET_FIELD_TYPE','SV_POINT_SET_FIELD_SUFFIX','SV_POINT_SET_FIELD_KEYS','SV_POINT_SET_FIELD_KEY_COUNT',
+                            'SV_EDITOR_FIELD_TIME_GRID','SV_TIME_GRID_FIELD_SCALE','SV_TIME_GRID_FIELD_DIVISION',
+                            'SV_TIME_GRID_FIELD_SNAP_ENABLED','SV_VT_TIME_GRID_BASE','SV_VT_TIME_GRID_EDITOR',
+                            'SV_TIME_GRID_DIVISION_AUTOMATIC','SV_TIME_GRID_RESIZE_FALLBACK_DIVISION',
+                            'SV_VA_TIME_GRID_AUTOMATIC','SV_VA_TIME_GRID_SNAP','SvHostTimeGridAutomaticFn','SvHostTimeGridSnapFn',
+                            'SV_VA_PREFERENCES_INSTANCE_SLOT','SV_VA_PREFERENCES_GET','SV_VA_PREFERENCES_BOOL',
+                            'SV_VA_PREF_OVERLAPLESS_PLACEMENT','SV_VA_PREF_OVERLAPLESS_RESIZING',
+                            'SvHostPreferencesGetFn','SvHostPreferencesBoolFn','MainEditorView.getSelection',
+                            *['TrackInnerSelectionState.'+x for x in ('getSelectedNotes','getSelectedPoints','hasSelectedNotes',
+                              'hasSelectedContent','hasUnfinishedEdits','selectNote','unselectNote','clearNotes','selectPoints','unselectPoints','clearAll')]):
+                    status = '限定通过；原生selection/grid消费者复用'
+                    source += '；captures/revalidation-20261019/selection-grid-current/ida-final/report.json；captures/revalidation-20261019/selection-grid-current/reuse-final/report.json'
+                    gap = '限维护adapter/tests原生消费者；clear BOOL是提交编辑，非选中变化；Ref180为弱句柄，token存活才解cell。getter可建point set；grid派生/base vptr不同。实机仅原有效Note/INT64 keys、fixed8/snap1及已初始化两偏好，非pending clear/全UI/expired/stale/任意设置或通用wire数组'
+                    done = '完整closure/BODY/固定argc、ctor/lookup/弱绑定、grid及偏好函数/RTTI/描述符核当前IDA与PE；当前整个helper/used ABI及原编译来源保持。原file/official/C、选择CRUD/快照/history/恢复和signed snap oracle源/全输入hash有效；无新增host操作，IDA有效Win64类型保存'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

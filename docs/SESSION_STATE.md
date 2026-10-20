@@ -2,7 +2,13 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-20 当前接续：Note selection直接ABI已签核
+## 2026-10-20 当前接续：selection导航／弱Ref／grid已限定签核
+
+`selection-grid-current/ida-final`核selection完整closure／BODY／固定argc、ctor／lookup／弱Ref绑定、grid／偏好、RTTI／原描述符；`reuse-final`核当前整个原生helper和used ABI、原编译source／binary及独立oracle全输入。原选择CRUD、file／official／C读数、snapshot／history／完整恢复及fixed8／snap1 signed snap可复用；pending clear／全UI／expired／stale／任意设置未验收。clear BOOL是提交编辑，Ref180是弱句柄，getter可建set；派生／base grid不同，偏好getter可能lazy init，当前helper要求已初始化。
+
+IDA类型／旁注保存读回，layout执行tokens与7b48a5c相同，无产品构建部署或host操作。比较器局部变量误用曾覆盖automation-transient原commit.json；从6733e5e归档原字节恢复SHA99e09535…017d7，见input-restoration.json；reuse-complete失败、错误输出与不完整ida-complete保留，只有ida-final／reuse-final为本轮通过入口。PID50584仍仅null-result最后观察，操作前重验。IDB／提交见selection-grid-current/checkpoint.json。目标active；下一步核Note onset负值拒绝与官方BODY，inventory／非空F0及其它私有消费者仍未完成。
+
+## 2026-10-20 当时接续：Note selection直接ABI已签核
 
 `note-selection-current/ida-complete`对当前IDA／PE核完整prepare／commit／move／resize及相关保留函数；`reuse-verified`核当前原生helper和used常量／签名、三C getter、原编译产物与独立oracle全输入。`note-selection-transient-v1/current-replay-20261020`重新复算原快照分歧／提交／history／恢复；其余resize、flag1、Ref与移动边界复用未变oracle。旧resize后来增加alias／flag／move模式，按原请求不可达分支及native参数检查兼容，没有宣称整个旧文件相同。
 
