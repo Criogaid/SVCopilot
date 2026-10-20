@@ -2,6 +2,12 @@
 
 更新：2026-10-19。整理基线：`5585333`（捕获产物退出当前版本跟踪）。本页是当前状态入口；长台账和旧报告保留采集时点，不覆盖本页的待办顺序。
 
+## 2026-10-20：Note提交返回类型补正
+
+直接pending诊断的commit typedef原丢失实际返回类型；完整C104F0尾部确认EAX为新排序int32索引，现已补正，调用者仍忽略返回值。两输入Note prepare、四输入commit与Control括号分开；快照/计数/清理/通知及原有效index0直接场景已核。
+
+`note-bracket-current`完整静态/旧新header下所有生产模块及两种完整诊断配置汇编相同；原pending读取/拒绝、history中性和完整恢复重放通过。无新宿主业务或产品重部署；IDA类型/旁注/总表及事务skill同步。真实installed/activated inventory、非空F0和其余私有消费者仍开放；下一步核剩余Note selection瞬态操作的直接ABI，已完成集合/普通setter场景不再重复。
+
 ## 2026-10-20：Project库挂接与parent接线复用签核
 
 两条库查询的完整closure/BODY、UUID String复制及Note/Automation/Ref主vtable→parent/detached leaf已按原字节核定。当前C库校验/Project挂接、owner与used常量保持；补充重放原populated挂接/缺库拒绝/history及恢复，使此前仅签main-ref的适用范围覆盖库挂接。parent是借用接口，经RTTI取得Group/Track；完整scalar owner与原实际C Note/history producer保持，未新造Ref/Automation或pending实机覆盖。

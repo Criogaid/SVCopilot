@@ -2,7 +2,15 @@
 
 > **恢复入口：[PROGRESS.md](PROGRESS.md)，逐项范围：[SDK_ACCEPTANCE.md](SDK_ACCEPTANCE.md)。** 2026-10-19：Project历史/GUI派发及Note属性/组音阶字典消费者当前适用性已签核；Session/Lua、Automation清空、Voice/DB、模型导航、Ref偏移、Playback等已闭环。F0真实样本、安装/激活inventory与其它域仍未完成。
 
-## 2026-10-20 当前接续：库挂接与parent调用接线已签核
+## 2026-10-20 当前接续：Note commit返回类型补正
+
+集合C仍用官方closure；新修正为直接pending诊断使用的`SvHostNoteUndoCommitFn`返回int32排序索引，原void声明遗漏返回合同。C104F0/C10985完整尾部及两输入C109B0 prepare已核；现有三个诊断继续丢弃返回，prepare无返回合同。`note-attributes-v1/current-bracket-static-20261020`与`note-bracket-current/static-replay`核完整原字节/IDA及快照、计数、释放、通知；IDA有效Win64类型/注释保存读回。
+
+`note-bracket-current/assembly`对null-result基线和当前layout编译全部生产模块及两种完整pending诊断配置，逐字节汇编相同。原pending caller与原编译源保持；`bracket-{reads,rejections}-replay-20261020`复算原有效index0/target-1/record1的读取/拒绝、无变化history中性和恢复。原empty-object案例是Lua空表的invalid-input拒绝；不外推nested、任意target/record、异常/分配或新读取返回索引的live证明。
+
+本轮无host调用/重建部署。执行代码除一个诊断typedef返回类型外保持，编译机器代码未变；沿用null-result产品构建，PID50584仍仅是最后观察，操作前必须重验。事务skill的parent接口表述及Note/Control参数/返回区别已同步，不改变名称/语言/触发。IDB hash和本批commit见本地note-bracket-current/checkpoint.json。目标active；真实inventory、非空F0及剩余私有ABI未完成，接着核Note selection瞬态直接ABI。
+
+## 2026-10-20 当时接续：库挂接与parent调用接线已签核
 
 `library-parent-current/static`完整两条库closure/BODY、四构造器/parent/detached leaf及所用主vtable前缀核PE/IDA。Note/Auto/Ref slot3→709A80返回借用+28接口，D9B110的AL bool为detached；有效Win64类型/注释已保存读回。`navigation-replay`复算原固定C导航；`object-creation-v1/current-library-parent-reuse-final-20261020`补签原C库校验/Project挂接的当前适用性，整函数/owner/used常量保持，arity lookup只有已审known-range升级。旧factory矩阵未一并扩称当前通过。
 

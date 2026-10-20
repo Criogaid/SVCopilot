@@ -21,7 +21,16 @@ For Note scalars, use the public C setter and the shared GUI implementation in
 the typed parent, validates pending state, begins/wires only when needed, and opens
 the history boundary before invoking the official setter closure. The official
 Note closure performs its prepare/notify/commit. Do not add a second bracket or
-write the model field yourself. Note+28h is an index provider, not its parent.
+write the model field yourself. Note+28h holds a borrowed ParentObject/index-provider
+interface. The virtual parent query returns that interface; use RTTI to obtain
+the raw owning Group. See the build131585 library-parent evidence in `sv_layout.h`.
+
+The Note bracket has two inputs for prepare `(Group*, int32 note_index)`.
+Commit takes `(Group*, int32 note_index, int32 target_index, uint8 record)` and
+returns the resulting sorted `int32` index. Existing pending diagnostics use
+target `-1`, record `1` and ignore that return; it is not a success or history
+status. Prepare has no result contract. Direct diagnostic brackets require their
+verified valid index and cleanup path; do not add them around public C setters.
 
 For PitchControlPoint/Curve, the verified build131585 transaction is distinct:
 

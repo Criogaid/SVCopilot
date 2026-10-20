@@ -612,6 +612,11 @@ def render():
                 if name == 'sv_project_add_track':
                     source += '；captures/revalidation-20261018/object-creation-v1/current-library-parent-reuse-final-20261020/report.json'
                     gap += '；library校验/Project挂接当前源码及固定参数接线与原C populated/缺库拒绝/history producer保持，非main-ref分支补充复用通过'
+                if name in ('SV_VA_NOTE_UNDO_PREPARE', 'SV_VA_NOTE_UNDO_COMMIT', 'SvHostNoteUndoPrepareFn', 'SvHostNoteUndoCommitFn'):
+                    status = '静态通过；直接pending括号限定复用'
+                    source += '；captures/revalidation-20261019/note-bracket-current/static-replay/report.json；captures/revalidation-20261019/note-bracket-current/assembly/report.json；captures/revalidation-20261018/note-attributes-v1/bracket-reads-replay-20261020/report.json；captures/revalidation-20261018/note-attributes-v1/bracket-rejections-replay-20261020/report.json'
+                    gap = 'Note prepare两输入且无返回合同；commit四输入，EAX为新排序int32索引，非成功/历史状态；typedef已补正，当前调用仍丢弃返回值。仅原有效index0/target-1/record1直接括号与无变化history中性，不外推嵌套/非法索引/其它flags/异常'
+                    done = '完整原函数及当前IDA/PE、快照/计数/释放/通知/返回尾部已核；旧新header下全部生产模块与两种完整诊断配置汇编相同。原文件/C/原生读取及pending拒绝/清理/history oracle重放通过，无新宿主业务'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

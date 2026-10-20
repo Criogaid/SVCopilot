@@ -1,5 +1,15 @@
 # C ABI 独立复核：先读
 
+## 当前关闭：Note commit返回索引声明
+
+集合C写入仍走官方closure及既有C++ owner；检查直接pending诊断时发现`SvHostNoteUndoCommitFn`只声明void，遗漏宿主的真实返回合同。完整C104F0在C10985把结果排序索引R12D送入EAX后走公共返回尾部；现补为int32返回，不解释成成功或history状态。输入仍是Group*/int32 index/int32 target/uint8 record。C109B0 prepare只有Group*/int32 index，当前调用无返回合同；与三输入Control prepare分开。
+
+`note-attributes-v1/current-bracket-static-20261020`按当前IDA边界提取完整prepare/commit、Note ctor/assign、time-changed及attributes getter/setter，与原PE相同。`note-bracket-current/static-replay`核快照118/120/128/130、Group pending2C0、clone转移/清理、通知和返回尾部；IDA有效Win64类型/注释另已保存读回。原直接调用严格限有效attached index0、target-1、record1，不以底层核心的无bounds保护为一般调用许可。
+
+`note-bracket-current/assembly`使用null-result实编来源作为基线，对全部生产模块及attribute/scale、pitch pending两种完整诊断配置分别预包含旧/新layout，保存固定编译flags及完整汇编；所有输出逐字节相同。当前三个诊断调用者继续丢弃返回值，header其余执行tokens保持；因此沿用已部署产品和原pending运行证据，没有重建、部署或新增宿主业务，也没有新消费返回索引的live测试。
+
+`bracket-reads-replay-20261020`与`bracket-rejections-replay-20261020`独立复算原文件/native/official/C错误、history中性和完整恢复；原pending caller与当时冻结编译源相同。原失败保留；历史empty-object是Lua空表，在根类型校验即拒绝，不能冒充pending guard。无变化commit的history中性仅限这两条原括号，不外推任意no-op、嵌套、target/record组合、分配/异常或observer/audio。事务skill同步区分借用parent接口及两类括号，名称、语言和触发边界保持。真实inventory、非空F0及其余私有ABI继续开放。
+
 ## 当前关闭：Project库挂接与parent私有接线
 
 `library-parent-current/static`核两条library closure/BODY、Note/Automation/Ref完整构造器、Ref目标构造器、parent/detached leaf和所用表前缀，与原PE/权威IDA完整字节一致。count argc0从Project+BC返回NUMBER；getNoteGroup argc1的numeric分支扣env base1，按count查Project+B0并交owned Group wrapper。C11930从Group+40复制保有的UUID String到Ref+48，raw target另在+200。当前C在wrapper释放前比较UUID，不把target指针相等当库成员证明；UUID String/null分支仍用上批产品证据。

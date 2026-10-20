@@ -11,14 +11,15 @@ def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True);a=p.parse_args();out=a.out.resolve()
-    assert out.is_relative_to(BATCH) and not out.exists();out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--static',type=Path,default=BATCH/'pending-static-v1/index.json');a=p.parse_args();out=a.out.resolve()
+    assert out.is_relative_to(ROOT/'captures') and not out.exists();out.mkdir(parents=True);shutil.copyfile(__file__,out/'tool.py')
     r={'status':'incomplete','checks':[],'inputs':[],'ranges':[],
-       'limits':['Effective Win64 inputs and ignored return only. Valid attached index0; no invalid index/nesting/reorder/allocation failure or exception guarantee. History effects require live readback.']}
+       'limits':['Effective two-input prepare and four-input commit; commit returns the sorted int32 index, discarded by current callers. Valid attached index0; no invalid index/nesting/reorder/allocation failure or exception guarantee. History effects require live readback.']}
     def check(s,v):r['checks'].append({'label':s,'passed':bool(v)});assert v,s
     def read(p):r['inputs'].append({'path':str(p),'sha256':sha(p)});return json.loads(Path(p).read_bytes())
     try:
-        raw=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes();index=read(BATCH/'pending-static-v1/index.json')
+        raw=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes();index=read(a.static)
         check('authoritative image',hashlib.sha256(raw).hexdigest()==index['input_sha256']=='a0e35b6a7c899881ea900e93fa461218679809e101a41a373f17e323d064b1f3')
         check('extractor retained',sha(ROOT/'tools/extract_attribute_pending_ida.py')==index['tool_sha256'])
         md=Cs(CS_ARCH_X86,CS_MODE_64);fs={}
@@ -38,6 +39,7 @@ def main():
                        (0x140C1066D,'mov','r14, qword ptr [r13 + 0x130]'),(0x140C10674,'mov','qword ptr [r13 + 0x130], 0'),
                        (0x140C10686,'cmp','byte ptr [rbp + 0x60], 0'),(0x140C107A2,'call','qword ptr [rbp - 0x28]'),
                        (0x140C10978,'call','0x140d9b120'),(0x140C1097D,'sub','dword ptr [r15 + 0x2c0], 1')):op('commit',va,m,s)
+        op('commit',0x140C10985,'mov','eax, r12d')
         check('record1 constructs and submits action even before diff suppression',any(v==('call','0x140be9440') for k,v in fs['commit'].items() if 0x140C10686<k<0x140C107A2))
         for va,m,s in ((0x140BBA55A,'cmp','dword ptr [rax + 0x2c0], 0'),(0x140BBA5E6,'call','0x140c109b0')):op('setter',va,m,s)
         op('getter',0x140BBE453,'lea','rcx, [rax + 0x80]');op('getter',0x140BBE45A,'call','0x140bccce0')

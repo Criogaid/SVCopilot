@@ -1808,8 +1808,9 @@ typedef void (*SvHostPlaybackPauseFn)(void* playback);
  * effective prepare(group*, int32 note_index), return unused. It copies
  * canonical onset/duration to Note+120h/+128h and sets Note+118h=1. */
 #define SV_VA_NOTE_UNDO_PREPARE         0x140c109b0ULL
-/* Effective commit(group*, int32 note_index, int32 target_index, uint8 record),
- * return unused; official time setters use target_index=-1, record=1. Clears
+/* Effective int32 commit(group*, int32 note_index, int32 target_index, uint8 record),
+ * returning the resulting sorted index. Current diagnostics ignore this return;
+ * official time setters use target_index=-1, record=1. Clears
  * the Note snapshot flag before later notifications/history operations.
  * Two valid time setters + undo/redo/undo observed; other flags, reordering,
  * invalid arguments and universal observer/repaint parity remain unverified. */
@@ -1822,7 +1823,11 @@ typedef void (*SvHostPlaybackPauseFn)(void* playback);
  * not prove history neutrality. Only valid attached index0 is admitted by
  * the diagnostic. Nested/invalid/reorder/allocation failure unverified. */
 typedef void (*SvHostNoteUndoPrepareFn)(void* group,int32_t index);
-typedef void (*SvHostNoteUndoCommitFn)(void* group,int32_t index,int32_t target,uint8_t record);
+/* RV STATIC build131585 current-bracket-static-20261020: C10985 moves
+ * resulting index R12D to EAX on the common return path. This is not a
+ * success bool or history status. Prior ignored-return calls have the same
+ * input ABI; prepare has no result contract. No new invalid/nested calls. */
+typedef int32_t (*SvHostNoteUndoCommitFn)(void* group,int32_t index,int32_t target,uint8_t record);
 /* RV SCOPED LIVE note-attributes-v1/pending-reads-replay-v1(245),
  * pending-replay-v1(276),build131585: two direct GUI brackets use these exact
  * inputs on valid attached sample Note index0. No-change commit leaves actual
