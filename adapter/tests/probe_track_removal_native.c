@@ -172,7 +172,7 @@ typedef struct {
     sv_project_t* project;
     sv_track_t* argument;
     DWORD gui;
-    bool valid, active, extended, voice_state, inventory, inventory_header_only, registry_state, registry_session_presence_only, project_singers, local_database, playback_read, playback_observation, playback_transport, playback_init, group_scale, pitch_controls;
+    bool valid, active, extended, voice_state, inventory, inventory_header_only, registry_state, registry_session_presence_only, registry_headers_only, project_singers, local_database, playback_read, playback_observation, playback_transport, playback_init, group_scale, pitch_controls;
 #ifdef SV_PROBE_RETAKES
     bool retakes_read;
 #endif
@@ -543,6 +543,38 @@ static bool inventory_read(Capture* c,yyjson_mut_val* snapshot) {
     uintptr_t manager=0,table=0,app=0,init=0,enter=0,leave=0;SvVoiceArrayHeader header,after;
     yyjson_mut_doc* d=c->doc;yyjson_mut_val* result=yyjson_mut_obj(d),*entries=yyjson_mut_arr(d);
     yyjson_mut_obj_add_val(d,snapshot,"voiceInventory",result);
+    if(c->registry_headers_only) {
+        SvVoiceArrayHeader headers[2],readbacks[2];
+        const size_t offsets[]={SV_APP_FIELD_PRODUCTS,SV_APP_FIELD_CATALOGUE};
+        const char* keys[]={"productsHeader","catalogueHeader"};
+        uintptr_t registry_after=0,table_after=0;
+        if(!read_host(SV_VA_APPLICATION,&app,sizeof(app))||!app||
+           !read_host(app,&table,sizeof(table))||table!=SV_TAG_PRODUCT_REGISTRY)return false;
+        yyjson_mut_obj_add_bool(d,result,"registryHeadersOnly",true);
+        yyjson_mut_obj_add_uint(d,result,"registry",app);
+        yyjson_mut_obj_add_uint(d,result,"registryVtable",table);
+        for(size_t i=0;i<2;i++) {
+            if(!read_host(app+offsets[i],&headers[i],sizeof(headers[i]))||
+               headers[i].capacity<0||headers[i].count<0||headers[i].count>headers[i].capacity||
+               (!headers[i].data&&(headers[i].capacity||headers[i].count)))return false;
+        }
+        for(size_t i=0;i<2;i++) {
+            if(!read_host(app+offsets[i],&readbacks[i],sizeof(readbacks[i]))||
+               memcmp(&headers[i],&readbacks[i],sizeof(headers[i])))return false;
+            yyjson_mut_val* item=yyjson_mut_obj(d);yyjson_mut_obj_add_val(d,result,keys[i],item);
+            hex_value(d,item,"rawHex",&headers[i],sizeof(headers[i]));
+            hex_value(d,item,"readbackHex",&readbacks[i],sizeof(readbacks[i]));
+            yyjson_mut_obj_add_uint(d,item,"data",headers[i].data);
+            yyjson_mut_obj_add_int(d,item,"capacity",headers[i].capacity);
+            yyjson_mut_obj_add_int(d,item,"count",headers[i].count);
+        }
+        if(!read_host(SV_VA_APPLICATION,&registry_after,sizeof(registry_after))||registry_after!=app||
+           !read_host(app,&table_after,sizeof(table_after))||table_after!=table)return false;
+        yyjson_mut_obj_add_uint(d,result,"registryReadback",registry_after);
+        yyjson_mut_obj_add_uint(d,result,"registryVtableReadback",table_after);
+        yyjson_mut_obj_add_bool(d,result,"stable",true);
+        return true;
+    }
     if(c->registry_session_presence_only) {
         return read_host(SV_VA_APPLICATION,&app,sizeof(app))&&app&&
                read_host(app,&table,sizeof(table))&&table==SV_TAG_PRODUCT_REGISTRY&&
@@ -1694,7 +1726,8 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     bool extended=yyjson_get_bool(yyjson_obj_get(request,"extended"));
     bool voice_state=yyjson_get_bool(yyjson_obj_get(request,"voiceState"));
     bool inventory_header_only=yyjson_get_bool(yyjson_obj_get(request,"inventoryHeaderOnly"));
-    bool inventory=inventory_header_only||yyjson_get_bool(yyjson_obj_get(request,"inventory"));
+    bool registry_headers_only=yyjson_get_bool(yyjson_obj_get(request,"registryHeadersOnly"));
+    bool inventory=registry_headers_only||inventory_header_only||yyjson_get_bool(yyjson_obj_get(request,"inventory"));
     bool registry_state=yyjson_get_bool(yyjson_obj_get(request,"registryState"));
     bool project_singers=yyjson_get_bool(yyjson_obj_get(request,"projectSingers"));
     bool local_database=yyjson_get_bool(yyjson_obj_get(request,"localDatabase"));
@@ -1702,6 +1735,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     bool playback=yyjson_get_bool(yyjson_obj_get(request,"playbackRead"));
     Capture before={.doc=d,.extended=extended,.voice_state=voice_state,.inventory=inventory,.inventory_header_only=inventory_header_only,.registry_state=registry_state,.project_singers=project_singers,.singer_queries=singer_queries,.local_database=local_database,.playback_read=playback}, after={.doc=d,.extended=extended,.voice_state=voice_state,.inventory=inventory,.inventory_header_only=inventory_header_only,.registry_state=registry_state,.project_singers=project_singers,.singer_queries=singer_queries,.local_database=local_database,.playback_read=playback};
     before.registry_session_presence_only=after.registry_session_presence_only=yyjson_get_bool(yyjson_obj_get(request,"registrySessionPresenceOnly"));
+    before.registry_headers_only=after.registry_headers_only=registry_headers_only;
     before.playback_observation=after.playback_observation=yyjson_get_bool(yyjson_obj_get(request,"playbackObservation"));
     before.playback_transport=after.playback_transport=yyjson_get_bool(yyjson_obj_get(request,"playbackTransportRead"));
     before.playback_init=after.playback_init=yyjson_get_bool(yyjson_obj_get(request,"playbackInitRead"));

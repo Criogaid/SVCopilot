@@ -1,5 +1,13 @@
 # 当前进度与待办
 
+## 2026-10-21 声库列表的上游空输入已实机定位
+
+`registry-headers/{live-v1,replay-v2}`直接读取当前PID39716既有ProductRegistry，products和catalogue两个16B头均为全零；同一GUI callback内先读两头再完整复读，并核根指针／vtable即时保持。结合已核AFBE10合并链，确认该时点没有上游原始记录可供manager发布；普通本地刷新无法从空输入补出版本。没有再次查询manager或调用refresh／lazy accessor、读取records／凭据／账户／缓存／目录，也未把空头解释为未安装、购买或授权失败。没有独立registry锁，仅读头不解引用data，不外推并发一致性。
+
+新最小诊断helper严格编译通过，产品源／四产物及三guard完整header等价证明复用；原完整函数／loaded字节及raw头由独立复算核对。首轮复算误要求非extended快照未采集的history，失败保留，修验证器后仅离线v2通过，无宿主重跑。本次仅核捕获模型／TimeAxis markers／current／inactive及RPC commits保持，不声称新增native history采样；终态同owner／DLL、inactive／commits27、无probe及两份文件保持，无产品构建、部署、重启或工程重开。
+
+公开C和实际产品私有消费者的范围审计未发现另一必做缺口。ready-installed七字段producer正向、无donor三库绑定／读回／no-op／history及计算仍开放；现有NOT_READY准入／输出保持已验。停止库存状态轮询；下一做最终交付范围与构建／集成证据的适用性审计，只有客户端通过正常产品流程产生就绪注册版本后才补该正向链，不再扩展未用native或Lua目录实验。
+
 ## 2026-10-21 清空回调与选择事件分离已实机验收
 
 `clear-callback/{live-v1,replay-v1}`关闭Arrangement的`registerClearCallback`业务缺口。同选集注册clear collector和已验selection collector；选择样例track0/ref1后，实际selection事件`group,true`确认AsyncUpdater已推进，此时clear队列仍为空。随后干净clearGroups返回false而成员清空，clear collector实际收到单参数`groups`并确认取走一次。GUI表分别读到clear和selection登记，最后真实C end同时移除；全部owner、原空选集／MainEditor上下文、完整捕获模型／TimeAxis／history0/0/clean和两份文件恢复，独立raw复算通过。同PID39716、同产品和既有selection helper，无构建、部署、重启、工程重开或undo；终态inactive／commits27、无probe。

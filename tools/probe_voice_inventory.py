@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 import http.client
 import json
 from pathlib import Path
+import struct
 import subprocess
 
 import probe_track_removal_native as transport
@@ -31,6 +32,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--owned-report', type=Path, required=True)
     parser.add_argument('--helpers', type=Path, required=True)
+    parser.add_argument('--reference-report', type=Path, help='Closed exact-owner native reference required by registry-headers')
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--finish-cold-session', action='store_true',
                         help='Explicitly finish the observed SDK getter session on this ownership-proven test host before the read')
@@ -38,14 +40,18 @@ def main():
     modes.add_argument('--registry-state', action='store_true', help='Also observe raw registry phase/flag in the publication batch; never invokes its callbacks')
     modes.add_argument('--project-singers',action='store_true',help='Observe public project-binding C queries on GUI, including exact/substring counterexamples')
     modes.add_argument('--session-presence',action='store_true',help='Read only the presence boolean of the in-memory registry credential and raw phase/gate; no manager/filesystem/cache/network work')
+    modes.add_argument('--registry-headers',action='store_true',help='Read only existing ProductRegistry identity and two16B headers on GUI; no manager or record access')
     modes.add_argument('--catalogue-fetch',action='store_true',help='Run the verified normal host catalogue request once, with retained completion ownership; mutates catalogue, no authentication/cache operation')
     parser.add_argument('--observe-response',action='store_true',help='With catalogue-fetch, observe only response length/JSON validity/API status and restore the native response slot before unload')
     parser.add_argument('--installed-query',action='store_true',help='Also retain the installed-singer RPC result or typed error, without asserting readiness')
     args = parser.parse_args()
     if args.observe_response and not args.catalogue_fetch:parser.error('--observe-response requires --catalogue-fetch')
+    if args.registry_headers and (not args.reference_report or args.finish_cold_session or args.installed_query):
+        parser.error('--registry-headers requires --reference-report and excludes session finish / installed query')
     output_batch = ROOT/'captures/revalidation-20261018/voice-registry-publish-v1' if args.registry_state else BATCH
     if args.project_singers:output_batch=ROOT/'captures/revalidation-20261018/project-singers-v1'
     if args.session_presence or args.catalogue_fetch:output_batch=ROOT/'captures/revalidation-20261019/inventory-source'
+    if args.registry_headers:output_batch=ROOT/'captures/revalidation-20261020/registry-headers'
     out = args.out.resolve()
     if out.exists() or not out.is_relative_to(output_batch):
         raise ValueError('Use NEW inventory live batch output')
@@ -94,6 +100,18 @@ def main():
         report.update(pid=owner['new_pid'], identity=owner['after'], creation_filetime=transport.filetime(process),
                       ownership={'path': str(owner_path), 'sha256': sha(owner_path)},
                       fixture={'path': str(fixture), 'sha256': sha(fixture)})
+        if args.registry_headers:
+            reference_path=args.reference_report.resolve();reference=load(reference_path)
+            check('closed reference below captures',reference_path.is_relative_to(ROOT/'captures'))
+            check('exact closed reference identity',reference['restored'] is True and
+                  reference['pending_remote_completion'] is False and reference['identity']==report['identity'] and
+                  reference['pid']==report['pid'] and reference['creation_filetime']==report['creation_filetime'])
+            check('held executable matches closed owner',process.path.resolve()==Path(owner['after']['path']).resolve())
+            report['reference_report']={'path':str(reference_path),'sha256':sha(reference_path)}
+            report['limits']=['Existing ProductRegistry identity and two16B headers only; no record data or manager reads.',
+                              'Both headers and roots reread within each GUI callback; no independent registry lock or concurrent snapshot guarantee.',
+                              'Any nonzero count proves raw records only; no installed/activated or local-version readiness claim.',
+                              'No accessor/constructor, refresh, credentials, account/cache, filesystem inventory, project write/reopen or history action.']
         check('source/copy unchanged', sha(fixture) == sha(owner['fixture']['source']) == owner['fixture']['sha256'])
         for path in (process.path.with_name('dwmapi.dll'), ROOT / 'adapter/dwmapi.dll'):
             check('deployed DLL ' + str(path), sha(path) == owner['installed_after_sha256'])
@@ -108,6 +126,8 @@ def main():
         check('helper build passed', build['status'] == 'passed')
         for item in build['sources'] + build['outputs']:
             check('frozen helper provenance ' + item['path'], sha(item.get('snapshot', item['path'])) == item['sha256'])
+            if args.registry_headers:check('current helper applicability '+item['path'],sha(ROOT/item['path'])==item['sha256'])
+        if args.registry_headers:check('helper includes history snapshot','timeaxis' in build['features'])
         report['helper_build'] = {'path': str(helpers / 'report.json'), 'sha256': sha(helpers / 'report.json')}
         paths = [PRIOR / name for name in ('manager-static-v1/managerAccessor.json', 'manager-static-v1/managerCtor.json',
                  'manager-static-v2/managerRefresh.json', 'manager-static-v2/entryFromPath.json')]
@@ -122,6 +142,13 @@ def main():
         if args.session_presence or args.catalogue_fetch:
             paths=[output_batch/'catalogue-publication-static'/f'{name}.json' for name in
                    ('registryRequestHeaders','cataloguePageRequest','cataloguePublish','catalogueRequest')]
+        if args.registry_headers:
+            paths=[PRIOR/'records-static-v1/mergedVoiceRecords.json',
+                   ROOT/'captures/revalidation-20261018/voice-registry-publish-v1/publish-static-v1/productsArraySwap.json',
+                   PRIOR/'records-static-v1/applicationAccessor.json']
+            checkpoint_path=output_batch/'static-v1/checkpoint.json';checkpoint=load(checkpoint_path)
+            check('current bounded static checkpoint',checkpoint['status']=='passed_registry_header_static_reuse_checkpoint')
+            report['static_checkpoint']={'path':str(checkpoint_path),'sha256':sha(checkpoint_path)}
         if args.catalogue_fetch:
             check('helper catalogue feature enabled','catalogue' in build['features'])
             index=load(output_batch/'catalogue-callback-static/index.json')
@@ -134,6 +161,7 @@ def main():
                               'No credential contents, cache parsing/modification, authentication request or model setter.',
                               'Native completion owns context/code until final destroy and a later GUI barrier; never unload/retry over a pending call.']
         image = (ROOT / 'captures/synthv-unpacked-fixed.exe').read_bytes()
+        if args.registry_headers:check('authoritative image unchanged',sha(ROOT/'captures/synthv-unpacked-fixed.exe')==checkpoint['input_sha256'])
         report['static_evidence'] = []
         ranges = []
         for path in paths:
@@ -142,9 +170,11 @@ def main():
             check('static whole bytes ' + evidence['label'], evidence['bytes_hex'] == image[start-0x140000000:end-0x140000000].hex())
             ranges.append({'label': evidence['label'], 'address': start, 'hex': evidence['bytes_hex']})
             report['static_evidence'].append({'path': str(path), 'sha256': sha(path)})
-        literal_path = BATCH / 'root-literals-v1.json'
-        literals = load(literal_path)
-        report['root_literals'] = {'path': str(literal_path), 'sha256': sha(literal_path)}
+        literals={'rows':[]}
+        if not args.registry_headers:
+            literal_path = BATCH / 'root-literals-v1.json'
+            literals = load(literal_path)
+            report['root_literals'] = {'path': str(literal_path), 'sha256': sha(literal_path)}
         for item in literals['rows']:
             start = int(item['va'], 16)
             data = bytes.fromhex(item['hex'])
@@ -156,6 +186,7 @@ def main():
                    'output': str(target), 'ranges': ranges}
         if args.observe_response:request['catalogueObserveResponse']=True
         if args.registry_state:request['registryState']=True
+        if args.registry_headers:request['registryHeadersOnly']=True
         if args.session_presence or args.catalogue_fetch:request['registrySessionPresenceOnly']=True
         if args.catalogue_fetch:request['action']='catalogue-fetch'
         if args.project_singers:
@@ -211,8 +242,36 @@ def main():
         check('all loaded code bytes', len(native['loadedByteChecks']) == len(ranges) and all(x['match'] and x['actualHex'] == y['hex'] for x, y in zip(native['loadedByteChecks'], ranges)))
         check('GUI snapshot completed', native['pid'] == report['pid'] and native['guiBefore'] == native['guiAfter'] and native['guiBefore'] != native['worker'] and native['snapshotValid'])
         check('read action status', native['status'] == native['setupStatus'] == native['cleanupStatus'] == 0)
-        check('no model/session change', native['before'] == native['after'] and native['before']['sessionActive'] is False)
+        before,after=dict(native['before']),dict(native['after'])
+        if args.registry_headers:
+            before.pop('voiceInventory');after.pop('voiceInventory')
+        check('no model/session change',before==after and before['sessionActive'] is False)
         inventory = native['before']['voiceInventory']
+        if args.registry_headers:
+            observations=[]
+            for label in ('before','after'):
+                data=native[label];value=data['voiceInventory']
+                check(label+' registry header-only schema',set(value)=={'registryHeadersOnly','registry','registryVtable',
+                      'registryReadback','registryVtableReadback','productsHeader','catalogueHeader','stable'} and
+                      value['registryHeadersOnly'] is True and value['stable'] is True)
+                check(label+' registry identity stable',value['registry']>0 and value['registry']==value['registryReadback'] and
+                      value['registryVtable']==value['registryVtableReadback']==int(checkpoint['header_contract']['registry_tag'],16))
+                counts={}
+                for key in ('products','catalogue'):
+                    head=value[key+'Header'];raw=bytes.fromhex(head['rawHex'])
+                    check(label+' '+key+' complete stable header',len(raw)==16 and head['readbackHex']==head['rawHex'])
+                    pointer,capacity,count=struct.unpack('<Qii',raw)
+                    check(label+' '+key+' decoded header',[pointer,capacity,count]==[head['data'],head['capacity'],head['count']] and
+                          0<=count<=capacity and (pointer!=0 or capacity==count==0))
+                    counts[key]=count
+                check(label+' preferred fixture model',data['tracks']==transport.projection(load(fixture)))
+                check(label+' closed reference TimeAxis/history',data['timeaxis']==load(reference['steps'][-1]['output'])['after']['timeaxis'])
+                observations.append({'stage':label,'counts':counts,'raw_inputs_empty':all(n==0 for n in counts.values())})
+            report['registry_headers']=observations
+            report['restored']=True
+            check('inactive after',rpc('session.status')['active'] is False)
+            report['status']='checks_passed_cleanup_pending'
+            return
         if args.session_presence or args.catalogue_fetch:
             check('presence payload contains only boolean and raw phase/gate',set(inventory)=={'hasSessionCredential','registryState'} and type(inventory['hasSessionCredential']) is bool)
             if args.catalogue_fetch:

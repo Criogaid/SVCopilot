@@ -1,5 +1,17 @@
 # 会话状态：独立重新验证
 
+## 2026-10-21 当前接续：声库上游原始记录为空已核
+
+owner／PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z、DLL `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`、源／副本 `577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`保持。新helper `captures/revalidation-20261020/registry-headers/helpers-v1/report.json` SHA256 `a7c1709dad4b63c7d416ff7d5a68e03e9ac3993c560c620194b18f6138729225`，仅timeaxis诊断，严格C DLL／exe两命令exit0无warning；产品未构建／部署／重启／重开，header仍a3ace98c…，已有三guard产品投影及C／C++预处理证明、其它产品源及四产物通过独立复用。
+
+最新closed native reference `registry-headers/live-v1/report.json` SHA256 `14cff900ea8ec7f6b0c6b93b049584ec8330c1f9f6a67ebbf5fa1cc5ec6f542d`：status=passed、restored=true、pending_remote_completion=false；只一次read driver，load／run0／unload1终态。原生结果SHA256 `6921cbec8a0d02c6741c1a90ccb293f3da835f5d8dfc10927b464e02e822eb4e`；registry6676592／vptr141592E80，before／after的products和catalogue两头均完整16B零。每GUI先读两头，再复读两头和root／vptr，不解引用data；没有manager／records／phase／credential／folder读取或刷新。无registry锁证明，不外推并发一致性；0输入不证明物理未安装或账户／授权原因。
+
+独立`replay-v2/report.json` status=passed_registry_headers_raw_evidence_replay，SHA256 `c25ba789f6030dc6d38c0e2470429a3f36e1fad5ebc0e4bc2085d47f3799187c`。保留v1验证器KeyError history：非extended快照没有history，修范围后仅离线v2，无宿主重跑。所有捕获Track／Ref／Note与文件一致（main UUID身份沿closed reference），TimeAxis markers／current沿上轮终态，session inactive及RPC commits27保持；没有新增native history读数。`host-after.json` UTC2026-10-21T05:15:32.831904+00:00，SHA256 `14a379e05d4e8a7174324115d13f5275fdd03a44de1201c65aa24de0a9045b85`核同owner／DLL／文件、inactive27、无probe、存活10秒；无pending driver或远端任务。
+
+static checkpoint `4beb8905e4c57fe3413ab6b5d271c2a2eb38b819a86a40b7538e69f3b5fe5970`复用完整AFBE10／732E80／703B10，原PE／当前IDA单chunk及root独立原字节复核通过；旧registry表144B跨相邻RTTI，仅前16B作tag来源，无新ABI／IDB修改或保存。helper C SHA256 `919da4b764b591a44a7dd99285577b937051fb99d925924755cfdc9516b8fb92`，driver `5f6b3e73bc50f76dac01100c4e152b72c67e0e0f1689c79712fad994d5c6f98c`，verifier `a9c2b22c9588b66e6496bafe5019dc9271d77d7f483da7ee9c6e8b8ce66205d7`均冻结。driver旧check label带history字样，实际只比较TimeAxis；适用范围以raw和独立v2为准。
+
+范围审计未发现实际产品所用private ABI的缺行／待签核项，唯一正向缺口仍是既有ready-installed七字段producer。公开C的legacy FX与pitch_auto_mode限制均有合同结论，其它未测Lua或未用core不自动加为必做。当前上游0输入已收敛，停止状态轮询及发布链重复调查；下一做最终交付完成条件审计，正常客户端形成就绪注册版本后才补descriptor C／RPC、无donor三库绑定／读回／no-op／undo／redo／恢复及计算。目标仍active，未将拒绝或静态证据升级为正向通过。
+
 ## 2026-10-21 当前接续：清空回调已完成
 
 owner保持`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`，源样例及deployment副本SHA256均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。本轮复用`selection-callback/helpers-v1`，全部当前／冻结source和output hash相同；header仍`a3ace98c27f1f71c4624a785ff74b376f64afc4b379bcfef49554129ee732683`，三guard产品完整头及C／C++预处理证明保持。无C／layout／helper／产品编译、部署、重启或工程重开，仅Sol代理。

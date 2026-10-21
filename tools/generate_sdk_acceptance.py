@@ -136,7 +136,8 @@ def render():
     lines += ['2026-10-21 交付范围复核：sv_sdk.h 的公开 C 声明名均包含于实际 adapter/dwmapi.def；sv_mock.h 为独立 mock 合同。',
               'legacy FX 由完整 v2 替代，pitch_auto_mode 在本版官方没有 setter；未发现其它常态空实现方法族。',
               '当前主要交付阻塞是 ready-installed 七字段 descriptor 的正向 C／RPC、无 donor 绑定及三库计算恢复；',
-              '当前 owner 的 manager 为空，拒绝验收已完成，上游原因待核。Mai2 的既有实际 C／官方 F0 对照可复用。',
+              '当前 owner 的 manager 为空，拒绝验收已完成；另一次纯读确认上游 products／catalogue 两头皆0，未调查账户原因。',
+              'Mai2 的既有实际 C／官方 F0 对照可复用；在输入记录自然就绪前，停止重复状态查询。',
               '离线 render 为未实现的 private 新业务，保留调查限制；未测 Lua 目录与无消费者私有 ABI 逐项保留原状态，',
               '不将它们自动加入现有公开 C 的必做功能，也不因此提升未签核项目。', '']
     counts = Counter(kind for kind, _, _, _ in items)
@@ -883,6 +884,13 @@ def render():
                             'SV_VA_DB_VERSION_POPULATE_DESC','SvHostVersionDatabaseFn'}:
                     source += '；captures/revalidation-20261020/installed-database-readiness/current-v1/report.json；captures/revalidation-20261020/installed-database-readiness/header-v1/report.json；captures/revalidation-20261020/installed-database-readiness/header-replay-v1/report.json；captures/revalidation-20261020/installed-database-readiness/host-after-header.json'
                     gap += '；当前PID39716单次RPC仍-5，GUI持锁原始完整manager头为count0／全零16B，静态对应共享准入header.count<=0，发生在版本选择和descriptor producer之前。未定位上游发布为空的原因，不推断物理未安装、购买或离线授权失效；停止重复查询。header脚本收尾误用currentTrack字段的KeyError保留，原始读取／卸载成功，按actual current离线补验及终态通过，未重跑宿主业务'
+                if name in {'sv_singers_get_installed_count','sv_singers_scan_installed','sv_list_installed_singers',
+                            'sv_singers_get_installed_database','sv_get_installed_database','sv_bind_installed_singer',
+                            'SV_VA_DB_VERSION_POPULATE_DESC','SvHostVersionDatabaseFn',
+                            'SV_VA_APPLICATION','SV_TAG_PRODUCT_REGISTRY','SV_APP_FIELD_PRODUCTS','SV_APP_FIELD_CATALOGUE'}:
+                    source += '；captures/revalidation-20261020/registry-headers/static-v1/checkpoint.json；captures/revalidation-20261020/registry-headers/live-v1/report.json；captures/revalidation-20261020/registry-headers/replay-v2/report.json'
+                    gap += '；当前39716另一次纯读注册表及products／catalogue两个完整16B头，均全零且各GUI内即时复读相同。只证明当时合并源无原始记录，不证明未安装或账户／授权原因；未读manager、record、credential或cache，无registry锁／并发一致性主张。停止该状态轮询，ready正向仍未验'
+                    done += '；新诊断严格编译、完整原／loaded相关函数及两个头的raw解码独立复算通过，模型／TimeAxis markers／current／inactive与RPC commits保持、已卸载且文件不变；本次非extended快照没有native history采样。replay-v1误取history字段的失败保留，修复验证范围后仅离线v2复算，无宿主重跑'
                 if name in {'Note.getPitch','NoteGroup.addNote','NoteGroup.removeNote','SV_VA_BINDING_UNWRAP'}:
                     source += '；captures/revalidation-20261020/note-weak-lifetime/live-v1/report.json；captures/revalidation-20261020/note-weak-lifetime/replay-v1/report.json'
                     status += '；Note weak组合实机通过'

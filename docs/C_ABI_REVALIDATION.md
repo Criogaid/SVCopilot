@@ -1,5 +1,11 @@
 # C ABI 独立复核：先读
 
+## 2026-10-21 ProductRegistry的两个输入头
+
+`registry-headers/static-v1/checkpoint.json`复用并核完整AFBE10／732E80／703B10原PE和当前IDA单chunk，分别确定合并products+A8／catalogue+B8、16B Array的data0／capacity8／countC与mutable全局根。registry表旧144B记录跨相邻RTTI，只核前16B作为已有tag来源，不称完整vtable；不调用任何新函数ABI，不改IDB。新GUI诊断先于manager分支，直接读取global和tag，两个头先读后即时复读，根／tag再核；不解引用数组data，不使用manager锁冒充registry保护。
+
+`registry-headers/{live-v1,replay-v2}`当前39716两次GUI快照的两个完整头都全零，只证明该时点合并无输入，不归因账户／购买／授权。严格helper、完整原／loaded代码及raw解码独立复算通过，捕获模型／markers／current／inactive、RPC commits和文件保持、driver终态卸载、同owner终检通过。非extended没有native history字段；`replay-v1`误取该字段失败保留，修验证器后仅离线v2通过，无宿主重跑。当前SDK／adapter源和四产物保持，三guard完整头／C与C++预处理共用证明直接复用。ready-installed producer及三库正向仍未验，停止重复状态观测，进入现有交付证据最终审计。
+
 ## 2026-10-21 清空回调的独立数组与实际事件
 
 `clear-callback/static-v1`复用共用注册／env／AsyncUpdater完整函数及Arrangement清空路径，只补完整16B清空event表和最小RTTI。BFDA40构造vtable14159D488事件，其COL／type与BD5E50目标cast一致，分类设置pending.flags[5]；BD5920转调flag1数组的BD54E0，构造单String参数groups。root独核原PE／当前IDA完整函数边界、表与RTTI，原函数和生命周期证据保持；无新IDB改动或保存，未把新数据表当新调用ABI。
