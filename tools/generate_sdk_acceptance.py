@@ -1039,6 +1039,27 @@ def render():
                     gap = gap.replace('非逐callback或像素/波形证明','非逐callback或像素证明')
                     gap += '；新增仅独立已知伴奏fixture的实际worker C play／pause／零定位与exact-PID Windows process-loopback观察；48000Hz／stereo16是采集格式，非宿主设备格式或新增音频C接口。三库声学合成、离线render完成／取消／释放、任意seek波形对齐或回调quiescence仍未证明'
                     done += '；实际采集左997Hz／右1499Hz及独立原WAV频谱相符，paused及末尾50ms仅量化底噪；实际Stop／COM／进程handle清理通过，错误creation FILETIME在音频激活前拒绝。原样例及副本未改，临时fixture无歌声Note，原生重开后完整模型／TimeAxis／current／history0/0/clean、inactive与无探针经独立复算和终态核对；产品未重编或重启'
+                callback_evidence = '；captures/revalidation-20261020/selection-callback/static-v1/index.json；captures/revalidation-20261020/selection-callback/static-v1/root-review.json；captures/revalidation-20261020/selection-callback/live-v1/report.json；captures/revalidation-20261020/selection-callback/replay-v2/report.json'
+                if name.startswith(('SV_SELECTION_CB_', 'SvProbeSelectionCallback')):
+                    source += callback_evidence
+                    status = '限定通过；GUI诊断读取真实listener登记'
+                    gap = '仅SV_PROBE_SELECTION_CALLBACKS启用，不增加产品调用或公开C接口；按当前manager所有桶／节点／记录观测，旧env／函数地址仅作数值身份，未解引用已释放对象。MAX常量为诊断拒绝策略，非宿主容量'
+                    done = '完整原字节和当前IDA边界、实际loaded门禁一致；GUI内读取注册前后和真实C end前后逻辑集合，finish保留、end按env删除、外来记录保持及新回调实际触发通过。三guard移除后完整产品头及C／C++预处理相同，产品四产物和其它源保持'
+                if kind == 'Generated closure catalogue' and name in {
+                        'ArrangementSelectionState.registerSelectionCallback',
+                        'SelectionStateBase.registerSelectionCallback',
+                        'TrackInnerSelectionState.registerSelectionCallback'}:
+                    source += callback_evidence
+                    status = ('限定通过；Arrangement选择回调实际注册／触发／解除'
+                              if name.startswith('ArrangementSelectionState.') else
+                              '静态通过；共用核心有Arrangement实机证据')
+                    gap = '实际接收者仅ArrangementSelectionState，样例初始空选集且当前编辑上下文非空；不扩称TrackInner／clear callback、重复注册实测、任意回调返回或并发生命期。注册只接受函数、返回VOID；重复注册静态为追加，nil不是解除。bridge.free只关collector，无session.end RPC，明确移除须真实C sv_session_end或已验证环境重载'
+                    done = '同PID普通bridge两代collector均实际收到argc2的group／true；finish后原生登记和env仍在，且无Lua求值介入，C end即时env为NULL并从宿主表移除旧登记；新collector触发正常后再次end。全部owner、原空选集／MainEditor上下文、完整捕获模型／TimeAxis／history0/0/clean与文件恢复，无undo、重开、产品重编或重启。Lua析构先close、再使保留wrapper失效、最后base unregister，未颠倒该顺序'
+                if (kind == 'Public C' and name in {'sv_session_finish', 'sv_session_end'}) or (
+                        kind == 'Required wire capability' and name.startswith('bridge.callback.')):
+                    source += callback_evidence
+                    gap += '；持久selection listener的finish仅暂停且保留登记，后续Lua求值会清暂停位；free collector不解除native listener。明确结束环境使用C end，未新增end RPC或逐任务取消'
+                    done += '；本轮以真实原生登记集合区分finish保留与C end移除，旧／fresh实际选择事件、全部owner和原UI／完整模型恢复经独立raw复算通过'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

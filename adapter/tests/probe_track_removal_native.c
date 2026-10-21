@@ -1355,6 +1355,9 @@ static int session_end_probe(Capture* capture,yyjson_mut_val* root) {
     yyjson_mut_obj_add_bool(document,result,"activeAfter",api_sv_session_is_active());
     return status;
 }
+#ifdef SV_PROBE_SELECTION_CALLBACKS
+#include "probe_selection_callbacks.h"
+#endif
 static void argument_main(void* parameter) {
     Capture* c=parameter;c->argument=api_sv_project_get_track(c->project,0);
 }
@@ -1576,6 +1579,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     if(!input||!action||!output||!argument||!expected_path||!yyjson_is_int(index)||
        yyjson_get_sint(index)<INT32_MIN||yyjson_get_sint(index)>INT32_MAX||
        (strcmp(action,"read")&&strcmp(action,"remove")&&strcmp(action,"undo")&&strcmp(action,"redo")&&strcmp(action,"finish")&&strcmp(action,"end")&&strcmp(action,"voice")&&strcmp(action,"database")
+#ifdef SV_PROBE_SELECTION_CALLBACKS
+       &&strcmp(action,"selection-callbacks")
+#endif
 #ifdef SV_PROBE_MATH
        &&strcmp(action,"math")
 #endif
@@ -1760,6 +1766,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
             else if(!strcmp(action,"redo"))status=api_sv_project_redo(project)?SV_OK:SV_ERR_INTERNAL;
             else if(!strcmp(action,"finish"))status=api_sv_session_finish();
             else if(!strcmp(action,"end"))status=session_end_probe(&before,root);
+#ifdef SV_PROBE_SELECTION_CALLBACKS
+            else if(!strcmp(action,"selection-callbacks"))status=selection_callbacks_probe(request,&before,root);
+#endif
 #ifdef SV_PROBE_MATH
             else if(!strcmp(action,"math"))status=math_probe(&before,root);
 #endif

@@ -81,6 +81,7 @@ def main():
     mode.add_argument('--point-clone',action='store_true')
     mode.add_argument('--curve-clone',action='store_true')
     mode.add_argument('--arrangement-selection',action='store_true')
+    mode.add_argument('--selection-callbacks',action='store_true')
     parser.add_argument('--capture-build-report',type=Path,help='Frozen exact-PID Windows process-loopback executable')
     parser.add_argument('--retake-read-control',action='store_true',help='With --retakes, compare the same getter chain before and after the read-only native snapshot; no Retake writes')
     parser.add_argument('--product-build-report',type=Path,help='Frozen SDK/adapter build required for Retake diagnostic-only layout equivalence')
@@ -110,6 +111,7 @@ def main():
     if args.point_clone and not args.product_build_report:parser.error('--point-clone requires --product-build-report')
     if args.curve_clone and not args.product_build_report:parser.error('--curve-clone requires --product-build-report')
     if args.arrangement_selection and not args.product_build_report:parser.error('--arrangement-selection requires --product-build-report')
+    if args.selection_callbacks and not args.product_build_report:parser.error('--selection-callbacks requires --product-build-report')
     if args.retake_read_control and not args.retakes:parser.error('--retake-read-control requires --retakes')
     if args.expect_rpc_defects and not args.rpc_followup:parser.error('--expect-rpc-defects requires --rpc-followup')
     if args.installed_f0_name and (not args.computed_pitch or not args.inventory_live):
@@ -230,7 +232,7 @@ def main():
         if action=='catalogue-oracle':request['catalogueOutput']=(out/'official-lua.txt').as_posix()
         path.write_text(json.dumps(request) + '\n', encoding='utf-8')
         row = {'label': label, 'request': str(path), 'request_sha256': sha(path)}
-        if args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection:row['rpc_cursor']=len(report['calls'])
+        if args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or args.selection_callbacks:row['rpc_cursor']=len(report['calls'])
         report['steps'].append(row)
         report['pending_remote_completion'] = True
         save()
@@ -321,7 +323,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or args.selection_callbacks):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -404,7 +406,7 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
-        if args.retakes or ((args.curve_wire or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection) and args.product_build_report):
+        if args.retakes or ((args.curve_wire or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or args.selection_callbacks) and args.product_build_report):
             product_build = retain(args.product_build_report)
             same('Retake product baseline build',product_build['status'],'passed_sdk_and_adapter_builds_sources_frozen')
             layout_relative = 'sdk/backend/live/sv_layout.h'
@@ -417,21 +419,22 @@ def main():
             first,last = current.index(begin),current.index(end)+len(end)
             check('diagnostic layout guard',current[first:last].splitlines()[1]=='#ifdef SV_PROBE_RETAKES')
             projection = current[:first]+current[last+1:]
-            extra = dict(macro='SV_PROBE_REF_RANGES',begin='/* SV_PROBE_REF_RANGES_LAYOUT_BEGIN */',
-                         end='/* SV_PROBE_REF_RANGES_LAYOUT_END */')
             guards = ['SV_PROBE_RETAKES']
-            if extra['begin'] in current or extra['end'] in current:
-                check('one extra Ref diagnostic block',projection.count(extra['begin'])==projection.count(extra['end'])==1)
-                start,stop = projection.index(extra['begin']),projection.index(extra['end'])+len(extra['end'])
-                check('Ref diagnostic guard',projection[start:stop].splitlines()[1]=='#ifdef '+extra['macro'])
-                same('Ref diagnostic exact trailing newlines',projection[stop:stop+2],'\n\n')
-                projection = projection[:start]+projection[stop+2:]
-                guards.append(extra['macro'])
+            additional_blocks = []
+            for macro,trailing in (('SV_PROBE_REF_RANGES',2),('SV_PROBE_SELECTION_CALLBACKS',1)):
+                extra = dict(macro=macro,begin='/* '+macro+'_LAYOUT_BEGIN */',end='/* '+macro+'_LAYOUT_END */')
+                if extra['begin'] in current or extra['end'] in current:
+                    check('one extra diagnostic block '+macro,projection.count(extra['begin'])==projection.count(extra['end'])==1)
+                    start,stop = projection.index(extra['begin']),projection.index(extra['end'])+len(extra['end'])
+                    check('diagnostic guard '+macro,projection[start:stop].splitlines()[1]=='#ifdef '+macro)
+                    same('diagnostic exact trailing newlines '+macro,projection[stop:stop+trailing],'\n'*trailing)
+                    projection = projection[:start]+projection[stop+trailing:]
+                    guards.append(macro);additional_blocks.append(extra)
             same('unchanged complete product layout projection',projection,original)
             report['diagnostic_layout'] = dict(macro='SV_PROBE_RETAKES',begin=begin,end=end,
                 baseline_path=str(old_layout),baseline_sha256=sha(old_layout),
                 current_path=str(new_layout),current_sha256=sha(new_layout),projection_equal=True,preprocessed=[])
-            if len(guards)>1:report['diagnostic_layout']['additional_blocks']=[extra]
+            if additional_blocks:report['diagnostic_layout']['additional_blocks']=additional_blocks
             for category in ('sources','outputs'):
                 for row in product_build[category]:
                     relative = row['path']
@@ -455,6 +458,53 @@ def main():
                 check('Retake product layout preprocess '+language,first_run.returncode==second_run.returncode==0)
                 item.update(sha256_before=sha(before),sha256_after=sha(after))
                 same('Retake identical product header preprocessing '+language,sha(before),sha(after))
+        if args.selection_callbacks:
+            from exercise_selection_callbacks import exercise, semantic, fixture_projection
+            for source in ('tools/exercise_selection_callbacks.py','tools/exercise_arrangement_selection.py',
+                           'tools/probe_factory_arities.py','tools/probe_track_retention.py'):
+                (out/Path(source).name).write_bytes((ROOT/source).read_bytes())
+                report['sources'][source]=sha(ROOT/source)
+            check('Selection callback helper features',{'selection-callbacks-read','timeaxis'} <= set(build['features']))
+            for row in build['sources']:
+                same('Selection callback applicable helper source '+row['path'],sha(ROOT/row['path']),row['sha256'])
+            image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            directory=ROOT/'captures/revalidation-20261020/selection-callback/static-v1'
+            static=retain(directory/'index.json')
+            retain(directory/'checkpoint.json');retain(directory/'root-review.json')
+            for body in [retain(directory/(row['label']+'.json')) for row in static['functions']]+[
+                    retain(ROOT/row['path']) for row in static['reused_evidence']]:
+                address,end=int(body['va'],16),int(body['end_va'],16)
+                same('Selection callback complete original function',body['bytes_hex'],image[address-0x140000000:end-0x140000000].hex())
+                if not any(row['address']==address for row in gate['ranges']):
+                    gate['ranges'].append(dict(label=body['label'],address=address,hex=body['bytes_hex']))
+            for row in static['reused_evidence']:
+                same('Selection callback frozen reused function',sha(ROOT/row['path']),row['sha256'])
+            for table in static['tables']:
+                address=int(table['va'],16);raw=table['bytes_hex']
+                same('Selection callback original table prefix',raw,image[address-0x140000000:address-0x140000000+len(bytes.fromhex(raw))].hex())
+                if not any(row['address']==address for row in gate['ranges']):
+                    gate['ranges'].append(dict(label=table['label'],address=address,hex=raw))
+            for row in static['shared_closed_evidence']:
+                same('Selection callback applicable closed domain evidence',sha(ROOT/row['path']),row['sha256'])
+                retain(ROOT/row['path'])
+            same('Selection callback exact bounded loaded gates',len(gate['ranges']),42)
+            baseline=native('selection-callbacks-initial')['after']
+            fixture_projection(baseline,fixture,check);needs_restore=True
+            report['limits']=['One Arrangement listener and one fresh listener receive actual group/true selection events. Native registry reads distinguish retained finish registrations from genuine C end removal. Initial selection empty and MainEditor context non-null; no clear callback, duplicate-registration runtime, arbitrary returns, concurrent lifetime or project reload claim.']
+            report['selection_callback_restoration']={'restored':True}
+            report['selection_callbacks']=exercise(bridge,obj,native,rpc,same,check,handles,baseline,
+                lambda:report['pending_remote_completion'],report['selection_callback_restoration'])
+            for token in reversed(handles):
+                same('Selection callback final release owner',rpc('bridge.free',{'handle':token}),{'freed':True})
+            handles.clear();finish()
+            final=native('selection-callbacks-final')['after'];fixture_projection(final,fixture,check)
+            same('Selection callback final complete model/history/context',semantic(final),semantic(baseline))
+            for path in (fixture_path,Path(owner['fixture']['source'])):
+                same('Selection callback unchanged source/copy bytes',sha(path),owner['fixture']['sha256'])
+            same('Selection callback bounded host survival',process.state(10000),(True,None))
+            needs_restore=False
+            report.update(status='passed_selection_callbacks',restored=True)
+            return
         if args.arrangement_selection:
             from exercise_arrangement_selection import exercise, semantic, fixture_projection
             for source in ('tools/exercise_arrangement_selection.py','tools/probe_factory_arities.py',
@@ -2704,23 +2754,23 @@ def main():
                     rpc('bridge.free', {'handle': token})
                 finish()
                 if needs_restore and baseline is not None:
-                    if not args.arrangement_selection:rpc('ui.open_project', {'path': str(fixture_path)})
+                    if not (args.arrangement_selection or args.selection_callbacks):rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final',structured={'groupScaleRead':True} if args.structured_writes else None)['after']
-                    if args.arrangement_selection:
+                    if args.arrangement_selection or args.selection_callbacks:
                         fixture_projection(recovery,fixture,check)
                         same('Arrangement recovery complete raw model/history/context',semantic(recovery),semantic(baseline))
                     if args.point_clone or args.curve_clone:fixture_projection(recovery,fixture,check)
                     if args.group_clone or args.ref_clone or args.track_clone or args.ref_target:
                         fixture_projection(recovery,fixture,check)
                         same('recovery complete library',semantic(recovery)['library'],semantic(baseline)['library'])
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection:
-                        if args.retakes or args.curve_wire or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or args.selection_callbacks:
+                        if args.retakes or args.curve_wire or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or args.selection_callbacks:
                             same('recovery restored Track model',semantic(recovery)['tracks'],semantic(baseline)['tracks'])
                         elif args.structured_writes:
                             same('recovery restored Track model',without_scale_addresses(recovery)['tracks'],without_scale_addresses(baseline)['tracks'])
                         else:
                             same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
-                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
+                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or args.selection_callbacks:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:
                         axis_state('recovery restored', recovery, baseline['timeaxis'])
@@ -2729,7 +2779,9 @@ def main():
                         points('recovery restored', recovery, original)
                         same('recovery history', recovery['history'], baseline['history'])
                     report['restored'] = (report.get('arrangement_restoration',{}).get('restored',False)
-                                          if args.arrangement_selection else True)
+                                          if args.arrangement_selection else
+                                          report.get('selection_callback_restoration',{}).get('restored',False)
+                                          if args.selection_callbacks else True)
             process.close()
         save()
     print(json.dumps({'status': report['status'], 'restored': report['restored']}))

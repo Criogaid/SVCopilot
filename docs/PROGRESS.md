@@ -1,5 +1,13 @@
 # 当前进度与待办
 
+## 2026-10-21 选择回调注册、触发与真实解除已实机验收
+
+`selection-callback/{live-v1,replay-v2}`关闭Arrangement持久选择回调的代表性业务缺口。普通bridge传入真实collector后，选择样例track0/ref1收到`group,true`两个参数；实际GUI登记表核一条函数／env登记。显式finish后同env及原登记保留、native finished位为true，期间没有Lua求值；真实C end即时环境为NULL，旧登记从宿主集合消失。新collector再次注册及选择触发正常，最后再次end；全部owner、原空选集、MainEditor Track0／Ref1、完整捕获模型／TimeAxis／history0/0/clean与源／副本字节恢复。同PID39716、原产品DLL，无部署、重启或工程重开；终态inactive／commits25、无probe。
+
+静态同时核明：注册只接受function、返回VOID，重复注册会追加；free只关collector，finish也不解除，后续Lua求值还会清暂停位。C end的析构顺序为Lua close→保留wrapper失效→base按env解除，不声称先解除再关闭Lua。新GUI只读诊断受独立guard限制，产品完整头投影及C／C++预处理、四产物和其它产品源保持；严格helper构建及独立raw复算通过。`replay-v1`仅因root误把report文件当--live目录而失败，保留该CLI错误，纠正参数后离线v2通过，没有重跑宿主。
+
+本轮未验clear callback、TrackInner接收者、重复注册排列或任意异步返回。下一复用共用寿命证据，确认`registerClearCallback`的实际触发与参数，再选必要业务；三库descriptor正向／合成、离线有界收尾及其余UI能力仍开放，总目标active。
+
 ## 2026-10-21 编排片段多选已实机验收；安装descriptor当前前置已定位
 
 `arrangement-selection/{live-v2,replay-v1}`关闭Arrangement片段选集的代表性业务缺口：选择样例track0/ref1与track6/ref1，取消前者后保留后者，再清空并恢复初始空选集。返回数组中的每个模型仅含`__handle__`，以qualified Ref父Track／索引／目标UUID按文件独立核身份并释放；当前Track0／Group Ref1始终保持。干净`unselectGroup`和`clearGroups`实际返回false但选集确实改变，BOOL表示是否提交暂存编辑。歌声main Ref原生-32005且成员保持；全部捕获模型／TimeAxis／current／history0/0/clean及两份文件保持，无undo或工程重开。同PID39716、产品DLL及Point helper，无构建、部署或重启，终态inactive／commits22、无probe。

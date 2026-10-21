@@ -91,11 +91,15 @@ def verify_diagnostic_layout(proof, baseline_build, helper, run, check):
     ref_block = {'macro': 'SV_PROBE_REF_RANGES',
                  'begin': '/* SV_PROBE_REF_RANGES_LAYOUT_BEGIN */',
                  'end': '/* SV_PROBE_REF_RANGES_LAYOUT_END */'}
+    selection_block = {'macro': 'SV_PROBE_SELECTION_CALLBACKS',
+                       'begin': '/* SV_PROBE_SELECTION_CALLBACKS_LAYOUT_BEGIN */',
+                       'end': '/* SV_PROBE_SELECTION_CALLBACKS_LAYOUT_END */'}
     additional = proof.get('additional_blocks', [])
-    check('only the explicit optional reference diagnostic block',
-          'additional_blocks' not in proof or additional == [ref_block])
+    check('only the explicit optional reference and selection diagnostic blocks',
+          'additional_blocks' not in proof or additional in (
+              [ref_block], [selection_block], [ref_block, selection_block]))
     blocks = [{key: proof[key] for key in ('macro', 'begin', 'end')}] + additional
-    guarded_macros = (b'SV_PROBE_RETAKES', b'SV_PROBE_REF_RANGES')
+    guarded_macros = (b'SV_PROBE_RETAKES', b'SV_PROBE_REF_RANGES', b'SV_PROBE_SELECTION_CALLBACKS')
     baseline = Path(proof['baseline_path'])
     current = Path(proof['current_path'])
     check('retained diagnostic layout hashes', sha(baseline) == proof['baseline_sha256']

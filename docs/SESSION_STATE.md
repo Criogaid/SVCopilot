@@ -1,5 +1,19 @@
 # 会话状态：独立重新验证
 
+## 2026-10-21 当前接续：选择回调真实解除已完成
+
+owner仍`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`；源样例与deployment副本SHA256均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。仅新编`selection-callback/helpers-v1`（automation／timeaxis／selection-callbacks-read），build report SHA256 `9db337d3e7688fca5ba7ed80405972bbfe62521e0a704eeb645adb4db2504c4d`。header SHA256 `a3ace98c27f1f71c4624a785ff74b376f64afc4b379bcfef49554129ee732683`新增独立SV_PROBE_SELECTION_CALLBACKS guard；Retake1LF／Ref2LF／selection1LF三块剔除后精确等于原产品完整头，正常C／C++预处理相同，未用于产品源。产品四产物及其它源保持，无部署／重启／工程重开，仅Sol代理。
+
+最新closed native reference `captures/revalidation-20261020/selection-callback/live-v1/report.json` SHA256 `d76c1a6f7567dff752961716da0e1acadc3e9f8e3524cca854d692e77575dd58`，status=passed_selection_callbacks、restored=true、pending=false、selection_callback_restoration.restored=true；独立`replay-v2` status=passed_selection_callbacks_raw_evidence_replay，SHA256 `8d3930d65a1cde6237caed531c1fc277523c60d39c3301ead4cca6a2d407f1d4`。replay-v1因root把report文件传给要求目录的--live而FileNotFound，原样保留；纠正CLI参数后离线v2通过，未改verifier或重跑宿主。
+
+实际普通bridge在ArrangementSelectionState注册旧／fresh两代collector，选择Ctrack0/ref1（target56a3c470-ed6b-4797-aa5c-ae21aa352877）各收到一条argc2/group/true。初始及恢复选集为空，MainEditor Track0／Ref1保持；完整捕获模型／TimeAxis／current／history0/0/clean及两份文件保持，所有owner释放。GUI当前集合旧登记为selection1289108648／function1756128480／env1754396064；finish后同登记仍在且finished=true，期间无Lua求值；C end即时envNULL、旧env全部登记删除。fresh env1879727200／function1751097152再触发及最后end通过；数值仅实际身份，不要求后续分配地址不同。`host-after.json` UTC2026-10-21T04:47:35.643140+00:00，SHA256 `ff65625a5356b4be380062e50b6b07dad137f747a5b3ae33019fb67597b6372a`核同身份／DLL／文件、inactive／commits25、无probe与10秒存活。
+
+静态index SHA256 `e38f23cd1bc04278d34540aebdd9e530ca025b65c372fdf80c5cf9e2e21d42e6`，checkpoint SHA256 `57db3028470a985c729688e64b7b0c1a0a6f705695978353ad8b51f29a235689`；root-review SHA256 `c8da37d05c73a8f36130c43f89fe8af32b074fa5bb0af869234100fe797650e6`独核36完整函数／6表／3RTTI数据，实际42段loaded。注册仅function／VOID、重复追加；finish不移除，slot10会清暂停位。B856B0为Lua close→retained wrapper state失效→BD03B0／BD6710按env删除，不得写反顺序。三条IDA注释保存并exact读回，最新IDB SHA256 `630d315d874a18369c6a781f7d4e22aeca9d18ffdb9408c40ca186f92488a26e`，root之后仅只读。bridge.free只关闭collector，不能当detach；无session.end RPC，C end或verified reload才结束环境。
+
+producer SHA256 `a6922f74d07474597e389644b96c9679cf3278453cafe49f1c19b8c247af1601`，controller SHA256 `0d4f5e51cd5f99aced0799819ab4d06cd383ff877bd2c1f95df72630e1e7529d`，verifier SHA256 `b590b814b36659f184cc20597e55e3634c27181fa5ebb2e8e5f0041609f71f7f`。helper/main/layout/builder及这三者继续冻结，复用前核当前来源。下一只读准备registerClearCallback真实触发／参数，复用本轮寿命，不按clearGroups名称猜；尚无新host动作。三库descriptor正向／合成、离线有界收尾及其它UI继续开放；总目标active。下方历史时点不作为当前进程状态。
+
+clear callback下一最小流程已有只读线索：既有BFDA40完整clear核心构造event vtable14159D488；其原PE COL141617920指向TD1418B8B60，与本轮完整BD5E50分类器的对应cast吻合，设pending.flags[5]；BD5920该分支调用BD54E0于flag1数组，实际构造argc1字符串groups。下一先独立核适用的事件表／RTTI／完整字节，再fresh注册clear一次→select样例extra后clear collector无事件→clean clearGroups→实际收到groups→恢复原空选集及C end清clear-kind登记。无需修改模型或undo，也不重复finish/fresh寿命矩阵；不将仅原PE只读定位冒称已验clear业务。
+
 ## 2026-10-21 当前接续：编排片段多选已完成；库存当前空表已定位
 
 owner保持`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。源样例与deployment副本SHA256均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。继续复用`point-clone/helpers-v1`，全部冻结／当前source与outputs相同；没有C／layout修改、产品或helper构建、部署／重启，仅Sol代理。

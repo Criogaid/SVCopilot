@@ -3789,4 +3789,41 @@ typedef struct {
 } SvProbeRetakeRecord;
 #endif
 /* SV_PROBE_RETAKES_LAYOUT_END */
+/* SV_PROBE_SELECTION_CALLBACKS_LAYOUT_BEGIN */
+#ifdef SV_PROBE_SELECTION_CALLBACKS
+/* Diagnostic-only build131585. selection-callback/static-v1: register and
+ * manager scan/remove functions prove these current-container fields.
+ * Arrangement root B86B10 and getSelection B95CB0 prove the owner chain.
+ * Read the singleton slot; never call its lazy constructor. Record env/value
+ * pointers are identity values only, especially after sv_session_end. */
+#define SV_SELECTION_CB_MANAGER_SLOT           0x14191D7E0ULL
+#define SV_SELECTION_CB_MANAGER_VTABLE         0x14159C628ULL
+#define SV_SELECTION_CB_SELECTION_VTABLE       0x14159D4D8ULL
+#define SV_SELECTION_CB_MANAGER_BYTES          168
+#define SV_SELECTION_CB_MANAGER_BUCKETS        0x20
+#define SV_SELECTION_CB_MANAGER_BUCKET_COUNT   0x2C
+#define SV_SELECTION_CB_MANAGER_ENTRY_COUNT    0x30
+#define SV_SELECTION_CB_WINDOW_ARRANGEMENT     0x160
+#define SV_SELECTION_CB_ARRANGEMENT_SELECTION  0xF8
+#define SV_SELECTION_CB_ENV_FINISHED           0x90
+#define SV_SELECTION_CB_ARRAY_BYTES            16
+#define SV_SELECTION_CB_NODE_BYTES             56
+#define SV_SELECTION_CB_RECORD_BYTES           24
+#define SV_SELECTION_CB_MAX_BUCKETS            4096
+#define SV_SELECTION_CB_MAX_NODES              512
+#define SV_SELECTION_CB_MAX_RECORDS            4096
+typedef struct {
+    uintptr_t data;
+    int32_t capacity, count;
+} SvProbeSelectionCallbackArray;
+typedef struct {
+    uintptr_t selection;
+    SvProbeSelectionCallbackArray selection_callbacks, clear_callbacks;
+    uintptr_t selection_owner, next;
+} SvProbeSelectionCallbackNode;
+typedef struct {
+    uintptr_t tag, value, environment;
+} SvProbeSelectionCallbackRecord;
+#endif
+/* SV_PROBE_SELECTION_CALLBACKS_LAYOUT_END */
 #endif /* SV_LAYOUT_H */

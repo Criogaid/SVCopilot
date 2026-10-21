@@ -1,5 +1,13 @@
 # C ABI 独立复核：先读
 
+## 2026-10-21 持久选择回调与环境解除
+
+`selection-callback/static-v1`闭合BD6CB0的注册、manager按selection键保存的两种函数数组、异步分类／派发和环境析构解除链。每条登记为owned函数Var加borrowed env，重复注册追加，function之外拒绝且无取消token。finish仅设env暂停位，slot10求值会清该位；Lua析构先关闭state、使保留LuaValue wrapper失效，base析构再由BD6710按env删除登记和空entry。root独核完整原字节、当前IDA单chunk与PE runtime overlap，mutable singleton不作immutable gate，RTTI独立作数据核对；注释保存读回。旧Arrangement选择／导航和getter机制按同产品证据复用。
+
+`selection-callback/{live-v1,replay-v2}`由普通bridge注册collector，实际选择track0/ref1，原生触发`argc2/group/true`；GUI同步读取全部当前注册集合，finish保留同一函数／env登记，且finish至end没有Lua求值。实际C end返回后即时env为NULL，当前集合中旧env登记全部消失；新collector再次触发，最后end及全部owner释放通过。外来登记按集合保留，不解引用旧env／函数；外层C模型getter可重建环境，不能用其后非NULL否定即时end结果。原空选集／MainEditor上下文、完整捕获模型／TimeAxis／history0/0/clean与文件保持，无undo或工程重开。新增guard及helper仅作诊断，三guard剔除后产品完整头、正常C／C++预处理、四产物和其它产品源不变；未重编／部署产品或重启。
+
+`bridge.free`不是native解除，finish也不是；当前没有end RPC，完整解除使用公开C `sv_session_end`或已验证重载。只签核Arrangement实际接收者，不扩称clear callback、TrackInner、重复注册实测、任意回调返回或并发。离线replay-v1保留CLI目录参数错误，v2仅纠正参数后通过，没有宿主重跑。
+
 ## 2026-10-21 Arrangement片段选集与当前库存空表准入
 
 `arrangement-selection/static-v1`核ArrangementView+F8的选集与MainEditor内另一对象分离，GroupSelectable管理借用Ref的数组及成员hash，正常增删／清空只改选集并通知。clear／unselect的BOOL是所选Ref pending提交结果，干净false仍会改变成员；hasUnfinishedEdits只扫描当前选集，故新增选择后也须核。歌声main在core前拒绝。33个完整函数、12个QWORD表及两个非调用COL记录原字节与当前IDA边界独核；45段loaded门禁相符，注释保存读回。冻结manifest的fixture.official_ref_index=1错标由root-review明确否定：完整BA8F30导航及BAF020 Ref index证明Lua1 main／2首extra，业务以独立文件UUID和实际父／索引为oracle。
