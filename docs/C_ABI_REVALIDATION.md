@@ -1,5 +1,11 @@
 # C ABI 独立复核：先读
 
+## 2026-10-20 引用跨Track复制与重建后的偏移动作
+
+`ref-clone/static-v1`核`NoteGroupReference.clone`入口、536B复制构造、target绑定、排序和add／offset动作。新Ref UUID与detached parent初始化后复制local字段、target UUID与Group指针；它共享Group，不复制Note。add按begin／duration排序，本次源区间严格处于目的轨道两既有键之间；重复添加attached Ref在消费、setParent及history之前拒绝。add redo重建Ref、从当前Project按target UUID重新绑定库组并恢复原插入位置；offset redo按保存Track路径和Ref索引重新取得当前对象。`root-review.json`另独核完整原字节、当前IDA单chunk与PE runtime overlap；`root-uuid-string-assign.json`核F42AE0为保留源String的赋值而非swap／move，支持saved Ref UUID恢复的静态结论。IDA注释保存读回。
+
+`ref-clone/{live-v1,replay-v1}`通过普通bridge跨轨道复制、sorted add、owner释放后重取及副本pitchOffset0→1；源引用和共享9Note、全部库对象及原Note地址保持。独立预期由原文件在内存插入source Ref构造，local descriptor与voice按持久化值核，effective database按目标Track继承Natalie 2且保留spanish/xsampa；没有改写磁盘fixture或借用新Ref读数构造预期。原生拒绝、两笔C history和fresh读取通过，实际RPC cursor证明每次history前已释放所有副本／getTarget wrappers。42／43对raw bounds、全部捕获模型、TimeAxis、current及最终history0/0/clean和文件恢复经独立复算与postflight通过。只重编组合诊断helper，产品、layout及宿主进程保持；不新增公开Ref clone C接口，不扩称主／instrumental引用、等键、任意metadata或失效路径安全。
+
 ## 2026-10-20 非空Group复制及库重建后的Note历史
 
 `group-clone/{static-v1,history-link-static-v1}`核完整复制、正常释放及动作路径。Group copy constructor生成新Group UUID，Note另行分配但保留原Note UUID；Automation复制base tree、Control复制其可变存储，metadata map独立不等于任意payload递归独立。库add动作保存副本UUID，redo重新copyconstruct后恢复该UUID。Note动作保存index/type路径和root ID，每次重新解析当前Group／Note；同尾部库索引重新插入后能够命中新实例，不能据此推断失效索引安全。完整原字节、当前IDA单chunk及PE runtime overlap分别独立核对，注释保存读回。

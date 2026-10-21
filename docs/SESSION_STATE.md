@@ -1,5 +1,15 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：引用复制、跨轨道挂接与两笔历史已完成
+
+owner仍为`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。原样例及该deployment测试副本SHA仍为`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。仅构建`ref-clone/helpers-v1`（timeaxis／library-read／ref-ranges-read），无C／layout／产品修改、部署或重启；仅Sol子代理。
+
+最新closed native reference为`captures/revalidation-20261020/ref-clone/live-v1/report.json`，SHA256 `78312b581c48a158897b54d06acd8c240a91c49e2b013c7c25bcadc1e781440f`：`passed_ref_clone`、restored=true、pending_remote_completion=false；独立`replay-v1`为`passed_ref_clone_raw_evidence_replay`。Csource track6/ref5→destination track0/ref3，Lua返回4；target UUID6824f696-94cf-4647-8f48-b811a7935241的9Note共享，timeOffset126302400000及raw bounds124185600000／132652800000保持。复制local descriptor后有效声库按目的Track由Hayden 2变为Natalie 2、保留spanish/xsampa覆盖；副本pitchOffset0→1，原Ref／28库组及全部原Note模型保持。attached原Ref重复add原生-32005，正常getter继续；两笔C undo／undo／redo／redo／undo／undo、fresh Ref读回及每次history前临时owner释放均由实际raw RPC cursor复算。原生重开后捕获模型／TimeAxis／current／history0/0/clean及文件恢复通过。`host-after.json`于UTC2026-10-21T02:52:21核同身份／DLL／两份fixture，inactive／commits18，无probe且10秒存活；下一实机仍先核身份。
+
+`ref-clone/static-v1/index.json` SHA256 `f51cabd9130947c02e069cbce34d9f91eb879bf021d9eee38ebe5d0e0e26f30e`；完整新／复用函数及表原字节独核，当前IDA完整chunk与PE runtime overlap分别记录。Ref UUID新生，add redo用String copyassign恢复saved UUID并按target UUID绑定当前库组；offset动作按Track路径／Ref索引解析，非持有旧Ref raw。本次没有Ref UUID的runtime getter，不签核任意路径失效或metadata／Retake全部复制。最新IDA保存并读回SHA256 `5a630ecc12a02fcce0b50d6efda73abbd3d8a5213930823bec7e0624aa20297e`；root之后仅只读核String赋值，无新注释／保存。
+
+验收表更新Ref.clone／Track.addGroupReference的限定业务结论。下一继续Track.clone；三库descriptor正向／合成、离线有界取消／完成消息寿命、UI／复杂回调保持开放，不重复已验引用重建机制。下方均为历史时点。
+
 ## 2026-10-20 当前接续：非空Group复制与重建后的Note历史已完成
 
 owner仍为`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。原样例及deployment测试副本SHA仍为`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。仅构建`group-clone/helpers-v1`独立library reader，未改产品或layout、未部署／重启；仅Sol子代理。

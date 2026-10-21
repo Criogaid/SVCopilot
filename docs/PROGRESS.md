@@ -1,5 +1,13 @@
 # 当前进度与待办
 
+## 2026-10-20 引用复制、跨轨道挂接与独立音高偏移已实机验收
+
+`ref-clone/{live-v1,replay-v1}`关闭`NoteGroupReference.clone`的代表性业务缺口。样例track6/ref5复制到track0，按裁剪区间排序插入C索引3／Lua索引4，共享原库组及9个Note；非零timeOffset、原始正区间、local database及捕获voice字段保持。源local descriptor的空name使副本有效声库按目的轨道继承Natalie 2，同时保留spanish/xsampa覆盖；没有把源effective Hayden 2误当复制后的预期。释放初始wrapper后重新取得副本，pitchOffset0→1只改变新引用，原引用、全部28库组及所有原Note模型保持。
+
+已附着原Ref再次add在写入前原生-32005，正常getter继续且完整状态/history保持；添加与音高各一笔事务，实际C undo／undo／redo／redo／undo／undo通过。native步骤记录实际RPC cursor，独立确认每次history前副本及临时getTarget owners已释放，随后重新取得当前Ref。全部42／43对raw bounds、local voice和完整捕获内容按独立文件预期核对；原生重开后模型／TimeAxis／current／history0/0/clean及源／副本字节恢复。严格组合helper构建、独立raw复算与同owner终态通过；原PID39716及产品DLL保持，inactive／commits18、无残留probe。
+
+静态复制、排序及两类动作的重解析链已核，IDA注释保存读回；Ref UUID新生和redo恢复saved UUID仅静态，不声称实机读取了该UUID。限定唯一中间排序键、非main歌声引用及捕获字段，不扩称等键、任意metadata／Retake复制、失效索引或声学合成。下一推进Track复制的实际业务；三库descriptor正向／合成、离线有界收尾和UI／复杂回调仍开放。
+
 ## 2026-10-20 非空音符组复制、库所有权与两笔事务已实机验收
 
 `group-clone/{live-v1,replay-v1}`关闭`NoteGroup.clone`的代表性业务缺口。样例含23个Note的库组被复制后默认追加到第29项；新Group UUID及全部Note模型地址与源独立，名称和七个Note字段匹配原文件。释放初始clone wrapper后，库中完整raw数据及地址保持；重新取得副本，将首Note音高59改60，原28组、所有原Note地址及捕获字段保持。直接添加已附着的原组返回原生-32005且模型/history不变。

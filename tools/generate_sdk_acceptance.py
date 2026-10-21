@@ -969,6 +969,12 @@ def render():
                     status = '限定通过；非空Group复制／库所有权与两笔history'
                     gap = '样例23音符库组clone后default append到末尾29，Group UUID新生、23个Note模型地址与源分别独立；七个Note字段和名称按独立文件比对。仅无Ref副本、同文档同库索引／Note索引的添加与音高修改，不外推任意重排／失效路径、完整attributes／Automation暂态／任意metadata递归复制或音频；Note UUID保留及其它子对象复制仅静态结论，未新增公开clone C接口'
                     done = 'attached原组add原生-32005且模型/history保持；释放初始clone wrapper后完整raw库与地址保持，重新取得副本将首Note pitch59改60、原28组及全部Note地址／七字段保持。两笔实际C undo／redo／undo中重新取得当前模型，redo添加保持clone UUID、后续Note动作按index/type路径重新解析而非旧raw或UUID查找。完整原／loaded关键函数与表、独立raw复算及owner／通知／原生重开恢复模型、TimeAxis、current、history0/0/clean和源／副本字节通过；产品无重编或重启'
+                if kind == 'Generated closure catalogue' and name in {
+                        'NoteGroupReference.clone','Track.addGroupReference'}:
+                    source += '；captures/revalidation-20261020/ref-clone/static-v1/index.json；captures/revalidation-20261020/ref-clone/static-v1/root-review.json；captures/revalidation-20261020/ref-clone/live-v1/report.json；captures/revalidation-20261020/ref-clone/replay-v1/report.json'
+                    status = '限定通过；跨Track引用复制／共享目标与两笔history'
+                    gap = '样例非main歌声Ref从track6/ref5复制到track0，按唯一裁剪区间键插入C3／Lua4；共享原target Group及9个Note，复制非零timeOffset、正raw bounds、local database及捕获voice字段。effective database按目的Track继承Natalie 2并保留spanish/xsampa覆盖；仅副本pitchOffset0→1。不外推等键排序、main／instrumental clone、任意metadata／Retake复制、失效索引或声库激活／合成；新Ref UUID仅静态结论'
+                    done = '已附着原Ref重复add原生-32005且完整状态/history保持，正常getter继续；释放初始clone owner后完整raw快照保持，重取副本修改pitchOffset而原引用、28库组及全部原Note模型保持。两笔真实C undo／undo／redo／redo／undo／undo，每次history前由实际RPC cursor核副本与getTarget owners已释放，再取当前Ref读回；redo添加重建Ref，后续动作按Track路径和Ref索引重新解析。完整静态／loaded关键路径、独立文件与raw复算、原生重开后捕获模型／TimeAxis／current／history0/0/clean及文件恢复通过；同产品同进程，无重编或重启'
                 if kind == 'Public C' and name in {'sv_playback_play','sv_playback_pause','sv_playback_seek'}:
                     source += '；captures/revalidation-20261020/audio-acquisition/process-live-v4/report.json；captures/revalidation-20261020/audio-acquisition/process-replay-v1/report.json；captures/revalidation-20261020/audio-acquisition/process-identity-rejection-v1/report.json'
                     status += '；已知伴奏输出限定通过'
