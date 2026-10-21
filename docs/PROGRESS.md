@@ -1,5 +1,13 @@
 # 当前进度与待办
 
+## 2026-10-21 Point复制、独立pitch与跨重建历史已实机验收
+
+`point-clone/{live-v1,replay-v1}`关闭`PitchControlPoint.clone`代表性业务缺口。样例track6/ref9首Point的position3369238934、pitch56.05696487426758复制到track0/ref1的空库组，`addPitchControl`实际返回一基索引1。副本raw object与全部存活原Control不同；释放最初clone owner后原始快照保持，重新取得副本将pitch改为57.05696487426758，源Point和全部原Control地址／数据保持。attached原Point再add原生-32005且模型/history保持，正常getter继续。
+
+添加与修改各一笔事务，实际C undo／undo／redo／redo／undo／undo通过；每次前释放副本及临时reader owner，再取当前Point读回。redo可复用已释放地址，不据此要求数值新地址。全部Point／Curve、原208曲线点的raw／owned官方读数及其它捕获字段按文件独立复算；原生重开后模型／TimeAxis／current／history0/0/clean、全部owner／session及源／副本字节恢复通过。同PID39716及原产品DLL；仅新编最小timeaxis／pitch-controls helper，产品无构建、部署或重启，终态inactive／commits21、无probe。
+
+完整复制／释放及Group路径＋Control索引重解析链、原／loaded关键字节与IDA保存读回已核。Control ID在clone及redo构造新生仅静态结论，reader未采集ID；两个样例组各只有一个Ref，不扩称多Ref实测、任意metadata递归独立或Curve复制。下一补非空208点Curve clone后替换副本点集、源树保持的独立业务；复用既有数组能力及共用挂接／history证据。三库descriptor正向／合成、离线有界收尾和UI／复杂回调仍开放。
+
 ## 2026-10-21 空Ref首次绑定、默认字段与挂接历史已实机验收
 
 `ref-target/{live-v1,replay-v2}`关闭`SV.create('NoteGroupReference')→setTarget→Track.addGroupReference`首次装配缺口。工厂返回generic Unknown owner，qualified Ref方法绑定样例库组0的23个Note；原target wrapper立即释放，native detached快照后同factory token仍可读目标UUID／Note数和有效区间。Project模型及history保持0/0。默认offset／pitch0、raw clip[0,-1]、local database六空String／version-2和local voice由完整构造独立推导；附着到Track0后effective database继承Natalie 2，唯一首extra插入C1／Lua2，共享原组及Note。

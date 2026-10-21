@@ -1,5 +1,11 @@
 # C ABI 独立复核：先读
 
+## 2026-10-21 Point复制及跨重建的Control内容动作
+
+`point-clone/static-v1`核BB6B80→BEC6B0复制96B Point，保留position／pitch／temporary及类型化metadata内容，新建Control ID、清parent／pending；不据此保证任意metadata递归deepcopy。add BODY保留attached拒绝，成功将core索引加env base1并返回INT32，不能把它误记为VOID。add redo经slot11重新复制snapshot，重新产生ID；pitch动作按Group valuepath和Control index取得当前对象，再以slot4复制内容而不覆盖当前ID／parent。46个完整新／复用函数及8表原字节、当前IDA单chunk与PE runtime overlap分别独核；再含十个Point／Curve reader函数共64段loaded相符，IDA注释保存读回。ID行为仅静态，没有新增原始字段或reader。
+
+`point-clone/{live-v1,replay-v1}`普通bridge实际复制样例既有Point到另一空库组，释放最初owner后重取并单独将副本pitch增加1.0，结果可由float32精确表示。源及全部原Control object／数据保持，副本初始存储独立；attached原Point再add拒绝保持。添加与修改两笔C history逐级undo／redo／undo，实际RPC cursor核副本／临时reader owners在每次history前已释放，随后fresh读回；不要求redo地址数值新生。文件、所有Control raw读数和唯一208点Curve的完整owned官方getter相符，完整原生重开恢复模型／TimeAxis／current／history0/0/clean、文件及所有owner／session通过。为当前header严格构建最小诊断helper，避免旧Retake helper冻结header与当前SHA不符的适用性误述；产品四产物、实现和宿主保持。没有新增公开Point clone C接口，不将单Ref样例扩大为多alias或Curve点树复制证明。
+
 ## 2026-10-21 空Ref首次target绑定与附着
 
 `ref-target/static-v1`复用完整factory／默认Ref／声学构造、setTarget、binding、排序和add历史链，仅补完整临时path容器释放函数。BAD750在现target非NULL时先拒绝再解包参数；首次只做NoteGroup RTTI及C11830绑定，没有prepare／commit／history。默认raw[0,-1]、offset／pitch0、local descriptor六空String／version-2及voice六NaN／choir1／inheritedtrue／空preset／spacing0.7由原构造独立核定。负raw end经目标组最后Note.end求有效end22579200000，begin仍0，不取首Note onset；按Track0原键唯一插入首extra，C1／Lua2。附着准入验证目标组属于同Project。50个完整函数及8表原字节、当前IDA单chunk与PE runtime overlap分别独核；含四库getter共62段loaded相符，IDA注释保存读回。

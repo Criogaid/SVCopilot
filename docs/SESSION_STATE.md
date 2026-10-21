@@ -1,5 +1,15 @@
 # 会话状态：独立重新验证
 
+## 2026-10-21 当前接续：Point复制与独立修改已完成
+
+owner仍为`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。原样例及deployment副本SHA256均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。仅新编`point-clone/helpers-v1`（automation／timeaxis／pitch-controls-read），严格构建report SHA256 `b127c40a24992d8d3d0492573c500a57c6e49b9f305034c016a904fe2fef827d`；没有C／layout修改、产品构建、部署或重启，仅Sol代理。旧retake-core/helpers-v3的header早于当前guard／旁注，未冒称当前header hash相同。
+
+最新closed native reference为`captures/revalidation-20261020/point-clone/live-v1/report.json`，SHA256 `278d8f3065445f22752770bd1258e9f9f8c7b1f71b1c0c524135548bbcae1f3e`：`passed_point_clone`、restored=true、pending_remote_completion=false；独立`replay-v1`为`passed_point_clone_raw_evidence_replay`，SHA256 `a352b20ca4ce6996a4c7c551145e5ef895325ff77f2c565b2aeef978ae94cfad`。source C6/ref9/control0（Group ea2a218e-b607-4f40-857c-70dcacbce934）→destination C0/ref1/control0（Group56a3c470-ed6b-4797-aa5c-ae21aa352877），position3369238934，pitch56.05696487426758→57.05696487426758，Lua插入索引1。clone普通bridge结果typed PitchControlPoint，按冻结catalogue ret和native RTTI，不套SV.create Unknown类。原attached Point add拒绝、释放初始clone owner后重取、全部原Control地址／数据保持及两笔六步C history通过；副本临时owner均在history前释放。Control IDs没有runtime读数，不声称实机核新ID或redo地址必须不同。
+
+最终原生重开后完整模型／TimeAxis／current／history0/0/clean、源／副本、所有owner／session恢复；`host-after.json`于UTC2026-10-21T03:40:41核同身份／DLL／两份fixture、inactive／commits21、无probe及10秒存活。静态index SHA256 `89f8a4905750bade5b088f7ff7faad152b8dec9bcdb583478d01118b40efe5e8`，`root-review.json`核46完整函数／8表原字节、全部当前IDA单chunk与PE runtime overlap分别记录；加十个reader body／closure实际64 loaded门禁。最新IDA保存并读回SHA256 `b4936170f905ff3e55ba273d9eabb92fbf5c01742fe1616c8146de35683676c4`，root之后仅只读核对，无新注释／保存。
+
+下一为样例唯一非空208点`PitchControlCurve.clone`→空Group0→副本替换为3点，同时源Curve保持；两笔history需复用Point共用挂接／定位链与既有nested setPoints合同，不重复附着拒绝／数组异常／排序矩阵。现有Point没有嵌套点树，旧Group clone实机也未覆盖非空Control，因此该复制独立性仍未闭合；只读选题，未开始新调查／host。可复用本轮helper，前提是当前源／header和feature保持。三库descriptor正向／合成、离线有界收尾及UI／复杂回调继续开放。下方为历史时点；后续仍先核身份，不重跑已验业务或为registry就绪轮询／重启。
+
 ## 2026-10-21 当前接续：空Ref首次绑定与挂接已完成
 
 owner仍为`retake-core/fixed-deployment-v1/report.json`的PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。源样例及该deployment副本SHA256均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。复用`ref-clone/helpers-v1`，没有C／layout修改、产品或helper重编、部署／重启；仅Sol代理。
