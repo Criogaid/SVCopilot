@@ -1,5 +1,15 @@
 # 会话状态：独立重新验证
 
+## 2026-10-21 当前接续：空Ref首次绑定与挂接已完成
+
+owner仍为`retake-core/fixed-deployment-v1/report.json`的PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。源样例及该deployment副本SHA256均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。复用`ref-clone/helpers-v1`，没有C／layout修改、产品或helper重编、部署／重启；仅Sol代理。
+
+最新closed native reference为`captures/revalidation-20261020/ref-target/live-v1/report.json`，SHA256 `9a4fc402a14c064f74e4e247454d6f7e70d515e2ba772e1b90263e5ac8b468d2`：`passed_ref_target`、restored=true、pending_remote_completion=false；独立`replay-v2`为`passed_ref_target_raw_evidence_replay`，SHA256 `4652ac737a20c4d81e8ff040126882d3e5d5936f65c2cb9be8cf52ea451c9dab`。generic Unknown factory token首次绑定库组0（UUID56a3c470-ed6b-4797-aa5c-ae21aa352877／23Note），初始target wrapper立即释放；detached native之后同token继续可用且Project/history保持。默认raw[0,-1]、offset／pitch0、localDB六空／version-2和local voice按构造复算，effective end22579200000。Track0首extra C1／Lua2挂接、释放初始Ref owner后重取，向另一真实库组第二次setTarget原生-32005且旧binding保持；仅挂接一笔C undo／redo／undo、fresh读取、原28库全部Note地址及完整恢复通过。
+
+`replay-v1`仅验证器误要求显式session.finish失败，原记录status inactive／commits19；修为cursor前后实际inactive与同token读回后离线v2通过，没有重跑host。g_sessionActive=false不等于g_sessionEnv销毁，本轮不声称env teardown。`host-after.json`于UTC2026-10-21T03:22:50核同owner／DLL／两份fixture、inactive／commits20、无probe及10秒存活；无pending job。实机后仅清理producer末尾多余空行，`source-format-check.json`核与实际冻结源码只差末尾换行且Python AST相同，不把当前整文件hash称为实机原hash。
+
+静态index SHA256 `d2b7193b5cdeac7b49a8754ade613caa6e7c978f9e0c3b3957f824d36b73663c`，`root-review.json`核50个完整函数／8表原字节、全部当前IDA单chunk及PE runtime overlap分别记录。最新IDA保存并读回SHA256 `e8dbed7afc5502f658992d2cfa0c1a89941ae9740f7547ee3840c9687e9a6b63`，root之后仅只读核对，无新注释／保存。下一建议`PitchControlPoint.clone`→另一库组add→副本pitch独立修改，利用样例track6/ref9既有Point和track0/ref1无Control目标、已有完整clone／增删／setter证据及修复后pitchControlsRead helper；仅只读选题，未启动调查／host。三库descriptor正向／合成、其它Control目录业务、离线有界取消／完成消息寿命及UI／复杂回调继续开放。后续先核当前身份，不重复已验装配或为registry就绪轮询／重启。下方均为历史时点。
+
 ## 2026-10-21 当前接续：Track复制与两笔历史已完成
 
 owner保持`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，DLL SHA256仍为`320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。原样例及deployment副本SHA仍为`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。复用`ref-clone/helpers-v1`，没有C／layout修改、产品或helper重编、部署／重启；仅Sol代理。

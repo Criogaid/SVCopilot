@@ -1,5 +1,11 @@
 # C ABI 独立复核：先读
 
+## 2026-10-21 空Ref首次target绑定与附着
+
+`ref-target/static-v1`复用完整factory／默认Ref／声学构造、setTarget、binding、排序和add历史链，仅补完整临时path容器释放函数。BAD750在现target非NULL时先拒绝再解包参数；首次只做NoteGroup RTTI及C11830绑定，没有prepare／commit／history。默认raw[0,-1]、offset／pitch0、local descriptor六空String／version-2及voice六NaN／choir1／inheritedtrue／空preset／spacing0.7由原构造独立核定。负raw end经目标组最后Note.end求有效end22579200000，begin仍0，不取首Note onset；按Track0原键唯一插入首extra，C1／Lua2。附着准入验证目标组属于同Project。50个完整函数及8表原字节、当前IDA单chunk与PE runtime overlap分别独核；含四库getter共62段loaded相符，IDA注释保存读回。
+
+`ref-target/{live-v1,replay-v2}`通过generic factory Unknown owner的qualified首次setTarget、初始Group wrapper释放、detached native快照后同token读回、实际挂接和初始Ref owner释放后重取。独立文件及构造预期核23Note共享、42／43对raw bounds、local／effective database、local voice和原28库全部Note模型；向另一真实库组再次绑定原生拒绝且原binding／全状态保持。仅挂接记录一笔undo，实际C undo／redo／undo及fresh重取、完整原生重开恢复通过。replay-v1误要求存在显式session.finish；实际g_sessionActive始终false，env指针可保留，不能由inactive推断环境销毁。修验证器后仅离线v2复算，同一实机证据通过；没有新增环境teardown寿命保证、公开C绑定接口或产品／helper构建。
+
 ## 2026-10-21 Track复制与跨重建的Mixer动作
 
 `track-clone/static-v1`补齐Track复制构造及Track子对象路径，复用适用的clone／add／copy／history证据。C12250先C12050再C08820；新main组UUID由构造生成，mainRef保留指向新组，extra Ref复制后按当前Project库UUID重新绑定。C08820保留源dispOrder，BEFBD0默认物理追加仍推移其它displayOrder；官方getter返回raw序号加env base1。pan动作通过Project轨索引和Track(type3,index0)路径取得当前embedded Mixer，不持有旧Mixer raw，且不依赖main组UUID。48个完整新／复用函数与8表原字节独核，root另核当前IDA单chunk及PE runtime overlap；关键路径及库getter共60段loaded字节相符。两处IDA注释保存并读回。

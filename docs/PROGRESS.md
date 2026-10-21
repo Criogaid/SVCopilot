@@ -1,5 +1,13 @@
 # 当前进度与待办
 
+## 2026-10-21 空Ref首次绑定、默认字段与挂接历史已实机验收
+
+`ref-target/{live-v1,replay-v2}`关闭`SV.create('NoteGroupReference')→setTarget→Track.addGroupReference`首次装配缺口。工厂返回generic Unknown owner，qualified Ref方法绑定样例库组0的23个Note；原target wrapper立即释放，native detached快照后同factory token仍可读目标UUID／Note数和有效区间。Project模型及history保持0/0。默认offset／pitch0、raw clip[0,-1]、local database六空String／version-2和local voice由完整构造独立推导；附着到Track0后effective database继承Natalie 2，唯一首extra插入C1／Lua2，共享原组及Note。
+
+释放最初Ref owner后重新取得；尝试改绑另一真实库组原生-32005，旧binding及全部模型/history保持。一笔实际挂接事务undo／redo／undo通过，每次前释放Ref／临时Group owners，redo后fresh读回；28库和全部原Note模型、42／43对raw bounds及其它捕获字段保持。原生重开后模型／TimeAxis／current／history0/0/clean、源／副本字节及全部owner／session恢复通过。同产品、同helper、同PID39716，无构建、部署或重启；终态inactive／commits20且无probe。
+
+独立`replay-v1`保留验证器错误要求显式session.finish的失败：实际public session一直inactive，控制器无需finish。修为原始inactive状态与同token跨native快照后，离线v2复算通过，未重跑宿主；本轮不声称脚本环境结束或销毁。完整原／loaded关键字节、当前IDA单chunk及注释保存读回已核。下一推进既有PitchControlPoint复制、挂入另一组及副本独立修改pitch；静态目录与既有Control增删／setter证据可复用，尚未开始该实机。三库descriptor正向／合成、离线有界收尾和UI／复杂回调仍开放。
+
 ## 2026-10-21 Track复制、独立Mixer与两笔历史已实机验收
 
 `track-clone/{live-v1,replay-v1}`关闭`Track.clone`的代表性业务缺口。样例track6（空main组、10个extra Ref）复制后默认追加到C11／Lua12；captured Mixer／FX、local database／voice及全部raw bounds按文件保持，extra Ref共享原库组。释放最初clone owner后重新取得副本，pan0→0.375只改变副本；原11轨捕获字段、28库组及所有原Note模型保持。已附着原Track重复add原生-32005且模型/history保持，正常getter继续。

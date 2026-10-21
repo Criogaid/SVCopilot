@@ -985,6 +985,17 @@ def render():
                     status += '；Track复制组合限定通过'
                     gap += '；新增样例track6的空main组与10个extra Ref复制，默认追加C11／Lua12，保留captured Mixer／FX、local database／voice及原始裁剪区间，extra目标共享原库组。main组UUID每次构造新生；不外推非空main Notes、任意metadata递归独立、外库目标、失效路径或音频'
                     done += '；已附着原Track重复add原生-32005且状态/history保持；释放初始wrapper后重新取得副本，将pan0改0.375、原Mixer及28库组全部原Note模型保持。添加与pan两笔C undo／undo／redo／redo／undo／undo，每次history前释放副本owner，redo后pan动作解析当前重建Mixer。官方getDisplayOrder按文件序号及base1独立核添加时推移、撤销时恢复；current由官方/C一致核对，副本存在时选C11，移除后允许有效survivor。主组UUID由官方getTarget/getUUID与C核对、redo再次新生。完整静态／loaded关键路径及独立raw复算、owner／通知／原生重开后模型、TimeAxis、current、history0/0/clean及源／副本恢复通过；同产品同宿主，无重编或重启'
+                if kind == 'Generated closure catalogue' and name in {
+                        'SV.create','NoteGroupReference.setTarget','Track.addGroupReference'}:
+                    source += '；captures/revalidation-20261020/ref-target/static-v1/index.json；captures/revalidation-20261020/ref-target/static-v1/root-review.json；captures/revalidation-20261020/ref-target/live-v1/report.json；captures/revalidation-20261020/ref-target/replay-v2/report.json'
+                    if name == 'NoteGroupReference.setTarget':
+                        status = '限定通过'
+                        gap = '仅新建空target的普通歌声Ref，首次绑定同Project既有23Note库组；setTarget本身无undo'
+                        done = '完整注册／closure／binding core与原字节保持'
+                    status += '；空Ref首次绑定与挂接实机通过'
+                    gap += '；default offset／pitch0、raw clip[0,-1]、local database六空String／version-2和local voice默认值由完整构造独立核定，附着后effective database继承目的Track的Natalie 2。只测样例库组0→Track0唯一首extra位置C1／Lua2，不外推其它factory类、外库／main／instrumental目标、环境销毁、失效对象或音频'
+                    done = done.replace('；普通新Ref其它默认字段无独立通用oracle','')
+                    done += '；factory token以qualified Ref方法首次setTarget，原target wrapper立即释放；native detached快照及其前后public session inactive、同token继续读回，Project模型/history保持。挂接后一笔history，释放初始Ref owner后重取；向另一真实库组再次setTarget原生-32005，旧UUID／23Note及完整模型/history保持。实际C undo／redo／undo前释放临时Ref／Group owners，redo fresh读回；42／43对raw bounds、28库及原Note模型、全部捕获字段／TimeAxis／current和原生重开history0/0/clean及文件恢复经独立复算通过。replay-v1的强制session.finish假设失败保留，修为真实inactive状态后仅离线v2复算；不声称本轮结束或销毁了IScriptEnvironment，同产品同helper同进程'
                 if kind == 'Public C' and name in {'sv_playback_play','sv_playback_pause','sv_playback_seek'}:
                     source += '；captures/revalidation-20261020/audio-acquisition/process-live-v4/report.json；captures/revalidation-20261020/audio-acquisition/process-replay-v1/report.json；captures/revalidation-20261020/audio-acquisition/process-identity-rejection-v1/report.json'
                     status += '；已知伴奏输出限定通过'
