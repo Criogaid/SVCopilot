@@ -1,5 +1,15 @@
 # 会话状态：独立重新验证
 
+## 2026-10-21 当前接续：非空Curve复制与独立改点已完成
+
+owner仍为`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。原样例与deployment副本SHA256均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。复用`point-clone/helpers-v1`，全部冻结source／output及当前source hash相同；没有C／layout修改、产品或helper构建、部署／重启，仅Sol代理。
+
+最新closed native reference为`captures/revalidation-20261020/curve-clone/live-v1/report.json`，SHA256 `947de3659c244dcc353ee22908a7b785372cd0175ff3e50529a04fabc8a4d90c`：`passed_curve_clone`、restored=true、pending_remote_completion=false；独立`replay-v1`为`passed_curve_clone_raw_evidence_replay`，SHA256 `e58dc658d69a875d34a9cc419820da7bb392bacd3e5977db5002718d78b0d500`。source C9/ref1/control1（Group6c9b52ac-793e-41c3-91f3-65841d485a9f）→destination C0/ref1/control0（Group56a3c470-ed6b-4797-aa5c-ae21aa352877），position120715483122、pitch55.8701171875保持；208点复制后，仅副本改为原索引0／5／207的三个float32点。add返回INT32 Lua1，setPoints为VOID；实际typed Curve owner释放／重取、全部原Control地址／数据保持及两笔六步C history通过。完整208点仅native raw／owned官方getter，bridge只读三点，不声称ID或tree-node地址实机读数。
+
+原生重开后模型／TimeAxis／current／history0/0/clean、所有owner／session及两份文件恢复；`host-after.json`于UTC2026-10-21T03:55:35核同身份／DLL、inactive／commits22、无probe及10秒存活。静态index SHA256 `9e5df5623fddaf35826c4971192208ac05c6368ab136e5d17020e98dd42c6138`，`root-review.json` SHA256 `024c9491634b4a49601954d1dfa82d49c58f25ab56600bd5d33ac0192cde8054`，44完整函数／8表原字节、当前IDA单chunk与PE runtime overlap分别记录，实际62段loaded门禁。最新IDA保存并读回SHA256 `b700e162d4d7498c2776f6cff6de28a29866107616651bc5c8c9c6016ea9e358`，root仅只读核对，无新注释／保存。
+
+下一定位已实现安装descriptor producer正向仍NOT_READY的具体来源，先复用现有静态／隔离证据和当前适用性，确认能否解除真实C／RPC正向绑定阻塞；不为就绪反复轮询、重启或操作账户／cache。若确属未满足宿主前置，保留明确依赖并切换独立可完成项。三库正向／合成、离线有界收尾及UI／复杂回调继续开放；总目标保持active。下方均为历史时点，后续先核当前身份，不重跑已验业务。
+
 ## 2026-10-21 当前接续：Point复制与独立修改已完成
 
 owner仍为`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。原样例及deployment副本SHA256均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。仅新编`point-clone/helpers-v1`（automation／timeaxis／pitch-controls-read），严格构建report SHA256 `b127c40a24992d8d3d0492573c500a57c6e49b9f305034c016a904fe2fef827d`；没有C／layout修改、产品构建、部署或重启，仅Sol代理。旧retake-core/helpers-v3的header早于当前guard／旁注，未冒称当前header hash相同。

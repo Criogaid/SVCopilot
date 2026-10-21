@@ -1,5 +1,11 @@
 # C ABI 独立复核：先读
 
+## 2026-10-21 非空Curve点树复制与跨重建赋值
+
+`curve-clone/static-v1`复用已验公共Control挂接／wrapper释放和普通setPoints路径，补全BEC2F0内容赋值。public clone分配112B Curve和独立48B sentinel，769070／7698B0逐节点分配并复制key／float值；slot11 snapshot／redo同样独立复制。slot4赋值经76A290清目的树后深复制，保留当前ID／parent；任意metadata递归独立不在结论内。44完整函数／8表原字节及当前IDA单chunk分别独核，PE runtime overlap另记；含十个reader body／closure共62段loaded相符，IDA注释保存读回。
+
+`curve-clone/{live-v1,replay-v1}`实际将样例208点Curve复制到另一空库组，释放最初owner后重新取得，只将副本替换为原索引0／5／207的三个点。原始树／owned官方getter与文件float32预期一致，源及全部原Control地址／数据保持；普通bridge只读三点，预算未扩大。添加／改点两笔C history完成undo／undo／redo／redo／undo／undo，每次前释放副本和临时reader owners，重建后fresh读回。完整原生重开恢复模型／TimeAxis／current／history0/0/clean、文件及所有owner／session，独立raw复算与同owner终态通过；同产品同helper同进程，无构建或重启。ID新生仅静态，未添加ID或tree-node reader，不扩称多Ref、任意metadata或声学输出，也未新增公开Curve C接口。
+
 ## 2026-10-21 Point复制及跨重建的Control内容动作
 
 `point-clone/static-v1`核BB6B80→BEC6B0复制96B Point，保留position／pitch／temporary及类型化metadata内容，新建Control ID、清parent／pending；不据此保证任意metadata递归deepcopy。add BODY保留attached拒绝，成功将core索引加env base1并返回INT32，不能把它误记为VOID。add redo经slot11重新复制snapshot，重新产生ID；pitch动作按Group valuepath和Control index取得当前对象，再以slot4复制内容而不覆盖当前ID／parent。46个完整新／复用函数及8表原字节、当前IDA单chunk与PE runtime overlap分别独核；再含十个Point／Curve reader函数共64段loaded相符，IDA注释保存读回。ID行为仅静态，没有新增原始字段或reader。

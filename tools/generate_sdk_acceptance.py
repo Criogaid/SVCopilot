@@ -1006,6 +1006,17 @@ def render():
                     status += '；Point复制与独立修改组合通过'
                     gap += '；复制position3369238934及float32 pitch56.05696487426758，副本pitch改为57.05696487426758。Control ID构造新生、redo再次新生仅静态结论，当前reader没有ID；不外推Curve clone、任意metadata递归独立、多Ref实际覆盖、失效路径或音频'
                     done += '；attached源Point再add原生-32005且模型/history保持，正常getter继续；addPitchControl实际返回INT32一基索引1。副本初始object与全部存活原Control不同，释放初始owner后raw快照保持；重新取得副本只改其pitch，源Point和全部原Control地址／数据保持。添加与修改两笔C undo／undo／redo／redo／undo／undo，每次history前释放副本／临时reader owners，重取当前对象；redo允许allocator复用旧地址。完整Point／Curve及原208曲线点由文件／raw／owned官方getter核对；同产品、最小新helper、完整loaded路径与独立raw复算及owner／通知／原生重开后模型／TimeAxis／current／history0/0/clean和文件恢复通过，未重编或重启产品'
+                if kind == 'Generated closure catalogue' and name in {
+                        'PitchControlCurve.clone','NoteGroup.addPitchControl','PitchControlCurve.setPoints'}:
+                    source += '；captures/revalidation-20261020/curve-clone/static-v1/index.json；captures/revalidation-20261020/curve-clone/static-v1/root-review.json；captures/revalidation-20261020/curve-clone/live-v1/report.json；captures/revalidation-20261020/curve-clone/replay-v1/report.json'
+                    if name == 'PitchControlCurve.clone':
+                        status = '限定通过'
+                        gap = '仅样例track9/ref1/control1的208点Curve复制到track0/ref1空库组，两个组各只有一个Ref'
+                        done = '完整注册／复制／正常释放及history内容赋值与原字节保持；静态核独立sentinel及逐节点分配，赋值清目的树后复制并保留当前ID／parent'
+                    gap = gap.replace('不外推Curve clone、', '不外推')
+                    status += '；非空Curve复制及独立改点组合通过'
+                    gap += '；复制position120715483122、pitch55.8701171875及全部208点，副本setPoints仅保留原索引0／5／207的三个float32点，源Curve保持。完整208点仅由native raw树及owned官方getter核对，普通bridge只读三点结果。Control ID新生仅静态；不外推多Ref实测、任意metadata递归独立、tree地址实测、听感对齐或音频'
+                    done += '；add返回INT32一基索引1、setPoints返回VOID；释放初始clone owner后raw快照保持，fresh wrapper只改副本点集，全部原Control地址／数据保持。添加与改点两笔C undo／undo／redo／redo／undo／undo，每次history前释放副本／reader owners并重新取得当前Curve读回；完整文件预期、原／loaded关键字节与raw独立复算、全部owner／通知和原生重开后模型／TimeAxis／current／history0/0/clean及文件恢复通过。复用适用Point挂接拒绝及fixed-curve数组边界证据；同产品同helper同进程，无重编或重启'
                 if kind == 'Public C' and name in {'sv_playback_play','sv_playback_pause','sv_playback_seek'}:
                     source += '；captures/revalidation-20261020/audio-acquisition/process-live-v4/report.json；captures/revalidation-20261020/audio-acquisition/process-replay-v1/report.json；captures/revalidation-20261020/audio-acquisition/process-identity-rejection-v1/report.json'
                     status += '；已知伴奏输出限定通过'

@@ -79,6 +79,7 @@ def main():
     mode.add_argument('--track-clone',action='store_true')
     mode.add_argument('--ref-target',action='store_true')
     mode.add_argument('--point-clone',action='store_true')
+    mode.add_argument('--curve-clone',action='store_true')
     parser.add_argument('--capture-build-report',type=Path,help='Frozen exact-PID Windows process-loopback executable')
     parser.add_argument('--retake-read-control',action='store_true',help='With --retakes, compare the same getter chain before and after the read-only native snapshot; no Retake writes')
     parser.add_argument('--product-build-report',type=Path,help='Frozen SDK/adapter build required for Retake diagnostic-only layout equivalence')
@@ -106,6 +107,7 @@ def main():
     if args.track_clone and not args.product_build_report:parser.error('--track-clone requires --product-build-report')
     if args.ref_target and not args.product_build_report:parser.error('--ref-target requires --product-build-report')
     if args.point_clone and not args.product_build_report:parser.error('--point-clone requires --product-build-report')
+    if args.curve_clone and not args.product_build_report:parser.error('--curve-clone requires --product-build-report')
     if args.retake_read_control and not args.retakes:parser.error('--retake-read-control requires --retakes')
     if args.expect_rpc_defects and not args.rpc_followup:parser.error('--expect-rpc-defects requires --rpc-followup')
     if args.installed_f0_name and (not args.computed_pitch or not args.inventory_live):
@@ -202,7 +204,7 @@ def main():
                    'voiceState': True, 'localDatabase': True, 'expectedPath': str(fixture_override or fixture_path),
                    'automationWrite': query or base_query, 'ranges': gate['ranges'], 'output': str(target)}
         if structured is not None:request.update(structured)
-        if args.curve_wire or args.point_clone:request['pitchControlsRead']=True
+        if args.curve_wire or args.point_clone or args.curve_clone:request['pitchControlsRead']=True
         if args.retakes:request['retakesRead']=True
         if args.process_audio:request['playbackRead']=True
         if args.ref_time_range:request['refRangesRead']=True
@@ -226,7 +228,7 @@ def main():
         if action=='catalogue-oracle':request['catalogueOutput']=(out/'official-lua.txt').as_posix()
         path.write_text(json.dumps(request) + '\n', encoding='utf-8')
         row = {'label': label, 'request': str(path), 'request_sha256': sha(path)}
-        if args.ref_clone or args.track_clone or args.ref_target or args.point_clone:row['rpc_cursor']=len(report['calls'])
+        if args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone:row['rpc_cursor']=len(report['calls'])
         report['steps'].append(row)
         report['pending_remote_completion'] = True
         save()
@@ -317,7 +319,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -400,7 +402,7 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
-        if args.retakes or ((args.curve_wire or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone) and args.product_build_report):
+        if args.retakes or ((args.curve_wire or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone) and args.product_build_report):
             product_build = retain(args.product_build_report)
             same('Retake product baseline build',product_build['status'],'passed_sdk_and_adapter_builds_sources_frozen')
             layout_relative = 'sdk/backend/live/sv_layout.h'
@@ -451,6 +453,75 @@ def main():
                 check('Retake product layout preprocess '+language,first_run.returncode==second_run.returncode==0)
                 item.update(sha256_before=sha(before),sha256_after=sha(after))
                 same('Retake identical product header preprocessing '+language,sha(before),sha(after))
+        if args.curve_clone:
+            from exercise_curve_clone import exercise, semantic, fixture_projection
+            for source in ('tools/exercise_curve_clone.py','tools/probe_factory_arities.py',
+                           'tools/probe_pitch_control_collections.py','tools/probe_track_retention.py'):
+                (out/Path(source).name).write_bytes((ROOT/source).read_bytes())
+                report['sources'][source]=sha(ROOT/source)
+            check('Curve clone complete helper features', {'timeaxis','pitch-controls-read'} <= set(build['features']))
+            for row in build['sources']:
+                same('Curve clone applicable current helper source '+row['path'],sha(ROOT/row['path']),row['sha256'])
+            image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            directory=ROOT/'captures/revalidation-20261020/curve-clone/static-v1'
+            static=retain(directory/'index.json')
+            for item in static['shared_closed_evidence']:
+                path=ROOT/item['path'];same('Curve clone shared closed evidence hash',sha(path),item['sha256'])
+                shared=retain(path)
+                same('Curve clone shared evidence recorded status',shared.get('status'),item['status'])
+                if item['status'] is not None:
+                    check('Curve clone shared accepted scenario',shared['status'] in (
+                        'passed_point_clone','passed_point_clone_raw_evidence_replay',
+                        'passed_curve_wire','passed_curve_wire_raw_evidence_replay'))
+                if item['status'] in ('passed_point_clone','passed_curve_wire'):
+                    check('Curve clone shared scenario cleanup',shared['restored'] and not shared['pending_remote_completion'])
+                    same('Curve clone shared product header baseline',shared['diagnostic_layout']['baseline_sha256'],report['diagnostic_layout']['baseline_sha256'])
+                    for source,digest in shared['sources'].items():
+                        if source.startswith(('sdk/','adapter/')) and source!='sdk/backend/live/sv_layout.h':
+                            same('Curve clone applicable shared product '+source,sha(ROOT/source),digest)
+            for item in static['functions']:
+                body=retain(directory/(item['label']+'.json'))
+                address,end=int(body['va'],16),int(body['end_va'],16)
+                same('Curve clone complete original function',body['bytes_hex'],image[address-0x140000000:end-0x140000000].hex())
+                if not any(row['address']==address for row in gate['ranges']):
+                    gate['ranges'].append(dict(label=item['label'],address=address,hex=body['bytes_hex']))
+            for item in static['reused_evidence']:
+                path=ROOT/item['path']
+                same('Curve clone retained reused source',sha(path),item['sha256'])
+                body=retain(path);address,end=int(body['va'],16),int(body['end_va'],16)
+                same('Curve clone complete reused original function',body['bytes_hex'],image[address-0x140000000:end-0x140000000].hex())
+                if not any(row['address']==address for row in gate['ranges']):
+                    gate['ranges'].append(dict(label=path.stem,address=address,hex=body['bytes_hex']))
+            for name in ('NoteGroup_getNumPitchControls','NoteGroup_getPitchControl',
+                         'PitchControlCurve_getPosition','PitchControlCurve_getPitch','PitchControlCurve_getPoints'):
+                for suffix in ('','_closure'):
+                    body=retain(ROOT/'captures/revalidation-20261018/pitch-controls-v1/static-v2/functions'/(name+suffix+'.json'))
+                    address,end=int(body['va'],16),int(body['end_va'],16)
+                    same('Curve clone official reader whole bytes',body['bytes_hex'],image[address-0x140000000:end-0x140000000].hex())
+                    if not any(row['address']==address for row in gate['ranges']):
+                        gate['ranges'].append(dict(label=name+suffix,address=address,hex=body['bytes_hex']))
+            tables=list(static['tables'])
+            for item in static['reused_table_evidence']:
+                path=ROOT/item['path'];same('Curve clone reused table source',sha(path),item['file_sha256'])
+                source=retain(path);address=int(item['va'],16)
+                table=next(row for row in source['tables'] if int(row['va'],16)==address)
+                same('Curve clone reused table span',len(bytes.fromhex(table['bytes_hex'])),item['size'])
+                tables.append(dict(label='table-'+item['va'],va=item['va'],bytes_hex=table['bytes_hex']))
+            for table in tables:
+                address=int(table['va'],16);raw=table['bytes_hex']
+                same('Curve clone original bounded table',raw,image[address-0x140000000:address-0x140000000+len(bytes.fromhex(raw))].hex())
+                if not any(row['address']==address for row in gate['ranges']):
+                    gate['ranges'].append(dict(label=table['label'],address=address,hex=raw))
+            check('bounded Curve clone gates',0<len(gate['ranges'])<=64)
+            initial=native('curve-clone-initial');baseline=initial['after']
+            fixture_projection(initial['before'],fixture,check);fixture_projection(baseline,fixture,check)
+            same('Curve clone initial capture read-only',semantic(initial['before']),semantic(baseline))
+            needs_restore=True
+            report['limits']=['One saved 208-pair Curve is cloned into one empty library Group and only its copy is changed to three saved pairs. Both Groups have one sample Ref. Native snapshots retain full original Point/Curve fields and owned Curve arrays; bridge getPoints is used only for three-pair results. Shared attached-owner rejection and nested input negatives retain prior accepted evidence. No ID/tree reader, arbitrary topology or audio claim.']
+            report['curve_clone']=exercise(bridge,obj,native,rpc,same,check,handles,baseline)
+            restore_lifetime_fixture('curve-clone',semantic,fixture_projection)
+            report.update(status='passed_curve_clone',restored=True)
+            return
         if args.point_clone:
             from exercise_point_clone import exercise, semantic, fixture_projection
             for source in ('tools/exercise_point_clone.py','tools/probe_factory_arities.py',
@@ -2573,18 +2644,18 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final',structured={'groupScaleRead':True} if args.structured_writes else None)['after']
-                    if args.point_clone:fixture_projection(recovery,fixture,check)
+                    if args.point_clone or args.curve_clone:fixture_projection(recovery,fixture,check)
                     if args.group_clone or args.ref_clone or args.track_clone or args.ref_target:
                         fixture_projection(recovery,fixture,check)
                         same('recovery complete library',semantic(recovery)['library'],semantic(baseline)['library'])
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone:
-                        if args.retakes or args.curve_wire or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone:
+                        if args.retakes or args.curve_wire or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone:
                             same('recovery restored Track model',semantic(recovery)['tracks'],semantic(baseline)['tracks'])
                         elif args.structured_writes:
                             same('recovery restored Track model',without_scale_addresses(recovery)['tracks'],without_scale_addresses(baseline)['tracks'])
                         else:
                             same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
-                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
+                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:
                         axis_state('recovery restored', recovery, baseline['timeaxis'])

@@ -1,5 +1,13 @@
 # 当前进度与待办
 
+## 2026-10-21 非空Curve复制、独立点树与两笔历史已实机验收
+
+`curve-clone/{live-v1,replay-v1}`关闭`PitchControlCurve.clone`代表性业务缺口。样例track9/ref1/control1的208点Curve复制到track0/ref1空库组，position120715483122、pitch55.8701171875及全部点保持，add实际返回一基索引1。释放初始clone owner后raw快照保持；重新取得副本，以原索引0／5／207的三个float32点替换其点集，源Curve及全部原Control地址／数据保持。完整208点由文件、原始树及owned官方getter核对，普通bridge仅读取改后的三点。
+
+添加与改点各一笔事务，实际C undo／undo／redo／redo／undo／undo通过；每次history前释放副本／临时reader owners，再取得当前Curve。完整捕获模型／TimeAxis／current／history0/0/clean、所有owner／session和源／副本字节在原生重开后恢复，独立raw复算通过。同PID39716／原DLL／Point helper，无构建、部署或重启；终态inactive／commits22、无probe。
+
+完整静态证据核独立sentinel及逐节点复制，history赋值先清目的树、复制后保留当前ID／parent；原字节、当前IDA边界及注释保存读回通过。共用挂接拒绝／数组边界沿用适用的Point和fixed-curve证据。Control ID仍仅静态、两个组各单Ref，不扩称任意metadata递归独立、tree地址实测或音频。下一定位安装descriptor正向仍为NOT_READY的具体来源，复用已验选择／七String所有权链，不做就绪轮询或账户操作；三库正向／合成、离线有界收尾及UI／复杂回调仍开放。
+
 ## 2026-10-21 Point复制、独立pitch与跨重建历史已实机验收
 
 `point-clone/{live-v1,replay-v1}`关闭`PitchControlPoint.clone`代表性业务缺口。样例track6/ref9首Point的position3369238934、pitch56.05696487426758复制到track0/ref1的空库组，`addPitchControl`实际返回一基索引1。副本raw object与全部存活原Control不同；释放最初clone owner后原始快照保持，重新取得副本将pitch改为57.05696487426758，源Point和全部原Control地址／数据保持。attached原Point再add原生-32005且模型/history保持，正常getter继续。
