@@ -1,5 +1,13 @@
 # 当前进度与待办
 
+## 2026-10-21 Track复制、独立Mixer与两笔历史已实机验收
+
+`track-clone/{live-v1,replay-v1}`关闭`Track.clone`的代表性业务缺口。样例track6（空main组、10个extra Ref）复制后默认追加到C11／Lua12；captured Mixer／FX、local database／voice及全部raw bounds按文件保持，extra Ref共享原库组。释放最初clone owner后重新取得副本，pan0→0.375只改变副本；原11轨捕获字段、28库组及所有原Note模型保持。已附着原Track重复add原生-32005且模型/history保持，正常getter继续。
+
+添加与pan各一笔事务，实际C undo／undo／redo／redo／undo／undo通过；每次history前副本及临时观察owner全部释放，随后重新取得对象。redo添加生成另一main组UUID，官方getTarget／getUUID与C一致，后续pan动作命中重建Mixer。官方getDisplayOrder按文件序号及base1核添加时推移、撤销时恢复；current实际0→11→6，重开后回0。全部raw内容／RPC独立复算、原生重开后的模型／TimeAxis／current／history0/0/clean及源／副本字节恢复通过。同PID39716／同DLL，无产品或helper重编、部署、重启；终态inactive／commits19、无残留probe。
+
+完整静态复制／挂接／显示顺序和pan重解析链、原／loaded关键字节及IDA保存读回已核。实机不外推非空main Notes、任意metadata递归独立、外库目标或失效路径。下一推进新建空Ref首次`setTarget`后挂接的业务；该方法禁止重设已有target，不规划attached重绑。三库descriptor正向／合成、离线有界收尾和UI／复杂回调仍开放。
+
 ## 2026-10-20 引用复制、跨轨道挂接与独立音高偏移已实机验收
 
 `ref-clone/{live-v1,replay-v1}`关闭`NoteGroupReference.clone`的代表性业务缺口。样例track6/ref5复制到track0，按裁剪区间排序插入C索引3／Lua索引4，共享原库组及9个Note；非零timeOffset、原始正区间、local database及捕获voice字段保持。源local descriptor的空name使副本有效声库按目的轨道继承Natalie 2，同时保留spanish/xsampa覆盖；没有把源effective Hayden 2误当复制后的预期。释放初始wrapper后重新取得副本，pitchOffset0→1只改变新引用，原引用、全部28库组及所有原Note模型保持。

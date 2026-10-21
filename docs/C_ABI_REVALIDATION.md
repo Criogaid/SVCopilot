@@ -1,5 +1,11 @@
 # C ABI 独立复核：先读
 
+## 2026-10-21 Track复制与跨重建的Mixer动作
+
+`track-clone/static-v1`补齐Track复制构造及Track子对象路径，复用适用的clone／add／copy／history证据。C12250先C12050再C08820；新main组UUID由构造生成，mainRef保留指向新组，extra Ref复制后按当前Project库UUID重新绑定。C08820保留源dispOrder，BEFBD0默认物理追加仍推移其它displayOrder；官方getter返回raw序号加env base1。pan动作通过Project轨索引和Track(type3,index0)路径取得当前embedded Mixer，不持有旧Mixer raw，且不依赖main组UUID。48个完整新／复用函数与8表原字节独核，root另核当前IDA单chunk及PE runtime overlap；关键路径及库getter共60段loaded字节相符。两处IDA注释保存并读回。
+
+`track-clone/{live-v1,replay-v1}`实际复制样例track6的空main组与10个extra Ref、默认尾append、释放初始owner后重新取得并修改副本pan0→0.375。全部捕获Mixer／FX、local／effective database、voice及42／53对raw bounds按独立文件预期复算，28库组和全部原Note地址保持。原attached Track再次add在写入前原生拒绝；两笔C history逐级撤销重做，每次前由实际RPC cursor核副本及观察wrapper已释放。redo添加的main UUID再次新生，由官方getTarget/getUUID与C独立对应；redo pan命中当前副本。显示顺序推移／恢复及官方/C current一致通过，不把移除后的current固定为0。原生重开、最终官方读取和finish后完整模型／TimeAxis／current／history0/0/clean、文件及owner／session恢复通过。同产品、同helper、同进程；仅维护诊断Python及验收记录，未新增公开Track clone C接口，不扩称非空main Notes或任意metadata递归复制。
+
 ## 2026-10-20 引用跨Track复制与重建后的偏移动作
 
 `ref-clone/static-v1`核`NoteGroupReference.clone`入口、536B复制构造、target绑定、排序和add／offset动作。新Ref UUID与detached parent初始化后复制local字段、target UUID与Group指针；它共享Group，不复制Note。add按begin／duration排序，本次源区间严格处于目的轨道两既有键之间；重复添加attached Ref在消费、setParent及history之前拒绝。add redo重建Ref、从当前Project按target UUID重新绑定库组并恢复原插入位置；offset redo按保存Track路径和Ref索引重新取得当前对象。`root-review.json`另独核完整原字节、当前IDA单chunk与PE runtime overlap；`root-uuid-string-assign.json`核F42AE0为保留源String的赋值而非swap／move，支持saved Ref UUID恢复的静态结论。IDA注释保存读回。

@@ -975,6 +975,16 @@ def render():
                     status = '限定通过；跨Track引用复制／共享目标与两笔history'
                     gap = '样例非main歌声Ref从track6/ref5复制到track0，按唯一裁剪区间键插入C3／Lua4；共享原target Group及9个Note，复制非零timeOffset、正raw bounds、local database及捕获voice字段。effective database按目的Track继承Natalie 2并保留spanish/xsampa覆盖；仅副本pitchOffset0→1。不外推等键排序、main／instrumental clone、任意metadata／Retake复制、失效索引或声库激活／合成；新Ref UUID仅静态结论'
                     done = '已附着原Ref重复add原生-32005且完整状态/history保持，正常getter继续；释放初始clone owner后完整raw快照保持，重取副本修改pitchOffset而原引用、28库组及全部原Note模型保持。两笔真实C undo／undo／redo／redo／undo／undo，每次history前由实际RPC cursor核副本与getTarget owners已释放，再取当前Ref读回；redo添加重建Ref，后续动作按Track路径和Ref索引重新解析。完整静态／loaded关键路径、独立文件与raw复算、原生重开后捕获模型／TimeAxis／current／history0/0/clean及文件恢复通过；同产品同进程，无重编或重启'
+                if kind == 'Generated closure catalogue' and name in {
+                        'Track.clone','Project.addTrack','Track.getDisplayOrder','TrackMixer.setPan'}:
+                    source += '；captures/revalidation-20261020/track-clone/static-v1/index.json；captures/revalidation-20261020/track-clone/static-v1/root-review.json；captures/revalidation-20261020/track-clone/live-v1/report.json；captures/revalidation-20261020/track-clone/replay-v1/report.json'
+                    if name in {'Track.clone','Track.getDisplayOrder'}:
+                        status = '限定通过'
+                        gap = '普通bridge沿已核官方closure调用；仅同文档、同库索引及轨道索引的复制和两笔事务'
+                        done = '完整注册／closure调用ABI与原字节保持'
+                    status += '；Track复制组合限定通过'
+                    gap += '；新增样例track6的空main组与10个extra Ref复制，默认追加C11／Lua12，保留captured Mixer／FX、local database／voice及原始裁剪区间，extra目标共享原库组。main组UUID每次构造新生；不外推非空main Notes、任意metadata递归独立、外库目标、失效路径或音频'
+                    done += '；已附着原Track重复add原生-32005且状态/history保持；释放初始wrapper后重新取得副本，将pan0改0.375、原Mixer及28库组全部原Note模型保持。添加与pan两笔C undo／undo／redo／redo／undo／undo，每次history前释放副本owner，redo后pan动作解析当前重建Mixer。官方getDisplayOrder按文件序号及base1独立核添加时推移、撤销时恢复；current由官方/C一致核对，副本存在时选C11，移除后允许有效survivor。主组UUID由官方getTarget/getUUID与C核对、redo再次新生。完整静态／loaded关键路径及独立raw复算、owner／通知／原生重开后模型、TimeAxis、current、history0/0/clean及源／副本恢复通过；同产品同宿主，无重编或重启'
                 if kind == 'Public C' and name in {'sv_playback_play','sv_playback_pause','sv_playback_seek'}:
                     source += '；captures/revalidation-20261020/audio-acquisition/process-live-v4/report.json；captures/revalidation-20261020/audio-acquisition/process-replay-v1/report.json；captures/revalidation-20261020/audio-acquisition/process-identity-rejection-v1/report.json'
                     status += '；已知伴奏输出限定通过'

@@ -1,5 +1,15 @@
 # 会话状态：独立重新验证
 
+## 2026-10-21 当前接续：Track复制与两笔历史已完成
+
+owner保持`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，DLL SHA256仍为`320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。原样例及deployment副本SHA仍为`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。复用`ref-clone/helpers-v1`，没有C／layout修改、产品或helper重编、部署／重启；仅Sol代理。
+
+最新closed native reference为`captures/revalidation-20261020/track-clone/live-v1/report.json`，SHA256 `7b9c3e41a3205f8322ebd66fe9199e38039a4301be4409f04131fc2bec549095`：`passed_track_clone`、restored=true、pending_remote_completion=false；独立`replay-v1`为`passed_track_clone_raw_evidence_replay`，SHA256 `6a62824352454bbd88f19d7e7e67ed48cc62b1335ac0d3dbf7d923179beef671`。source C6→clone C11／Lua12，空main组与10个extra Ref，pan0→0.375仅副本；原11轨captured fields、28库组及全部原Note模型保持。两笔C history、fresh owner重取、原attached add拒绝、官方displayOrder推移／恢复与current一致均通过。首次main UUID为e297e01a-37b7-4ecd-a561-375c3356868f，redo为7e2c50f4-9ba7-4a3d-894c-0916c1c5c323；不要求跨构造相同。实际current0→11→6，最终重开回0。最终完整模型／TimeAxis／current／history0/0/clean与文件恢复、全部owner释放及session inactive／commits19通过；没有pending job。
+
+静态index SHA256 `96fbb64d1919ca489e9426dcf7e1ed081072625f1b2aa3ea4f85aa4946f07a8f`，`root-review.json`独核48函数及8表原字节、全部当前IDA singlechunk与PE runtime overlap分别记录。Track copy／redo均保持新生main UUID；pan history通过轨索引及Mixer子对象分类重新解析。最新IDA保存并读回SHA256 `08627cef42714f6ab408e6a58bb5fae537a53055f1f0a4aa8cb2ba56edcff454`。root之后仅只读核对，无新注释／保存。
+
+`track-clone/host-after.json`于UTC2026-10-21T03:10:55核同owner／DLL／两份fixture、inactive／commits19、无probe及10秒存活。下一项为`SV.create('NoteGroupReference')→setTarget(既有库组)→Track.addGroupReference`首次绑定业务；既有BODY只允许空target，第二次绑定应拒绝，不对setTarget虚构undo。静态setTarget／factory与当前Ref add/history证据可复用，仍未开始该实机。三库descriptor正向／合成、离线有界取消与完成消息寿命、UI／复杂回调继续开放。后续先读本节并核当前身份，不重复已验clone或为registry就绪轮询／重启。下方均为历史时点。
+
 ## 2026-10-20 当前接续：引用复制、跨轨道挂接与两笔历史已完成
 
 owner仍为`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。原样例及该deployment测试副本SHA仍为`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。仅构建`ref-clone/helpers-v1`（timeaxis／library-read／ref-ranges-read），无C／layout／产品修改、部署或重启；仅Sol子代理。
