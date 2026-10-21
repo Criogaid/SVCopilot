@@ -1,5 +1,15 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：Note复合时间写入通过；离线任务保留具体阻塞
+
+owner仍为`retake-core/fixed-deployment-v1/report.json`的PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z；产品DLL SHA256仍为`320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。原样例及该deployment副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。本轮无产品构建／部署／重启；子代理均Sol。
+
+最新closed native reference为`captures/revalidation-20261020/note-time-range/live-v1/report.json`，SHA256 `c1e31d0e7580cdcc1c0f687651e02d711fd5c908ea021a2e40375bcb0b51ee11`：`passed_note_time_range`、restored=true、pending_remote_completion=false；独立`replay-v1`为`passed_note_time_range_raw_evidence_replay`。沿用`audio-acquisition/native-helpers-v1`及同产品，7段完整original／loaded gates。实际普通bridge改变track0／ref1／note0的onset／duration（+1／-2），duration0在不同onset输入下原生-32005且完整状态不变；一笔事务undo／redo／undo，四次新Note句柄读回及所有owner释放，原生重开恢复完整模型／TimeAxis／current／history0/0/clean。`host-before.json`和`host-after.json`核同owner／DLL／两份fixture及无probe，最后inactive／commits15，UTC2026-10-21T01:53:38；下一实机仍核身份。
+
+`audio-acquisition/static-v3/{index,checkpoint,root-review}.json`关闭离线任务的静态寿命问题：owner+448实时stream与+456离线task不同；task+18嵌同步source。自然完成要后续callback析构writer、release source后signal event，随后仍排借用task指针的restore-speed GUI消息。取消仅nominal200ms timed wait，非join；析构unregister等callback锁可被无取消／deadline的B53360同步pull阻塞，writer失败结果还被忽略。未执行离线start，未新增导出功能；下一最小前提为有界readiness／取消及完成消息寿命／文件错误结果，不重做已核等待链。
+
+25函数／5表／200.0常量原字节已独立核；3叶函数无PE runtime entry，4处PE结束含额外CC或NOP，明确记录而非宣称全部exact边界。6条IDA注释保存读回，最新IDB SHA256 `079c9e7731e958f1784cb83b982e50a4b04ac5d5d897b6c201a355fdb8f1dc18`。下一实际业务为Ref.setTimeRange的原始clip bounds观测与修改／拒绝／history，静态已有且区别于timeOffset；推荐track6／ref5的正区间，避免负end默认值误回写。三库descriptor正向／合成、其它目录及UI／复杂回调继续开放。下方均为历史时点。
+
 ## 2026-10-20 当前接续：exact-PID真实伴奏音频已验收
 
 当前owner仍是`retake-core/fixed-deployment-v1/report.json`的PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，DLL SHA256仍为`320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。原副本仍在该deployment的`fixture/Sample Project.svp`，源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。本轮没有产品重编、部署或重启；仅Sol代理。后续执行仍先核当前身份。

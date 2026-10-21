@@ -1,5 +1,13 @@
 # 当前进度与待办
 
+## 2026-10-20 Note复合时间写入已实机验收；离线渲染取消限制已核清
+
+`note-time-range/{live-v1,replay-v1}`关闭普通bridge的`Note.setTimeRange(onset,duration)`业务缺口。样例track0／ref1／note0从`(3528000000,705600000)`实际变为`(3528000001,705599998)`；C快照核两个字段及同UUID所有引用，官方getEnd与文件独立求和一致。另一onset配duration0返回原生-32005，两个字段、完整模型与history均保持，后续getter正常。一笔事务undo／redo／undo通过，每阶段重新取得Note读回；全部owner、通知与原生重开恢复通过，源／副本保持。沿用PID39716与同产品DLL，无重编或重启；`host-after.json`核inactive／commits15、无probe及同身份。
+
+离线`audio-acquisition/static-v3`已区分owner的实时stream与offline task，并核调度、自然结束、writer析构、取消及注销屏障：取消只是nominal 200ms event等待，超时不等于join；析构等待callback锁，而同步pull内的readiness没有取消／deadline检查。event在writer析构后发出，之后仍排入借用task指针的GUI消息；writer写入失败返回被忽略。因此尚不具备可自动有界收尾的直接导出合同，不执行start。25个完整函数／5表及常量原字节独立核对；3个叶函数无PE runtime entry，4处单字节padding差异明确记录；IDA注释保存读回。
+
+下一推进独立的`NoteGroupReference.setTimeRange`裁剪业务：它修改begin／end，区别于已验timeOffset；先补最小原始区间观测，再做实际修改、拒绝与撤销恢复。三库descriptor正向／合成、其它目录业务及UI／复杂回调仍开放。
+
 ## 2026-10-20 已知伴奏的真实音频采集与C播放控制已验收
 
 `audio-acquisition/{process-live-v4,process-replay-v1}`关闭已知伴奏输出的自动化验收缺口。新增`tools/process_audio_capture.cpp`通过Windows进程loopback按exact PID／creation FILETIME采集目标进程树，独立于全系统混音，不注入或hook宿主。新诊断工程含6秒已知997Hz左声道／1499Hz右声道WAV；实际worker C play／pause／seek后采得非静音，独立频谱分别为997／1499Hz，对应频带能量占比超过99.999%。paused对照及实际录音末尾50ms仅1 LSB量化底噪。实际采集为286560帧／5.97秒；48000Hz／stereo16是Windows采集格式，不能当作宿主设备格式。

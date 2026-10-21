@@ -1,5 +1,11 @@
 # C ABI 独立复核：先读
 
+## 2026-10-20 Note复合时间写入及离线任务收尾限制
+
+`note-time-range/{live-v1,replay-v1}`验收普通bridge的`Note.setTimeRange`与`Note.getEnd`：原样例既有Note的两个INT64同时写入，实际C读回及同UUID全部引用匹配独立文件预期；另一onset配duration0在prepare／写入前原生拒绝，完整模型/history保持。合法修改仅一笔事务，实际C undo／redo／undo与四次重新取得的Note三个时间getter均通过。全部owner释放、通知及原生重开恢复完整模型、TimeAxis、current、history0/0/clean、文件和同进程终态通过。没有新增公开C复合时间接口，不外推overflow、coercion、pending／detached／stale或Ref裁剪业务。
+
+`audio-acquisition/static-v3`及独立`root-review.json`核离线task与实时stream各自owner、调度callback、writer／source释放、event及取消／注销。取消仅nominal200ms timed wait；unregister等callback锁，没有有限超时，内层pull的readiness亦不检查取消／deadline。event发出后仍有借用task的GUI消息；EC3F30返回的写入失败未被renderer检查。直接离线start尚缺有界收尾、消息寿命及独立文件结果，不进行未知合同的实机调用。完整原字节已核，PE runtime的无entry叶函数与单字节padding差异保留，6条IDA注释保存读回；没有新增音频导出结论。
+
 ## 2026-10-20 批量插入／声库列表session收尾及新增轨道准入
 
 证据根[`captures/revalidation-20261020/rpc-session-cleanup/`](../captures/revalidation-20261020/rpc-session-cleanup/)。batch与共享singers回调在首次root／count读取前捕获session归属，零结果和失败均收尾自有session，已有caller保持；batch的refreshed仅在本次自有finish成功时为true。singers保留查询首错与cleanupCode，复用完整ID／响应容量检查；installed不回退到工程绑定或主动激活session。add-track的直接name／singer重复（含转义同名键）在操作前拒绝，未知扩展兼容。写后响应失败不撤销宿主模型。
