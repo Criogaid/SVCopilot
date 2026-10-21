@@ -1,5 +1,13 @@
 # C ABI 独立复核：先读
 
+## 2026-10-21 Arrangement片段选集与当前库存空表准入
+
+`arrangement-selection/static-v1`核ArrangementView+F8的选集与MainEditor内另一对象分离，GroupSelectable管理借用Ref的数组及成员hash，正常增删／清空只改选集并通知。clear／unselect的BOOL是所选Ref pending提交结果，干净false仍会改变成员；hasUnfinishedEdits只扫描当前选集，故新增选择后也须核。歌声main在core前拒绝。33个完整函数、12个QWORD表及两个非调用COL记录原字节与当前IDA边界独核；45段loaded门禁相符，注释保存读回。冻结manifest的fixture.official_ref_index=1错标由root-review明确否定：完整BA8F30导航及BAF020 Ref index证明Lua1 main／2首extra，业务以独立文件UUID和实际父／索引为oracle。
+
+`arrangement-selection/{live-v2,replay-v1}`普通bridge实际跨两轨选extra Ref、取消一个、清空并恢复原空选集，官方数组每项仅含__handle__，qualified Ref导航核文件身份和逐个owner释放。main Ref拒绝后原成员及正常getter保持，当前Track0／Group Ref1、完整捕获模型／TimeAxis／current／history0/0/clean及文件保持，无undo或重开。v1误要求嵌套__type__而在两项实际选择后失败；UI／模型恢复但两owner漏登记，已按raw call82在failure-cleanup-v1显式释放。只修测试后v2全部本轮owner／session清理和独立raw复算通过；产品／helper／进程保持。未覆盖非空原选集恢复、pending提交、所有listener、持久回调或像素刷新。
+
+`installed-database-readiness/{current-v1,header-v1,header-replay-v1}`新核当前owner，而非复用旧PID的未就绪状态：单次RPC-5，GUI持锁manager头count0且16B全零。sv_voice.c的header.count<=0在分配／版本选择／AAB6F0 producer前保留初始NOT_READY并解锁；该产品源与冻结构建SHA相同。header-v1原始C读数及terminal卸载成功，后续currentTrack字段误名导致工具KeyError；未改原失败，离线按actual current复算模型／TimeAxis／history与文件通过，终态同owner／inactive／无probe。此项关闭拒绝的当前直接分支，不解释上游发布、账户或物理安装，也不补签descriptor正向；停止重复查询，三库正向仍开放。
+
 ## 2026-10-21 非空Curve点树复制与跨重建赋值
 
 `curve-clone/static-v1`复用已验公共Control挂接／wrapper释放和普通setPoints路径，补全BEC2F0内容赋值。public clone分配112B Curve和独立48B sentinel，769070／7698B0逐节点分配并复制key／float值；slot11 snapshot／redo同样独立复制。slot4赋值经76A290清目的树后深复制，保留当前ID／parent；任意metadata递归独立不在结论内。44完整函数／8表原字节及当前IDA单chunk分别独核，PE runtime overlap另记；含十个reader body／closure共62段loaded相符，IDA注释保存读回。

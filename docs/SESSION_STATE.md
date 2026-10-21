@@ -1,5 +1,17 @@
 # 会话状态：独立重新验证
 
+## 2026-10-21 当前接续：编排片段多选已完成；库存当前空表已定位
+
+owner保持`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。源样例与deployment副本SHA256均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。继续复用`point-clone/helpers-v1`，全部冻结／当前source与outputs相同；没有C／layout修改、产品或helper构建、部署／重启，仅Sol代理。
+
+最新closed native reference为`captures/revalidation-20261020/arrangement-selection/live-v2/report.json`，SHA256 `6cf506d4d37b724b737d2b3d9afbe21459538a9fba3bf0d324e52e99bee6d7a3`，status=passed_arrangement_selection、restored=true、pending=false、arrangement_restoration.restored=true；独立`replay-v1` status=passed_arrangement_selection_raw_evidence_replay，SHA256 `5ddd31c9e8c9d4501e092b0883049e76fb7406f03f6a64c86df8738f41452a45`。初始选集为空；实际选择Ctrack0/ref1（target56a3c470-ed6b-4797-aa5c-ae21aa352877）与Ctrack6/ref1（targetf414bf62-a074-4a67-9d48-041c6cb08bd0），取消前者、清空并恢复。嵌套结果只有__handle__，以qualified Ref父Track／索引／目标UUID核身份；干净unselect／clear false表示未提交pending，成员仍改变。歌声main拒绝、context Track0／Group Ref1和完整捕获模型／TimeAxis／current／history0/0/clean保持，所有本轮owner释放，无undo或重开。`host-after.json` UTC2026-10-21T04:23:45核同身份／DLL／文件、inactive／commits22、无probe及10秒存活。
+
+失败保留：`arrangement-selection/live-v1`因测试误要求嵌套__type__而失败，UI／模型恢复及terminal卸载已完成；raw call82发布但漏登记的4106／2059由`failure-cleanup-v1`显式free，SHA256 `b4c6ad0b589ceac28f551e619716e07f6189d77f368d4797eeb036dab7415a41`。修测试先登记整个数组再验证且允许handle-only，产品不改；随后v2通过。静态index SHA256 `0f05ed5b192797da2dc7c60465c9e0b7d77d223f8614fd9ecd725346ecbbaade`，root-review SHA256 `6ac556d445273f99cf8612e5a577f9cb10a9cdac174eccfe396bb74a95587e9a`：33完整函数／12表／2COL，实际45段loaded。manifest fixture.official_ref_index=1错标已明确否定；完整Track导航及Ref getter均证明Lua1 main／2首extra，不能据该错字段改工具。最新IDA保存读回SHA256 `7873b6051eaf0e9e4d4604f85b34efc05ce5d798b145491ae4340e2af6f9989f`，root之后仅只读核对，无新注释／保存。
+
+安装前置已重新核当前owner：`installed-database-readiness/current-v1/report.json` SHA256 `c9e601a7881b593ecc80b42a9dffe0d75e90ea9f4fe52358c37763617f216663` 单次RPC仍-5；`header-v1`一次GUI持锁完整头count0／全零16B，锁有效且已释放。该原始诊断terminal成功，随后currentTrack误名KeyError保留；`header-replay-v1/report.json` SHA256 `7ef506f8bf1c92a59337b85dc1b8ca5e5c294fd529f89f726147bc80c4197b73` 按actual current离线通过，host-after-header终态通过，无业务重跑。SDK在header.count<=0于版本选择／descriptor producer之前返回NOT_READY，当前sv_voice.c与已部署冻结构建同SHA `fff69aebd3a6decd96b66d9b7d59fdb27fab18e636d6def27eab0cc535dd9f2d`；不推断上游为空、物理安装或授权原因，不再轮询／刷新／重启或操作账户cache以追正向。
+
+下一最小问题：已有完整`SelectionStateBase.registerSelectionCallback` BODY B9E3E0仅接受function、返回VOID，nil不解除且没有取消token；它转调BD6CB0(7633C0(),selectionState,function,env,flag0)。核该核心及tracker cleanup的listener／env持有和finish／end解除，再决定实机注册→选择触发→明确解除→再次选择无旧回调。bridge.free只关闭collector，finish使epoch失效但保留env，不能将poll过期或既有timer重载证据当作listener已脱离。尚未开始新IDA提取或注册。三库descriptor正向／合成、离线有界收尾及其它UI／回调仍开放；总目标active。下方为历史时点。
+
 ## 2026-10-21 当前接续：非空Curve复制与独立改点已完成
 
 owner仍为`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。原样例与deployment副本SHA256均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。复用`point-clone/helpers-v1`，全部冻结source／output及当前source hash相同；没有C／layout修改、产品或helper构建、部署／重启，仅Sol代理。

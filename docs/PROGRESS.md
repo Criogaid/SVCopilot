@@ -1,5 +1,13 @@
 # 当前进度与待办
 
+## 2026-10-21 编排片段多选已实机验收；安装descriptor当前前置已定位
+
+`arrangement-selection/{live-v2,replay-v1}`关闭Arrangement片段选集的代表性业务缺口：选择样例track0/ref1与track6/ref1，取消前者后保留后者，再清空并恢复初始空选集。返回数组中的每个模型仅含`__handle__`，以qualified Ref父Track／索引／目标UUID按文件独立核身份并释放；当前Track0／Group Ref1始终保持。干净`unselectGroup`和`clearGroups`实际返回false但选集确实改变，BOOL表示是否提交暂存编辑。歌声main Ref原生-32005且成员保持；全部捕获模型／TimeAxis／current／history0/0/clean及两份文件保持，无undo或工程重开。同PID39716、产品DLL及Point helper，无构建、部署或重启，终态inactive／commits22、无probe。
+
+保留`live-v1`测试误要求嵌套`__type__`的失败：UI／模型恢复后，两个未登记返回owner由`failure-cleanup-v1`按raw响应显式释放；修工具后v2与独立复算通过。静态清单的`official_ref_index`错标已由`root-review.json`否定，完整原函数及既有实机均证明Lua1 main／2首extra，未把错标作为oracle。选择、通知与pending分支静态闭合；本次不扩称非空原选集恢复、暂存提交、全部listener或像素刷新。
+
+`installed-database-readiness`对当前39716单次RPC仍-5，随后一次GUI持锁完整头观测确认manager count0／全零16B，定位共享准入在版本选择和descriptor producer之前退出；当前`sv_voice.c`与已部署冻结构建相同。header脚本收尾误用`currentTrack`的KeyError保留，原始读取／卸载成功，按actual `current`离线补验及同owner终态通过，未重跑宿主业务。不推断上游发布原因、物理安装或授权状态，停止该分支重复查询。三库descriptor正向／合成、离线有界收尾仍开放；下一核`registerSelectionCallback`核心BD6CB0的listener持有／解除及env清理链，闭合前不注册持久回调。
+
 ## 2026-10-21 非空Curve复制、独立点树与两笔历史已实机验收
 
 `curve-clone/{live-v1,replay-v1}`关闭`PitchControlCurve.clone`代表性业务缺口。样例track9/ref1/control1的208点Curve复制到track0/ref1空库组，position120715483122、pitch55.8701171875及全部点保持，add实际返回一基索引1。释放初始clone owner后raw快照保持；重新取得副本，以原索引0／5／207的三个float32点替换其点集，源Curve及全部原Control地址／数据保持。完整208点由文件、原始树及owned官方getter核对，普通bridge仅读取改后的三点。

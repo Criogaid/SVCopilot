@@ -44,6 +44,8 @@ legacy产品读取现由`sv_rpc_reads.h`统一这六条路由的直接字段解�
 
 `retake-core/{live-v2,replay-v2}`验收普通bridge的`Note.getRetakes`及四个RetakeList方法。先检查`getNumNotes`再取得既有Note；`generateTake(true,false,true)`返回实际take ID（本样例为1），不应把ID当作数组索引。实际count由1变2，active保持0，新增duration／pitch／timbre seed为1／0／1、liked=false；生成只改变记录，不代表波形已生成。`setActiveTake(1)`及`deleteTake(1)`返回VOID，删除active时回到base0并移除1；不存在的active ID为官方无变化。调用者以`Project.newUndoRecord`分开三笔事务，逐级undo／redo／undo恢复；删除的两项变化在一笔事务中恢复，不承诺内部action节点数。该范围仅样例既有attached Note及新生ID1，未验删除base0、任意flag组合或失效wrapper；没有新增公开Retake C方法。独立原始列表按源文件和完整native core核对，全部owner／session与重开后的模型／history／文件恢复通过。
 
+`arrangement-selection/{live-v2,replay-v1}`验收编排视图的干净片段选择。以`SV.getArrangement`、`ArrangementView.getSelection`取得选集后，`ArrangementSelectionState.selectGroup`接收Ref句柄并返回null；普通歌声main Ref拒绝。`getSelectedGroups`返回的每个嵌套模型仅含`__handle__`，调用者应使用完整方法名如`NoteGroupReference.getTarget`，并逐个`bridge.free`。不要依赖嵌套模型具有`__type__`字段。`unselectGroup`和`clearGroups`的BOOL表示是否提交了暂存编辑，干净状态返回false也会改变选集；用`hasSelectedGroups`及实际数组读回判断成员变化，修改前检查`hasUnfinishedEdits`。本次跨轨道两片段多选／取消／清空及歌声main拒绝、原空选集和当前编辑上下文恢复通过，没有新增history；不外推pending提交或持久回调的注册／解除。`Track.getGroupReference`实参与`NoteGroupReference.getIndexInParent`返回均含main：Lua1 main、Lua2首extra。
+
 句柄编号包含槽位代际；客户端只能保存返回的编号，不应以编号索引512项数组或自行构造。free、工程重载和mock reset均保留代际记录，旧编号不能解析为替代对象。对过期接收者调用返回`-32004`（裸方法及完整类名方法一致），过期对象参数返回`-32602`；合法但过期编号的free保持幂等成功，不影响新登记项。每个槽位用尽正int32编号后永久退役，不回绕；512是同时容量，不是累计分配上限。编号只在当前服务进程内有效，重连到新进程后必须重新取得根对象。
 
 live结果树编码与完整响应共用句柄检查点。`bridge.call`／`bridge.root`的完整成功信封放不下时，只释放本次新登记、尚未发布给调用者的原生引用，并恢复已有句柄被本次编码改变的类型；既有编号及owner保留。失败分配仍消耗该槽位的代际，不回收编号。该清理不撤销宿主方法已经执行的模型修改或撤销记录，不能据响应失败盲目重试写入。

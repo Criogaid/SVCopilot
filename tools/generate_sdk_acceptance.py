@@ -872,6 +872,11 @@ def render():
                     status = '已实现；正向实机待验' if name.startswith('sv_') else '静态通过；正向实机待验'
                     gap = '准确name／opaque version唯一选择，复用manager锁内七String构造／producer／复制／逐槽释放及锁外原setter；静态及隔离所有权／wire／session边界已核。当前真实worker C／RPC为NOT_READY，完整输出／guard及即时环境、模型/history保持，setter未尝试；positive_completed=false，不是producer实机证明'
                     done = '需就绪注册版本的真实worker C／RPC七字段对照，以及无工程donor的三库绑定／读回／no-op／undo／redo／恢复；未就绪拒绝不代替正向验收，不刷新账户或用目录回退'
+                if name in {'sv_singers_get_installed_count','sv_singers_scan_installed','sv_list_installed_singers',
+                            'sv_singers_get_installed_database','sv_get_installed_database','sv_bind_installed_singer',
+                            'SV_VA_DB_VERSION_POPULATE_DESC','SvHostVersionDatabaseFn'}:
+                    source += '；captures/revalidation-20261020/installed-database-readiness/current-v1/report.json；captures/revalidation-20261020/installed-database-readiness/header-v1/report.json；captures/revalidation-20261020/installed-database-readiness/header-replay-v1/report.json；captures/revalidation-20261020/installed-database-readiness/host-after-header.json'
+                    gap += '；当前PID39716单次RPC仍-5，GUI持锁原始完整manager头为count0／全零16B，静态对应共享准入header.count<=0，发生在版本选择和descriptor producer之前。未定位上游发布为空的原因，不推断物理未安装、购买或离线授权失效；停止重复查询。header脚本收尾误用currentTrack字段的KeyError保留，原始读取／卸载成功，按actual current离线补验及终态通过，未重跑宿主业务'
                 if name in {'Note.getPitch','NoteGroup.addNote','NoteGroup.removeNote','SV_VA_BINDING_UNWRAP'}:
                     source += '；captures/revalidation-20261020/note-weak-lifetime/live-v1/report.json；captures/revalidation-20261020/note-weak-lifetime/replay-v1/report.json'
                     status += '；Note weak组合实机通过'
@@ -1017,6 +1022,17 @@ def render():
                     status += '；非空Curve复制及独立改点组合通过'
                     gap += '；复制position120715483122、pitch55.8701171875及全部208点，副本setPoints仅保留原索引0／5／207的三个float32点，源Curve保持。完整208点仅由native raw树及owned官方getter核对，普通bridge只读三点结果。Control ID新生仅静态；不外推多Ref实测、任意metadata递归独立、tree地址实测、听感对齐或音频'
                     done += '；add返回INT32一基索引1、setPoints返回VOID；释放初始clone owner后raw快照保持，fresh wrapper只改副本点集，全部原Control地址／数据保持。添加与改点两笔C undo／undo／redo／redo／undo／undo，每次history前释放副本／reader owners并重新取得当前Curve读回；完整文件预期、原／loaded关键字节与raw独立复算、全部owner／通知和原生重开后模型／TimeAxis／current／history0/0/clean及文件恢复通过。复用适用Point挂接拒绝及fixed-curve数组边界证据；同产品同helper同进程，无重编或重启'
+                if kind == 'Generated closure catalogue' and name in {
+                        'SV.getArrangement','ArrangementView.getSelection',
+                        'ArrangementSelectionState.selectGroup','ArrangementSelectionState.unselectGroup',
+                        'ArrangementSelectionState.clearGroups','ArrangementSelectionState.getSelectedGroups',
+                        'ArrangementSelectionState.hasSelectedGroups','ArrangementSelectionState.hasUnfinishedEdits',
+                        'GroupSelection.selectGroup','GroupSelection.unselectGroup','GroupSelection.clearGroups',
+                        'GroupSelection.getSelectedGroups','GroupSelection.hasSelectedGroups'}:
+                    source += '；captures/revalidation-20261020/arrangement-selection/static-v1/index.json；captures/revalidation-20261020/arrangement-selection/static-v1/root-review.json；captures/revalidation-20261020/arrangement-selection/live-v2/report.json；captures/revalidation-20261020/arrangement-selection/replay-v1/report.json'
+                    status = '限定通过；Arrangement片段选集实际业务'
+                    gap = '仅ArrangementSelectionState接收者的干净状态、两个既有extra Ref跨轨道多选；GroupSelection别名复用相同closure／core接线，不扩称TrackInner选集实机。初始空选集、current Track0／Group Ref1保持；不外推非空原选集恢复、pending提交、通用listener上下文不变、回调注册／解除或像素刷新'
+                    done = '实际选择track0/ref1和track6/ref1，嵌套结果为仅含__handle__的模型owner，逐个用qualified Ref父Track／索引／目标UUID与文件核身份并释放；取消一个再清空，干净unselect／clear均返回BOOL false但集合确实改变。歌声main Ref在core前原生-32005、选集保持。恢复原空选集后完整捕获模型／TimeAxis／current／history0/0/clean和文件保持，无undo或重开；同产品同helper同进程，完整原／loaded字节及独立raw复算通过。v1误要求嵌套__type__的工具失败保留，两个漏登记owner由failure-cleanup-v1显式释放，修工具后v2全部owner清理通过。静态manifest的official_ref_index错标由root-review明确否定，真实Lua1 main／2首extra按完整导航函数及独立文件核定'
                 if kind == 'Public C' and name in {'sv_playback_play','sv_playback_pause','sv_playback_seek'}:
                     source += '；captures/revalidation-20261020/audio-acquisition/process-live-v4/report.json；captures/revalidation-20261020/audio-acquisition/process-replay-v1/report.json；captures/revalidation-20261020/audio-acquisition/process-identity-rejection-v1/report.json'
                     status += '；已知伴奏输出限定通过'
