@@ -1,5 +1,17 @@
 # 会话状态：独立重新验证
 
+## 2026-10-21 当前终态：三库正向实机及独立复算通过
+
+`captures/revalidation-20261020/installed-database-ready/live-v1/report.json` SHA `3e6cf198cb887b27676eb31853d0468314f0a090dcf30fc7838926ddd6e9bad8`：`passed_installed_database_ready`、29 steps、restored=true、pending=false。独立 `replay-v1/report.json` SHA `2d9426dc2710e985f983ef5dbae93d27ed3bed71ec8b3c5e3a39a0898b714624`：`passed_installed_database_ready_raw_evidence_replay`。以下“准备完成／仍待就绪”均为保留的历史状态。
+
+真实锁内 raw version＋导出 C scan 提供 Teto201／AVER200／Mai201 的独立七字段预期（japanese、romaji、空 override、SVR3）。C／raw RPC query 全256B与 guards、无 donor Track6 真绑定／另一入口 no-op、Ref1 local mandarin／xsampa及version-1保持、每库17 voiced＋3 VOID的 C／官方对照、一事务 undo／redo／undo及 owner释放全部通过。原生重开后原样例完整捕获模型／TimeAxis／current及history0/0/clean恢复，无文件修改。
+
+最新终态 `installed-database-ready/host-after-live-v1.json`，UTC2026-10-21T06:18:50.835665+00:00：PID39716、FILETIME134369901460255548，DLL `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`，inactive／commits46、无 probe、10秒存活；源／副本 SHA `577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。无产品构建、部署、重启或未知 pending。helper 调用依据自身冻结源码；后续仅诊断 guard 内旁注不视为新 helper 编译，ABI常量／签名保持。
+
+本轮关闭既定公开 C 最后正向交付缺口，目标可按已有范围结束。用户正常登录先于本轮验证，但不以此倒推旧空注册状态原因。未使用的 native core、离线 PCM/render及全部 Lua 目录保留原状态与限制，不扩大本次验收承诺。
+
+收尾旁注：guarded 版本字段块已移至 producer VA／typedef 旁，明确覆盖此前 STATIC 的 runtime-pending 备注；无常量、字段或签名变化。当前 header SHA `7e2ac0c687c814b7b688c302bc4c5d87e967fa14edc3e8cecb0ac1f095ce539d`。`installed-database-ready/annotations-v1/report.json` SHA `2d82d728ab7593ec6e38b61167687e1ba7d3991f616ec07465dfcfb7491a0625` 核四 guard 剔除后的完整产品头与冻结构建一致，普通 C／C++预处理相同；实际 installed feature及全部诊断 guard启用时，当前头与已执行 helpers-v1冻结头的完整 C／C++预处理亦相同。原 helpers-v1／live-v1源哈希保留，不重建产品或重跑业务来更新注释。
+
 ## 2026-10-21 当前接续：三库正向流程准备完成，实机仍待就绪版本
 
 产品及 owner 保持 PID39716／FILETIME134369901460255548，DLL `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。最新终态为 `installed-database-ready/host-after-preparation.json`，UTC2026-10-21T05:52:39.607105+00:00：read_only_transport_passed、inactive／commits27、无 probe、10秒存活，源与副本 SHA `577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。只读 session.status／bridge.ping，没有库存查询、加载、写入或重启。最新 closed native reference 仍为下段 `registry-headers/live-v1/report.json`，没有远端 pending。

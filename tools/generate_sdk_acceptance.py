@@ -135,9 +135,9 @@ def render():
              '此共享签核不把待核领域、任意stale/SEH/OOM/async或模型回滚升级为通过。', '']
     lines += ['2026-10-21 交付范围复核：sv_sdk.h 的公开 C 声明名均包含于实际 adapter/dwmapi.def；sv_mock.h 为独立 mock 合同。',
               'legacy FX 由完整 v2 替代，pitch_auto_mode 在本版官方没有 setter；未发现其它常态空实现方法族。',
-              '当前主要交付阻塞是 ready-installed 七字段 descriptor 的正向 C／RPC、无 donor 绑定及三库计算恢复；',
-              '当前 owner 的 manager 为空，拒绝验收已完成；另一次纯读确认上游 products／catalogue 两头皆0，未调查账户原因。',
-              'Mai2 的既有实际 C／官方 F0 对照可复用；在输入记录自然就绪前，停止重复状态查询。',
+              'ready-installed 七字段 descriptor、无 donor 绑定及三库计算恢复已由 installed-database-ready/live-v1 与 replay-v1 关闭；',
+              '用户登录注册后的同一 owner 实际取得 Teto201／AVER200／Mai201，C／RPC 七字段、no-op、history 和每库17 voiced／3 VOID通过，',
+              '原生重开恢复完整模型与 clean history。此前 manager／上游两头为空的历史拒绝保留，不推断账户原因或自动离线冷启动。',
               '离线 render 为未实现的 private 新业务，保留调查限制；未测 Lua 目录与无消费者私有 ABI 逐项保留原状态，',
               '不将它们自动加入现有公开 C 的必做功能，也不因此提升未签核项目。', '']
     counts = Counter(kind for kind, _, _, _ in items)
@@ -327,7 +327,8 @@ def render():
                     status = '限定通过；真实发声及VOID样本'
                     source += '；captures/revalidation-20261019/computed-pitch/static/index.json；captures/revalidation-20261019/computed-pitch/live-v3/report.json；captures/revalidation-20261019/computed-pitch/readiness-static/index.json；captures/revalidation-20261019/computed-pitch/readiness-live/report.json；captures/revalidation-20261019/computed-pitch/cause-live/report.json；captures/revalidation-20261019/inventory-source/blocker-current-20261020/report.json'
                     source += '；captures/revalidation-20261019/computed-pitch/installed-voice-live-20261020/report.json；captures/revalidation-20261020/installed-singers/f0-replay-final/report.json'
-                    gap = '真实C descriptor暂绑Mai2后17发声半音float32值及3无声VOID/坐标/count与官方一致；C绑定undo/redo/undo及完整文件模型/history恢复。旧未就绪/拒绝保留；非全声库/实时计算竞态或音频质量证明'
+                    source += '；captures/revalidation-20261020/installed-database-ready/live-v1/report.json；captures/revalidation-20261020/installed-database-ready/replay-v1/report.json'
+                    gap = '真实C descriptor绑定Mai2的旧对照保持；新增无donor三库Teto201／AVER200／Mai201，每库17发声半音float32及3无声VOID／坐标／count均与官方Ref结果一致，C／RPC绑定undo/redo/undo及完整文件模型/history恢复。旧未就绪／拒绝保留；非所有声库、实时计算竞态、PCM或音频质量证明'
                     done = '原DLL按retained artifact核hash；当前采样/结果owner源码保持，完整static/loaded字节与raw C/official响应独立复算；通知、receiver释放、源副本与恢复通过'
                 if name in ('sv_automation_get_type', 'sv_automation_get_points_count', 'sv_automation_get_point'):
                     status = '限定通过'
@@ -876,22 +877,21 @@ def render():
                 if name in {'sv_singers_get_installed_database','sv_get_installed_database','sv_bind_installed_singer',
                             'SV_VA_DB_VERSION_POPULATE_DESC','SvHostVersionDatabaseFn'}:
                     source += '；captures/revalidation-20261020/installed-database-descriptor/static-verification.json；sdk/tests/test_installed_database.c；sdk/tests/test_rpc_installed_database.c；captures/revalidation-20261020/installed-database-descriptor/live-v1/report.json；captures/revalidation-20261020/installed-database-descriptor/replay-v1/report.json'
-                    status = '已实现；正向实机待验' if name.startswith('sv_') else '静态通过；正向实机待验'
-                    gap = '准确name／opaque version唯一选择，复用manager锁内七String构造／producer／复制／逐槽释放及锁外原setter；静态及隔离所有权／wire／session边界已核。当前真实worker C／RPC为NOT_READY，完整输出／guard及即时环境、模型/history保持，setter未尝试；positive_completed=false，不是producer实机证明'
-                    done = '需就绪注册版本的真实worker C／RPC七字段对照，以及无工程donor的三库绑定／读回／no-op／undo／redo／恢复；未就绪拒绝不代替正向验收，不刷新账户或用目录回退'
-                    source += '；tools/exercise_installed_database_ready.py；tools/installed_database_ready_oracle.py；tools/verify_installed_database_ready.py；captures/revalidation-20261020/installed-database-ready/preparation-v1/report.json'
-                    gap += '；就绪正向控制器、锁内原始版本独立预期及离线复算现已接线，辅助DLL严格编译与产品四guard等价核对通过，仅为准备，尚无三库正向实机结果'
+                    status = '限定实机通过；就绪三库七字段、绑定及F0' if name.startswith('sv_') else '静态及限定三库实机通过'
+                    gap = '用户登录注册后的同一会话Teto201／AVER200／Mai201；准确name／opaque version唯一选择，manager锁内七String构造／producer／复制／逐槽释放及锁外原setter。不是fresh license validation、自动离线冷启动、全部版本、PCM／render质量或任意并发寿命保证。旧NOT_READY准入／完整输出保持仍作为独立拒绝证据，不推断授权失败'
+                    done = '原始preferred key及版本name／language／phoneset、具体backend／空override静态链独立构成七字段oracle，实际worker C完整256B／guards与raw RPC匹配。三库各自无donor绑定Track6，额外Ref保留mandarin／xsampa与local version-1，声学参数不变；C与RPC交叉等值no-op保持完整history，一事务实际undo／redo／undo前释放owners。每库17真实C voiced与3 VOID匹配官方Ref结果，原生重开后完整模型／TimeAxis／current／history0/0/clean／session／文件恢复，首次独立raw复算通过；没有重启或重建产品'
+                    source += '；tools/exercise_installed_database_ready.py；tools/installed_database_ready_oracle.py；tools/verify_installed_database_ready.py；captures/revalidation-20261020/installed-database-ready/preparation-v1/report.json；captures/revalidation-20261020/installed-database-ready/live-v1/report.json；captures/revalidation-20261020/installed-database-ready/replay-v1/report.json；captures/revalidation-20261020/installed-database-ready/host-after-live-v1.json'
                 if name in {'sv_singers_get_installed_count','sv_singers_scan_installed','sv_list_installed_singers',
                             'sv_singers_get_installed_database','sv_get_installed_database','sv_bind_installed_singer',
                             'SV_VA_DB_VERSION_POPULATE_DESC','SvHostVersionDatabaseFn'}:
                     source += '；captures/revalidation-20261020/installed-database-readiness/current-v1/report.json；captures/revalidation-20261020/installed-database-readiness/header-v1/report.json；captures/revalidation-20261020/installed-database-readiness/header-replay-v1/report.json；captures/revalidation-20261020/installed-database-readiness/host-after-header.json'
-                    gap += '；当前PID39716单次RPC仍-5，GUI持锁原始完整manager头为count0／全零16B，静态对应共享准入header.count<=0，发生在版本选择和descriptor producer之前。未定位上游发布为空的原因，不推断物理未安装、购买或离线授权失效；停止重复查询。header脚本收尾误用currentTrack字段的KeyError保留，原始读取／卸载成功，按actual current离线补验及终态通过，未重跑宿主业务'
+                    gap += '；此前PID39716未就绪时单次RPC为-5，GUI持锁原始完整manager头为count0／全零16B，静态对应共享准入header.count<=0，发生在版本选择和descriptor producer之前。此历史状态不覆盖本次登录注册后的三库正向，不推断物理未安装、购买或离线授权失效。header脚本收尾误用currentTrack字段的KeyError保留，原始读取／卸载成功，按actual current离线补验及终态通过，未重跑宿主业务'
                 if name in {'sv_singers_get_installed_count','sv_singers_scan_installed','sv_list_installed_singers',
                             'sv_singers_get_installed_database','sv_get_installed_database','sv_bind_installed_singer',
                             'SV_VA_DB_VERSION_POPULATE_DESC','SvHostVersionDatabaseFn',
                             'SV_VA_APPLICATION','SV_TAG_PRODUCT_REGISTRY','SV_APP_FIELD_PRODUCTS','SV_APP_FIELD_CATALOGUE'}:
                     source += '；captures/revalidation-20261020/registry-headers/static-v1/checkpoint.json；captures/revalidation-20261020/registry-headers/live-v1/report.json；captures/revalidation-20261020/registry-headers/replay-v2/report.json'
-                    gap += '；当前39716另一次纯读注册表及products／catalogue两个完整16B头，均全零且各GUI内即时复读相同。只证明当时合并源无原始记录，不证明未安装或账户／授权原因；未读manager、record、credential或cache，无registry锁／并发一致性主张。停止该状态轮询，ready正向仍未验'
+                    gap += '；此前39716一次纯读注册表及products／catalogue两个完整16B头，均全零且各GUI内即时复读相同。只证明当时合并源无原始记录，不证明未安装或账户／授权原因；未读manager、record、credential或cache，无registry锁／并发一致性主张。该历史输入未再次轮询，本次登录注册后由独立版本／C scan准入并完成三库正向'
                     done += '；新诊断严格编译、完整原／loaded相关函数及两个头的raw解码独立复算通过，模型／TimeAxis markers／current／inactive与RPC commits保持、已卸载且文件不变；本次非extended快照没有native history采样。replay-v1误取history字段的失败保留，修复验证范围后仅离线v2复算，无宿主重跑'
                 if name in {'Note.getPitch','NoteGroup.addNote','NoteGroup.removeNote','SV_VA_BINDING_UNWRAP'}:
                     source += '；captures/revalidation-20261020/note-weak-lifetime/live-v1/report.json；captures/revalidation-20261020/note-weak-lifetime/replay-v1/report.json'
@@ -973,9 +973,10 @@ def render():
                     done = '七段完整原／loaded方法及prepare／commit／dirty函数相符；两个字段及同UUID所有引用、完整模型／TimeAxis／current由实际C快照独立核对，拒绝后正常三个getter可用。一笔事务undo／redo／undo，每阶段重新取得Note再读onset／duration／end；全部owner释放、通知完成、原生重开后history0/0/clean与源／副本恢复，独立raw复算和同owner终态通过；产品未重编或重启'
                 if name in {'SV_DB_VERSION_PROBE_FIELD_LANGUAGE', 'SV_DB_VERSION_PROBE_FIELD_PHONESET'}:
                     source += '；captures/revalidation-20261020/installed-database-descriptor/static-v1/index.json；captures/revalidation-20261020/installed-database-ready/preparation-v1/report.json'
-                    status = '静态通过；仅guarded诊断布局，正向实机待验'
-                    gap = '仅SV_PROBE_INSTALLED_SINGERS启用；版本owned String指针与条目描述语言分开。GUI持manager锁复制设计及严格helper编译已核，但当前版本读数尚无ready实机，不增加产品ABI或安装／授权结论'
-                    done = '完整producer／getter与具体vtable原字节保持；四guard移除后的完整产品头及正常C／C++预处理与冻结产品相同。待就绪版本原始字节、复制文本及实际C／RPC七字段独立复算'
+                    source += '；captures/revalidation-20261020/installed-database-ready/live-v1/report.json；captures/revalidation-20261020/installed-database-ready/replay-v1/report.json'
+                    status = '静态及限定实机通过；仅guarded诊断布局'
+                    gap = '仅SV_PROBE_INSTALLED_SINGERS启用；版本owned String指针与条目描述语言分开。GUI持manager锁复制，三库默认japanese／romaji按原始指针及完整UTF8副本核对，不增加产品ABI、全部版本或授权有效性结论'
+                    done = '完整producer／getter与具体vtable原字节保持；实际raw七字段oracle与C／RPC匹配、绑定与F0／history恢复经独立复算。四guard移除后的完整产品头及普通／启用guard的C／C++预处理与对应冻结头等价；仅更新旁注，未重建或重跑宿主业务'
                 if name in {'SV_REF_PROBE_FIELD_RANGE_BEGIN', 'SV_REF_PROBE_FIELD_RANGE_END'}:
                     source += '；captures/revalidation-20261020/ref-time-range/live-v1/report.json；captures/revalidation-20261020/ref-time-range/replay-v1/report.json；captures/revalidation-20261020/ref-time-range/comment-applicability.json'
                     status = '静态及限定实机通过；仅guarded诊断布局'

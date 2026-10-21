@@ -1,5 +1,15 @@
 # 当前进度与待办
 
+## 2026-10-21 三库 installed descriptor 正向链已实机验收
+
+用户正常登录后，`installed-database-ready/live-v1/report.json` 首次执行即通过，29个原生步骤，`restored=true`、无 pending；独立 `replay-v1/report.json` 从原始版本、C 缓冲区、RPC、官方响应与 history 复算通过。真实 manager 锁内版本快照及导出 C scan 确认 Teto201／AVER200／Mai201：japanese／romaji、空 override、SVR3；未用工程 donor 或目录代替库存。
+
+每库真实 worker C／raw RPC query 七字段一致，完整256B零填充与两侧 guard 保持。首库 C 真绑定／RPC no-op，后两库 RPC 真绑定／C no-op；Track6 Ref1 的 local mandarin／xsampa、version-1保持，effective database 按继承规则变化。各库17个真实 C voiced 和3个 VOID 样本与官方闭包逐点一致；一笔绑定事务 undo／redo／undo前释放临时 owner，等值回写不增加 history。最后原生重开样例，完整捕获 tracks／TimeAxis／current、history0/0/clean与文件字节恢复。
+
+`host-after-live-v1.json`（UTC2026-10-21T06:18:50.835665+00:00）确认同 PID39716／原 FILETIME／原 DLL，inactive／commits46、无 probe、10秒存活，源与副本原 hash 保持。无产品构建、部署或重启。本次证据对应冻结 helpers-v1 源码；诊断 guard 内后续旁注不算新编译 helper或新 ABI 验证。
+
+原必做公开 C 的最后正向缺口已闭合，可按既定范围结束目标。旧空状态原始证据保留，不倒推其账户原因；未使用的 native core、离线 PCM/render及全部 Lua 目录仍保留各自合同与历史限制，不据此新增交付范围。
+
 ## 2026-10-21 就绪声库正向验收已接线，尚未实机运行
 
 新增独立的 `probe_sdk_product.py --installed-database-ready`，保留原 `--installed-database` 的 NOT_READY 拒绝语义。新流程先取得 GUI 持 manager 锁的原始版本快照和真实导出 C scan；七字段预期来自首选版本的原始 key、name／language／phoneset 及已核 producer，描述性 entry language 不参与替代。只有实际三库稳定、就绪且与独立名称清单相符才允许写入，不轮询库存、刷新账户或借工程 donor。

@@ -71,7 +71,7 @@ description: Enumerate registered local voicebanks or project bindings, and read
 
 ## Verification (repeatable, no human interaction)
 
-### Installed descriptor selector: implemented, positive acceptance pending
+### Installed descriptor selector: registered-session acceptance verified
 
 `sv_singers_get_installed_database(name, version, out)` selects one currently
 preferred initialized local version by exact UTF-8 name and opaque version.
@@ -91,14 +91,45 @@ capacity preflight, attempted/cleanup errors and late-failure behavior.
 
 `installed-database-descriptor/{build-v1,live-v1,replay-v1}` verifies static and
 isolated ownership plus actual exported C/raw-RPC NOT_READY refusals on the
-current owner. Its `positive_completed=false` is deliberate: the producer,
-ready-registry descriptor equality, three direct bindings and synthesis remain
-unexercised. `probe_sdk_product.py --installed-database` with strict
+then-current owner. Its `positive_completed=false` remains a historical refusal,
+separate from the later ready acceptance. `probe_sdk_product.py --installed-database` with strict
 `build_track_removal_probe.py --names --timeaxis --rpc-dispatch` helpers is this
 specific NOT_READY refusal workflow; do not run it as a ready-registry positive
 suite. Replay with `verify_installed_database.py --live <dir> --build-report
 <matching build/report.json> --out <new dir>`, then perform the usual exact-owner
 postflight. Do not loop empty queries or refresh/restart for a positive result.
+
+The separate ready workflow is `probe_sdk_product.py --installed-database-ready`
+with `--owned-report`, `--helpers`, `--product-build-report`, `--expected-voices`
+and a new `--out`. Build helpers using `build_track_removal_probe.py --names
+--timeaxis --rpc-dispatch --installed-singers --computed-pitch`. Reuse matching
+unchanged helpers; comment-only layout updates require full product-header
+projection and enabled C/C++ preprocessing equivalence with the compiled header.
+If the controller rejects a changed header hash, rebuild only the diagnostic
+helper; this does not require replacing the product DLL or restarting the host.
+The independent names file is only a test oracle, never an inventory fallback.
+This controller requires one stable locked preferred-version observation and
+actual exported C scans before writing; an empty/unready observation fails.
+
+Build131585 `installed-database-ready/{live-v1,replay-v1}` passed on the same
+already-running client after the user logged in and registered the voices:
+Teto201, AVER200 and Mai201. Seven-field expectations were reconstructed from
+raw selected version keys and copied name/language/phoneset, with the static
+backend/override producer contract; descriptive entry languages are separate.
+Actual C and raw RPC queries match complete descriptor bytes/guards. Each voice
+bound Track6 without a project donor, preserved inherited Ref local overrides,
+accepted an equal write through the other entry without new history, and passed
+native undo/redo/undo after releasing model owners. Each returned 17 real voiced
+and 3 VOID C F0 samples matching official Ref-based computation. The sample,
+clean history, session and all owners were restored through native project open.
+This is current registered-session F0 acceptance, not PCM/render quality,
+fresh license validation or autonomous offline cold startup.
+
+Replay completed raw results with `verify_installed_database_ready.py --live
+<completed directory> --build-report <matching product build/report.json>
+--out <new directory>`, then perform exact-owner lifecycle postflight. Do not
+rerun host business merely to repair a verifier error; preserve original failures
+and resolve evidence interpretation offline when the raw result suffices.
 
 Read `docs/PROGRESS.md`, `docs/SESSION_STATE.md` and `sdk/AGENTS.md` first.
 Revalidate the detached lifecycle ownership report, exact PID/creation FILETIME,

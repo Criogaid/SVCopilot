@@ -2629,6 +2629,23 @@ typedef void (*SvHostProductCatalogueLoadFn)(void* registry,SvHostCatalogueCalla
  * cleanup; no new shared-reference ABI. Runtime acceptance remains pending. */
 #define SV_VA_DB_VERSION_POPULATE_DESC  0x140AAB6F0ULL
 typedef void (*SvHostVersionDatabaseFn)(void* version,uintptr_t* initialized_strings);
+/* SV_PROBE_VERSION_DATABASE_LAYOUT_BEGIN */
+#ifdef SV_PROBE_INSTALLED_SINGERS
+/* RV LIVE build131585 installed-database-ready/{live-v1,replay-v1}:
+ * supersedes the earlier STATIC checkpoint's runtime-pending note above.
+ * Actual exported worker C and raw RPC selected Teto201/AVER200/Mai201;
+ * all seven descriptor fields match locked version bytes/copied Strings,
+ * with complete caller storage/guards. Native setter binding, equal no-op,
+ * undo/redo/undo and official/C F0 (17 voiced + 3 VOID each) restored the
+ * sample. Registered-session scope, not fresh license/cold-start or PCM.
+ * Static producer/getters: installed-database-descriptor/static-v1/
+ * versionPopulateDescriptor.json, versionLanguage.json, versionPhoneset.json.
+ * Diagnostic only: owned String pointers, copied under the manager lock;
+ * selected versions' defaults differ from descriptive entry metadata. */
+#define SV_DB_VERSION_PROBE_FIELD_LANGUAGE 0x50
+#define SV_DB_VERSION_PROBE_FIELD_PHONESET 0x58
+#endif
+/* SV_PROBE_VERSION_DATABASE_LAYOUT_END */
 #define SV_APP_FIELD_PRODUCTS          0xA8 /* same16B Array header as historical B4 count */
 #define SV_APP_FIELD_CATALOGUE         0xB8
 #define SV_PRODUCT_RECORD_BYTES        0x118 /* contiguous280B records, not pointer entries */
@@ -3826,14 +3843,4 @@ typedef struct {
 } SvProbeSelectionCallbackRecord;
 #endif
 /* SV_PROBE_SELECTION_CALLBACKS_LAYOUT_END */
-/* SV_PROBE_VERSION_DATABASE_LAYOUT_BEGIN */
-#ifdef SV_PROBE_INSTALLED_SINGERS
-/* Diagnostic only, build131585: complete original static producer/getters in
- * captures/revalidation-20261020/installed-database-descriptor/static-v1/
- * versionPopulateDescriptor.json, versionLanguage.json, versionPhoneset.json.
- * Both fields are owned String pointers; no new ready-state live claim. */
-#define SV_DB_VERSION_PROBE_FIELD_LANGUAGE 0x50
-#define SV_DB_VERSION_PROBE_FIELD_PHONESET 0x58
-#endif
-/* SV_PROBE_VERSION_DATABASE_LAYOUT_END */
 #endif /* SV_LAYOUT_H */

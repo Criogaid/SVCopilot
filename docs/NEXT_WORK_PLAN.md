@@ -1,6 +1,8 @@
 # 后续工作计划
 
-规划基线：2026-10-20，提交`21ab153`，持续更新至`6d87d2a`后的Retake验收与诊断缓存修复。第1批及第2批的tune／pitch、六个读取、九个导航／控制和mixer子包已完成，证据分别见`captures/revalidation-20261020/owner-publication/`及`product-controls/`的冻结构建、实机与独立复算。`scalar-boundaries/{build-v1,live-v1,replay-v1}`完成shared scalar／voice read、track name和legacy main_ref边界，并验证已有普通bridge的library Ref创建、挂接及撤销恢复工作流。`rpc-session-cleanup/{build-v2,live-v2,replay-v1}`关闭第2批已列的批量音符、工程singers列表冷session及add_track重复字段三个缺口；不据此宣称所有legacy／SDK接口全面完成。第3批已实现安装版本descriptor查询与直接绑定入口，实际C／RPC的NOT_READY拒绝和独立复算通过，正向producer／三库绑定仍待就绪注册状态。第4批Note、Track／嵌入对象、混合session及回调持有／重载的代表性组合已完成，第5批FX／scale、Curve和Retake代表性业务完成；目录余下业务族及第6、7批继续开放；具体进程身份在执行前按[SESSION_STATE.md](SESSION_STATE.md)重新核实。
+2026-10-21 交付更新：既定公开 C 与实际产品私有 ABI 的最后三库正向阻塞已由 `installed-database-ready/{live-v1,replay-v1}` 关闭。七字段查询、无 donor 绑定、no-op、三库实际 C／官方 F0、history及完整恢复通过。下文目录覆盖扩展、未用离线 render／core 等继续保留为后续候选工作，不能据此宣称全部宿主能力已完成，也不自动扩大原 SDK 交付范围。
+
+规划基线：2026-10-20，提交`21ab153`，持续更新至`6d87d2a`后的Retake验收与诊断缓存修复。第1批及第2批的tune／pitch、六个读取、九个导航／控制和mixer子包已完成，证据分别见`captures/revalidation-20261020/owner-publication/`及`product-controls/`的冻结构建、实机与独立复算。`scalar-boundaries/{build-v1,live-v1,replay-v1}`完成shared scalar／voice read、track name和legacy main_ref边界，并验证已有普通bridge的library Ref创建、挂接及撤销恢复工作流。`rpc-session-cleanup/{build-v2,live-v2,replay-v1}`关闭第2批已列的批量音符、工程singers列表冷session及add_track重复字段三个缺口；不据此宣称所有legacy／SDK接口全面完成。第3批已实现安装版本descriptor查询与直接绑定入口，实际C／RPC的NOT_READY拒绝和独立复算通过，正向producer／三库绑定及实际F0现已实机通过。第4批Note、Track／嵌入对象、混合session及回调持有／重载的代表性组合已完成，第5批FX／scale、Curve和Retake代表性业务完成；目录余下业务族及第6、7批继续开放；具体进程身份在执行前按[SESSION_STATE.md](SESSION_STATE.md)重新核实。
 
 目标：补齐现有产品接口的正确性和对象生命周期，打通已安装声库到实际使用的流程，再扩大宿主方法和音频的实机覆盖。每批交付代码、合同、针对性回归和可复算的实机证据。
 
@@ -10,10 +12,10 @@
 | --- | --- | --- | --- |
 | 1 | 已完成：响应失败后的资源与session正确性 | 未发布句柄清理；冷环境及调用者session归属 | 本批代表性实机及隔离边界通过，资源清理不等于模型回滚 |
 | 2 | 已完成本计划所列产品RPC修复 | batch notes／工程singers列表冷session；add_track已知字段重复准入已收尾 | 针对性实机、独立复算与恢复通过；保留既有setter/history合同，不扩大为所有legacy／SDK已验收 |
-| 3 | P1：已安装声库直接绑定，入口已实现／正向待验 | C准确版本查询及两个shared RPC；真实NOT_READY拒绝已核 | 无同名工程donor时，三库分别绑定、读回、撤销恢复并核计算就绪 |
+| 3 | 已完成：已安装声库直接绑定 | C准确版本查询及两个shared RPC；三库正向和历史NOT_READY拒绝分开核定 | 无donor三库七字段、绑定／no-op、F0与撤销恢复及独立复算通过 |
 | 4 | 已完成本计划代表性生命周期范围 | Note／Track／嵌入对象、混合session及callback持有／pending reload | 独立复算和完整清理通过，不外推任意对象／异步／并发寿命 |
 | 5 | P1：FX／scale、Curve嵌套点集及Retake代表性业务已完成，目录覆盖继续 | 按消费者选择其余尚无适用业务证据的方法族 | 每项有具体输入、独立预期和明确支持范围，不以注册地址代替实机证明 |
-| 6 | P2：已知伴奏实际输出已验收；三库合成与离线render继续 | exact-PID音频观察已实现；下一核离线任务完整寿命 | 真实结果、未就绪状态、资源释放和恢复可验证 |
+| 6 | P2扩展：已知伴奏及三库真实F0已验；PCM／离线render未完 | exact-PID音频观察已实现；下一核离线任务完整寿命 | 真实结果、未就绪状态、资源释放和恢复可验证 |
 | 7 | P2：UI、复杂回调与独立core余项 | 逐项核可自动完成的调用及关闭路径 | 可支持项有实机证据；无法满足当前合同的项明确原因和依赖 |
 
 1. **响应失败后的资源与session正确性：已完成。**
@@ -51,15 +53,15 @@
 
    其它写路由的可预知响应容量预检仍是可选一致性增强。现公共合同明确响应失败不回滚宿主操作、不能盲目重试；仅因编码在写后不能判定所有路由违约，也不将这批目标扩大成全路由原子事务或通用重写。诊断raw入口和JSON-RPC batch/notification规范不混入这批产品修复。
 
-3. **打通已安装声库到实际绑定。**
+3. **已安装声库查询、绑定与实际 F0：已完成。**
 
    新公开C `sv_singers_get_installed_database(name,version,out)` 与 shared RPC `sv_get_installed_database`／`sv_bind_installed_singer` 已实现。按现安装列表准确name与opaque version唯一选择当前preferred已初始化本地版本；manager锁内逐槽构造七个空String、调用已核producer、完整复制及释放，再解锁复用原数据库setter。无匹配／歧义拒绝，未就绪保留NOT_READY，失败不改输出；不建立查询session、不刷新／初始化账户或从目录回退，旧donor入口保持原合同。
 
-   `installed-database-descriptor/{build-v1,deployment-v1,live-v1,replay-v1}`完成完整冻结构建及真实worker C／raw C拒绝验收：当前注册表NOT_READY，输出和guards保持、冷态及caller即时环境保持，绑定在导航／setter前拒绝，完整模型/history和文件保持。独立重放同样标记 `observed_installed_database_registry_not_ready`、`positive_completed=false`；锁内producer与三库正向查询／绑定尚未实机。隔离回归覆盖准确选择、部分String清理及wire／容量／读回／session边界，不替代阳性。
+   `installed-database-descriptor/{build-v1,deployment-v1,live-v1,replay-v1}`完成完整冻结构建及真实worker C／raw C拒绝验收：当时注册表NOT_READY，输出和guards保持、冷态及caller即时环境保持，绑定在导航／setter前拒绝，完整模型/history和文件保持。独立重放同样标记 `observed_installed_database_registry_not_ready`、`positive_completed=false`；该历史拒绝不替代随后完成的锁内producer与三库正向查询／绑定。隔离回归覆盖准确选择、部分String清理及wire／容量／读回／session边界，不替代阳性。
 
-   余下正向验收：对Teto、AVER、Mai分别在没有同名donor的测试工程验证绑定、七字段及继承读回、no-op、undo/redo、正常计算就绪和恢复。不存在或未就绪返回真实错误，不从在线目录补造库存，不修改授权状态。复用`installed-database-descriptor/static-v1`已核producer，宿主验证仍串行执行。
+   正向验收现已完成：用户登录注册后的同一客户端，Teto201／AVER200／Mai201 由锁内原始版本及实际 C scan 准入，七字段 C／RPC 查询一致；无同名 donor 的 Track6 各自绑定，Ref 局部覆盖保持，交叉入口 no-op、每库17 voiced／3 VOID 的实际 C／官方对照和一事务 undo／redo／undo通过。最终原生重开、完整模型／TimeAxis／current／history0/0/clean和文件恢复，独立 raw 复算首次通过。
 
-   正向控制器现为 `probe_sdk_product.py --installed-database-ready`，配套 `exercise_installed_database_ready.py`、锁内原始版本 oracle 及独立 `verify_installed_database_ready.py`。`installed-database-ready/{helpers-v1,preparation-v1}`已完成严格辅助编译、静态 gate／四 guard 产品等价及离线准入核对，尚未实机运行；原 `--installed-database` 保持拒绝流程。新流程仅对一次稳定的实际三库版本／C scan 准入，每库执行 query／bind／no-op／17 voiced与3 VOID F0／undo-redo-undo，最后原生恢复。当前上游原始记录为空的阻塞保留，不重复轮询或重启求阳性；就绪后按 SESSION_STATE 的完整参数串行执行并独立复算。
+   控制器为 `probe_sdk_product.py --installed-database-ready`，配套锁内原始版本 oracle 及独立 `verify_installed_database_ready.py`；证据 `installed-database-ready/{live-v1,replay-v1,host-after-live-v1.json}`。已有正常会话不需重启或重新部署。原 `--installed-database` 保持 NOT_READY 拒绝流程；历史上游空输入不用于推断账户原因。当前正向范围不包含 fresh license validation、自动离线冷启动或 PCM／render质量。
 
 4. **验证模型与回调生命周期：本计划代表性范围已完成。**
 
@@ -85,7 +87,7 @@
 
 6. **完成三库实际计算、音频与客户端业务链。**
 
-   先基于第3批做最小闭环：查询注册条目→绑定→写入少量音符/歌词→计算就绪→读取真实F0→调整声学参数→读回及撤销恢复。三库分别验证；未就绪与无声样本按真实合同表达。
+   第3批已用原样例现有音符／歌词关闭三库查询→绑定→计算就绪→真实 F0→读回与撤销恢复；声学参数读写沿用既有独立证据，不重复拼接矩阵。若后续产品需要声库 PCM／渲染业务，再为该消费者定义输出和有界资源寿命，不把真实 F0 当波形证据。
 
    同时调查宿主的渲染或音频取得入口，再确定自动化音频验收路径。当前受控AudioSource初始化和真实F0不等于波形导出已实现。取得验证过的路径后，检查短片段的采样率、时长、有限样本、非静音及停止/释放，不以“函数返回成功”判定有音频。设备初始化、可听播放与离线渲染分别记录范围。正常启动就绪的观察与必要部署合并，避免为账户前提反复重启。
 
@@ -101,9 +103,9 @@
 
    对modal/widget/clipboard、需要业务返回值的callback、yield及未实际调用core列出具体消费者和前置条件。先核调用、完成、取消/关闭和owner释放路径，证明可零人工收尾后才执行。全程使用已验证宿主方法，不使用模拟点击/键盘。没有可验证自动化路径的项保留明确未支持结论；若需要协议扩展，先定义返回值、取消、错误和寿命，再实现与实机验收。
 
-执行安排：第1、2批已列缺口完成；第3批入口和拒绝路径已实现／验收，正向等待就绪注册状态。第4批代表性寿命组合及第5批FX／scale、Curve、Retake业务已完成，第6批已知伴奏输出观察亦完成；下一步优先推进离线render任务的完成／取消／释放，并按实际消费者推进第5批目录余项。第7批按业务需求和可自动完成的条件推进。所有宿主修改测试串行执行，同一进程同一时刻只有一个操作owner。
+执行安排：第1、2批已列缺口完成；第3批入口、历史拒绝及就绪三库正向均已验收。第4批代表性寿命组合及第5批FX／scale、Curve、Retake业务已完成，第6批已知伴奏输出观察亦完成；原SDK既定交付范围已闭合。后续若选定离线render消费者，再推进有界完成／取消／释放，并按实际消费者选择第5批目录余项。第7批按业务需求和可自动完成的条件推进。所有宿主修改测试串行执行，同一进程同一时刻只有一个操作owner。
 
-原36～72个有效工作小时的后续预算包含现已完成的第4批及FX／scale首组，保留为原规划记录，不再作为当前剩余工时。声库正向依赖就绪注册状态；音频取得及复杂回调ABI仍有未核前提，待这些前提收敛后再估余量。已通过证据按适用范围复用，不为增加覆盖数量重复测试。
+原36～72个有效工作小时的后续预算包含现已完成的第4批及FX／scale首组，保留为原规划记录，不再作为当前剩余工时。声库正向现已完成；PCM／离线render及复杂回调扩展仍有未核前提，待这些前提收敛后再估余量。已通过证据按适用范围复用，不为增加覆盖数量重复测试。
 
 每批完成条件统一为：目标源码/合同可审查；相关离线边界和构建通过；部署匹配产物；实际C或官方独立读回与预期一致；宿主支持的撤销/重做完成；测试副本与源文件保持、模型恢复、session与临时owner收尾；原始记录独立复算；现有总表与会话记录更新。部署前合并已就绪改动，通常每个产品交付批次一次必要重启；纯文档、静态调查和适用性复核不触发重启。
 
