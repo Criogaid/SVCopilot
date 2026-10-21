@@ -77,7 +77,7 @@
 
    Retake已由`retake-core/{live-v2,replay-v2}`完成既有Note的代表性业务：生成ID1（三seed 1／0／1、liked=false）、激活并删除新生ID1，保留base0；缺失active ID为VOID无变化。三笔事务逐级undo／redo／undo及完整恢复通过，删除active的切0和移除在同一事务恢复。静态证明两个直接动作，实机未计数内部节点；seed记录操作不代表音频生成。`static-v1,v2,v3`及Note.getRetakes完整证据核指针链、独立24B记录、动作副本和序列化字段；新布局只在诊断guard启用，正常产品C／C++预处理保持。
 
-   Note复合时间写入由`note-time-range/{live-v1,replay-v1}`完成：两个实际INT64一次改变onset／duration，duration0拒绝不改变任一字段；一笔事务undo／redo／undo及四次新Note读回通过，完整恢复。下一为独立的Ref.setTimeRange裁剪区间，其begin／end不同于已验timeOffset，先补原始区间观测再验业务。
+   Note复合时间写入由`note-time-range/{live-v1,replay-v1}`完成：两个实际INT64一次改变onset／duration，duration0拒绝不改变任一字段；一笔事务undo／redo／undo及四次新Note读回通过，完整恢复。独立Ref.setTimeRange亦由`ref-time-range/{live-v1,replay-v1}`完成：raw begin／end实际变化，timeOffset／Note保持；42对原始值核文件，duration0拒绝和单笔history／新Ref读回／完整恢复通过。下一选择模型clone的实际复制独立性。
 
    随后从369项目录按业务族选择尚无适用动态证据的方法，先处理模型读写及SVCopilot实际需要的方法，再处理UI。更新现有验收总表，逐项记录静态结论、实际可调用输入、有效副作用、所有权、错误和缺口。共用闭包证据复用，消费者仍须核接线与特有语义；不按方法数堆重复测试，也不把整个目录改标“已实机通过”。
 
@@ -93,7 +93,7 @@
 
    exact-PID系统采集现由`process-live-v4`及独立`process-replay-v1`完成已知伴奏验证。`tools/process_audio_capture.cpp`通过Windows进程loopback获取目标进程树输出，错误FILETIME在激活前拒绝；独立双声道997／1499Hz WAV、实际worker C play／pause／seek、采集Stop和资源释放、原样例完整恢复均通过。48000Hz／stereo16是采集格式，已知伴奏不替代声库合成或离线render。无需继续为这一观察需求安装宿主callback hook；回调quiescence仍是未验证的独立合同。下一沿B55230→B54F90→B54D60核任务执行、完成／取消／join及writer销毁，建立可自动收尾的离线渲染调用。
 
-   `static-v3`已核task／source与实时stream的对象区别、调度、writer析构、event、取消和unregister。最小阻塞现明确：nominal200ms取消等待不是join，callback内同步readiness没有取消／deadline，析构等锁可能无界；event后仍有借用task的GUI消息，且writer写入失败结果被忽略。直接离线调用保持未执行，需有界收尾和消息寿命／独立文件结果后再验；不重复已核等待链，当前切回第5批Ref裁剪业务。
+   `static-v3`已核task／source与实时stream的对象区别、调度、writer析构、event、取消和unregister。最小阻塞现明确：nominal200ms取消等待不是join，callback内同步readiness没有取消／deadline，析构等锁可能无界；event后仍有借用task的GUI消息，且writer写入失败结果被忽略。直接离线调用保持未执行，需有界收尾和消息寿命／独立文件结果后再验；不重复已核等待链，当前切回第5批模型clone等目录业务。
 
 7. **处理UI、复杂回调和其它独立core。**
 

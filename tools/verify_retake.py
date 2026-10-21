@@ -83,38 +83,76 @@ def fixture_projection(snapshot, fixture, check):
 
 
 def verify_diagnostic_layout(proof, baseline_build, helper, run, check):
+    import re
+
     check('one explicitly guarded diagnostic layout', proof['macro'] == 'SV_PROBE_RETAKES'
           and proof['begin'] == '/* SV_PROBE_RETAKES_LAYOUT_BEGIN */'
           and proof['end'] == '/* SV_PROBE_RETAKES_LAYOUT_END */')
+    ref_block = {'macro': 'SV_PROBE_REF_RANGES',
+                 'begin': '/* SV_PROBE_REF_RANGES_LAYOUT_BEGIN */',
+                 'end': '/* SV_PROBE_REF_RANGES_LAYOUT_END */'}
+    additional = proof.get('additional_blocks', [])
+    check('only the explicit optional reference diagnostic block',
+          'additional_blocks' not in proof or additional == [ref_block])
+    blocks = [{key: proof[key] for key in ('macro', 'begin', 'end')}] + additional
+    guarded_macros = (b'SV_PROBE_RETAKES', b'SV_PROBE_REF_RANGES')
     baseline = Path(proof['baseline_path'])
     current = Path(proof['current_path'])
     check('retained diagnostic layout hashes', sha(baseline) == proof['baseline_sha256']
           and sha(current) == proof['current_sha256'])
     old = baseline.read_bytes().replace(b'\r\n', b'\n')
     new = current.read_bytes().replace(b'\r\n', b'\n')
-    begin, end = proof['begin'].encode('ascii'), proof['end'].encode('ascii')
-    check('exactly one new marked block and no old marker', new.count(begin) == new.count(end) == 1
-          and begin not in old and end not in old)
-    start = new.index(begin)
-    stop = new.index(end) + len(end)
-    check('diagnostic block has trailing newline', new[stop:stop + 1] == b'\n')
-    block = new[start:stop]
-    check('diagnostic macro is guarded and not defined', b'#ifdef SV_PROBE_RETAKES' in block
-          and b'#define SV_PROBE_RETAKES' not in block and block.count(b'#endif') == 1)
-    check('complete header projection equals frozen baseline', new[:start] + new[stop + 1:] == old)
+    ranges = []
+    for spec in blocks:
+        macro = spec['macro'].encode('ascii')
+        begin, end = spec['begin'].encode('ascii'), spec['end'].encode('ascii')
+        check('exactly one new marked block and no old marker ' + spec['macro'],
+              new.count(begin) == new.count(end) == 1 and begin not in old and end not in old)
+        start = new.index(begin)
+        stop = new.index(end) + len(end)
+        trailing = 2 if spec['macro'] == 'SV_PROBE_REF_RANGES' else 1
+        check('diagnostic block has trailing newline ' + spec['macro'],
+              start < stop and new[stop:stop + trailing] == b'\n' * trailing
+              and (trailing == 1 or new[stop + trailing:stop + trailing + 1] != b'\n'))
+        lines = new[start:stop].splitlines()
+        check('diagnostic block has exact outer guard ' + spec['macro'],
+              len(lines) >= 4 and lines[0] == begin and lines[-1] == end
+              and lines[1].strip() == b'#ifdef ' + macro and lines[-2].strip() == b'#endif'
+              and len(re.findall(rb'(?m)^\s*#\s*endif\b', new[start:stop])) == 1)
+        ranges.append((start, stop + trailing))
+    for macro in guarded_macros:
+        check('diagnostic macro is never defined in header ' + macro.decode('ascii'),
+              re.search(rb'(?m)^\s*#\s*define\s+' + macro + rb'\b', new) is None)
+    projected = new
+    previous = len(new)
+    for start, stop in sorted(ranges, reverse=True):
+        check('diagnostic blocks do not overlap', stop <= previous)
+        projected = projected[:start] + projected[stop:]
+        previous = start
+    check('complete header projection equals frozen baseline', projected == old)
     compiled = {row['path']: row['sha256'] for row in baseline_build['sources']}
     check('diagnostic baseline is exact product header', compiled['sdk/backend/live/sv_layout.h'] == proof['baseline_sha256'])
     check('executed diagnostic header hash', run['sources']['sdk/backend/live/sv_layout.h'] == proof['current_sha256'])
     check('helper retained the diagnostic header', any(
         Path(row.get('snapshot', row['path'])).resolve() == current.resolve()
         and row['sha256'] == proof['current_sha256'] for row in helper['sources']))
+    for row in baseline_build['sources']:
+        source = row['path']
+        if (not source.startswith(('sdk/', 'adapter/'))
+                or source.startswith(('sdk/tests/', 'adapter/tests/'))
+                or source == 'sdk/backend/live/sv_layout.h'):
+            continue
+        data = (ROOT / source).read_bytes()
+        check('diagnostic guards absent from maintained product source ' + source,
+              all(macro not in data for macro in guarded_macros))
     preprocessed = proof['preprocessed']
     check('both C and C++ product projections', len(preprocessed) == 2
           and {row['compiler'] for row in preprocessed} == {'gcc', 'g++'})
     for row in preprocessed:
         check('successful product preprocessing ' + row['compiler'],
               row['exit_before'] == row['exit_after'] == 0
-              and all('SV_PROBE_RETAKES' not in arg for arg in row['argv_before'] + row['argv_after']))
+              and all(macro.decode('ascii') not in arg for macro in guarded_macros
+                      for arg in row['argv_before'] + row['argv_after']))
         check('retained preprocess hashes ' + row['compiler'], sha(row['before']) == row['sha256_before']
               and sha(row['after']) == row['sha256_after'])
         check('identical complete preprocessed product header ' + row['compiler'],

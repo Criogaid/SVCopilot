@@ -1,5 +1,11 @@
 # C ABI 独立复核：先读
 
+## 2026-10-20 Ref裁剪区间实际写入及raw范围观测
+
+`ref-time-range/{live-v1,replay-v1}`验收普通bridge的Ref.setTimeRange／getOnset／getDuration／getEnd。输入是onset、duration，写原始begin和onset+duration；样例非零offset的extra Ref两界实际收窄，所有Note、offset及其它完整捕获字段保持。另一onset配duration0在写入前拒绝，后续getter正常且history保持；Track的独立Ref事务一笔undo／redo／undo通过，四次重新取得Ref读回。42对raw bounds与独立文件核对，负end默认值以原始值保留；原生重开后完整模型、TimeAxis、current、history0/0/clean、文件与同owner终态通过。
+
+新增的两字段定义及GUI raw reader仅在独立诊断guard启用。剔除两诊断块及正常C／C++预处理与冻结产品头相同；实际helper严格构建、原／loaded16整函数、独立复算通过。验收后仅补旁注，启用Ref guard的C／C++预处理亦与实际冻结helper相同；产品未重编或重启。不外推negative end作为setter输入、overflow／coercion、pending、detached或任意裸指针寿命，也未新增公开裁剪C接口。
+
 ## 2026-10-20 Note复合时间写入及离线任务收尾限制
 
 `note-time-range/{live-v1,replay-v1}`验收普通bridge的`Note.setTimeRange`与`Note.getEnd`：原样例既有Note的两个INT64同时写入，实际C读回及同UUID全部引用匹配独立文件预期；另一onset配duration0在prepare／写入前原生拒绝，完整模型/history保持。合法修改仅一笔事务，实际C undo／redo／undo与四次重新取得的Note三个时间getter均通过。全部owner释放、通知及原生重开恢复完整模型、TimeAxis、current、history0/0/clean、文件和同进程终态通过。没有新增公开C复合时间接口，不外推overflow、coercion、pending／detached／stale或Ref裁剪业务。

@@ -1,5 +1,11 @@
 # 当前进度与待办
 
+## 2026-10-20 Ref裁剪区间已实机验收
+
+`ref-time-range/{live-v1,replay-v1}`关闭独立于timeOffset的`NoteGroupReference.setTimeRange(onset,duration)`业务。样例track6／ref5原始begin／end从`124185600000／132652800000`变为`124273800000／132564600000`，非零offset `126302400000`、全部Note和其它引用保持。duration0配另一onset原生-32005，完整模型/history不变；一笔事务undo／redo／undo及四次重新取得Ref读回通过。新增GUI只读raw观测将42对begin／end与文件独立核对，包含20个负end默认值；不以effective getter覆盖负原值。全部owner、通知及原生重开恢复通过，源／副本保持。
+
+仅重编独立诊断helper，产品四产物、宿主PID39716与DLL均保持。新布局仅在`SV_PROBE_REF_RANGES`启用；两诊断块剔除后精确等于冻结产品头，正常C／C++预处理相同，guard未用于产品源码。验收后补充的证据旁注亦核启用guard的C／C++预处理与实际冻结helper相同。`host-after.json`核同身份、inactive／commits16、无probe与文件保持。`Note.setTimeRange`和Ref裁剪两条不同事务路径现均完成；其它模型目录业务、三库正向／合成、离线收尾和UI／复杂回调仍开放，下一选择模型clone的实际复制独立性。
+
 ## 2026-10-20 Note复合时间写入已实机验收；离线渲染取消限制已核清
 
 `note-time-range/{live-v1,replay-v1}`关闭普通bridge的`Note.setTimeRange(onset,duration)`业务缺口。样例track0／ref1／note0从`(3528000000,705600000)`实际变为`(3528000001,705599998)`；C快照核两个字段及同UUID所有引用，官方getEnd与文件独立求和一致。另一onset配duration0返回原生-32005，两个字段、完整模型与history均保持，后续getter正常。一笔事务undo／redo／undo通过，每阶段重新取得Note读回；全部owner、通知与原生重开恢复通过，源／副本保持。沿用PID39716与同产品DLL，无重编或重启；`host-after.json`核inactive／commits15、无probe及同身份。

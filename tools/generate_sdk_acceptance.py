@@ -950,6 +950,18 @@ def render():
                     status = '限定通过；attached Note复合时间写入与history'
                     gap = '仅样例既有Note的两个实际INT64参数：onset加1、duration减2，getEnd按文件独立求和；duration0以不同onset输入仍在prepare及写入前原生拒绝。不外推溢出、转换、pending／detached／stale或Ref裁剪区间，也未新增公开复合时间C接口'
                     done = '七段完整原／loaded方法及prepare／commit／dirty函数相符；两个字段及同UUID所有引用、完整模型／TimeAxis／current由实际C快照独立核对，拒绝后正常三个getter可用。一笔事务undo／redo／undo，每阶段重新取得Note再读onset／duration／end；全部owner释放、通知完成、原生重开后history0/0/clean与源／副本恢复，独立raw复算和同owner终态通过；产品未重编或重启'
+                if name in {'SV_REF_PROBE_FIELD_RANGE_BEGIN', 'SV_REF_PROBE_FIELD_RANGE_END'}:
+                    source += '；captures/revalidation-20261020/ref-time-range/live-v1/report.json；captures/revalidation-20261020/ref-time-range/replay-v1/report.json；captures/revalidation-20261020/ref-time-range/comment-applicability.json'
+                    status = '静态及限定实机通过；仅guarded诊断布局'
+                    gap = '仅SV_PROBE_REF_RANGES启用的GUI只读signed64 raw bounds，42对与样例持久化字段相同，含20个负end默认值；非新增公开C接口、effective负end计算或任意对象寿命保证'
+                    done = '与timeOffset分开；选中extra Ref两界实际改变，duration0拒绝、单笔history及全部原始pair恢复由独立raw复算通过。两个诊断块移除后与冻结产品头相同，正常C／C++预处理相同；验收后仅旁注更新，启用该guard的C／C++预处理也与实际helper冻结头相同，四产品产物保持'
+                if kind == 'Generated closure catalogue' and name in {
+                        'NoteGroupReference.setTimeRange', 'NoteGroupReference.getOnset',
+                        'NoteGroupReference.getDuration', 'NoteGroupReference.getEnd'}:
+                    source += '；captures/revalidation-20261020/ref-time-range/live-v1/report.json；captures/revalidation-20261020/ref-time-range/replay-v1/report.json'
+                    status = '限定通过；extra Ref裁剪区间与history'
+                    gap = '仅样例track6／ref5的显式正区间，非零timeOffset；setter输入onset／duration，原始begin／end分别变化，四getter核end及offset。不外推负end作为setter输入、overflow、coercion、pending／detached／stale或其它Ref业务'
+                    done = '16完整original／loaded方法与Track事务／range读取函数相符，独立文件预期及GUI raw两字段证明确实裁剪，所有Note、offset及其它捕获字段保持。duration0以不同onset输入原生-32005且完整模型/history保持；一笔undo／redo／undo及四次重新取得Ref读回，全部owner／通知和原生重开恢复42对raw值、模型／TimeAxis／current／history0/0/clean及文件，独立复算和同owner终态通过；产品未重编或重启'
                 if kind == 'Public C' and name in {'sv_playback_play','sv_playback_pause','sv_playback_seek'}:
                     source += '；captures/revalidation-20261020/audio-acquisition/process-live-v4/report.json；captures/revalidation-20261020/audio-acquisition/process-replay-v1/report.json；captures/revalidation-20261020/audio-acquisition/process-identity-rejection-v1/report.json'
                     status += '；已知伴奏输出限定通过'

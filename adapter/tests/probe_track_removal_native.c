@@ -176,6 +176,9 @@ typedef struct {
 #ifdef SV_PROBE_RETAKES
     bool retakes_read;
 #endif
+#ifdef SV_PROBE_REF_RANGES
+    bool ref_ranges_read;
+#endif
     sv_playback_t* playback;
     bool installed_singers;
     yyjson_val* singer_queries;
@@ -1249,6 +1252,18 @@ static void snapshot_main(void* parameter) {
             if (!group) return;
             yyjson_mut_val* r=yyjson_mut_obj(d), *notes=yyjson_mut_arr(d);
             yyjson_mut_arr_add_val(refs,r);
+#ifdef SV_PROBE_REF_RANGES
+            if(c->ref_ranges_read) {
+                if(!sv_is_host_object(ref,SV_REF_ACCESS_BYTES))return;
+                int64_t begin=0,end=0;
+                memcpy(&begin,(const char*)ref+SV_REF_PROBE_FIELD_RANGE_BEGIN,sizeof(begin));
+                memcpy(&end,(const char*)ref+SV_REF_PROBE_FIELD_RANGE_END,sizeof(end));
+                yyjson_mut_val* range=yyjson_mut_arr(d);
+                yyjson_mut_arr_add_sint(d,range,begin);
+                yyjson_mut_arr_add_sint(d,range,end);
+                yyjson_mut_obj_add_val(d,r,"timeRangeRaw",range);
+            }
+#endif
             yyjson_mut_obj_add_sint(d,r,"offset",api_sv_group_ref_get_time_offset(ref));
             yyjson_mut_obj_add_real(d,r,"pitchOffset",api_sv_group_ref_get_pitch_offset(ref));
             text(d,r,"uuid",api_sv_note_group_get_uuid(group));
@@ -1673,6 +1688,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     before.pitch_controls=after.pitch_controls=yyjson_get_bool(yyjson_obj_get(request,"pitchControlsRead"));
 #ifdef SV_PROBE_RETAKES
     before.retakes_read=after.retakes_read=yyjson_get_bool(yyjson_obj_get(request,"retakesRead"));
+#endif
+#ifdef SV_PROBE_REF_RANGES
+    before.ref_ranges_read=after.ref_ranges_read=yyjson_get_bool(yyjson_obj_get(request,"refRangesRead"));
 #endif
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
     before.attribute_query=after.attribute_query=yyjson_obj_get(request,"attributeTarget");

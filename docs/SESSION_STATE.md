@@ -1,5 +1,15 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：Ref裁剪区间也已完成
+
+owner仍为`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`，源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。仅构建`ref-time-range/helpers-v1`独立诊断，产品无重编／部署／重启；仅Sol子代理。
+
+最新closed native reference为`captures/revalidation-20261020/ref-time-range/live-v1/report.json`，SHA256 `23d1b16b3aa08c3b27ce44fd9ef940b20c6f07b6e3102df095f6c864605c422a`：`passed_ref_time_range`、restored=true、pending_remote_completion=false；独立`replay-v1`为`passed_ref_time_range_raw_evidence_replay`。16个完整original／loaded gates，全部42ref raw pair匹配文件、20负end保留；track6／ref5（reference UUID a1a06425-5202-4113-89b5-f1d83a405743）正区间两界实际改变，offset126302400000及所有Note／其它引用保持。duration0不同onset拒绝保持，单笔undo／redo／undo、四次新Ref的onset／duration／end／timeOffset与完整恢复通过。`host-after.json`于UTC2026-10-21T02:04:51核同身份／DLL／fixture，inactive／commits16、无probe和10秒存活；下一实机仍核身份。
+
+当前layout较产品冻结头多两个独立诊断块：原`SV_PROBE_RETAKES`和新`SV_PROBE_REF_RANGES`。实际helper冻结头按两块精确剔除及正常C／C++预处理等于产品；`diagnostic_layout.additional_blocks`只允许这一额外Ref块，产品源码与预处理参数不启用任一guard。验收后仅在Ref guard内补旁注，`comment-applicability.json`核启用Ref guard的C／C++预处理与实际helper冻结头完全相同。不要误称全header hash保持，也无需为注释重编产品。
+
+Note复合时间与Ref裁剪分别关闭；下一从模型clone的真实复制独立性推进目录余项。离线取消／join及完成消息寿命仍按下方`audio-acquisition/static-v3`具体阻塞保留，不直接start；三库descriptor正向／合成和UI／复杂回调仍开放。最新IDA保存仍为`079c9e7731e958f1784cb83b982e50a4b04ac5d5d897b6c201a355fdb8f1dc18`，本Ref批次复用已有静态证据、无新IDA修改。以下为历史时点。
+
 ## 2026-10-20 当前接续：Note复合时间写入通过；离线任务保留具体阻塞
 
 owner仍为`retake-core/fixed-deployment-v1/report.json`的PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z；产品DLL SHA256仍为`320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。原样例及该deployment副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。本轮无产品构建／部署／重启；子代理均Sol。

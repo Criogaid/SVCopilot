@@ -3730,6 +3730,29 @@ typedef SvThunkVar* (*SvHostClosureInvokeFn)(SvThunkClosure* closure,
                                            SvThunkVar* out,
                                            SvThunkContext* context);
 
+/* SV_PROBE_REF_RANGES_LAYOUT_BEGIN */
+#ifdef SV_PROBE_REF_RANGES
+/* Diagnostic-only build131585 GUI reads, not a product call ABI.
+ * captures/revalidation-20261020/remaining-catalogue/static-v1/functions/
+ * NoteGroupReference_setTimeRange_body.json writes signed64 begin and
+ * begin+duration here. captures/revalidation-20261018/object-creation-v1/
+ * sorted-ref-static-v4/ref_sort_key1.json and ref_sort_key2.json prove the
+ * secondary-interface range reads; root-reads-v1/reference-default-end-static-v1/
+ * referenceDefaultEnd.json in that same revalidation-20261018 directory proves
+ * negative raw end requests a computed end. A nonnegative end is explicit;
+ * never compare negative raw end directly to the effective getEnd result.
+ * Fields serialize as blickAbsoluteBegin/End; distinct from timeOffset+58h.
+ * SCOPED LIVE ref-time-range/{live-v1,replay-v1}:42 raw Ref pairs match the
+ * sample, including20 negative end defaults. One extra Ref with nonzero
+ * offset changes both positive bounds; zero duration rejects unchanged;
+ * one undo/redo/undo and native reopen restore every pair and clean model.
+ * No negative-end setter, overflow, transient snapshot or stale-pointer proof.
+ * Point-in-time readability on GUI does not prove arbitrary object lifetime. */
+#define SV_REF_PROBE_FIELD_RANGE_BEGIN 0x68
+#define SV_REF_PROBE_FIELD_RANGE_END   0x70
+#endif
+/* SV_PROBE_REF_RANGES_LAYOUT_END */
+
 /* SV_PROBE_RETAKES_LAYOUT_BEGIN */
 #ifdef SV_PROBE_RETAKES
 /* Diagnostic-only build131585 raw reader. RV scoped live/replay:
